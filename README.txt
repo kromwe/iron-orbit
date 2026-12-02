@@ -1,0 +1,1 @@
+Host all files together on an HTTPS static website. Open index.html in Safari on iPad, then Share > Add to Home Screen. Open once online to cache assets. Test offline before relying on it. Landscape recommended. Saves are local to this site/app.
