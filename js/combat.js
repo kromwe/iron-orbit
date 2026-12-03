@@ -19,7 +19,12 @@ function windReadout() {
   return `${wind < 0 ? '←' : '→'} ${Math.abs(wind).toFixed(3)} px/tick²`;
 }
 
-function ground(x){return terrain[clamp(Math.round(x),0,W-1)]}
+function ground(x) {
+  const position = clamp(x, 0, W - 1);
+  const left = Math.floor(position);
+  const fraction = position - left;
+  return fraction ? terrain[left] + (terrain[left + 1] - terrain[left]) * fraction : terrain[left];
+}
 
 function aimRange(u) {
   let left = false, right = false;
@@ -79,7 +84,7 @@ function fire(w = +$('weapon').value) {
   sync();
 }
 
-function impact(s){let [name,damage,r]=gun(units[turn],s.slot),w=s.w,total=0;for(let u of units){if(u.hp<=0)continue;let d=Math.hypot(u.x-s.x,ground(u.x)-25-s.y);if(d<r+22){let hit=Math.round(damage*(1-d/(r+22)));let actual=Math.min(u.hp,hit);u.hp-=actual;total+=actual;if(actual>0){damageLabels.push({x:u.x,y:Math.max(100,ground(u.x)-120),hit:actual,life:100,color:fxColors[w]});recordMechHit(u,s.x);}if(u!==units[turn])units[turn].credits+=actual;}}normalizeAimAngles();notice=name+' · '+total+' damage';for(let x=Math.max(0,Math.floor(s.x-r));x<Math.min(W,s.x+r);x++){let dy=Math.sqrt(Math.max(0,r*r-(x-s.x)**2));terrain[x]=Math.min(H-8,Math.max(terrain[x],s.y+dy*[.55,.75,.4,.45,1.25][w]))}effects.push({x:s.x,y:s.y,w,r,age:0,life:[38,65,28,65,75][w]});for(let i=0;i<[42,110,25,80,100][w];i++){let a=rnd(0,Math.PI*2),v=rnd(1,[5,9,5,8,7][w]);particles.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:rnd(18,60),size:rnd(1,w===1?7:4),w,smoke:(w===0||w===1||w===4)&&i%4===0});}beep([100,55,210,440,38][w],[.25,.65,.16,.5,.8][w]);}
+function impact(s, directHit = null){let [name,damage,r]=gun(units[turn],s.slot),w=s.w,total=0;for(let u of units){if(u.hp<=0)continue;let d=Math.hypot(u.x-s.x,ground(u.x)-25-s.y);if(u===directHit||d<r+22){let hit=u===directHit?damage:Math.round(damage*(1-d/(r+22)));let actual=Math.min(u.hp,hit);u.hp-=actual;total+=actual;if(actual>0){damageLabels.push({x:u.x,y:Math.max(100,ground(u.x)-120),hit:actual,life:100,color:fxColors[w]});recordMechHit(u,s.x);}if(u!==units[turn])units[turn].credits+=actual;}}normalizeAimAngles();notice=name+' · '+total+' damage';const groundImpact=excavateTerrain(s.x,s.y,r,w);effects.push({x:s.x,y:s.y,w,r,age:0,life:[38,65,28,65,75][w],groundImpact});for(let i=0;i<[42,110,25,80,100][w];i++){let a=rnd(0,Math.PI*2),v=rnd(1,[5,9,5,8,7][w]);particles.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:rnd(18,60),size:rnd(1,w===1?7:4),w,smoke:(w===0||w===1||w===4)&&i%4===0});}beep([100,55,210,440,38][w],[.25,.65,.16,.5,.8][w]);}
 
 function advanceProjectile(s) {
   s.vx += wind;
@@ -93,16 +98,15 @@ function projectileExpired(s) {
   return s.x < 0 || s.x >= W || s.y > H || s.age > projectileTuning.maxAge;
 }
 
-function projectileCollides(s) {
-  return s.y >= ground(s.x) || (s.age > 5 && units.some(u =>
-    u.hp > 0 && Math.abs(u.x - s.x) < 18 && Math.abs(ground(u.x) - 28 - s.y) < 25));
-}
-
 function step(s) {
+  const fromX = s.x, fromY = s.y;
   advanceProjectile(s);
-  if (hitSupply(s) || projectileExpired(s)) return false;
-  if (!projectileCollides(s)) return true;
-  impact(s);
+  const hit = traceProjectile(s, fromX, fromY, units[turn], collisionBodies(), -Infinity, interceptableSupply());
+  if (!hit) return !projectileExpired(s);
+  s.x = hit.x;
+  s.y = hit.y;
+  if (hit.kind === 'supply') collectSupply();
+  else impact(s, hit.unit);
   return false;
 }
 

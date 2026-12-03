@@ -40,6 +40,10 @@ function takeAITurn(u) {
     .sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
   if (!target) return;
 
+  const bodies = collisionBodies();
+  const terrainTop = Math.min(...terrain);
+  const targetY = ground(target.x) - 25;
+  const bodyCenter = ground(target.x) - mechSpriteHeight * .56;
   const range = aimRange(u);
   const [min, max] = range;
   let best = [Infinity, clamp(45, min, max), 65];
@@ -48,10 +52,19 @@ function takeAITurn(u) {
       const s = launch(u, angle, power, 0);
       let distance = Infinity;
       for (let j = 0; j < 450; j++) {
+        const fromX = s.x, fromY = s.y;
         advanceProjectile(s);
-        if (projectileExpired(s)) break;
-        distance = Math.min(distance, Math.hypot(s.x - target.x, s.y - (ground(target.x) - 25)));
-        if (projectileCollides(s)) break;
+        const hit = traceProjectile(s, fromX, fromY, u, bodies, terrainTop);
+        if (hit?.unit === target) {
+          // Prefer body hits and break ties toward the armor center, away from grazing paths.
+          const dx = s.x - fromX, dy = s.y - fromY;
+          const offset = Math.abs(dx * (bodyCenter - fromY) - dy * (target.x - fromX));
+          distance = offset / (Math.hypot(dx, dy) || 1) - mechSpriteHeight;
+          break;
+        }
+        if (!hit && projectileExpired(s)) break;
+        distance = Math.min(distance, Math.hypot((hit?.x ?? s.x) - target.x, (hit?.y ?? s.y) - targetY));
+        if (hit) break;
       }
       if (distance < best[0]) best = [distance, angle, power];
     }

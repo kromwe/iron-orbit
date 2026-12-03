@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.9.4 — Collision and terrain
+
+- Sweep projectiles through chassis-specific body geometry, terrain, and eligible supply interceptions.
+- Apply listed weapon damage to direct body hits and retain splash falloff.
+- Round crater profiles and add brief terrain debris, dust, and scorching.
+- Add an opt-in collision overlay for development and advance the verified offline release.
+
 ## v2.9.3 — Manual saves and release updates
 
 - Keep one explicit manual checkpoint and warn before discarding unsaved progress.
