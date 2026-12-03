@@ -15,7 +15,6 @@ Projectile tuning, shared player/AI integration and collision checks, and the do
 
 3. **Weapons.** Give weapons distinct mechanics.
 4. **Campaign.** Develop a primarily linear storyline with scenery that matches each level.
-5. **Music.** Add original background music supplied by the owner.
 
 ## v2.9.1 Phase 1.1 implemented
 
@@ -37,3 +36,7 @@ Swept collision, chassis body geometry, curved craters, and terrain impact effec
 ## v2.9.5 Vanguard visual prototype
 
 The XR-01 Vanguard prototype and the resupply notice timing update are implemented. The other five chassis retain their existing artwork. Further chassis redesigns and Phase 3 weapon mechanics remain outside this release.
+
+## v2.9.6 theme music
+
+The owner's theme loop and persistent music volume controls are implemented. The realistic animated fire and smoke upgrade is deferred to v2.9.7. Weapon redesign remains outside this release.

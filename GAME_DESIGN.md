@@ -1,6 +1,6 @@
 # Game design
 
-This document describes the implemented v2.9.5 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+This document describes the implemented v2.9.6 game. Planned mechanics are in [Roadmap](ROADMAP.md).
 
 ## Battles and controls
 
@@ -103,3 +103,7 @@ Crater depth and width follow the existing blast settings. Bowls blend into slop
 The XR-01 Vanguard uses a separate body and rotating weapon in the chassis preview, briefing and battle. It keeps its existing launch geometry, health and loadout. Collision sections follow the new body's armor and legs. Damage wear still follows HP and decreases after repairs. At zero HP the Vanguard uses the supplied wreck, with its smoke and fire baked into the art.
 
 A successful aircraft interception shows the repair and ammunition awards for up to five seconds of unpaused battle time. The banner clears sooner when the recipient's next turn starts. Loading and deploying begin with no banner. Awarded health and ammunition remain in effect.
+
+## v2.9.6 theme music
+
+The owner's theme starts after the first permitted tap, click, or key press. It continues across Mission Control, briefings, battles, pause, and results. Music Volume starts at 40% and is available in Mission Control and the pause menu. Both sliders share one preference, which persists independently of manual saves. Set it to 0% to silence the theme while keeping battle sound effects. If Safari interrupts audio, returning to the game or tapping again can resume it.

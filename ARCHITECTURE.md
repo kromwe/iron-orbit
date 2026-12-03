@@ -84,3 +84,9 @@ A directly contacted mech takes the weapon's existing listed damage, limited by 
 The Vanguard body uses the existing 104 px ground anchor and its source aspect ratio. The weapon is placed around pixel (68, 60.5) of its source image. Its rendered scale maps the horizontal barrel center at (326.5, 60.5) to the existing muzzle distance. The rig therefore shares the old mount with live and AI launches and the dotted reference. Only the Vanguard has the new body hull, and the weapon graphic remains outside the body collision geometry. The supplied wreck artwork already contains smoke and fire. Rendering masks a detached fragment at the left edge and skips the generic wreck plume for this chassis.
 
 The resupply banner is transient UI state. It counts 300 unpaused 60 Hz ticks even between shots and clears early when turn rotation returns to its recipient. Starting or loading a battle clears the banner and ignores legacy banner fields. Supply state and awarded health and ammunition remain in the manual checkpoint. The release verifier also checks the three versioned prototype PNGs.
+
+## Theme audio
+
+The Web Audio context serves the theme and synthesized combat effects. The first permitted gesture resumes the context and requests the verified theme WAV. One in-flight fetch/decode and one looping buffer source serve every game screen. A separate gain node affects only music. Foreground and subsequent gesture handlers retry context resume after suspension or interruption without replacing the source. If loading fails, another gesture can retry. Combat audio remains available.
+
+The paired range controls share the `ironOrbitMusicVolume` preference. This preference is outside the manual checkpoint. The original stereo WAV is versioned and verified in the service-worker precache. A full fetch and decode allows the same sample-based loop offline without media range requests.
