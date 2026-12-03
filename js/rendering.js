@@ -78,9 +78,9 @@ function drawVanguardWreck(unit, groundY) {
   g.restore();
 }
 function loadBattleArt() {
-  vanguardWeapon = loadImage('./assets/images/vanguard-weapon.png?v=2.9.6');
-  vanguardWreck = loadImage('./assets/images/vanguard-wreck.png?v=2.9.6');
-  spriteAssets=['./assets/images/vanguard-body.png?v=2.9.6', './assets/images/m-06-marauder.png', './assets/images/h-09-titan.png', './assets/images/a-77-longbow.png', './assets/images/s-13-phantom.png', './assets/images/d-88-behemoth.png'].map(loadImage);
+  vanguardWeapon = loadImage('./assets/images/vanguard-weapon.png?v=2.9.6.1');
+  vanguardWreck = loadImage('./assets/images/vanguard-wreck.png?v=2.9.6.1');
+  spriteAssets=['./assets/images/vanguard-body.png?v=2.9.6.1', './assets/images/m-06-marauder.png', './assets/images/h-09-titan.png', './assets/images/a-77-longbow.png', './assets/images/s-13-phantom.png', './assets/images/d-88-behemoth.png'].map(loadImage);
   spriteImages = spriteAssets.map(asset => asset.image);
   landscapeAssets = Object.entries({"Highlands": "./assets/images/highlands.jpg", "Desert": "./assets/images/desert.jpg", "Ruined city": "./assets/images/ruined-city.jpg", "Lunar frontier": "./assets/images/lunar-frontier.jpg"}).map(([biome, src]) => [biome, loadImage(src)]);
   landscapeImages = {};

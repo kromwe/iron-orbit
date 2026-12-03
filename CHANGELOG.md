@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.9.6.1 — Music volume adjustment
+
+- Lower the default music volume to 20% and retain saved volume preferences.
+- Refresh release integrity hashes and advance the offline cache to v12.
+
 ## v2.9.6 — Theme music
 
 - Loop the original Iron Orbit theme across screens after the first permitted interaction.
