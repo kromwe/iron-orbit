@@ -1,9 +1,17 @@
-const CACHE = 'iron-orbit-28-ipad-v3';
-const PREVIOUS_CACHES = ['iron-orbit-28-ipad-v1', 'iron-orbit-28-ipad-v2'];
+const CACHE = 'iron-orbit-28-ipad-v4';
+const PREVIOUS_CACHES = ['iron-orbit-28-ipad-v1', 'iron-orbit-28-ipad-v2', 'iron-orbit-28-ipad-v3'];
 const PRECACHE = [
   './',
   './index.html',
   './css/game.css',
+  './js/config.js',
+  './js/story.js',
+  './js/storage.js',
+  './js/combat.js',
+  './js/ai.js',
+  './js/rendering.js',
+  './js/supply.js',
+  './js/ui.js',
   './js/game.js',
   './js/audio.js',
   './js/register-sw.js',
