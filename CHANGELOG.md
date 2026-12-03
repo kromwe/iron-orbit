@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.9 — Phase 1: Physics and aiming
+
+- Retuned muzzle speed, gravity, and wind and added a straight dotted aiming reference.
+- Shared projectile integration and collision checks with AI targeting.
+- Preserved the existing save format and mapped legacy wind to the new tuning on restore.
+- Updated the displayed version and offline cache.
+
 ## v2.8.4 — Game systems
 
 - Separated the classic scripts by system and kept the existing game rules and save format.

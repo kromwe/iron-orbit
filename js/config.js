@@ -10,4 +10,14 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 
 const worlds={'Highlands':['VERIDIAN IV',1.0,'#101f3b','#9bb6bd','#536b65'],'Desert':['KHEPRI IX',.82,'#39283c','#e5a16b','#a97749'],'Ruined city':['NEXUS PRIME',1.15,'#182334','#8c8e9e','#62666a'],'Lunar frontier':['SELENE-7',.5,'#05091c','#28354c','#686b80']};
 
+// Projectile units are Canvas pixels and 60 Hz simulation ticks.
+const projectileTuning = {
+  speedPerPower: 0.18,
+  referenceGravity: 0.23,
+  maxWindSteps: 18,
+  windStep: 0.001,
+  minWindChange: 0.003,
+  maxAge: 700,
+};
+
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

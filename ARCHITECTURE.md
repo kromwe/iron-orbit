@@ -6,7 +6,7 @@ Iron Orbit serves static HTML, CSS, classic scripts, and image assets. The scrip
 
 | File | Responsibility and dependencies |
 | --- | --- |
-| `js/config.js` | Chassis and loadout tables, biome definitions, and numeric helpers used by the engine, combat, AI, and rendering. |
+| `js/config.js` | Chassis and loadout tables, biome definitions, projectile tuning, and numeric helpers used by the engine, combat, AI, and rendering. |
 | `js/game.js` | Canvas references, active match state, deployment and terrain generation, turn completion, and the animation loop. Calls combat, AI, rendering, UI, supply, and storage. |
 | `js/combat.js` | Arsenal lookup, muzzle geometry, wind, terrain sampling, firing, flight, collisions, damage, and craters. Reads and updates match state, checks supply interceptions, emits audiovisual effects, and synchronizes the UI. |
 | `js/ai.js` | Schedules the computer's turn, searches launch angles and powers, applies difficulty-dependent error and weapon selection, and calls combat to fire. The match token guards its delayed callback. |
@@ -29,3 +29,10 @@ Weapon behavior, flight, unit damage, and cratering share a combat file because 
 5. The loop accumulates time in 60 Hz simulation steps and caps each frame's elapsed contribution at 100 ms. During a shot it ticks supply, steps the active projectiles, and completes the turn when the last projectile ends. It also advances effects and draws once per animation frame.
 
 Keep declarations, random calls, and mutations in their existing execution order during structural changes. Keep document-relative asset URLs and update both the HTML load list and service-worker precache when moving runtime files.
+
+
+## Projectile simulation
+
+Combat supplies shared muzzle geometry, projectile integration, expiry, and terrain/unit collision predicates to the live simulation and the AI search. The AI evaluates candidate shots without running impact effects or mutating units or supply. Its nearest-target policy, search grid, difficulty error, and weapon-selection probabilities are retained. Live shots check for a supply interception before expiry and ordinary collisions.
+
+Rendering uses the same muzzle geometry for a straight, power-scaled aiming reference. The reference reads the active unit and match status and uses only Canvas draw operations. It has no simulation or persistence state. The gravity HUD reports the multiplier of Highlands gravity. Wind reports the acceleration used by each tick in pixels per tick squared. Storage identifies legacy tuning through the existing biome and gravity fields and normalizes wind when restoring a v2.8.4 save.
