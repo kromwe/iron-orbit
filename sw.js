@@ -1,8 +1,12 @@
-const CACHE = 'iron-orbit-28-ipad-v2';
-const PREVIOUS_CACHE = 'iron-orbit-28-ipad-v1';
+const CACHE = 'iron-orbit-28-ipad-v3';
+const PREVIOUS_CACHES = ['iron-orbit-28-ipad-v1', 'iron-orbit-28-ipad-v2'];
 const PRECACHE = [
   './',
   './index.html',
+  './css/game.css',
+  './js/game.js',
+  './js/audio.js',
+  './js/register-sw.js',
   './manifest.webmanifest',
   './icon.png',
   './icon512.png',
@@ -26,7 +30,8 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.delete(PREVIOUS_CACHE).then(() => self.clients.claim()));
+  event.waitUntil(Promise.all(PREVIOUS_CACHES.map(name => caches.delete(name)))
+    .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', event => {

@@ -1,0 +1,1 @@
+document.addEventListener('pointerdown',function(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch(e){}},{passive:true});
