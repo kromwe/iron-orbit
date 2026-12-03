@@ -45,16 +45,49 @@ function loadImage(src) {
   return {image, ready};
 }
 
-let spriteAssets, spriteImages, landscapeAssets, landscapeImages;
+let spriteAssets, spriteImages, landscapeAssets, landscapeImages, vanguardWeapon, vanguardWreck;
+
+const vanguardWeaponArt = {width: 327, height: 116, pivotX: 68, pivotY: 60.5, muzzleX: 326.5};
+
+function drawVanguardWeapon(m) {
+  const {width, height, pivotX, pivotY, muzzleX} = vanguardWeaponArt;
+  const scale = (m.len + 2) / (muzzleX - pivotX);
+  g.save();
+  g.translate(m.x, m.y);
+  g.rotate(-m.r);
+  if (m.dir < 0) g.scale(1, -1);
+  g.drawImage(vanguardWeapon.image, -pivotX * scale, -pivotY * scale, width * scale, height * scale);
+  g.restore();
+}
+
+function drawVanguardWreck(unit, groundY) {
+  const image = vanguardWreck.image;
+  const height = 98;
+  const scale = height / image.naturalHeight;
+  const width = image.naturalWidth * scale;
+  const left = -width / 2;
+  g.save();
+  g.translate(unit.x, groundY);
+  g.scale(unit.facing ?? (unit.angle > 90 ? -1 : 1), 1);
+  // Mask the detached fragment at the left crop edge, preserving the debris below it.
+  g.beginPath();
+  g.rect(left, -height, width, height);
+  g.rect(left, -height + 158 * scale, 26 * scale, 68 * scale);
+  g.clip('evenodd');
+  g.drawImage(image, left, -height, width, height);
+  g.restore();
+}
 function loadBattleArt() {
-  spriteAssets=['./assets/images/xr-01-vanguard.png', './assets/images/m-06-marauder.png', './assets/images/h-09-titan.png', './assets/images/a-77-longbow.png', './assets/images/s-13-phantom.png', './assets/images/d-88-behemoth.png'].map(loadImage);
+  vanguardWeapon = loadImage('./assets/images/vanguard-weapon.png?v=2.9.5');
+  vanguardWreck = loadImage('./assets/images/vanguard-wreck.png?v=2.9.5');
+  spriteAssets=['./assets/images/vanguard-body.png?v=2.9.5', './assets/images/m-06-marauder.png', './assets/images/h-09-titan.png', './assets/images/a-77-longbow.png', './assets/images/s-13-phantom.png', './assets/images/d-88-behemoth.png'].map(loadImage);
   spriteImages = spriteAssets.map(asset => asset.image);
   landscapeAssets = Object.entries({"Highlands": "./assets/images/highlands.jpg", "Desert": "./assets/images/desert.jpg", "Ruined city": "./assets/images/ruined-city.jpg", "Lunar frontier": "./assets/images/lunar-frontier.jpg"}).map(([biome, src]) => [biome, loadImage(src)]);
   landscapeImages = {};
   for (const [biome, asset] of landscapeAssets) landscapeImages[biome] = asset.image;
 }
 
-function mech(u,i,battle=false){if(!battle&&u.hp<=0)return;let im=spriteImages[u.t];if(!im.complete||!im.naturalWidth)return;let m=mount(u),y=ground(u.x),height=mechSpriteHeight,width=mechSpriteWidths[u.t];const level=battle?damageLevel(u):0;if(level===5){drawWreck(u,im,width,y);return;}g.save();g.translate(u.x,y);g.fillStyle='#0007';g.beginPath();g.ellipse(0,1,width*.48,5,0,0,7);g.fill();g.scale(m.dir,1);g.drawImage(battleSprite(u.t,level,im),-width*.5,-height,width,height);g.restore();if(level)drawMechWear(u,level,u.x,y,m.dir,width);if(i<0||[3,5].includes(u.t))return;g.save();g.translate(m.x,m.y);g.rotate(-m.r);if(m.dir<0)g.scale(1,-1);let c=['#aab8c8','#67765a','#81739c','#a78b56','#569bb0','#a05c50'][u.t];poly([[-5,-4],[8,-6],[15,-3],[25,-3],[25,3],[13,3],[8,6],[-5,4]],'#202a35','#101722');poly([[-3,-4],[8,-5],[13,-2],[9,2],[-3,2]],c,'#111923');g.fillStyle='#b9c9d4';g.fillRect(13,-2,11,1);g.fillStyle='#111923';g.fillRect(23,-4,4,8);g.restore()}
+function mech(u,i,battle=false){if(!battle&&u.hp<=0)return;let im=spriteImages[u.t];if(!im.complete||!im.naturalWidth)return;let m=mount(u),y=ground(u.x),height=mechSpriteHeight,width=mechSpriteWidths[u.t];const level=battle?damageLevel(u):0;if(level===5){if(u.t===0)drawVanguardWreck(u,y);else drawWreck(u,im,width,y);return;}g.save();g.translate(u.x,y);g.fillStyle='#0007';g.beginPath();g.ellipse(0,1,width*.48,5,0,0,7);g.fill();g.scale(m.dir,1);g.drawImage(battleSprite(u.t,level,im),-width*.5,-height,width,height);g.restore();if(level)drawMechWear(u,level,u.x,y,m.dir,width);if(u.t===0){drawVanguardWeapon(m);return;}if(i<0||[3,5].includes(u.t))return;g.save();g.translate(m.x,m.y);g.rotate(-m.r);if(m.dir<0)g.scale(1,-1);let c=['#aab8c8','#67765a','#81739c','#a78b56','#569bb0','#a05c50'][u.t];poly([[-5,-4],[8,-6],[15,-3],[25,-3],[25,3],[13,3],[8,6],[-5,4]],'#202a35','#101722');poly([[-3,-4],[8,-5],[13,-2],[9,2],[-3,2]],c,'#111923');g.fillStyle='#b9c9d4';g.fillRect(13,-2,11,1);g.fillStyle='#111923';g.fillRect(23,-4,4,8);g.restore()}
 function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)}
 const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf']};
 let groundTextures={};

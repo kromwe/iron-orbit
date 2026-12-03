@@ -15,7 +15,12 @@ const checked = new Map([...checkedBlock.matchAll(/'(\.\/[^']+)': '(sha256-[^']+
   .map(([, file, hash]) => [file, hash]));
 const dependencies = [...html.matchAll(/(?:src|href)="(\.\/(?:js|css)\/[^"?]+)([^"]*)"(?: integrity="([^"]+)")?/g)];
 assert.ok(dependencies.length > 0);
-assert.equal(checked.size, dependencies.length + 2);
+const art = [...read('js/rendering.js').toString().matchAll(/'(\.\/assets\/images\/[^'?]+)\?v=([^']+)'/g)];
+assert.equal(checked.size, dependencies.length + art.length + 2);
+for (const [, file, version] of art) {
+  assert.equal(version, release, file);
+  assert.ok(checked.has(file), file);
+}
 assert.match(html, new RegExp('manifest\\.webmanifest\\?v=' + release.replaceAll('.', '\\.')));
 assert.equal(JSON.parse(read('manifest.webmanifest')).name, 'IRON ORBIT ' + release);
 assert.ok(html.includes('IRON ORBIT // ' + release));

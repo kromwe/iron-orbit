@@ -33,3 +33,7 @@ Manual-only checkpoints and verified offline updates are implemented. Phase 3 we
 ## v2.9.4 collision and terrain
 
 Swept collision, chassis body geometry, curved craters, and terrain impact effects are implemented. Phase 3 weapon redesign remains planned.
+
+## v2.9.5 Vanguard visual prototype
+
+The XR-01 Vanguard prototype and the resupply notice timing update are implemented. The other five chassis retain their existing artwork. Further chassis redesigns and Phase 3 weapon mechanics remain outside this release.
