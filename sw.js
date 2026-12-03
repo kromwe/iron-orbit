@@ -1,1 +1,38 @@
-const C='iron-orbit-28-ipad-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon.png','./icon512.png'])).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
+const CACHE = 'iron-orbit-28-ipad-v2';
+const PREVIOUS_CACHE = 'iron-orbit-28-ipad-v1';
+const PRECACHE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.png',
+  './icon512.png',
+  './assets/images/xr-01-vanguard.png',
+  './assets/images/m-06-marauder.png',
+  './assets/images/h-09-titan.png',
+  './assets/images/a-77-longbow.png',
+  './assets/images/s-13-phantom.png',
+  './assets/images/d-88-behemoth.png',
+  './assets/images/highlands.jpg',
+  './assets/images/desert.jpg',
+  './assets/images/ruined-city.jpg',
+  './assets/images/lunar-frontier.jpg',
+  './assets/images/supply-aircraft.png',
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => {
+    return cache.addAll(PRECACHE.map(url => new Request(url, {cache: 'reload'})));
+  }).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.delete(PREVIOUS_CACHE).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', event => {
+  const {request} = event;
+  if (request.method === 'GET' && request.url.startsWith(self.registration.scope)) {
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(request))
+      .then(response => response || fetch(request)));
+  }
+});
