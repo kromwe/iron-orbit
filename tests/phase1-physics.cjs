@@ -1,0 +1,170 @@
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+function engine(root){
+  const nodes={weapon:{value:'0'},diff:{value:'Medium'}};
+  const storage=new Map();
+  const c=vm.createContext({console, nodes, storage, document:{getElementById:k=>nodes[k]??={}}, window:{}, setTimeout:cb=>{c.aiCallback=cb;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
+  const evalIn=source=>vm.runInContext(source,c);
+  for(const file of ['config','combat','ai','rendering','storage']){
+    evalIn(readFileSync(root+'/js/'+file+'.js','utf8'));
+  }
+  evalIn(`const W=1100,H=510; let g;
+    let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true;
+    const $=id=>document.getElementById(id);
+    function beep(){} function sync(){} function hitSupply(){return false} function makeSupply(){return {state:'waiting'}} function showMatch(){}
+    function mechAt(x,t,angle,power,ai=false){return {x,t,angle,power,ai,hp:types[t][1],max:types[t][1],ammo:arsenal({t}).map(w=>w[3]),credits:0}}
+    function seedRandom(s){Math.random=()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/2**32);}
+  `);
+  return evalIn;
+}
+const baselineRoot = process.argv[2];
+if (!baselineRoot) {
+  console.error('Usage: node tests/phase1-physics.cjs /path/to/v2.8.4-checkout');
+  process.exit(1);
+}
+const old = engine(baselineRoot);
+const next = engine(path.resolve(__dirname, '..'));
+// Ignore arena edges and units for the flat Vanguard range comparison.
+const measure=(evalIn,angle,power,factor,wind,modern)=>evalIn(`(() => {
+  let shot=launch(mechAt(65,0,${angle},${power}),${angle},${power},0);
+  gravity=${modern?.23:.19}*${factor};wind=${wind};
+  while(shot.y<400 && shot.age<701) {
+    ${modern?'advanceProjectile(shot)':'shot.vx+=wind;shot.vy+=gravity;shot.x+=shot.vx;shot.y+=shot.vy;shot.age++;'}
+  }
+  return [Math.round(shot.x-65),shot.age];
+})()`);
+console.log('Flat Vanguard ranges in px from chassis, at angle/power; both wind extremes and calm [range,ticks]');
+for(const [factor,angle,power] of [[1.15,10,100],[1.15,45,100],[1,35,65],[1,35,100],[1,70,100],[.82,60,50],[.5,45,50],[.5,80,100]]){
+ const before=[-.055,0,.055].map(w=>measure(old,angle,power,factor,w,false));
+ const after=[-.018,0,.018].map(w=>measure(next,angle,power,factor,w,true));
+ console.log({factor,angle,power,before,after});
+}
+next(`(() => {
+ let samples=0;
+ const check=(x,m)=>{if(!x)throw Error(m);};
+ for(const [name,world] of Object.entries(worlds)){
+  gravity=biomeGravity(name);check(gravity===.23*world[1],'gravity');
+  for(const windValue of [-.018,0,.018])for(const type of [0,1,2,3,4,5])for(const side of [1,-1])for(const angle of [10,45,75])for(const power of [5,50,100]){
+   wind=windValue*side;
+   const a=side===1?angle:180-angle;
+   const u=mechAt(side===1?65:1035,type,a,power);
+   const s=launch(u,a,power,0);const original={...s};
+   for(let i=0;i<20;i++)advanceProjectile(s);
+   const n=20;
+   check(Math.abs(s.x-original.x-n*original.vx-wind*n*(n+1)/2)<1e-8,'x trajectory');
+   check(Math.abs(s.y-original.y-n*original.vy-gravity*n*(n+1)/2)<1e-8,'y trajectory');
+   samples++;
+  }
+ }
+ // Rendering receives a recorder in place of the Canvas context.
+ function guide(){
+   const commands=[];
+   g=new Proxy({}, {get:(_,k)=>(...args)=>commands.push([k,...args]),set:()=>true});
+   drawAimReference();return commands;
+ }
+ const checkGuide=(u,a,p)=>{
+  units=[u];u.angle=a;u.power=p;
+  const begin=launch(u,a,p,0);
+  const commands=guide();
+  const start=commands.find(x=>x[0]==='moveTo'),end=commands.find(x=>x[0]==='lineTo');
+  check(start[1]===begin.x&&start[2]===begin.y,'guide origin');
+  const delta=[end[1]-start[1],end[2]-start[2]];
+  check(Math.abs(delta[0]*begin.vy-delta[1]*begin.vx)<1e-9,'guide direction');
+  return {length:Math.hypot(...delta),commands};
+ };
+ for(let t=0;t<6;t++)for(const a of [25,155]){
+   const u=mechAt(500,t,a,20);
+   const short=checkGuide(u,a,20), long=checkGuide(u,a,85);
+   check(long.length>short.length,'guide power');
+   wind=-wind;gravity=biomeGravity('Lunar frontier');
+   check(JSON.stringify(guide())===JSON.stringify(long.commands),'guide wind/gravity');
+   busy=true;check(!guide().length,'hide flight');busy=false;
+   over=true;check(!guide().length,'hide end');over=false;
+   u.ai=true;check(!guide().length,'hide AI');u.ai=false;
+   inMatch=false;check(!guide().length,'hide menu');inMatch=true;
+ }
+ // Spread shots retain offsets, central launch and the same ammo cost.
+ let count=0;
+ for(let t=0;t<6;t++){
+   const attacker=mechAt(65,t,35,80);units=[attacker];turn=0;
+   const slot=arsenal(attacker).findIndex(w=>w[4]===2);
+   if(slot<0)continue;
+   const ammo=attacker.ammo[slot],central=launch(attacker,35,80,slot);
+   fire(slot);check(shots.length===3&&JSON.stringify(shots[1])===JSON.stringify(central)&&attacker.ammo[slot]===ammo-1,'spread');
+   busy=false;count++;
+ }
+ check(count>0,'spread coverage');
+ // Restore a v2.8.4-shaped save and round trip a v2.9 save.
+ const imported={terrain,units:[mechAt(65,0,35,80)],turn:0,wind:-.055,gravity:.19*worlds['Ruined city'][1],round:1,mode:'local',biome:'Ruined city',over:false,combatRound:1,campaign:null,supply:{state:'waiting'},difficulty:'Hard'};
+ storage.set('ironOrbit2',JSON.stringify(imported));restore();
+ check(Math.abs(wind+.018)<1e-10&&gravity===biomeGravity('Ruined city')&&units[0].angle===35,'legacy restore');
+ save();const current=JSON.parse(storage.get('ironOrbit2'));
+ check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).sort()),'save schema');
+ restore();check(wind===current.wind&&gravity===current.gravity,'current restore');
+ console.log(samples+' exact trajectory cases, guide direction/length/visibility, '+count+' spread loadouts, save migration');
+})()`);
+const scores = next(`(() => {
+ const grades={Easy:{hits:0,trials:0},Medium:{hits:0,trials:0},Hard:{hits:0,trials:0}};
+ for(const name of Object.keys(worlds))for(const w of [-.018,0,.018])for(const side of [-1,1])
+ for(const distance of [240,970])for(const level of Object.keys(grades))for(const seed of [1,40001,90210]){
+   terrain.fill(400);gravity=biomeGravity(name);wind=w;busy=false;over=false;turn=0;token++;mode='local';biome=name;
+   units=[mechAt(side>0?65:1035,0,45,65,true),mechAt(side>0?65+distance:1035-distance,1,135,65)];
+   nodes.diff.value=level;
+   seedRandom(seed);
+   schedule();aiCallback();if(!shots.length)throw Error('AI did not fire');
+   for(let n=0;n<701&&shots.length;n++)shots=shots.filter(step);
+   grades[level].trials++;if(units[1].hp<units[1].max)grades[level].hits++;
+ }
+ return grades;
+})()`);
+console.log('AI flat-map actual damage trials',scores);
+assert.ok(scores.Hard.hits>scores.Medium.hits && scores.Medium.hits>scores.Easy.hits && scores.Hard.hits>scores.Hard.trials*.85);
+const impactFixture = `(() => {
+ const output=[];
+ for(let type=0;type<6;type++)for(let slot=0;slot<4;slot++){
+   terrain.fill(410);turn=0;effects=[];damageLabels=[];particles=[];seedRandom(333);
+   units=[mechAt(400,type,45,60),mechAt(515,1,135,60)];
+   impact({x:500,y:400,slot,w:gun(units[0],slot)[4]});
+   output.push([units.map(u=>[u.hp,u.credits]),terrain.slice(385,615),effects,damageLabels,particles]);
+ }
+ return JSON.stringify(output);
+})()`;
+assert.equal(next(impactFixture),old(impactFixture));
+console.log('24 loadout/weapon collision-impact fixtures matched damage, terrain and effects');
+// Search a fixed set of real launch angles and powers over seeded deployment terrain.
+function reach(evalIn,modern){
+ return evalIn(`(() => {
+  let trials=0,reachable=0;const unreachable={};
+  for(const [name,world] of Object.entries(worlds))
+  for(const w of [-1,0,1])for(const t of [0,1,2,3,4,5])for(const side of [-1,1])
+  for(const seed of [7,19,313,9123]){
+   seedRandom(seed);
+   const phase=rnd(0,6), second=rnd(0,6);
+   const h=Array.from({length:W},(_,x)=>clamp(345+65*Math.sin(x/125+phase)+36*Math.sin(x/53+second)+15*Math.sin(x/23),175,455));
+   terrain=h;units=[mechAt(side===1?65:1035,t,45,65),mechAt(side===1?1035:65,1,135,65)];
+   for(const u of units)for(let x=u.x-24;x<=u.x+24;x++)terrain[x]=terrain[u.x];
+   wind=w*${modern?.018:.055};gravity=${modern?.23:.19}*world[1];
+   const target=units[1];
+   let found=false;trials++;
+   search: for(let angle=5;angle<=85;angle+=2)for(let power=30;power<=100;power+=2){
+    const shot=launch(units[0],side===1?angle:180-angle,power,0);
+    for(let tick=0;tick<701;tick++){
+     ${modern?'advanceProjectile(shot); if(projectileExpired(shot))break;':'shot.vx+=wind;shot.vy+=gravity;shot.x+=shot.vx;shot.y+=shot.vy;shot.age++;if(shot.x<0||shot.x>=W||shot.y>H||shot.age>700)break;'}
+     const hit=${modern?'projectileCollides(shot)':'shot.y>=ground(shot.x)||units.some(u=>u.hp>0&&shot.age>5&&Math.abs(u.x-shot.x)<18&&Math.abs(ground(u.x)-28-shot.y)<25)'};
+     if(!hit)continue;
+     if(Math.hypot(target.x-shot.x,ground(target.x)-25-shot.y)<69){
+      found=true;reachable++;break search;
+     }
+     break;
+    }
+   }
+   if(!found)unreachable[name]=(unreachable[name]||0)+1;
+  }
+  return {trials,reachable,unreachable};
+ })()`);
+}
+const reachBefore=reach(old,false),reachAfter=reach(next,true);
+console.log('970 px seeded procedural terrain reach', {before:reachBefore,after:reachAfter});
+assert.equal(reachAfter.reachable,reachAfter.trials);

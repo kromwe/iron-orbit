@@ -7,11 +7,12 @@
 - v2.8.3 separated HTML, CSS, and classic JavaScript.
 - v2.8.4 separates the existing JavaScript systems and documents their dependencies.
 
+## v2.9 Phase 1 implemented
+
+Projectile tuning, shared player/AI integration and collision checks, and the dotted ideal-condition aiming reference are implemented.
+
 ## v2.9 planned phases
 
-These phases are planned for future development.
-
-1. **Physics and aiming.** Improve gravity and wind balance, make angle and power adjustments meaningful, and add a dotted ideal-condition aiming reference that ignores gravity and wind.
 2. **Visible damage.** Show visible mech damage and remove overhead information when a mech is destroyed.
 3. **Weapons.** Give weapons distinct mechanics.
 4. **Campaign.** Develop a primarily linear storyline with scenery that matches each level.
