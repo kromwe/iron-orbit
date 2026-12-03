@@ -5,13 +5,13 @@ const assert=require('node:assert/strict');
 function engine(root){
   const nodes={weapon:{value:'0'},diff:{value:'Medium'}};
   const storage=new Map();
-  const c=vm.createContext({console, nodes, storage, document:{getElementById:k=>nodes[k]??={}}, window:{}, setTimeout:cb=>{c.aiCallback=cb;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
+  const c=vm.createContext({console, nodes, storage, performance, clearTimeout() {}, document:{getElementById:k=>nodes[k]??={}}, window:{}, setTimeout:cb=>{c.aiCallback=cb; return 1;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
   const evalIn=source=>vm.runInContext(source,c);
   for(const file of ['config','combat','ai','rendering','storage']){
     evalIn(readFileSync(root+'/js/'+file+'.js','utf8'));
   }
   evalIn(`const W=1100,H=510; let g;
-    let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true;
+    let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true,paused=false,acc=0,last=0;
     const $=id=>document.getElementById(id);
     function beep(){} function sync(){} function hitSupply(){return false} function makeSupply(){return {state:'waiting'}} function showMatch(){}
     function mechAt(x,t,angle,power,ai=false){return {x,t,angle,power,ai,hp:types[t][1],max:types[t][1],ammo:arsenal({t}).map(w=>w[3]),credits:0}}
@@ -96,8 +96,32 @@ next(`(() => {
    busy=false;count++;
  }
  check(count>0,'spread coverage');
+ // Opponent positions restrict aim and keep the central spread pellet at the displayed muzzle.
+ for(let t=0;t<6;t++)for(const side of [1,-1]) {
+   const u=mechAt(500,t,side===1?150:30,70);
+   const opponent=mechAt(500+300*side,1,45,70);
+   units=[u,opponent];turn=0;
+   setAimAngle(u,u.angle);
+   check(u.angle===90&&u.facing===side&&mount(u).dir===side,'vertical facing at boundary');
+   check(launch(u,90,70,0).vx===0,'vertical integration');
+   const slot=arsenal(u).findIndex(w=>w[4]===2);
+   if(slot!==-1){
+     const central=launch(u,90,70,slot);
+     fire(slot);
+     check(shots.length===3&&JSON.stringify(shots[1])===JSON.stringify(central),'spread center at boundary');
+     check(shots.every(shot=>side*shot.vx>=0),'spread crossed restricted angle');
+     busy=false;
+   }
+   const other=mechAt(500-300*side,1,45,70);units.push(other);
+   const opposite=side===1?120:60;
+   setAimAngle(u,opposite);setAimAngle(u,90);
+   check(u.facing===-side,'middle mech lost its last vertical orientation');
+   other.hp=0;
+   normalizeAimAngles();
+   check(u.facing===side&&u.angle===90,'facing did not update after opponent destruction');
+ }
  // Restore a v2.8.4-shaped save and round trip a v2.9 save.
- const imported={terrain,units:[mechAt(65,0,35,80)],turn:0,wind:-.055,gravity:.19*worlds['Ruined city'][1],round:1,mode:'local',biome:'Ruined city',over:false,combatRound:1,campaign:null,supply:{state:'waiting'},difficulty:'Hard'};
+ const imported={terrain,units:[mechAt(65,0,35,80),mechAt(1035,1,135,65)],turn:0,wind:-.055,gravity:.19*worlds['Ruined city'][1],round:1,mode:'local',biome:'Ruined city',over:false,combatRound:1,campaign:null,supply:{state:'waiting'},difficulty:'Hard'};
  storage.set('ironOrbit2',JSON.stringify(imported));restore();
  check(Math.abs(wind+.018)<1e-10&&gravity===biomeGravity('Ruined city')&&units[0].angle===35,'legacy restore');
  save();const current=JSON.parse(storage.get('ironOrbit2'));
@@ -114,6 +138,7 @@ const scores = next(`(() => {
    nodes.diff.value=level;
    seedRandom(seed);
    schedule();aiCallback();if(!shots.length)throw Error('AI did not fire');
+   if(side>0?units[0].angle>90:units[0].angle<90) throw Error('AI angle outside its legal range');
    for(let n=0;n<701&&shots.length;n++)shots=shots.filter(step);
    grades[level].trials++;if(units[1].hp<units[1].max)grades[level].hits++;
  }

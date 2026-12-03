@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.9.1 — Phase 1.1: Controls and game management
+
+- Added a pause menu with Escape support, frozen battle time, and resumable AI delays.
+- Added a separate manual checkpoint alongside the existing autosave.
+- Restricted firing angles to surviving-opponent directions and preserved facing at vertical aim.
+- Updated the displayed version and offline cache.
+
 ## v2.9 — Phase 1: Physics and aiming
 
 - Retuned muzzle speed, gravity, and wind and added a straight dotted aiming reference.
