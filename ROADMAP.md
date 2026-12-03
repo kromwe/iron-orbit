@@ -15,7 +15,6 @@ Projectile tuning, shared player/AI integration and collision checks, and the do
 
 3. **Weapons.** Give weapons distinct mechanics.
 4. **Campaign.** Develop a primarily linear storyline with scenery that matches each level.
-5. **Music.** Add original background music supplied by the owner.
 
 ## v2.9.1 Phase 1.1 implemented
 
