@@ -1,0 +1,25 @@
+# Changelog
+
+## v2.8.4 — Game systems
+
+- Separated the classic scripts by system and kept the existing game rules and save format.
+- Versioned the offline cache to include the new scripts.
+- Added development, architecture, game design, and roadmap documentation.
+
+## v2.8.3 — Source separation
+
+- Moved the stylesheet and classic scripts out of the HTML.
+- Added the new files to the offline precache.
+
+## v2.8.2 — Asset extraction
+
+- Moved seven PNGs and four JPEGs into `assets/images/` with identical decoded contents.
+- Waited for image loading before play and added the assets to the offline precache.
+
+## v2.8.1 — Architecture audit
+
+- Mapped the existing systems and measured the embedded assets. This was an audit of the v2.8 game.
+
+## v2.8 — iPad edition
+
+- Baseline tablet edition with campaign and local battles, browser-local saves, and support for offline Home Screen play after an online launch.

@@ -1,0 +1,31 @@
+# Architecture
+
+Iron Orbit serves static HTML, CSS, classic scripts, and image assets. The scripts share the browser's classic-script global environment. Each match uses one set of mutable state. Files define systems, and the core calls them in the existing order.
+
+## Systems
+
+| File | Responsibility and dependencies |
+| --- | --- |
+| `js/config.js` | Chassis and loadout tables, biome definitions, and numeric helpers used by the engine, combat, AI, and rendering. |
+| `js/game.js` | Canvas references, active match state, deployment and terrain generation, turn completion, and the animation loop. Calls combat, AI, rendering, UI, supply, and storage. |
+| `js/combat.js` | Arsenal lookup, muzzle geometry, wind, terrain sampling, firing, flight, collisions, damage, and craters. Reads and updates match state, checks supply interceptions, emits audiovisual effects, and synchronizes the UI. |
+| `js/ai.js` | Schedules the computer's turn, searches launch angles and powers, applies difficulty-dependent error and weapon selection, and calls combat to fire. The match token guards its delayed callback. |
+| `js/rendering.js` | Loads mech sprites and biome images, renders the arena and its Canvas HUD, and draws menu previews, briefings, and effects. Reads match state and uses shared muzzle and terrain geometry. Briefing and preview rendering temporarily swap drawing context and terrain and restore both afterward. |
+| `js/story.js` | Owns campaign state, generates the chapter sequence and briefing choices, and hands off to deployment. Uses the biome table, UI, and scene renderer. |
+| `js/supply.js` | Owns supply state and artwork. The combat tick can spawn or move the aircraft. A qualified projectile interception restores health and special ammunition and updates the HUD and effects. |
+| `js/storage.js` | Serializes and restores the existing `ironOrbit2` save. Restoration rebuilds transient state, updates UI, and schedules a saved AI turn if applicable. |
+| `js/ui.js` | Binds menus, weapon cards, aim and power controls, keyboard input, and DOM HUD. Sends user actions to deployment, story, combat, and storage. |
+| `js/audio.js` | Owns the Web Audio context, synthesized effects, and the pointer activation listener. The match UI also attempts to resume the same context when entering a match. |
+| `js/register-sw.js`, `sw.js` | Register the HTTPS service worker and precache the static game under the registration scope. The new worker completes precaching before activation retires the named previous Iron Orbit caches. |
+
+Weapon behavior, flight, unit damage, and cratering share a combat file because a single impact updates them together. The renderer and combat share muzzle geometry so art and projectile origins stay aligned. The core retains initial terrain generation because it also positions units and levels their starting pads. Supply retains aircraft drawing beside its state machine.
+
+## Startup and execution order
+
+1. The document creates the game DOM and loads the stylesheet.
+2. Blocking classic scripts declare configuration, story, storage, combat, AI, rendering, supply, and UI in that order. Their functions can reference shared state at call time. The earlier scripts do not use the game DOM at evaluation time.
+3. `game.js` gets the canvas and populates the combatant and chassis selectors. It starts loading mech and biome art, binds the controls, starts loading supply art, and initializes the local setup. Chassis selection, New Battle, and Resume wait for the image promises.
+4. `audio.js` installs pointer activation, then `register-sw.js` registers the worker on HTTPS. When the images are ready, the core renders the preview, enables the controls, and starts the frame loop.
+5. The loop accumulates time in 60 Hz simulation steps and caps each frame's elapsed contribution at 100 ms. During a shot it ticks supply, steps the active projectiles, and completes the turn when the last projectile ends. It also advances effects and draws once per animation frame.
+
+Keep declarations, random calls, and mutations in their existing execution order during structural changes. Keep document-relative asset URLs and update both the HTML load list and service-worker precache when moving runtime files.
