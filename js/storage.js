@@ -13,6 +13,8 @@ function checkpoint() {
 function save(key = autoSaveKey) {
   try {
     const state = checkpoint();
+    const {state: previous} = latestCheckpoint();
+    state.savedAt = Math.max(Date.now(), checkpointTime(previous) + 1);
     if (key === manualSaveKey) state.weapon = +$('weapon').value;
     localStorage.setItem(key, JSON.stringify(state));
     return true;
@@ -52,8 +54,24 @@ function validCheckpoint(state) {
     Array.isArray(unit.ammo) && unit.ammo.length === 4 && unit.ammo.every(Number.isFinite));
 }
 
-function restore(key = autoSaveKey) {
-  const {state, error} = readCheckpoint(key);
+function checkpointTime(state) {
+  return Number.isSafeInteger(state?.savedAt) && state.savedAt > 0 ? state.savedAt : 0;
+}
+
+function latestCheckpoint() {
+  const manual = readCheckpoint(manualSaveKey);
+  const automatic = readCheckpoint(autoSaveKey);
+  if (!manual.state && !automatic.state) {
+    const noSave = 'No saved battle available.';
+    return {error: [manual.error, automatic.error].find(error => error !== noSave) || noSave};
+  }
+  if (!manual.state) return automatic;
+  if (!automatic.state) return manual;
+  return checkpointTime(automatic.state) > checkpointTime(manual.state) ? automatic : manual;
+}
+
+function restore() {
+  const {state, error} = latestCheckpoint();
   return applyCheckpoint(state, error);
 }
 
@@ -81,6 +99,7 @@ function applyCheckpoint(state, error) {
   particles = [];
   effects = [];
   damageLabels = [];
+  resetMechVisuals();
   busy = false;
   acc = 0;
   last = performance.now();

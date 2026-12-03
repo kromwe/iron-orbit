@@ -13,11 +13,15 @@ Projectile tuning, shared player/AI integration and collision checks, and the do
 
 ## v2.9 planned phases
 
-2. **Visible damage.** Show visible mech damage and remove overhead information when a mech is destroyed.
 3. **Weapons.** Give weapons distinct mechanics.
 4. **Campaign.** Develop a primarily linear storyline with scenery that matches each level.
 5. **Music.** Add original background music supplied by the owner.
 
 ## v2.9.1 Phase 1.1 implemented
 
-In-battle pause and resume, a separate manual checkpoint, and position-based firing-angle limits are implemented. Phase 2 visible damage remains planned.
+In-battle pause and resume, a separate manual checkpoint, and position-based firing-angle limits are implemented.
+
+
+## v2.9.2 Phase 2 implemented
+
+Progressive mech wear, hit feedback, destruction and persistent wreckage, and one Load Game action are implemented. Phase 3 weapon redesign remains planned.

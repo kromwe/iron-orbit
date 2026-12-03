@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.9.2 — Phase 2: Mech damage and destruction
+
+- Added HP-based armor wear, hit flashes, and destruction bursts for all six chassis.
+- Leave wreckage visible and remove destroyed mech overhead information.
+- Unified loading around the most recent valid save while retaining both storage keys.
+- Updated the displayed version and offline cache.
+
 ## v2.9.1 — Phase 1.1: Controls and game management
 
 - Added a pause menu with Escape support, frozen battle time, and resumable AI delays.
