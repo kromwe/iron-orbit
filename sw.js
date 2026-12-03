@@ -1,25 +1,27 @@
 'use strict';
 
-const CACHE = 'iron-orbit-293-ipad-v8';
+const CACHE = 'iron-orbit-294-ipad-v9';
 const PREVIOUS_CACHES = [
   'iron-orbit-28-ipad-v1', 'iron-orbit-28-ipad-v2', 'iron-orbit-28-ipad-v3',
   'iron-orbit-28-ipad-v4', 'iron-orbit-29-ipad-v5', 'iron-orbit-291-ipad-v6',
-  'iron-orbit-292-ipad-v7',
+  'iron-orbit-292-ipad-v7', 'iron-orbit-293-ipad-v8',
 ];
-const RELEASE = '2.9.3';
+const RELEASE = '2.9.4';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-M90OD9qM4bLhFQmNP3mQAdNThw6H1LriEyFC+8d4oWk=',
-  './manifest.webmanifest': 'sha256-cmnHnzB4XQGrJsborigHFHcufcUh93c8sOiBB6tsTvE=',
+  './index.html': 'sha256-t+AONaabx9OgXwcUinfslvX7+agNGnoO7AIEVKf0K/8=',
+  './manifest.webmanifest': 'sha256-VKAkVqNyOTTGS+XRXMsP9RfYvZlu9Aah8KAlqRqYGzU=',
   './css/game.css': 'sha256-iyyrsru147lCCmABfbikxPKt4Ek5IzZ7Xo784JumN/4=',
   './js/config.js': 'sha256-FL/7JALlVbzmeDgTLjjzCns4maMAhQf+Bmbycj0+gp4=',
   './js/story.js': 'sha256-kmQb03kCo9fNuAx/SV+vnO1ZSR1qy4dYQGlNKIpht1M=',
   './js/storage.js': 'sha256-ZCGVRPS20xcwyuA5ckzC8Qxa7Lwg9dSwSLdEO2v5mro=',
-  './js/combat.js': 'sha256-6t5OVbh80oBVW7JXznaAJeEyTbe5UzQf0/9JGbFfVlQ=',
-  './js/ai.js': 'sha256-Mbr9ObGkljaizQGhv/6Fb6fnfb24wG7rzI64BvZiHU4=',
+  './js/collision.js': 'sha256-zAzzssadzsYi/1NBS7OWnbJ/5ni3wIRc4kuVlRXzHGg=',
+  './js/terrain.js': 'sha256-E+I0d5Mjq9PH3HmNs5F6V63MvX7EuZkKZwzsz20YuXo=',
+  './js/combat.js': 'sha256-bwRCwuDzS9kP5SeGr+dGcykEKRYueiVn+gvjiuTNTo0=',
+  './js/ai.js': 'sha256-wBm/ig44NL0CK40ZDCix7gDKyoU70J+5Kman4ym30sY=',
   './js/mech-damage.js': 'sha256-l0NJrlwUtrAOe/xES1M6bX2aXUTkrVPRdtykDwNeO1k=',
-  './js/rendering.js': 'sha256-XMnbCTylZUTT5dTcLTKKbpOs2cxXaXfLbnjk4fT+Fh0=',
-  './js/supply.js': 'sha256-BvQJaxWub92t4z3HkNfHorQlUPWEpBNwNH1L69ELmiM=',
+  './js/rendering.js': 'sha256-5Xe0MibE/DslLCctTb0nLQ2cia3jEaOvEwG3jPs0sTc=',
+  './js/supply.js': 'sha256-TQDtejJLoNvVb5OEiZU8C85JRxg3GPFE0nIRakiE8KQ=',
   './js/ui.js': 'sha256-o7iBgUX1TeJYR5cbvElLHWlx2SfbnOZD+AvabiNZjs4=',
   './js/game.js': 'sha256-39JTF7TPO+K4+jyiX1cYeloVBH2lcfxoTIej/yHwBf4=',
   './js/audio.js': 'sha256-Cvsgy0pQo6HN36ZtMJWVhvI56v+dSlLcDWXc4/FfoSc=',

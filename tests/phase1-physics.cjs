@@ -5,17 +5,18 @@ const assert=require('node:assert/strict');
 function engine(root){
   const nodes={weapon:{value:'0'},diff:{value:'Medium'}};
   const storage=new Map();
-  const c=vm.createContext({console, nodes, storage, performance, clearTimeout() {}, document:{getElementById:k=>nodes[k]??={}}, window:{}, setTimeout:cb=>{c.aiCallback=cb; return 1;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
+  const c=vm.createContext({console, nodes, storage, performance, location:{search:""}, URLSearchParams, clearTimeout() {}, document:{getElementById:k=>nodes[k]??={}}, window:{}, setTimeout:cb=>{c.aiCallback=cb; return 1;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
   const evalIn=source=>vm.runInContext(source,c);
-  for(const file of ['config','combat','ai','rendering','storage']){
-    evalIn(readFileSync(root+'/js/'+file+'.js','utf8'));
+  for(const file of ['config','collision','terrain','combat','ai','rendering','storage']){
+    const source = path.join(root, 'js', file + '.js');
+    if (existsSync(source)) evalIn(readFileSync(source,'utf8'));
   }
   const mechDamage = path.join(root, 'js/mech-damage.js');
   if (existsSync(mechDamage)) evalIn(readFileSync(mechDamage, 'utf8'));
   evalIn(`const W=1100,H=510; let g;
     let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true,paused=false,acc=0,last=0;
     const $=id=>document.getElementById(id);
-    function beep(){} function sync(){} function hitSupply(){return false} function makeSupply(){return {state:'waiting'}} function showMatch(){}
+    function beep(){} function sync(){} function hitSupply(){return false} function interceptableSupply(){return null} function makeSupply(){return {state:'waiting'}} function showMatch(){}
     function mechAt(x,t,angle,power,ai=false){return {x,t,angle,power,ai,hp:types[t][1],max:types[t][1],ammo:arsenal({t}).map(w=>w[3]),credits:0}}
     function seedRandom(s){Math.random=()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/2**32);}
   `);
@@ -154,12 +155,12 @@ const impactFixture = `(() => {
    terrain.fill(410);turn=0;effects=[];damageLabels=[];particles=[];seedRandom(333);
    units=[mechAt(400,type,45,60),mechAt(515,1,135,60)];
    impact({x:500,y:400,slot,w:gun(units[0],slot)[4]});
-   output.push([units.map(u=>[u.hp,u.credits]),terrain.slice(385,615),effects,damageLabels,particles]);
+   output.push([units.map(u=>[u.hp,u.credits]),effects.map(({groundImpact,...effect})=>effect),damageLabels,particles]);
  }
  return JSON.stringify(output);
 })()`;
 assert.equal(next(impactFixture),old(impactFixture));
-console.log('24 loadout/weapon collision-impact fixtures matched damage, terrain and effects');
+console.log('24 loadout/weapon collision-impact fixtures matched splash damage, labels, and existing effects');
 // Search a fixed set of real launch angles and powers over seeded deployment terrain.
 function reach(evalIn,modern){
  return evalIn(`(() => {
@@ -174,14 +175,16 @@ function reach(evalIn,modern){
    for(const u of units)for(let x=u.x-24;x<=u.x+24;x++)terrain[x]=terrain[u.x];
    wind=w*${modern?.018:.055};gravity=${modern?.23:.19}*world[1];
    const target=units[1];
+   ${modern?'const bodies=collisionBodies(), top=Math.min(...terrain);':''}
    let found=false;trials++;
    search: for(let angle=5;angle<=85;angle+=2)for(let power=30;power<=100;power+=2){
     const shot=launch(units[0],side===1?angle:180-angle,power,0);
     for(let tick=0;tick<701;tick++){
-     ${modern?'advanceProjectile(shot); if(projectileExpired(shot))break;':'shot.vx+=wind;shot.vy+=gravity;shot.x+=shot.vx;shot.y+=shot.vy;shot.age++;if(shot.x<0||shot.x>=W||shot.y>H||shot.age>700)break;'}
-     const hit=${modern?'projectileCollides(shot)':'shot.y>=ground(shot.x)||units.some(u=>u.hp>0&&shot.age>5&&Math.abs(u.x-shot.x)<18&&Math.abs(ground(u.x)-28-shot.y)<25)'};
+     ${modern?'const fromX=shot.x,fromY=shot.y;advanceProjectile(shot);':'shot.vx+=wind;shot.vy+=gravity;shot.x+=shot.vx;shot.y+=shot.vy;shot.age++;if(shot.x<0||shot.x>=W||shot.y>H||shot.age>700)break;'}
+     const hit=${modern?'traceProjectile(shot,fromX,fromY,units[0],bodies,top)':'shot.y>=ground(shot.x)||units.some(u=>u.hp>0&&shot.age>5&&Math.abs(u.x-shot.x)<18&&Math.abs(ground(u.x)-28-shot.y)<25)'};
+     ${modern?'if(!hit&&projectileExpired(shot))break;':''}
      if(!hit)continue;
-     if(Math.hypot(target.x-shot.x,ground(target.x)-25-shot.y)<69){
+     if(hit.unit===target||Math.hypot(target.x-(hit.x??shot.x),ground(target.x)-25-(hit.y??shot.y))<69){
       found=true;reachable++;break search;
      }
      break;

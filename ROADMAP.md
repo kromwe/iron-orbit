@@ -29,3 +29,7 @@ Progressive mech wear, hit feedback, destruction and persistent wreckage, and on
 ## v2.9.3 maintenance release
 
 Manual-only checkpoints and verified offline updates are implemented. Phase 3 weapon redesign remains planned.
+
+## v2.9.4 collision and terrain
+
+Swept collision, chassis body geometry, curved craters, and terrain impact effects are implemented. Phase 3 weapon redesign remains planned.

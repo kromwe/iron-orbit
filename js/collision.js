@@ -1,0 +1,165 @@
+'use strict';
+
+const mechSpriteHeight = 104;
+const mechSpriteWidths = [[365,484],[369,472],[394,490],[374,500],[354,496],[405,497]]
+  .map(([width, height]) => mechSpriteHeight * width / height);
+
+// Torso/armor and two leg sections, traced in percentage coordinates on the original right-facing art.
+const chassisSections = [
+  [[[23,13],[55,9],[69,18],[78,34],[67,52],[47,57],[26,43],[12,31]], [[33,55],[48,54],[49,69],[32,95],[19,97],[15,78]], [[58,54],[72,51],[78,65],[89,92],[83,98],[66,89],[57,72]]],
+  [[[16,13],[48,6],[67,11],[82,23],[78,39],[60,53],[37,49],[11,32]], [[31,52],[49,57],[45,72],[37,97],[15,96],[17,74]], [[62,52],[75,54],[82,72],[91,94],[85,99],[58,93],[57,70]]],
+  [[[19,8],[40,4],[60,12],[82,16],[82,37],[73,50],[52,59],[25,52],[14,30]], [[29,56],[52,55],[47,73],[39,96],[7,96],[10,84],[18,67]], [[58,55],[78,55],[86,73],[96,91],[89,96],[59,91],[53,70]]],
+  [[[21,13],[43,8],[61,15],[65,28],[77,41],[78,49],[58,54],[39,60],[29,48],[15,31]], [[25,58],[45,55],[50,62],[41,83],[38,99],[11,98],[8,81]], [[57,57],[76,56],[78,70],[92,92],[89,98],[53,96],[53,76]]],
+  [[[28,16],[47,14],[56,7],[68,13],[76,26],[83,38],[73,48],[61,55],[45,53],[26,42],[23,31]], [[31,58],[51,53],[49,67],[38,79],[36,96],[17,94],[19,79]], [[63,56],[77,52],[85,63],[79,74],[92,88],[94,95],[71,92],[60,74]]],
+  [[[21,14],[40,8],[56,14],[65,25],[74,35],[77,45],[91,50],[77,59],[42,60],[16,49],[8,31]], [[25,57],[51,53],[49,73],[46,98],[3,98],[4,82],[13,68]], [[58,57],[79,57],[84,70],[97,92],[90,99],[55,99],[54,77]]],
+];
+
+// Convex pieces keep the narrow-phase segment clipping inexpensive. Leg gaps remain empty.
+function convexHull(points) {
+  const sorted = [...points].sort(([x, y], [a, b]) => x - a || y - b);
+  const half = order => {
+    const hull = [];
+    for (const point of order) {
+      while (hull.length >= 2) {
+        const [a, b] = hull.slice(-2);
+        if ((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]) > 0) break;
+        hull.pop();
+      }
+      hull.push(point);
+    }
+    return hull.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+const mechHitPieces = chassisSections.map((sections, type) => sections.map(section =>
+  convexHull(section).map(([x, y]) => [(x / 100 - .5) * mechSpriteWidths[type], (y / 100 - 1) * mechSpriteHeight])));
+
+function collisionBodies() {
+  return units.filter(unit => unit.hp > 0).map(unit => ({
+    unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t,
+  }));
+}
+
+function segmentBoxTime(x, y, dx, dy, left, top, right, bottom, limit) {
+  let enter = 0, exit = limit;
+  if (!dx) {
+    if (x < left || x > right) return Infinity;
+  } else {
+    const a = (left - x) / dx, b = (right - x) / dx;
+    enter = Math.max(enter, Math.min(a, b));
+    exit = Math.min(exit, Math.max(a, b));
+  }
+  if (!dy) {
+    if (y < top || y > bottom) return Infinity;
+  } else {
+    const a = (top - y) / dy, b = (bottom - y) / dy;
+    enter = Math.max(enter, Math.min(a, b));
+    exit = Math.min(exit, Math.max(a, b));
+  }
+  return enter <= exit ? enter : Infinity;
+}
+
+function segmentPolygonTime(x, y, dx, dy, polygon, limit) {
+  let enter = 0, exit = limit;
+  let [ax, ay] = polygon[polygon.length - 1];
+  for (const [bx, by] of polygon) {
+    const ex = bx - ax, ey = by - ay;
+    const side = ex * (y - ay) - ey * (x - ax);
+    const change = ex * dy - ey * dx;
+    if (change > 0) enter = Math.max(enter, -side / change);
+    else if (change < 0) exit = Math.min(exit, -side / change);
+    else if (side < 0) return Infinity;
+    if (enter > exit) return Infinity;
+    ax = bx;
+    ay = by;
+  }
+  return enter;
+}
+
+function terrainContactTime(x, y, dx, dy, limit) {
+  let gap = y - ground(x);
+  if (gap >= 0) return 0;
+  if (!dx) return dy > 0 && -gap / dy <= limit ? -gap / dy : Infinity;
+
+  const direction = dx > 0 ? 1 : -1;
+  let column = direction > 0 ? Math.floor(x) + 1 : Math.ceil(x) - 1;
+  let previous = 0;
+  while (previous < limit) {
+    const time = Math.min(limit, (column - x) / dx);
+    const nextGap = y + dy * time - ground(x + dx * time);
+    if (nextGap >= 0) return previous + (time - previous) * -gap / (nextGap - gap);
+    previous = time;
+    gap = nextGap;
+    column += direction;
+  }
+  return Infinity;
+}
+
+function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinity, aircraft = null) {
+  const dx = s.x - fromX, dy = s.y - fromY;
+  const boundary = dx > 0 ? (W - fromX) / dx : dx < 0 ? -fromX / dx : Infinity;
+  const limit = Math.min(1, boundary);
+  if (limit < 0) return null;
+
+  let kind, unit;
+  let time = s.age > projectileTuning.maxAge || Math.max(fromY, fromY + dy * limit) < terrainTop
+    ? Infinity : terrainContactTime(fromX, fromY, dx, dy, limit);
+  if (time !== Infinity) kind = 'terrain';
+
+  if (s.age <= projectileTuning.maxAge) {
+    const minX = Math.min(fromX, s.x), maxX = Math.max(fromX, s.x);
+    const minY = Math.min(fromY, s.y), maxY = Math.max(fromY, s.y);
+    for (const body of bodies) {
+      if (s.age <= 5 && body.unit === shooter) continue;
+      const halfWidth = mechSpriteWidths[body.type] / 2;
+      if (maxX < body.x - halfWidth || minX > body.x + halfWidth ||
+          maxY < body.y - mechSpriteHeight || minY > body.y) continue;
+      const localX = (fromX - body.x) * body.facing;
+      const localDX = dx * body.facing;
+      for (const polygon of mechHitPieces[body.type]) {
+        const candidate = segmentPolygonTime(localX, fromY - body.y, localDX, dy, polygon, Math.min(time, limit));
+        if (candidate < time) {
+          time = candidate;
+          unit = body.unit;
+          kind = 'mech';
+        }
+      }
+    }
+  }
+  if (aircraft) {
+    const intercept = segmentBoxTime(fromX, fromY, dx, dy, aircraft.x - 78, aircraft.y - 23,
+      aircraft.x + 78, aircraft.y + 23, limit);
+    if (intercept < time) {
+      time = intercept;
+      kind = 'supply';
+      unit = null;
+    }
+  }
+
+  return kind ? {kind, unit, x: fromX + dx * time, y: fromY + dy * time} : null;
+}
+
+const showCollisionGeometry = new URLSearchParams(location.search).get('debugCollision') === '1';
+
+function drawCollisionGeometry() {
+  if (!showCollisionGeometry) return;
+  g.save();
+  g.strokeStyle = '#55f4ea';
+  g.fillStyle = '#55f4ea22';
+  g.lineWidth = 1.5;
+  for (const body of collisionBodies()) {
+    g.save();
+    g.translate(body.x, body.y);
+    g.scale(body.facing, 1);
+    for (const polygon of mechHitPieces[body.type]) {
+      g.beginPath();
+      polygon.forEach(([x,y], i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
+  }
+  g.restore();
+}
