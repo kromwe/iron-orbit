@@ -78,3 +78,9 @@ The terrain was rendered as a polyline, while collision rounded x to one sample.
 A directly contacted mech takes the weapon's existing listed damage, limited by remaining HP. Other mechs retain the existing distance falloff and blast radius. The AI retains its search grid, target policy, difficulty offsets, and weapon probabilities. It favors body hits over misses and separates grazing from centered hits in its ranking.
 
 `js/terrain.js` applies a feathered bowl to the existing terrain samples. The width varies slightly on either side. Depth softens near the excavation limit, and a slope limit on fresh cuts protects steep overlaps. Excavation never fills terrain, and sprites retain their ground anchor without falling or taking environmental damage. Deterministic dust, debris and scorch use the existing effect timer and terrain palettes. No new visual state is serialized.
+
+## Vanguard sprite rig and resupply notice
+
+The Vanguard body uses the existing 104 px ground anchor and its source aspect ratio. The weapon is placed around pixel (68, 60.5) of its source image. Its rendered scale maps the horizontal barrel center at (326.5, 60.5) to the existing muzzle distance. The rig therefore shares the old mount with live and AI launches and the dotted reference. Only the Vanguard has the new body hull, and the weapon graphic remains outside the body collision geometry. The supplied wreck artwork already contains smoke and fire. Rendering masks a detached fragment at the left edge and skips the generic wreck plume for this chassis.
+
+The resupply banner is transient UI state. It counts 300 unpaused 60 Hz ticks even between shots and clears early when turn rotation returns to its recipient. Starting or loading a battle clears the banner and ignores legacy banner fields. Supply state and awarded health and ammunition remain in the manual checkpoint. The release verifier also checks the three versioned prototype PNGs.

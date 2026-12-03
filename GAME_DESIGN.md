@@ -1,6 +1,6 @@
 # Game design
 
-This document describes the implemented v2.9.4 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+This document describes the implemented v2.9.5 game. Planned mechanics are in [Roadmap](ROADMAP.md).
 
 ## Battles and controls
 
@@ -97,3 +97,9 @@ Successful hits flash at the damaged mech and retain the floating damage number.
 Shells sweep between their 60 Hz simulation positions. The first terrain, living body, or eligible supply aircraft contact resolves the shot. The collision silhouettes cover each chassis's major plates and legs. Narrow ornaments and some small gaps are approximated. A shell that enters an armor section deals its weapon's listed direct damage. Blast-only victims retain the existing distance falloff. Wrecks remain visual only.
 
 Crater depth and width follow the existing blast settings. Bowls blend into slopes and previous excavation without filling them. High airbursts can deal damage without reaching the ground. Terrain impacts leave brief debris, dust, and surface scorching. Mechs remain anchored to their current ground height. Add `?debugCollision=1` to the game URL to inspect body geometry while testing.
+
+## v2.9.5 Vanguard prototype
+
+The XR-01 Vanguard uses a separate body and rotating weapon in the chassis preview, briefing and battle. It keeps its existing launch geometry, health and loadout. Collision sections follow the new body's armor and legs. Damage wear still follows HP and decreases after repairs. At zero HP the Vanguard uses the supplied wreck, with its smoke and fire baked into the art.
+
+A successful aircraft interception shows the repair and ammunition awards for up to five seconds of unpaused battle time. The banner clears sooner when the recipient's next turn starts. Loading and deploying begin with no banner. Awarded health and ammunition remain in effect.

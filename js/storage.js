@@ -79,6 +79,11 @@ function applyCheckpoint({state, raw, error}) {
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   supply ||= makeSupply();
+  clearResupplyNotice();
+  // Old checkpoints stored the banner alongside the aircraft state.
+  delete supply.ttl;
+  delete supply.message;
+  delete supply.detail;
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= .35)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;

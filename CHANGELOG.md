@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.9.5 — Vanguard visual prototype
+
+- Add the supplied XR-01 Vanguard body, rotating weapon and wreck, with recalibrated body collision.
+- Align the visible barrel with the existing launch point and dotted aiming reference.
+- Limit resupply announcements to five unpaused seconds or the recipient’s next turn.
+- Verify the three new PNGs in the v10 offline release.
+
 ## v2.9.4 — Collision and terrain
 
 - Sweep projectiles through chassis-specific body geometry, terrain, and eligible supply interceptions.

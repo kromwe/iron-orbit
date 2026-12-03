@@ -16,7 +16,7 @@ function engine(root){
   evalIn(`const W=1100,H=510; let g;
     let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true,paused=false,acc=0,last=0;
     const $=id=>document.getElementById(id);
-    function beep(){} function sync(){} function hitSupply(){return false} function interceptableSupply(){return null} function makeSupply(){return {state:'waiting'}} function showMatch(){}
+    function beep(){} function sync(){} function clearResupplyNotice(){} function hitSupply(){return false} function interceptableSupply(){return null} function makeSupply(){return {state:'waiting'}} function showMatch(){}
     function mechAt(x,t,angle,power,ai=false){return {x,t,angle,power,ai,hp:types[t][1],max:types[t][1],ammo:arsenal({t}).map(w=>w[3]),credits:0}}
     function seedRandom(s){Math.random=()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/2**32);}
   `);
