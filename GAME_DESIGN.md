@@ -63,3 +63,15 @@ node tests/phase1-physics.cjs /path/to/v2.8.4-checkout
 ```
 
 The harness uses deterministic randomness and the 60 Hz tick functions. The 970 px reach sweep uses four terrain seeds across every biome, chassis, direction, and the two wind limits plus calm. It samples angles of 5°–85° in 2° increments and powers of 30%–100% in two-point increments. At least one damaging shot was available in 432 of 576 v2.8.4 cases and all 576 v2.9 cases. This sweep covers the starting layout and leaves later terrain changes and other layouts to playtesting.
+
+## v2.9.1 pause and firing controls
+
+Press **MENU** or **Escape** to pause a battle. The battle and any pending computer turn hold in place until **Resume Game**. **Save Game** writes the manual checkpoint when the turn is stable. During a shot, the menu explains that it must finish first. **Load Game** asks before replacing an active battle with the checkpoint. Mission Control offers **Resume autosave** and **Load manual checkpoint**. A stable exit attempts an autosave. Leaving during a shot, or after a failed autosave, needs confirmation.
+
+| Surviving opponent positions | Allowed angle |
+| --- | --- |
+| Right only | 0°–90° |
+| Left only | 90°–180° |
+| Both sides | 0°–180° |
+
+A two-sided mech keeps its last facing when the aim reaches exactly 90°. A one-sided mech faces its opponents at 90°. Destroyed opponents stop affecting the range. Spread weapons still launch three pellets from the current weapon's facing, with the central pellet following the dotted reference. An outer pellet that would leave the allowed range clamps to its edge and may overlap another pellet there.

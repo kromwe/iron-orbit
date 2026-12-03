@@ -36,3 +36,11 @@ Keep declarations, random calls, and mutations in their existing execution order
 Combat supplies shared muzzle geometry, projectile integration, expiry, and terrain/unit collision predicates to the live simulation and the AI search. The AI evaluates candidate shots without running impact effects or mutating units or supply. Its nearest-target policy, search grid, difficulty error, and weapon-selection probabilities are retained. Live shots check for a supply interception before expiry and ordinary collisions.
 
 Rendering uses the same muzzle geometry for a straight, power-scaled aiming reference. The reference reads the active unit and match status and uses only Canvas draw operations. It has no simulation or persistence state. The gravity HUD reports the multiplier of Highlands gravity. Wind reports the acceleration used by each tick in pixels per tick squared. Storage identifies legacy tuning through the existing biome and gravity fields and normalizes wind when restoring a v2.8.4 save.
+
+## Pause and checkpoints
+
+The native modal in `index.html` keeps focus inside the pause menu. The game loop tracks the current frame timestamp while paused and skips simulation and drawing. Resume resets the clock anchor and retains the sub-tick remainder. The AI owns one pending job and its remaining delay. Pause clears its timer, Resume rearms it, and deployment, restore, and exit discard it. The callback checks both the match token and its own timer before taking a turn.
+
+Storage shares a snapshot between automatic and manual saving. Autosaves use `ironOrbit2`. Manual checkpoints use `ironOrbit2Manual` and include the selected weapon. Restore validates the snapshot before replacing a battle. Angle and optional facing data live with the unit. Older units acquire facing when their aim is normalized, and legacy wind migration still applies.
+
+Combat determines each live unit's angle range from surviving opponent positions. Input handlers and the AI clamp to that range. On impact, the engine updates those ranges after applying damage. The muzzle, mech renderer, and guide share the active facing. At exactly 90° a two-sided unit keeps its previous facing.

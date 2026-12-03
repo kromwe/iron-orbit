@@ -68,7 +68,7 @@ units.forEach(mech);for(let p of particles){g.globalAlpha=Math.min(1,p.life/15);
 let vignette=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.65);vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#02081188');g.fillStyle=vignette;g.fillRect(0,0,W,H);battleHUD();units.forEach(healthHUD);damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineWidth=4;g.strokeStyle="#101820";g.fillStyle=d.color||"#ffad82";let label="-"+d.hit+" HP";g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();shots.forEach(drawAmmo);}
 function drawAimReference() {
   const active = units[turn];
-  if (!inMatch || busy || over || !active || active.ai || active.hp <= 0) return;
+  if (!inMatch || paused || busy || over || !active || active.ai || active.hp <= 0) return;
 
   const {x, y, dx, dy} = muzzleVector(active, active.angle);
   const length = 42 + active.power * 1.18;
