@@ -10,12 +10,11 @@ function sync(selected = +$('weapon').value){
   $('angle').max = max;
   hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&u.ammo[selected]?selected:0;let lock=busy||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
 function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${['Standard shell','Wide explosive','Triple spread','Energy pulse','Focused heavy impact'][a[4]]}`;} $('weapon').onchange=weaponStats;
-function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish(){busy=false;let alive=units.filter(u=>u.hp>0);if(alive.length<=1){over=true;notice=alive.length?`P${units.indexOf(alive[0])+1} VICTORY${mode==='campaign'&&round===(campaign?.length||8)&&alive[0]===units[0]?' · CAMPAIGN COMPLETE':''}`:'Mutual destruction';}else if(mode==='campaign'&&units[0].hp<=0){over=true;notice='Campaign defeated'}else{let previous=turn;do{turn=(turn+1)%units.length}while(units[turn].hp<=0);if(turn<=previous){combatRound++;newWind()}}sync();save();schedule()}
+function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish(){busy=false;let alive=units.filter(u=>u.hp>0);if(alive.length<=1){over=true;notice=alive.length?`P${units.indexOf(alive[0])+1} VICTORY${mode==='campaign'&&round===(campaign?.length||8)&&alive[0]===units[0]?' · CAMPAIGN COMPLETE':''}`:'Mutual destruction';}else if(mode==='campaign'&&units[0].hp<=0){over=true;notice='Campaign defeated'}else{let previous=turn;do{turn=(turn+1)%units.length}while(units[turn].hp<=0);if(turn<=previous){combatRound++;newWind()}}sync();schedule()}
 
 function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
-  if (busy && !confirm('Return to Mission Control? The current shot and any unsaved progress will be lost.')) return;
-  if (!busy && inMatch && !save() &&
-      !confirm('The autosave could not be written. Return to Mission Control and lose any unsaved progress?')) return;
+  if (inMatch && hasUnsavedProgress() &&
+      !confirm('Return to Mission Control? Unsaved progress will be lost.')) return;
 
   cancelAI();
   if (paused) closePause(false);
@@ -27,18 +26,19 @@ function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioCon
   $('story').hidden = true;
   $('chassis').disabled = false;
   $('menuStatus').textContent = '';
+  refreshLoadButtons();
   preview();
 }
 
 function openPause() {
   if (!inMatch || paused) return;
 
-  const latest = latestCheckpoint();
   paused = true;
   pauseAI();
   $('pauseSave').disabled = busy;
-  $('pauseLoad').disabled = !latest.state;
-  $('pauseStatus').textContent = busy ? 'Finish the current shot before saving.' : (latest.error || '');
+  const checkpoint = refreshLoadButtons();
+  $('pauseStatus').textContent = busy ? 'Finish the current shot before saving.' :
+    (checkpoint.error || (hasUnsavedProgress() ? 'Unsaved progress.' : ''));
   $('pauseMenu').showModal();
 }
 
@@ -53,20 +53,30 @@ function closePause(resume = true) {
 
 function saveManualCheckpoint() {
   if (!paused || busy) return;
-  const saved = save(manualSaveKey);
+  const saved = saveCheckpoint();
   $('pauseStatus').textContent = saved ? 'GAME SAVED' : 'Could not save the game. Check browser storage and try again.';
-  if (saved) $('pauseLoad').disabled = false;
+  refreshLoadButtons();
 }
 
-function loadLatestCheckpoint() {
+function refreshLoadButtons() {
+  const result = readCheckpoint();
+  const ready = battleArtReady && !document.documentElement.hasAttribute('data-release-load-failed');
+  $('resume').disabled = !ready || !result.state;
+  $('pauseLoad').disabled = !result.state;
+  if (!inMatch && ready) {
+    $('menuStatus').textContent = result.state || result.error === 'No manual save available.' ? '' : result.error;
+  }
+  return result;
+}
+
+function loadManualCheckpoint() {
   if (!paused) return;
-  const {state, error} = latestCheckpoint();
-  if (!state) {
-    $('pauseLoad').disabled = true;
-    $('pauseStatus').textContent = error;
+  const result = refreshLoadButtons();
+  if (!result.state) {
+    $('pauseStatus').textContent = result.error;
     return;
   }
-  if (confirm('Load the latest saved game? The current battle will be replaced.')) applyCheckpoint(state);
+  if (confirm('Load the manual save? The current battle will be replaced.')) applyCheckpoint(result);
 }
 
 function localConfig(){let local=$('mode').value==='local';$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
@@ -82,7 +92,10 @@ function bindControls() {
   $('pauseMain').onclick = showMenu;
   $('pauseResume').onclick = () => closePause();
   $('pauseSave').onclick = saveManualCheckpoint;
-  $('pauseLoad').onclick = loadLatestCheckpoint;
+  $('pauseLoad').onclick = loadManualCheckpoint;
+  window.addEventListener('storage', event => {
+    if (event.key === manualSaveKey || event.key === null) refreshLoadButtons();
+  });
   $('pauseMenu').addEventListener('cancel', event => {
     event.preventDefault();
     closePause();

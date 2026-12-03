@@ -1,6 +1,6 @@
 # Game design
 
-This document describes the implemented v2.9.2 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+This document describes the implemented v2.9.3 game. Planned mechanics are in [Roadmap](ROADMAP.md).
 
 ## Battles and controls
 
@@ -47,12 +47,12 @@ When a living human-controlled mech drops to 35% health or lower, the supply del
 
 ## Presentation and saves
 
-Canvas draws the battle, terrain, mech and weapon art, HUD, previews, and briefing scenes. Web Audio synthesizes effects. The game saves deployment and completed turns to the browser's local storage. Returning to the menu during a shot can discard the shot and resume from the last saved turn.
+Canvas draws the battle, terrain, mech and weapon art, HUD, previews, and briefing scenes. Web Audio synthesizes effects. Only Save Game writes progress to browser storage. Returning to the menu with unsaved progress requires confirmation.
 
 
-### Resuming a v2.8.4 battle
+### Legacy wind tuning in save data
 
-The save still uses `ironOrbit2` and the same fields. On restore, gravity is recalculated from the biome. The saved gravity identifies the old tuning, so a legacy wind retains its direction and approximate fraction of the old maximum at the new scale. For example, `-0.055` becomes `-0.018`. The result is rounded to 0.001 px/tick². A v2.9 save written after restoring uses the current scale and resumes without a second conversion.
+Restoring compatible manual checkpoint data recalculates gravity from the biome. Legacy automatic saves under `ironOrbit2` are ignored. The saved gravity identifies the old tuning, so a legacy wind retains its direction and approximate fraction of the old maximum at the new scale. For example, `-0.055` becomes `-0.018`. The result is rounded to 0.001 px/tick². A v2.9 save written after restoring uses the current scale and resumes without a second conversion.
 
 ### Reproduce the physics comparison
 
@@ -66,7 +66,7 @@ The harness uses deterministic randomness and the 60 Hz tick functions. The 970 
 
 ## v2.9.1 pause and firing controls
 
-Press **MENU** or **Escape** to pause a battle. The battle and any pending computer turn hold in place until **Resume Game**. **Save Game** writes the manual checkpoint when the turn is stable. During a shot, the menu explains that it must finish first. **Load Game** asks before replacing an active battle with the checkpoint. Mission Control offers a single **Load Game** action. A stable exit attempts an autosave. Leaving during a shot, or after a failed autosave, needs confirmation.
+Press **MENU** or **Escape** to pause a battle. The battle and any pending computer turn hold in place until **Resume Game**. **Save Game** writes the manual checkpoint when the turn is stable. During a shot, the menu explains that it must finish first. **Load Game** asks before replacing an active battle with the checkpoint. Mission Control offers a single **Load Game** action. Leaving with unsaved progress needs confirmation. Canceling keeps the pause menu open.
 
 | Surviving opponent positions | Allowed angle |
 | --- | --- |
@@ -90,4 +90,4 @@ A two-sided mech keeps its last facing when the aim reaches exactly 90°. A one-
 
 Successful hits flash at the damaged mech and retain the floating damage number. Resupply can move a surviving mech into a lighter wear stage. Destroyed mechs stay visible as wreckage without blocking shots. Loaded wreckage shows smoke and fire without replaying the burst.
 
-**Load Game** chooses the newest valid successful save from the automatic and manual slots. Writes include an ordering timestamp, increasing it when two saves share a millisecond or the clock moves backwards. A valid timestamped save takes precedence over a legacy save. If both valid slots lack timestamps or tie, the manual checkpoint takes precedence. An invalid latest slot can fall back to the other valid slot. Loading over an active battle requires confirmation.
+**Load Game** restores the single valid manual checkpoint. Save Game replaces that checkpoint only after the storage write succeeds. A missing or invalid checkpoint disables Load Game. Progress may be saved between shots, and loading over an active battle requires confirmation. Existing v2.9.1 and v2.9.2 manual saves remain compatible. An update preserves the save and waits for the game pages to close.

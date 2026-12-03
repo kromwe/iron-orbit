@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.3 — Manual saves and release updates
+
+- Keep one explicit manual checkpoint and warn before discarding unsaved progress.
+- Pin release files by version and integrity hash and keep the previous release active through failed installs.
+- Notify players of a ready update and activate it when earlier game pages close.
+
 ## v2.9.2 — Phase 2: Mech damage and destruction
 
 - Added HP-based armor wear, hit flashes, and destruction bursts for all six chassis.

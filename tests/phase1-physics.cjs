@@ -124,10 +124,10 @@ next(`(() => {
  }
  // Restore a v2.8.4-shaped save and round trip a v2.9 save.
  const imported={terrain,units:[mechAt(65,0,35,80),mechAt(1035,1,135,65)],turn:0,wind:-.055,gravity:.19*worlds['Ruined city'][1],round:1,mode:'local',biome:'Ruined city',over:false,combatRound:1,campaign:null,supply:{state:'waiting'},difficulty:'Hard'};
- storage.set('ironOrbit2',JSON.stringify(imported));restore();
+ storage.set('ironOrbit2Manual',JSON.stringify(imported));restore();
  check(Math.abs(wind+.018)<1e-10&&gravity===biomeGravity('Ruined city')&&units[0].angle===35,'legacy restore');
- save();const current=JSON.parse(storage.get('ironOrbit2'));
- check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => key !== 'savedAt').sort()),'save schema');
+ saveCheckpoint();const current=JSON.parse(storage.get('ironOrbit2Manual'));
+ check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => key !== 'weapon').sort()),'save schema');
  restore();check(wind===current.wind&&gravity===current.gravity,'current restore');
  console.log(samples+' exact trajectory cases, guide direction/length/visibility, '+count+' spread loadouts, save migration');
 })()`);

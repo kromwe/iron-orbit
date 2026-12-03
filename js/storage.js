@@ -1,38 +1,46 @@
 'use strict';
 
-const autoSaveKey = 'ironOrbit2';
 const manualSaveKey = 'ironOrbit2Manual';
+let savedBattle = null;
 
 function checkpoint() {
   return {
     terrain, units, turn, wind, gravity, round, mode, biome, over,
     combatRound, campaign, supply, difficulty: $('diff').value,
+    weapon: +$('weapon').value,
   };
 }
 
-function save(key = autoSaveKey) {
+function rememberCheckpoint(raw) {
+  savedBattle = {raw, token, snapshot: JSON.stringify(checkpoint())};
+}
+
+function hasUnsavedProgress() {
+  return busy || !savedBattle || savedBattle.token !== token ||
+    savedBattle.snapshot !== JSON.stringify(checkpoint()) || readCheckpoint().raw !== savedBattle.raw;
+}
+
+function saveCheckpoint() {
   try {
-    const state = checkpoint();
-    const {state: previous} = latestCheckpoint();
-    state.savedAt = Math.max(Date.now(), checkpointTime(previous) + 1);
-    if (key === manualSaveKey) state.weapon = +$('weapon').value;
-    localStorage.setItem(key, JSON.stringify(state));
+    const raw = JSON.stringify(checkpoint());
+    localStorage.setItem(manualSaveKey, raw);
+    rememberCheckpoint(raw);
     return true;
   } catch {
     return false;
   }
 }
 
-function readCheckpoint(key) {
+function readCheckpoint() {
   try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return {error: 'No saved battle available.'};
+    const raw = localStorage.getItem(manualSaveKey);
+    if (raw === null) return {error: 'No manual save available.'};
 
     const state = JSON.parse(raw);
-    if (!validCheckpoint(state)) return {error: 'Saved battle is invalid.'};
-    return {state};
+    if (!validCheckpoint(state)) return {error: 'The manual save is invalid.'};
+    return {state, raw};
   } catch (error) {
-    return {error: error instanceof SyntaxError ? 'Saved battle is invalid.' : 'Save storage is unavailable.'};
+    return {error: error instanceof SyntaxError ? 'The manual save is invalid.' : 'Save storage is unavailable.'};
   }
 }
 
@@ -54,28 +62,11 @@ function validCheckpoint(state) {
     Array.isArray(unit.ammo) && unit.ammo.length === 4 && unit.ammo.every(Number.isFinite));
 }
 
-function checkpointTime(state) {
-  return Number.isSafeInteger(state?.savedAt) && state.savedAt > 0 ? state.savedAt : 0;
-}
-
-function latestCheckpoint() {
-  const manual = readCheckpoint(manualSaveKey);
-  const automatic = readCheckpoint(autoSaveKey);
-  if (!manual.state && !automatic.state) {
-    const noSave = 'No saved battle available.';
-    return {error: [manual.error, automatic.error].find(error => error !== noSave) || noSave};
-  }
-  if (!manual.state) return automatic;
-  if (!automatic.state) return manual;
-  return checkpointTime(automatic.state) > checkpointTime(manual.state) ? automatic : manual;
-}
-
 function restore() {
-  const {state, error} = latestCheckpoint();
-  return applyCheckpoint(state, error);
+  return applyCheckpoint(readCheckpoint());
 }
 
-function applyCheckpoint(state, error) {
+function applyCheckpoint({state, raw, error}) {
   if (!state) {
     $(paused ? 'pauseStatus' : 'menuStatus').textContent = error;
     return false;
@@ -106,6 +97,7 @@ function applyCheckpoint(state, error) {
   notice = 'Saved battle restored';
   showMatch();
   sync(state.weapon);
+  rememberCheckpoint(raw);
   schedule();
   return true;
 }
