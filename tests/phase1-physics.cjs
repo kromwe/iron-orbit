@@ -1,4 +1,4 @@
-const {readFileSync}=require('node:fs');
+const {existsSync, readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const assert=require('node:assert/strict');
@@ -10,6 +10,8 @@ function engine(root){
   for(const file of ['config','combat','ai','rendering','storage']){
     evalIn(readFileSync(root+'/js/'+file+'.js','utf8'));
   }
+  const mechDamage = path.join(root, 'js/mech-damage.js');
+  if (existsSync(mechDamage)) evalIn(readFileSync(mechDamage, 'utf8'));
   evalIn(`const W=1100,H=510; let g;
     let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true,paused=false,acc=0,last=0;
     const $=id=>document.getElementById(id);
@@ -125,7 +127,7 @@ next(`(() => {
  storage.set('ironOrbit2',JSON.stringify(imported));restore();
  check(Math.abs(wind+.018)<1e-10&&gravity===biomeGravity('Ruined city')&&units[0].angle===35,'legacy restore');
  save();const current=JSON.parse(storage.get('ironOrbit2'));
- check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).sort()),'save schema');
+ check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => key !== 'savedAt').sort()),'save schema');
  restore();check(wind===current.wind&&gravity===current.gravity,'current restore');
  console.log(samples+' exact trajectory cases, guide direction/length/visibility, '+count+' spread loadouts, save migration');
 })()`);

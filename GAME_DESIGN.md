@@ -1,6 +1,6 @@
 # Game design
 
-This document describes the implemented v2.9 Phase 1 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+This document describes the implemented v2.9.2 game. Planned mechanics are in [Roadmap](ROADMAP.md).
 
 ## Battles and controls
 
@@ -66,7 +66,7 @@ The harness uses deterministic randomness and the 60 Hz tick functions. The 970 
 
 ## v2.9.1 pause and firing controls
 
-Press **MENU** or **Escape** to pause a battle. The battle and any pending computer turn hold in place until **Resume Game**. **Save Game** writes the manual checkpoint when the turn is stable. During a shot, the menu explains that it must finish first. **Load Game** asks before replacing an active battle with the checkpoint. Mission Control offers **Resume autosave** and **Load manual checkpoint**. A stable exit attempts an autosave. Leaving during a shot, or after a failed autosave, needs confirmation.
+Press **MENU** or **Escape** to pause a battle. The battle and any pending computer turn hold in place until **Resume Game**. **Save Game** writes the manual checkpoint when the turn is stable. During a shot, the menu explains that it must finish first. **Load Game** asks before replacing an active battle with the checkpoint. Mission Control offers a single **Load Game** action. A stable exit attempts an autosave. Leaving during a shot, or after a failed autosave, needs confirmation.
 
 | Surviving opponent positions | Allowed angle |
 | --- | --- |
@@ -75,3 +75,19 @@ Press **MENU** or **Escape** to pause a battle. The battle and any pending compu
 | Both sides | 0°–180° |
 
 A two-sided mech keeps its last facing when the aim reaches exactly 90°. A one-sided mech faces its opponents at 90°. Destroyed opponents stop affecting the range. Spread weapons still launch three pellets from the current weapon's facing, with the central pellet following the dotted reference. An outer pellet that would leave the allowed range clamps to its edge and may overlap another pellet there.
+
+
+## v2.9.2 mech damage and loading
+
+| HP remaining | Battle appearance |
+| --- | --- |
+| 100% | Pristine chassis |
+| Above 75% and below 100% | Minor scorch marks and scraped plating |
+| Above 50% through 75% | More pronounced armor damage and occasional sparks |
+| Above 25% through 50% | Blackened armor, sparks, and light smoke |
+| Above 0% through 25% | Severe damage, heavy smoke, and electrical sparks |
+| 0% | Destruction burst followed by a burning wreck and no overhead status |
+
+Successful hits flash at the damaged mech and retain the floating damage number. Resupply can move a surviving mech into a lighter wear stage. Destroyed mechs stay visible as wreckage without blocking shots. Loaded wreckage shows smoke and fire without replaying the burst.
+
+**Load Game** chooses the newest valid successful save from the automatic and manual slots. Writes include an ordering timestamp, increasing it when two saves share a millisecond or the clock moves backwards. A valid timestamped save takes precedence over a legacy save. If both valid slots lack timestamps or tie, the manual checkpoint takes precedence. An invalid latest slot can fall back to the other valid slot. Loading over an active battle requires confirmation.

@@ -33,12 +33,12 @@ function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioCon
 function openPause() {
   if (!inMatch || paused) return;
 
-  const manual = readCheckpoint(manualSaveKey);
+  const latest = latestCheckpoint();
   paused = true;
   pauseAI();
   $('pauseSave').disabled = busy;
-  $('pauseLoad').disabled = !manual.state;
-  $('pauseStatus').textContent = busy ? 'Finish the current shot before saving.' : (manual.error || '');
+  $('pauseLoad').disabled = !latest.state;
+  $('pauseStatus').textContent = busy ? 'Finish the current shot before saving.' : (latest.error || '');
   $('pauseMenu').showModal();
 }
 
@@ -58,15 +58,15 @@ function saveManualCheckpoint() {
   if (saved) $('pauseLoad').disabled = false;
 }
 
-function loadManualCheckpoint() {
+function loadLatestCheckpoint() {
   if (!paused) return;
-  const {state, error} = readCheckpoint(manualSaveKey);
+  const {state, error} = latestCheckpoint();
   if (!state) {
     $('pauseLoad').disabled = true;
     $('pauseStatus').textContent = error;
     return;
   }
-  if (confirm('Load the manual checkpoint? The current battle will be replaced.')) applyCheckpoint(state);
+  if (confirm('Load the latest saved game? The current battle will be replaced.')) applyCheckpoint(state);
 }
 
 function localConfig(){let local=$('mode').value==='local';$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
@@ -77,13 +77,12 @@ function bindControls() {
   $('chassis').onchange = preview;
   $('new').onclick = () => $('mode').value === 'campaign' ? briefing() : deploy();
   $('resume').onclick = () => restore();
-  $('loadManual').onclick = () => restore(manualSaveKey);
   $('menuBack').onclick = openPause;
   $('resultMenu').onclick = showMenu;
   $('pauseMain').onclick = showMenu;
   $('pauseResume').onclick = () => closePause();
   $('pauseSave').onclick = saveManualCheckpoint;
-  $('pauseLoad').onclick = loadManualCheckpoint;
+  $('pauseLoad').onclick = loadLatestCheckpoint;
   $('pauseMenu').addEventListener('cancel', event => {
     event.preventDefault();
     closePause();

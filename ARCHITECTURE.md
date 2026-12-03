@@ -23,7 +23,7 @@ Weapon behavior, flight, unit damage, and cratering share a combat file because 
 ## Startup and execution order
 
 1. The document creates the game DOM and loads the stylesheet.
-2. Blocking classic scripts declare configuration, story, storage, combat, AI, rendering, supply, and UI in that order. Their functions can reference shared state at call time. The earlier scripts do not use the game DOM at evaluation time.
+2. Blocking classic scripts declare configuration, story, storage, combat, AI, mech damage, rendering, supply, and UI in that order. Their functions can reference shared state at call time. The earlier scripts do not use the game DOM at evaluation time.
 3. `game.js` gets the canvas and populates the combatant and chassis selectors. It starts loading mech and biome art, binds the controls, starts loading supply art, and initializes the local setup. Chassis selection, New Battle, and Resume wait for the image promises.
 4. `audio.js` installs pointer activation, then `register-sw.js` registers the worker on HTTPS. When the images are ready, the core renders the preview, enables the controls, and starts the frame loop.
 5. The loop accumulates time in 60 Hz simulation steps and caps each frame's elapsed contribution at 100 ms. During a shot it ticks supply, steps the active projectiles, and completes the turn when the last projectile ends. It also advances effects and draws once per animation frame.
@@ -41,6 +41,13 @@ Rendering uses the same muzzle geometry for a straight, power-scaled aiming refe
 
 The native modal in `index.html` keeps focus inside the pause menu. The game loop tracks the current frame timestamp while paused and skips simulation and drawing. Resume resets the clock anchor and retains the sub-tick remainder. The AI owns one pending job and its remaining delay. Pause clears its timer, Resume rearms it, and deployment, restore, and exit discard it. The callback checks both the match token and its own timer before taking a turn.
 
-Storage shares a snapshot between automatic and manual saving. Autosaves use `ironOrbit2`. Manual checkpoints use `ironOrbit2Manual` and include the selected weapon. Restore validates the snapshot before replacing a battle. Angle and optional facing data live with the unit. Older units acquire facing when their aim is normalized, and legacy wind migration still applies.
+Storage shares a snapshot between automatic and manual saving. Autosaves use `ironOrbit2`. Manual checkpoints use `ironOrbit2Manual` and include the selected weapon. Both Load Game controls validate both snapshots and choose the newest valid checkpoint before replacing a battle. Angle and optional facing data live with the unit. Older units acquire facing when their aim is normalized, and legacy wind migration still applies.
 
 Combat determines each live unit's angle range from surviving opponent positions. Input handlers and the AI clamp to that range. On impact, the engine updates those ranges after applying damage. The muzzle, mech renderer, and guide share the active facing. At exactly 90° a two-sided unit keeps its previous facing.
+
+
+## Mech damage rendering
+
+Positive HP loss queues a short hit effect alongside the existing floating number. The transition from positive HP to zero queues a single destruction burst. Subsequent impacts skip the destroyed unit under the existing collision and damage rules. The game ticks these effects at 60 Hz and pauses them with the rest of the battle. The hit queue and visual tick reset on deployment and load.
+
+The battle renderer derives the wear stage from current HP. It lazily caches alpha-clipped scorch and plating marks on a small offscreen Canvas per chassis and stage. Smoke, electrical sparks, fire, and bursts use deterministic drawing functions and the visual tick. Neither the cache nor the effects use gameplay randomness. At zero HP, the renderer draws the chassis as a collapsed, charred wreck and skips the overhead HUD. Wrecks are visual only and reconstruct from the unit's saved HP and facing without an explosion. Menu previews and briefing scenes use the original art.
