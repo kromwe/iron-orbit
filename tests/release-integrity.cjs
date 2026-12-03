@@ -16,8 +16,9 @@ const checked = new Map([...checkedBlock.matchAll(/'(\.\/[^']+)': '(sha256-[^']+
 const dependencies = [...html.matchAll(/(?:src|href)="(\.\/(?:js|css)\/[^"?]+)([^"]*)"(?: integrity="([^"]+)")?/g)];
 assert.ok(dependencies.length > 0);
 const art = [...read('js/rendering.js').toString().matchAll(/'(\.\/assets\/images\/[^'?]+)\?v=([^']+)'/g)];
-assert.equal(checked.size, dependencies.length + art.length + 2);
-for (const [, file, version] of art) {
+const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
+assert.equal(checked.size, dependencies.length + art.length + audio.length + 2);
+for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);
 }

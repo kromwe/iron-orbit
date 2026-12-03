@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.6 — Theme music
+
+- Loop the original Iron Orbit theme across screens after the first permitted interaction.
+- Synchronize and persist the Mission Control and pause music volume controls.
+- Verify and precache the original theme WAV in the v11 offline release.
+
 ## v2.9.5 — Vanguard visual prototype
 
 - Add the supplied XR-01 Vanguard body, rotating weapon and wreck, with recalibrated body collision.

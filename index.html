@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.9.5"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.9.5 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
-<link rel="stylesheet" href="./css/game.css?v=2.9.5" integrity="sha256-iyyrsru147lCCmABfbikxPKt4Ek5IzZ7Xo784JumN/4=">
+<meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.9.6"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.9.6 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
+<link rel="stylesheet" href="./css/game.css?v=2.9.6" integrity="sha256-mS6pO6KsH40FvQI+4BXNp28K0sE32dFn8zHWp0WDSm0=">
 <script>
   document.addEventListener('error', event => {
     if (!event.target.integrity) return;
@@ -18,7 +18,11 @@
 </script>
 </head>
 <body>
-<main><div id="menu"><h1>IRON ORBIT</h1><small>TACTICAL MECH ARTILLERY / FIELD COMMAND · V2.9.5 · TABLET EDITION</small><br><small>FIELD COMMAND / DEPLOYMENT</small><h2>MISSION CONTROL</h2><div class="menu-grid"><section><label>Mode<select id=mode><option value=campaign>Campaign</option><option value=local>Local multiplayer</option></select></label><label>Combatants<select id=count></select></label><label>Chassis<select id=chassis></select></label><label>Difficulty<select id=diff><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label><label>Battlefield<select id=map><option>Highlands</option><option>Desert</option><option>Ruined city</option><option>Lunar frontier</option></select></label><button id=new disabled>Deploy / New battle</button><button id=resume disabled>LOAD GAME</button></section><div><canvas id="preview" width="420" height="300"></canvas><p id="previewInfo"></p></div></div><div id="localSetup"></div><p id="menuStatus" role="status"></p><p id="menuUpdate" role="status" hidden></p></div><div id="story" hidden><canvas id="scene" width="1100" height="360"></canvas><section style="display:block"><small id="chapter"></small><h2 id="storyTitle"></h2><p id="storyText"></p><button id="storyA"></button> <button id="storyB"></button></section></div><div id="match" hidden><div id=roster hidden></div><div id=env hidden><div><small>PLANET / SECTOR</small><strong id=planetHUD></strong></div><div><small>SURFACE GRAVITY</small><strong id=gravHUD></strong></div><div><small>WIND VECTOR</small><strong id=windHUD></strong></div><div><small>COMBAT ROUND</small><strong id=roundHUD></strong></div></div><div class="arena"><canvas id=c width=1100 height=510></canvas><div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-panel" id="resultPanel"><small>IRON ORBIT // COMBAT REPORT</small><div id="resultIcon"></div><h2 id="resultTitle"></h2><p id="resultDetail"></p><button id="resultAction"></button> <button id="resultMenu">MAIN MENU</button></div></div></div><section class="combat-console"><div id=status></div><label>Angle <span id=av></span><input id=angle type=range min=0 max=180 value=45></label><label>Power <span id=pv></span><input id=power type=range min=5 max=100 value=65></label><select id=weapon hidden aria-label="Selected weapon"></select><div id="weaponCards" aria-label="Weapon selection"></div><span id="weaponStats" style="font:12px monospace;color:#ffc184"></span><button id=fire>FIRE</button><button id=next hidden>Next battle</button><button id="menuBack" title="Pause game" aria-haspopup="dialog">MENU</button></section><p hidden>Angle 0° fires right; 180° fires left. Wind changes after every complete combat round and pushes shells in flight. Planet gravity changes projectile arcs. Select weapons, adjust angle and power, then fire. Intercept the supply ship to recover armor and ammunition. Campaign: complete eight to twelve missions. Keyboard: arrows adjust aim/power, space fires. Use Save Game in the pause menu between shots to save progress.</p><div id=log></div></div></main>
+<main><div id="menu"><h1>IRON ORBIT</h1><small>TACTICAL MECH ARTILLERY / FIELD COMMAND · V2.9.6 · TABLET EDITION</small><br><small>FIELD COMMAND / DEPLOYMENT</small><h2>MISSION CONTROL</h2><div class="menu-grid"><section><label>Mode<select id=mode><option value=campaign>Campaign</option><option value=local>Local multiplayer</option></select></label><label>Combatants<select id=count></select></label><label>Chassis<select id=chassis></select></label><label>Difficulty<select id=diff><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label><label>Battlefield<select id=map><option>Highlands</option><option>Desert</option><option>Ruined city</option><option>Lunar frontier</option></select></label><button id=new disabled>Deploy / New battle</button><button id=resume disabled>LOAD GAME</button>
+<label class="music-volume" for="menuMusicVolume">
+  Music Volume <output id="menuMusicPercent" for="menuMusicVolume">40%</output>
+  <input id="menuMusicVolume" type="range" min="0" max="100" value="40">
+</label></section><div><canvas id="preview" width="420" height="300"></canvas><p id="previewInfo"></p></div></div><div id="localSetup"></div><p id="menuStatus" role="status"></p><p id="menuUpdate" role="status" hidden></p></div><div id="story" hidden><canvas id="scene" width="1100" height="360"></canvas><section style="display:block"><small id="chapter"></small><h2 id="storyTitle"></h2><p id="storyText"></p><button id="storyA"></button> <button id="storyB"></button></section></div><div id="match" hidden><div id=roster hidden></div><div id=env hidden><div><small>PLANET / SECTOR</small><strong id=planetHUD></strong></div><div><small>SURFACE GRAVITY</small><strong id=gravHUD></strong></div><div><small>WIND VECTOR</small><strong id=windHUD></strong></div><div><small>COMBAT ROUND</small><strong id=roundHUD></strong></div></div><div class="arena"><canvas id=c width=1100 height=510></canvas><div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-panel" id="resultPanel"><small>IRON ORBIT // COMBAT REPORT</small><div id="resultIcon"></div><h2 id="resultTitle"></h2><p id="resultDetail"></p><button id="resultAction"></button> <button id="resultMenu">MAIN MENU</button></div></div></div><section class="combat-console"><div id=status></div><label>Angle <span id=av></span><input id=angle type=range min=0 max=180 value=45></label><label>Power <span id=pv></span><input id=power type=range min=5 max=100 value=65></label><select id=weapon hidden aria-label="Selected weapon"></select><div id="weaponCards" aria-label="Weapon selection"></div><span id="weaponStats" style="font:12px monospace;color:#ffc184"></span><button id=fire>FIRE</button><button id=next hidden>Next battle</button><button id="menuBack" title="Pause game" aria-haspopup="dialog">MENU</button></section><p hidden>Angle 0° fires right; 180° fires left. Wind changes after every complete combat round and pushes shells in flight. Planet gravity changes projectile arcs. Select weapons, adjust angle and power, then fire. Intercept the supply ship to recover armor and ammunition. Campaign: complete eight to twelve missions. Keyboard: arrows adjust aim/power, space fires. Use Save Game in the pause menu between shots to save progress.</p><div id=log></div></div></main>
 <dialog id="pauseMenu" aria-labelledby="pauseTitle" aria-describedby="pauseSubtitle">
   <h2 id="pauseTitle">IRON ORBIT</h2>
   <p id="pauseSubtitle">FIELD COMMAND // GAME PAUSED</p>
@@ -28,22 +32,26 @@
     <button id="pauseLoad">LOAD GAME</button>
     <button id="pauseMain">MAIN MENU</button>
   </div>
+  <label class="music-volume" for="pauseMusicVolume">
+    Music Volume <output id="pauseMusicPercent" for="pauseMusicVolume">40%</output>
+    <input id="pauseMusicVolume" type="range" min="0" max="100" value="40">
+  </label>
   <p id="pauseStatus" role="status"></p>
   <p id="pauseUpdate" role="status" hidden></p>
 </dialog>
-<script src="./js/config.js?v=2.9.5" integrity="sha256-FL/7JALlVbzmeDgTLjjzCns4maMAhQf+Bmbycj0+gp4="></script>
-<script src="./js/story.js?v=2.9.5" integrity="sha256-kmQb03kCo9fNuAx/SV+vnO1ZSR1qy4dYQGlNKIpht1M="></script>
-<script src="./js/storage.js?v=2.9.5" integrity="sha256-ERxxV+Usad7Od5QeZtSjwz32CyQANL1xvDOQlRcnccg="></script>
-<script src="./js/collision.js?v=2.9.5" integrity="sha256-S9gjwggFUHIKXjiVfnrt3j8tsC0QxsnHe61T/xHXakM="></script>
-<script src="./js/terrain.js?v=2.9.5" integrity="sha256-E+I0d5Mjq9PH3HmNs5F6V63MvX7EuZkKZwzsz20YuXo="></script>
-<script src="./js/combat.js?v=2.9.5" integrity="sha256-bwRCwuDzS9kP5SeGr+dGcykEKRYueiVn+gvjiuTNTo0="></script>
-<script src="./js/ai.js?v=2.9.5" integrity="sha256-wBm/ig44NL0CK40ZDCix7gDKyoU70J+5Kman4ym30sY="></script>
-<script src="./js/mech-damage.js?v=2.9.5" integrity="sha256-l0NJrlwUtrAOe/xES1M6bX2aXUTkrVPRdtykDwNeO1k="></script>
-<script src="./js/rendering.js?v=2.9.5" integrity="sha256-wY85GTNbTTNHtNOArvvMokvjzPQ1C7eiCL6YLLX5jvw="></script>
-<script src="./js/supply.js?v=2.9.5" integrity="sha256-n7C73yytaUPZ9sjYXfSo3pqO4LPXIv0H8x94J4JPSjE="></script>
-<script src="./js/ui.js?v=2.9.5" integrity="sha256-twnQWDa4JXa+2+SrbfjbvkCMIW0ycTdjF5DL+Z0VehE="></script>
-<script src="./js/game.js?v=2.9.5" integrity="sha256-HKfhFqGoGhaOsRSvNuQknWdMSmbCGf2e8rJE+wJPadI="></script>
-<script src="./js/audio.js?v=2.9.5" integrity="sha256-Cvsgy0pQo6HN36ZtMJWVhvI56v+dSlLcDWXc4/FfoSc="></script>
-<script src="./js/register-sw.js?v=2.9.5" integrity="sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8="></script>
+<script src="./js/config.js?v=2.9.6" integrity="sha256-FL/7JALlVbzmeDgTLjjzCns4maMAhQf+Bmbycj0+gp4="></script>
+<script src="./js/story.js?v=2.9.6" integrity="sha256-kmQb03kCo9fNuAx/SV+vnO1ZSR1qy4dYQGlNKIpht1M="></script>
+<script src="./js/storage.js?v=2.9.6" integrity="sha256-ERxxV+Usad7Od5QeZtSjwz32CyQANL1xvDOQlRcnccg="></script>
+<script src="./js/collision.js?v=2.9.6" integrity="sha256-S9gjwggFUHIKXjiVfnrt3j8tsC0QxsnHe61T/xHXakM="></script>
+<script src="./js/terrain.js?v=2.9.6" integrity="sha256-E+I0d5Mjq9PH3HmNs5F6V63MvX7EuZkKZwzsz20YuXo="></script>
+<script src="./js/combat.js?v=2.9.6" integrity="sha256-bwRCwuDzS9kP5SeGr+dGcykEKRYueiVn+gvjiuTNTo0="></script>
+<script src="./js/ai.js?v=2.9.6" integrity="sha256-wBm/ig44NL0CK40ZDCix7gDKyoU70J+5Kman4ym30sY="></script>
+<script src="./js/mech-damage.js?v=2.9.6" integrity="sha256-l0NJrlwUtrAOe/xES1M6bX2aXUTkrVPRdtykDwNeO1k="></script>
+<script src="./js/rendering.js?v=2.9.6" integrity="sha256-X+jXVHQemG7GECMg/UMS6b5s3gbYz9+KGSRqYXUoB9g="></script>
+<script src="./js/supply.js?v=2.9.6" integrity="sha256-n7C73yytaUPZ9sjYXfSo3pqO4LPXIv0H8x94J4JPSjE="></script>
+<script src="./js/ui.js?v=2.9.6" integrity="sha256-twnQWDa4JXa+2+SrbfjbvkCMIW0ycTdjF5DL+Z0VehE="></script>
+<script src="./js/game.js?v=2.9.6" integrity="sha256-HKfhFqGoGhaOsRSvNuQknWdMSmbCGf2e8rJE+wJPadI="></script>
+<script src="./js/audio.js?v=2.9.6" integrity="sha256-8jST9xmkzc+5bbhew66Saf0DsIrFzaN01DX3jQI2Hks="></script>
+<script src="./js/register-sw.js?v=2.9.6" integrity="sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8="></script>
 </body>
 </html>
