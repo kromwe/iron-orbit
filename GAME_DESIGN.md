@@ -1,6 +1,6 @@
 # Game design
 
-This document describes the implemented v2.9.6 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+This document describes the implemented v2.9.6.1 game. Planned mechanics are in [Roadmap](ROADMAP.md).
 
 ## Battles and controls
 
@@ -106,4 +106,4 @@ A successful aircraft interception shows the repair and ammunition awards for up
 
 ## v2.9.6 theme music
 
-The owner's theme starts after the first permitted tap, click, or key press. It continues across Mission Control, briefings, battles, pause, and results. Music Volume starts at 40% and is available in Mission Control and the pause menu. Both sliders share one preference, which persists independently of manual saves. Set it to 0% to silence the theme while keeping battle sound effects. If Safari interrupts audio, returning to the game or tapping again can resume it.
+The owner's theme starts after the first permitted tap, click, or key press. It continues across Mission Control, briefings, battles, pause, and results. Music Volume defaults to 20% for players without a saved preference and is available in Mission Control and the pause menu. Both sliders share one preference, which persists independently of manual saves. Set it to 0% to silence the theme while keeping battle sound effects. If Safari interrupts audio, returning to the game or tapping again can resume it.

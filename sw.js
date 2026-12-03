@@ -1,16 +1,16 @@
 'use strict';
 
-const CACHE = 'iron-orbit-296-ipad-v11';
+const CACHE = 'iron-orbit-2961-ipad-v12';
 const PREVIOUS_CACHES = [
   'iron-orbit-28-ipad-v1', 'iron-orbit-28-ipad-v2', 'iron-orbit-28-ipad-v3',
   'iron-orbit-28-ipad-v4', 'iron-orbit-29-ipad-v5', 'iron-orbit-291-ipad-v6',
-  'iron-orbit-292-ipad-v7', 'iron-orbit-293-ipad-v8', 'iron-orbit-294-ipad-v9', 'iron-orbit-295-ipad-v10',
+  'iron-orbit-292-ipad-v7', 'iron-orbit-293-ipad-v8', 'iron-orbit-294-ipad-v9', 'iron-orbit-295-ipad-v10', 'iron-orbit-296-ipad-v11',
 ];
-const RELEASE = '2.9.6';
+const RELEASE = '2.9.6.1';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-PbBCAuhx/PcpU0sccnYbx2jhvKfKydYfNyEk2v6vYl0=',
-  './manifest.webmanifest': 'sha256-A1X9vuoPlZr1okFiYnpe+VvuVKI4eL7vpeQWE+lH3gM=',
+  './index.html': 'sha256-A9N9WyIOfTB88FsdtLjLUn3YUKg6qijbVYRes/Qqy4Y=',
+  './manifest.webmanifest': 'sha256-MNiSt0OaUTEq/GKE72m92O0u+BAisCX13Cg8MWsaq+k=',
   './assets/audio/Iron_theme.wav': 'sha256-GTTKeBpu7lWEAJmqHLdhOv4TC5TBqGA869paJH/+CHs=',
   './assets/images/vanguard-body.png': 'sha256-TVkN9MFKwS6BMEsEZyZc+6qBMZQsiKaELBkc6IVPPgs=',
   './assets/images/vanguard-weapon.png': 'sha256-47B64k1eNDCcQbmdfikm4rS1eEHd4p7AcjJZaccezJQ=',
@@ -24,11 +24,11 @@ const CHECKED_FILES = {
   './js/combat.js': 'sha256-bwRCwuDzS9kP5SeGr+dGcykEKRYueiVn+gvjiuTNTo0=',
   './js/ai.js': 'sha256-wBm/ig44NL0CK40ZDCix7gDKyoU70J+5Kman4ym30sY=',
   './js/mech-damage.js': 'sha256-l0NJrlwUtrAOe/xES1M6bX2aXUTkrVPRdtykDwNeO1k=',
-  './js/rendering.js': 'sha256-X+jXVHQemG7GECMg/UMS6b5s3gbYz9+KGSRqYXUoB9g=',
+  './js/rendering.js': 'sha256-Sf78LzuMIaEXI71YW91ymUAP2iF3aM3Neh0hu9VAUt0=',
   './js/supply.js': 'sha256-n7C73yytaUPZ9sjYXfSo3pqO4LPXIv0H8x94J4JPSjE=',
   './js/ui.js': 'sha256-twnQWDa4JXa+2+SrbfjbvkCMIW0ycTdjF5DL+Z0VehE=',
   './js/game.js': 'sha256-HKfhFqGoGhaOsRSvNuQknWdMSmbCGf2e8rJE+wJPadI=',
-  './js/audio.js': 'sha256-8jST9xmkzc+5bbhew66Saf0DsIrFzaN01DX3jQI2Hks=',
+  './js/audio.js': 'sha256-TKGqPZco3I08VvIcMHmBlbzLOq35ipjuKYkqUO9Z3dc=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
 const STATIC_ASSETS = [
