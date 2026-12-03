@@ -13,10 +13,10 @@ Iron Orbit serves static HTML, CSS, classic scripts, and image assets. The scrip
 | `js/rendering.js` | Loads mech sprites and biome images, renders the arena and its Canvas HUD, and draws menu previews, briefings, and effects. Reads match state and uses shared muzzle and terrain geometry. Briefing and preview rendering temporarily swap drawing context and terrain and restore both afterward. |
 | `js/story.js` | Owns campaign state, generates the chapter sequence and briefing choices, and hands off to deployment. Uses the biome table, UI, and scene renderer. |
 | `js/supply.js` | Owns supply state and artwork. The combat tick can spawn or move the aircraft. A qualified projectile interception restores health and special ammunition and updates the HUD and effects. |
-| `js/storage.js` | Serializes and restores the existing `ironOrbit2` save. Restoration rebuilds transient state, updates UI, and schedules a saved AI turn if applicable. |
+| `js/storage.js` | Serializes and restores the manual `ironOrbit2Manual` save. Restoration rebuilds transient state, updates UI, and schedules a saved AI turn if applicable. |
 | `js/ui.js` | Binds menus, weapon cards, aim and power controls, keyboard input, and DOM HUD. Sends user actions to deployment, story, combat, and storage. |
 | `js/audio.js` | Owns the Web Audio context, synthesized effects, and the pointer activation listener. The match UI also attempts to resume the same context when entering a match. |
-| `js/register-sw.js`, `sw.js` | Register the HTTPS service worker and precache the static game under the registration scope. The new worker completes precaching before activation retires the named previous Iron Orbit caches. |
+| `js/register-sw.js`, `sw.js` | Register the service worker on secure origins. Verify and precache one release before activation retires the named previous Iron Orbit caches. |
 
 Weapon behavior, flight, unit damage, and cratering share a combat file because a single impact updates them together. The renderer and combat share muzzle geometry so art and projectile origins stay aligned. The core retains initial terrain generation because it also positions units and levels their starting pads. Supply retains aircraft drawing beside its state machine.
 
@@ -24,8 +24,8 @@ Weapon behavior, flight, unit damage, and cratering share a combat file because 
 
 1. The document creates the game DOM and loads the stylesheet.
 2. Blocking classic scripts declare configuration, story, storage, combat, AI, mech damage, rendering, supply, and UI in that order. Their functions can reference shared state at call time. The earlier scripts do not use the game DOM at evaluation time.
-3. `game.js` gets the canvas and populates the combatant and chassis selectors. It starts loading mech and biome art, binds the controls, starts loading supply art, and initializes the local setup. Chassis selection, New Battle, and Resume wait for the image promises.
-4. `audio.js` installs pointer activation, then `register-sw.js` registers the worker on HTTPS. When the images are ready, the core renders the preview, enables the controls, and starts the frame loop.
+3. `game.js` gets the canvas and populates the combatant and chassis selectors. It starts loading mech and biome art, binds the controls, starts loading supply art, and initializes the local setup. Chassis selection and battle controls wait for the image promises. Load Game also requires a valid manual save.
+4. `audio.js` installs pointer activation, then `register-sw.js` registers the worker in a secure context. When the images are ready, the core renders the preview, enables the controls, and starts the frame loop.
 5. The loop accumulates time in 60 Hz simulation steps and caps each frame's elapsed contribution at 100 ms. During a shot it ticks supply, steps the active projectiles, and completes the turn when the last projectile ends. It also advances effects and draws once per animation frame.
 
 Keep declarations, random calls, and mutations in their existing execution order during structural changes. Keep document-relative asset URLs and update both the HTML load list and service-worker precache when moving runtime files.
@@ -41,7 +41,7 @@ Rendering uses the same muzzle geometry for a straight, power-scaled aiming refe
 
 The native modal in `index.html` keeps focus inside the pause menu. The game loop tracks the current frame timestamp while paused and skips simulation and drawing. Resume resets the clock anchor and retains the sub-tick remainder. The AI owns one pending job and its remaining delay. Pause clears its timer, Resume rearms it, and deployment, restore, and exit discard it. The callback checks both the match token and its own timer before taking a turn.
 
-Storage shares a snapshot between automatic and manual saving. Autosaves use `ironOrbit2`. Manual checkpoints use `ironOrbit2Manual` and include the selected weapon. Both Load Game controls validate both snapshots and choose the newest valid checkpoint before replacing a battle. Angle and optional facing data live with the unit. Older units acquire facing when their aim is normalized, and legacy wind migration still applies.
+Only the explicit Save Game command writes `ironOrbit2Manual`. Both Load Game controls validate that slot. The legacy `ironOrbit2` entry is ignored and remains in storage. The current match token and a serialized snapshot of savable state determine whether leaving would discard progress. A successful save or load establishes the comparison snapshot. In-flight shots remain unsavable. Facing and selected weapon are part of the checkpoint. Older manual saves remain readable.
 
 Combat determines each live unit's angle range from surviving opponent positions. Input handlers and the AI clamp to that range. On impact, the engine updates those ranges after applying damage. The muzzle, mech renderer, and guide share the active facing. At exactly 90° a two-sided unit keeps its previous facing.
 
@@ -51,3 +51,16 @@ Combat determines each live unit's angle range from surviving opponent positions
 Positive HP loss queues a short hit effect alongside the existing floating number. The transition from positive HP to zero queues a single destruction burst. Subsequent impacts skip the destroyed unit under the existing collision and damage rules. The game ticks these effects at 60 Hz and pauses them with the rest of the battle. The hit queue and visual tick reset on deployment and load.
 
 The battle renderer derives the wear stage from current HP. It lazily caches alpha-clipped scorch and plating marks on a small offscreen Canvas per chassis and stage. Smoke, electrical sparks, fire, and bursts use deterministic drawing functions and the visual tick. Neither the cache nor the effects use gameplay randomness. At zero HP, the renderer draws the chassis as a collapsed, charred wreck and skips the overhead HUD. Wrecks are visual only and reconstruct from the unit's saved HP and facing without an explosion. Menu previews and briefing scenes use the original art.
+
+
+## Release caching and the v2.9.2 investigation
+
+A live GitHub Pages check found `Cache-Control: max-age=600` on the project HTML. The HTML, worker, UI, combat, and damage script bytes sampled at the time matched approved commit `39ee9138b19cb66c02459dacc47803aeae76189a`. The earlier iPad responses were unavailable. A stale release is consistent with the four missing behaviors. Mixed HTML and scripts were also possible under the old policy because asset URLs were reused, the worker fetched cache misses from the network, and `skipWaiting()` plus `clients.claim()` could switch the worker beneath existing pages. The original incident cannot distinguish an entirely stale release from mixed files.
+
+GitHub Pages publishes a deployment after the source changes, and publishes asynchronously. The browser's service-worker lifecycle adds a separate waiting period before a new release can control a page. [GitHub Pages deployment timing](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) · [Service-worker update lifecycle](https://web.dev/learn/pwa/update)
+
+For v2.9.3, the HTML pins stylesheet and script URLs to the release and supplies their Subresource Integrity hashes. The worker atomically precaches the shell, manifest, runtime files and assets. The worker verifies the SHA-256 hashes of the shell, manifest, CSS, and JavaScript. If any required fetch fails or any checked bytes differ, the existing worker stays active. Cache misses for checked paths can only fetch the same verified bytes. First-time visitors with incompatible dependencies see a load error with Deploy and Load disabled.
+
+A verified worker waits for the old controlled pages to close. The game shows a passive notice in Mission Control and the pause menu when it detects a waiting update. There is no forced reload, and cache activation only deletes the explicitly listed old Iron Orbit caches. It never reads or changes localStorage. Saves live in the same browser storage context across this update.
+
+To prepare a subsequent release, advance the displayed version, asset query suffixes, `RELEASE`, and the cache name, and add the superseded cache to the retirement list. Refresh the CSS and JavaScript digest attributes in the HTML. Then compute the worker's expected digests from the final HTML, manifest, CSS and JavaScript bytes. Generate a digest with `openssl dgst -sha256 -binary path/to/file | openssl base64 -A` and prefix it with `sha256-`. Confirm with `node tests/release-integrity.cjs`, and test failed and successful upgrades against the previously deployed worker. If caching appears stale on iPad, verify the displayed version, save if possible, then close all Iron Orbit pages and reopen online. Preserve website data to keep the manual save.

@@ -1,0 +1,32 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = file => readFileSync(path.join(root, file));
+const html = read('index.html').toString();
+const worker = read('sw.js').toString();
+const release = worker.match(/const RELEASE = '([^']+)'/)[1];
+const checkedBlock = worker.match(/const CHECKED_FILES = \{([\s\S]+?)\n\};/)[1];
+const checked = new Map([...checkedBlock.matchAll(/'(\.\/[^']+)': '(sha256-[^']+)'/g)]
+  .map(([, file, hash]) => [file, hash]));
+const dependencies = [...html.matchAll(/(?:src|href)="(\.\/(?:js|css)\/[^"?]+)([^"]*)"(?: integrity="([^"]+)")?/g)];
+assert.ok(dependencies.length > 0);
+assert.equal(checked.size, dependencies.length + 2);
+assert.match(html, new RegExp('manifest\\.webmanifest\\?v=' + release.replaceAll('.', '\\.')));
+assert.equal(JSON.parse(read('manifest.webmanifest')).name, 'IRON ORBIT ' + release);
+assert.ok(html.includes('IRON ORBIT // ' + release));
+for (const [, file, query, hash] of dependencies) {
+  assert.equal(query, '?v=' + release, file);
+  assert.equal(hash, checked.get(file), file);
+}
+assert.ok(checked.has('./index.html'));
+assert.ok(checked.has('./manifest.webmanifest'));
+for (const [file, recorded] of checked) {
+  const actual = 'sha256-' + createHash('sha256').update(read(file)).digest('base64');
+  assert.equal(actual, recorded, file);
+}
+console.log('Verified ' + checked.size + ' release digests and all document dependency URLs.');

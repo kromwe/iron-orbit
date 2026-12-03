@@ -25,3 +25,7 @@ In-battle pause and resume, a separate manual checkpoint, and position-based fir
 ## v2.9.2 Phase 2 implemented
 
 Progressive mech wear, hit feedback, destruction and persistent wreckage, and one Load Game action are implemented. Phase 3 weapon redesign remains planned.
+
+## v2.9.3 maintenance release
+
+Manual-only checkpoints and verified offline updates are implemented. Phase 3 weapon redesign remains planned.
