@@ -23,3 +23,5 @@ for file in js/*.js sw.js; do node --check "$file" || exit 1; done
 ```
 
 Use [Architecture](ARCHITECTURE.md) for file responsibilities and startup order, [Game design](GAME_DESIGN.md) for current mechanics, [Roadmap](ROADMAP.md) for planned work, and [Changelog](CHANGELOG.md) for version history.
+
+For sprite production details and the physical-device regression checklist, see [Assets and visual testing](ASSETS.md).

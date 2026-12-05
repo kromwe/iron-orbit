@@ -45,49 +45,107 @@ function loadImage(src) {
   return {image, ready};
 }
 
-let spriteAssets, spriteImages, landscapeAssets, landscapeImages, vanguardWeapon, vanguardWreck;
+let chassisAssets, landscapeAssets, landscapeImages;
 
-const vanguardWeaponArt = {width: 327, height: 116, pivotX: 68, pivotY: 60.5, muzzleX: 326.5};
+// Mount position and projectile distance still come from combat's existing mount().
+const chassisArt = [
+  {
+    body: './assets/images/vanguard-body.png?v=2.9.7',
+    weapon: './assets/images/vanguard-weapon.png?v=2.9.7',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.9.7',
+    pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
+    bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
+  },
+  {
+    body: './assets/images/chassis/marauder-body.png?v=2.9.7',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.9.7',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.9.7',
+    pivot: [.29,.53], muzzle: [.99,.53],
+    bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
+  },
+  {
+    body: './assets/images/chassis/titan-body.png?v=2.9.7',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.9.7',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.9.7',
+    pivot: [.33,.49], muzzle: [.99,.49],
+    bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
+  },
+  {
+    body: './assets/images/chassis/longbow-body.png?v=2.9.7',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.9.7',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.9.7',
+    pivot: [.32,.48], muzzle: [.99,.48],
+    bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
+  },
+  {
+    body: './assets/images/chassis/phantom-body.png?v=2.9.7',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.9.7',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.9.7',
+    pivot: [.30,.50], muzzle: [.99,.50],
+    bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
+  },
+  {
+    body: './assets/images/chassis/behemoth-body.png?v=2.9.7',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.9.7',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.9.7',
+    pivot: [.33,.50], muzzle: [.99,.50],
+    bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
+  },
+];
 
-function drawVanguardWeapon(m) {
-  const {width, height, pivotX, pivotY, muzzleX} = vanguardWeaponArt;
-  const scale = (m.len + 2) / (muzzleX - pivotX);
+function drawChassisWeapon(image, art, m) {
+  const [pivotX, pivotY] = art.pivot;
+  const [muzzleX, muzzleY] = art.muzzle;
+  const dx = (muzzleX - pivotX) * image.naturalWidth;
+  const dy = (muzzleY - pivotY) * image.naturalHeight;
+  const scale = (m.len + 2) / Math.hypot(dx, dy);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+
   g.save();
   g.translate(m.x, m.y);
   g.rotate(-m.r);
   if (m.dir < 0) g.scale(1, -1);
-  g.drawImage(vanguardWeapon.image, -pivotX * scale, -pivotY * scale, width * scale, height * scale);
+  g.rotate(-Math.atan2(dy, dx));
+  g.drawImage(image, -pivotX * width, -pivotY * height, width, height);
   g.restore();
 }
 
-function drawVanguardWreck(unit, groundY) {
-  const image = vanguardWreck.image;
-  const height = 98;
-  const scale = height / image.naturalHeight;
-  const width = image.naturalWidth * scale;
-  const left = -width / 2;
-  g.save();
-  g.translate(unit.x, groundY);
-  g.scale(unit.facing ?? (unit.angle > 90 ? -1 : 1), 1);
-  // Mask the detached fragment at the left crop edge, preserving the debris below it.
-  g.beginPath();
-  g.rect(left, -height, width, height);
-  g.rect(left, -height + 158 * scale, 26 * scale, 68 * scale);
-  g.clip('evenodd');
-  g.drawImage(image, left, -height, width, height);
-  g.restore();
-}
 function loadBattleArt() {
-  vanguardWeapon = loadImage('./assets/images/vanguard-weapon.png?v=2.9.6.1');
-  vanguardWreck = loadImage('./assets/images/vanguard-wreck.png?v=2.9.6.1');
-  spriteAssets=['./assets/images/vanguard-body.png?v=2.9.6.1', './assets/images/m-06-marauder.png', './assets/images/h-09-titan.png', './assets/images/a-77-longbow.png', './assets/images/s-13-phantom.png', './assets/images/d-88-behemoth.png'].map(loadImage);
-  spriteImages = spriteAssets.map(asset => asset.image);
+  chassisAssets = chassisArt.map(({body, weapon, wreck}) => [loadImage(body), loadImage(weapon), loadImage(wreck)]);
   landscapeAssets = Object.entries({"Highlands": "./assets/images/highlands.jpg", "Desert": "./assets/images/desert.jpg", "Ruined city": "./assets/images/ruined-city.jpg", "Lunar frontier": "./assets/images/lunar-frontier.jpg"}).map(([biome, src]) => [biome, loadImage(src)]);
   landscapeImages = {};
   for (const [biome, asset] of landscapeAssets) landscapeImages[biome] = asset.image;
 }
 
-function mech(u,i,battle=false){if(!battle&&u.hp<=0)return;let im=spriteImages[u.t];if(!im.complete||!im.naturalWidth)return;let m=mount(u),y=ground(u.x),height=mechSpriteHeight,width=mechSpriteWidths[u.t];const level=battle?damageLevel(u):0;if(level===5){if(u.t===0)drawVanguardWreck(u,y);else drawWreck(u,im,width,y);return;}g.save();g.translate(u.x,y);g.fillStyle='#0007';g.beginPath();g.ellipse(0,1,width*.48,5,0,0,7);g.fill();g.scale(m.dir,1);g.drawImage(battleSprite(u.t,level,im),-width*.5,-height,width,height);g.restore();if(level)drawMechWear(u,level,u.x,y,m.dir,width);if(u.t===0){drawVanguardWeapon(m);return;}if(i<0||[3,5].includes(u.t))return;g.save();g.translate(m.x,m.y);g.rotate(-m.r);if(m.dir<0)g.scale(1,-1);let c=['#aab8c8','#67765a','#81739c','#a78b56','#569bb0','#a05c50'][u.t];poly([[-5,-4],[8,-6],[15,-3],[25,-3],[25,3],[13,3],[8,6],[-5,4]],'#202a35','#101722');poly([[-3,-4],[8,-5],[13,-2],[9,2],[-3,2]],c,'#111923');g.fillStyle='#b9c9d4';g.fillRect(13,-2,11,1);g.fillStyle='#111923';g.fillRect(23,-4,4,8);g.restore()}
+function mech(unit, index, battle = false) {
+  if (!battle && unit.hp <= 0) return;
+  const [body, weapon, wreck] = chassisAssets[unit.t];
+  const art = chassisArt[unit.t];
+  const level = battle ? damageLevel(unit) : 0;
+  const mountPoint = mount(unit);
+  const y = ground(unit.x);
+  const height = level === 5 ? 50 + art.intensity * 8 : mechSpriteHeight;
+  const width = level === 5 ? height * wreck.image.naturalWidth / wreck.image.naturalHeight : mechSpriteWidths[unit.t];
+  const facing = level === 5 ? (unit.facing ?? (unit.angle > 90 ? -1 : 1)) : mountPoint.dir;
+  const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
+  const left = -width * anchor[0], top = -height * anchor[1];
+
+  g.save();
+  g.translate(unit.x, y);
+  g.fillStyle = '#0007';
+  g.beginPath();
+  g.ellipse(0, 1, width * .48, 5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.scale(facing, 1);
+  const image = level === 5 ? wreck.image : battleSprite(unit.t, level, body.image);
+  g.drawImage(image, left, top, width, height);
+  g.restore();
+
+  if (level !== 5) drawChassisWeapon(weapon.image, art, mountPoint);
+  if (level) drawMechWear(unit, level, unit.x, y, facing, width, height, left, top);
+}
+
 function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)}
 const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf']};
 let groundTextures={};

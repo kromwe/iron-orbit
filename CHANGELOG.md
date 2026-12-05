@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.7 — Complete chassis visuals and animated damage effects
+
+- Add independent body, rotating weapon, and wreck art for all six chassis while retaining the Vanguard body and cannon.
+- Animate chassis-specific smoke, fire, sparks, and embers for living damage and wrecks.
+- Retain the existing muzzle positions, collision, gameplay, audio, and manual checkpoints. Include all art in the verified v13 cache.
+
 ## v2.9.6.1 — Music volume adjustment
 
 - Lower the default music volume to 20% and retain saved volume preferences.

@@ -17,9 +17,7 @@ const imageControls = ['chassis', 'new'].map($);
 let battleArtReady = false;
 for (const control of imageControls) control.disabled = true;
 Promise.all([
-  ...spriteAssets.map(asset => asset.ready),
-  vanguardWeapon.ready,
-  vanguardWreck.ready,
+  ...chassisAssets.flat().map(asset => asset.ready),
   ...landscapeAssets.map(([, asset]) => asset.ready),
   supplyAsset.ready,
 ]).then(() => {

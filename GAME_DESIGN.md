@@ -1,6 +1,6 @@
 # Game design
 
-This document describes the implemented v2.9.6.1 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+This document describes the implemented v2.9.7 game. Planned mechanics are in [Roadmap](ROADMAP.md).
 
 ## Battles and controls
 
@@ -82,10 +82,10 @@ A two-sided mech keeps its last facing when the aim reaches exactly 90°. A one-
 | HP remaining | Battle appearance |
 | --- | --- |
 | 100% | Pristine chassis |
-| Above 75% and below 100% | Minor scorch marks and scraped plating |
-| Above 50% through 75% | More pronounced armor damage and occasional sparks |
-| Above 25% through 50% | Blackened armor, sparks, and light smoke |
-| Above 0% through 25% | Severe damage, heavy smoke, and electrical sparks |
+| Above 75% and below 100% | Minor scorch marks, scraped plating, and occasional sparks |
+| Above 50% through 75% | More pronounced armor damage and light smoke |
+| Above 25% through 50% | Blackened armor, darker smoke, and intermittent flame |
+| Above 0% through 25% | Severe damage, heavy smoke, sustained flame, and embers |
 | 0% | Destruction burst followed by a burning wreck and no overhead status |
 
 Successful hits flash at the damaged mech and retain the floating damage number. Resupply can move a surviving mech into a lighter wear stage. Destroyed mechs stay visible as wreckage without blocking shots. Loaded wreckage shows smoke and fire without replaying the burst.
@@ -107,3 +107,8 @@ A successful aircraft interception shows the repair and ammunition awards for up
 ## v2.9.6 theme music
 
 The owner's theme starts after the first permitted tap, click, or key press. It continues across Mission Control, briefings, battles, pause, and results. Music Volume defaults to 20% for players without a saved preference and is available in Mission Control and the pause menu. Both sliders share one preference, which persists independently of manual saves. Set it to 0% to silence the theme while keeping battle sound effects. If Safari interrupts audio, returning to the game or tapping again can resume it.
+
+
+## v2.9.7 chassis visuals
+
+All six chassis have a distinct body, separately rotating weapon, and collapsed wreck. Fire, smoke, sparks, and embers are animated at attachment points on the body or wreck. Wind moves smoke, and repairs lower the current damage effects. Pausing holds the animations without stopping the music. Existing weapon behavior and hitboxes carry forward.

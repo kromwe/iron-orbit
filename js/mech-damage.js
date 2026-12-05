@@ -42,8 +42,10 @@ function battleSprite(type, level, image) {
 
   for (let i = 0; i < level + 1; i++) {
     const seed = type * 31 + i * 7;
-    const x = 28 + hash(seed + 1) * 45;
-    const y = 24 + hash(seed + 2) * 52;
+    const origins = chassisArt[type].wear;
+    const [originX, originY] = origins[i % origins.length];
+    const x = originX * 100 + (hash(seed + 1) - .5) * 23;
+    const y = originY * 100 + (hash(seed + 2) - .5) * 28;
     const radius = 11 + level * 2 + hash(seed + 3) * 7;
     const scorch = ctx.createRadialGradient(x, y, 1, x, y, radius);
     scorch.addColorStop(0, '#151219df');
@@ -81,9 +83,10 @@ function wearTexture(kind, variant) {
   const ctx = c.getContext('2d');
   for (let i = 0; i < 9; i++) {
     const seed = variant * 101 + i * 13;
-    const x = 22 + hash(seed + 1) * 20;
-    const y = 18 + hash(seed + 2) * 28;
-    const r = 9 + hash(seed + 3) * 12;
+    const fire = kind === 'fire';
+    const y = fire ? 54 - i * 5 : 18 + hash(seed + 2) * 28;
+    const x = fire ? 32 + Math.sin(i * .7 + variant) * i : 22 + hash(seed + 1) * 20;
+    const r = fire ? 9 - i * .68 : 9 + hash(seed + 3) * 12;
     const p = ctx.createRadialGradient(x,y,0,x,y,r);
     if (kind === 'fire') {
       p.addColorStop(0,'rgba(255,250,174,.85)');
@@ -105,24 +108,31 @@ function wearTexture(kind, variant) {
 
 // Analytic particle ages are bounded by fixed counts, reconstructed from HP
 // after loading, and frozen by the existing paused simulation clock.
-function drawMechWear(unit, level, x, y, facing, width) {
-  if (!level) return;
+function drawMechWear(unit, level, x, y, facing, width, height, left, top) {
+  const art = chassisArt[unit.t];
+  const [originX, originY] = level === 5 ? art.wreckOrigin : art.wear[0];
+  drawWearPlume(unit, level, x + facing * (left + width * originX), y + top + height * originY, art.intensity);
+  if (level === 4) {
+    const [secondX, secondY] = art.wear[1];
+    drawWearPlume(unit, 3, x + facing * (left + width * secondX), y + top + height * secondY, art.intensity * .65);
+  }
+}
+
+function drawWearPlume(unit, level, sx, sy, intensity) {
   const wreck = level === 5;
-  const phase = mechVisualTick + unit.t * 37 + x * 1.73;
-  const sx = x - facing * width * .16;
-  const sy = y - (wreck ? 33 : 65);
-  const drift = typeof wind === 'number' && Number.isFinite(wind)
-    ? Math.max(-1,Math.min(1,wind/.018)) : 0;
+  const phase = mechVisualTick + unit.t * 37 + sx * 1.73;
+  const windLimit = projectileTuning.maxWindSteps * projectileTuning.windStep;
+  const drift = clamp(wind / windLimit, -1, 1);
   g.save();
-  const smokeCount = [0,0,5,8,12,16][level];
+  const smokeCount = [0,0,4,6,8,10][level];
   for (let i=0;i<smokeCount;i++) {
     const life=110+i%3*19;
     const age=((phase+i*life/smokeCount)%life+life)%life/life;
-    const seed=unit.t*97+i*11+x;
-    const size=13+age*(level>=4?48:32);
+    const seed=unit.t*97+i*11+sx;
+    const size=(13+age*(level>=4?42:28))*intensity;
     const px=sx+drift*age*age*56+Math.sin(age*5+seed)*age*9;
     const py=sy-age*(wreck?83:68);
-    g.globalAlpha=Math.sin(Math.PI*age)*(level===2?.32:.65);
+    g.globalAlpha=Math.sin(Math.PI*age)*(level===2?.27:.50);
     g.save();
     g.translate(px,py);
     g.rotate(age*(hash(seed)-.5)*2);
@@ -131,22 +141,16 @@ function drawMechWear(unit, level, x, y, facing, width) {
   }
   const burning=level>=4 || (level===3 && Math.sin(phase*.045)>.1);
   if(burning) {
-    const count=level===3?3:level===4?6:9;
-    const glow=g.createRadialGradient(sx,sy,0,sx,sy,25);
-    glow.addColorStop(0,'rgba(255,133,36,.32)');
-    glow.addColorStop(1,'rgba(255,90,0,0)');
-    g.globalAlpha=.65+.2*Math.sin(phase*.31);
-    g.fillStyle=glow;
-    g.fillRect(sx-25,sy-25,50,50);
+    const count=level===3?3:level===4?5:7;
     for(let i=0;i<count;i++){
       const life=24+i%3*7;
       const age=((phase+i*life/count)%life+life)%life/life;
-      const w=(13+hash(i+unit.t)*9)*(1-age*.45);
+      const w=(13+hash(i+unit.t)*8)*(1-age*.45)*intensity;
       const h=w*(1.5+age*.5);
-      const px=sx+(hash(i*17+unit.t)-.5)*width*.36+drift*age*7;
+      const px=sx+(hash(i*17+unit.t)-.5)*19*intensity+drift*age*7;
       const py=sy-age*(wreck?35:26);
       g.globalAlpha=Math.sin(Math.PI*age)*.9;
-      g.drawImage(wearTexture('fire',i%4),px-w/2,py-h,w,h);
+      g.drawImage(wearTexture('fire',i%4),px-w/2,py-h*.89,w,h);
     }
     for(let i=0;i<count;i++){
       const age=((phase+i*13)%78+78)%78/78;
@@ -167,19 +171,6 @@ function drawMechWear(unit, level, x, y, facing, width) {
     }
   }
   g.restore();
-}
-
-function drawWreck(unit, image, width, y) {
-  const facing = unit.facing ?? (unit.angle > 90 ? -1 : 1);
-  g.save();
-  g.translate(unit.x, y);
-  g.scale(facing, 1);
-  g.fillStyle = '#21232b';
-  g.fillRect(-width * .44, -7, width * .82, 7);
-  g.rotate(.32);
-  g.drawImage(battleSprite(unit.t, 5, image), -width * .48, -45, width, 51);
-  g.restore();
-  drawMechWear(unit, 5, unit.x, y, facing, width);
 }
 
 function recordMechHit(unit, impactX) {
