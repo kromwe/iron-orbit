@@ -9,7 +9,7 @@ const PREVIOUS_CACHES = [
 const RELEASE = '2.9.6.1';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-A9N9WyIOfTB88FsdtLjLUn3YUKg6qijbVYRes/Qqy4Y=',
+  './index.html': 'sha256-8olTrDMnCdhKcFkr2tGc6+DkbKQVa7ko36fva6liEnc=',
   './manifest.webmanifest': 'sha256-MNiSt0OaUTEq/GKE72m92O0u+BAisCX13Cg8MWsaq+k=',
   './assets/audio/Iron_theme.wav': 'sha256-GTTKeBpu7lWEAJmqHLdhOv4TC5TBqGA869paJH/+CHs=',
   './assets/images/vanguard-body.png': 'sha256-TVkN9MFKwS6BMEsEZyZc+6qBMZQsiKaELBkc6IVPPgs=',
@@ -23,7 +23,7 @@ const CHECKED_FILES = {
   './js/terrain.js': 'sha256-E+I0d5Mjq9PH3HmNs5F6V63MvX7EuZkKZwzsz20YuXo=',
   './js/combat.js': 'sha256-bwRCwuDzS9kP5SeGr+dGcykEKRYueiVn+gvjiuTNTo0=',
   './js/ai.js': 'sha256-wBm/ig44NL0CK40ZDCix7gDKyoU70J+5Kman4ym30sY=',
-  './js/mech-damage.js': 'sha256-l0NJrlwUtrAOe/xES1M6bX2aXUTkrVPRdtykDwNeO1k=',
+  './js/mech-damage.js': 'sha256-ahmhwdAt0eDb+2Y6ByeaPKHH3HT+c0zClv07WrEWaDA=',
   './js/rendering.js': 'sha256-Sf78LzuMIaEXI71YW91ymUAP2iF3aM3Neh0hu9VAUt0=',
   './js/supply.js': 'sha256-n7C73yytaUPZ9sjYXfSo3pqO4LPXIv0H8x94J4JPSjE=',
   './js/ui.js': 'sha256-twnQWDa4JXa+2+SrbfjbvkCMIW0ycTdjF5DL+Z0VehE=',
