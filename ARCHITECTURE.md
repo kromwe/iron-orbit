@@ -81,7 +81,7 @@ A directly contacted mech takes the weapon's existing listed damage, limited by 
 
 ## Vanguard sprite rig and resupply notice
 
-The Vanguard body uses the existing 104 px ground anchor and its source aspect ratio. The weapon is placed around pixel (68, 60.5) of its source image. Its rendered scale maps the horizontal barrel center at (326.5, 60.5) to the existing muzzle distance. The rig therefore shares the old mount with live and AI launches and the dotted reference. Only the Vanguard has the new body hull, and the weapon graphic remains outside the body collision geometry. The supplied wreck artwork already contains smoke and fire. Rendering masks a detached fragment at the left edge and skips the generic wreck plume for this chassis.
+The Vanguard body uses the existing 104 px ground anchor and its source aspect ratio. The weapon is placed around pixel (68, 60.5) of its source image. Its rendered scale maps the horizontal barrel center at (326.5, 60.5) to the existing muzzle distance. The rig therefore shares the old mount with live and AI launches and the dotted reference. Only the Vanguard has the new body hull, and the weapon graphic remains outside the body collision geometry. In v2.9.7 all six chassis use the same sprite rig and independent wreck effects.
 
 The resupply banner is transient UI state. It counts 300 unpaused 60 Hz ticks even between shots and clears early when turn rotation returns to its recipient. Starting or loading a battle clears the banner and ignores legacy banner fields. Supply state and awarded health and ammunition remain in the manual checkpoint. The release verifier also checks the three versioned prototype PNGs.
 
@@ -90,3 +90,10 @@ The resupply banner is transient UI state. It counts 300 unpaused 60 Hz ticks ev
 The Web Audio context serves the theme and synthesized combat effects. The first permitted gesture resumes the context and requests the verified theme WAV. One in-flight fetch/decode and one looping buffer source serve every game screen. A separate gain node affects only music. Foreground and subsequent gesture handlers retry context resume after suspension or interruption without replacing the source. If loading fails, another gesture can retry. Combat audio remains available.
 
 The paired range controls share the `ironOrbitMusicVolume` preference. This preference is outside the manual checkpoint. v2.9.6.1 uses a 20% default when a valid preference is absent. The original stereo WAV is versioned and verified in the service-worker precache. A full fetch and decode allows the same sample-based loop offline without media range requests.
+
+
+## Chassis rendering and damage in v2.9.7
+
+The roster loads eighteen PNGs as six sets of body, weapon, and wreck. `chassisArt` defines normalized anchors, weapon pivot and muzzle coordinates, main and secondary wear origins, and a wreck origin and intensity for each chassis. PNG dimensions supply the source aspect ratio for weapons and wrecks. Bodies retain the existing height, width, and ground anchor. The renderer scales and rotates weapon art to the existing `mount()` and muzzle vector. This keeps trajectories and collision data independent of render assets. Preview and briefing draws skip wear.
+
+The prototype's cached soft sprites and analytic particles run on the existing fixed visual tick. The renderer mirrors each attachment with its chassis, adds a second origin at critical HP, and bends plumes using wind divided by the configured wind limit. The caches hold at most 12 particle textures and 24 living damage overlays. Wreck smoke, fire and embers are computed through the same renderer, including Vanguard. Deployment, manual load, and return to Mission Control reset battle-specific effects. Restore reconstructs persistent wear from HP and skips one-time hits and explosions. Save shape and music preferences are unchanged.

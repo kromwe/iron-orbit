@@ -1,0 +1,25 @@
+# Chassis assets and visual testing
+
+## Production assets
+
+The body and cannon for XR-01 Vanguard are the approved originals. The wreck and the other five body, weapon, and wreck sets were generated with the built-in image generator using the existing Vanguard body as the style reference. Atlas tiles were cropped along transparent gutters, isolated small alpha fragments were removed, and images were reduced to a maximum 380 px for bodies and standard wrecks, 240 px for weapons, and 420 px for the Vanguard wreck. The optimized transparent PNGs live under `assets/images/` and `assets/images/chassis/`.
+
+| Chassis | Visual direction used for the sprite sheet |
+| --- | --- |
+| Vanguard wreck | White and silver collapsed armor, dark blue visor housing, clustered cannon and twin antenna remnants, without baked fire or smoke |
+| Marauder | Angular olive infantry armor, amber visor, short broad assault cannon, olive collapsed wreck |
+| Titan | Heavy violet humanoid, slab shoulders, reinforced legs, broad shoulder cannon, collapsed purple armor |
+| Longbow | Ochre stabilized artillery walker, open upper turret ring, long horizontal cannon |
+| Phantom | Narrow cobalt and teal angular humanoid, forward grip, slim precision rifle |
+| Behemoth | Squat dark-red industrial armor, track-like feet, heavy turret cannon, collapsed red wreck |
+
+The generator prompts asked for transparent right-facing hard-surface game art, consistent upper-left lighting, three separately isolated sprites per sheet, a right-pointing weapon and recognizable collapsed wreckage. Files have no baked smoke, fire or sparks. Original turret sockets and small antenna details remain visible in the design. The procedural shadows and animated effects are drawn at runtime.
+
+`chassisArt` in `js/rendering.js` holds pivot and muzzle fractions, body/ground anchors, and damage attachment positions. The renderer uses existing combat width, height, mount and muzzle values. Hull polygons remain an approximation to the visible armor, with collision unchanged for this visual release. Wrecks have a separate rendering extent and do not collide.
+
+## Physical device checklist
+
+- Start online using the v2.9.6.1 installation with an existing damaged or destroyed manual checkpoint and a saved music level. Save if needed and close all game pages before reopening. Check the new version, offline launch, restored wrecks and retained settings.
+- Test landscape and portrait at physical iPad and iPhone scale. Select all six chassis, preview each weapon, then aim through vertical and the allowed limits in local and campaign battles. Check the guide and live shots at the barrel.
+- Verify every damage band, wind-driven drift in opposite directions, repair, destruction, HUD removal, and persistent wreck burning. Pause during heavy effects and confirm that motion resumes without a jump while music continues.
+- Repeat battles with eight combatants, several critical mechs and wrecks. Check frame pacing, battery and memory over an extended session. Local browser measurements cover Canvas submission and bounded caches; they do not measure iPad GPU presentation.

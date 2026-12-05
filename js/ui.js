@@ -9,7 +9,7 @@ function sync(selected = +$('weapon').value){
   $('angle').min = min;
   $('angle').max = max;
   hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&u.ammo[selected]?selected:0;let lock=busy||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
-function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${['Standard shell','Wide explosive','Triple spread','Energy pulse','Focused heavy impact'][a[4]]}`;} $('weapon').onchange=weaponStats;
+function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${['Standard shell','Wide explosive','Triple spread','Energy pulse','Focused heavy impact'][a[4]]}`;}
 function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish(){busy=false;let alive=units.filter(u=>u.hp>0);if(alive.length<=1){over=true;notice=alive.length?`P${units.indexOf(alive[0])+1} VICTORY${mode==='campaign'&&round===(campaign?.length||8)&&alive[0]===units[0]?' · CAMPAIGN COMPLETE':''}`:'Mutual destruction';}else if(mode==='campaign'&&units[0].hp<=0){over=true;notice='Campaign defeated'}else{let previous=turn;do{turn=(turn+1)%units.length}while(units[turn].hp<=0);clearResupplyNoticeForTurn(turn);if(turn<=previous){combatRound++;newWind()}}sync();schedule()}
 
 function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
@@ -21,6 +21,7 @@ function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioCon
   token++;
   inMatch = false;
   busy = false;
+  resetMechVisuals();
   $('match').hidden = true;
   $('menu').hidden = false;
   $('story').hidden = true;
@@ -84,6 +85,7 @@ function localConfig(){let local=$('mode').value==='local';$('localSetup').hidde
 function renderCards(){let u=units[turn],sel=+$('weapon').value,lock=busy||over||u.ai;let el=$('weaponCards');el.innerHTML='';arsenal(u).forEach((w,i)=>{let b=document.createElement('button'),c=fxColors[w[4]],shape=w[4]===3?'<circle cx="60" cy="20" r="12" fill="'+c+'"/><ellipse cx="60" cy="20" rx="21" ry="7" fill="none" stroke="#fff"/>':w[4]===2?'<path d="M20 8h55l12 4-12 4H20z M30 17h55l12 4-12 4H30z M20 26h55l12 4-12 4H20z" fill="'+c+'"/>':'<path d="M18 13h66l20 7-20 7H18z" fill="'+c+'" stroke="#e4f2fa"/><path d="M20 13l-8-8h20l10 8M20 27l-8 8h20l10-8" fill="#647b8a"/>';b.className='weaponCard';b.type='button';b.disabled=lock||!u.ammo[i];b.setAttribute('aria-pressed',String(sel===i));b.innerHTML='<svg viewBox="0 0 120 40" aria-hidden="true">'+shape+'</svg><strong>'+w[0]+'</strong><small>'+w[1]+' HP'+(w[4]===2?' × 3':'')+' · Blast '+w[2]+'</small><b>'+(i?u.ammo[i]+' / '+w[3]:'∞')+' AMMO</b>';b.onclick=()=>{if(paused)return;$('weapon').value=i;weaponStats();renderCards();b.blur()};el.append(b)})}
 
 function bindControls() {
+  $('weapon').onchange = weaponStats;
   $('chassis').onchange = preview;
   $('new').onclick = () => $('mode').value === 'campaign' ? briefing() : deploy();
   $('resume').onclick = () => restore();

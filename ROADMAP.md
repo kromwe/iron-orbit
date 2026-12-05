@@ -39,4 +39,8 @@ The XR-01 Vanguard prototype and the resupply notice timing update are implement
 
 ## v2.9.6 theme music
 
-The owner's theme loop and persistent music volume controls are implemented. The realistic animated fire and smoke upgrade is deferred to v2.9.7. Weapon redesign remains outside this release.
+The owner's theme loop and persistent music volume controls are implemented. The follow-up release completes the animated fire and smoke upgrade. Weapon redesign remains outside this release.
+
+## v2.9.7 chassis visuals and damage
+
+The remaining five chassis receive new bodies, separate weapon sprites, and wrecks. The Vanguard retains its established body and weapon with an updated wreck. All six share chassis-specific animated damage. Weapon redesign and the Unity port remain future work.
