@@ -1,6 +1,14 @@
 # Changelog
 
+## v2.9.9 — Tactical aiming and dynamic wind
+
+- Draw a curved neutral-gravity reference from the muzzle to the first terrain contact, with a pulsing reticle.
+- Shift wind every five to eight completed combat rounds. Show simulated km/h in the wind HUD and animate a warning into the indicator.
+- Persist the wind interval in manual checkpoints and migrate previous saves. Precache the release in v15.
+
 ## v2.9.8 — Weapon Visual Overhaul, Tactical Intelligence and Combat Effects
+
+The owner tested this release and confirmed it was working.
 
 - Add original artwork for 19 weapons and two submunition designs, with rotating flight sprites, separation, recoil, impact effects and synthesized combat audio.
 - Add tactical intelligence to the weapon selector, including touch hold, hover and persistent keyboard-accessible inspection.

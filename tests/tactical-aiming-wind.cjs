@@ -1,0 +1,98 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const context = vm.createContext({assert, URLSearchParams, location:{search:''}, matchMedia: () => ({matches: false})});
+const run = script => vm.runInContext(script, context);
+for (const file of ['config', 'atmosphere', 'collision', 'terrain', 'combat', 'rendering', 'storage', 'ui']) {
+  run(readFileSync(path.join(__dirname, '../js', file + '.js'), 'utf8'));
+}
+run(`
+const W=1100, H=510;
+let terrain=Array(W).fill(410), units=[], turn=0, wind=0, gravity=.23, shots=[];
+let paused=false, busy=false, over=false, mode='local', round=1, combatRound=1, campaign=null, notice='';
+let soundCount=0, schedules=0;
+const nodes={};
+const $=id=>nodes[id]??={dataset:{}, style:{setProperty(){}},classList:{remove(){}}};
+function playWindWarning(){soundCount++}
+function sync(){}
+function schedule(){schedules++}
+function clearResupplyNoticeForTurn(){}
+function unit(x,t,angle,power){return {x,t,angle,power,hp:100,facing:angle<=90?1:-1}}
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7, a+' versus '+b);
+
+let cases=0;
+for(let t=0;t<6;t++)for(let slot=0;slot<4;slot++)for(const angle of [0,25,89,90,91,155,180])for(const power of [5,55,100]){
+  const actor=unit(550,t,angle,power); units=[actor];
+  const reference=referenceTrajectory(actor,slot);
+  const shot=launch(actor,angle,power,slot,aimFacing(actor,angle));
+  assert.deepEqual(reference.points[0],[shot.x,shot.y]);
+  gravity=.23; wind=0;
+  for(const point of reference.points.slice(1,-1)){
+    advanceProjectile(shot); close(point[0],shot.x); close(point[1],shot.y);
+    assert.ok(point[1]<ground(point[0]));
+  }
+  if(reference.impact) close(reference.impact[1],ground(reference.impact[0]));
+  else assert.ok([0,W].includes(reference.points.at(-1)[0]));
+  gravity=.115; wind=.018;
+  assert.equal(referenceTrajectory(actor,slot),reference);
+  cases++;
+}
+assert.equal(cases,504);
+units=[unit(300,0,38,53)];
+const actor=units[0];
+const flat=referenceTrajectory(actor,0);
+assert.ok(flat.impact);
+const [hitX]=flat.impact;
+excavateTerrain(hitX,410,65,1);
+const crater=referenceTrajectory(actor,0);
+assert.notEqual(crater,flat);
+assert.ok(crater.impact[1]>flat.impact[1]);
+terrain=Array.from({length:W},(_,x)=> x===420?210:410);
+units=[unit(350,0,0,95)];
+const hill=referenceTrajectory(units[0],0);
+assert.ok(hill.impact[0]<420);
+close(hill.impact[1],ground(hill.impact[0]));
+
+const durations=new Set(), winds=new Set();
+let seed=2769401;
+Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+for(let i=0;i<600;i++){initializeWind(); durations.add(windDuration); winds.add(Math.round(wind/.001))}
+assert.deepEqual([...durations].sort(),[5,6,7,8]);
+assert.equal(winds.size,37);
+for(let step=-18;step<=18;step++){
+  const reading=windConditions(step*.001);
+  assert.equal(reading.arrow,step<0?'←':step>0?'→':'—');
+  assert.equal(reading.level,step===0?0:Math.abs(step)<=4?1:Math.abs(step)<=9?2:Math.abs(step)<=14?3:4);
+  if(step>0)assert.ok(reading.speed>windConditions((step-1)*.001).speed);
+}
+for(const duration of durations){
+  initializeWind(); windDuration=duration;
+  units=[unit(100,0,40,50),unit(300,1,140,50),unit(500,2,140,50),unit(800,3,140,50)];
+  units[1].hp=0; units[2].ai=true; turn=0; combatRound=1;
+  const original=wind;
+  for(let i=1;i<=duration;i++){
+    finish(); assert.equal(turn,2); assert.equal(wind,original);
+    finish(); assert.equal(turn,3); assert.equal(wind,original);
+    shots=[{},{}]; finish(); assert.equal(turn,3);
+    shots=[]; paused=true; finish(); assert.equal(turn,3);
+    paused=false; finish(); assert.equal(turn,0); assert.equal(combatRound,i+1);
+    if(i<duration){assert.equal(wind,original); assert.equal(windWarning,0)}
+  }
+  assert.ok(Math.abs(wind-original)>=.003-1e-9);
+  assert.equal(windWarning,1);
+  assert.equal(windRounds,0);
+  const count=soundCount;
+  finish(); assert.equal(combatRound,duration+1);
+  const nextSeed=seed;
+  for(let i=0;i<181;i++)tickAtmosphere();
+  assert.equal(seed,nextSeed); assert.equal(soundCount,count); assert.equal(windWarning,0);
+}
+restoreWindDuration({windDuration:8,windRounds:6});
+assert.equal(windDuration,8); assert.equal(windRounds,6);
+restoreWindDuration({});
+assert.equal(windDuration,5); assert.equal(windRounds,0);
+`);
+console.log('504 reference trajectories, swept hill/crater contacts, all wind steps and durations, safe turn wrapping and legacy defaults passed.');

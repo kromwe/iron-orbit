@@ -6,6 +6,12 @@ Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and
 
 Select ammunition with a tap or click. Hold on touch or hover on desktop for a temporary explanation. The ⓘ button opens details that stay open until dismissed with an outside press, Escape, or a battle transition. Information remains available for empty weapons.
 
+## Tactical aiming and atmosphere
+
+The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle marks the first hit on the current terrain under those reference conditions. Actual shots respond to wind and local gravity. Crosswinds can shift after several full rounds; the cockpit warning briefly locks combat controls and then settles into the wind HUD.
+
+Run `node tests/tactical-aiming-wind.cjs` for muzzle, terrain, turn-wrap, scheduler, classification and migration checks. On physical iPad and iPhone, validate arc visibility, the wind alert, rotation while the warning moves, reduced motion, sound at zero music volume, and a Home Screen offline upgrade with a manual checkpoint.
+
 ## Run locally
 
 From the repository root, run:
