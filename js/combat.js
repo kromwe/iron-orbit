@@ -1,5 +1,8 @@
 'use strict';
 
+const shotVisuals = new WeakMap();
+let firingVisual = null;
+
 function arsenal(u){return [['Rail Mortar',40,48,999,0],...loadouts[u.t]]}function gun(u,w){return arsenal(u)[w]}
 
 function biomeGravity(name) {
@@ -78,13 +81,55 @@ function fire(w = +$('weapon').value) {
   setAimAngle(u, u.angle, range);
   const [min, max] = range;
   const offsets = gun(u, w)[4] === 2 ? [-7, 0, 7] : [0];
-  shots = offsets.map(offset => launch(u, clamp(u.angle + offset, min, max), u.power, w, u.facing));
-  beep(150, .25);
+  const profile = weaponProfiles[gun(u, w)[0]];
+  shots = offsets.map((offset, member) => {
+    const shot = launch(u, clamp(u.angle + offset, min, max), u.power, w, u.facing);
+    shotVisuals.set(shot, {profile, member});
+    return shot;
+  });
+  const muzzle = muzzleVector(u, u.angle, u.facing);
+  firingVisual = {unit: u, age: 0, muzzle, profile};
+  playWeaponSound(profile, 'fire');
   notice = 'Projectile away';
   sync();
 }
 
-function impact(s, directHit = null){let [name,damage,r]=gun(units[turn],s.slot),w=s.w,total=0;for(let u of units){if(u.hp<=0)continue;let d=Math.hypot(u.x-s.x,ground(u.x)-25-s.y);if(u===directHit||d<r+22){let hit=u===directHit?damage:Math.round(damage*(1-d/(r+22)));let actual=Math.min(u.hp,hit);u.hp-=actual;total+=actual;if(actual>0){damageLabels.push({x:u.x,y:Math.max(100,ground(u.x)-120),hit:actual,life:100,color:fxColors[w]});recordMechHit(u,s.x);}if(u!==units[turn])units[turn].credits+=actual;}}normalizeAimAngles();notice=name+' · '+total+' damage';const groundImpact=excavateTerrain(s.x,s.y,r,w);effects.push({x:s.x,y:s.y,w,r,age:0,life:[38,65,28,65,75][w],groundImpact});for(let i=0;i<[42,110,25,80,100][w];i++){let a=rnd(0,Math.PI*2),v=rnd(1,[5,9,5,8,7][w]);particles.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:rnd(18,60),size:rnd(1,w===1?7:4),w,smoke:(w===0||w===1||w===4)&&i%4===0});}beep([100,55,210,440,38][w],[.25,.65,.16,.5,.8][w]);}
+function impact(shot, directHit = null) {
+  const attacker = units[turn];
+  const [name, damage, radius] = gun(attacker, shot.slot);
+  const {x, y, w} = shot;
+  const profile = weaponProfiles[name];
+  let total = 0;
+  for (const unit of units) {
+    if (unit.hp <= 0) continue;
+    const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 - y);
+    if (unit !== directHit && distance >= radius + 22) continue;
+    const hit = unit === directHit ? damage : Math.round(damage * profile.splash * (1 - distance / (radius + 22)));
+    const actual = Math.min(unit.hp, hit);
+    unit.hp -= actual;
+    total += actual;
+    if (actual > 0) {
+      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120), hit: actual, life: 100, color: fxColors[w]});
+      recordMechHit(unit, x);
+    }
+    if (unit !== attacker) attacker.credits += actual;
+  }
+  normalizeAimAngles();
+  notice = name + ' · ' + total + ' damage';
+  const groundImpact = excavateTerrain(x, y, radius, w, profile.terrain);
+  effects.push({x, y, w, r: radius, profile, age: 0, life: [38, 65, 28, 65, 75][w], groundImpact});
+  // Preserve the baseline RNG calls and particle timing.
+  for (let i = 0; i < [42, 110, 25, 80, 100][w]; i++) {
+    const angle = rnd(0, Math.PI * 2);
+    const speed = rnd(1, [5, 9, 5, 8, 7][w]);
+    particles.push({
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+      life: rnd(18, 60), size: rnd(1, w === 1 ? 7 : 4), w,
+      smoke: (w === 0 || w === 1 || w === 4) && i % 4 === 0
+    });
+  }
+  playWeaponSound(profile, 'impact');
+}
 
 function advanceProjectile(s) {
   s.vx += wind;
@@ -101,6 +146,10 @@ function projectileExpired(s) {
 function step(s) {
   const fromX = s.x, fromY = s.y;
   advanceProjectile(s);
+  if (s.w === 2 && s.age === 7) {
+    const visual = shotVisuals.get(s);
+    if (visual?.member === 1) playWeaponSound(visual.profile, 'separate');
+  }
   const hit = traceProjectile(s, fromX, fromY, units[turn], collisionBodies(), -Infinity, interceptableSupply());
   if (!hit) return !projectileExpired(s);
   s.x = hit.x;

@@ -2,6 +2,10 @@
 
 Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and iPad. It offers a campaign and local multiplayer with optional computer opponents. It runs from static files and uses Canvas 2D, Web Audio, and browser storage.
 
+## Weapon intelligence
+
+Select ammunition with a tap or click. Hold on touch or hover on desktop for a temporary explanation. The ⓘ button opens details that stay open until dismissed with an outside press, Escape, or a battle transition. Information remains available for empty weapons.
+
 ## Run locally
 
 From the repository root, run:
@@ -25,3 +29,11 @@ for file in js/*.js sw.js; do node --check "$file" || exit 1; done
 Use [Architecture](ARCHITECTURE.md) for file responsibilities and startup order, [Game design](GAME_DESIGN.md) for current mechanics, [Roadmap](ROADMAP.md) for planned work, and [Changelog](CHANGELOG.md) for version history.
 
 For sprite production details and the physical-device regression checklist, see [Assets and visual testing](ASSETS.md).
+
+### v2.9.8 release verification
+
+Run `node tests/weapon-profiles.cjs`, `node tests/collision-terrain.cjs`, and `node tests/release-integrity.cjs`. Run `node tests/phase1-physics.cjs /path/to/v2.8.4-checkout` for the historical trajectory and AI checks. The phase-one impact checks retain exact baseline behavior for Rail Mortar and spread weapons and verify the intentional specialist splash changes.
+
+Browser validation covered five viewport sizes, pointer-event and keyboard fixtures, all six chassis and weapon slots facing both ways, and a v2.9.7-to-v2.9.8 offline upgrade under project subpaths. Desktop synthetic drawing with eight chassis and 480 particles measured 0.5 ms median and 0.8 ms p95 for Canvas command submission. This does not measure compositor time or physical iPad performance. Browser audio probes detected signal for 57 synthesized weapon events at zero music volume. The browser also verified that pause freezes firing effects and resume advances them.
+
+On physical iPad and iPhone, check normal taps, 500 ms holds, scrolling and persistent information in both orientations. Confirm the split, recoil, effects, damage and destroyed state during play. Listen to each firing and impact style, test music at zero, and repeat an offline Home Screen upgrade with an existing checkpoint. Run longer eight-player battles to check sustained rendering and memory.

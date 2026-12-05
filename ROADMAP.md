@@ -44,3 +44,11 @@ The owner's theme loop and persistent music volume controls are implemented. The
 ## v2.9.7 chassis visuals and damage
 
 The remaining five chassis receive new bodies, separate weapon sprites, and wrecks. The Vanguard retains its established body and weapon with an updated wreck. All six share chassis-specific animated damage. Weapon redesign and the Unity port remain future work.
+
+## v2.9.8 weapon overhaul
+
+Adds weapon artwork, differentiated splash and excavation, tactical intelligence and combat presentation. Physical iPad acceptance follows pull request review.
+
+## v2.9.9 planned reference aiming arc
+
+Investigate a curved ballistic reference through the estimated terrain impact point under standardized reference conditions. Actual gravity and wind will still change live shots. v2.9.8 retains the straight dotted ideal-condition guide.

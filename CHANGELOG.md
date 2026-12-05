@@ -1,6 +1,15 @@
 # Changelog
 
+## v2.9.8 — Weapon Visual Overhaul, Tactical Intelligence and Combat Effects
+
+- Add original artwork for 19 weapons and two submunition designs, with rotating flight sprites, separation, recoil, impact effects and synthesized combat audio.
+- Add tactical intelligence to the weapon selector, including touch hold, hover and persistent keyboard-accessible inspection.
+- Tune splash and excavation for specialist weapons. Keep Rail Mortar and spread weapon mechanics, the current aiming guide, manual saves and music preferences.
+- Precache all weapon artwork with SHA-256 integrity checks in cache v14.
+
 ## v2.9.7 — Complete chassis visuals and animated damage effects
+
+The owner passed all physical iPad acceptance checks for this release.
 
 - Add independent body, rotating weapon, and wreck art for all six chassis while retaining the Vanguard body and cannon.
 - Animate chassis-specific smoke, fire, sparks, and embers for living damage and wrecks.

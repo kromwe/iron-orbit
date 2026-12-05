@@ -1,0 +1,66 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const context = vm.createContext({assert});
+const run = script => vm.runInContext(script, context);
+for (const file of ['config', 'terrain', 'combat', 'rendering']) {
+  run(readFileSync(path.join(__dirname, '../js', file + '.js'), 'utf8'));
+}
+run(`
+  const W = 1100, H = 510;
+  let terrain, units, shots, particles, effects, damageLabels, notice;
+  let turn = 0;
+  function recordMechHit() {}
+  function playWeaponSound() {}
+  const foes = () => [
+    {x: 90, angle: 45, hp: 200, credits: 0},
+    {x: 500, angle: 135, hp: 200, credits: 0},
+  ];
+  function reset(biome) {
+    terrain = Array.from({length: W}, (_, x) => 400 + (biome === 'Lunar frontier' ? Math.cos((x - 500) / 60) - 1 : 0));
+    units = foes();
+    shots = []; particles = []; effects = []; damageLabels = [];
+  }
+  const checkedNames = new Set();
+  for (const biome of Object.keys(worlds)) {
+    for (let t = 0; t < loadouts.length; t++) {
+      for (let slot = 0; slot < 4; slot++) {
+        reset(biome);
+        units[0].t = t;
+        const target = units[1];
+        const [name, hit, radius, ammo, category] = gun(units[0], slot);
+        checkedNames.add(name);
+        const profile = weaponProfiles[name];
+        assert.ok(profile && ammo > 0 && radius > 0 && hit > 0);
+        const unchanged = !slot || category === 2;
+        assert.equal(profile.splash === 1 && profile.terrain === 1, unchanged, name);
+        const shot = {x: 500, y: 400, slot, w: category};
+        impact(shot, target);
+        assert.equal(target.hp, 200 - hit, name + ' direct damage');
+        const changedDepth = terrain[500];
+        reset(biome);
+        excavateTerrain(500, 400, radius, category);
+        const baselineDepth = terrain[500];
+        assert.equal(Math.sign(changedDepth - baselineDepth), Math.sign(profile.terrain - 1), name + ' terrain');
+        reset(biome);
+        units[0].t = t;
+        units[1].x = 500 + (radius + 22) / 2;
+        impact({...shot, y: 375});
+        const distance = Math.hypot(units[1].x - 500, groundBeforeImpact(biome, units[1].x) - 400);
+        assert.equal(units[1].hp, 200 - Math.round(hit * profile.splash * (1 - distance / (radius + 22))), name + ' splash');
+      }
+    }
+  }
+  function groundBeforeImpact(biome, x) {
+    if (biome !== 'Lunar frontier') return 400;
+    const floor = Math.floor(x);
+    const low = 399 + Math.cos((floor - 500) / 60);
+    return low + (x - floor) * (399 + Math.cos((floor + 1 - 500) / 60) - low);
+  }
+  assert.equal(checkedNames.size, 19);
+`);
+console.log('19 weapon profiles checked across four biomes for direct damage, splash, and excavation.');

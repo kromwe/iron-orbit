@@ -23,3 +23,7 @@ The generator prompts asked for transparent right-facing hard-surface game art, 
 - Test landscape and portrait at physical iPad and iPhone scale. Select all six chassis, preview each weapon, then aim through vertical and the allowed limits in local and campaign battles. Check the guide and live shots at the barrel.
 - Verify every damage band, wind-driven drift in opposite directions, repair, destruction, HUD removal, and persistent wreck burning. Pause during heavy effects and confirm that motion resumes without a jump while music continues.
 - Repeat battles with eight combatants, several critical mechs and wrecks. Check frame pacing, battery and memory over an extended session. Local browser measurements cover Canvas submission and bounded caches; they do not measure iPad GPU presentation.
+
+## Weapon and ammunition artwork
+
+The 21 RGBA PNGs in `assets/images/weapons/` are original OpenAI ImageGen illustrations, cropped and reduced to a maximum edge of 280 px. The in-flight sprite, thumbnail and intelligence panel reuse individual artwork. Two additional sprites represent Hydra and the other spread weapons’ submunitions. Rotating visuals, smoke, flashes and trails are drawn in Canvas. Firing, separation and impact sounds are original Web Audio synthesis in `js/audio.js`. The owner’s theme waveform is byte-identical to v2.9.7.

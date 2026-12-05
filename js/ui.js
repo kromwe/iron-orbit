@@ -12,11 +12,17 @@ function sync(selected = +$('weapon').value){
 function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${['Standard shell','Wide explosive','Triple spread','Energy pulse','Focused heavy impact'][a[4]]}`;}
 function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish(){busy=false;let alive=units.filter(u=>u.hp>0);if(alive.length<=1){over=true;notice=alive.length?`P${units.indexOf(alive[0])+1} VICTORY${mode==='campaign'&&round===(campaign?.length||8)&&alive[0]===units[0]?' · CAMPAIGN COMPLETE':''}`:'Mutual destruction';}else if(mode==='campaign'&&units[0].hp<=0){over=true;notice='Campaign defeated'}else{let previous=turn;do{turn=(turn+1)%units.length}while(units[turn].hp<=0);clearResupplyNoticeForTurn(turn);if(turn<=previous){combatRound++;newWind()}}sync();schedule()}
 
-function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
+function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
   if (inMatch && hasUnsavedProgress() &&
       !confirm('Return to Mission Control? Unsaved progress will be lost.')) return;
 
   cancelAI();
+  firingVisual = null;
+  shots = [];
+  particles = [];
+  effects = [];
+  damageLabels = [];
+  closeWeaponIntel();
   if (paused) closePause(false);
   token++;
   inMatch = false;
@@ -34,6 +40,7 @@ function showMatch(){try{audio??=new (window.AudioContext||window.webkitAudioCon
 function openPause() {
   if (!inMatch || paused) return;
 
+  closeWeaponIntel();
   paused = true;
   pauseAI();
   $('pauseSave').disabled = busy;
@@ -82,7 +89,128 @@ function loadManualCheckpoint() {
 
 function localConfig(){let local=$('mode').value==='local';$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
 
-function renderCards(){let u=units[turn],sel=+$('weapon').value,lock=busy||over||u.ai;let el=$('weaponCards');el.innerHTML='';arsenal(u).forEach((w,i)=>{let b=document.createElement('button'),c=fxColors[w[4]],shape=w[4]===3?'<circle cx="60" cy="20" r="12" fill="'+c+'"/><ellipse cx="60" cy="20" rx="21" ry="7" fill="none" stroke="#fff"/>':w[4]===2?'<path d="M20 8h55l12 4-12 4H20z M30 17h55l12 4-12 4H30z M20 26h55l12 4-12 4H20z" fill="'+c+'"/>':'<path d="M18 13h66l20 7-20 7H18z" fill="'+c+'" stroke="#e4f2fa"/><path d="M20 13l-8-8h20l10 8M20 27l-8 8h20l10-8" fill="#647b8a"/>';b.className='weaponCard';b.type='button';b.disabled=lock||!u.ammo[i];b.setAttribute('aria-pressed',String(sel===i));b.innerHTML='<svg viewBox="0 0 120 40" aria-hidden="true">'+shape+'</svg><strong>'+w[0]+'</strong><small>'+w[1]+' HP'+(w[4]===2?' × 3':'')+' · Blast '+w[2]+'</small><b>'+(i?u.ammo[i]+' / '+w[3]:'∞')+' AMMO</b>';b.onclick=()=>{if(paused)return;$('weapon').value=i;weaponStats();renderCards();b.blur()};el.append(b)})}
+let weaponIntelTimer;
+let weaponIntelAnchor;
+let weaponIntelPinned = false;
+
+function closeWeaponIntel(restoreFocus = false) {
+  clearTimeout(weaponIntelTimer);
+  $('weaponIntel').hidden = true;
+  $('weaponIntel').classList.remove('pinned');
+  if (weaponIntelAnchor) {
+    weaponIntelAnchor.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) weaponIntelAnchor.focus();
+  }
+  weaponIntelAnchor = null;
+  weaponIntelPinned = false;
+}
+
+function openWeaponIntel(unit, slot, anchor, pinned = false) {
+  if (!inMatch || paused || over || units[turn] !== unit) return;
+  closeWeaponIntel();
+  const [name, damage, radius, capacity, category] = gun(unit, slot);
+  const profile = weaponProfiles[name];
+  const panel = $('weaponIntel');
+  weaponIntelAnchor = anchor;
+  weaponIntelPinned = pinned;
+  anchor.setAttribute('aria-expanded', 'true');
+  panel.classList.toggle('pinned', pinned);
+  panel.innerHTML = `
+    <img alt="" src="${weaponArtURL(profile.slug)}">
+    <div><h3 id="weaponIntelTitle">${name}</h3><p>${profile.role}</p>
+    <dl>
+      <dt>Class</dt><dd>${['Standard shell', 'Explosive', 'Triple spread', 'Energy', 'Heavy impact'][category]}</dd>
+      <dt>Direct hit</dt><dd>${damage} HP ${category === 2 ? 'per projectile' : ''}</dd>
+      <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} HP max, falls off to zero over ${radius + 22} px</dd>
+      <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
+      <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + capacity : 'Unlimited'}</dd>
+    </dl>
+    <p>${category === 2 ? 'Fires three ballistic shots at once in a spread.' : 'Single ballistic shot. Gravity and wind affect flight.'}</p>
+    <p><strong>Best use</strong> ${profile.advantage}</p>
+    <p><strong>Trade-off</strong> ${profile.tradeoff}</p></div>`;
+  panel.hidden = false;
+}
+
+function bindWeaponInspection(card, info, unit, slot) {
+  let press = null;
+  let suppressClick = false;
+  card.oncontextmenu = event => event.preventDefault();
+  card.onpointerenter = event => {
+    if (event.pointerType === 'mouse' && !weaponIntelPinned) {
+      clearTimeout(weaponIntelTimer);
+      weaponIntelTimer = setTimeout(() => openWeaponIntel(unit, slot, card), 450);
+    }
+  };
+  card.onpointerleave = () => {
+    if (!weaponIntelPinned) closeWeaponIntel();
+  };
+  card.onpointerdown = event => {
+    suppressClick = false;
+    if (event.pointerType === 'mouse' || weaponIntelPinned) return;
+    press = {x: event.clientX, y: event.clientY};
+    clearTimeout(weaponIntelTimer);
+    weaponIntelTimer = setTimeout(() => {
+      suppressClick = true;
+      openWeaponIntel(unit, slot, card);
+    }, 500);
+  };
+  card.onpointermove = event => {
+    if (!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 10) return;
+    press = null;
+    suppressClick = true;
+    if (!weaponIntelPinned) closeWeaponIntel();
+  };
+  card.onpointerup = card.onpointercancel = () => {
+    if (!press) return;
+    press = null;
+    if (!weaponIntelPinned) closeWeaponIntel();
+  };
+  card.onclick = event => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    if (paused || busy || over || unit.ai || !unit.ammo[slot]) return;
+    $('weapon').value = slot;
+    weaponStats();
+    renderCards();
+    if (event.detail === 0) $('weaponCards').children[slot].firstElementChild.focus();
+  };
+  info.onclick = () => {
+    if (weaponIntelPinned && weaponIntelAnchor === info) closeWeaponIntel();
+    else openWeaponIntel(unit, slot, info, true);
+  };
+}
+
+function renderCards() {
+  closeWeaponIntel();
+  const unit = units[turn];
+  const selected = +$('weapon').value;
+  const container = $('weaponCards');
+  container.replaceChildren();
+  arsenal(unit).forEach(([name, damage, radius, capacity, category], slot) => {
+    const row = document.createElement('div');
+    row.className = 'weaponChoice';
+    const card = document.createElement('button');
+    card.className = 'weaponCard';
+    card.type = 'button';
+    card.setAttribute('aria-pressed', String(selected === slot));
+    card.setAttribute('aria-disabled', String(busy || over || unit.ai || !unit.ammo[slot]));
+    card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
+      <strong>${name}</strong><small>${damage} HP${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
+      <b>${slot ? unit.ammo[slot] + '/' + capacity : '∞'}</b>`;
+    const info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'weaponInfoButton';
+    info.textContent = 'ⓘ';
+    info.setAttribute('aria-label', 'Information about ' + name);
+    info.setAttribute('aria-controls', 'weaponIntel');
+    info.setAttribute('aria-expanded', 'false');
+    bindWeaponInspection(card, info, unit, slot);
+    row.append(card, info);
+    container.append(row);
+  });
+}
 
 function bindControls() {
   $('weapon').onchange = weaponStats;
@@ -115,7 +243,15 @@ function bindControls() {
     units[turn].power = +$('power').value;
     readouts();
   };
+  document.addEventListener('pointerdown', event => {
+    if (!$('weaponIntel').contains(event.target) && !event.target.closest('.weaponInfoButton')) closeWeaponIntel();
+  }, true);
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('weaponIntel').hidden) {
+      event.preventDefault();
+      closeWeaponIntel(weaponIntelPinned);
+      return;
+    }
     if (event.key === 'Escape' && inMatch) {
       event.preventDefault();
       if (paused) closePause();

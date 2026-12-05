@@ -2,8 +2,8 @@
 
 const excavationStrength = [.55, .75, .4, .45, 1.25];
 
-function excavateTerrain(x, y, radius, category) {
-  const strength = radius * excavationStrength[category];
+function excavateTerrain(x, y, radius, category, multiplier = 1) {
+  const strength = radius * excavationStrength[category] * multiplier;
   const centerDepth = strength - Math.max(0, ground(x) - y);
   if (centerDepth <= 0) return false;
 

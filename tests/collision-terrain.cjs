@@ -22,6 +22,7 @@ const $=()=>({value:'Hard'});
 const check=(ok,message)=>{if(!ok) throw Error(message);};
 const approx=(a,b)=>Math.abs(a-b)<1e-7;
 function beep(){}
+function playWeaponSound(){}
 function sync(){}
 function recordMechHit(){}
 function fixture(x,t,angle){

@@ -16,6 +16,13 @@ const checked = new Map([...checkedBlock.matchAll(/'(\.\/[^']+)': '(sha256-[^']+
 const dependencies = [...html.matchAll(/(?:src|href)="(\.\/(?:js|css)\/[^"?]+)([^"]*)"(?: integrity="([^"]+)")?/g)];
 assert.ok(dependencies.length > 0);
 const art = [...read('js/rendering.js').toString().matchAll(/'(\.\/assets\/images\/[^'?]+)\?v=([^']+)'/g)];
+const weaponArt = [...read('js/config.js').toString().matchAll(/^  \['[^']+','([a-z-]+)','(?:shell|blast|energy|rocket|siege)'/gm)]
+  .map(([, slug]) => slug);
+assert.equal(weaponArt.length, 19);
+weaponArt.push('hydra-submunition', 'cluster-submunition');
+const weaponURL = read('js/config.js').toString().match(/'\.\/assets\/images\/weapons\/' \+ slug \+ '\.png\?v=([^']+)'/);
+assert.equal(weaponURL?.[1], release);
+for (const slug of weaponArt) art.push([null, './assets/images/weapons/' + slug + '.png', release]);
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.equal(checked.size, dependencies.length + art.length + audio.length + 2);
 for (const [, file, version] of [...art, ...audio]) {
