@@ -112,3 +112,31 @@ The owner's theme starts after the first permitted tap, click, or key press. It 
 ## v2.9.7 chassis visuals
 
 All six chassis have a distinct body, separately rotating weapon, and collapsed wreck. Fire, smoke, sparks, and embers are animated at attachment points on the body or wreck. Wind moves smoke, and repairs lower the current damage effects. Pausing holds the animations without stopping the music. Existing weapon behavior and hitboxes carry forward.
+
+## v2.9.8 weapon balance
+
+The table lists the v2.9.7 and v2.9.8 values shared by direct damage, blast radius and starting ammunition. All projectiles still start at power × 0.18 pixels per simulation tick. The Rail Mortar retains unlimited ammunition. Spread weapons retain three simulated projectiles and their original damage and craters. The visible split is a short transition from the center carrier at the middle projectile's location to the three sprites at their actual positions.
+
+Splash previously used a multiplier of 1.00 for every weapon. It now multiplies the direct-hit value by the factor in the table, then falls linearly to zero at blast radius + 22 pixels. The terrain multiplier applies to the previous class excavation strength before existing terrain bounds and smoothing. Direct hits always use the listed per-projectile damage. Distances are Canvas pixels.
+
+| Weapon | Direct HP | Blast | Ammo | Splash old → new | Terrain old → new | Tuning rationale |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Rail Mortar | 40 | 48 | ∞ | 1.00 → 1.00 | 1.00 → 1.00 | Unlimited rounds for ranging and sustained fire. Less specialized than limited ammunition. |
+| Pulse Rifle | 58 | 38 | 2 | 1.00 → 0.60 | 1.00 → 0.72 | Isolated targets and clean direct hits. Reduced splash and shallow craters. |
+| Nova Grenade | 72 | 75 | 2 | 1.00 → 1.12 | 1.00 → 1.12 | Bunched enemies or troops behind low cover. Broad friendly-fire footprint. |
+| Ion Lance | 100 | 32 | 1 | 1.00 → 0.40 | 1.00 → 0.65 | A clear hit against a heavily armored target. Narrow footprint and only one round. |
+| Hydra Rockets | 25 | 38 | 2 | 1.00 → 1.00 | 1.00 → 1.00 | Cover widely spaced impact points. Spread dilutes damage on one target. |
+| Fragmentation Bomb | 70 | 82 | 2 | 1.00 → 1.20 | 1.00 → 0.86 | Grouped targets on the surface. Shallower excavation than demolition ordnance. |
+| Inferno Shell | 83 | 90 | 1 | 1.00 → 1.08 | 1.00 → 1.15 | A clustered formation behind light cover. Single round and hazardous splash. |
+| Twin Siege Cannons | 32 | 45 | 2 | 1.00 → 1.00 | 1.00 → 1.00 | Distributed medium-range impacts. Each shot can miss independently. |
+| Thunder Missile | 90 | 65 | 2 | 1.00 → 0.80 | 1.00 → 1.18 | Heavy direct damage with useful excavation. Reduced indirect damage. |
+| Graviton Bomb | 110 | 48 | 1 | 1.00 → 0.64 | 1.00 → 1.30 | Breaking terrain at a chosen point. Modest splash and scarce ammunition. |
+| Precision Shell | 78 | 32 | 2 | 1.00 → 0.46 | 1.00 → 0.76 | An exposed target close to friendly units. Poor area coverage. |
+| Cluster Barrage | 30 | 42 | 2 | 1.00 → 1.00 | 1.00 → 1.00 | Multiple nearby targets or uncertain range. Limited concentration on one unit. |
+| Orbital Strike | 115 | 55 | 1 | 1.00 → 0.72 | 1.00 → 1.13 | A decisive hit against reinforced cover. One round and reduced splash. |
+| Phase Bolt | 70 | 42 | 2 | 1.00 → 0.57 | 1.00 → 0.66 | Accurate hits with little terrain disruption. Small indirect-damage footprint. |
+| EMP Charge | 64 | 95 | 2 | 1.00 → 1.10 | 1.00 → 0.55 | Close formations when terrain should remain intact. Shallow excavation and modest direct damage. |
+| Phantom Missile | 92 | 45 | 1 | 1.00 → 0.66 | 1.00 → 1.03 | Armored targets in confined positions. Small splash footprint and one round. |
+| Earthshaker | 85 | 75 | 2 | 1.00 → 1.05 | 1.00 → 1.25 | Space-clearing hits and terrain removal. Large self-damage and friendly-fire area. |
+| Seismic Bomb | 95 | 95 | 2 | 1.00 → 0.86 | 1.00 → 1.22 | Removing a broad section of cover. Reduced blast damage away from impact. |
+| Apocalypse Cannon | 125 | 50 | 1 | 1.00 → 0.70 | 1.00 → 1.18 | Maximum direct damage against a durable target. One round and weaker indirect damage. |

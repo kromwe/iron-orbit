@@ -16,7 +16,7 @@ function engine(root){
   evalIn(`const W=1100,H=510; let g;
     let terrain=Array(W).fill(400),units=[],turn=0,wind=0,gravity=.19,shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='local',biome='Highlands',token=0,notice='',supply=null,campaign=null,combatRound=1,inMatch=true,paused=false,acc=0,last=0;
     const $=id=>document.getElementById(id);
-    function beep(){} function sync(){} function clearResupplyNotice(){} function hitSupply(){return false} function interceptableSupply(){return null} function makeSupply(){return {state:'waiting'}} function showMatch(){}
+    function beep(){} function playWeaponSound(){} function sync(){} function clearResupplyNotice(){} function hitSupply(){return false} function interceptableSupply(){return null} function makeSupply(){return {state:'waiting'}} function showMatch(){}
     function mechAt(x,t,angle,power,ai=false){return {x,t,angle,power,ai,hp:types[t][1],max:types[t][1],ammo:arsenal({t}).map(w=>w[3]),credits:0}}
     function seedRandom(s){Math.random=()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/2**32);}
   `);
@@ -155,12 +155,28 @@ const impactFixture = `(() => {
    terrain.fill(410);turn=0;effects=[];damageLabels=[];particles=[];seedRandom(333);
    units=[mechAt(400,type,45,60),mechAt(515,1,135,60)];
    impact({x:500,y:400,slot,w:gun(units[0],slot)[4]});
-   output.push([units.map(u=>[u.hp,u.credits]),effects.map(({groundImpact,...effect})=>effect),damageLabels,particles]);
+   output.push([gun(units[0],slot),units.map(u=>[u.hp,u.credits]),effects.map(({groundImpact,profile,...effect})=>effect),damageLabels,particles]);
  }
  return JSON.stringify(output);
 })()`;
-assert.equal(next(impactFixture),old(impactFixture));
-console.log('24 loadout/weapon collision-impact fixtures matched splash damage, labels, and existing effects');
+const originalImpacts = JSON.parse(old(impactFixture));
+const revisedImpacts = JSON.parse(next(impactFixture));
+const multipliers = next('Object.fromEntries(Object.entries(weaponProfiles).map(([name, p]) => [name, p.splash]))');
+for (const [i, revised] of revisedImpacts.entries()) {
+  const [weapon, health, effect, labels, particles] = revised;
+  const [name, damage, radius] = weapon;
+  const original = originalImpacts[i];
+  assert.deepEqual(weapon, original[0]);
+  assert.deepEqual(effect, original[2]);
+  assert.deepEqual(particles, original[4]);
+  if (multipliers[name] === 1) assert.deepEqual(revised, original);
+  const distance = Math.hypot(15, 15);
+  const expected = Math.min(100, Math.round(damage * multipliers[name] * (1 - distance / (radius + 22))));
+  const selfDamage = Math.max(0, Math.round(damage * multipliers[name] * (1 - Math.hypot(100, 15) / (radius + 22))));
+  assert.deepEqual(health, [[next(`types[${Math.floor(i / 4)}][1]`) - selfDamage, expected], [100 - expected, 0]]);
+  assert.deepEqual(labels.map(label => label.hit), selfDamage ? [selfDamage, expected] : [expected]);
+}
+console.log('24 impact fixtures checked, including exact default/spread damage, effects, and particle RNG');
 // Search a fixed set of real launch angles and powers over seeded deployment terrain.
 function reach(evalIn,modern){
  return evalIn(`(() => {

@@ -4,7 +4,7 @@ let audio;
 
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
-const themeUrl = './assets/audio/Iron_theme.wav?v=2.9.7';
+const themeUrl = './assets/audio/Iron_theme.wav?v=2.9.8';
 const musicVolumeKey = 'ironOrbitMusicVolume';
 const musicControls = ['menu', 'pause'].map(prefix => ({
   slider: document.getElementById(prefix + 'MusicVolume'),
@@ -88,3 +88,65 @@ function resumeForegroundAudio() {
 }
 document.addEventListener('visibilitychange', resumeForegroundAudio);
 window.addEventListener('pageshow', resumeForegroundAudio);
+
+let weaponNoise;
+function makeWeaponNoise() {
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * .5), audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  let seed = 15485863;
+  for (let i = 0; i < samples.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    samples[i] = seed / 2147483648 - 1;
+  }
+  return buffer;
+}
+
+// Original synthesized effects share the combat audio context and bypass music gain.
+function playWeaponSound(profile, event) {
+  if (!profile || !audio || audio.state !== 'running') return;
+  const {style, tone} = profile;
+  const impact = event === 'impact';
+  const separate = event === 'separate';
+  const energy = style === 'energy';
+  const heavy = style === 'siege' || style === 'blast';
+  const start = audio.currentTime;
+  const length = separate ? .09 : heavy ? (impact ? .46 : .28) : impact ? .24 : .15;
+  const base = (energy ? 420 : heavy ? 68 : style === 'rocket' ? 155 : 107) * (1 + tone * .027);
+  const envelope = audio.createGain();
+  envelope.gain.setValueAtTime(.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(separate ? .034 : .068, start + .008);
+  envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
+  envelope.connect(audio.destination);
+  let voices = energy ? 2 : 3;
+  const disconnectVoice = () => { if (--voices === 0) envelope.disconnect(); };
+  if (!energy) {
+    const noise = audio.createBufferSource();
+    noise.buffer = weaponNoise ??= makeWeaponNoise();
+    const filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(heavy ? 760 : style === 'rocket' ? 1850 : 1260, start);
+    filter.frequency.exponentialRampToValueAtTime(heavy ? 85 : 290, start + length);
+    noise.connect(filter);
+    filter.connect(envelope);
+    noise.start(start);
+    noise.stop(start + length);
+    noise.onended = () => {
+      noise.disconnect();
+      filter.disconnect();
+      disconnectVoice();
+    };
+  }
+  for (const harmonic of [1, energy ? 2.53 : 1.47]) {
+    const oscillator = audio.createOscillator();
+    oscillator.type = energy ? 'sine' : harmonic === 1 ? 'triangle' : 'square';
+    oscillator.frequency.setValueAtTime(base * harmonic * (impact ? .72 : separate ? 2.3 : 1), start);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(26, base * harmonic * (energy ? 1.3 : .39)), start + length);
+    oscillator.connect(envelope);
+    oscillator.start(start);
+    oscillator.stop(start + length);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      disconnectVoice();
+    };
+  }
+}

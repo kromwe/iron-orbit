@@ -94,6 +94,7 @@ function applyCheckpoint({state, raw, error}) {
   shots = [];
   particles = [];
   effects = [];
+  firingVisual = null;
   damageLabels = [];
   resetMechVisuals();
   busy = false;

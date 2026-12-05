@@ -21,3 +21,32 @@ const projectileTuning = {
 };
 
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+// Tactical modifiers affect indirect hits and excavation only. Flight and
+// direct-hit damage use the original loadout values.
+const weaponProfiles = Object.fromEntries([
+  ['Rail Mortar','rail-mortar','shell','#ffd69a',1,1,'Reliable general-purpose fire','Unlimited rounds for ranging and sustained fire','Less specialized than limited ammunition'],
+  ['Pulse Rifle','pulse-rifle','energy','#62caff',.60,.72,'Electromagnetic precision round','Isolated targets and clean direct hits','Reduced splash and shallow craters'],
+  ['Nova Grenade','nova-grenade','blast','#ff9f48',1.12,1.12,'Wide-area grenade','Bunched enemies or troops behind low cover','Broad friendly-fire footprint'],
+  ['Ion Lance','ion-lance','energy','#cb93ff',.40,.65,'Focused ion penetrator','A clear hit against a heavily armored target','Narrow footprint and only one round'],
+  ['Hydra Rockets','hydra-rockets','rocket','#a9cd76',1,1,'Three-rocket spread','Cover widely spaced impact points','Spread dilutes damage on one target'],
+  ['Fragmentation Bomb','fragmentation-bomb','blast','#dacc91',1.20,.86,'Fragmentation charge','Grouped targets on the surface','Shallower excavation than demolition ordnance'],
+  ['Inferno Shell','inferno-shell','blast','#ff6941',1.08,1.15,'Heavy area shell','A clustered formation behind light cover','Single round and hazardous splash'],
+  ['Twin Siege Cannons','twin-siege-cannons','shell','#ba9bea',1,1,'Heavy three-round spread','Distributed medium-range impacts','Each shot can miss independently'],
+  ['Thunder Missile','thunder-missile','rocket','#cf9afa',.80,1.18,'Bunker attack missile','Heavy direct damage with useful excavation','Reduced indirect damage'],
+  ['Graviton Bomb','graviton-bomb','siege','#a26cfa',.64,1.30,'Concentrated demolition bomb','Breaking terrain at a chosen point','Modest splash and scarce ammunition'],
+  ['Precision Shell','precision-shell','shell','#eec274',.46,.76,'High-precision sabot','An exposed target close to friendly units','Poor area coverage'],
+  ['Cluster Barrage','cluster-barrage','shell','#ffd35e',1,1,'Three-payload cluster carrier','Multiple nearby targets or uncertain range','Limited concentration on one unit'],
+  ['Orbital Strike','orbital-strike','siege','#f6cc7d',.72,1.13,'Heavy ballistic penetrator','A decisive hit against reinforced cover','One round and reduced splash'],
+  ['Phase Bolt','phase-bolt','energy','#75fbff',.57,.66,'Compact phase pulse','Accurate hits with little terrain disruption','Small indirect-damage footprint'],
+  ['EMP Charge','emp-charge','energy','#46deb6',1.10,.55,'Broad energy discharge','Close formations when terrain should remain intact','Shallow excavation and modest direct damage'],
+  ['Phantom Missile','phantom-missile','rocket','#83acff',.66,1.03,'Compact precision missile','Armored targets in confined positions','Small splash footprint and one round'],
+  ['Earthshaker','earthshaker','blast','#ff8a5f',1.05,1.25,'Heavy excavation shell','Space-clearing hits and terrain removal','Large self-damage and friendly-fire area'],
+  ['Seismic Bomb','seismic-bomb','siege','#f8a08d',.86,1.22,'Wide demolition charge','Removing a broad section of cover','Reduced blast damage away from impact'],
+  ['Apocalypse Cannon','apocalypse-cannon','siege','#ff657c',.70,1.18,'Superheavy armored penetrator','Maximum direct damage against a durable target','One round and weaker indirect damage']
+].map(([name, slug, style, color, splash, terrain, role, advantage, tradeoff], tone) =>
+  [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
+
+function weaponArtURL(slug) {
+  return './assets/images/weapons/' + slug + '.png?v=2.9.8';
+}
