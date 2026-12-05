@@ -18,6 +18,10 @@ function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||wi
 
   cancelAI();
   firingVisual = null;
+  shots = [];
+  particles = [];
+  effects = [];
+  damageLabels = [];
   closeWeaponIntel();
   if (paused) closePause(false);
   token++;
