@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.1 — Fortress Visual Overhaul
+
+- Replace the Khepri IX assault backdrop, all seven structure sprite pairs, shield states and foundation artwork.
+- Register the installation to a common deck and scale the deployed mech to 70% during the assault. Align swept hulls and projectile origins with the revised sprites.
+- Add staged foundation wear, shield collapse and bounded destruction effects. Save cosmetic scorch marks in manual checkpoints.
+- Update the offline release to cache v25.
+
 ## v2.12 — Fortress Assaults
 
 - Add an independent solo Khepri IX assault and a reusable mission definition and checkpoint format.

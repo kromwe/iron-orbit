@@ -38,7 +38,7 @@ const mechHitPieces = chassisSections.map((sections, type) => sections.map(secti
 function collisionBodies() {
   const mission = typeof missionState !== 'undefined' && missionState;
   const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index === 0)).map(unit => ({
-    unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t,
+    unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t, scale:mission ? fortressMechScale : 1,
   }));
   return mission ? mechs.concat(structureBodies()) : mechs;
 }
@@ -114,13 +114,14 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
     const minY = Math.min(fromY, s.y), maxY = Math.max(fromY, s.y);
     for (const body of bodies) {
       if (s.age <= 5 && body.unit && body.unit === shooter) continue;
-      const halfWidth = (body.width || mechSpriteWidths[body.type]) / 2;
+      const scale = body.scale || 1;
+      const halfWidth = (body.width || mechSpriteWidths[body.type]) * scale / 2;
       if (maxX < body.x - halfWidth || minX > body.x + halfWidth ||
-          maxY < body.y - (body.height || mechSpriteHeight) || minY > body.y) continue;
-      const localX = (fromX - body.x) * body.facing;
-      const localDX = dx * body.facing;
+          maxY < body.y - (body.height || mechSpriteHeight) * scale || minY > body.y) continue;
+      const localX = (fromX - body.x) * body.facing / scale;
+      const localDX = dx * body.facing / scale;
       for (const polygon of (body.pieces || mechHitPieces[body.type])) {
-        const candidate = segmentPolygonTime(localX, fromY - body.y, localDX, dy, polygon, Math.min(time, limit));
+        const candidate = segmentPolygonTime(localX, (fromY - body.y) / scale, localDX, dy / scale, polygon, Math.min(time, limit));
         if (candidate < time) {
           time = candidate;
           unit = body.unit;
@@ -158,7 +159,7 @@ function drawCollisionGeometry() {
   for (const body of collisionBodies()) {
     g.save();
     g.translate(body.x, body.y);
-    g.scale(body.facing, 1);
+    g.scale(body.facing * (body.scale || 1), body.scale || 1);
     for (const polygon of (body.pieces || mechHitPieces[body.type])) {
       g.beginPath();
       polygon.forEach(([x,y], i) => i ? g.lineTo(x,y) : g.moveTo(x,y));

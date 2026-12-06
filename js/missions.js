@@ -1,10 +1,12 @@
 'use strict';
 
 const fortressFloor = 414;
+const fortressDeck = 399;
+const fortressMechScale = .70;
 const fortressEffect = {style: 'energy', color: '#84eaff', tone: 24};
 
 // Collision bands are fractions of the intact sprite, with transparent margins and antennae excluded.
-const turretShape = [[.22,.28,.85,.52],[.31,.52,.72,.72],[.12,.72,.91,1]];
+const turretShape = [[.20,.14,.66,.40],[.40,.40,.60,.57],[.12,.57,.82,.89]];
 const missionDefinitions = {
   skirmish: {objective: 'Defeat the opposing mechs'},
   fortress: {
@@ -17,21 +19,21 @@ const missionDefinitions = {
     powerMultiplier: .64,
     radarErrorMultiplier: 1.65,
     structures: [
-      {id:'radar', name:'Radar tower', x:462, width:68, height:69, hp:55,
-        shape:[[.32,.09,.69,.32],[.44,.32,.83,.64],[.15,.64,.89,1]]},
-      {id:'turretA', name:'Defense turret A', art:'defense-turret', x:550, width:76, height:62, hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.16,.32]}},
-      {id:'shield', name:'Shield generator', art:'shield-generator', x:639, width:82, height:60, hp:65,
-        shape:[[.18,.47,.86,.69],[.08,.69,.92,1]]},
-      {id:'command', name:'Command center', art:'command-center', x:732, width:87, height:60, hp:120,
-        shape:[[.34,.39,.67,.58],[.18,.58,.81,.75],[.08,.75,.93,1]]},
-      {id:'power', name:'Power generator', art:'power-generator', x:823, width:80, height:55, hp:65,
-        shape:[[.21,.28,.52,.51],[.19,.51,.80,.74],[.11,.74,.89,1]]},
-      {id:'turretB', name:'Defense turret B', art:'defense-turret', x:907, width:76, height:62, hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.16,.32]}},
-      {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1006, width:97, height:52, hp:80,
-        shape:[[.37,.25,.77,.59],[.43,.59,.89,.83],[.26,.83,.94,1]],
-        attack:{damage:25, radius:56, muzzle:[.12,.19]}}
+      {id:'radar', name:'Radar tower', x:457, width:71, height:99, wreck:[90,65], hp:55,
+        shape:[[.25,.16,.70,.29],[.40,.29,.90,.43],[.24,.44,.72,.70],[.18,.70,.75,.90]]},
+      {id:'turretA', name:'Defense turret A', art:'defense-turret', x:541, width:92, height:75, wreck:[87,67], hp:65,
+        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.006,.09]}},
+      {id:'shield', name:'Shield generator', art:'shield-generator', x:625, width:102, height:89, wreck:[102,72], hp:65,
+        shape:[[.36,.25,.65,.42],[.20,.42,.79,.58],[.14,.58,.86,.90]]},
+      {id:'command', name:'Command center', art:'command-center', x:734, width:133, height:113, wreck:[130,86], hp:120,
+        shape:[[.37,.18,.65,.39],[.27,.39,.73,.54],[.18,.54,.81,.66],[.12,.66,.87,.91]]},
+      {id:'power', name:'Power generator', art:'power-generator', x:835, width:97, height:91, wreck:[100,70], hp:65,
+        shape:[[.35,.08,.58,.29],[.20,.29,.82,.52],[.16,.52,.84,.70],[.08,.70,.91,.89]]},
+      {id:'turretB', name:'Defense turret B', art:'defense-turret-b', x:915, width:90, height:77, wreck:[86,65], hp:65,
+        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.009,.09]}},
+      {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1002, width:122, height:91, wreck:[119,78], hp:80,
+        shape:[[.25,.20,.59,.32],[.20,.32,.53,.65],[.12,.65,.75,.90]],
+        attack:{damage:25, radius:56, muzzle:[.01,.039]}}
     ]
   }
 };
@@ -41,14 +43,15 @@ const missionEvents = new Set();
 const fortressArt = new Map();
 
 function loadMissionArt() {
-  const names = new Set(['foundation', 'shield-overlay']);
+  const names = new Set(['foundation', 'foundation-light', 'foundation-moderate', 'foundation-heavy',
+    'foundation-impact', 'shield-overlay', 'shield-damaged', 'shield-collapsing', 'khepri-assault-background']);
   for (const structure of missionDefinitions.fortress.structures) {
     const stem = structure.art || structure.id;
     names.add(stem + '-intact');
     names.add(stem + '-destroyed');
   }
   return [...names].map(name => {
-    const asset = loadImage('./assets/images/fortress/' + name + '.webp?v=' + environmentAssetVersion);
+    const asset = loadImage('./assets/images/fortress/' + name + (name === 'khepri-assault-background' ? '.webp' : '.png') + '?v=' + environmentAssetVersion);
     fortressArt.set(name, asset.image);
     return asset.ready;
   });
@@ -77,9 +80,11 @@ function fortressShielded() {
 function resetMission(type = 'skirmish') {
   missionEvents.clear();
   missionWarning = false;
+  resetFortressVisuals();
   const definition = missionDefinitions[type];
   missionState = definition.structures ? {
     type,
+    marks: [],
     health: Object.fromEntries(definition.structures.map(part => [part.id, fortressMaxHealth(part, definition)]))
   } : null;
 }
@@ -112,6 +117,7 @@ function fortressBriefing() {
   $('storyTitle').textContent = definition.title;
   $('storyText').textContent = definition.objective + '. Radar guides the defenses. Take out the shield or power generator to remove damage protection. Cutting power also weakens both turrets and the heavy cannon. Destroy weapons to stop their fire. Your Rail Mortar has unlimited ammunition.';
   scene(definition.biome, 1);
+  $('scene').getContext('2d').drawImage(fortressArt.get('khepri-assault-background'), 0, 0, 1100, 360);
   $('storyA').textContent = 'DEPLOY';
   $('storyA').onclick = () => { $('story').hidden = true; deploy(); };
   $('storyB').textContent = 'MAIN MENU';
@@ -119,7 +125,7 @@ function fortressBriefing() {
 }
 
 const fortressCollisionBodies = missionDefinitions.fortress.structures.map(part => ({
-    structure: part, x: part.x, y: fortressFloor, facing: part.attack ? -1 : 1,
+    structure: part, x: part.x, y: fortressDeck, facing: part.attack ? -1 : 1,
     width: part.width, height: part.height,
     pieces: part.shape.map(([l,t,r,b]) => {
       const left = (l - .5) * part.width, right = (r - .5) * part.width;
@@ -151,24 +157,32 @@ function damageFortress(attacker, x, y, amountFor) {
       // A salvo earns the existing hit charge once. Each actual destruction earns the usual bonus.
       chargeOrbital(attacker, {hp: hp - hit}, direct, hit);
     }
-    const center = fortressFloor - part.height * .42;
+    const center = fortressDeck - part.height * .42;
     damageLabels.push({x: part.x, y: center, hit, life: 80, color: shielded ? '#86eaff' : '#ffc080'});
     if (shielded || destroyed) {
       effects.push({x: clamp(x, part.x - part.width/3, part.x + part.width/3),
-        y: clamp(y, fortressFloor - part.height, fortressFloor - 9), w:destroyed ? 1 : 3,
+        y: clamp(y, fortressDeck - part.height, fortressDeck - 9), w:destroyed ? 1 : 3,
         profile:destroyed ? weaponProfiles['Rail Mortar'] : fortressEffect,
         r:destroyed ? 36 : 25, age:0, life:destroyed ? 32 : 23});
     }
-    if (destroyed) missionEvents.add(part.name + ' destroyed');
+    if (destroyed) {
+      missionEvents.add(part.name + ' destroyed');
+      markFoundation(part.x, fortressDeck + 16, 40);
+      if (part.id === 'command') startFortressVictory();
+    }
   }
-  if (shielded && !fortressShielded()) missionEvents.add('Shield disabled');
+  if (shielded && !fortressShielded()) {
+    missionEvents.add('Shield disabled');
+    fortressShieldCollapse = mechVisualTime();
+  }
   return total;
 }
 
 function fortressBallisticDamage(attacker, shot, directHit, damage, radius, splash) {
+  markFoundation(directHit?.x ?? shot.x, directHit ? fortressDeck + 9 : shot.y, radius * .67);
   return damageFortress(attacker, shot.x, shot.y, part => {
     const direct = part === directHit;
-    const distance = Math.hypot(part.x - shot.x, fortressFloor - part.height * .38 - shot.y);
+    const distance = Math.hypot(part.x - shot.x, fortressDeck - part.height * .38 - shot.y);
     const amount = direct ? damage : damage * splash * Math.max(0, 1 - distance / splashReach(radius));
     return {amount, direct};
   });
@@ -176,7 +190,8 @@ function fortressBallisticDamage(attacker, shot, directHit, damage, radius, spla
 
 function fortressOrbitalDamage(attacker, x) {
   if (!missionState) return 0;
-  return damageFortress(attacker, x, fortressFloor, part => ({
+  markFoundation(x, fortressDeck + 18, 61);
+  return damageFortress(attacker, x, fortressDeck, part => ({
     amount: Math.min(battleProfile === 'standard' ? 118 : 53, fortressMaxHealth(part) * .44) *
       clamp((orbital.radius - Math.abs(part.x - x)) / (orbital.radius - orbital.core), 0, 1),
     direct: false
@@ -194,7 +209,7 @@ function fortressLaunch(part, angle, power) {
   const radians = angle * Math.PI / 180;
   const speed = power * projectileTuning.speedPerPower;
   const [mx, my] = part.attack.muzzle;
-  return {x:part.x + (mx - .5) * part.width - 4, y:fortressFloor - (1 - my) * part.height,
+  return {x:part.x + (mx - .5) * part.width - 4, y:fortressDeck - (1 - my) * part.height,
     vx:Math.cos(radians) * speed, vy:-Math.sin(radians) * speed, w:0, slot:0, age:0,
     defenseId:part.id};
 }
@@ -265,27 +280,6 @@ function takeFortressTurn(defense) {
   sync();
 }
 
-function drawFortress() {
-  if (!missionState) return;
-  const {platformStart, platformEnd} = missionDefinition().layout;
-  g.drawImage(fortressArt.get('foundation'), platformStart, fortressFloor - 2, platformEnd - platformStart, 56);
-  for (const part of fortressStructures()) {
-    const intact = fortressHP(part.id) > 0;
-    const image = fortressArt.get((part.art || part.id) + (intact ? '-intact' : '-destroyed'));
-    g.save();
-    g.translate(part.x, fortressFloor);
-    if (part.attack) g.scale(-1, 1);
-    g.drawImage(image, -part.width / 2, -part.height, part.width, part.height);
-    g.restore();
-  }
-  if (fortressShielded()) {
-    g.save();
-    g.globalAlpha = .38;
-    g.drawImage(fortressArt.get('shield-overlay'), platformStart, fortressFloor - 106, platformEnd - platformStart, 113);
-    g.restore();
-  }
-}
-
 function drawFortressStatus() {
   if (!missionState) return;
   g.save();
@@ -294,7 +288,7 @@ function drawFortressStatus() {
   for (const part of fortressStructures()) {
     const hp = fortressHP(part.id);
     if (hp <= 0) continue;
-    const y = fortressFloor - part.height - 12;
+    const y = fortressDeck - part.height - 9;
     const label = part.id.replace(/^turret/, 'turret ').toUpperCase();
     g.lineWidth = 4;
     g.strokeStyle = '#142230';

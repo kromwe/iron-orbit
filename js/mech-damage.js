@@ -176,8 +176,8 @@ function drawWearPlume(unit, level, sx, sy, intensity) {
 function recordMechHit(unit, impactX) {
   const destroyed = unit.hp <= 0;
   mechHitEffects.push({
-    x: unit.x + (destroyed ? 0 : Math.max(-19, Math.min(19, impactX - unit.x))),
-    y: ground(unit.x) - (destroyed ? 49 : 55),
+    x: unit.x + (destroyed ? 0 : clamp(impactX - unit.x, -19 * mechScale(unit), 19 * mechScale(unit))),
+    y: ground(unit.x) - (destroyed ? 49 : 55) * mechScale(unit),
     start: mechVisualTick,
     duration: destroyed ? 38 : 12,
     destroyed,

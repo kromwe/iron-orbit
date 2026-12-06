@@ -6,7 +6,7 @@ const {join} = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({assert, console, performance, runSimulation: process.argv.includes('--simulate'), URLSearchParams, location:{search:''}});
 const run = script => vm.runInContext(script, context);
-for (const name of ['config','collision','terrain','combat','rendering','atmosphere','ai','supply','missions','storage','ui']) {
+for (const name of ['config','collision','terrain','combat','rendering','atmosphere','ai','supply','fortress-visuals','missions','storage','ui']) {
   run(readFileSync(join(__dirname, '../js', name + '.js'), 'utf8'));
 }
 run(`
@@ -39,6 +39,15 @@ function setBattle(t=0, profile='development', startingSeed=123) {
 }
 
 setBattle();
+assert.equal(foundationDamageStage(),0);
+assert.equal(mechScale(units[0]),.70);
+assert.equal(collisionBodies()[0].scale,.70);
+const cleanHealth={...missionState.health};
+for(const [fraction,stage] of [[.95,1],[.65,2],[.40,3],[.20,4]]){
+  for(const part of fortressStructures())missionState.health[part.id]=Math.floor(cleanHealth[part.id]*fraction);
+  assert.equal(foundationDamageStage(),stage);
+}
+missionState.health={...cleanHealth};
 assert.equal(collisionBodies().length,8);
 for (const part of fortressStructures()) {
   const hit=traceProjectile({x:part.x,y:fortressFloor+10,age:10},part.x,240,units[0],collisionBodies());
@@ -48,7 +57,7 @@ for (const part of fortressStructures()) {
   assert.notEqual(graze?.structure,part,part.name+' transparent margin');
 }
 const part=fortressStructures().find(part=>part.id==='shield');
-const spot={x:part.x,y:fortressFloor-part.height*.38};
+const spot={x:part.x,y:fortressDeck-part.height*.38};
 assert.equal(fortressBallisticDamage(units[0],spot,part,40,48,1),29);
 assert.equal(fortressBallisticDamage(units[0],spot,null,40,48,1),29);
 assert.equal(fortressHP('command'),120);
@@ -72,6 +81,18 @@ assert.equal(saved.mission.health.shield,0);
 assert.equal(saved.mission.health.command,67);
 assert.equal(saved.mission.health.power,0);
 assert.equal(saved.turn,0);
+assert.ok(saved.mission.marks.length>0);
+const marks=JSON.stringify(saved.mission.marks);
+resetMission('fortress');
+restoreFoundationMarks(saved.mission.marks);
+assert.equal(JSON.stringify(missionState.marks),marks);
+for(let i=0;i<100;i++)markFoundation(600,428,25);
+assert.equal(missionState.marks.length,foundationMarkLimit);
+const oldMarks=JSON.stringify(missionState.marks);
+markFoundation(0,0,25);
+restoreFoundationMarks([[null,428,25]]);
+assert.equal(JSON.stringify(missionState.marks),oldMarks);
+missionState.health={...saved.mission.health};
 assert.ok(!validCheckpoint({...saved, mission:{type:'fortress',health:{}}}));
 assert.ok(validCheckpoint({...saved,mode:'campaign',mission:undefined}));
 turn=1; takeAITurn(units[1]);
@@ -85,6 +106,8 @@ finish();
 assert.equal(over,true);
 assert.equal(missionOutcome(),'victory');
 assert.equal(missionWarning,true);
+assert.equal(foundationDamageStage(),5);
+assert.equal(fortressVictoryStart,0);
 assert.equal($('systemsWarningValue').textContent,'Command center destroyed');
 setBattle();
 units[0].hp=0; finish();
@@ -98,13 +121,28 @@ function playerAim(actor, target) {
   let best=null;
   for (let angle=18;angle<=76;angle+=2) for (let power=28;power<=maxFiringPower(actor);power+=1) {
     const hit=predictAIContact(state,angle,power);
-    if (hit.structure===target) return {angle,power};
-    const distance=Math.hypot(hit.x-target.x,hit.y-(fortressFloor-target.height*.38));
+    if (hit.structure===target) return {angle,power,direct:true};
+    const distance=Math.hypot(hit.x-target.x,hit.y-(fortressDeck-target.height*.38));
     const score=-distance;
     if (!best||score>best.score) best={angle,power,score};
   }
   return best;
 }
+for (let t=0;t<types.length;t++) {
+  setBattle(t);
+  const actor=units[0];
+  const launchPoint=launch(actor,actor.angle,actor.power,0,1);
+  assert.deepEqual(referenceTrajectory(actor,0).points[0],[launchPoint.x,launchPoint.y]);
+  for (const part of fortressStructures()) {
+    assert.ok(playerAim(actor,part).direct,types[t][0]+' can reach '+part.name);
+    if (!part.attack) continue;
+    const shot=fortressLaunch(part,130,70);
+    assert.ok(shot.x<part.x-part.width*.45&&shot.y<fortressDeck-part.height*.86);
+    assert.ok(!traceProjectile(shot,shot.x,shot.y,units[1],collisionBodies()));
+  }
+}
+console.log('All 42 chassis/structure ballistic reach checks, reference origins and all three defense muzzle positions passed.');
+
 function simulate(t,profile,seed, difficulty) {
   level=difficulty;
   setBattle(t,profile,seed);

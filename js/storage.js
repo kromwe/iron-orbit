@@ -84,6 +84,7 @@ function applyCheckpoint({state, raw, error}) {
     resetMission(state.mission?.type);
     if (state.mission) {
       missionState.health = {...state.mission.health};
+      restoreFoundationMarks(state.mission.marks);
       units = [units[0], fortressTurnSlot()];
       campaign = null;
     }
