@@ -224,8 +224,8 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
-function queueTacticalInfo(title, detail = '') {
-  tacticalInfoQueue.push({title,detail});
+function queueTacticalInfo(title, detail = '', color = '#a8f5e7') {
+  tacticalInfoQueue.push({title,detail,color});
 }
 
 function flushSystemsWarning() {
@@ -238,7 +238,7 @@ function flushSystemsWarning() {
     windWarning = 1;
     const overlay = $('windWarning');
     overlay.dataset.presentation = 'compact';
-    overlay.style.setProperty('--wind-color', '#a8f5e7');
+    overlay.style.setProperty('--wind-color', info.color);
     $('windWarningTitle').textContent = info.title;
     $('systemsWarningValue').textContent = info.detail;
     $('systemsBriefing').hidden = !info.detail;
@@ -268,7 +268,7 @@ function flushSystemsWarning() {
   if (typeof missionWarning !== 'undefined') missionWarning = fortressEvents;
   systemsBriefing = true;
   windWarning = 1;
-  $('windWarning').style.setProperty('--wind-color', '#ffb477');
+  $('windWarning').style.setProperty('--wind-color', fortressEvents ? '#ffb477' : playerDamageColor);
   setVulnerabilityPresentation(false);
   if (fortressEvents) $('windWarning').dataset.presentation = 'fortress';
   $('windWarningTitle').textContent = fortressEvents ? 'FORTRESS STATUS' : 'COMPONENT FAILURE';

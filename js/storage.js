@@ -85,6 +85,7 @@ function applyCheckpoint({state, raw, error}) {
     if (state.mission) {
       missionState.health = {...state.mission.health};
       missionState.commandUnlocked = state.mission.commandUnlocked ?? commandThresholdReached();
+      missionState.armorNoticeSeen = state.mission.armorNoticeSeen === true;
       restoreFoundationMarks(state.mission.marks);
       units = [units[0], fortressTurnSlot()];
       campaign = null;
