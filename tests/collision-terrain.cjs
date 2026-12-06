@@ -153,6 +153,6 @@ const timings = run(`
 })()
 `);
 assert.equal(stats.bodyCases, 120);
-assert.equal(stats.terrainCases, 32);
-console.log('120 chassis/facing contacts and misses, 32 terrain profiles, supply, spread, and earliest-contact checks passed.');
+assert.equal(stats.terrainCases, 56);
+console.log('120 chassis/facing contacts and misses, 56 terrain profiles, supply, spread, and earliest-contact checks passed.');
 console.log('Eight-mech AI search median: ' + timings[3].toFixed(1) + ' ms in the Node VM.');

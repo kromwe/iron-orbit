@@ -79,10 +79,11 @@ function applyCheckpoint({state, raw, error}) {
   battleProfile = checkpointCombatProfile(state.combatProfile);
   if (campaign) campaign.combatProfile = battleProfile;
   restoreTerrainScars(terrain, state.terrainScars);
+  requestEnvironmentMaterials(biome);
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   resetAtmosphere();
-  weatherDrift = 0;
+  resetEnvironmentWeather();
   restoreWindDuration(state);
   supply ||= makeSupply();
   clearResupplyNotice();

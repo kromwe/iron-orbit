@@ -96,44 +96,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.10',
-    weapon: './assets/images/vanguard-weapon.png?v=2.10',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.10',
+    body: './assets/images/vanguard-body.png?v=2.10.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.10.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.10.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.10',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.10',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.10',
+    body: './assets/images/chassis/marauder-body.png?v=2.10.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.10.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.10.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.10',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.10',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.10',
+    body: './assets/images/chassis/titan-body.png?v=2.10.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.10.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.10.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.10',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.10',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.10',
+    body: './assets/images/chassis/longbow-body.png?v=2.10.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.10.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.10.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.10',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.10',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.10',
+    body: './assets/images/chassis/phantom-body.png?v=2.10.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.10.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.10.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.10',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.10',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.10',
+    body: './assets/images/chassis/behemoth-body.png?v=2.10.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.10.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.10.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -162,13 +162,6 @@ function loadBattleArt() {
   landscapeAssets = Object.entries(environmentDefinitions).map(([name, environment]) =>
     [name, loadImage(environment.background)]);
   landscapeImages = Object.fromEntries(landscapeAssets.map(([name, asset]) => [name, asset.image]));
-  environmentArt = Object.fromEntries(Object.entries(environmentDefinitions)
-    .filter(([, definition]) => definition.materials)
-    .map(([name, definition]) => [name, {
-      materials: Object.fromEntries(Object.entries(definition.materials).map(([key, url]) => [key, loadImage(url)])),
-      weather: (definition.weatherArt || []).map(loadImage)
-    }]));
-
 }
 
 function mech(unit, index, battle = false) {
@@ -215,7 +208,7 @@ function mech(unit, index, battle = false) {
 }
 
 function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)}
-const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf']};
+const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf'],Frozen:['#d4efff','#88a9bd','#607e94','#38475a','#c5dee9'],Volcanic:['#ba7c52','#5e4237','#70504a','#351f29','#ba8974'],Alien:['#baabd8','#6b537f','#54465f','#352942','#b3a0d0']};
 let groundTextures={};
 function groundTexture(key){if(groundTextures[key])return groundTextures[key];let c=document.createElement('canvas');c.width=W;c.height=H;let t=c.getContext('2d'),p=groundPal[key];let grad=t.createLinearGradient(0,0,0,H);grad.addColorStop(0,p[2]);grad.addColorStop(1,p[3]);t.fillStyle=grad;t.fillRect(0,0,W,H);for(let i=0;i<1800;i++){let x=hash(i+123)*W,y=hash(i+8921)*H,r=3+hash(i+31)*22;t.beginPath();t.moveTo(x-r,y);t.lineTo(x-r*.4,y-r*.38);t.lineTo(x+r*.55,y-r*.28);t.lineTo(x+r,y+r*.18);t.lineTo(x+r*.2,y+r*.45);t.closePath();t.fillStyle=i%3===0?p[4]:p[3];t.globalAlpha=.12+hash(i+83)*.32;t.fill();t.strokeStyle=p[4];t.lineWidth=.6;t.stroke();}t.globalAlpha=1;return groundTextures[key]=c;}
 function drawLegacyGround(){let p=groundPal[biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
@@ -224,9 +217,22 @@ let environmentArt = {};
 let cachedTerrain;
 let weatherDrift = 0;
 
-function environmentArtReady() {
-  return Object.values(environmentArt).flatMap(({materials, weather}) =>
-    [...Object.values(materials), ...weather].map(asset => asset.ready));
+let materialsBiome;
+
+function requestEnvironmentMaterials(name) {
+  if (typeof Image === 'undefined' || materialsBiome === name) return;
+  const definition = environmentDefinitions[name];
+  materialsBiome = name;
+  const assets = {
+    materials: Object.fromEntries(Object.entries(definition.materials).map(([key, url]) => [key, loadImage(url)])),
+    weather: definition.weatherArt.map(loadImage),
+    ready: false
+  };
+  // Release references to the previous biome's textures and weather sprites.
+  environmentArt = {[name]: assets};
+  Promise.all([...Object.values(assets.materials), ...assets.weather].map(asset => asset.ready))
+    .then(() => { assets.ready = true; })
+    .catch(error => console.warn(error.message));
 }
 
 function terrainBand(depth) {
@@ -248,7 +254,7 @@ function drawMaterialGround(materials) {
   g.save();
   terrainBand();
   g.clip();
-  g.fillStyle = '#563d32';
+  g.fillStyle = biome === 'Desert' ? '#563d32' : groundPal[biome][3];
   g.fillRect(0, 0, W, H);
   for (let y = 200; y < H; y += 103) {
     const offset = y % 3 * 47;
@@ -275,48 +281,69 @@ function drawMaterialGround(materials) {
   g.beginPath();
   g.moveTo(0, terrain[0]);
   for (let x = 1; x < W; x++) g.lineTo(x, terrain[x]);
-  g.strokeStyle = '#e2ac72b3';
+  g.strokeStyle = biome === 'Desert' ? '#e2ac72b3' : groundPal[biome][0] + 'b3';
   g.lineWidth = 1.4;
   g.stroke();
   g.lineWidth = 1;
 }
 
 function drawGround() {
+  const art = environmentArt[biome];
+  const materials = art?.ready ? art.materials : null;
   if (!cachedTerrain || cachedTerrain.field !== terrain || cachedTerrain.revision !== terrainRevision ||
-      cachedTerrain.biome !== biome) {
+      cachedTerrain.biome !== biome || cachedTerrain.materials !== materials) {
     const canvas = cachedTerrain?.canvas || document.createElement('canvas');
     if (!cachedTerrain) { canvas.width = W; canvas.height = H; }
     const target = g;
     g = canvas.getContext('2d');
     g.clearRect(0, 0, W, H);
     try {
-      const materials = environmentArt[biome]?.materials;
       if (materials) drawMaterialGround(materials);
       else drawLegacyGround();
     } finally {
       g = target;
     }
-    cachedTerrain = {canvas, field: terrain, revision: terrainRevision, biome};
+    cachedTerrain = {canvas, field: terrain, revision: terrainRevision, biome, materials};
   }
   g.drawImage(cachedTerrain.canvas, 0, 0);
 }
 
+const weatherStyles = {
+  dust: {count: 7, alpha: .12, width: 152, height: 66, baseSpeed: 0, lift: 0},
+  mist: {count: 5, alpha: .13, width: 185, height: 75, baseSpeed: .11, lift: 0},
+  ash: {count: 6, alpha: .16, width: 116, height: 64, baseSpeed: .12, lift: -.6},
+  snow: {count: 7, alpha: .22, width: 142, height: 84, baseSpeed: .16, lift: -.9},
+  embers: {count: 5, alpha: .23, width: 112, height: 68, baseSpeed: .07, lift: .72},
+  spores: {count: 5, alpha: .22, width: 110, height: 69, baseSpeed: .09, lift: .42}
+};
+let weatherAge = 0;
+
+function resetEnvironmentWeather() {
+  weatherDrift = 0;
+  weatherAge = 0;
+}
+
 function tickEnvironmentWeather() {
-  if (environmentDefinitions[biome].weather === 'dust' && !windMotionReduced()) {
-    weatherDrift = (weatherDrift + wind * 22) % (W + 260);
-  }
+  const style = weatherStyles[environmentDefinitions[biome].weather];
+  if (!style || windMotionReduced()) return;
+  weatherDrift = (weatherDrift + (wind ? wind * 22 : style.baseSpeed)) % (W + 260);
+  weatherAge = (weatherAge + 1) % 1920;
 }
 
 function drawEnvironmentWeather() {
-  if (!wind || environmentDefinitions[biome].weather !== 'dust' || windMotionReduced()) return;
-  const sprites = environmentArt[biome].weather;
+  const type = environmentDefinitions[biome].weather;
+  const style = weatherStyles[type];
+  const art = environmentArt[biome];
+  if (!style || !art?.ready || windMotionReduced() || (!wind && type === 'dust')) return;
   const wrap = W + 260;
   g.save();
-  g.globalAlpha = .12 + Math.min(.10, Math.abs(wind) * 5);
-  for (let i = 0; i < 7; i++) {
+  g.globalAlpha = style.alpha + Math.min(.10, Math.abs(wind) * 5);
+  for (let i = 0; i < style.count; i++) {
     const x = ((i * 193 + weatherDrift) % wrap + wrap) % wrap - 130;
-    const y = ground(x + 80) - 18 - i % 3 * 14;
-    g.drawImage(sprites[i % sprites.length].image, x, y, 152, 66);
+    const phase = (weatherAge / 120 + i * .24) % 1;
+    const lift = type === 'dust' ? 0 : Math.sin(phase * Math.PI * 2) * style.lift * 24;
+    const y = ground(x + 80) - 18 - i % 3 * 14 - lift;
+    g.drawImage(art.weather[i % art.weather.length].image, x, y, style.width, style.height);
   }
   g.restore();
 }

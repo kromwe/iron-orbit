@@ -63,4 +63,4 @@ run(`
   }
   assert.equal(checkedNames.size, 19);
 `);
-console.log('19 weapon profiles checked across four biomes for direct damage, splash, and excavation.');
+console.log('19 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');

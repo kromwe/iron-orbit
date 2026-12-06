@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.10.1 — Planetary Environment Expansion
+
+- Upgrade Highlands, Ruined City and Lunar Frontier with supplied backgrounds and terrain materials. Keep the Desert mining art and vacuum behavior.
+- Add Frozen, Volcanic and Alien to local multiplayer. Keep the existing campaign route pool and wind calibration.
+- Load terrain and weather textures by arena, verify the supplied hashes and publish offline cache v22.
+
 ## v2.10 — Environment and Terrain, Phase 1
 
 - Add reusable environments and turn Desert into the Khepri IX mining prototype using the supplied artwork.

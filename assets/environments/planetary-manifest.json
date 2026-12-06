@@ -1,0 +1,275 @@
+[
+  {
+    "file": "assets/environments/highlands/background.webp",
+    "bytes": 372684,
+    "width": 1600,
+    "height": 900,
+    "sha256": "a72900595557a0638ba1fc0a26d4c0b72e0388e53143b2e4b8de116b8b1d9fd0"
+  },
+  {
+    "file": "assets/environments/highlands/geology-strip.webp",
+    "bytes": 95768,
+    "width": 2048,
+    "height": 294,
+    "sha256": "3cb769f12754512254bf5d0c12495d81f11c20a38e20303e2f12a1735e6416ba"
+  },
+  {
+    "file": "assets/environments/highlands/mist-1.png",
+    "bytes": 8816,
+    "width": 512,
+    "height": 256,
+    "sha256": "37255387b6e634816887008b439964f6a66b823e773f90c3dd5a605df68244bd"
+  },
+  {
+    "file": "assets/environments/highlands/mist-2.png",
+    "bytes": 9559,
+    "width": 512,
+    "height": 256,
+    "sha256": "a5bc4dc056dfa383a3001500a8b3d35f34d528e4744a151efb2bf0d0b1594eb7"
+  },
+  {
+    "file": "assets/environments/highlands/mist-3.png",
+    "bytes": 8825,
+    "width": 512,
+    "height": 256,
+    "sha256": "d328a021582e8872c7cc217d3c0c38a96a83675bdc380d1e475a9970a05adcbc"
+  },
+  {
+    "file": "assets/environments/highlands/scorched-rock.webp",
+    "bytes": 27620,
+    "width": 512,
+    "height": 512,
+    "sha256": "3d33b38075868a1cc5568309699b3ae607ea0191726b2eb4f56592a01dadf465"
+  },
+  {
+    "file": "assets/environments/highlands/surface-tile.webp",
+    "bytes": 124678,
+    "width": 768,
+    "height": 768,
+    "sha256": "7f29276eb0426729f1218c840765b7ff28ca702ceab2a447cc993f0c92023691"
+  },
+  {
+    "file": "assets/environments/urban/ash-1.png",
+    "bytes": 8388,
+    "width": 512,
+    "height": 256,
+    "sha256": "e0f9f7ab3d305e9a0434f5b821bf48f343d894c4090f7e231b9c7f1799d88e29"
+  },
+  {
+    "file": "assets/environments/urban/ash-2.png",
+    "bytes": 8746,
+    "width": 512,
+    "height": 256,
+    "sha256": "4d5c62e23986432bfa345ec62b89ea60a2ac6b5857c1ce6b152d015c7491a676"
+  },
+  {
+    "file": "assets/environments/urban/ash-3.png",
+    "bytes": 9063,
+    "width": 512,
+    "height": 256,
+    "sha256": "cf787faff0c32cdf1159fbc554438d6d630023d3337a23ecaf9c7b3b5f9eb34a"
+  },
+  {
+    "file": "assets/environments/urban/background.webp",
+    "bytes": 345144,
+    "width": 1600,
+    "height": 900,
+    "sha256": "0d1942eda4718a2ca15d8e7d9d3dd9fb78d22217d2aa954d30854226e607a30f"
+  },
+  {
+    "file": "assets/environments/urban/geology-strip.webp",
+    "bytes": 95712,
+    "width": 2048,
+    "height": 294,
+    "sha256": "70b51b5993af71722148149a30b5df05479abe3391fb6287a121f3dcac232995"
+  },
+  {
+    "file": "assets/environments/urban/scorched-rock.webp",
+    "bytes": 26984,
+    "width": 512,
+    "height": 512,
+    "sha256": "8ed0d2b03be89905dfb694fa4ea4c74ce292e4cdcba0f1764dfc4e076204acf9"
+  },
+  {
+    "file": "assets/environments/urban/surface-tile.webp",
+    "bytes": 135054,
+    "width": 768,
+    "height": 768,
+    "sha256": "0c630c80101c7df1f6b7570c04bfeeb5360a19f7853c7e67129d31975078c2c5"
+  },
+  {
+    "file": "assets/environments/lunar/background.webp",
+    "bytes": 356808,
+    "width": 1600,
+    "height": 900,
+    "sha256": "c641446d676591fae4d41f04b5448d8f022fa7943241c62dc8869ee6f2a901ba"
+  },
+  {
+    "file": "assets/environments/lunar/geology-strip.webp",
+    "bytes": 97074,
+    "width": 2048,
+    "height": 294,
+    "sha256": "6841aec841a78efe29aaf5072e1d9412bd34d2d213650e987ac81a42454b005d"
+  },
+  {
+    "file": "assets/environments/lunar/scorched-rock.webp",
+    "bytes": 30804,
+    "width": 512,
+    "height": 512,
+    "sha256": "3e8662f77f87017d63159fee70e11e7580044ef3cb2ab240a06f44cfa90efe33"
+  },
+  {
+    "file": "assets/environments/lunar/surface-tile.webp",
+    "bytes": 126100,
+    "width": 768,
+    "height": 768,
+    "sha256": "9ab4621d520469c8c0c20dc5b55757accf2ab8c398f4f52c4088db0a3627fb9a"
+  },
+  {
+    "file": "assets/environments/frozen/background.webp",
+    "bytes": 291120,
+    "width": 1600,
+    "height": 900,
+    "sha256": "8eaef949b765f5f455d051a28deb386e64a1bf6941bf2da76a97489e0b6ef53f"
+  },
+  {
+    "file": "assets/environments/frozen/geology-strip.webp",
+    "bytes": 45314,
+    "width": 2048,
+    "height": 294,
+    "sha256": "2f875d535d273d5bfe293810e60355acc084d7a2643494e1367e7a1a09bcf903"
+  },
+  {
+    "file": "assets/environments/frozen/scorched-rock.webp",
+    "bytes": 12520,
+    "width": 512,
+    "height": 512,
+    "sha256": "dd46f64eba3fa605d7805f2efeff15b883227bd881d5cb069b508a45e4cfed56"
+  },
+  {
+    "file": "assets/environments/frozen/snow-1.png",
+    "bytes": 8619,
+    "width": 512,
+    "height": 256,
+    "sha256": "d0a4cc5b69d1c7599f5d0f3e0bce1bbaeae646c29e53122faee2fbc8987da6f9"
+  },
+  {
+    "file": "assets/environments/frozen/snow-2.png",
+    "bytes": 9225,
+    "width": 512,
+    "height": 256,
+    "sha256": "d90909ab1820395a96d58d9a1be6cdae324d69a2dae7f3e018c89b8d6917863a"
+  },
+  {
+    "file": "assets/environments/frozen/snow-3.png",
+    "bytes": 8357,
+    "width": 512,
+    "height": 256,
+    "sha256": "e538ee1fbc0ced316590c082a6d1f723552990d3672c8d945f637d0b537b94c8"
+  },
+  {
+    "file": "assets/environments/frozen/surface-tile.webp",
+    "bytes": 50568,
+    "width": 768,
+    "height": 768,
+    "sha256": "81513c8e62e8ca5f1dc3e6892e85d059f540e418c7d4c97edc941973d8aea290"
+  },
+  {
+    "file": "assets/environments/volcanic/background.webp",
+    "bytes": 322900,
+    "width": 1600,
+    "height": 900,
+    "sha256": "d1b1285927e5bcb4c3c6ec96765549c2614a6e9a1402d9339399feea8ace782b"
+  },
+  {
+    "file": "assets/environments/volcanic/embers-1.png",
+    "bytes": 8889,
+    "width": 512,
+    "height": 256,
+    "sha256": "489b915fe51158a2ceff8ebafe36da0cffe9be5962ae4344d5459939068ee5ed"
+  },
+  {
+    "file": "assets/environments/volcanic/embers-2.png",
+    "bytes": 8604,
+    "width": 512,
+    "height": 256,
+    "sha256": "db9e64479b2f00d6f652715a7a7a7678957d3e2491fd109bd73d044d12f9d4c4"
+  },
+  {
+    "file": "assets/environments/volcanic/embers-3.png",
+    "bytes": 8538,
+    "width": 512,
+    "height": 256,
+    "sha256": "f0a8557fd6bd0f5c13db05020d3e89b0736fe95bb392180b3214dd0ba30b0c60"
+  },
+  {
+    "file": "assets/environments/volcanic/geology-strip.webp",
+    "bytes": 51766,
+    "width": 2048,
+    "height": 294,
+    "sha256": "bba568464b2274b7e8e04de94d8ead6ca6b7ec70ba728650846daabdcf39367e"
+  },
+  {
+    "file": "assets/environments/volcanic/scorched-rock.webp",
+    "bytes": 13412,
+    "width": 512,
+    "height": 512,
+    "sha256": "94da780c3fdb60c5b9bdc26907011cccc219a209920e77710734df2b278179f4"
+  },
+  {
+    "file": "assets/environments/volcanic/surface-tile.webp",
+    "bytes": 79114,
+    "width": 768,
+    "height": 768,
+    "sha256": "eb1285d2a1fb1174a129337ae052e9113a02db9d668efb0d967dc6b73f686836"
+  },
+  {
+    "file": "assets/environments/alien/background.webp",
+    "bytes": 311592,
+    "width": 1600,
+    "height": 900,
+    "sha256": "e0960dfda77906303a127a535f27c3998a904e16d75cd29c305fa47827b71008"
+  },
+  {
+    "file": "assets/environments/alien/geology-strip.webp",
+    "bytes": 65370,
+    "width": 2048,
+    "height": 294,
+    "sha256": "17c5bcf3830a7bf188e9da910cee4293b730a3d9c774b860dba64f73e7e893f8"
+  },
+  {
+    "file": "assets/environments/alien/scorched-rock.webp",
+    "bytes": 19912,
+    "width": 512,
+    "height": 512,
+    "sha256": "c790066f57ae423c85341b5796cd3befe7d4d587f1ec4d40268f1e17b1e642af"
+  },
+  {
+    "file": "assets/environments/alien/spores-1.png",
+    "bytes": 8331,
+    "width": 512,
+    "height": 256,
+    "sha256": "4a03d041812e8c1c7ebba6b67c380d1e4b54ae9e5067a4bd2ba4b2bb3ae751b4"
+  },
+  {
+    "file": "assets/environments/alien/spores-2.png",
+    "bytes": 8993,
+    "width": 512,
+    "height": 256,
+    "sha256": "7c4465b9b61d090cb64510bad1fc1b85d3818c1bc6063654562026be0973b4c7"
+  },
+  {
+    "file": "assets/environments/alien/spores-3.png",
+    "bytes": 9105,
+    "width": 512,
+    "height": 256,
+    "sha256": "69176b02a6ebe51854178dbef910ad259b46d032b1cffc680e85302f03355e4d"
+  },
+  {
+    "file": "assets/environments/alien/surface-tile.webp",
+    "bytes": 90686,
+    "width": 768,
+    "height": 768,
+    "sha256": "7377282b1e14597911a61f797eecc76fd5bf2cc53f4885db8f9f4122927d9abc"
+  }
+]

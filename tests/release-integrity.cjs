@@ -33,8 +33,19 @@ for (const entry of environments) {
   assert.ok(checked.has(file), file);
   assert.equal(read(file).byteLength, entry.bytes, file);
 }
+const planetaryManifest = './assets/environments/planetary-manifest.json';
+assert.ok(checked.has(planetaryManifest));
+const planetary = JSON.parse(read(planetaryManifest));
+assert.equal(planetary.length, 39);
+for (const entry of planetary) {
+  const file = './' + entry.file;
+  assert.ok(checked.has(file), file);
+  const bytes = read(file);
+  assert.equal(bytes.length, entry.bytes, file);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, file);
+}
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
-assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + 3);
+assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + planetary.length + 4);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

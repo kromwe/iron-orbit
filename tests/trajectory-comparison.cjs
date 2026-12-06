@@ -78,7 +78,7 @@ for(const [name,world] of Object.entries(worlds)){
  }
 }
 assert.equal(namedWeapons.size,19);
-assert.equal(cases,63936);
+assert.equal(cases,111888);
 assert.equal(referenceInvariant,cases);
 const quantile=(values,p)=>values[Math.floor((values.length-1)*p)];
 const summary=Object.fromEntries(Object.entries(groups).map(([key,v])=>{

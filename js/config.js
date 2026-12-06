@@ -8,13 +8,23 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
-const environmentAssetVersion = '2.10';
-const desertAsset = name => './assets/environments/desert/' + name + '?v=' + environmentAssetVersion;
+const environmentAssetVersion = '2.10.1';
+const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
+const desertAsset = name => environmentAsset('desert', name);
+
+function planetaryEnvironment(directory, sector, gravity, sky, weather = null, localOnly = false) {
+  const asset = name => environmentAsset(directory, name);
+  const atmosphere = directory === 'lunar' ? 'vacuum' : 'air';
+  return {
+    sector, gravity, sky, atmosphere, wind: atmosphere === 'vacuum' ? 'none' : 'dynamic', weather, localOnly,
+    background: asset('background.webp'),
+    materials: {surface: asset('surface-tile.webp'), geology: asset('geology-strip.webp'), scorch: asset('scorched-rock.webp')},
+    weatherArt: weather ? [1, 2, 3].map(i => asset(weather + '-' + i + '.png')) : []
+  };
+}
+
 const environmentDefinitions = {
-  Highlands: {
-    sector: 'VERIDIAN IV', gravity: 1, atmosphere: 'air', wind: 'dynamic', weather: null,
-    sky: ['#101f3b','#9bb6bd','#536b65'], background: './assets/images/highlands.jpg'
-  },
+  Highlands: planetaryEnvironment('highlands', 'VERIDIAN IV', 1, ['#101f3b','#9bb6bd','#536b65'], 'mist'),
   Desert: {
     sector: 'KHEPRI IX', gravity: .82, atmosphere: 'air', wind: 'dynamic', weather: 'dust',
     sky: ['#39283c','#e5a16b','#a97749'], background: desertAsset('mining-background.webp'),
@@ -24,15 +34,13 @@ const environmentDefinitions = {
     },
     weatherArt: ['dust-1.png','dust-2.png','dust-3.png'].map(desertAsset)
   },
-  'Ruined city': {
-    sector: 'NEXUS PRIME', gravity: 1.15, atmosphere: 'air', wind: 'dynamic', weather: null,
-    sky: ['#182334','#8c8e9e','#62666a'], background: './assets/images/ruined-city.jpg'
-  },
-  'Lunar frontier': {
-    sector: 'SELENE-7', gravity: .5, atmosphere: 'vacuum', wind: 'none', weather: null,
-    sky: ['#05091c','#28354c','#686b80'], background: './assets/images/lunar-frontier.jpg'
-  }
+  'Ruined city': planetaryEnvironment('urban', 'NEXUS PRIME', 1.15, ['#182334','#8c8e9e','#62666a'], 'ash'),
+  'Lunar frontier': planetaryEnvironment('lunar', 'SELENE-7', .5, ['#05091c','#28354c','#686b80']),
+  Frozen: planetaryEnvironment('frozen', 'BOREALIS', .82, ['#1a3045','#b6d5e4','#6e92a9'], 'snow', true),
+  Volcanic: planetaryEnvironment('volcanic', 'PYRA', 1.15, ['#302026','#af725a','#69413a'], 'embers', true),
+  Alien: planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores', true)
 };
+const campaignBiomes = Object.keys(environmentDefinitions).filter(name => !environmentDefinitions[name].localOnly);
 // Legacy menu/story consumers retain the existing biome keys and palette tuples.
 const worlds = Object.fromEntries(Object.entries(environmentDefinitions).map(([name, environment]) =>
   [name, [environment.sector, environment.gravity, ...environment.sky]]));
@@ -81,7 +89,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.10';
+  return './assets/images/weapons/' + slug + '.png?v=2.10.1';
 }
 
 

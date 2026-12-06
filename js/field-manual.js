@@ -76,7 +76,7 @@ function manualAtmosphere() {
   return manualParagraphs([
     'Read the starting atmosphere before the first turn. Later wind changes arrive between rounds. The arrow shows the direction of push and the bars show relative strength. Calm has no directional push.',
     'The wind display uses calibrated in-game km/h. Gravity changes the projectile arc. Wind shifts the shot sideways.',
-    'Lunar Frontier is airless. VACUUM in the HUD means zero wind, with no wind shifts. Desert mining scenery sits behind the battlefield. Only the actual ground stops rounds, and dark crater interiors mark prior impacts.'
+    'Lunar Frontier is airless. VACUUM in the HUD means zero wind, with no wind shifts. Mist, ash, snow, embers, spores and mining dust are visual effects. Only the ground heightfield stops rounds. Scenery such as lava and crystals is decorative, and dark crater interiors mark prior impacts.'
   ]) + manualFacts([...thresholds].map(([level, speeds]) => [
     windSeverities[level][0], (speeds.length === 1 ? speeds[0] : speeds[0] + '–' + speeds.at(-1)) + ' km/h'
   ]));
@@ -90,7 +90,7 @@ const fieldManualSections = [
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Game Modes', () => manualParagraphs([
     'Campaign follows a series of mission briefings and battles. Choose a chassis and difficulty at Mission Control. Victories unlock the next mission. Losing your chassis ends the campaign. Save manually between shots.',
-    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. Frozen, Volcanic and Alien are available alongside the four campaign arenas. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
   ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}

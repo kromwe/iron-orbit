@@ -39,3 +39,7 @@ The manual references the same six chassis body PNGs, 19 weapon PNGs and two sub
 ## v2.10 Desert prototype
 
 The owner supplied the nine assets under `assets/environments/desert/`. The source manifest records dimensions and byte counts. Mining is the default opaque composite scenery. The mountain and refinery composites are cached alternatives for future use. The renderer repeats the surface and geology materials and clips scorched rock to crater interiors. Three transparent dust sprites supply the wind effect. This release uses the existing audio.
+
+## v2.10.1 supplied planetary pack
+
+The source manifest is `assets/environments/planetary-manifest.json`. All 39 supplied image hashes and byte counts are checked by the release test. Highlands mist, city ash, Frozen snow, Volcanic embers and Alien spores use the supplied transparent sprites. Lunar has no weather assets. Desert assets remain unchanged.
