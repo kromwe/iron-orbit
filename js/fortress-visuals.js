@@ -5,6 +5,11 @@ const foundationMarkLimit = 36;
 const foundationHeight = 81;
 let foundationCache;
 let fortressShieldCollapse = null;
+const fortressVictoryTicks = 300;
+const fortressVictoryBlasts = [
+  [0,734,351,77], [61,455,372,42], [80,548,398,46], [100,634,375,54],
+  [122,831,384,52], [140,916,373,45], [158,1007,390,58], [180,734,444,146]
+];
 let fortressVictoryStart = null;
 let shieldGeometry;
 const shieldRipples = [];
@@ -83,22 +88,36 @@ function paintFoundation(stage, bounds) {
 }
 
 function startFortressVictory() {
+  if (fortressVictoryStart !== null) return;
   fortressVictoryStart = mechVisualTime();
+  fortressAiming = null;
+  cancelAI();
+  missionEvents.clear();
+  systemsFailures.clear();
+  missionWarning = false;
+  resetAtmosphere();
+  playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
 }
 
 function fortressVictoryAnimating() {
-  return fortressVictoryStart !== null && !windMotionReduced();
+  return fortressVictoryStart !== null && mechVisualTime() - fortressVictoryStart < fortressVictoryTicks;
+}
+
+function fortressSceneryWrecked() {
+  return fortressHP('command') === 0 && units[0].hp > 0 &&
+    (fortressVictoryStart === null || mechVisualTime() - fortressVictoryStart >= 180);
 }
 
 function tickFortressVisuals() {
+  if (paused) return;
   const tick = mechVisualTime();
   while (shieldRipples.length && tick - shieldRipples[0].tick >= 30) shieldRipples.shift();
   while (fortressBursts.length && tick - fortressBursts[0].tick >= 38) fortressBursts.shift();
   if (fortressVictoryStart === null) return;
-  if (windMotionReduced() || mechVisualTime() - fortressVictoryStart >= 70) {
-    fortressVictoryStart = null;
-    if (over) resultScreen();
-  }
+  const age = tick - fortressVictoryStart;
+  if (age === fortressVictoryTicks) resultScreen();
+  const blast = fortressVictoryBlasts.find(([time]) => time === age);
+  if (blast && age > 0) playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
 }
 
 function recordShieldRipple(x, y) {
@@ -212,7 +231,7 @@ function drawShieldWave(dome, tick, reduced) {
 }
 
 function drawFortressShield(bounds) {
-  const intact = fortressShielded();
+  const intact = !fortressSceneryWrecked() && fortressShielded();
   const reduced = windMotionReduced();
   const tick = mechVisualTime();
   const age = fortressShieldCollapse === null ? Infinity : tick - fortressShieldCollapse;
@@ -285,7 +304,8 @@ function drawFoundationArc(x, y, tick, color) {
 function drawFortressWear(stage, bounds) {
   const reduced = windMotionReduced();
   const tick = reduced ? 0 : mechVisualTime();
-  const online = fortressHP('power') > 0;
+  const wrecked = fortressSceneryWrecked();
+  const online = !wrecked && fortressHP('power') > 0;
   g.save();
   g.fillStyle = online ? '#ffd27f' : '#823c28';
   for (let i = 0; i < 6; i++) {
@@ -297,7 +317,7 @@ function drawFortressWear(stage, bounds) {
   if (reduced) return;
 
   for (const [i, part] of fortressStructures().entries()) {
-    const ratio = fortressHP(part.id) / fortressMaxHealth(part);
+    const ratio = wrecked ? 0 : fortressHP(part.id) / fortressMaxHealth(part);
     if (ratio === 1 && (stage < 3 || i % 2)) continue;
     const center = fortressDamageCenter(part);
     const local = part.id === 'shield' || part.id === 'radar' || part.id === 'power';
@@ -323,12 +343,30 @@ function drawFortressWear(stage, bounds) {
 function drawFortressVictory() {
   if (!fortressVictoryAnimating()) return;
   const age = mechVisualTime() - fortressVictoryStart;
-  const command = fortressStructures().find(part => part.id === 'command');
-  for (let i = 0; i < 4; i++) {
-    const phase = age - i * 11;
-    if (phase < 0 || phase >= 32) continue;
-    impactFX({x:command.x + [-8,34,-35,8][i], y:fortressDeck + [6,22,32,-17][i],
-      w:1, r:34 + i * 3, profile:weaponProfiles['Rail Mortar'], age:phase, life:32});
+  const reduced = windMotionReduced();
+  for (const [time,x,y,r] of fortressVictoryBlasts) {
+    const phase = age - time;
+    if (phase < 0 || phase >= 54) continue;
+    impactFX({x,y,r:reduced ? r * .62 : r,w:1,age:phase,life:54,profile:weaponProfiles['Rail Mortar']});
+    if (reduced) continue;
+    g.save();
+    g.globalAlpha = (1 - phase / 54) * .86;
+    for (let i = 0; i < 14; i++) {
+      const seed = time + 7 * i;
+      const dx = (hash(seed) - .5) * r * .12;
+      const dy = 2 + hash(seed + 1) * 5.5;
+      g.fillStyle = i % 3 ? '#ffbf65' : '#665149';
+      g.fillRect(x + dx * phase, y - dy * phase + phase ** 2 * .12, i % 3 ? 2 : 5, 2);
+    }
+    g.restore();
+  }
+  if (!reduced && age < 60) {
+    g.save();
+    g.globalAlpha = Math.max(0,1 - age / 22) * .34;
+    g.fillStyle = '#fff2d7';
+    g.fillRect(405,260,660,217);
+    g.restore();
+    for (let i = 0; i < 6; i++) drawFoundationArc(444 + i * 103, fortressDeck + 19, age + i * 6, '#abedff');
   }
 }
 
@@ -432,8 +470,14 @@ function drawFortressWeapon(part, frame, pose) {
 function drawFortress() {
   const bounds = foundationBounds();
   const stage = foundationDamageStage();
+  const wrecked = fortressSceneryWrecked();
+  g.save();
+  if (fortressVictoryAnimating() && !windMotionReduced()) {
+    const age = mechVisualTime() - fortressVictoryStart;
+    if (age >= 60 && age < 234) g.translate(Math.sin(age * 1.8) * 2, Math.cos(age * 2.4));
+  }
   for (const part of fortressStructures()) {
-    const intact = fortressHP(part.id) > 0;
+    const intact = !wrecked && fortressHP(part.id) > 0;
     const image = fortressComponentArt(part, intact);
     const frame = fortressFrame(part, intact ? null : image);
     const pose = intact && fortressWeaponPoses.get(part);
@@ -454,4 +498,5 @@ function drawFortress() {
   drawFortressWear(stage, bounds);
   drawFortressShield(bounds);
   drawFortressVictory();
+  g.restore();
 }

@@ -27,6 +27,7 @@ function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textConten
   const alive = units.filter(unit => unit.hp > 0);
   const outcome = mode === 'fortress' ? missionOutcome() : null;
   if (outcome === 'victory' || outcome === 'defeat') {
+    if (outcome === 'victory' && !over) startFortressVictory();
     over = true;
     notice = outcome === 'victory' ? 'Command center destroyed' : 'Combat unit destroyed';
   } else if (alive.length <= 1) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.6 — Cinematic Fortress Destruction
+
+- After the winning attack settles, display a five-second fortress destruction sequence before Mission Victory. Surviving structures become cosmetic wrecks, with persistent fire and smoke.
+- Suppress outstanding tactical alerts, prevent further fortress attacks and retain combat results. Reduced motion keeps the same result timing with quieter visuals.
+- Update the offline release to cache v30.
+
 ## v2.12.0.5 — Tactical Notification Refinements
 
 - Hold tactical notices for four seconds before the existing transition.

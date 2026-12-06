@@ -39,7 +39,7 @@ function setBattle(t=0, profile='development', startingSeed=123) {
   units=[{t,x:missionDefinition().layout.player,hp:max,max,credits:0,ammo:arsenal({t}).map(w=>w[3]),
     angle:45,power:65,ai:false},fortressTurnSlot()];
   turn=0; combatRound=1; busy=false; over=false; shots=[]; particles=[]; effects=[]; damageLabels=[];
-  resetOrbital(); initializeWind(); windWarning=0; resetSupply();
+  resetMechVisuals(); resetOrbital(); initializeWind(); windWarning=0; resetSupply();
 }
 
 setBattle();
@@ -130,10 +130,44 @@ damageFortress(units[0],command.x,fortressFloor,p=>({amount:p===command?200:0,di
 finish();
 assert.equal(over,true);
 assert.equal(missionOutcome(),'victory');
-assert.equal(missionWarning,true);
+assert.equal(missionWarning,false);
+assert.equal(windWarning,0);
+assert.equal(missionEvents.size,0);
 assert.equal(foundationDamageStage(),5);
 assert.equal(fortressVictoryStart,0);
-assert.equal($('systemsWarningValue').textContent,'COMMAND CENTER DESTROYED · Fortress objective complete.');
+const stateBeforeCinematic=JSON.stringify(checkpoint());
+let resultsShown=0;
+const originalResultScreen=resultScreen;
+resultScreen=()=>resultsShown++;
+for (const reduced of [false,true]) {
+  reducedWindMotion={matches:reduced};
+  mechVisualTick=179;
+  assert.equal(fortressSceneryWrecked(),false);
+  mechVisualTick=180;
+  assert.equal(fortressSceneryWrecked(),true);
+  assert.equal(fortressVictoryAnimating(),true);
+  startFortressVictory();
+  assert.equal(fortressVictoryStart,0);
+  paused=true;
+  mechVisualTick=300;
+  tickFortressVisuals();
+  assert.equal(resultsShown,Number(reduced));
+  paused=false;
+  mechVisualTick=299;
+  tickFortressVisuals();
+  assert.equal(fortressVictoryAnimating(),true);
+  mechVisualTick++;
+  tickFortressVisuals();
+  assert.equal(fortressVictoryAnimating(),false);
+  assert.equal(resultsShown,Number(reduced)+1);
+  mechVisualTick++;
+  tickFortressVisuals();
+  assert.equal(resultsShown,Number(reduced)+1);
+}
+assert.equal(JSON.stringify(checkpoint()),stateBeforeCinematic);
+resultScreen=originalResultScreen;
+reducedWindMotion={matches:false};
+console.log('Victory takes 300 ticks, suppresses tactical notices, and preserves gameplay state in both motion settings.');
 setBattle();
 units[0].hp=0; finish();
 assert.equal(over,true);
