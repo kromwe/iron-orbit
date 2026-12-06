@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.10 — Environment and Terrain, Phase 1
+
+- Add reusable environments and turn Desert into the Khepri IX mining prototype using the supplied artwork.
+- Clip cached geological layers, surface textures and crater scorch to the existing collision terrain. Add bounded cosmetic dust.
+- Make Lunar Frontier a vacuum while retaining its gravity. Preserve old saves and deploy cache v21.
+
 ## v2.9.12 — Component Damage and Targeting Systems
 
 - Add chassis-specific mount failures and electronic faults at three health bands. Reuse the atmospheric overlay for consolidated fault alerts.

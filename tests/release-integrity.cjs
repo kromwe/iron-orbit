@@ -23,8 +23,18 @@ weaponArt.push('hydra-submunition', 'cluster-submunition');
 const weaponURL = read('js/config.js').toString().match(/'\.\/assets\/images\/weapons\/' \+ slug \+ '\.png\?v=([^']+)'/);
 assert.equal(weaponURL?.[1], release);
 for (const slug of weaponArt) art.push([null, './assets/images/weapons/' + slug + '.png', release]);
+const desertManifest = './assets/environments/desert/asset-manifest.json';
+assert.ok(checked.has(desertManifest));
+const environments = JSON.parse(read(desertManifest));
+assert.equal(environments.length, 9);
+assert.ok(read('js/config.js').toString().includes("const environmentAssetVersion = '" + release + "'"));
+for (const entry of environments) {
+  const file = './' + entry.file;
+  assert.ok(checked.has(file), file);
+  assert.equal(read(file).byteLength, entry.bytes, file);
+}
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
-assert.equal(checked.size, dependencies.length + art.length + audio.length + 2);
+assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + 3);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

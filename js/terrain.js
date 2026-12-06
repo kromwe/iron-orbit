@@ -1,6 +1,20 @@
 'use strict';
 
 let terrainRevision = 0;
+const terrainScars = new WeakMap();
+const maxTerrainScars = 32;
+
+function terrainScarsFor(heightfield) {
+  return terrainScars.get(heightfield) || [];
+}
+
+function restoreTerrainScars(heightfield, saved) {
+  if (!Array.isArray(saved)) return;
+  terrainScars.set(heightfield, saved.slice(-maxTerrainScars).filter(scar =>
+    Array.isArray(scar) && scar.length === 2 && Number.isFinite(scar[0]) && scar[0] >= 0 && scar[0] < W &&
+    Number.isFinite(scar[1]) && scar[1] > 0 && scar[1] <= 150));
+}
+
 const excavationStrength = [.55, .75, .4, .45, 1.25];
 
 function excavateTerrain(x, y, radius, category, multiplier = 1) {
@@ -38,7 +52,15 @@ function excavateTerrain(x, y, radius, category, multiplier = 1) {
     excavated ||= terrain[left + i] < profile[i];
     terrain[left + i] = profile[i];
   }
-  if (excavated) terrainRevision++;
+  if (excavated) {
+    terrainRevision++;
+    if (typeof biome !== 'undefined' && environmentDefinitions[biome]?.materials) {
+      const scars = terrainScarsFor(terrain);
+      if (scars.length >= maxTerrainScars) scars.shift();
+      scars.push([x, Math.min(150, radius)]);
+      terrainScars.set(terrain, scars);
+    }
+  }
   return excavated;
 }
 
@@ -63,17 +85,18 @@ function drawTerrainImpact(effect) {
   g.fill();
 
   const count = Math.min(13, Math.ceil(r / 8));
-  const dust = biome === 'Lunar frontier' ? '#adb5cb' : palette[4];
+  const airborneDust = hasAtmosphericWind(biome) && !windMotionReduced();
+  const dust = palette[4];
   for (let i = 0; i < count; i++) {
     const seed = x + i * 79;
     const spread = hash(seed) * 2 - 1;
     const distance = spread * r;
-    const px = x + distance * (.14 + t);
+    const px = x + distance * (.14 + t) + (airborneDust ? wind * 480 * t * t : 0);
     const py = ground(x) - (7 + hash(seed + 6) * r) * 4 * t * (1 - t);
     g.globalAlpha = (1 - t) * .72;
     g.fillStyle = palette[2];
     g.fillRect(px, py, 2 + hash(seed + 7) * 3, 2 + hash(seed + 8) * 2);
-    if (i % 2) continue;
+    if (!airborneDust || i % 2) continue;
     g.fillStyle = dust;
     g.globalAlpha = (1 - t) * .22;
     g.beginPath();

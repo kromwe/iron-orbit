@@ -35,3 +35,7 @@ The reference dots and crosshair are Canvas strokes. The warning and strength ba
 ## v2.9.10 Field Manual
 
 The manual references the same six chassis body PNGs, 19 weapon PNGs and two submunition PNGs used by gameplay. It uses the existing service-worker asset URLs and fetches no external fonts or artwork. The release adds no new binary assets.
+
+## v2.10 Desert prototype
+
+The owner supplied the nine assets under `assets/environments/desert/`. The source manifest records dimensions and byte counts. Mining is the default opaque composite scenery. The mountain and refinery composites are cached alternatives for future use. The renderer repeats the surface and geology materials and clips scorched rock to crater interiors. Three transparent dust sprites supply the wind effect. This release uses the existing audio.

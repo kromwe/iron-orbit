@@ -96,44 +96,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.9.12',
-    weapon: './assets/images/vanguard-weapon.png?v=2.9.12',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.9.12',
+    body: './assets/images/vanguard-body.png?v=2.10',
+    weapon: './assets/images/vanguard-weapon.png?v=2.10',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.10',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.9.12',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.9.12',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.9.12',
+    body: './assets/images/chassis/marauder-body.png?v=2.10',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.10',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.10',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.9.12',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.9.12',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.9.12',
+    body: './assets/images/chassis/titan-body.png?v=2.10',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.10',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.10',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.9.12',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.9.12',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.9.12',
+    body: './assets/images/chassis/longbow-body.png?v=2.10',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.10',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.10',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.9.12',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.9.12',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.9.12',
+    body: './assets/images/chassis/phantom-body.png?v=2.10',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.10',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.10',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.9.12',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.9.12',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.9.12',
+    body: './assets/images/chassis/behemoth-body.png?v=2.10',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.10',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.10',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -159,9 +159,16 @@ function drawChassisWeapon(image, art, m) {
 
 function loadBattleArt() {
   chassisAssets = chassisArt.map(({body, weapon, wreck}) => [loadImage(body), loadImage(weapon), loadImage(wreck)]);
-  landscapeAssets = Object.entries({"Highlands": "./assets/images/highlands.jpg", "Desert": "./assets/images/desert.jpg", "Ruined city": "./assets/images/ruined-city.jpg", "Lunar frontier": "./assets/images/lunar-frontier.jpg"}).map(([biome, src]) => [biome, loadImage(src)]);
-  landscapeImages = {};
-  for (const [biome, asset] of landscapeAssets) landscapeImages[biome] = asset.image;
+  landscapeAssets = Object.entries(environmentDefinitions).map(([name, environment]) =>
+    [name, loadImage(environment.background)]);
+  landscapeImages = Object.fromEntries(landscapeAssets.map(([name, asset]) => [name, asset.image]));
+  environmentArt = Object.fromEntries(Object.entries(environmentDefinitions)
+    .filter(([, definition]) => definition.materials)
+    .map(([name, definition]) => [name, {
+      materials: Object.fromEntries(Object.entries(definition.materials).map(([key, url]) => [key, loadImage(url)])),
+      weather: (definition.weatherArt || []).map(loadImage)
+    }]));
+
 }
 
 function mech(unit, index, battle = false) {
@@ -211,10 +218,112 @@ function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)
 const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf']};
 let groundTextures={};
 function groundTexture(key){if(groundTextures[key])return groundTextures[key];let c=document.createElement('canvas');c.width=W;c.height=H;let t=c.getContext('2d'),p=groundPal[key];let grad=t.createLinearGradient(0,0,0,H);grad.addColorStop(0,p[2]);grad.addColorStop(1,p[3]);t.fillStyle=grad;t.fillRect(0,0,W,H);for(let i=0;i<1800;i++){let x=hash(i+123)*W,y=hash(i+8921)*H,r=3+hash(i+31)*22;t.beginPath();t.moveTo(x-r,y);t.lineTo(x-r*.4,y-r*.38);t.lineTo(x+r*.55,y-r*.28);t.lineTo(x+r,y+r*.18);t.lineTo(x+r*.2,y+r*.45);t.closePath();t.fillStyle=i%3===0?p[4]:p[3];t.globalAlpha=.12+hash(i+83)*.32;t.fill();t.strokeStyle=p[4];t.lineWidth=.6;t.stroke();}t.globalAlpha=1;return groundTextures[key]=c;}
-function drawGround(){let p=groundPal[biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
+function drawLegacyGround(){let p=groundPal[biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
+
+let environmentArt = {};
+let cachedTerrain;
+let weatherDrift = 0;
+
+function environmentArtReady() {
+  return Object.values(environmentArt).flatMap(({materials, weather}) =>
+    [...Object.values(materials), ...weather].map(asset => asset.ready));
+}
+
+function terrainBand(depth) {
+  g.beginPath();
+  g.moveTo(0, terrain[0]);
+  for (let x = 1; x < W; x++) g.lineTo(x, terrain[x]);
+  g.lineTo(W, terrain[W - 1]);
+  if (depth === undefined) {
+    g.lineTo(W, H);
+    g.lineTo(0, H);
+  } else {
+    for (let x = W - 1; x >= 0; x--) g.lineTo(x, Math.min(H, terrain[x] + depth));
+  }
+  g.closePath();
+}
+
+function drawMaterialGround(materials) {
+  const {surface, geology, scorch} = materials;
+  g.save();
+  terrainBand();
+  g.clip();
+  g.fillStyle = '#563d32';
+  g.fillRect(0, 0, W, H);
+  for (let y = 200; y < H; y += 103) {
+    const offset = y % 3 * 47;
+    for (let x = -offset; x < W; x += 720) g.drawImage(geology.image, x, y, 720, 103);
+  }
+  g.save();
+  terrainBand(24);
+  g.clip();
+  for (let x = 0; x < W; x += 256) {
+    for (let y = 0; y < H; y += 256) g.drawImage(surface.image, x, y, 256, 256);
+  }
+  for (const [x, radius] of terrainScarsFor(terrain)) {
+    const y = ground(x);
+    g.save();
+    g.beginPath();
+    g.ellipse(x, y + 2, radius * .82, Math.min(26, radius * .32), 0, 0, Math.PI * 2);
+    g.clip();
+    g.globalAlpha = .72;
+    g.drawImage(scorch.image, x - radius, y - 24, radius * 2, 56);
+    g.restore();
+  }
+  g.restore();
+  g.restore();
+  g.beginPath();
+  g.moveTo(0, terrain[0]);
+  for (let x = 1; x < W; x++) g.lineTo(x, terrain[x]);
+  g.strokeStyle = '#e2ac72b3';
+  g.lineWidth = 1.4;
+  g.stroke();
+  g.lineWidth = 1;
+}
+
+function drawGround() {
+  if (!cachedTerrain || cachedTerrain.field !== terrain || cachedTerrain.revision !== terrainRevision ||
+      cachedTerrain.biome !== biome) {
+    const canvas = cachedTerrain?.canvas || document.createElement('canvas');
+    if (!cachedTerrain) { canvas.width = W; canvas.height = H; }
+    const target = g;
+    g = canvas.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    try {
+      const materials = environmentArt[biome]?.materials;
+      if (materials) drawMaterialGround(materials);
+      else drawLegacyGround();
+    } finally {
+      g = target;
+    }
+    cachedTerrain = {canvas, field: terrain, revision: terrainRevision, biome};
+  }
+  g.drawImage(cachedTerrain.canvas, 0, 0);
+}
+
+function tickEnvironmentWeather() {
+  if (environmentDefinitions[biome].weather === 'dust' && !windMotionReduced()) {
+    weatherDrift = (weatherDrift + wind * 22) % (W + 260);
+  }
+}
+
+function drawEnvironmentWeather() {
+  if (!wind || environmentDefinitions[biome].weather !== 'dust' || windMotionReduced()) return;
+  const sprites = environmentArt[biome].weather;
+  const wrap = W + 260;
+  g.save();
+  g.globalAlpha = .12 + Math.min(.10, Math.abs(wind) * 5);
+  for (let i = 0; i < 7; i++) {
+    const x = ((i * 193 + weatherDrift) % wrap + wrap) % wrap - 130;
+    const y = ground(x + 80) - 18 - i % 3 * 14;
+    g.drawImage(sprites[i % sprites.length].image, x, y, 152, 66);
+  }
+  g.restore();
+}
 
 function draw(){let world=worlds[biome],bg=landscapeImages[biome];g.fillStyle=world[2];g.fillRect(0,0,W,H);if(bg&&bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
 drawGround();
+drawEnvironmentWeather();
 effects.forEach(drawTerrainImpact);
 drawAimReference();
 units.forEach((u,i)=>mech(u,i,true));drawMechHitEffects();for(let p of particles){g.globalAlpha=Math.min(1,p.life/15);g.fillStyle=p.smoke?'#65717b':fxColors[p.w]||'#ffb45e';if(p.smoke)g.globalAlpha*=.45;g.beginPath();g.arc(p.x,p.y,p.size*.7,0,7);g.fill()}g.globalAlpha=1;effects.forEach(impactFX);
@@ -314,10 +423,10 @@ function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff
 
 function battleHUD() {
   g.save();
-  const conditions = windConditions();
+  const conditions = battleWindConditions();
   drawTacticalHUDCell(tacticalHUD.sector, 'PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 14);
   drawTacticalHUDCell(tacticalHUD.gravity, 'GRAVITY', gravityReadout());
-  drawTacticalHUDCell(tacticalHUD.wind, 'WIND', `${conditions.arrow} ${conditions.speed} km/h`, 18, conditions.color, conditions.level, conditions.severity);
+  drawTacticalHUDCell(tacticalHUD.wind, 'WIND', conditions.vacuum ? conditions.text : `${conditions.arrow} ${conditions.speed} km/h`, 18, conditions.color, conditions.vacuum ? null : conditions.level, conditions.severity);
   drawTacticalHUDCell(tacticalHUD.round, 'ROUND / BATTLE',
     String(combatRound).padStart(2, '0') + ' / ' + String(round).padStart(2, '0'));
   g.restore();

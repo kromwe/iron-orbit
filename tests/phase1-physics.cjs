@@ -128,7 +128,7 @@ next(`(() => {
  storage.set('ironOrbit2Manual',JSON.stringify(imported));restore();
  check(Math.abs(wind+.018)<1e-10&&gravity===biomeGravity('Ruined city')&&units[0].angle===35,'legacy restore');
  saveCheckpoint();const current=JSON.parse(storage.get('ironOrbit2Manual'));
- check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => !['weapon','windDuration','windRounds','combatProfile','combatProfileVersion'].includes(key)).sort()),'save schema');
+ check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => !['weapon','windDuration','windRounds','combatProfile','combatProfileVersion','terrainScars'].includes(key)).sort()),'save schema');
  check(current.windDuration===5&&current.windRounds===0,'legacy wind duration migration');
  check(current.combatProfile==='development'&&current.combatProfileVersion===1,'legacy combat profile migration');
  restore();check(wind===current.wind&&gravity===current.gravity,'current restore');

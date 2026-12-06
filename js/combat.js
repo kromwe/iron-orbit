@@ -6,7 +6,7 @@ let firingVisual = null;
 function arsenal(u){return [['Rail Mortar',40,48,999,0],...loadouts[u.t]]}function gun(u,w){return arsenal(u)[w]}
 
 function biomeGravity(name) {
-  return projectileTuning.referenceGravity * worlds[name][1];
+  return projectileTuning.referenceGravity * environmentDefinitions[name].gravity;
 }
 
 function ground(x) {

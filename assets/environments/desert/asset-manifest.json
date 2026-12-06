@@ -1,0 +1,56 @@
+[
+  {
+    "file": "assets/environments/desert/dust-1.png",
+    "bytes": 27320,
+    "width": 512,
+    "height": 256
+  },
+  {
+    "file": "assets/environments/desert/dust-2.png",
+    "bytes": 24817,
+    "width": 512,
+    "height": 256
+  },
+  {
+    "file": "assets/environments/desert/dust-3.png",
+    "bytes": 24798,
+    "width": 512,
+    "height": 256
+  },
+  {
+    "file": "assets/environments/desert/geology-strip.webp",
+    "bytes": 249044,
+    "width": 2048,
+    "height": 294
+  },
+  {
+    "file": "assets/environments/desert/mining-background.webp",
+    "bytes": 338880,
+    "width": 1599,
+    "height": 900
+  },
+  {
+    "file": "assets/environments/desert/mountain-background.webp",
+    "bytes": 273446,
+    "width": 1599,
+    "height": 900
+  },
+  {
+    "file": "assets/environments/desert/refinery-background.webp",
+    "bytes": 273654,
+    "width": 1599,
+    "height": 900
+  },
+  {
+    "file": "assets/environments/desert/scorched-rock.webp",
+    "bytes": 57310,
+    "width": 512,
+    "height": 416
+  },
+  {
+    "file": "assets/environments/desert/surface-tile.webp",
+    "bytes": 276222,
+    "width": 768,
+    "height": 768
+  }
+]
