@@ -135,3 +135,7 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   #manualPage dl {grid-template-columns:minmax(74px,auto) minmax(0,1fr)}
   #manualPage {padding:8px 10px 12px}
 }
+
+#orbitalControl {display:grid;width:max-content;max-width:100%;gap:2px;min-height:24px;margin-top:4px;padding:3px 6px;font:700 10px monospace;color:#a6ebff}
+#orbitalControl meter {width:100%;min-width:50px;height:6px}
+#orbitalControl[aria-pressed="true"] {border-color:#90e8ff;color:#e9fcff}

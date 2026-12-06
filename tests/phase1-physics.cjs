@@ -74,7 +74,7 @@ next(`(() => {
   const start=commands.find(x=>x[0]==='moveTo'),end=commands.find(x=>x[0]==='lineTo');
   check(start[1]===begin.x&&start[2]===begin.y,'guide origin');
   const delta=[end[1]-start[1],end[2]-start[2]];
-  check(Math.abs(delta[0]*(begin.vy+projectileTuning.referenceGravity)-delta[1]*begin.vx)<1e-9,'guide initial direction under neutral gravity');
+  check(Math.abs(delta[0]*(begin.vy+projectileTuning.guideGravity)-delta[1]*begin.vx)<1e-9,'guide initial direction under neutral gravity');
   return {length:referenceTrajectory(u,0).points.reduce((length,point,i,points)=>i ? length+Math.hypot(point[0]-points[i-1][0],point[1]-points[i-1][1]) : 0,0),commands};
  };
  for(let t=0;t<6;t++)for(const a of [25,155]){
@@ -168,7 +168,9 @@ for (const [i, revised] of revisedImpacts.entries()) {
   const [weapon, health, effect, labels, particles] = revised;
   const [name, damage, radius] = weapon;
   const original = originalImpacts[i];
-  assert.deepEqual(weapon, original[0]);
+  const expectedWeapon = original[0].slice();
+  if (expectedWeapon[0] === 'Orbital Strike') expectedWeapon[0] = 'Titan Breaker';
+  assert.deepEqual(weapon, expectedWeapon);
   assert.deepEqual(effect, original[2]);
   assert.deepEqual(particles, original[4]);
   if (multipliers[name] === 1) assert.deepEqual(revised, original);

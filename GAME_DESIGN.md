@@ -133,7 +133,7 @@ Splash previously used a multiplier of 1.00 for every weapon. It now multiplies 
 | Graviton Bomb | 110 | 48 | 1 | 1.00 → 0.64 | 1.00 → 1.30 | Breaking terrain at a chosen point. Modest splash and scarce ammunition. |
 | Precision Shell | 78 | 32 | 2 | 1.00 → 0.46 | 1.00 → 0.76 | An exposed target close to friendly units. Poor area coverage. |
 | Cluster Barrage | 30 | 42 | 2 | 1.00 → 1.00 | 1.00 → 1.00 | Multiple nearby targets or uncertain range. Limited concentration on one unit. |
-| Orbital Strike | 115 | 55 | 1 | 1.00 → 0.72 | 1.00 → 1.13 | A decisive hit against reinforced cover. One round and reduced splash. |
+| Titan Breaker | 115 | 55 | 1 | 1.00 → 0.72 | 1.00 → 1.13 | A decisive hit against reinforced cover. One round and reduced splash. |
 | Phase Bolt | 70 | 42 | 2 | 1.00 → 0.57 | 1.00 → 0.66 | Accurate hits with little terrain disruption. Small indirect-damage footprint. |
 | EMP Charge | 64 | 95 | 2 | 1.00 → 1.10 | 1.00 → 0.55 | Close formations when terrain should remain intact. Shallow excavation and modest direct damage. |
 | Phantom Missile | 92 | 45 | 1 | 1.00 → 0.66 | 1.00 → 1.03 | Armored targets in confined positions. Small splash footprint and one round. |
@@ -225,3 +225,11 @@ All 1,728 neutral gravity/zero-wind controls agreed with the live solver to with
 The guide is exact in Highlands calm because that biome’s gravity matches neutral reference gravity. Light wind builds little lateral drift over shorter shots. There was no evidence of the guide reading live weather.
 
 A candidate reference-only gravity of 0.25 would keep actual shot physics intact and raise Highlands calm median drift from 0 to 20.06 px. It lowers Ruined City calm drift from 32.86 to 12.74 px and changes the overall 25 px share from 43.0% to 42.7%. A 0.26 reference raises Highlands calm to 29.03 px but almost matches Ruined City at 3.81 px. Trial 0.25 first if Highlands accuracy is the main concern. It is a redistribution of precision and offers little global change. No calibration candidate was enabled in this PR.
+
+### v2.9.11 orbital balance
+
+The full guide retains zero reference wind and uses fixed reference gravity of 0.25. Actual gravity, wind, launch speed, and angle/power controls keep their previous tuning. The v2.9.10 comparison estimated 20.06 Canvas px median Highlands calm drift, up from zero, while Ruined City calm becomes more precise (12.74 px instead of 32.86 px). The 5–8 round wind interval is unchanged.
+
+Longbow's former Orbital Strike is now Titan Breaker with the same asset and ammunition slot. The new Orbital Strike is a universal special. A projectile attack grants at most one base award (20% direct, otherwise 10% splash). Each opponent destroyed adds 25% once. Misses, self-damage, extra pellets and orbital damage cannot generate another base award. At 100% one strike is available per mech each battle.
+
+Select ORBITAL and tap or click a target column. The strike takes the turn, warns before the beam fires, and uses horizontal distance from the beam for damage. The center deals at most 48% of a unit’s maximum HP, capped at 170 Standard or 90 DEV MODE. Damage decreases beyond a 14 px core and ends at 76 px. Nearby friendly units can also be hit. Existing terrain excavation and impact visuals handle the ground strike.

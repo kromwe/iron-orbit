@@ -4,7 +4,7 @@ let audio;
 
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
-const themeUrl = './assets/audio/Iron_theme.wav?v=2.9.10';
+const themeUrl = './assets/audio/Iron_theme.wav?v=2.9.11';
 const musicVolumeKey = 'ironOrbitMusicVolume';
 const musicControls = ['menu', 'pause'].map(prefix => ({
   slider: document.getElementById(prefix + 'MusicVolume'),
@@ -27,7 +27,7 @@ function setMusicVolume(volume) {
   musicVolume = volume;
   for (const {slider, percent} of musicControls) {
     slider.value = volume;
-    percent.value = volume + '%';
+    percent.textContent = volume + '%';
   }
   if (themeGain) themeGain.gain.value = volume / 100;
 }
@@ -177,6 +177,28 @@ function playWindWarning() {
     gain.connect(audio.destination);
     oscillator.start(start);
     oscillator.stop(start + .12);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+  }
+}
+
+function playOrbitalSound(beam) {
+  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  for (const [i, frequency] of (beam ? [68, 137, 336] : [440, 660]).entries()) {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const start = now + i * .045;
+    const end = start + (beam ? .48 : .11);
+    oscillator.type = beam && i < 2 ? 'triangle' : 'sine';
+    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency * (beam ? .43 : 1.2), end);
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(beam ? .052 : .032, start + .025);
+    gain.gain.exponentialRampToValueAtTime(.0001, end);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(end);
     oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
   }
 }

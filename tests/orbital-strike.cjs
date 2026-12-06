@@ -1,0 +1,94 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const get = name => readFileSync(path.join(__dirname, '..', 'js', name+'.js'), 'utf8');
+const nodes = new Map();
+const volumeStorage = new Map([['ironOrbitMusicVolume','37']]);
+const node = id => {
+  if (!nodes.has(id)) nodes.set(id, {textContent:'20%', addEventListener(type, callback){ this[type]=callback; }});
+  return nodes.get(id);
+};
+const audioContext = vm.createContext({
+  document:{getElementById:node,addEventListener(){}},window:{addEventListener(){}},
+  localStorage:{getItem:key=>volumeStorage.get(key),setItem:(key,value)=>volumeStorage.set(key,value)}
+});
+vm.runInContext(get('audio'),audioContext);
+assert.equal(node('menuMusicPercent').textContent,'37%');
+assert.equal(node('pauseMusicPercent').textContent,'37%');
+vm.runInContext('themeGain = {gain: {value: .37}}',audioContext);
+node('pauseMusicVolume').value='82';
+node('pauseMusicVolume').input();
+assert.equal(node('menuMusicPercent').textContent,'82%');
+assert.equal(node('pauseMusicPercent').textContent,'82%');
+assert.equal(node('menuMusicVolume').value,82);
+assert.equal(volumeStorage.get('ironOrbitMusicVolume'),'82');
+assert.equal(vm.runInContext('themeGain.gain.value',audioContext),.82);
+
+const context = vm.createContext({assert,URLSearchParams,location:{search:''}});
+const run = source => vm.runInContext(source,context);
+for (const name of ['config','atmosphere','collision','terrain','combat','rendering','ai']) run(get(name));
+run(`
+const W=1100,H=510;
+let terrain,units,turn=0,shots=[],wind=.018,gravity=.115,paused=false,busy=false,over=false;
+let damageLabels=[],effects=[],particles=[],notice='';
+const sounds=[];
+function sync(){}
+function recordMechHit(){}
+function playWeaponSound(){}
+function playOrbitalSound(active){sounds.push(active)}
+const make=(x,max=330)=>({x,t:3,hp:max,max,credits:0,ammo:[999,2,2,1],angle:x<500?45:135,power:65});
+const fresh=()=>{
+  resetOrbital();busy=false;shots=[];terrain=Array(W).fill(400);units=[make(120),make(700)];
+  damageLabels=[];effects=[];particles=[];
+};
+fresh();
+assert.equal(gun(units[0],3)[0],'Titan Breaker');
+assert.deepEqual(gun(units[0],3).slice(1),[115,55,1,4]);
+assert.equal(weaponProfiles['Titan Breaker'].slug,'orbital-strike');
+fire(2);
+const [actor,enemy]=units;
+const hit={x:enemy.x,y:375,slot:2,w:2};
+impact({...hit,x:100},actor);
+assert.equal(actor.orbitalCharge,undefined);
+impact({...hit,x:400});
+assert.equal(actor.orbitalCharge,undefined);
+impact(hit);
+assert.equal(actor.orbitalCharge,10);
+impact(hit,enemy);
+assert.equal(actor.orbitalCharge,20);
+impact(hit,enemy);
+assert.equal(actor.orbitalCharge,20);
+enemy.hp=1;
+impact(hit,enemy);
+impact(hit,enemy);
+assert.equal(actor.orbitalCharge,45);
+for (const profile of ['development','standard']){
+  fresh();battleProfile=profile;
+  units=profile==='development'?[make(120,100),make(700,100)]:units;
+  units[0].orbitalCharge=100;
+  paused=true;assert.equal(launchOrbital(700),false);paused=false;
+  assert.equal(launchOrbital(700),true);
+  assert.equal(shots.length,0);
+  assert.equal(units[0].orbitalUsed,true);
+  const prior=units[1].hp;
+  for(let i=1;i<orbital.authorization;i++)tickOrbital();
+  assert.equal(units[1].hp,prior);
+  tickOrbital();
+  assert.ok(units[1].hp>prior*.5 && units[1].hp<prior);
+  assert.equal(units[0].hp,units[0].max);
+  assert.ok(terrain[700]>400);
+  assert.equal(orbitalBeam.x,700);
+  assert.equal(wind,.018);assert.equal(gravity,.115);
+  for(let i=orbital.authorization;i<orbital.finish;i++)tickOrbital();
+  assert.equal(orbitalBeam,null);
+  busy=false;units[0].orbitalCharge=100;
+  assert.equal(launchOrbital(700),false);
+}
+fresh();units[0].ai=true;units[0].orbitalCharge=100;
+takeAITurn(units[0]);assert.equal(orbitalBeam.x,units[1].x);
+assert.deepEqual(sounds,[false,true,false,true,false]);
+`);
+console.log('Music labels, persistence and gain; Titan Breaker; orbital charge deduplication, authorization, beam, terrain and AI passed.');
