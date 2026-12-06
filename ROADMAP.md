@@ -53,6 +53,16 @@ Adds weapon artwork, differentiated splash and excavation, tactical intelligence
 
 Adds a standardized, zero-wind curved reference and terrain reticle, with periodic wind shifts and a cockpit warning. Actual shots continue to depend on planetary gravity and current wind.
 
-## v2.10 planned environment and terrain improvements
+## v2.9.10 development mode, extended combat and Field Manual
 
-Evaluate improvements to environment variety and terrain presentation after v2.9.9 acceptance. Longer-term possibilities include Electron packaging and Steam Deck support.
+Adds the optional original-health development profile, standard extended battles and the offline guide. No environment redesign is included.
+
+## Planned releases
+
+- v2.10 — Environment and Terrain Overhaul
+- v2.11 — Campaign Storyline and Mission Design
+- v2.12 — AI and Difficulty Improvements
+- v2.13 — Interface and Overall Polish
+- v3.0 — Feature-complete HTML game
+- Future standalone packaging, including possible Electron packaging
+- Future Steam Deck support and Steam integration

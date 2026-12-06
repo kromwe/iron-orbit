@@ -19,9 +19,9 @@ function tickMechVisuals() {
 function damageLevel(unit) {
   if (unit.hp <= 0) return 5;
   const ratio = unit.hp / unit.max;
-  if (ratio <= .25) return 4;
-  if (ratio <= .50) return 3;
-  if (ratio <= .75) return 2;
+  if (ratio <= damageHealthThresholds[0]) return 4;
+  if (ratio <= damageHealthThresholds[1]) return 3;
+  if (ratio <= damageHealthThresholds[2]) return 2;
   return ratio < 1 ? 1 : 0;
 }
 

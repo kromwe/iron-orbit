@@ -31,3 +31,7 @@ The 21 RGBA PNGs in `assets/images/weapons/` are original OpenAI ImageGen illust
 ## v2.9.9 atmosphere
 
 The reference dots and crosshair are Canvas strokes. The warning and strength bars use CSS and HTML. The wind cue is an original three-tone Web Audio sequence routed to the effects output. No new downloads are needed. Existing artwork and theme audio bytes are unchanged.
+
+## v2.9.10 Field Manual
+
+The manual references the same six chassis body PNGs, 19 weapon PNGs and two submunition PNGs used by gameplay. It uses the existing service-worker asset URLs and fetches no external fonts or artwork. The release adds no new binary assets.

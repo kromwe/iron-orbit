@@ -156,3 +156,48 @@ The HUD displays rounded `30 × |step| / 18` simulated km/h. Direction shows the
 | Severe | 15–18 | 25–30 | Red |
 
 The reference reticle shows terrain contact in standardized conditions. It ignores mechs, aircraft and local weather. Spread weapons use the middle trajectory for the reference. AI continues to use actual gravity and wind.
+
+## v2.9.10 extended combat
+
+Standard uses 3× HP. Development uses the v2.9.9.1 baseline. Both keep weapon damage, starting ammunition, resupply eligibility, repair percentages and the same wind schedule.
+
+| Chassis | Development HP | Standard HP |
+| --- | ---: | ---: |
+| XR-01 Vanguard | 110 | 330 |
+| M-06 Marauder | 100 | 300 |
+| H-09 Titan | 145 | 435 |
+| A-77 Longbow | 95 | 285 |
+| S-13 Phantom | 85 | 255 |
+| D-88 Behemoth | 155 | 465 |
+
+### Seeded combat comparison
+
+Run `node tests/simulate-combat-profiles.cjs` to reproduce 42 controlled local battles. Each profile has 18 duels and three eight-combatant battles, with all loadouts, difficulty levels and four biomes represented. The existing AI chose angles, power and weapons for every participant. P1 retained human supply eligibility, but the AI did not deliberately aim for supply. The fixtures use broad procedural ground, fast-forward fixed ticks and end at 65 completed rounds if a fight stalls. All 42 ended with a survivor or draw before the cap. The figures measure the fixture population and are not forecasts of human play.
+
+| Metric per battle | Development | Standard |
+| --- | ---: | ---: |
+| Mean / median final round | 3.29 / 3 | 8.38 / 7 |
+| Mean successful attacks | 6.14 | 17.33 |
+| Mean total / specialist shots | 7.33 / 2.57 | 20.76 / 6.57 |
+| Mean opponent HP damage | 280.86 | 858.71 |
+| Mean wind shifts | 0.05 | 0.71 |
+| Supply intercepted | 0 / 21 | 0 / 21 |
+| Completed | 21 / 21 | 21 / 21 |
+
+| Fixture subset | Development mean rounds | Standard mean rounds |
+| --- | ---: | ---: |
+| Duels | 2.78 | 6.89 |
+| Eight combatants | 6.33 | 17.33 |
+| Easy | 4.43 | 13.29 |
+| Medium | 3.14 | 6.57 |
+| Hard | 2.29 | 5.29 |
+| Duel starting slot XR-01 | 3.00 | 7.33 |
+| Duel starting slot M-06 | 2.67 | 6.33 |
+| Duel starting slot H-09 | 2.33 | 6.33 |
+| Duel starting slot A-77 | 2.67 | 5.33 |
+| Duel starting slot S-13 | 2.67 | 8.00 |
+| Duel starting slot D-88 | 3.33 | 8.00 |
+
+Six standard eight-combatant participants used their entire specialist ammunition stock and could continue with Rail Mortar. Keep current capacities for initial acceptance. A separate deterministic fixture checks the existing 35% eligibility boundary, AI interception protection, capped ammunition grants and a 10% repair against both HP profiles on every chassis.
+
+The desktop browser fixture verified the manual at five viewport sizes and upgraded offline from v2.9.9.1. It decoded all 27 guide images and preserved the manual checkpoint, music, wind and local mode preference. Thirty manual opens averaged 1.94 ms of synchronous work per cycle. The synthetic eight-combatant stress fixture recorded 149 animation-frame intervals at 16.7 ms median and 17.1 ms p95. This measures frame callback intervals, not complete rendered latency. Sustained device performance and memory are physical acceptance work.

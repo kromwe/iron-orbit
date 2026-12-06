@@ -8,8 +8,9 @@ function sync(selected = +$('weapon').value){
   const [min, max] = aimRange(units[turn]);
   $('angle').min = min;
   $('angle').max = max;
+  $('battleDevMode').hidden = battleProfile !== 'development';
   hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&u.ammo[selected]?selected:0;let lock=busy||windWarning||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
-function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${['Standard shell','Wide explosive','Triple spread','Energy pulse','Focused heavy impact'][a[4]]}`;}
+function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${weaponCategories[a[4]]}`;}
 function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish() {
   if (paused || shots.length || windWarning) return;
   busy = false;
@@ -142,13 +143,13 @@ function openWeaponIntel(unit, slot, anchor, pinned = false) {
     <img alt="" src="${weaponArtURL(profile.slug)}">
     <div><h3 id="weaponIntelTitle">${name}</h3><p>${profile.role}</p>
     <dl>
-      <dt>Class</dt><dd>${['Standard shell', 'Explosive', 'Triple spread', 'Energy', 'Heavy impact'][category]}</dd>
+      <dt>Class</dt><dd>${weaponCategories[category]}</dd>
       <dt>Direct hit</dt><dd>${damage} HP ${category === 2 ? 'per projectile' : ''}</dd>
-      <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} HP max, falls off to zero over ${radius + 22} px</dd>
+      <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} HP max, falls off to zero over ${splashReach(radius)} px</dd>
       <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
       <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + capacity : 'Unlimited'}</dd>
     </dl>
-    <p>${category === 2 ? 'Fires three ballistic shots at once in a spread.' : 'Single ballistic shot. Gravity and wind affect flight.'}</p>
+    <p>${weaponFlightDescription(category)}</p>
     <p><strong>Best use</strong> ${profile.advantage}</p>
     <p><strong>Trade-off</strong> ${profile.tradeoff}</p></div>`;
   panel.hidden = false;
