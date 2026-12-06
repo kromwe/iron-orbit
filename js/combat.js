@@ -61,9 +61,13 @@ const spreadOffsets = [-7, 0, 7];
 const singleOffset = [0];
 const salvoOffsets = category => category === 2 ? spreadOffsets : singleOffset;
 
+function shotBlockedForMissionSeat() {
+  return typeof missionState !== 'undefined' && missionState && turn !== 0;
+}
+
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || windWarning || over || !u || u.hp <= 0 || !weaponAvailable(u, w)) return;
+  if (paused || busy || windWarning || over || !u || u.hp <= 0 || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
@@ -98,13 +102,14 @@ function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {
   return distance >= reach ? 0 : Math.round(damage * splash * (1 - distance / reach));
 }
 
-function impact(shot, directHit = null) {
+function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
-  const [name, damage, radius] = gun(attacker, shot.slot);
+  const [name, damage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
   const {x, y, w} = shot;
   const profile = weaponProfiles[name];
-  let total = 0;
-  for (const unit of units) {
+  const fortress = typeof missionState !== 'undefined' && missionState;
+  let total = fortress ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
+  for (const unit of fortress ? units.slice(0, 1) : units) {
     if (unit.hp <= 0) continue;
     const actual = Math.min(unit.hp, ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit));
     if (actual <= 0) continue;
@@ -165,7 +170,7 @@ function step(s) {
   s.y = hit.y;
   recordProjectilePoint(s, true, true);
   if (hit.kind === 'supply') collectSupply();
-  else impact(s, hit.unit);
+  else impact(s, hit.unit, hit.structure);
   return false;
 }
 
@@ -196,7 +201,7 @@ function orbitalReady(unit) {
 }
 
 function orbitalAvailable(unit) {
-  return !paused && !windWarning && !busy && !over && orbitalReady(unit);
+  return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && orbitalReady(unit);
 }
 
 function launchOrbital(x) {
@@ -227,8 +232,9 @@ function tickOrbital() {
   if (!beam) return;
   if (++beam.age === orbital.authorization) {
     const attacker = units[turn];
-    let total = 0;
-    for (const unit of units) {
+    const fortress = typeof missionState !== 'undefined' && missionState;
+    let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
+    for (const unit of fortress ? units.slice(0, 1) : units) {
       if (unit.hp <= 0) continue;
       const damage = Math.min(unit.hp, orbitalDamageAt(unit, beam.x));
       if (damage <= 0) continue;

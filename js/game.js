@@ -7,7 +7,54 @@ $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new 
 let combatRound=1;
 let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='campaign',biome='Highlands',token=0,notice='';
 
-function start(advance=false){resetOrbital();firingVisual=null;cancelAI();token++;mode=$('mode').value;battleProfile=mode==='campaign'&&campaign?checkpointCombatProfile(campaign.combatProfile):menuCombatProfile();biome=$('map').value;requestEnvironmentMaterials(biome);gravity=biomeGravity(biome);combatRound=1;resetEnvironmentWeather();if(!advance)round=1;let old=units[0];terrain=Array.from({length:W},(_,x)=>clamp(345+65*Math.sin(x/125+rndPhase)+36*Math.sin(x/53+phase2)+15*Math.sin(x/23),175,455));function dummy(){} units=[];let n=+$('count').value;if(mode==='campaign')n=Math.min(5,2+Math.floor(round/2)+(campaign?.choices[round-1]==='strike'?1:0));for(let i=0;i<n;i++){let t=i===0?+$('chassis').value:(mode==='local'?+$('localCh'+i).value:Math.floor(rnd(0,6))),x=65+i*(W-130)/(n-1),max=chassisMaxHealth(t,battleProfile);for(let j=Math.floor(x)-24;j<=x+24;j++)terrain[j]=terrain[Math.floor(x)];units.push({x,t,hp:max,max,credits:advance&&i===0?old.credits+(campaign?.choices[round-2]==='rescue'?150:100):100,ammo:advance&&i===0?old.ammo.slice():arsenal({t}).map(w=>w[3]),ai:mode==='campaign'&&i>0||mode==='local'&&i>0&&$('localAI'+i).checked,angle:i===0?45:135,power:65})}turn=0;shots=[];particles=[];effects=[];damageLabels=[];busy=false;over=false;initializeWind();resetSupply();resetMechVisuals();notice='Deployment complete';sync()}
+function start(advance = false) {
+  resetOrbital();
+  firingVisual = null;
+  cancelAI();
+  token++;
+  mode = $('mode').value;
+  battleProfile = mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
+  resetMission(mode === 'fortress' ? 'fortress' : 'skirmish');
+  if (missionState) campaign = null;
+  biome = missionState ? missionDefinition().biome : $('map').value;
+  requestEnvironmentMaterials(biome);
+  gravity = biomeGravity(biome);
+  combatRound = 1;
+  resetEnvironmentWeather();
+  if (!advance) round = 1;
+  const old = units[0];
+  terrain = missionState ? fortressTerrain() : Array.from({length: W}, (_, x) =>
+    clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
+  units = [];
+  let count = +$('count').value;
+  if (missionState) count = 1;
+  else if (mode === 'campaign') count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
+  for (let i = 0; i < count; i++) {
+    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : Math.floor(rnd(0, 6));
+    const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
+    const max = chassisMaxHealth(t, battleProfile);
+    for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
+    units.push({
+      x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
+      ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
+      ai:mode === 'campaign' && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked,
+      angle:i === 0 ? 45 : 135, power:65
+    });
+  }
+  if (missionState) units.push(fortressTurnSlot());
+  turn = 0;
+  shots = [];
+  particles = [];
+  effects = [];
+  damageLabels = [];
+  busy = false;
+  over = false;
+  initializeWind();
+  resetSupply();
+  resetMechVisuals();
+  notice = 'Deployment complete';
+  sync();
+}
 let rndPhase=0,phase2=0;function deploy(advance=false){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance)}let last=0,acc=0;function loop(now=0){if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=16)firingVisual=null;tickAtmosphere();tickEnvironmentWeather();tickMechVisuals();tickResupplyNotice();if(busy){if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam)finish()}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}draw();drawAtmosphere();requestAnimationFrame(loop)}
 
 // Start image requests and wire the controls in the original startup order.
@@ -24,6 +71,7 @@ Promise.all([
   ...chassisAssets.flat().map(asset => asset.ready),
   ...landscapeAssets.map(([, asset]) => asset.ready),
   supplyAsset.ready,
+  ...loadMissionArt(),
 ]).then(() => {
   if (document.documentElement.hasAttribute('data-release-load-failed')) return;
   preview();

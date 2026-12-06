@@ -84,13 +84,18 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Quick Start', () => `<ol>
-    <li>Choose Campaign or Local Multiplayer. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
-    <li>Deploy. In Campaign, choose a briefing action. Read the initial atmospheric conditions before the first turn.</li>
+    <li>Choose Campaign, Local Multiplayer or Fortress Assault. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
+    <li>Review the mission briefing when shown, then deploy. Read the initial atmospheric conditions before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Game Modes', () => manualParagraphs([
     'Campaign follows a series of mission briefings and battles. Choose a chassis and difficulty at Mission Control. Victories unlock the next mission. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
     'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. Frozen, Volcanic and Alien are available alongside the four campaign arenas. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+  ])],
+  ['Fortress Assault', () => manualParagraphs([
+    'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
+    'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon fires each defense turn.',
+    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
   ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}

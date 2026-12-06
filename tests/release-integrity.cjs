@@ -44,8 +44,17 @@ for (const entry of planetary) {
   assert.equal(bytes.length, entry.bytes, file);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, file);
 }
+const fortressManifest = './assets/images/fortress/asset-manifest.json';
+assert.ok(checked.has(fortressManifest));
+const fortressArt = Object.values(JSON.parse(read(fortressManifest)));
+assert.equal(fortressArt.length, 14);
+for (const {path: asset, sha256} of fortressArt) {
+  const file = './' + asset;
+  assert.ok(checked.has(file), file);
+  assert.equal(createHash('sha256').update(read(file)).digest('hex'), sha256, file);
+}
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
-assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + planetary.length + 4);
+assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

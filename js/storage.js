@@ -8,6 +8,7 @@ function checkpoint() {
     terrain, terrainScars: terrainScarsFor(terrain), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     weapon: +$('weapon').value,
+    ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
   };
 }
 
@@ -46,7 +47,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -55,6 +56,8 @@ function validCheckpoint(state) {
       typeof state.over !== 'boolean' ||
       (state.campaign != null && (!Array.isArray(state.campaign.route) || !Array.isArray(state.campaign.choices))) ||
       (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state))) return false;
+
+  if ((state.mode === 'fortress' || state.mission != null) && !validMissionCheckpoint(state)) return false;
 
   return state.units.every(unit => unit &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
@@ -77,6 +80,14 @@ function applyCheckpoint({state, raw, error}) {
   token++;
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   battleProfile = checkpointCombatProfile(state.combatProfile);
+  if (typeof resetMission === 'function') {
+    resetMission(state.mission?.type);
+    if (state.mission) {
+      missionState.health = {...state.mission.health};
+      units = [units[0], fortressTurnSlot()];
+      campaign = null;
+    }
+  }
   if (campaign) campaign.combatProfile = battleProfile;
   restoreTerrainScars(terrain, state.terrainScars);
   requestEnvironmentMaterials(biome);
@@ -96,6 +107,7 @@ function applyCheckpoint({state, raw, error}) {
   combatRound = state.combatRound || 1;
   $('mode').value = mode;
   $('count').value = units.length;
+  if (typeof localConfig === 'function') localConfig();
   $('map').value = biome;
   $('chassis').value = units[0].t;
   shots = [];
