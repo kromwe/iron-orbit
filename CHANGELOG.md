@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.5 — Tactical Notification Refinements
+
+- Hold tactical notices for four seconds before the existing transition.
+- Show the protection popup once per battle and retain its seen flag in manual saves.
+- Use red for player damage and component failures, and green for resupply.
+
 ## v2.12.0.4 — Fortress Animation and Tactical Feedback
 
 - Elevate and recoil the three fortress barrels independently. AI planning and live projectiles use the registered muzzle.

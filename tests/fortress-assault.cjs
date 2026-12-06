@@ -19,7 +19,7 @@ let level='Medium', seed, checkpoints = new Map();
 const localStorage = {getItem:key=>checkpoints.get(key)??null, setItem:(key,value)=>checkpoints.set(key,value)};
 const elements=new Map();
 const $=id=>id==='diff'?{value:level}:elements.get(id)||
-  elements.set(id,{dataset:{},style:{setProperty(){}},classList:{remove(){}}}).get(id);
+  elements.set(id,{dataset:{},style:{setProperty(key,value){this[key]=value}},classList:{remove(){}}}).get(id);
 sync=()=>{};
 schedule=()=>{};
 let armorSounds=0;
@@ -156,8 +156,13 @@ for (const profile of Object.keys(combatProfiles)) {
   assert.equal(fortressHP('command'),baseHP);
   assert.equal(actor.orbitalCharge||0,0);
   assert.equal(actor.credits,0);
-  assert.equal(armorSounds,prior+1);
+  assert.equal(armorSounds,prior+3);
+  assert.equal(tacticalNoticeTicks,240);
+  assert.equal(tacticalInfoQueue.length,1);
   assert.equal(tacticalInfoQueue[0].title,armorBlockedMessage);
+  assert.equal(effects.filter(effect=>effect.profile===fortressEffect).length,3);
+  assert.ok(saveCheckpoint());
+  assert.equal(readCheckpoint().state.mission.armorNoticeSeen,true);
   assert.equal(fortressBallisticDamage(actor,center,null,80,20,1),0,'splash must be blocked');
   missionState.health.command=baseHP-1;
   assert.equal(supportingFortressDamage(),0,'command HP must be excluded');
@@ -236,7 +241,7 @@ for(const reduced of [false,true]){
   flushSystemsWarning();
   assert.equal(windWarning,0,'no duplicate vulnerability briefing');
 }
-console.log('Vulnerability briefing queues, holds for five seconds, pauses and respects reduced motion.');
+console.log('Vulnerability briefing queues, holds for four seconds, pauses and respects reduced motion.');
 
 
 
@@ -423,6 +428,50 @@ for (const testMode of ['local','campaign','fortress']) {
 }
 sync=()=>{};
 console.log('Shared turn initialization resets human weapons and preserves other combat state across all three modes.');
+
+setBattle();
+let acc,last;
+showMatch=()=>{};
+localConfig=()=>{};
+const commandPart=fortressStructures().find(part=>part.id==='command');
+showArmorBlock(commandPart,commandPart.x,350);
+assert.ok(saveCheckpoint());
+assert.ok(restore());
+assert.equal(tacticalInfoQueue.length,0);
+const restoredSound=armorSounds;
+showArmorBlock(commandPart,commandPart.x,350);
+assert.equal(armorSounds,restoredSound+1);
+assert.equal(tacticalInfoQueue.length,0);
+const legacy=readCheckpoint();
+delete legacy.state.mission.armorNoticeSeen;
+assert.ok(validCheckpoint(legacy.state));
+assert.ok(applyCheckpoint(legacy));
+assert.equal(missionState.armorNoticeSeen,false);
+showArmorBlock(commandPart,commandPart.x,350);
+assert.equal(tacticalInfoQueue.length,1);
+setBattle();
+assert.equal(missionState.armorNoticeSeen,false);
+const readColor=()=>$('windWarning').style['--wind-color'];
+showWindWarning(true);
+assert.equal(readColor(),battleWindConditions().color);
+windWarning=0;
+systemsFailures.set(units[0],['Targeting']);
+flushSystemsWarning();
+assert.equal(readColor(),playerDamageColor);
+windWarning=0;
+recordFortressDestruction(['radar'],false);
+flushSystemsWarning();
+assert.equal(readColor(),'#ffb477');
+windWarning=0;
+missionEvents.add(commandVulnerableEvent);
+flushSystemsWarning();
+assert.equal(readColor(),'#79f5e2');
+windWarning=0;
+collectSupply();
+flushSystemsWarning();
+assert.equal(readColor(),'#91e9a1');
+console.log('Manual restore suppresses the seen popup, legacy/new battles default unseen, and tactical colors retain their roles.');
+
 
 
 

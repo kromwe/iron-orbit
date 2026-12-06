@@ -119,7 +119,7 @@ function impact(shot, directHit = null, structure = null) {
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
-      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: fxColors[w]});
+      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor});
       recordMechHit(unit, x);
     }
     if (unit !== attacker) attacker.credits += actual;
@@ -255,7 +255,7 @@ function tickOrbital() {
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
       recordMechHit(unit, beam.x);
-      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: orbitalEffect.color});
+      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: unit.ai ? orbitalEffect.color : playerDamageColor});
     }
     normalizeAimAngles();
     const groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);

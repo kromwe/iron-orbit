@@ -44,7 +44,6 @@ let missionState = null;
 let missionWarning = false;
 const missionEvents = new Set();
 const fortressArt = new Map();
-let armorBlockedThisAttack = false;
 
 function loadMissionArt() {
   const names = new Set(['foundation', 'foundation-light', 'foundation-moderate', 'foundation-heavy',
@@ -99,16 +98,16 @@ function commandThresholdReached() {
 }
 
 function settleFortressAttack() {
-  armorBlockedThisAttack = false;
   if (missionState.commandUnlocked || !commandThresholdReached()) return;
   missionState.commandUnlocked = true;
   missionEvents.add(commandVulnerableEvent);
 }
 
 function showArmorBlock(part, x, y) {
-  if (armorBlockedThisAttack) return;
-  armorBlockedThisAttack = true;
-  queueTacticalInfo(armorBlockedMessage);
+  if (!missionState.armorNoticeSeen) {
+    missionState.armorNoticeSeen = true;
+    queueTacticalInfo(armorBlockedMessage);
+  }
   const frame = fortressFrame(part);
   effects.push({x:clamp(x, frame.x + 6, frame.x + frame.width - 6),
     y:clamp(y, frame.y + 6, frame.y + frame.height - 6),
@@ -119,7 +118,6 @@ function showArmorBlock(part, x, y) {
 function resetMission(type = 'skirmish') {
   missionEvents.clear();
   missionWarning = false;
-  armorBlockedThisAttack = false;
   resetFortressVisuals();
   fortressAiming = null;
   fortressWeaponPoses.clear();
@@ -127,6 +125,7 @@ function resetMission(type = 'skirmish') {
   missionState = definition.structures ? {
     type,
     commandUnlocked: false,
+    armorNoticeSeen: false,
     marks: [],
     health: Object.fromEntries(definition.structures.map(part => [part.id, fortressMaxHealth(part, definition)]))
   } : null;
@@ -494,6 +493,7 @@ function validMissionCheckpoint(state) {
   return state.biome === definition.biome && state.mission?.type === 'fortress' &&
     state.units.length === 2 && state.units[0]?.ai === false && state.units[1]?.ai === true && state.units[1].hp === 1 &&
     (state.mission.commandUnlocked === undefined || typeof state.mission.commandUnlocked === 'boolean') &&
+    (state.mission.armorNoticeSeen === undefined || typeof state.mission.armorNoticeSeen === 'boolean') &&
     definition.structures.every(part => {
       const hp = state.mission.health?.[part.id];
       return Number.isInteger(hp) && hp >= 0 && hp <= part.hp * healthMultiplier;
