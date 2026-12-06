@@ -192,11 +192,8 @@ for (const profile of Object.keys(combatProfiles)) {
   assert.equal(actor.credits,0);
   assert.equal(armorSounds,prior+3);
   assert.equal(tacticalNoticeTicks,240);
-  assert.equal(tacticalInfoQueue.length,1);
-  assert.equal(tacticalInfoQueue[0].title,armorBlockedMessage);
+  assert.equal(tacticalInfoQueue.length,0);
   assert.equal(effects.filter(effect=>effect.profile===fortressEffect).length,3);
-  assert.ok(saveCheckpoint());
-  assert.equal(readCheckpoint().state.mission.armorNoticeSeen,true);
   assert.equal(fortressBallisticDamage(actor,center,null,80,20,1),0,'splash must be blocked');
   missionState.health.command=baseHP-1;
   assert.equal(supportingFortressDamage(),0,'command HP must be excluded');
@@ -223,8 +220,8 @@ for (const profile of Object.keys(combatProfiles)) {
   shots=[];
   finish();
   assert.equal(missionState.commandUnlocked,true);
-  assert.equal($('windWarning').dataset.presentation,'compact');
-  for(let i=0;i<tacticalNoticeTicks+tacticalNoticeFadeTicks;i++)tickAtmosphere();
+  assert.equal(tacticalInfoQueue.length,0);
+  assert.equal(missionState.armorNoticeSeen,false);
   assert.equal($('vulnerabilityBriefing').hidden,false);
   assert.equal($('windWarning').dataset.presentation,'vulnerability');
   assert.equal(missionEvents.has(commandVulnerableEvent),false);
@@ -469,12 +466,15 @@ showMatch=()=>{};
 localConfig=()=>{};
 const commandPart=fortressStructures().find(part=>part.id==='command');
 showArmorBlock(commandPart,commandPart.x,350);
+settleFortressAttack();
+assert.equal(tacticalInfoQueue.length,1);
 assert.ok(saveCheckpoint());
 assert.ok(restore());
 assert.equal(tacticalInfoQueue.length,0);
 const restoredSound=armorSounds;
 showArmorBlock(commandPart,commandPart.x,350);
 assert.equal(armorSounds,restoredSound+1);
+settleFortressAttack();
 assert.equal(tacticalInfoQueue.length,0);
 const legacy=readCheckpoint();
 delete legacy.state.mission.armorNoticeSeen;
@@ -482,6 +482,7 @@ assert.ok(validCheckpoint(legacy.state));
 assert.ok(applyCheckpoint(legacy));
 assert.equal(missionState.armorNoticeSeen,false);
 showArmorBlock(commandPart,commandPart.x,350);
+settleFortressAttack();
 assert.equal(tacticalInfoQueue.length,1);
 setBattle();
 assert.equal(missionState.armorNoticeSeen,false);
@@ -566,4 +567,24 @@ if (runSimulation) {
   console.log('Defense turn wall time ms p50/p95/max:', [times[Math.floor(times.length*.5)],times[Math.floor(times.length*.95)],times.at(-1)].map(n=>n.toFixed(2)).join('/'));
   console.log('Destroyed:',Object.fromEntries(fortressStructures().map(part=>[part.id,rows.filter(row=>row.destroyedOrder.includes(part.id)).length])));
 }
+`);
+
+const renderer = readFileSync(join(__dirname,'../js/rendering.js'),'utf8');
+const frame = renderer.slice(renderer.indexOf('function draw(){'),renderer.indexOf('function drawAimReference()'));
+assert.ok(frame.indexOf('drawFortress();') < frame.indexOf('drawFortressVictory();'));
+assert.ok(frame.indexOf('effects.forEach(impactFX)') < frame.indexOf('drawFortressVictory();'));
+assert.ok(frame.indexOf('drawFortressVictory();') < frame.indexOf('battleHUD();'));
+run(`
+setBattle();
+fortressVictoryStart=0;
+reducedWindMotion={matches:false};
+let gradients=[],drawn=0,rings=0;
+g=new Proxy({}, {get:(_,key)=>key==='createRadialGradient'?(_x,_y,_z,_a,_b,radius)=>{
+  gradients.push(radius); return {addColorStop(){}};
+}:key==='drawImage'?()=>drawn++:key==='ellipse'?()=>rings++:()=>{},set:()=>true});
+mechVisualTick=193;
+drawFortressVictory();
+assert.ok(gradients.length>=2&&Math.max(...gradients)>=146);
+assert.ok(rings>=2&&drawn>0);
+console.log('Overlapping foreground fireballs, large final blast, shockwaves, and smoke passed.');
 `);

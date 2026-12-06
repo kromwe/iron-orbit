@@ -346,16 +346,46 @@ function drawFortressVictory() {
   const reduced = windMotionReduced();
   for (const [time,x,y,r] of fortressVictoryBlasts) {
     const phase = age - time;
-    if (phase < 0 || phase >= 54) continue;
-    impactFX({x,y,r:reduced ? r * .62 : r,w:1,age:phase,life:54,profile:weaponProfiles['Rail Mortar']});
-    if (reduced) continue;
+    if (phase < 0 || phase >= 94) continue;
+    const size = r * (reduced ? .65 : 1) * (.48 + .52 * Math.min(1,phase / 13));
+    g.save();
+    if (!reduced && phase >= 17) {
+      const smokeAge = phase - 17;
+      g.globalAlpha = .68 * Math.sin(Math.PI * smokeAge / 77);
+      const spread = size * (1.1 + smokeAge / 90);
+      for (let i = 0; i < 3; i++) {
+        g.drawImage(wearTexture('dark',i),x + (i - 1.5) * spread * .55 + wind * smokeAge * 12,
+          y - spread / 2 - smokeAge * (.55 + i * .17),spread,spread);
+      }
+    }
+    if (phase < 49) {
+      g.globalAlpha = (reduced ? .65 : 1) * (1 - phase / 49) ** .65;
+      const fireball = g.createRadialGradient(x,y,0,x,y,size);
+      fireball.addColorStop(0,'#fff');
+      fireball.addColorStop(.25,'#fff8d4');
+      fireball.addColorStop(.58,'#ffb22f');
+      fireball.addColorStop(.83,'#ff5219');
+      fireball.addColorStop(1,'#9b210000');
+      g.fillStyle = fireball;
+      g.fillRect(x-size,y-size,size*2,size*2);
+    }
+    if (!reduced && phase < 54) {
+      g.globalAlpha = .76 * (1 - phase / 54);
+      g.strokeStyle = '#ffe8a6';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(x,y,r*(.33+phase/37),r*(.13+phase/115),0,0,Math.PI*2);
+      g.stroke();
+    }
+    g.restore();
+    if (reduced || phase >= 54) continue;
     g.save();
     g.globalAlpha = (1 - phase / 54) * .86;
     for (let i = 0; i < 14; i++) {
       const seed = time + 7 * i;
       const dx = (hash(seed) - .5) * r * .12;
       const dy = 2 + hash(seed + 1) * 5.5;
-      g.fillStyle = i % 3 ? '#ffbf65' : '#665149';
+      g.fillStyle = i % 3 ? '#fff0a1' : '#ff782c';
       g.fillRect(x + dx * phase, y - dy * phase + phase ** 2 * .12, i % 3 ? 2 : 5, 2);
     }
     g.restore();
@@ -497,6 +527,5 @@ function drawFortress() {
   drawFortressMounts(bounds);
   drawFortressWear(stage, bounds);
   drawFortressShield(bounds);
-  drawFortressVictory();
   g.restore();
 }
