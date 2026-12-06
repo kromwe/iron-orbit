@@ -57,6 +57,10 @@ function launch(u, angle, power, slot, facing) {
   return {x, y, vx: dx * speed, vy: dy * speed, w: gun(u, slot)[4], slot, age: 0};
 }
 
+const spreadOffsets = [-7, 0, 7];
+const singleOffset = [0];
+const salvoOffsets = category => category === 2 ? spreadOffsets : singleOffset;
+
 function fire(w = +$('weapon').value) {
   const u = units[turn];
   if (paused || busy || windWarning || over || !u || u.hp <= 0 || !weaponAvailable(u, w)) return;
@@ -69,7 +73,7 @@ function fire(w = +$('weapon').value) {
   const range = aimRange(u);
   setAimAngle(u, u.angle, range);
   const [min, max] = range;
-  const offsets = gun(u, w)[4] === 2 ? [-7, 0, 7] : [0];
+  const offsets = salvoOffsets(gun(u, w)[4]);
   const profile = weaponProfiles[gun(u, w)[0]];
   u.previousSalvo = [];
   shots = offsets.map((offset, member) => {
@@ -87,19 +91,23 @@ function fire(w = +$('weapon').value) {
   sync();
 }
 
+function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {
+  if (direct) return damage;
+  const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 - y);
+  const reach = splashReach(radius);
+  return distance >= reach ? 0 : Math.round(damage * splash * (1 - distance / reach));
+}
+
 function impact(shot, directHit = null) {
   const attacker = units[turn];
   const [name, damage, radius] = gun(attacker, shot.slot);
   const {x, y, w} = shot;
   const profile = weaponProfiles[name];
   let total = 0;
-  const reach = splashReach(radius);
   for (const unit of units) {
     if (unit.hp <= 0) continue;
-    const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 - y);
-    if (unit !== directHit && distance >= reach) continue;
-    const hit = unit === directHit ? damage : Math.round(damage * profile.splash * (1 - distance / reach));
-    const actual = Math.min(unit.hp, hit);
+    const actual = Math.min(unit.hp, ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit));
+    if (actual <= 0) continue;
     const priorHP = unit.hp;
     unit.hp -= actual;
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
@@ -208,18 +216,21 @@ function launchOrbital(x) {
   return true;
 }
 
+function orbitalDamageAt(unit, x) {
+  const cap = battleProfile === 'standard' ? 170 : 90;
+  const falloff = clamp((orbital.radius - Math.abs(unit.x - x)) / (orbital.radius - orbital.core), 0, 1);
+  return Math.round(Math.min(cap, unit.max * .48) * falloff);
+}
+
 function tickOrbital() {
   const beam = orbitalBeam;
   if (!beam) return;
   if (++beam.age === orbital.authorization) {
     const attacker = units[turn];
     let total = 0;
-    const cap = battleProfile === 'standard' ? 170 : 90;
     for (const unit of units) {
       if (unit.hp <= 0) continue;
-      const distance = Math.abs(unit.x - beam.x);
-      const falloff = clamp((orbital.radius - distance) / (orbital.radius - orbital.core), 0, 1);
-      const damage = Math.min(unit.hp, Math.round(Math.min(cap, unit.max * .48) * falloff));
+      const damage = Math.min(unit.hp, orbitalDamageAt(unit, beam.x));
       if (damage <= 0) continue;
       const priorHP = unit.hp;
       unit.hp -= damage;

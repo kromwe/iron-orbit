@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.11 — Combat AI and Balance
+
+- Add bounded tactical aim, weapon scoring, prior-shot and wind correction, and safer Orbital Strike choices.
+- Label the middle difficulty Normal while preserving the saved difficulty value. Keep all chassis and weapon statistics.
+- Add a seeded baseline comparison and release cache v23.
+
 ## v2.10.1 — Planetary Environment Expansion
 
 - Upgrade Highlands, Ruined City and Lunar Frontier with supplied backgrounds and terrain materials. Keep the Desert mining art and vacuum behavior.

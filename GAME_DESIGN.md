@@ -243,3 +243,41 @@ Red dots replay the previous ballistic salvo on each player’s next turn. Each 
 ### v2.10.1 local arenas
 
 Frozen (Borealis) uses 0.82 g, matching Desert for longer flight and greater time for wind drift. Volcanic (Pyra) uses 1.15 g, matching Ruined City for shorter, steeper trajectories at equivalent aim. Alien (Vesper) uses 1.00 g, matching Highlands. All use the existing atmospheric wind scale and 5–8 round interval. Snow, embers and spores are cosmetic. The four legacy biome identifiers, gravity settings and campaign selection remain intact. The added maps do not introduce lava or crystal collision, weather damage, or other balance mechanics.
+
+### v2.11 seeded AI comparison
+
+Run `node tests/compare-combat-ai.cjs /path/to/v2.10.1 baseline` and repeat with `candidate`. Each build runs the same 90 seeded fixtures (84 duels and six eight-combatant battles), across seven environments, six chassis, three difficulty levels and both combat profiles. The measured seat alternates; its opponents keep the baseline policy. The harness uses live projectile, orbital, terrain, damage, resupply and wind rules, without frame delays. Accuracy here means damage to an opponent on an attack, including splash and orbital damage. A direct hit means a projectile contacted an opponent.
+
+| Measured seat | Baseline | v2.11 |
+| --- | ---: | ---: |
+| Wins / fixtures | 42 / 90 | 57 / 90 |
+| Completed | 89 / 90 | 90 / 90 |
+| Mean / median rounds | 6.17 / 5 | 4.80 / 4 |
+| Attacks that damaged opponents | 319 / 504 | 263 / 385 |
+| Attacks with a projectile direct hit | 281 / 504 | 230 / 385 |
+| Specialist ammo spent | 115 | 191 |
+| Supply interceptions, all participants | 4 | 2 |
+| Decision time, median / p95 | 36.02 / 56.67 ms | 7.39 / 23.11 ms |
+
+| Difficulty | v2.11 damaging attacks | Wins, baseline → v2.11 | Mean rounds, baseline → v2.11 |
+| --- | ---: | ---: | ---: |
+| Easy | 115 / 224 | 17 → 20 / 30 | 8.80 → 7.93 |
+| Normal | 79 / 88 | 10 → 19 / 30 | 4.57 → 3.53 |
+| Hard | 69 / 73 | 15 → 18 / 30 | 5.13 → 2.93 |
+
+DEV mean duration fell from 3.58 to 2.36 rounds. Standard fell from 8.76 to 7.24. The longest baseline fixture reached the 48-round cap; the candidate completed all fixtures. Actual 970 px reach checks succeeded in all 1,008 seeded terrain fixtures. Four candidate measured seats dealt no damage before the battle ended, which is distinct from geometrically unreachable targets. Supply eligibility and awards are unchanged. The harness uses AI decisions even for the supply-eligible human proxy, so the lower interception count does not establish a human resupply issue.
+
+| Chassis | Fixtures | Wins, baseline → v2.11 |
+| --- | ---: | ---: |
+| Vanguard | 14 | 7 → 8 |
+| Marauder | 16 | 4 → 5 |
+| Titan | 12 | 6 → 12 |
+| Longbow | 16 | 7 → 9 |
+| Phantom | 18 | 7 → 10 |
+| Behemoth | 14 | 11 → 13 |
+
+All 19 ballistic weapons were selected. Rail Mortar remained most used (185 of 385 attacks). Inferno Shell was the most used specialist (16), followed by Titan Breaker (15). Hydra Rockets were least used (2) and dealt 55 total damage, a small sample. Titan and Behemoth led the measured chassis fixtures; fixed opponents, seating, and loadout interactions make this a playtest signal rather than proof of dominance. These are desktop Node decision timings, not device frame timings.
+
+#### Balance proposal for separate approval
+
+Test Hydra Rockets at 28 direct HP per rocket instead of 25 if human playtests confirm the low value signal. Hold ammunition and chassis health for now. Re-run randomized Titan/Behemoth and Marauder matchups before making an armor recommendation. No damage, ammunition or health proposal is applied in v2.11.
