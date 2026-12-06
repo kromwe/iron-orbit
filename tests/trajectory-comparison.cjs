@@ -42,11 +42,13 @@ for(const [name,world] of Object.entries(worlds)){
    const x=100+variant*100;
    const actor={t, x:facing===1?x:W-x, angle:facing===1?a:180-a,power,facing};
    units=[actor];
-   wind=0;gravity=neutral;
+   wind=0;gravity=projectileTuning.guideGravity;
    const reference=referenceTrajectory(actor,slot);
-   const ref=reference.impact?.[0]??null;
-   const baseline=impactAt(actor,slot,actor.angle);
-   assert.ok(ref===baseline || ref!==null&&baseline!==null&&Math.abs(ref-baseline)<1e-7);
+   const guide=reference.impact?.[0]??null;
+   const matching=impactAt(actor,slot,actor.angle);
+   assert.ok(guide===matching || guide!==null&&matching!==null&&Math.abs(guide-matching)<1e-7);
+   gravity=neutral;
+   const ref=impactAt(actor,slot,actor.angle);
    neutralCases++;
    gravity=.25;
    const candidate25=impactAt(actor,slot,actor.angle);
@@ -62,9 +64,11 @@ for(const [name,world] of Object.entries(worlds)){
     for(const key of ['all',name,conditions.severity,range])collect(key,ref,actual);
     if(name==='Highlands'&&conditions.level===1)collect('Highlands light',ref,actual);
     if(step===0)collect(name+' calm',ref,actual);
+    collect('current guide',guide,actual);
     collect('candidate reference .25',candidate25,actual);
     collect('candidate reference .26',candidate26,actual);
     if(step===0){
+      collect('current guide '+name+' calm',guide,actual);
       collect('candidate .25 '+name+' calm',candidate25,actual);
       collect('candidate .26 '+name+' calm',candidate26,actual);
     }

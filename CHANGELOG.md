@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.11 — Orbital Strike
+
+- Synchronize both music percentage labels with saved volume and live gain.
+- Set reference-only gravity to 0.25 and rename Longbow’s existing penetrator Titan Breaker without changing its slot or stats.
+- Add a charged satellite strike for players and AI, preserving charge and use in saves. Publish cache v19.
+
 ## v2.9.10 — Development Mode, extended combat and Field Manual
 
 - Add optional original-health DEV MODE and default Standard combat with triple chassis HP. Weapon damage and ammunition keep their original values.

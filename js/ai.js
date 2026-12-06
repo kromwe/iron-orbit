@@ -39,6 +39,7 @@ function takeAITurn(u) {
   const target = units.filter(v => v !== u && v.hp > 0)
     .sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
   if (!target) return;
+  if (orbitalReady(u) && Math.abs(target.x - u.x) >= orbital.radius && launchOrbital(target.x)) return;
 
   const bodies = collisionBodies();
   const terrainTop = Math.min(...terrain);

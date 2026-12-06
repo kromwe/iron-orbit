@@ -61,6 +61,8 @@ function fire(w = +$('weapon').value) {
   const u = units[turn];
   if (paused || busy || windWarning || over || !u || u.hp <= 0 || !u.ammo[w]) return;
 
+  orbitalAim = null;
+  orbitalAttack = {attacker: u, hit: 0};
   busy = true;
   u.hasFired = true;
   if (w) u.ammo[w]--;
@@ -95,6 +97,7 @@ function impact(shot, directHit = null) {
     const hit = unit === directHit ? damage : Math.round(damage * profile.splash * (1 - distance / reach));
     const actual = Math.min(unit.hp, hit);
     unit.hp -= actual;
+    chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
       damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120), hit: actual, life: 100, color: fxColors[w]});
@@ -148,3 +151,76 @@ function step(s) {
 }
 
 function mount(u,a=u.angle,dir=aimFacing(u,a)){let r=a*Math.PI/180,turret=[2,3,5].includes(u.t), offsets=[[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]],o=offsets[u.t];return {x:u.x+dir*o[0],y:ground(u.x)-o[1],r,dir,turret,len:turret?24:25}}
+
+const orbital = {radius: 76, core: 14, authorization: 42, finish: 77};
+const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
+let orbitalAttack, orbitalAim = null, orbitalBeam = null;
+
+function resetOrbital() {
+  orbitalAttack = undefined;
+  orbitalAim = null;
+  orbitalBeam = null;
+}
+
+function chargeOrbital(attacker, defender, direct, damage) {
+  if (orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
+  // Splash can upgrade to a direct hit, but additional pellets never award a second hit.
+  const hit = direct ? 20 : 10;
+  const improvement = Math.max(0, hit - orbitalAttack.hit);
+  orbitalAttack.hit = Math.max(orbitalAttack.hit, hit);
+  attacker.orbitalCharge = Math.min(100, (attacker.orbitalCharge || 0) + improvement + (defender.hp === 0 ? 25 : 0));
+}
+
+function orbitalReady(unit) {
+  return unit?.hp > 0 && !unit.orbitalUsed && unit.orbitalCharge >= 100;
+}
+
+function orbitalAvailable(unit) {
+  return !paused && !windWarning && !busy && !over && orbitalReady(unit);
+}
+
+function launchOrbital(x) {
+  const attacker = units[turn];
+  if (!orbitalAvailable(attacker) || !Number.isFinite(x)) return false;
+  x = clamp(x, 0, W - 1);
+  orbitalAim = null;
+  orbitalAttack = undefined;
+  attacker.orbitalUsed = true;
+  attacker.orbitalCharge = 0;
+  attacker.hasFired = true;
+  orbitalBeam = {x, y: ground(x), age: 0};
+  busy = true;
+  notice = 'ORBITAL STRIKE · AUTHORIZATION CONFIRMED';
+  playOrbitalSound(false);
+  sync();
+  return true;
+}
+
+function tickOrbital() {
+  const beam = orbitalBeam;
+  if (!beam) return;
+  if (++beam.age === orbital.authorization) {
+    const attacker = units[turn];
+    let total = 0;
+    const cap = battleProfile === 'standard' ? 170 : 90;
+    for (const unit of units) {
+      if (unit.hp <= 0) continue;
+      const distance = Math.abs(unit.x - beam.x);
+      const falloff = clamp((orbital.radius - distance) / (orbital.radius - orbital.core), 0, 1);
+      const damage = Math.min(unit.hp, Math.round(Math.min(cap, unit.max * .48) * falloff));
+      if (damage <= 0) continue;
+      unit.hp -= damage;
+      total += damage;
+      if (unit !== attacker) attacker.credits += damage;
+      recordMechHit(unit, beam.x);
+      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120), hit: damage, life: 100, color: orbitalEffect.color});
+    }
+    normalizeAimAngles();
+    const groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
+    effects.push({x: beam.x, y: beam.y, w: 3, r: 66, profile: orbitalEffect, age: 0, life: 64, groundImpact});
+    notice = 'Orbital Strike · ' + total + ' damage';
+    playOrbitalSound(true);
+    sync();
+  }
+  if (beam.age >= orbital.finish) orbitalBeam = null;
+}

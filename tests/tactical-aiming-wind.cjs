@@ -30,7 +30,7 @@ for(let t=0;t<6;t++)for(let slot=0;slot<4;slot++)for(const angle of [0,25,89,90,
   const reference=referenceTrajectory(actor,slot);
   const shot=launch(actor,angle,power,slot,aimFacing(actor,angle));
   assert.deepEqual(reference.points[0],[shot.x,shot.y]);
-  gravity=.23; wind=0;
+  gravity=projectileTuning.guideGravity; wind=0;
   for(const point of reference.points.slice(1,-1)){
     advanceProjectile(shot); close(point[0],shot.x); close(point[1],shot.y);
     assert.ok(point[1]<ground(point[0]));

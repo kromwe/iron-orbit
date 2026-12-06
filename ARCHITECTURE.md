@@ -125,3 +125,7 @@ The permanent DOM indicator is anchored to the original third tactical cell of t
 ### Atmospheric briefing refinements
 
 All four tactical HUD cells share a Canvas renderer for their chamfered panel, translucency, border, left rule and text layout. The DOM briefing animates its independent gravity and wind readings using centers derived from those same Canvas cell coordinates and the displayed letterbox. Its frame fades without moving. The permanent HUD remains present at every phase. The initial deployment displays gravity and wind from the new battle. Subsequent shifts reuse only the wind reading. Pause and checkpoint restore use the existing lifecycle.
+
+### v2.9.11 orbital state
+
+Combat keeps one charge ledger per projectile attack, including the three members of a spread. The fixed combat tick drives authorization, damage and turn completion. Manual checkpoints store charge and the spent flag on each mech; older saves start at zero and retain slot-indexed ammo. Authorization and beam state are transient. The guide uses its own gravity setting, independent of the live projectile solver.

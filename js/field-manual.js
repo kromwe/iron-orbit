@@ -60,7 +60,10 @@ function manualWeapons() {
     <div class="submunition-art"><img src="${weaponArtURL('hydra-submunition')}" alt="Hydra submunition" loading="lazy">
     <img src="${weaponArtURL('cluster-submunition')}" alt="Shared spread submunition" loading="lazy"></div>
     <div><h4>Spread submunitions</h4><p>Hydra Rockets have their own submunition art. Twin Siege Cannons and Cluster Barrage share the other design. Each spread fires three simulated shots, so their impacts can land separately.</p></div>
-  </section>`;
+  </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
+    <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
+    <p>At READY, select ORBITAL and click or tap a target on the battlefield. The reticle marks the ground under the beam. Authorization consumes the turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
+  </div></section>`;
 }
 
 function manualAtmosphere() {

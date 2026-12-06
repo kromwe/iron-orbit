@@ -4,7 +4,7 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,1,4]],
 [['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1]],
 [['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,1,4]],
-[['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Orbital Strike',115,55,1,4]],
+[['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,1,4]],
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
@@ -14,6 +14,7 @@ const worlds={'Highlands':['VERIDIAN IV',1.0,'#101f3b','#9bb6bd','#536b65'],'Des
 const projectileTuning = {
   speedPerPower: 0.18,
   referenceGravity: 0.23,
+  guideGravity: 0.25,
   maxWindSteps: 18,
   windStep: 0.001,
   minWindChange: 0.003,
@@ -37,7 +38,7 @@ const weaponProfiles = Object.fromEntries([
   ['Graviton Bomb','graviton-bomb','siege','#a26cfa',.64,1.30,'Concentrated demolition bomb','Breaking terrain at a chosen point','Modest splash and scarce ammunition'],
   ['Precision Shell','precision-shell','shell','#eec274',.46,.76,'High-precision sabot','An exposed target close to friendly units','Poor area coverage'],
   ['Cluster Barrage','cluster-barrage','shell','#ffd35e',1,1,'Three-payload cluster carrier','Multiple nearby targets or uncertain range','Limited concentration on one unit'],
-  ['Orbital Strike','orbital-strike','siege','#f6cc7d',.72,1.13,'Heavy ballistic penetrator','A decisive hit against reinforced cover','One round and reduced splash'],
+  ['Titan Breaker','orbital-strike','siege','#f6cc7d',.72,1.13,'Heavy ballistic penetrator','A decisive hit against reinforced cover','One round and reduced splash'],
   ['Phase Bolt','phase-bolt','energy','#75fbff',.57,.66,'Compact phase pulse','Accurate hits with little terrain disruption','Small indirect-damage footprint'],
   ['EMP Charge','emp-charge','energy','#46deb6',1.10,.55,'Broad energy discharge','Close formations when terrain should remain intact','Shallow excavation and modest direct damage'],
   ['Phantom Missile','phantom-missile','rocket','#83acff',.66,1.03,'Compact precision missile','Armored targets in confined positions','Small splash footprint and one round'],
@@ -48,7 +49,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.9.10';
+  return './assets/images/weapons/' + slug + '.png?v=2.9.11';
 }
 
 
