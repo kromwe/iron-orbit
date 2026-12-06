@@ -53,7 +53,7 @@ assert.equal(cue,1);
 assert.match($('systemsWarningValue').textContent,/Targeting computer.*Precision turret/);
 flushSystemsWarning();
 assert.equal(cue,1);
-windWarning=64;tickAtmosphere();
+windWarning=tacticalNoticeTicks+12;tickAtmosphere();
 assert.equal(windWarning,0);
 const u=units[0];
 u.failedSystems=['comms'];

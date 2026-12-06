@@ -55,3 +55,7 @@ All 23 source WebP files matched their supplied SHA-256 hashes and dimensions. T
 ## Fortress integration (v2.12.0.2)
 
 The foundation and wreck damage plates were edited to remove baked smoke, flames and electrical arcs while preserving wreckage and structural damage. The release manifest records the resulting hashes and the reference and edited-atlas digests. The three obsolete shield raster overlays were removed from the release. Canvas draws the new shield, and the approved Khepri IX backdrop is unchanged.
+
+## Fortress weapon layers (v2.12.0.4)
+
+The approved turret A, turret B and heavy artillery PNGs are unchanged. The runtime separates barrel pixels at each existing collar with a source-coordinate mask and caches the two layers. The fixed collar covers the joint, retaining the approved receiver and base. No replacement artwork is required. The wrecks use their existing unmodified images.

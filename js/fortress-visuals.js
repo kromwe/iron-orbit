@@ -91,7 +91,6 @@ function fortressVictoryAnimating() {
 }
 
 function tickFortressVisuals() {
-  updateArmorFeedback();
   const tick = mechVisualTime();
   while (shieldRipples.length && tick - shieldRipples[0].tick >= 30) shieldRipples.shift();
   while (fortressBursts.length && tick - fortressBursts[0].tick >= 38) fortressBursts.shift();
@@ -174,6 +173,44 @@ function shieldDomePoint(dome, angle, width = 1, height = 1) {
   return [dome.x + dome.rx * ratio * width, dome.y - rise * height];
 }
 
+function fortressDome(bounds) {
+  return shieldGeometry ||= fortressShieldGeometry(bounds, fortressStructures().flatMap(part => [
+    fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0], naturalHeight:part.wreckSource[1]})
+  ]));
+}
+
+const shieldWaveTicks = 252;
+
+function shieldWaveX(dome, tick) {
+  return dome.x - dome.rx + 2 * dome.rx * (tick % shieldWaveTicks) / (shieldWaveTicks - 1);
+}
+
+function drawShieldWave(dome, tick, reduced) {
+  const left = dome.x - dome.rx, right = dome.x + dome.rx;
+  const head = reduced ? dome.x : shieldWaveX(dome,tick);
+  for (let trail = reduced ? 1 : 4; trail >= 0; trail--) {
+    const x = head - trail * 7;
+    if (x < left) continue;
+    const end = Math.min(right,x + 9);
+    const index = (end - left) / (2 * dome.rx) * (dome.heights.length - 1);
+    const base = Math.floor(index);
+    const start = dome.heights[base];
+    const rise = start + ((dome.heights[base+1] ?? start) - start) * (index - base);
+    const edge = Math.min(1,(head-left)/15,(right+1-head)/15);
+    g.beginPath();
+    g.moveTo(x,dome.y);
+    g.quadraticCurveTo(x - 15,dome.y - rise*.55,end,dome.y - rise);
+    g.globalAlpha = reduced ? .11 : edge * (1 - trail*.21);
+    g.lineWidth = trail ? 3 : 12;
+    g.strokeStyle = '#419deb59';
+    g.stroke();
+    g.lineWidth = trail ? 1 : 2.5;
+    g.strokeStyle = trail ? '#78dfffad' : '#a9f8ff';
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
 function drawFortressShield(bounds) {
   const intact = fortressShielded();
   const reduced = windMotionReduced();
@@ -182,10 +219,7 @@ function drawFortressShield(bounds) {
   const collapse = !intact && !reduced && age >= 0 && age < 32;
   if (!intact && !collapse) return;
 
-  shieldGeometry ||= fortressShieldGeometry(bounds, fortressStructures().flatMap(part => [
-    fortressFrame(part), fortressFrame(part, fortressComponentArt(part, false))
-  ]));
-  const {x,y,rx,ry} = shieldGeometry;
+  const {x,y,rx,ry} = fortressDome(bounds);
   const phase = reduced ? 0 : tick;
   const fade = collapse ? 1 - age / 32 : 1;
   const heightScale = collapse ? .22 + .78 * fade : 1;
@@ -218,25 +252,8 @@ function drawFortressShield(bounds) {
     g.stroke();
   }
 
+  if (intact) drawShieldWave(shieldGeometry,tick,reduced);
   if (!reduced) {
-    const pulse = phase % 113;
-    if (pulse < 19 || collapse) {
-      const angle = Math.PI + (phase % 301) / 301 * Math.PI;
-      for (let i = 0; i < 2; i++) {
-        g.beginPath();
-
-        for (let k = 0; k < 7; k++) {
-          const a = Math.min(2 * Math.PI, angle + .058 * k + i * .14);
-          g.lineTo(...shieldDomePoint(shieldGeometry, a, 1 - .015 * (k % 2), heightScale * (.98 - .045 * (k % 2))));
-        }
-        g.lineWidth = 4;
-        g.strokeStyle = 'rgba(83,194,255,.26)';
-        g.stroke();
-        g.lineWidth = 1.65;
-        g.strokeStyle = 'rgba(192,239,255,.86)';
-        g.stroke();
-      }
-    }
     for (const ripple of shieldRipples) {
       const progress = (tick - ripple.tick) / 30;
       const angle = Math.atan2(Math.min(-1, ripple.y - y) / ry, (ripple.x - x) / rx);
@@ -358,6 +375,60 @@ function drawFortressMounts(bounds) {
   g.restore();
 }
 
+const fortressWeaponArt = new Map();
+
+function prepareFortressWeaponArt(part, image) {
+  const layers = ['barrel','body'].map(kind => {
+    const layer = document.createElement('canvas');
+    layer.width = image.naturalWidth;
+    layer.height = image.naturalHeight;
+    const ctx = layer.getContext('2d');
+    ctx.beginPath();
+    for (const [x,y] of part.attack.cut) ctx.lineTo(x,y);
+    ctx.closePath();
+    if (kind === 'barrel') {
+      ctx.clip();
+      ctx.drawImage(image,0,0);
+    } else {
+      ctx.drawImage(image,0,0);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fill();
+    }
+    return layer;
+  });
+  fortressWeaponArt.set(part,layers);
+}
+
+function drawFortressWeapon(part, frame, pose) {
+  const [barrel,body] = fortressWeaponArt.get(part);
+  const mount = fortressWeaponMount(part);
+  const radians = pose.angle * Math.PI / 180;
+  const age = mechVisualTime() - pose.fired;
+  const firing = age >= 0 && age < 16;
+  const recoil = firing && age > 0 && !windMotionReduced() ?
+    (part.id === 'artillery' ? 5 : 3) * Math.max(0,1 - (age - 1) / 12) : 0;
+  const [px,py] = part.attack.pivot;
+  g.save();
+  g.translate(mount.x - Math.cos(radians) * recoil,mount.y + Math.sin(radians) * recoil);
+  g.rotate(Math.PI - radians);
+  g.scale(-mount.scale,mount.scale);
+  g.rotate(-mount.barrelAngle);
+  g.drawImage(barrel,-px,-py);
+  g.restore();
+
+  g.save();
+  g.translate(frame.x * 2 + frame.width,0);
+  g.scale(-1,1);
+  g.drawImage(body,frame.x,frame.y,frame.width,frame.height);
+  g.restore();
+  if (firing) {
+    const muzzle = fortressMuzzle(part,pose.angle);
+    muzzle.x -= muzzle.dx * recoil;
+    muzzle.y -= muzzle.dy * recoil;
+    drawWeaponDischarge({muzzle,age,profile:weaponProfiles['Rail Mortar']});
+  }
+}
+
 function drawFortress() {
   const bounds = foundationBounds();
   const stage = foundationDamageStage();
@@ -365,6 +436,11 @@ function drawFortress() {
     const intact = fortressHP(part.id) > 0;
     const image = fortressComponentArt(part, intact);
     const frame = fortressFrame(part, intact ? null : image);
+    const pose = intact && fortressWeaponPoses.get(part);
+    if (pose) {
+      drawFortressWeapon(part, frame, pose);
+      continue;
+    }
     g.save();
     if (part.attack) {
       g.translate(2 * frame.x + frame.width, 0);

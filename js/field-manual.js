@@ -94,9 +94,9 @@ const fieldManualSections = [
   ])],
   ['Fortress Assault', () => manualParagraphs([
     'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
-    'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon fires each defense turn.',
+    'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon aims and fires each defense turn. The tactical notification explains what each loss changes. The shield’s cyan sweep is cosmetic.',
     'Aim at the structures. The shield dome reduces damage but does not stop shells. The foundation is decorative. Damage effects show active fires and electrical faults. A manual checkpoint preserves scorch marks.',
-    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The command center’s armor lock blocks all damage until the six other structures lose 60% of their combined health. The attack that crosses 60% can unlock the armor for later attacks. Destroying the shield or power generator alone cannot disengage it. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
+    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The command center’s protection blocks all damage until the six other structures lose 60% of their combined health. The attack that crosses 60% can disable protection for later attacks. Destroying the shield or power generator alone cannot disengage it. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
   ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
@@ -116,7 +116,7 @@ const fieldManualSections = [
   ])],
   ['Resupply and Repairs', () => manualParagraphs([
     `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% health or less. There is at most one visit per battle. AI fire cannot collect it.`,
-    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum health, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A temporary message reports the award. Resupply is never guaranteed.`
+    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum health, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A five-second tactical message reports the award. Resupply is never guaranteed.`
   ])],
   ['Saving and Loading', () => manualParagraphs([
     'Open Menu between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',

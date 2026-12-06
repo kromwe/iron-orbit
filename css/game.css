@@ -221,3 +221,18 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   opacity: 1;
   margin: .1em 0;
 }
+
+#windWarning[data-presentation="compact"]::before,
+#windWarning[data-presentation="compact"] #atmosphereFooter,
+#windWarning[data-presentation="compact"] #windWarningCard > small,
+#windWarning[data-presentation="compact"] .atmosphere-readings { display: none; }
+#windWarning[data-presentation="compact"] #windWarningCard { top: 24%; }
+#windWarning[data-presentation="compact"] #systemsBriefing,
+#windWarning[data-presentation="fortress"] #systemsBriefing { max-width: none; }
+#windWarning[data-presentation="fortress"] #systemsWarningValue,
+#windWarning[data-presentation="compact"] #systemsWarningValue {
+  white-space: pre-line;
+  font-size: clamp(11px,2.9vmin,17px);
+  line-height: 1.36;
+}
+#windWarning[data-presentation="compact"] #systemsBriefingReading { min-height: 0; }

@@ -5,7 +5,7 @@ const fortressDeck = 399;
 const fortressMechScale = .70;
 const fortressEffect = {style: 'energy', color: '#84eaff', tone: 24};
 const commandVulnerableEvent = 'COMMAND CENTER VULNERABLE';
-const armorBlockedMessage = 'ARMOR LOCK — DAMAGE BLOCKED';
+const armorBlockedMessage = 'COMMAND CENTER PROTECTED — DAMAGE BLOCKED';
 
 // Collision bands are fractions of the intact sprite, with transparent margins and antennae excluded.
 const turretShape = [[.20,.14,.66,.40],[.40,.40,.60,.57],[.12,.57,.82,.89]];
@@ -22,21 +22,21 @@ const missionDefinitions = {
     powerMultiplier: .64,
     radarErrorMultiplier: 1.65,
     structures: [
-      {id:'radar', name:'Radar tower', x:457, width:68, source:[114,124], seat:[.49,.96], wreckWidth:76, hp:55,
+      {id:'radar', name:'Radar tower', x:457, width:68, source:[114,124], seat:[.49,.96], wreckWidth:76, wreckSource:[280,187], hp:55,
         shape:[[.25,.16,.70,.29],[.40,.29,.90,.43],[.24,.44,.72,.70],[.18,.70,.75,.90]]},
-      {id:'turretA', name:'Defense turret A', art:'defense-turret', x:541, width:97, source:[145,83], seat:[.54,.92], wreckWidth:91, mount:9, hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.011,.072]}},
-      {id:'shield', name:'Shield generator', art:'shield-generator', x:625, width:113, source:[220,103], seat:[.51,.94], wreckWidth:108, hp:65,
+      {id:'turretA', name:'Defense turret A', art:'defense-turret', x:541, width:97, source:[145,83], seat:[.54,.92], wreckWidth:91, wreckSource:[280,108], mount:9, hp:65,
+        shape:turretShape, attack:{damage:16, radius:43, pivot:[77,17], tip:[144,5.5], cut:[[76,10],[96,6],[145,0],[145,12],[89,23],[76,24]]}},
+      {id:'shield', name:'Shield generator', art:'shield-generator', x:625, width:113, source:[220,103], seat:[.51,.94], wreckWidth:108, wreckSource:[280,100], hp:65,
         shape:[[.36,.25,.65,.42],[.20,.42,.79,.58],[.14,.58,.86,.90]]},
-      {id:'command', name:'Command center', art:'command-center', x:734, width:166, source:[285,147], seat:[.50,.88], wreckWidth:159, mount:12, hp:120,
+      {id:'command', name:'Command center', art:'command-center', x:734, width:166, source:[285,147], seat:[.50,.88], wreckWidth:159, wreckSource:[280,101], mount:12, hp:120,
         shape:[[.37,.18,.65,.39],[.27,.39,.73,.54],[.18,.54,.81,.66],[.12,.66,.87,.91]]},
-      {id:'power', name:'Power generator', art:'power-generator', x:835, width:109, source:[280,173], seat:[.50,.95], wreckWidth:107, hp:65,
+      {id:'power', name:'Power generator', art:'power-generator', x:835, width:109, source:[280,173], seat:[.50,.95], wreckWidth:107, wreckSource:[280,119], hp:65,
         shape:[[.35,.08,.58,.29],[.20,.29,.82,.52],[.16,.52,.84,.70],[.08,.70,.91,.89]]},
-      {id:'turretB', name:'Defense turret B', art:'defense-turret-b', x:915, width:95, source:[148,82], seat:[.55,.92], wreckWidth:89, mount:9, hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.014,.061]}},
-      {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1002, width:131, source:[212,129], seat:[.55,.95], wreckWidth:126, mount:9, hp:80,
+      {id:'turretB', name:'Defense turret B', art:'defense-turret-b', x:915, width:95, source:[148,82], seat:[.55,.92], wreckWidth:89, wreckSource:[280,106], mount:9, hp:65,
+        shape:turretShape, attack:{damage:16, radius:43, pivot:[79,17], tip:[147,5], cut:[[78,9],[100,6],[148,0],[148,12],[90,24],[78,24]]}},
+      {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1002, width:131, source:[212,129], seat:[.55,.95], wreckWidth:126, wreckSource:[280,136], mount:9, hp:80,
         shape:[[.25,.20,.59,.32],[.20,.32,.53,.65],[.12,.65,.75,.90]],
-        attack:{damage:25, radius:56, muzzle:[.009,.062]}}
+        attack:{damage:25, radius:56, pivot:[105,32], tip:[211,8], cut:[[104,24],[123,19],[212,0],[212,17],[143,35],[104,44]]}}
     ]
   }
 };
@@ -44,7 +44,6 @@ let missionState = null;
 let missionWarning = false;
 const missionEvents = new Set();
 const fortressArt = new Map();
-let armorBlockTick = null;
 let armorBlockedThisAttack = false;
 
 function loadMissionArt() {
@@ -55,10 +54,12 @@ function loadMissionArt() {
     names.add(stem + '-intact');
     names.add(stem + '-destroyed');
   }
+  const artillery = missionDefinitions.fortress.structures.filter(part => part.attack);
   return [...names].map(name => {
     const asset = loadImage('./assets/images/fortress/' + name + (name === 'khepri-assault-background' ? '.webp' : '.png') + '?v=' + environmentAssetVersion);
     fortressArt.set(name, asset.image);
-    return asset.ready;
+    const part = artillery.find(entry => entry.art + '-intact' === name);
+    return part ? asset.ready.then(() => prepareFortressWeaponArt(part, asset.image)) : asset.ready;
   });
 }
 
@@ -107,45 +108,21 @@ function settleFortressAttack() {
 function showArmorBlock(part, x, y) {
   if (armorBlockedThisAttack) return;
   armorBlockedThisAttack = true;
-  armorBlockTick = mechVisualTime();
+  queueTacticalInfo(armorBlockedMessage);
   const frame = fortressFrame(part);
   effects.push({x:clamp(x, frame.x + 6, frame.x + frame.width - 6),
     y:clamp(y, frame.y + 6, frame.y + frame.height - 6),
     w:3, profile:fortressEffect, r:31, age:0, life:24});
   playWeaponSound(fortressEffect, 'impact');
-  const status = $('missionArmorFeedback');
-  status.textContent = armorBlockedMessage;
-  status.hidden = false;
-}
-
-function updateArmorFeedback() {
-  if (armorBlockTick === null || mechVisualTime() - armorBlockTick < 112) return;
-  armorBlockTick = null;
-  $('missionArmorFeedback').hidden = true;
-  $('missionArmorFeedback').textContent = '';
-}
-
-function drawArmorFeedback() {
-  if (armorBlockTick === null) return;
-  g.save();
-  g.fillStyle = '#101923f5';
-  g.strokeStyle = '#b89958';
-  g.fillRect(14, 58, 257, 24);
-  g.strokeRect(14, 58, 257, 24);
-  g.fillStyle = '#ffe594';
-  g.font = 'bold 13px monospace';
-  g.fillText(armorBlockedMessage, 24, 75);
-  g.restore();
 }
 
 function resetMission(type = 'skirmish') {
   missionEvents.clear();
   missionWarning = false;
   armorBlockedThisAttack = false;
-  armorBlockTick = null;
-  $('missionArmorFeedback').hidden = true;
-  $('missionArmorFeedback').textContent = '';
   resetFortressVisuals();
+  fortressAiming = null;
+  fortressWeaponPoses.clear();
   const definition = missionDefinitions[type];
   missionState = definition.structures ? {
     type,
@@ -181,7 +158,7 @@ function fortressBriefing() {
   $('storyA').focus();
   $('chapter').textContent = 'SINGLE PLAYER / FORTRESS ASSAULT';
   $('storyTitle').textContent = definition.title;
-  $('storyText').textContent = definition.objective + '. Radar guides the defenses. Take out the shield or power generator to remove damage protection. Cutting power also weakens both turrets and the heavy cannon. Destroy weapons to stop their fire. The command center stays invulnerable until you remove ' + definition.commandUnlockPercent + '% of the six supporting structures’ combined health. The salvo that reaches the threshold exposes it for the next attack. Your Rail Mortar has unlimited ammunition.';
+  $('storyText').textContent = definition.objective + '. Radar guides the defenses. Take out the shield or power generator to remove damage protection. Cutting power also weakens both turrets and the heavy cannon. Destroy weapons to stop their fire. The command center stays protected until you remove ' + definition.commandUnlockPercent + '% of the six supporting structures’ combined health. The salvo that reaches the threshold exposes it for the next attack. Your Rail Mortar has unlimited ammunition.';
   scene(definition.biome, 1);
   $('scene').getContext('2d').drawImage(fortressArt.get('khepri-assault-background'), 0, 0, 1100, 360);
   $('storyA').textContent = 'DEPLOY';
@@ -222,11 +199,29 @@ function structureBodies() {
   return fortressCollisionBodies.filter(body => fortressHP(body.structure.id) > 0);
 }
 
+function recordFortressDestruction(ids, shieldLost) {
+  if (!ids.length) return;
+  const shieldGeneratorDestroyed = ids.includes('shield');
+  const lines = {
+    radar:'RADAR DESTROYED · Enemy targeting accuracy reduced.',
+    power:'POWER GENERATOR DESTROYED · Enemy weapon damage reduced by 36%.' +
+      (shieldLost && !shieldGeneratorDestroyed ? ' Shield offline.' : ''),
+    shield:'SHIELD GENERATOR DESTROYED · ' +
+      (shieldLost ? 'Fortress damage protection disabled.' : 'Shield was already offline.'),
+    turretA:'DEFENSE TURRET A DESTROYED · Turret A can no longer fire.',
+    turretB:'DEFENSE TURRET B DESTROYED · Turret B can no longer fire.',
+    artillery:'HEAVY ARTILLERY DESTROYED · Heavy artillery fire eliminated.',
+    command:'COMMAND CENTER DESTROYED · Fortress objective complete.'
+  };
+  for (const id of ids) missionEvents.add(lines[id]);
+}
+
 function damageFortress(attacker, x, y, amountFor) {
   if (!missionState) return 0;
   const shielded = fortressShielded();
   const defense = units[1];
   let total = 0;
+  const destroyedIds = [];
   for (const part of fortressStructures()) {
     const hp = fortressHP(part.id);
     if (hp <= 0) continue;
@@ -255,17 +250,16 @@ function damageFortress(attacker, x, y, amountFor) {
         r:destroyed ? 36 : 25, age:0, life:destroyed ? 32 : 23});
     }
     if (destroyed) {
-      missionEvents.add(part.name + ' destroyed');
+      destroyedIds.push(part.id);
       recordFortressBurst(part);
       markFoundation(part.x, fortressDeck + 16, 40);
       if (part.id === 'command') startFortressVictory();
     }
   }
   if (shielded && total > 0) recordShieldRipple(x, y);
-  if (shielded && !fortressShielded()) {
-    missionEvents.add('Shield disabled');
-    fortressShieldCollapse = mechVisualTime();
-  }
+  const shieldLost = shielded && !fortressShielded();
+  if (shieldLost) fortressShieldCollapse = mechVisualTime();
+  recordFortressDestruction(destroyedIds,shieldLost);
   if (total > 0) updateMissionStatus();
   return total;
 }
@@ -298,14 +292,56 @@ function missionOutcome() {
   return 'active';
 }
 
-function fortressLaunch(part, angle, power) {
-  const radians = angle * Math.PI / 180;
-  const speed = power * projectileTuning.speedPerPower;
-  const [mx, my] = part.attack.muzzle;
+const fortressWeaponPoses = new Map();
+const fortressAimLimits = new Map();
+let fortressAiming = null;
+const fortressAimTicks = 26;
+
+function fortressWeaponMount(part) {
   const frame = fortressFrame(part);
-  return {x:frame.x + mx * frame.width - 2, y:frame.y + my * frame.height,
-    vx:Math.cos(radians) * speed, vy:-Math.sin(radians) * speed, w:0, slot:0, age:0,
-    defenseId:part.id};
+  const scale = frame.width / part.source[0];
+  const {pivot,tip} = part.attack;
+  return {x:frame.x + frame.width - pivot[0] * scale,y:frame.y + pivot[1] * scale,scale,
+    barrelAngle:Math.atan2(tip[1] - pivot[1], tip[0] - pivot[0]),
+    length:Math.hypot(tip[0] - pivot[0], tip[1] - pivot[1]) * scale};
+}
+
+function fortressMuzzle(part, angle) {
+  const mount = fortressWeaponMount(part);
+  const radians = angle * Math.PI / 180;
+  const dx = Math.cos(radians), dy = -Math.sin(radians);
+  return {x:mount.x + dx * mount.length,y:mount.y + dy * mount.length,dx,dy};
+}
+
+function fortressLaunch(part, angle, power) {
+  const muzzle = fortressMuzzle(part, angle);
+  const speed = power * projectileTuning.speedPerPower;
+  return {x:muzzle.x, y:muzzle.y, vx:muzzle.dx * speed, vy:muzzle.dy * speed,
+    w:0, slot:0, age:0, defenseId:part.id};
+}
+
+function fortressBarrelFits(part, angle, dome) {
+  const mount = fortressWeaponMount(part);
+  const local = Math.PI - angle * Math.PI / 180 + mount.barrelAngle;
+  const cos = Math.cos(local), sin = Math.sin(local);
+  return part.attack.cut.every(([px,py]) => {
+    const dx = -(px - part.attack.pivot[0]) * mount.scale;
+    const dy = (py - part.attack.pivot[1]) * mount.scale;
+    const x = mount.x + dx * cos - dy * sin;
+    const y = mount.y + dx * sin + dy * cos;
+    const ratio = (x - dome.x) / dome.rx;
+    return Math.abs(ratio) < 1 && y >= shieldDomePoint(dome,Math.acos(ratio))[1] + 1 && y <= dome.y;
+  });
+}
+
+function fortressFiringRange(part) {
+  if (!fortressAimLimits.has(part)) {
+    const dome = fortressDome(foundationBounds());
+    let min = 177;
+    while (min > 95 && fortressBarrelFits(part,min - 1,dome)) min--;
+    fortressAimLimits.set(part,[min,177]);
+  }
+  return fortressAimLimits.get(part);
 }
 
 function fortressAttackStats(id) {
@@ -325,7 +361,8 @@ function chooseFortressAttack(defense) {
   let bestScore = -Infinity;
   for (const part of guns) {
     const [, damage, radius] = fortressAttackStats(part.id);
-    const state = {unit:defense, min:95, max:177, terrainTop, bodies, launch:(angle, power) => fortressLaunch(part, angle, power)};
+    const [min,max] = fortressFiringRange(part);
+    const state = {unit:defense, min, max, terrainTop, bodies, launch:(angle, power) => fortressLaunch(part, angle, power)};
     const consider = (angle, power) => {
       const hit = predictAIContact(state, angle, power);
       const distance = Math.hypot(target.x - hit.x, ground(target.x) - 25 - hit.y);
@@ -338,7 +375,7 @@ function chooseFortressAttack(defense) {
       }
       return hit.unit === target;
     };
-    for (let angle = 104; angle <= 174; angle += profile.angleStep) {
+    for (let angle = Math.max(104,min); angle <= max; angle += profile.angleStep) {
       for (let power = 40; power <= 100; power += profile.powerStep) {
         // Sources are ordered by damage. A direct hit already reaches the maximum useful damage.
         if (consider(angle, power)) return best;
@@ -348,12 +385,13 @@ function chooseFortressAttack(defense) {
     const {angle, power} = best;
     for (const da of [-profile.refine, 0, profile.refine])
       for (const dp of [-profile.refine, 0, profile.refine])
-        consider(clamp(angle + da, 95, 177), clamp(power + dp, 5, 100));
+        consider(clamp(angle + da, min, max), clamp(power + dp, 5, 100));
   }
   return best;
 }
 
 function takeFortressTurn(defense) {
+  if (paused || busy || over || windWarning) return;
   const attack = chooseFortressAttack(defense);
   if (!attack) {
     notice = 'Fortress defenses offline';
@@ -363,15 +401,43 @@ function takeFortressTurn(defense) {
   const radarFactor = fortressHP('radar') > 0 ? 1 : missionDefinition().radarErrorMultiplier;
   const error = aiDifficulty().error * radarFactor;
   const {part, angle, power} = attack;
-  const shot = fortressLaunch(part, clamp(angle + rnd(-error, error), 95, 177),
-    clamp(power + rnd(-error, error), 5, 100));
+  const [min,max] = fortressFiringRange(part);
+  const target = clamp(angle + rnd(-error, error), min, max);
+  const initial = fortressWeaponPoses.get(part)?.angle ?? (180 + fortressWeaponMount(part).barrelAngle * 180 / Math.PI);
+  fortressAiming = {part,initial,target,power:clamp(power + rnd(-error, error), 5, 100),age:0};
+  busy = true;
+  notice = part.name + ' · Aiming';
+  if (windMotionReduced()) launchFortressAttack();
+  sync();
+}
+
+function tickFortressAim() {
+  if (paused || !fortressAiming) return;
+  const {part,initial,target} = fortressAiming;
+  if (!fortressHP(part.id)) {
+    fortressAiming = null;
+    return;
+  }
+  const progress = ++fortressAiming.age / fortressAimTicks;
+  if (progress >= 1 || windMotionReduced()) {
+    launchFortressAttack();
+    return;
+  }
+  const ease = progress ** 2 * (3 - 2 * progress);
+  fortressWeaponPoses.set(part,{angle:initial + (target - initial) * ease});
+}
+
+function launchFortressAttack() {
+  const {part,target,power} = fortressAiming;
+  fortressAiming = null;
+  const shot = fortressLaunch(part,target,power);
   const profile = weaponProfiles['Rail Mortar'];
+  fortressWeaponPoses.set(part,{angle:target, fired:mechVisualTime()});
   shotVisuals.set(shot, {profile, member:0});
   shots = [shot];
-  busy = true;
   playWeaponSound(profile, 'fire');
   notice = part.name + ' · Incoming fire';
-  sync();
+  $('log').textContent = notice;
 }
 
 function drawFortressStatus() {
@@ -384,7 +450,7 @@ function drawFortressStatus() {
     if (hp <= 0) continue;
     const y = fortressFrame(part).y - 9;
     const locked = part.id === 'command' && !missionState.commandUnlocked;
-    const label = locked ? 'COMMAND · LOCKED' : part.id.replace(/^turret/, 'turret ').toUpperCase();
+    const label = locked ? 'COMMAND · PROTECTED' : part.id.replace(/^turret/, 'turret ').toUpperCase();
     g.lineWidth = 4;
     g.strokeStyle = '#142230';
     g.fillStyle = locked ? '#ffe594' : '#f2fbff';
@@ -408,7 +474,7 @@ function updateMissionStatus() {
   const exposed = missionState.commandUnlocked;
   $('missionObjective').textContent = destroyed ? 'COMMAND CENTER DESTROYED' :
     exposed ? 'COMMAND CENTER VULNERABLE — DESTROY COMMAND CENTER' :
-      'COMMAND CENTER LOCKED — FORTRESS DAMAGE ' + Math.floor(progress) + '% / ' + threshold + '%';
+      'COMMAND CENTER PROTECTED — FORTRESS DAMAGE ' + Math.floor(progress) + '% / ' + threshold + '%';
   const meter = $('missionArmorProgress');
   meter.hidden = exposed || destroyed;
   meter.max = threshold;
@@ -416,7 +482,7 @@ function updateMissionStatus() {
   $('missionShield').textContent = fortressShielded() ? 'Shield active' : 'Shield offline';
   $('missionComponents').textContent = fortressStructures().map(part => {
     const hp = fortressHP(part.id);
-    const status = !hp ? 'Destroyed' : part.id === 'command' && !exposed ? 'Armor locked' : part.attack && !fortressHP('power') ? 'Reduced power' : 'Operational';
+    const status = !hp ? 'Destroyed' : part.id === 'command' && !exposed ? 'Protected' : part.attack && !fortressHP('power') ? 'Reduced power' : 'Operational';
     return part.name + ' · ' + (hp ? hp + '/' + fortressMaxHealth(part) + ' HP · ' : '') + status;
   }).join('\n');
 }

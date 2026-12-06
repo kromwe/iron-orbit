@@ -183,3 +183,9 @@ Deployment and turn advancement share `initializeTurn()`. It selects Rail Mortar
 Fortress configuration sets the support damage threshold. Every weapon and the orbital beam enter the shared structure damage handler. It discards protected command center damage before any HP, credit or charge updates. Turn completion applies the permanent unlock after the whole attack has settled, including split rounds. The mission event queue displays one cyan vulnerability briefing with the tactical alert animation. It holds for about three seconds and shrinks into the objective unless reduced motion disables the movement. Manual checkpoints store the unlock boolean. Older saves infer it from support HP and keep their command HP.
 
 The shield caches a rounded profile from the intact and wreck frames and the facade. It extends locally at the shoulders and remains outside the collision solver. The traveling wave, ripple and collapse share the existing animation clock.
+
+### Fortress weapons and tactical notices in v2.12.0.4
+
+The three guns use separate pixel masks, pivots and tips from the approved intact assets. The renderer caches receiver and barrel layers. The body stays fixed while the barrel elevates, recoils and settles at the last firing angle. The AI predictor and firing use the same muzzle transform. Safe sweep limits fit the original dome. The pending aim holds the turn and checkpoint lock, and reduced motion fires without the elevation tween. Reloading a checkpoint restores the neutral cosmetic barrel poses.
+
+One simulation-clock queue serializes tactical notices. A notice holds for 300 ticks, followed by a separate transition. Reduced motion fades without travel. Protection feedback and resupply enter the queue during combat and appear once the shot resolves. Checkpoints do not store transient notices.

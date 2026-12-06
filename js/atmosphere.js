@@ -11,6 +11,8 @@ let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
 let vulnerabilityBriefing = false;
+let compactBriefing = false;
+const tacticalInfoQueue = [];
 
 // Draw and target the same four cells in the original 1100 × 510 coordinate space.
 const tacticalHUD = {
@@ -65,6 +67,7 @@ function selectWind(previous = null) {
 
 function resetAtmosphere() {
   windWarning = 0;
+  tacticalInfoQueue.length = 0;
   setVulnerabilityPresentation(false);
   systemsBriefing = false;
   referenceTick = 0;
@@ -128,6 +131,7 @@ function windMotionReduced() {
 
 function setVulnerabilityPresentation(active) {
   vulnerabilityBriefing = active;
+  compactBriefing = false;
   $('windWarning').dataset.presentation = active ? 'vulnerability' : '';
   $('vulnerabilityBriefing').hidden = !active;
 }
@@ -136,7 +140,7 @@ function tickAtmosphere() {
   if (paused) return;
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
-  const duration = !vulnerabilityBriefing && windMotionReduced() ? 65 : 180;
+  const duration = 1 + tacticalNoticeTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
   if (++windWarning < duration) return;
   windWarning = 0;
   $('windWarning').hidden = true;
@@ -163,14 +167,15 @@ function drawAtmosphere() {
   if (!windWarning) return;
   const overlay = $('windWarning');
   const reduce = windMotionReduced();
-  const progress = reduce ? 0 : vulnerabilityBriefing ?
-    clamp((windWarning - 140) / 39, 0, 1) : clamp((windWarning - 104) / 47, 0, 1);
+  const transition = clamp((windWarning - 1 - tacticalNoticeTicks) / (reduce ? 12 : tacticalNoticeFadeTicks), 0, 1);
+  const progress = reduce || compactBriefing ? 0 : transition;
   const eased = progress * progress * (3 - 2 * progress);
-  const fadeIn = Math.min(1, windWarning / 12);
-  const visible = reduce && vulnerabilityBriefing ? fadeIn * (1 - clamp((windWarning - 164) / 16, 0, 1)) :
-    reduce && windWarning >= 47 ? 0 : fadeIn;
+  const visible = reduce || compactBriefing ? 1 - transition : 1;
   const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
-  if (systemsBriefing) {
+  if (compactBriefing) {
+    $('systemsBriefingReading').style.opacity = visible;
+    $('systemsBriefingReading').style.transform = '';
+  } else if (systemsBriefing) {
     const destination = typeof missionWarning !== 'undefined' && missionWarning ? 'missionObjective' : 'systemsStatus';
     const bounds = $(destination).getBoundingClientRect();
     if (vulnerabilityBriefing) {
@@ -219,8 +224,29 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
+function queueTacticalInfo(title, detail = '') {
+  tacticalInfoQueue.push({title,detail});
+}
+
 function flushSystemsWarning() {
-  if (windWarning) return;
+  if (windWarning || busy) return;
+  const info = tacticalInfoQueue.shift();
+  if (info) {
+    setVulnerabilityPresentation(false);
+    compactBriefing = true;
+    systemsBriefing = true;
+    windWarning = 1;
+    const overlay = $('windWarning');
+    overlay.dataset.presentation = 'compact';
+    overlay.style.setProperty('--wind-color', '#a8f5e7');
+    $('windWarningTitle').textContent = info.title;
+    $('systemsWarningValue').textContent = info.detail;
+    $('systemsBriefing').hidden = !info.detail;
+    $('gravityBriefing').hidden = true;
+    $('windBriefingSlot').hidden = true;
+    overlay.hidden = false;
+    return;
+  }
   const fortressEvents = typeof missionEvents !== 'undefined' && missionEvents.size > 0;
   if (!systemsFailures.size && !fortressEvents) return;
   const vulnerable = fortressEvents && typeof commandVulnerableEvent !== 'undefined' && missionEvents.delete(commandVulnerableEvent);
@@ -235,16 +261,16 @@ function flushSystemsWarning() {
     playWindWarning();
     return;
   }
-  const summary = fortressEvents ? [...missionEvents].join(' / ') : [...systemsFailures].map(([unit, failures]) =>
+  const summary = fortressEvents ? [...missionEvents].join('\n') : [...systemsFailures].map(([unit, failures]) =>
     'P' + (units.indexOf(unit) + 1) + ' · ' + failures.join(', ')).join(' / ');
   if (fortressEvents) missionEvents.clear();
   else systemsFailures.clear();
-  if (over && !fortressEvents) return;
   if (typeof missionWarning !== 'undefined') missionWarning = fortressEvents;
   systemsBriefing = true;
   windWarning = 1;
   $('windWarning').style.setProperty('--wind-color', '#ffb477');
   setVulnerabilityPresentation(false);
+  if (fortressEvents) $('windWarning').dataset.presentation = 'fortress';
   $('windWarningTitle').textContent = fortressEvents ? 'FORTRESS STATUS' : 'COMPONENT FAILURE';
   $('systemsWarningValue').textContent = summary;
   $('systemsBriefing').hidden = false;

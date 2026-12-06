@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.4 — Fortress Animation and Tactical Feedback
+
+- Elevate and recoil the three fortress barrels independently. AI planning and live projectiles use the registered muzzle.
+- Sweep the approved shield with a continuous cyan wave and fading trails. Retain shield protection, ripples and collapse.
+- Explain destruction consequences, use PROTECTED terminology, and hold queued tactical notices for five seconds before transition.
+- Update the offline release to cache v28.
+
 ## v2.12.0.3 — Fortress Shield and Assault Mechanics
 
 - Fit a compact rounded shield to the installation and brighten its traveling electrical wave.
