@@ -48,5 +48,5 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.9.9';
+  return './assets/images/weapons/' + slug + '.png?v=2.9.9.1';
 }

@@ -10,9 +10,31 @@ let windWarning = 0;
 let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
+
+// Coordinates of the third tactical HUD cell in the 1100 × 510 canvas.
+const windHUDCell = {x: 562, y: 10, width: 240, height: 39};
+
+function positionWindIndicator() {
+  const indicator = $('windIndicator');
+  const arena = indicator.parentElement;
+  const canvas = C.getBoundingClientRect();
+  const frame = arena.getBoundingClientRect();
+  const scale = Math.min(canvas.width / W, canvas.height / H);
+  const x = canvas.left - frame.left - arena.clientLeft + (canvas.width - W * scale) / 2;
+  const y = canvas.top - frame.top - arena.clientTop + (canvas.height - H * scale) / 2;
+  indicator.style.left = `${x + windHUDCell.x * scale}px`;
+  const height = Math.max(21, windHUDCell.height * scale);
+  const top = Math.max(0, (windHUDCell.y + windHUDCell.height / 2) * scale - height / 2);
+  indicator.style.top = `${y + top}px`;
+  indicator.style.width = `${windHUDCell.width * scale}px`;
+  indicator.style.height = `${height}px`;
+  indicator.style.setProperty('--wind-scale', scale);
+}
+
 function updateWindIndicator() {
   const conditions = windConditions();
-  $('windIndicatorValue').textContent = conditions.text;
+  $('windIndicatorValue').textContent = `${conditions.arrow} ${conditions.speed} km/h`;
+  $('windIndicatorSeverity').textContent = conditions.severity.toUpperCase();
   $('windIndicatorBars').dataset.level = conditions.level;
   $('windIndicator').style.setProperty('--wind-color', conditions.color);
 }
@@ -52,6 +74,7 @@ function initializeWind() {
   wind = selectWind();
   windDuration = 5 + Math.floor(Math.random() * 4);
   windRounds = 0;
+  showWindWarning('INITIAL ATMOSPHERIC CONDITIONS');
 }
 
 function restoreWindDuration(state) {
@@ -67,13 +90,19 @@ function completeWindRound() {
   wind = selectWind(wind);
   windDuration = 5 + Math.floor(Math.random() * 4);
   windRounds = 0;
+  showWindWarning('WIND SHIFT DETECTED');
+}
+
+function showWindWarning(title) {
   windWarning = 1;
+  $('windWarningTitle').textContent = title;
   const conditions = windConditions();
   const overlay = $('windWarning');
   overlay.style.setProperty('--wind-color', conditions.color);
   $('windWarningValue').textContent = conditions.text;
   $('windWarningBars').dataset.level = conditions.level;
   overlay.hidden = false;
+  $('windIndicator').style.opacity = '0';
   playWindWarning();
 }
 
@@ -106,7 +135,7 @@ function drawAtmosphere() {
   const cellX = bounds.left + bounds.width / 2;
   const cellY = bounds.top + bounds.height / 2;
   const viewport = overlay.getBoundingClientRect();
-  const scale = Math.min(.48, bounds.width / card.offsetWidth);
+  const scale = Math.min(bounds.height / card.offsetHeight, bounds.width / card.offsetWidth);
   card.style.transform = `translate(-50%, -50%) translate3d(${(cellX - viewport.width / 2) * eased}px, ${(cellY - viewport.height / 2) * eased}px, 0) scale(${1 - (1 - scale) * eased})`;
   card.style.opacity = (reduce && windWarning >= 47 ? 0 : Math.min(1, windWarning / 12)) * (1 - clamp((progress - .83) / .17, 0, 1));
   const settled = reduce ? windWarning >= 47 : windWarning >= 144;
