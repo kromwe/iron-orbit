@@ -35,51 +35,167 @@ function schedule() {
   resumeAI();
 }
 
-function takeAITurn(u) {
-  const target = units.filter(v => v !== u && v.hp > 0)
-    .sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
-  if (!target) return;
-  if (orbitalReady(u) && Math.abs(target.x - u.x) >= orbital.radius && launchOrbital(target.x)) return;
+const aiProfiles = {
+  Easy: {angleStep: 12, powerStep: 10, error: 13, shortlist: 4, refine: 0, thrift: 32, tactical: .25},
+  Medium: {angleStep: 8, powerStep: 7, error: 5, shortlist: 6, refine: 2, thrift: 17, tactical: .75},
+  Hard: {angleStep: 6, powerStep: 5, error: 2, shortlist: 7, refine: 3, thrift: 11, tactical: 1}
+};
+const aiLastAim = new WeakMap();
 
-  const bodies = collisionBodies();
-  const terrainTop = Math.min(...terrain);
-  const targetY = ground(target.x) - 25;
-  const bodyCenter = ground(target.x) - mechSpriteHeight * .56;
-  const range = aimRange(u);
-  const [min, max] = range;
-  const powerLimit = maxFiringPower(u);
-  const targeting = !systemOffline(u, 'targeting');
-  const backupAngle = clamp(target.x > u.x ? 45 : 135, min, max);
-  const backupPower = Math.sqrt(Math.abs(target.x - u.x) * projectileTuning.guideGravity) / projectileTuning.speedPerPower;
-  let best = [Infinity, targeting ? clamp(45, min, max) : backupAngle, targeting ? 65 : backupPower];
-  for (let angle = Math.max(10, min); targeting && angle <= Math.min(170, max); angle += 5) {
-    for (let power = 15; power <= powerLimit; power += 3) {
-      const s = launch(u, angle, power, 0);
-      let distance = Infinity;
-      for (let j = 0; j < 450; j++) {
-        const fromX = s.x, fromY = s.y;
-        advanceProjectile(s);
-        const hit = traceProjectile(s, fromX, fromY, u, bodies, terrainTop);
-        if (hit?.unit === target) {
-          // Prefer body hits and break ties toward the armor center, away from grazing paths.
-          const dx = s.x - fromX, dy = s.y - fromY;
-          const offset = Math.abs(dx * (bodyCenter - fromY) - dy * (target.x - fromX));
-          distance = offset / (Math.hypot(dx, dy) || 1) - mechSpriteHeight;
-          break;
-        }
-        if (!hit && projectileExpired(s)) break;
-        distance = Math.min(distance, Math.hypot((hit?.x ?? s.x) - target.x, (hit?.y ?? s.y) - targetY));
-        if (hit) break;
-      }
-      if (distance < best[0]) best = [distance, angle, power];
+function aiDifficulty() {
+  const level = mode === 'campaign' ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
+  return aiProfiles[level] || aiProfiles.Medium;
+}
+
+function attackUtility(attacker, target, damage, profile) {
+  const actual = Math.min(damage, target.hp);
+  if (!actual) return 0;
+  if (target === attacker) return -actual * 1.7 - (actual === target.hp ? 110 : 0);
+  const opportunity = (1 - target.hp / target.max) * .25 +
+    Math.min(.16, (target.failedSystems?.length || 0) * .055) +
+    .12 * (1 - Math.abs(attacker.x - target.x) / W);
+  return actual * (1 + opportunity * profile.tactical) +
+    (actual === target.hp ? 24 + 24 * profile.tactical : 0);
+}
+
+function chooseOrbitalTarget(u, enemies) {
+  if (!orbitalReady(u)) return null;
+  const candidates = enemies.map(target => target.x);
+  for (const [i, target] of enemies.entries()) {
+    for (const other of enemies.slice(i + 1)) {
+      if (Math.abs(target.x - other.x) < orbital.radius * 2) candidates.push((target.x + other.x) / 2);
     }
   }
+  let best = null;
+  let score = 0;
+  for (const x of candidates) {
+    if (orbitalDamageAt(u, x) > 0) continue;
+    const damage = enemies.reduce((sum, target) => {
+      const hit = orbitalDamageAt(target, x);
+      return sum + Math.min(target.hp, hit) + (hit >= target.hp ? 35 : 0);
+    }, 0);
+    if (damage > score) { score = damage; best = x; }
+  }
+  return score >= Math.min(60, u.max * .34) ? best : null;
+}
 
-  const difficulty = mode === 'campaign' ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
-  const error = {Easy: 12, Medium: 5, Hard: 1}[difficulty];
-  setAimAngle(u, best[1] + rnd(-error, error), range);
-  u.power = clamp(best[2] + rnd(-error, error), 5, powerLimit);
-  const available = u.ammo.map((_, i) => weaponAvailable(u, i) ? i : -1).filter(i => i > 0);
-  const specialChance = {Easy: .15, Medium: .4, Hard: .65}[difficulty];
-  fire(available.length && Math.random() < specialChance ? available[Math.floor(Math.random() * available.length)] : 0);
+function predictAIContact(state, angle, power, offset = 0) {
+  const facing = aimFacing(state.unit, angle);
+  const actual = clamp(angle + offset, state.min, state.max);
+  const shot = launch(state.unit, actual, power, 0, facing);
+  for (let tick = 0; tick < 450; tick++) {
+    const x = shot.x, y = shot.y;
+    advanceProjectile(shot);
+    const hit = traceProjectile(shot, x, y, state.unit, state.bodies, state.terrainTop);
+    if (hit) return hit;
+    if (projectileExpired(shot)) break;
+  }
+  return {kind: 'exit', x: shot.x, y: shot.y};
+}
+
+function scoreAIContact(state, contact, slot) {
+  if (contact.kind === 'exit') return 0;
+  const [name, damage, radius] = state.weapons[slot];
+  const splash = weaponProfiles[name].splash;
+  let score = 0;
+  for (const unit of state.living) {
+    const amount = ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit);
+    score += attackUtility(state.unit, unit, amount, state.profile);
+  }
+  return score;
+}
+
+function shortlistAIAims(state) {
+  const {profile, min, max, powerLimit, unit, enemies} = state;
+  const ranked = [];
+  const tried = new Set();
+  function consider(angle, power) {
+    angle = clamp(angle, min, max);
+    power = clamp(power, 5, powerLimit);
+    const key = angle + ':' + power;
+    if (tried.has(key)) return;
+    tried.add(key);
+    const hit = predictAIContact(state, angle, power);
+    const proximity = Math.min(...enemies.map(target => Math.hypot(hit.x - target.x, hit.y - (ground(target.x) - 32))));
+    const score = scoreAIContact(state, hit, 0) * 3 - proximity * .14 - (hit.kind === 'exit' ? 20 : 0);
+    if (ranked.length === profile.shortlist && score <= ranked.at(-1).score) return;
+    ranked.push({angle, power, hit, score});
+    ranked.sort((a,b) => b.score - a.score);
+    ranked.length = Math.min(ranked.length, profile.shortlist);
+  }
+
+  for (let angle = min; angle <= max; angle += profile.angleStep) {
+    for (let power = 15; power <= powerLimit; power += profile.powerStep) consider(angle, power);
+    consider(angle, powerLimit);
+  }
+  // Explicit vertical and boundary probes cover one-sided and reduced-power turns.
+  for (const angle of [90, max]) for (const power of [15, 45, 65, powerLimit]) consider(angle, power);
+
+  const history = aiLastAim.get(unit);
+  const previousPath = unit.previousSalvo?.[Math.floor((unit.previousSalvo?.length || 0) / 2)];
+  if (history && previousPath?.points.length && enemies.includes(history.target)) {
+    const [x] = previousPath.points.at(-1);
+    const sign = Math.sign(history.target.x - unit.x);
+    const response = clamp((history.target.x - x) * sign * .06, -9, 9);
+    const weather = clamp((wind - history.wind) * sign * 260, -5, 5);
+    consider(history.angle, history.power + (response - weather) * profile.tactical);
+  }
+  for (const seed of ranked.slice(0, profile.refine)) {
+    for (const da of [-3, 0, 3]) for (const dp of [-4, 0, 4]) consider(seed.angle + da, seed.power + dp);
+  }
+  return ranked;
+}
+
+function chooseBallisticAttack(state) {
+  const {unit, profile, min, max, powerLimit, enemies} = state;
+  if (systemOffline(unit, 'targeting')) {
+    const target = enemies.reduce((closest, enemy) => Math.abs(enemy.x - unit.x) < Math.abs(closest.x - unit.x) ? enemy : closest);
+    return {angle: clamp(target.x > unit.x ? 45 : 135, min, max),
+      power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * projectileTuning.guideGravity) / projectileTuning.speedPerPower),
+      slot: 0, target};
+  }
+  const available = state.weapons.map((_, slot) => slot).filter(slot => weaponAvailable(unit, slot));
+  let best;
+  for (const aim of shortlistAIAims(state)) {
+    const drift = profile.error * .55;
+    const nearby = [
+      predictAIContact(state, clamp(aim.angle - drift, min, max), clamp(aim.power + drift, 5, powerLimit)),
+      predictAIContact(state, clamp(aim.angle + drift, min, max), clamp(aim.power - drift, 5, powerLimit))
+    ];
+    let split;
+    for (const slot of available) {
+      const category = state.weapons[slot][4];
+      let value = scoreAIContact(state, aim.hit, slot) * .70;
+      value += nearby.reduce((score, hit) => score + scoreAIContact(state, hit, slot) * .15, 0);
+      if (category === 2) {
+        split ??= [-7, 7].map(offset => predictAIContact(state, aim.angle, aim.power, offset));
+        value += split.reduce((score, hit) => score + scoreAIContact(state, hit, slot) * .64, 0);
+      }
+      if (slot) value -= profile.thrift * (unit.ammo[slot] === 1 ? 1.25 : 1);
+      value += aim.score * .035;
+      if (!best || value > best.value) best = {...aim, slot, value, target: aim.hit.unit !== unit ? aim.hit.unit : null};
+    }
+  }
+  if (!best.target) best.target = enemies.reduce((closest, enemy) =>
+    Math.abs(best.hit.x - enemy.x) < Math.abs(best.hit.x - closest.x) ? enemy : closest);
+  return best;
+}
+
+function takeAITurn(u) {
+  const living = units.filter(unit => unit.hp > 0);
+  const enemies = living.filter(unit => unit !== u);
+  if (!enemies.length) return;
+  const strike = chooseOrbitalTarget(u, enemies);
+  if (strike !== null && launchOrbital(strike)) return;
+
+  const profile = aiDifficulty();
+  const [min, max] = aimRange(u);
+  const powerLimit = maxFiringPower(u);
+  const attack = chooseBallisticAttack({unit:u, living, enemies, profile, min, max, powerLimit,
+    weapons:arsenal(u), bodies:collisionBodies(), terrainTop:Math.min(...terrain)});
+  const error = profile.error * (systemOffline(u, 'targeting') ? 1.35 : 1);
+  setAimAngle(u, attack.angle + rnd(-error, error), [min, max]);
+  u.power = clamp(attack.power + rnd(-error, error), 5, powerLimit);
+  aiLastAim.set(u, {target: attack.target, angle: u.angle, power: u.power, wind});
+  fire(attack.slot);
 }
