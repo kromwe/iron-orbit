@@ -163,3 +163,9 @@ The classic script `js/missions.js` loads before `game.js`. A mission definition
 The desert heightfield and fixed foundation are separate layers. Foundation, wrecks and shield art are decorative. Intact structures register calibrated hitboxes, and impacts use existing splash falloff and terrain excavation. A grouped alert queues behind an active wind warning and animates into the objective panel. The defense search reuses the flight integrator, terrain and swept collision, with a difficulty-specific grid and at most one attack per turn.
 
 Checkpoints store the mission type and bounded health by structure ID in addition to the existing turn and combat state. Destruction, shield, power and objective completion derive from those values. Legacy checkpoints omit the mission field and restore a skirmish as before. Cache v24 verifies the sprites and manifest and retains the existing waiting worker lifecycle.
+
+### Fortress visuals in v2.12.0.1
+
+`js/fortress-visuals.js` draws the installation around one deck plane. The front edge of the registered foundation overlaps the feet of the operational and wreck variants. An offscreen Canvas caches the foundation stage and composites up to 36 damage decals using foundation alpha. Stage changes and new marks invalidate the cache. Checkpoints accept legacy mission records without marks and validate and bound loaded marks. The shield and foundation layers remain cosmetic.
+
+The deploy-only 0.70 chassis scale applies to the body, swept hull, muzzle and effect origins. The aiming guide shares the launch helper. The world scale, terrain heightfield, gravity, wind and projectile integrator are unchanged. Foundation animation shares the mech visual clock, freezes on pause and reduces motion when requested.

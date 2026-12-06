@@ -97,7 +97,7 @@ function fire(w = +$('weapon').value) {
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {
   if (direct) return damage;
-  const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 - y);
+  const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 * mechScale(unit) - y);
   const reach = splashReach(radius);
   return distance >= reach ? 0 : Math.round(damage * splash * (1 - distance / reach));
 }
@@ -119,7 +119,7 @@ function impact(shot, directHit = null, structure = null) {
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
-      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120), hit: actual, life: 100, color: fxColors[w]});
+      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: fxColors[w]});
       recordMechHit(unit, x);
     }
     if (unit !== attacker) attacker.credits += actual;
@@ -174,7 +174,18 @@ function step(s) {
   return false;
 }
 
-function mount(u,a=u.angle,dir=aimFacing(u,a)){let r=a*Math.PI/180,turret=[2,3,5].includes(u.t), offsets=[[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]],o=offsets[u.t];return {x:u.x+dir*o[0],y:ground(u.x)-o[1],r,dir,turret,len:turret?24:25}}
+function mechScale(unit) {
+  return typeof missionState !== 'undefined' && missionState && unit === units[0] ? fortressMechScale : 1;
+}
+
+function mount(u, a = u.angle, dir = aimFacing(u, a)) {
+  const r = a * Math.PI / 180;
+  const turret = [2,3,5].includes(u.t);
+  const [dx, dy] = [[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][u.t];
+  const scale = mechScale(u);
+  return {x:u.x + dir * dx * scale, y:ground(u.x) - dy * scale,
+    r, dir, turret, len:((turret ? 24 : 25) + 2) * scale - 2};
+}
 
 const orbital = {radius: 76, core: 14, authorization: 42, finish: 77};
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
@@ -244,7 +255,7 @@ function tickOrbital() {
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
       recordMechHit(unit, beam.x);
-      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120), hit: damage, life: 100, color: orbitalEffect.color});
+      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: orbitalEffect.color});
     }
     normalizeAimAngles();
     const groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);

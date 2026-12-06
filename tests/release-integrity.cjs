@@ -47,8 +47,9 @@ for (const entry of planetary) {
 const fortressManifest = './assets/images/fortress/asset-manifest.json';
 assert.ok(checked.has(fortressManifest));
 const fortressArt = Object.values(JSON.parse(read(fortressManifest)));
-assert.equal(fortressArt.length, 14);
-for (const {path: asset, sha256} of fortressArt) {
+assert.equal(fortressArt.length, 23);
+for (const {path: asset, sha256, source} of fortressArt) {
+  assert.match(source.sha256, /^[a-f0-9]{64}$/);
   const file = './' + asset;
   assert.ok(checked.has(file), file);
   assert.equal(createHash('sha256').update(read(file)).digest('hex'), sha256, file);

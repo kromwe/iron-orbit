@@ -96,44 +96,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.12',
-    weapon: './assets/images/vanguard-weapon.png?v=2.12',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12',
+    body: './assets/images/vanguard-body.png?v=2.12.0.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.12',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12',
+    body: './assets/images/chassis/marauder-body.png?v=2.12.0.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.12',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.12',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.12',
+    body: './assets/images/chassis/titan-body.png?v=2.12.0.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.12',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12',
+    body: './assets/images/chassis/longbow-body.png?v=2.12.0.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.12',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12',
+    body: './assets/images/chassis/phantom-body.png?v=2.12.0.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.12',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12',
+    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -170,9 +170,10 @@ function mech(unit, index, battle = false) {
   const art = chassisArt[unit.t];
   const level = battle ? damageLevel(unit) : 0;
   const mountPoint = mount(unit);
+  const scale = battle ? mechScale(unit) : 1;
   const y = ground(unit.x);
-  const height = level === 5 ? 50 + art.intensity * 8 : mechSpriteHeight;
-  const width = level === 5 ? height * wreck.image.naturalWidth / wreck.image.naturalHeight : mechSpriteWidths[unit.t];
+  const height = (level === 5 ? 50 + art.intensity * 8 : mechSpriteHeight) * scale;
+  const width = level === 5 ? height * wreck.image.naturalWidth / wreck.image.naturalHeight : mechSpriteWidths[unit.t] * scale;
   const facing = level === 5 ? (unit.facing ?? (unit.angle > 90 ? -1 : 1)) : mountPoint.dir;
   const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
   const left = -width * anchor[0], top = -height * anchor[1];
@@ -348,10 +349,11 @@ function drawEnvironmentWeather() {
   g.restore();
 }
 
-function draw(){let world=worlds[biome],bg=landscapeImages[biome];g.fillStyle=world[2];g.fillRect(0,0,W,H);if(bg&&bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+function draw(){let world=worlds[biome],fortress=typeof missionState!=='undefined'&&missionState,bg=fortress?fortressArt.get('khepri-assault-background'):landscapeImages[biome];g.fillStyle=world[2];g.fillRect(0,0,W,H);if(bg&&bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+if(fortress)g.globalAlpha=.74;
 drawGround();
+g.globalAlpha=1;
 drawEnvironmentWeather();
-const fortress = typeof missionState !== 'undefined' && missionState;
 if(fortress)drawFortress();
 effects.forEach(drawTerrainImpact);
 drawAimReference();
@@ -418,7 +420,7 @@ function drawPreviousSalvo(unit) {
   g.restore();
 }
 
-function healthHUD(u,i){if(u.hp<=0)return;let x=clamp(u.x,51,W-51),y=Math.max(75,ground(u.x)-132),ratio=clamp(u.hp/u.max,0,1),color=ratio>.6?'#75e5a8':ratio>.3?'#ffd16b':'#ff716c';g.save();g.fillStyle='#08121cbb';g.fillRect(x-49,y,98,31);g.textAlign='center';g.font='bold 11px monospace';g.fillStyle=i===turn?'#ffd19a':'#e5f0f5';g.fillText('P'+(i+1)+(u.ai?' CPU':'')+' · '+(u.hp<=0?'KO':Math.ceil(u.hp)+'/'+u.max),x,y+12);g.fillStyle='#263440';g.fillRect(x-43,y+18,86,7);g.fillStyle=color;g.fillRect(x-43,y+18,86*ratio,7);g.strokeStyle='#a5b7c688';g.strokeRect(x-43,y+18,86,7);if(u.failedSystems?.length){g.fillStyle='#ffb477';g.fillRect(x+39,y+5,5,7)}g.restore()}
+function healthHUD(u,i){if(u.hp<=0)return;let x=clamp(u.x,51,W-51),y=Math.max(75,ground(u.x)-132*mechScale(u)),ratio=clamp(u.hp/u.max,0,1),color=ratio>.6?'#75e5a8':ratio>.3?'#ffd16b':'#ff716c';g.save();g.fillStyle='#08121cbb';g.fillRect(x-49,y,98,31);g.textAlign='center';g.font='bold 11px monospace';g.fillStyle=i===turn?'#ffd19a':'#e5f0f5';g.fillText('P'+(i+1)+(u.ai?' CPU':'')+' · '+(u.hp<=0?'KO':Math.ceil(u.hp)+'/'+u.max),x,y+12);g.fillStyle='#263440';g.fillRect(x-43,y+18,86,7);g.fillStyle=color;g.fillRect(x-43,y+18,86*ratio,7);g.strokeStyle='#a5b7c688';g.strokeRect(x-43,y+18,86,7);if(u.failedSystems?.length){g.fillStyle='#ffb477';g.fillRect(x+39,y+5,5,7)}g.restore()}
 function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff', level = null, severity = '') {
   const {x, width} = cell;
   const y = tacticalHUD.top;

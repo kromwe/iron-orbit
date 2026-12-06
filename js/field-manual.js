@@ -95,6 +95,7 @@ const fieldManualSections = [
   ['Fortress Assault', () => manualParagraphs([
     'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
     'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon fires each defense turn.',
+    'Aim at the structures. The shield dome and foundation artwork do not block shells. Scorch marks and foundation damage reflect the fight, and a manual checkpoint preserves those marks.',
     'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
   ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">

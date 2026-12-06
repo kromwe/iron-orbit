@@ -1,114 +1,370 @@
 {
-  "radar-intact": {
-    "path": "assets/images/fortress/radar-intact.webp",
-    "size": [
-      222,
-      224
-    ],
-    "sha256": "b83a86e1f58a4695ddb38a0621df9a19394ee63f70112e95178958612645b628"
-  },
   "radar-destroyed": {
-    "path": "assets/images/fortress/radar-destroyed.webp",
+    "path": "assets/images/fortress/radar-destroyed.png",
     "size": [
-      222,
-      224
+      180,
+      102
     ],
-    "sha256": "683a15b15983874bc3f5d221f8cb64af51f67b18f03bea80a325a345c78c8729"
+    "sha256": "a99c631967221663a2093ca0ce5020ba824700928178770e4584effba7131345",
+    "source": {
+      "file": "radar-destroyed.webp",
+      "sha256": "4ebf78d96668ac795fc176b9df2693e74f5d3feab9494f8b1f6c2ee6ce8e8c98",
+      "size": [
+        180,
+        102
+      ]
+    }
   },
-  "shield-generator-intact": {
-    "path": "assets/images/fortress/shield-generator-intact.webp",
+  "shield-damaged": {
+    "path": "assets/images/fortress/shield-damaged.png",
     "size": [
-      291,
-      213
+      159,
+      51
     ],
-    "sha256": "449ffeab7a18f796449da65cbb6035cf359c9de9c8df749c98200de4d4014988"
+    "sha256": "d26c235b0e1c07434b177cc58369fa27484b5afcb9a9536b59d42d4da1aa1b1a",
+    "source": {
+      "file": "shield-damaged.webp",
+      "sha256": "8c2f841fd21516765c7557ecd925f60e568dca788c614ba60407cb79fc604b7d",
+      "size": [
+        162,
+        51
+      ]
+    }
   },
-  "shield-generator-destroyed": {
-    "path": "assets/images/fortress/shield-generator-destroyed.webp",
+  "foundation-moderate": {
+    "path": "assets/images/fortress/foundation-moderate.png",
     "size": [
-      291,
-      213
+      338,
+      55
     ],
-    "sha256": "f66143e8a91606cb36cd0b6f743189a3c84fe84b126ef41bf32851f15dbfe44d"
-  },
-  "defense-turret-intact": {
-    "path": "assets/images/fortress/defense-turret-intact.webp",
-    "size": [
-      245,
-      199
-    ],
-    "sha256": "949d82cc32417af08f036604a1957b7ec1b7c2bdaad49cac5f9d371ea86bfb0a"
-  },
-  "defense-turret-destroyed": {
-    "path": "assets/images/fortress/defense-turret-destroyed.webp",
-    "size": [
-      245,
-      199
-    ],
-    "sha256": "7077331b74729235bff9ca5a0b6809cf47ae26e1421349d030b5a7aa6237746e"
-  },
-  "heavy-artillery-intact": {
-    "path": "assets/images/fortress/heavy-artillery-intact.webp",
-    "size": [
-      320,
-      172
-    ],
-    "sha256": "480631dabd0869eba0bb8a0e263abe3b3ee50542b4d05d42e71f8df8ff1ff0e3"
-  },
-  "heavy-artillery-destroyed": {
-    "path": "assets/images/fortress/heavy-artillery-destroyed.webp",
-    "size": [
-      320,
-      172
-    ],
-    "sha256": "e2642df5d7238c3120a74ee2514c51671be2def6d183e794beaef78fbaac8706"
+    "sha256": "afc4b4078162f17a0c10d8d960639467c5d2c728d6e98997db2f34172a3e42ed",
+    "source": {
+      "file": "foundation-moderate.webp",
+      "sha256": "5121f31c28bcbc8efabe59116bac3bcc8dd1cbeebeb80b62c78822a5913005fc",
+      "size": [
+        340,
+        63
+      ]
+    }
   },
   "power-generator-intact": {
-    "path": "assets/images/fortress/power-generator-intact.webp",
+    "path": "assets/images/fortress/power-generator-intact.png",
     "size": [
-      249,
-      171
+      217,
+      134
     ],
-    "sha256": "aed6c0489282f22792ccd7004ea5c4b4afe9ffca6f662ce90d6278dd7a406a89"
+    "sha256": "849c6a02da8707302ce973e438fb8f0ec404238e2a6469793115cf77eff311c8",
+    "source": {
+      "file": "power-generator-intact.webp",
+      "sha256": "ccdb88f3e18587207e54abc3db9041f50f01fa015c394ba3901a7714b0892c2d",
+      "size": [
+        230,
+        134
+      ]
+    }
   },
-  "power-generator-destroyed": {
-    "path": "assets/images/fortress/power-generator-destroyed.webp",
+  "defense-turret-b-intact": {
+    "path": "assets/images/fortress/defense-turret-b-intact.png",
     "size": [
-      249,
-      171
+      148,
+      82
     ],
-    "sha256": "3a995d375194648b23d3a3445d28f846479ea8213292489c838804cc99603cdc"
+    "sha256": "c25c410af16eac041f314323f2730346debb2461057bdf84cee5c9f80701259c",
+    "source": {
+      "file": "defense-turret-b-intact.webp",
+      "sha256": "1bb6fd12d87766df7c566563458110f2e1b846c2efb416feb2a612e7856c15af",
+      "size": [
+        180,
+        134
+      ]
+    }
   },
-  "command-center-intact": {
-    "path": "assets/images/fortress/command-center-intact.webp",
+  "foundation-heavy": {
+    "path": "assets/images/fortress/foundation-heavy.png",
     "size": [
-      253,
-      174
+      331,
+      55
     ],
-    "sha256": "2db4ac8b62dd5beeaab4cc207da8274b6f7298eec9991ae1193ce4d830782e97"
+    "sha256": "c1050157fd74ab2c329dc076784047b3139ec29976f66502ce30e42b75f42dc1",
+    "source": {
+      "file": "foundation-heavy.webp",
+      "sha256": "c2ce03f46bedd6d963c2dd7f5f30f1aa7be57bae63514c2c177b1f4f82c60bac",
+      "size": [
+        333,
+        63
+      ]
+    }
   },
   "command-center-destroyed": {
-    "path": "assets/images/fortress/command-center-destroyed.webp",
+    "path": "assets/images/fortress/command-center-destroyed.png",
     "size": [
-      253,
-      174
+      273,
+      102
     ],
-    "sha256": "a2a1b86c7baf12e5ff4e9b7c38db7fccf711909e9b19f503d31bbe1e08b47504"
-  },
-  "foundation": {
-    "path": "assets/images/fortress/foundation.webp",
-    "size": [
-      490,
-      125
-    ],
-    "sha256": "13bffde2aee2e7edf527219109ee892de73efcc61bef3ef15bd745449416ff43"
+    "sha256": "14b6785dd67b3b0bbcbb12e53a2d5c66756cabf0781d430cd5ddc66d157d2789",
+    "source": {
+      "file": "command-center-destroyed.webp",
+      "sha256": "e094b23f86b911317a29d581acfc8a9a28239536d93d5871845018e1812b5862",
+      "size": [
+        285,
+        102
+      ]
+    }
   },
   "shield-overlay": {
-    "path": "assets/images/fortress/shield-overlay.webp",
+    "path": "assets/images/fortress/shield-overlay.png",
     "size": [
-      226,
-      118
+      150,
+      50
     ],
-    "sha256": "d2a869f2ff4df7b6206c94c5814047fc25dd3e860dbb17ec0bdd0931de926fcf"
+    "sha256": "a35832a4b698e669ded661f3292fc94f8b60043e1ce8d2bd8365ff8de98250e6",
+    "source": {
+      "file": "shield-overlay.webp",
+      "sha256": "12d610c0df07de9d9fa16b179e926ca23601eb4dce107cbbed436858034f5de5",
+      "size": [
+        162,
+        50
+      ]
+    }
+  },
+  "khepri-assault-background": {
+    "path": "assets/images/fortress/khepri-assault-background.webp",
+    "size": [
+      1600,
+      900
+    ],
+    "sha256": "2748ecc9d395ab2e9c36ad43c6b892b25aa12c80d9f9efb54aad67a4bfaaa546",
+    "source": {
+      "file": "khepri-assault-background.webp",
+      "sha256": "2748ecc9d395ab2e9c36ad43c6b892b25aa12c80d9f9efb54aad67a4bfaaa546",
+      "size": [
+        1600,
+        900
+      ]
+    }
+  },
+  "command-center-intact": {
+    "path": "assets/images/fortress/command-center-intact.png",
+    "size": [
+      285,
+      147
+    ],
+    "sha256": "b7df218cd640d8358aa43a8777f3cb499349ea7471f367c37577c5f4e6ae24ec",
+    "source": {
+      "file": "command-center-intact.webp",
+      "sha256": "552cb94a078793d6e6f16a1402ecf32c787e8e1ad6e6adee6af76e89989c262f",
+      "size": [
+        285,
+        164
+      ]
+    }
+  },
+  "defense-turret-intact": {
+    "path": "assets/images/fortress/defense-turret-intact.png",
+    "size": [
+      145,
+      83
+    ],
+    "sha256": "b417ae1d03f3927afed5c7433d4baaf6d54ae7236d9ce543ddbc9018732427aa",
+    "source": {
+      "file": "defense-turret-intact.webp",
+      "sha256": "a728c52b7d4804aa85ff92aadc69062e867f1d202a85334a3673cee5f26ae26a",
+      "size": [
+        170,
+        134
+      ]
+    }
+  },
+  "radar-intact": {
+    "path": "assets/images/fortress/radar-intact.png",
+    "size": [
+      114,
+      124
+    ],
+    "sha256": "c17e3e7965e61a6b916730cae174fa21a836617ba7b6070d63ac1ef5be4ca848",
+    "source": {
+      "file": "radar-intact.webp",
+      "sha256": "815d0334db83c969d7cf6876431a2a60996c95e93f52e71b6771ba9dd063f9e9",
+      "size": [
+        180,
+        134
+      ]
+    }
+  },
+  "heavy-artillery-destroyed": {
+    "path": "assets/images/fortress/heavy-artillery-destroyed.png",
+    "size": [
+      203,
+      101
+    ],
+    "sha256": "70ce4734d5ea93d79ce49a8a94e0ae9be9fb8d22251ab2de75793295988b10b5",
+    "source": {
+      "file": "heavy-artillery-destroyed.webp",
+      "sha256": "5d6f0720826b04bd6404f8c784a5b92aadeaa08ba7e8baf9f8def5ac68f4ef36",
+      "size": [
+        225,
+        102
+      ]
+    }
+  },
+  "defense-turret-b-destroyed": {
+    "path": "assets/images/fortress/defense-turret-b-destroyed.png",
+    "size": [
+      141,
+      78
+    ],
+    "sha256": "9c185e23e66c10541b371d81296ac95a3b6a895356c8c641c809f270cc6921ec",
+    "source": {
+      "file": "defense-turret-b-destroyed.webp",
+      "sha256": "ff6ba33e8485295417354e5dc1b540e75ad7656b08f2493ad77c84f473f09cf8",
+      "size": [
+        180,
+        102
+      ]
+    }
+  },
+  "shield-generator-intact": {
+    "path": "assets/images/fortress/shield-generator-intact.png",
+    "size": [
+      220,
+      103
+    ],
+    "sha256": "6953f4c57d7fd238ef1d3e82110a5a7f3e91eec62fb40aacb594c7e83085dfe6",
+    "source": {
+      "file": "shield-generator-intact.webp",
+      "sha256": "2d908ed1fe5ab37c8e43ccba00ac003dd92ad9e4e18b32c05650f784c29773ec",
+      "size": [
+        235,
+        134
+      ]
+    }
+  },
+  "heavy-artillery-intact": {
+    "path": "assets/images/fortress/heavy-artillery-intact.png",
+    "size": [
+      212,
+      129
+    ],
+    "sha256": "661737c2c3d058cafb3ab10908435d0902eed7c7ed95d851568ee375e82c0789",
+    "source": {
+      "file": "heavy-artillery-intact.webp",
+      "sha256": "e8cd9444569da35373e2eb2419b2a5acf2db5214cf95f9fe856874b8537c8577",
+      "size": [
+        225,
+        134
+      ]
+    }
+  },
+  "foundation-light": {
+    "path": "assets/images/fortress/foundation-light.png",
+    "size": [
+      327,
+      54
+    ],
+    "sha256": "04fa912017d63cd6f215bc0dbba4bbba7bda40c9b7066e85aebb31d9c1efd760",
+    "source": {
+      "file": "foundation-light.webp",
+      "sha256": "2f77d3e3f8bb94187adf09bd006be486c9a7c9fdc39049e724daf40aabfa7e33",
+      "size": [
+        333,
+        65
+      ]
+    }
+  },
+  "foundation": {
+    "path": "assets/images/fortress/foundation.png",
+    "size": [
+      338,
+      54
+    ],
+    "sha256": "47f2e77c4136bdfbe998b40b4ed938cb23186e62f7639751202c5d0e2d61ba2c",
+    "source": {
+      "file": "foundation.webp",
+      "sha256": "719c00f3f6395c1f4c7737e50460a27a5d6c59103ae0b92178d6dfdf68ef929b",
+      "size": [
+        340,
+        65
+      ]
+    }
+  },
+  "foundation-impact": {
+    "path": "assets/images/fortress/foundation-impact.png",
+    "size": [
+      68,
+      55
+    ],
+    "sha256": "336ef4ace8bbecf9944ceee8cd999de34806cafd268773f617cbad3f16d4c82c",
+    "source": {
+      "file": "foundation-impact.webp",
+      "sha256": "7e3e83e9e4dbcec88e88c2698e070871354d28d6608e6d41c8f86923a504ad7a",
+      "size": [
+        73,
+        61
+      ]
+    }
+  },
+  "shield-generator-destroyed": {
+    "path": "assets/images/fortress/shield-generator-destroyed.png",
+    "size": [
+      227,
+      102
+    ],
+    "sha256": "5a57697b5b158170f4ef1ab6e7e375d617c577a6e0146f74d0b608b65e5c99ea",
+    "source": {
+      "file": "shield-generator-destroyed.webp",
+      "sha256": "319559a470df8a690606caf53ed45baba957a36351787c0c48d6f3976d857fa2",
+      "size": [
+        235,
+        102
+      ]
+    }
+  },
+  "shield-collapsing": {
+    "path": "assets/images/fortress/shield-collapsing.png",
+    "size": [
+      162,
+      44
+    ],
+    "sha256": "aeba34aa6c0a51e9064a1108435dfb8d7613f6199b3b71bed559d63d08f39928",
+    "source": {
+      "file": "shield-collapsing.webp",
+      "sha256": "1b48316497dab17b9d0a28c4d2c12902cda88f17eace5f381213754236d91e09",
+      "size": [
+        162,
+        48
+      ]
+    }
+  },
+  "power-generator-destroyed": {
+    "path": "assets/images/fortress/power-generator-destroyed.png",
+    "size": [
+      218,
+      102
+    ],
+    "sha256": "d419c369b51368844093f944d5194f4879ef7b121bd05dfe98d19d9663c7a320",
+    "source": {
+      "file": "power-generator-destroyed.webp",
+      "sha256": "33a462ce15a5190c264166e64ce4f19753652da2f3d96e50894d8ef3ea7681b6",
+      "size": [
+        230,
+        102
+      ]
+    }
+  },
+  "defense-turret-destroyed": {
+    "path": "assets/images/fortress/defense-turret-destroyed.png",
+    "size": [
+      144,
+      83
+    ],
+    "sha256": "c99079946dc6c86763076b08af7fe1ef5d079fb42a2911b0e7ab9d92f9681b6f",
+    "source": {
+      "file": "defense-turret-destroyed.webp",
+      "sha256": "bd5b9f1fb7f4a68a0bb241869c1579bda42a733e6b0bb34d34a839ac19ac0f42",
+      "size": [
+        170,
+        102
+      ]
+    }
   }
 }
