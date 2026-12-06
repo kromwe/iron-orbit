@@ -156,3 +156,72 @@ The HUD displays rounded `30 × |step| / 18` simulated km/h. Direction shows the
 | Severe | 15–18 | 25–30 | Red |
 
 The reference reticle shows terrain contact in standardized conditions. It ignores mechs, aircraft and local weather. Spread weapons use the middle trajectory for the reference. AI continues to use actual gravity and wind.
+
+## v2.9.10 extended combat
+
+Standard uses 3× HP. Development uses the v2.9.9.1 baseline. Both keep weapon damage, starting ammunition, resupply eligibility, repair percentages and the same wind schedule.
+
+| Chassis | Development HP | Standard HP |
+| --- | ---: | ---: |
+| XR-01 Vanguard | 110 | 330 |
+| M-06 Marauder | 100 | 300 |
+| H-09 Titan | 145 | 435 |
+| A-77 Longbow | 95 | 285 |
+| S-13 Phantom | 85 | 255 |
+| D-88 Behemoth | 155 | 465 |
+
+### Seeded combat comparison
+
+Run `node tests/simulate-combat-profiles.cjs` to reproduce 42 controlled local battles. Each profile has 18 duels and three eight-combatant battles, with all loadouts, difficulty levels and four biomes represented. The existing AI chose angles, power and weapons for every participant. P1 retained human supply eligibility, but the AI did not deliberately aim for supply. The fixtures use broad procedural ground, fast-forward fixed ticks and end at 65 completed rounds if a fight stalls. All 42 ended with a survivor or draw before the cap. The figures measure the fixture population and are not forecasts of human play.
+
+| Metric per battle | Development | Standard |
+| --- | ---: | ---: |
+| Mean / median final round | 3.29 / 3 | 8.38 / 7 |
+| Mean successful attacks | 6.14 | 17.33 |
+| Mean total / specialist shots | 7.33 / 2.57 | 20.76 / 6.57 |
+| Mean opponent HP damage | 280.86 | 858.71 |
+| Mean wind shifts | 0.05 | 0.71 |
+| Supply intercepted | 0 / 21 | 0 / 21 |
+| Completed | 21 / 21 | 21 / 21 |
+
+| Fixture subset | Development mean rounds | Standard mean rounds |
+| --- | ---: | ---: |
+| Duels | 2.78 | 6.89 |
+| Eight combatants | 6.33 | 17.33 |
+| Easy | 4.43 | 13.29 |
+| Medium | 3.14 | 6.57 |
+| Hard | 2.29 | 5.29 |
+| Duel starting slot XR-01 | 3.00 | 7.33 |
+| Duel starting slot M-06 | 2.67 | 6.33 |
+| Duel starting slot H-09 | 2.33 | 6.33 |
+| Duel starting slot A-77 | 2.67 | 5.33 |
+| Duel starting slot S-13 | 2.67 | 8.00 |
+| Duel starting slot D-88 | 3.33 | 8.00 |
+
+Six standard eight-combatant participants used their entire specialist ammunition stock and could continue with Rail Mortar. Keep current capacities for initial acceptance. A separate deterministic fixture checks the existing 35% eligibility boundary, AI interception protection, capped ammunition grants and a 10% repair against both HP profiles on every chassis.
+
+The desktop browser fixture verified the manual at five viewport sizes and upgraded offline from v2.9.9.1. It decoded all 27 guide images and preserved the manual checkpoint, music, wind and local mode preference. Thirty manual opens averaged 1.94 ms of synchronous work per cycle. The synthetic eight-combatant stress fixture recorded 149 animation-frame intervals at 16.7 ms median and 17.1 ms p95. This measures frame callback intervals, not complete rendered latency. Sustained device performance and memory are physical acceptance work.
+
+### Reference accuracy investigation
+
+Run `node tests/trajectory-comparison.cjs` to reproduce 63,936 reference/live terrain trials. The matrix covers 19 weapon names in 24 chassis/slot combinations, all four gravity settings, all 37 signed wind steps, both facings, three angles and three powers. It samples flat and sloped ground and groups distances by the terrain reference impact. Mechs and aircraft are omitted so their interception does not obscure the underlying terrain drift. Spread slot entries compare their middle projectile, which matches the guide’s center launch. The matrix is uniformly sampled and does not model a player's shot choices or per-battle weather frequency.
+
+All 1,728 neutral gravity/zero-wind controls agreed with the live solver to within 0.0000001 Canvas px. Changing live wind or gravity never altered the cached reference. Among actual-weather trials, 48,553 had two terrain impacts, 5,823 had one exit, and 9,560 had two exits. Displacement below is horizontal; a near pair is at most 25 Canvas px apart, a descriptive threshold rather than a hit guarantee.
+
+| Terrain-impact pairs | Count | Median px | 90th percentile px | Within 25 px |
+| --- | ---: | ---: | ---: | ---: |
+| All | 48,553 | 32.30 | 152.50 | 43.0% |
+| Highlands calm | 365 | 0.00 | 0.00 | 100% |
+| Highlands light | 2,920 | 3.55 | 18.16 | 93.4% |
+| Calm (all environments) | 1,322 | 26.89 | 147.50 | 48.3% |
+| Light | 10,523 | 28.82 | 133.46 | 47.2% |
+| Moderate | 13,080 | 29.99 | 137.98 | 45.4% |
+| Strong | 13,106 | 33.00 | 150.89 | 42.0% |
+| Severe | 10,522 | 37.93 | 167.03 | 36.5% |
+| Short, under 250 px | 21,312 | 16.85 | 90.26 | 65.5% |
+| Medium, 250 to under 500 px | 14,158 | 44.70 | 264.63 | 28.5% |
+| Long, 500 px or more | 13,083 | 66.14 | 165.42 | 22.2% |
+
+The guide is exact in Highlands calm because that biome’s gravity matches neutral reference gravity. Light wind builds little lateral drift over shorter shots. There was no evidence of the guide reading live weather.
+
+A candidate reference-only gravity of 0.25 would keep actual shot physics intact and raise Highlands calm median drift from 0 to 20.06 px. It lowers Ruined City calm drift from 32.86 to 12.74 px and changes the overall 25 px share from 43.0% to 42.7%. A 0.26 reference raises Highlands calm to 29.03 px but almost matches Ruined City at 3.81 px. Trial 0.25 first if Highlands accuracy is the main concern. It is a redistribution of precision and offers little global change. No calibration candidate was enabled in this PR.

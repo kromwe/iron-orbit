@@ -1,0 +1,67 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const storage = new Map();
+const context = vm.createContext({assert, URLSearchParams, location:{search:''},
+  localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}});
+const run = script => vm.runInContext(script, context);
+const modules = ['config','atmosphere','collision','terrain','combat','mech-damage','rendering','supply','field-manual'];
+for (const file of modules) run(readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
+run(`
+const W=1100,H=510;
+let terrain=Array(W).fill(400),units=[],turn=0,wind=0,effects=[];
+function beep() {}
+function sync() {}
+assert.equal(menuCombatProfile(),'standard');
+setMenuCombatProfile(true);
+assert.equal(menuCombatProfile(),'development');
+sessionProfile=undefined;
+assert.equal(menuCombatProfile(),'development');
+setMenuCombatProfile(false);
+sessionProfile=undefined;
+assert.equal(menuCombatProfile(),'standard');
+assert.equal(checkpointCombatProfile(undefined),'development');
+assert.equal(checkpointCombatProfile('standard'),'standard');
+const manual=manualWeaponEntries();
+assert.equal(manual.size,19);
+const guide=manualWeapons();
+for(const [name,weapon] of manual) {
+  assert.ok(weaponProfiles[name] && guide.includes('<h4>'+name+'</h4>'));
+  assert.equal(weapon.length,5);
+}
+assert.equal(fieldManualSections.length,11);
+assert.equal(Object.keys(controlProfiles).length,2);
+const chassisGuide=manualChassis();
+for(let t=0;t<types.length;t++){
+  const [name,base]=types[t];
+  assert.ok(chassisGuide.includes(name)&&chassisGuide.includes(chassisMaxHealth(t,'standard')+' HP'));
+  assert.equal(chassisMaxHealth(t,'development'),base);
+  assert.equal(chassisMaxHealth(t,'standard'),base*3);
+  const ordinaryLoadout=JSON.stringify(arsenal({t}));
+  for(const profile of Object.keys(combatProfiles)){
+    const max=chassisMaxHealth(t,profile);
+    for(const [fraction,stage] of [[1,0],[.9,1],[.75,2],[.5,3],[.25,4],[0,5]]){
+      assert.equal(damageLevel({hp:max*fraction,max}),stage);
+    }
+    units=[{x:40,t,ai:false,hp:Math.floor(max*.35),max,ammo:[999,0,0,0]}];
+    assert.equal(ordinaryLoadout,JSON.stringify(arsenal(units[0])));
+    supply={state:'waiting',delay:1,x:0,y:0,dir:1};
+    Math.random=()=>.25;
+    tickSupply();
+    assert.equal(supply.state,'active');
+    assert.ok(interceptableSupply());
+    units[0].ai=true;
+    assert.equal(interceptableSupply(),null);
+    units[0].ai=false;
+    const prior=units[0].hp;
+    collectSupply();
+    assert.equal(units[0].hp-prior,Math.round(max*.10));
+    assert.equal(supply.state,'hit');
+    assert.ok(units[0].ammo.slice(1).every((value,i)=>value>0&&value<=arsenal(units[0])[i+1][3]));
+  }
+}
+`);
+console.log('Combat profile preference and migration, 6 chassis, 19 weapons, damage thresholds and proportional resupply passed.');

@@ -11,32 +11,29 @@ let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
 
-// Coordinates of the third tactical HUD cell in the 1100 × 510 canvas.
-const windHUDCell = {x: 562, y: 10, width: 240, height: 39};
+// Draw and target the same four cells in the original 1100 × 510 coordinate space.
+const tacticalHUD = {
+  sector: {x: 16, width: 340}, gravity: {x: 364, width: 190},
+  wind: {x: 562, width: 240}, round: {x: 810, width: 250},
+  top: 10, height: 39
+};
 
-function positionWindIndicator() {
-  const indicator = $('windIndicator');
-  const arena = indicator.parentElement;
-  const canvas = C.getBoundingClientRect();
-  const frame = arena.getBoundingClientRect();
+function hudCellCenter(name, canvas) {
   const scale = Math.min(canvas.width / W, canvas.height / H);
-  const x = canvas.left - frame.left - arena.clientLeft + (canvas.width - W * scale) / 2;
-  const y = canvas.top - frame.top - arena.clientTop + (canvas.height - H * scale) / 2;
-  indicator.style.left = `${x + windHUDCell.x * scale}px`;
-  const height = Math.max(21, windHUDCell.height * scale);
-  const top = Math.max(0, (windHUDCell.y + windHUDCell.height / 2) * scale - height / 2);
-  indicator.style.top = `${y + top}px`;
-  indicator.style.width = `${windHUDCell.width * scale}px`;
-  indicator.style.height = `${height}px`;
-  indicator.style.setProperty('--wind-scale', scale);
+  const cell = tacticalHUD[name];
+  return {
+    x: canvas.left + (canvas.width - W * scale) / 2 + (cell.x + cell.width / 2) * scale,
+    y: canvas.top + (canvas.height - H * scale) / 2 + (tacticalHUD.top + tacticalHUD.height / 2) * scale,
+    width: cell.width * scale, height: tacticalHUD.height * scale
+  };
+}
+
+function gravityReadout() {
+  return worlds[biome][1].toFixed(2) + ' g';
 }
 
 function updateWindIndicator() {
-  const conditions = windConditions();
-  $('windIndicatorValue').textContent = `${conditions.arrow} ${conditions.speed} km/h`;
-  $('windIndicatorSeverity').textContent = conditions.severity.toUpperCase();
-  $('windIndicatorBars').dataset.level = conditions.level;
-  $('windIndicator').style.setProperty('--wind-color', conditions.color);
+  $('windIndicator').textContent = 'Wind ' + windConditions().text;
 }
 
 function windConditions(acceleration = wind) {
@@ -65,8 +62,6 @@ function resetAtmosphere() {
   referenceTick = 0;
   aimCache = undefined;
   $('windWarning').hidden = true;
-  $('windIndicator').classList.remove('settled');
-  $('windIndicator').style.opacity = '';
 }
 
 function initializeWind() {
@@ -74,7 +69,7 @@ function initializeWind() {
   wind = selectWind();
   windDuration = 5 + Math.floor(Math.random() * 4);
   windRounds = 0;
-  showWindWarning('INITIAL ATMOSPHERIC CONDITIONS');
+  showWindWarning(true);
 }
 
 function restoreWindDuration(state) {
@@ -90,19 +85,20 @@ function completeWindRound() {
   wind = selectWind(wind);
   windDuration = 5 + Math.floor(Math.random() * 4);
   windRounds = 0;
-  showWindWarning('WIND SHIFT DETECTED');
+  showWindWarning(false);
 }
 
-function showWindWarning(title) {
+function showWindWarning(initial) {
   windWarning = 1;
-  $('windWarningTitle').textContent = title;
+  $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
+  $('gravityBriefing').hidden = !initial;
+  $('gravityWarningValue').textContent = gravityReadout();
   const conditions = windConditions();
   const overlay = $('windWarning');
   overlay.style.setProperty('--wind-color', conditions.color);
   $('windWarningValue').textContent = conditions.text;
   $('windWarningBars').dataset.level = conditions.level;
   overlay.hidden = false;
-  $('windIndicator').style.opacity = '0';
   playWindWarning();
 }
 
@@ -117,31 +113,36 @@ function tickAtmosphere() {
   if (++windWarning < duration) return;
   windWarning = 0;
   $('windWarning').hidden = true;
-  $('windIndicator').classList.remove('settled');
-  $('windIndicator').style.opacity = '';
   sync();
   schedule();
+}
+
+function animateBriefingReading(id, cell, canvas, eased, opacity) {
+  const reading = $(id);
+  const group = reading.parentElement;
+  if (group.hidden) return;
+  const origin = group.getBoundingClientRect();
+  const destination = hudCellCenter(cell, canvas);
+  const x = destination.x - origin.left - origin.width / 2;
+  const y = destination.y - origin.top - origin.height / 2;
+  const scale = Math.min(destination.width / origin.width, destination.height / origin.height, 1);
+  reading.style.transform = `translate3d(${x * eased}px, ${y * eased}px, 0) scale(${1 + (scale - 1) * eased})`;
+  reading.style.opacity = opacity;
 }
 
 function drawAtmosphere() {
   if (!windWarning) return;
   const overlay = $('windWarning');
-  const card = $('windWarningCard');
   const reduce = windMotionReduced();
   const progress = reduce ? 0 : clamp((windWarning - 104) / 47, 0, 1);
   const eased = progress * progress * (3 - 2 * progress);
-  const indicator = $('windIndicator');
-  const bounds = indicator.getBoundingClientRect();
-  const cellX = bounds.left + bounds.width / 2;
-  const cellY = bounds.top + bounds.height / 2;
-  const viewport = overlay.getBoundingClientRect();
-  const scale = Math.min(bounds.height / card.offsetHeight, bounds.width / card.offsetWidth);
-  card.style.transform = `translate(-50%, -50%) translate3d(${(cellX - viewport.width / 2) * eased}px, ${(cellY - viewport.height / 2) * eased}px, 0) scale(${1 - (1 - scale) * eased})`;
-  card.style.opacity = (reduce && windWarning >= 47 ? 0 : Math.min(1, windWarning / 12)) * (1 - clamp((progress - .83) / .17, 0, 1));
-  const settled = reduce ? windWarning >= 47 : windWarning >= 144;
-  indicator.style.opacity = settled ? '1' : '0';
-  indicator.classList.toggle('settled', settled);
-  overlay.style.setProperty('--frame-opacity', Math.min(1, windWarning / 16) * (1 - eased) * (reduce && settled ? 0 : 1));
+  const fadeIn = Math.min(1, windWarning / 12);
+  const visible = reduce && windWarning >= 47 ? 0 : fadeIn;
+  const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
+  const canvas = C.getBoundingClientRect();
+  animateBriefingReading('gravityBriefingReading', 'gravity', canvas, eased, visible * fadeOut);
+  animateBriefingReading('windBriefingReading', 'wind', canvas, eased, visible * fadeOut);
+  overlay.style.setProperty('--frame-opacity', visible * (1 - eased));
 }
 
 function referenceTrajectory(unit, slot) {

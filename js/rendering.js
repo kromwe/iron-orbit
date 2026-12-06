@@ -96,44 +96,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.9.9.1',
-    weapon: './assets/images/vanguard-weapon.png?v=2.9.9.1',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.9.9.1',
+    body: './assets/images/vanguard-body.png?v=2.9.10',
+    weapon: './assets/images/vanguard-weapon.png?v=2.9.10',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.9.10',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.9.9.1',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.9.9.1',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.9.9.1',
+    body: './assets/images/chassis/marauder-body.png?v=2.9.10',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.9.10',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.9.10',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.9.9.1',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.9.9.1',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.9.9.1',
+    body: './assets/images/chassis/titan-body.png?v=2.9.10',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.9.10',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.9.10',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.9.9.1',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.9.9.1',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.9.9.1',
+    body: './assets/images/chassis/longbow-body.png?v=2.9.10',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.9.10',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.9.10',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.9.9.1',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.9.9.1',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.9.9.1',
+    body: './assets/images/chassis/phantom-body.png?v=2.9.10',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.9.10',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.9.10',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.9.9.1',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.9.9.1',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.9.9.1',
+    body: './assets/images/chassis/behemoth-body.png?v=2.9.10',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.9.10',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.9.10',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -255,32 +255,45 @@ function drawAimReference() {
 }
 
 function healthHUD(u,i){if(u.hp<=0)return;let x=clamp(u.x,51,W-51),y=Math.max(75,ground(u.x)-132),ratio=clamp(u.hp/u.max,0,1),color=ratio>.6?'#75e5a8':ratio>.3?'#ffd16b':'#ff716c';g.save();g.fillStyle='#08121cbb';g.fillRect(x-49,y,98,31);g.textAlign='center';g.font='bold 11px monospace';g.fillStyle=i===turn?'#ffd19a':'#e5f0f5';g.fillText('P'+(i+1)+(u.ai?' CPU':'')+' · '+(u.hp<=0?'KO':Math.ceil(u.hp)+'/'+u.max),x,y+12);g.fillStyle='#263440';g.fillRect(x-43,y+18,86,7);g.fillStyle=color;g.fillRect(x-43,y+18,86*ratio,7);g.strokeStyle='#a5b7c688';g.strokeRect(x-43,y+18,86,7);g.restore()}
+function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff', level = null, severity = '') {
+  const {x, width} = cell;
+  const y = tacticalHUD.top;
+  const height = tacticalHUD.height;
+  poly([[x,y],[x+width-9,y],[x+width,y+9],[x+width,y+height],[x+9,y+height],[x,y+30]],
+    '#07172462', '#8bd3e777');
+  g.fillStyle = '#83d5e6';
+  g.fillRect(x+7,y+7,2,25);
+  g.textAlign = 'left';
+  g.shadowColor = '#071724';
+  g.shadowBlur = 5;
+  g.font = '10px monospace';
+  g.fillStyle = '#d0e7ee';
+  g.fillText(label,x+15,y+13);
+  if (severity) {
+    g.fillStyle = color;
+    g.fillText(severity.toUpperCase(),x+53,y+13);
+  }
+  g.font = 'bold ' + fontSize + 'px monospace';
+  g.fillStyle = color;
+  g.fillText(value,x+15,y+30);
+  if (level !== null) {
+    for (let bar = 0; bar < 5; bar++) {
+      g.globalAlpha = level > 0 && bar <= level ? 1 : .28;
+      const height = (bar + 1) * 4;
+      g.fillRect(x + width - 39 + bar * 6, y + 30 - height, 4, height);
+    }
+    g.globalAlpha = 1;
+  }
+}
+
 function battleHUD() {
   g.save();
-  const cells = [
-    ['PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 340],
-    ['GRAVITY', worlds[biome][1].toFixed(2) + ' g', 190],
-    [null, null, windHUDCell.width],
-    ['ROUND / BATTLE', String(combatRound).padStart(2, '0') + ' / ' + String(round).padStart(2, '0'), 250]
-  ];
-  let x = 16;
-  for (const [i, [label, value, width]] of cells.entries()) {
-    if (!label) { x += width + 8; continue; }
-    const y = windHUDCell.y;
-    poly([[x,y],[x+width-9,y],[x+width,y+9],[x+width,y+39],[x+9,y+39],[x,y+30]], '#07172462', '#8bd3e777');
-    g.fillStyle = '#83d5e6';
-    g.fillRect(x+7,y+7,2,25);
-    g.textAlign = 'left';
-    g.shadowColor = '#071724';
-    g.shadowBlur = 5;
-    g.font = '10px monospace';
-    g.fillStyle = '#d0e7ee';
-    g.fillText(label,x+15,y+13);
-    g.font = 'bold ' + (i === 0 ? 14 : 18) + 'px monospace';
-    g.fillStyle = '#e1f8ff';
-    g.fillText(value,x+15,y+30);
-    x += width + 8;
-  }
+  const conditions = windConditions();
+  drawTacticalHUDCell(tacticalHUD.sector, 'PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 14);
+  drawTacticalHUDCell(tacticalHUD.gravity, 'GRAVITY', gravityReadout());
+  drawTacticalHUDCell(tacticalHUD.wind, 'WIND', `${conditions.arrow} ${conditions.speed} km/h`, 18, conditions.color, conditions.level, conditions.severity);
+  drawTacticalHUDCell(tacticalHUD.round, 'ROUND / BATTLE',
+    String(combatRound).padStart(2, '0') + ' / ' + String(round).padStart(2, '0'));
   g.restore();
 }
 
@@ -386,4 +399,4 @@ function drawWeaponDischarge(visual) {
   g.restore();
 }
 
-function preview(){let oldG=g,oldTerrain=terrain;g=$('preview').getContext('2d');terrain=Array(W).fill(100);try{g.clearRect(0,0,420,300);let bg=g.createLinearGradient(0,0,0,300);bg.addColorStop(0,'#142d40');bg.addColorStop(1,'#080f18');g.fillStyle=bg;g.fillRect(0,0,420,300);g.strokeStyle='#38546444';for(let x=0;x<420;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,300);g.stroke()}for(let y=0;y<300;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(420,y);g.stroke()}g.save();g.translate(210,260);g.scale(2.35,2.35);g.translate(-100,-100);let t=+$('chassis').value;mech({x:100,t,hp:types[t][1],angle:25},0);g.restore();$('previewInfo').textContent=arsenal({t}).map(w=>w[0]+' · '+w[1]+' HP').join(' / ')+' | '+types[t][0]+' / '+types[t][1]+' HP · '+([2,3,5].includes(t)?'Turret':'Handheld rifle');}finally{g=oldG;terrain=oldTerrain;}}
+function preview(){let oldG=g,oldTerrain=terrain;g=$('preview').getContext('2d');terrain=Array(W).fill(100);try{g.clearRect(0,0,420,300);let bg=g.createLinearGradient(0,0,0,300);bg.addColorStop(0,'#142d40');bg.addColorStop(1,'#080f18');g.fillStyle=bg;g.fillRect(0,0,420,300);g.strokeStyle='#38546444';for(let x=0;x<420;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,300);g.stroke()}for(let y=0;y<300;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(420,y);g.stroke()}g.save();g.translate(210,260);g.scale(2.35,2.35);g.translate(-100,-100);let t=+$('chassis').value;mech({x:100,t,hp:types[t][1],angle:25},0);g.restore();$('previewInfo').textContent=arsenal({t}).map(w=>w[0]+' · '+w[1]+' HP').join(' / ')+' | '+types[t][0]+' / '+chassisMaxHealth(t,menuCombatProfile())+' HP · '+([2,3,5].includes(t)?'Turret':'Handheld rifle');}finally{g=oldG;terrain=oldTerrain;}}

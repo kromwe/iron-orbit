@@ -79,9 +79,18 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   linear-gradient(currentColor,currentColor) bottom right/42px 2px,
   linear-gradient(currentColor,currentColor) bottom right/2px 42px,
   repeating-linear-gradient(transparent 0 11px,#abc2d011 12px);background-repeat:no-repeat}
-#windWarningCard {position:absolute;left:50%;top:50%;width:min(460px,calc(100vw - 42px));padding:clamp(10px,3vmin,28px);text-align:center;border:1px solid currentColor;background:#081721e8;box-shadow:0 0 24px #071118aa;opacity:0}
-#windWarningCard h2 {font:700 clamp(16px,4vmin,28px) monospace;letter-spacing:.11em;margin:.6em 0}
-#windWarningValue {font:700 clamp(16px,5vmin,32px) monospace;color:inherit}
+#windWarningCard {position:absolute;left:50%;top:50%;width:min(690px,calc(100vw - 34px));padding:clamp(10px,3vmin,24px);transform:translate(-50%,-50%);text-align:center;isolation:isolate}
+#windWarningCard::before {content:"";position:absolute;inset:0;z-index:-1;border:1px solid currentColor;background:#081721e8;box-shadow:0 0 24px #071118aa;opacity:var(--frame-opacity)}
+#windWarningCard > small,#windWarningCard h2 {opacity:var(--frame-opacity)}
+#windWarningCard h2 {font:700 clamp(14px,3.5vmin,26px) monospace;letter-spacing:.08em;margin:.6em 0}
+.atmosphere-readings {display:flex;justify-content:center;gap:clamp(6px,3vw,22px);margin:10px 0}
+.atmosphere-slot {display:grid;flex:1 1 0;min-width:0;max-width:290px}
+.atmosphere-slot[hidden] {display:none}
+.atmosphere-reading {display:grid;align-content:start;gap:5px;min-height:82px;padding:7px 3px;opacity:0}
+.atmosphere-reading > small {font:700 clamp(9px,2vmin,12px) monospace;color:#b0cbd9;letter-spacing:.1em}
+.atmosphere-reading > strong {font:700 clamp(13px,3.4vmin,25px) monospace;color:inherit}
+#gravityBriefingReading {color:#aee5fc}
+.hud-accessible {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .wind-bars {height:24px;display:flex;gap:4px;align-items:end;justify-content:center;margin:10px 0}
 .wind-bars i {display:block;width:12px;height:calc(5px + 3px * var(--bar));background:currentColor;opacity:.22}
 .wind-bars i:nth-child(1) {--bar:1}
@@ -94,15 +103,35 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 .wind-bars[data-level="3"] i:nth-child(-n+4),
 .wind-bars[data-level="4"] i {opacity:1}
 
-/* Align the HTML readout with the wind cell in the letterboxed Canvas HUD. */
-.wind-indicator {
-  position:absolute;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;
-  align-items:center;padding:0 clamp(2px,calc(8px * var(--wind-scale,1)),8px);
-  pointer-events:none;border:1px solid #8bd3e777;background:#071724b5;
-  color:var(--wind-color,#b1c8d6);font:700 clamp(7.5px,calc(15px * var(--wind-scale,1)),16px) monospace;
+.deployment-options {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.deployment-options #openManual {min-height:44px}
+.dev-mode {display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;background:#101f2c;border:1px solid #426478;font:700 12px monospace;color:#cde3ed}
+.dev-mode input {appearance:none;width:38px;height:22px;border-radius:20px;border:1px solid #628297;background:#213645;margin:0;cursor:pointer}
+.dev-mode input::before {content:"";display:block;width:14px;height:14px;margin:3px;border-radius:50%;background:#aec8d4}
+.dev-mode input:checked {border-color:#eab77c;background:#684929}
+.dev-mode input:checked::before {transform:translateX(15px);background:#ffcf91}
+.dev-mode:has(input:checked),.deployment-options:has(input:checked) #devModeDescription,#battleDevMode {color:#ffcb85}
+#battleDevMode {font:700 10px monospace;letter-spacing:.05em}
+#fieldManual {box-sizing:border-box;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;color:#dbe9f0;background:#111d28;border:1px solid #54839b;box-shadow:0 12px 40px #000a}
+#fieldManual[open] {display:flex;flex-direction:column}
+#fieldManual::backdrop {background:#050b12ca}
+.manual-header {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:#162b39;border-bottom:1px solid #395e74}
+.manual-header h2 {margin:0;color:#e6f7ff;font:700 clamp(13px,3vw,22px) monospace;letter-spacing:.09em}
+.manual-contents {display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 16px;color:#9bd6eb;font:700 13px monospace;border-bottom:1px solid #304f61}
+#fieldManual select {min-height:38px;max-width:100%;background:#203643;color:#e7f5fb;border:1px solid #4f7489;padding:3px 7px}
+#manualPage {min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 16px 16px;line-height:1.45}
+#manualPage h3 {margin:0 0 10px;font:700 19px monospace;color:#c4efff}
+#manualPage h4 {margin:0;color:#e0f4fd;font-size:15px}
+#manualPage p,#manualPage ol {margin:7px 0}
+#manualPage li {margin-bottom:7px}
+#manualPage dl {display:grid;grid-template-columns:minmax(78px,auto) minmax(0,1fr);gap:3px 10px;margin:8px 0;font-size:.9em}
+#manualPage dt {color:#acccde}
+#manualPage dd {margin:0}
+.manual-card {display:grid;grid-template-columns:minmax(48px,105px) minmax(0,1fr);gap:12px;margin:8px 0;padding:9px;background:#142533;border-left:2px solid var(--manual-accent,#5696ae)}
+.manual-card img {width:100%;height:76px;object-fit:contain;align-self:start}
+.submunition-art img {height:42px}
+@media(max-width:500px) {
+  .manual-card {grid-template-columns:54px minmax(0,1fr);gap:7px}
+  #manualPage dl {grid-template-columns:minmax(74px,auto) minmax(0,1fr)}
+  #manualPage {padding:8px 10px 12px}
 }
-.wind-indicator small {grid-column:1;grid-row:1;font:inherit;font-size:.8em;color:#d0e7ee}
-.wind-indicator strong {grid-column:1/-1;grid-row:2;white-space:nowrap;letter-spacing:-.025em}
-.wind-indicator .wind-bars {grid-column:2;grid-row:1;height:.8em;margin:0;gap:.12em}
-.wind-indicator .wind-bars i {width:.27em;height:calc(.15em + .12em * var(--bar))}
-.wind-indicator.settled {border-color:currentColor;box-shadow:0 0 12px currentColor}

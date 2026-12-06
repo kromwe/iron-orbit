@@ -48,5 +48,50 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.9.9.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.9.10';
+}
+
+
+const combatProfiles = Object.freeze({
+  development: Object.freeze({healthMultiplier: 1}),
+  standard: Object.freeze({healthMultiplier: 3})
+});
+const combatProfileVersion = 1;
+const developmentPreferenceKey = 'ironOrbitDevMode';
+let battleProfile = 'development';
+let sessionProfile;
+
+function menuCombatProfile() {
+  if (sessionProfile) return sessionProfile;
+  try {
+    if (localStorage.getItem(developmentPreferenceKey) === 'on') return 'development';
+  } catch {}
+  return 'standard';
+}
+
+function setMenuCombatProfile(enabled) {
+  sessionProfile = enabled ? 'development' : 'standard';
+  try { localStorage.setItem(developmentPreferenceKey, enabled ? 'on' : 'off'); } catch {}
+}
+
+function checkpointCombatProfile(profile) {
+  return profile === 'standard' ? 'standard' : 'development';
+}
+
+function chassisMaxHealth(chassis, profile) {
+  return types[chassis][1] * combatProfiles[profile].healthMultiplier;
+}
+
+const weaponCategories = ['Standard shell', 'Wide explosive', 'Triple spread', 'Energy pulse', 'Focused heavy impact'];
+
+function weaponFlightDescription(category) {
+  return category === 2 ? 'Fires three ballistic shots at once in a spread.' :
+    'Single ballistic shot. Gravity and wind affect flight.';
+}
+
+const damageHealthThresholds = [.25, .50, .75];
+const supplyTuning = {eligibleFraction: .35, minRepairPercent: 5, maxRepairPercent: 25};
+
+function splashReach(radius) {
+  return radius + 22;
 }

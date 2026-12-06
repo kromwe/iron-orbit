@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.9.10 — Development Mode, extended combat and Field Manual
+
+- Add optional original-health DEV MODE and default Standard combat with triple chassis HP. Weapon damage and ammunition keep their original values.
+- Lock combat profiles to local battles and whole campaigns. Migrate earlier saves as original-health battles.
+- Add an offline Field Manual with both web control profiles, six chassis, and 19 weapons. Precache the release in v18.
+
+- Match all tactical HUD frames and keep them visible during warnings. The initial briefing independently delivers gravity and wind to their HUD cells.
+
 ## v2.9.9.1 — Wind HUD refinements
 
 - Return the wind readout to its original tactical HUD slot between gravity and round.

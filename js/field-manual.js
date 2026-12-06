@@ -1,0 +1,169 @@
+'use strict';
+
+const controlProfiles = {
+  'web-touch': {
+    label: 'Touch', instructions: [
+      'Tap a weapon card to select it. Hold it for about half a second for a temporary inspection, or tap ⓘ to keep the panel open. Tap outside the panel to close it.',
+      'Drag the Angle and Power sliders, then tap Fire. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
+    ]
+  },
+  'web-desktop': {
+    label: 'Mouse / keyboard', instructions: [
+      'Click a weapon card to select it. Hover for a temporary inspection or click ⓘ to keep the panel open. Click outside or press Escape to dismiss it.',
+      'Use the sliders, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
+      'Click Menu or press Escape to pause. Escape also resumes from pause. Tab moves between controls.'
+    ]
+  }
+};
+
+const manualParagraphs = paragraphs => paragraphs.map(text => `<p>${text}</p>`).join('');
+const manualFacts = rows => `<dl>${rows.map(([name,value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('')}</dl>`;
+
+function manualChassis() {
+  return types.map(([name, base, color], t) => {
+    const [, ...weapons] = arsenal({t});
+    return `<section class="manual-card" style="--manual-accent:${color}">
+      <img src="${chassisArt[t].body}" alt="" loading="lazy">
+      <div><h4>${name}</h4>${manualFacts([
+        ['Base / development', base + ' HP'],
+        ['Standard', chassisMaxHealth(t, 'standard') + ' HP'],
+        ['Loadout', arsenal({t}).map(w => w[0]).join(', ')]
+      ])}
+      <p>${base === Math.max(...types.map(type => type[1])) ? 'Highest starting durability.' :
+        base === Math.min(...types.map(type => type[1])) ? 'Lowest starting durability.' : 'Mid-range starting durability.'}
+        ${weaponProfiles[weapons[0][0]].role} is its first specialist option.</p></div>
+    </section>`;
+  }).join('');
+}
+
+function manualWeaponEntries() {
+  return new Map(types.flatMap((_, t) => arsenal({t})).map(weapon => [weapon[0], weapon]));
+}
+
+function manualWeapons() {
+  const entries = [...manualWeaponEntries().values()];
+  return entries.map(([name, damage, radius, capacity, category]) => {
+    const {slug, role, splash, terrain, advantage, tradeoff} = weaponProfiles[name];
+    return `<section class="manual-card">
+      <img src="${weaponArtURL(slug)}" alt="" loading="lazy">
+      <div><h4>${name}</h4><p>${role}</p>${manualFacts([
+        ['Class', weaponCategories[category]],
+        ['Direct hit', damage + ' HP' + (category === 2 ? ' per projectile' : '')],
+        ['Splash', Math.round(damage * splash) + ' HP maximum per explosion, falling to zero at ' + splashReach(radius) + ' px'],
+        ['Blast / excavation', radius + ' px / ' + Math.round(terrain * 100) + '% of class strength'],
+        ['Starting ammunition', capacity === 999 ? 'Unlimited' : capacity]
+      ])}
+      <p>${weaponFlightDescription(category)}</p>
+      <p><strong>Best use</strong> ${advantage}</p><p><strong>Trade-off</strong> ${tradeoff}</p></div>
+    </section>`;
+  }).join('') + `<section class="manual-card">
+    <div class="submunition-art"><img src="${weaponArtURL('hydra-submunition')}" alt="Hydra submunition" loading="lazy">
+    <img src="${weaponArtURL('cluster-submunition')}" alt="Shared spread submunition" loading="lazy"></div>
+    <div><h4>Spread submunitions</h4><p>Hydra Rockets have their own submunition art. Twin Siege Cannons and Cluster Barrage share the other design. Each spread fires three simulated shots, so their impacts can land separately.</p></div>
+  </section>`;
+}
+
+function manualAtmosphere() {
+  const thresholds = new Map();
+  for (let step = 0; step <= projectileTuning.maxWindSteps; step++) {
+    const conditions = windConditions(step * projectileTuning.windStep);
+    if (!thresholds.has(conditions.level)) thresholds.set(conditions.level, []);
+    thresholds.get(conditions.level).push(conditions.speed);
+  }
+  return manualParagraphs([
+    'Read the starting atmosphere before the first turn. Later wind changes arrive between rounds. The arrow shows the direction of push and the bars show relative strength. Calm has no directional push.',
+    'The wind display uses calibrated in-game km/h. Gravity changes the projectile arc. Wind shifts the shot sideways.'
+  ]) + manualFacts([...thresholds].map(([level, speeds]) => [
+    windSeverities[level][0], (speeds.length === 1 ? speeds[0] : speeds[0] + '–' + speeds.at(-1)) + ' km/h'
+  ]));
+}
+
+const fieldManualSections = [
+  ['Quick Start', () => `<ol>
+    <li>Choose Campaign or Local Multiplayer. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
+    <li>Deploy. In Campaign, choose a briefing action. Read the initial atmospheric conditions before the first turn.</li>
+    <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
+    <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
+  ['Game Modes', () => manualParagraphs([
+    'Campaign follows a series of mission briefings and battles. Choose a chassis and difficulty at Mission Control. Victories unlock the next mission. Losing your chassis ends the campaign. Save manually between shots.',
+    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+  ])],
+  ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
+    ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
+    </select></label><div id="manualControlDetails"></div>`],
+  ['Aiming and Firing', () => manualParagraphs([
+    'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle.',
+    'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
+    'Actual shots respond to local gravity and wind. Adjust angle and power based on previous shots. Spread ammunition fires three shots around the central aim.'
+  ])],
+  ['Atmospheric Conditions', manualAtmosphere],
+  ['Chassis Guide', manualChassis],
+  ['Weapons Guide', manualWeapons],
+  ['Damage and Destruction', () => manualParagraphs([
+    'The health display shows current and maximum HP. The bar and damage visuals follow the fraction of health remaining. Fresh impacts can add sparks and briefly visible damage feedback.',
+    `Below full health there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero HP it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
+  ])],
+  ['Resupply and Repairs', () => manualParagraphs([
+    `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% health or less. There is at most one visit per battle. AI fire cannot collect it.`,
+    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum health, capped at missing HP, and receive random specialist ammunition up to capacity. A temporary message reports the award. Resupply is never guaranteed.`
+  ])],
+  ['Saving and Loading', () => manualParagraphs([
+    'Open Menu between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',
+    'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat profile, health, ammunition and atmosphere. Older checkpoints keep their original health.'
+  ])],
+  ['Settings and Development Mode', () => manualParagraphs([
+    'Music Volume controls the theme in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible.',
+    'DEV MODE is optional and uses original health for rapid combat testing. Standard is the default and gives every chassis three times its base health while keeping weapon damage and ammunition intact.',
+    'The setting is stored on this device. New local battles and new campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
+  ])]
+];
+
+let selectedControlProfile = 'web-touch';
+
+function bindFieldManual() {
+  const dialog = $('fieldManual');
+  const contents = $('manualSection');
+  const page = $('manualPage');
+  const positions = new Map();
+  let previousSection;
+  for (const [i, [title]] of fieldManualSections.entries()) contents.add(new Option(title, i));
+  function render() {
+    if (previousSection !== undefined) positions.set(previousSection, page.scrollTop);
+    const [title, content] = fieldManualSections[+contents.value];
+    page.innerHTML = `<h3 id="manualHeading">${title}</h3>${content()}`;
+    previousSection = contents.value;
+    page.scrollTop = positions.get(previousSection) || 0;
+    const control = $('manualControlProfile');
+    if (control) {
+      control.value = selectedControlProfile;
+      const update = () => {
+        selectedControlProfile = control.value;
+        $('manualControlDetails').innerHTML = manualParagraphs(controlProfiles[selectedControlProfile].instructions);
+      };
+      control.onchange = update;
+      update();
+    }
+  }
+  contents.onchange = render;
+  $('openManual').onclick = () => {
+    dialog.showModal();
+    if (previousSection === undefined) render();
+  };
+  $('closeManual').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => $('openManual').focus());
+}
+
+function bindDevMode() {
+  const input = $('devMode');
+  const update = () => {
+    $('devModeState').textContent = input.checked ? 'ON' : 'OFF';
+    $('devModeDescription').textContent = input.checked ? 'Rapid combat testing' : 'Standard combat experience';
+  };
+  input.checked = menuCombatProfile() === 'development';
+  update();
+  input.onchange = () => {
+    setMenuCombatProfile(input.checked);
+    update();
+    if (battleArtReady) preview();
+  };
+}

@@ -11,8 +11,9 @@ for (const file of ['config', 'atmosphere', 'collision', 'terrain', 'combat', 'r
 }
 run(`
 const W=1100, H=510;
+let g;
 let terrain=Array(W).fill(410), units=[], turn=0, wind=0, gravity=.23, shots=[];
-let paused=false, busy=false, over=false, mode='local', round=1, combatRound=1, campaign=null, notice='';
+let paused=false, busy=false, over=false, mode='local', biome='Highlands', round=1, combatRound=1, campaign=null, notice='';
 let soundCount=0, schedules=0;
 const nodes={};
 const $=id=>nodes[id]??={dataset:{}, style:{setProperty(){}},classList:{remove(){}}};
@@ -64,6 +65,8 @@ assert.equal(soundCount,600);
 assert.equal(windWarning,1);
 assert.equal($('windWarningTitle').textContent,'INITIAL ATMOSPHERIC CONDITIONS');
 assert.equal($('windWarningValue').textContent,windConditions().text);
+assert.equal($('gravityWarningValue').textContent,'1.00 g');
+assert.equal($('gravityBriefing').hidden,false);
 const startingWind=wind, startingDuration=windDuration, startingRound=combatRound, startingSeed=seed;
 completeWindRound();
 for(let i=0;i<181;i++)tickAtmosphere();
@@ -98,6 +101,7 @@ for(const duration of durations){
   assert.ok(Math.abs(wind-original)>=.003-1e-9);
   assert.equal(windWarning,1);
   assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
+  assert.equal($('gravityBriefing').hidden,true);
   assert.equal(windRounds,0);
   const count=soundCount;
   finish(); assert.equal(combatRound,duration+1);
@@ -105,6 +109,33 @@ for(const duration of durations){
   for(let i=0;i<181;i++)tickAtmosphere();
   assert.equal(seed,nextSeed); assert.equal(soundCount,count); assert.equal(windWarning,0);
 }
+
+const hudCommands=[];
+g=new Proxy({}, {get:(_,key)=>(...args)=>hudCommands.push([key,...args]),set:()=>true});
+const recordedFrames=[];
+const originalPoly=poly;
+poly=(points,fill,stroke)=>recordedFrames.push({points,fill,stroke});
+wind=.012;
+for(const phase of [0,25,127,151,179]){
+  windWarning=phase;
+  recordedFrames.length=0; hudCommands.length=0;
+  battleHUD();
+  assert.equal(recordedFrames.length,4);
+  for(const frame of recordedFrames){
+    assert.equal(frame.points.length,6);
+    assert.equal(frame.fill,'#07172462');
+    assert.equal(frame.stroke,'#8bd3e777');
+  }
+  assert.ok(hudCommands.some(([method,text])=>method==='fillText'&&text==='WIND'));
+  assert.ok(hudCommands.some(([method,text])=>method==='fillText'&&text==='→ 20 km/h'));
+  assert.ok(hudCommands.some(([method,text])=>method==='fillText'&&text==='STRONG'));
+  assert.equal(hudCommands.filter(([method])=>method==='fillRect').length,9);
+}
+poly=originalPoly;
+const fitted={left:10,top:20,width:1100,height:800};
+assert.deepEqual(hudCellCenter('gravity',fitted),{x:469,y:194.5,width:190,height:39});
+assert.deepEqual(hudCellCenter('wind',fitted),{x:692,y:194.5,width:240,height:39});
+
 restoreWindDuration({windDuration:8,windRounds:6});
 assert.equal(windDuration,8); assert.equal(windRounds,6);
 restoreWindDuration({});

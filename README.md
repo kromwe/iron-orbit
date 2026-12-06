@@ -12,6 +12,12 @@ The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle mark
 
 Run `node tests/tactical-aiming-wind.cjs` for muzzle, terrain, turn-wrap, scheduler, classification and migration checks. On physical iPad and iPhone, validate arc visibility, the wind alert, rotation while the warning moves, reduced motion, sound at zero music volume, and a Home Screen offline upgrade with a manual checkpoint.
 
+## Combat profiles and Field Manual
+
+Standard combat triples chassis HP. Enable **DEV MODE** in Mission Control for original-health battles. The choice is stored on the device and captured for each new local battle or campaign. A loaded checkpoint keeps its saved profile and HP.
+
+**INSTRUCTIONS** opens the offline Field Manual. Choose a topic in Contents and select Touch or Mouse / keyboard on the Controls page. Use Back or Escape to close the manual.
+
 ## Run locally
 
 From the repository root, run:

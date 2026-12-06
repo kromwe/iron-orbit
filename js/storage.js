@@ -6,7 +6,7 @@ let savedBattle = null;
 function checkpoint() {
   return {
     terrain, units, turn, wind, gravity, round, mode, biome, over,
-    combatRound, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
+    combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     weapon: +$('weapon').value,
   };
 }
@@ -76,6 +76,8 @@ function applyCheckpoint({state, raw, error}) {
   if (paused) closePause(false);
   token++;
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
+  battleProfile = checkpointCombatProfile(state.combatProfile);
+  if (campaign) campaign.combatProfile = battleProfile;
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   resetAtmosphere();
@@ -86,7 +88,7 @@ function applyCheckpoint({state, raw, error}) {
   delete supply.ttl;
   delete supply.message;
   delete supply.detail;
-  if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= .35)) supply = makeSupply();
+  if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
   $('mode').value = mode;

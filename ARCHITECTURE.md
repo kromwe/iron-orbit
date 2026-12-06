@@ -115,3 +115,13 @@ The existing manual checkpoint key gains `windDuration` and `windRounds`. Older 
 ## v2.9.9.1 wind HUD placement
 
 The permanent DOM indicator is anchored to the original third tactical cell of the letterboxed battlefield canvas. A resize observer maps the canvas coordinate rectangle to the displayed viewport, and the warning uses the resulting indicator bounds. A new deployment samples wind once, then starts the same presentation used by subsequent shifts. Checkpoint restore clears the warning, and pause preserves its clock. Cache v16 verifies the same 58 release resources and retires v15 after activation.
+
+## v2.9.10 combat profiles and manual
+
+`config.js` owns the two HP multipliers and the `ironOrbitDevMode` preference. Deployment initializes each unit’s HP and max from its base chassis exactly once. A campaign captures its profile at the first briefing and carries it through mission advancement. Checkpoints add the profile identifier and profile version; loading keeps saved HP, max and ammunition and never recalculates them. Checkpoints without a profile are development-equivalent. The preference is independent of a loaded battle.
+
+`field-manual.js` renders one selected section at a time into a native dialog and keeps section scroll offsets for the current page session. Shared gameplay prose is independent of the `controlProfiles` registry. Add a new control profile there when the corresponding platform input is implemented. Chassis stats come from `types` and the combat multiplier; weapon details come from `arsenal` and `weaponProfiles`, including the shared class and flight descriptions. Wind thresholds are derived with `windConditions`. Artwork uses the existing versioned paths and the browser image cache. The v18 service worker verifies 59 resources and retires both v16 and the earlier v17 review cache after clients close.
+
+### Atmospheric briefing refinements
+
+All four tactical HUD cells share a Canvas renderer for their chamfered panel, translucency, border, left rule and text layout. The DOM briefing animates its independent gravity and wind readings using centers derived from those same Canvas cell coordinates and the displayed letterbox. Its frame fades without moving. The permanent HUD remains present at every phase. The initial deployment displays gravity and wind from the new battle. Subsequent shifts reuse only the wind reading. Pause and checkpoint restore use the existing lifecycle.

@@ -87,11 +87,12 @@ function impact(shot, directHit = null) {
   const {x, y, w} = shot;
   const profile = weaponProfiles[name];
   let total = 0;
+  const reach = splashReach(radius);
   for (const unit of units) {
     if (unit.hp <= 0) continue;
     const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 - y);
-    if (unit !== directHit && distance >= radius + 22) continue;
-    const hit = unit === directHit ? damage : Math.round(damage * profile.splash * (1 - distance / (radius + 22)));
+    if (unit !== directHit && distance >= reach) continue;
+    const hit = unit === directHit ? damage : Math.round(damage * profile.splash * (1 - distance / reach));
     const actual = Math.min(unit.hp, hit);
     unit.hp -= actual;
     total += actual;
