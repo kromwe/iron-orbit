@@ -4,7 +4,7 @@
 
 - Fit a compact rounded shield to the installation and brighten its traveling electrical wave.
 - Lock command center armor until the six supporting structures have lost 60% of their combined health. Resolve unlocks after each complete attack and preserve the status through manual saves.
-- Add objective progress, blocked-hit feedback and the command exposure alert.
+- Add objective progress, blocked-hit feedback and the chamfered command vulnerability alert.
 - Update the offline release to cache v27.
 
 ## v2.12.0.2 — Fortress Integration and Animation

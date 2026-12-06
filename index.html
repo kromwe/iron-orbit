@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.12.0.3"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.12.0.3 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
-<link rel="stylesheet" href="./css/game.css?v=2.12.0.3" integrity="sha256-zh0rPFoGvI9xO0sS2oDGtMCVC/j2etkK9ymD/X2Z2+0=">
+<link rel="stylesheet" href="./css/game.css?v=2.12.0.3" integrity="sha256-0Dc+EgbclOEubrumqOU3GoifE3tkcp9Cnemf3xBr0uY=">
 <script>
   document.addEventListener('error', event => {
     if (!event.target.integrity) return;
@@ -39,6 +39,16 @@
     </div></div>
   </div>
   <div id="systemsBriefing" class="atmosphere-slot" hidden><div id="systemsBriefingReading" class="atmosphere-reading"><strong id="systemsWarningValue"></strong></div></div>
+  <div id="vulnerabilityBriefing" hidden>
+    <div id="vulnerabilityReading">
+      <small>TACTICAL UPDATE</small>
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+        <path d="M15 22V14a9 9 0 0 1 18 0v2M10 22h28v20H10zM24 29v6"/>
+      </svg>
+      <h2>COMMAND CENTER VULNERABLE</h2>
+      <p>ARMOR LOCK DISABLED</p>
+    </div>
+  </div>
   <small id="atmosphereFooter">BALLISTIC CONDITIONS UPDATED</small>
 </div></div><aside id="weaponIntel" aria-labelledby="weaponIntelTitle" hidden></aside><div id="weaponCards" role="group" aria-label="Weapon selection"></div><span id="weaponStats" style="font:12px monospace;color:#ffc184"></span><button id=fire>FIRE</button><button id=next hidden>Next battle</button><button id="menuBack" title="Pause game" aria-haspopup="dialog">MENU</button></section><p hidden>Angle 0° fires right; 180° fires left. Wind can shift between rounds and pushes shells in flight. Planet gravity changes projectile arcs. Select weapons, adjust angle and power, then fire. Intercept the supply ship to recover armor and ammunition. Campaign: complete eight to twelve missions. Keyboard: arrows adjust aim/power, space fires. Use Save Game in the pause menu between shots to save progress.</p><div id=log></div></div></main>
 <dialog id="fieldManual" aria-labelledby="manualTitle">
@@ -66,7 +76,7 @@
 <script src="./js/story.js?v=2.12.0.3" integrity="sha256-ii4hYOyHv0+QzLPD1h14TQvjXO5fCgtQbNj20LmMzrM="></script>
 <script src="./js/storage.js?v=2.12.0.3" integrity="sha256-RwYKVWp6t3kGnCWX4qQk6wIOj6H7rzp6DQuOyKbEliw="></script>
 <script src="./js/collision.js?v=2.12.0.3" integrity="sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU="></script>
-<script src="./js/atmosphere.js?v=2.12.0.3" integrity="sha256-WkM68nM1QkpjLHb3mkCjXL/yw9lHJsAA190uWVin7Fg="></script>
+<script src="./js/atmosphere.js?v=2.12.0.3" integrity="sha256-3jmk3wQ0lnc3wHV+eNsArkFw6H2OIKLQTCLC6P9vw2o="></script>
 <script src="./js/terrain.js?v=2.12.0.3" integrity="sha256-qS3Vf80J763gVJkV5jFM+U9uRaPvj9xWQb5a/Gs2dug="></script>
 <script src="./js/combat.js?v=2.12.0.3" integrity="sha256-x/O9BVJ5kH5cAbPzgbNFhNytWyaDBdFvueR547uycDE="></script>
 <script src="./js/ai.js?v=2.12.0.3" integrity="sha256-phDvSaLtQVdjyRSg4TM3T9NMdrtaDZzZH3bHDLqGTSI="></script>
@@ -76,7 +86,7 @@
 <script src="./js/ui.js?v=2.12.0.3" integrity="sha256-5Ps9p2wY7bGQBEBppzHxyspM9ztgsESI0BBQC3BnPd4="></script>
 <script src="./js/field-manual.js?v=2.12.0.3" integrity="sha256-ku7rXQqaKubTdI2KiMbfSHspjCX9bo4NIDfDt0GL05M="></script>
 <script src="./js/fortress-visuals.js?v=2.12.0.3" integrity="sha256-BYtjWRpkSxgQSCQJxVwsN28j2ZI52jIzjKR+PecCEf8="></script>
-<script src="./js/missions.js?v=2.12.0.3" integrity="sha256-YTOQwwHMeO4f08v0iJrmXPLJcQsXFnUSbzT+iHibC/k="></script>
+<script src="./js/missions.js?v=2.12.0.3" integrity="sha256-QBGknJBZlMhjbep2hzgaYT8jYB7IFUqeE7WU7ZEhZZc="></script>
 <script src="./js/game.js?v=2.12.0.3" integrity="sha256-76rdmERabxXDn4YA90DdLadbmm6lKQc98jx4qYLPyZg="></script>
 <script src="./js/audio.js?v=2.12.0.3" integrity="sha256-mb9bMzVnxIdW7e/INZENuqgJ7naVMx0ByLotlKq0+yI="></script>
 <script src="./js/register-sw.js?v=2.12.0.3" integrity="sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8="></script>

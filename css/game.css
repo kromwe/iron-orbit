@@ -177,3 +177,47 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   block-size: .65rem;
   vertical-align: middle;
 }
+
+#windWarning[data-presentation="vulnerability"] #windWarningCard {
+  top: var(--vulnerability-center-y, 50%);
+  padding: 0;
+}
+#windWarning[data-presentation="vulnerability"] #windWarningCard > :not(#vulnerabilityBriefing),
+#windWarning[data-presentation="vulnerability"] #windWarningCard::before { display: none; }
+#vulnerabilityReading {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  padding: clamp(14px, 3.5vmin, 32px);
+  color: #b4fff2;
+  opacity: 0;
+  --tactical-cut: polygon(17px 0, calc(100% - 17px) 0, 100% 17px, 100% calc(100% - 17px), calc(100% - 17px) 100%, 17px 100%, 0 calc(100% - 17px), 0 17px);
+}
+#vulnerabilityReading::before, #vulnerabilityReading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  clip-path: var(--tactical-cut);
+  background: #79f5e2;
+}
+#vulnerabilityReading::after {
+  inset: 2px;
+  z-index: -1;
+  background: linear-gradient(153deg, #123840f7, #081d2af7);
+}
+#vulnerabilityReading > small, #vulnerabilityReading > p {
+  color: inherit;
+  font: 700 clamp(11px, 2.3vmin, 18px) monospace;
+  letter-spacing: .12em;
+  margin: 0;
+}
+#vulnerabilityReading > svg { width: clamp(30px, 7vmin, 62px); }
+#windWarningCard #vulnerabilityReading h2 {
+  font-size: clamp(18px, 4.8vmin, 38px);
+  letter-spacing: .04em;
+  opacity: 1;
+  margin: .1em 0;
+}

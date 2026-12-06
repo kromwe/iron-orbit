@@ -4,7 +4,7 @@ const fortressFloor = 414;
 const fortressDeck = 399;
 const fortressMechScale = .70;
 const fortressEffect = {style: 'energy', color: '#84eaff', tone: 24};
-const commandExposedEvent = 'COMMAND CENTER EXPOSED';
+const commandVulnerableEvent = 'COMMAND CENTER VULNERABLE';
 const armorBlockedMessage = 'ARMOR LOCK — DAMAGE BLOCKED';
 
 // Collision bands are fractions of the intact sprite, with transparent margins and antennae excluded.
@@ -101,7 +101,7 @@ function settleFortressAttack() {
   armorBlockedThisAttack = false;
   if (missionState.commandUnlocked || !commandThresholdReached()) return;
   missionState.commandUnlocked = true;
-  missionEvents.add(commandExposedEvent);
+  missionEvents.add(commandVulnerableEvent);
 }
 
 function showArmorBlock(part, x, y) {
@@ -407,7 +407,7 @@ function updateMissionStatus() {
   const destroyed = fortressHP('command') === 0;
   const exposed = missionState.commandUnlocked;
   $('missionObjective').textContent = destroyed ? 'COMMAND CENTER DESTROYED' :
-    exposed ? 'COMMAND CENTER EXPOSED — DESTROY COMMAND CENTER' :
+    exposed ? 'COMMAND CENTER VULNERABLE — DESTROY COMMAND CENTER' :
       'COMMAND CENTER LOCKED — FORTRESS DAMAGE ' + Math.floor(progress) + '% / ' + threshold + '%';
   const meter = $('missionArmorProgress');
   meter.hidden = exposed || destroyed;

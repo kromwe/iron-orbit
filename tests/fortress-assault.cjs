@@ -11,6 +11,8 @@ for (const name of ['config','collision','terrain','combat','rendering','mech-da
 }
 run(`
 const W=1100,H=510;
+const rect=(left,top,width,height)=>({left,top,width,height});
+const C={getBoundingClientRect:()=>rect(0,84,1100,550)};
 let terrain, units, turn, wind, gravity, shots, paused=false, busy, over, mode='fortress', round=1,
   biome='Desert', combatRound, token=0, damageLabels, effects, particles, notice, campaign=null;
 let level='Medium', seed, checkpoints = new Map();
@@ -23,7 +25,8 @@ schedule=()=>{};
 let armorSounds=0;
 function playWeaponSound(profile){if(profile===fortressEffect)armorSounds++;}
 function playOrbitalSound(){}
-function playWindWarning(){}
+let briefingSounds=0;
+function playWindWarning(){briefingSounds++;}
 function recordMechHit(){}
 function beep(){}
 function setBattle(t=0, profile='development', startingSeed=123) {
@@ -178,16 +181,54 @@ for (const profile of Object.keys(combatProfiles)) {
   shots=[];
   finish();
   assert.equal(missionState.commandUnlocked,true);
-  assert.equal($('windWarningTitle').textContent,commandExposedEvent);
-  assert.equal(missionEvents.has(commandExposedEvent),false);
+  assert.equal($('vulnerabilityBriefing').hidden,false);
+  assert.equal($('windWarning').dataset.presentation,'vulnerability');
+  assert.equal(missionEvents.has(commandVulnerableEvent),false);
   settleFortressAttack();
-  assert.equal(missionEvents.has(commandExposedEvent),false);
+  assert.equal(missionEvents.has(commandVulnerableEvent),false);
   assert.equal(fortressBallisticDamage(actor,center,target,40,20,1),40);
   updateMissionStatus();
-  assert.match($('missionObjective').textContent,/COMMAND CENTER EXPOSED/);
+  assert.match($('missionObjective').textContent,/COMMAND CENTER VULNERABLE/);
   assert.equal($('missionArmorProgress').hidden,true);
 }
 console.log('Armor lock protects direct, split, splash and orbital attacks, unlocks at exactly 60% after the salvo, and notifies once in both profiles.');
+
+for(const reduced of [false,true]){
+  setBattle();
+  reducedWindMotion={matches:reduced};
+  const reading=$('vulnerabilityReading');
+  reading.parentElement=$('vulnerabilityBriefing');
+  reading.parentElement.getBoundingClientRect=()=>rect(200,250,700,200);
+  $('missionObjective').getBoundingClientRect=()=>rect(25,12,475,22);
+  showWindWarning(true);
+  const sounds=briefingSounds;
+  for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+  settleFortressAttack();
+  flushSystemsWarning();
+  assert.ok(missionEvents.has(commandVulnerableEvent),'queue vulnerability behind the current briefing');
+  assert.equal(briefingSounds,sounds);
+  for(let i=0;i<(reduced?64:179);i++)tickAtmosphere();
+  assert.equal(vulnerabilityBriefing,true);
+  assert.equal(windWarning,1);
+  assert.equal(briefingSounds,sounds+1);
+  paused=true;
+  for(let i=0;i<180;i++)tickAtmosphere();
+  assert.equal(windWarning,1);
+  paused=false;
+  for(let i=0;i<159;i++)tickAtmosphere();
+  assert.equal(vulnerabilityBriefing,true);
+  drawAtmosphere();
+  if(reduced)assert.equal(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
+  else assert.notEqual(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
+  for(let i=0;i<20;i++)tickAtmosphere();
+  assert.equal(vulnerabilityBriefing,false);
+  assert.equal(briefingSounds,sounds+1);
+  settleFortressAttack();
+  flushSystemsWarning();
+  assert.equal(windWarning,0,'no duplicate vulnerability briefing');
+}
+console.log('Vulnerability briefing queues, holds for three seconds, pauses and respects reduced motion.');
+
 
 
 function playerAim(actor, target) {
