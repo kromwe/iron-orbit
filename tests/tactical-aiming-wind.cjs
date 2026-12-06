@@ -19,6 +19,7 @@ const nodes={};
 const $=id=>nodes[id]??={dataset:{}, style:{setProperty(){}},classList:{remove(){}}};
 function playWindWarning(){soundCount++}
 function sync(){}
+function initializeTurn(){}
 function schedule(){schedules++}
 function clearResupplyNoticeForTurn(){}
 function unit(x,t,angle,power){return {x,t,angle,power,hp:100,facing:angle<=90?1:-1}}

@@ -4,13 +4,13 @@ const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
       'Tap a weapon card to select it. Hold it for about half a second for a temporary inspection, or tap ⓘ to keep the panel open. Tap outside the panel to close it.',
-      'Drag the Angle and Power sliders, then tap Fire. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
+      'Drag the Angle and Power sliders, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
   'web-desktop': {
     label: 'Mouse / keyboard', instructions: [
       'Click a weapon card to select it. Hover for a temporary inspection or click ⓘ to keep the panel open. Click outside or press Escape to dismiss it.',
-      'Use the sliders, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
+      'Each new human turn starts with Rail Mortar selected. Use the sliders, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
       'Click Menu or press Escape to pause. Escape also resumes from pause. Tab moves between controls.'
     ]
   }
@@ -95,7 +95,7 @@ const fieldManualSections = [
   ['Fortress Assault', () => manualParagraphs([
     'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
     'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon fires each defense turn.',
-    'Aim at the structures. The shield dome and foundation artwork do not block shells. Scorch marks and foundation damage reflect the fight, and a manual checkpoint preserves those marks.',
+    'Aim at the structures. The dynamic shield dome and foundation armor do not block shells. Damage effects show active fires and electrical faults. A manual checkpoint preserves scorch marks.',
     'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
   ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">

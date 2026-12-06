@@ -2,10 +2,10 @@
   "radar-destroyed": {
     "path": "assets/images/fortress/radar-destroyed.png",
     "size": [
-      180,
-      102
+      280,
+      187
     ],
-    "sha256": "a99c631967221663a2093ca0ce5020ba824700928178770e4584effba7131345",
+    "sha256": "407340f90ffaf7ead56f5ef983a968650fb2811a0066ee1cfb6d107360f063ed",
     "source": {
       "file": "radar-destroyed.webp",
       "sha256": "4ebf78d96668ac795fc176b9df2693e74f5d3feab9494f8b1f6c2ee6ce8e8c98",
@@ -13,31 +13,20 @@
         180,
         102
       ]
-    }
-  },
-  "shield-damaged": {
-    "path": "assets/images/fortress/shield-damaged.png",
-    "size": [
-      159,
-      51
-    ],
-    "sha256": "d26c235b0e1c07434b177cc58369fa27484b5afcb9a9536b59d42d4da1aa1b1a",
-    "source": {
-      "file": "shield-damaged.webp",
-      "sha256": "8c2f841fd21516765c7557ecd925f60e568dca788c614ba60407cb79fc604b7d",
-      "size": [
-        162,
-        51
-      ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "a99c631967221663a2093ca0ce5020ba824700928178770e4584effba7131345",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "foundation-moderate": {
     "path": "assets/images/fortress/foundation-moderate.png",
     "size": [
-      338,
-      55
+      450,
+      74
     ],
-    "sha256": "afc4b4078162f17a0c10d8d960639467c5d2c728d6e98997db2f34172a3e42ed",
+    "sha256": "a695981bfa7ab96f744e3c55407d91df8872859124b7d9bbcf2ce332898fbf30",
     "source": {
       "file": "foundation-moderate.webp",
       "sha256": "5121f31c28bcbc8efabe59116bac3bcc8dd1cbeebeb80b62c78822a5913005fc",
@@ -45,15 +34,20 @@
         340,
         63
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "afc4b4078162f17a0c10d8d960639467c5d2c728d6e98997db2f34172a3e42ed",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "power-generator-intact": {
     "path": "assets/images/fortress/power-generator-intact.png",
     "size": [
-      217,
-      134
+      280,
+      173
     ],
-    "sha256": "849c6a02da8707302ce973e438fb8f0ec404238e2a6469793115cf77eff311c8",
+    "sha256": "ddc91ceae80e87b6576c92b6ec729a849b41549dd7f5aee786d38401c4f4b489",
     "source": {
       "file": "power-generator-intact.webp",
       "sha256": "ccdb88f3e18587207e54abc3db9041f50f01fa015c394ba3901a7714b0892c2d",
@@ -61,6 +55,11 @@
         230,
         134
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "849c6a02da8707302ce973e438fb8f0ec404238e2a6469793115cf77eff311c8",
+      "atlasSha256": "6afca460d29c7d56eed628b68faf089538fb04db77e0bda1896aada0173b755a"
     }
   },
   "defense-turret-b-intact": {
@@ -82,10 +81,10 @@
   "foundation-heavy": {
     "path": "assets/images/fortress/foundation-heavy.png",
     "size": [
-      331,
-      55
+      450,
+      76
     ],
-    "sha256": "c1050157fd74ab2c329dc076784047b3139ec29976f66502ce30e42b75f42dc1",
+    "sha256": "0007568ee9ffff15e970e6f1ff4896046c6901dea15cda648a2355974b1285b9",
     "source": {
       "file": "foundation-heavy.webp",
       "sha256": "c2ce03f46bedd6d963c2dd7f5f30f1aa7be57bae63514c2c177b1f4f82c60bac",
@@ -93,15 +92,20 @@
         333,
         63
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "c1050157fd74ab2c329dc076784047b3139ec29976f66502ce30e42b75f42dc1",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "command-center-destroyed": {
     "path": "assets/images/fortress/command-center-destroyed.png",
     "size": [
-      273,
-      102
+      280,
+      101
     ],
-    "sha256": "14b6785dd67b3b0bbcbb12e53a2d5c66756cabf0781d430cd5ddc66d157d2789",
+    "sha256": "10e41035c3547b54d7138450e4565650b1eca1396c63378c4695c0364965a835",
     "source": {
       "file": "command-center-destroyed.webp",
       "sha256": "e094b23f86b911317a29d581acfc8a9a28239536d93d5871845018e1812b5862",
@@ -109,22 +113,11 @@
         285,
         102
       ]
-    }
-  },
-  "shield-overlay": {
-    "path": "assets/images/fortress/shield-overlay.png",
-    "size": [
-      150,
-      50
-    ],
-    "sha256": "a35832a4b698e669ded661f3292fc94f8b60043e1ce8d2bd8365ff8de98250e6",
-    "source": {
-      "file": "shield-overlay.webp",
-      "sha256": "12d610c0df07de9d9fa16b179e926ca23601eb4dce107cbbed436858034f5de5",
-      "size": [
-        162,
-        50
-      ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "14b6785dd67b3b0bbcbb12e53a2d5c66756cabf0781d430cd5ddc66d157d2789",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "khepri-assault-background": {
@@ -194,10 +187,10 @@
   "heavy-artillery-destroyed": {
     "path": "assets/images/fortress/heavy-artillery-destroyed.png",
     "size": [
-      203,
-      101
+      280,
+      136
     ],
-    "sha256": "70ce4734d5ea93d79ce49a8a94e0ae9be9fb8d22251ab2de75793295988b10b5",
+    "sha256": "fa0f9e08dbac9ab1881c1d9c74432e0f5eabae85f478075fc8d3ffa838bc0e33",
     "source": {
       "file": "heavy-artillery-destroyed.webp",
       "sha256": "5d6f0720826b04bd6404f8c784a5b92aadeaa08ba7e8baf9f8def5ac68f4ef36",
@@ -205,15 +198,20 @@
         225,
         102
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "70ce4734d5ea93d79ce49a8a94e0ae9be9fb8d22251ab2de75793295988b10b5",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "defense-turret-b-destroyed": {
     "path": "assets/images/fortress/defense-turret-b-destroyed.png",
     "size": [
-      141,
-      78
+      280,
+      106
     ],
-    "sha256": "9c185e23e66c10541b371d81296ac95a3b6a895356c8c641c809f270cc6921ec",
+    "sha256": "b184f5e7200810f72c2ece967378f012415ccf0295bf0315c0bb436a4ecab9e6",
     "source": {
       "file": "defense-turret-b-destroyed.webp",
       "sha256": "ff6ba33e8485295417354e5dc1b540e75ad7656b08f2493ad77c84f473f09cf8",
@@ -221,6 +219,11 @@
         180,
         102
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "9c185e23e66c10541b371d81296ac95a3b6a895356c8c641c809f270cc6921ec",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "shield-generator-intact": {
@@ -258,10 +261,10 @@
   "foundation-light": {
     "path": "assets/images/fortress/foundation-light.png",
     "size": [
-      327,
-      54
+      450,
+      74
     ],
-    "sha256": "04fa912017d63cd6f215bc0dbba4bbba7bda40c9b7066e85aebb31d9c1efd760",
+    "sha256": "540f43e5845b08fbd12d2e787d52357e5ed5a2e157aac3579c02771e7dfaefed",
     "source": {
       "file": "foundation-light.webp",
       "sha256": "2f77d3e3f8bb94187adf09bd006be486c9a7c9fdc39049e724daf40aabfa7e33",
@@ -269,6 +272,11 @@
         333,
         65
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "04fa912017d63cd6f215bc0dbba4bbba7bda40c9b7066e85aebb31d9c1efd760",
+      "atlasSha256": "6afca460d29c7d56eed628b68faf089538fb04db77e0bda1896aada0173b755a"
     }
   },
   "foundation": {
@@ -306,10 +314,10 @@
   "shield-generator-destroyed": {
     "path": "assets/images/fortress/shield-generator-destroyed.png",
     "size": [
-      227,
-      102
+      280,
+      100
     ],
-    "sha256": "5a57697b5b158170f4ef1ab6e7e375d617c577a6e0146f74d0b608b65e5c99ea",
+    "sha256": "80205d990b4ba67e1cd79712a37761360267ad9a4214092a0346a8d3e80375b6",
     "source": {
       "file": "shield-generator-destroyed.webp",
       "sha256": "319559a470df8a690606caf53ed45baba957a36351787c0c48d6f3976d857fa2",
@@ -317,31 +325,20 @@
         235,
         102
       ]
-    }
-  },
-  "shield-collapsing": {
-    "path": "assets/images/fortress/shield-collapsing.png",
-    "size": [
-      162,
-      44
-    ],
-    "sha256": "aeba34aa6c0a51e9064a1108435dfb8d7613f6199b3b71bed559d63d08f39928",
-    "source": {
-      "file": "shield-collapsing.webp",
-      "sha256": "1b48316497dab17b9d0a28c4d2c12902cda88f17eace5f381213754236d91e09",
-      "size": [
-        162,
-        48
-      ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "5a57697b5b158170f4ef1ab6e7e375d617c577a6e0146f74d0b608b65e5c99ea",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "power-generator-destroyed": {
     "path": "assets/images/fortress/power-generator-destroyed.png",
     "size": [
-      218,
-      102
+      280,
+      119
     ],
-    "sha256": "d419c369b51368844093f944d5194f4879ef7b121bd05dfe98d19d9663c7a320",
+    "sha256": "fca0bc160d5bd9ee03a735c2a38e84faa2cd6e4fd51f5af2b667bdab223e950d",
     "source": {
       "file": "power-generator-destroyed.webp",
       "sha256": "33a462ce15a5190c264166e64ce4f19753652da2f3d96e50894d8ef3ea7681b6",
@@ -349,15 +346,20 @@
         230,
         102
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "d419c369b51368844093f944d5194f4879ef7b121bd05dfe98d19d9663c7a320",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   },
   "defense-turret-destroyed": {
     "path": "assets/images/fortress/defense-turret-destroyed.png",
     "size": [
-      144,
-      83
+      280,
+      108
     ],
-    "sha256": "c99079946dc6c86763076b08af7fe1ef5d079fb42a2911b0e7ab9d92f9681b6f",
+    "sha256": "264eea23873591e6694ff2fb941abf2f45a923b370246f2e3c34fcffb2b5f867",
     "source": {
       "file": "defense-turret-destroyed.webp",
       "sha256": "bd5b9f1fb7f4a68a0bb241869c1579bda42a733e6b0bb34d34a839ac19ac0f42",
@@ -365,6 +367,11 @@
         170,
         102
       ]
+    },
+    "cleanedFrom": {
+      "method": "ImageGen effect removal from replacement atlas",
+      "referenceSha256": "c99079946dc6c86763076b08af7fe1ef5d079fb42a2911b0e7ab9d92f9681b6f",
+      "atlasSha256": "cd96a2f0845353cdd24bbb015441a53c1fc73cf65d6c2551ab446b11b01e143d"
     }
   }
 }

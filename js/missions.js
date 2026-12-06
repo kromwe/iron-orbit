@@ -19,21 +19,21 @@ const missionDefinitions = {
     powerMultiplier: .64,
     radarErrorMultiplier: 1.65,
     structures: [
-      {id:'radar', name:'Radar tower', x:457, width:71, height:99, wreck:[90,65], hp:55,
+      {id:'radar', name:'Radar tower', x:457, width:68, source:[114,124], seat:[.49,.96], wreckWidth:76, hp:55,
         shape:[[.25,.16,.70,.29],[.40,.29,.90,.43],[.24,.44,.72,.70],[.18,.70,.75,.90]]},
-      {id:'turretA', name:'Defense turret A', art:'defense-turret', x:541, width:92, height:75, wreck:[87,67], hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.006,.09]}},
-      {id:'shield', name:'Shield generator', art:'shield-generator', x:625, width:102, height:89, wreck:[102,72], hp:65,
+      {id:'turretA', name:'Defense turret A', art:'defense-turret', x:541, width:97, source:[145,83], seat:[.54,.92], wreckWidth:91, mount:9, hp:65,
+        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.011,.072]}},
+      {id:'shield', name:'Shield generator', art:'shield-generator', x:625, width:113, source:[220,103], seat:[.51,.94], wreckWidth:108, hp:65,
         shape:[[.36,.25,.65,.42],[.20,.42,.79,.58],[.14,.58,.86,.90]]},
-      {id:'command', name:'Command center', art:'command-center', x:734, width:133, height:113, wreck:[130,86], hp:120,
+      {id:'command', name:'Command center', art:'command-center', x:734, width:166, source:[285,147], seat:[.50,.88], wreckWidth:159, mount:12, hp:120,
         shape:[[.37,.18,.65,.39],[.27,.39,.73,.54],[.18,.54,.81,.66],[.12,.66,.87,.91]]},
-      {id:'power', name:'Power generator', art:'power-generator', x:835, width:97, height:91, wreck:[100,70], hp:65,
+      {id:'power', name:'Power generator', art:'power-generator', x:835, width:109, source:[280,173], seat:[.50,.95], wreckWidth:107, hp:65,
         shape:[[.35,.08,.58,.29],[.20,.29,.82,.52],[.16,.52,.84,.70],[.08,.70,.91,.89]]},
-      {id:'turretB', name:'Defense turret B', art:'defense-turret-b', x:915, width:90, height:77, wreck:[86,65], hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.009,.09]}},
-      {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1002, width:122, height:91, wreck:[119,78], hp:80,
+      {id:'turretB', name:'Defense turret B', art:'defense-turret-b', x:915, width:95, source:[148,82], seat:[.55,.92], wreckWidth:89, mount:9, hp:65,
+        shape:turretShape, attack:{damage:16, radius:43, muzzle:[.014,.061]}},
+      {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1002, width:131, source:[212,129], seat:[.55,.95], wreckWidth:126, mount:9, hp:80,
         shape:[[.25,.20,.59,.32],[.20,.32,.53,.65],[.12,.65,.75,.90]],
-        attack:{damage:25, radius:56, muzzle:[.01,.039]}}
+        attack:{damage:25, radius:56, muzzle:[.009,.062]}}
     ]
   }
 };
@@ -44,7 +44,7 @@ const fortressArt = new Map();
 
 function loadMissionArt() {
   const names = new Set(['foundation', 'foundation-light', 'foundation-moderate', 'foundation-heavy',
-    'foundation-impact', 'shield-overlay', 'shield-damaged', 'shield-collapsing', 'khepri-assault-background']);
+    'foundation-impact', 'khepri-assault-background']);
   for (const structure of missionDefinitions.fortress.structures) {
     const stem = structure.art || structure.id;
     names.add(stem + '-intact');
@@ -124,15 +124,33 @@ function fortressBriefing() {
   $('storyB').onclick = showMenu;
 }
 
-const fortressCollisionBodies = missionDefinitions.fortress.structures.map(part => ({
-    structure: part, x: part.x, y: fortressDeck, facing: part.attack ? -1 : 1,
-    width: part.width, height: part.height,
-    pieces: part.shape.map(([l,t,r,b]) => {
-      const left = (l - .5) * part.width, right = (r - .5) * part.width;
-      const top = (t - 1) * part.height, bottom = (b - 1) * part.height;
-      return [[left,top],[right,top],[right,bottom],[left,bottom]];
+function fortressFrame(part, wreck = null) {
+  const [sourceWidth,sourceHeight] = wreck ? [wreck.naturalWidth,wreck.naturalHeight] : part.source;
+  const width = wreck ? part.wreckWidth : part.width;
+  const height = width * sourceHeight / sourceWidth;
+  const [anchor,base] = wreck ? (part.wreckSeat || [.5,.98]) : part.seat;
+  return {x:part.x - width * anchor, y:fortressDeck - (part.mount || 0) - height * base, width, height};
+}
+
+function fortressDamageCenter(part) {
+  const frame = fortressFrame(part);
+  return {x:part.x, y:frame.y + frame.height * .62};
+}
+
+const fortressCollisionBodies = missionDefinitions.fortress.structures.map(part => {
+  const frame = fortressFrame(part);
+  // The broad phase uses the full registered sprite. Collision polygons use solid armor bands.
+  const x = frame.x + frame.width / 2;
+  const bottom = frame.y + frame.height;
+  return {
+    structure:part, x, y:bottom, facing:part.attack ? -1 : 1, width:frame.width, height:frame.height,
+    pieces:part.shape.map(([l,t,r,b]) => {
+      const left = (l - .5) * frame.width, right = (r - .5) * frame.width;
+      const top = (t - 1) * frame.height, end = (b - 1) * frame.height;
+      return [[left,top],[right,top],[right,end],[left,end]];
     })
-  }));
+  };
+});
 
 function structureBodies() {
   return fortressCollisionBodies.filter(body => fortressHP(body.structure.id) > 0);
@@ -157,20 +175,23 @@ function damageFortress(attacker, x, y, amountFor) {
       // A salvo earns the existing hit charge once. Each actual destruction earns the usual bonus.
       chargeOrbital(attacker, {hp: hp - hit}, direct, hit);
     }
-    const center = fortressDeck - part.height * .42;
+    const frame = fortressFrame(part);
+    const center = frame.y + frame.height * .50;
     damageLabels.push({x: part.x, y: center, hit, life: 80, color: shielded ? '#86eaff' : '#ffc080'});
     if (shielded || destroyed) {
-      effects.push({x: clamp(x, part.x - part.width/3, part.x + part.width/3),
-        y: clamp(y, fortressDeck - part.height, fortressDeck - 9), w:destroyed ? 1 : 3,
+      effects.push({x: clamp(x, frame.x + frame.width * .18, frame.x + frame.width * .82),
+        y: clamp(y, frame.y + 5, frame.y + frame.height * .78), w:destroyed ? 1 : 3,
         profile:destroyed ? weaponProfiles['Rail Mortar'] : fortressEffect,
         r:destroyed ? 36 : 25, age:0, life:destroyed ? 32 : 23});
     }
     if (destroyed) {
       missionEvents.add(part.name + ' destroyed');
+      recordFortressBurst(part);
       markFoundation(part.x, fortressDeck + 16, 40);
       if (part.id === 'command') startFortressVictory();
     }
   }
+  if (shielded && total > 0) recordShieldRipple(x, y);
   if (shielded && !fortressShielded()) {
     missionEvents.add('Shield disabled');
     fortressShieldCollapse = mechVisualTime();
@@ -182,7 +203,8 @@ function fortressBallisticDamage(attacker, shot, directHit, damage, radius, spla
   markFoundation(directHit?.x ?? shot.x, directHit ? fortressDeck + 9 : shot.y, radius * .67);
   return damageFortress(attacker, shot.x, shot.y, part => {
     const direct = part === directHit;
-    const distance = Math.hypot(part.x - shot.x, fortressDeck - part.height * .38 - shot.y);
+    const {x,y} = fortressDamageCenter(part);
+    const distance = Math.hypot(x - shot.x, y - shot.y);
     const amount = direct ? damage : damage * splash * Math.max(0, 1 - distance / splashReach(radius));
     return {amount, direct};
   });
@@ -209,7 +231,8 @@ function fortressLaunch(part, angle, power) {
   const radians = angle * Math.PI / 180;
   const speed = power * projectileTuning.speedPerPower;
   const [mx, my] = part.attack.muzzle;
-  return {x:part.x + (mx - .5) * part.width - 4, y:fortressDeck - (1 - my) * part.height,
+  const frame = fortressFrame(part);
+  return {x:frame.x + mx * frame.width - 2, y:frame.y + my * frame.height,
     vx:Math.cos(radians) * speed, vy:-Math.sin(radians) * speed, w:0, slot:0, age:0,
     defenseId:part.id};
 }
@@ -288,7 +311,7 @@ function drawFortressStatus() {
   for (const part of fortressStructures()) {
     const hp = fortressHP(part.id);
     if (hp <= 0) continue;
-    const y = fortressDeck - part.height - 9;
+    const y = fortressFrame(part).y - 9;
     const label = part.id.replace(/^turret/, 'turret ').toUpperCase();
     g.lineWidth = 4;
     g.strokeStyle = '#142230';
