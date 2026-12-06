@@ -130,6 +130,7 @@ function tickAtmosphere() {
   if (++windWarning < duration) return;
   windWarning = 0;
   $('windWarning').hidden = true;
+  if (typeof missionWarning !== 'undefined') missionWarning = false;
   flushSystemsWarning();
   sync();
   schedule();
@@ -157,7 +158,8 @@ function drawAtmosphere() {
   const visible = reduce && windWarning >= 47 ? 0 : fadeIn;
   const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
   if (systemsBriefing) {
-    const bounds = $('systemsStatus').getBoundingClientRect();
+    const destination = typeof missionWarning !== 'undefined' && missionWarning ? 'missionObjective' : 'systemsStatus';
+    const bounds = $(destination).getBoundingClientRect();
     animateBriefingReading('systemsBriefingReading', {
       x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2,
       width: bounds.width, height: bounds.height
@@ -201,20 +203,24 @@ function referenceTrajectory(unit, slot) {
 }
 
 function flushSystemsWarning() {
-  if (!systemsFailures.size || windWarning) return;
-  const summary = [...systemsFailures].map(([unit, failures]) =>
+  if (windWarning) return;
+  const fortressEvents = typeof missionEvents !== 'undefined' && missionEvents.size > 0;
+  if (!systemsFailures.size && !fortressEvents) return;
+  const summary = fortressEvents ? [...missionEvents].join(' / ') : [...systemsFailures].map(([unit, failures]) =>
     'P' + (units.indexOf(unit) + 1) + ' · ' + failures.join(', ')).join(' / ');
-  systemsFailures.clear();
-  if (over) return;
+  if (fortressEvents) missionEvents.clear();
+  else systemsFailures.clear();
+  if (over && !fortressEvents) return;
+  if (typeof missionWarning !== 'undefined') missionWarning = fortressEvents;
   systemsBriefing = true;
   windWarning = 1;
   $('windWarning').style.setProperty('--wind-color', '#ffb477');
-  $('windWarningTitle').textContent = 'COMPONENT FAILURE';
+  $('windWarningTitle').textContent = fortressEvents ? 'FORTRESS STATUS' : 'COMPONENT FAILURE';
   $('systemsWarningValue').textContent = summary;
   $('systemsBriefing').hidden = false;
   $('gravityBriefing').hidden = true;
   $('windBriefingSlot').hidden = true;
-  $('atmosphereFooter').textContent = 'SYSTEMS STATUS UPDATED';
+  $('atmosphereFooter').textContent = fortressEvents ? 'MISSION OBJECTIVE' : 'SYSTEMS STATUS UPDATED';
   $('windWarning').hidden = false;
   playWindWarning();
 }

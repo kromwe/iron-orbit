@@ -82,7 +82,7 @@ function chooseOrbitalTarget(u, enemies) {
 function predictAIContact(state, angle, power, offset = 0) {
   const facing = aimFacing(state.unit, angle);
   const actual = clamp(angle + offset, state.min, state.max);
-  const shot = launch(state.unit, actual, power, 0, facing);
+  const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, 0, facing);
   for (let tick = 0; tick < 450; tick++) {
     const x = shot.x, y = shot.y;
     advanceProjectile(shot);
@@ -182,6 +182,7 @@ function chooseBallisticAttack(state) {
 }
 
 function takeAITurn(u) {
+  if (typeof missionState !== 'undefined' && missionState) return takeFortressTurn(u);
   const living = units.filter(unit => unit.hp > 0);
   const enemies = living.filter(unit => unit !== u);
   if (!enemies.length) return;

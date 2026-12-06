@@ -36,9 +36,11 @@ const mechHitPieces = chassisSections.map((sections, type) => sections.map(secti
   convexHull(section).map(([x, y]) => [(x / 100 - .5) * mechSpriteWidths[type], (y / 100 - 1) * mechSpriteHeight])));
 
 function collisionBodies() {
-  return units.filter(unit => unit.hp > 0).map(unit => ({
+  const mission = typeof missionState !== 'undefined' && missionState;
+  const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index === 0)).map(unit => ({
     unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t,
   }));
+  return mission ? mechs.concat(structureBodies()) : mechs;
 }
 
 function segmentBoxTime(x, y, dx, dy, left, top, right, bottom, limit) {
@@ -102,7 +104,7 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
   const limit = Math.min(1, boundary);
   if (limit < 0) return null;
 
-  let kind, unit;
+  let kind, unit, structure;
   let time = s.age > projectileTuning.maxAge || Math.max(fromY, fromY + dy * limit) < terrainTop
     ? Infinity : terrainContactTime(fromX, fromY, dx, dy, limit);
   if (time !== Infinity) kind = 'terrain';
@@ -111,18 +113,19 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
     const minX = Math.min(fromX, s.x), maxX = Math.max(fromX, s.x);
     const minY = Math.min(fromY, s.y), maxY = Math.max(fromY, s.y);
     for (const body of bodies) {
-      if (s.age <= 5 && body.unit === shooter) continue;
-      const halfWidth = mechSpriteWidths[body.type] / 2;
+      if (s.age <= 5 && body.unit && body.unit === shooter) continue;
+      const halfWidth = (body.width || mechSpriteWidths[body.type]) / 2;
       if (maxX < body.x - halfWidth || minX > body.x + halfWidth ||
-          maxY < body.y - mechSpriteHeight || minY > body.y) continue;
+          maxY < body.y - (body.height || mechSpriteHeight) || minY > body.y) continue;
       const localX = (fromX - body.x) * body.facing;
       const localDX = dx * body.facing;
-      for (const polygon of mechHitPieces[body.type]) {
+      for (const polygon of (body.pieces || mechHitPieces[body.type])) {
         const candidate = segmentPolygonTime(localX, fromY - body.y, localDX, dy, polygon, Math.min(time, limit));
         if (candidate < time) {
           time = candidate;
           unit = body.unit;
-          kind = 'mech';
+          structure = body.structure;
+          kind = structure ? 'structure' : 'mech';
         }
       }
     }
@@ -134,10 +137,14 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
       time = intercept;
       kind = 'supply';
       unit = null;
+      structure = null;
     }
   }
 
-  return kind ? {kind, unit, x: fromX + dx * time, y: fromY + dy * time} : null;
+  if (!kind) return null;
+  const hit = {kind, unit, x: fromX + dx * time, y: fromY + dy * time};
+  if (structure) hit.structure = structure;
+  return hit;
 }
 
 const showCollisionGeometry = new URLSearchParams(location.search).get('debugCollision') === '1';
@@ -152,7 +159,7 @@ function drawCollisionGeometry() {
     g.save();
     g.translate(body.x, body.y);
     g.scale(body.facing, 1);
-    for (const polygon of mechHitPieces[body.type]) {
+    for (const polygon of (body.pieces || mechHitPieces[body.type])) {
       g.beginPath();
       polygon.forEach(([x,y], i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
       g.closePath();

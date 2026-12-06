@@ -32,7 +32,7 @@ for(const [name,weapon] of manual) {
   assert.ok(weaponProfiles[name] && guide.includes('<h4>'+name+'</h4>'));
   assert.equal(weapon.length,5);
 }
-assert.equal(fieldManualSections.length,11);
+assert.ok(fieldManualSections.some(([title])=>title==='Fortress Assault'));
 assert.equal(Object.keys(controlProfiles).length,2);
 const chassisGuide=manualChassis();
 for(let t=0;t<types.length;t++){

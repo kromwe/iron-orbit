@@ -147,3 +147,28 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 #match .weaponCard b {white-space:normal;overflow-wrap:anywhere;text-align:right}
 
 .wind-bars[hidden] {display:none}
+
+#missionPanel {
+  position: relative;
+  flex: 0 0 auto;
+  margin: .3rem 0;
+  padding: .3rem .55rem;
+  border: 1px solid #527681;
+  background: #091d27;
+  color: #e0f2f7;
+  font: .85rem/1.3 monospace;
+}
+#missionPanel summary { cursor: pointer; padding: .2rem 0; }
+#missionComponents {
+  position: absolute;
+  inset-inline: -1px;
+  top: 100%;
+  z-index: 2;
+  max-height: 35vh;
+  overflow: auto;
+  padding: .55rem;
+  white-space: pre-line;
+  columns: 2 18rem;
+  background: #091d27;
+  border: 1px solid #527681;
+}

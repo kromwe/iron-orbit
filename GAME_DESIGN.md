@@ -281,3 +281,9 @@ All 19 ballistic weapons were selected. Rail Mortar remained most used (185 of 3
 #### Balance proposal for separate approval
 
 Test Hydra Rockets at 28 direct HP per rocket instead of 25 if human playtests confirm the low value signal. Hold ammunition and chassis health for now. Re-run randomized Titan/Behemoth and Marauder matchups before making an armor recommendation. No damage, ammunition or health proposal is applied in v2.11.
+
+### Fortress Assault
+
+Destroy the command center on Khepri IX before losing your mech. In DEV, the radar has 55 HP, the two turrets, shield and power generator each have 65 HP, artillery has 80 HP, and the command center has 120 HP. Standard doubles structure HP while retaining the existing triple-health mech profile. The shield reduces damage by 28% until the shield generator or power generator is destroyed. Losing power reduces defense damage to 64% of normal. Losing radar multiplies aim error by 1.65.
+
+Each turret deals up to 16 HP per hit with a 43 px blast radius. Artillery deals up to 25 HP with a 56 px radius. Only one surviving gun fires per defense turn. Orbital damage falls off horizontally, capped at 44% of each structure's maximum health and 53 HP in DEV or 118 HP in Standard before shield reduction. The Rail Mortar remains unlimited and mech weapon statistics are unchanged.

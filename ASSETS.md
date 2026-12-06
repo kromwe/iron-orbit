@@ -43,3 +43,7 @@ The owner supplied the nine assets under `assets/environments/desert/`. The sour
 ## v2.10.1 supplied planetary pack
 
 The source manifest is `assets/environments/planetary-manifest.json`. All 39 supplied image hashes and byte counts are checked by the release test. Highlands mist, city ash, Frozen snow, Volcanic embers and Alien spores use the supplied transparent sprites. Lunar has no weather assets. Desert assets remain unchanged.
+
+## Fortress artwork
+
+The owner-supplied fortress package contains 17 WebP files, all verified against its SHA-256 manifest. The release uses 14 unchanged files. The two turrets share their intact and destroyed artwork. The optional gate, debris and alternate shield overlay were verified and left out of the release. The deployed asset manifest retains source hashes and canvas dimensions. Collision bands follow the opaque building masses and exclude antennae, dome and barrel tips. Wrecks retain the baked damage effects, with brief runtime impact effects on destruction.

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12 — Fortress Assaults
+
+- Add an independent solo Khepri IX assault and a reusable mission definition and checkpoint format.
+- Add seven destructible structures, power and radar dependencies, ballistic defenses, shielding, and Orbital Strike damage.
+- Add the fortress briefing, expandable objective and status panel, consolidated destruction alerts, and Field Manual instructions.
+- Verify and precache the supplied fortress sprites in cache v24.
+
 ## v2.11 — Combat AI and Balance
 
 - Add bounded tactical aim, weapon scoring, prior-shot and wind correction, and safer Orbital Strike choices.
