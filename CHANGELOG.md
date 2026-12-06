@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.7 — Victory Effects and Notification Priority
+
+- Draw brighter fortress fireballs, shockwaves and rising smoke in the foreground.
+- Resolve the protection notice after the attack, giving vulnerability priority.
+- Update the offline release to cache v31.
+
 ## v2.12.0.6 — Cinematic Fortress Destruction
 
 - After the winning attack settles, display a five-second fortress destruction sequence before Mission Victory. Surviving structures become cosmetic wrecks, with persistent fire and smoke.

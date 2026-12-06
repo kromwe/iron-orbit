@@ -97,17 +97,21 @@ function commandThresholdReached() {
   return supportingFortressDamage() >= missionDefinition().commandUnlockPercent;
 }
 
-function settleFortressAttack() {
-  if (missionState.commandUnlocked || !commandThresholdReached()) return;
-  missionState.commandUnlocked = true;
-  missionEvents.add(commandVulnerableEvent);
-}
+let protectedHitPending = false;
 
-function showArmorBlock(part, x, y) {
-  if (!missionState.armorNoticeSeen) {
+function settleFortressAttack() {
+  if (!missionState.commandUnlocked && commandThresholdReached()) {
+    missionState.commandUnlocked = true;
+    missionEvents.add(commandVulnerableEvent);
+  } else if (!missionState.commandUnlocked && protectedHitPending && !missionState.armorNoticeSeen) {
     missionState.armorNoticeSeen = true;
     queueTacticalInfo(armorBlockedMessage);
   }
+  protectedHitPending = false;
+}
+
+function showArmorBlock(part, x, y) {
+  if (!missionState.armorNoticeSeen) protectedHitPending = true;
   const frame = fortressFrame(part);
   effects.push({x:clamp(x, frame.x + 6, frame.x + frame.width - 6),
     y:clamp(y, frame.y + 6, frame.y + frame.height - 6),
@@ -116,6 +120,7 @@ function showArmorBlock(part, x, y) {
 }
 
 function resetMission(type = 'skirmish') {
+  protectedHitPending = false;
   missionEvents.clear();
   missionWarning = false;
   resetFortressVisuals();
