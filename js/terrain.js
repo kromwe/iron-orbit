@@ -1,5 +1,6 @@
 'use strict';
 
+let terrainRevision = 0;
 const excavationStrength = [.55, .75, .4, .45, 1.25];
 
 function excavateTerrain(x, y, radius, category, multiplier = 1) {
@@ -37,6 +38,7 @@ function excavateTerrain(x, y, radius, category, multiplier = 1) {
     excavated ||= terrain[left + i] < profile[i];
     terrain[left + i] = profile[i];
   }
+  if (excavated) terrainRevision++;
   return excavated;
 }
 

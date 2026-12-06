@@ -5,9 +5,9 @@ const assert=require('node:assert/strict');
 function engine(root){
   const nodes={weapon:{value:'0'},diff:{value:'Medium'}};
   const storage=new Map();
-  const c=vm.createContext({console, nodes, storage, performance, location:{search:""}, URLSearchParams, clearTimeout() {}, document:{getElementById:k=>nodes[k]??={}}, window:{}, setTimeout:cb=>{c.aiCallback=cb; return 1;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
+  const c=vm.createContext({console, nodes, storage, performance, location:{search:""}, URLSearchParams, clearTimeout() {}, matchMedia:()=>({matches:false}), document:{getElementById:k=>nodes[k]??={classList:{remove(){}},style:{}}}, window:{}, setTimeout:cb=>{c.aiCallback=cb; return 1;}, localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}});
   const evalIn=source=>vm.runInContext(source,c);
-  for(const file of ['config','collision','terrain','combat','ai','rendering','storage']){
+  for(const file of ['config','atmosphere','collision','terrain','combat','ai','rendering','storage']){
     const source = path.join(root, 'js', file + '.js');
     if (existsSync(source)) evalIn(readFileSync(source,'utf8'));
   }
@@ -74,8 +74,8 @@ next(`(() => {
   const start=commands.find(x=>x[0]==='moveTo'),end=commands.find(x=>x[0]==='lineTo');
   check(start[1]===begin.x&&start[2]===begin.y,'guide origin');
   const delta=[end[1]-start[1],end[2]-start[2]];
-  check(Math.abs(delta[0]*begin.vy-delta[1]*begin.vx)<1e-9,'guide direction');
-  return {length:Math.hypot(...delta),commands};
+  check(Math.abs(delta[0]*(begin.vy+projectileTuning.referenceGravity)-delta[1]*begin.vx)<1e-9,'guide initial direction under neutral gravity');
+  return {length:referenceTrajectory(u,0).points.reduce((length,point,i,points)=>i ? length+Math.hypot(point[0]-points[i-1][0],point[1]-points[i-1][1]) : 0,0),commands};
  };
  for(let t=0;t<6;t++)for(const a of [25,155]){
    const u=mechAt(500,t,a,20);
@@ -128,7 +128,8 @@ next(`(() => {
  storage.set('ironOrbit2Manual',JSON.stringify(imported));restore();
  check(Math.abs(wind+.018)<1e-10&&gravity===biomeGravity('Ruined city')&&units[0].angle===35,'legacy restore');
  saveCheckpoint();const current=JSON.parse(storage.get('ironOrbit2Manual'));
- check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => key !== 'weapon').sort()),'save schema');
+ check(JSON.stringify(Object.keys(imported).sort())===JSON.stringify(Object.keys(current).filter(key => !['weapon','windDuration','windRounds'].includes(key)).sort()),'save schema');
+ check(current.windDuration===5&&current.windRounds===0,'legacy wind duration migration');
  restore();check(wind===current.wind&&gravity===current.gravity,'current restore');
  console.log(samples+' exact trajectory cases, guide direction/length/visibility, '+count+' spread loadouts, save migration');
 })()`);

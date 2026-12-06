@@ -6,7 +6,7 @@ let savedBattle = null;
 function checkpoint() {
   return {
     terrain, units, turn, wind, gravity, round, mode, biome, over,
-    combatRound, campaign, supply, difficulty: $('diff').value,
+    combatRound, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     weapon: +$('weapon').value,
   };
 }
@@ -78,6 +78,8 @@ function applyCheckpoint({state, raw, error}) {
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
+  resetAtmosphere();
+  restoreWindDuration(state);
   supply ||= makeSupply();
   clearResupplyNotice();
   // Old checkpoints stored the banner alongside the aircraft state.

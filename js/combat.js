@@ -9,19 +9,6 @@ function biomeGravity(name) {
   return projectileTuning.referenceGravity * worlds[name][1];
 }
 
-function newWind() {
-  const previous = wind;
-  const {maxWindSteps, windStep, minWindChange} = projectileTuning;
-  do {
-    wind = Math.round(rnd(-maxWindSteps, maxWindSteps)) * windStep;
-  } while (Math.abs(wind - previous) < minWindChange);
-}
-
-function windReadout() {
-  if (!wind) return 'CALM';
-  return `${wind < 0 ? '←' : '→'} ${Math.abs(wind).toFixed(3)} px/tick²`;
-}
-
 function ground(x) {
   const position = clamp(x, 0, W - 1);
   const left = Math.floor(position);
@@ -72,7 +59,7 @@ function launch(u, angle, power, slot, facing) {
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || over || !u || u.hp <= 0 || !u.ammo[w]) return;
+  if (paused || busy || windWarning || over || !u || u.hp <= 0 || !u.ammo[w]) return;
 
   busy = true;
   u.hasFired = true;

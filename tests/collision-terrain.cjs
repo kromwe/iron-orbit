@@ -8,7 +8,7 @@ const {performance} = require('node:perf_hooks');
 
 const context = vm.createContext({console, performance, location:{search:''}, URLSearchParams});
 const run = source => vm.runInContext(source, context);
-for (const name of ['config','collision','terrain','combat','supply','ai','rendering']) {
+for (const name of ['config','atmosphere','collision','terrain','combat','supply','ai','rendering']) {
   run(readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'));
 }
 

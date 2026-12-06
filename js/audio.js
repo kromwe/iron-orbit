@@ -4,7 +4,7 @@ let audio;
 
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
-const themeUrl = './assets/audio/Iron_theme.wav?v=2.9.8';
+const themeUrl = './assets/audio/Iron_theme.wav?v=2.9.9';
 const musicVolumeKey = 'ironOrbitMusicVolume';
 const musicControls = ['menu', 'pause'].map(prefix => ({
   slider: document.getElementById(prefix + 'MusicVolume'),
@@ -148,5 +148,26 @@ function playWeaponSound(profile, event) {
       oscillator.disconnect();
       disconnectVoice();
     };
+  }
+}
+
+// Three onboard-computer tones sharing the effects output.
+function playWindWarning() {
+  if (!audio || audio.state !== 'running') return;
+  for (const [i, pitch] of [740, 980, 560].entries()) {
+    const start = audio.currentTime + i * .085;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(pitch, start);
+    oscillator.frequency.exponentialRampToValueAtTime(pitch * .86, start + .10);
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(.047, start + .012);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + .12);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + .12);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
   }
 }

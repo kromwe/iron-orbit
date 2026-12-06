@@ -67,3 +67,36 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   #match .weaponCard small {font-size:9px}
   #match .weaponInfoButton {min-width:30px}
 }
+
+#windWarning {position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--wind-color);--frame-opacity:0}
+#windWarning::before {content:"";position:absolute;inset:clamp(12px,4vmin,36px);opacity:var(--frame-opacity);background:
+  linear-gradient(currentColor,currentColor) top left/42px 2px,
+  linear-gradient(currentColor,currentColor) top left/2px 42px,
+  linear-gradient(currentColor,currentColor) top right/42px 2px,
+  linear-gradient(currentColor,currentColor) top right/2px 42px,
+  linear-gradient(currentColor,currentColor) bottom left/42px 2px,
+  linear-gradient(currentColor,currentColor) bottom left/2px 42px,
+  linear-gradient(currentColor,currentColor) bottom right/42px 2px,
+  linear-gradient(currentColor,currentColor) bottom right/2px 42px,
+  repeating-linear-gradient(transparent 0 11px,#abc2d011 12px);background-repeat:no-repeat}
+#windWarningCard {position:absolute;left:50%;top:50%;width:min(460px,calc(100vw - 42px));padding:clamp(10px,3vmin,28px);text-align:center;border:1px solid currentColor;background:#081721e8;box-shadow:0 0 24px #071118aa;opacity:0}
+#windWarningCard h2 {font:700 clamp(16px,4vmin,28px) monospace;letter-spacing:.11em;margin:.6em 0}
+#windWarningValue {font:700 clamp(16px,5vmin,32px) monospace;color:inherit}
+.wind-bars {height:24px;display:flex;gap:4px;align-items:end;justify-content:center;margin:10px 0}
+.wind-bars i {display:block;width:12px;height:calc(5px + 3px * var(--bar));background:currentColor;opacity:.22}
+.wind-bars i:nth-child(1) {--bar:1}
+.wind-bars i:nth-child(2) {--bar:2}
+.wind-bars i:nth-child(3) {--bar:3}
+.wind-bars i:nth-child(4) {--bar:4}
+.wind-bars i:nth-child(5) {--bar:5}
+.wind-bars[data-level="1"] i:nth-child(-n+2),
+.wind-bars[data-level="2"] i:nth-child(-n+3),
+.wind-bars[data-level="3"] i:nth-child(-n+4),
+.wind-bars[data-level="4"] i {opacity:1}
+
+.atmosphere-strip {display:flex;justify-content:flex-end;padding:3px 0}
+.wind-indicator {display:flex;gap:9px;align-items:center;min-height:25px;padding:3px 9px;background:#0b2233d9;border:1px solid #436c80;color:var(--wind-color,#b1c8d6);font:600 12px monospace}
+.wind-indicator small {font:10px monospace}
+.wind-indicator .wind-bars {height:15px;margin:0;gap:2px}
+.wind-indicator .wind-bars i {width:4px;height:calc(3px + 2px * var(--bar))}
+.wind-indicator.settled {border-color:currentColor;box-shadow:0 0 12px currentColor}

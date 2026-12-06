@@ -27,3 +27,7 @@ The generator prompts asked for transparent right-facing hard-surface game art, 
 ## Weapon and ammunition artwork
 
 The 21 RGBA PNGs in `assets/images/weapons/` are original OpenAI ImageGen illustrations, cropped and reduced to a maximum edge of 280 px. The in-flight sprite, thumbnail and intelligence panel reuse individual artwork. Two additional sprites represent Hydra and the other spread weapons’ submunitions. Rotating visuals, smoke, flashes and trails are drawn in Canvas. Firing, separation and impact sounds are original Web Audio synthesis in `js/audio.js`. The owner’s theme waveform is byte-identical to v2.9.7.
+
+## v2.9.9 atmosphere
+
+The reference dots and crosshair are Canvas strokes. The warning and strength bars use CSS and HTML. The wind cue is an original three-tone Web Audio sequence routed to the effects output. No new downloads are needed. Existing artwork and theme audio bytes are unchanged.

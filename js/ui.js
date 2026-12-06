@@ -1,6 +1,6 @@
 'use strict';
 
-function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';$('windHUD').textContent=windReadout();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
+function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
 function resultScreen(){let el=$('result');el.hidden=!over;if(!over)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?'Battlefield secured':'Combat unit destroyed')+' · '+worlds[biome][0]+' · Round '+combatRound;$('resultAction').textContent=advance?'NEXT BATTLE':'PLAY AGAIN / RESET';$('resultAction').onclick=()=>{if(advance){round++;briefing(true)}else if(mode==='campaign')briefing();else deploy()};}
 function sync(selected = +$('weapon').value){
@@ -8,9 +8,31 @@ function sync(selected = +$('weapon').value){
   const [min, max] = aimRange(units[turn]);
   $('angle').min = min;
   $('angle').max = max;
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&u.ammo[selected]?selected:0;let lock=busy||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&u.ammo[selected]?selected:0;let lock=busy||windWarning||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
 function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${['Standard shell','Wide explosive','Triple spread','Energy pulse','Focused heavy impact'][a[4]]}`;}
-function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish(){busy=false;let alive=units.filter(u=>u.hp>0);if(alive.length<=1){over=true;notice=alive.length?`P${units.indexOf(alive[0])+1} VICTORY${mode==='campaign'&&round===(campaign?.length||8)&&alive[0]===units[0]?' · CAMPAIGN COMPLETE':''}`:'Mutual destruction';}else if(mode==='campaign'&&units[0].hp<=0){over=true;notice='Campaign defeated'}else{let previous=turn;do{turn=(turn+1)%units.length}while(units[turn].hp<=0);clearResupplyNoticeForTurn(turn);if(turn<=previous){combatRound++;newWind()}}sync();schedule()}
+function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish() {
+  if (paused || shots.length || windWarning) return;
+  busy = false;
+  const alive = units.filter(unit => unit.hp > 0);
+  if (alive.length <= 1) {
+    over = true;
+    const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
+    notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
+  } else if (mode === 'campaign' && units[0].hp <= 0) {
+    over = true;
+    notice = 'Campaign defeated';
+  } else {
+    const previous = turn;
+    do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
+    clearResupplyNoticeForTurn(turn);
+    if (turn <= previous) {
+      combatRound++;
+      completeWindRound();
+    }
+  }
+  sync();
+  schedule();
+}
 
 function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
   if (inMatch && hasUnsavedProgress() &&
@@ -26,6 +48,7 @@ function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||wi
   if (paused) closePause(false);
   token++;
   inMatch = false;
+  resetAtmosphere();
   busy = false;
   resetMechVisuals();
   $('match').hidden = true;
@@ -170,7 +193,7 @@ function bindWeaponInspection(card, info, unit, slot) {
       suppressClick = false;
       return;
     }
-    if (paused || busy || over || unit.ai || !unit.ammo[slot]) return;
+    if (paused || busy || windWarning || over || unit.ai || !unit.ammo[slot]) return;
     $('weapon').value = slot;
     weaponStats();
     renderCards();
@@ -195,7 +218,7 @@ function renderCards() {
     card.className = 'weaponCard';
     card.type = 'button';
     card.setAttribute('aria-pressed', String(selected === slot));
-    card.setAttribute('aria-disabled', String(busy || over || unit.ai || !unit.ammo[slot]));
+    card.setAttribute('aria-disabled', String(busy || windWarning || over || unit.ai || !unit.ammo[slot]));
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
       <strong>${name}</strong><small>${damage} HP${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
       <b>${slot ? unit.ammo[slot] + '/' + capacity : '∞'}</b>`;
@@ -233,13 +256,13 @@ function bindControls() {
   $('next').onclick = () => {round++;briefing(true)};
   $('fire').onclick = () => fire();
   $('angle').oninput = () => {
-    if (paused) return;
+    if (paused || windWarning) return;
     setAimAngle(units[turn], +$('angle').value);
     $('angle').value = units[turn].angle;
     readouts();
   };
   $('power').oninput = () => {
-    if (paused) return;
+    if (paused || windWarning) return;
     units[turn].power = +$('power').value;
     readouts();
   };

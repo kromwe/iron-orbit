@@ -15,7 +15,7 @@ function pauseAI() {
 }
 
 function resumeAI() {
-  if (paused || !pendingAI || pendingAI.timer != null) return;
+  if (paused || windWarning || !pendingAI || pendingAI.timer != null) return;
 
   const job = pendingAI;
   job.due = performance.now() + job.remaining;
@@ -30,7 +30,7 @@ function resumeAI() {
 
 function schedule() {
   cancelAI();
-  if (over || !units[turn].ai) return;
+  if (windWarning || over || !units[turn].ai) return;
   pendingAI = {token, remaining: 800, due: 0, timer: null};
   resumeAI();
 }

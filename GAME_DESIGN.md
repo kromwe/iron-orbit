@@ -140,3 +140,19 @@ Splash previously used a multiplier of 1.00 for every weapon. It now multiplies 
 | Earthshaker | 85 | 75 | 2 | 1.00 → 1.05 | 1.00 → 1.25 | Space-clearing hits and terrain removal. Large self-damage and friendly-fire area. |
 | Seismic Bomb | 95 | 95 | 2 | 1.00 → 0.86 | 1.00 → 1.22 | Removing a broad section of cover. Reduced blast damage away from impact. |
 | Apocalypse Cannon | 125 | 50 | 1 | 1.00 → 0.70 | 1.00 → 1.18 | Maximum direct damage against a durable target. One round and weaker indirect damage. |
+
+## v2.9.9 tactical wind calibration
+
+Wind starts with a uniform selection among 37 acceleration steps from −0.018 to +0.018 Canvas pixels per tick squared. Each subsequent shift chooses uniformly among steps at least three increments from the previous acceleration. Calm is eligible when it satisfies that spacing. Each duration is independently uniform over five, six, seven and eight completed rounds. Destroyed units are skipped when turns wrap; burst shots and resupply do not increment the count.
+
+The HUD displays rounded `30 × |step| / 18` simulated km/h. Direction shows the projectile push; calm shows a dash. Limits and acceleration remain the same as in v2.9.8.
+
+| Label | Absolute acceleration steps | Displayed km/h range | Color |
+| --- | ---: | ---: | --- |
+| Calm | 0 | 0 | Blue-gray |
+| Light | 1–4 | 2–7 | Mint |
+| Moderate | 5–9 | 8–15 | Yellow |
+| Strong | 10–14 | 17–23 | Orange |
+| Severe | 15–18 | 25–30 | Red |
+
+The reference reticle shows terrain contact in standardized conditions. It ignores mechs, aircraft and local weather. Spread weapons use the middle trajectory for the reference. AI continues to use actual gravity and wind.

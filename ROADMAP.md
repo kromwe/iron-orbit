@@ -49,6 +49,10 @@ The remaining five chassis receive new bodies, separate weapon sprites, and wrec
 
 Adds weapon artwork, differentiated splash and excavation, tactical intelligence and combat presentation. Physical iPad acceptance follows pull request review.
 
-## v2.9.9 planned reference aiming arc
+## v2.9.9 tactical aiming and dynamic wind
 
-Investigate a curved ballistic reference through the estimated terrain impact point under standardized reference conditions. Actual gravity and wind will still change live shots. v2.9.8 retains the straight dotted ideal-condition guide.
+Adds a standardized, zero-wind curved reference and terrain reticle, with periodic wind shifts and a cockpit warning. Actual shots continue to depend on planetary gravity and current wind.
+
+## v2.10 planned environment and terrain improvements
+
+Evaluate improvements to environment variety and terrain presentation after v2.9.9 acceptance. Longer-term possibilities include Electron packaging and Steam Deck support.
