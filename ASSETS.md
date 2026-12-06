@@ -51,3 +51,7 @@ The owner-supplied fortress package contains 17 WebP files, all verified against
 ## Fortress replacement artwork (v2.12.0.1)
 
 All 23 source WebP files matched their supplied SHA-256 hashes and dimensions. The assault-only backdrop is byte-identical. The transparent sprites ship as cleaned PNGs. Processing removed stray sheet strips, detached fragments and dark key-edge residue. The runtime registers operational and wreck sprites to one deck with separate footprint dimensions and fits all four foundation variants to a common facade rectangle. The deployed manifest retains both source and release digests.
+
+## Fortress integration (v2.12.0.2)
+
+The foundation and wreck damage plates were edited to remove baked smoke, flames and electrical arcs while preserving wreckage and structural damage. The release manifest records the resulting hashes and the reference and edited-atlas digests. The three obsolete shield raster overlays were removed from the release. Canvas draws the new shield, and the approved Khepri IX backdrop is unchanged.

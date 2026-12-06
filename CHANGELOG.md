@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.2 — Fortress Integration and Animation
+
+- Align natural-ratio fortress sprites and wrecks to armored mounting points. Recalibrate collision and firing origins.
+- Replace baked damage effects with localized animation and calculate the Canvas shield from the installation silhouette.
+- Select Rail Mortar when a new human turn begins and restore the saved selection when loading a checkpoint.
+- Update the offline release to cache v26.
+
 ## v2.12.0.1 — Fortress Visual Overhaul
 
 - Replace the Khepri IX assault backdrop, all seven structure sprite pairs, shield states and foundation artwork.

@@ -6,7 +6,7 @@ const {join} = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({assert, console, performance, runSimulation: process.argv.includes('--simulate'), URLSearchParams, location:{search:''}});
 const run = script => vm.runInContext(script, context);
-for (const name of ['config','collision','terrain','combat','rendering','atmosphere','ai','supply','fortress-visuals','missions','storage','ui']) {
+for (const name of ['config','collision','terrain','combat','rendering','mech-damage','atmosphere','ai','supply','fortress-visuals','missions','storage','ui']) {
   run(readFileSync(join(__dirname, '../js', name + '.js'), 'utf8'));
 }
 run(`
@@ -49,6 +49,17 @@ for(const [fraction,stage] of [[.95,1],[.65,2],[.40,3],[.20,4]]){
 }
 missionState.health={...cleanHealth};
 assert.equal(collisionBodies().length,8);
+const frames=fortressStructures().map(part=>fortressFrame(part));
+const dome=fortressShieldGeometry(foundationBounds(),frames);
+for(const [i,frame] of frames.entries()){
+  assert.ok(Math.abs(frame.height/frame.width-fortressStructures()[i].source[1]/fortressStructures()[i].source[0])<1e-12);
+  for (const edge of [frame.x-9,frame.x+frame.width+9]) {
+    assert.ok(((edge-dome.x)/dome.rx)**4+((frame.y-11-dome.y)/dome.ry)**2<=1);
+  }
+}
+for(let i=0;i<20;i++)recordShieldRipple(600,300);
+assert.equal(shieldRipples.length,8);
+
 for (const part of fortressStructures()) {
   const hit=traceProjectile({x:part.x,y:fortressFloor+10,age:10},part.x,240,units[0],collisionBodies());
   assert.equal(hit?.structure,part,part.name);
@@ -57,7 +68,7 @@ for (const part of fortressStructures()) {
   assert.notEqual(graze?.structure,part,part.name+' transparent margin');
 }
 const part=fortressStructures().find(part=>part.id==='shield');
-const spot={x:part.x,y:fortressDeck-part.height*.38};
+const spot=fortressDamageCenter(part);
 assert.equal(fortressBallisticDamage(units[0],spot,part,40,48,1),29);
 assert.equal(fortressBallisticDamage(units[0],spot,null,40,48,1),29);
 assert.equal(fortressHP('command'),120);
@@ -122,7 +133,8 @@ function playerAim(actor, target) {
   for (let angle=18;angle<=76;angle+=2) for (let power=28;power<=maxFiringPower(actor);power+=1) {
     const hit=predictAIContact(state,angle,power);
     if (hit.structure===target) return {angle,power,direct:true};
-    const distance=Math.hypot(hit.x-target.x,hit.y-(fortressDeck-target.height*.38));
+    const center=fortressDamageCenter(target);
+    const distance=Math.hypot(hit.x-center.x,hit.y-center.y);
     const score=-distance;
     if (!best||score>best.score) best={angle,power,score};
   }
@@ -137,11 +149,64 @@ for (let t=0;t<types.length;t++) {
     assert.ok(playerAim(actor,part).direct,types[t][0]+' can reach '+part.name);
     if (!part.attack) continue;
     const shot=fortressLaunch(part,130,70);
-    assert.ok(shot.x<part.x-part.width*.45&&shot.y<fortressDeck-part.height*.86);
+    const frame=fortressFrame(part);
+    assert.ok(shot.x<frame.x&&shot.y<frame.y+frame.height*.10);
     assert.ok(!traceProjectile(shot,shot.x,shot.y,units[1],collisionBodies()));
   }
 }
 console.log('All 42 chassis/structure ballistic reach checks, reference origins and all three defense muzzle positions passed.');
+setBattle();
+let g;
+const translated = [];
+let drawCount = 0;
+g = new Proxy({}, {get:(_, method) => {
+  if(method==='translate')return (x,y)=>translated.push([x,y]);
+  if(method==='drawImage')return ()=>drawCount++;
+  return ()=>{};
+}, set:()=>true});
+wearTexture=()=>({});
+mechVisualTick=64;
+wind=-.014;
+drawWearPlume({t:0},4,600,330,.7);
+const left=translated.map(([x])=>x);
+translated.length=0;drawCount=0;
+wind=.014;
+drawWearPlume({t:0},4,600,330,.7);
+assert.ok(translated.every(([x],i)=>x>=left[i])&&translated.some(([x],i)=>x>left[i]));
+assert.ok(drawCount>0);
+missionState.health.power=0;
+drawCount=0;
+reducedWindMotion={matches:true};
+drawFortressWear(4,foundationBounds());
+assert.equal(drawCount,0);
+reducedWindMotion={matches:false};
+drawFortressWear(4,foundationBounds());
+assert.ok(drawCount>0);
+mechVisualTick=0;
+console.log('Damage plumes drift with wind, and reduced motion skips animated fortress particles.');
+
+for (const testMode of ['local','campaign','fortress']) {
+  setBattle();
+  mode=testMode;
+  if (mode==='local') units[1].ai=false;
+  let selected=2;
+  sync=slot=>{if(slot!==undefined)selected=slot};
+  // AI seats choose weapons inside their attack scheduler; initialization touches human selection only.
+  finish();
+  assert.equal(selected,mode==='local'?0:2);
+  assert.equal(turn,1);
+  const {angle,power,ammo,previousSalvo,orbitalCharge}=units[0];
+  selected=3;
+  finish();
+  assert.equal(turn,0);
+  assert.equal(selected,0);
+  assert.deepEqual({angle,power,ammo,previousSalvo,orbitalCharge},Object.fromEntries(
+    ['angle','power','ammo','previousSalvo','orbitalCharge'].map(key=>[key,units[0][key]])));
+}
+sync=()=>{};
+console.log('Shared turn initialization resets human weapons and preserves other combat state across all three modes.');
+
+
 
 function simulate(t,profile,seed, difficulty) {
   level=difficulty;

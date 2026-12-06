@@ -169,3 +169,11 @@ Checkpoints store the mission type and bounded health by structure ID in additio
 `js/fortress-visuals.js` draws the installation around one deck plane. The front edge of the registered foundation overlaps the feet of the operational and wreck variants. An offscreen Canvas caches the foundation stage and composites up to 36 damage decals using foundation alpha. Stage changes and new marks invalidate the cache. Checkpoints accept legacy mission records without marks and validate and bound loaded marks. The shield and foundation layers remain cosmetic.
 
 The deploy-only 0.70 chassis scale applies to the body, swept hull, muzzle and effect origins. The aiming guide shares the launch helper. The world scale, terrain heightfield, gravity, wind and projectile integrator are unchanged. Foundation animation shares the mech visual clock, freezes on pause and reduces motion when requested.
+
+### Fortress integration in v2.12.0.2
+
+The fortress definition specifies intact image dimensions, per-sprite foot registration and armored mounting heights. Rendering, collision, defense muzzles and splash samples use the same registered frames. Wrecks use their decoded aspect ratios and share the mounting points. A cosmetic armor collar spans the seam below the sprites.
+
+The Canvas shield calculates a rounded dome around intact and wreck frames and the foundation, including weapons and antennae excluded from collision. Ripples and secondary explosions use capped queues. Smoke, fire and embers share the wind-aware mech plume renderer and simulation clock. Reduced motion keeps the geometry and omits the animated damage plumes and shield transitions.
+
+Deployment and turn advancement share `initializeTurn()`. It selects Rail Mortar for human seats, updates the firing controls and closes stale weapon inspection. Pause and checkpoint restoration use their existing paths and keep the current valid selection. AI still chooses its own weapons.
