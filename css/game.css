@@ -145,3 +145,5 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 #systemsBriefing {max-width:none}
 #systemsWarningValue {font-size:clamp(11px,2.8vmin,20px)}
 #match .weaponCard b {white-space:normal;overflow-wrap:anywhere;text-align:right}
+
+.wind-bars[hidden] {display:none}

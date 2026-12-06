@@ -75,7 +75,8 @@ function manualAtmosphere() {
   }
   return manualParagraphs([
     'Read the starting atmosphere before the first turn. Later wind changes arrive between rounds. The arrow shows the direction of push and the bars show relative strength. Calm has no directional push.',
-    'The wind display uses calibrated in-game km/h. Gravity changes the projectile arc. Wind shifts the shot sideways.'
+    'The wind display uses calibrated in-game km/h. Gravity changes the projectile arc. Wind shifts the shot sideways.',
+    'Lunar Frontier is airless. VACUUM in the HUD means zero wind, with no wind shifts. Desert mining scenery sits behind the battlefield. Only the actual ground stops rounds, and dark crater interiors mark prior impacts.'
   ]) + manualFacts([...thresholds].map(([level, speeds]) => [
     windSeverities[level][0], (speeds.length === 1 ? speeds[0] : speeds[0] + '–' + speeds.at(-1)) + ' km/h'
   ]));

@@ -8,7 +8,39 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
-const worlds={'Highlands':['VERIDIAN IV',1.0,'#101f3b','#9bb6bd','#536b65'],'Desert':['KHEPRI IX',.82,'#39283c','#e5a16b','#a97749'],'Ruined city':['NEXUS PRIME',1.15,'#182334','#8c8e9e','#62666a'],'Lunar frontier':['SELENE-7',.5,'#05091c','#28354c','#686b80']};
+const environmentAssetVersion = '2.10';
+const desertAsset = name => './assets/environments/desert/' + name + '?v=' + environmentAssetVersion;
+const environmentDefinitions = {
+  Highlands: {
+    sector: 'VERIDIAN IV', gravity: 1, atmosphere: 'air', wind: 'dynamic', weather: null,
+    sky: ['#101f3b','#9bb6bd','#536b65'], background: './assets/images/highlands.jpg'
+  },
+  Desert: {
+    sector: 'KHEPRI IX', gravity: .82, atmosphere: 'air', wind: 'dynamic', weather: 'dust',
+    sky: ['#39283c','#e5a16b','#a97749'], background: desertAsset('mining-background.webp'),
+    materials: {
+      surface: desertAsset('surface-tile.webp'), geology: desertAsset('geology-strip.webp'),
+      scorch: desertAsset('scorched-rock.webp')
+    },
+    weatherArt: ['dust-1.png','dust-2.png','dust-3.png'].map(desertAsset)
+  },
+  'Ruined city': {
+    sector: 'NEXUS PRIME', gravity: 1.15, atmosphere: 'air', wind: 'dynamic', weather: null,
+    sky: ['#182334','#8c8e9e','#62666a'], background: './assets/images/ruined-city.jpg'
+  },
+  'Lunar frontier': {
+    sector: 'SELENE-7', gravity: .5, atmosphere: 'vacuum', wind: 'none', weather: null,
+    sky: ['#05091c','#28354c','#686b80'], background: './assets/images/lunar-frontier.jpg'
+  }
+};
+// Legacy menu/story consumers retain the existing biome keys and palette tuples.
+const worlds = Object.fromEntries(Object.entries(environmentDefinitions).map(([name, environment]) =>
+  [name, [environment.sector, environment.gravity, ...environment.sky]]));
+
+function hasAtmosphericWind(name) {
+  return environmentDefinitions[name].wind === 'dynamic';
+}
+
 
 // Projectile units are Canvas pixels and 60 Hz simulation ticks.
 const projectileTuning = {
@@ -49,7 +81,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.9.12';
+  return './assets/images/weapons/' + slug + '.png?v=2.10';
 }
 
 

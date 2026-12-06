@@ -33,7 +33,7 @@ function gravityReadout() {
 }
 
 function updateWindIndicator() {
-  $('windIndicator').textContent = 'Wind ' + windConditions().text;
+  $('windIndicator').textContent = 'Wind ' + battleWindConditions().text;
 }
 
 function windConditions(acceleration = wind) {
@@ -43,6 +43,11 @@ function windConditions(acceleration = wind) {
   const speed = Math.round(steps * 30 / projectileTuning.maxWindSteps);
   const arrow = steps ? acceleration < 0 ? '←' : '→' : '—';
   return {speed, level, severity, color, arrow, text: `${arrow} ${speed} km/h · ${severity.toUpperCase()}`};
+}
+
+function battleWindConditions() {
+  if (hasAtmosphericWind(biome)) return windConditions();
+  return {speed: 0, level: 0, severity: '', color: windSeverities[0][1], arrow: '—', text: 'VACUUM', vacuum: true};
 }
 
 function selectWind(previous = null) {
@@ -67,13 +72,19 @@ function resetAtmosphere() {
 
 function initializeWind() {
   resetAtmosphere();
-  wind = selectWind();
-  windDuration = 5 + Math.floor(Math.random() * 4);
+  const atmospheric = hasAtmosphericWind(biome);
+  wind = atmospheric ? selectWind() : 0;
+  windDuration = atmospheric ? 5 + Math.floor(Math.random() * 4) : 0;
   windRounds = 0;
   showWindWarning(true);
 }
 
 function restoreWindDuration(state) {
+  if (state.biome && !hasAtmosphericWind(state.biome)) {
+    windDuration = 0;
+    windRounds = 0;
+    return;
+  }
   windDuration = Number.isInteger(state.windDuration) && state.windDuration >= 5 && state.windDuration <= 8
     ? state.windDuration : 5;
   windRounds = Number.isInteger(state.windRounds) && state.windRounds >= 0 && state.windRounds < windDuration
@@ -81,7 +92,7 @@ function restoreWindDuration(state) {
 }
 
 function completeWindRound() {
-  if (paused || busy || shots.length || over || windWarning) return;
+  if (paused || busy || shots.length || over || windWarning || !hasAtmosphericWind(biome)) return;
   if (++windRounds < windDuration) return;
   wind = selectWind(wind);
   windDuration = 5 + Math.floor(Math.random() * 4);
@@ -98,11 +109,12 @@ function showWindWarning(initial) {
   $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
   $('gravityBriefing').hidden = !initial;
   $('gravityWarningValue').textContent = gravityReadout();
-  const conditions = windConditions();
+  const conditions = battleWindConditions();
   const overlay = $('windWarning');
   overlay.style.setProperty('--wind-color', conditions.color);
   $('windWarningValue').textContent = conditions.text;
   $('windWarningBars').dataset.level = conditions.level;
+  $('windWarningBars').hidden = !!conditions.vacuum;
   overlay.hidden = false;
   playWindWarning();
 }

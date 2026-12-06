@@ -135,3 +135,11 @@ Combat keeps one charge ledger per projectile attack, including the three member
 Combat owns the chassis mount map and per-unit failure list, consumed threshold mask, and previous salvo. Weapon selection, firing, AI, and the orbital control share the same availability and power rules. The existing warning UI drains a consolidated fault batch at a turn boundary after any pending wind alert. The existing damage art and health HUD provide visible feedback. The same fixed clock freezes alerts on pause.
 
 Manual checkpoints store up to three paths with 120 points each per unit. Restore validates the bounded arrays and starts older saves intact with empty history. Older saves mark already crossed bands as consumed. New battles reset both damage and history. The v20 worker retires v19 through the existing waiting lifecycle.
+
+### v2.10 environment and terrain foundation
+
+Environment definitions specify gravity, atmosphere, wind policy, weather, background and optional materials. Legacy biome keys, sector names and campaign routes remain valid. The renderer swaps in the supplied Khepri IX mining background and material textures. The other biomes retain their artwork. Lunar Frontier uses its existing 0.50 g and a vacuum profile, so new and restored battles have zero wind and no wind-shift scheduler. Other environments retain their gravity and wind calibration.
+
+An offscreen 1100 × 510 terrain canvas is reused until the biome, heightfield identity or excavation revision changes. Only the heightfield feeds collision. Desert material layers and scorch are clipped to it. Save data holds up to 32 recent crater marks as optional cosmetic metadata; v2.9.12 saves retain their terrain geometry and begin with no stored marks. Seven ambient dust draws share three decoded sprites and advance on the fixed visual clock. Pause freezes the clock, and reduced motion suppresses dust. Debris reuses the impact-effect budget. Cache v21 verifies the new assets and retires v20 through the waiting lifecycle.
+
+Desktop fixture measured 0.10 ms median and 0.30 ms p95 for Canvas command submission on Desert cache rebuilds. Warm blits were below timer resolution. These figures exclude GPU composition and device render latency.

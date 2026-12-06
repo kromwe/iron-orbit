@@ -5,7 +5,7 @@ let savedBattle = null;
 
 function checkpoint() {
   return {
-    terrain, units, turn, wind, gravity, round, mode, biome, over,
+    terrain, terrainScars: terrainScarsFor(terrain), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     weapon: +$('weapon').value,
   };
@@ -78,9 +78,11 @@ function applyCheckpoint({state, raw, error}) {
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   battleProfile = checkpointCombatProfile(state.combatProfile);
   if (campaign) campaign.combatProfile = battleProfile;
+  restoreTerrainScars(terrain, state.terrainScars);
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   resetAtmosphere();
+  weatherDrift = 0;
   restoreWindDuration(state);
   supply ||= makeSupply();
   clearResupplyNotice();
@@ -120,8 +122,8 @@ function applyCheckpoint({state, raw, error}) {
 
 // The saved gravity identifies the v2.8 scale without changing the save keys.
 function restoreWind(savedWind, savedGravity, name) {
-  if (!Number.isFinite(savedWind)) return 0;
-  const legacyGravity = 0.19 * worlds[name][1];
+  if (!hasAtmosphericWind(name) || !Number.isFinite(savedWind)) return 0;
+  const legacyGravity = 0.19 * environmentDefinitions[name].gravity;
   const {maxWindSteps, windStep} = projectileTuning;
   const maxWind = maxWindSteps * windStep;
   const windOnCurrentScale = savedGravity === legacyGravity ? savedWind * (maxWind / 0.055) : savedWind;
