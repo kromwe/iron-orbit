@@ -255,32 +255,45 @@ function drawAimReference() {
 }
 
 function healthHUD(u,i){if(u.hp<=0)return;let x=clamp(u.x,51,W-51),y=Math.max(75,ground(u.x)-132),ratio=clamp(u.hp/u.max,0,1),color=ratio>.6?'#75e5a8':ratio>.3?'#ffd16b':'#ff716c';g.save();g.fillStyle='#08121cbb';g.fillRect(x-49,y,98,31);g.textAlign='center';g.font='bold 11px monospace';g.fillStyle=i===turn?'#ffd19a':'#e5f0f5';g.fillText('P'+(i+1)+(u.ai?' CPU':'')+' · '+(u.hp<=0?'KO':Math.ceil(u.hp)+'/'+u.max),x,y+12);g.fillStyle='#263440';g.fillRect(x-43,y+18,86,7);g.fillStyle=color;g.fillRect(x-43,y+18,86*ratio,7);g.strokeStyle='#a5b7c688';g.strokeRect(x-43,y+18,86,7);g.restore()}
+function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff', level = null, severity = '') {
+  const {x, width} = cell;
+  const y = tacticalHUD.top;
+  const height = tacticalHUD.height;
+  poly([[x,y],[x+width-9,y],[x+width,y+9],[x+width,y+height],[x+9,y+height],[x,y+30]],
+    '#07172462', '#8bd3e777');
+  g.fillStyle = '#83d5e6';
+  g.fillRect(x+7,y+7,2,25);
+  g.textAlign = 'left';
+  g.shadowColor = '#071724';
+  g.shadowBlur = 5;
+  g.font = '10px monospace';
+  g.fillStyle = '#d0e7ee';
+  g.fillText(label,x+15,y+13);
+  if (severity) {
+    g.fillStyle = color;
+    g.fillText(severity.toUpperCase(),x+53,y+13);
+  }
+  g.font = 'bold ' + fontSize + 'px monospace';
+  g.fillStyle = color;
+  g.fillText(value,x+15,y+30);
+  if (level !== null) {
+    for (let bar = 0; bar < 5; bar++) {
+      g.globalAlpha = level > 0 && bar <= level ? 1 : .28;
+      const height = (bar + 1) * 4;
+      g.fillRect(x + width - 39 + bar * 6, y + 30 - height, 4, height);
+    }
+    g.globalAlpha = 1;
+  }
+}
+
 function battleHUD() {
   g.save();
-  const cells = [
-    ['PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 340],
-    ['GRAVITY', worlds[biome][1].toFixed(2) + ' g', 190],
-    [null, null, windHUDCell.width],
-    ['ROUND / BATTLE', String(combatRound).padStart(2, '0') + ' / ' + String(round).padStart(2, '0'), 250]
-  ];
-  let x = 16;
-  for (const [i, [label, value, width]] of cells.entries()) {
-    if (!label) { x += width + 8; continue; }
-    const y = windHUDCell.y;
-    poly([[x,y],[x+width-9,y],[x+width,y+9],[x+width,y+39],[x+9,y+39],[x,y+30]], '#07172462', '#8bd3e777');
-    g.fillStyle = '#83d5e6';
-    g.fillRect(x+7,y+7,2,25);
-    g.textAlign = 'left';
-    g.shadowColor = '#071724';
-    g.shadowBlur = 5;
-    g.font = '10px monospace';
-    g.fillStyle = '#d0e7ee';
-    g.fillText(label,x+15,y+13);
-    g.font = 'bold ' + (i === 0 ? 14 : 18) + 'px monospace';
-    g.fillStyle = '#e1f8ff';
-    g.fillText(value,x+15,y+30);
-    x += width + 8;
-  }
+  const conditions = windConditions();
+  drawTacticalHUDCell(tacticalHUD.sector, 'PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 14);
+  drawTacticalHUDCell(tacticalHUD.gravity, 'GRAVITY', gravityReadout());
+  drawTacticalHUDCell(tacticalHUD.wind, 'WIND', `${conditions.arrow} ${conditions.speed} km/h`, 18, conditions.color, conditions.level, conditions.severity);
+  drawTacticalHUDCell(tacticalHUD.round, 'ROUND / BATTLE',
+    String(combatRound).padStart(2, '0') + ' / ' + String(round).padStart(2, '0'));
   g.restore();
 }
 

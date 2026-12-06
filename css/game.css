@@ -79,9 +79,18 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   linear-gradient(currentColor,currentColor) bottom right/42px 2px,
   linear-gradient(currentColor,currentColor) bottom right/2px 42px,
   repeating-linear-gradient(transparent 0 11px,#abc2d011 12px);background-repeat:no-repeat}
-#windWarningCard {position:absolute;left:50%;top:50%;width:min(460px,calc(100vw - 42px));padding:clamp(10px,3vmin,28px);text-align:center;border:1px solid currentColor;background:#081721e8;box-shadow:0 0 24px #071118aa;opacity:0}
-#windWarningCard h2 {font:700 clamp(16px,4vmin,28px) monospace;letter-spacing:.11em;margin:.6em 0}
-#windWarningValue {font:700 clamp(16px,5vmin,32px) monospace;color:inherit}
+#windWarningCard {position:absolute;left:50%;top:50%;width:min(690px,calc(100vw - 34px));padding:clamp(10px,3vmin,24px);transform:translate(-50%,-50%);text-align:center;isolation:isolate}
+#windWarningCard::before {content:"";position:absolute;inset:0;z-index:-1;border:1px solid currentColor;background:#081721e8;box-shadow:0 0 24px #071118aa;opacity:var(--frame-opacity)}
+#windWarningCard > small,#windWarningCard h2 {opacity:var(--frame-opacity)}
+#windWarningCard h2 {font:700 clamp(14px,3.5vmin,26px) monospace;letter-spacing:.08em;margin:.6em 0}
+.atmosphere-readings {display:flex;justify-content:center;gap:clamp(6px,3vw,22px);margin:10px 0}
+.atmosphere-slot {display:grid;flex:1 1 0;min-width:0;max-width:290px}
+.atmosphere-slot[hidden] {display:none}
+.atmosphere-reading {display:grid;align-content:start;gap:5px;min-height:82px;padding:7px 3px;opacity:0}
+.atmosphere-reading > small {font:700 clamp(9px,2vmin,12px) monospace;color:#b0cbd9;letter-spacing:.1em}
+.atmosphere-reading > strong {font:700 clamp(13px,3.4vmin,25px) monospace;color:inherit}
+#gravityBriefingReading {color:#aee5fc}
+.hud-accessible {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .wind-bars {height:24px;display:flex;gap:4px;align-items:end;justify-content:center;margin:10px 0}
 .wind-bars i {display:block;width:12px;height:calc(5px + 3px * var(--bar));background:currentColor;opacity:.22}
 .wind-bars i:nth-child(1) {--bar:1}
@@ -93,19 +102,6 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 .wind-bars[data-level="2"] i:nth-child(-n+3),
 .wind-bars[data-level="3"] i:nth-child(-n+4),
 .wind-bars[data-level="4"] i {opacity:1}
-
-/* Align the HTML readout with the wind cell in the letterboxed Canvas HUD. */
-.wind-indicator {
-  position:absolute;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;
-  align-items:center;padding:0 clamp(2px,calc(8px * var(--wind-scale,1)),8px);
-  pointer-events:none;border:1px solid #8bd3e777;background:#071724b5;
-  color:var(--wind-color,#b1c8d6);font:700 clamp(7.5px,calc(15px * var(--wind-scale,1)),16px) monospace;
-}
-.wind-indicator small {grid-column:1;grid-row:1;font:inherit;font-size:.8em;color:#d0e7ee}
-.wind-indicator strong {grid-column:1/-1;grid-row:2;white-space:nowrap;letter-spacing:-.025em}
-.wind-indicator .wind-bars {grid-column:2;grid-row:1;height:.8em;margin:0;gap:.12em}
-.wind-indicator .wind-bars i {width:.27em;height:calc(.15em + .12em * var(--bar))}
-.wind-indicator.settled {border-color:currentColor;box-shadow:0 0 12px currentColor}
 
 .deployment-options {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
 .deployment-options #openManual {min-height:44px}
