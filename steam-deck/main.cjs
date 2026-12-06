@@ -80,8 +80,8 @@ async function openGame() {
     }
   });
   ipcMain.on('preview:quit', event => {
-    if (event.sender === contents && event.senderFrame === contents.mainFrame &&
-        isGameURL(event.senderFrame.url)) app.quit();
+    const frame = event.senderFrame;
+    if (event.sender === contents && frame?.parent === null && isGameURL(frame.url)) app.quit();
   });
   await window.loadURL(origin + '/index.html');
 }

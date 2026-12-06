@@ -3,7 +3,7 @@
 const {ipcRenderer} = require('electron');
 
 window.addEventListener('DOMContentLoaded', () => {
-  const menu = document.getElementById('menu');
+  const menu = document.querySelector('#menu .deployment-options') || document.getElementById('menu');
   if (!menu) return;
   const exit = document.createElement('button');
   exit.id = 'steamDeckExit';

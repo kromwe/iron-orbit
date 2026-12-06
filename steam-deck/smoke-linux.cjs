@@ -63,7 +63,9 @@ async function launch(home, check) {
     }
     async function click(selector) {
       const [x, y] = await evaluate(`(() => {
-        const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+        const element=document.querySelector(${JSON.stringify(selector)});
+        element.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+        const r=element.getBoundingClientRect();
         return [r.x+r.width/2,r.y+r.height/2];
       })()`);
       await call('Input.dispatchMouseEvent', {type:'mousePressed', x, y, button:'left', clickCount:1});
