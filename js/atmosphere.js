@@ -59,6 +59,7 @@ function selectWind(previous = null) {
 
 function resetAtmosphere() {
   windWarning = 0;
+  systemsBriefing = false;
   referenceTick = 0;
   aimCache = undefined;
   $('windWarning').hidden = true;
@@ -90,6 +91,10 @@ function completeWindRound() {
 
 function showWindWarning(initial) {
   windWarning = 1;
+  systemsBriefing = false;
+  $('systemsBriefing').hidden = true;
+  $('windBriefingSlot').hidden = false;
+  $('atmosphereFooter').textContent = 'BALLISTIC CONDITIONS UPDATED';
   $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
   $('gravityBriefing').hidden = !initial;
   $('gravityWarningValue').textContent = gravityReadout();
@@ -113,16 +118,16 @@ function tickAtmosphere() {
   if (++windWarning < duration) return;
   windWarning = 0;
   $('windWarning').hidden = true;
+  flushSystemsWarning();
   sync();
   schedule();
 }
 
-function animateBriefingReading(id, cell, canvas, eased, opacity) {
+function animateBriefingReading(id, destination, eased, opacity) {
   const reading = $(id);
   const group = reading.parentElement;
   if (group.hidden) return;
   const origin = group.getBoundingClientRect();
-  const destination = hudCellCenter(cell, canvas);
   const x = destination.x - origin.left - origin.width / 2;
   const y = destination.y - origin.top - origin.height / 2;
   const scale = Math.min(destination.width / origin.width, destination.height / origin.height, 1);
@@ -139,9 +144,17 @@ function drawAtmosphere() {
   const fadeIn = Math.min(1, windWarning / 12);
   const visible = reduce && windWarning >= 47 ? 0 : fadeIn;
   const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
-  const canvas = C.getBoundingClientRect();
-  animateBriefingReading('gravityBriefingReading', 'gravity', canvas, eased, visible * fadeOut);
-  animateBriefingReading('windBriefingReading', 'wind', canvas, eased, visible * fadeOut);
+  if (systemsBriefing) {
+    const bounds = $('systemsStatus').getBoundingClientRect();
+    animateBriefingReading('systemsBriefingReading', {
+      x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2,
+      width: bounds.width, height: bounds.height
+    }, eased, visible * fadeOut);
+  } else {
+    const canvas = C.getBoundingClientRect();
+    animateBriefingReading('gravityBriefingReading', hudCellCenter('gravity', canvas), eased, visible * fadeOut);
+    animateBriefingReading('windBriefingReading', hudCellCenter('wind', canvas), eased, visible * fadeOut);
+  }
   overlay.style.setProperty('--frame-opacity', visible * (1 - eased));
 }
 
@@ -173,4 +186,23 @@ function referenceTrajectory(unit, slot) {
     if (side <= 1) break;
   }
   return aimCache = result;
+}
+
+function flushSystemsWarning() {
+  if (!systemsFailures.size || windWarning) return;
+  const summary = [...systemsFailures].map(([unit, failures]) =>
+    'P' + (units.indexOf(unit) + 1) + ' · ' + failures.join(', ')).join(' / ');
+  systemsFailures.clear();
+  if (over) return;
+  systemsBriefing = true;
+  windWarning = 1;
+  $('windWarning').style.setProperty('--wind-color', '#ffb477');
+  $('windWarningTitle').textContent = 'COMPONENT FAILURE';
+  $('systemsWarningValue').textContent = summary;
+  $('systemsBriefing').hidden = false;
+  $('gravityBriefing').hidden = true;
+  $('windBriefingSlot').hidden = true;
+  $('atmosphereFooter').textContent = 'SYSTEMS STATUS UPDATED';
+  $('windWarning').hidden = false;
+  playWindWarning();
 }
