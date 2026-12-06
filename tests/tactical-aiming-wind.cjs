@@ -60,6 +60,19 @@ const durations=new Set(), winds=new Set();
 let seed=2769401;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 for(let i=0;i<600;i++){initializeWind(); durations.add(windDuration); winds.add(Math.round(wind/.001))}
+assert.equal(soundCount,600);
+assert.equal(windWarning,1);
+assert.equal($('windWarningTitle').textContent,'INITIAL ATMOSPHERIC CONDITIONS');
+assert.equal($('windWarningValue').textContent,windConditions().text);
+const startingWind=wind, startingDuration=windDuration, startingRound=combatRound, startingSeed=seed;
+completeWindRound();
+for(let i=0;i<181;i++)tickAtmosphere();
+assert.equal(windRounds,0);
+assert.equal(wind,startingWind);
+assert.equal(windDuration,startingDuration);
+assert.equal(combatRound,startingRound);
+assert.equal(seed,startingSeed);
+assert.equal(soundCount,600);
 assert.deepEqual([...durations].sort(),[5,6,7,8]);
 assert.equal(winds.size,37);
 for(let step=-18;step<=18;step++){
@@ -68,8 +81,9 @@ for(let step=-18;step<=18;step++){
   assert.equal(reading.level,step===0?0:Math.abs(step)<=4?1:Math.abs(step)<=9?2:Math.abs(step)<=14?3:4);
   if(step>0)assert.ok(reading.speed>windConditions((step-1)*.001).speed);
 }
+function tickAtmosphereUntilClear(){for(let tick=0;tick<181;tick++)tickAtmosphere()}
 for(const duration of durations){
-  initializeWind(); windDuration=duration;
+  initializeWind(); tickAtmosphereUntilClear(); windDuration=duration;
   units=[unit(100,0,40,50),unit(300,1,140,50),unit(500,2,140,50),unit(800,3,140,50)];
   units[1].hp=0; units[2].ai=true; turn=0; combatRound=1;
   const original=wind;
@@ -83,6 +97,7 @@ for(const duration of durations){
   }
   assert.ok(Math.abs(wind-original)>=.003-1e-9);
   assert.equal(windWarning,1);
+  assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
   assert.equal(windRounds,0);
   const count=soundCount;
   finish(); assert.equal(combatRound,duration+1);

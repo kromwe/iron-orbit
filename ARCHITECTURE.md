@@ -111,3 +111,7 @@ The prototype's cached soft sprites and analytic particles run on the existing f
 At turn wrap, the game first resolves shots and all immediate damage, then counts one surviving-combatant cycle. On a shift the next combatant stays selected, and firing and AI scheduling wait for the warning. The fixed-step loop drives the curve pulse and warning clock. The warning uses the permanent DOM indicator's actual rectangle and CSS transforms, so position is recalculated through a size change. Reduced motion replaces the travel with a shorter notification and HUD emphasis. UI rendering consumes no gameplay randomness.
 
 The existing manual checkpoint key gains `windDuration` and `windRounds`. Older saves keep their normalized wind acceleration and start a five-round interval with zero completed rounds. Transient warning state is discarded on load and battle exit. The service worker uses the existing waiting lifecycle, verifies 58 resources and retires v14 once v15 activates.
+
+## v2.9.9.1 wind HUD placement
+
+The permanent DOM indicator is anchored to the original third tactical cell of the letterboxed battlefield canvas. A resize observer maps the canvas coordinate rectangle to the displayed viewport, and the warning uses the resulting indicator bounds. A new deployment samples wind once, then starts the same presentation used by subsequent shifts. Checkpoint restore clears the warning, and pause preserves its clock. Cache v16 verifies the same 58 release resources and retires v15 after activation.

@@ -8,7 +8,7 @@ Select ammunition with a tap or click. Hold on touch or hover on desktop for a t
 
 ## Tactical aiming and atmosphere
 
-The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle marks the first hit on the current terrain under those reference conditions. Actual shots respond to wind and local gravity. Crosswinds can shift after several full rounds; the cockpit warning briefly locks combat controls and then settles into the wind HUD.
+The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle marks the first hit on the current terrain under those reference conditions. Actual shots respond to wind and local gravity. Each new deployment announces the starting wind. Later shifts use the same cockpit warning, which briefly locks combat controls and then settles into the wind HUD between gravity and round.
 
 Run `node tests/tactical-aiming-wind.cjs` for muzzle, terrain, turn-wrap, scheduler, classification and migration checks. On physical iPad and iPhone, validate arc visibility, the wind alert, rotation while the warning moves, reduced motion, sound at zero music volume, and a Home Screen offline upgrade with a manual checkpoint.
 

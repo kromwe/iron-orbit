@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.9.1 — Wind HUD refinements
+
+- Return the wind readout to its original tactical HUD slot between gravity and round.
+- Display initial atmospheric conditions before combat at each new deployment, reusing the existing warning and sound.
+- Preserve live battle checkpoints and refresh the verified offline cache to v16.
+
 ## v2.9.9 — Tactical aiming and dynamic wind
 
 - Draw a curved neutral-gravity reference from the muzzle to the first terrain contact, with a pulsing reticle.

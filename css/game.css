@@ -94,9 +94,15 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 .wind-bars[data-level="3"] i:nth-child(-n+4),
 .wind-bars[data-level="4"] i {opacity:1}
 
-.atmosphere-strip {display:flex;justify-content:flex-end;padding:3px 0}
-.wind-indicator {display:flex;gap:9px;align-items:center;min-height:25px;padding:3px 9px;background:#0b2233d9;border:1px solid #436c80;color:var(--wind-color,#b1c8d6);font:600 12px monospace}
-.wind-indicator small {font:10px monospace}
-.wind-indicator .wind-bars {height:15px;margin:0;gap:2px}
-.wind-indicator .wind-bars i {width:4px;height:calc(3px + 2px * var(--bar))}
+/* Align the HTML readout with the wind cell in the letterboxed Canvas HUD. */
+.wind-indicator {
+  position:absolute;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;
+  align-items:center;padding:0 clamp(2px,calc(8px * var(--wind-scale,1)),8px);
+  pointer-events:none;border:1px solid #8bd3e777;background:#071724b5;
+  color:var(--wind-color,#b1c8d6);font:700 clamp(7.5px,calc(15px * var(--wind-scale,1)),16px) monospace;
+}
+.wind-indicator small {grid-column:1;grid-row:1;font:inherit;font-size:.8em;color:#d0e7ee}
+.wind-indicator strong {grid-column:1/-1;grid-row:2;white-space:nowrap;letter-spacing:-.025em}
+.wind-indicator .wind-bars {grid-column:2;grid-row:1;height:.8em;margin:0;gap:.12em}
+.wind-indicator .wind-bars i {width:.27em;height:calc(.15em + .12em * var(--bar))}
 .wind-indicator.settled {border-color:currentColor;box-shadow:0 0 12px currentColor}
