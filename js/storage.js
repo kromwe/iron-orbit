@@ -99,7 +99,6 @@ function applyCheckpoint({state, raw, error}) {
   resetEnvironmentWeather();
   restoreWindDuration(state);
   supply ||= makeSupply();
-  clearResupplyNotice();
   // Old checkpoints stored the banner alongside the aircraft state.
   delete supply.ttl;
   delete supply.message;

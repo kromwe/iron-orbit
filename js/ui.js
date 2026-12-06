@@ -2,7 +2,7 @@
 
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function resultScreen(){let el=$('result');el.hidden=!over||(mode==='fortress'&&(missionWarning||fortressVictoryAnimating()));if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed')+' · '+worlds[biome][0]+' · Round '+combatRound;$('resultAction').textContent=advance?'NEXT BATTLE':'PLAY AGAIN / RESET';$('resultAction').onclick=()=>{if(advance){round++;briefing(true)}else if(mode==='campaign')briefing();else if(mode==='fortress')fortressBriefing();else deploy()};}
+function resultScreen(){let el=$('result');el.hidden=!over||!!windWarning||(mode==='fortress'&&fortressVictoryAnimating());if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed')+' · '+worlds[biome][0]+' · Round '+combatRound;$('resultAction').textContent=advance?'NEXT BATTLE':'PLAY AGAIN / RESET';$('resultAction').onclick=()=>{if(advance){round++;briefing(true)}else if(mode==='campaign')briefing();else if(mode==='fortress')fortressBriefing();else deploy()};}
 function sync(selected = +$('weapon').value){
   normalizeAimAngles();
   const [min, max] = aimRange(controlUnit());
@@ -20,7 +20,8 @@ function initializeTurn() {
 }
 
 function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish() {
-  if (paused || shots.length || orbitalBeam || windWarning) return;
+  if (paused || shots.length || orbitalBeam || windWarning ||
+      (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
   busy = false;
   if (mode === 'fortress') settleFortressAttack();
   const alive = units.filter(unit => unit.hp > 0);
@@ -38,7 +39,6 @@ function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textConten
   } else {
     const previous = turn;
     do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
-    clearResupplyNoticeForTurn(turn);
     if (turn <= previous) {
       combatRound++;
       completeWindRound();
