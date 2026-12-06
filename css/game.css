@@ -172,3 +172,8 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   background: #091d27;
   border: 1px solid #527681;
 }
+#missionArmorProgress {
+  inline-size: 5rem;
+  block-size: .65rem;
+  vertical-align: middle;
+}

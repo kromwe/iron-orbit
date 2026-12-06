@@ -206,7 +206,8 @@ function flushSystemsWarning() {
   if (windWarning) return;
   const fortressEvents = typeof missionEvents !== 'undefined' && missionEvents.size > 0;
   if (!systemsFailures.size && !fortressEvents) return;
-  const summary = fortressEvents ? [...missionEvents].join(' / ') : [...systemsFailures].map(([unit, failures]) =>
+  const exposed = fortressEvents && typeof commandExposedEvent !== 'undefined' && missionEvents.delete(commandExposedEvent);
+  const summary = fortressEvents ? ([...missionEvents].join(' / ') || 'Armor lock disengaged') : [...systemsFailures].map(([unit, failures]) =>
     'P' + (units.indexOf(unit) + 1) + ' · ' + failures.join(', ')).join(' / ');
   if (fortressEvents) missionEvents.clear();
   else systemsFailures.clear();
@@ -215,7 +216,7 @@ function flushSystemsWarning() {
   systemsBriefing = true;
   windWarning = 1;
   $('windWarning').style.setProperty('--wind-color', '#ffb477');
-  $('windWarningTitle').textContent = fortressEvents ? 'FORTRESS STATUS' : 'COMPONENT FAILURE';
+  $('windWarningTitle').textContent = exposed ? commandExposedEvent : fortressEvents ? 'FORTRESS STATUS' : 'COMPONENT FAILURE';
   $('systemsWarningValue').textContent = summary;
   $('systemsBriefing').hidden = false;
   $('gravityBriefing').hidden = true;

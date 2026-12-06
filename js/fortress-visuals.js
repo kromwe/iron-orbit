@@ -91,6 +91,7 @@ function fortressVictoryAnimating() {
 }
 
 function tickFortressVisuals() {
+  updateArmorFeedback();
   const tick = mechVisualTime();
   while (shieldRipples.length && tick - shieldRipples[0].tick >= 30) shieldRipples.shift();
   while (fortressBursts.length && tick - fortressBursts[0].tick >= 38) fortressBursts.shift();
@@ -112,21 +113,65 @@ function recordFortressBurst(part) {
 }
 
 function fortressShieldGeometry(bounds, frames) {
-  const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height;
-  const rx = Math.max(bounds.width / 2,
-    ...frames.flatMap(frame => [Math.abs(frame.x - x), Math.abs(frame.x + frame.width - x)])) + 32;
-  let ry = 0;
-  for (const frame of [bounds, ...frames]) {
-    const edge = Math.max(Math.abs(frame.x - x), Math.abs(frame.x + frame.width - x)) + 10;
-    ry = Math.max(ry, (y - frame.y + 12) / Math.sqrt(1 - (edge / rx) ** 4));
-  }
-  return {x,y,rx,ry};
+  const left = Math.min(bounds.x, ...frames.map(frame => frame.x)) - 22;
+  const right = Math.max(bounds.x + bounds.width, ...frames.map(frame => frame.x + frame.width)) + 22;
+  const x = (left + right) / 2;
+  const rx = (right - left) / 2;
+  const ry = y - Math.min(...frames.map(frame => frame.y)) + 17;
+  const supports = [bounds, ...frames].map(frame => {
+    const start = frame.x - 8;
+    const end = frame.x + frame.width + 8;
+    return {start,end,rise:y - frame.y + 11,
+      leftFalloff:Math.min(80, start - left), rightFalloff:Math.min(80, right - end)};
+  });
+  // Fit the shoulders locally. An outer barrel can extend just its side of the dome.
+  const requirements = Array.from({length:161}, (_, i) => {
+    if (i === 0 || i === 160) return 0;
+    const column = left + rx * i / 80;
+    const ratio = (column - x) / rx;
+    let rise = ry * Math.sqrt(1 - ratio ** 2);
+    for (const support of supports) {
+      const distance = column < support.start ? (support.start - column) / support.leftFalloff :
+        column > support.end ? (column - support.end) / support.rightFalloff : 0;
+      if (distance >= 1) continue;
+      const needed = support.rise * Math.sqrt(1 - distance ** 2);
+      const blend = Math.max(0, 11 - Math.abs(rise - needed)) / 11;
+      rise = Math.max(rise, needed) + blend * blend * 2.75;
+    }
+    return rise;
+  });
+  const crown = requirements.reduce((points, rise, column) => {
+    while (points.length >= 2) {
+      const [a,b] = points.slice(-2);
+      if ((b.rise - a.rise) * (column - b.column) > (rise - b.rise) * (b.column - a.column)) break;
+      points.pop();
+    }
+    points.push({column,rise});
+    return points;
+  }, []);
+  let segment = 0;
+  const roof = requirements.map((_, column) => {
+    while (column > crown[segment + 1].column) segment++;
+    const [a,b] = crown.slice(segment, segment + 2);
+    return a.rise + (b.rise - a.rise) * (column - a.column) / (b.column - a.column);
+  });
+  const heights = roof.map((rise, i) => {
+    const radius = Math.min(5, i, roof.length - 1 - i);
+    const samples = roof.slice(i - radius, i + radius + 1);
+    const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    const rounding = 29 * Math.sin(Math.PI * i / 160) ** 2;
+    return Math.max(requirements[i], Math.min(rise, average + 2)) + rounding;
+  });
+  return {x,y,rx,ry:Math.max(...heights),heights};
 }
 
-function shieldDomePoint(x, y, rx, height, angle) {
+function shieldDomePoint(dome, angle, width = 1, height = 1) {
   const ratio = Math.cos(angle);
-  return [x + rx * ratio, y - height * Math.sqrt(1 - ratio ** 4)];
+  const index = (ratio + 1) * (dome.heights.length - 1) / 2;
+  const base = Math.floor(index);
+  const rise = dome.heights[base] + ((dome.heights[base + 1] ?? dome.heights[base]) - dome.heights[base]) * (index - base);
+  return [dome.x + dome.rx * ratio * width, dome.y - rise * height];
 }
 
 function drawFortressShield(bounds) {
@@ -143,14 +188,15 @@ function drawFortressShield(bounds) {
   const {x,y,rx,ry} = shieldGeometry;
   const phase = reduced ? 0 : tick;
   const fade = collapse ? 1 - age / 32 : 1;
-  const height = collapse ? ry * (.22 + .78 * fade) : ry;
+  const heightScale = collapse ? .22 + .78 * fade : 1;
+  const height = ry * heightScale;
   const shimmer = reduced ? .11 : .11 + .025 * Math.sin(phase * .12);
 
   g.save();
   g.globalAlpha = fade;
   g.beginPath();
-  for (let i = 0; i <= 48; i++) {
-    g.lineTo(...shieldDomePoint(x, y, rx, height, Math.PI + Math.PI * i / 48));
+  for (let i = 0; i <= 72; i++) {
+    g.lineTo(...shieldDomePoint(shieldGeometry, Math.PI + Math.PI * i / 72, 1, heightScale));
   }
   const fill = g.createLinearGradient(0, y - height, 0, y);
   fill.addColorStop(0, 'rgba(93,202,255,' + (shimmer + .08) + ')');
@@ -166,7 +212,7 @@ function drawFortressShield(bounds) {
   g.lineWidth = .8;
   for (let band = 1; band <= 4; band++) {
     const fraction = .2 * band + (reduced ? 0 : (phase % 118) / 590);
-    const width = 2 * rx * (1 - fraction ** 2) ** .25;
+    const width = 2 * rx * Math.sqrt(1 - fraction ** 2);
     g.beginPath();
     g.ellipse(x, y - height * fraction, width / 2, 7 + band, 0, 0, Math.PI);
     g.stroke();
@@ -178,18 +224,23 @@ function drawFortressShield(bounds) {
       const angle = Math.PI + (phase % 301) / 301 * Math.PI;
       for (let i = 0; i < 2; i++) {
         g.beginPath();
-        g.strokeStyle = 'rgba(153,224,255,.55)';
+
         for (let k = 0; k < 7; k++) {
-          const a = angle + .058 * k + i * .14;
-          g.lineTo(...shieldDomePoint(x, y, rx - 6 * (k % 2), height - 8 * (k % 2), a));
+          const a = Math.min(2 * Math.PI, angle + .058 * k + i * .14);
+          g.lineTo(...shieldDomePoint(shieldGeometry, a, 1 - .015 * (k % 2), heightScale * (.98 - .045 * (k % 2))));
         }
+        g.lineWidth = 4;
+        g.strokeStyle = 'rgba(83,194,255,.26)';
+        g.stroke();
+        g.lineWidth = 1.65;
+        g.strokeStyle = 'rgba(192,239,255,.86)';
         g.stroke();
       }
     }
     for (const ripple of shieldRipples) {
       const progress = (tick - ripple.tick) / 30;
       const angle = Math.atan2(Math.min(-1, ripple.y - y) / ry, (ripple.x - x) / rx);
-      const [px,py] = shieldDomePoint(x, y, rx * .92, height * .92, angle);
+      const [px,py] = shieldDomePoint(shieldGeometry, angle, .92, heightScale * .92);
       g.strokeStyle = 'rgba(157,230,255,' + ((1 - progress) * .85) + ')';
       g.beginPath();
       g.ellipse(px, py, 5 + progress * 35, 3 + progress * 19, 0, 0, Math.PI * 2);

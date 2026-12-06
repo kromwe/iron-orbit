@@ -22,6 +22,7 @@ function initializeTurn() {
 function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish() {
   if (paused || shots.length || orbitalBeam || windWarning) return;
   busy = false;
+  if (mode === 'fortress') settleFortressAttack();
   const alive = units.filter(unit => unit.hp > 0);
   const outcome = mode === 'fortress' ? missionOutcome() : null;
   if (outcome === 'victory' || outcome === 'defeat') {
