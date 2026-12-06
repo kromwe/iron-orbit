@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.3 — Fortress Shield and Assault Mechanics
+
+- Fit a compact rounded shield to the installation and brighten its traveling electrical wave.
+- Lock command center armor until the six supporting structures have lost 60% of their combined health. Resolve unlocks after each complete attack and preserve the status through manual saves.
+- Add objective progress, blocked-hit feedback and the chamfered command vulnerability alert.
+- Update the offline release to cache v27.
+
 ## v2.12.0.2 — Fortress Integration and Animation
 
 - Align natural-ratio fortress sprites and wrecks to armored mounting points. Recalibrate collision and firing origins.

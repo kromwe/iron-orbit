@@ -11,6 +11,8 @@ for (const name of ['config','collision','terrain','combat','rendering','mech-da
 }
 run(`
 const W=1100,H=510;
+const rect=(left,top,width,height)=>({left,top,width,height});
+const C={getBoundingClientRect:()=>rect(0,84,1100,550)};
 let terrain, units, turn, wind, gravity, shots, paused=false, busy, over, mode='fortress', round=1,
   biome='Desert', combatRound, token=0, damageLabels, effects, particles, notice, campaign=null;
 let level='Medium', seed, checkpoints = new Map();
@@ -20,9 +22,11 @@ const $=id=>id==='diff'?{value:level}:elements.get(id)||
   elements.set(id,{dataset:{},style:{setProperty(){}},classList:{remove(){}}}).get(id);
 sync=()=>{};
 schedule=()=>{};
-function playWeaponSound(){}
+let armorSounds=0;
+function playWeaponSound(profile){if(profile===fortressEffect)armorSounds++;}
 function playOrbitalSound(){}
-function playWindWarning(){}
+let briefingSounds=0;
+function playWindWarning(){briefingSounds++;}
 function recordMechHit(){}
 function beep(){}
 function setBattle(t=0, profile='development', startingSeed=123) {
@@ -54,7 +58,7 @@ const dome=fortressShieldGeometry(foundationBounds(),frames);
 for(const [i,frame] of frames.entries()){
   assert.ok(Math.abs(frame.height/frame.width-fortressStructures()[i].source[1]/fortressStructures()[i].source[0])<1e-12);
   for (const edge of [frame.x-9,frame.x+frame.width+9]) {
-    assert.ok(((edge-dome.x)/dome.rx)**4+((frame.y-11-dome.y)/dome.ry)**2<=1);
+    assert.ok(shieldDomePoint(dome,Math.acos((edge-dome.x)/dome.rx))[1] < frame.y);
   }
 }
 for(let i=0;i<20;i++)recordShieldRipple(600,300);
@@ -82,6 +86,11 @@ damageFortress(units[0],0,0,p=>({amount:p.id==='power'||p.id==='turretA'?200:0,d
 assert.equal(fortressAttackStats(turret.id)[1],10);
 assert.notEqual(chooseFortressAttack(units[1]).part,turret);
 const command=fortressStructures().find(part=>part.id==='command');
+assert.equal(fortressHP('command'),120);
+assert.equal(fortressOrbitalDamage(units[0],command.x),0);
+assert.equal(fortressHP('command'),120);
+damageFortress(units[0],0,0,p=>({amount:p.id==='artillery'?200:0,direct:true}));
+settleFortressAttack();
 assert.equal(fortressOrbitalDamage(units[0],command.x),53);
 assert.equal(fortressHP('command'),67);
 assert.equal(missionOutcome(),'active');
@@ -92,6 +101,7 @@ assert.equal(saved.mission.health.shield,0);
 assert.equal(saved.mission.health.command,67);
 assert.equal(saved.mission.health.power,0);
 assert.equal(saved.turn,0);
+assert.equal(saved.mission.commandUnlocked,true);
 assert.ok(saved.mission.marks.length>0);
 const marks=JSON.stringify(saved.mission.marks);
 resetMission('fortress');
@@ -104,6 +114,7 @@ markFoundation(0,0,25);
 restoreFoundationMarks([[null,428,25]]);
 assert.equal(JSON.stringify(missionState.marks),oldMarks);
 missionState.health={...saved.mission.health};
+missionState.commandUnlocked=saved.mission.commandUnlocked;
 assert.ok(!validCheckpoint({...saved, mission:{type:'fortress',health:{}}}));
 assert.ok(validCheckpoint({...saved,mode:'campaign',mission:undefined}));
 turn=1; takeAITurn(units[1]);
@@ -125,6 +136,100 @@ units[0].hp=0; finish();
 assert.equal(over,true);
 assert.equal(missionOutcome(),'defeat');
 console.log('Seven swept hitboxes and transparent margins, damage, shield/power, defense turn, orbital, checkpoints, and mission outcomes passed.');
+for (const profile of Object.keys(combatProfiles)) {
+  setBattle(1,profile);
+  assert.equal(missionState.commandUnlocked,false);
+  const actor=units[0];
+  const target=fortressStructures().find(part=>part.id==='command');
+  const center=fortressDamageCenter(target);
+  fire(1);
+  assert.equal(shots.length,3);
+  const prior=armorSounds;
+  const baseHP=fortressHP('command');
+  for(const shot of shots){
+    Object.assign(shot,center);
+    impact(shot,null,target);
+  }
+  assert.equal(fortressHP('command'),baseHP);
+  assert.equal(actor.orbitalCharge||0,0);
+  assert.equal(actor.credits,0);
+  assert.equal(armorSounds,prior+1);
+  assert.equal($('missionArmorFeedback').textContent,armorBlockedMessage);
+  assert.equal(fortressBallisticDamage(actor,center,null,80,20,1),0,'splash must be blocked');
+  missionState.health.command=baseHP-1;
+  assert.equal(supportingFortressDamage(),0,'command HP must be excluded');
+  missionState.health.command=baseHP;
+  missionState.health.shield=0;
+  assert.equal(fortressShielded(),false);
+  assert.equal(fortressBallisticDamage(actor,center,target,80,20,1),0,'shield loss must not bypass lock');
+
+  const supports=fortressStructures().filter(part=>part.id!=='command');
+  const maximum=supports.reduce((sum,part)=>sum+fortressMaxHealth(part),0);
+  let remainingToSet=maximum*.60-fortressMaxHealth(supports.find(part=>part.id==='shield'))-1;
+  for(const part of supports.filter(part=>part.id!=='shield')){
+    const damage=Math.min(remainingToSet,fortressHP(part.id));
+    missionState.health[part.id]-=damage;
+    remainingToSet-=damage;
+  }
+  updateMissionStatus();
+  assert.ok($('missionObjective').textContent.includes('59% / 60%'));
+  const survivor=supports.find(part=>fortressHP(part.id)>0);
+  damageFortress(actor,center.x,center.y,part=>({amount:part===survivor?1:20*(part===target),direct:true}));
+  assert.equal(supportingFortressDamage(),60);
+  assert.equal(fortressHP('command'),baseHP);
+  assert.equal(fortressBallisticDamage(actor,center,target,40,20,1),0,'later pellet must remain blocked');
+  shots=[];
+  finish();
+  assert.equal(missionState.commandUnlocked,true);
+  assert.equal($('vulnerabilityBriefing').hidden,false);
+  assert.equal($('windWarning').dataset.presentation,'vulnerability');
+  assert.equal(missionEvents.has(commandVulnerableEvent),false);
+  settleFortressAttack();
+  assert.equal(missionEvents.has(commandVulnerableEvent),false);
+  assert.equal(fortressBallisticDamage(actor,center,target,40,20,1),40);
+  updateMissionStatus();
+  assert.match($('missionObjective').textContent,/COMMAND CENTER VULNERABLE/);
+  assert.equal($('missionArmorProgress').hidden,true);
+}
+console.log('Armor lock protects direct, split, splash and orbital attacks, unlocks at exactly 60% after the salvo, and notifies once in both profiles.');
+
+for(const reduced of [false,true]){
+  setBattle();
+  reducedWindMotion={matches:reduced};
+  const reading=$('vulnerabilityReading');
+  reading.parentElement=$('vulnerabilityBriefing');
+  reading.parentElement.getBoundingClientRect=()=>rect(200,250,700,200);
+  $('missionObjective').getBoundingClientRect=()=>rect(25,12,475,22);
+  showWindWarning(true);
+  const sounds=briefingSounds;
+  for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+  settleFortressAttack();
+  flushSystemsWarning();
+  assert.ok(missionEvents.has(commandVulnerableEvent),'queue vulnerability behind the current briefing');
+  assert.equal(briefingSounds,sounds);
+  for(let i=0;i<(reduced?64:179);i++)tickAtmosphere();
+  assert.equal(vulnerabilityBriefing,true);
+  assert.equal(windWarning,1);
+  assert.equal(briefingSounds,sounds+1);
+  paused=true;
+  for(let i=0;i<180;i++)tickAtmosphere();
+  assert.equal(windWarning,1);
+  paused=false;
+  for(let i=0;i<159;i++)tickAtmosphere();
+  assert.equal(vulnerabilityBriefing,true);
+  drawAtmosphere();
+  if(reduced)assert.equal(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
+  else assert.notEqual(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
+  for(let i=0;i<20;i++)tickAtmosphere();
+  assert.equal(vulnerabilityBriefing,false);
+  assert.equal(briefingSounds,sounds+1);
+  settleFortressAttack();
+  flushSystemsWarning();
+  assert.equal(windWarning,0,'no duplicate vulnerability briefing');
+}
+console.log('Vulnerability briefing queues, holds for three seconds, pauses and respects reduced motion.');
+
+
 
 function playerAim(actor, target) {
   const bodies=collisionBodies();
@@ -185,6 +290,35 @@ assert.ok(drawCount>0);
 mechVisualTick=0;
 console.log('Damage plumes drift with wind, and reduced motion skips animated fortress particles.');
 
+setBattle();
+shieldGeometry=dome;
+let strokeWidth=[];
+let width=0;
+g=new Proxy({}, {
+  get:(_,method)=>method==='createLinearGradient'?()=>({addColorStop(){}}):method==='stroke'?()=>strokeWidth.push(width):()=>{},
+  set:(_,method,value)=>{if(method==='lineWidth')width=value;return true;}
+});
+mechVisualTick=12;
+recordShieldRipple(640,330);
+drawFortressShield(foundationBounds());
+assert.ok(strokeWidth.includes(4)&&strokeWidth.includes(1.65),'active bright electrical wave');
+reducedWindMotion={matches:true};
+strokeWidth=[];
+drawFortressShield(foundationBounds());
+assert.ok(strokeWidth.length>0&&!strokeWidth.includes(4),'reduced motion draws dome without the electrical wave');
+reducedWindMotion={matches:false};
+missionState.health.shield=0;
+fortressShieldCollapse=mechVisualTick;
+strokeWidth=[];
+drawFortressShield(foundationBounds());
+assert.ok(strokeWidth.includes(2.8),'collapse draws a temporary dome');
+mechVisualTick+=33;
+strokeWidth=[];
+drawFortressShield(foundationBounds());
+assert.equal(strokeWidth.length,0,'collapsed dome disappears');
+console.log('Rounded shield coverage, bright wave, reduced motion, impact and collapse paths passed.');
+
+
 for (const testMode of ['local','campaign','fortress']) {
   setBattle();
   mode=testMode;
@@ -215,13 +349,15 @@ function simulate(t,profile,seed, difficulty) {
   const attackOrder=['power','artillery','turretA','turretB','command'];
   const destroyedOrder=[];
   for (let i=1;i<=55&&missionOutcome()==='active';i++) {
-    const target = fortressStructures().find(part=>part.id===attackOrder.find(id=>fortressHP(id)>0));
+    const next = missionState.commandUnlocked ? 'command' : attackOrder.find(id=>id!=='command'&&fortressHP(id)>0);
+    const target = fortressStructures().find(part=>part.id===next);
     const aim=playerAim(actor,target);
     setAimAngle(actor,aim.angle);
     actor.power=aim.power;
     fire(0);
     while(shots.length){tickSupply(); shots=shots.filter(step);}
     busy=false;
+    settleFortressAttack();
     for (const part of fortressStructures()) if (!fortressHP(part.id)&&!destroyedOrder.includes(part.id)) destroyedOrder.push(part.id);
     if (missionOutcome()!=='active') break;
     turn=1;
@@ -230,11 +366,12 @@ function simulate(t,profile,seed, difficulty) {
     times.push(performance.now()-start);
     assert.ok(shots.length<=1);
     while(shots.length) shots=shots.filter(step);
+    settleFortressAttack();
     turn=0; busy=false; combatRound=i+1;
     effects=[]; particles=[]; damageLabels=[]; missionEvents.clear(); systemsFailures.clear();
     completeWindRound(); windWarning=0;
   }
-  return {profile,t,level, outcome:missionOutcome(), rounds:combatRound, destroyedOrder,times};
+  return {profile,t,level, outcome:missionOutcome(), rounds:combatRound, supportingDamage:supportingFortressDamage(), destroyedOrder,times};
 }
 if (runSimulation) {
   const rows=[];
@@ -246,6 +383,7 @@ if (runSimulation) {
     const wins=subset.filter(row=>row.outcome==='victory');
     console.log(profile, level, wins.length+'/'+subset.length+' wins',
       'rounds '+(subset.reduce((sum,row)=>sum+row.rounds,0)/subset.length).toFixed(1),
+      'support damage '+(subset.reduce((sum,row)=>sum+row.supportingDamage,0)/subset.length).toFixed(1)+'%',
       subset.map(row=>[row.t,row.outcome,row.rounds]).map(row=>row.join(':')).join(' '));
   }
   const times=rows.flatMap(row=>row.times).sort((a,b)=>a-b);

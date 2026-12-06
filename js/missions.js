@@ -4,6 +4,8 @@ const fortressFloor = 414;
 const fortressDeck = 399;
 const fortressMechScale = .70;
 const fortressEffect = {style: 'energy', color: '#84eaff', tone: 24};
+const commandVulnerableEvent = 'COMMAND CENTER VULNERABLE';
+const armorBlockedMessage = 'ARMOR LOCK — DAMAGE BLOCKED';
 
 // Collision bands are fractions of the intact sprite, with transparent margins and antennae excluded.
 const turretShape = [[.20,.14,.66,.40],[.40,.40,.60,.57],[.12,.57,.82,.89]];
@@ -16,6 +18,7 @@ const missionDefinitions = {
     layout: {player: 175, platformStart: 404, platformEnd: 1064, floor: fortressFloor},
     healthMultipliers: {development: 1, standard: 2},
     shieldMultiplier: .72,
+    commandUnlockPercent: 60,
     powerMultiplier: .64,
     radarErrorMultiplier: 1.65,
     structures: [
@@ -41,6 +44,8 @@ let missionState = null;
 let missionWarning = false;
 const missionEvents = new Set();
 const fortressArt = new Map();
+let armorBlockTick = null;
+let armorBlockedThisAttack = false;
 
 function loadMissionArt() {
   const names = new Set(['foundation', 'foundation-light', 'foundation-moderate', 'foundation-heavy',
@@ -77,13 +82,74 @@ function fortressShielded() {
   return fortressHP('shield') > 0 && fortressHP('power') > 0;
 }
 
+function supportingFortressDamage() {
+  let maximum = 0;
+  let remaining = 0;
+  for (const part of fortressStructures()) {
+    if (part.id === 'command') continue;
+    maximum += fortressMaxHealth(part);
+    remaining += fortressHP(part.id);
+  }
+  return 100 * (maximum - remaining) / maximum;
+}
+
+function commandThresholdReached() {
+  return supportingFortressDamage() >= missionDefinition().commandUnlockPercent;
+}
+
+function settleFortressAttack() {
+  armorBlockedThisAttack = false;
+  if (missionState.commandUnlocked || !commandThresholdReached()) return;
+  missionState.commandUnlocked = true;
+  missionEvents.add(commandVulnerableEvent);
+}
+
+function showArmorBlock(part, x, y) {
+  if (armorBlockedThisAttack) return;
+  armorBlockedThisAttack = true;
+  armorBlockTick = mechVisualTime();
+  const frame = fortressFrame(part);
+  effects.push({x:clamp(x, frame.x + 6, frame.x + frame.width - 6),
+    y:clamp(y, frame.y + 6, frame.y + frame.height - 6),
+    w:3, profile:fortressEffect, r:31, age:0, life:24});
+  playWeaponSound(fortressEffect, 'impact');
+  const status = $('missionArmorFeedback');
+  status.textContent = armorBlockedMessage;
+  status.hidden = false;
+}
+
+function updateArmorFeedback() {
+  if (armorBlockTick === null || mechVisualTime() - armorBlockTick < 112) return;
+  armorBlockTick = null;
+  $('missionArmorFeedback').hidden = true;
+  $('missionArmorFeedback').textContent = '';
+}
+
+function drawArmorFeedback() {
+  if (armorBlockTick === null) return;
+  g.save();
+  g.fillStyle = '#101923f5';
+  g.strokeStyle = '#b89958';
+  g.fillRect(14, 58, 257, 24);
+  g.strokeRect(14, 58, 257, 24);
+  g.fillStyle = '#ffe594';
+  g.font = 'bold 13px monospace';
+  g.fillText(armorBlockedMessage, 24, 75);
+  g.restore();
+}
+
 function resetMission(type = 'skirmish') {
   missionEvents.clear();
   missionWarning = false;
+  armorBlockedThisAttack = false;
+  armorBlockTick = null;
+  $('missionArmorFeedback').hidden = true;
+  $('missionArmorFeedback').textContent = '';
   resetFortressVisuals();
   const definition = missionDefinitions[type];
   missionState = definition.structures ? {
     type,
+    commandUnlocked: false,
     marks: [],
     health: Object.fromEntries(definition.structures.map(part => [part.id, fortressMaxHealth(part, definition)]))
   } : null;
@@ -115,7 +181,7 @@ function fortressBriefing() {
   $('storyA').focus();
   $('chapter').textContent = 'SINGLE PLAYER / FORTRESS ASSAULT';
   $('storyTitle').textContent = definition.title;
-  $('storyText').textContent = definition.objective + '. Radar guides the defenses. Take out the shield or power generator to remove damage protection. Cutting power also weakens both turrets and the heavy cannon. Destroy weapons to stop their fire. Your Rail Mortar has unlimited ammunition.';
+  $('storyText').textContent = definition.objective + '. Radar guides the defenses. Take out the shield or power generator to remove damage protection. Cutting power also weakens both turrets and the heavy cannon. Destroy weapons to stop their fire. The command center stays invulnerable until you remove ' + definition.commandUnlockPercent + '% of the six supporting structures’ combined health. The salvo that reaches the threshold exposes it for the next attack. Your Rail Mortar has unlimited ammunition.';
   scene(definition.biome, 1);
   $('scene').getContext('2d').drawImage(fortressArt.get('khepri-assault-background'), 0, 0, 1100, 360);
   $('storyA').textContent = 'DEPLOY';
@@ -167,6 +233,10 @@ function damageFortress(attacker, x, y, amountFor) {
     const {amount, direct} = amountFor(part);
     const hit = Math.min(hp, Math.round(amount * (shielded ? missionDefinition().shieldMultiplier : 1)));
     if (hit <= 0) continue;
+    if (part.id === 'command' && !missionState.commandUnlocked) {
+      showArmorBlock(part, x, y);
+      continue;
+    }
     missionState.health[part.id] -= hit;
     total += hit;
     const destroyed = hp === hit;
@@ -196,6 +266,7 @@ function damageFortress(attacker, x, y, amountFor) {
     missionEvents.add('Shield disabled');
     fortressShieldCollapse = mechVisualTime();
   }
+  if (total > 0) updateMissionStatus();
   return total;
 }
 
@@ -312,12 +383,14 @@ function drawFortressStatus() {
     const hp = fortressHP(part.id);
     if (hp <= 0) continue;
     const y = fortressFrame(part).y - 9;
-    const label = part.id.replace(/^turret/, 'turret ').toUpperCase();
+    const locked = part.id === 'command' && !missionState.commandUnlocked;
+    const label = locked ? 'COMMAND · LOCKED' : part.id.replace(/^turret/, 'turret ').toUpperCase();
     g.lineWidth = 4;
     g.strokeStyle = '#142230';
-    g.fillStyle = '#f2fbff';
+    g.fillStyle = locked ? '#ffe594' : '#f2fbff';
     g.strokeText(label, part.x, y);
     g.fillText(label, part.x, y);
+    if (locked) continue;
     g.fillStyle = '#172a36';
     g.fillRect(part.x - 26, y + 4, 52, 4);
     g.fillStyle = fortressShielded() ? '#82ecff' : '#ffc080';
@@ -329,11 +402,21 @@ function drawFortressStatus() {
 function updateMissionStatus() {
   $('missionPanel').hidden = !missionState;
   if (!missionState) return;
-  $('missionObjective').textContent = missionDefinition().objective;
+  const threshold = missionDefinition().commandUnlockPercent;
+  const progress = supportingFortressDamage();
+  const destroyed = fortressHP('command') === 0;
+  const exposed = missionState.commandUnlocked;
+  $('missionObjective').textContent = destroyed ? 'COMMAND CENTER DESTROYED' :
+    exposed ? 'COMMAND CENTER VULNERABLE — DESTROY COMMAND CENTER' :
+      'COMMAND CENTER LOCKED — FORTRESS DAMAGE ' + Math.floor(progress) + '% / ' + threshold + '%';
+  const meter = $('missionArmorProgress');
+  meter.hidden = exposed || destroyed;
+  meter.max = threshold;
+  meter.value = Math.min(threshold, progress);
   $('missionShield').textContent = fortressShielded() ? 'Shield active' : 'Shield offline';
   $('missionComponents').textContent = fortressStructures().map(part => {
     const hp = fortressHP(part.id);
-    const status = !hp ? 'Destroyed' : part.attack && !fortressHP('power') ? 'Reduced power' : 'Operational';
+    const status = !hp ? 'Destroyed' : part.id === 'command' && !exposed ? 'Armor locked' : part.attack && !fortressHP('power') ? 'Reduced power' : 'Operational';
     return part.name + ' · ' + (hp ? hp + '/' + fortressMaxHealth(part) + ' HP · ' : '') + status;
   }).join('\n');
 }
@@ -344,6 +427,7 @@ function validMissionCheckpoint(state) {
   const healthMultiplier = definition.healthMultipliers[checkpointCombatProfile(state.combatProfile)];
   return state.biome === definition.biome && state.mission?.type === 'fortress' &&
     state.units.length === 2 && state.units[0]?.ai === false && state.units[1]?.ai === true && state.units[1].hp === 1 &&
+    (state.mission.commandUnlocked === undefined || typeof state.mission.commandUnlocked === 'boolean') &&
     definition.structures.every(part => {
       const hp = state.mission.health?.[part.id];
       return Number.isInteger(hp) && hp >= 0 && hp <= part.hp * healthMultiplier;

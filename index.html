@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.12.0.2"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.12.0.2 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
-<link rel="stylesheet" href="./css/game.css?v=2.12.0.2" integrity="sha256-gxezGJ3Bk5EJFRWY0AfbIoX/I9+CJ79UIggTXrISGKE=">
+<meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.12.0.3"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.12.0.3 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
+<link rel="stylesheet" href="./css/game.css?v=2.12.0.3" integrity="sha256-0Dc+EgbclOEubrumqOU3GoifE3tkcp9Cnemf3xBr0uY=">
 <script>
   document.addEventListener('error', event => {
     if (!event.target.integrity) return;
@@ -18,7 +18,7 @@
 </script>
 </head>
 <body>
-<main><div id="menu"><h1>IRON ORBIT</h1><small>TACTICAL MECH ARTILLERY / FIELD COMMAND · V2.12.0.2 · TABLET EDITION</small><br><small>FIELD COMMAND / DEPLOYMENT</small><h2>MISSION CONTROL</h2><div class="menu-grid"><section><label>Mode<select id=mode><option value=campaign>Campaign</option><option value=local>Local multiplayer</option><option value=fortress>Fortress Assault</option></select></label><label>Combatants<select id=count></select></label><label>Chassis<select id=chassis></select></label><label>Difficulty<select id=diff><option>Easy</option><option value="Medium" selected>Normal</option><option>Hard</option></select></label><label>Battlefield<select id=map></select></label><button id=new disabled>Deploy / New battle</button><button id=resume disabled>LOAD GAME</button>
+<main><div id="menu"><h1>IRON ORBIT</h1><small>TACTICAL MECH ARTILLERY / FIELD COMMAND · V2.12.0.3 · TABLET EDITION</small><br><small>FIELD COMMAND / DEPLOYMENT</small><h2>MISSION CONTROL</h2><div class="menu-grid"><section><label>Mode<select id=mode><option value=campaign>Campaign</option><option value=local>Local multiplayer</option><option value=fortress>Fortress Assault</option></select></label><label>Combatants<select id=count></select></label><label>Chassis<select id=chassis></select></label><label>Difficulty<select id=diff><option>Easy</option><option value="Medium" selected>Normal</option><option>Hard</option></select></label><label>Battlefield<select id=map></select></label><button id=new disabled>Deploy / New battle</button><button id=resume disabled>LOAD GAME</button>
 <div class="deployment-options">
   <button type="button" id="openManual">INSTRUCTIONS</button>
   <label class="dev-mode"><span>DEV MODE</span><input id="devMode" type="checkbox" role="switch" aria-describedby="devModeDescription"><span id="devModeState" aria-hidden="true">OFF</span></label>
@@ -27,7 +27,7 @@
 <label class="music-volume" for="menuMusicVolume">
   Music Volume <span id="menuMusicPercent">20%</span>
   <input id="menuMusicVolume" type="range" min="0" max="100" value="20">
-</label></section><div><canvas id="preview" width="420" height="300"></canvas><p id="previewInfo"></p></div></div><div id="localSetup"></div><p id="menuStatus" role="status"></p><p id="menuUpdate" role="status" hidden></p></div><div id="story" hidden><canvas id="scene" width="1100" height="360"></canvas><section style="display:block"><small id="chapter"></small><h2 id="storyTitle"></h2><p id="storyText"></p><button id="storyA"></button> <button id="storyB"></button></section></div><div id="match" hidden><div id=roster hidden></div><div id=env hidden><div><small>PLANET / SECTOR</small><strong id=planetHUD></strong></div><div><small>SURFACE GRAVITY</small><strong id=gravHUD></strong></div><div><small>WIND VECTOR</small><strong id=windHUD></strong></div><div><small>COMBAT ROUND</small><strong id=roundHUD></strong></div></div><details id="missionPanel" hidden><summary><span id="missionObjective"></span> · <span id="missionShield"></span></summary><div id="missionComponents"></div></details><div class="arena"><canvas id=c width=1100 height=510></canvas><span id="windIndicator" class="hud-accessible"></span><div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-panel" id="resultPanel"><small>IRON ORBIT // COMBAT REPORT</small><div id="resultIcon"></div><h2 id="resultTitle"></h2><p id="resultDetail"></p><button id="resultAction"></button> <button id="resultMenu">MAIN MENU</button></div></div></div><section class="combat-console"><div><div id=status></div><div id="systemsStatus" aria-live="polite">SYSTEMS ONLINE</div><small id="battleDevMode" hidden>DEV MODE</small><button id="orbitalControl" type="button" aria-pressed="false"><span id="orbitalLabel">ORBITAL · 0%</span><meter id="orbitalMeter" min="0" max="100" value="0" aria-label="Orbital charge"></meter></button></div><label>Angle <span id=av></span><input id=angle type=range min=0 max=180 value=45></label><label>Power <span id=pv></span><input id=power type=range min=5 max=100 value=65></label><select id=weapon hidden aria-label="Selected weapon"></select><div id="windWarning" hidden role="status" aria-live="polite"><div id="windWarningCard">
+</label></section><div><canvas id="preview" width="420" height="300"></canvas><p id="previewInfo"></p></div></div><div id="localSetup"></div><p id="menuStatus" role="status"></p><p id="menuUpdate" role="status" hidden></p></div><div id="story" hidden><canvas id="scene" width="1100" height="360"></canvas><section style="display:block"><small id="chapter"></small><h2 id="storyTitle"></h2><p id="storyText"></p><button id="storyA"></button> <button id="storyB"></button></section></div><div id="match" hidden><div id=roster hidden></div><div id=env hidden><div><small>PLANET / SECTOR</small><strong id=planetHUD></strong></div><div><small>SURFACE GRAVITY</small><strong id=gravHUD></strong></div><div><small>WIND VECTOR</small><strong id=windHUD></strong></div><div><small>COMBAT ROUND</small><strong id=roundHUD></strong></div></div><details id="missionPanel" hidden><summary><span id="missionObjective" role="status"></span> <meter id="missionArmorProgress" min="0" max="60" value="0" aria-label="Supporting fortress damage"></meter> · <span id="missionShield"></span></summary><span id="missionArmorFeedback" class="hud-accessible" role="status" hidden></span><div id="missionComponents"></div></details><div class="arena"><canvas id=c width=1100 height=510></canvas><span id="windIndicator" class="hud-accessible"></span><div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-panel" id="resultPanel"><small>IRON ORBIT // COMBAT REPORT</small><div id="resultIcon"></div><h2 id="resultTitle"></h2><p id="resultDetail"></p><button id="resultAction"></button> <button id="resultMenu">MAIN MENU</button></div></div></div><section class="combat-console"><div><div id=status></div><div id="systemsStatus" aria-live="polite">SYSTEMS ONLINE</div><small id="battleDevMode" hidden>DEV MODE</small><button id="orbitalControl" type="button" aria-pressed="false"><span id="orbitalLabel">ORBITAL · 0%</span><meter id="orbitalMeter" min="0" max="100" value="0" aria-label="Orbital charge"></meter></button></div><label>Angle <span id=av></span><input id=angle type=range min=0 max=180 value=45></label><label>Power <span id=pv></span><input id=power type=range min=5 max=100 value=65></label><select id=weapon hidden aria-label="Selected weapon"></select><div id="windWarning" hidden role="status" aria-live="polite"><div id="windWarningCard">
   <small>ATMOSPHERIC MONITOR</small><h2 id="windWarningTitle">WIND SHIFT DETECTED</h2>
   <div class="atmosphere-readings">
     <div id="gravityBriefing" class="atmosphere-slot" hidden><div id="gravityBriefingReading" class="atmosphere-reading">
@@ -39,6 +39,16 @@
     </div></div>
   </div>
   <div id="systemsBriefing" class="atmosphere-slot" hidden><div id="systemsBriefingReading" class="atmosphere-reading"><strong id="systemsWarningValue"></strong></div></div>
+  <div id="vulnerabilityBriefing" hidden>
+    <div id="vulnerabilityReading">
+      <small>TACTICAL UPDATE</small>
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+        <path d="M15 22V14a9 9 0 0 1 18 0v2M10 22h28v20H10zM24 29v6"/>
+      </svg>
+      <h2>COMMAND CENTER VULNERABLE</h2>
+      <p>ARMOR LOCK DISABLED</p>
+    </div>
+  </div>
   <small id="atmosphereFooter">BALLISTIC CONDITIONS UPDATED</small>
 </div></div><aside id="weaponIntel" aria-labelledby="weaponIntelTitle" hidden></aside><div id="weaponCards" role="group" aria-label="Weapon selection"></div><span id="weaponStats" style="font:12px monospace;color:#ffc184"></span><button id=fire>FIRE</button><button id=next hidden>Next battle</button><button id="menuBack" title="Pause game" aria-haspopup="dialog">MENU</button></section><p hidden>Angle 0° fires right; 180° fires left. Wind can shift between rounds and pushes shells in flight. Planet gravity changes projectile arcs. Select weapons, adjust angle and power, then fire. Intercept the supply ship to recover armor and ammunition. Campaign: complete eight to twelve missions. Keyboard: arrows adjust aim/power, space fires. Use Save Game in the pause menu between shots to save progress.</p><div id=log></div></div></main>
 <dialog id="fieldManual" aria-labelledby="manualTitle">
@@ -62,23 +72,23 @@
   <p id="pauseStatus" role="status"></p>
   <p id="pauseUpdate" role="status" hidden></p>
 </dialog>
-<script src="./js/config.js?v=2.12.0.2" integrity="sha256-lI6ylBrNemN9tw63LJtMeNti20D5tsl+A66JX5W/ElQ="></script>
-<script src="./js/story.js?v=2.12.0.2" integrity="sha256-ii4hYOyHv0+QzLPD1h14TQvjXO5fCgtQbNj20LmMzrM="></script>
-<script src="./js/storage.js?v=2.12.0.2" integrity="sha256-RPF/eqY0tlFS+GzzpcL30tlNBgye/6IOoAsIAH5ASso="></script>
-<script src="./js/collision.js?v=2.12.0.2" integrity="sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU="></script>
-<script src="./js/atmosphere.js?v=2.12.0.2" integrity="sha256-d6dmSir6z+FwvOzSoGlqGpyqGjeCx8lBVlW1eH/pYFg="></script>
-<script src="./js/terrain.js?v=2.12.0.2" integrity="sha256-qS3Vf80J763gVJkV5jFM+U9uRaPvj9xWQb5a/Gs2dug="></script>
-<script src="./js/combat.js?v=2.12.0.2" integrity="sha256-x/O9BVJ5kH5cAbPzgbNFhNytWyaDBdFvueR547uycDE="></script>
-<script src="./js/ai.js?v=2.12.0.2" integrity="sha256-phDvSaLtQVdjyRSg4TM3T9NMdrtaDZzZH3bHDLqGTSI="></script>
-<script src="./js/mech-damage.js?v=2.12.0.2" integrity="sha256-iZimHptEEsgolr0KeJ8a4qRFhFqifmoTENeAp8R4MTw="></script>
-<script src="./js/rendering.js?v=2.12.0.2" integrity="sha256-k7+mY1PbgSn2vqCBSfw+KIJkPA3i+G0izRLOZevOBe8="></script>
-<script src="./js/supply.js?v=2.12.0.2" integrity="sha256-Xks2x0/nw3S3LpZTvAlqMrLkFeXsuD4Q6bi+jEf7hsE="></script>
-<script src="./js/ui.js?v=2.12.0.2" integrity="sha256-qI9w3oAHvanztz9ZNa2cUxjftd1GHQbS81fimqs59OI="></script>
-<script src="./js/field-manual.js?v=2.12.0.2" integrity="sha256-KEWgZIJ0x2gXZMrWfHtF2mSi9WR7qQg9bc5pKauoHOg="></script>
-<script src="./js/fortress-visuals.js?v=2.12.0.2" integrity="sha256-PhjbV3Vg2Pv0Vu8/nTSvmUdQUFIhu5G2B3IBHMoVIzU="></script>
-<script src="./js/missions.js?v=2.12.0.2" integrity="sha256-slcjujfdv+Mja5DmDf6cyb3AohEGvdyErGqJRw+Zbao="></script>
-<script src="./js/game.js?v=2.12.0.2" integrity="sha256-76rdmERabxXDn4YA90DdLadbmm6lKQc98jx4qYLPyZg="></script>
-<script src="./js/audio.js?v=2.12.0.2" integrity="sha256-N1vCcg+XU/+E4msf1RCIuaHTShUfARhq+1ASK0QaEnw="></script>
-<script src="./js/register-sw.js?v=2.12.0.2" integrity="sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8="></script>
+<script src="./js/config.js?v=2.12.0.3" integrity="sha256-p7jJKufE6o473Nm/+oBSPmgAQlTz6fX8MaLrqRizbJw="></script>
+<script src="./js/story.js?v=2.12.0.3" integrity="sha256-ii4hYOyHv0+QzLPD1h14TQvjXO5fCgtQbNj20LmMzrM="></script>
+<script src="./js/storage.js?v=2.12.0.3" integrity="sha256-RwYKVWp6t3kGnCWX4qQk6wIOj6H7rzp6DQuOyKbEliw="></script>
+<script src="./js/collision.js?v=2.12.0.3" integrity="sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU="></script>
+<script src="./js/atmosphere.js?v=2.12.0.3" integrity="sha256-3jmk3wQ0lnc3wHV+eNsArkFw6H2OIKLQTCLC6P9vw2o="></script>
+<script src="./js/terrain.js?v=2.12.0.3" integrity="sha256-qS3Vf80J763gVJkV5jFM+U9uRaPvj9xWQb5a/Gs2dug="></script>
+<script src="./js/combat.js?v=2.12.0.3" integrity="sha256-x/O9BVJ5kH5cAbPzgbNFhNytWyaDBdFvueR547uycDE="></script>
+<script src="./js/ai.js?v=2.12.0.3" integrity="sha256-phDvSaLtQVdjyRSg4TM3T9NMdrtaDZzZH3bHDLqGTSI="></script>
+<script src="./js/mech-damage.js?v=2.12.0.3" integrity="sha256-iZimHptEEsgolr0KeJ8a4qRFhFqifmoTENeAp8R4MTw="></script>
+<script src="./js/rendering.js?v=2.12.0.3" integrity="sha256-+vJAWlgk223gGke3EvoCvMYwJDd582DPzQuDWhcVoC0="></script>
+<script src="./js/supply.js?v=2.12.0.3" integrity="sha256-Xks2x0/nw3S3LpZTvAlqMrLkFeXsuD4Q6bi+jEf7hsE="></script>
+<script src="./js/ui.js?v=2.12.0.3" integrity="sha256-5Ps9p2wY7bGQBEBppzHxyspM9ztgsESI0BBQC3BnPd4="></script>
+<script src="./js/field-manual.js?v=2.12.0.3" integrity="sha256-ku7rXQqaKubTdI2KiMbfSHspjCX9bo4NIDfDt0GL05M="></script>
+<script src="./js/fortress-visuals.js?v=2.12.0.3" integrity="sha256-BYtjWRpkSxgQSCQJxVwsN28j2ZI52jIzjKR+PecCEf8="></script>
+<script src="./js/missions.js?v=2.12.0.3" integrity="sha256-QBGknJBZlMhjbep2hzgaYT8jYB7IFUqeE7WU7ZEhZZc="></script>
+<script src="./js/game.js?v=2.12.0.3" integrity="sha256-76rdmERabxXDn4YA90DdLadbmm6lKQc98jx4qYLPyZg="></script>
+<script src="./js/audio.js?v=2.12.0.3" integrity="sha256-mb9bMzVnxIdW7e/INZENuqgJ7naVMx0ByLotlKq0+yI="></script>
+<script src="./js/register-sw.js?v=2.12.0.3" integrity="sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8="></script>
 </body>
 </html>

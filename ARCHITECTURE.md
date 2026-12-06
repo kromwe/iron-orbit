@@ -177,3 +177,9 @@ The fortress definition specifies intact image dimensions, per-sprite foot regis
 The Canvas shield calculates a rounded dome around intact and wreck frames and the foundation, including weapons and antennae excluded from collision. Ripples and secondary explosions use capped queues. Smoke, fire and embers share the wind-aware mech plume renderer and simulation clock. Reduced motion keeps the geometry and omits the animated damage plumes and shield transitions.
 
 Deployment and turn advancement share `initializeTurn()`. It selects Rail Mortar for human seats, updates the firing controls and closes stale weapon inspection. Pause and checkpoint restoration use their existing paths and keep the current valid selection. AI still chooses its own weapons.
+
+### Fortress armor in v2.12.0.3
+
+Fortress configuration sets the support damage threshold. Every weapon and the orbital beam enter the shared structure damage handler. It discards protected command center damage before any HP, credit or charge updates. Turn completion applies the permanent unlock after the whole attack has settled, including split rounds. The mission event queue displays one cyan vulnerability briefing with the tactical alert animation. It holds for about three seconds and shrinks into the objective unless reduced motion disables the movement. Manual checkpoints store the unlock boolean. Older saves infer it from support HP and keep their command HP.
+
+The shield caches a rounded profile from the intact and wreck frames and the facade. It extends locally at the shoulders and remains outside the collision solver. The traveling wave, ripple and collapse share the existing animation clock.
