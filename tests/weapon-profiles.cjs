@@ -17,8 +17,8 @@ run(`
   function recordMechHit() {}
   function playWeaponSound() {}
   const foes = () => [
-    {x: 90, angle: 45, hp: 200, credits: 0},
-    {x: 500, angle: 135, hp: 200, credits: 0},
+    {x: 90, t: 0, angle: 45, hp: 200, credits: 0},
+    {x: 500, t: 1, angle: 135, hp: 200, credits: 0},
   ];
   function reset(biome) {
     terrain = Array.from({length: W}, (_, x) => 400 + (biome === 'Lunar frontier' ? Math.cos((x - 500) / 60) - 1 : 0));

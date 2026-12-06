@@ -129,3 +129,9 @@ All four tactical HUD cells share a Canvas renderer for their chamfered panel, t
 ### v2.9.11 orbital state
 
 Combat keeps one charge ledger per projectile attack, including the three members of a spread. The fixed combat tick drives authorization, damage and turn completion. Manual checkpoints store charge and the spent flag on each mech; older saves start at zero and retain slot-indexed ammo. Authorization and beam state are transient. The guide uses its own gravity setting, independent of the live projectile solver.
+
+### v2.9.12 systems and replays
+
+Combat owns the chassis mount map and per-unit failure list, consumed threshold mask, and previous salvo. Weapon selection, firing, AI, and the orbital control share the same availability and power rules. The existing warning UI drains a consolidated fault batch at a turn boundary after any pending wind alert. The existing damage art and health HUD provide visible feedback. The same fixed clock freezes alerts on pause.
+
+Manual checkpoints store up to three paths with 120 points each per unit. Restore validates the bounded arrays and starts older saves intact with empty history. Older saves mark already crossed bands as consumed. New battles reset both damage and history. The v20 worker retires v19 through the existing waiting lifecycle.

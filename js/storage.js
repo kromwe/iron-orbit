@@ -101,6 +101,7 @@ function applyCheckpoint({state, raw, error}) {
   firingVisual = null;
   resetOrbital();
   for (const unit of units) {
+    restoreComponentState(unit);
     unit.orbitalUsed = unit.orbitalUsed === true;
     unit.orbitalCharge = unit.orbitalUsed ? 0 : clamp(Number.isFinite(unit.orbitalCharge) ? unit.orbitalCharge : 0, 0, 100);
   }

@@ -9,8 +9,9 @@ function sync(selected = +$('weapon').value){
   $('angle').min = min;
   $('angle').max = max;
   updateOrbitalControl();
+  updateSystemsStatus(units[turn]);
   $('battleDevMode').hidden = battleProfile !== 'development';
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&u.ammo[selected]?selected:0;let lock=busy||windWarning||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=units[turn];$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||u.ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
 function weaponStats(){let w=+$('weapon').value,a=gun(units[turn],w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${weaponCategories[a[4]]}`;}
 function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish() {
   if (paused || shots.length || orbitalBeam || windWarning) return;
@@ -32,6 +33,7 @@ function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textConten
       completeWindRound();
     }
   }
+  flushSystemsWarning();
   sync();
   schedule();
 }
@@ -196,7 +198,7 @@ function bindWeaponInspection(card, info, unit, slot) {
       suppressClick = false;
       return;
     }
-    if (paused || busy || windWarning || over || unit.ai || !unit.ammo[slot]) return;
+    if (paused || busy || windWarning || over || unit.ai || !weaponAvailable(unit, slot)) return;
     $('weapon').value = slot;
     weaponStats();
     renderCards();
@@ -221,10 +223,10 @@ function renderCards() {
     card.className = 'weaponCard';
     card.type = 'button';
     card.setAttribute('aria-pressed', String(selected === slot));
-    card.setAttribute('aria-disabled', String(busy || windWarning || over || unit.ai || !unit.ammo[slot]));
+    card.setAttribute('aria-disabled', String(busy || windWarning || over || unit.ai || !weaponAvailable(unit, slot)));
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
       <strong>${name}</strong><small>${damage} HP${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
-      <b>${slot ? unit.ammo[slot] + '/' + capacity : '∞'}</b>`;
+      <b>${weaponMountOffline(unit, slot) ? 'MOUNT OFFLINE' : slot ? unit.ammo[slot] + '/' + capacity : '∞'}</b>`;
     const info = document.createElement('button');
     info.type = 'button';
     info.className = 'weaponInfoButton';
@@ -267,7 +269,7 @@ function bindControls() {
   };
   $('power').oninput = () => {
     if (paused || windWarning) return;
-    units[turn].power = +$('power').value;
+    units[turn].power = clamp(+$('power').value, 5, maxFiringPower(units[turn]));
     readouts();
   };
   document.addEventListener('pointerdown', event => {
@@ -296,8 +298,8 @@ function bindControls() {
     switch (event.key) {
       case 'ArrowLeft': setAimAngle(u, u.angle + 1); break;
       case 'ArrowRight': setAimAngle(u, u.angle - 1); break;
-      case 'ArrowUp': u.power = clamp(u.power + 1, 5, 100); break;
-      case 'ArrowDown': u.power = clamp(u.power - 1, 5, 100); break;
+      case 'ArrowUp': u.power = clamp(u.power + 1, 5, maxFiringPower(u)); break;
+      case 'ArrowDown': u.power = clamp(u.power - 1, 5, maxFiringPower(u)); break;
       default: return;
     }
     event.preventDefault();
@@ -311,7 +313,7 @@ function updateOrbitalControl() {
   const button = $('orbitalControl');
   const charge = unit.orbitalCharge || 0;
   $('orbitalMeter').value = charge;
-  $('orbitalLabel').textContent = unit.orbitalUsed ? 'ORBITAL · SPENT' :
+  $('orbitalLabel').textContent = unit.orbitalUsed ? 'ORBITAL · SPENT' : systemOffline(unit, 'comms') ? 'COMMS OFFLINE' :
     orbitalAim ? 'CANCEL TARGETING' : orbitalReady(unit) ? 'ORBITAL · READY' : 'ORBITAL · ' + charge + '%';
   button.disabled = unit.ai || !orbitalAvailable(unit);
   button.setAttribute('aria-pressed', String(!!orbitalAim));
@@ -339,4 +341,11 @@ function bindOrbitalControls() {
   C.addEventListener('click', event => {
     if (updateTarget(event)) launchOrbital(orbitalAim.x);
   });
+}
+
+function updateSystemsStatus(unit) {
+  const indicator = $('systemsStatus');
+  const failures = (unit.failedSystems || []).map(id => componentName(unit, id));
+  indicator.textContent = failures.length ? 'OFFLINE · ' + failures.join(' / ') : 'SYSTEMS ONLINE';
+  indicator.classList.toggle('fault', failures.length > 0);
 }

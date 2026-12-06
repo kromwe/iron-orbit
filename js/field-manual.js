@@ -97,18 +97,19 @@ const fieldManualSections = [
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle.',
     'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
-    'Actual shots respond to local gravity and wind. Adjust angle and power based on previous shots. Spread ammunition fires three shots around the central aim.'
+    'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact.'
   ])],
   ['Atmospheric Conditions', manualAtmosphere],
   ['Chassis Guide', manualChassis],
   ['Weapons Guide', manualWeapons],
   ['Damage and Destruction', () => manualParagraphs([
-    'The health display shows current and maximum HP. The bar and damage visuals follow the fraction of health remaining. Fresh impacts can add sparks and briefly visible damage feedback.',
+    'The health display shows current and maximum HP. At 50%, 25%, and 10% HP, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
+    'A lost targeting computer hides both arcs and their markers. A destroyed mount disables its specialist weapons. Power faults cap power at 75%. Communications faults block Orbital Strike.',
     `Below full health there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero HP it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
   ['Resupply and Repairs', () => manualParagraphs([
     `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% health or less. There is at most one visit per battle. AI fire cannot collect it.`,
-    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum health, capped at missing HP, and receive random specialist ammunition up to capacity. A temporary message reports the award. Resupply is never guaranteed.`
+    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum health, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A temporary message reports the award. Resupply is never guaranteed.`
   ])],
   ['Saving and Loading', () => manualParagraphs([
     'Open Menu between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',

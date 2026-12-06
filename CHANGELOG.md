@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.12 — Component Damage and Targeting Systems
+
+- Add chassis-specific mount failures and electronic faults at three health bands. Reuse the atmospheric overlay for consolidated fault alerts.
+- Add a red replay of each mech’s previous ballistic salvo and contact markers. Save replay and damage state in manual checkpoints.
+- Repair electronics through supply drops and publish offline cache v20.
+
 ## v2.9.11 — Orbital Strike
 
 - Synchronize both music percentage labels with saved volume and live gain.

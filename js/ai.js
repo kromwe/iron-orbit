@@ -47,9 +47,13 @@ function takeAITurn(u) {
   const bodyCenter = ground(target.x) - mechSpriteHeight * .56;
   const range = aimRange(u);
   const [min, max] = range;
-  let best = [Infinity, clamp(45, min, max), 65];
-  for (let angle = Math.max(10, min); angle <= Math.min(170, max); angle += 5) {
-    for (let power = 15; power <= 100; power += 3) {
+  const powerLimit = maxFiringPower(u);
+  const targeting = !systemOffline(u, 'targeting');
+  const backupAngle = clamp(target.x > u.x ? 45 : 135, min, max);
+  const backupPower = Math.sqrt(Math.abs(target.x - u.x) * projectileTuning.guideGravity) / projectileTuning.speedPerPower;
+  let best = [Infinity, targeting ? clamp(45, min, max) : backupAngle, targeting ? 65 : backupPower];
+  for (let angle = Math.max(10, min); targeting && angle <= Math.min(170, max); angle += 5) {
+    for (let power = 15; power <= powerLimit; power += 3) {
       const s = launch(u, angle, power, 0);
       let distance = Infinity;
       for (let j = 0; j < 450; j++) {
@@ -74,8 +78,8 @@ function takeAITurn(u) {
   const difficulty = mode === 'campaign' ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
   const error = {Easy: 12, Medium: 5, Hard: 1}[difficulty];
   setAimAngle(u, best[1] + rnd(-error, error), range);
-  u.power = clamp(best[2] + rnd(-error, error), 5, 100);
-  const available = u.ammo.map((n, i) => n ? i : -1).filter(i => i > 0);
+  u.power = clamp(best[2] + rnd(-error, error), 5, powerLimit);
+  const available = u.ammo.map((_, i) => weaponAvailable(u, i) ? i : -1).filter(i => i > 0);
   const specialChance = {Easy: .15, Medium: .4, Hard: .65}[difficulty];
   fire(available.length && Math.random() < specialChance ? available[Math.floor(Math.random() * available.length)] : 0);
 }

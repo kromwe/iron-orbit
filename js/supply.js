@@ -27,6 +27,8 @@ function interceptableSupply() {
 }
 
 function collectSupply(){let u=units[turn],pct=Math.floor(rnd(supplyTuning.minRepairPercent,supplyTuning.maxRepairPercent+1)),heal=Math.min(u.max-u.hp,Math.round(u.max*pct/100));u.hp+=heal;let gains=[];arsenal(u).forEach((w,i)=>{if(!i)return;let add=Math.max(0,Math.min(w[3]-u.ammo[i],Math.floor(rnd(1,w[3]+1))));u.ammo[i]+=add;gains.push(w[0]+' +'+add)});supply.state='hit';
+  const repaired = repairElectronicSystems(u);
+  if (repaired.length) gains.push('Online: ' + repaired.join(', '));
   resupplyNotice = {
     player: turn, remaining: 5 * 60,
     message: 'RESUPPLY ACQUIRED · P' + (turn + 1) + ' · +' + heal + ' HP',

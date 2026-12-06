@@ -59,7 +59,7 @@ function launch(u, angle, power, slot, facing) {
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || windWarning || over || !u || u.hp <= 0 || !u.ammo[w]) return;
+  if (paused || busy || windWarning || over || !u || u.hp <= 0 || !weaponAvailable(u, w)) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
@@ -71,9 +71,13 @@ function fire(w = +$('weapon').value) {
   const [min, max] = range;
   const offsets = gun(u, w)[4] === 2 ? [-7, 0, 7] : [0];
   const profile = weaponProfiles[gun(u, w)[0]];
+  u.previousSalvo = [];
   shots = offsets.map((offset, member) => {
-    const shot = launch(u, clamp(u.angle + offset, min, max), u.power, w, u.facing);
+    const shot = launch(u, clamp(u.angle + offset, min, max), Math.min(u.power, maxFiringPower(u)), w, u.facing);
     shotVisuals.set(shot, {profile, member});
+    const path = {points: [[Math.round(shot.x), Math.round(shot.y)]], impact: false};
+    projectileHistory.set(shot, path);
+    u.previousSalvo.push(path);
     return shot;
   });
   const muzzle = muzzleVector(u, u.angle, u.facing);
@@ -96,7 +100,9 @@ function impact(shot, directHit = null) {
     if (unit !== directHit && distance >= reach) continue;
     const hit = unit === directHit ? damage : Math.round(damage * profile.splash * (1 - distance / reach));
     const actual = Math.min(unit.hp, hit);
+    const priorHP = unit.hp;
     unit.hp -= actual;
+    applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
@@ -142,9 +148,14 @@ function step(s) {
     if (visual?.member === 1) playWeaponSound(visual.profile, 'separate');
   }
   const hit = traceProjectile(s, fromX, fromY, units[turn], collisionBodies(), -Infinity, interceptableSupply());
-  if (!hit) return !projectileExpired(s);
+  if (!hit) {
+    const expired = projectileExpired(s);
+    recordProjectilePoint(s, false, expired);
+    return !expired;
+  }
   s.x = hit.x;
   s.y = hit.y;
+  recordProjectilePoint(s, true, true);
   if (hit.kind === 'supply') collectSupply();
   else impact(s, hit.unit);
   return false;
@@ -160,6 +171,7 @@ function resetOrbital() {
   orbitalAttack = undefined;
   orbitalAim = null;
   orbitalBeam = null;
+  systemsFailures.clear();
 }
 
 function chargeOrbital(attacker, defender, direct, damage) {
@@ -172,7 +184,7 @@ function chargeOrbital(attacker, defender, direct, damage) {
 }
 
 function orbitalReady(unit) {
-  return unit?.hp > 0 && !unit.orbitalUsed && unit.orbitalCharge >= 100;
+  return unit?.hp > 0 && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
 }
 
 function orbitalAvailable(unit) {
@@ -209,7 +221,9 @@ function tickOrbital() {
       const falloff = clamp((orbital.radius - distance) / (orbital.radius - orbital.core), 0, 1);
       const damage = Math.min(unit.hp, Math.round(Math.min(cap, unit.max * .48) * falloff));
       if (damage <= 0) continue;
+      const priorHP = unit.hp;
       unit.hp -= damage;
+      applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
       recordMechHit(unit, beam.x);
@@ -223,4 +237,102 @@ function tickOrbital() {
     sync();
   }
   if (beam.age >= orbital.finish) orbitalBeam = null;
+}
+
+const systemThresholds = [.50, .25, .10];
+const electronicSystems = ['targeting', 'power', 'comms'];
+const mountSystems = ['port', 'starboard'];
+const chassisMounts = [
+  [['Rifle arm', [1, 3]], ['Grenade mount', [2]]],
+  [['Rocket rack', [1]], ['Ordnance arm', [2, 3]]],
+  [['Twin turret', [1, 3]], ['Missile mount', [2]]],
+  [['Precision turret', [1, 3]], ['Cluster rack', [2]]],
+  [['Phase arm', [1, 2]], ['Missile rack', [3]]],
+  [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2]]]
+];
+const componentNames = {targeting: 'Targeting computer', power: 'Power distribution', comms: 'Communications'};
+let systemsFailures = new Map();
+let systemsBriefing = false;
+
+function componentName(unit, id) {
+  return componentNames[id] ?? chassisMounts[unit.t][mountSystems.indexOf(id)][0];
+}
+
+function systemOffline(unit, id) {
+  return unit.failedSystems?.includes(id) ?? false;
+}
+
+function weaponMountOffline(unit, slot) {
+  return slot > 0 && chassisMounts[unit.t].some(([, slots], i) =>
+    slots.includes(slot) && systemOffline(unit, mountSystems[i]));
+}
+
+function weaponAvailable(unit, slot) {
+  return slot === 0 || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
+}
+
+function maxFiringPower(unit) {
+  return systemOffline(unit, 'power') ? 75 : 100;
+}
+
+function applyComponentDamage(unit, previousHP, x, y, direct) {
+  if (unit.hp <= 0 || unit.hp >= previousHP) return;
+  for (const [index, threshold] of systemThresholds.entries()) {
+    const bit = 1 << index;
+    if (unit.hp / unit.max > threshold || previousHP / unit.max <= threshold ||
+        ((unit.systemBands || 0) & bit)) continue;
+    unit.systemBands = (unit.systemBands || 0) | bit;
+    const available = [...electronicSystems, ...mountSystems].filter(id => !systemOffline(unit, id));
+    if (!available.length) continue;
+    const dx = (x - unit.x) * (unit.facing === -1 ? -1 : 1);
+    const height = ground(unit.x) - y;
+    const preferred = Math.abs(dx) >= 16 ? (dx < 0 ? 'port' : 'starboard') :
+      height >= 67 ? 'targeting' : height <= 29 ? 'power' : 'comms';
+    // A deterministic spatial sample varies splash failures without perturbing battle RNG.
+    const seed = Math.imul(Math.round(x * 31 + y * 17), 73856093) ^
+      Math.imul(Math.round(unit.x) + index * 11, 19349663);
+    const id = direct && available.includes(preferred) ? preferred : available[(seed >>> 0) % available.length];
+    (unit.failedSystems ??= []).push(id);
+    unit.power = Math.min(unit.power, maxFiringPower(unit));
+    if (!systemsFailures.has(unit)) systemsFailures.set(unit, []);
+    systemsFailures.get(unit).push(componentName(unit, id));
+  }
+}
+
+function repairElectronicSystems(unit) {
+  if (!unit.failedSystems) return [];
+  const repaired = unit.failedSystems.filter(id => electronicSystems.includes(id));
+  unit.failedSystems = unit.failedSystems.filter(id => !electronicSystems.includes(id));
+  return repaired.map(id => componentName(unit, id));
+}
+
+const historyStride = 6;
+const maxHistoryPoints = 120;
+const projectileHistory = new WeakMap();
+
+function recordProjectilePoint(shot, hit, ended) {
+  const path = projectileHistory.get(shot);
+  if (!path) return;
+  if (hit || ended || shot.age % historyStride === 0) {
+    const point = [Math.round(shot.x), Math.round(shot.y)];
+    if (path.points.length < maxHistoryPoints) path.points.push(point);
+    else path.points[maxHistoryPoints - 1] = point;
+    if (hit) path.impact = true;
+  }
+}
+
+function restoreComponentState(unit) {
+  const allowed = [...electronicSystems, ...mountSystems];
+  unit.failedSystems = Array.isArray(unit.failedSystems) ?
+    [...new Set(unit.failedSystems.filter(id => allowed.includes(id)))].slice(0, 3) : [];
+  // Older pilots below a threshold start intact; earlier bands are not replayed on load.
+  unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
+    systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
+  unit.power = Math.min(unit.power, maxFiringPower(unit));
+  unit.previousSalvo = Array.isArray(unit.previousSalvo) ? unit.previousSalvo.slice(0, 3).flatMap(path => {
+    if (!Array.isArray(path?.points)) return [];
+    const points = path.points.slice(0, maxHistoryPoints).filter(point =>
+      Array.isArray(point) && point.length === 2 && point.every(n => Number.isFinite(n) && Math.abs(n) <= 100000));
+    return points.length >= 2 ? [{points, impact: path.impact === true && points.length === path.points.length}] : [];
+  }) : [];
 }

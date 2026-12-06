@@ -233,3 +233,9 @@ The full guide retains zero reference wind and uses fixed reference gravity of 0
 Longbow's former Orbital Strike is now Titan Breaker with the same asset and ammunition slot. The new Orbital Strike is a universal special. A projectile attack grants at most one base award (20% direct, otherwise 10% splash). Each opponent destroyed adds 25% once. Misses, self-damage, extra pellets and orbital damage cannot generate another base award. At 100% one strike is available per mech each battle.
 
 Select ORBITAL and tap or click a target column. The strike takes the turn, warns before the beam fires, and uses horizontal distance from the beam for damage. The center deals at most 48% of a unit’s maximum HP, capped at 170 Standard or 90 DEV MODE. Damage decreases beyond a 14 px core and ends at 76 px. Nearby friendly units can also be hit. Existing terrain excavation and impact visuals handle the ground strike.
+
+### v2.9.12 component damage
+
+Each surviving mech can suffer one failure at 50%, 25%, and 10% remaining HP in either combat profile. A direct hit prefers the component nearest the impact zone and uses facing for side mounts. Splash uses a deterministic spatial sample without consuming wind or AI randomness. Rail Mortar retains an independent backup mount. A targeting fault hides reference/history overlays and makes AI use a rough range estimate. Power faults cap aim power at 75%. Communications faults suspend earned Orbital Strike charge. Supply drops repair electronics. Weapon mounts and consumed health bands remain damaged or spent for the battle.
+
+Red dots replay the previous ballistic salvo on each player’s next turn. Each path stores the muzzle, every sixth simulated point rounded to Canvas pixels, and the end point. A contact only has a ring when the swept solver registered a hit. Wind changes and orbital strikes preserve that history.
