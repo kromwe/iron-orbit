@@ -252,7 +252,6 @@ function damageFortress(attacker, x, y, amountFor) {
       destroyedIds.push(part.id);
       recordFortressBurst(part);
       markFoundation(part.x, fortressDeck + 16, 40);
-      if (part.id === 'command') startFortressVictory();
     }
   }
   if (shielded && total > 0) recordShieldRipple(x, y);
@@ -440,7 +439,7 @@ function launchFortressAttack() {
 }
 
 function drawFortressStatus() {
-  if (!missionState) return;
+  if (!missionState || fortressSceneryWrecked()) return;
   g.save();
   g.textAlign = 'center';
   g.font = 'bold 13px monospace';

@@ -229,7 +229,7 @@ function queueTacticalInfo(title, detail = '', color = '#a8f5e7') {
 }
 
 function flushSystemsWarning() {
-  if (windWarning || busy) return;
+  if (windWarning || busy || (typeof fortressVictoryAnimating === 'function' && fortressVictoryAnimating())) return;
   const info = tacticalInfoQueue.shift();
   if (info) {
     setVulnerabilityPresentation(false);

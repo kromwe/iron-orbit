@@ -189,3 +189,7 @@ The shield caches a rounded profile from the intact and wreck frames and the fac
 The three guns use separate pixel masks, pivots and tips from the approved intact assets. The renderer caches receiver and barrel layers. The body stays fixed while the barrel elevates, recoils and settles at the last firing angle. The AI predictor and firing use the same muzzle transform. Safe sweep limits fit the original dome. The pending aim holds the turn and checkpoint lock, and reduced motion fires without the elevation tween. Reloading a checkpoint restores the neutral cosmetic barrel poses.
 
 One simulation-clock queue serializes tactical notices. A notice holds for 240 ticks, followed by a separate transition. Reduced motion fades without travel. Protection feedback and resupply enter the queue during combat and appear once the shot resolves. Checkpoints do not store transient notices.
+
+### Fortress victory presentation
+
+Victory starts a 300-tick cinematic after the winning attack resolves. Eight scheduled explosions and at most 14 rendered debris fragments per active blast use the visual clock without writing combat state or consuming combat randomness. At tick 180, remaining structures use the existing wreck art and plumes. Victory clears pending tactical alerts. Completed checkpoints show the aftermath without replaying the cinematic.
