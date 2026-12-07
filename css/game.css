@@ -4,14 +4,14 @@ body:has(#match:not([hidden])) main{max-width:none;padding:6px;margin:0}
 #match:not([hidden]){height:calc(100vh - 12px);height:calc(100dvh - 12px);display:flex;flex-direction:column;gap:5px;min-height:0}
 #match #roster{display:none}#match .arena{flex:1 1 0;min-height:0;display:flex;justify-content:center;align-items:center;background:#060d15;overflow:hidden;border:1px solid #3c6576;box-shadow:inset 0 0 25px #000}
 #match .arena canvas{width:100%;height:100%;object-fit:contain;border:0;box-shadow:none;background:transparent}
-#match .combat-console{flex:0 0 auto;display:grid;grid-template-columns:minmax(95px,1fr) minmax(90px,1fr) minmax(90px,1fr) minmax(100px,1.4fr) minmax(65px,.6fr) auto;gap:6px 10px;margin:0;padding:8px 12px;background:linear-gradient(110deg,#101e2a,#07111b);border:1px solid #42677a;border-top:2px solid #6aa5b8;align-items:center}
+#match .ballistic-console{flex:0 0 auto;display:grid;grid-template-columns:minmax(95px,1fr) minmax(90px,1fr) minmax(90px,1fr) minmax(100px,1.4fr) minmax(65px,.6fr) auto;gap:6px 10px;margin:0;padding:8px 12px;background:linear-gradient(110deg,#101e2a,#07111b);border:1px solid #42677a;border-top:2px solid #6aa5b8;align-items:center}
 #match #status{font:bold 12px monospace;letter-spacing:.04em;color:#ffc184}#match label{display:grid;grid-template-columns:1fr auto;gap:2px;color:#9dc6d5;text-transform:uppercase;font:11px monospace}#match label span{color:#e1f8ff;font-weight:bold}#match label input{grid-column:1/-1;width:100%;margin:0;height:16px}#match #weaponStats{font-size:10px!important;line-height:1.3}#match #fire{padding:9px 12px;min-height:36px}#match #menuBack{font:11px monospace;padding:9px;color:#a8c5d2;background:#0b1822}
 #match #weaponCards{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;order:0}
 #match .weaponCard{min-height:0;padding:6px 8px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 7px;align-items:center;border-radius:0;background:linear-gradient(120deg,#1a303e,#0b1721);border:1px solid #385b6e;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
 #match .weaponCard svg{grid-row:1/3;width:44px;height:26px}#match .weaponCard strong{font-size:12px;line-height:1.15}#match .weaponCard small{font:10px monospace;color:#9db9c7}#match .weaponCard b{grid-column:3;grid-row:1/3;font:bold 12px monospace;white-space:nowrap}#match .weaponCard[aria-pressed=true]{border-color:#ffc184;box-shadow:inset 3px 0 #ffc184,inset 0 0 18px #ffb35b22}#match #log{flex:0 0 auto;min-height:14px;font:10px monospace;color:#8eb3c3;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:800px){#match .combat-console{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:5px}#match #weaponCards{grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr))}#match .weaponCard{grid-template-columns:32px minmax(0,1fr) auto}#match .weaponCard svg{width:32px}#match #weaponStats{grid-row:2} }
+@media(max-width:800px){#match .ballistic-console{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:5px}#match #weaponCards{grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr))}#match .weaponCard{grid-template-columns:32px minmax(0,1fr) auto}#match .weaponCard svg{width:32px}#match #weaponStats{grid-row:2} }
 
-body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,select,input{touch-action:manipulation;font-size:16px}button{min-height:44px}input[type=range]{touch-action:none}#match label input{height:32px}#match #fire,#match #menuBack{min-height:44px}#match .weaponCard{min-height:52px}#match .combat-console{padding:6px 8px}body:has(#match:not([hidden])) main{padding: max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}#match:not([hidden]){height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)))}#menu{margin:12px auto}#menu section{padding:16px;gap:12px}#story section{padding:12px 20px}#storyText{font-size:16px}#match .arena{touch-action:none} @media(orientation:portrait){#match .combat-console{grid-template-columns:repeat(3,minmax(0,1fr))}#match #weaponCards{grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr))}#match .arena{flex:1 1 0}#match #weaponStats{grid-row:auto}} @media(max-height:600px) and (orientation:landscape){#match .weaponCard{min-height:44px}#match label input{height:24px}#match #log{display:none}}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,select,input{touch-action:manipulation;font-size:16px}button{min-height:44px}input[type=range]{touch-action:none}#match label input{height:32px}#match #fire,#match #menuBack{min-height:44px}#match .weaponCard{min-height:52px}#match .ballistic-console{padding:6px 8px}body:has(#match:not([hidden])) main{padding: max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}#match:not([hidden]){height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)))}#menu{margin:12px auto}#menu section{padding:16px;gap:12px}#story section{padding:12px 20px}#storyText{font-size:16px}#match .arena{touch-action:none} @media(orientation:portrait){#match .ballistic-console{grid-template-columns:repeat(3,minmax(0,1fr))}#match #weaponCards{grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr))}#match .arena{flex:1 1 0}#match #weaponStats{grid-row:auto}} @media(max-height:600px) and (orientation:landscape){#match .weaponCard{min-height:44px}#match label input{height:24px}#match #log{display:none}}
 
 #pauseMenu {
   width: min(420px, calc(100% - 32px));
@@ -340,8 +340,8 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #confirmDialog::backdrop {background:#050c14c9}
 #confirmDialog h2 {margin-top:0;color:#ffc184;font:700 1.15rem monospace}
 @media (max-width:640px) {
-  #match .combat-console {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #match .combat-console > div:first-child {grid-column:1/-1}
+  #match .ballistic-console {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #match .ballistic-console > div:first-child {grid-column:1/-1}
   #match #weaponStats {grid-row:auto}
   #match .aim-adjust button {width:36px}
 }
@@ -418,3 +418,87 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #windInstrumentSpeed {font-size:clamp(15px,4vmin,34px);font-variant-numeric:tabular-nums}
 #windInstrumentDirection,#windInstrumentBars {color:#ff9ca5}
 #windInstrumentTitle {color:#ffd6da}
+
+/* Both modes share this console footprint; ballistic rows retain their space. */
+#match {overflow-anchor:none}
+#combatConsole {position:relative;display:block;flex:0 0 auto;margin:0;padding:0;background:none}
+#match #log {position:absolute;width:1px;height:1px;min-height:0;padding:0}
+#match .ballistic-console {
+  min-width:0;display:grid;grid-template-columns:minmax(170px,1.35fr) repeat(2,minmax(120px,1fr)) minmax(95px,.75fr) auto auto;
+  grid-template-rows:108px 58px;gap:6px 8px;
+  background:linear-gradient(135deg,#1b2a36ed,#08131ef5 70%);
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+}
+#match .ballistic-console > * {min-width:0}
+#match .ballistic-console > div:first-child {align-self:start;grid-column:auto}
+#match #status {font-size:11px;line-height:13px;block-size:29px;overflow:hidden}
+#match #systemsStatus,#match #previousShot {
+  display:block;line-height:13px;height:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+#match #battleDevMode {position:absolute;right:12px;top:5px}
+#match #weaponCards {grid-row:2;align-self:stretch}
+#match #weaponStats {grid-row:auto;align-self:center}
+#match .weaponChoice {min-height:0}
+#match .weaponCard {height:100%;background:linear-gradient(120deg,#23394a,#101f2b)}
+#match .aim-control {padding:4px;background:#06131c9c;border:1px solid #638a9e}
+#match .aim-control button {background:#203744;border-color:#6793a4}
+#match #fire {background:linear-gradient(135deg,#ad582e,#68291e);border-color:#ffba83;font-weight:bold}
+#match #missionPanel {height:50px;flex:0 0 50px}
+#match #missionPanel summary {max-height:44px;overflow:auto}
+#orbitalControl {
+  width:100%;display:grid;grid-template-columns:23px minmax(0,1fr) auto;gap:0 5px;align-items:center;
+  min-height:45px;padding:3px 5px;color:#afeaff;background:#0a2131;border:1px solid #579eb5;
+  font:700 10px/1 monospace;text-align:left;
+}
+#orbitalControl small {display:block;letter-spacing:0;color:inherit;margin-top:2px}
+#orbitalControl strong {font-size:clamp(14px,2vw,20px)}
+.orbital-symbol {width:100%;height:auto}
+#orbitalControl meter,.orbital-console-summary meter {grid-column:1/-1;width:100%;height:9px}
+#orbitalControl[data-state="ready"] {color:#b8fbff;border-color:#77f0ff;box-shadow:inset 0 0 14px #63daed3b}
+#orbitalControl[data-state="charging"] {opacity:.82}
+#orbitalControl[data-state="unavailable"],#orbitalControl[data-state="expended"] {color:#ffbda4}
+#orbitalConsole {
+  position:absolute;inset:0;overflow:auto;padding:8px 12px;gap:6px;
+  background:linear-gradient(140deg,#142b3d,#070f18);border:2px solid #5ca8c0;color:#bdf3ff;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+  font:700 clamp(10px,2vmin,15px)/1.2 monospace;
+}
+#orbitalConsole:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;align-content:center;animation:orbitalReveal .14s ease-out}
+@keyframes orbitalReveal {from{opacity:.45}to{opacity:1}}
+#combatConsole.targeting .ballistic-console {visibility:hidden}
+.orbital-console-summary {display:grid;grid-template-columns:38px 1fr auto;gap:3px 8px;align-items:center}
+.orbital-console-summary h2 {font-size:1.25em;margin:0}
+.orbital-console-summary strong {font-size:1.65em}
+.orbital-instructions {display:grid;align-content:center;gap:4px}
+.orbital-instructions strong {color:#ffc19c}
+.orbital-actions {grid-column:1/-1;display:flex;gap:6px;justify-content:center}
+#orbitalAuthorize:not(:disabled) {background:#164b62;border-color:#7aedfe;color:#d8fbff}
+#orbitalMeter::-webkit-meter-optimum-value,.orbital-console-summary meter::-webkit-meter-optimum-value {
+  background:repeating-linear-gradient(90deg,#70e9ff 0 8px,#173943 8px 10px)
+}
+@media(max-width:900px) {
+  #match .ballistic-console {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:108px 106px 44px}
+  #match #weaponCards {grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr}
+  #match #weaponStats {grid-row:3}
+}
+@media(max-width:530px) {
+  #match .ballistic-console {grid-template-rows:108px 106px 44px;gap:4px;padding:4px}
+  #match .aim-adjust button {width:32px}
+  #match .aim-adjust {gap:1px}
+  #orbitalControl {grid-template-columns:minmax(0,1fr) auto}
+  #orbitalControl .orbital-symbol {display:none}
+  #orbitalConsole:not([hidden]) {grid-template-columns:1fr}
+  .orbital-actions button {font-size:11px;padding:4px;flex:1}
+}
+@media(prefers-reduced-motion:reduce) {#orbitalConsole:not([hidden]) {animation:none}}
+
+@media(min-width:901px) {
+  #match .ballistic-console {
+    grid-template-columns:minmax(145px,1.2fr) minmax(135px,1.05fr) repeat(2,minmax(115px,1fr)) minmax(85px,.7fr) auto auto;
+    grid-template-rows:68px 58px;
+  }
+  #match #combatReadouts {display:contents}
+  #match .combat-readout {min-width:0}
+  #match #missionPanel {height:36px;flex-basis:36px}
+  #match #missionPanel summary {max-height:25px}
+}

@@ -89,7 +89,7 @@ const fieldManualSections = [
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Game Modes', () => manualParagraphs([
-    'Campaign follows a series of mission briefings and battles. Choose a chassis and difficulty in Mission Control, then select New Game. Victories unlock the next mission. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
+    'Campaign follows a series of mission briefings and battles. Choose a chassis and difficulty in Mission Control, then select New Game. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
     'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. Frozen, Volcanic and Alien are available alongside the four campaign arenas. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
   ])],
   ['Fortress Assault', () => manualParagraphs([

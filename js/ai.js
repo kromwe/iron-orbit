@@ -62,7 +62,7 @@ function attackUtility(attacker, target, damage, profile) {
 }
 
 function chooseOrbitalTarget(u, enemies) {
-  if (!orbitalReady(u)) return null;
+  if (!orbitalReady(u) || !enemyOrbitalAvailable(u)) return null;
   const candidates = enemies.map(target => target.x);
   for (const [i, target] of enemies.entries()) {
     for (const other of enemies.slice(i + 1)) {
