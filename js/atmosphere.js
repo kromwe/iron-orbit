@@ -8,6 +8,7 @@ let windDuration = 5;
 let windRounds = 0;
 let windWarning = 0;
 let windHighlight = 0;
+let windCuePending = false;
 const windHighlightTicks = 90;
 let referenceTick = 0;
 let aimCache;
@@ -73,6 +74,7 @@ function selectWind(previous = null) {
 function resetAtmosphere() {
   windWarning = 0;
   windHighlight = 0;
+  windCuePending = false;
   clearCombatNotices();
   referenceTick = 0;
   aimCache = undefined;
@@ -114,7 +116,7 @@ function showWindWarning(initial) {
   if (!initial && conditions.level < windSeverities.length - 1) {
     windHighlight = windHighlightTicks;
     updateWindIndicator();
-    playWindWarning();
+    windCuePending = playWindWarning() === false;
     return;
   }
   windHighlight = 0;
@@ -134,7 +136,7 @@ function showWindWarning(initial) {
   $('windWarningBars').dataset.level = conditions.level;
   $('windWarningBars').hidden = !!conditions.vacuum;
   overlay.hidden = false;
-  playWindWarning();
+  windCuePending = playWindWarning() === false;
 }
 
 function windMotionReduced() {
@@ -144,6 +146,9 @@ function windMotionReduced() {
 function tickAtmosphere() {
   if (paused) return;
   if (windHighlight) windHighlight--;
+  if (windCuePending) {
+    windCuePending = !over && !!(windWarning || windHighlight) && playWindWarning() === false;
+  }
   tickCombatNotices();
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;

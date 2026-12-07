@@ -8,7 +8,7 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
-const environmentAssetVersion = '2.12.0.11';
+const environmentAssetVersion = '2.12.0.11.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -94,7 +94,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.12.0.11';
+  return './assets/images/weapons/' + slug + '.png?v=2.12.0.11.1';
 }
 
 

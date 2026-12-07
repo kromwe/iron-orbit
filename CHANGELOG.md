@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.12.0.11.1 — Wind Regression Investigation
+
+- Keep wind cues pending while another tactical sound is playing. Pending cues respect pause and expire with their wind notification.
+- Verify wind progression through the combat loop and advance the offline cache to v36.
+
 ## v2.12.0.11 — Player Experience and Interface
 
 - Redesign tactical cards and show routine wind shifts directly in the wind HUD. Deployment and severe shifts retain the full Environmental Scan.
