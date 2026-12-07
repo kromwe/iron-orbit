@@ -10,8 +10,10 @@ let windWarning = 0;
 let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
-let vulnerabilityBriefing = false;
-let compactBriefing = false;
+let activeTacticalInfo;
+let tacticalTick = 0;
+const combatNoticeDelay = 75;
+const tacticalDamage = new Map();
 const tacticalInfoQueue = [];
 
 // Draw and target the same four cells in the original 1100 × 510 coordinate space.
@@ -67,9 +69,7 @@ function selectWind(previous = null) {
 
 function resetAtmosphere() {
   windWarning = 0;
-  tacticalInfoQueue.length = 0;
-  setVulnerabilityPresentation(false);
-  systemsBriefing = false;
+  clearCombatNotices();
   referenceTick = 0;
   aimCache = undefined;
   $('windWarning').hidden = true;
@@ -107,12 +107,10 @@ function completeWindRound() {
 
 function showWindWarning(initial) {
   windWarning = 1;
-  setVulnerabilityPresentation(false);
-  systemsBriefing = false;
-  $('systemsBriefing').hidden = true;
+
   $('windBriefingSlot').hidden = false;
   $('atmosphereFooter').textContent = 'BALLISTIC CONDITIONS UPDATED';
-  $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
+  $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'ATMOSPHERIC UPDATE';
   $('gravityBriefing').hidden = !initial;
   $('gravityWarningValue').textContent = gravityReadout();
   const conditions = battleWindConditions();
@@ -129,24 +127,15 @@ function windMotionReduced() {
   return (reducedWindMotion ??= matchMedia('(prefers-reduced-motion: reduce)')).matches;
 }
 
-function setVulnerabilityPresentation(active) {
-  vulnerabilityBriefing = active;
-  compactBriefing = false;
-  $('windWarning').dataset.presentation = active ? 'vulnerability' : '';
-  $('vulnerabilityBriefing').hidden = !active;
-}
-
 function tickAtmosphere() {
   if (paused) return;
+  tickCombatNotices();
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
   const duration = 1 + tacticalNoticeTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
   if (++windWarning < duration) return;
   windWarning = 0;
   $('windWarning').hidden = true;
-  setVulnerabilityPresentation(false);
-  if (typeof missionWarning !== 'undefined') missionWarning = false;
-  flushSystemsWarning();
   sync();
   schedule();
 }
@@ -168,29 +157,13 @@ function drawAtmosphere() {
   const overlay = $('windWarning');
   const reduce = windMotionReduced();
   const transition = clamp((windWarning - 1 - tacticalNoticeTicks) / (reduce ? 12 : tacticalNoticeFadeTicks), 0, 1);
-  const progress = reduce || compactBriefing ? 0 : transition;
+  const progress = reduce ? 0 : transition;
   const eased = progress * progress * (3 - 2 * progress);
-  const visible = reduce || compactBriefing ? 1 - transition : 1;
+  const visible = reduce ? 1 - transition : 1;
   const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
-  if (compactBriefing) {
-    $('systemsBriefingReading').style.opacity = visible;
-    $('systemsBriefingReading').style.transform = '';
-  } else if (systemsBriefing) {
-    const destination = typeof missionWarning !== 'undefined' && missionWarning ? 'missionObjective' : 'systemsStatus';
-    const bounds = $(destination).getBoundingClientRect();
-    if (vulnerabilityBriefing) {
-      const arena = C.getBoundingClientRect();
-      overlay.style.setProperty('--vulnerability-center-y', (arena.top + arena.height / 2) + 'px');
-    }
-    animateBriefingReading(vulnerabilityBriefing ? 'vulnerabilityReading' : 'systemsBriefingReading', {
-      x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2,
-      width: bounds.width, height: bounds.height
-    }, eased, visible * fadeOut);
-  } else {
-    const canvas = C.getBoundingClientRect();
-    animateBriefingReading('gravityBriefingReading', hudCellCenter('gravity', canvas), eased, visible * fadeOut);
-    animateBriefingReading('windBriefingReading', hudCellCenter('wind', canvas), eased, visible * fadeOut);
-  }
+  const canvas = C.getBoundingClientRect();
+  animateBriefingReading('gravityBriefingReading', hudCellCenter('gravity', canvas), eased, visible * fadeOut);
+  animateBriefingReading('windBriefingReading', hudCellCenter('wind', canvas), eased, visible * fadeOut);
   overlay.style.setProperty('--frame-opacity', visible * (1 - eased));
 }
 
@@ -224,59 +197,94 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
-function queueTacticalInfo(title, detail = '', color = '#a8f5e7') {
-  tacticalInfoQueue.push({title,detail,color});
+function recordTacticalDamage(unit, damage) {
+  if (!unit.ai) tacticalDamage.set(unit, (tacticalDamage.get(unit) || 0) + damage);
+}
+
+function queueTacticalInfo(title, detail = '', color = '#a8f5e7', icon = '◇', sound = false, unit = null) {
+  tacticalInfoQueue.push({title, detail, color, icon, sound, unit});
+}
+
+function clearCombatNotices() {
+  tacticalInfoQueue.length = 0;
+  tacticalDamage.clear();
+  activeTacticalInfo = null;
+  $('combatNotice').hidden = true;
 }
 
 function flushSystemsWarning() {
-  if (windWarning || busy || (typeof fortressVictoryAnimating === 'function' && fortressVictoryAnimating())) return;
-  const info = tacticalInfoQueue.shift();
-  if (info) {
-    setVulnerabilityPresentation(false);
-    compactBriefing = true;
-    systemsBriefing = true;
-    windWarning = 1;
-    const overlay = $('windWarning');
-    overlay.dataset.presentation = 'compact';
-    overlay.style.setProperty('--wind-color', info.color);
-    $('windWarningTitle').textContent = info.title;
-    $('systemsWarningValue').textContent = info.detail;
-    $('systemsBriefing').hidden = !info.detail;
-    $('gravityBriefing').hidden = true;
-    $('windBriefingSlot').hidden = true;
-    overlay.hidden = false;
+  if (over) {
+    clearCombatNotices();
+    systemsFailures.clear();
+    if (typeof missionEvents !== 'undefined') missionEvents.clear();
     return;
   }
-  const fortressEvents = typeof missionEvents !== 'undefined' && missionEvents.size > 0;
-  if (!systemsFailures.size && !fortressEvents) return;
-  const vulnerable = fortressEvents && typeof commandVulnerableEvent !== 'undefined' && missionEvents.delete(commandVulnerableEvent);
-  if (vulnerable) {
-    missionWarning = true;
-    systemsBriefing = true;
-    windWarning = 1;
-    $('systemsBriefing').hidden = true;
-    setVulnerabilityPresentation(true);
-    $('windWarning').style.setProperty('--wind-color', '#79f5e2');
-    $('windWarning').hidden = false;
-    playWindWarning();
+  if (busy) return;
+  if (typeof missionEvents !== 'undefined' && missionEvents.size) {
+    if (missionEvents.delete(commandVulnerableEvent)) {
+      queueTacticalInfo('TARGET VULNERABLE', 'Protection disabled. Command center can now be damaged.', '#79f5e2', '◈', true);
+    }
+    if (missionEvents.size) queueTacticalInfo('ENEMY SYSTEM DESTROYED', [...missionEvents].join('\n'), '#ffb477', '✕', true);
+    missionEvents.clear();
+  }
+  const displayUnit = unit => 'P' + (units.indexOf(unit) + 1);
+  const enemyFailures = [];
+  const consequences = {
+    targeting: 'Aiming guides disabled', power: 'Firing power limited', comms: 'Orbital Strike disabled',
+    port: 'Associated weapons disabled', starboard: 'Associated weapons disabled'
+  };
+  for (const [unit, failures] of systemsFailures) {
+    const damage = tacticalDamage.get(unit);
+    const detail = displayUnit(unit) + (damage ? ' · −' + damage + ' HP' : '') +
+      ' · Offline: ' + failures.join(', ') + '.';
+    const outcome = [...new Set(Object.keys(consequences)
+      .filter(id => failures.includes(componentName(unit,id))).map(id => consequences[id]))].join(' · ');
+    if (unit.ai) enemyFailures.push(detail + ' ' + outcome);
+    else queueTacticalInfo('SYSTEM FAILURE', detail + ' ' + outcome, playerDamageColor, '⚠', true);
+    tacticalDamage.delete(unit);
+  }
+  if (enemyFailures.length) queueTacticalInfo('ENEMY SYSTEM OFFLINE', enemyFailures.join('\n'), '#79f5e2', '⚠', true);
+  systemsFailures.clear();
+  if (tacticalDamage.size) {
+    queueTacticalInfo('DAMAGE ALERT', [...tacticalDamage].map(([unit, damage]) =>
+      displayUnit(unit) + ' · −' + damage + ' HP · ' + Math.ceil(unit.hp) + ' HP remaining').join('\n'), playerDamageColor, '⚠');
+    tacticalDamage.clear();
+  }
+  for (const info of tacticalInfoQueue) info.readyAt ??= tacticalTick + combatNoticeDelay;
+}
+
+function tickCombatNotices() {
+  tacticalTick++;
+  if (over || windWarning) {
+    if (over) clearCombatNotices();
     return;
   }
-  const summary = fortressEvents ? [...missionEvents].join('\n') : [...systemsFailures].map(([unit, failures]) =>
-    'P' + (units.indexOf(unit) + 1) + ' · ' + failures.join(', ')).join(' / ');
-  if (fortressEvents) missionEvents.clear();
-  else systemsFailures.clear();
-  if (typeof missionWarning !== 'undefined') missionWarning = fortressEvents;
-  systemsBriefing = true;
-  windWarning = 1;
-  $('windWarning').style.setProperty('--wind-color', fortressEvents ? '#ffb477' : playerDamageColor);
-  setVulnerabilityPresentation(false);
-  if (fortressEvents) $('windWarning').dataset.presentation = 'fortress';
-  $('windWarningTitle').textContent = fortressEvents ? 'FORTRESS STATUS' : 'COMPONENT FAILURE';
-  $('systemsWarningValue').textContent = summary;
-  $('systemsBriefing').hidden = false;
-  $('gravityBriefing').hidden = true;
-  $('windBriefingSlot').hidden = true;
-  $('atmosphereFooter').textContent = fortressEvents ? 'MISSION OBJECTIVE' : 'SYSTEMS STATUS UPDATED';
-  $('windWarning').hidden = false;
-  playWindWarning();
+  if (activeTacticalInfo && ++activeTacticalInfo.age >= tacticalNoticeTicks) {
+    activeTacticalInfo = null;
+    $('combatNotice').hidden = true;
+  }
+  while (!activeTacticalInfo && tacticalInfoQueue[0]?.readyAt <= tacticalTick) {
+    const info = tacticalInfoQueue.shift();
+    if (info.unit && !orbitalReady(info.unit)) continue;
+    activeTacticalInfo = {...info, age:0};
+    const panel = $('combatNotice');
+    panel.style.setProperty('--notice-color', info.color);
+    $('combatNoticeTitle').textContent = info.icon + ' ' + info.title;
+    $('combatNoticeDetail').textContent = info.detail;
+    panel.hidden = false;
+    if (info.sound) playWindWarning();
+  }
+}
+
+function drawCombatNotice() {
+  if (!activeTacticalInfo) return;
+  const canvas = C.getBoundingClientRect();
+  const scale = Math.min(canvas.width / W, canvas.height / H);
+  const panel = $('combatNotice');
+  panel.style.top = (canvas.top + (canvas.height - H * scale) / 2 +
+    (tacticalHUD.top + tacticalHUD.height + 5) * scale) + 'px';
+  panel.style.left = (canvas.left + canvas.width / 2) + 'px';
+  panel.style.visibility = windWarning ? 'hidden' : '';
+  panel.style.setProperty('--notice-glow', windMotionReduced() ? '0px' :
+    (1 + 3 * Math.abs(Math.sin(activeTacticalInfo.age / 21))) + 'px');
 }

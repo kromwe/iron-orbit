@@ -178,61 +178,31 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   vertical-align: middle;
 }
 
-#windWarning[data-presentation="vulnerability"] #windWarningCard {
-  top: var(--vulnerability-center-y, 50%);
-  padding: 0;
+
+#combatNotice {
+  position: fixed;
+  z-index: 3;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(86vw, 620px);
+  padding: .45em 1em .55em;
+  color: var(--notice-color);
+  background: var(--notice-color);
+  background: color-mix(in srgb, var(--notice-color) 65%, transparent);
+  font: clamp(10px, 2vmin, 15px)/1.25 monospace;
+  text-align: center;
+  pointer-events: none;
+  --notice-cut: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  clip-path: var(--notice-cut);
 }
-#windWarning[data-presentation="vulnerability"] #windWarningCard > :not(#vulnerabilityBriefing),
-#windWarning[data-presentation="vulnerability"] #windWarningCard::before { display: none; }
-#vulnerabilityReading {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  justify-items: center;
-  gap: .4rem;
-  padding: clamp(14px, 3.5vmin, 32px);
-  color: #b4fff2;
-  opacity: 0;
-  --tactical-cut: polygon(17px 0, calc(100% - 17px) 0, 100% 17px, 100% calc(100% - 17px), calc(100% - 17px) 100%, 17px 100%, 0 calc(100% - 17px), 0 17px);
-}
-#vulnerabilityReading::before, #vulnerabilityReading::after {
+#combatNotice::before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: -2;
-  clip-path: var(--tactical-cut);
-  background: #79f5e2;
-}
-#vulnerabilityReading::after {
-  inset: 2px;
   z-index: -1;
-  background: linear-gradient(153deg, #123840f7, #081d2af7);
+  inset: 1px;
+  background: #081622e8;
+  clip-path: var(--notice-cut);
 }
-#vulnerabilityReading > small, #vulnerabilityReading > p {
-  color: inherit;
-  font: 700 clamp(11px, 2.3vmin, 18px) monospace;
-  letter-spacing: .12em;
-  margin: 0;
-}
-#vulnerabilityReading > svg { width: clamp(30px, 7vmin, 62px); }
-#windWarningCard #vulnerabilityReading h2 {
-  font-size: clamp(18px, 4.8vmin, 38px);
-  letter-spacing: .04em;
-  opacity: 1;
-  margin: .1em 0;
-}
-
-#windWarning[data-presentation="compact"]::before,
-#windWarning[data-presentation="compact"] #atmosphereFooter,
-#windWarning[data-presentation="compact"] #windWarningCard > small,
-#windWarning[data-presentation="compact"] .atmosphere-readings { display: none; }
-#windWarning[data-presentation="compact"] #windWarningCard { top: 24%; }
-#windWarning[data-presentation="compact"] #systemsBriefing,
-#windWarning[data-presentation="fortress"] #systemsBriefing { max-width: none; }
-#windWarning[data-presentation="fortress"] #systemsWarningValue,
-#windWarning[data-presentation="compact"] #systemsWarningValue {
-  white-space: pre-line;
-  font-size: clamp(11px,2.9vmin,17px);
-  line-height: 1.36;
-}
-#windWarning[data-presentation="compact"] #systemsBriefingReading { min-height: 0; }
+#combatNoticeTitle { letter-spacing: .08em; }
+#combatNoticeDetail { color: #e1eaf0; white-space: pre-line; overflow-wrap: anywhere; }
+#combatNoticeTitle { text-shadow: 0 0 var(--notice-glow, 0px) currentColor; }

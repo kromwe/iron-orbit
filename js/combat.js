@@ -115,6 +115,7 @@ function impact(shot, directHit = null, structure = null) {
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     unit.hp -= actual;
+    if (typeof recordTacticalDamage === 'function') recordTacticalDamage(unit, actual);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
@@ -204,7 +205,11 @@ function chargeOrbital(attacker, defender, direct, damage) {
   const hit = direct ? 20 : 10;
   const improvement = Math.max(0, hit - orbitalAttack.hit);
   orbitalAttack.hit = Math.max(orbitalAttack.hit, hit);
+  const previousCharge = attacker.orbitalCharge || 0;
   attacker.orbitalCharge = Math.min(100, (attacker.orbitalCharge || 0) + improvement + (defender.hp === 0 ? 25 : 0));
+  if (!attacker.ai && previousCharge < 100 && orbitalReady(attacker) && typeof queueTacticalInfo === 'function') {
+    queueTacticalInfo('ORBITAL SUPPORT READY', 'Orbital Strike is ready to target.', '#79f5e2', '◎', false, attacker);
+  }
 }
 
 function orbitalReady(unit) {
@@ -251,6 +256,7 @@ function tickOrbital() {
       if (damage <= 0) continue;
       const priorHP = unit.hp;
       unit.hp -= damage;
+      if (typeof recordTacticalDamage === 'function') recordTacticalDamage(unit, damage);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
@@ -280,7 +286,6 @@ const chassisMounts = [
 ];
 const componentNames = {targeting: 'Targeting computer', power: 'Power distribution', comms: 'Communications'};
 let systemsFailures = new Map();
-let systemsBriefing = false;
 
 function componentName(unit, id) {
   return componentNames[id] ?? chassisMounts[unit.t][mountSystems.indexOf(id)][0];

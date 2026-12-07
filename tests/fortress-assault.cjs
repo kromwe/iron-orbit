@@ -220,10 +220,9 @@ for (const profile of Object.keys(combatProfiles)) {
   shots=[];
   finish();
   assert.equal(missionState.commandUnlocked,true);
-  assert.equal(tacticalInfoQueue.length,0);
+  assert.ok(!tacticalInfoQueue.some(info=>info.title==='TARGET PROTECTED'));
   assert.equal(missionState.armorNoticeSeen,false);
-  assert.equal($('vulnerabilityBriefing').hidden,false);
-  assert.equal($('windWarning').dataset.presentation,'vulnerability');
+  assert.equal(tacticalInfoQueue[0].title,'TARGET VULNERABLE');
   assert.equal(missionEvents.has(commandVulnerableEvent),false);
   settleFortressAttack();
   assert.equal(missionEvents.has(commandVulnerableEvent),false);
@@ -234,45 +233,38 @@ for (const profile of Object.keys(combatProfiles)) {
 }
 console.log('Armor lock protects direct, split, splash and orbital attacks, unlocks at exactly 60% after the salvo, and notifies once in both profiles.');
 
-for(const reduced of [false,true]){
+for (const reduced of [false,true]) {
   setBattle();
   reducedWindMotion={matches:reduced};
-  const reading=$('vulnerabilityReading');
-  reading.parentElement=$('vulnerabilityBriefing');
-  reading.parentElement.getBoundingClientRect=()=>rect(200,250,700,200);
-  $('missionObjective').getBoundingClientRect=()=>rect(25,12,475,22);
-  showWindWarning(true);
-  const sounds=briefingSounds;
   for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
   settleFortressAttack();
   flushSystemsWarning();
-  assert.ok(missionEvents.has(commandVulnerableEvent),'queue vulnerability behind the current briefing');
-  assert.equal(briefingSounds,sounds);
-  for(let i=0;i<tacticalNoticeTicks+(reduced?12:tacticalNoticeFadeTicks);i++)tickAtmosphere();
-  assert.equal(vulnerabilityBriefing,true);
-  assert.equal(windWarning,1);
-  assert.equal(briefingSounds,sounds+1);
+  const sounds=briefingSounds;
+  for(let i=0;i<74;i++)tickAtmosphere();
+  assert.equal(activeTacticalInfo,null);
   paused=true;
-  for(let i=0;i<180;i++)tickAtmosphere();
-  assert.equal(windWarning,1);
-  paused=false;
-  for(let i=0;i<tacticalNoticeTicks;i++)tickAtmosphere();
-  assert.equal(vulnerabilityBriefing,true);
-  drawAtmosphere();
-  assert.equal(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
-  assert.equal(reading.style.opacity,1);
   tickAtmosphere();
-  drawAtmosphere();
-  if(reduced)assert.equal(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
-  else assert.notEqual(reading.style.transform,'translate3d(0px, 0px, 0) scale(1)');
-  for(let i=1;i<(reduced?12:tacticalNoticeFadeTicks);i++)tickAtmosphere();
-  assert.equal(vulnerabilityBriefing,false);
+  assert.equal(activeTacticalInfo,null);
+  paused=false;
+  tickAtmosphere();
+  assert.equal(activeTacticalInfo.title,'TARGET VULNERABLE');
+  drawCombatNotice();
+  assert.ok(parseFloat($('combatNotice').style.top)>hudCellCenter('wind',C.getBoundingClientRect()).y);
   assert.equal(briefingSounds,sounds+1);
-  settleFortressAttack();
-  flushSystemsWarning();
-  assert.equal(windWarning,0,'no duplicate vulnerability briefing');
+  assert.equal(windWarning,0);
+  fire(0);
+  assert.ok(shots.length,'aim and fire remain available during the alert');
+  shots=[];
+  finish();
+  assert.equal(turn,1);
+  assert.equal(windWarning,0);
+  for(let i=0;i<239;i++)tickAtmosphere();
+  assert.equal(activeTacticalInfo.title,'TARGET VULNERABLE');
+  tickAtmosphere();
+  assert.equal(activeTacticalInfo,null);
 }
-console.log('Vulnerability briefing queues, holds for four seconds, pauses and respects reduced motion.');
+console.log('Tactical alerts defer 75 ticks, hold 240, pause, stay below the HUD and do not lock combat.');
+
 
 
 
@@ -426,15 +418,14 @@ missionEvents.clear();
 recordFortressDestruction(['shield'],false);
 assert.ok([...missionEvents][0].includes('Shield was already offline'));
 missionEvents.clear();
-queueTacticalInfo(armorBlockedMessage);
-queueTacticalInfo('RESUPPLY ACQUIRED','Repairs and ammunition');
+queueTacticalInfo('TARGET PROTECTED');
+queueTacticalInfo('LOGISTICS UPDATE','Repairs and ammunition');
 flushSystemsWarning();
-assert.equal($('windWarningTitle').textContent,armorBlockedMessage);
+for(let i=0;i<75;i++)tickAtmosphere();
+assert.equal(activeTacticalInfo.title,'TARGET PROTECTED');
 for(let i=0;i<tacticalNoticeTicks;i++)tickAtmosphere();
-assert.equal($('windWarningTitle').textContent,armorBlockedMessage);
-for(let i=0;i<tacticalNoticeFadeTicks;i++)tickAtmosphere();
-assert.equal($('windWarningTitle').textContent,'RESUPPLY ACQUIRED');
-assert.equal(windWarning,1);
+assert.equal(activeTacticalInfo.title,'LOGISTICS UPDATE');
+assert.equal(windWarning,0);
 console.log('Destruction messages honor actual shield state and timed combat information never overlaps.');
 
 
@@ -486,25 +477,23 @@ settleFortressAttack();
 assert.equal(tacticalInfoQueue.length,1);
 setBattle();
 assert.equal(missionState.armorNoticeSeen,false);
-const readColor=()=>$('windWarning').style['--wind-color'];
 showWindWarning(true);
-assert.equal(readColor(),battleWindConditions().color);
+assert.equal($('windWarning').style['--wind-color'],battleWindConditions().color);
 windWarning=0;
-systemsFailures.set(units[0],['Targeting']);
-flushSystemsWarning();
-assert.equal(readColor(),playerDamageColor);
-windWarning=0;
+systemsFailures.set(units[0],['Targeting computer']);
+systemsFailures.set(units[1],['Power distribution']);
+recordTacticalDamage(units[0],7);
 recordFortressDestruction(['radar'],false);
-flushSystemsWarning();
-assert.equal(readColor(),'#ffb477');
-windWarning=0;
 missionEvents.add(commandVulnerableEvent);
-flushSystemsWarning();
-assert.equal(readColor(),'#79f5e2');
-windWarning=0;
 collectSupply();
 flushSystemsWarning();
-assert.equal(readColor(),'#91e9a1');
+const notices=Object.fromEntries(tacticalInfoQueue.map(info=>[info.title,info]));
+assert.equal(notices['SYSTEM FAILURE'].color,playerDamageColor);
+assert.ok(notices['SYSTEM FAILURE'].detail.includes('Aiming guides disabled'));
+assert.equal(notices['ENEMY SYSTEM OFFLINE'].color,'#79f5e2');
+assert.equal(notices['ENEMY SYSTEM DESTROYED'].color,'#ffb477');
+assert.equal(notices['TARGET VULNERABLE'].color,'#79f5e2');
+assert.equal(notices['LOGISTICS UPDATE'].color,'#91e9a1');
 console.log('Manual restore suppresses the seen popup, legacy/new battles default unseen, and tactical colors retain their roles.');
 
 
@@ -578,13 +567,28 @@ run(`
 setBattle();
 fortressVictoryStart=0;
 reducedWindMotion={matches:false};
-let gradients=[],drawn=0,rings=0;
-g=new Proxy({}, {get:(_,key)=>key==='createRadialGradient'?(_x,_y,_z,_a,_b,radius)=>{
-  gradients.push(radius); return {addColorStop(){}};
-}:key==='drawImage'?()=>drawn++:key==='ellipse'?()=>rings++:()=>{},set:()=>true});
+let textured=[],drawn=0,rings=0;
+victoryFireTexture=()=>'flame';
+g=new Proxy({}, {get:(_,key)=>key==='drawImage'?(image,x,y,w)=>{drawn++;if(image==='flame')textured.push(w)}:key==='ellipse'?()=>rings++:()=>{},set:()=>true});
 mechVisualTick=193;
 drawFortressVictory();
-assert.ok(gradients.length>=2&&Math.max(...gradients)>=146);
+assert.ok(textured.length>=2&&Math.max(...textured)>=300);
 assert.ok(rings>=2&&drawn>0);
 console.log('Overlapping foreground fireballs, large final blast, shockwaves, and smoke passed.');
+`);
+
+run(`
+const strokes=[];
+const tracePath=[[12,40],[45,70],[97,99]];
+let paint, thickness;
+g=new Proxy({}, {get:(_,key)=>key==='stroke'?()=>strokes.push([paint,thickness]):()=>{},
+  set:(_,key,value)=>{if(key==='strokeStyle')paint=value;if(key==='lineWidth')thickness=value;return true;}});
+drawPreviousSalvo({previousSalvo:[{points:tracePath,impact:true}]});
+assert.deepEqual(strokes,[['#290711',5.4],['#ff3c55',2.9],['#290711',5.4],['#ff3c55',2.9]]);
+assert.deepEqual(tracePath,[[12,40],[45,70],[97,99]]);
+over=true;
+tickAtmosphere();
+assert.equal(tacticalInfoQueue.length,0);
+assert.equal(activeTacticalInfo,null);
+console.log('Previous shot uses an outlined red trail and impact marker without rewriting points.');
 `);

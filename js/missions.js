@@ -105,7 +105,7 @@ function settleFortressAttack() {
     missionEvents.add(commandVulnerableEvent);
   } else if (!missionState.commandUnlocked && protectedHitPending && !missionState.armorNoticeSeen) {
     missionState.armorNoticeSeen = true;
-    queueTacticalInfo(armorBlockedMessage);
+    queueTacticalInfo('TARGET PROTECTED', armorBlockedMessage, '#79f5e2', '◇');
   }
   protectedHitPending = false;
 }

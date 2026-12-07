@@ -193,3 +193,9 @@ One simulation-clock queue serializes tactical notices. A notice holds for 240 t
 ### Fortress victory presentation
 
 Victory starts a 300-tick cinematic after the winning attack resolves. Eight scheduled explosions and at most 14 rendered debris fragments per active blast use the visual clock without writing combat state or consuming combat randomness. At tick 180, remaining structures use the existing wreck art and plumes. Victory clears pending tactical alerts. Completed checkpoints show the aftermath without replaying the cinematic.
+
+### Combat alerts and cinematic effects in v2.12.0.8
+
+Attack completion schedules combat alerts for 75 simulation ticks later. They display for 240 ticks in a pointer-transparent panel below the environmental HUD. Wind and gravity keep their existing presentation. Combat alerts do not participate in the wind briefing lock. Pause freezes the alert clock, and victory, deployment and checkpoint load clear transient notices.
+
+The foreground cinematic composites four cached procedural flame textures with existing smoke textures, debris and ground dust. It uses the same visual clock and five-second result gate.

@@ -84,7 +84,7 @@ check(target.hp===105,'Direct upper armor lost configured damage');
 terrain.fill(400);supply={state:'active',x:400,y:130};shooter.hp=75;
 const supplyShot=shotAt(290,130,235,0);
 check(!step(supplyShot)&&supply.state==='hit'&&shooter.hp>75,'Fast supply interception');
-check(tacticalInfoQueue.length===1&&tacticalInfoQueue[0].title.startsWith('RESUPPLY ACQUIRED'),'Resupply notification queued');
+check(tacticalInfoQueue.length===1&&tacticalInfoQueue[0].title.startsWith('LOGISTICS UPDATE'),'Resupply notification queued');
 check(tacticalNoticeTicks===240,'Resupply uses the shared four-second reading period');
 tacticalInfoQueue.length=0;
 supply={state:'active',x:480,y:330};
