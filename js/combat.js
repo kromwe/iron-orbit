@@ -104,6 +104,13 @@ function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {
   return distance >= reach ? 0 : Math.round(damage * splash * (1 - distance / reach));
 }
 
+const defeatedThisAttack = new Set();
+
+function applyMechHitPoints(unit, damage) {
+  unit.hp -= damage;
+  if (unit.hp <= 0) defeatedThisAttack.add(unit);
+}
+
 function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
   const [name, damage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
@@ -116,7 +123,7 @@ function impact(shot, directHit = null, structure = null) {
     const actual = Math.min(unit.hp, ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit));
     if (actual <= 0) continue;
     const priorHP = unit.hp;
-    unit.hp -= actual;
+    applyMechHitPoints(unit, actual);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
@@ -222,6 +229,7 @@ function kickCombatShake(strength) {
 
 function resetOrbital() {
   combatShake = null;
+  defeatedThisAttack.clear();
   orbitalAttack = undefined;
   orbitalAim = null;
   orbitalBeam = null;
@@ -243,6 +251,17 @@ function chargeOrbital(attacker, defender, direct, damage) {
 
 function orbitalReady(unit) {
   return unit?.hp > 0 && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
+}
+
+function orbitalDisplayPilot() {
+  const current = units[turn];
+  if (current && !current.ai) return current;
+  // For local play, retain the preceding surviving human while the CPU acts.
+  for (let offset = 1; offset < units.length; offset++) {
+    const pilot = units[(turn - offset + units.length) % units.length];
+    if (!pilot.ai && pilot.hp > 0) return pilot;
+  }
+  return units.find(unit => !unit.ai);
 }
 
 function orbitalAvailable(unit) {
@@ -308,7 +327,7 @@ function tickOrbital() {
       const damage = orbitalMechHit(unit, beam.x);
       if (damage <= 0) continue;
       const priorHP = unit.hp;
-      unit.hp -= damage;
+      applyMechHitPoints(unit, damage);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;

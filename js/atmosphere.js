@@ -287,7 +287,7 @@ function referenceTrajectory(unit, slot) {
 }
 
 function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy') {
-  tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind});
+  if (!unit?.ai) tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind});
 }
 
 function clearCombatNotices() {
@@ -337,18 +337,20 @@ function tickCombatNotices() {
     return;
   }
   const readyUnit = activeTacticalInfo?.unit;
-  if (activeTacticalInfo && ((readyUnit && !orbitalReady(readyUnit)) ||
+  const orbitalPilot = orbitalDisplayPilot();
+  if (activeTacticalInfo && ((readyUnit && (readyUnit !== orbitalPilot || !orbitalReady(readyUnit))) ||
       ++activeTacticalInfo.age >= tacticalNoticeTicks + activeTacticalInfo.exit)) {
     activeTacticalInfo = null;
     $('combatNotice').hidden = true;
   }
   while (!activeTacticalInfo) {
-    const ready = info => info.readyAt <= tacticalTick;
+    const ready = info => info.readyAt <= tacticalTick &&
+      (!info.unit || !orbitalReady(info.unit) || info.unit === orbitalPilot);
     const warning = tacticalInfoQueue.findIndex(info => ready(info) && info.kind === 'warning');
     const index = warning < 0 ? tacticalInfoQueue.findIndex(ready) : warning;
     if (index < 0) break;
     const [info] = tacticalInfoQueue.splice(index,1);
-    if (info.unit && !orbitalReady(info.unit)) continue;
+    if (info.unit && (info.unit.ai || !orbitalReady(info.unit))) continue;
     if (info.title === 'TARGET PROTECTED' && typeof missionState !== 'undefined' && missionState?.commandUnlocked) continue;
     const [entrance, exit] = windMotionReduced() ? [0, 0] : combatNoticeMotion[info.kind];
     activeTacticalInfo = {...info, age: entrance ? -entrance : 0, entrance, exit};
