@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({assert, URLSearchParams, location:{search:''}, matchMedia:()=>({matches:false})});
 const run = source => vm.runInContext(source,context);
-for(const file of ['config','collision','terrain','combat','atmosphere','storage','rendering']){
+for(const file of ['config','collision','terrain','combat','atmosphere','storage','rendering','story']){
   run(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
 }
 run(`
@@ -17,7 +17,20 @@ const manifestProfiles=[
  ['Ruined city','urban',1.15,'ash'],['Lunar frontier','lunar',.5,null],
  ['Frozen','frozen',.82,'snow'],['Volcanic','volcanic',1.15,'embers'],['Alien','alien',1,'spores']
 ];
-assert.deepEqual(campaignBiomes,manifestProfiles.slice(0,4).map(data=>data[0]));
+assert.deepEqual(campaignBiomes,manifestProfiles.map(data=>data[0]));
+let seed=703;
+Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+for(let n=0;n<16;n++){
+  newCampaign();
+  const route=Array.from({length:campaign.length},(_,index)=>campaignMissionWorld(index+1));
+  assert.equal(new Set(route.slice(0,7)).size,7);
+  assert.ok(route.every((name,index)=>name!==route[index-1]));
+}
+campaign.route=['Highlands','Desert','Highlands'];
+const legacy=campaign.route.slice();
+for(let index=4;index<=8;index++)campaignMissionWorld(index);
+assert.deepEqual(campaign.route.slice(0,3),legacy);
+assert.equal(new Set(campaign.route.slice(0,8)).size,7);
 for(const [name,directory,factor,weather] of manifestProfiles){
   biome=name;
   const definition=environmentDefinitions[name];

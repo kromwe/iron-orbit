@@ -2,7 +2,7 @@
 
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function resultScreen(){let el=$('result');el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(advance)advanceCampaign();else if(mode==='campaign')briefing();else if(mode==='fortress')fortressBriefing();else deploy()};}
+function resultScreen(){let el=$('result');el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress')fortressBriefing();else deploy()};}
 let battleEnding = null;
 const battleEndingTicks = 300;
 const battleExplosionTicks = [1, 44, 92, 146];
@@ -69,7 +69,7 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
-  const text = over ? notice : orbitalBeam ? 'ORBITAL STRIKE IN PROGRESS' :
+  const text = over ? notice : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN IN PROGRESS' :
     unit.ai ? 'ENEMY TURN — TARGETING IN PROGRESS' :
     mode === 'local' ? 'P' + (turn + 1) + ' TURN — WEAPONS AUTHORIZED' :
@@ -98,6 +98,14 @@ function adjustAim(id, value) {
   else unit.power = clamp(value, 5, maxFiringPower(unit));
   $(id).value = unit[id];
   readouts();
+}
+
+function cinematicDefeatedMechs(alive) {
+  if (mode !== 'local' && units[0].hp <= 0) return [units[0]];
+  if (mode === 'local' && !alive.some(unit => !unit.ai)) {
+    return [...defeatedThisAttack].filter(unit => !unit.ai);
+  }
+  return units.filter(unit => unit.hp <= 0);
 }
 
 function finish() {
@@ -131,9 +139,10 @@ function finish() {
   if (over) {
     orbitalAim = null;
     resetAtmosphere();
-    if (outcome !== 'victory') battleEnding = {age:0, defeated:(mode === 'fortress' ? units.slice(0,1) : units).filter(unit=>unit.hp<=0)};
+    if (outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
     sync();
   } else initializeTurn();
+  defeatedThisAttack.clear();
   schedule();
 }
 
@@ -382,7 +391,7 @@ function bindControls() {
   $('chassis').onchange = preview;
   $('new').onclick = () => {
     const selected = $('mode').value;
-    if (selected === 'campaign') briefing();
+    if (selected === 'campaign') startCampaign();
     else if (selected === 'fortress') fortressBriefing();
     else deploy();
   };
@@ -448,11 +457,10 @@ let orbitalMeterUnit;
 let orbitalMeterCharge = 0;
 
 function updateOrbitalControl() {
-  const unit = controlUnit();
-  if (!unit) return;
+  const unit = orbitalDisplayPilot();
   const button = $('orbitalControl');
-  const charge = unit.orbitalCharge || 0;
-  const state = unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
+  const charge = unit?.orbitalCharge || 0;
+  const state = !unit || unit.hp <= 0 ? 'unavailable' : unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
     orbitalReady(unit) ? 'ready' : 'charging';
   const label = state === 'offline' ? 'COMMS OFFLINE' : state.toUpperCase();
   const meter = $('orbitalMeter');
@@ -466,11 +474,11 @@ function updateOrbitalControl() {
   orbitalMeterUnit = unit;
   orbitalMeterCharge = charge;
   meter.setAttribute('aria-valuenow', charge);
-  $('orbitalPercent').textContent = charge + '%';
+  $('orbitalPercent').textContent = unit ? charge + '%' : '—';
   $('orbitalLabel').textContent = label;
   $('orbitalButtonState').textContent = label;
   button.dataset.state = state;
-  button.disabled = units[turn].ai || !orbitalAvailable(unit);
+  button.disabled = !unit || units[turn] !== unit || !orbitalAvailable(unit);
   button.setAttribute('aria-pressed', String(!!orbitalAim));
   const targeting = !!orbitalAim && !units[turn].ai && !over;
   $('combatConsole').classList.toggle('targeting', targeting);

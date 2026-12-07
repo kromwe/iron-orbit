@@ -16,8 +16,8 @@ let paused=false,busy=false,over=false,shots=[];
 const nodes={};
 const $=id=>nodes[id]??={style:{setProperty(){}},dataset:{}};
 function playWindWarning(){}
-assert.deepEqual(campaignBiomes,['Highlands','Desert','Ruined city','Lunar frontier']);
-assert.deepEqual(campaignBiomes.map(biomeGravity),[.23,.23*.82,.23*1.15,.115]);
+assert.deepEqual(['Highlands','Desert','Ruined city','Lunar frontier'].map(biomeGravity),
+  [.23,.23*.82,.23*1.15,.115]);
 assert.equal(restoreWind(.018,.115,biome),0);
 initializeWind();
 assert.equal(wind,0);

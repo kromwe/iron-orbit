@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12.4 — Combat Flow and Environment Corrections
+
+- Deploy directly from Campaign New Game and visit all seven environments before repeating in new campaigns.
+- Limit defeat cinematics to the defeated human mech or mechs. Keep player Orbital Strike displays tied to a human pilot during AI turns.
+- Update the offline release to cache v41.
+
 ## v2.12.0.12.3 — Orbital Weapons Command and Combat Console
 
 - Give Angle, Power and Orbital Strike equal space. Add a segmented charge display and a separate Orbital Strike weapon-row control.

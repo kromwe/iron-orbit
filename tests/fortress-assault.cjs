@@ -780,3 +780,46 @@ for(const profile of ['development','standard'])for(const protectedCommand of [t
 }
 console.log('Read-only orbital reconnaissance matches protected and vulnerable fortress damage in both profiles.');
 `);
+
+run(`
+for(const scenario of ['campaign','local','fortress']){
+  setBattle();
+  mode=scenario;
+  if(mode!=='fortress'){
+    resetMission();
+    units[1].x=870;
+    units.push({...units[1],x:610,hp:0});
+  }
+  const [pilot, survivor, earlier]=units;
+  const survivorHP=survivor.hp, previousMission=JSON.stringify(missionState);
+  applyMechHitPoints(pilot,pilot.hp);
+  finish();
+  assert.equal(over,true);
+  assert.deepEqual(battleEnding.defeated,[pilot]);
+  tickBattleEnding();
+  assert.ok(effects.some(effect=>effect.cinematic));
+  assert.ok(effects.filter(effect=>effect.cinematic).every(effect=>effect.x===pilot.x));
+  assert.equal(survivor.hp,survivorHP);
+  if(earlier)assert.equal(earlier.hp,0);
+  assert.equal(JSON.stringify(missionState),previousMission);
+}
+setBattle();mode='local';resetMission();
+const [first,cpu]=units;
+const second={...first,x:400,orbitalCharge:100};
+cpu.orbitalCharge=100;
+units=[first,second,cpu];
+turn=2;
+assert.equal(orbitalDisplayPilot(),second);
+queueTacticalInfo('ORBITAL STRIKE READY','',undefined,undefined,false,cpu,'info');
+assert.equal(tacticalInfoQueue.length,0);
+first.orbitalCharge=100;
+queueTacticalInfo('ORBITAL STRIKE READY','',undefined,undefined,false,first,'info');
+flushSystemsWarning();
+for(let i=0;i<combatNoticeDelay;i++)tickAtmosphere();
+assert.equal(activeTacticalInfo,null);
+turn=0;tickAtmosphere();
+assert.equal(activeTacticalInfo.unit,first);
+turn=1;tickAtmosphere();
+assert.equal(activeTacticalInfo,null);
+console.log('Human defeat cinematics exclude earlier wrecks and survivors. Orbital readiness remains private to the displayed human pilot.');
+`);

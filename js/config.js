@@ -8,15 +8,15 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
-const environmentAssetVersion = '2.12.0.12.3';
+const environmentAssetVersion = '2.12.0.12.4';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
-function planetaryEnvironment(directory, sector, gravity, sky, weather = null, localOnly = false) {
+function planetaryEnvironment(directory, sector, gravity, sky, weather = null) {
   const asset = name => environmentAsset(directory, name);
   const atmosphere = directory === 'lunar' ? 'vacuum' : 'air';
   return {
-    sector, gravity, sky, atmosphere, wind: atmosphere === 'vacuum' ? 'none' : 'dynamic', weather, localOnly,
+    sector, gravity, sky, atmosphere, wind: atmosphere === 'vacuum' ? 'none' : 'dynamic', weather,
     background: asset('background.webp'),
     materials: {surface: asset('surface-tile.webp'), geology: asset('geology-strip.webp'), scorch: asset('scorched-rock.webp')},
     weatherArt: weather ? [1, 2, 3].map(i => asset(weather + '-' + i + '.png')) : []
@@ -36,11 +36,11 @@ const environmentDefinitions = {
   },
   'Ruined city': planetaryEnvironment('urban', 'NEXUS PRIME', 1.15, ['#182334','#8c8e9e','#62666a'], 'ash'),
   'Lunar frontier': planetaryEnvironment('lunar', 'SELENE-7', .5, ['#05091c','#28354c','#686b80']),
-  Frozen: planetaryEnvironment('frozen', 'BOREALIS', .82, ['#1a3045','#b6d5e4','#6e92a9'], 'snow', true),
-  Volcanic: planetaryEnvironment('volcanic', 'PYRA', 1.15, ['#302026','#af725a','#69413a'], 'embers', true),
-  Alien: planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores', true)
+  Frozen: planetaryEnvironment('frozen', 'BOREALIS', .82, ['#1a3045','#b6d5e4','#6e92a9'], 'snow'),
+  Volcanic: planetaryEnvironment('volcanic', 'PYRA', 1.15, ['#302026','#af725a','#69413a'], 'embers'),
+  Alien: planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores')
 };
-const campaignBiomes = Object.keys(environmentDefinitions).filter(name => !environmentDefinitions[name].localOnly);
+const campaignBiomes = Object.keys(environmentDefinitions);
 // Legacy menu/story consumers retain the existing biome keys and palette tuples.
 const worlds = Object.fromEntries(Object.entries(environmentDefinitions).map(([name, environment]) =>
   [name, [environment.sector, environment.gravity, ...environment.sky]]));
@@ -94,7 +94,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.12.0.12.3';
+  return './assets/images/weapons/' + slug + '.png?v=2.12.0.12.4';
 }
 
 
