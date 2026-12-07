@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12.3 — Orbital Weapons Command and Combat Console
+
+- Give Angle, Power and Orbital Strike equal space. Add a segmented charge display and a separate Orbital Strike weapon-row control.
+- Add precise targeting controls and live, read-only contact and friendly-fire analysis using the actual strike geometry and fortress protection rules.
+- Update the offline release to cache v40.
+
 ## v2.12.0.12.2 — Battlefield Stability and Combat Flow
 
 - Keep the arena stationary across normal and Orbital Strike console states. Hide the redundant visual combat log.

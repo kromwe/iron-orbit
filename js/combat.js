@@ -279,6 +279,22 @@ function orbitalDamageAt(unit, x) {
   return Math.round(Math.min(cap, unit.max * .48) * falloff);
 }
 
+function orbitalMechHit(unit, x) {
+  return unit.hp <= 0 ? 0 : Math.min(unit.hp, orbitalDamageAt(unit, x));
+}
+
+function analyzeOrbitalTarget(x, attacker = units[turn]) {
+  const fortress = typeof missionState !== 'undefined' && missionState;
+  const friendly = [], hostile = [];
+  for (let index = 0; index < (fortress ? 1 : units.length); index++) {
+    const unit = units[index];
+    const damage = orbitalMechHit(unit, x);
+    if (damage <= 0) continue;
+    (unit === attacker ? friendly : hostile).push({unit, index, damage});
+  }
+  return {friendly, hostile, structures:fortress ? fortressOrbitalContacts(x) : []};
+}
+
 function tickOrbital() {
   const beam = orbitalBeam;
   if (!beam || paused) return;
@@ -289,8 +305,7 @@ function tickOrbital() {
     const fortress = typeof missionState !== 'undefined' && missionState;
     let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
     for (const unit of fortress ? units.slice(0, 1) : units) {
-      if (unit.hp <= 0) continue;
-      const damage = Math.min(unit.hp, orbitalDamageAt(unit, beam.x));
+      const damage = orbitalMechHit(unit, beam.x);
       if (damage <= 0) continue;
       const priorHP = unit.hp;
       unit.hp -= damage;

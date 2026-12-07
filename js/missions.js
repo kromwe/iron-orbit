@@ -224,6 +224,14 @@ function recordFortressDestruction(ids, shieldLost) {
   for (const id of ids) missionEvents.add(lines[id]);
 }
 
+function fortressAdjustedDamage(part, amount, shielded) {
+  return Math.min(fortressHP(part.id), Math.round(amount * (shielded ? missionDefinition().shieldMultiplier : 1)));
+}
+
+function fortressPartProtected(part) {
+  return part.id === 'command' && !missionState.commandUnlocked;
+}
+
 function damageFortress(attacker, x, y, amountFor) {
   if (!missionState) return 0;
   const shielded = fortressShielded();
@@ -234,9 +242,9 @@ function damageFortress(attacker, x, y, amountFor) {
     const hp = fortressHP(part.id);
     if (hp <= 0) continue;
     const {amount, direct} = amountFor(part);
-    const hit = Math.min(hp, Math.round(amount * (shielded ? missionDefinition().shieldMultiplier : 1)));
+    const hit = fortressAdjustedDamage(part, amount, shielded);
     if (hit <= 0) continue;
-    if (part.id === 'command' && !missionState.commandUnlocked) {
+    if (fortressPartProtected(part)) {
       showArmorBlock(part, x, y);
       continue;
     }
@@ -282,14 +290,27 @@ function fortressBallisticDamage(attacker, shot, directHit, damage, radius, spla
   });
 }
 
+function fortressOrbitalAmount(part, x) {
+  return Math.min(battleProfile === 'standard' ? 118 : 53, fortressMaxHealth(part) * .44) *
+    clamp((orbital.radius - Math.abs(part.x - x)) / (orbital.radius - orbital.core), 0, 1);
+}
+
 function fortressOrbitalDamage(attacker, x) {
   if (!missionState) return 0;
   markFoundation(x, fortressDeck + 18, 61);
   return damageFortress(attacker, x, fortressDeck, part => ({
-    amount: Math.min(battleProfile === 'standard' ? 118 : 53, fortressMaxHealth(part) * .44) *
-      clamp((orbital.radius - Math.abs(part.x - x)) / (orbital.radius - orbital.core), 0, 1),
-    direct: false
+    amount:fortressOrbitalAmount(part, x), direct:false
   }));
+}
+
+function fortressOrbitalContacts(x) {
+  const shielded = fortressShielded();
+  return fortressStructures().flatMap(part => {
+    const hit = fortressAdjustedDamage(part, fortressOrbitalAmount(part, x), shielded);
+    if (hit <= 0) return [];
+    const blocked = fortressPartProtected(part);
+    return [{part, blocked, damage:blocked ? 0 : hit}];
+  });
 }
 
 function missionOutcome() {

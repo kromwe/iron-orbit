@@ -759,3 +759,24 @@ assert.ok(restore());
 assert.deepEqual(enemyOrbital,{authorized:true,used:true});
 console.log('Manual save/load preserves the shared AI orbital allowance without rerolling.');
 `);
+
+run(`
+for(const profile of ['development','standard'])for(const protectedCommand of [true,false]){
+  setBattle(0,profile);
+  missionState.commandUnlocked=!protectedCommand;
+  const point = 774;
+  const before=JSON.stringify(checkpoint()), seedBefore=seed;
+  const analysis=analyzeOrbitalTarget(point);
+  assert.ok(analysis.structures.length>=2);
+  const command=analysis.structures.find(contact=>contact.part.id==='command');
+  assert.equal(command.blocked,protectedCommand);
+  assert.equal(command.damage===0,protectedCommand);
+  assert.equal(JSON.stringify(checkpoint()),before);
+  assert.equal(seed,seedBefore);
+  const hp={...missionState.health};
+  const dealt=fortressOrbitalDamage(units[0],point);
+  assert.equal(dealt,analysis.structures.reduce((sum,contact)=>sum+contact.damage,0));
+  for(const {part,damage} of analysis.structures) assert.equal(hp[part.id]-fortressHP(part.id),damage);
+}
+console.log('Read-only orbital reconnaissance matches protected and vulnerable fortress damage in both profiles.');
+`);
