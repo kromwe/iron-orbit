@@ -11,6 +11,7 @@ for (const file of ['config', 'atmosphere', 'collision', 'terrain', 'combat', 'r
 }
 run(`
 const W=1100, H=510;
+const C={getBoundingClientRect:()=>({left:0,top:0,width:1100,height:510})};
 let g;
 let terrain=Array(W).fill(410), units=[], turn=0, wind=0, gravity=.23, shots=[];
 let paused=false, busy=false, over=false, mode='local', biome='Highlands', round=1, combatRound=1, campaign=null, notice='';
@@ -108,7 +109,7 @@ for(const duration of durations){
   assert.equal(windWarning,0);
   assert.equal(windHighlight,windHighlightTicks);
   assert.equal($('windInstrument').dataset.severe,String(severe));
-  assert.equal($('windInstrumentSpeed').textContent,windConditions().speed+' km/h');
+  assert.equal($('windInstrumentSpeed').textContent,windConditions(original).speed+' km/h');
   assert.equal($('windInstrumentPrevious').textContent,'PREVIOUS · '+windConditions(original).text);
   assert.equal(windRounds,0);
   const count=soundCount;
@@ -129,10 +130,18 @@ paused=true;
 tickAtmosphere();
 assert.equal(windHighlight,windHighlightTicks);
 paused=false;
-for(let i=0;i<windInstrumentTransition+tacticalNoticeTicks;i++)tickAtmosphere();
-assert.equal(windHighlight,windInstrumentTransition);
+for(let i=0;i<windAlertTicks+windAdjustmentTicks/2;i++)tickAtmosphere();
+drawWindInstrument();
+assert.equal($('windInstrumentSpeed').textContent,'18 km/h');
+assert.equal($('windInstrumentArrow').style.transform,'rotate(0deg)');
+for(let i=0;i<windAdjustmentTicks/2;i++)tickAtmosphere();
+drawWindInstrument();
+assert.equal($('windInstrumentSpeed').textContent,windConditions().speed+' km/h');
+assert.equal(windAlertLevel(),1);
+for(let i=0;i<tacticalNoticeTicks;i++)tickAtmosphere();
+assert.equal(windHighlight,windRetractionTicks);
 assert.equal($('windInstrument').hidden,false);
-for(let i=0;i<windInstrumentTransition;i++)tickAtmosphere();
+for(let i=0;i<windRetractionTicks;i++)tickAtmosphere();
 assert.equal(windHighlight,0);
 wind=.018;
 showWindInstrument(windConditions(-.014));

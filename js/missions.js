@@ -446,28 +446,14 @@ function launchFortressAttack() {
 
 function drawFortressStatus() {
   if (!missionState || fortressSceneryWrecked()) return;
-  g.save();
-  g.textAlign = 'center';
-  g.font = 'bold 13px monospace';
   for (const part of fortressStructures()) {
     const hp = fortressHP(part.id);
     if (hp <= 0) continue;
-    const y = fortressFrame(part).y - 9;
-    const locked = part.id === 'command' && !missionState.commandUnlocked;
-    const label = locked ? 'COMMAND · PROTECTED' : part.id.replace(/^turret/, 'turret ').toUpperCase();
-    g.lineJoin = 'round';
-    g.lineWidth = 5;
-    g.strokeStyle = '#08121c';
-    g.fillStyle = locked ? '#ffe594' : '#f2fbff';
-    g.strokeText(label, part.x, y);
-    g.fillText(label, part.x, y);
-    if (locked) continue;
-    g.fillStyle = '#172a36';
-    g.fillRect(part.x - 27, y + 3, 54, 6);
-    g.fillStyle = fortressShielded() ? '#82ecff' : '#ffc080';
-    g.fillRect(part.x - 26, y + 4, 52 * hp / fortressMaxHealth(part), 4);
+    const command = part.id === 'command';
+    const locked = command && !missionState.commandUnlocked;
+    const label = command ? 'COMMAND · ' + (locked ? 'PROTECTED' : 'VULNERABLE') : part.name.toUpperCase();
+    drawTacticalLabel(part, part.x, fortressFrame(part).y - 5, label, hp, fortressMaxHealth(part), false, locked);
   }
-  g.restore();
 }
 
 function updateMissionStatus() {

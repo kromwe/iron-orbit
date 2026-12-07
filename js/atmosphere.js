@@ -9,9 +9,11 @@ let windRounds = 0;
 let windWarning = 0;
 let windHighlight = 0;
 let windCuePending = false;
-const windInstrumentTransition = 12;
-const windHighlightTicks = tacticalNoticeTicks + 2 * windInstrumentTransition;
-let windInstrumentAngles;
+const windAlertTicks = 30;
+const windAdjustmentTicks = 66;
+const windRetractionTicks = 36;
+const windHighlightTicks = windAlertTicks + windAdjustmentTicks + tacticalNoticeTicks + windRetractionTicks;
+let windInstrumentReadings;
 let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
@@ -118,21 +120,39 @@ function completeWindRound() {
 function showWindInstrument(previous) {
   const conditions = battleWindConditions();
   const panel = $('windInstrument');
-  const angle = reading => reading.arrow === '←' ? 180 : reading.arrow === '→' ? 0 : -90;
-  windInstrumentAngles = [angle(previous), angle(conditions)];
-  windHighlight = tacticalNoticeTicks + (windMotionReduced() ? 0 : 2 * windInstrumentTransition);
+  windInstrumentReadings = {previous, current: conditions};
+  const reduced = windMotionReduced();
+  windHighlight = reduced ? tacticalNoticeTicks : windHighlightTicks;
   panel.dataset.severe = String(conditions.level === windSeverities.length - 1);
-  panel.style.setProperty('--wind-color', conditions.color);
-  $('windInstrumentTitle').textContent = panel.dataset.severe === 'true' ? 'SEVERE WIND SHIFT' : 'WIND SHIFT DETECTED';
-  $('windInstrumentSpeed').textContent = conditions.speed + ' km/h';
-  $('windInstrumentDirection').textContent = (conditions.arrow === '←' ? 'LEFT' : conditions.arrow === '→' ? 'RIGHT' : 'NO DIRECTION') +
-    ' · ' + conditions.severity.toUpperCase();
   $('windInstrumentPrevious').textContent = 'PREVIOUS · ' + previous.text;
-  $('windInstrumentBars').dataset.level = conditions.level;
-  $('windInstrumentArrow').textContent = conditions.level ? '→' : '—';
+  updateWindInstrumentReading(reduced ? conditions : previous);
   panel.hidden = false;
   updateWindIndicator();
   windCuePending = playWindWarning() === false;
+}
+
+function windEase(t) {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function windAlertLevel() {
+  if (!windHighlight) return 0;
+  if (windMotionReduced()) return 1;
+  return Math.min(windEase((windHighlightTicks - windHighlight) / windAlertTicks),
+    windEase(windHighlight / windRetractionTicks));
+}
+
+function windDirectionLabel(reading) {
+  return reading.arrow === '←' ? 'LEFT' : reading.arrow === '→' ? 'RIGHT' : 'CALM';
+}
+
+function updateWindInstrumentReading(reading) {
+  const speed = reading.speed + ' km/h';
+  const direction = windDirectionLabel(reading) + ' · ' + reading.severity.toUpperCase();
+  if ($('windInstrumentSpeed').textContent !== speed) $('windInstrumentSpeed').textContent = speed;
+  if ($('windInstrumentDirection').textContent !== direction) $('windInstrumentDirection').textContent = direction;
+  $('windInstrumentBars').dataset.level = reading.level;
 }
 
 function drawWindInstrument() {
@@ -140,14 +160,19 @@ function drawWindInstrument() {
   const panel = $('windInstrument');
   const destination = hudCellCenter('wind', C.getBoundingClientRect());
   const reduced = windMotionReduced();
-  const entry = reduced ? 1 : clamp((windHighlightTicks - windHighlight) / windInstrumentTransition, 0, 1);
-  const visibility = reduced ? 1 : Math.min(entry, windHighlight / windInstrumentTransition);
+  const opacity = windAlertLevel();
+  const progress = reduced ? 1 : windEase((windHighlightTicks - windHighlight - windAlertTicks) / windAdjustmentTicks);
   panel.style.left = destination.x + 'px';
-  panel.style.top = destination.y + destination.height / 2 + 'px';
-  panel.style.setProperty('--wind-expansion', visibility);
-  const [from, to] = windInstrumentAngles;
-  const arrow = $('windInstrumentArrow');
-  arrow.style.transform = arrow.textContent === '—' ? '' : 'rotate(' + (from + (to - from) * entry) + 'deg)';
+  panel.style.top = (destination.y + destination.height / 2 - 1) + 'px';
+  panel.style.setProperty('--wind-expansion', opacity);
+  const {previous, current} = windInstrumentReadings;
+  const reading = progress === 1 ? current : progress === 0 ? previous :
+    {...(progress < .5 ? previous : current), speed: Math.round(previous.speed + (current.speed - previous.speed) * progress)};
+  updateWindInstrumentReading(reading);
+  const angle = value => value.arrow === '←' ? -90 : value.arrow === '→' ? 90 : 0;
+  const needle = $('windInstrumentArrow');
+  needle.style.transform = 'rotate(' + (angle(previous) + (angle(current) - angle(previous)) * progress) + 'deg)';
+  needle.style.opacity = reading.level ? 1 : .3;
 }
 
 function showWindWarning() {
@@ -353,13 +378,19 @@ function drawCombatNotice() {
   const canvas = C.getBoundingClientRect();
   const scale = Math.min(canvas.width / W, canvas.height / H);
   const panel = $('combatNotice');
-  let top = activeTacticalInfo.kind === 'enemy' ? canvas.top + (canvas.height - H * scale) / 2 +
-    (tacticalHUD.top + tacticalHUD.height + 5) * scale :
-    canvas.top + (canvas.height + H * scale) / 2 - 8 * scale;
-  if (activeTacticalInfo.kind === 'enemy' && windHighlight) {
-    top = Math.max(top, $('windInstrument').getBoundingClientRect().bottom + 3);
+  let nextTop;
+  if (activeTacticalInfo.kind === 'enemy') {
+    let top = canvas.top + (canvas.height - H * scale) / 2 + (tacticalHUD.top + tacticalHUD.height + 5) * scale;
+    if (windHighlight) top = Math.max(top, $('windInstrument').getBoundingClientRect().bottom + 3);
+    nextTop = top + 'px';
+  } else {
+    // The Canvas image may end far above the controls when its box is letterboxed.
+    const controls = $('combatConsole').getBoundingClientRect().top;
+    const viewport = window.visualViewport;
+    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    nextTop = `min(${controls - 6}px, calc(${bottom - 6}px - env(safe-area-inset-bottom, 0px)))`;
   }
-  const nextTop = top + 'px', nextLeft = (canvas.left + canvas.width / 2) + 'px';
+  const nextLeft = (canvas.left + canvas.width / 2) + 'px';
   if (panel.style.top !== nextTop) panel.style.top = nextTop;
   if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
   panel.style.visibility = windWarning ? 'hidden' : '';

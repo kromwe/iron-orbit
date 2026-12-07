@@ -4,11 +4,13 @@ const damagedSprites = new Map();
 let mechVisualTick = 0;
 let mechHitEffects = [];
 let mechReactions = new WeakMap();
+let tacticalReadouts = new WeakMap();
 
 function resetMechVisuals() {
   mechVisualTick = 0;
   mechHitEffects = [];
   mechReactions = new WeakMap();
+  tacticalReadouts = new WeakMap();
 }
 
 function tickMechVisuals() {

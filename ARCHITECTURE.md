@@ -219,3 +219,7 @@ Routine wind changes use a 90-tick HUD highlight separate from the atmospheric i
 ### Combat presentation in v2.12.0.12
 
 Later wind shifts expand a pointer-transparent instrument anchored to the Canvas HUD. Its simulation clock provides 240 fully readable ticks and separate transitions, and preserves pending audio retry. The deployment scan alone gates combat. An enemy ballistic aim pose holds the accepted firing solution for up to ten simulation ticks before a single launch. Reduced motion skips the pose. Mech reactions, recoil and collapse affect drawing only and use bounded transient state. The after-action report derives health, destroyed targets and Orbital Strike usage from the existing checkpoint fields.
+
+### Tactical identification panels in v2.12.0.12.1
+
+Mech and fortress labels share a Canvas renderer. It measures headings and health text when content changes, places panels within the battlefield below the tactical HUD, and staggers overlapping panels. The displayed number always comes from authoritative HP. The segmented fill interpolates on the paused simulation clock, snaps under reduced motion, and resets with the existing visual state on deployment and restore.

@@ -382,3 +382,39 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #resultStats dd {margin:0;text-align:right;color:#f0fbff}
 #resultPanel {max-height:100%;overflow:auto}
 @media (prefers-reduced-motion:reduce) {#match #status {transition:none}}
+
+/* The expanded instrument grows from the lower edge of the permanent cell. */
+#windInstrument {
+  width:clamp(164px,32vw,350px);
+  padding:clamp(6px,1.3vw,14px);
+  border-radius:0 0 16px 16px;
+  color:#d4f6ff;
+  background:linear-gradient(145deg,#182b37f7,#090e15f5);
+  isolation:isolate;
+}
+#windInstrument::before {
+  content:"";position:absolute;inset:-1px;border:2px solid #ff5d6b;
+  border-radius:inherit;box-shadow:inset 0 0 24px #ed384b60,0 0 14px #ed384b70;
+  opacity:var(--wind-expansion);pointer-events:none;
+}
+#windInstrument[data-severe="true"] {background:linear-gradient(145deg,#391f2bf7,#100c15f8)}
+#windInstrument .atmosphere-sensor {
+  width:clamp(38px,10vw,104px);border:2px solid #a4b6c4;box-shadow:0 0 0 2px #070c13,inset 0 0 12px #fa4b4c78;
+  background:radial-gradient(circle,transparent 52%,#0a121a 53% 57%,transparent 58%),
+    repeating-conic-gradient(#b9d3e3 0deg 1deg,#182c3a 1deg 6deg);
+}
+#windInstrument .atmosphere-sensor::before {
+  inset:16%;background:radial-gradient(circle,#0c1822 44%,#38566a 45% 47%,#122331 48% 73%,#7291a5 74%);
+}
+#windInstrument .atmosphere-sensor::after {
+  content:"";position:absolute;z-index:2;width:11%;aspect-ratio:1;border-radius:50%;
+  background:#d8e6ef;border:1px solid #0e1622;
+}
+#windInstrumentArrow {
+  position:absolute;width:9%;height:70%;z-index:1;
+  background:linear-gradient(#fff1e7 0%,#ff5767 45%,transparent 50%);
+  clip-path:polygon(50% 0,100% 50%,0 50%);filter:drop-shadow(0 0 4px #ff5265);
+}
+#windInstrumentSpeed {font-size:clamp(15px,4vmin,34px);font-variant-numeric:tabular-nums}
+#windInstrumentDirection,#windInstrumentBars {color:#ff9ca5}
+#windInstrumentTitle {color:#ffd6da}
