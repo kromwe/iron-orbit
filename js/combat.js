@@ -231,6 +231,7 @@ function kickCombatShake(strength) {
 function resetOrbital() {
   combatShake = null;
   defeatedThisAttack.clear();
+  scavengerQueue.length = 0;
   orbitalAttack = undefined;
   orbitalAim = null;
   orbitalBeam = null;
@@ -415,62 +416,121 @@ function repairElectronicSystems(unit, requested = electronicSystems) {
 const salvageSeed = new Uint32Array(1);
 if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(salvageSeed);
 else salvageSeed[0] = Date.now();
-const salvageWeight = Object.values(salvageOdds).reduce((sum, weight) => sum + weight, 0);
+const scavengerQueue = [];
+const scavengerQueueLimit = 7;
+const scavengerTiming = {launch:24, outbound:84, scan:60, inbound:84, dock:18};
+const scavengerDuration = Object.values(scavengerTiming).reduce((sum, ticks) => sum + ticks, 0);
 
 function salvageRandom() {
-  // A separate stream keeps salvage rolls and selections out of battle RNG.
   salvageSeed[0] = Math.imul(salvageSeed[0], 1664525) + 1013904223;
   return salvageSeed[0] / 2 ** 32;
 }
 
-function recoverSalvageAmmo(unit, random, ammunition) {
-  const weapons = arsenal(unit);
-  const slots = unit.ammo.map((rounds, slot) => slot > 0 && rounds < weapons[slot][3] &&
-    !weaponMountOffline(unit, slot) ? slot : 0).filter(Boolean);
-  if (!slots.length) return false;
-  const slot = slots[Math.floor(random() * slots.length)];
-  const [name, , , capacity] = weapons[slot];
-  const rounds = Math.min(random() < .5 ? 1 : 2, capacity - unit.ammo[slot]);
-  unit.ammo[slot] += rounds;
-  ammunition.set(name, (ammunition.get(name) ?? 0) + rounds);
-  return true;
+function scavengerChance(unit) {
+  const {baseChance, healthBonus, maxChance} = scavengerTuning;
+  return clamp(baseChance + healthBonus * (1 - unit.hp / unit.max), baseChance, maxChance);
 }
 
-function recoverSalvageSystem(unit, random, repairs) {
+function planScavengerRecovery(pilot, wreck, random) {
+  const operation = {pilot:units.indexOf(pilot), wreck:units.indexOf(wreck), age:0, outcome:'none'};
+  if (random() >= scavengerChance(pilot)) return operation;
+  const {ammunition, repair, combined} = scavengerTuning.rewards;
+  const choice = random() * (ammunition + repair + combined);
+  operation.outcome = choice < ammunition ? 'ammunition' : choice < ammunition + repair ? 'repair' : 'combined';
+  operation.weaponRoll = random();
+  operation.rounds = random() < .5 ? 1 : 2;
+  operation.systemRoll = random();
+  return operation;
+}
+
+function recoverSalvageAmmo(unit, {weaponRoll, rounds}) {
+  const weapons = arsenal(unit);
+  const slots = unit.ammo.map((count, slot) => slot > 0 && count < weapons[slot][3] &&
+    !weaponMountOffline(unit, slot) ? slot : 0).filter(Boolean);
+  if (!slots.length) return null;
+  const slot = slots[Math.floor(weaponRoll * slots.length)];
+  const [name, , , capacity] = weapons[slot];
+  const recovered = Math.min(rounds, capacity - unit.ammo[slot]);
+  unit.ammo[slot] += recovered;
+  return '+' + recovered + ' ' + name;
+}
+
+function recoverSalvageSystem(unit, {systemRoll}) {
   const failed = electronicSystems.filter(id => systemOffline(unit, id));
-  if (!failed.length) return false;
-  const [repaired] = repairElectronicSystems(unit, [failed[Math.floor(random() * failed.length)]]);
-  repairs.push(repaired.toUpperCase() + ' RESTORED');
+  if (!failed.length) return null;
+  const [repaired] = repairElectronicSystems(unit, [failed[Math.floor(systemRoll * failed.length)]]);
   const failures = systemsFailures.get(unit)?.filter(name => name !== repaired);
   if (failures?.length) systemsFailures.set(unit, failures);
   else systemsFailures.delete(unit);
-  return true;
+  return repaired.toUpperCase() + ' RESTORED';
+}
+
+function deliverScavengerRecovery(operation, silent = false) {
+  const unit = units[operation.pilot];
+  if (!unit || unit.ai || unit.hp <= 0) return;
+  const rewards = [];
+  if (operation.outcome === 'ammunition') {
+    rewards.push(recoverSalvageAmmo(unit, operation) || recoverSalvageSystem(unit, operation));
+  } else if (operation.outcome === 'repair') {
+    rewards.push(recoverSalvageSystem(unit, operation) || recoverSalvageAmmo(unit, operation));
+  } else if (operation.outcome === 'combined') {
+    rewards.push(recoverSalvageAmmo(unit, operation), recoverSalvageSystem(unit, operation));
+  }
+  const detail = rewards.filter(Boolean).join('\n');
+  if (silent) return;
+  if (detail && (unit === units[turn] || unit === orbitalDisplayPilot())) sync();
+  queueTacticalInfo(detail ? 'SALVAGE RECOVERED' : 'SCAN COMPLETE',
+    detail || 'No usable salvage recovered.\nDrone returned safely.',
+    detail ? '#91e9a1' : '#adc7da', '▣', true, null, 'info', unit,
+    {immediate:true, duration:detail ? tacticalNoticeTicks : 120});
 }
 
 function resolveBattleSalvage(attacker, random = salvageRandom) {
-  if (!defeatedThisAttack.size) return;
-  const defeatedMechs = [...defeatedThisAttack];
-  defeatedThisAttack.clear();
-  if (!attacker || attacker.ai || attacker.hp <= 0) return;
-  const ammunition = new Map(), repairs = [];
-  const ammoCutoff = salvageOdds.none + salvageOdds.ammunition;
-  const repairCutoff = ammoCutoff + salvageOdds.repair;
-  for (const defeated of defeatedMechs) {
-    if (defeated === attacker) continue;
-    const roll = Math.floor(random() * salvageWeight);
-    if (roll < salvageOdds.none) continue;
-    if (roll < ammoCutoff) {
-      recoverSalvageAmmo(attacker, random, ammunition) || recoverSalvageSystem(attacker, random, repairs);
-    } else if (roll < repairCutoff) {
-      recoverSalvageSystem(attacker, random, repairs) || recoverSalvageAmmo(attacker, random, ammunition);
-    } else {
-      recoverSalvageAmmo(attacker, random, ammunition);
-      recoverSalvageSystem(attacker, random, repairs);
+  for (let index = scavengerQueue.length - 1; index >= 0; index--) {
+    if (units[scavengerQueue[index].pilot]?.hp <= 0) scavengerQueue.splice(index, 1);
+  }
+  if (attacker && !attacker.ai && attacker.hp > 0) {
+    for (const defeated of defeatedThisAttack) {
+      if (defeated !== attacker && scavengerQueue.length < scavengerQueueLimit) {
+        scavengerQueue.push(planScavengerRecovery(attacker, defeated, random));
+      }
     }
   }
-  const details = [...Array.from(ammunition, ([name, rounds]) => '+' + rounds + ' ' + name), ...repairs];
-  if (details.length && !over) {
-    queueTacticalInfo('SALVAGE RECOVERED', details.join('\n'), '#91e9a1', '▣', true, null, 'info', attacker);
+  defeatedThisAttack.clear();
+  if (over) {
+    for (const operation of scavengerQueue.splice(0)) deliverScavengerRecovery(operation, true);
+  }
+}
+
+function tickScavenger() {
+  if (paused || over || !scavengerQueue.length) return;
+  const operation = scavengerQueue[0];
+  if (units[operation.pilot].hp <= 0) {
+    scavengerQueue.shift();
+    return;
+  }
+  if (++operation.age >= scavengerDuration) {
+    scavengerQueue.shift();
+    deliverScavengerRecovery(operation);
+  }
+}
+
+function restoreScavengerQueue(state) {
+  scavengerQueue.length = 0;
+  if (state.over || state.mode === 'fortress' || !Array.isArray(state.scavengers)) return;
+  const usedWrecks = new Set();
+  const odds = value => Number.isFinite(value) && value >= 0 && value < 1;
+  for (const record of state.scavengers.slice(0, scavengerQueueLimit)) {
+    if (!record || !Number.isInteger(record.pilot) || !Number.isInteger(record.wreck)) continue;
+    const {pilot, wreck, age, outcome, weaponRoll, rounds, systemRoll} = record;
+    if (!units[pilot] || units[pilot].ai || units[pilot].hp <= 0 ||
+        !units[wreck] || units[wreck].hp > 0 || usedWrecks.has(wreck) ||
+        !Number.isInteger(age) || age < 0 || age >= scavengerDuration || typeof outcome !== 'string' ||
+        (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome) ||
+          !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) continue;
+    usedWrecks.add(wreck);
+    scavengerQueue.push({pilot, wreck, age:scavengerQueue.length ? 0 : age, outcome,
+      ...(outcome === 'none' ? {} : {weaponRoll, rounds, systemRoll})});
   }
 }
 

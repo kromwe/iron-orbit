@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12.6 — Autonomous Scavenger Drone
+
+- Dispatch a noncollidable recovery drone after an eligible kill. Revalidate the planned reward when the drone docks.
+- Scale salvage chance with missing health, preserve pending recovery in manual saves, and settle surviving pilots’ rewards silently when the battle ends.
+- Advance offline cache to v43.
+
 ## v2.12.0.12.5 — Planetary Intelligence and Battlefield Salvage
 
 - Add a planetary instrument to the deployment scan and shorten its readable hold from 240 to 210 ticks.
