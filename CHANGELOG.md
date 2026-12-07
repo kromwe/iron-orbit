@@ -3,6 +3,7 @@
 ## v2.12.0.12.1 — Notification Placement and Animated Wind Instrument
 
 - Anchor player notices above the visible combat console.
+- Give mech and fortress health readouts measured, chamfered panels and segmented meters that ease toward current HP.
 - Animate the wind dial and speed from the previous reading to the current conditions, with a four-second hold and nonblocking red alert.
 - Update the offline release to cache v38.
 

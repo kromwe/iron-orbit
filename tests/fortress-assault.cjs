@@ -656,3 +656,54 @@ applyCombatShake();
 assert.equal(translations,1);
 assert.equal(JSON.stringify(checkpoint()),fixed);
 `);
+
+run(`
+setBattle();
+reducedWindMotion={matches:false};
+let texts=[],fills=[],edges=[];
+g=new Proxy({}, {
+  get:(_,key)=>key==='measureText'?text=>({width:text.length*6.6}):
+    key==='fillText'?(text,...point)=>texts.push({text,point}):
+    key==='fillRect'?(...args)=>fills.push(args):()=>{},
+  set:(_,key,value)=>{if(key==='strokeStyle')edges.push(value);return true}
+});
+for(const profile of ['standard','development']){
+  battleProfile=profile;
+  for(let chassis=0;chassis<6;chassis++){
+    tacticalLabelBounds.length=0;
+    const max=chassisMaxHealth(chassis,profile);
+    const unit={t:chassis,max,hp:max,x:chassis%2?0:W};
+    healthHUD(unit,turn);
+    const [box]=tacticalLabelBounds;
+    assert.ok(box.x>=0&&box.x+box.width<=W&&box.y>tacticalHUD.top+tacticalHUD.height);
+    assert.ok(box.width>=texts.at(-1).text.length*6.6+16);
+    assert.equal(edges.at(-1),'#ffd19a');
+    unit.hp=max/5;
+    healthHUD(unit,turn+1);
+    assert.equal(texts.at(-1).text,Math.ceil(unit.hp)+' / '+max+' HP');
+    assert.equal(tacticalReadouts.get(unit).from,1);
+    assert.equal(tacticalReadouts.get(unit).target,.2);
+    mechVisualTick+=10;
+    assert.ok(tacticalMeterRatio(tacticalReadouts.get(unit),.2,false)<1);
+    unit.hp=max;
+    healthHUD(unit,turn);
+    assert.ok(tacticalReadouts.get(unit).from<1);
+    assert.equal(tacticalMeterRatio(tacticalReadouts.get(unit),1,true),1);
+    const count=texts.length;
+    unit.hp=0;healthHUD(unit,turn);
+    assert.equal(texts.length,count);
+  }
+}
+assert.equal(tacticalHealthColor(.2),'#ff716c');
+assert.equal(tacticalHealthColor(.4),'#ffad65');
+assert.equal(tacticalHealthColor(.6),'#ffd16b');
+assert.equal(tacticalHealthColor(.8),'#75e5a8');
+setBattle();tacticalLabelBounds.length=0;texts=[];
+drawFortressStatus();
+assert.ok(texts.some(item=>item.text==='COMMAND · PROTECTED'));
+assert.equal(tacticalLabelBounds.length,fortressStructures().length);
+missionState.commandUnlocked=true;texts=[];
+drawFortressStatus();
+assert.ok(texts.some(item=>item.text==='COMMAND · VULNERABLE'));
+console.log('Measured health panels fit all six chassis in both profiles, ease damage and repair, and preserve fortress status.');
+`);
