@@ -4,7 +4,7 @@ let audio;
 
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
-const themeUrl = './assets/audio/Iron_theme.wav?v=2.12.0.11';
+const themeUrl = './assets/audio/Iron_theme.wav?v=2.12.0.11.1';
 const musicVolumeKey = 'ironOrbitMusicVolume';
 const musicControls = ['menu', 'pause'].map(prefix => ({
   slider: document.getElementById(prefix + 'MusicVolume'),
@@ -152,18 +152,22 @@ function playWeaponSound(profile, event) {
 }
 
 // Three onboard-computer tones sharing the effects output.
+let windAudioResume;
 function playWindWarning() {
-  if (!audio) return;
+  if (!audio) return false;
   if (audio.state !== 'running') {
-    const battle = token;
-    if (audio.state !== 'closed') {
-      audio.resume().then(() => {
-        if (token === battle && (windWarning || windHighlight) && audio.state === 'running') playWindWarning();
-      }).catch(() => {});
+    if (audio.state === 'closed') return true;
+    if (windAudioResume !== audio) {
+      const context = audio;
+      windAudioResume = context;
+      context.resume().catch(() => {});
     }
-    return;
+    return false;
   }
+  windAudioResume = null;
+  if (audio.currentTime < tacticalSoundUntil) return false;
   playTacticalCue('atmospheric');
+  return true;
 }
 
 let tacticalSoundUntil = 0;

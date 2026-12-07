@@ -17,7 +17,8 @@ let paused=false, busy=false, over=false, mode='local', biome='Highlands', round
 let soundCount=0, schedules=0;
 const nodes={};
 const $=id=>nodes[id]??={dataset:{}, style:{setProperty(){}},classList:{remove(){}}};
-function playWindWarning(){soundCount++}
+let cueBlocked=false;
+function playWindWarning(){if(cueBlocked)return false;soundCount++;return true}
 function sync(){}
 function initializeTurn(){}
 function schedule(){schedules++}
@@ -136,6 +137,24 @@ wind=.018;
 showWindWarning(false);
 assert.equal(windWarning,1);
 assert.equal(windHighlight,0);
+resetAtmosphere();
+
+wind=.008;
+cueBlocked=true;
+const beforeCue=soundCount;
+showWindWarning(false);
+assert.ok(windCuePending);
+tickAtmosphere();
+assert.equal(soundCount,beforeCue);
+cueBlocked=false;
+paused=true;
+tickAtmosphere();
+assert.equal(soundCount,beforeCue);
+paused=false;
+tickAtmosphere();
+assert.equal(soundCount,beforeCue+1);
+tickAtmosphere();
+assert.equal(soundCount,beforeCue+1);
 resetAtmosphere();
 
 const hudCommands=[];
