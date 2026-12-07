@@ -537,3 +537,37 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   #orbitalConsole:not([hidden]) {animation:none}
   .orbital-segments i::after {transition:none}
 }
+
+/* Only the deployment scan uses the three full-size instruments. */
+#windWarning .atmosphere-readings {
+  grid-template-columns:repeat(3,minmax(0,1fr));max-width:none;gap:clamp(4px,1.3vw,12px);
+}
+#windWarning .atmosphere-slot {display:block;position:relative}
+#windWarning .atmosphere-instrument {
+  height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;gap:4px;
+  padding:clamp(4px,1.2vmin,12px);border:1px solid #73dcf49c;border-radius:12px;
+  background:linear-gradient(145deg,#1a4154eb,#081c2bea);opacity:0;text-align:center;
+}
+#windWarning .atmosphere-sensor {width:clamp(34px,13vmin,96px);opacity:1}
+#windWarning .atmosphere-sensor span {font-size:clamp(19px,6vmin,52px)}
+#windWarning .atmosphere-reading {opacity:1;justify-items:center;align-content:start;width:100%}
+#windWarning .atmosphere-reading > strong {font-size:clamp(12px,3.1vmin,29px);overflow-wrap:anywhere}
+#windWarningDetail,#planetBriefingClass {font:700 clamp(8px,1.9vmin,14px)/1.15 monospace}
+#planetBriefingClass {color:#b6d5df;text-transform:uppercase}
+#planetBriefingGraphic {
+  display:block;width:69%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 25% 20%,#ffffff70,transparent 41%),
+    radial-gradient(circle at 88% 83%,#020b18df,transparent 65%),
+    var(--planet-surface,#638b7f);
+  box-shadow:0 0 0 1px #b9ecff7a,inset -2px -2px 6px #050c16ad;
+}
+#planetBriefingGraphic[data-biome="Highlands"] {--planet-surface:repeating-linear-gradient(151deg,#417b51 0 11%,#78aa6b 15%,#3d82a2 25%,#366779 31%)}
+#planetBriefingGraphic[data-biome="Desert"] {--planet-surface:repeating-linear-gradient(164deg,#cf9657 0 12%,#a45336 16% 22%,#e5bb74 28%)}
+#planetBriefingGraphic[data-biome="Ruined city"] {--planet-surface:repeating-linear-gradient(51deg,#aaa5aa 0 3%,transparent 5% 14%),repeating-linear-gradient(126deg,#303849 0 11%,#896b68 15% 21%,#47536b 28%)}
+#planetBriefingGraphic[data-biome="Lunar frontier"] {--planet-surface:radial-gradient(circle at 30% 55%,#727780 0 13%,transparent 16%),radial-gradient(circle at 66% 28%,#80858c 0 10%,transparent 15%),#b5bac6}
+#planetBriefingGraphic[data-biome="Frozen"] {--planet-surface:repeating-linear-gradient(132deg,#d1f4ff 0 9%,#8bc6e2 13%,#4a91c2 21%,#b9e7f4 28%)}
+#planetBriefingGraphic[data-biome="Volcanic"] {--planet-surface:repeating-linear-gradient(26deg,#421f25 0 12%,#dd4d2b 17%,#ffb647 20%,#60292b 24%)}
+#planetBriefingGraphic[data-biome="Alien"] {--planet-surface:radial-gradient(ellipse at 28% 71%,#c3e682 0 10%,transparent 22%),radial-gradient(ellipse at 70% 34%,#8acdaa 0 12%,transparent 24%),#8055ad}
+#combatNotice[data-orbital="true"] #combatRecoveryIcon {display:none}
+#combatNotice[data-recovery="true"] #combatNoticeIcon {display:none}
+#combatNotice[data-recovery="true"] #combatRecoveryIcon {display:block;width:clamp(24px,7vmin,45px)}

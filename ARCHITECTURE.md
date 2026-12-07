@@ -229,3 +229,9 @@ Mech and fortress labels share a Canvas renderer. It measures headings and healt
 The ballistic grid keeps fixed responsive rows, including space for variable status and previous-shot readings. The Orbital Strike view overlays the same console footprint. Target acquisition only updates the existing targeting state. The authorize button commits the usual strike and restores the ballistic view.
 
 The battle stores one AI-only Orbital Strike allowance, sampled at initialization and consumed on commitment. Checkpoints preserve that allowance. Legacy checkpoints remain conservatively unauthorized. An outcome locks combat immediately. Ordinary results and fortress defeat wait for a 300-tick cosmetic presentation. Fortress victory retains its existing timer. Checkpoint writes wait for the presentation to complete.
+
+### Planetary scan and salvage in v2.12.0.12.5
+
+The deployment scan holds for 210 readable ticks instead of 240. PLANET, GRAVITY and WIND animate into the sector, gravity and wind HUD cells. Later wind shifts keep their existing timing.
+
+Salvage consumes the attack-level defeated-mech set after combat determines the outcome. An independent random stream supplies rolls and reward selections. Rewards mutate the existing ammunition and component fields, and a recipient-specific logistics notice can appear only in the owning human pilot’s view. Unused salvaged ammunition carries forward through the existing campaign ammunition copy. Repaired systems follow the existing new-battle reset. There are no new checkpoint fields.

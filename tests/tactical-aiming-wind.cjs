@@ -66,6 +66,8 @@ Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 for(let i=0;i<600;i++){initializeWind(); durations.add(windDuration); winds.add(Math.round(wind/.001))}
 assert.equal(soundCount,600);
 assert.equal(windWarning,1);
+assert.equal(initialScanTicks,tacticalNoticeTicks-30);
+assert.equal($('planetBriefingValue').textContent,'VERIDIAN IV');
 assert.equal($('windWarningTitle').textContent,'INITIAL ATMOSPHERIC CONDITIONS');
 assert.equal($('windWarningValue').textContent,windConditions().speed+' km/h');
 assert.equal($('windSensorArrow').textContent,windConditions().arrow);
@@ -75,7 +77,10 @@ assert.equal($('gravityWarningValue').textContent,'1.00 g');
 assert.equal($('gravityBriefing').hidden,false);
 const startingWind=wind, startingDuration=windDuration, startingRound=combatRound, startingSeed=seed;
 completeWindRound();
-for(let i=0;i<tacticalNoticeTicks+tacticalNoticeFadeTicks;i++)tickAtmosphere();
+for(let i=0;i<initialScanTicks+tacticalNoticeFadeTicks-1;i++)tickAtmosphere();
+assert.ok(windWarning);
+paused=true;tickAtmosphere();assert.ok(windWarning);
+paused=false;tickAtmosphere();assert.equal(windWarning,0);
 assert.equal(windRounds,0);
 assert.equal(wind,startingWind);
 assert.equal(windDuration,startingDuration);
@@ -90,7 +95,7 @@ for(let step=-18;step<=18;step++){
   assert.equal(reading.level,step===0?0:Math.abs(step)<=4?1:Math.abs(step)<=9?2:Math.abs(step)<=14?3:4);
   if(step>0)assert.ok(reading.speed>windConditions((step-1)*.001).speed);
 }
-function tickAtmosphereUntilClear(){for(let tick=0;tick<tacticalNoticeTicks+tacticalNoticeFadeTicks;tick++)tickAtmosphere()}
+function tickAtmosphereUntilClear(){for(let tick=0;tick<initialScanTicks+tacticalNoticeFadeTicks;tick++)tickAtmosphere()}
 for(const duration of durations){
   initializeWind(); tickAtmosphereUntilClear(); windDuration=duration;
   units=[unit(100,0,40,50),unit(300,1,140,50),unit(500,2,140,50),unit(800,3,140,50)];
@@ -206,7 +211,7 @@ assert.equal($('windWarningValue').textContent,'VACUUM');
 assert.equal($('windWarningBars').hidden,true);
 assert.equal(wind,0);
 reducedWindMotion={matches:true};
-for(let i=0;i<tacticalNoticeTicks+11;i++)tickAtmosphere();
+for(let i=0;i<initialScanTicks+11;i++)tickAtmosphere();
 assert.ok(windWarning);
 tickAtmosphere();
 assert.equal(windWarning,0);

@@ -21,6 +21,7 @@ let activeTacticalInfo;
 let tacticalTick = 0;
 const combatNoticeDelay = 75;
 const atmosphereEntrance = 14;
+const initialScanTicks = tacticalNoticeTicks - 30;
 const combatNoticeMotion = {warning: [8, 14], info: [14, 14], enemy: [10, 10]};
 const tacticalInfoQueue = [];
 
@@ -180,7 +181,10 @@ function showWindWarning() {
   windHighlight = 0;
   windWarning = 1;
 
-  $('windBriefingSlot').hidden = false;
+  const environment = environmentDefinitions[biome];
+  $('planetBriefingValue').textContent = environment.sector;
+  $('planetBriefingClass').textContent = environment.classification ?? biome;
+  $('planetBriefingGraphic').dataset.biome = biome;
   $('windWarningTitle').textContent = 'INITIAL ATMOSPHERIC CONDITIONS';
   $('gravityBriefing').hidden = false;
   $('gravityWarningValue').textContent = gravityReadout();
@@ -213,7 +217,7 @@ function tickAtmosphere() {
   tickCombatNotices();
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
-  const duration = 1 + tacticalNoticeTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
+  const duration = 1 + initialScanTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
   if (++windWarning < duration) return;
   windWarning = 0;
   $('windWarning').hidden = true;
@@ -243,7 +247,7 @@ function drawAtmosphere() {
   const reduce = windMotionReduced();
   const age = windWarning - 1;
   const entrance = reduce ? 1 : clamp(age / atmosphereEntrance, 0, 1);
-  const transition = clamp((age - (reduce ? 0 : atmosphereEntrance) - tacticalNoticeTicks) / (reduce ? 12 : tacticalNoticeFadeTicks - atmosphereEntrance), 0, 1);
+  const transition = clamp((age - (reduce ? 0 : atmosphereEntrance) - initialScanTicks) / (reduce ? 12 : tacticalNoticeFadeTicks - atmosphereEntrance), 0, 1);
   const progress = reduce ? 0 : transition;
   const eased = progress * progress * (3 - 2 * progress);
   const visible = reduce ? 1 - transition : 1;
@@ -251,8 +255,10 @@ function drawAtmosphere() {
   const canvas = C.getBoundingClientRect();
   overlay.style.setProperty('--scan-top', canvas.top + canvas.height / 2 + 'px');
   overlay.style.setProperty('--scan-activation', entrance);
-  animateBriefingReading('gravityBriefingReading', hudCellCenter('gravity', canvas), eased, entrance * visible * fadeOut);
-  animateBriefingReading('windBriefingReading', hudCellCenter('wind', canvas), eased, entrance * visible * fadeOut);
+  const opacity = entrance * visible * fadeOut;
+  animateBriefingReading('planetInstrument', hudCellCenter('sector', canvas), eased, opacity);
+  animateBriefingReading('gravityInstrument', hudCellCenter('gravity', canvas), eased, opacity);
+  animateBriefingReading('windScanInstrument', hudCellCenter('wind', canvas), eased, opacity);
   overlay.style.setProperty('--frame-opacity', entrance * visible * (1 - eased));
 }
 
@@ -286,8 +292,8 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
-function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy') {
-  if (!unit?.ai) tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind});
+function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy', recipient = null) {
+  if (!unit?.ai) tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind, recipient});
 }
 
 function clearCombatNotices() {
@@ -338,28 +344,31 @@ function tickCombatNotices() {
   }
   const readyUnit = activeTacticalInfo?.unit;
   const orbitalPilot = orbitalDisplayPilot();
-  if (activeTacticalInfo && ((readyUnit && (readyUnit !== orbitalPilot || !orbitalReady(readyUnit))) ||
+  const wrongRecipient = activeTacticalInfo?.recipient && activeTacticalInfo.recipient !== orbitalPilot;
+  if (activeTacticalInfo && (wrongRecipient || (readyUnit && (readyUnit !== orbitalPilot || !orbitalReady(readyUnit))) ||
       ++activeTacticalInfo.age >= tacticalNoticeTicks + activeTacticalInfo.exit)) {
     activeTacticalInfo = null;
     $('combatNotice').hidden = true;
   }
   while (!activeTacticalInfo) {
     const ready = info => info.readyAt <= tacticalTick &&
-      (!info.unit || !orbitalReady(info.unit) || info.unit === orbitalPilot);
+      (!info.unit || !orbitalReady(info.unit) || info.unit === orbitalPilot) &&
+      (!info.recipient || info.recipient.hp <= 0 || info.recipient === orbitalPilot);
     const warning = tacticalInfoQueue.findIndex(info => ready(info) && info.kind === 'warning');
     const index = warning < 0 ? tacticalInfoQueue.findIndex(ready) : warning;
     if (index < 0) break;
     const [info] = tacticalInfoQueue.splice(index,1);
-    if (info.unit && (info.unit.ai || !orbitalReady(info.unit))) continue;
+    if (info.recipient?.hp <= 0 || (info.unit && (info.unit.ai || !orbitalReady(info.unit)))) continue;
     if (info.title === 'TARGET PROTECTED' && typeof missionState !== 'undefined' && missionState?.commandUnlocked) continue;
     const [entrance, exit] = windMotionReduced() ? [0, 0] : combatNoticeMotion[info.kind];
     activeTacticalInfo = {...info, age: entrance ? -entrance : 0, entrance, exit};
     const panel = $('combatNotice');
     panel.dataset.kind = info.kind;
     panel.dataset.orbital = String(!!info.unit);
+    panel.dataset.recovery = String(!!info.recipient);
     panel.style.setProperty('--notice-color', info.color);
     $('combatNoticeHeading').textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
-      info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : 'LOGISTICS SUPPORT';
+      info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : info.recipient ? 'FIELD RECOVERY SYSTEM' : 'LOGISTICS SUPPORT';
     $('combatNoticeIcon').textContent = info.icon;
     $('combatNoticeTitle').textContent = info.title === 'TARGET PROTECTED' ? 'COMMAND CENTER PROTECTED' :
       info.title === 'TARGET VULNERABLE' ? 'COMMAND CENTER VULNERABLE' : info.title;
