@@ -547,8 +547,13 @@ function drawFortress() {
     const image = fortressComponentArt(part, intact);
     const frame = fortressFrame(part, intact ? null : image);
     const pose = intact && fortressWeaponPoses.get(part);
+    const burst = !intact && !wrecked && !windMotionReduced() && fortressBursts.find(entry=>entry.part===part);
+    const age = burst ? mechVisualTime() - burst.tick : 38;
+    g.save();
+    if (age < 21) g.translate(Math.sin(age*1.8)*5*(1-age/21),Math.cos(age*2)*2*(1-age/21));
     if (pose) {
       drawFortressWeapon(part, frame, pose);
+      g.restore();
       continue;
     }
     g.save();
@@ -557,6 +562,7 @@ function drawFortress() {
       g.scale(-1, 1);
     }
     g.drawImage(image, frame.x, frame.y, frame.width, frame.height);
+    g.restore();
     g.restore();
   }
   paintFoundation(stage, bounds);

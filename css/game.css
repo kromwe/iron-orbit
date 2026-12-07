@@ -206,3 +206,33 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 #combatNoticeTitle { letter-spacing: .08em; }
 #combatNoticeDetail { color: #e1eaf0; white-space: pre-line; overflow-wrap: anywhere; }
 #combatNoticeTitle { text-shadow: 0 0 var(--notice-glow, 0px) currentColor; }
+
+/* Armored onboard diagnostics versus the pointed battlefield intelligence visor. */
+#combatNotice { isolation: isolate; padding: .8rem 1.25rem; }
+#combatNotice[data-kind="warning"], #combatNotice[data-kind="info"] {
+  --notice-cut: polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
+  transform: translate(-50%,-50%);
+  min-width: min(340px,80vw);
+}
+#combatNotice[data-kind="warning"]::before { background: #310e18ed; inset: 2px; }
+#combatNotice[data-kind="info"]::before { background: #0e2b21ed; inset: 2px; }
+#combatNotice[data-kind="enemy"] {
+  --notice-cut: polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);
+  padding-inline: 24px;
+}
+#combatNotice[data-kind="enemy"]::before { background: #251b0de8; inset: 2px; }
+#combatNotice::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background: linear-gradient(115deg,currentColor 0 7%,transparent 7% 93%,currentColor 93%);
+  opacity:.22;
+}
+#combatNoticeHeading { color: inherit; letter-spacing:.12em; }
+#combatNoticeTitle { display:block; font-size:clamp(12px,2.8vmin,22px); }
+.notice-icon { font-size:clamp(16px,5vmin,32px); line-height:1; margin:.15em auto; }
+#combatNotice[data-kind="enemy"] .notice-icon { font-size:16px; }
+.notice-icon svg, #combatNotice[data-orbital="true"] #combatNoticeIcon { display:none; }
+#combatNotice[data-orbital="true"] .notice-icon svg { display:block; width:36px; margin:auto; }
+#combatNoticeCharge { width:8em; accent-color:#91e9a1; }
+#combatNoticeCharge::-webkit-meter-optimum-value { background:repeating-linear-gradient(90deg,#91e9a1 0 7px,#20483a 7px 9px); }
+#windWarningCard::before { border-radius: clamp(18px,8vmin,52px); border:2px solid #79dffa; background:#072737ed; }
+#windWarningCard > small:first-child::before { content:"◉  "; color:#79dffa; }

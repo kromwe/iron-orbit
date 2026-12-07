@@ -13,7 +13,6 @@ let reducedWindMotion;
 let activeTacticalInfo;
 let tacticalTick = 0;
 const combatNoticeDelay = 75;
-const tacticalDamage = new Map();
 const tacticalInfoQueue = [];
 
 // Draw and target the same four cells in the original 1100 × 510 coordinate space.
@@ -197,17 +196,12 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
-function recordTacticalDamage(unit, damage) {
-  if (!unit.ai) tacticalDamage.set(unit, (tacticalDamage.get(unit) || 0) + damage);
-}
-
-function queueTacticalInfo(title, detail = '', color = '#a8f5e7', icon = '◇', sound = false, unit = null) {
-  tacticalInfoQueue.push({title, detail, color, icon, sound, unit});
+function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy') {
+  tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind});
 }
 
 function clearCombatNotices() {
   tacticalInfoQueue.length = 0;
-  tacticalDamage.clear();
   activeTacticalInfo = null;
   $('combatNotice').hidden = true;
 }
@@ -222,7 +216,7 @@ function flushSystemsWarning() {
   if (busy) return;
   if (typeof missionEvents !== 'undefined' && missionEvents.size) {
     if (missionEvents.delete(commandVulnerableEvent)) {
-      queueTacticalInfo('TARGET VULNERABLE', 'Protection disabled. Command center can now be damaged.', '#79f5e2', '◈', true);
+      queueTacticalInfo('TARGET VULNERABLE', 'Protection disabled. Command center can now be damaged.', '#ffb477', '◈', true);
     }
     if (missionEvents.size) queueTacticalInfo('ENEMY SYSTEM DESTROYED', [...missionEvents].join('\n'), '#ffb477', '✕', true);
     missionEvents.clear();
@@ -234,22 +228,15 @@ function flushSystemsWarning() {
     port: 'Associated weapons disabled', starboard: 'Associated weapons disabled'
   };
   for (const [unit, failures] of systemsFailures) {
-    const damage = tacticalDamage.get(unit);
-    const detail = displayUnit(unit) + (damage ? ' · −' + damage + ' HP' : '') +
-      ' · Offline: ' + failures.join(', ') + '.';
+    const detail = displayUnit(unit) + ' · Offline: ' + failures.join(', ') + '.';
     const outcome = [...new Set(Object.keys(consequences)
       .filter(id => failures.includes(componentName(unit,id))).map(id => consequences[id]))].join(' · ');
     if (unit.ai) enemyFailures.push(detail + ' ' + outcome);
-    else queueTacticalInfo('SYSTEM FAILURE', detail + ' ' + outcome, playerDamageColor, '⚠', true);
-    tacticalDamage.delete(unit);
+    else queueTacticalInfo(failures.length === 1 ? failures[0].toUpperCase() + ' OFFLINE' : 'CRITICAL SYSTEM FAILURE',
+      detail + ' ' + outcome, playerDamageColor, '⚠', true, null, 'warning');
   }
-  if (enemyFailures.length) queueTacticalInfo('ENEMY SYSTEM OFFLINE', enemyFailures.join('\n'), '#79f5e2', '⚠', true);
+  if (enemyFailures.length) queueTacticalInfo('ENEMY SYSTEM OFFLINE', enemyFailures.join('\n'), '#ffb477', '⦿', true);
   systemsFailures.clear();
-  if (tacticalDamage.size) {
-    queueTacticalInfo('DAMAGE ALERT', [...tacticalDamage].map(([unit, damage]) =>
-      displayUnit(unit) + ' · −' + damage + ' HP · ' + Math.ceil(unit.hp) + ' HP remaining').join('\n'), playerDamageColor, '⚠');
-    tacticalDamage.clear();
-  }
   for (const info of tacticalInfoQueue) info.readyAt ??= tacticalTick + combatNoticeDelay;
 }
 
@@ -259,20 +246,36 @@ function tickCombatNotices() {
     if (over) clearCombatNotices();
     return;
   }
-  if (activeTacticalInfo && ++activeTacticalInfo.age >= tacticalNoticeTicks) {
+  const readyUnit = activeTacticalInfo?.unit;
+  if (activeTacticalInfo && ((readyUnit && !orbitalReady(readyUnit)) || ++activeTacticalInfo.age >= tacticalNoticeTicks)) {
     activeTacticalInfo = null;
     $('combatNotice').hidden = true;
   }
-  while (!activeTacticalInfo && tacticalInfoQueue[0]?.readyAt <= tacticalTick) {
-    const info = tacticalInfoQueue.shift();
+  while (!activeTacticalInfo) {
+    const ready = info => info.readyAt <= tacticalTick;
+    const warning = tacticalInfoQueue.findIndex(info => ready(info) && info.kind === 'warning');
+    const index = warning < 0 ? tacticalInfoQueue.findIndex(ready) : warning;
+    if (index < 0) break;
+    const [info] = tacticalInfoQueue.splice(index,1);
     if (info.unit && !orbitalReady(info.unit)) continue;
+    if (info.title === 'TARGET PROTECTED' && typeof missionState !== 'undefined' && missionState?.commandUnlocked) continue;
     activeTacticalInfo = {...info, age:0};
     const panel = $('combatNotice');
+    panel.dataset.kind = info.kind;
+    panel.dataset.orbital = String(!!info.unit);
     panel.style.setProperty('--notice-color', info.color);
-    $('combatNoticeTitle').textContent = info.icon + ' ' + info.title;
+    $('combatNoticeHeading').textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
+      info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : 'LOGISTICS SUPPORT';
+    $('combatNoticeIcon').textContent = info.icon;
+    $('combatNoticeTitle').textContent = info.title;
     $('combatNoticeDetail').textContent = info.detail;
+    $('combatNoticeCharge').hidden = !info.unit;
+    if (info.unit) $('combatNoticeCharge').value = info.unit.orbitalCharge;
     panel.hidden = false;
-    if (info.sound) playWindWarning();
+    if (info.sound) {
+      if (typeof playTacticalCue === 'function') playTacticalCue(info.unit ? 'orbital' : info.kind);
+      else playWindWarning();
+    }
   }
 }
 
@@ -281,9 +284,11 @@ function drawCombatNotice() {
   const canvas = C.getBoundingClientRect();
   const scale = Math.min(canvas.width / W, canvas.height / H);
   const panel = $('combatNotice');
-  panel.style.top = (canvas.top + (canvas.height - H * scale) / 2 +
-    (tacticalHUD.top + tacticalHUD.height + 5) * scale) + 'px';
-  panel.style.left = (canvas.left + canvas.width / 2) + 'px';
+  const top = activeTacticalInfo.kind === 'enemy' ? canvas.top + (canvas.height - H * scale) / 2 +
+    (tacticalHUD.top + tacticalHUD.height + 5) * scale : canvas.top + canvas.height / 2;
+  const nextTop = top + 'px', nextLeft = (canvas.left + canvas.width / 2) + 'px';
+  if (panel.style.top !== nextTop) panel.style.top = nextTop;
+  if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
   panel.style.visibility = windWarning ? 'hidden' : '';
   panel.style.setProperty('--notice-glow', windMotionReduced() ? '0px' :
     (1 + 3 * Math.abs(Math.sin(activeTacticalInfo.age / 21))) + 'px');

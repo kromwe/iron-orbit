@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.9 — Tactical Interface and Orbital Strike
+
+- Replace ordinary damage popups with the existing damage numbers and health displays. Give significant onboard, enemy and atmospheric alerts distinct designs and cues.
+- Add a cancellable Orbital targeting view and a four-second strike with cosmetic impact, shake, cooling and smoke. Keep damage and terrain changes at their existing resolution point.
+- Update the offline release to cache v33.
+
 ## v2.12.0.8 — Tactical HUD and Cinematic Effects
 
 - Give the red previous-shot trail a dark outline.

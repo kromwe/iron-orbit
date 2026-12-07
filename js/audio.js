@@ -4,7 +4,7 @@ let audio;
 
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
-const themeUrl = './assets/audio/Iron_theme.wav?v=2.12.0.8';
+const themeUrl = './assets/audio/Iron_theme.wav?v=2.12.0.9';
 const musicVolumeKey = 'ironOrbitMusicVolume';
 const musicControls = ['menu', 'pause'].map(prefix => ({
   slider: document.getElementById(prefix + 'MusicVolume'),
@@ -163,7 +163,20 @@ function playWindWarning() {
     }
     return;
   }
-  for (const [i, pitch] of [740, 980, 560].entries()) {
+  playTacticalCue('atmospheric');
+}
+
+let tacticalSoundUntil = 0;
+const tacticalCuePitches = {
+  atmospheric:[740,980,560], warning:[980,580,980], info:[440,660,880],
+  enemy:[620,490], orbital:[440,580,760,1050]
+};
+
+function playTacticalCue(kind) {
+  if (!audio || audio.state !== 'running' || audio.currentTime < tacticalSoundUntil) return;
+  const pitches = tacticalCuePitches[kind];
+  tacticalSoundUntil = audio.currentTime + pitches.length * .085 + .12;
+  for (const [i, pitch] of pitches.entries()) {
     const start = audio.currentTime + i * .085;
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
@@ -184,7 +197,7 @@ function playWindWarning() {
 function playOrbitalSound(beam) {
   if (!audio || audio.state !== 'running') return;
   const now = audio.currentTime;
-  for (const [i, frequency] of (beam ? [68, 137, 336] : [440, 660]).entries()) {
+  for (const [i, frequency] of (beam === 'impact' ? [42,70,105] : beam ? [68, 137, 336] : [440, 660]).entries()) {
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
     const start = now + i * .045;

@@ -307,6 +307,7 @@ function bindControls() {
     if (event.key === 'Escape' && inMatch) {
       event.preventDefault();
       if (paused) closePause();
+      else if (orbitalAim) $('orbitalControl').click();
       else openPause();
       return;
     }
@@ -344,8 +345,7 @@ function updateOrbitalControl() {
 
 function bindOrbitalControls() {
   $('orbitalControl').onclick = () => {
-    if (!orbitalAvailable(units[turn])) return;
-    orbitalAim = orbitalAim ? null : {x: W / 2};
+    if (!toggleOrbitalAim()) return;
     notice = orbitalAim ? 'ORBITAL STRIKE · SELECT A GROUND TARGET' : 'Orbital targeting canceled';
     $('log').textContent = notice;
     updateOrbitalControl();
