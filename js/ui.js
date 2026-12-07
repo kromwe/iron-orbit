@@ -61,8 +61,7 @@ function sync(selected = +$('weapon').value){
   updateSystemsStatus(controlUnit());
   $('battleDevMode').hidden = battleProfile !== 'development';
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');updateCombatStatus();$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();weaponStats();renderCards()}
-function weaponStats(){let w=+$('weapon').value,a=gun(controlUnit(),w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${weaponCategories[a[4]]}`;}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');updateCombatStatus();$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
   if (units[turn].ai) sync();
   else sync(0);
@@ -331,7 +330,6 @@ function bindWeaponInspection(card, info, unit, slot) {
     }
     if (paused || busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)) return;
     $('weapon').value = slot;
-    weaponStats();
     renderCards();
     if (event.detail === 0) $('weaponCards').children[slot].firstElementChild.focus();
   };
@@ -381,7 +379,6 @@ function renderCards() {
 }
 
 function bindControls() {
-  $('weapon').onchange = weaponStats;
   $('chassis').onchange = preview;
   $('new').onclick = () => {
     const selected = $('mode').value;
@@ -403,7 +400,6 @@ function bindControls() {
     event.preventDefault();
     closePause();
   });
-  $('next').onclick = () => {round++;briefing(true)};
   $('fire').onclick = () => fire();
   bindOrbitalControls();
   for (const id of ['angle', 'power']) {
@@ -448,16 +444,31 @@ function bindControls() {
   });
 }
 
+let orbitalMeterUnit;
+let orbitalMeterCharge = 0;
+
 function updateOrbitalControl() {
   const unit = controlUnit();
   if (!unit) return;
   const button = $('orbitalControl');
   const charge = unit.orbitalCharge || 0;
-  const state = unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'unavailable' :
+  const state = unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
     orbitalReady(unit) ? 'ready' : 'charging';
-  $('orbitalMeter').value = charge;
+  const label = state === 'offline' ? 'COMMS OFFLINE' : state.toUpperCase();
+  const meter = $('orbitalMeter');
+  if (orbitalMeterUnit !== unit || charge !== orbitalMeterCharge) {
+    const animate = orbitalMeterUnit === unit && charge > orbitalMeterCharge;
+    meter.style.setProperty('--charge-transition', animate ? '.26s' : '0s');
+    Array.from(meter.children).forEach((segment, index) => {
+      segment.style.setProperty('--fill', clamp((charge - index * 10) / 10, 0, 1));
+    });
+  }
+  orbitalMeterUnit = unit;
+  orbitalMeterCharge = charge;
+  meter.setAttribute('aria-valuenow', charge);
   $('orbitalPercent').textContent = charge + '%';
-  $('orbitalLabel').textContent = state.toUpperCase();
+  $('orbitalLabel').textContent = label;
+  $('orbitalButtonState').textContent = label;
   button.dataset.state = state;
   button.disabled = units[turn].ai || !orbitalAvailable(unit);
   button.setAttribute('aria-pressed', String(!!orbitalAim));
@@ -465,8 +476,29 @@ function updateOrbitalControl() {
   $('combatConsole').classList.toggle('targeting', targeting);
   $('ballisticConsole').inert = targeting;
   $('orbitalConsole').hidden = !targeting;
-  $('orbitalAuthorize').disabled = !targeting || !orbitalAim.acquired || !orbitalAvailable(unit);
-  $('orbitalTargetStatus').textContent = targeting && orbitalAim.acquired ? 'TARGET ACQUIRED' : 'AWAITING TARGET';
+  if (targeting) updateOrbitalIntelligence();
+}
+
+function updateOrbitalIntelligence() {
+  const {x, acquired} = orbitalAim;
+  const analysis = analyzeOrbitalTarget(x);
+  const name = ({unit,index}) => 'P' + (index + 1) + ' ' + types[unit.t][0];
+  const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + name(contact));
+  for (const {part, blocked} of analysis.structures) {
+    contacts.push(part.name + (part.id === 'command' ? blocked ? ' · PROTECTED' : ' · VULNERABLE' : ''));
+  }
+  const targets = contacts.join(' / ') || (analysis.friendly.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
+  const friendly = $('orbitalFriendlyStatus');
+  orbitalAim.friendlyRisk = analysis.friendly.length > 0;
+  const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' + analysis.friendly.map(name).join(' / ') : 'FRIENDLY CLEAR';
+  if ($('orbitalTargetStatus').textContent !== targets) $('orbitalTargetStatus').textContent = targets;
+  if (friendly.textContent !== warning) friendly.textContent = warning;
+  friendly.dataset.risk = String(orbitalAim.friendlyRisk);
+  $('orbitalPosition').value = x;
+  $('orbitalPositionReadout').textContent = x + ' / ' + (W - 1);
+  $('orbitalLeft').disabled = x === 0;
+  $('orbitalRight').disabled = x === W - 1;
+  $('orbitalAuthorize').disabled = !acquired || !orbitalAvailable(units[turn]);
 }
 
 function cancelOrbitalTargeting() {
@@ -478,14 +510,23 @@ function cancelOrbitalTargeting() {
 function bindOrbitalControls() {
   $('orbitalControl').onclick = () => {
     if (!toggleOrbitalAim()) return;
+    closeWeaponIntel();
     updateOrbitalControl();
     $('orbitalCancel').focus({preventScroll:true});
   };
   $('orbitalCancel').onclick = cancelOrbitalTargeting;
-  $('orbitalMenu').onclick = openPause;
   $('orbitalAuthorize').onclick = () => {
     if (orbitalAim?.acquired) launchOrbital(orbitalAim.x);
   };
+  function setTarget(x, acquire = true) {
+    if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
+    orbitalAim.x = clamp(Math.round(x), 0, W - 1);
+    if (acquire) orbitalAim.acquired = true;
+    updateOrbitalIntelligence();
+  }
+  $('orbitalPosition').oninput = () => setTarget(+$('orbitalPosition').value);
+  $('orbitalLeft').onclick = () => setTarget(orbitalAim.x - 1);
+  $('orbitalRight').onclick = () => setTarget(orbitalAim.x + 1);
   function updateTarget(event, acquire = false) {
     if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
     if (!acquire && orbitalAim.acquired) return;
@@ -494,11 +535,7 @@ function bindOrbitalControls() {
     const x = (event.clientX - rect.left - (rect.width - W * scale) / 2) / scale;
     const y = (event.clientY - rect.top - (rect.height - H * scale) / 2) / scale;
     if (x < 0 || x >= W || y < 0 || y >= H) return;
-    orbitalAim.x = x;
-    if (acquire) {
-      orbitalAim.acquired = true;
-      updateOrbitalControl();
-    }
+    setTarget(x, acquire);
   }
   C.addEventListener('pointermove', event => updateTarget(event));
   C.addEventListener('click', event => updateTarget(event, true));

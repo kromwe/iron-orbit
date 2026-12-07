@@ -102,44 +102,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.12.0.12.2',
-    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.12.2',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.12.2',
+    body: './assets/images/vanguard-body.png?v=2.12.0.12.3',
+    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.12.3',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.12.3',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.12.0.12.2',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.12.2',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.12.2',
+    body: './assets/images/chassis/marauder-body.png?v=2.12.0.12.3',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.12.3',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.12.3',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.12.0.12.2',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.12.2',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.12.2',
+    body: './assets/images/chassis/titan-body.png?v=2.12.0.12.3',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.12.3',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.12.3',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.12.0.12.2',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.12.2',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.12.2',
+    body: './assets/images/chassis/longbow-body.png?v=2.12.0.12.3',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.12.3',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.12.3',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.12.0.12.2',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.12.2',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.12.2',
+    body: './assets/images/chassis/phantom-body.png?v=2.12.0.12.3',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.12.3',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.12.3',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.12.2',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.12.2',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.12.2',
+    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.12.3',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.12.3',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.12.3',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -726,39 +726,35 @@ function drawOrbital() {
   const age = beam?.age ?? 0;
   const reduced = windMotionReduced();
   const phase = reduced ? 0 : mechVisualTick;
-  const acquiring = !beam || age < orbital.authorization;
   g.save();
-  if (acquiring) {
-    g.fillStyle = beam && !reduced ? '#07192e56' : '#08213220';
-    g.fillRect(0,0,W,H);
-    g.strokeStyle = '#7ce9fa';
-    g.lineWidth = 2;
-    for (const side of [-1,1]) {
-      const bx = W / 2 + side * (W / 2 - 36);
-      for (const by of [87,H-27]) {
-        g.beginPath();g.moveTo(bx-side*31,by);g.lineTo(bx,by);g.lineTo(bx,by+(by<100?24:-24));g.stroke();
-      }
-    }
-    g.textAlign = 'center';
-    g.fillStyle = '#b9f8ff';
-    g.font = 'bold 19px monospace';
-    g.fillText('ORBITAL TARGETING SYSTEM',W/2,91);
-    g.font = '13px monospace';
-    const status = beam ? 'SATELLITE LINK · TARGET LOCKED' :
-      orbitalAim.acquired ? 'TARGET ACQUIRED · AWAITING AUTHORIZATION' : 'SATELLITE LINK ESTABLISHED · SELECT TARGET';
-    g.fillText(status,W/2,111);
+  if (!beam || age < orbital.authorization) {
+    const color = orbitalAim?.friendlyRisk ? '#ff777e' : '#a5f3ff';
+    const locked = !!beam || !!orbitalAim?.acquired;
+    const inner = 16;
+    const outer = 29;
     g.beginPath();
-    g.ellipse(x,y,orbital.radius,17,0,0,Math.PI*2);
-    const ring = beam ? 24 + (orbital.authorization-age) * (reduced ? 0 : 1.4) : 27 + Math.sin(phase*.12)*5;
-    g.ellipse(x,y,ring,ring*.6,0,0,Math.PI*2);
-    g.moveTo(x-12,y);g.lineTo(x+12,y);g.moveTo(x,y-12);g.lineTo(x,y+12);
-    g.lineWidth = 6;
+    g.ellipse(x,y,orbital.radius,15,0,0,Math.PI * 2);
+    for (const side of [-1,1]) {
+      g.moveTo(x + side * inner,y);g.lineTo(x + side * outer,y);
+      g.moveTo(x,y + side * inner);g.lineTo(x,y + side * outer);
+      const edge = clamp(x + side * orbital.radius,0,W - 1);
+      const groundY = ground(edge);
+      g.moveTo(edge,groundY - 16);g.lineTo(edge,groundY);
+      g.lineTo(edge - side * 9,groundY);
+    }
+    for (const side of [-1,1]) for (const vertical of [-1,1]) {
+      g.moveTo(x + side * 8,y + vertical * 14);
+      g.lineTo(x + side * 14,y + vertical * 14);
+      g.lineTo(x + side * 14,y + vertical * 8);
+    }
+    g.lineWidth = 5;
     g.strokeStyle = '#06101a';
     g.stroke();
-    g.lineWidth = 2.5;
-    g.strokeStyle = '#bbf8ff';
+    g.lineWidth = locked ? 2.5 : 1.7;
+    g.strokeStyle = color;
     g.stroke();
-    g.fillText('BLAST RADIUS ' + orbital.radius + ' px',x,Math.max(137,y-43));
+    g.fillStyle = color;
+    g.fillRect(x-2,y-2,4,4);
   }
   if (beam && age >= orbital.authorization && age < 189) drawOrbitalColumn(x,y,age,phase,reduced);
   if (beam && age >= orbital.impactVisual) drawOrbitalImpact(x,y,age-orbital.impactVisual,reduced);

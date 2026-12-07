@@ -120,6 +120,17 @@ assert.ok(systemsFailures.has(systemTarget));
 assert.equal(tacticalInfoQueue.length,0,'damage notices wait for attack completion');
 while(orbitalBeam)tickOrbital();
 fresh();units[0].ai=true;units[0].orbitalCharge=100;
+const seat=units[0];
+units=[seat,make(seat.x+40),make(seat.x+60)];
+const priorAnalysis=JSON.stringify({units,terrain,turn,enemyOrbital});
+assert.equal(analyzeOrbitalTarget(seat.x-orbital.radius).friendly.length,0);
+assert.equal(analyzeOrbitalTarget(seat.x+orbital.radius).friendly.length,0);
+assert.equal(analyzeOrbitalTarget(seat.x+orbital.radius-1).friendly[0].damage,
+  orbitalDamageAt(seat,seat.x+orbital.radius-1));
+assert.equal(analyzeOrbitalTarget(seat.x+40).hostile.length,2);
+assert.equal(analyzeOrbitalTarget(1000).hostile.length,0);
+assert.equal(JSON.stringify({units,terrain,turn,enemyOrbital}),priorAnalysis);
+units=[seat,make(700)];
 initializeEnemyOrbital(()=>.15);
 assert.equal(enemyOrbital.authorized,false);
 assert.equal(launchOrbital(units[1].x),false);
