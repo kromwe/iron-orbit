@@ -101,7 +101,7 @@ for(const duration of durations){
   }
   assert.ok(Math.abs(wind-original)>=.003-1e-9);
   assert.equal(windWarning,1);
-  assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
+  assert.equal($('windWarningTitle').textContent,'ATMOSPHERIC UPDATE');
   assert.equal($('gravityBriefing').hidden,true);
   assert.equal(windRounds,0);
   const count=soundCount;

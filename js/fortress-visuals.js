@@ -340,6 +340,36 @@ function drawFortressWear(stage, bounds) {
   }
 }
 
+const victoryFireTextures = [];
+
+function victoryFireTexture(variant) {
+  if (victoryFireTextures[variant]) return victoryFireTextures[variant];
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  for (let i = 0; i < 15; i++) {
+    const seed = variant * 103 + i * 13;
+    const x = 64 + (hash(seed) - .5) * 66;
+    const y = 66 + (hash(seed + 1) - .5) * 58;
+    const r = 15 + hash(seed + 2) * 16;
+    const flame = ctx.createRadialGradient(x,y,0,x,y,r);
+    flame.addColorStop(0,i < 9 ? '#ffbf41' : '#fffde6');
+    flame.addColorStop(.54,i < 9 ? '#f6771e' : '#ffd261');
+    flame.addColorStop(.79,'#d94713aa');
+    flame.addColorStop(1,'#862a0000');
+    ctx.fillStyle = flame;
+    ctx.beginPath();
+    for (let j = 0; j < 13; j++) {
+      const angle = j * 2 * Math.PI / 13;
+      const edge = r * (.65 + .35 * hash(seed + j + 3));
+      ctx.lineTo(x + Math.cos(angle) * edge,y + Math.sin(angle) * edge);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  return victoryFireTextures[variant] = canvas;
+}
+
 function drawFortressVictory() {
   if (!fortressVictoryAnimating()) return;
   const age = mechVisualTime() - fortressVictoryStart;
@@ -360,14 +390,13 @@ function drawFortressVictory() {
     }
     if (phase < 49) {
       g.globalAlpha = (reduced ? .65 : 1) * (1 - phase / 49) ** .65;
-      const fireball = g.createRadialGradient(x,y,0,x,y,size);
-      fireball.addColorStop(0,'#fff');
-      fireball.addColorStop(.25,'#fff8d4');
-      fireball.addColorStop(.58,'#ffb22f');
-      fireball.addColorStop(.83,'#ff5219');
-      fireball.addColorStop(1,'#9b210000');
-      g.fillStyle = fireball;
-      g.fillRect(x-size,y-size,size*2,size*2);
+      const variant = Math.floor(time / 17) % 4;
+      g.drawImage(victoryFireTexture(variant),x-size*1.2,y-size*1.25,size*2.4,size*2.4);
+      if (!reduced) {
+        g.globalAlpha *= .66;
+        const lobe = size * (.68 + phase / 125);
+        g.drawImage(victoryFireTexture((variant + 1) % 4),x-lobe*.69,y-lobe*1.62,lobe*1.85,lobe*1.85);
+      }
     }
     if (!reduced && phase < 54) {
       g.globalAlpha = .76 * (1 - phase / 54);
@@ -376,6 +405,14 @@ function drawFortressVictory() {
       g.beginPath();
       g.ellipse(x,y,r*(.33+phase/37),r*(.13+phase/115),0,0,Math.PI*2);
       g.stroke();
+    }
+    if (!reduced && phase < 62) {
+      g.globalAlpha = .34 * (1 - phase / 62);
+      const width = r * (.6 + phase / 28);
+      for (const side of [-1,1]) {
+        g.drawImage(wearTexture('light',1),x + side * (width + phase * .7) - width / 2,
+          Math.min(y + r*.36,fortressDeck + 45) - width*.15,width,width*.32);
+      }
     }
     g.restore();
     if (reduced || phase >= 54) continue;
@@ -393,8 +430,7 @@ function drawFortressVictory() {
   if (!reduced && age < 60) {
     g.save();
     g.globalAlpha = Math.max(0,1 - age / 22) * .34;
-    g.fillStyle = '#fff2d7';
-    g.fillRect(405,260,660,217);
+    g.drawImage(victoryFireTexture(1),622,290,224,137);
     g.restore();
     for (let i = 0; i < 6; i++) drawFoundationArc(444 + i * 103, fortressDeck + 19, age + i * 6, '#abedff');
   }

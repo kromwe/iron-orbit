@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.8 — Tactical HUD and Cinematic Effects
+
+- Give the red previous-shot trail a dark outline.
+- Queue non-blocking combat notices below the environmental HUD after a 75-tick impact viewing period. Keep the four-second reading period.
+- Layer cached turbulent flames, smoke and dust over the fortress scenery during the existing victory cinematic.
+- Update the offline release to cache v32.
+
 ## v2.12.0.7 — Victory Effects and Notification Priority
 
 - Draw brighter fortress fireballs, shockwaves and rising smoke in the foreground.
