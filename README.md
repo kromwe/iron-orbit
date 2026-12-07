@@ -14,7 +14,7 @@ Select ammunition with a tap or click. Hold on touch or hover on desktop for a t
 
 ## Tactical aiming and atmosphere
 
-The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle marks the first hit on the current terrain under those reference conditions. Actual shots respond to wind and local gravity. The Environmental Scan shows gravity and wind on deployment. Routine shifts highlight the wind cell, while severe shifts show wind alone in the full scan. The scan uses the existing combat lock and settles its readings into the corresponding permanent HUD cells.
+The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle marks the first hit on the current terrain under those reference conditions. Actual shots respond to wind and local gravity. The Environmental Scan shows gravity and wind on deployment. The initial scan settles into the corresponding HUD cells. Later shifts expand the wind cell to compare previous and current conditions while combat remains available.
 
 Run `node tests/tactical-aiming-wind.cjs` for muzzle, terrain, turn-wrap, scheduler, classification and migration checks. On physical iPad and iPhone, validate arc visibility, the wind alert, rotation while the warning moves, reduced motion, sound at zero music volume, and a Home Screen offline upgrade with a manual checkpoint.
 

@@ -3,10 +3,12 @@
 const damagedSprites = new Map();
 let mechVisualTick = 0;
 let mechHitEffects = [];
+let mechReactions = new WeakMap();
 
 function resetMechVisuals() {
   mechVisualTick = 0;
   mechHitEffects = [];
+  mechReactions = new WeakMap();
 }
 
 function tickMechVisuals() {
@@ -173,21 +175,26 @@ function drawWearPlume(unit, level, sx, sy, intensity) {
   g.restore();
 }
 
-function recordMechHit(unit, impactX) {
+function recordMechHit(unit, impactX, damage) {
   const destroyed = unit.hp <= 0;
+  const strength = clamp(damage / 70, .2, 1);
+  const direction = Math.sign(unit.x - impactX) || (unit.facing === -1 ? 1 : -1);
+  mechReactions.set(unit, {start:mechVisualTick, strength, direction});
+  if (strength >= .8) kickCombatShake(5);
+  if (mechHitEffects.length >= 24) mechHitEffects.shift();
   mechHitEffects.push({
     x: unit.x + (destroyed ? 0 : clamp(impactX - unit.x, -19 * mechScale(unit), 19 * mechScale(unit))),
     y: ground(unit.x) - (destroyed ? 49 : 55) * mechScale(unit),
     start: mechVisualTick,
     duration: destroyed ? 38 : 12,
-    destroyed,
+    destroyed, strength, direction,
   });
 }
 
 function drawMechHitEffects() {
   g.save();
   for (const effect of mechHitEffects) {
-    const {x, y, destroyed} = effect;
+    const {x, y, destroyed, strength, direction} = effect;
     const t = (mechVisualTick - effect.start) / effect.duration;
     g.globalAlpha = (1 - t) * .85;
     g.strokeStyle = destroyed ? '#ff9e4b' : '#ffedaa';
@@ -196,13 +203,18 @@ function drawMechHitEffects() {
     g.arc(x, y, (destroyed ? 12 + t * 65 : 5 + t * 18), 0, Math.PI * 2);
     g.stroke();
 
-    const rays = destroyed ? 12 : 5;
+    if (windMotionReduced()) continue;
+    if (destroyed && t < .55) {
+      const reach = 24 + t * 56;
+      g.drawImage(wearTexture('fire',1),x-reach,y-reach,reach*2,reach*2);
+    }
+    const rays = destroyed ? 12 : 4 + Math.floor(strength * 5);
     for (let i = 0; i < rays; i++) {
       const angle = i / rays * Math.PI * 2 + hash(i + x) * .42;
       const distance = destroyed ? 11 + 75 * t : 4 + 18 * t;
       g.fillStyle = i % 2 ? '#ffcb79' : '#fff5d4';
       g.beginPath();
-      g.arc(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance,
+      g.arc(x + Math.cos(angle) * distance + direction * t * 13, y + Math.sin(angle) * distance + t*t*26,
         destroyed ? 2 + (1 - t) * 5 : 1.7, 0, Math.PI * 2);
       g.fill();
     }

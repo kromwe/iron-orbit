@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12 — Combat Experience and Immersion
+
+- Move player alerts to the lower battlefield and expand the wind HUD for all post-deployment wind shifts.
+- Add enemy barrel aiming and improve mech idle, recoil, damage, wreck transitions and projectile readability.
+- Expand the after-action report and update offline cache v37.
+
 ## v2.12.0.11.1 — Wind Regression Investigation
 
 - Keep wind cues pending while another tactical sound is playing. Pending cues respect pause and expire with their wind notification.

@@ -9,7 +9,9 @@ let windRounds = 0;
 let windWarning = 0;
 let windHighlight = 0;
 let windCuePending = false;
-const windHighlightTicks = 90;
+const windInstrumentTransition = 12;
+const windHighlightTicks = tacticalNoticeTicks + 2 * windInstrumentTransition;
+let windInstrumentAngles;
 let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
@@ -79,6 +81,7 @@ function resetAtmosphere() {
   referenceTick = 0;
   aimCache = undefined;
   $('windWarning').hidden = true;
+  $('windInstrument').hidden = true;
 }
 
 function initializeWind() {
@@ -87,7 +90,7 @@ function initializeWind() {
   wind = atmospheric ? selectWind() : 0;
   windDuration = atmospheric ? 5 + Math.floor(Math.random() * 4) : 0;
   windRounds = 0;
-  showWindWarning(true);
+  showWindWarning();
 }
 
 function restoreWindDuration(state) {
@@ -105,26 +108,56 @@ function restoreWindDuration(state) {
 function completeWindRound() {
   if (paused || busy || shots.length || over || windWarning || !hasAtmosphericWind(biome)) return;
   if (++windRounds < windDuration) return;
+  const previous = windConditions();
   wind = selectWind(wind);
   windDuration = 5 + Math.floor(Math.random() * 4);
   windRounds = 0;
-  showWindWarning(false);
+  showWindInstrument(previous);
 }
 
-function showWindWarning(initial) {
+function showWindInstrument(previous) {
   const conditions = battleWindConditions();
-  if (!initial && conditions.level < windSeverities.length - 1) {
-    windHighlight = windHighlightTicks;
-    updateWindIndicator();
-    windCuePending = playWindWarning() === false;
-    return;
-  }
+  const panel = $('windInstrument');
+  const angle = reading => reading.arrow === '←' ? 180 : reading.arrow === '→' ? 0 : -90;
+  windInstrumentAngles = [angle(previous), angle(conditions)];
+  windHighlight = tacticalNoticeTicks + (windMotionReduced() ? 0 : 2 * windInstrumentTransition);
+  panel.dataset.severe = String(conditions.level === windSeverities.length - 1);
+  panel.style.setProperty('--wind-color', conditions.color);
+  $('windInstrumentTitle').textContent = panel.dataset.severe === 'true' ? 'SEVERE WIND SHIFT' : 'WIND SHIFT DETECTED';
+  $('windInstrumentSpeed').textContent = conditions.speed + ' km/h';
+  $('windInstrumentDirection').textContent = (conditions.arrow === '←' ? 'LEFT' : conditions.arrow === '→' ? 'RIGHT' : 'NO DIRECTION') +
+    ' · ' + conditions.severity.toUpperCase();
+  $('windInstrumentPrevious').textContent = 'PREVIOUS · ' + previous.text;
+  $('windInstrumentBars').dataset.level = conditions.level;
+  $('windInstrumentArrow').textContent = conditions.level ? '→' : '—';
+  panel.hidden = false;
+  updateWindIndicator();
+  windCuePending = playWindWarning() === false;
+}
+
+function drawWindInstrument() {
+  if (!windHighlight) return;
+  const panel = $('windInstrument');
+  const destination = hudCellCenter('wind', C.getBoundingClientRect());
+  const reduced = windMotionReduced();
+  const entry = reduced ? 1 : clamp((windHighlightTicks - windHighlight) / windInstrumentTransition, 0, 1);
+  const visibility = reduced ? 1 : Math.min(entry, windHighlight / windInstrumentTransition);
+  panel.style.left = destination.x + 'px';
+  panel.style.top = destination.y + destination.height / 2 + 'px';
+  panel.style.setProperty('--wind-expansion', visibility);
+  const [from, to] = windInstrumentAngles;
+  const arrow = $('windInstrumentArrow');
+  arrow.style.transform = arrow.textContent === '—' ? '' : 'rotate(' + (from + (to - from) * entry) + 'deg)';
+}
+
+function showWindWarning() {
+  const conditions = battleWindConditions();
   windHighlight = 0;
   windWarning = 1;
 
   $('windBriefingSlot').hidden = false;
-  $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
-  $('gravityBriefing').hidden = !initial;
+  $('windWarningTitle').textContent = 'INITIAL ATMOSPHERIC CONDITIONS';
+  $('gravityBriefing').hidden = false;
   $('gravityWarningValue').textContent = gravityReadout();
   const overlay = $('windWarning');
   overlay.style.setProperty('--wind-color', conditions.color);
@@ -145,7 +178,10 @@ function windMotionReduced() {
 
 function tickAtmosphere() {
   if (paused) return;
-  if (windHighlight) windHighlight--;
+  if (windHighlight && (--windHighlight === 0 || over)) {
+    windHighlight = 0;
+    $('windInstrument').hidden = true;
+  }
   if (windCuePending) {
     windCuePending = !over && !!(windWarning || windHighlight) && playWindWarning() === false;
   }
@@ -176,6 +212,7 @@ function animateBriefingReading(id, destination, eased, opacity) {
 }
 
 function drawAtmosphere() {
+  drawWindInstrument();
   if (!windWarning) return;
   const overlay = $('windWarning');
   const reduce = windMotionReduced();
@@ -316,8 +353,12 @@ function drawCombatNotice() {
   const canvas = C.getBoundingClientRect();
   const scale = Math.min(canvas.width / W, canvas.height / H);
   const panel = $('combatNotice');
-  const top = activeTacticalInfo.kind === 'enemy' ? canvas.top + (canvas.height - H * scale) / 2 +
-    (tacticalHUD.top + tacticalHUD.height + 5) * scale : canvas.top + canvas.height / 2;
+  let top = activeTacticalInfo.kind === 'enemy' ? canvas.top + (canvas.height - H * scale) / 2 +
+    (tacticalHUD.top + tacticalHUD.height + 5) * scale :
+    canvas.top + (canvas.height + H * scale) / 2 - 8 * scale;
+  if (activeTacticalInfo.kind === 'enemy' && windHighlight) {
+    top = Math.max(top, $('windInstrument').getBoundingClientRect().bottom + 3);
+  }
   const nextTop = top + 'px', nextLeft = (canvas.left + canvas.width / 2) + 'px';
   if (panel.style.top !== nextTop) panel.style.top = nextTop;
   if (panel.style.left !== nextLeft) panel.style.left = nextLeft;

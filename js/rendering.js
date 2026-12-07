@@ -96,44 +96,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.12.0.11.1',
-    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.11.1',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.11.1',
+    body: './assets/images/vanguard-body.png?v=2.12.0.12',
+    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.12',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.12',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.12.0.11.1',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.11.1',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.11.1',
+    body: './assets/images/chassis/marauder-body.png?v=2.12.0.12',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.12',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.12',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.12.0.11.1',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.11.1',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.11.1',
+    body: './assets/images/chassis/titan-body.png?v=2.12.0.12',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.12',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.12',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.12.0.11.1',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.11.1',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.11.1',
+    body: './assets/images/chassis/longbow-body.png?v=2.12.0.12',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.12',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.12',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.12.0.11.1',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.11.1',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.11.1',
+    body: './assets/images/chassis/phantom-body.png?v=2.12.0.12',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.12',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.12',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.11.1',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.11.1',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.11.1',
+    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.12',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.12',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.12',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -169,7 +169,14 @@ function mech(unit, index, battle = false) {
   const [body, weapon, wreck] = chassisAssets[unit.t];
   const art = chassisArt[unit.t];
   const level = battle ? damageLevel(unit) : 0;
-  const mountPoint = mount(unit);
+  const moving = battle && !windMotionReduced();
+  const reaction = moving ? mechReactions.get(unit) : undefined;
+  const hitAge = reaction ? mechVisualTick - reaction.start : Infinity;
+  const collapse = level === 5 && hitAge < 18 ? hitAge / 18 : null;
+  const pose = moving && typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
+  const aimProgress = pose ? (pose.age / enemyAimTicks) ** 2 * (3 - 2 * pose.age / enemyAimTicks) : 1;
+  const angle = pose ? pose.from + (unit.angle - pose.from) * aimProgress : unit.angle;
+  const mountPoint = mount(unit, angle, aimFacing(unit, unit.angle));
   const scale = battle ? mechScale(unit) : 1;
   const y = ground(unit.x);
   const height = (level === 5 ? 50 + art.intensity * 8 : mechSpriteHeight) * scale;
@@ -178,34 +185,47 @@ function mech(unit, index, battle = false) {
   const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
   const left = -width * anchor[0], top = -height * anchor[1];
 
-  const visual = level !== 5 && battle && firingVisual?.unit === unit && busy ? firingVisual : null;
+  const visual = level !== 5 && battle && firingVisual?.unit === unit ? firingVisual : null;
   const heavy = visual && ['siege', 'blast'].includes(visual.profile.style);
-  const shake = heavy ? Math.sin(visual.age * 2.4) * Math.max(0, 1 - visual.age / 10) : 0;
+  const activeRecoil = moving && visual;
+  const recoil = activeRecoil ? (heavy ? 9 : 4.5) *
+    Math.min(1, visual.age / 2) * Math.max(0, 1 - visual.age / 19) ** 2 : 0;
+  const response = hitAge < 13 ? reaction.direction * (2 + 5 * reaction.strength) *
+    Math.sin(Math.PI * (hitAge+1) / 14) : 0;
+  const idle = moving && level < 5 && !visual && !pose && hitAge > 14 ?
+    Math.sin(mechVisualTick * .055 + unit.t * 1.7 + index) : 0;
   g.save();
-  g.translate(unit.x + shake, y);
+  g.translate(unit.x, y);
   g.fillStyle = '#0007';
   g.beginPath();
   g.ellipse(0, 1, width * .48, 5, 0, 0, Math.PI * 2);
   g.fill();
+  g.translate(response - facing * recoil * .18, 0);
   g.scale(facing, 1);
+  if (collapse !== null) {
+    const bodyHeight = mechSpriteHeight * scale;
+    const bodyWidth = mechSpriteWidths[unit.t] * scale;
+    g.save();
+    g.rotate(facing * reaction.direction * collapse * .39);
+    g.scale(1, 1 - collapse * .32);
+    g.globalAlpha = 1 - collapse;
+    g.drawImage(battleSprite(unit.t, 4, body.image), -bodyWidth * art.bodyAnchor[0],
+      -bodyHeight * art.bodyAnchor[1], bodyWidth, bodyHeight);
+    g.restore();
+    g.globalAlpha = collapse;
+  } else if (idle) g.rotate(idle * .006);
   const image = level === 5 ? wreck.image : battleSprite(unit.t, level, body.image);
   g.drawImage(image, left, top, width, height);
   g.restore();
 
   if (level !== 5) {
-    if (visual) {
-      const age = visual.age;
-      const recoil = (heavy ? 6 : 3) * Math.max(0, 1 - age / 10);
-      drawChassisWeapon(weapon.image, art, {
-        ...mountPoint, x: mountPoint.x + shake - Math.cos(mountPoint.r) * recoil,
-        y: mountPoint.y + Math.sin(mountPoint.r) * recoil
-      });
-      drawWeaponDischarge(visual);
-    } else {
-      drawChassisWeapon(weapon.image, art, mountPoint);
-    }
+    mountPoint.x += response - facing * recoil * .18 - Math.cos(mountPoint.r) * recoil;
+    mountPoint.y += Math.sin(mountPoint.r) * recoil;
+    mountPoint.r += idle * .012;
+    drawChassisWeapon(weapon.image, art, mountPoint);
+    if (visual && visual.age < 16) drawWeaponDischarge(visual);
   }
-  if (level) drawMechWear(unit, level, unit.x + shake, y, facing, width, height, left, top);
+  if (level) drawMechWear(unit, level, unit.x + response, y, facing, width, height, left, top);
 }
 
 function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)}
@@ -518,8 +538,8 @@ function drawAmmo(s) {
   g.translate(s.x, s.y);
   g.rotate(Math.atan2(s.vy, s.vx));
   g.strokeStyle = color;
-  g.shadowColor = color;
-  g.shadowBlur = style === 'energy' ? 9 : 4;
+  g.shadowColor = style === 'energy' ? color : '#06121e';
+  g.shadowBlur = style === 'energy' ? 9 : 5;
   const alpha = cluster && member !== 1 ? split : 1;
   if (style === 'energy') {
     g.globalAlpha = .65 * alpha;
@@ -565,7 +585,14 @@ function drawWeaponDischarge(visual) {
   g.fillStyle = profile.color;
   if (age < 7) {
     const reach = (heavy ? 27 : 15) * (1 + profile.tone / 48) * (1 - age / 8);
-    poly([[-3,0],[5,-reach*.35],[reach,0],[5,reach*.35]],profile.color,'#fff4cc');
+    const flash = g.createRadialGradient(0,0,0,0,0,reach);
+    flash.addColorStop(0,'#fffdeb');
+    flash.addColorStop(.28,profile.color);
+    flash.addColorStop(1,'#ffffff00');
+    g.fillStyle = flash;
+    g.beginPath();
+    g.ellipse(reach*.20,0,reach*.82,reach*(heavy?.45:.26),0,0,Math.PI*2);
+    g.fill();
     if (energy) {
       g.beginPath();
       g.ellipse(0, 0, 3 + age, 5 + age, 0, 0, Math.PI * 2);

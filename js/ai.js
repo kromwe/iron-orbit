@@ -1,10 +1,13 @@
 'use strict';
 
 let pendingAI = null;
+let enemyAim = null;
+const enemyAimTicks = 10;
 
 function cancelAI() {
   if (pendingAI?.timer != null) clearTimeout(pendingAI.timer);
   pendingAI = null;
+  enemyAim = null;
 }
 
 function pauseAI() {
@@ -23,7 +26,7 @@ function resumeAI() {
     if (pendingAI !== job || job.timer !== timer || paused) return;
     pendingAI = null;
     if (job.token !== token || over || busy || !units[turn].ai) return;
-    takeAITurn(units[turn]);
+    takeAITurn(units[turn], true);
   }, job.remaining);
   job.timer = timer;
 }
@@ -181,7 +184,17 @@ function chooseBallisticAttack(state) {
   return best;
 }
 
-function takeAITurn(u) {
+function tickEnemyAim() {
+  if (paused || !enemyAim) return;
+  if (++enemyAim.age < enemyAimTicks && !windMotionReduced()) return;
+  const {unit, slot} = enemyAim;
+  enemyAim = null;
+  busy = false;
+  if (unit === units[turn]) fire(slot);
+}
+
+function takeAITurn(u, animate = false) {
+  if (enemyAim) return;
   if (typeof missionState !== 'undefined' && missionState) return takeFortressTurn(u);
   const living = units.filter(unit => unit.hp > 0);
   const enemies = living.filter(unit => unit !== u);
@@ -195,8 +208,15 @@ function takeAITurn(u) {
   const attack = chooseBallisticAttack({unit:u, living, enemies, profile, min, max, powerLimit,
     weapons:arsenal(u), bodies:collisionBodies(), terrainTop:Math.min(...terrain)});
   const error = profile.error * (systemOffline(u, 'targeting') ? 1.35 : 1);
+  const previousAngle = u.angle;
   setAimAngle(u, attack.angle + rnd(-error, error), [min, max]);
   u.power = clamp(attack.power + rnd(-error, error), 5, powerLimit);
   aiLastAim.set(u, {target: attack.target, angle: u.angle, power: u.power, wind});
-  fire(attack.slot);
+  if (animate && !windMotionReduced()) {
+    // The shot uses the committed solution. Only the drawn barrel interpolates.
+    const [lower, upper] = u.facing > 0 ? [0, 90] : [90, 180];
+    enemyAim = {unit:u, slot:attack.slot, from:clamp(previousAngle, lower, upper), age:0};
+    busy = true;
+    sync();
+  } else fire(attack.slot);
 }
