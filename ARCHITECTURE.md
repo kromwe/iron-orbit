@@ -205,3 +205,9 @@ The foreground cinematic composites four cached procedural flame textures with e
 Combat alerts retain the 75-tick delay and 240-tick display. Ready player warnings move ahead of pending intelligence and support cards. The existing atmospheric lock is separate from combat cards.
 
 Orbital Strike resolves damage and excavation once at tick 42. The existing beam state holds the turn until tick 240, so a strike that wins a fortress battle finishes before the five-second destruction sequence begins. New effects are cosmetic. The HUD and pointer transform are outside the world shake transform. Temporary effects are excluded from checkpoints.
+
+### Interface and cinematic effects in v2.12.0.10
+
+Tactical cards use simulation-driven entrance and exit phases around 240 fully readable ticks. The 75-tick post-attack delay and the total atmospheric lock remain the same. The scan computes separate wind and gravity destinations from the arena layout every frame during the transition. Reduced motion skips combat card transitions and fades the scan in place.
+
+Orbital authorization and firing audio remain at tick 42. At tick 108 a single branch resolves damage, component failures and terrain excavation alongside the main impact effects. The strike still ends at tick 240 and a winning fortress hit starts its destruction sequence after that point. The renderer keeps the 1100 × 510 world and uses localized Canvas gradients, deterministic sparks, and cached 256 px procedural fire and smoke. Fortress victory shares the fire cache.

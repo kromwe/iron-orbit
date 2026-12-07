@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.10 — Interface Polish and Visual Fidelity
+
+- Introduce the Environmental Scan and enlarge tactical notices with distinct motion and four full seconds of reading time.
+- Rename the Mission Control entry to New Game and clarify weapon states and touch feedback.
+- Replace the flat Orbital Strike beam with plasma gradients and localized impact effects. Resolve damage and excavation at the visual impact. Share higher-detail fire with fortress destruction.
+- Update the offline release to cache v34.
+
 ## v2.12.0.9 — Tactical Interface and Orbital Strike
 
 - Replace ordinary damage popups with the existing damage numbers and health displays. Give significant onboard, enemy and atmospheric alerts distinct designs and cues.

@@ -96,44 +96,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.12.0.9',
-    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.9',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.9',
+    body: './assets/images/vanguard-body.png?v=2.12.0.10',
+    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.10',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.10',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.12.0.9',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.9',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.9',
+    body: './assets/images/chassis/marauder-body.png?v=2.12.0.10',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.10',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.10',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.12.0.9',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.9',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.9',
+    body: './assets/images/chassis/titan-body.png?v=2.12.0.10',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.10',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.10',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.12.0.9',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.9',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.9',
+    body: './assets/images/chassis/longbow-body.png?v=2.12.0.10',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.10',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.10',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.12.0.9',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.9',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.9',
+    body: './assets/images/chassis/phantom-body.png?v=2.12.0.10',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.10',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.10',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.9',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.9',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.9',
+    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.10',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.10',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.10',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -616,55 +616,127 @@ function drawOrbital() {
     g.stroke();
     g.fillText('BLAST RADIUS ' + orbital.radius + ' px',x,Math.max(137,y-43));
   }
-  if (beam && age >= orbital.authorization && age < 189) {
-    const fade = age < orbital.impactVisual ? 1 : Math.max(0,(189-age)/81);
-    const width = 29 + Math.sin(phase*.34)*5;
-    for (const [size,color,opacity] of [[2.2,'#1b72fc',.28],[1.27,'#53d8ff',.64],[.38,'#f4ffff',.96]]) {
-      g.globalAlpha = fade * opacity * (reduced ? .7 : 1);
-      g.fillStyle = color;
+  if (beam && age >= orbital.authorization && age < 189) drawOrbitalColumn(x,y,age,phase,reduced);
+  if (beam && age >= orbital.impactVisual) drawOrbitalImpact(x,y,age-orbital.impactVisual,reduced);
+  g.restore();
+}
+
+// Blur the silhouette with a cross-column gradient, taper it in overlapped bands,
+// and add a narrower, independently moving core. All coordinates stay in world pixels.
+function drawOrbitalColumn(x,y,age,phase,reduced) {
+  const impact = age - orbital.impactVisual;
+  const fade = impact < 0 ? Math.min(.74,(age-orbital.authorization+3)/16) : (189-age)/81;
+  const peak = impact < 0 ? .62 : 1;
+  const width = (24 + Math.sin(phase*.21)*4) * peak;
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = fade * (reduced ? .68 : .94);
+  const halo = g.createLinearGradient(x-width*3,0,x+width*3,0);
+  halo.addColorStop(0,'#347aff00');
+  halo.addColorStop(.33,'#2480ff45');
+  halo.addColorStop(.5,'#56d7ff70');
+  halo.addColorStop(.67,'#2480ff45');
+  halo.addColorStop(1,'#347aff00');
+  g.fillStyle = halo;
+  g.fillRect(x-width*3,0,width*6,y+4);
+  g.translate(x,0);
+  g.scale(width,1);
+  const column = g.createLinearGradient(-1,0,1,0);
+  column.addColorStop(0,'#2478ff00');
+  column.addColorStop(.24,'#287dff55');
+  column.addColorStop(.41,'#60e1fff2');
+  column.addColorStop(.48,'#e6fdff');
+  column.addColorStop(.52,'#ffffff');
+  column.addColorStop(.64,'#67ddffde');
+  column.addColorStop(1,'#2478ff00');
+  g.fillStyle = column;
+  g.beginPath();
+  g.moveTo(-.72,0);g.bezierCurveTo(-.91,y*.35,-.61,y*.73,-1,y);
+  g.lineTo(1,y);g.bezierCurveTo(.55,y*.68,.96,y*.28,.71,0);
+  g.fill();
+  if (!reduced) {
+    g.lineWidth = .045;
+    for (let line=0;line<6;line++) {
+      const offset = (line-2.5)*.36;
+      g.globalAlpha = fade * (.26 + .16*Math.sin(phase*.15+line));
+      g.strokeStyle = line%2 ? '#adf4ff' : '#629dff';
       g.beginPath();
-      g.moveTo(x-width*size*.62,0);g.lineTo(x+width*size*.62,0);
-      g.lineTo(x+width*size,y);g.lineTo(x-width*size,y);g.fill();
-    }
-    if (!reduced) for(let line=0;line<5;line++){
-      g.strokeStyle = line%2 ? '#bbfaff' : '#619aff';
-      g.globalAlpha = fade * .54;
-      g.beginPath();
-      for(let i=0;i<=12;i++)g.lineTo(x+(hash(line*17+i+Math.floor(phase/5))-.5)*width*2.8,y*i/12);
+      g.moveTo(offset,0);
+      for(let i=1;i<=16;i++){
+        const curl = Math.sin(i*2.4+line+phase*.22)*(.10+i*.023);
+        g.lineTo(offset+curl,y*i/16);
+      }
       g.stroke();
     }
   }
-  if (beam && age >= orbital.impactVisual) {
-    const impact = age - orbital.impactVisual;
-    const cooling = Math.max(0,1-impact/132);
-    g.globalAlpha = cooling*.65;
-    g.fillStyle = '#e76928';
-    g.beginPath();g.ellipse(x,ground(x)+1,48,7,0,0,Math.PI*2);g.fill();
-    if (impact < 51) {
-      const radius = 62 + Math.min(15,impact)*3;
-      g.globalAlpha = (1-impact/51) * (reduced ? .48 : .85);
-      g.drawImage(victoryFireTexture(0),x-radius,y-radius,radius*2,radius*1.65);
-      if (!reduced) {
-        g.strokeStyle = '#dcfaff';g.lineWidth = 2;
-        g.beginPath();g.ellipse(x,y,22+impact*3,8+impact*.5,0,0,Math.PI*2);g.stroke();
-      }
+  g.restore();
+}
+
+function drawOrbitalImpact(x,y,age,reduced) {
+  const cooling = Math.max(0,1-age/132);
+  const burst = Math.max(0,1-age/58);
+  const groundY = ground(x);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  if (burst > 0) {
+    const radius = 144 + Math.min(30,age)*2;
+    const light = g.createRadialGradient(x,y-16,0,x,y-16,radius);
+    light.addColorStop(0,'#d4f5ffb0');
+    light.addColorStop(.27,'#35afff59');
+    light.addColorStop(.62,'#2459ff24');
+    light.addColorStop(1,'#2459ff00');
+    g.fillStyle = light;
+    g.globalAlpha = burst * (reduced ? .44 : .78);
+    g.fillRect(x-radius,y-16-radius,radius*2,radius*2);
+  }
+  // Uneven hot fissures trace the excavated heightfield, then cool into its scorch.
+  for(let i=0;i<11;i++){
+    const px = x+(hash(i+444)-.5)*98;
+    if (px < 0 || px >= W) continue;
+    const spread = 3+hash(i+518)*10;
+    const py = ground(px)-1;
+    const heat = g.createRadialGradient(px,py,0,px,py,spread);
+    heat.addColorStop(0,age<34?'#fff39a':'#ff811f');
+    heat.addColorStop(.42,'#f6521866');heat.addColorStop(1,'#f6521800');
+    g.globalAlpha = cooling * (.45+hash(i+211)*.4);
+    g.fillStyle = heat;g.fillRect(px-spread,py-spread,spread*2,spread*2);
+  }
+  g.globalCompositeOperation = 'source-over';
+  if (burst > 0) {
+    for(let i=0;i<3;i++){
+      const life = Math.max(0,age-i*5);
+      const radius = 39+i*13+Math.min(34,life)*1.6;
+      g.globalAlpha = burst * (reduced ? .65 : .93) * (1-i*.16);
+      const offset = (i===0 ? 0 : i===1 ? -1 : 1) * radius*.43;
+      g.drawImage(victoryFireTexture(i),x+offset-radius,y-radius-life*.56,radius*2,radius*1.45);
     }
-    if (!reduced) {
-      g.globalAlpha = Math.min(.6,impact/40)*cooling;
-      for(let i=0;i<4;i++){
-        const r = 39 + impact*.45;
-        g.drawImage(wearTexture('dark',i),x+r*(i-2)*.36+wind*impact*10,y-r-impact*(.4+i*.12),r,r);
-      }
-      g.drawImage(wearTexture('light',0),x-44-impact,y-18,88+2*impact,22+impact*.2);
-      g.globalAlpha=cooling*.75;
-      for(let i=0;i<16;i++){
-        const drift=(hash(i+63)-.5)*2;
-        const rise=hash(i+87)*3;
-        g.fillStyle=i%3?'#ffb541':'#c6f9ff';
-        g.fillRect(x+drift*impact,y-rise*impact+impact**2*.016,3,2);
-      }
-      if (impact < 80) drawFoundationArc(x,y-8,impact,'#90dfff');
+    if (!reduced) for(let i=0;i<2;i++){
+      g.globalAlpha = burst * (.65-i*.25);
+      g.strokeStyle = i===0 ? '#c0f2ff' : '#ffc785';
+      g.lineWidth = 1.4+i;
+      g.beginPath();g.ellipse(x,y,21+age*(3.5-i*.65),7+age*(.62-i*.11),0,0,Math.PI*2);g.stroke();
     }
+  }
+  if (!reduced) {
+    for(let i=0;i<4;i++){
+      const r = 53 + age*.47;
+      g.globalAlpha = Math.min(.74,age/32)*cooling;
+      g.drawImage(cinematicSmokeTexture(i),x+r*(i-2)*.36+wind*age*10,y-r-age*(.42+i*.18),r,r);
+    }
+    g.globalAlpha = cooling*.62;
+    g.drawImage(cinematicSmokeTexture(0),x-66-age,y-18,132+2*age,27+age*.21);
+    for(let i=0;i<28;i++){
+      const drift=(hash(i+63)-.5)*3.7;
+      const rise=.8+hash(i+87)*3.5;
+      const px = x+drift*age, py = y-rise*age+age**2*.023;
+      if (py >= ground(clamp(px,0,W-1))) continue;
+      g.strokeStyle=i%3 ? '#ffba64' : '#defaff';
+      g.globalAlpha=cooling*(.47+hash(i+173)*.48);
+      g.lineWidth=1+hash(i+221)*1.3;
+      g.beginPath();g.moveTo(px,py);g.lineTo(px-drift*2,py+(rise-age*.046)*2);g.stroke();
+    }
+    g.globalAlpha = Math.max(0,1-age/72) * .75;
+    if (age<72) drawFoundationArc(x,groundY-8,age,'#90dfff');
   }
   g.restore();
 }

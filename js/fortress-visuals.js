@@ -340,34 +340,49 @@ function drawFortressWear(stage, bounds) {
   }
 }
 
+// Bake turbulent lobes once at twice their logical resolution for both cinematics.
 const victoryFireTextures = [];
+const cinematicSmokeTextures = [];
 
 function victoryFireTexture(variant) {
-  if (victoryFireTextures[variant]) return victoryFireTextures[variant];
+  return victoryFireTextures[variant] ??= bakeCinematicPlume(variant, false);
+}
+
+function cinematicSmokeTexture(variant) {
+  return cinematicSmokeTextures[variant] ??= bakeCinematicPlume(variant, true);
+}
+
+function bakeCinematicPlume(variant, smoke) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
+  canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  for (let i = 0; i < 15; i++) {
+  ctx.scale(2,2);
+  for (let i = 0; i < 38; i++) {
     const seed = variant * 103 + i * 13;
-    const x = 64 + (hash(seed) - .5) * 66;
-    const y = 66 + (hash(seed + 1) - .5) * 58;
-    const r = 15 + hash(seed + 2) * 16;
-    const flame = ctx.createRadialGradient(x,y,0,x,y,r);
-    flame.addColorStop(0,i < 9 ? '#ffbf41' : '#fffde6');
-    flame.addColorStop(.54,i < 9 ? '#f6771e' : '#ffd261');
-    flame.addColorStop(.79,'#d94713aa');
-    flame.addColorStop(1,'#862a0000');
-    ctx.fillStyle = flame;
-    ctx.beginPath();
-    for (let j = 0; j < 13; j++) {
-      const angle = j * 2 * Math.PI / 13;
-      const edge = r * (.65 + .35 * hash(seed + j + 3));
-      ctx.lineTo(x + Math.cos(angle) * edge,y + Math.sin(angle) * edge);
+    const detail = i >= 16;
+    const x = 64 + (hash(seed) - .5) * (detail ? 87 : 66);
+    const y = 66 + (hash(seed + 1) - .5) * (detail ? 68 : 58);
+    const r = detail ? 5 + hash(seed + 2) * 12 : 17 + hash(seed + 2) * 19;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate((hash(seed+4)-.5)*Math.PI);
+    ctx.scale(.65+hash(seed+5)*.68,.71+hash(seed+6)*.56);
+    const plume = ctx.createRadialGradient(-r*.22,-r*.13,0,0,0,r);
+    if (smoke) {
+      plume.addColorStop(0,detail ? '#75617952' : '#292b3cb0');
+      plume.addColorStop(.52,'#4545576b');
+      plume.addColorStop(1,'#51526400');
+    } else {
+      plume.addColorStop(0,detail ? '#ffc75b84' : i%5 ? '#ffda81' : '#fffce9');
+      plume.addColorStop(.36,detail ? '#ffb04466' : '#ffbe4ff0');
+      plume.addColorStop(.68,'#e4572299');
+      plume.addColorStop(1,'#951e0900');
     }
-    ctx.closePath();
-    ctx.fill();
+    ctx.fillStyle = plume;
+    ctx.fillRect(-r,-r,r*2,r*2);
+    ctx.restore();
   }
-  return victoryFireTextures[variant] = canvas;
+  return canvas;
 }
 
 function drawFortressVictory() {
