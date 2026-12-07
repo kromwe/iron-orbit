@@ -299,3 +299,49 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #match .weaponCard[data-availability="mount"] b {color:#ffa3a3}
 #match .weaponCard[data-availability="restricted"] b {color:#c5c8f2}
 #match .weaponCard[data-availability]:not([data-availability="available"]) img {filter:grayscale(1)}
+
+/* Keep the instrument distinct from onboard diagnostics and enemy intelligence. */
+#combatNotice:not([hidden]) {
+  display:grid; grid-template-columns:auto minmax(0,1fr);
+  align-items:center; gap:clamp(8px,2.5vmin,22px); text-align:left;
+}
+.notice-content {min-width:0}
+#combatNotice .notice-icon {margin:0;display:grid;place-items:center;min-width:1.3em}
+#combatNotice[data-kind="warning"] .notice-icon {
+  background:#ff526f24; border:1px solid currentColor; border-radius:.16em;
+  padding:.16em; align-self:start;
+}
+#combatNoticeFooter {color:#ffc5ca;letter-spacing:.1em;font-size:.72em;margin-top:.55em}
+#combatNoticeFooter:not([hidden]) {display:block;border-top:1px solid #ff526f55;padding-top:.35em}
+#combatNotice[data-kind="info"] .notice-icon {
+  border:1px solid currentColor;border-radius:50%;aspect-ratio:1;min-width:1.6em;background:#91e9a118;
+}
+#combatNotice[data-kind="enemy"] .notice-icon {
+  border-inline-end:1px solid #ffb47775;padding-inline-end:.5em;
+  font-size:clamp(16px,4.5vmin,34px);
+}
+#combatNotice[data-kind="enemy"] #combatNoticeTitle {font-size:1.15em}
+#combatNotice[data-kind="enemy"] #combatNoticeHeading {font-size:.68em}
+#combatNoticeCharge {margin-top:.35em;width:min(100%,13em)}
+.aim-control {min-width:0;align-self:center}
+.aim-adjust {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px}
+.aim-adjust input {width:100%;min-width:0;margin:0}
+#match .aim-adjust button {width:44px;min-height:44px;padding:0;font:bold 20px monospace}
+#previousShot {display:block;color:#f4a8b3;font:10px/1.4 monospace;letter-spacing:0}
+#previousShot:empty {display:none}
+#match .weaponCard[aria-pressed="true"] {border:2px solid #ffc184;background:#273238}
+#match .weaponCard[data-availability]:not([data-availability="available"]) {
+  border-style:dashed;background:#181b22;opacity:.85;
+}
+#confirmDialog {
+  width:min(420px,calc(100% - 28px));color:#e2f7ff;background:#10222e;
+  border:2px solid #76abc0;border-radius:8px;padding:clamp(14px,4vw,28px);
+}
+#confirmDialog::backdrop {background:#050c14c9}
+#confirmDialog h2 {margin-top:0;color:#ffc184;font:700 1.15rem monospace}
+@media (max-width:640px) {
+  #match .combat-console {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #match .combat-console > div:first-child {grid-column:1/-1}
+  #match #weaponStats {grid-row:auto}
+  #match .aim-adjust button {width:36px}
+}

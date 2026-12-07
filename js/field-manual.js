@@ -4,7 +4,7 @@ const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
       'Tap a weapon card to select it. Hold it for about half a second for a temporary inspection, or tap ⓘ to keep the panel open. Tap outside the panel to close it.',
-      'Drag the Angle and Power sliders, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
+      'Drag the Angle and Power sliders or use their minus and plus buttons, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
   'web-desktop': {
@@ -75,7 +75,7 @@ function manualAtmosphere() {
   }
   return manualParagraphs([
     'Read the starting atmosphere before the first turn. Later wind changes arrive between rounds. The arrow shows the direction of push and the bars show relative strength. Calm has no directional push.',
-    'The wind display uses calibrated in-game km/h. Gravity changes the projectile arc. Wind shifts the shot sideways.',
+    'The wind display uses calibrated in-game km/h. Gravity changes the projectile arc. Wind shifts the shot sideways. Routine wind changes highlight the wind cell without locking combat. Severe shifts use the full scan.',
     'Lunar Frontier is airless. VACUUM in the HUD means zero wind, with no wind shifts. Mist, ash, snow, embers, spores and mining dust are visual effects. Only the ground heightfield stops rounds. Scenery such as lava and crystals is decorative, and dark crater interiors mark prior impacts.'
   ]) + manualFacts([...thresholds].map(([level, speeds]) => [
     windSeverities[level][0], (speeds.length === 1 ? speeds[0] : speeds[0] + '–' + speeds.at(-1)) + ' km/h'
@@ -102,7 +102,7 @@ const fieldManualSections = [
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
   ['Aiming and Firing', () => manualParagraphs([
-    'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle.',
+    'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
     'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],

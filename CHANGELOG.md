@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.11 — Player Experience and Interface
+
+- Redesign tactical cards and show routine wind shifts directly in the wind HUD. Deployment and severe shifts retain the full Environmental Scan.
+- Add persistent turn status, step controls and per-player ballistic aim history. Improve battlefield and weapon card contrast.
+- Use in-game confirmation dialogs for returning to Mission Control and replacing a battle with a manual save.
+- Update the offline release to cache v35.
+
 ## v2.12.0.10 — Interface Polish and Visual Fidelity
 
 - Introduce the Environmental Scan and enlarge tactical notices with distinct motion and four full seconds of reading time.

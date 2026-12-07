@@ -595,7 +595,7 @@ let paint, thickness;
 g=new Proxy({}, {get:(_,key)=>key==='stroke'?()=>strokes.push([paint,thickness]):()=>{},
   set:(_,key,value)=>{if(key==='strokeStyle')paint=value;if(key==='lineWidth')thickness=value;return true;}});
 drawPreviousSalvo({previousSalvo:[{points:tracePath,impact:true}]});
-assert.deepEqual(strokes,[['#290711',5.4],['#ff3c55',2.9],['#290711',5.4],['#ff3c55',2.9]]);
+assert.deepEqual(strokes,[['#290711',6.8],['#ff3c55',3.6],['#290711',6.8],['#ff3c55',3.6]]);
 assert.deepEqual(tracePath,[[12,40],[45,70],[97,99]]);
 over=true;
 tickAtmosphere();

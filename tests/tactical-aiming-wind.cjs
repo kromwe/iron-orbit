@@ -103,16 +103,40 @@ for(const duration of durations){
     if(i<duration){assert.equal(wind,original); assert.equal(windWarning,0)}
   }
   assert.ok(Math.abs(wind-original)>=.003-1e-9);
-  assert.equal(windWarning,1);
-  assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
-  assert.equal($('gravityBriefing').hidden,true);
+  const severe = windConditions().level === 4;
+  assert.equal(windWarning,severe?1:0);
+  assert.equal(windHighlight,severe?0:windHighlightTicks);
+  if(severe){
+    assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
+    assert.equal($('gravityBriefing').hidden,true);
+  }
   assert.equal(windRounds,0);
   const count=soundCount;
-  finish(); assert.equal(combatRound,duration+1);
+  if(severe)finish();
+  assert.equal(combatRound,duration+1);
   const nextSeed=seed;
   for(let i=0;i<tacticalNoticeTicks+tacticalNoticeFadeTicks;i++)tickAtmosphere();
   assert.equal(seed,nextSeed); assert.equal(soundCount,count); assert.equal(windWarning,0);
 }
+
+resetAtmosphere();
+wind=.008;
+showWindWarning(false);
+assert.equal(windWarning,0);
+assert.equal(windHighlight,90);
+assert.equal($('windWarning').hidden,true);
+assert.equal($('windIndicator').textContent,'Wind '+windConditions().text);
+paused=true;
+tickAtmosphere();
+assert.equal(windHighlight,90);
+paused=false;
+for(let i=0;i<90;i++)tickAtmosphere();
+assert.equal(windHighlight,0);
+wind=.018;
+showWindWarning(false);
+assert.equal(windWarning,1);
+assert.equal(windHighlight,0);
+resetAtmosphere();
 
 const hudCommands=[];
 g=new Proxy({}, {get:(_,key)=>(...args)=>hudCommands.push([key,...args]),set:()=>true});
