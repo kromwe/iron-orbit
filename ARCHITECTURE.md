@@ -215,3 +215,7 @@ Orbital authorization and firing audio remain at tick 42. At tick 108 a single b
 ### Combat interface in v2.12.0.11
 
 Routine wind changes use a 90-tick HUD highlight separate from the atmospheric input lock. Deployment and severe shifts retain the existing full scan. The combat console derives turn and attack status from simulation state. Human units record the effective angle and power of their last ballistic salvo as optional checkpoint fields on each unit. Legacy saves may omit them. The confirmation dialog holds the existing pause state, or temporarily pauses simulation and AI when opened from the results screen.
+
+### Combat presentation in v2.12.0.12
+
+Later wind shifts expand a pointer-transparent instrument anchored to the Canvas HUD. Its simulation clock provides 240 fully readable ticks and separate transitions, and preserves pending audio retry. The deployment scan alone gates combat. An enemy ballistic aim pose holds the accepted firing solution for up to ten simulation ticks before a single launch. Reduced motion skips the pose. Mech reactions, recoil and collapse affect drawing only and use bounded transient state. The after-action report derives health, destroyed targets and Orbital Strike usage from the existing checkpoint fields.

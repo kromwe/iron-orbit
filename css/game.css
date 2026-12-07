@@ -345,3 +345,40 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   #match #weaponStats {grid-row:auto}
   #match .aim-adjust button {width:36px}
 }
+
+#combatNotice[data-kind="warning"], #combatNotice[data-kind="info"] {
+  transform:translate(-50%,-100%);
+}
+#combatNotice[data-kind="warning"] {
+  transform:translate(-50%,-100%) scale(calc(.96 + .04 * var(--notice-activation)));
+  transform-origin:bottom center;
+}
+#windInstrument {
+  position:fixed;z-index:4;pointer-events:none;
+  transform:translateX(-50%) scaleY(var(--wind-expansion,0));
+  transform-origin:top center;opacity:var(--wind-expansion,0);
+  width:clamp(132px,25vw,282px);padding:clamp(4px,1vw,12px);
+  color:#94edff;background:linear-gradient(120deg,#153d4bee,#071b2bf5);
+  border:1px solid #77e7ff;border-radius:4px 4px 18px 18px;
+  box-shadow:0 0 12px #52cee64d;gap:clamp(4px,1vw,12px);align-items:center;
+  font:700 clamp(8px,1.6vmin,13px)/1.2 monospace;
+}
+#windInstrument:not([hidden]) {display:grid;grid-template-columns:auto minmax(0,1fr)}
+#windInstrument[data-severe="true"] {border-color:#ff9ca2;box-shadow:0 0 14px #ff858d80}
+#windInstrument .atmosphere-sensor {width:clamp(30px,7vw,74px);opacity:1;transform:none}
+#windInstrumentArrow {font-size:clamp(16px,4vw,36px);color:var(--wind-color)}
+.wind-instrument-readings {min-width:0;display:grid;gap:2px}
+#windInstrumentTitle,#windInstrumentPrevious {font:inherit;letter-spacing:0;color:inherit}
+#windInstrumentSpeed {font-size:clamp(13px,3vmin,26px);white-space:nowrap}
+#windInstrumentDirection {color:var(--wind-color)}
+#windInstrumentBars {justify-content:start;margin:0;height:12px;color:var(--wind-color)}
+#windInstrumentBars i {height:calc(2px + 2px * var(--bar));width:clamp(4px,1vw,10px)}
+#match #status {transition:color .14s;background:#102530;border-inline-start:2px solid currentColor;padding:3px 5px}
+#match #status[data-phase="player"] {color:#91e9ca}
+#match #status[data-phase="enemy"] {color:#ffc184}
+#match #status[data-phase="attack"] {color:#a3ebff}
+#resultStats {display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin:.55em 0;font:clamp(9px,2vmin,13px)/1.25 monospace;text-align:left}
+#resultStats dt {color:#a7c7d4}
+#resultStats dd {margin:0;text-align:right;color:#f0fbff}
+#resultPanel {max-height:100%;overflow:auto}
+@media (prefers-reduced-motion:reduce) {#match #status {transition:none}}

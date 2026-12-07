@@ -105,15 +105,13 @@ for(const duration of durations){
   }
   assert.ok(Math.abs(wind-original)>=.003-1e-9);
   const severe = windConditions().level === 4;
-  assert.equal(windWarning,severe?1:0);
-  assert.equal(windHighlight,severe?0:windHighlightTicks);
-  if(severe){
-    assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
-    assert.equal($('gravityBriefing').hidden,true);
-  }
+  assert.equal(windWarning,0);
+  assert.equal(windHighlight,windHighlightTicks);
+  assert.equal($('windInstrument').dataset.severe,String(severe));
+  assert.equal($('windInstrumentSpeed').textContent,windConditions().speed+' km/h');
+  assert.equal($('windInstrumentPrevious').textContent,'PREVIOUS · '+windConditions(original).text);
   assert.equal(windRounds,0);
   const count=soundCount;
-  if(severe)finish();
   assert.equal(combatRound,duration+1);
   const nextSeed=seed;
   for(let i=0;i<tacticalNoticeTicks+tacticalNoticeFadeTicks;i++)tickAtmosphere();
@@ -122,27 +120,36 @@ for(const duration of durations){
 
 resetAtmosphere();
 wind=.008;
-showWindWarning(false);
+showWindInstrument(windConditions(-.014));
 assert.equal(windWarning,0);
-assert.equal(windHighlight,90);
+assert.equal(windHighlight,windHighlightTicks);
 assert.equal($('windWarning').hidden,true);
 assert.equal($('windIndicator').textContent,'Wind '+windConditions().text);
 paused=true;
 tickAtmosphere();
-assert.equal(windHighlight,90);
+assert.equal(windHighlight,windHighlightTicks);
 paused=false;
-for(let i=0;i<90;i++)tickAtmosphere();
+for(let i=0;i<windInstrumentTransition+tacticalNoticeTicks;i++)tickAtmosphere();
+assert.equal(windHighlight,windInstrumentTransition);
+assert.equal($('windInstrument').hidden,false);
+for(let i=0;i<windInstrumentTransition;i++)tickAtmosphere();
 assert.equal(windHighlight,0);
 wind=.018;
-showWindWarning(false);
-assert.equal(windWarning,1);
-assert.equal(windHighlight,0);
+showWindInstrument(windConditions(-.014));
+assert.equal(windWarning,0);
+assert.equal($('windInstrument').dataset.severe,'true');
 resetAtmosphere();
+reducedWindMotion={matches:true};
+showWindInstrument(windConditions(-.014));
+assert.equal(windHighlight,tacticalNoticeTicks);
+for(let i=0;i<tacticalNoticeTicks;i++)tickAtmosphere();
+assert.equal($('windInstrument').hidden,true);
+reducedWindMotion={matches:false};
 
 wind=.008;
 cueBlocked=true;
 const beforeCue=soundCount;
-showWindWarning(false);
+showWindInstrument(windConditions(-.014));
 assert.ok(windCuePending);
 tickAtmosphere();
 assert.equal(soundCount,beforeCue);

@@ -122,7 +122,7 @@ function impact(shot, directHit = null, structure = null) {
     total += actual;
     if (actual > 0) {
       damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor});
-      recordMechHit(unit, x);
+      recordMechHit(unit, x, actual);
     }
     if (unit !== attacker) attacker.credits += actual;
   }
@@ -280,7 +280,7 @@ function tickOrbital() {
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
-      recordMechHit(unit, beam.x);
+      recordMechHit(unit, beam.x, damage);
       damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: unit.ai ? orbitalEffect.color : playerDamageColor});
     }
     normalizeAimAngles();
