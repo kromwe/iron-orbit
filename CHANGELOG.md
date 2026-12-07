@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.12.2 — Battlefield Stability and Combat Flow
+
+- Keep the arena stationary across normal and Orbital Strike console states. Hide the redundant visual combat log.
+- Deploy directly from the campaign results and retain the fortress briefing with a single Deploy action.
+- Add a shared enemy Orbital Strike allowance and separate human target acquisition from authorization.
+- Wait for the destruction sequence before showing the combat report. Retire offline cache v38 when v39 activates.
+
 ## v2.12.0.12.1 — Notification Placement and Animated Wind Instrument
 
 - Anchor player notices above the visible combat console.

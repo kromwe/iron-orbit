@@ -223,3 +223,9 @@ Later wind shifts expand a pointer-transparent instrument anchored to the Canvas
 ### Tactical identification panels in v2.12.0.12.1
 
 Mech and fortress labels share a Canvas renderer. It measures headings and health text when content changes, places panels within the battlefield below the tactical HUD, and staggers overlapping panels. The displayed number always comes from authoritative HP. The segmented fill interpolates on the paused simulation clock, snaps under reduced motion, and resets with the existing visual state on deployment and restore.
+
+### Combat flow in v2.12.0.12.2
+
+The ballistic grid keeps fixed responsive rows, including space for variable status and previous-shot readings. The Orbital Strike view overlays the same console footprint. Target acquisition only updates the existing targeting state. The authorize button commits the usual strike and restores the ballistic view.
+
+The battle stores one AI-only Orbital Strike allowance, sampled at initialization and consumed on commitment. Checkpoints preserve that allowance. Legacy checkpoints remain conservatively unauthorized. An outcome locks combat immediately. Ordinary results and fortress defeat wait for a 300-tick cosmetic presentation. Fortress victory retains its existing timer. Checkpoint writes wait for the presentation to complete.

@@ -7,6 +7,7 @@ function checkpoint() {
   return {
     terrain, terrainScars: terrainScarsFor(terrain), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
+    enemyOrbital: {...enemyOrbital},
     weapon: +$('weapon').value,
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
   };
@@ -22,6 +23,7 @@ function hasUnsavedProgress() {
 }
 
 function saveCheckpoint() {
+  if (battlePresentationActive()) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);
@@ -117,6 +119,8 @@ function applyCheckpoint({state, raw, error}) {
   effects = [];
   firingVisual = null;
   resetOrbital();
+  battleEnding = null;
+  restoreEnemyOrbital(state);
   for (const unit of units) {
     restoreComponentState(unit);
     unit.orbitalUsed = unit.orbitalUsed === true;

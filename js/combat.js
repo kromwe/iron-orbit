@@ -67,7 +67,7 @@ function shotBlockedForMissionSeat() {
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || windWarning || over || !u || u.hp <= 0 || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
+  if (paused || busy || windWarning || over || orbitalAim || !u || u.hp <= 0 || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
@@ -191,6 +191,22 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
 }
 
 const orbital = {radius: 76, core: 14, authorization: 42, impactVisual: 108, finish: 240};
+const enemyOrbitalProbability = .15;
+let enemyOrbital = {authorized:false, used:false};
+
+function initializeEnemyOrbital(random = Math.random) {
+  enemyOrbital = {authorized:random() < enemyOrbitalProbability, used:false};
+}
+
+function restoreEnemyOrbital(state) {
+  const used = state.enemyOrbital?.used === true || state.units.some(unit => unit.ai && unit.orbitalUsed);
+  enemyOrbital = {authorized:state.enemyOrbital?.authorized === true, used};
+}
+
+function enemyOrbitalAvailable(unit) {
+  return !unit.ai || (enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress');
+}
+
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
 let orbitalAttack, orbitalAim = null, orbitalBeam = null;
 
@@ -230,7 +246,7 @@ function orbitalReady(unit) {
 }
 
 function orbitalAvailable(unit) {
-  return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && orbitalReady(unit);
+  return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && orbitalReady(unit) && enemyOrbitalAvailable(unit);
 }
 
 function toggleOrbitalAim() {
@@ -245,6 +261,7 @@ function launchOrbital(x) {
   x = clamp(x, 0, W - 1);
   orbitalAim = null;
   orbitalAttack = undefined;
+  if (attacker.ai) enemyOrbital.used = true;
   attacker.orbitalUsed = true;
   attacker.orbitalCharge = 0;
   attacker.hasFired = true;

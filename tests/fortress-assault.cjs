@@ -39,7 +39,7 @@ function setBattle(t=0, profile='development', startingSeed=123) {
   units=[{t,x:missionDefinition().layout.player,hp:max,max,credits:0,ammo:arsenal({t}).map(w=>w[3]),
     angle:45,power:65,ai:false},fortressTurnSlot()];
   turn=0; combatRound=1; busy=false; over=false; shots=[]; particles=[]; effects=[]; damageLabels=[];
-  resetMechVisuals(); resetOrbital(); initializeWind(); windWarning=0; resetSupply();
+  battleEnding=null; resetMechVisuals(); resetOrbital(); initializeWind(); windWarning=0; resetSupply();
 }
 
 setBattle();
@@ -706,4 +706,56 @@ missionState.commandUnlocked=true;texts=[];
 drawFortressStatus();
 assert.ok(texts.some(item=>item.text==='COMMAND · VULNERABLE'));
 console.log('Measured health panels fit all six chassis in both profiles, ease damage and repair, and preserve fortress status.');
+`);
+
+run(`
+const actualResultScreen=resultScreen;
+for(const setup of ['local victory','campaign defeat','fortress defeat']){
+  setBattle();
+  mode=setup.split(' ')[0];
+  if(mode!=='fortress')resetMission();
+  reducedWindMotion={matches:setup==='campaign defeat'};
+  units[mode==='local'?1:0].hp=0;
+  const terrainBefore=JSON.stringify(terrain), healthBefore=JSON.stringify(units);
+  const fortressBefore=JSON.stringify(missionState);
+  let reports=0;
+  resultScreen=()=>reports++;
+  finish();
+  assert.equal(over,true);
+  assert.equal(saveCheckpoint(),false);
+  assert.ok(battlePresentationActive());
+  const seat=turn;
+  finish();
+  assert.equal(turn,seat);
+  paused=true;tickBattleEnding();assert.equal(battleEnding.age,0);
+  paused=false;
+  for(let i=0;i<299;i++)tickBattleEnding();
+  assert.equal(reports,0);
+  assert.ok(effects.some(effect=>effect.cinematic));
+  tickBattleEnding();tickBattleEnding();
+  assert.equal(reports,1);
+  assert.equal(battlePresentationActive(),false);
+  assert.equal(JSON.stringify(terrain),terrainBefore);
+  assert.equal(JSON.stringify(units),healthBefore);
+  assert.equal(JSON.stringify(missionState),fortressBefore);
+}
+resultScreen=actualResultScreen;
+console.log('Normal and fortress defeat cinematics hold results for 300 ticks, pause, and leave authoritative combat state intact.');
+`);
+
+run(`
+setBattle();
+mode='local';biome='Highlands';resetMission();
+units[1].ai=true;
+initializeEnemyOrbital(()=>.05);
+assert.ok(saveCheckpoint());
+enemyOrbital.used=true;
+assert.ok(restore());
+assert.deepEqual(enemyOrbital,{authorized:true,used:false});
+enemyOrbital.used=true;
+assert.ok(saveCheckpoint());
+initializeEnemyOrbital(()=>.5);
+assert.ok(restore());
+assert.deepEqual(enemyOrbital,{authorized:true,used:true});
+console.log('Manual save/load preserves the shared AI orbital allowance without rerolling.');
 `);

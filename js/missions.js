@@ -166,9 +166,13 @@ function fortressBriefing() {
   scene(definition.biome, 1);
   $('scene').getContext('2d').drawImage(fortressArt.get('khepri-assault-background'), 0, 0, 1100, 360);
   $('storyA').textContent = 'DEPLOY';
-  $('storyA').onclick = () => { $('story').hidden = true; deploy(); };
-  $('storyB').textContent = 'MAIN MENU';
-  $('storyB').onclick = showMenu;
+  $('storyA').onclick = () => {
+    if ($('story').hidden) return;
+    $('story').hidden = true;
+    deploy();
+  };
+  $('storyB').hidden = true;
+  $('storyB').onclick = null;
 }
 
 function fortressFrame(part, wreck = null) {
