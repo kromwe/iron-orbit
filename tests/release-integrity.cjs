@@ -54,8 +54,17 @@ for (const {path: asset, sha256, source} of fortressArt) {
   assert.ok(checked.has(file), file);
   assert.equal(createHash('sha256').update(read(file)).digest('hex'), sha256, file);
 }
+const scavengerManifest = './assets/images/scavenger/manifest.json';
+assert.ok(checked.has(scavengerManifest));
+const scavengerArt = JSON.parse(read(scavengerManifest));
+assert.deepEqual(Object.keys(scavengerArt).sort(), ['r7-empty.webp','r7-flight.webp','r7-loaded.webp','r7-scan.webp']);
+for (const [name, entry] of Object.entries(scavengerArt)) {
+  const file = './assets/images/scavenger/' + name;
+  assert.ok(art.some(([, asset]) => asset === file));
+  assert.equal(createHash('sha256').update(read(file)).digest('hex'),entry.sha256,file);
+}
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
-assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5);
+assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

@@ -102,44 +102,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.12.0.12.6',
-    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.12.6',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.12.6',
+    body: './assets/images/vanguard-body.png?v=2.12.0.12.7',
+    weapon: './assets/images/vanguard-weapon.png?v=2.12.0.12.7',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.12.0.12.7',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.12.0.12.6',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.12.6',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.12.6',
+    body: './assets/images/chassis/marauder-body.png?v=2.12.0.12.7',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.12.0.12.7',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.12.0.12.7',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.12.0.12.6',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.12.6',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.12.6',
+    body: './assets/images/chassis/titan-body.png?v=2.12.0.12.7',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.12.0.12.7',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.12.0.12.7',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.12.0.12.6',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.12.6',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.12.6',
+    body: './assets/images/chassis/longbow-body.png?v=2.12.0.12.7',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.12.0.12.7',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.12.0.12.7',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.12.0.12.6',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.12.6',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.12.6',
+    body: './assets/images/chassis/phantom-body.png?v=2.12.0.12.7',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.12.0.12.7',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.12.0.12.7',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.12.6',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.12.6',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.12.6',
+    body: './assets/images/chassis/behemoth-body.png?v=2.12.0.12.7',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.12.0.12.7',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.12.0.12.7',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -161,6 +161,20 @@ function drawChassisWeapon(image, art, m) {
   g.rotate(-Math.atan2(dy, dx));
   g.drawImage(image, -pivotX * width, -pivotY * height, width, height);
   g.restore();
+}
+
+const scavengerArt = {
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.12.0.12.7', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.12.0.12.7', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.12.0.12.7', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.12.0.12.7', anchor:[222,155]}
+};
+
+function loadScavengerArt() {
+  return Object.values(scavengerArt).map(art => {
+    art.asset = loadImage(art.src);
+    return art.asset.ready;
+  });
 }
 
 function loadBattleArt() {
@@ -375,75 +389,64 @@ function drawEnvironmentWeather() {
   g.restore();
 }
 
-function scavengerPose(operation, reduced) {
-  const pilot = units[operation.pilot], wreck = units[operation.wreck];
-  const climb = 63;
-  const dockY = ground(pilot.x) - 75 * mechScale(pilot);
-  const scanY = ground(wreck.x) - 77 * mechScale(wreck);
-  const {launch, outbound, scan, inbound, dock} = scavengerTiming;
-  const forward = Math.sign(wreck.x - pilot.x) || 1;
+function scavengerPose(expedition, reduced) {
+  const {pilot, route} = expedition;
+  const home = units[pilot].x;
+  const climb = 70;
+  const dockY = ground(home) - 75 * mechScale(units[pilot]);
+  const {launch, outbound, inbound, dock} = scavengerTiming;
+  const first = units[route[0].wreck].x;
   const between = (from, to, progress) => from + (to - from) * windEase(progress);
-  let age = operation.age;
-  if (reduced && (age < launch + outbound || age >= launch + outbound + scan)) return null;
-  if (age < launch) return {stage:'launch', x:pilot.x, y:between(dockY,climb,age/launch), dir:forward};
-  age -= launch;
-  if (age < outbound) {
-    const progress = age / outbound;
-    return {stage:'outbound', x:between(pilot.x,wreck.x,progress/.76),
-      y:between(climb,scanY,(progress-.76)/.24), dir:forward};
+  const hover = x => ground(x) - 77;
+  let age = expedition.age;
+  if (age < launch) {
+    return reduced ? null : {stage:'launch', art:'flight', x:home,
+      y:between(dockY,climb,age/launch), dir:Math.sign(first-home)||1};
   }
-  age -= outbound;
-  if (age < scan) return {stage:'scan', x:wreck.x, y:scanY, dir:forward};
-  age -= scan;
+  age -= launch;
+  const index = Math.floor(age / scavengerLegTicks);
+  const loaded = route.some((stop, stopIndex) => stopIndex < index && stop.outcome !== 'none');
+  const source = index === 0 ? home : units[route[Math.min(index,route.length)-1].wreck].x;
+  if (index < route.length) {
+    const target = units[route[index].wreck].x;
+    const dir = Math.sign(target-source)||1;
+    const legAge = age % scavengerLegTicks;
+    if (legAge >= outbound) return {stage:'scan', art:'scan', x:target, y:hover(target), dir};
+    if (reduced) return null;
+    const start = index === 0 ? 0 : .23;
+    const end = .77;
+    const progress = legAge / outbound;
+    const y = progress < start ? between(hover(source),climb,progress/start) :
+      between(climb,hover(target),(progress-end)/(1-end));
+    return {stage:'outbound', art:loaded?'loaded':'flight',
+      x:between(source,target,(progress-start)/(end-start)), y, dir};
+  }
+  if (reduced) return null;
+  age -= route.length * scavengerLegTicks;
+  const dir = Math.sign(home-source)||1;
+  const art = loaded ? 'loaded' : 'empty';
   if (age < inbound) {
     const progress = age / inbound;
-    return {stage:'inbound', x:between(wreck.x,pilot.x,(progress-.24)/.76),
-      y:between(scanY,climb,progress/.24), dir:-forward};
+    return {stage:'inbound', art, x:between(source,home,(progress-.24)/.76),
+      y:between(hover(source),climb,progress/.24), dir};
   }
-  age -= inbound;
-  return {stage:'dock', x:pilot.x, y:between(climb,dockY,age/dock), dir:-forward};
+  return {stage:'dock', art, x:home, y:between(climb,dockY,(age-inbound)/dock), dir};
 }
 
 function drawScavenger() {
-  const operation = scavengerQueue[0];
-  if (!operation || units[operation.pilot].hp <= 0) return;
+  const expedition = scavengerQueue[0];
+  if (!expedition || units[expedition.pilot].hp <= 0 || !scavengerMayFly()) return;
   const reduced = windMotionReduced();
-  const pose = scavengerPose(operation, reduced);
+  const pose = scavengerPose(expedition, reduced);
   if (!pose) return;
-  const {stage, x, y, dir} = pose;
-  const scanning = stage === 'scan';
-  const pulse = reduced ? 0 : Math.sin(operation.age * .39);
+  const {asset, anchor} = scavengerArt[pose.art];
+  if (!asset?.image.complete || !asset.image.naturalWidth) return;
+  const scale = 64 / asset.image.naturalWidth;
+  const bob = reduced ? 0 : .9 * Math.sin(expedition.age * .31);
   g.save();
-  g.translate(x, y + (scanning ? pulse * 1.1 : 0));
-  g.scale(dir, 1);
-  if (scanning) {
-    const reach = ground(x) - y - 8;
-    g.globalAlpha = .28 + pulse * .05;
-    poly([[-5,5],[5,5],[27,reach],[-27,reach]], '#56ffd3', '#76ffe1');
-    g.globalAlpha = .9;
-    g.strokeStyle = '#95ffea';
-    g.lineWidth = 1;
-    const sweep = reduced ? 0 : 16 * Math.sin(operation.age * .18);
-    g.beginPath();g.moveTo(0,5);g.lineTo(sweep,reach);g.stroke();
-  }
-  g.globalAlpha = 1;
-  g.lineWidth = 1.2;
-  for (const side of [-1,1]) {
-    const pod = side * 15;
-    g.fillStyle = '#50ebfcc0';
-    g.beginPath();g.ellipse(pod,9,2.4,5+pulse*1.5,0,0,Math.PI*2);g.fill();
-    poly([[pod-4,-6],[pod+4,-6],[pod+5,4],[pod+2,7],[pod-3,7]], '#526d7b','#111f29');
-    g.fillStyle = '#ffd575';
-    g.fillRect(pod-3,-3,6,2);
-    g.strokeStyle = '#a8becb';
-    g.beginPath();g.moveTo(side*7,5);g.lineTo(side*(10+pulse),scanning?13:9);
-    g.lineTo(side*(7+pulse),scanning?17:10);g.stroke();
-  }
-  poly([[-14,-3],[-9,-8],[6,-8],[13,-3],[10,5],[4,7],[-10,6]], '#344c5e','#a9bcc9');
-  poly([[-8,-7],[5,-7],[10,-4],[3,-1],[-9,-2]], '#77929f','#243945');
-  g.fillStyle = '#2d3d47';g.fillRect(-7,1,12,3);
-  g.fillStyle = '#6effd6';g.fillRect(-6,2,10,1.5);
-  g.fillStyle = '#ffe38b';g.fillRect(-10,-4,2,2);g.fillRect(-6,-4,2,2);
+  g.translate(pose.x, pose.y + bob);
+  g.scale(pose.dir * scale, scale);
+  g.drawImage(asset.image, -anchor[0], -anchor[1]);
   g.restore();
 }
 

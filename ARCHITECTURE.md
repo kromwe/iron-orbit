@@ -239,3 +239,7 @@ Salvage consumes the attack-level defeated-mech set after combat determines the 
 ### Scavenger drone in v2.12.0.12.6
 
 A queue of at most seven wrecks stores pilot and wreck indexes, elapsed simulation ticks, and preselected reward rolls from the separate salvage random stream. The renderer draws one drone at a time using a five-stage Canvas path and no collision body. Docking checks the pilot's current eligibility and can enqueue a private report. A completed battle settles the queue silently for surviving human pilots. Manual checkpoints store the bounded queue only when needed. Legacy saves begin with an empty queue.
+
+### R-7 expeditions in v2.12.0.12.7
+
+One attack schedules one nearest-first route with independent reward selections per wreck. The checkpoint stores the route and elapsed simulation ticks; completed scans and loaded state are derived from that progress. Old single-wreck saves migrate as single-stop routes. Docking revalidates each wreck's reward before issuing a consolidated report. At victory the existing cinematic runs first, then expeditions and their reports finish before the combat result appears. The battlefield remains locked throughout.

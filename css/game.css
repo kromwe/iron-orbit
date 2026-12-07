@@ -573,3 +573,23 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #combatNotice[data-recovery="true"] #combatRecoveryIcon {display:block;width:clamp(24px,7vmin,45px)}
 #combatNotice[data-recovery-empty="true"]::before {background:#142635ed}
 #combatNotice[data-recovery-empty="true"] .notice-icon {background:#9fbfd023}
+
+#combatNotice[data-recovery="true"] {
+  background:linear-gradient(155deg,#e1ae3d 0%,var(--notice-color) 22% 78%,#f1bf4b);
+}
+#combatNotice[data-recovery="true"]::before {
+  background:linear-gradient(125deg,#153932eb,#0b171ef5 78%);
+  box-shadow:inset 0 0 16px #77ffd02e;
+}
+#combatNotice[data-recovery-empty="true"]::before {
+  background:linear-gradient(125deg,#17354bea,#0c1824f5 78%);
+  box-shadow:inset 0 0 16px #75c6ff44;
+}
+#combatNotice[data-recovery="true"]::after {
+  inset:4px 7px 4px auto;width:6px;
+  background:repeating-linear-gradient(135deg,#eab642 0 4px,#16180f 4px 8px);
+  opacity:.8;
+}
+#combatNotice[data-recovery="true"] #combatNoticeFooter {
+  border-color:#bb933e85;color:#eec66c;
+}

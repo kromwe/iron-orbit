@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12.7 — Enhanced Battlefield Recovery
+
+- Replace procedural drone artwork with the four approved R-7 states.
+- Group wrecks from one attack into a single recovery expedition with rewards delivered at docking. Victory waits for all eligible expeditions and six-second docking reports.
+- Update offline caching to v44.
+
 ## v2.12.0.12.6 — Autonomous Scavenger Drone
 
 - Dispatch a noncollidable recovery drone after an eligible kill. Revalidate the planned reward when the drone docks.

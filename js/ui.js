@@ -15,6 +15,12 @@ function tickBattleEnding() {
   if (!battleEnding || paused) return;
   const age = ++battleEnding.age;
   if (age >= battleEndingTicks) {
+    if (scavengerQueue.length || activeTacticalInfo?.recipient ||
+        tacticalInfoQueue.some(info => info.recipient?.hp > 0)) {
+      if (age === battleEndingTicks) updateCombatStatus();
+      return;
+    }
+    if (age > battleEndingTicks) $('status').textContent = notice;
     battleEnding = null;
     resultScreen();
     return;
@@ -69,7 +75,7 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
-  const text = over ? notice : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
+  const text = over ? (battleEnding?.age >= battleEndingTicks ? 'BATTLEFIELD RECOVERY IN PROGRESS' : notice) : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN IN PROGRESS' :
     unit.ai ? 'ENEMY TURN — TARGETING IN PROGRESS' :
     mode === 'local' ? 'P' + (turn + 1) + ' TURN — WEAPONS AUTHORIZED' :
@@ -141,7 +147,7 @@ function finish() {
   flushSystemsWarning();
   if (over) {
     orbitalAim = null;
-    resetAtmosphere();
+    resetAtmosphere(true);
     sync();
   } else initializeTurn();
   schedule();
