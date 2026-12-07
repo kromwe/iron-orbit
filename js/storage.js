@@ -8,6 +8,7 @@ function checkpoint() {
     terrain, terrainScars: terrainScarsFor(terrain), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     enemyOrbital: {...enemyOrbital},
+    ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(operation=>({...operation}))} : {}),
     weapon: +$('weapon').value,
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
   };
@@ -121,6 +122,7 @@ function applyCheckpoint({state, raw, error}) {
   resetOrbital();
   battleEnding = null;
   restoreEnemyOrbital(state);
+  restoreScavengerQueue(state);
   for (const unit of units) {
     restoreComponentState(unit);
     unit.orbitalUsed = unit.orbitalUsed === true;

@@ -235,3 +235,7 @@ The battle stores one AI-only Orbital Strike allowance, sampled at initializatio
 The deployment scan holds for 210 readable ticks instead of 240. PLANET, GRAVITY and WIND animate into the sector, gravity and wind HUD cells. Later wind shifts keep their existing timing.
 
 Salvage consumes the attack-level defeated-mech set after combat determines the outcome. An independent random stream supplies rolls and reward selections. Rewards mutate the existing ammunition and component fields, and a recipient-specific logistics notice can appear only in the owning human pilot’s view. Unused salvaged ammunition carries forward through the existing campaign ammunition copy. Repaired systems follow the existing new-battle reset. There are no new checkpoint fields.
+
+### Scavenger drone in v2.12.0.12.6
+
+A queue of at most seven wrecks stores pilot and wreck indexes, elapsed simulation ticks, and preselected reward rolls from the separate salvage random stream. The renderer draws one drone at a time using a five-stage Canvas path and no collision body. Docking checks the pilot's current eligibility and can enqueue a private report. A completed battle settles the queue silently for surviving human pilots. Manual checkpoints store the bounded queue only when needed. Legacy saves begin with an empty queue.

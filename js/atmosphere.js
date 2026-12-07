@@ -292,8 +292,9 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
-function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy', recipient = null) {
-  if (!unit?.ai) tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind, recipient});
+function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy', recipient = null, options = {}) {
+  if (!unit?.ai) tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind, recipient,
+    duration:options.duration ?? tacticalNoticeTicks, readyAt:options.immediate ? tacticalTick : undefined});
 }
 
 function clearCombatNotices() {
@@ -345,8 +346,11 @@ function tickCombatNotices() {
   const readyUnit = activeTacticalInfo?.unit;
   const orbitalPilot = orbitalDisplayPilot();
   const wrongRecipient = activeTacticalInfo?.recipient && activeTacticalInfo.recipient !== orbitalPilot;
+  if (wrongRecipient && activeTacticalInfo.recipient.hp > 0) {
+    tacticalInfoQueue.unshift({...activeTacticalInfo, sound:false});
+  }
   if (activeTacticalInfo && (wrongRecipient || (readyUnit && (readyUnit !== orbitalPilot || !orbitalReady(readyUnit))) ||
-      ++activeTacticalInfo.age >= tacticalNoticeTicks + activeTacticalInfo.exit)) {
+      ++activeTacticalInfo.age >= activeTacticalInfo.duration + activeTacticalInfo.exit)) {
     activeTacticalInfo = null;
     $('combatNotice').hidden = true;
   }
@@ -361,11 +365,13 @@ function tickCombatNotices() {
     if (info.recipient?.hp <= 0 || (info.unit && (info.unit.ai || !orbitalReady(info.unit)))) continue;
     if (info.title === 'TARGET PROTECTED' && typeof missionState !== 'undefined' && missionState?.commandUnlocked) continue;
     const [entrance, exit] = windMotionReduced() ? [0, 0] : combatNoticeMotion[info.kind];
-    activeTacticalInfo = {...info, age: entrance ? -entrance : 0, entrance, exit};
+    const startAge = entrance ? -entrance : 0;
+    activeTacticalInfo = {...info, age: Math.max(info.age ?? startAge, startAge), entrance, exit};
     const panel = $('combatNotice');
     panel.dataset.kind = info.kind;
     panel.dataset.orbital = String(!!info.unit);
     panel.dataset.recovery = String(!!info.recipient);
+    panel.dataset.recoveryEmpty = String(!!info.recipient && info.duration < tacticalNoticeTicks);
     panel.style.setProperty('--notice-color', info.color);
     $('combatNoticeHeading').textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
       info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : info.recipient ? 'FIELD RECOVERY SYSTEM' : 'LOGISTICS SUPPORT';
@@ -405,9 +411,9 @@ function drawCombatNotice() {
   if (panel.style.top !== nextTop) panel.style.top = nextTop;
   if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
   panel.style.visibility = windWarning ? 'hidden' : '';
-  const {age, entrance, exit} = activeTacticalInfo;
+  const {age, entrance, exit, duration} = activeTacticalInfo;
   const activation = age < 0 ? 1 + age / entrance :
-    age >= tacticalNoticeTicks ? 1 - (age - tacticalNoticeTicks) / exit : 1;
+    age >= duration ? 1 - (age - duration) / exit : 1;
   const opacity = activation * activation * (3 - 2 * activation);
   panel.style.setProperty('--notice-activation', opacity);
   panel.style.setProperty('--notice-glow', entrance && age < 8 ? (2 + 9 * opacity) + 'px' : '0px');

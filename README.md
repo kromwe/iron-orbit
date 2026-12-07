@@ -12,6 +12,10 @@ Run `node tests/fortress-assault.cjs` for mission regression checks. Add `--simu
 
 Select ammunition with a tap or click. Hold on touch or hover on desktop for a temporary explanation. The ⓘ button opens details that stay open until dismissed with an outside press, Escape, or a battle transition. Cards identify empty ammunition and destroyed mounts. Weapon information stays available in either state.
 
+## Battlefield recovery
+
+A surviving human pilot dispatches a recovery drone for each defeated enemy mech. The chance of usable salvage rises from 15% at full health toward 60% as health falls. The drone returns after 4.5 seconds of unpaused simulation and delivers any reward without consuming a turn. Manual checkpoints preserve pending recoveries.
+
 ## Tactical aiming and atmosphere
 
 The cyan dotted arc uses neutral gravity and zero wind. Its pulsing reticle marks the first hit on the current terrain under those reference conditions. Actual shots respond to wind and local gravity. The Environmental Scan shows gravity and wind on deployment. The initial scan settles into the corresponding HUD cells. Later shifts expand the wind cell to compare previous and current conditions while combat remains available.

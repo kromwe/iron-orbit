@@ -93,9 +93,9 @@ const fieldManualSections = [
     'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
-    'Each enemy mech destroyed by a surviving human pilot has one independent 15% salvage chance after the attack resolves. Salvage can recover specialist ammunition, repair one damaged electronic system, or do both.',
-    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, with no health recovery. If the selected reward is unavailable, salvage can substitute the other reward. Salvage is automatic and uses no turn.',
-    'A manual checkpoint keeps recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
+    'After each eligible kill, a surviving human pilot dispatches a recovery drone. Salvage chance rises from 15% at full health toward 60% at critical health. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
+    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, with no health recovery. If the selected reward is unavailable, salvage can substitute the other reward. The drone works without using a turn and awards salvage when it docks. If the battle ends first, pending rewards for surviving human pilots are settled silently.',
+    'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
   ])],
   ['Fortress Assault', () => manualParagraphs([
     'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
