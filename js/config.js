@@ -8,7 +8,7 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
-const environmentAssetVersion = '2.12.0.12.4';
+const environmentAssetVersion = '2.12.0.12.5';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -38,7 +38,7 @@ const environmentDefinitions = {
   'Lunar frontier': planetaryEnvironment('lunar', 'SELENE-7', .5, ['#05091c','#28354c','#686b80']),
   Frozen: planetaryEnvironment('frozen', 'BOREALIS', .82, ['#1a3045','#b6d5e4','#6e92a9'], 'snow'),
   Volcanic: planetaryEnvironment('volcanic', 'PYRA', 1.15, ['#302026','#af725a','#69413a'], 'embers'),
-  Alien: planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores')
+  Alien: {...planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores'), classification:'Alien Landscape'}
 };
 const campaignBiomes = Object.keys(environmentDefinitions);
 // Legacy menu/story consumers retain the existing biome keys and palette tuples.
@@ -94,7 +94,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.12.0.12.4';
+  return './assets/images/weapons/' + slug + '.png?v=2.12.0.12.5';
 }
 
 
@@ -141,3 +141,6 @@ const supplyTuning = {eligibleFraction: .35, minRepairPercent: 5, maxRepairPerce
 function splashReach(radius) {
   return radius + 22;
 }
+
+// Exclusive salvage outcome weights in basis points (total: 10,000).
+const salvageOdds = {none:8500, ammunition:900, repair:450, combined:150};

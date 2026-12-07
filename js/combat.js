@@ -107,8 +107,9 @@ function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {
 const defeatedThisAttack = new Set();
 
 function applyMechHitPoints(unit, damage) {
+  const wasAlive = unit.hp > 0;
   unit.hp -= damage;
-  if (unit.hp <= 0) defeatedThisAttack.add(unit);
+  if (wasAlive && unit.hp <= 0) defeatedThisAttack.add(unit);
 }
 
 function impact(shot, directHit = null, structure = null) {
@@ -404,11 +405,73 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
   }
 }
 
-function repairElectronicSystems(unit) {
+function repairElectronicSystems(unit, requested = electronicSystems) {
   if (!unit.failedSystems) return [];
-  const repaired = unit.failedSystems.filter(id => electronicSystems.includes(id));
-  unit.failedSystems = unit.failedSystems.filter(id => !electronicSystems.includes(id));
+  const repaired = unit.failedSystems.filter(id => electronicSystems.includes(id) && requested.includes(id));
+  unit.failedSystems = unit.failedSystems.filter(id => !repaired.includes(id));
   return repaired.map(id => componentName(unit, id));
+}
+
+const salvageSeed = new Uint32Array(1);
+if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(salvageSeed);
+else salvageSeed[0] = Date.now();
+const salvageWeight = Object.values(salvageOdds).reduce((sum, weight) => sum + weight, 0);
+
+function salvageRandom() {
+  // A separate stream keeps salvage rolls and selections out of battle RNG.
+  salvageSeed[0] = Math.imul(salvageSeed[0], 1664525) + 1013904223;
+  return salvageSeed[0] / 2 ** 32;
+}
+
+function recoverSalvageAmmo(unit, random, ammunition) {
+  const weapons = arsenal(unit);
+  const slots = unit.ammo.map((rounds, slot) => slot > 0 && rounds < weapons[slot][3] &&
+    !weaponMountOffline(unit, slot) ? slot : 0).filter(Boolean);
+  if (!slots.length) return false;
+  const slot = slots[Math.floor(random() * slots.length)];
+  const [name, , , capacity] = weapons[slot];
+  const rounds = Math.min(random() < .5 ? 1 : 2, capacity - unit.ammo[slot]);
+  unit.ammo[slot] += rounds;
+  ammunition.set(name, (ammunition.get(name) ?? 0) + rounds);
+  return true;
+}
+
+function recoverSalvageSystem(unit, random, repairs) {
+  const failed = electronicSystems.filter(id => systemOffline(unit, id));
+  if (!failed.length) return false;
+  const [repaired] = repairElectronicSystems(unit, [failed[Math.floor(random() * failed.length)]]);
+  repairs.push(repaired.toUpperCase() + ' RESTORED');
+  const failures = systemsFailures.get(unit)?.filter(name => name !== repaired);
+  if (failures?.length) systemsFailures.set(unit, failures);
+  else systemsFailures.delete(unit);
+  return true;
+}
+
+function resolveBattleSalvage(attacker, random = salvageRandom) {
+  if (!defeatedThisAttack.size) return;
+  const defeatedMechs = [...defeatedThisAttack];
+  defeatedThisAttack.clear();
+  if (!attacker || attacker.ai || attacker.hp <= 0) return;
+  const ammunition = new Map(), repairs = [];
+  const ammoCutoff = salvageOdds.none + salvageOdds.ammunition;
+  const repairCutoff = ammoCutoff + salvageOdds.repair;
+  for (const defeated of defeatedMechs) {
+    if (defeated === attacker) continue;
+    const roll = Math.floor(random() * salvageWeight);
+    if (roll < salvageOdds.none) continue;
+    if (roll < ammoCutoff) {
+      recoverSalvageAmmo(attacker, random, ammunition) || recoverSalvageSystem(attacker, random, repairs);
+    } else if (roll < repairCutoff) {
+      recoverSalvageSystem(attacker, random, repairs) || recoverSalvageAmmo(attacker, random, ammunition);
+    } else {
+      recoverSalvageAmmo(attacker, random, ammunition);
+      recoverSalvageSystem(attacker, random, repairs);
+    }
+  }
+  const details = [...Array.from(ammunition, ([name, rounds]) => '+' + rounds + ' ' + name), ...repairs];
+  if (details.length && !over) {
+    queueTacticalInfo('SALVAGE RECOVERED', details.join('\n'), '#91e9a1', '▣', true, null, 'info', attacker);
+  }
 }
 
 const historyStride = 6;

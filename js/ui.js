@@ -113,6 +113,7 @@ function finish() {
       (typeof enemyAim !== 'undefined' && enemyAim) ||
       (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
   busy = false;
+  const attacker = units[turn];
   if (mode === 'fortress') settleFortressAttack();
   const alive = units.filter(unit => unit.hp > 0);
   const outcome = mode === 'fortress' ? missionOutcome() : null;
@@ -135,14 +136,14 @@ function finish() {
       completeWindRound();
     }
   }
+  if (over && outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
+  resolveBattleSalvage(attacker);
   flushSystemsWarning();
   if (over) {
     orbitalAim = null;
     resetAtmosphere();
-    if (outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
     sync();
   } else initializeTurn();
-  defeatedThisAttack.clear();
   schedule();
 }
 

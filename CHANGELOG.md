@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12.5 — Planetary Intelligence and Battlefield Salvage
+
+- Add a planetary instrument to the deployment scan and shorten its readable hold from 240 to 210 ticks.
+- Roll automatic salvage after eligible human kills. Recover specialist rounds or repair electronics, with private logistics notifications and manual checkpoint support. Unused salvaged rounds carry forward with other ammunition.
+- Update the offline release to cache v42.
+
 ## v2.12.0.12.4 — Combat Flow and Environment Corrections
 
 - Deploy directly from Campaign New Game and visit all seven environments before repeating in new campaigns.

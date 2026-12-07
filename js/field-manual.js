@@ -85,12 +85,17 @@ function manualAtmosphere() {
 const fieldManualSections = [
   ['Quick Start', () => `<ol>
     <li>Choose Campaign, Local Multiplayer or Fortress Assault. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
-    <li>Review the mission briefing when shown, then deploy. Read starting gravity and wind in the Environmental Scan before the first turn.</li>
+    <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Game Modes', () => manualParagraphs([
     'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
     'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+  ])],
+  ['Battlefield Salvage', () => manualParagraphs([
+    'Each enemy mech destroyed by a surviving human pilot has one independent 15% salvage chance after the attack resolves. Salvage can recover specialist ammunition, repair one damaged electronic system, or do both.',
+    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, with no health recovery. If the selected reward is unavailable, salvage can substitute the other reward. Salvage is automatic and uses no turn.',
+    'A manual checkpoint keeps recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
   ])],
   ['Fortress Assault', () => manualParagraphs([
     'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
