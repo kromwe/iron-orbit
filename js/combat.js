@@ -420,6 +420,12 @@ const scavengerQueue = [];
 const scavengerQueueLimit = 7;
 const scavengerTiming = {launch:24, outbound:84, scan:60, inbound:84, dock:18};
 const scavengerDuration = Object.values(scavengerTiming).reduce((sum, ticks) => sum + ticks, 0);
+const scavengerLegTicks = scavengerTiming.outbound + scavengerTiming.scan;
+const recoveryReportTicks = 6 * 60;
+
+function scavengerExpeditionDuration(route) {
+  return scavengerDuration + (route.length - 1) * scavengerLegTicks;
+}
 
 function salvageRandom() {
   salvageSeed[0] = Math.imul(salvageSeed[0], 1664525) + 1013904223;
@@ -432,7 +438,7 @@ function scavengerChance(unit) {
 }
 
 function planScavengerRecovery(pilot, wreck, random) {
-  const operation = {pilot:units.indexOf(pilot), wreck:units.indexOf(wreck), age:0, outcome:'none'};
+  const operation = {wreck:units.indexOf(wreck), outcome:'none'};
   if (random() >= scavengerChance(pilot)) return operation;
   const {ammunition, repair, combined} = scavengerTuning.rewards;
   const choice = random() * (ammunition + repair + combined);
@@ -452,7 +458,7 @@ function recoverSalvageAmmo(unit, {weaponRoll, rounds}) {
   const [name, , , capacity] = weapons[slot];
   const recovered = Math.min(rounds, capacity - unit.ammo[slot]);
   unit.ammo[slot] += recovered;
-  return '+' + recovered + ' ' + name;
+  return {name, rounds:recovered};
 }
 
 function recoverSalvageSystem(unit, {systemRoll}) {
@@ -465,53 +471,71 @@ function recoverSalvageSystem(unit, {systemRoll}) {
   return repaired.toUpperCase() + ' RESTORED';
 }
 
-function deliverScavengerRecovery(operation, silent = false) {
-  const unit = units[operation.pilot];
+function deliverScavengerRecovery(expedition) {
+  const unit = units[expedition.pilot];
   if (!unit || unit.ai || unit.hp <= 0) return;
-  const rewards = [];
-  if (operation.outcome === 'ammunition') {
-    rewards.push(recoverSalvageAmmo(unit, operation) || recoverSalvageSystem(unit, operation));
-  } else if (operation.outcome === 'repair') {
-    rewards.push(recoverSalvageSystem(unit, operation) || recoverSalvageAmmo(unit, operation));
-  } else if (operation.outcome === 'combined') {
-    rewards.push(recoverSalvageAmmo(unit, operation), recoverSalvageSystem(unit, operation));
+  const ammunition = new Map(), repairs = [];
+  const ammo = operation => {
+    const reward = recoverSalvageAmmo(unit, operation);
+    if (!reward) return false;
+    const {name, rounds} = reward;
+    ammunition.set(name, (ammunition.get(name) ?? 0) + rounds);
+    return true;
+  };
+  const repair = operation => {
+    const reward = recoverSalvageSystem(unit, operation);
+    if (reward) repairs.push(reward);
+    return !!reward;
+  };
+  for (const operation of expedition.route) {
+    if (operation.outcome === 'ammunition') ammo(operation) || repair(operation);
+    else if (operation.outcome === 'repair') repair(operation) || ammo(operation);
+    else if (operation.outcome === 'combined') {
+      ammo(operation);
+      repair(operation);
+    }
   }
-  const detail = rewards.filter(Boolean).join('\n');
-  if (silent) return;
-  if (detail && (unit === units[turn] || unit === orbitalDisplayPilot())) sync();
+  const detail = [...Array.from(ammunition, ([name, rounds]) => '+' + rounds + ' ' + name), ...repairs].join('\n');
+  if (detail && !over && (unit === units[turn] || unit === orbitalDisplayPilot())) sync();
   queueTacticalInfo(detail ? 'SALVAGE RECOVERED' : 'SCAN COMPLETE',
     detail || 'No usable salvage recovered.\nDrone returned safely.',
-    detail ? '#91e9a1' : '#adc7da', '▣', true, null, 'info', unit,
-    {immediate:true, duration:detail ? tacticalNoticeTicks : 120});
+    detail ? '#91e9a1' : '#a8dcff', '▣', true, null, 'info', unit,
+    {immediate:true, duration:recoveryReportTicks});
 }
 
 function resolveBattleSalvage(attacker, random = salvageRandom) {
   for (let index = scavengerQueue.length - 1; index >= 0; index--) {
     if (units[scavengerQueue[index].pilot]?.hp <= 0) scavengerQueue.splice(index, 1);
   }
-  if (attacker && !attacker.ai && attacker.hp > 0) {
-    for (const defeated of defeatedThisAttack) {
-      if (defeated !== attacker && scavengerQueue.length < scavengerQueueLimit) {
-        scavengerQueue.push(planScavengerRecovery(attacker, defeated, random));
-      }
+  if (attacker && !attacker.ai && attacker.hp > 0 && defeatedThisAttack.size) {
+    const remaining = [...defeatedThisAttack].filter(unit => unit !== attacker);
+    const route = [];
+    let x = attacker.x;
+    while (remaining.length) {
+      remaining.sort((a,b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+      const wreck = remaining.shift();
+      route.push(planScavengerRecovery(attacker, wreck, random));
+      x = wreck.x;
     }
+    if (route.length) scavengerQueue.push({pilot:units.indexOf(attacker), age:0, route});
   }
   defeatedThisAttack.clear();
-  if (over) {
-    for (const operation of scavengerQueue.splice(0)) deliverScavengerRecovery(operation, true);
-  }
+}
+
+function scavengerMayFly() {
+  return !over || (typeof battleEnding !== 'undefined' && battleEnding?.age >= battleEndingTicks);
 }
 
 function tickScavenger() {
-  if (paused || over || !scavengerQueue.length) return;
-  const operation = scavengerQueue[0];
-  if (units[operation.pilot].hp <= 0) {
+  if (paused || !scavengerMayFly() || !scavengerQueue.length) return;
+  const expedition = scavengerQueue[0];
+  if (units[expedition.pilot].hp <= 0) {
     scavengerQueue.shift();
     return;
   }
-  if (++operation.age >= scavengerDuration) {
+  if (++expedition.age >= scavengerExpeditionDuration(expedition.route)) {
     scavengerQueue.shift();
-    deliverScavengerRecovery(operation);
+    deliverScavengerRecovery(expedition);
   }
 }
 
@@ -521,16 +545,27 @@ function restoreScavengerQueue(state) {
   const usedWrecks = new Set();
   const odds = value => Number.isFinite(value) && value >= 0 && value < 1;
   for (const record of state.scavengers.slice(0, scavengerQueueLimit)) {
-    if (!record || !Number.isInteger(record.pilot) || !Number.isInteger(record.wreck)) continue;
-    const {pilot, wreck, age, outcome, weaponRoll, rounds, systemRoll} = record;
+    if (!record || !Number.isInteger(record.pilot)) continue;
+    const {pilot, age} = record;
+    const route = Array.isArray(record.route) ? record.route : [record];
     if (!units[pilot] || units[pilot].ai || units[pilot].hp <= 0 ||
-        !units[wreck] || units[wreck].hp > 0 || usedWrecks.has(wreck) ||
-        !Number.isInteger(age) || age < 0 || age >= scavengerDuration || typeof outcome !== 'string' ||
-        (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome) ||
-          !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) continue;
-    usedWrecks.add(wreck);
-    scavengerQueue.push({pilot, wreck, age:scavengerQueue.length ? 0 : age, outcome,
-      ...(outcome === 'none' ? {} : {weaponRoll, rounds, systemRoll})});
+        !route.length || route.length + usedWrecks.size > scavengerQueueLimit ||
+        !Number.isInteger(age) || age < 0 || age >= scavengerExpeditionDuration(route)) continue;
+    const localWrecks = new Set();
+    const cleanRoute = [];
+    for (const stop of route) {
+      if (!stop) break;
+      const {wreck, outcome, weaponRoll, rounds, systemRoll} = stop;
+      if (!Number.isInteger(wreck) || !units[wreck] || units[wreck].hp > 0 ||
+          usedWrecks.has(wreck) || localWrecks.has(wreck) || typeof outcome !== 'string' ||
+          (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome) ||
+            !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) break;
+      localWrecks.add(wreck);
+      cleanRoute.push({wreck, outcome, ...(outcome === 'none' ? {} : {weaponRoll, rounds, systemRoll})});
+    }
+    if (cleanRoute.length !== route.length) continue;
+    for (const wreck of localWrecks) usedWrecks.add(wreck);
+    scavengerQueue.push({pilot, age:scavengerQueue.length ? 0 : age, route:cleanRoute});
   }
 }
 

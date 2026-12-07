@@ -76,11 +76,11 @@ function selectWind(previous = null) {
   return eligible[Math.floor(Math.random() * eligible.length)];
 }
 
-function resetAtmosphere() {
+function resetAtmosphere(preserveRecovery = false) {
   windWarning = 0;
   windHighlight = 0;
   windCuePending = false;
-  clearCombatNotices();
+  clearCombatNotices(preserveRecovery);
   referenceTick = 0;
   aimCache = undefined;
   $('windWarning').hidden = true;
@@ -297,15 +297,22 @@ function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', 
     duration:options.duration ?? tacticalNoticeTicks, readyAt:options.immediate ? tacticalTick : undefined});
 }
 
-function clearCombatNotices() {
-  tacticalInfoQueue.length = 0;
+function clearCombatNotices(preserveRecovery = false) {
+  if (preserveRecovery) {
+    for (let index = tacticalInfoQueue.length - 1; index >= 0; index--) {
+      if (!(tacticalInfoQueue[index].recipient?.hp > 0)) tacticalInfoQueue.splice(index, 1);
+    }
+    if (activeTacticalInfo?.recipient?.hp > 0) {
+      tacticalInfoQueue.unshift({...activeTacticalInfo, sound:false});
+    }
+  } else tacticalInfoQueue.length = 0;
   activeTacticalInfo = null;
   $('combatNotice').hidden = true;
 }
 
 function flushSystemsWarning() {
   if (over) {
-    clearCombatNotices();
+    clearCombatNotices(true);
     systemsFailures.clear();
     if (typeof missionEvents !== 'undefined') missionEvents.clear();
     return;
@@ -339,12 +346,13 @@ function flushSystemsWarning() {
 
 function tickCombatNotices() {
   tacticalTick++;
-  if (over || windWarning) {
-    if (over) clearCombatNotices();
+  if (windWarning) return;
+  if (over && !scavengerMayFly()) {
+    if (typeof battleEnding === 'undefined' || !battleEnding) clearCombatNotices();
     return;
   }
   const readyUnit = activeTacticalInfo?.unit;
-  const orbitalPilot = orbitalDisplayPilot();
+  const orbitalPilot = over ? units.find(unit => !unit.ai && unit.hp > 0) : orbitalDisplayPilot();
   const wrongRecipient = activeTacticalInfo?.recipient && activeTacticalInfo.recipient !== orbitalPilot;
   if (wrongRecipient && activeTacticalInfo.recipient.hp > 0) {
     tacticalInfoQueue.unshift({...activeTacticalInfo, sound:false});
@@ -355,7 +363,7 @@ function tickCombatNotices() {
     $('combatNotice').hidden = true;
   }
   while (!activeTacticalInfo) {
-    const ready = info => info.readyAt <= tacticalTick &&
+    const ready = info => (!over || info.recipient) && info.readyAt <= tacticalTick &&
       (!info.unit || !orbitalReady(info.unit) || info.unit === orbitalPilot) &&
       (!info.recipient || info.recipient.hp <= 0 || info.recipient === orbitalPilot);
     const warning = tacticalInfoQueue.findIndex(info => ready(info) && info.kind === 'warning');
@@ -371,7 +379,7 @@ function tickCombatNotices() {
     panel.dataset.kind = info.kind;
     panel.dataset.orbital = String(!!info.unit);
     panel.dataset.recovery = String(!!info.recipient);
-    panel.dataset.recoveryEmpty = String(!!info.recipient && info.duration < tacticalNoticeTicks);
+    panel.dataset.recoveryEmpty = String(!!info.recipient && info.title === 'SCAN COMPLETE');
     panel.style.setProperty('--notice-color', info.color);
     $('combatNoticeHeading').textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
       info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : info.recipient ? 'FIELD RECOVERY SYSTEM' : 'LOGISTICS SUPPORT';
@@ -379,7 +387,8 @@ function tickCombatNotices() {
     $('combatNoticeTitle').textContent = info.title === 'TARGET PROTECTED' ? 'COMMAND CENTER PROTECTED' :
       info.title === 'TARGET VULNERABLE' ? 'COMMAND CENTER VULNERABLE' : info.title;
     $('combatNoticeDetail').textContent = info.detail;
-    $('combatNoticeFooter').hidden = info.kind !== 'warning';
+    $('combatNoticeFooter').hidden = info.kind !== 'warning' && !info.recipient;
+    $('combatNoticeFooter').textContent = info.recipient ? 'DRONE DOCKED' : 'SYSTEM STATUS · OFFLINE';
     $('combatNoticeCharge').hidden = !info.unit;
     if (info.unit) $('combatNoticeCharge').value = info.unit.orbitalCharge;
     panel.hidden = false;

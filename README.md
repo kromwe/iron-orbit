@@ -14,7 +14,7 @@ Select ammunition with a tap or click. Hold on touch or hover on desktop for a t
 
 ## Battlefield recovery
 
-A surviving human pilot dispatches a recovery drone for each defeated enemy mech. The chance of usable salvage rises from 15% at full health toward 60% as health falls. The drone returns after 4.5 seconds of unpaused simulation and delivers any reward without consuming a turn. Manual checkpoints preserve pending recoveries.
+A surviving human pilot dispatches one R-7 drone per attack with an eligible kill. The drone visits each wreck and docks once. The chance of usable salvage rises from 15% at full health toward 60% as health falls. A single-wreck flight takes 4.5 seconds of unpaused simulation. Each additional wreck adds 2.4 seconds. Combat continues during recovery. After victory, pending expeditions finish and docking reports play before the combat report. Manual checkpoints preserve pending recoveries.
 
 ## Tactical aiming and atmosphere
 

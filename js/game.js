@@ -73,6 +73,7 @@ Promise.all([
   ...chassisAssets.flat().map(asset => asset.ready),
   ...landscapeAssets.map(([, asset]) => asset.ready),
   supplyAsset.ready,
+  ...loadScavengerArt(),
   ...loadMissionArt(),
 ]).then(() => {
   if (document.documentElement.hasAttribute('data-release-load-failed')) return;

@@ -8,7 +8,7 @@ function checkpoint() {
     terrain, terrainScars: terrainScarsFor(terrain), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     enemyOrbital: {...enemyOrbital},
-    ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(operation=>({...operation}))} : {}),
+    ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route})=>({pilot,age,route:route.map(stop=>({...stop}))}))} : {}),
     weapon: +$('weapon').value,
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
   };
