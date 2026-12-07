@@ -263,7 +263,9 @@ function orbitalDamageAt(unit, x) {
 function tickOrbital() {
   const beam = orbitalBeam;
   if (!beam || paused) return;
-  if (++beam.age === orbital.authorization) {
+  beam.age++;
+  if (beam.age === orbital.authorization) playOrbitalSound(true);
+  if (beam.age === orbital.impactVisual) {
     const attacker = units[turn];
     const fortress = typeof missionState !== 'undefined' && missionState;
     let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
@@ -282,10 +284,7 @@ function tickOrbital() {
     normalizeAimAngles();
     beam.groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
     notice = 'Orbital Strike · ' + total + ' damage';
-    playOrbitalSound(true);
     sync();
-  }
-  if (beam.age === orbital.impactVisual) {
     effects.push({x:beam.x,y:beam.y,w:3,r:66,profile:orbitalEffect,age:0,life:64,groundImpact:beam.groundImpact});
     kickCombatShake(8);
     playOrbitalSound('impact');

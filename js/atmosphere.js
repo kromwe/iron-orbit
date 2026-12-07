@@ -13,6 +13,8 @@ let reducedWindMotion;
 let activeTacticalInfo;
 let tacticalTick = 0;
 const combatNoticeDelay = 75;
+const atmosphereEntrance = 14;
+const combatNoticeMotion = {warning: [8, 14], info: [14, 14], enemy: [10, 10]};
 const tacticalInfoQueue = [];
 
 // Draw and target the same four cells in the original 1100 × 510 coordinate space.
@@ -108,14 +110,17 @@ function showWindWarning(initial) {
   windWarning = 1;
 
   $('windBriefingSlot').hidden = false;
-  $('atmosphereFooter').textContent = 'BALLISTIC CONDITIONS UPDATED';
-  $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'ATMOSPHERIC UPDATE';
+  $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
   $('gravityBriefing').hidden = !initial;
   $('gravityWarningValue').textContent = gravityReadout();
   const conditions = battleWindConditions();
   const overlay = $('windWarning');
   overlay.style.setProperty('--wind-color', conditions.color);
-  $('windWarningValue').textContent = conditions.text;
+  $('windSensorArrow').textContent = conditions.vacuum ? '⊘' : conditions.arrow;
+  $('windWarningValue').textContent = conditions.vacuum ? 'VACUUM' : conditions.speed + ' km/h';
+  $('windWarningDetail').textContent = conditions.vacuum ? 'NO ATMOSPHERE' :
+    (conditions.arrow === '←' ? 'LEFT' : conditions.arrow === '→' ? 'RIGHT' : 'NO DIRECTION') +
+    ' · ' + conditions.severity.toUpperCase();
   $('windWarningBars').dataset.level = conditions.level;
   $('windWarningBars').hidden = !!conditions.vacuum;
   overlay.hidden = false;
@@ -141,9 +146,12 @@ function tickAtmosphere() {
 
 function animateBriefingReading(id, destination, eased, opacity) {
   const reading = $(id);
-  const group = reading.parentElement;
-  if (group.hidden) return;
-  const origin = group.getBoundingClientRect();
+  if (reading.parentElement.hidden) return;
+  const group = reading;
+  // Layout offsets are stable while the reading itself is in flight.
+  const slot = group.parentElement.getBoundingClientRect();
+  const origin = {left: slot.left + group.offsetLeft, top: slot.top + group.offsetTop,
+    width: group.offsetWidth, height: group.offsetHeight};
   const x = destination.x - origin.left - origin.width / 2;
   const y = destination.y - origin.top - origin.height / 2;
   const scale = Math.min(destination.width / origin.width, destination.height / origin.height, 1);
@@ -155,15 +163,19 @@ function drawAtmosphere() {
   if (!windWarning) return;
   const overlay = $('windWarning');
   const reduce = windMotionReduced();
-  const transition = clamp((windWarning - 1 - tacticalNoticeTicks) / (reduce ? 12 : tacticalNoticeFadeTicks), 0, 1);
+  const age = windWarning - 1;
+  const entrance = reduce ? 1 : clamp(age / atmosphereEntrance, 0, 1);
+  const transition = clamp((age - (reduce ? 0 : atmosphereEntrance) - tacticalNoticeTicks) / (reduce ? 12 : tacticalNoticeFadeTicks - atmosphereEntrance), 0, 1);
   const progress = reduce ? 0 : transition;
   const eased = progress * progress * (3 - 2 * progress);
   const visible = reduce ? 1 - transition : 1;
   const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
   const canvas = C.getBoundingClientRect();
-  animateBriefingReading('gravityBriefingReading', hudCellCenter('gravity', canvas), eased, visible * fadeOut);
-  animateBriefingReading('windBriefingReading', hudCellCenter('wind', canvas), eased, visible * fadeOut);
-  overlay.style.setProperty('--frame-opacity', visible * (1 - eased));
+  overlay.style.setProperty('--scan-top', canvas.top + canvas.height / 2 + 'px');
+  overlay.style.setProperty('--scan-activation', entrance);
+  animateBriefingReading('gravityBriefingReading', hudCellCenter('gravity', canvas), eased, entrance * visible * fadeOut);
+  animateBriefingReading('windBriefingReading', hudCellCenter('wind', canvas), eased, entrance * visible * fadeOut);
+  overlay.style.setProperty('--frame-opacity', entrance * visible * (1 - eased));
 }
 
 function referenceTrajectory(unit, slot) {
@@ -247,7 +259,8 @@ function tickCombatNotices() {
     return;
   }
   const readyUnit = activeTacticalInfo?.unit;
-  if (activeTacticalInfo && ((readyUnit && !orbitalReady(readyUnit)) || ++activeTacticalInfo.age >= tacticalNoticeTicks)) {
+  if (activeTacticalInfo && ((readyUnit && !orbitalReady(readyUnit)) ||
+      ++activeTacticalInfo.age >= tacticalNoticeTicks + activeTacticalInfo.exit)) {
     activeTacticalInfo = null;
     $('combatNotice').hidden = true;
   }
@@ -259,7 +272,8 @@ function tickCombatNotices() {
     const [info] = tacticalInfoQueue.splice(index,1);
     if (info.unit && !orbitalReady(info.unit)) continue;
     if (info.title === 'TARGET PROTECTED' && typeof missionState !== 'undefined' && missionState?.commandUnlocked) continue;
-    activeTacticalInfo = {...info, age:0};
+    const [entrance, exit] = windMotionReduced() ? [0, 0] : combatNoticeMotion[info.kind];
+    activeTacticalInfo = {...info, age: entrance ? -entrance : 0, entrance, exit};
     const panel = $('combatNotice');
     panel.dataset.kind = info.kind;
     panel.dataset.orbital = String(!!info.unit);
@@ -290,6 +304,10 @@ function drawCombatNotice() {
   if (panel.style.top !== nextTop) panel.style.top = nextTop;
   if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
   panel.style.visibility = windWarning ? 'hidden' : '';
-  panel.style.setProperty('--notice-glow', windMotionReduced() ? '0px' :
-    (1 + 3 * Math.abs(Math.sin(activeTacticalInfo.age / 21))) + 'px');
+  const {age, entrance, exit} = activeTacticalInfo;
+  const activation = age < 0 ? 1 + age / entrance :
+    age >= tacticalNoticeTicks ? 1 - (age - tacticalNoticeTicks) / exit : 1;
+  const opacity = activation * activation * (3 - 2 * activation);
+  panel.style.setProperty('--notice-activation', opacity);
+  panel.style.setProperty('--notice-glow', entrance && age < 8 ? (2 + 9 * opacity) + 'px' : '0px');
 }

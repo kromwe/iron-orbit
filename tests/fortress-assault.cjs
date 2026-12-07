@@ -258,9 +258,16 @@ for (const reduced of [false,true]) {
   finish();
   assert.equal(turn,1);
   assert.equal(windWarning,0);
+  assert.equal(activeTacticalInfo.age,reduced?0:-combatNoticeMotion.enemy[0]);
+  for(let i=0;i<(reduced?0:combatNoticeMotion.enemy[0]);i++)tickAtmosphere();
+  assert.equal(activeTacticalInfo.age,0);
   for(let i=0;i<239;i++)tickAtmosphere();
   assert.equal(activeTacticalInfo.title,'TARGET VULNERABLE');
   tickAtmosphere();
+  if(!reduced){
+    assert.equal(activeTacticalInfo.age,240);
+    for(let i=0;i<combatNoticeMotion.enemy[1];i++)tickAtmosphere();
+  }
   assert.equal(activeTacticalInfo,null);
 }
 console.log('Tactical alerts defer 75 ticks, hold 240, pause, stay below the HUD and do not lock combat.');
@@ -423,7 +430,8 @@ queueTacticalInfo('LOGISTICS UPDATE','Repairs and ammunition');
 flushSystemsWarning();
 for(let i=0;i<75;i++)tickAtmosphere();
 assert.equal(activeTacticalInfo.title,'TARGET PROTECTED');
-for(let i=0;i<tacticalNoticeTicks;i++)tickAtmosphere();
+const noticeDuration=tacticalNoticeTicks+activeTacticalInfo.entrance+activeTacticalInfo.exit;
+for(let i=0;i<noticeDuration;i++)tickAtmosphere();
 assert.equal(activeTacticalInfo.title,'LOGISTICS UPDATE');
 assert.equal(windWarning,0);
 console.log('Destruction messages honor actual shield state and timed combat information never overlaps.');
@@ -609,8 +617,11 @@ missionState.commandUnlocked=true;
 missionState.health.command=30;
 units[0].orbitalCharge=100;
 assert.ok(launchOrbital(734));
-for(let i=0;i<orbital.finish-1;i++)tickOrbital();
+for(let i=1;i<orbital.impactVisual;i++)tickOrbital();
+assert.equal(fortressHP('command'),30);
+tickOrbital();
 assert.equal(fortressHP('command'),0);
+for(let i=orbital.impactVisual;i<orbital.finish-1;i++)tickOrbital();
 finish();
 assert.equal(over,false);
 assert.equal(fortressVictoryStart,null);
@@ -625,7 +636,9 @@ const noticeCss=readFileSync(join(__dirname,'../css/game.css'),'utf8');
 assert.match(noticeCss,/#combatNotice \{[\s\S]*?pointer-events: none/);
 assert.match(noticeCss,/data-kind="warning"[\s\S]*?polygon\(16px/);
 assert.match(noticeCss,/data-kind="enemy"[\s\S]*?100% 50%/);
-assert.match(noticeCss,/#windWarningCard::before \{ border-radius:/);
+assert.match(noticeCss,/#windWarningCard::before \{[^}]*border-radius:/);
+assert.match(noticeCss,/repeating-conic-gradient/);
+assert.match(noticeCss,/scaleX\(calc\(\.12/);
 const noticeHtml=readFileSync(join(__dirname,'../index.html'),'utf8');
 assert.match(noticeHtml,/class="notice-icon"[\s\S]*?<svg/);
 run(`

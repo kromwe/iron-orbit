@@ -295,3 +295,7 @@ v2.12.0.2 uses a translucent shield sized to cover the entire visible installati
 In v2.12.0.3, the command center becomes targetable for damage once the radar, two turrets, shield generator, power generator and artillery collectively lose at least 60% of their starting HP. Command center HP is excluded. The threshold applies in both profiles and the salvo that crosses it never damages the still-locked command center. The objective panel reports progress and exposure. Shield protection continues under its own generator and power dependency.
 
 v2.12.0.4 gives each fortress weapon a visible aiming phase. A single surviving defense gun fires each enemy turn. Its shot leaves from the elevated barrel, with damage and difficulty values unchanged. Destruction alerts state the resulting disability. The command center uses PROTECTED terminology for the existing 60% requirement. Tactical messages remain fully readable for five simulation seconds before their dismissal or movement.
+
+### v2.12.0.10 presentation
+
+The Environmental Scan reports the real wind conditions and shows gravity at deployment. Tactical notices allow four seconds to read the content between transitions. The weapon cards identify depleted ammunition and destroyed mounts, with the same inspection controls for every card. Orbital Strike applies its existing damage and terrain excavation at the moment of visual impact, 1.8 seconds into the four-second sequence.

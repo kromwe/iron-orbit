@@ -65,7 +65,10 @@ for(let i=0;i<600;i++){initializeWind(); durations.add(windDuration); winds.add(
 assert.equal(soundCount,600);
 assert.equal(windWarning,1);
 assert.equal($('windWarningTitle').textContent,'INITIAL ATMOSPHERIC CONDITIONS');
-assert.equal($('windWarningValue').textContent,windConditions().text);
+assert.equal($('windWarningValue').textContent,windConditions().speed+' km/h');
+assert.equal($('windSensorArrow').textContent,windConditions().arrow);
+assert.ok($('windWarningDetail').textContent.includes(windConditions().severity.toUpperCase()));
+assert.equal($('windWarningBars').dataset.level,windConditions().level);
 assert.equal($('gravityWarningValue').textContent,'1.00 g');
 assert.equal($('gravityBriefing').hidden,false);
 const startingWind=wind, startingDuration=windDuration, startingRound=combatRound, startingSeed=seed;
@@ -101,7 +104,7 @@ for(const duration of durations){
   }
   assert.ok(Math.abs(wind-original)>=.003-1e-9);
   assert.equal(windWarning,1);
-  assert.equal($('windWarningTitle').textContent,'ATMOSPHERIC UPDATE');
+  assert.equal($('windWarningTitle').textContent,'WIND SHIFT DETECTED');
   assert.equal($('gravityBriefing').hidden,true);
   assert.equal(windRounds,0);
   const count=soundCount;
@@ -136,6 +139,18 @@ poly=originalPoly;
 const fitted={left:10,top:20,width:1100,height:800};
 assert.deepEqual(hudCellCenter('gravity',fitted),{x:469,y:194.5,width:190,height:39});
 assert.deepEqual(hudCellCenter('wind',fitted),{x:692,y:194.5,width:240,height:39});
+
+resetAtmosphere();
+biome='Lunar frontier';
+initializeWind();
+assert.equal($('windWarningValue').textContent,'VACUUM');
+assert.equal($('windWarningBars').hidden,true);
+assert.equal(wind,0);
+reducedWindMotion={matches:true};
+for(let i=0;i<tacticalNoticeTicks+11;i++)tickAtmosphere();
+assert.ok(windWarning);
+tickAtmosphere();
+assert.equal(windWarning,0);
 
 restoreWindDuration({windDuration:8,windRounds:6});
 assert.equal(windDuration,8); assert.equal(windRounds,6);
