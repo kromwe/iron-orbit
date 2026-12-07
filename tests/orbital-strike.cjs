@@ -70,6 +70,12 @@ for (const profile of ['development','standard']){
   units=profile==='development'?[make(120,100),make(700,100)]:units;
   units[0].orbitalCharge=100;
   paused=true;assert.equal(launchOrbital(700),false);paused=false;
+  assert.equal(toggleOrbitalAim(),true);
+  assert.ok(orbitalAim);
+  assert.equal(toggleOrbitalAim(),true);
+  assert.equal(orbitalAim,null);
+  assert.equal(units[0].orbitalCharge,100);
+  assert.equal(busy,false);
   assert.equal(launchOrbital(700),true);
   assert.equal(shots.length,0);
   assert.equal(units[0].orbitalUsed,true);
@@ -82,13 +88,20 @@ for (const profile of ['development','standard']){
   assert.ok(terrain[700]>400);
   assert.equal(orbitalBeam.x,700);
   assert.equal(wind,.018);assert.equal(gravity,.115);
-  for(let i=orbital.authorization;i<orbital.finish;i++)tickOrbital();
+  const damaged=units[1].hp, crater=JSON.stringify(terrain), credits=units[0].credits;
+  paused=true;tickOrbital();assert.equal(orbitalBeam.age,orbital.authorization);paused=false;
+  for(let i=orbital.authorization;i<orbital.finish-1;i++)tickOrbital();
+  assert.ok(orbitalBeam && busy);
+  tickOrbital();
+  assert.equal(units[1].hp,damaged);
+  assert.equal(JSON.stringify(terrain),crater);
+  assert.equal(units[0].credits,credits);
   assert.equal(orbitalBeam,null);
   busy=false;units[0].orbitalCharge=100;
   assert.equal(launchOrbital(700),false);
 }
 fresh();units[0].ai=true;units[0].orbitalCharge=100;
 takeAITurn(units[0]);assert.equal(orbitalBeam.x,units[1].x);
-assert.deepEqual(sounds,[false,true,false,true,false]);
+assert.deepEqual(sounds,[false,true,'impact',false,true,'impact',false]);
 `);
 console.log('Music labels, persistence and gain; Titan Breaker; orbital charge deduplication, authorization, beam, terrain and AI passed.');

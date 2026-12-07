@@ -199,3 +199,9 @@ Victory starts a 300-tick cinematic after the winning attack resolves. Eight sch
 Attack completion schedules combat alerts for 75 simulation ticks later. They display for 240 ticks in a pointer-transparent panel below the environmental HUD. Wind and gravity keep their existing presentation. Combat alerts do not participate in the wind briefing lock. Pause freezes the alert clock, and victory, deployment and checkpoint load clear transient notices.
 
 The foreground cinematic composites four cached procedural flame textures with existing smoke textures, debris and ground dust. It uses the same visual clock and five-second result gate.
+
+### Tactical presentation and Orbital Strike in v2.12.0.9
+
+Combat alerts retain the 75-tick delay and 240-tick display. Ready player warnings move ahead of pending intelligence and support cards. The existing atmospheric lock is separate from combat cards.
+
+Orbital Strike resolves damage and excavation once at tick 42. The existing beam state holds the turn until tick 240, so a strike that wins a fortress battle finishes before the five-second destruction sequence begins. New effects are cosmetic. The HUD and pointer transform are outside the world shake transform. Temporary effects are excluded from checkpoints.

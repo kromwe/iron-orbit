@@ -115,7 +115,6 @@ function impact(shot, directHit = null, structure = null) {
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     unit.hp -= actual;
-    if (typeof recordTacticalDamage === 'function') recordTacticalDamage(unit, actual);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
@@ -127,6 +126,7 @@ function impact(shot, directHit = null, structure = null) {
   }
   normalizeAimAngles();
   notice = name + ' · ' + total + ' damage';
+  kickCombatShake([1,3,2,2,4][w]);
   const groundImpact = excavateTerrain(x, y, radius, w, profile.terrain);
   effects.push({x, y, w, r: radius, profile, age: 0, life: [38, 65, 28, 65, 75][w], groundImpact});
   // Preserve the baseline RNG calls and particle timing.
@@ -188,11 +188,22 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
     r, dir, turret, len:((turret ? 24 : 25) + 2) * scale - 2};
 }
 
-const orbital = {radius: 76, core: 14, authorization: 42, finish: 77};
+const orbital = {radius: 76, core: 14, authorization: 42, impactVisual: 108, finish: 240};
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
 let orbitalAttack, orbitalAim = null, orbitalBeam = null;
 
+let combatShake = null;
+
+function kickCombatShake(strength) {
+  const now = typeof mechVisualTick === 'number' ? mechVisualTick : 0;
+  // Keep the strongest remaining impulse rather than summing split pellets.
+  if (!combatShake || strength >= combatShake.strength * Math.max(0,1 - (now - combatShake.start) / 24)) {
+    combatShake = {strength, start:now};
+  }
+}
+
 function resetOrbital() {
+  combatShake = null;
   orbitalAttack = undefined;
   orbitalAim = null;
   orbitalBeam = null;
@@ -208,7 +219,7 @@ function chargeOrbital(attacker, defender, direct, damage) {
   const previousCharge = attacker.orbitalCharge || 0;
   attacker.orbitalCharge = Math.min(100, (attacker.orbitalCharge || 0) + improvement + (defender.hp === 0 ? 25 : 0));
   if (!attacker.ai && previousCharge < 100 && orbitalReady(attacker) && typeof queueTacticalInfo === 'function') {
-    queueTacticalInfo('ORBITAL SUPPORT READY', 'Orbital Strike is ready to target.', '#79f5e2', '◎', false, attacker);
+    queueTacticalInfo('ORBITAL STRIKE READY', 'Satellite uplink established.', '#91e9a1', '◎', true, attacker, 'info');
   }
 }
 
@@ -218,6 +229,12 @@ function orbitalReady(unit) {
 
 function orbitalAvailable(unit) {
   return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && orbitalReady(unit);
+}
+
+function toggleOrbitalAim() {
+  if (!orbitalAvailable(units[turn])) return false;
+  orbitalAim = orbitalAim ? null : {x:W / 2};
+  return true;
 }
 
 function launchOrbital(x) {
@@ -245,7 +262,7 @@ function orbitalDamageAt(unit, x) {
 
 function tickOrbital() {
   const beam = orbitalBeam;
-  if (!beam) return;
+  if (!beam || paused) return;
   if (++beam.age === orbital.authorization) {
     const attacker = units[turn];
     const fortress = typeof missionState !== 'undefined' && missionState;
@@ -256,7 +273,6 @@ function tickOrbital() {
       if (damage <= 0) continue;
       const priorHP = unit.hp;
       unit.hp -= damage;
-      if (typeof recordTacticalDamage === 'function') recordTacticalDamage(unit, damage);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
@@ -264,11 +280,15 @@ function tickOrbital() {
       damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: unit.ai ? orbitalEffect.color : playerDamageColor});
     }
     normalizeAimAngles();
-    const groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
-    effects.push({x: beam.x, y: beam.y, w: 3, r: 66, profile: orbitalEffect, age: 0, life: 64, groundImpact});
+    beam.groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
     notice = 'Orbital Strike · ' + total + ' damage';
     playOrbitalSound(true);
     sync();
+  }
+  if (beam.age === orbital.impactVisual) {
+    effects.push({x:beam.x,y:beam.y,w:3,r:66,profile:orbitalEffect,age:0,life:64,groundImpact:beam.groundImpact});
+    kickCombatShake(8);
+    playOrbitalSound('impact');
   }
   if (beam.age >= orbital.finish) orbitalBeam = null;
 }
