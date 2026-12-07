@@ -440,6 +440,7 @@ function launchFortressAttack() {
   shots = [shot];
   playWeaponSound(profile, 'fire');
   notice = part.name + ' · Incoming fire';
+  updateCombatStatus();
   $('log').textContent = notice;
 }
 
@@ -454,14 +455,15 @@ function drawFortressStatus() {
     const y = fortressFrame(part).y - 9;
     const locked = part.id === 'command' && !missionState.commandUnlocked;
     const label = locked ? 'COMMAND · PROTECTED' : part.id.replace(/^turret/, 'turret ').toUpperCase();
-    g.lineWidth = 4;
-    g.strokeStyle = '#142230';
+    g.lineJoin = 'round';
+    g.lineWidth = 5;
+    g.strokeStyle = '#08121c';
     g.fillStyle = locked ? '#ffe594' : '#f2fbff';
     g.strokeText(label, part.x, y);
     g.fillText(label, part.x, y);
     if (locked) continue;
     g.fillStyle = '#172a36';
-    g.fillRect(part.x - 26, y + 4, 52, 4);
+    g.fillRect(part.x - 27, y + 3, 54, 6);
     g.fillStyle = fortressShielded() ? '#82ecff' : '#ffc080';
     g.fillRect(part.x - 26, y + 4, 52 * hp / fortressMaxHealth(part), 4);
   }

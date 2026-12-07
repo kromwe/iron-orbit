@@ -79,9 +79,11 @@ function fire(w = +$('weapon').value) {
   const [min, max] = range;
   const offsets = salvoOffsets(gun(u, w)[4]);
   const profile = weaponProfiles[gun(u, w)[0]];
+  const power = Math.min(u.power, maxFiringPower(u));
+  if (!u.ai) u.previousAim = {angle: u.angle, power};
   u.previousSalvo = [];
   shots = offsets.map((offset, member) => {
-    const shot = launch(u, clamp(u.angle + offset, min, max), Math.min(u.power, maxFiringPower(u)), w, u.facing);
+    const shot = launch(u, clamp(u.angle + offset, min, max), power, w, u.facing);
     shotVisuals.set(shot, {profile, member});
     const path = {points: [[Math.round(shot.x), Math.round(shot.y)]], impact: false};
     projectileHistory.set(shot, path);
@@ -381,6 +383,10 @@ function restoreComponentState(unit) {
   unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
     systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
   unit.power = Math.min(unit.power, maxFiringPower(unit));
+  const {angle, power} = unit.previousAim ?? {};
+  if (unit.ai || !Number.isFinite(angle) || angle < 0 || angle > 180 ||
+      !Number.isFinite(power) || power < 5 || power > 100) delete unit.previousAim;
+  else unit.previousAim = {angle, power};
   unit.previousSalvo = Array.isArray(unit.previousSalvo) ? unit.previousSalvo.slice(0, 3).flatMap(path => {
     if (!Array.isArray(path?.points)) return [];
     const points = path.points.slice(0, maxHistoryPoints).filter(point =>

@@ -12,14 +12,45 @@ function sync(selected = +$('weapon').value){
   updateSystemsStatus(controlUnit());
   $('battleDevMode').hidden = battleProfile !== 'development';
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('status').textContent=over?notice:mode==='fortress'?(turn?'FORTRESS DEFENSE':'FORTRESS ASSAULT'):`P${turn+1} ${u.ai?'CPU':'COMMAND'} · Battle ${round}`;$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');updateCombatStatus();$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('next').hidden=!(over&&mode==='campaign'&&units[0].hp>0&&round<(campaign?.length||8));$('log').textContent=notice;readouts();weaponStats();renderCards()}
 function weaponStats(){let w=+$('weapon').value,a=gun(controlUnit(),w);$('weaponStats').textContent=`${a[1]} HP max${a[4]===2?' × 3':''} · Blast ${a[2]} · ${weaponCategories[a[4]]}`;}
 function initializeTurn() {
   if (units[turn].ai) sync();
   else sync(0);
 }
 
-function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textContent=$('power').value+'%'}function finish() {
+function updateCombatStatus() {
+  const unit = units[turn];
+  const text = over ? notice : orbitalBeam ? 'ORBITAL STRIKE IN PROGRESS' :
+    shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN IN PROGRESS' :
+    unit.ai ? 'ENEMY TURN — TARGETING IN PROGRESS' :
+    mode === 'local' ? 'P' + (turn + 1) + ' TURN — WEAPONS AUTHORIZED' :
+    'YOUR TURN — WEAPONS AUTHORIZED';
+  if ($('status').textContent !== text) $('status').textContent = text;
+  const previous = controlUnit().previousAim;
+  $('previousShot').textContent = previous ? `LAST BALLISTIC SHOT · ${previous.angle}° / ${previous.power}%` : '';
+}
+
+function readouts() {
+  $('av').textContent = $('angle').value + '°';
+  $('pv').textContent = $('power').value + '%';
+  for (const id of ['angle', 'power']) {
+    const input = $(id);
+    $(id+'Minus').disabled = input.disabled || +input.value <= +input.min;
+    $(id+'Plus').disabled = input.disabled || +input.value >= +input.max;
+  }
+}
+
+function adjustAim(id, value) {
+  if (!inMatch || paused || busy || windWarning || over || units[turn].ai || $(id).disabled) return;
+  const unit = units[turn];
+  if (id === 'angle') setAimAngle(unit, value);
+  else unit.power = clamp(value, 5, maxFiringPower(unit));
+  $(id).value = unit[id];
+  readouts();
+}
+
+function finish() {
   if (paused || shots.length || orbitalBeam || windWarning ||
       (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
   busy = false;
@@ -52,9 +83,38 @@ function readouts(){$('av').textContent=$('angle').value+'°';$('pv').textConten
 }
 
 function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
-  if (inMatch && hasUnsavedProgress() &&
-      !confirm('Return to Mission Control? Unsaved progress will be lost.')) return;
+  if (inMatch && hasUnsavedProgress()) {
+    confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
+  } else leaveMatch();
+}
 
+function confirmBattleAction(title, message, button, accept) {
+  const dialog = $('confirmDialog');
+  if (dialog.open) return;
+  const origin = document.activeElement;
+  const freeze = !paused;
+  if (freeze) {
+    paused = true;
+    pauseAI();
+  }
+  $('confirmTitle').textContent = title;
+  $('confirmMessage').textContent = message;
+  $('confirmAccept').textContent = button;
+  dialog.returnValue = '';
+  dialog.addEventListener('close', () => {
+    const accepted = dialog.returnValue === 'accept';
+    if (freeze) {
+      paused = false;
+      last = performance.now();
+      if (!accepted) resumeAI();
+    }
+    if (accepted) accept();
+    else origin?.focus();
+  }, {once: true});
+  dialog.showModal();
+}
+
+function leaveMatch() {
   cancelAI();
   resetOrbital();
   firingVisual = null;
@@ -126,7 +186,7 @@ function loadManualCheckpoint() {
     $('pauseStatus').textContent = result.error;
     return;
   }
-  if (confirm('Load the manual save? The current battle will be replaced.')) applyCheckpoint(result);
+  confirmBattleAction('LOAD GAME', 'The current battle will be replaced by the manual save.', 'LOAD GAME', () => applyCheckpoint(result));
 }
 
 function localConfig(){let local=$('mode').value==='local';$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
@@ -289,21 +349,16 @@ function bindControls() {
   $('next').onclick = () => {round++;briefing(true)};
   $('fire').onclick = () => fire();
   bindOrbitalControls();
-  $('angle').oninput = () => {
-    if (paused || windWarning) return;
-    setAimAngle(units[turn], +$('angle').value);
-    $('angle').value = units[turn].angle;
-    readouts();
-  };
-  $('power').oninput = () => {
-    if (paused || windWarning) return;
-    units[turn].power = clamp(+$('power').value, 5, maxFiringPower(units[turn]));
-    readouts();
-  };
+  for (const id of ['angle', 'power']) {
+    $(id).oninput = () => adjustAim(id, +$(id).value);
+    $(id+'Minus').onclick = () => adjustAim(id, +$(id).value - 1);
+    $(id+'Plus').onclick = () => adjustAim(id, +$(id).value + 1);
+  }
   document.addEventListener('pointerdown', event => {
     if (!$('weaponIntel').contains(event.target) && !event.target.closest('.weaponInfoButton')) closeWeaponIntel();
   }, true);
   document.addEventListener('keydown', event => {
+    if ($('confirmDialog').open) return;
     if (event.key === 'Escape' && !$('weaponIntel').hidden) {
       event.preventDefault();
       closeWeaponIntel(weaponIntelPinned);

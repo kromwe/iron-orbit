@@ -7,6 +7,8 @@ const windSeverities = [
 let windDuration = 5;
 let windRounds = 0;
 let windWarning = 0;
+let windHighlight = 0;
+const windHighlightTicks = 90;
 let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
@@ -70,6 +72,7 @@ function selectWind(previous = null) {
 
 function resetAtmosphere() {
   windWarning = 0;
+  windHighlight = 0;
   clearCombatNotices();
   referenceTick = 0;
   aimCache = undefined;
@@ -107,13 +110,20 @@ function completeWindRound() {
 }
 
 function showWindWarning(initial) {
+  const conditions = battleWindConditions();
+  if (!initial && conditions.level < windSeverities.length - 1) {
+    windHighlight = windHighlightTicks;
+    updateWindIndicator();
+    playWindWarning();
+    return;
+  }
+  windHighlight = 0;
   windWarning = 1;
 
   $('windBriefingSlot').hidden = false;
   $('windWarningTitle').textContent = initial ? 'INITIAL ATMOSPHERIC CONDITIONS' : 'WIND SHIFT DETECTED';
   $('gravityBriefing').hidden = !initial;
   $('gravityWarningValue').textContent = gravityReadout();
-  const conditions = battleWindConditions();
   const overlay = $('windWarning');
   overlay.style.setProperty('--wind-color', conditions.color);
   $('windSensorArrow').textContent = conditions.vacuum ? '⊘' : conditions.arrow;
@@ -133,6 +143,7 @@ function windMotionReduced() {
 
 function tickAtmosphere() {
   if (paused) return;
+  if (windHighlight) windHighlight--;
   tickCombatNotices();
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
@@ -281,8 +292,10 @@ function tickCombatNotices() {
     $('combatNoticeHeading').textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
       info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : 'LOGISTICS SUPPORT';
     $('combatNoticeIcon').textContent = info.icon;
-    $('combatNoticeTitle').textContent = info.title;
+    $('combatNoticeTitle').textContent = info.title === 'TARGET PROTECTED' ? 'COMMAND CENTER PROTECTED' :
+      info.title === 'TARGET VULNERABLE' ? 'COMMAND CENTER VULNERABLE' : info.title;
     $('combatNoticeDetail').textContent = info.detail;
+    $('combatNoticeFooter').hidden = info.kind !== 'warning';
     $('combatNoticeCharge').hidden = !info.unit;
     if (info.unit) $('combatNoticeCharge').value = info.unit.orbitalCharge;
     panel.hidden = false;

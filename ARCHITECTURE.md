@@ -211,3 +211,7 @@ Orbital Strike resolves damage and excavation once at tick 42. The existing beam
 Tactical cards use simulation-driven entrance and exit phases around 240 fully readable ticks. The 75-tick post-attack delay and the total atmospheric lock remain the same. The scan computes separate wind and gravity destinations from the arena layout every frame during the transition. Reduced motion skips combat card transitions and fades the scan in place.
 
 Orbital authorization and firing audio remain at tick 42. At tick 108 a single branch resolves damage, component failures and terrain excavation alongside the main impact effects. The strike still ends at tick 240 and a winning fortress hit starts its destruction sequence after that point. The renderer keeps the 1100 × 510 world and uses localized Canvas gradients, deterministic sparks, and cached 256 px procedural fire and smoke. Fortress victory shares the fire cache.
+
+### Combat interface in v2.12.0.11
+
+Routine wind changes use a 90-tick HUD highlight separate from the atmospheric input lock. Deployment and severe shifts retain the existing full scan. The combat console derives turn and attack status from simulation state. Human units record the effective angle and power of their last ballistic salvo as optional checkpoint fields on each unit. Legacy saves may omit them. The confirmation dialog holds the existing pause state, or temporarily pauses simulation and AI when opened from the results screen.
