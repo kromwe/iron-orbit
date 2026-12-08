@@ -660,7 +660,7 @@ for(const profile of ['standard','development']){
     assert.equal(edges.at(-1),'#ffd19a');
     unit.hp=max/5;
     healthHUD(unit,turn+1);
-    assert.equal(texts.at(-1).text,Math.ceil(unit.hp)+' / '+max+' HP');
+    assert.equal(texts.at(-1).text,Math.ceil(unit.hp)+' / '+max+' · CRITICAL ARMOUR');
     assert.equal(tacticalReadouts.get(unit).from,1);
     assert.equal(tacticalReadouts.get(unit).target,.2);
     mechVisualTick+=10;

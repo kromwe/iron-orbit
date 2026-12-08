@@ -244,6 +244,10 @@ A queue of at most seven wrecks stores pilot and wreck indexes, elapsed simulati
 
 One attack schedules one nearest-first route with independent reward selections per wreck. The checkpoint stores the route and elapsed simulation ticks; completed scans and loaded state are derived from that progress. Old single-wreck saves migrate as single-stop routes. Docking revalidates each wreck's reward before issuing a consolidated report. At victory the existing cinematic runs first, then expeditions and their reports finish before the combat result appears. The battlefield remains locked throughout.
 
+### Concurrent battlefield recovery in v2.12.0.12.9
+
+The final-attack transition locks combat and starts the existing mech cinematic and scavenger simulation in parallel. The result screen waits for the cinematic timer, the expedition queue and recovery-specific reports, including their exits. The drone draws in front of the world effects. Each successful wreck can provide a 5% maximum-armour fallback, rounded to whole HP and capped at missing armour, when neither specialist ammunition nor electronic repairs can be delivered at docking. Checkpoints keep the existing HP field, route and predetermined outcomes.
+
 ### Tactical notification channels in v2.12.0.12.8
 
 Each wreck rolls independently using 30% plus 45 percentage points times the missing-health fraction, clamped to 30–75%. Pending checkpoint outcomes retain their original roll.

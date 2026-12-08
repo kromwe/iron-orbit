@@ -423,7 +423,7 @@ const scavengerQueueLimit = 7;
 const scavengerTiming = {launch:24, outbound:84, scan:60, inbound:84, dock:18};
 const scavengerDuration = Object.values(scavengerTiming).reduce((sum, ticks) => sum + ticks, 0);
 const scavengerLegTicks = scavengerTiming.outbound + scavengerTiming.scan;
-const recoveryReportTicks = 5 * 60;
+const recoveryReportTicks = 270;
 
 function scavengerExpeditionDuration(route) {
   return scavengerDuration + (route.length - 1) * scavengerLegTicks;
@@ -477,6 +477,7 @@ function deliverScavengerRecovery(expedition) {
   const unit = units[expedition.pilot];
   if (!unit || unit.ai || unit.hp <= 0) return;
   const ammunition = new Map(), repairs = [];
+  let armourRestored = 0;
   const ammo = operation => {
     const reward = recoverSalvageAmmo(unit, operation);
     if (!reward) return false;
@@ -490,13 +491,20 @@ function deliverScavengerRecovery(expedition) {
     return !!reward;
   };
   for (const operation of expedition.route) {
-    if (operation.outcome === 'ammunition') ammo(operation) || repair(operation);
-    else if (operation.outcome === 'repair') repair(operation) || ammo(operation);
+    let delivered;
+    if (operation.outcome === 'ammunition') delivered = ammo(operation) || repair(operation);
+    else if (operation.outcome === 'repair') delivered = repair(operation) || ammo(operation);
     else if (operation.outcome === 'combined') {
-      ammo(operation);
-      repair(operation);
+      const suppliedAmmo = ammo(operation);
+      delivered = repair(operation) || suppliedAmmo;
+    } else continue;
+    if (!delivered) {
+      const amount = Math.min(unit.max - unit.hp, Math.round(unit.max * scavengerTuning.fallbackArmour));
+      unit.hp += amount;
+      armourRestored += amount;
     }
   }
+  if (armourRestored) repairs.push('ARMOUR RESTORED · +' + armourRestored + ' HP');
   const detail = [...Array.from(ammunition, ([name, rounds]) => '+' + rounds + ' ' + name), ...repairs].join('\n');
   if (detail && !over && (unit === units[turn] || unit === orbitalDisplayPilot())) sync();
   queueTacticalInfo(detail ? 'SALVAGE RECOVERED' : 'SCAN COMPLETE',

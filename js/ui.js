@@ -13,14 +13,13 @@ function battlePresentationActive() {
 
 function tickBattleEnding() {
   if (!battleEnding || paused) return;
-  if (battleEnding.recovering) {
-    if (scavengerQueue.length || recoveryReportsPending()) return;
+  if (battleEnding.recovering && !scavengerQueue.length && !recoveryReportsPending()) {
     battleEnding.recovering = false;
     $('status').textContent = notice;
-    return;
   }
   const age = ++battleEnding.age;
   if (age >= battleEndingTicks) {
+    if (battleEnding.recovering) return;
     battleEnding = null;
     resultScreen();
     return;
@@ -46,7 +45,7 @@ function renderAfterAction(winner) {
     ['Chassis', 'P' + (units.indexOf(unit)+1) + ' · ' + types[unit.t][0]],
     ['Battlefield', worlds[biome][0] + ' / ' + biome],
     ['Full rounds before outcome', combatRound - 1],
-    ['Remaining health', Math.max(0, Math.ceil(unit.hp)) + ' / ' + unit.max + ' HP'],
+    ['Armour remaining', Math.max(0, Math.ceil(unit.hp)) + ' / ' + unit.max + ' HP'],
     [mode === 'fortress' ? 'Structures destroyed' : 'Other combatants destroyed', destroyed],
     ['Orbital Strike', unit.orbitalUsed ? 'Used' : 'Unused']
   ];
