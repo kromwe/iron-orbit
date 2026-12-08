@@ -2,7 +2,7 @@
 
 The battlefield Canvas supports up to 2× rendering resolution. Cached explosions, fire, smoke and Orbital Strike layering use the existing combat timing.
 
-Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and iPad. It offers a campaign, local multiplayer with optional computer opponents, and a solo Fortress Assault on Khepri IX. It runs from static files and uses Canvas 2D, Web Audio, and browser storage.
+Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and iPad. It offers a campaign, endless Arcade survival, and a standalone Fortress Assault on Khepri IX. It runs from static files and uses Canvas 2D, Web Audio, and browser storage.
 
 ## Fortress Assault
 
@@ -26,7 +26,7 @@ Run `node tests/tactical-aiming-wind.cjs` for muzzle, terrain, turn-wrap, schedu
 
 ## Combat profiles and Field Manual
 
-Standard combat triples chassis HP. Enable **DEV MODE** in Mission Control for original-armour battles. The choice is stored on the device and captured for each new local battle or campaign. A loaded checkpoint keeps its saved profile and HP.
+Standard combat triples chassis HP. Enable **DEV MODE** in Mission Control for original-armour battles. The choice is stored on the device and captured for each new Arcade run or campaign. A loaded checkpoint keeps its saved profile and HP.
 
 **INSTRUCTIONS** opens the offline Field Manual. Choose a topic in Contents and select Touch or Mouse / keyboard on the Controls page. Use Back or Escape to close the manual.
 

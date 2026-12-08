@@ -22,6 +22,58 @@ function startCampaign() {
   deploy();
 }
 
+let arcade = null;
+const arcadeCycle = battle => (battle - 1) % 5 + 1;
+
+function startArcade() {
+  campaign = null;
+  arcade = {combatProfile:menuCombatProfile(), recent:[], wins:0, fortresses:0, enemies:0};
+  deploy();
+}
+
+function advanceArcade() {
+  round++;
+  deploy(true);
+}
+
+function selectArcadeBiome() {
+  if (arcadeCycle(round) === 1) arcade.recent = [];
+  const chosen = pick(campaignBiomes.filter(name => !arcade.recent.includes(name)));
+  arcade.recent.push(chosen);
+  return chosen;
+}
+
+function arcadeRecord(wins) {
+  const key = 'ironOrbitArcadeBest.' + battleProfile;
+  try {
+    const saved = Number(localStorage.getItem(key)) || 0;
+    if (wins > saved) localStorage.setItem(key, String(wins));
+    return Math.max(wins,saved);
+  } catch {
+    return wins;
+  }
+}
+
+function recordArcadeOutcome(won, fortress) {
+  if (!fortress) arcade.enemies += units.slice(1).filter(unit => unit.hp <= 0).length;
+  if (won) {
+    arcade.wins++;
+    if (fortress) arcade.fortresses++;
+  }
+  arcadeRecord(arcade.wins);
+}
+
+function validArcadeCheckpoint(state) {
+  const run = state.arcade;
+  if (!run || !['development','standard'].includes(run.combatProfile) ||
+      run.combatProfile !== state.combatProfile ||
+      ![run.wins,run.fortresses,run.enemies].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      run.wins > state.round || run.fortresses > Math.floor(run.wins / 5) ||
+      !Array.isArray(run.recent) || run.recent.length !== Math.min(4,arcadeCycle(state.round))) return false;
+  return new Set(run.recent).size === run.recent.length && run.recent.every(name => campaignBiomes.includes(name)) &&
+    (arcadeCycle(state.round) === 5 || run.recent.at(-1) === state.biome);
+}
+
 function advanceCampaign() {
   if (!campaign) newCampaign();
   round++;

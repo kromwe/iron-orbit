@@ -10,6 +10,7 @@ function checkpoint() {
     enemyOrbital: {...enemyOrbital},
     ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route})=>({pilot,age,route:route.map(stop=>({...stop}))}))} : {}),
     weapon: +$('weapon').value,
+    ...(mode === 'arcade' ? {arcade} : {}),
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
   };
 }
@@ -50,7 +51,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign', 'fortress'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress', 'arcade'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -60,7 +61,8 @@ function validCheckpoint(state) {
       (state.campaign != null && (!Array.isArray(state.campaign.route) || !Array.isArray(state.campaign.choices))) ||
       (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state))) return false;
 
-  if ((state.mode === 'fortress' || state.mission != null) && !validMissionCheckpoint(state)) return false;
+  if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
+  if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
 
   return state.units.every(unit => unit &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
@@ -82,6 +84,7 @@ function applyCheckpoint({state, raw, error}) {
   if (paused) closePause(false);
   token++;
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
+  if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);
   if (typeof resetMission === 'function') {
     resetMission(state.mission?.type);

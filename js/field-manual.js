@@ -93,16 +93,16 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign, Local Multiplayer or Fortress Assault. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
+    <li>Choose Campaign, Arcade or Fortress Assault. Pick your chassis. Campaign and Arcade increase AI difficulty as you progress.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
-  ['Campaign and Local Multiplayer', () => manualParagraphs([
+  ['Campaign and Arcade', () => manualParagraphs([
     'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
-    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+    'Arcade is an endless survival run. Deploy immediately and fight four mech battles on different planets drawn from all seven, then assault the fortress on Khepri IX. Every fifth battle is a fortress assault. Select NEXT MISSION after each victory. Defeat ends the run and shows battles won, fortresses destroyed and enemy mechs destroyed. Personal bests are stored separately for DEV and Standard. Use a manual checkpoint to resume a run.'
   ])],
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
@@ -145,7 +145,7 @@ const fieldManualSections = [
   ['Settings and Development Mode', () => manualParagraphs([
     'Music Volume controls the theme in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
-    'The setting is stored on this device. New local battles and new campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
+    'The setting is stored on this device. New Arcade runs and campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]
 ];
 

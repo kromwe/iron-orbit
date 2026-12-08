@@ -219,7 +219,8 @@ function restoreEnemyOrbital(state) {
 }
 
 function enemyOrbitalAvailable(unit) {
-  return !unit.ai || (enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress');
+  return !unit.ai || (enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress' &&
+    !(typeof missionState !== 'undefined' && missionState));
 }
 
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
@@ -565,7 +566,7 @@ function tickScavenger() {
 
 function restoreScavengerQueue(state) {
   scavengerQueue.length = 0;
-  if (state.over || state.mode === 'fortress' || !Array.isArray(state.scavengers)) return;
+  if (state.over || state.mode === 'fortress' || state.mission || !Array.isArray(state.scavengers)) return;
   const usedWrecks = new Set();
   const odds = value => Number.isFinite(value) && value >= 0 && value < 1;
   for (const record of state.scavengers.slice(0, scavengerQueueLimit)) {
