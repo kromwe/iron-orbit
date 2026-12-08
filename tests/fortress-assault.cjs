@@ -19,7 +19,7 @@ let level='Medium', seed, checkpoints = new Map();
 const localStorage = {getItem:key=>checkpoints.get(key)??null, setItem:(key,value)=>checkpoints.set(key,value)};
 const elements=new Map();
 const $=id=>id==='diff'?{value:level}:elements.get(id)||
-  elements.set(id,{dataset:{},style:{setProperty(key,value){this[key]=value}},classList:{remove(){}}}).get(id);
+  elements.set(id,{dataset:{},style:{setProperty(key,value){this[key]=value}},classList:{remove(){},toggle(){}}}).get(id);
 sync=()=>{};
 schedule=()=>{};
 let armorSounds=0;
@@ -662,7 +662,8 @@ for(const profile of ['standard','development']){
     assert.equal(edges.at(-1),'#ffd19a');
     unit.hp=max/5;
     healthHUD(unit,turn+1);
-    assert.equal(texts.at(-1).text,Math.ceil(unit.hp)+' / '+max+' · CRITICAL ARMOUR');
+    assert.equal(texts.at(-1).text,Math.ceil(unit.hp)+' / '+max+' ARMOUR');
+    assert.match(texts.at(-3).text,/^PLAYER.*CRITICAL$/);
     assert.equal(tacticalReadouts.get(unit).from,1);
     assert.equal(tacticalReadouts.get(unit).target,.2);
     mechVisualTick+=10;

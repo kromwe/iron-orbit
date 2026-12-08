@@ -71,7 +71,7 @@ function manualWeapons() {
   </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
     <p>The Orbital Strike button glows when the strike is ready and available. In targeting, red means the strike can damage a hostile target. Pulsing yellow takes priority when it can damage your mech. Reduced motion keeps the colors static.</p>
-    <p>At READY, open Orbital Strike from the weapon row. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
+    <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
 
@@ -107,14 +107,14 @@ const fieldManualSections = [
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
     'Human aim starts at 5° and 5% each battle. If opponents are only to the left, the game clamps elevation to the legal range. The cockpit gauge places 0° on the left, 90° at the top and 180° on the right. Ballistic direction still follows the firing model.',
-    'Firing Output uses progressive segments and shows unavailable output after power damage. The orbital ring shows charge and link status. Targeting damage leaves manual aim available. The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
+    'The cockpit runs from Elevation and Firing Output through Tactical Status, Orbital Strike and Fire. Tactical Status shows readiness, component faults and the previous salvo. The Fire control depresses and flashes when a valid shot launches. Firing Output uses progressive segments and shows unavailable output after power damage. The orbital ring shows charge and link status. Targeting damage leaves manual aim available. The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],
   ['Atmospheric Conditions', manualAtmosphere],
   ['Chassis Guide', manualChassis],
   ['Weapons Guide', manualWeapons],
   ['Damage and Destruction', () => manualParagraphs([
-    'The armour meter shows current and maximum armour. Mechs at 25% or less display CRITICAL ARMOUR. At 50%, 25%, and 10% HP, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
+    'Battlefield identification shows PLAYER or HOSTILE above the chassis name and current and maximum armour. The segmented meter tracks armour. At 25% or less the identification line also shows CRITICAL. At 50%, 25%, and 10% HP, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
     'A lost targeting computer hides both arcs and their markers. A destroyed mount disables its specialist weapons. Power faults cap power at 75%. Communications faults block Orbital Strike.',
     `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero HP it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
