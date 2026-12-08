@@ -71,7 +71,7 @@ function manualWeapons() {
   </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
     <p>The Orbital Strike button glows when the strike is ready and available. In targeting, red means the strike can damage a hostile target. Pulsing yellow takes priority when it can damage your mech. Reduced motion keeps the colors static.</p>
-    <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. Orbital Weapons Command displays the actual battlefield X coordinate and the terrain impact Y coordinate. The console shows the strike radius, acquisition state, estimated damage and any protected structures. The satellite display does not affect the strike. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
+    <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. Orbital Weapons Command shows the current terrain, friendly and hostile contacts, the strike footprint and the satellite tracking line. The X coordinate is the reticle position and Y is the terrain impact position. A dashed line previews the target. An acquired target uses a bright link. The console shows the strike radius, acquisition state, estimated damage and any protected structures. The satellite display does not affect the strike. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
 
@@ -93,7 +93,7 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign, Arcade or Fortress Assault. Pick your chassis. Campaign and Arcade increase AI difficulty as you progress.</li>
+    <li>Choose Campaign or Arcade. Pick your chassis. Campaign and Arcade increase AI difficulty as you progress.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],

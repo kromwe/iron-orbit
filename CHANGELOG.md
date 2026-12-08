@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.6 — Orbital Tactical Display
+
+- Show the actual battlefield, unit contacts, fortress components and tracking beam in a split orbital command display. Remove player numbers from enemy targeting intelligence.
+- Offer Campaign and Arcade in Mission Control. Preserve legacy multiplayer and fortress checkpoints.
+- Update offline cache to v54.
+
 ## v2.12.0.13.5 — Holographic Cockpit and Orbital Weapons Command
 
 - Refine the five-panel cockpit and weapon cards with symmetric housings. Adjust elevation and power directly on the instruments.

@@ -169,7 +169,7 @@ function fortressBriefing() {
   $('storyA').onclick = () => {
     if ($('story').hidden) return;
     $('story').hidden = true;
-    deploy();
+    deploy(false,'fortress');
   };
   $('storyB').hidden = true;
   $('storyB').onclick = null;

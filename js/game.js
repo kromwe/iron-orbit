@@ -30,13 +30,13 @@ $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new 
 let combatRound=1;
 let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='campaign',biome='Highlands',token=0,notice='';
 
-function start(advance = false) {
+function start(advance = false, selectedMode = $('mode').value) {
   resetOrbital();
   battleEnding = null;
   firingVisual = null;
   cancelAI();
   token++;
-  mode = $('mode').value;
+  mode = selectedMode;
   if (!advance) round = 1;
   const isArcade = mode === 'arcade';
   battleProfile = isArcade ? arcade.combatProfile :
@@ -82,7 +82,7 @@ function start(advance = false) {
   notice = 'Deployment complete';
   initializeTurn();
 }
-let rndPhase=0,phase2=0;function deploy(advance=false){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance)}let last=0,acc=0;function loop(now=0){if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;tickAtmosphere();tickEnvironmentWeather();tickMechVisuals();tickScavenger();if(battleEnding)tickBattleEnding();if(missionState)tickFortressVisuals();if(busy){if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim)finish()}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;tickAtmosphere();tickEnvironmentWeather();tickMechVisuals();tickScavenger();if(battleEnding)tickBattleEnding();if(missionState)tickFortressVisuals();if(busy){if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim)finish()}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
