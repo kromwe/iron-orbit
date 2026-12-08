@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.2 — Controller and Combat Interface Refinements
+
+- Use vertical left-stick aiming, horizontal right-stick power, and progressive orbital reticle movement with LT precision.
+- Authorize Orbital Strike and advance a won campaign mission with one fresh A press. Start human aim at zero and require 5% power to fire.
+- Add orbital readiness and warning indicators and scale the R-7 scanning effects to each wreck. Update offline cache to v50.
+
 ## v2.12.0.13.1 — Controller Support and Field Manual
 
 - Add standard Gamepad API controls for menus, combat and Orbital Strike.

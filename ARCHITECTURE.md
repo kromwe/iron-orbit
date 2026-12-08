@@ -264,4 +264,4 @@ Impact flares, plume variants, material dust and the Orbital Strike spectrum are
 
 ### Controller input in v2.12.0.13.1
 
-A presentation loop polls one standard-mapped gamepad and waits for neutral input after connection, focus loss, scope changes and turn changes. It routes actions through the existing controls and combat guards. Modal focus takes precedence over battlefield controls. Orbital movement updates the shared targeting readout, while two separate A presses acquire and authorize the strike. Controller focus and prompts yield to pointer or keyboard input.
+A presentation loop polls one standard-mapped gamepad and waits for neutral input after connection, focus loss, scope changes and turn changes. It routes actions through the existing controls and combat guards. Modal focus takes precedence over battlefield controls. Orbital movement updates the shared targeting readout, while a fresh A press invokes the existing authorization control. Controller focus and prompts yield to pointer or keyboard input.

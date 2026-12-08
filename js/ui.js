@@ -2,7 +2,10 @@
 
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function resultScreen(){let el=$('result');el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress')fortressBriefing();else deploy()};}
+function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress')fortressBriefing();else deploy()};
+$('resultMenu').hidden = win && mode === 'campaign';
+if (wasHidden && advance && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
+}
 let battleEnding = null;
 const battleEndingTicks = 300;
 const battleExplosionTicks = [1, 44, 92, 146];
@@ -60,7 +63,7 @@ function renderAfterAction(winner) {
 function sync(selected = +$('weapon').value){
   normalizeAimAngles();
   const [min, max] = aimRange(controlUnit());
-  $('angle').min = min;
+  $('angle').min = parkedAim(controlUnit()) ? 0 : min;
   $('angle').max = max;
   updateOrbitalControl();
   updateSystemsStatus(controlUnit());
@@ -87,6 +90,7 @@ function updateCombatStatus() {
 }
 
 function readouts() {
+  $('fire').disabled = $('power').disabled || +$('power').value < minimumFiringPower;
   $('av').textContent = $('angle').value + '°';
   $('pv').textContent = $('power').value + '%';
   for (const id of ['angle', 'power']) {
@@ -99,9 +103,16 @@ function readouts() {
 function adjustAim(id, value) {
   if (!inMatch || paused || busy || windWarning || over || units[turn].ai || $(id).disabled) return;
   const unit = units[turn];
-  if (id === 'angle') setAimAngle(unit, value);
-  else unit.power = clamp(value, 5, maxFiringPower(unit));
-  $(id).value = unit[id];
+  if (id === 'angle') {
+    setAimAngle(unit, value);
+  } else {
+    unit.power = value < minimumFiringPower && value <= unit.power ? 0 :
+      clamp(value, minimumFiringPower, maxFiringPower(unit));
+    if (!parkedAim(unit)) setAimAngle(unit, unit.angle);
+  }
+  $('angle').min = parkedAim(unit) ? 0 : aimRange(unit)[0];
+  $('angle').value = unit.angle;
+  $('power').value = unit.power;
   readouts();
 }
 
@@ -440,7 +451,7 @@ function bindControls() {
       else openPause();
       return;
     }
-    if (!inMatch || paused || orbitalAim || $('fire').disabled ||
+    if (!inMatch || paused || orbitalAim || $('angle').disabled ||
         ['INPUT', 'SELECT', 'BUTTON'].includes(document.activeElement.tagName)) return;
     const u = units[turn];
     if (event.code === 'Space') {
@@ -449,14 +460,13 @@ function bindControls() {
       return;
     }
     switch (event.key) {
-      case 'ArrowLeft': setAimAngle(u, u.angle + 1); break;
-      case 'ArrowRight': setAimAngle(u, u.angle - 1); break;
-      case 'ArrowUp': u.power = clamp(u.power + 1, 5, maxFiringPower(u)); break;
-      case 'ArrowDown': u.power = clamp(u.power - 1, 5, maxFiringPower(u)); break;
+      case 'ArrowLeft': adjustAim('angle', u.angle + 1); break;
+      case 'ArrowRight': adjustAim('angle', u.angle - 1); break;
+      case 'ArrowUp': adjustAim('power', u.power + 1); break;
+      case 'ArrowDown': adjustAim('power', u.power - 1); break;
       default: return;
     }
     event.preventDefault();
-    sync();
   });
 }
 
@@ -513,7 +523,10 @@ function updateOrbitalIntelligence() {
   $('orbitalPositionReadout').textContent = x + ' / ' + (W - 1);
   $('orbitalLeft').disabled = x === 0;
   $('orbitalRight').disabled = x === W - 1;
-  $('orbitalAuthorize').disabled = !acquired || !orbitalAvailable(units[turn]);
+  const authorize = $('orbitalAuthorize');
+  const hostile = analysis.hostile.length > 0 || analysis.structures.some(contact => contact.damage > 0);
+  authorize.dataset.risk = orbitalAim.friendlyRisk ? 'friendly' : hostile ? 'hostile' : 'clear';
+  authorize.disabled = !acquired || !orbitalAvailable(units[turn]);
 }
 
 function cancelOrbitalTargeting() {

@@ -40,7 +40,9 @@ function bindGamepad() {
       const value = pad.axes[index] || 0;
       return Math.abs(value) > gamepadDeadzone ? value : 0;
     };
-    const angle = axis(0), power = -axis(3);
+    const angle = -axis(1), power = axis(2), reticle = axis(0);
+    const elapsed = clamp(now - (state.lastFrame ?? now), 0, 100);
+    state.lastFrame = now;
     const scope = controllerScope();
     const context = controllerContext(scope);
     if (state.scope !== scope || state.context !== context || state.token !== token || state.turn !== turn) {
@@ -52,14 +54,16 @@ function bindGamepad() {
     }
     const previous = state.buttons;
     state.buttons = buttons;
-    const active = buttons.some(Boolean) || angle || axis(1) || axis(2) || power;
+    const active = buttons.some(Boolean) || angle || reticle || axis(3) || power;
     if (!state.armed) {
       state.armed = !active;
       state.repeatKey = '';
       state.nextAim = 0;
+      state.reticle = null;
       if (!prompt.hidden) showControllerPrompt(prompt,scope,context);
       return;
     }
+    if (!reticle || context !== 'orbital') state.reticle = null;
     if (!active) {
       state.repeatKey = '';
       state.nextAim = 0;
@@ -82,14 +86,26 @@ function bindGamepad() {
       return;
     }
     state.repeatKey = '';
-    if (now < state.nextAim || (!angle && !power)) return;
+    if (context === 'orbital' && reticle) {
+      if (buttons[6]) {
+        state.reticle = null;
+        if (now >= state.nextAim) {
+          state.nextAim = now + 90;
+          setOrbitalTarget(orbitalAim.x + Math.sign(reticle),false);
+        }
+      } else {
+        const strength = (Math.abs(reticle) - gamepadDeadzone) / (1 - gamepadDeadzone);
+        if (state.reticle === null || Math.round(state.reticle) !== orbitalAim.x) state.reticle = orbitalAim.x;
+        state.reticle = clamp(state.reticle + Math.sign(reticle) * (18 + 532 * strength ** 2) * elapsed / 1000, 0, W - 1);
+        if (Math.round(state.reticle) !== orbitalAim.x) setOrbitalTarget(state.reticle,false);
+      }
+      return;
+    }
+    if (context !== 'combat' || now < state.nextAim || (!angle && !power)) return;
     state.nextAim = now + 55;
     const step = value => value ? Math.sign(value) * (buttons[6] ? 1 : Math.abs(value) > .76 ? 4 : 2) : 0;
-    if (context === 'orbital' && angle) setOrbitalTarget(orbitalAim.x + step(angle),false);
-    if (context === 'combat') {
-      if (angle) adjustAim('angle',+$('angle').value - step(angle));
-      if (power) adjustAim('power',+$('power').value + step(power));
-    }
+    if (angle) adjustAim('angle',+$('angle').value + step(angle));
+    if (power) adjustAim('power',+$('power').value + step(power));
   }
   requestAnimationFrame(poll);
 }
@@ -109,8 +125,8 @@ function controllerContext(scope) {
 function showControllerPrompt(prompt,scope,context) {
   const labels = {
     menu:'D-pad Navigate · ← / → Change · A Select · B Back',
-    combat:'Sticks Angle / Power · LT Fine · A Fire / Select · X Intel · Y Orbital · LB / RB Weapon',
-    orbital:'Left stick Target · LT Fine · A Acquire / Authorize · B Cancel',
+    combat:'Left ↑↓ Angle · Right ←→ Power · LT Fine · A Fire / Select · X Intel · Y Orbital · LB / RB Weapon',
+    orbital:'Left stick Target · LT Fine · A Authorize · B Cancel',
     intel:'X / B Close weapon information',
     locked:'Menu Pause'
   };
@@ -171,7 +187,7 @@ function controllerButton(button,scope,context) {
     if (scope === $('confirmDialog')) scope.querySelector('[value="cancel"]').click();
     else if (scope === $('fieldManual')) $('closeManual').click();
     else if (scope === $('pauseMenu')) closePause();
-    else if (scope === $('result')) $('resultMenu').click();
+    else if (scope === $('result') && !$('resultMenu').hidden) $('resultMenu').click();
     else if (scope === $('story')) {
       $('story').hidden = true;
       showMenu();
@@ -184,8 +200,8 @@ function controllerButton(button,scope,context) {
   if (context === 'locked') return;
   if (context === 'orbital') {
     if (button === 0) {
-      if (!orbitalAim.acquired) setOrbitalTarget(orbitalAim.x);
-      else $('orbitalAuthorize').click();
+      setOrbitalTarget(orbitalAim.x);
+      $('orbitalAuthorize').click();
     }
     return;
   }

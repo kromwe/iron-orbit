@@ -58,11 +58,11 @@ function start(advance = false) {
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const max = chassisMaxHealth(t, battleProfile);
     for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
+    const ai = mode === 'campaign' && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ai:mode === 'campaign' && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked,
-      angle:i === 0 ? 45 : 135, power:65
+      ai, angle:ai ? 135 : 0, power:ai ? 65 : 0
     });
   }
   if (missionState) units.push(fortressTurnSlot());

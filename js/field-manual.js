@@ -11,8 +11,8 @@ const controlProfiles = {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
       'Use the D-pad to move focus. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
-      'In combat, use the left stick for angle and right stick for power. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
-      'Y opens Orbital Strike when ready. Move the reticle with the left stick and hold LT for single-step moves. Read the friendly damage warning. Press A once to acquire the target, then release and press A again to authorize. B cancels.'
+      'In combat, move the left stick up to increase angle or down to decrease it. Move the right stick right to increase power or left to decrease it. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
+      'Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
     ]
   },
   'web-desktop': {
@@ -70,6 +70,7 @@ function manualWeapons() {
     <div><h4>Spread submunitions</h4><p>Hydra Rockets have their own submunition art. Twin Siege Cannons and Cluster Barrage share the other design. Each spread fires three simulated shots, so their impacts can land separately.</p></div>
   </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
+    <p>The Orbital Strike button glows when the strike is ready and available. In targeting, red means the strike can damage a hostile target. Pulsing yellow takes priority when it can damage your mech. Reduced motion keeps the colors static.</p>
     <p>At READY, open Orbital Strike from the weapon row. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Cancel preserves charge and the turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
@@ -105,6 +106,7 @@ const fieldManualSections = [
   ])],
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
+    'Human aiming controls start at zero each battle. Raise power to at least 5% before firing. If opponents are only to the left, the angle moves into the legal range when you begin aiming.',
     'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],

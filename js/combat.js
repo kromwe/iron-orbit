@@ -40,8 +40,14 @@ function setAimAngle(u, angle, [min, max] = aimRange(u)) {
   u.facing = aimFacing(u, u.angle);
 }
 
+const minimumFiringPower = 5;
+
+function parkedAim(unit) {
+  return !unit.ai && unit.angle === 0 && unit.power === 0;
+}
+
 function normalizeAimAngles() {
-  for (const unit of units) if (unit.hp > 0) setAimAngle(unit, unit.angle);
+  for (const unit of units) if (unit.hp > 0 && !parkedAim(unit)) setAimAngle(unit, unit.angle);
 }
 
 function muzzleVector(u, angle, facing) {
@@ -67,7 +73,7 @@ function shotBlockedForMissionSeat() {
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || windWarning || over || orbitalAim || !u || u.hp <= 0 || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
+  if (paused || busy || windWarning || over || orbitalAim || !u || u.hp <= 0 || u.power < minimumFiringPower || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
