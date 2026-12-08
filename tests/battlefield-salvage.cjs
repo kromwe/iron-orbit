@@ -38,13 +38,21 @@ function randomValues(...values){
   fn.calls=()=>calls;
   return fn;
 }
-for(const max of [110,330])for(const [remaining,chance] of [[1,.15],[.75,.2625],[.5,.375],
-    [.35,.4425],[.25,.4875],[.1,.555],[.01,.5955],[0,.6]]){
+for(const max of [110,330])for(const [remaining,chance] of [[1,.30],[.75,.4125],[.5,.525],
+    [.35,.5925],[.25,.6375],[.1,.705],[.01,.7455],[0,.75],[1.1,.30],[-.1,.75]]){
   assert.ok(Math.abs(scavengerChance({hp:max*remaining,max})-chance)<1e-12);
+}
+for(const max of [110,330])for(const [remaining,expected] of [[1,.30],[.5,.525],[.01,.7455]]){
+  reset();
+  const [pilot,wreck]=units;
+  pilot.max=max;pilot.hp=max*remaining;
+  assert.equal(planScavengerRecovery(pilot,wreck,randomValues(expected-1e-8,0,0,0,0)).outcome,'ammunition');
+  assert.equal(planScavengerRecovery(pilot,wreck,randomValues(scavengerChance(pilot))).outcome,'none');
+  assert.equal(planScavengerRecovery(pilot,wreck,randomValues(expected+1e-8)).outcome,'none');
 }
 function dock(){for(let t=0;t<scavengerDuration;t++)tickScavenger();}
 function success(roll, weapon=0, rounds=0, system=0){return randomValues(.01,roll,weapon,rounds,system);}
-for(const [roll,reward] of [[.15,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
+for(const [roll,reward] of [[.30,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
   reset();const [pilot,enemy]=units;
   pilot.failedSystems=['targeting','power','comms'];pilot.systemBands=7;pilot.orbitalUsed=true;
   applyMechHitPoints(enemy,enemy.hp);
@@ -295,6 +303,15 @@ const enemyAge=enemyNotices[0].age;
 paused=true;tickCombatNotices();assert.equal(enemyNotices[0].age,enemyAge);paused=false;
 for(let i=0;i<40;i++)queueTacticalInfo('BURST '+i);
 assert.deepEqual(enemyNotices.map(info=>info.title),['BURST 39','BURST 38','BURST 37']);
+reset();
+const savedWreck=units[1];
+applyMechHitPoints(savedWreck,savedWreck.hp);
+restoreScavengerQueue({scavengers:[{pilot:0,wreck:1,age:24,outcome:'none'}]});
+assert.ok(saveCheckpoint());assert.ok(restore());
+salvageRandom=randomValues();
+dock();
+assert.equal(units[0].ammo[1],0);
+assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
 reset();
 const uncorrupted={pilot:0,wreck:1,age:32,outcome:'none'};
 units[1].hp=0;

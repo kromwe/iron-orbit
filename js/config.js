@@ -144,6 +144,6 @@ function splashReach(radius) {
 
 // Success probability rises with missing HP. Reward odds are conditional on success.
 const scavengerTuning = {
-  baseChance:.15, healthBonus:.45, maxChance:.60,
+  baseChance:.30, healthBonus:.45, maxChance:.75,
   rewards:{ammunition:60, repair:30, combined:10}
 };

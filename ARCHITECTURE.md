@@ -246,6 +246,8 @@ One attack schedules one nearest-first route with independent reward selections 
 
 ### Tactical notification channels in v2.12.0.12.8
 
+Each wreck rolls independently using 30% plus 45 percentage points times the missing-health fraction, clamped to 30–75%. Pending checkpoint outcomes retain their original roll.
+
 Resolved impacts publish enemy intelligence and player diagnostics immediately. Attack-level command protection and vulnerability still resolve after the whole attack so a single attack cannot announce both. A fixed pool of three upper cards slides left by simulation time and clips at the arena boundary. Lower diagnostics and logistics have independent lifetimes, with up to two private recovery reports readable together. Environmental presentation remains separate. Sounds use the existing shared throttle.
 
 Final enemy recovery runs before the existing victory destruction cinematic. The outcome stays locked while the drone docks and any five-second recovery reports enter, hold and exit. Other tactical notices clear at the end of combat and cannot hold the result.
