@@ -255,3 +255,9 @@ Each wreck rolls independently using 30% plus 45 percentage points times the mis
 Resolved impacts publish enemy intelligence and player diagnostics immediately. Attack-level command protection and vulnerability still resolve after the whole attack so a single attack cannot announce both. A fixed pool of three upper cards slides left by simulation time and clips at the arena boundary. Lower diagnostics and logistics have independent lifetimes, with up to two private recovery reports readable together. Environmental presentation remains separate. Sounds use the existing shared throttle.
 
 Final enemy recovery runs before the existing victory destruction cinematic. The outcome stays locked while the drone docks and any five-second recovery reports enter, hold and exit. Other tactical notices clear at the end of combat and cannot hold the result.
+
+### High-resolution cinematic rendering in v2.12.0.13
+
+The fitted battlefield and device pixel ratio determine a 1× to 2× backing scale. The renderer keeps the 1100 × 510 logical space. A resize observer invalidates the backing size, and pointer input continues to project from the fitted CSS rectangle into logical coordinates. Menus and previews keep their original canvases.
+
+Impact flares, plume variants, material dust and the Orbital Strike spectrum are baked into small reusable canvases before deployment. Frame effects derive from existing simulation ticks and deterministic visual hashes. Damage plumes follow existing armour stages and stay out of vacuum, where sparks, ejecta and brief vents mark damage. The terrain cache rebuilds on its existing heightfield or material invalidation. The R-7 draws above destruction effects.

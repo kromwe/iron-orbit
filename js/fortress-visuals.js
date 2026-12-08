@@ -394,14 +394,20 @@ function drawFortressVictory() {
     if (phase < 0 || phase >= 94) continue;
     const size = r * (reduced ? .65 : 1) * (.48 + .52 * Math.min(1,phase / 13));
     g.save();
-    if (!reduced && phase >= 17) {
+    if (!reduced && hasAtmosphericWind(biome) && phase >= 17) {
       const smokeAge = phase - 17;
       g.globalAlpha = .68 * Math.sin(Math.PI * smokeAge / 77);
       const spread = size * (1.1 + smokeAge / 90);
       for (let i = 0; i < 3; i++) {
-        g.drawImage(wearTexture('dark',i),x + (i - 1.5) * spread * .55 + wind * smokeAge * 12,
+        g.drawImage(cinematicSmokeTexture(i),x + (i - 1.5) * spread * .55 + wind * smokeAge * 12,
           y - spread / 2 - smokeAge * (.55 + i * .17),spread,spread);
       }
+    }
+    if (phase < 19) {
+      g.globalCompositeOperation = 'screen';
+      g.globalAlpha = (1-phase/19)*(reduced ? .44 : .82);
+      drawEffectLight('#ff9e45',x,y,size*1.6,size*1.3);
+      g.globalCompositeOperation = 'source-over';
     }
     if (phase < 49) {
       g.globalAlpha = (reduced ? .65 : 1) * (1 - phase / 49) ** .65;
@@ -411,6 +417,10 @@ function drawFortressVictory() {
         g.globalAlpha *= .66;
         const lobe = size * (.68 + phase / 125);
         g.drawImage(victoryFireTexture((variant + 1) % 4),x-lobe*.69,y-lobe*1.62,lobe*1.85,lobe*1.85);
+        if (r > 100 && phase > 9) {
+          g.globalAlpha *= .74;
+          g.drawImage(victoryFireTexture((variant + 2)%4),x-lobe*1.78,y-lobe*1.5,lobe*2.65,lobe*2.3);
+        }
       }
     }
     if (!reduced && phase < 54) {
@@ -421,7 +431,7 @@ function drawFortressVictory() {
       g.ellipse(x,y,r*(.33+phase/37),r*(.13+phase/115),0,0,Math.PI*2);
       g.stroke();
     }
-    if (!reduced && phase < 62) {
+    if (!reduced && hasAtmosphericWind(biome) && phase < 62) {
       g.globalAlpha = .34 * (1 - phase / 62);
       const width = r * (.6 + phase / 28);
       for (const side of [-1,1]) {

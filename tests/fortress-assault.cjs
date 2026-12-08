@@ -302,6 +302,8 @@ g = new Proxy({}, {get:(_, method) => {
   return ()=>{};
 }, set:()=>true});
 wearTexture=()=>({});
+cinematicSmokeTexture=()=>({});
+drawEffectLight=()=>{};
 mechVisualTick=64;
 wind=-.014;
 drawWearPlume({t:0},4,600,330,.7);

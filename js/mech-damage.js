@@ -124,34 +124,39 @@ function drawMechWear(unit, level, x, y, facing, width, height, left, top) {
 
 function drawWearPlume(unit, level, sx, sy, intensity) {
   const wreck = level === 5;
+  if (!hasAtmosphericWind(biome)) {
+    drawVacuumWear(unit,level,sx,sy,intensity);
+    return;
+  }
   const phase = mechVisualTick + unit.t * 37 + sx * 1.73;
   const windLimit = projectileTuning.maxWindSteps * projectileTuning.windStep;
   const drift = clamp(wind / windLimit, -1, 1);
   g.save();
-  const smokeCount = [0,0,4,6,8,10][level];
+  const smokeCount = [0,0,3,4,5,6][level];
   for (let i=0;i<smokeCount;i++) {
     const life=110+i%3*19;
     const age=((phase+i*life/smokeCount)%life+life)%life/life;
     const seed=unit.t*97+i*11+sx;
-    const size=(13+age*(level>=4?42:28))*intensity;
+    const size=(17+age*(level>=4?54:33))*intensity;
     const px=sx+drift*age*age*56+Math.sin(age*5+seed)*age*9;
     const py=sy-age*(wreck?83:68);
-    g.globalAlpha=Math.sin(Math.PI*age)*(level===2?.27:.50);
+    g.globalAlpha=Math.sin(Math.PI*age)*(level===2?.34:.65);
     g.save();
     g.translate(px,py);
     g.rotate(age*(hash(seed)-.5)*2);
-    g.drawImage(wearTexture(level===2?'light':'dark',i%4),-size/2,-size/2,size,size);
+    g.drawImage(cinematicSmokeTexture(i%4),-size*.56,-size/2,size*1.12,size);
     g.restore();
   }
   const burning=level>=4 || (level===3 && Math.sin(phase*.045)>.1);
   if(burning) {
-    const count=level===3?3:level===4?5:7;
+    const count=level===3?2:level===4?3:4;
     for(let i=0;i<count;i++){
       const life=24+i%3*7;
       const age=((phase+i*life/count)%life+life)%life/life;
       const w=(13+hash(i+unit.t)*8)*(1-age*.45)*intensity;
-      const h=w*(1.5+age*.5);
-      const px=sx+(hash(i*17+unit.t)-.5)*19*intensity+drift*age*7;
+      const flicker = 1 + .14*Math.sin(phase*.36+i*2.4) + .08*Math.sin(phase*.19+i);
+      const h=w*(1.7+age*.62)*flicker;
+      const px=sx+(hash(i*17+unit.t)-.5)*19*intensity+drift*age*12+Math.sin(phase*.23+i)*2;
       const py=sy-age*(wreck?35:26);
       g.globalAlpha=Math.sin(Math.PI*age)*.9;
       g.drawImage(wearTexture('fire',i%4),px-w/2,py-h*.89,w,h);
@@ -173,6 +178,25 @@ function drawWearPlume(unit, level, sx, sy, intensity) {
       g.lineTo(sx+Math.cos(a)*6,sy+Math.sin(a)*6);
       g.lineTo(sx+Math.cos(a+.3)*13,sy+Math.sin(a+.3)*13);g.stroke();
     }
+  }
+  g.restore();
+}
+
+function drawVacuumWear(unit,level,x,y,intensity) {
+  const phase = (mechVisualTick + unit.t*27 + Math.floor(x)) % (level>=4 ? 55 : 84);
+  if (phase >= 16) return;
+  const t = phase/16;
+  g.save();
+  g.globalAlpha = (1-t)*.78;
+  if (level>=3 && phase<8) {
+    const width = 12*intensity*(1+t);
+    g.drawImage(wearTexture('fire',unit.t%4),x-width/2,y-width,width,width);
+  }
+  for (let i=0;i<(level>=4 ? 6 : 3);i++) {
+    const speed = 1+hash(i+unit.t*3)*2;
+    const angle = i*2.4+unit.t;
+    g.fillStyle = i%2 ? '#bceaff' : '#ffc97e';
+    g.fillRect(x+Math.cos(angle)*phase*speed,y+Math.sin(angle)*phase*speed,2,1.5);
   }
   g.restore();
 }

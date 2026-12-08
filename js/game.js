@@ -1,5 +1,28 @@
 'use strict';const $=id=>document.getElementById(id), C=$('c'),W=C.width,H=C.height;let g=C.getContext('2d');let inMatch=false, paused=false;
 
+let battleCanvasDirty = true;
+let battleCanvasDPR = 0;
+function invalidateBattleCanvas() { battleCanvasDirty = true; }
+if (typeof ResizeObserver === 'function') new ResizeObserver(invalidateBattleCanvas).observe(C);
+window.addEventListener('resize', invalidateBattleCanvas);
+
+function syncBattleCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  if (!battleCanvasDirty && dpr === battleCanvasDPR) return;
+  if (!C.clientWidth || !C.clientHeight) return;
+  battleCanvasDirty = false;
+  battleCanvasDPR = dpr;
+  // Keep the exact 110:51 aspect ratio and round up in 0.1 steps.
+  const fitted = Math.min(C.clientWidth / W, C.clientHeight / H);
+  const steps = clamp(Math.ceil(fitted * dpr * 10), 10, 20);
+  const width = W / 10 * steps, height = H / 10 * steps;
+  if (C.width !== width || C.height !== height) {
+    C.width = width;
+    C.height = height;
+  }
+  g.setTransform(steps / 10, 0, 0, steps / 10, 0, 0);
+}
+
 for(let i=2;i<=8;i++)$('count').add(new Option(i,i));types.forEach((t,i)=>$('chassis').add(new Option(t[0],i)));
 
 $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new Option(name, name)));
@@ -57,7 +80,7 @@ function start(advance = false) {
   notice = 'Deployment complete';
   initializeTurn();
 }
-let rndPhase=0,phase2=0;function deploy(advance=false){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance)}let last=0,acc=0;function loop(now=0){if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;tickAtmosphere();tickEnvironmentWeather();tickMechVisuals();tickScavenger();if(battleEnding)tickBattleEnding();if(missionState)tickFortressVisuals();if(busy){if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim)finish()}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}draw();drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+let rndPhase=0,phase2=0;function deploy(advance=false){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance)}let last=0,acc=0;function loop(now=0){if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;tickAtmosphere();tickEnvironmentWeather();tickMechVisuals();tickScavenger();if(battleEnding)tickBattleEnding();if(missionState)tickFortressVisuals();if(busy){if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim)finish()}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
@@ -77,6 +100,7 @@ Promise.all([
   ...loadMissionArt(),
 ]).then(() => {
   if (document.documentElement.hasAttribute('data-release-load-failed')) return;
+  prepareCombatTextures();
   preview();
   battleArtReady = true;
   for (const control of imageControls) control.disabled = false;

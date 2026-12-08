@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13 — High-Resolution Cinematic Effects
+
+- Scale the battlefield Canvas backing store up to 2× while retaining 1100 × 510 logical coordinates.
+- Layer procedural fireballs, smoke, terrain ejecta and energy effects across impacts, wrecks, Orbital Strike and the existing destruction sequences. Airless battles use sparks, ejecta and brief vents.
+- Keep the existing cinematic timing and R-7 recovery. Update the offline cache to v47.
+
 ## v2.12.0.12.9 — Battlefield Recovery and Victory Refinement
 
 - Run the final mech destruction cinematic alongside recovery. Wait for both and for all docking reports before showing victory.
