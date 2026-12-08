@@ -7,6 +7,14 @@ const controlProfiles = {
       'Drag the Angle and Power sliders or use their minus and plus buttons, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
+  'gamepad': {
+    label: 'Xbox / Steam Deck', instructions: [
+      'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
+      'Use the D-pad to move focus. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
+      'In combat, use the left stick for angle and right stick for power. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
+      'Y opens Orbital Strike when ready. Move the reticle with the left stick and hold LT for single-step moves. Read the friendly damage warning. Press A once to acquire the target, then release and press A again to authorize. B cancels.'
+    ]
+  },
   'web-desktop': {
     label: 'Mouse / keyboard', instructions: [
       'Click a weapon card to select it. Hover for a temporary inspection or click ⓘ to keep the panel open. Click outside or press Escape to dismiss it.',
@@ -83,29 +91,18 @@ function manualAtmosphere() {
 }
 
 const fieldManualSections = [
-  ['Quick Start', () => `<ol>
+  ['Getting Started', () => `<ol>
     <li>Choose Campaign, Local Multiplayer or Fortress Assault. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
-  ['Game Modes', () => manualParagraphs([
-    'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
-    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
-  ])],
-  ['Battlefield Salvage', () => manualParagraphs([
-    'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 80% at full armour toward 100% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
-    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, without replacing destroyed mounts. When neither ammunition nor electronics can be recovered, a successful scan restores 5% of maximum armour, capped at the missing amount. The drone works without using a turn and awards salvage when it docks. After the final kill, recovery and the destruction cinematic run together. Victory waits until both are complete and every 4.5-second docking report has exited. Recovery reports appear independently of enemy alerts and diagnostics.',
-    'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
-  ])],
-  ['Fortress Assault', () => manualParagraphs([
-    'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, armour and status. Each of the seven structures can be hit independently.',
-    'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon aims and fires each defense turn. The tactical notification explains what each loss changes. The shield’s cyan sweep is cosmetic.',
-    'Aim at the structures. The shield dome reduces damage but does not stop shells. The foundation is decorative. Damage effects show active fires and electrical faults. A manual checkpoint preserves scorch marks.',
-    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The command center’s protection blocks all damage until the six other structures lose 60% of their combined armour. The attack that crosses 60% can disable protection for later attacks. Destroying the shield or power generator alone cannot disengage it. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
-  ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
+  ['Campaign and Local Multiplayer', () => manualParagraphs([
+    'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
+    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+  ])],
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
     'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
@@ -123,9 +120,25 @@ const fieldManualSections = [
     `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% armour or less. There is at most one visit per battle. AI fire cannot collect it.`,
     `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum armour, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A four-second logistics card reports the actual award. Resupply is never guaranteed.`
   ])],
-  ['Saving and Loading', () => manualParagraphs([
+  ['Battlefield Salvage', () => manualParagraphs([
+    'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 80% at full armour toward 100% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
+    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, without replacing destroyed mounts. When neither ammunition nor electronics can be recovered, a successful scan restores 5% of maximum armour, capped at the missing amount. The drone works without using a turn and awards salvage when it docks. After the final kill, recovery and the destruction cinematic run together. Victory waits until both are complete and every 4.5-second docking report has exited. Recovery reports appear independently of enemy alerts and diagnostics.',
+    'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
+  ])],
+  ['Fortress Assault', () => manualParagraphs([
+    'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, armour and status. Each of the seven structures can be hit independently.',
+    'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon aims and fires each defense turn. The tactical notification explains what each loss changes. The shield’s cyan sweep is cosmetic.',
+    'Aim at the structures. The shield dome reduces damage but does not stop shells. The foundation is decorative. Damage effects show active fires and electrical faults. A manual checkpoint preserves scorch marks.',
+    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The command center’s protection blocks all damage until the six other structures lose 60% of their combined armour. The attack that crosses 60% can disable protection for later attacks. Destroying the shield or power generator alone cannot disengage it. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
+  ])],
+  ['Tactical Notifications', () => manualParagraphs([
+    'The initial Environmental Scan presents gravity and wind before combat. Later wind shifts animate in the wind instrument without blocking play.',
+    'The upper stack reports enemy events. Player faults, resupply and private R-7 reports use separate lower channels. During final recovery, victory waits for the docking reports and the destruction cinematic.'
+  ])],
+  ['Manual Saves and Offline Play', () => manualParagraphs([
     'Open Menu between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',
-    'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat profile, armour, ammunition and atmosphere. Older checkpoints keep their original armour.'
+    'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat profile, armour, ammunition and atmosphere. Older checkpoints keep their original armour.',
+    'Open the web game online once so it can cache the release for offline play. Keep browser or Home Screen website data to preserve the manual checkpoint. To pick up a downloaded update, close all open game pages and reopen.'
   ])],
   ['Settings and Development Mode', () => manualParagraphs([
     'Music Volume controls the theme in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible.',

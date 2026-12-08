@@ -61,3 +61,7 @@ Run `node tests/weapon-profiles.cjs`, `node tests/collision-terrain.cjs`, and `n
 Browser validation covered five viewport sizes, pointer-event and keyboard fixtures, all six chassis and weapon slots facing both ways, and a v2.9.7-to-v2.9.8 offline upgrade under project subpaths. Desktop synthetic drawing with eight chassis and 480 particles measured 0.5 ms median and 0.8 ms p95 for Canvas command submission. This does not measure compositor time or physical iPad performance. Browser audio probes detected signal for 57 synthesized weapon events at zero music volume. The browser also verified that pause freezes firing effects and resume advances them.
 
 On physical iPad and iPhone, check normal taps, 500 ms holds, scrolling and persistent information in both orientations. Confirm the split, recoil, effects, damage and destroyed state during play. Listen to each firing and impact style, test music at zero, and repeat an offline Home Screen upgrade with an existing checkpoint. Run longer eight-player battles to check sustained rendering and memory.
+
+### Controllers
+
+Use a standard-mapped Xbox controller or a Steam Input gamepad layout. The game detects the controller when you press a button. Release it once after connecting. D-pad navigates, A activates, B backs out, and Menu pauses. The Field Manual lists the combat controls. Configure the Steam Deck right trackpad as Mouse to use the existing pointer controls.

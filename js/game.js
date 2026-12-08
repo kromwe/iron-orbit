@@ -85,6 +85,7 @@ let rndPhase=0,phase2=0;function deploy(advance=false){showMatch();rndPhase=rnd(
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
 bindControls();
+bindGamepad();
 bindFieldManual();
 bindDevMode();
 loadSupplyArt();
