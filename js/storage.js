@@ -113,9 +113,15 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  $('mode').value = mode;
+  $('mode').value = mode === 'arcade' ? 'arcade' : 'campaign';
   $('count').value = units.length;
-  if (typeof localConfig === 'function') localConfig();
+  if (typeof localConfig === 'function') {
+    localConfig(mode === 'local');
+    if (mode === 'local') for (let i=1;i<units.length;i++) {
+      $('localCh'+i).value = units[i].t;
+      $('localAI'+i).checked = units[i].ai;
+    }
+  }
   $('map').value = biome;
   $('chassis').value = units[0].t;
   shots = [];

@@ -281,3 +281,7 @@ The elevation dial keeps an undistorted SVG viewport and converts pointer positi
 ### Holographic orbital display in v2.12.0.13.5
 
 Both orbital displays share inline SVG symbols. CSS drives their decorative motion in the visible console and pauses it when a modal opens. The targeting readouts use the current reticle and heightfield alongside the existing orbital analysis. Links appear only after acquisition.
+
+### Orbital tactical map in v2.12.0.13.6
+
+The command view projects the current collision heightfield and caches its SVG path by terrain identity and revision. It refreshes contact nodes only when geometry or status changes. The visible game loop advances one shared satellite and beam position at up to 30 Hz. Target acquisition, damage and protection come from the existing Orbital Strike analysis.

@@ -863,20 +863,10 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   grid-template-rows:minmax(0,1fr) 49px;gap:6px 12px;
   background:radial-gradient(ellipse at 25% 30%,#16495c,#081a2b 58%,#050e19);
 }
-.orbital-command {
-  display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);
-  gap:6px;align-items:center;align-self:stretch;min-height:0;
-  border:1px solid #709fb45c;background:#07172570;padding:4px 7px;
-}
-.command-wire {width:100%;height:100%;min-height:0;max-height:108px}
 .orbital-command-data {min-width:0}
 .orbital-command-data h2 {font:700 clamp(10px,1.5vmin,14px)/1.15 monospace;color:#d9faff;margin:0 0 6px}
 .orbital-command-data small {display:block;letter-spacing:.04em;color:#86bac8;font:700 9px/1.2 monospace}
 #orbitalCoordinates {display:block;white-space:nowrap;font:700 clamp(11px,2vw,18px)/1.25 monospace;font-variant-numeric:tabular-nums;color:#c8ffff;margin-block:3px 5px}
-.orbital-link-point {fill:#163541}
-.orbital-signal {visibility:hidden;stroke:#8affde;stroke-width:1.8;stroke-dasharray:4 5}
-#orbitalConsole[data-acquired="true"] .orbital-signal {visibility:visible;animation:satellite-link .9s linear infinite}
-#orbitalConsole[data-acquired="true"] .orbital-link-point {fill:#a1ffdc}
 #orbitalConsole[data-acquired="true"] #orbitalLinkStatus {color:#a4ffdb}
 @keyframes satellite-link {to{stroke-dashoffset:-18}}
 #orbitalImpactRadius {font-size:.7em;color:#a2cfda}
@@ -899,4 +889,48 @@ body:has(#pauseMenu[open],#confirmDialog[open]) :is(#orbitalControl,.satellite-t
 @media(prefers-reduced-motion:reduce) {
   #combatConsole .orbital-wire .satellite-track {animation:none !important;offset-path:none !important;transform:translate(38px,76px)}
   #combatConsole .orbital-wire .satellite-track use,#orbitalConsole[data-acquired] .orbital-signal {animation:none !important}
+}
+
+/* Orbital mode projects the live tactical map inside the existing console footprint. */
+#orbitalConsole:not([hidden]) {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);gap:8px;padding:6px;
+}
+.orbital-tactical {
+  align-self:stretch;min-width:0;min-height:0;display:grid;place-items:center;
+  border:1px solid #557f95;background-color:#041220;
+  background-image:linear-gradient(#4db3d51a 1px,transparent 1px),linear-gradient(90deg,#4db3d51a 1px,transparent 1px),radial-gradient(ellipse at 50% 32%,#154e666e,transparent 69%);
+  background-size:24px 24px,24px 24px,100% 100%;
+}
+.tactical-wire {display:block;width:100%;height:100%;min-height:0;stroke-width:1.1}
+#orbitalFieldGrid {fill:none;stroke:#3895b54d;stroke-width:.6}
+.tactical-frame,.tactical-scale {stroke:#64cbd49e}
+#orbitalMapSatellite {fill:#0b3040;stroke:#d6faff;stroke-width:1.4}
+#orbitalMapTerrain {fill:#1e647344;stroke:#63d5e9}
+#orbitalMapContacts .friendly {stroke:#92ffb9;fill:#143b35}
+#orbitalMapContacts .hostile {stroke:#ff858d;fill:#4c2630}
+#orbitalMapContacts .wreck {stroke:#758290;fill:#212d38;stroke-dasharray:2 1}
+#orbitalStrikeBand {fill:#63e9ff21;stroke:#59cddd94;stroke-dasharray:2 3}
+#orbitalMapReticle {stroke:#9ff8ff}
+#orbitalConsole[data-risk="friendly"] :is(#orbitalMapReticle,#orbitalSignal,#orbitalStrikeBand) {stroke:#ffe275}
+#orbitalConsole[data-risk="friendly"] #orbitalStrikeBand {fill:#ffe05827}
+#orbitalConsole .orbital-signal {visibility:visible;stroke:#8ef6ff;opacity:.45;stroke-dasharray:3 6}
+#orbitalConsole[data-acquired="true"] .orbital-signal {opacity:.9;stroke-width:1.8;animation:satellite-link .9s linear infinite}
+#orbitalConsole .orbital-command-data {
+  align-self:stretch;min-height:0;display:grid;gap:3px;
+  grid-template-rows:30px minmax(0,1fr) 36px 37px;
+}
+.orbital-command-heading {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;
+  border-bottom:1px solid #527889;padding:0 4px;
+}
+#orbitalConsoleTitle {margin:0;font:700 clamp(9px,1.45vmin,14px)/1.08 monospace;color:#e1fbff}
+.orbital-command-measure {text-align:right}
+#orbitalCoordinates {font-size:clamp(11px,1.55vw,18px);margin:0}
+#orbitalConsole .orbital-intelligence {padding:3px 5px}
+#orbitalConsole .orbital-position .aim-adjust {margin:0}
+#orbitalConsole .orbital-position .aim-adjust button {min-height:24px}
+#orbitalConsole .orbital-actions button {min-height:34px}
+@media(max-width:620px) {
+  #orbitalConsole:not([hidden]) {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,1fr) 151px;gap:5px}
 }

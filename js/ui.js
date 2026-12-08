@@ -6,7 +6,7 @@ function isFortressBattle() {
 
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(isFortressBattle())fortressBriefing();else deploy()};
+function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if (wasHidden && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
 }
@@ -256,7 +256,7 @@ function leaveMatch() {
   $('match').hidden = true;
   $('menu').hidden = false;
   $('mode').focus({preventScroll:true});
-  if ($('mode').value === 'local') { $('mode').value = 'campaign'; localConfig(); }
+  localConfig();
   $('story').hidden = true;
   $('chassis').disabled = false;
   $('menuStatus').textContent = '';
@@ -321,7 +321,7 @@ function loadManualCheckpoint() {
   confirmBattleAction('LOAD GAME', 'The current battle will be replaced by the manual save.', 'LOAD GAME', () => applyCheckpoint(result));
 }
 
-function localConfig(){let local=$('mode').value==='local';$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
+function localConfig(local = false){local=local===true;$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
 
 let weaponIntelTimer;
 let weaponIntelAnchor;
@@ -453,7 +453,6 @@ function bindControls() {
     const selected = $('mode').value;
     if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
-    else if (selected === 'fortress') fortressBriefing();
     else startCampaign();
   };
   $('resume').onclick = () => restore();
@@ -561,15 +560,122 @@ function updateOrbitalControl() {
   $('combatConsole').classList.toggle('targeting', targeting);
   $('ballisticConsole').inert = targeting;
   $('orbitalConsole').hidden = !targeting;
-  if (targeting) updateOrbitalIntelligence();
+  orbitalMapClock = null;
+  if (targeting) {
+    updateOrbitalIntelligence();
+    positionOrbitalMapSatellite();
+  }
   updateFireControl();
   updateCombatStatus();
+}
+
+// Tactical coordinates are a projection of the existing collision heightfield.
+const orbitalMapX = x => 12 + 456 * x / (W - 1);
+const orbitalMapY = y => 94 + 53 * y / H;
+const orbitalMapSVG = 'http://www.w3.org/2000/svg';
+let orbitalMapTerrain, orbitalMapRevision, orbitalMapContacts;
+let orbitalMapClock = null, orbitalMapPhase = 0, orbitalPathLength, orbitalMapStatic;
+const orbitalMotionPaths = typeof CSS !== 'undefined' && CSS.supports('offset-path','path("M0 0 L1 1")');
+
+function syncOrbitalTacticalMap() {
+  const {x} = orbitalAim;
+  if (orbitalMapTerrain !== terrain || orbitalMapRevision !== terrainRevision) {
+    const profile = [];
+    // Two battlefield pixels are less than one display pixel in the map viewport.
+    for (let column=0;column<W;column+=2) profile.push(orbitalMapX(column).toFixed(2)+','+orbitalMapY(terrain[column]).toFixed(2));
+    profile.push('468,'+orbitalMapY(terrain[W-1]).toFixed(2));
+    $('orbitalMapTerrain').setAttribute('d','M'+profile.join('L')+'V152H12Z');
+    orbitalMapTerrain = terrain;
+    orbitalMapContacts = null;
+    orbitalMapRevision = terrainRevision;
+  }
+
+  const fortress = typeof missionState !== 'undefined' && missionState;
+  const mechs = (fortress ? units.slice(0,1) : units).filter(unit => unit.hp > 0);
+  const structures = fortress ? fortressStructures() : [];
+  const contactKey = JSON.stringify([
+    mechs.map(unit => [unit.x,unit.t,unit === units[turn]]),
+    structures.map(part => [part.id,fortressHP(part.id) > 0])
+  ]);
+  if (orbitalMapContacts !== contactKey) {
+    const icons = [];
+    for (const unit of mechs) {
+      const size = 13 * mechScale(unit);
+      const icon = document.createElementNS(orbitalMapSVG,'use');
+      icon.setAttribute('href','#orbitalMechMarker');
+      icon.setAttribute('class',unit === units[turn] ? 'friendly' : 'hostile');
+      icon.setAttribute('width',size);
+      icon.setAttribute('height',size*19/16);
+      icon.setAttribute('x',orbitalMapX(unit.x)-size/2);
+      icon.setAttribute('y',orbitalMapY(ground(unit.x))-size*19/16);
+      icons.push(icon);
+    }
+    for (const part of structures) {
+      const frame = fortressFrame(part);
+      const operational = fortressHP(part.id) > 0;
+      const icon = document.createElementNS(orbitalMapSVG,'rect');
+      const left = orbitalMapX(frame.x), right = orbitalMapX(frame.x+frame.width);
+      const top = orbitalMapY(frame.y), bottom = orbitalMapY(frame.y+frame.height);
+      icon.setAttribute('class',operational ? 'hostile fortress' : 'wreck fortress');
+      icon.setAttribute('x',left);
+      icon.setAttribute('y',operational ? top : bottom-3);
+      icon.setAttribute('width',right-left);
+      icon.setAttribute('height',operational ? bottom-top : 3);
+      icons.push(icon);
+    }
+    $('orbitalMapContacts').replaceChildren(...icons);
+    orbitalMapContacts = contactKey;
+  }
+
+  const pointX = orbitalMapX(x), pointY = orbitalMapY(ground(x));
+  const left = orbitalMapX(clamp(x-orbital.radius,0,W-1));
+  const right = orbitalMapX(clamp(x+orbital.radius,0,W-1));
+  $('orbitalMapReticle').setAttribute('transform',`translate(${pointX} ${pointY})`);
+  $('orbitalStrikeBand').setAttribute('x',left);
+  $('orbitalStrikeBand').setAttribute('width',right-left);
+  $('orbitalSignal').setAttribute('x2',pointX);
+  $('orbitalSignal').setAttribute('y2',pointY);
+}
+
+function positionOrbitalMapSatellite() {
+  const path = $('orbitalTrajectory');
+  orbitalPathLength ??= path.getTotalLength();
+  const staticMap = orbitalMapStatic = windMotionReduced() || !orbitalMotionPaths;
+  const point = path.getPointAtLength(orbitalPathLength*(staticMap ? 0 : orbitalMapPhase));
+  // The planet symbol is horizontally centered in its 240 × 112 viewport.
+  const x = point.x+140, y = point.y-7;
+  const depth = staticMap ? 1 : .83 + .17*Math.cos(orbitalMapPhase*Math.PI*2);
+  const satellite = $('orbitalMapSatellite');
+  satellite.setAttribute('transform',`translate(${x} ${y}) scale(${depth})`);
+  satellite.setAttribute('opacity',depth);
+  const beam = $('orbitalSignal');
+  beam.setAttribute('x1',x);
+  beam.setAttribute('y1',y+4);
+}
+
+function drawOrbitalTracking(now) {
+  if (paused || document.hidden || $('orbitalConsole').hidden) {
+    orbitalMapClock = null;
+    return;
+  }
+  if (orbitalMapTerrain !== terrain || orbitalMapRevision !== terrainRevision) updateOrbitalIntelligence();
+  if (windMotionReduced() || !orbitalMotionPaths) {
+    if (!orbitalMapStatic) positionOrbitalMapSatellite();
+    orbitalMapClock = null;
+    return;
+  }
+  if (orbitalMapClock === null) orbitalMapClock = now-34;
+  const elapsed = now-orbitalMapClock;
+  if (elapsed < 32) return;
+  orbitalMapClock = now;
+  orbitalMapPhase = (orbitalMapPhase + Math.min(64,elapsed)/13000) % 1;
+  positionOrbitalMapSatellite();
 }
 
 function updateOrbitalIntelligence() {
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
-  const name = ({unit,index}) => 'P' + (index + 1) + ' ' + types[unit.t][0];
+  const name = ({unit}) => types[unit.t][0].toUpperCase();
   const impact = contact => name(contact) + ' · ' + contact.damage + ' HP';
   const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + impact(contact));
   for (const {part, blocked, damage} of analysis.structures) {
@@ -582,9 +688,9 @@ function updateOrbitalIntelligence() {
   $('orbitalLinkStatus').textContent = acquired ? 'LINK ONLINE · TARGET ACQUIRED' : 'LINK ONLINE · SEEKING TARGET';
   const console = $('orbitalConsole');
   console.dataset.acquired = String(!!acquired);
-  const link = 24 + 152*x/(W-1);
-  $('orbitalLinkPoint').setAttribute('cx',link);
-  $('orbitalSignal').setAttribute('x2',link);
+  console.dataset.risk = analysis.friendly.length ? 'friendly' : 'clear';
+  $('orbitalCommandCharge').textContent = 'CHARGE ' + units[turn].orbitalCharge + '%';
+  syncOrbitalTacticalMap();
   const targets = contacts.join(' / ') || (analysis.friendly.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
   const friendly = $('orbitalFriendlyStatus');
   orbitalAim.friendlyRisk = analysis.friendly.length > 0;

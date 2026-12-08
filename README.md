@@ -2,7 +2,7 @@
 
 The battlefield Canvas supports up to 2× rendering resolution. Cached explosions, fire, smoke and Orbital Strike layering use the existing combat timing.
 
-Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and iPad. It offers a campaign, endless Arcade survival, and a standalone Fortress Assault on Khepri IX. It runs from static files and uses Canvas 2D, Web Audio, and browser storage.
+Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and iPad. It offers a campaign and endless Arcade survival, with Fortress Assault on every fifth Arcade battle. It runs from static files and uses Canvas 2D, Web Audio, and browser storage.
 
 ## Fortress Assault
 
@@ -70,4 +70,4 @@ The cockpit gauges show legal elevation, firing output and orbital charge. Aim w
 
 The integrated cockpit includes Tactical Status and a combined orbital charge and targeting control. Battlefield labels identify PLAYER and HOSTILE mechs above their armour meters.
 
-Orbital Weapons Command displays live battlefield coordinates, acquisition status, radius and damage estimates. The cockpit retains the segmented charge dial above a shared SVG satellite display.
+Orbital Weapons Command shows a live heightfield map, tracked contacts, coordinates, acquisition status, strike radius and damage estimates. The cockpit retains the segmented charge dial above a shared SVG satellite display.
