@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.12.0.13.8 — Final Orbital Polish
+
+- Align and enlarge the armored Strike control. Tap the Orbital Weapons Command heading, press Escape, or press controller B to cancel targeting.
+- Update offline cache to v56.
+
 ## v2.12.0.13.7 — Orbital Command Refinement
 
 - Fit the tactical map, targeting readouts and armored Strike control into three panels. Keep friendly caution in view and list all damage estimates in Contacts.

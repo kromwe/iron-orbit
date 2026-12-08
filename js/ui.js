@@ -735,9 +735,9 @@ function bindOrbitalControls() {
     if (!toggleOrbitalAim()) return;
     closeWeaponIntel();
     updateOrbitalControl();
-    $('orbitalCancel').focus({preventScroll:true});
+    $('orbitalPosition').focus({preventScroll:true});
   };
-  $('orbitalCancel').onclick = cancelOrbitalTargeting;
+  $('orbitalConsoleTitle').onclick = cancelOrbitalTargeting;
   $('orbitalAuthorize').onclick = authorizeOrbitalStrike;
   const contacts = $('orbitalContactsDialog');
   $('orbitalContacts').onclick = () => {
