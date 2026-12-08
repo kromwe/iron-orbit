@@ -243,3 +243,9 @@ A queue of at most seven wrecks stores pilot and wreck indexes, elapsed simulati
 ### R-7 expeditions in v2.12.0.12.7
 
 One attack schedules one nearest-first route with independent reward selections per wreck. The checkpoint stores the route and elapsed simulation ticks; completed scans and loaded state are derived from that progress. Old single-wreck saves migrate as single-stop routes. Docking revalidates each wreck's reward before issuing a consolidated report. At victory the existing cinematic runs first, then expeditions and their reports finish before the combat result appears. The battlefield remains locked throughout.
+
+### Tactical notification channels in v2.12.0.12.8
+
+Resolved impacts publish enemy intelligence and player diagnostics immediately. Attack-level command protection and vulnerability still resolve after the whole attack so a single attack cannot announce both. A fixed pool of three upper cards slides left by simulation time and clips at the arena boundary. Lower diagnostics and logistics have independent lifetimes, with up to two private recovery reports readable together. Environmental presentation remains separate. Sounds use the existing shared throttle.
+
+Final enemy recovery runs before the existing victory destruction cinematic. The outcome stays locked while the drone docks and any five-second recovery reports enter, hold and exit. Other tactical notices clear at the end of combat and cannot hold the result.

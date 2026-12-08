@@ -94,7 +94,7 @@ const fieldManualSections = [
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
     'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 15% at full health toward 60% at critical health. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
-    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, with no health recovery. If the selected reward is unavailable, salvage can substitute the other reward. The drone works without using a turn and awards salvage when it docks. After a victory, the destruction cinematic plays first, then the drone completes recovery and the six-second docking report before the victory screen appears.',
+    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, with no health recovery. If the selected reward is unavailable, salvage can substitute the other reward. The drone works without using a turn and awards salvage when it docks. After the final kill, the drone finishes pending recovery and displays the five-second docking reports before the destruction cinematic and victory screen. Recovery reports appear independently of enemy alerts and diagnostics.',
     'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
   ])],
   ['Fortress Assault', () => manualParagraphs([

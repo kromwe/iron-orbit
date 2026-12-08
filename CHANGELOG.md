@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.12.8 — Real-Time Tactical Notifications
+
+- Show enemy intelligence as events resolve in a bounded sliding stack. Give diagnostics and logistics independent display space.
+- Show five readable seconds of recovery reporting on docking. Finish recovery before the final destruction cinematic and victory screen.
+- Update offline cache to v45.
+
 ## v2.12.0.12.7 — Enhanced Battlefield Recovery
 
 - Replace procedural drone artwork with the four approved R-7 states.

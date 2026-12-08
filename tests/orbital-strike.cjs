@@ -27,7 +27,7 @@ assert.equal(node('menuMusicVolume').value,82);
 assert.equal(volumeStorage.get('ironOrbitMusicVolume'),'82');
 assert.equal(vm.runInContext('themeGain.gain.value',audioContext),.82);
 
-const context = vm.createContext({assert,URLSearchParams,location:{search:''}});
+const context = vm.createContext({assert,URLSearchParams,location:{search:''},matchMedia:()=>({matches:false}),playWindWarning(){}});
 const run = source => vm.runInContext(source,context);
 for (const name of ['config','atmosphere','collision','terrain','combat','rendering','ai']) run(get(name));
 run(`
@@ -116,8 +116,8 @@ for(let i=1;i<orbital.impactVisual;i++)tickOrbital();
 assert.equal(systemTarget.failedSystems?.length??0,0);
 tickOrbital();
 assert.ok(systemTarget.failedSystems.length>0);
-assert.ok(systemsFailures.has(systemTarget));
-assert.equal(tacticalInfoQueue.length,0,'damage notices wait for attack completion');
+assert.equal(systemsFailures.has(systemTarget),false);
+assert.ok(activeDiagnostics || enemyNotices.length,'impact publishes resolved component intel before the cinematic ends');
 while(orbitalBeam)tickOrbital();
 fresh();units[0].ai=true;units[0].orbitalCharge=100;
 const seat=units[0];
