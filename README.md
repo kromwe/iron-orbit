@@ -69,3 +69,5 @@ Use a standard-mapped Xbox controller or a Steam Input gamepad layout. The game 
 The cockpit gauges show legal elevation, firing output and orbital charge. Aim with either axis of the assigned stick and hold LT for precision. Tap the pause icon on the battlefield or use Escape or the controller Menu button.
 
 The integrated cockpit includes Tactical Status and a combined orbital charge and targeting control. Battlefield labels identify PLAYER and HOSTILE mechs above their armour meters.
+
+Orbital Weapons Command displays live battlefield coordinates, acquisition status, radius and damage estimates. The cockpit retains the segmented charge dial above a shared SVG satellite display.

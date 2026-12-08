@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.5 — Holographic Cockpit and Orbital Weapons Command
+
+- Refine the five-panel cockpit and weapon cards with symmetric housings. Adjust elevation and power directly on the instruments.
+- Keep the segmented orbital charge dial over a wireframe planet and satellite. Show live coordinates and authoritative damage estimates in Orbital Weapons Command.
+- Update offline cache to v53.
+
 ## v2.12.0.13.4 — Integrated Cockpit and Tactical Identification
 
 - Arrange five responsive cockpit instruments above the weapon row. Integrate orbital activation into the charge panel and animate the Fire control on a valid shot.

@@ -4,7 +4,7 @@ const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
       'Tap a weapon card to select it. Hold it for about half a second to inspect it. Tap outside the panel to close it.',
-      'Touch or drag the Elevation and Firing Output instruments or use their minus and plus buttons, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
+      'Touch or drag the Elevation dial and Firing Output segments, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
   'gamepad': {
@@ -71,7 +71,7 @@ function manualWeapons() {
   </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
     <p>The Orbital Strike button glows when the strike is ready and available. In targeting, red means the strike can damage a hostile target. Pulsing yellow takes priority when it can damage your mech. Reduced motion keeps the colors static.</p>
-    <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
+    <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. Orbital Weapons Command displays the actual battlefield X coordinate and the terrain impact Y coordinate. The console shows the strike radius, acquisition state, estimated damage and any protected structures. The satellite display does not affect the strike. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
 
@@ -107,7 +107,7 @@ const fieldManualSections = [
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
     'Human aim starts at 5° and 5% each battle. If opponents are only to the left, the game clamps elevation to the legal range. The cockpit gauge places 0° on the left, 90° at the top and 180° on the right. Ballistic direction still follows the firing model.',
-    'The cockpit runs from Elevation and Firing Output through Tactical Status, Orbital Strike and Fire. Tactical Status shows readiness, component faults and the previous salvo. The Fire control depresses and flashes when a valid shot launches. Firing Output uses progressive segments and shows unavailable output after power damage. The orbital ring shows charge and link status. Targeting damage leaves manual aim available. The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
+    'The cockpit runs from Elevation and Firing Output through Tactical Status, Orbital Strike and Fire. Tactical Status shows readiness, component faults and the previous salvo. The Fire control depresses and flashes when a valid shot launches. Firing Output uses progressive segments and shows unavailable output after power damage. The orbital ring shows charge and link status over the animated planet. The dedicated targeting display uses bright red for an acquired hostile target and faster yellow illumination for friendly damage risk. Targeting damage leaves manual aim available. The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],
   ['Atmospheric Conditions', manualAtmosphere],

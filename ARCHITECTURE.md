@@ -277,3 +277,7 @@ The cockpit uses the existing accessible range controls and shared readout updat
 ### Integrated cockpit and tactical identification in v2.12.0.13.4
 
 The elevation dial keeps an undistorted SVG viewport and converts pointer positions through the inverse screen transform. Orbital charge and activation use one button. Ballistic availability and the Fire control share the combat guard, and the visual press runs after a successful launch. Tactical mech labels are laid out against the current mech sprites and previously placed labels. Fortress readouts keep their two-line format.
+
+### Holographic orbital display in v2.12.0.13.5
+
+Both orbital displays share inline SVG symbols. CSS drives their decorative motion in the visible console and pauses it when a modal opens. The targeting readouts use the current reticle and heightfield alongside the existing orbital analysis. Links appear only after acquisition.
