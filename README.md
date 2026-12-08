@@ -65,3 +65,5 @@ On physical iPad and iPhone, check normal taps, 500 ms holds, scrolling and pers
 ### Controllers
 
 Use a standard-mapped Xbox controller or a Steam Input gamepad layout. The game detects the controller when you press a button. Release it once after connecting. D-pad navigates, A activates, B backs out, and Menu pauses. The Field Manual lists the combat controls. Configure the Steam Deck right trackpad as Mouse to use the existing pointer controls.
+
+The cockpit gauges show legal elevation, firing output and orbital charge. Aim with either axis of the assigned stick and hold LT for precision. Tap the pause icon on the battlefield or use Escape or the controller Menu button.

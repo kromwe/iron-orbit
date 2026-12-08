@@ -40,7 +40,9 @@ function bindGamepad() {
       const value = pad.axes[index] || 0;
       return Math.abs(value) > gamepadDeadzone ? value : 0;
     };
-    const angle = -axis(1), power = axis(2), reticle = axis(0);
+    const stick = (horizontal, vertical) => Math.abs(horizontal) > Math.abs(vertical) ? horizontal : vertical;
+    const reticle = axis(0), leftY = -axis(1), rightX = axis(2), rightY = -axis(3);
+    const angle = stick(reticle,leftY), power = stick(rightX,rightY);
     const elapsed = clamp(now - (state.lastFrame ?? now), 0, 100);
     state.lastFrame = now;
     const scope = controllerScope();
@@ -54,7 +56,7 @@ function bindGamepad() {
     }
     const previous = state.buttons;
     state.buttons = buttons;
-    const active = buttons.some(Boolean) || angle || reticle || axis(3) || power;
+    const active = buttons.some(Boolean) || angle || power;
     if (!state.armed) {
       state.armed = !active;
       state.repeatKey = '';
@@ -76,7 +78,10 @@ function bindGamepad() {
       controllerButton(action,scope,context);
       return;
     }
-    const direction = [12,13,14,15].find(index => buttons[index]);
+    const menuStick = context === 'menu' ? (Math.abs(reticle) > Math.abs(leftY) ?
+      Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
+      Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined) : undefined;
+    const direction = [12,13,14,15].find(index => buttons[index]) ?? menuStick;
     if (direction !== undefined) {
       if (state.repeatKey !== direction || now >= state.nextRepeat) {
         state.nextRepeat = now + (state.repeatKey === direction ? gamepadRepeatInterval : gamepadRepeatDelay);
@@ -125,7 +130,7 @@ function controllerContext(scope) {
 function showControllerPrompt(prompt,scope,context) {
   const labels = {
     menu:'D-pad Navigate · ← / → Change · A Select · B Back',
-    combat:'Left ↑↓ Angle · Right ←→ Power · LT Fine · A Fire / Select · X Intel · Y Orbital · LB / RB Weapon',
+    combat:'Left stick Angle · Right stick Power · LT Fine · A Fire / Select · X Intel · Y Orbital · LB / RB Weapon',
     orbital:'Left stick Target · LT Fine · A Authorize · B Cancel',
     intel:'X / B Close weapon information',
     locked:'Menu Pause'
@@ -153,7 +158,7 @@ function navigateController(scope,direction) {
   if (index >= 0 && horizontal) {
     if (focused.matches('select')) {
       let next = focused.selectedIndex + delta;
-      while (focused.options[next]?.disabled) next += delta;
+      while (focused.options[next]?.disabled || focused.options[next]?.hidden) next += delta;
       if (focused.options[next]) {
         focused.selectedIndex = next;
         focused.dispatchEvent(new Event('change',{bubbles:true}));
@@ -173,6 +178,23 @@ function navigateController(scope,direction) {
       focused.scrollTop += delta * 120;
       return;
     }
+  }
+  if (scope === $('menu') && index >= 0) {
+    const origin = focused.getBoundingClientRect();
+    const center = rect => horizontal ? [rect.x+rect.width/2,rect.y+rect.height/2] :
+      [rect.y+rect.height/2,rect.x+rect.width/2];
+    const [along,across] = center(origin);
+    let target, best = Infinity;
+    for (const control of controls) {
+      if (control === focused) continue;
+      const [p,q] = center(control.getBoundingClientRect());
+      const distance = (p-along)*delta;
+      if (distance < 6) continue;
+      const score = distance + Math.abs(q-across)*2;
+      if (score < best) { target = control; best = score; }
+    }
+    if (target) { target.focus(); return; }
+    if (horizontal) return;
   }
   controls[index < 0 ? (delta > 0 ? 0 : controls.length - 1) : (index + delta + controls.length) % controls.length].focus();
 }
@@ -216,7 +238,8 @@ function controllerButton(button,scope,context) {
       return;
     }
     if (button === 2) {
-      $('weaponCards').children[slot]?.lastElementChild.click();
+      const card = $('weaponCards').children[slot]?.firstElementChild;
+      if (card) openWeaponIntel(controlUnit(),slot,card,true);
       return;
     }
     if (button === 4 || button === 5) {

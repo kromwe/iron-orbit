@@ -50,7 +50,6 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 #match .weaponCard[aria-disabled="true"] {opacity:.65}
 #match .weaponCard img {grid-row:1/3;width:100%;height:28px;object-fit:contain}
 #match .weaponCard strong {overflow-wrap:anywhere}
-#match .weaponInfoButton {min-width:36px;min-height:44px;padding:4px;color:#9eeaff;border-radius:0}
 #weaponIntel {position:fixed;z-index:15;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(370px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:12px;background:#09141cf5;border:1px solid #5da8c1;color:#def3fa;box-shadow:0 6px 24px #000b;pointer-events:none}
 #weaponIntel.pinned {pointer-events:auto}
 #weaponIntel img {width:100%;height:72px;object-fit:contain}
@@ -65,7 +64,6 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 @media (max-width:420px) {
   #match .weaponCard {grid-template-columns:24px minmax(0,1fr) auto;padding:4px;gap:2px 4px}
   #match .weaponCard small {font-size:9px}
-  #match .weaponInfoButton {min-width:30px}
 }
 
 #windWarning {
@@ -642,4 +640,87 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   #orbitalControl[data-state="ready"]:not(:disabled), #orbitalAuthorize[data-risk="friendly"] {
     animation:none;
   }
+}
+
+/* Recessed cockpit panels keep their footprint through damage and targeting. */
+#match .ballistic-console {grid-template-rows:46px 88px 56px}
+#match .cockpit-instrument {
+  position:relative;display:grid;grid-template-rows:16px minmax(0,1fr) 12px;gap:1px;
+  padding:4px 7px;border-color:#6c9eaa;background:repeating-linear-gradient(0deg,#50d8ee10 0 1px,transparent 1px 5px),linear-gradient(#112e3a,#07151e);
+}
+#match .cockpit-instrument label,.cockpit-instrument .orbital-charge-heading {
+  display:flex;justify-content:space-between;align-items:center;gap:2px;
+  color:#a7dce5;font:700 clamp(8px,1.35vw,11px)/1 monospace;letter-spacing:.06em;
+}
+.cockpit-instrument label strong,#orbitalChargePanel #orbitalPercent {
+  color:#e2fcff;font:700 clamp(15px,2.55vw,22px)/1 monospace;text-shadow:0 0 7px #73f1ff73;
+}
+#match .cockpit-instrument .aim-adjust {height:auto;align-self:stretch;margin:0;min-height:0;align-items:center;grid-template-columns:clamp(24px,4vw,42px) minmax(0,1fr) clamp(24px,4vw,42px)}
+#match .cockpit-instrument .aim-adjust button {min-height:32px;width:100%;padding:0}
+#match .cockpit-instrument small {font:700 clamp(7px,1.3vw,10px)/1 monospace;letter-spacing:.03em;color:#a8d4df;margin:0;white-space:nowrap}
+#match .cockpit-instrument[data-fault="true"] small {color:#ffd389}
+.instrument-surface {min-height:0;min-width:0;align-self:stretch;position:relative;padding:1px 0}
+#angleInstrument .instrument-surface {touch-action:none;cursor:crosshair}
+#angleInstrument #angle {pointer-events:none}
+.instrument-surface input[type="range"] {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:crosshair;touch-action:none}
+.instrument-surface:focus-within {outline:2px solid #83f4ff;outline-offset:-2px}
+.elevation-gauge {display:block;width:100%;height:100%}
+.elevation-gauge path {fill:none;vector-effect:non-scaling-stroke}
+.gauge-track {stroke:#52616b;stroke-width:3}
+.gauge-travel {stroke:#689cac;stroke-width:2;stroke-dasharray:0 var(--angle-min) calc(var(--angle-max) - var(--angle-min)) 180}
+.gauge-value {stroke:#46f1fc;stroke-width:3;stroke-dasharray:0 var(--angle-min) max(0,calc(var(--angle) - var(--angle-min))) 180;filter:drop-shadow(0 0 3px #00d7ff9c)}
+.gauge-ticks {stroke:#b8e8ee;stroke-width:.65}
+.gauge-scale {fill:#aee4e9;font:700 9px monospace}
+.gauge-needle {stroke:#bcffff;stroke-width:2;transform-origin:66px 62px;transform:rotate(calc(var(--angle) * 1deg));filter:drop-shadow(0 0 3px #14e2ff)}
+.gauge-pivot {fill:#b8f9ff}
+.power-surface {display:grid;grid-template-rows:1fr 12px;gap:2px;max-height:45px}
+.power-bar {display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:1px;align-items:end;padding-top:3px}
+.power-bar i {position:relative;min-width:0;height:min(100%,calc(26% + var(--start)*.77%));background:#293c47;--lamp:#52dafa}
+.power-bar i:nth-child(n+6) {--lamp:#75eba5}
+.power-bar i:nth-child(n+12) {--lamp:#ffcd6b}
+.power-bar i:nth-child(n+18) {--lamp:#ff737c}
+.power-bar i::after {content:"";position:absolute;inset:auto 0 0;height:clamp(0%,calc((var(--power) - var(--start))*20%),100%);background:var(--lamp);box-shadow:0 0 4px var(--lamp)}
+.power-bar i::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,#ffffff26 0 1px,#02090ed9 1px 3px);opacity:clamp(0,(var(--start) - var(--power-limit) + 5)*.2,1)}
+.power-scale {display:flex;justify-content:space-between;color:#aee4e9;font:8px/1 monospace}
+#orbitalChargePanel {justify-items:center}
+#orbitalChargePanel .orbital-charge-heading {justify-content:center}
+#orbitalChargePanel #orbitalMeter {position:relative;display:block;width:50px;height:50px;margin:0;align-self:center}
+#orbitalChargePanel #orbitalMeter i {position:absolute;left:calc(50% - 3px);top:calc(50% - 4px);width:6px;height:8px;transform:rotate(var(--turn)) translateY(-21px);border-radius:1px}
+#orbitalChargePanel #orbitalMeter i::after {box-shadow:0 0 5px var(--segment-color)}
+#orbitalChargePanel #orbitalPercent {position:absolute;top:51%;transform:translateY(-50%);font-size:15px}
+#orbitalChargePanel:is([data-state="offline"],[data-state="expended"]) #orbitalMeter {opacity:.5}
+#orbitalChargePanel:is([data-state="offline"],[data-state="expended"]) small {color:#ffd389}
+#match .weaponChoice {grid-template-columns:minmax(0,1fr)}
+#match #fire {margin-left:auto;flex:0 0 50%;background:linear-gradient(130deg,#da293c,#8c1224);border-color:#ff8290;color:#fff5f5;text-shadow:0 0 5px #410012}
+#match #fire:disabled {background:#37252b;color:#b5a4ac;border-color:#624552;text-shadow:none;opacity:.72}
+#match .arena #menuBack {
+  position:absolute;right:max(7px,env(safe-area-inset-right));bottom:7px;z-index:3;
+  width:40px;height:40px;min-height:0;padding:0;font:700 21px monospace;
+  background:#0b2532e8;border:1px solid #70adbd;color:#e3faff;
+}
+#match .arena:has(#result:not([hidden])) #menuBack {visibility:hidden}
+.orbital-actions {grid-template-columns:minmax(0,1fr) 40px}
+#orbitalCancel {font-size:22px;min-height:40px}
+#orbitalAuthorize[data-risk="hostile"] {background:#c51a36;border-color:#ff8897;color:#fff;box-shadow:inset 0 0 7px #ff879299,0 0 8px #fc173799}
+#orbitalAuthorize[data-risk="hostile"] {animation:orbital-hostile-glow 1.45s ease-in-out infinite alternate}
+#orbitalAuthorize[data-risk="friendly"] {background:#ffc736;color:#281700;border-color:#fff1a8;box-shadow:inset 0 0 9px #fff7b8,0 0 10px #ffd544c7;animation:orbital-friendly-alert .74s ease-in-out infinite alternate}
+@keyframes orbital-ready-glow {
+  from {border-color:#74edaa;box-shadow:inset 0 0 6px #70ffb566,0 0 5px #70ffb555}
+  to {border-color:#c7ffdf;box-shadow:inset 0 0 25px #48ff93cf,0 0 17px #37ff89de}
+}
+@keyframes orbital-hostile-glow {
+  from {box-shadow:inset 0 0 7px #ffa0ac80,0 0 6px #fc173788}
+  to {box-shadow:inset 0 0 18px #ff8daab9,0 0 15px #ff294ad1}
+}
+@keyframes orbital-friendly-alert {
+  from {box-shadow:inset 0 0 5px #ffff9390,0 0 5px #ffd544aa}
+  to {box-shadow:inset 0 0 16px #ffffb8,0 0 15px #ffd544}
+}
+.controller-active #menu label:focus-within {background:#164451;box-shadow:0 0 8px #38ddeb66}
+@media(max-width:760px) {
+  #match .ballistic-console {grid-template-rows:46px 88px 112px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #orbitalControl[data-state="ready"]:not(:disabled):not([aria-pressed="true"]),
+  #orbitalAuthorize:is([data-risk="hostile"],[data-risk="friendly"]) {animation:none}
 }
