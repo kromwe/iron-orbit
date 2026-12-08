@@ -1,5 +1,7 @@
 # Iron Orbit
 
+The battlefield Canvas supports up to 2× rendering resolution. Cached explosions, fire, smoke and Orbital Strike layering use the existing combat timing.
+
 Iron Orbit is a turn-based tactical mech artillery game for desktop browsers and iPad. It offers a campaign, local multiplayer with optional computer opponents, and a solo Fortress Assault on Khepri IX. It runs from static files and uses Canvas 2D, Web Audio, and browser storage.
 
 ## Fortress Assault

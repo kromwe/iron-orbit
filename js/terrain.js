@@ -64,44 +64,58 @@ function excavateTerrain(x, y, radius, category, multiplier = 1) {
   return excavated;
 }
 
+const terrainDustTextures = new Map();
+function terrainDustTexture(color) {
+  if (terrainDustTextures.has(color)) return terrainDustTextures.get(color);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(cinematicSmokeTexture(2),0,0,96,96);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = color;
+  ctx.fillRect(0,0,96,96);
+  terrainDustTextures.set(color,canvas);
+  return canvas;
+}
+
 function drawTerrainImpact(effect) {
-  const {age, life, x, r, groundImpact} = effect;
+  const {age, life, x, r, y, groundImpact} = effect;
   if (!groundImpact) return;
 
   const t = age / life;
   const palette = groundPal[biome];
+  const baseline = Math.min(ground(x),y+8);
+  const reduced = windMotionReduced();
+  const air = hasAtmosphericWind(biome);
   g.save();
-  g.fillStyle = palette[3];
-  g.globalAlpha = .26 * (1 - t);
-  g.beginPath();
-  const left = Math.max(0, Math.ceil(x - r * .72));
-  const right = Math.min(W - 1, Math.floor(x + r * .72));
-  for (let i = left; i <= right; i++) g.lineTo(i, ground(i));
-  for (let i = right; i >= left; i--) {
-    const offset = (i - x) / (r * .72);
-    g.lineTo(i, ground(i) + Math.max(0, 1 - offset * offset) * 6);
+  if (t < .34) {
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = (.34-t) * (reduced ? 1 : 1.85);
+    drawEffectLight(palette[0],x,baseline,r*1.45,r*.36);
+    g.globalCompositeOperation = 'source-over';
   }
-  g.closePath();
-  g.fill();
-
-  const count = Math.min(13, Math.ceil(r / 8));
-  const airborneDust = hasAtmosphericWind(biome) && !windMotionReduced();
-  const dust = palette[4];
-  for (let i = 0; i < count; i++) {
-    const seed = x + i * 79;
-    const spread = hash(seed) * 2 - 1;
-    const distance = spread * r;
-    const px = x + distance * (.14 + t) + (airborneDust ? wind * 480 * t * t : 0);
-    const py = ground(x) - (7 + hash(seed + 6) * r) * 4 * t * (1 - t);
-    g.globalAlpha = (1 - t) * .72;
-    g.fillStyle = palette[2];
-    g.fillRect(px, py, 2 + hash(seed + 7) * 3, 2 + hash(seed + 8) * 2);
-    if (!airborneDust || i % 2) continue;
-    g.fillStyle = dust;
-    g.globalAlpha = (1 - t) * .22;
-    g.beginPath();
-    g.arc(px, py - t * r * .28, 2 + t * r * .13, 0, Math.PI * 2);
-    g.fill();
+  if (!reduced) {
+    const heavy = effect.profile?.style === 'siege' || r >= 56;
+    const count = heavy ? 12 : 7;
+    for (let i=0;i<count;i++) {
+      const seed = x + i*79;
+      const spread = hash(seed)*2-1;
+      const px = x+spread*r*(.14+t*1.3);
+      const py = baseline-(8+hash(seed+6)*r)*(heavy ? 5 : 3)*t*(1-t);
+      const size = (2+hash(seed+7)*2)*(heavy && i%3===0 ? 1.7 : 1);
+      g.globalAlpha = (1-t)*.8;
+      g.fillStyle = palette[i%3===0 ? 2 : 4];
+      g.fillRect(px,py,size,size*.66);
+    }
+    if (air) {
+      g.globalAlpha = Math.min(t*6,1)*(1-t)*.46;
+      const dust = terrainDustTexture(palette[4]);
+      const size = r*(.65+t*.9);
+      for (const side of [-1,1]) {
+        const px = x+side*r*(.28+t*.61)+wind*390*t*t;
+        g.drawImage(dust,px-size*.7,baseline-size*.46,size*1.4,size*.64);
+      }
+    }
   }
   g.restore();
 }
