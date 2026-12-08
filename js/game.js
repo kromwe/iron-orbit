@@ -37,32 +37,34 @@ function start(advance = false) {
   cancelAI();
   token++;
   mode = $('mode').value;
-  battleProfile = mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
-  resetMission(mode === 'fortress' ? 'fortress' : 'skirmish');
+  if (!advance) round = 1;
+  const isArcade = mode === 'arcade';
+  battleProfile = isArcade ? arcade.combatProfile :
+    mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
+  resetMission(isFortressBattle() ? 'fortress' : 'skirmish');
   if (missionState) campaign = null;
-  biome = missionState ? missionDefinition().biome : $('map').value;
+  biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
   requestEnvironmentMaterials(biome);
   gravity = biomeGravity(biome);
   combatRound = 1;
   resetEnvironmentWeather();
-  if (!advance) round = 1;
   const old = units[0];
   terrain = missionState ? fortressTerrain() : Array.from({length: W}, (_, x) =>
     clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
   units = [];
   let count = +$('count').value;
   if (missionState) count = 1;
-  else if (mode === 'campaign') count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
+  else if (mode === 'campaign' || isArcade) count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
   for (let i = 0; i < count; i++) {
     const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : Math.floor(rnd(0, 6));
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const max = chassisMaxHealth(t, battleProfile);
     for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
+    const ai = (mode === 'campaign' || isArcade) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ai:mode === 'campaign' && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked,
-      angle:i === 0 ? 45 : 135, power:65
+      ai, angle:ai ? 135 : 0, power:ai ? 65 : 0
     });
   }
   if (missionState) units.push(fortressTurnSlot());

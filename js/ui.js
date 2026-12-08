@@ -1,14 +1,21 @@
 'use strict';
 
+function isFortressBattle() {
+  return mode === 'fortress' || (mode === 'arcade' && arcadeCycle(round) === 5);
+}
+
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function resultScreen(){let el=$('result');el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=mode==='fortress'?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&mode==='campaign'&&round<(campaign?.length||8);let title=mode==='fortress'?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?'Mission secured · campaign continues':win&&mode==='campaign'?'Campaign complete':win?(mode==='fortress'?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress')fortressBriefing();else deploy()};}
+function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(isFortressBattle())fortressBriefing();else deploy()};
+$('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
+if (wasHidden && advance && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
+}
 let battleEnding = null;
 const battleEndingTicks = 300;
 const battleExplosionTicks = [1, 44, 92, 146];
 
 function battlePresentationActive() {
-  return !!battleEnding || (mode === 'fortress' && typeof fortressVictoryAnimating === 'function' && fortressVictoryAnimating());
+  return !!battleEnding || (isFortressBattle() && typeof fortressVictoryAnimating === 'function' && fortressVictoryAnimating());
 }
 
 function tickBattleEnding() {
@@ -39,16 +46,21 @@ function tickBattleEnding() {
 
 function renderAfterAction(winner) {
   const unit = mode === 'local' && winner ? winner : units[0];
-  const destroyed = mode === 'fortress' ? fortressStructures().filter(part => fortressHP(part.id) <= 0).length :
+  const destroyed = isFortressBattle() ? fortressStructures().filter(part => fortressHP(part.id) <= 0).length :
     units.filter(other => other !== unit && other.hp <= 0).length;
   const summary = [
     ['Chassis', 'P' + (units.indexOf(unit)+1) + ' · ' + types[unit.t][0]],
     ['Battlefield', worlds[biome][0] + ' / ' + biome],
     ['Full rounds before outcome', combatRound - 1],
     ['Armour remaining', Math.max(0, Math.ceil(unit.hp)) + ' / ' + unit.max + ' HP'],
-    [mode === 'fortress' ? 'Structures destroyed' : 'Other combatants destroyed', destroyed],
+    [isFortressBattle() ? 'Structures destroyed' : 'Other combatants destroyed', destroyed],
     ['Orbital Strike', unit.orbitalUsed ? 'Used' : 'Unused']
   ];
+  if (mode === 'arcade') summary.push(
+    ['Arcade battle', round + ' · ' + arcadeCycle(round) + ' / 5'],
+    ['Battles won', arcade.wins], ['Fortresses destroyed', arcade.fortresses],
+    ['Enemy mechs destroyed', arcade.enemies], ['Personal best', arcadeRecord(arcade.wins)]
+  );
   $('resultStats').replaceChildren(...summary.flatMap(([label, value]) => {
     const term = document.createElement('dt'), detail = document.createElement('dd');
     term.textContent = label;
@@ -60,7 +72,7 @@ function renderAfterAction(winner) {
 function sync(selected = +$('weapon').value){
   normalizeAimAngles();
   const [min, max] = aimRange(controlUnit());
-  $('angle').min = min;
+  $('angle').min = parkedAim(controlUnit()) ? 0 : min;
   $('angle').max = max;
   updateOrbitalControl();
   updateSystemsStatus(controlUnit());
@@ -74,11 +86,12 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
-  const text = over ? (battleEnding?.recovering ? 'BATTLEFIELD RECOVERY IN PROGRESS' : notice) : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
+  const prefix = mode === 'arcade' ? 'ARCADE ' + round + ' · PHASE ' + arcadeCycle(round) + '/5 · ' : '';
+  const text = prefix + (over ? (battleEnding?.recovering ? 'BATTLEFIELD RECOVERY IN PROGRESS' : notice) : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN IN PROGRESS' :
     unit.ai ? 'ENEMY TURN — TARGETING IN PROGRESS' :
     mode === 'local' ? 'P' + (turn + 1) + ' TURN — WEAPONS AUTHORIZED' :
-    'YOUR TURN — WEAPONS AUTHORIZED';
+    'YOUR TURN — WEAPONS AUTHORIZED');
   $('status').dataset.phase = over || windWarning ? 'idle' :
     shots.length || orbitalBeam ? 'attack' : unit.ai ? 'enemy' : 'player';
   if ($('status').textContent !== text) $('status').textContent = text;
@@ -87,6 +100,7 @@ function updateCombatStatus() {
 }
 
 function readouts() {
+  $('fire').disabled = $('power').disabled || +$('power').value < minimumFiringPower;
   $('av').textContent = $('angle').value + '°';
   $('pv').textContent = $('power').value + '%';
   for (const id of ['angle', 'power']) {
@@ -99,9 +113,16 @@ function readouts() {
 function adjustAim(id, value) {
   if (!inMatch || paused || busy || windWarning || over || units[turn].ai || $(id).disabled) return;
   const unit = units[turn];
-  if (id === 'angle') setAimAngle(unit, value);
-  else unit.power = clamp(value, 5, maxFiringPower(unit));
-  $(id).value = unit[id];
+  if (id === 'angle') {
+    setAimAngle(unit, value);
+  } else {
+    unit.power = value < minimumFiringPower && value <= unit.power ? 0 :
+      clamp(value, minimumFiringPower, maxFiringPower(unit));
+    if (!parkedAim(unit)) setAimAngle(unit, unit.angle);
+  }
+  $('angle').min = parkedAim(unit) ? 0 : aimRange(unit)[0];
+  $('angle').value = unit.angle;
+  $('power').value = unit.power;
   readouts();
 }
 
@@ -119,9 +140,9 @@ function finish() {
       (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
   busy = false;
   const attacker = units[turn];
-  if (mode === 'fortress') settleFortressAttack();
+  if (isFortressBattle()) settleFortressAttack();
   const alive = units.filter(unit => unit.hp > 0);
-  const outcome = mode === 'fortress' ? missionOutcome() : null;
+  const outcome = isFortressBattle() ? missionOutcome() : null;
   if (outcome === 'victory' || outcome === 'defeat') {
     if (outcome === 'victory' && !over) startFortressVictory();
     over = true;
@@ -130,9 +151,9 @@ function finish() {
     over = true;
     const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
     notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
-  } else if (mode === 'campaign' && units[0].hp <= 0) {
+  } else if ((mode === 'campaign' || mode === 'arcade') && units[0].hp <= 0) {
     over = true;
-    notice = 'Campaign defeated';
+    notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
   } else {
     const previous = turn;
     do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
@@ -141,6 +162,7 @@ function finish() {
       completeWindRound();
     }
   }
+  if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
   if (over && outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
   resolveBattleSalvage(attacker);
   flushSystemsWarning();
@@ -204,6 +226,7 @@ function leaveMatch() {
   resetMechVisuals();
   $('match').hidden = true;
   $('menu').hidden = false;
+  if ($('mode').value === 'local') { $('mode').value = 'campaign'; localConfig(); }
   $('story').hidden = true;
   $('chassis').disabled = false;
   $('menuStatus').textContent = '';
@@ -356,7 +379,7 @@ function bindWeaponInspection(card, info, unit, slot) {
 }
 
 function controlUnit() {
-  return mode === 'fortress' ? units[0] : units[turn];
+  return isFortressBattle() ? units[0] : units[turn];
 }
 
 function renderCards() {
@@ -399,8 +422,9 @@ function bindControls() {
   $('new').onclick = () => {
     const selected = $('mode').value;
     if (selected === 'campaign') startCampaign();
+    else if (selected === 'arcade') startArcade();
     else if (selected === 'fortress') fortressBriefing();
-    else deploy();
+    else startCampaign();
   };
   $('resume').onclick = () => restore();
   $('menuBack').onclick = openPause;
@@ -440,7 +464,7 @@ function bindControls() {
       else openPause();
       return;
     }
-    if (!inMatch || paused || orbitalAim || $('fire').disabled ||
+    if (!inMatch || paused || orbitalAim || $('angle').disabled ||
         ['INPUT', 'SELECT', 'BUTTON'].includes(document.activeElement.tagName)) return;
     const u = units[turn];
     if (event.code === 'Space') {
@@ -449,14 +473,13 @@ function bindControls() {
       return;
     }
     switch (event.key) {
-      case 'ArrowLeft': setAimAngle(u, u.angle + 1); break;
-      case 'ArrowRight': setAimAngle(u, u.angle - 1); break;
-      case 'ArrowUp': u.power = clamp(u.power + 1, 5, maxFiringPower(u)); break;
-      case 'ArrowDown': u.power = clamp(u.power - 1, 5, maxFiringPower(u)); break;
+      case 'ArrowLeft': adjustAim('angle', u.angle + 1); break;
+      case 'ArrowRight': adjustAim('angle', u.angle - 1); break;
+      case 'ArrowUp': adjustAim('power', u.power + 1); break;
+      case 'ArrowDown': adjustAim('power', u.power - 1); break;
       default: return;
     }
     event.preventDefault();
-    sync();
   });
 }
 
@@ -513,7 +536,10 @@ function updateOrbitalIntelligence() {
   $('orbitalPositionReadout').textContent = x + ' / ' + (W - 1);
   $('orbitalLeft').disabled = x === 0;
   $('orbitalRight').disabled = x === W - 1;
-  $('orbitalAuthorize').disabled = !acquired || !orbitalAvailable(units[turn]);
+  const authorize = $('orbitalAuthorize');
+  const hostile = analysis.hostile.length > 0 || analysis.structures.some(contact => contact.damage > 0);
+  authorize.dataset.risk = orbitalAim.friendlyRisk ? 'friendly' : hostile ? 'hostile' : 'clear';
+  authorize.disabled = !acquired || !orbitalAvailable(units[turn]);
 }
 
 function cancelOrbitalTargeting() {

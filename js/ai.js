@@ -46,7 +46,7 @@ const aiProfiles = {
 const aiLastAim = new WeakMap();
 
 function aiDifficulty() {
-  const level = mode === 'campaign' ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
+  const level = (mode === 'campaign' || mode === 'arcade') ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
   return aiProfiles[level] || aiProfiles.Medium;
 }
 

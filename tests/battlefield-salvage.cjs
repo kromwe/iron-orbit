@@ -176,6 +176,14 @@ assert.equal(scavengerPose(scavengerQueue[0],true),null);
 paused=true;tickScavenger();assert.equal(scavengerQueue[0].age,24);paused=false;
 for(let t=0;t<84;t++)tickScavenger();
 assert.equal(scavengerPose(scavengerQueue[0],true).stage,'scan');
+const firstScanAge=scavengerTiming.launch+scavengerTiming.outbound;
+const oneStop={pilot:0,route:[{wreck:1,outcome:'none'}],age:firstScanAge};
+const twoStops={pilot:0,route:[{wreck:1,outcome:'none'},{wreck:2,outcome:'none'}],age:firstScanAge+scavengerLegTicks+scavengerTiming.scan-1};
+assert.equal(scavengerPose(oneStop,false).wreck,1);
+assert.equal(scavengerPose(oneStop,false).progress,0);
+assert.equal(scavengerPose(twoStops,true).wreck,2);
+assert.ok(scavengerPose(twoStops,true).progress>.85);
+
 assert.ok(saveCheckpoint());assert.ok(restore());
 assert.equal(scavengerQueue[0].age,108);
 assert.equal(scavengerQueue[0].route[0].outcome,'combined');

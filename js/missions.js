@@ -504,7 +504,7 @@ function updateMissionStatus() {
 }
 
 function validMissionCheckpoint(state) {
-  if (state.mode !== 'fortress') return state.mission == null;
+  if (state.mode !== 'fortress' && !(state.mode === 'arcade' && arcadeCycle(state.round) === 5)) return state.mission == null;
   const definition = missionDefinitions.fortress;
   const healthMultiplier = definition.healthMultipliers[checkpointCombatProfile(state.combatProfile)];
   return state.biome === definition.biome && state.mission?.type === 'fortress' &&

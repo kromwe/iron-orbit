@@ -11,8 +11,8 @@ const controlProfiles = {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
       'Use the D-pad to move focus. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
-      'In combat, use the left stick for angle and right stick for power. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
-      'Y opens Orbital Strike when ready. Move the reticle with the left stick and hold LT for single-step moves. Read the friendly damage warning. Press A once to acquire the target, then release and press A again to authorize. B cancels.'
+      'In combat, move the left stick up to increase angle or down to decrease it. Move the right stick right to increase power or left to decrease it. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
+      'Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
     ]
   },
   'web-desktop': {
@@ -70,6 +70,7 @@ function manualWeapons() {
     <div><h4>Spread submunitions</h4><p>Hydra Rockets have their own submunition art. Twin Siege Cannons and Cluster Barrage share the other design. Each spread fires three simulated shots, so their impacts can land separately.</p></div>
   </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
+    <p>The Orbital Strike button glows when the strike is ready and available. In targeting, red means the strike can damage a hostile target. Pulsing yellow takes priority when it can damage your mech. Reduced motion keeps the colors static.</p>
     <p>At READY, open Orbital Strike from the weapon row. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Cancel preserves charge and the turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
@@ -92,19 +93,20 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign, Local Multiplayer or Fortress Assault. Pick your chassis and difficulty. For local play, also choose combatants, their chassis, AI participation and the battlefield.</li>
+    <li>Choose Campaign, Arcade or Fortress Assault. Pick your chassis. Campaign and Arcade increase AI difficulty as you progress.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
-  ['Campaign and Local Multiplayer', () => manualParagraphs([
+  ['Campaign and Arcade', () => manualParagraphs([
     'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
-    'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
+    'Arcade is an endless survival run. Deploy immediately and fight four mech battles on different planets drawn from all seven, then assault the fortress on Khepri IX. Every fifth battle is a fortress assault. Select NEXT MISSION after each victory. Defeat ends the run and shows battles won, fortresses destroyed and enemy mechs destroyed. Personal bests are stored separately for DEV and Standard. Use a manual checkpoint to resume a run.'
   ])],
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
+    'Human aiming controls start at zero each battle. Raise power to at least 5% before firing. If opponents are only to the left, the angle moves into the legal range when you begin aiming.',
     'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],
@@ -143,7 +145,7 @@ const fieldManualSections = [
   ['Settings and Development Mode', () => manualParagraphs([
     'Music Volume controls the theme in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
-    'The setting is stored on this device. New local battles and new campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
+    'The setting is stored on this device. New Arcade runs and campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]
 ];
 

@@ -40,8 +40,14 @@ function setAimAngle(u, angle, [min, max] = aimRange(u)) {
   u.facing = aimFacing(u, u.angle);
 }
 
+const minimumFiringPower = 5;
+
+function parkedAim(unit) {
+  return !unit.ai && unit.angle === 0 && unit.power === 0;
+}
+
 function normalizeAimAngles() {
-  for (const unit of units) if (unit.hp > 0) setAimAngle(unit, unit.angle);
+  for (const unit of units) if (unit.hp > 0 && !parkedAim(unit)) setAimAngle(unit, unit.angle);
 }
 
 function muzzleVector(u, angle, facing) {
@@ -67,7 +73,7 @@ function shotBlockedForMissionSeat() {
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || windWarning || over || orbitalAim || !u || u.hp <= 0 || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
+  if (paused || busy || windWarning || over || orbitalAim || !u || u.hp <= 0 || u.power < minimumFiringPower || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
@@ -213,7 +219,8 @@ function restoreEnemyOrbital(state) {
 }
 
 function enemyOrbitalAvailable(unit) {
-  return !unit.ai || (enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress');
+  return !unit.ai || (enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress' &&
+    !(typeof missionState !== 'undefined' && missionState));
 }
 
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
@@ -559,7 +566,7 @@ function tickScavenger() {
 
 function restoreScavengerQueue(state) {
   scavengerQueue.length = 0;
-  if (state.over || state.mode === 'fortress' || !Array.isArray(state.scavengers)) return;
+  if (state.over || state.mode === 'fortress' || state.mission || !Array.isArray(state.scavengers)) return;
   const usedWrecks = new Set();
   const odds = value => Number.isFinite(value) && value >= 0 && value < 1;
   for (const record of state.scavengers.slice(0, scavengerQueueLimit)) {
