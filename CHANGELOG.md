@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.0.1 — Salvage and Orbital Targeting Refinement
+
+- Increase per-wreck salvage odds to 80–100% based on remaining armour in both profiles.
+- Start the orbital reticle in front of the active mech, beyond the radius and forward hull where space permits. Retain friendly damage warnings at battlefield edges.
+- Update offline cache to v48.
+
 ## v2.12.0.13 — High-Resolution Cinematic Effects
 
 - Scale the battlefield Canvas backing store up to 2× while retaining 1100 × 510 logical coordinates.

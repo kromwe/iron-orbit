@@ -272,8 +272,16 @@ function orbitalAvailable(unit) {
 }
 
 function toggleOrbitalAim() {
-  if (!orbitalAvailable(units[turn])) return false;
-  orbitalAim = orbitalAim ? null : {x:W / 2};
+  const unit = units[turn];
+  if (!orbitalAvailable(unit)) return false;
+  if (orbitalAim) {
+    orbitalAim = null;
+  } else {
+    const facing = aimFacing(unit, unit.angle);
+    const front = Math.max(...mechHitPieces[unit.t].flat().map(([x]) => x)) * mechScale(unit);
+    const distance = Math.ceil(front + orbital.radius) + 1;
+    orbitalAim = {x:clamp(Math.round(unit.x) + facing * distance, 0, W - 1)};
+  }
   return true;
 }
 

@@ -16,7 +16,7 @@ Select ammunition with a tap or click. Hold on touch or hover on desktop for a t
 
 ## Battlefield recovery
 
-A surviving human pilot dispatches one R-7 drone per attack with an eligible kill. The drone visits each wreck and docks once. The salvage roll rises from 60% at full armour toward 95% as armour falls. Successful scans can restore 5% of maximum armour if neither ammunition nor electronic repair can be delivered. A single-wreck flight takes 4.5 seconds of unpaused simulation. Each additional wreck adds 2.4 seconds. Combat continues during recovery. After the final kill, the cinematic runs alongside pending expeditions. Victory waits for both and for every 4.5-second docking report to exit. Manual checkpoints preserve pending recoveries.
+A surviving human pilot dispatches one R-7 drone per attack with an eligible kill. The drone visits each wreck and docks once. The salvage roll rises from 80% at full armour toward 100% as armour falls. Successful scans can restore 5% of maximum armour if neither ammunition nor electronic repair can be delivered. A single-wreck flight takes 4.5 seconds of unpaused simulation. Each additional wreck adds 2.4 seconds. Combat continues during recovery. After the final kill, the cinematic runs alongside pending expeditions. Victory waits for both and for every 4.5-second docking report to exit. Manual checkpoints preserve pending recoveries.
 
 ## Tactical aiming and atmosphere
 
