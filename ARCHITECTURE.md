@@ -273,3 +273,7 @@ Arcade uses the campaign’s difficulty bands, enemy counts and deployment carry
 ### Cockpit instruments in v2.12.0.13.3
 
 The cockpit uses the existing accessible range controls and shared readout updates. SVG and CSS represent legal angle, damage-limited power and orbital charge without changing simulation values. The controller selects the stronger axis per stick. The R-7 scan is drawn from expedition progress and shared wreck dimensions using clean flight or loaded artwork.
+
+### Integrated cockpit and tactical identification in v2.12.0.13.4
+
+The elevation dial keeps an undistorted SVG viewport and converts pointer positions through the inverse screen transform. Orbital charge and activation use one button. Ballistic availability and the Fire control share the combat guard, and the visual press runs after a successful launch. Tactical mech labels are laid out against the current mech sprites and previously placed labels. Fortress readouts keep their two-line format.

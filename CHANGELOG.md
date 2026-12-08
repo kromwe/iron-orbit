@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.4 — Integrated Cockpit and Tactical Identification
+
+- Arrange five responsive cockpit instruments above the weapon row. Integrate orbital activation into the charge panel and animate the Fire control on a valid shot.
+- Identify mechs with three-line PLAYER or HOSTILE labels and retain segmented armour and critical status.
+- Advance the offline cache to v52.
+
 ## v2.12.0.13.3 — Cockpit Interface and Controller Polish
 
 - Add a holographic elevation dial, segmented power gauge and orbital charge ring. Human aim starts at 5° and 5%, within legal aim limits.

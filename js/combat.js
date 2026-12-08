@@ -71,9 +71,14 @@ function shotBlockedForMissionSeat() {
   return typeof missionState !== 'undefined' && missionState && turn !== 0;
 }
 
+function canFireWeapon(unit, slot) {
+  return !paused && !busy && !windWarning && !over && !orbitalAim && unit?.hp > 0 &&
+    unit.power >= minimumFiringPower && !shotBlockedForMissionSeat() && weaponAvailable(unit, slot);
+}
+
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (paused || busy || windWarning || over || orbitalAim || !u || u.hp <= 0 || u.power < minimumFiringPower || shotBlockedForMissionSeat() || !weaponAvailable(u, w)) return;
+  if (!canFireWeapon(u,w)) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
@@ -101,6 +106,7 @@ function fire(w = +$('weapon').value) {
   playWeaponSound(profile, 'fire');
   notice = 'Projectile away';
   sync();
+  if (!u.ai && typeof animateFireControl === 'function') animateFireControl();
 }
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {

@@ -75,10 +75,8 @@ function sync(selected = +$('weapon').value){
   $('angle').min = parkedAim(controlUnit()) ? 0 : min;
   $('angle').max = max;
   updateOrbitalControl();
-  updateSystemsStatus(controlUnit());
-  $('battleDevMode').hidden = battleProfile !== 'development';
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');updateCombatStatus();$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
   if (units[turn].ai) sync();
   else sync(0);
@@ -86,21 +84,44 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
-  const prefix = mode === 'arcade' ? 'ARCADE ' + round + ' · PHASE ' + arcadeCycle(round) + '/5 · ' : '';
-  const text = prefix + (over ? (battleEnding?.recovering ? 'BATTLEFIELD RECOVERY IN PROGRESS' : notice) : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
-    shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN IN PROGRESS' :
-    unit.ai ? 'ENEMY TURN — TARGETING IN PROGRESS' :
-    mode === 'local' ? 'P' + (turn + 1) + ' TURN — WEAPONS AUTHORIZED' :
-    'YOUR TURN — WEAPONS AUTHORIZED');
-  $('status').dataset.phase = over || windWarning ? 'idle' :
+  $('turnLabel').textContent = over || windWarning || paused ? 'STANDBY' :
+    unit.ai ? 'ENEMY TURN' : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
+  const text = over ? (battleEnding?.recovering ? 'RECOVERY IN PROGRESS' : notice) :
+    paused ? 'PAUSED' : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
+    shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN' :
+    orbitalAim ? 'ORBITAL TARGETING' : !unit.ai && canFireWeapon(unit,+$('weapon').value) ? 'WEAPONS AUTHORIZED' : 'STANDBY';
+  $('status').dataset.phase = over || windWarning || paused ? 'idle' :
     shots.length || orbitalBeam ? 'attack' : unit.ai ? 'enemy' : 'player';
   if ($('status').textContent !== text) $('status').textContent = text;
-  const previous = controlUnit().previousAim;
-  $('previousShot').textContent = previous ? `LAST BALLISTIC SHOT · ${previous.angle}° / ${previous.power}%` : '';
+  const pilot = orbitalDisplayPilot() || controlUnit();
+  updateSystemsStatus(pilot);
+  const previous = pilot.previousAim;
+  $('previousShot').textContent = previous ? `LAST SALVO · ${previous.angle}° / ${previous.power}%` : 'LAST SALVO · —';
+}
+
+function updateFireControl() {
+  const unit = units[turn];
+  const available = !!unit && !unit.ai && canFireWeapon(unit,+$('weapon').value);
+  $('fire').disabled = !available;
+  $('fireStatus').textContent = available ? 'AUTHORIZED' :
+    !paused && !unit?.ai && busy && shots.length ? 'FIRING' : 'STANDBY';
+}
+
+function animateFireControl() {
+  const face = $('fireFace');
+  if (windMotionReduced() || !face.animate) return;
+  face.getAnimations().forEach(animation => animation.cancel());
+  face.animate([
+    {transform:'scale(1)',backgroundColor:'#c22237',filter:'brightness(1)'},
+    {transform:'scale(.93)',backgroundColor:'#f13a49',filter:'brightness(1.9)',offset:.16},
+    {transform:'scale(.93)',backgroundColor:'#9b1629',filter:'brightness(1.25)',offset:.42},
+    {transform:'scale(1)',filter:'brightness(1)'}
+  ],{duration:400,easing:'ease-out'});
 }
 
 function readouts() {
-  $('fire').disabled = $('power').disabled || +$('power').value < minimumFiringPower;
+  updateFireControl();
+  updateCombatStatus();
   $('av').textContent = $('angle').value + '°';
   $('pv').textContent = $('power').value + '%';
   const angle = $('angle'), power = $('power'), unit = controlUnit();
@@ -260,6 +281,8 @@ function openPause() {
   const checkpoint = refreshLoadButtons();
   $('pauseStatus').textContent = battlePresentationActive() ? 'Wait for the combat report before saving.' : busy ? 'Finish the current shot before saving.' :
     (checkpoint.error || (hasUnsavedProgress() ? 'Unsaved progress.' : ''));
+  updateOrbitalControl();
+  updateCombatStatus();
   $('pauseMenu').showModal();
 }
 
@@ -267,6 +290,7 @@ function closePause(resume = true) {
   if (!paused) return;
   paused = false;
   $('pauseMenu').close();
+  if (inMatch) { updateOrbitalControl(); updateCombatStatus(); }
   if (resume && pauseFocus?.isConnected && !pauseFocus.disabled) pauseFocus.focus({preventScroll:true});
   pauseFocus = null;
   last = performance.now();
@@ -387,6 +411,8 @@ function bindWeaponInspection(card, unit, slot) {
     if (paused || busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)) return;
     $('weapon').value = slot;
     renderCards();
+    updateFireControl();
+    updateCombatStatus();
     if (event.detail === 0) $('weaponCards').children[slot].firstElementChild.focus();
   };
 }
@@ -453,9 +479,11 @@ function bindControls() {
   const dial = $('angle');
   const dialSurface = dial.parentElement;
   const setFromPointer = event => {
-    const rect = dialSurface.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - .5;
-    const y = Math.max(0, (62/70 - (event.clientY - rect.top) / rect.height) * 70/132);
+    const matrix = dialSurface.querySelector('svg').getScreenCTM();
+    if (!matrix) return;
+    const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+    const x = point.x - 66;
+    const y = Math.max(0,62 - point.y);
     adjustAim('angle', Math.round(Math.atan2(y,-x)*180/Math.PI));
   };
   dialSurface.onpointerdown = event => {
@@ -516,11 +544,11 @@ function updateOrbitalControl() {
   const unit = orbitalDisplayPilot();
   const button = $('orbitalControl');
   const charge = unit?.orbitalCharge || 0;
+  const available = !!unit && units[turn] === unit && orbitalAvailable(unit);
   const state = !unit || unit.hp <= 0 ? 'unavailable' : unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
-    orbitalReady(unit) ? 'ready' : 'charging';
-  const label = state === 'offline' ? 'COMMS OFFLINE' : state.toUpperCase();
+    available ? 'ready' : units[turn] !== unit || orbitalReady(unit) ? 'standby' : 'charging';
+  const label = state === 'offline' ? 'COMMS OFFLINE' : state === 'ready' ? 'STRIKE READY' : state.toUpperCase();
   const meter = $('orbitalMeter');
-  $('orbitalChargePanel').dataset.state = state;
   if (orbitalMeterUnit !== unit || charge !== orbitalMeterCharge) {
     const animate = orbitalMeterUnit === unit && charge > orbitalMeterCharge;
     meter.style.setProperty('--charge-transition', animate ? '.26s' : '0s');
@@ -533,15 +561,17 @@ function updateOrbitalControl() {
   meter.setAttribute('aria-valuenow', charge);
   $('orbitalPercent').textContent = unit ? charge + '%' : '—';
   $('orbitalLabel').textContent = label;
-  $('orbitalButtonState').textContent = label;
   button.dataset.state = state;
-  button.disabled = !unit || units[turn] !== unit || !orbitalAvailable(unit);
+  button.setAttribute('aria-label','Orbital Strike · ' + (unit ? charge + '% · ' : '') + label);
+  button.disabled = !available;
   button.setAttribute('aria-pressed', String(!!orbitalAim));
   const targeting = !!orbitalAim && !units[turn].ai && !over;
   $('combatConsole').classList.toggle('targeting', targeting);
   $('ballisticConsole').inert = targeting;
   $('orbitalConsole').hidden = !targeting;
   if (targeting) updateOrbitalIntelligence();
+  updateFireControl();
+  updateCombatStatus();
 }
 
 function updateOrbitalIntelligence() {
