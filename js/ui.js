@@ -13,14 +13,14 @@ function battlePresentationActive() {
 
 function tickBattleEnding() {
   if (!battleEnding || paused) return;
+  if (battleEnding.recovering) {
+    if (scavengerQueue.length || recoveryReportsPending()) return;
+    battleEnding.recovering = false;
+    $('status').textContent = notice;
+    return;
+  }
   const age = ++battleEnding.age;
   if (age >= battleEndingTicks) {
-    if (scavengerQueue.length || activeTacticalInfo?.recipient ||
-        tacticalInfoQueue.some(info => info.recipient?.hp > 0)) {
-      if (age === battleEndingTicks) updateCombatStatus();
-      return;
-    }
-    if (age > battleEndingTicks) $('status').textContent = notice;
     battleEnding = null;
     resultScreen();
     return;
@@ -75,7 +75,7 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
-  const text = over ? (battleEnding?.age >= battleEndingTicks ? 'BATTLEFIELD RECOVERY IN PROGRESS' : notice) : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
+  const text = over ? (battleEnding?.recovering ? 'BATTLEFIELD RECOVERY IN PROGRESS' : notice) : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN IN PROGRESS' :
     unit.ai ? 'ENEMY TURN — TARGETING IN PROGRESS' :
     mode === 'local' ? 'P' + (turn + 1) + ' TURN — WEAPONS AUTHORIZED' :
@@ -148,6 +148,7 @@ function finish() {
   if (over) {
     orbitalAim = null;
     resetAtmosphere(true);
+    if (battleEnding) battleEnding.recovering = !!scavengerQueue.length || recoveryReportsPending();
     sync();
   } else initializeTurn();
   schedule();

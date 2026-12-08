@@ -17,13 +17,18 @@ let windInstrumentReadings;
 let referenceTick = 0;
 let aimCache;
 let reducedWindMotion;
-let activeTacticalInfo;
+let activeDiagnostics = null;
+const enemyNotices = [];
+const logisticsQueue = [];
+const activeLogistics = [];
+const enemySlideTicks = 18;
+const enemyNoticeLimit = 3;
+const recoveryPanelLimit = 2;
+let combatNoticePanels;
 let tacticalTick = 0;
-const combatNoticeDelay = 75;
 const atmosphereEntrance = 14;
 const initialScanTicks = tacticalNoticeTicks - 30;
 const combatNoticeMotion = {warning: [8, 14], info: [14, 14], enemy: [10, 10]};
-const tacticalInfoQueue = [];
 
 // Draw and target the same four cells in the original 1100 × 510 coordinate space.
 const tacticalHUD = {
@@ -292,22 +297,64 @@ function referenceTrajectory(unit, slot) {
   return aimCache = result;
 }
 
+function noticeWithTiming(info) {
+  const [entrance, exit] = windMotionReduced() ? [0, 0] : combatNoticeMotion[info.kind];
+  const startAge = entrance ? -entrance : 0;
+  return {...info, age:Math.max(info.age ?? startAge, startAge), entrance, exit};
+}
+
+function playCombatNoticeCue(info) {
+  if (!info.sound) return;
+  if (typeof playTacticalCue === 'function') playTacticalCue(info.unit ? 'orbital' : info.kind);
+  else playWindWarning();
+}
+
 function queueTacticalInfo(title, detail = '', color = '#ffb477', icon = '◇', sound = true, unit = null, kind = 'enemy', recipient = null, options = {}) {
-  if (!unit?.ai) tacticalInfoQueue.push({title, detail, color, icon, sound, unit, kind, recipient,
-    duration:options.duration ?? tacticalNoticeTicks, readyAt:options.immediate ? tacticalTick : undefined});
+  if (unit?.ai || (over && !recipient)) return;
+  const info = {title, detail, color, icon, sound, unit, kind, recipient,
+    duration:options.duration ?? tacticalNoticeTicks};
+  if (kind === 'enemy') {
+    if (title === 'TARGET VULNERABLE') {
+      for (let i = enemyNotices.length - 1; i >= 0; i--) {
+        if (enemyNotices[i].title === 'TARGET PROTECTED') enemyNotices.splice(i, 1);
+      }
+    }
+    enemyNotices.unshift(noticeWithTiming(info));
+    if (enemyNotices.length > enemyNoticeLimit) enemyNotices.pop();
+    playCombatNoticeCue(info);
+  } else if (kind === 'warning') {
+    if (activeDiagnostics && activeDiagnostics.age < activeDiagnostics.duration) {
+      info.title = 'CRITICAL SYSTEM FAILURE';
+      info.detail = [...new Set([...activeDiagnostics.detail.split('\n'), detail])].slice(-4).join('\n');
+    }
+    activeDiagnostics = noticeWithTiming(info);
+    playCombatNoticeCue(info);
+  } else {
+    if (logisticsQueue.length >= 16) {
+      const discard = recipient ? logisticsQueue.findIndex(queued => !queued.recipient) : -1;
+      if (discard < 0) return;
+      logisticsQueue.splice(discard, 1);
+    }
+    logisticsQueue.push(info);
+    dispatchLogisticsNotices();
+  }
 }
 
 function clearCombatNotices(preserveRecovery = false) {
-  if (preserveRecovery) {
-    for (let index = tacticalInfoQueue.length - 1; index >= 0; index--) {
-      if (!(tacticalInfoQueue[index].recipient?.hp > 0)) tacticalInfoQueue.splice(index, 1);
-    }
-    if (activeTacticalInfo?.recipient?.hp > 0) {
-      tacticalInfoQueue.unshift({...activeTacticalInfo, sound:false});
-    }
-  } else tacticalInfoQueue.length = 0;
-  activeTacticalInfo = null;
-  $('combatNotice').hidden = true;
+  const keep = preserveRecovery ? [...activeLogistics, ...logisticsQueue].filter(info => info.recipient?.hp > 0) : [];
+  for (const info of activeLogistics) info.sound = false;
+  logisticsQueue.splice(0, logisticsQueue.length, ...keep);
+  activeLogistics.length = 0;
+  enemyNotices.length = 0;
+  activeDiagnostics = null;
+  if (combatNoticePanels) {
+    for (const slot of combatNoticePanels.all) slot.node.hidden = true;
+  }
+}
+
+function recoveryReportsPending() {
+  return activeLogistics.some(info => info.recipient?.hp > 0) ||
+    logisticsQueue.some(info => info.recipient?.hp > 0);
 }
 
 function flushSystemsWarning() {
@@ -317,7 +364,6 @@ function flushSystemsWarning() {
     if (typeof missionEvents !== 'undefined') missionEvents.clear();
     return;
   }
-  if (busy) return;
   if (typeof missionEvents !== 'undefined' && missionEvents.size) {
     if (missionEvents.delete(commandVulnerableEvent)) {
       queueTacticalInfo('TARGET VULNERABLE', 'Protection disabled. Command center can now be damaged.', '#ffb477', '◈', true);
@@ -341,89 +387,194 @@ function flushSystemsWarning() {
   }
   if (enemyFailures.length) queueTacticalInfo('ENEMY SYSTEM OFFLINE', enemyFailures.join('\n'), '#ffb477', '⦿', true);
   systemsFailures.clear();
-  for (const info of tacticalInfoQueue) info.readyAt ??= tacticalTick + combatNoticeDelay;
+}
+
+function noticePilot() {
+  return over ? units.find(unit => !unit.ai && unit.hp > 0) : orbitalDisplayPilot();
+}
+
+function dispatchLogisticsNotices() {
+  if (paused || (over && !scavengerMayFly())) return;
+  const pilot = noticePilot();
+  const eligible = info => (info.recipient ? info.recipient === pilot && pilot?.hp > 0 :
+    !over && (!info.unit || (info.unit === pilot && orbitalReady(info.unit))));
+  for (let i = logisticsQueue.length - 1; i >= 0; i--) {
+    const info = logisticsQueue[i];
+    if (info.recipient?.hp <= 0 || (info.unit && !orbitalReady(info.unit))) logisticsQueue.splice(i, 1);
+  }
+  if (activeLogistics[0] && !activeLogistics[0].recipient &&
+      logisticsQueue.some(info => info.recipient && eligible(info))) {
+    logisticsQueue.unshift({...activeLogistics.shift(), sound:false});
+  }
+  while (activeLogistics.length < recoveryPanelLimit) {
+    let index = logisticsQueue.findIndex(info => info.recipient && eligible(info));
+    if (index < 0 && !activeLogistics.length) index = logisticsQueue.findIndex(eligible);
+    if (index < 0) break;
+    const [info] = logisticsQueue.splice(index, 1);
+    activeLogistics.push(noticeWithTiming(info));
+    playCombatNoticeCue(info);
+  }
 }
 
 function tickCombatNotices() {
+  if (paused) return;
   tacticalTick++;
-  if (windWarning) return;
+  if (!over) {
+    for (let i = enemyNotices.length - 1; i >= 0; i--) {
+      const info = enemyNotices[i];
+      const unlocked = typeof missionState !== 'undefined' && missionState?.commandUnlocked;
+      if (++info.age >= info.duration + info.exit || (unlocked && info.title === 'TARGET PROTECTED')) enemyNotices.splice(i, 1);
+    }
+    if (activeDiagnostics && ++activeDiagnostics.age >= activeDiagnostics.duration + activeDiagnostics.exit) activeDiagnostics = null;
+  }
   if (over && !scavengerMayFly()) {
     if (typeof battleEnding === 'undefined' || !battleEnding) clearCombatNotices();
     return;
   }
-  const readyUnit = activeTacticalInfo?.unit;
-  const orbitalPilot = over ? units.find(unit => !unit.ai && unit.hp > 0) : orbitalDisplayPilot();
-  const wrongRecipient = activeTacticalInfo?.recipient && activeTacticalInfo.recipient !== orbitalPilot;
-  if (wrongRecipient && activeTacticalInfo.recipient.hp > 0) {
-    tacticalInfoQueue.unshift({...activeTacticalInfo, sound:false});
+  const pilot = noticePilot();
+  for (let i = activeLogistics.length - 1; i >= 0; i--) {
+    const info = activeLogistics[i];
+    if (info.recipient && info.recipient !== pilot) {
+      if (info.recipient.hp > 0) logisticsQueue.unshift({...info, sound:false});
+      activeLogistics.splice(i, 1);
+    } else if ((info.unit && (info.unit !== pilot || !orbitalReady(info.unit))) ||
+        ++info.age >= info.duration + info.exit) activeLogistics.splice(i, 1);
   }
-  if (activeTacticalInfo && (wrongRecipient || (readyUnit && (readyUnit !== orbitalPilot || !orbitalReady(readyUnit))) ||
-      ++activeTacticalInfo.age >= activeTacticalInfo.duration + activeTacticalInfo.exit)) {
-    activeTacticalInfo = null;
-    $('combatNotice').hidden = true;
+  dispatchLogisticsNotices();
+}
+
+function bindCombatNoticePanels() {
+  if (combatNoticePanels) return combatNoticePanels;
+  const original = $('combatNotice');
+  const layer = $('enemyNoticeLayer');
+  const slot = node => {
+    const fields = Object.fromEntries(Array.from(node.querySelectorAll('[data-notice-field]'),
+      child => [child.dataset.noticeField, child]));
+    return {node, fields, info:null, width:0, height:0};
+  };
+  function clone(parent) {
+    const node = original.cloneNode(true);
+    node.removeAttribute('id');
+    for (const child of node.querySelectorAll('[id]')) child.removeAttribute('id');
+    parent.append(node);
+    return slot(node);
   }
-  while (!activeTacticalInfo) {
-    const ready = info => (!over || info.recipient) && info.readyAt <= tacticalTick &&
-      (!info.unit || !orbitalReady(info.unit) || info.unit === orbitalPilot) &&
-      (!info.recipient || info.recipient.hp <= 0 || info.recipient === orbitalPilot);
-    const warning = tacticalInfoQueue.findIndex(info => ready(info) && info.kind === 'warning');
-    const index = warning < 0 ? tacticalInfoQueue.findIndex(ready) : warning;
-    if (index < 0) break;
-    const [info] = tacticalInfoQueue.splice(index,1);
-    if (info.recipient?.hp <= 0 || (info.unit && (info.unit.ai || !orbitalReady(info.unit)))) continue;
-    if (info.title === 'TARGET PROTECTED' && typeof missionState !== 'undefined' && missionState?.commandUnlocked) continue;
-    const [entrance, exit] = windMotionReduced() ? [0, 0] : combatNoticeMotion[info.kind];
-    const startAge = entrance ? -entrance : 0;
-    activeTacticalInfo = {...info, age: Math.max(info.age ?? startAge, startAge), entrance, exit};
-    const panel = $('combatNotice');
-    panel.dataset.kind = info.kind;
-    panel.dataset.orbital = String(!!info.unit);
-    panel.dataset.recovery = String(!!info.recipient);
-    panel.dataset.recoveryEmpty = String(!!info.recipient && info.title === 'SCAN COMPLETE');
-    panel.style.setProperty('--notice-color', info.color);
-    $('combatNoticeHeading').textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
-      info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' : info.recipient ? 'FIELD RECOVERY SYSTEM' : 'LOGISTICS SUPPORT';
-    $('combatNoticeIcon').textContent = info.icon;
-    $('combatNoticeTitle').textContent = info.title === 'TARGET PROTECTED' ? 'COMMAND CENTER PROTECTED' :
+  const diagnostics = clone(original.parentElement);
+  const lower = [slot(original), clone(original.parentElement)];
+  const enemy = Array.from({length:enemyNoticeLimit}, () => clone(layer));
+  return combatNoticePanels = {layer, diagnostics, lower, enemy, all:[diagnostics, ...lower, ...enemy]};
+}
+
+function paintCombatNotice(slot, info, resized) {
+  const {node, fields} = slot;
+  if (!info) {
+    node.hidden = true;
+    slot.info = null;
+    return;
+  }
+  if (slot.info !== info) {
+    node.dataset.kind = info.kind;
+    node.dataset.orbital = String(!!info.unit);
+    node.dataset.recovery = String(!!info.recipient);
+    node.dataset.recoveryEmpty = String(!!info.recipient && info.title === 'SCAN COMPLETE');
+    node.style.setProperty('--notice-color', info.color);
+    fields.heading.textContent = info.kind === 'enemy' ? 'BATTLEFIELD INTELLIGENCE' :
+      info.kind === 'warning' ? 'ONBOARD DIAGNOSTICS' : info.unit ? 'ORBITAL SUPPORT SYSTEM' :
+      info.recipient ? 'FIELD RECOVERY SYSTEM' : 'LOGISTICS SUPPORT';
+    fields.icon.textContent = info.icon;
+    fields.title.textContent = info.title === 'TARGET PROTECTED' ? 'COMMAND CENTER PROTECTED' :
       info.title === 'TARGET VULNERABLE' ? 'COMMAND CENTER VULNERABLE' : info.title;
-    $('combatNoticeDetail').textContent = info.detail;
-    $('combatNoticeFooter').hidden = info.kind !== 'warning' && !info.recipient;
-    $('combatNoticeFooter').textContent = info.recipient ? 'DRONE DOCKED' : 'SYSTEM STATUS · OFFLINE';
-    $('combatNoticeCharge').hidden = !info.unit;
-    if (info.unit) $('combatNoticeCharge').value = info.unit.orbitalCharge;
-    panel.hidden = false;
-    if (info.sound) {
-      if (typeof playTacticalCue === 'function') playTacticalCue(info.unit ? 'orbital' : info.kind);
-      else playWindWarning();
+    fields.detail.textContent = info.detail;
+    fields.footer.hidden = info.kind !== 'warning' && !info.recipient;
+    fields.footer.textContent = info.recipient ? 'DRONE DOCKED' : 'SYSTEM STATUS · OFFLINE';
+    fields.charge.hidden = !info.unit;
+    if (info.unit) fields.charge.value = info.unit.orbitalCharge;
+    node.hidden = false;
+  }
+  if (slot.info !== info || resized) {
+    slot.width = node.offsetWidth;
+    slot.height = node.offsetHeight;
+  }
+  slot.info = info;
+  const {age, entrance, exit, duration} = info;
+  const activation = age < 0 ? 1 + age / entrance : age >= duration ? 1 - (age - duration) / exit : 1;
+  node.style.setProperty('--notice-activation', windEase(activation));
+  node.style.setProperty('--notice-glow', entrance && age < 8 ? (2 + 9 * activation) + 'px' : '0px');
+}
+
+function drawEnemyNotices(panels, canvas, resized) {
+  const {layer, enemy} = panels;
+  if (!enemyNotices.length) {
+    for (const slot of enemy) if (slot.info) paintCombatNotice(slot, null, false);
+    return;
+  }
+  layer.style.left = canvas.left + 'px';
+  layer.style.top = canvas.top + 'px';
+  layer.style.width = canvas.width + 'px';
+  layer.style.height = canvas.height + 'px';
+  const scale = Math.min(canvas.width / W, canvas.height / H);
+  let top = (canvas.height - H * scale) / 2 + (tacticalHUD.top + tacticalHUD.height + 5) * scale;
+  if (windHighlight) top = Math.max(top, $('windInstrument').getBoundingClientRect().bottom - canvas.top + 3);
+  const reduced = windMotionReduced();
+  let previousLeft = canvas.width / 2;
+  for (const slot of enemy) if (slot.info && !enemyNotices.includes(slot.info)) paintCombatNotice(slot, null, false);
+  for (let i = 0; i < enemyNotices.length; i++) {
+    const info = enemyNotices[i];
+    const slot = enemy.find(panel => panel.info === info) ?? enemy.find(panel => !panel.info);
+    paintCombatNotice(slot, info, resized);
+    slot.node.style.zIndex = enemyNoticeLimit - i;
+    const half = slot.width / 2;
+    const adjacent = previousLeft - 8 - half;
+    info.displaced ||= i > 1;
+    const target = info.displaced ? Math.min(adjacent, -half - 8) : i === 0 ? canvas.width / 2 : adjacent;
+    if (info.goal !== target) {
+      info.from = resized ? target : info.x ?? target;
+      info.goal = target;
+      info.slideTick = tacticalTick;
+    }
+    const slide = reduced ? 1 : windEase((tacticalTick - info.slideTick) / enemySlideTicks);
+    info.x = info.from + (target - info.from) * slide;
+    previousLeft = target - half;
+    slot.node.style.setProperty('--notice-x', info.x + 'px');
+    slot.node.style.top = top + 'px';
+    if ((i > 0 || info.displaced) && info.x + half <= 0) {
+      paintCombatNotice(slot, null, false);
+      enemyNotices.splice(i, 1);
+      i--;
     }
   }
 }
 
 function drawCombatNotice() {
-  if (!activeTacticalInfo) return;
-  const canvas = C.getBoundingClientRect();
-  const scale = Math.min(canvas.width / W, canvas.height / H);
-  const panel = $('combatNotice');
-  let nextTop;
-  if (activeTacticalInfo.kind === 'enemy') {
-    let top = canvas.top + (canvas.height - H * scale) / 2 + (tacticalHUD.top + tacticalHUD.height + 5) * scale;
-    if (windHighlight) top = Math.max(top, $('windInstrument').getBoundingClientRect().bottom + 3);
-    nextTop = top + 'px';
-  } else {
-    // The Canvas image may end far above the controls when its box is letterboxed.
-    const controls = $('combatConsole').getBoundingClientRect().top;
-    const viewport = window.visualViewport;
-    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-    nextTop = `min(${controls - 6}px, calc(${bottom - 6}px - env(safe-area-inset-bottom, 0px)))`;
+  if (!enemyNotices.length && !activeDiagnostics && !activeLogistics.length) {
+    if (combatNoticePanels) for (const slot of combatNoticePanels.all) {
+      if (slot.info) paintCombatNotice(slot, null, false);
+    }
+    return;
   }
-  const nextLeft = (canvas.left + canvas.width / 2) + 'px';
-  if (panel.style.top !== nextTop) panel.style.top = nextTop;
-  if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
-  panel.style.visibility = windWarning ? 'hidden' : '';
-  const {age, entrance, exit, duration} = activeTacticalInfo;
-  const activation = age < 0 ? 1 + age / entrance :
-    age >= duration ? 1 - (age - duration) / exit : 1;
-  const opacity = activation * activation * (3 - 2 * activation);
-  panel.style.setProperty('--notice-activation', opacity);
-  panel.style.setProperty('--notice-glow', entrance && age < 8 ? (2 + 9 * opacity) + 'px' : '0px');
+  const panels = bindCombatNoticePanels();
+  const canvas = C.getBoundingClientRect();
+  const resized = panels.width !== canvas.width || panels.height !== canvas.height;
+  panels.width = canvas.width;
+  panels.height = canvas.height;
+  drawEnemyNotices(panels, canvas, resized);
+  const controls = $('combatConsole').getBoundingClientRect().top;
+  const viewport = window.visualViewport;
+  const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+  const left = (canvas.left + canvas.width / 2) + 'px';
+  let gap = 6;
+  function place(slot, info) {
+    paintCombatNotice(slot, info, resized);
+    if (!info) return;
+    slot.node.style.left = left;
+    slot.node.style.top = `min(${controls - gap}px, calc(${bottom - gap}px - env(safe-area-inset-bottom, 0px)))`;
+    gap += slot.height + 6;
+  }
+  const pilot = noticePilot();
+  for (let i = 0; i < panels.lower.length; i++) {
+    const info = activeLogistics[i];
+    const owner = info?.recipient ?? info?.unit;
+    place(panels.lower[i], owner && owner !== pilot ? null : info);
+  }
+  place(panels.diagnostics, activeDiagnostics);
 }

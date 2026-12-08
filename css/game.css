@@ -211,7 +211,7 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 }
 
 
-#combatNotice {
+.combat-notice {
   position: fixed;
   z-index: 3;
   transform: translateX(-50%);
@@ -227,7 +227,7 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   --notice-cut: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
   clip-path: var(--notice-cut);
 }
-#combatNotice::before {
+.combat-notice::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -235,58 +235,58 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
   background: #081622e8;
   clip-path: var(--notice-cut);
 }
-#combatNoticeTitle { letter-spacing: .08em; }
-#combatNoticeDetail { color: #e1eaf0; white-space: pre-line; overflow-wrap: anywhere; }
-#combatNoticeTitle { text-shadow: 0 0 var(--notice-glow, 0px) currentColor; }
+[data-notice-field="title"] { letter-spacing: .08em; }
+[data-notice-field="detail"] { color: #e1eaf0; white-space: pre-line; overflow-wrap: anywhere; }
+[data-notice-field="title"] { text-shadow: 0 0 var(--notice-glow, 0px) currentColor; }
 
 /* Armored onboard diagnostics versus the pointed battlefield intelligence visor. */
-#combatNotice { isolation: isolate; padding: .8rem 1.25rem; }
-#combatNotice[data-kind="warning"], #combatNotice[data-kind="info"] {
+.combat-notice { isolation: isolate; padding: .8rem 1.25rem; }
+.combat-notice[data-kind="warning"], .combat-notice[data-kind="info"] {
   --notice-cut: polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
   transform: translate(-50%,-50%);
   min-width: min(340px,80vw);
 }
-#combatNotice[data-kind="warning"]::before { background: #310e18ed; inset: 2px; }
-#combatNotice[data-kind="info"]::before { background: #0e2b21ed; inset: 2px; }
-#combatNotice[data-kind="enemy"] {
+.combat-notice[data-kind="warning"]::before { background: #310e18ed; inset: 2px; }
+.combat-notice[data-kind="info"]::before { background: #0e2b21ed; inset: 2px; }
+.combat-notice[data-kind="enemy"] {
   --notice-cut: polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);
   padding-inline: 24px;
 }
-#combatNotice[data-kind="enemy"]::before { background: #251b0de8; inset: 2px; }
-#combatNotice::after {
+.combat-notice[data-kind="enemy"]::before { background: #251b0de8; inset: 2px; }
+.combat-notice::after {
   content:""; position:absolute; inset:0; pointer-events:none;
   background: linear-gradient(115deg,currentColor 0 7%,transparent 7% 93%,currentColor 93%);
   opacity:.22;
 }
-#combatNoticeHeading { color: inherit; letter-spacing:.12em; }
-#combatNoticeTitle { display:block; font-size:clamp(12px,2.8vmin,22px); }
+[data-notice-field="heading"] { color: inherit; letter-spacing:.12em; }
+[data-notice-field="title"] { display:block; font-size:clamp(12px,2.8vmin,22px); }
 .notice-icon { font-size:clamp(16px,5vmin,32px); line-height:1; margin:.15em auto; }
-#combatNotice[data-kind="enemy"] .notice-icon { font-size:16px; }
-.notice-icon svg, #combatNotice[data-orbital="true"] #combatNoticeIcon { display:none; }
-#combatNotice[data-orbital="true"] .notice-icon svg { display:block; width:36px; margin:auto; }
-#combatNoticeCharge { width:8em; accent-color:#91e9a1; }
-#combatNoticeCharge::-webkit-meter-optimum-value { background:repeating-linear-gradient(90deg,#91e9a1 0 7px,#20483a 7px 9px); }
+.combat-notice[data-kind="enemy"] .notice-icon { font-size:16px; }
+.notice-icon svg, .combat-notice[data-orbital="true"] [data-notice-field="icon"] { display:none; }
+.combat-notice[data-orbital="true"] .notice-icon svg { display:block; width:36px; margin:auto; }
+[data-notice-field="charge"] { width:8em; accent-color:#91e9a1; }
+[data-notice-field="charge"]::-webkit-meter-optimum-value { background:repeating-linear-gradient(90deg,#91e9a1 0 7px,#20483a 7px 9px); }
 /* Notification progress is driven by the paused simulation clock. */
-#combatNotice {
+.combat-notice {
   --notice-activation:1;max-width:min(88vw,775px);
   padding:clamp(7px,2.4vmin,18px) clamp(18px,4vmin,32px);
   font-size:clamp(10px,2.3vmin,17px);opacity:var(--notice-activation);
 }
-#combatNotice::before {inset:3px}
-#combatNotice[data-kind="warning"],#combatNotice[data-kind="info"] {min-width:min(425px,80vw)}
-#combatNotice[data-kind="warning"] {transform:translate(-50%,-50%) scale(calc(.96 + .04 * var(--notice-activation)))}
-#combatNotice[data-kind="warning"]::before {box-shadow:inset 0 0 calc(2 * var(--notice-glow)) #ff526f66}
-#combatNotice[data-kind="enemy"] {
-  transform:translateX(-50%) scaleX(calc(.12 + .88 * var(--notice-activation)));
+.combat-notice::before {inset:3px}
+.combat-notice[data-kind="warning"],.combat-notice[data-kind="info"] {min-width:min(425px,80vw)}
+.combat-notice[data-kind="warning"] {transform:translate(-50%,-50%) scale(calc(.96 + .04 * var(--notice-activation)))}
+.combat-notice[data-kind="warning"]::before {box-shadow:inset 0 0 calc(2 * var(--notice-glow)) #ff526f66}
+.combat-notice[data-kind="enemy"] {
+  transform:translate3d(calc(var(--notice-x,0px) - 50%),0,0) scaleX(calc(.12 + .88 * var(--notice-activation)));
   padding:clamp(4px,1.3vmin,9px) clamp(24px,6vmin,44px);
 }
-#combatNoticeTitle {font-size:clamp(13px,3.3vmin,26px)}
+[data-notice-field="title"] {font-size:clamp(13px,3.3vmin,26px)}
 .notice-icon {font-size:clamp(20px,6vmin,40px)}
-#combatNotice[data-kind="enemy"] .notice-icon {font-size:clamp(14px,3.4vmin,20px)}
-#combatNotice[data-orbital="true"] .notice-icon svg {width:clamp(24px,7vmin,45px)}
+.combat-notice[data-kind="enemy"] .notice-icon {font-size:clamp(14px,3.4vmin,20px)}
+.combat-notice[data-orbital="true"] .notice-icon svg {width:clamp(24px,7vmin,45px)}
 @media (max-height:500px) {
-  #combatNotice {max-width:94vw}
-  #combatNotice[data-kind="enemy"] .notice-icon {display:none}
+  .combat-notice {max-width:94vw}
+  .combat-notice[data-kind="enemy"] .notice-icon {display:none}
 }
 
 button:focus-visible {outline:2px solid #a6efff;outline-offset:2px}
@@ -301,28 +301,28 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #match .weaponCard[data-availability]:not([data-availability="available"]) img {filter:grayscale(1)}
 
 /* Keep the instrument distinct from onboard diagnostics and enemy intelligence. */
-#combatNotice:not([hidden]) {
+.combat-notice:not([hidden]) {
   display:grid; grid-template-columns:auto minmax(0,1fr);
   align-items:center; gap:clamp(8px,2.5vmin,22px); text-align:left;
 }
 .notice-content {min-width:0}
-#combatNotice .notice-icon {margin:0;display:grid;place-items:center;min-width:1.3em}
-#combatNotice[data-kind="warning"] .notice-icon {
+.combat-notice .notice-icon {margin:0;display:grid;place-items:center;min-width:1.3em}
+.combat-notice[data-kind="warning"] .notice-icon {
   background:#ff526f24; border:1px solid currentColor; border-radius:.16em;
   padding:.16em; align-self:start;
 }
-#combatNoticeFooter {color:#ffc5ca;letter-spacing:.1em;font-size:.72em;margin-top:.55em}
-#combatNoticeFooter:not([hidden]) {display:block;border-top:1px solid #ff526f55;padding-top:.35em}
-#combatNotice[data-kind="info"] .notice-icon {
+[data-notice-field="footer"] {color:#ffc5ca;letter-spacing:.1em;font-size:.72em;margin-top:.55em}
+[data-notice-field="footer"]:not([hidden]) {display:block;border-top:1px solid #ff526f55;padding-top:.35em}
+.combat-notice[data-kind="info"] .notice-icon {
   border:1px solid currentColor;border-radius:50%;aspect-ratio:1;min-width:1.6em;background:#91e9a118;
 }
-#combatNotice[data-kind="enemy"] .notice-icon {
+.combat-notice[data-kind="enemy"] .notice-icon {
   border-inline-end:1px solid #ffb47775;padding-inline-end:.5em;
   font-size:clamp(16px,4.5vmin,34px);
 }
-#combatNotice[data-kind="enemy"] #combatNoticeTitle {font-size:1.15em}
-#combatNotice[data-kind="enemy"] #combatNoticeHeading {font-size:.68em}
-#combatNoticeCharge {margin-top:.35em;width:min(100%,13em)}
+.combat-notice[data-kind="enemy"] [data-notice-field="title"] {font-size:1.15em}
+.combat-notice[data-kind="enemy"] [data-notice-field="heading"] {font-size:.68em}
+[data-notice-field="charge"] {margin-top:.35em;width:min(100%,13em)}
 .aim-control {min-width:0;align-self:center}
 .aim-adjust {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px}
 .aim-adjust input {width:100%;min-width:0;margin:0}
@@ -346,10 +346,10 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   #match .aim-adjust button {width:36px}
 }
 
-#combatNotice[data-kind="warning"], #combatNotice[data-kind="info"] {
+.combat-notice[data-kind="warning"], .combat-notice[data-kind="info"] {
   transform:translate(-50%,-100%);
 }
-#combatNotice[data-kind="warning"] {
+.combat-notice[data-kind="warning"] {
   transform:translate(-50%,-100%) scale(calc(.96 + .04 * var(--notice-activation)));
   transform-origin:bottom center;
 }
@@ -568,28 +568,36 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #planetBriefingGraphic[data-biome="Frozen"] {--planet-surface:repeating-linear-gradient(132deg,#d1f4ff 0 9%,#8bc6e2 13%,#4a91c2 21%,#b9e7f4 28%)}
 #planetBriefingGraphic[data-biome="Volcanic"] {--planet-surface:repeating-linear-gradient(26deg,#421f25 0 12%,#dd4d2b 17%,#ffb647 20%,#60292b 24%)}
 #planetBriefingGraphic[data-biome="Alien"] {--planet-surface:radial-gradient(ellipse at 28% 71%,#c3e682 0 10%,transparent 22%),radial-gradient(ellipse at 70% 34%,#8acdaa 0 12%,transparent 24%),#8055ad}
-#combatNotice[data-orbital="true"] #combatRecoveryIcon {display:none}
-#combatNotice[data-recovery="true"] #combatNoticeIcon {display:none}
-#combatNotice[data-recovery="true"] #combatRecoveryIcon {display:block;width:clamp(24px,7vmin,45px)}
-#combatNotice[data-recovery-empty="true"]::before {background:#142635ed}
-#combatNotice[data-recovery-empty="true"] .notice-icon {background:#9fbfd023}
+.combat-notice[data-orbital="true"] [data-notice-field="crate"] {display:none}
+.combat-notice[data-recovery="true"] [data-notice-field="icon"] {display:none}
+.combat-notice[data-recovery="true"] [data-notice-field="crate"] {display:block;width:clamp(24px,7vmin,45px)}
+.combat-notice[data-recovery-empty="true"]::before {background:#142635ed}
+.combat-notice[data-recovery-empty="true"] .notice-icon {background:#9fbfd023}
 
-#combatNotice[data-recovery="true"] {
+.combat-notice[data-recovery="true"] {
   background:linear-gradient(155deg,#e1ae3d 0%,var(--notice-color) 22% 78%,#f1bf4b);
 }
-#combatNotice[data-recovery="true"]::before {
+.combat-notice[data-recovery="true"]::before {
   background:linear-gradient(125deg,#153932eb,#0b171ef5 78%);
   box-shadow:inset 0 0 16px #77ffd02e;
 }
-#combatNotice[data-recovery-empty="true"]::before {
+.combat-notice[data-recovery-empty="true"]::before {
   background:linear-gradient(125deg,#17354bea,#0c1824f5 78%);
   box-shadow:inset 0 0 16px #75c6ff44;
 }
-#combatNotice[data-recovery="true"]::after {
+.combat-notice[data-recovery="true"]::after {
   inset:4px 7px 4px auto;width:6px;
   background:repeating-linear-gradient(135deg,#eab642 0 4px,#16180f 4px 8px);
   opacity:.8;
 }
-#combatNotice[data-recovery="true"] #combatNoticeFooter {
+.combat-notice[data-recovery="true"] [data-notice-field="footer"] {
   border-color:#bb933e85;color:#eec66c;
+}
+
+#enemyNoticeLayer {
+  position:fixed;overflow:hidden;pointer-events:none;z-index:3;
+}
+#enemyNoticeLayer .combat-notice {position:absolute;left:0}
+@media (max-height:500px) {
+  .combat-notice:not([data-kind="enemy"]) {padding-block:4px}
 }

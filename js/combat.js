@@ -150,6 +150,7 @@ function impact(shot, directHit = null, structure = null) {
     });
   }
   playWeaponSound(profile, 'impact');
+  if (typeof flushSystemsWarning === 'function') flushSystemsWarning();
 }
 
 function advanceProjectile(s) {
@@ -343,6 +344,7 @@ function tickOrbital() {
     effects.push({x:beam.x,y:beam.y,w:3,r:66,profile:orbitalEffect,age:0,life:64,groundImpact:beam.groundImpact});
     kickCombatShake(8);
     playOrbitalSound('impact');
+    if (typeof flushSystemsWarning === 'function') flushSystemsWarning();
   }
   if (beam.age >= orbital.finish) orbitalBeam = null;
 }
@@ -421,7 +423,7 @@ const scavengerQueueLimit = 7;
 const scavengerTiming = {launch:24, outbound:84, scan:60, inbound:84, dock:18};
 const scavengerDuration = Object.values(scavengerTiming).reduce((sum, ticks) => sum + ticks, 0);
 const scavengerLegTicks = scavengerTiming.outbound + scavengerTiming.scan;
-const recoveryReportTicks = 6 * 60;
+const recoveryReportTicks = 5 * 60;
 
 function scavengerExpeditionDuration(route) {
   return scavengerDuration + (route.length - 1) * scavengerLegTicks;
@@ -500,7 +502,7 @@ function deliverScavengerRecovery(expedition) {
   queueTacticalInfo(detail ? 'SALVAGE RECOVERED' : 'SCAN COMPLETE',
     detail || 'No usable salvage recovered.\nDrone returned safely.',
     detail ? '#91e9a1' : '#a8dcff', '▣', true, null, 'info', unit,
-    {immediate:true, duration:recoveryReportTicks});
+    {duration:recoveryReportTicks});
 }
 
 function resolveBattleSalvage(attacker, random = salvageRandom) {
@@ -523,7 +525,7 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
 }
 
 function scavengerMayFly() {
-  return !over || (typeof battleEnding !== 'undefined' && battleEnding?.age >= battleEndingTicks);
+  return !over || (typeof battleEnding !== 'undefined' && !!battleEnding?.recovering);
 }
 
 function tickScavenger() {

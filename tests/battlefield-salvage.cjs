@@ -38,13 +38,21 @@ function randomValues(...values){
   fn.calls=()=>calls;
   return fn;
 }
-for(const max of [110,330])for(const [remaining,chance] of [[1,.15],[.75,.2625],[.5,.375],
-    [.35,.4425],[.25,.4875],[.1,.555],[.01,.5955],[0,.6]]){
+for(const max of [110,330])for(const [remaining,chance] of [[1,.30],[.75,.4125],[.5,.525],
+    [.35,.5925],[.25,.6375],[.1,.705],[.01,.7455],[0,.75],[1.1,.30],[-.1,.75]]){
   assert.ok(Math.abs(scavengerChance({hp:max*remaining,max})-chance)<1e-12);
+}
+for(const max of [110,330])for(const [remaining,expected] of [[1,.30],[.5,.525],[.01,.7455]]){
+  reset();
+  const [pilot,wreck]=units;
+  pilot.max=max;pilot.hp=max*remaining;
+  assert.equal(planScavengerRecovery(pilot,wreck,randomValues(expected-1e-8,0,0,0,0)).outcome,'ammunition');
+  assert.equal(planScavengerRecovery(pilot,wreck,randomValues(scavengerChance(pilot))).outcome,'none');
+  assert.equal(planScavengerRecovery(pilot,wreck,randomValues(expected+1e-8)).outcome,'none');
 }
 function dock(){for(let t=0;t<scavengerDuration;t++)tickScavenger();}
 function success(roll, weapon=0, rounds=0, system=0){return randomValues(.01,roll,weapon,rounds,system);}
-for(const [roll,reward] of [[.15,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
+for(const [roll,reward] of [[.30,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
   reset();const [pilot,enemy]=units;
   pilot.failedSystems=['targeting','power','comms'];pilot.systemBands=7;pilot.orbitalUsed=true;
   applyMechHitPoints(enemy,enemy.hp);
@@ -57,8 +65,8 @@ for(const [roll,reward] of [[.15,'none'],[0,'ammunition'],[.599,'ammunition'],[.
   assert.equal(pilot.ammo[1],reward==='ammunition'||reward==='combined'?1:0);
   assert.equal(systemOffline(pilot,'targeting'),reward==='none'||reward==='ammunition');
   assert.equal(pilot.systemBands,7);assert.equal(pilot.orbitalUsed,true);
-  assert.equal(tacticalInfoQueue[0].duration,recoveryReportTicks);
-  assert.equal(tacticalInfoQueue[0].title,reward==='none'?'SCAN COMPLETE':'SALVAGE RECOVERED');
+  assert.equal(activeLogistics[0].duration,recoveryReportTicks);
+  assert.equal(activeLogistics[0].title,reward==='none'?'SCAN COMPLETE':'SALVAGE RECOVERED');
   assert.equal(rng.calls(),reward==='none'?1:5);
 }
 for(const [index,id] of ['targeting','power','comms'].entries()){
@@ -77,12 +85,12 @@ units[0].failedSystems=['port'];units[0].ammo[2]=1;
 applyMechHitPoints(units[1],300);
 resolveBattleSalvage(units[0],success(.65,0,.8));dock();
 assert.deepEqual(units[0].ammo,[999,0,2,0]);
-assert.equal(tacticalInfoQueue[0].detail,'+1 Nova Grenade');
+assert.equal(activeLogistics[0].detail,'+1 Nova Grenade');
 reset();
 units[0].ammo=arsenal(units[0]).map(w=>w[3]);
 applyMechHitPoints(units[1],300);
 resolveBattleSalvage(units[0],success(.95));dock();
-assert.equal(tacticalInfoQueue[0].title,'SCAN COMPLETE');
+assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
 for(const scenario of ['ai','self','mutual','prior','fortress']){
   reset();const [pilot,enemy]=units;
   if(scenario==='ai')pilot.ai=true;
@@ -123,7 +131,7 @@ for(const profile of ['development','standard'])for(const attack of ['ballistic'
   assert.equal(scavengerQueue.length,0);
   assert.equal(pilot.failedSystems.length,0);
   assert.equal(pilot.ammo[1],2);
-  assert.equal(tacticalInfoQueue.filter(info=>info.recipient===pilot).length,1);
+  assert.equal([...activeLogistics,...logisticsQueue].filter(info=>info.recipient===pilot).length,1);
 }
 reset();
 const pilot=units[0];
@@ -160,10 +168,10 @@ assert.ok(shots.length&&scavengerQueue.length===1);
 dock();
 assert.equal(units[0].ammo[1],1);
 tickCombatNotices();
-assert.equal(activeTacticalInfo,null);
-turn=0;tickCombatNotices();assert.equal(activeTacticalInfo.recipient,units[0]);
-turn=2;tickCombatNotices();assert.equal(activeTacticalInfo,null);
-turn=0;tickCombatNotices();assert.equal(activeTacticalInfo.recipient,units[0]);
+assert.equal(activeLogistics[0],undefined);
+turn=0;tickCombatNotices();assert.equal(activeLogistics[0].recipient,units[0]);
+turn=2;tickCombatNotices();assert.equal(activeLogistics[0],undefined);
+turn=0;tickCombatNotices();assert.equal(activeLogistics[0].recipient,units[0]);
 reset();
 applyMechHitPoints(units[1],300);
 resolveBattleSalvage(units[0],success(.1));
@@ -179,28 +187,42 @@ for(const finalOutcome of ['ammunition','none']){
   for(let t=0;t<25;t++)tickScavenger();
   for(const enemy of units.slice(2))applyMechHitPoints(enemy,300);
   salvageRandom=finalOutcome==='ammunition'?randomValues(.01,.1,0,.8,0,.95):randomValues(.95,.95);
+  queueTacticalInfo('UNRELATED INTELLIGENCE');
+  queueTacticalInfo('ORDINARY DIAGNOSTICS','',undefined,undefined,false,null,'warning');
   finish();
-  assert.ok(over&&battleEnding);
+  assert.ok(over&&battleEnding.recovering);
+  assert.equal(enemyNotices.length,0);
+  assert.equal(activeDiagnostics,null);
   assert.equal(scavengerQueue.length,2);
   const actualResultScreen=resultScreen;
   let shown=0;resultScreen=()=>shown++;
   function endingFrame(){tickCombatNotices();tickScavenger();tickBattleEnding();}
-  for(let t=0;t<battleEndingTicks;t++)endingFrame();
-  assert.equal(scavengerQueue[0].age,25);
+  endingFrame();
+  assert.equal(scavengerQueue[0].age,26);
+  assert.equal(battleEnding.age,0);
   assert.equal(shown,0);
   assert.equal(units[0].ammo[1],0);
-  assert.equal($('status').textContent,'BATTLEFIELD RECOVERY IN PROGRESS');
-  for(let t=0;t<scavengerDuration-25;t++)endingFrame();
+  for(let t=0;t<scavengerDuration-26;t++)endingFrame();
   assert.equal(scavengerQueue.length,1);
+  assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
   assert.equal(units[0].ammo[1],0);
   for(let t=0;t<scavengerDuration+scavengerLegTicks;t++)endingFrame();
   assert.equal(scavengerQueue.length,0);
   assert.equal(units[0].ammo[1],finalOutcome==='ammunition'?2:0);
   assert.equal(shown,0);
+  assert.equal(activeLogistics[0].title,finalOutcome==='ammunition'?'SALVAGE RECOVERED':'SCAN COMPLETE');
+  assert.equal(recoveryReportTicks,300);
+  const lifetime=activeLogistics[0].entrance+recoveryReportTicks+activeLogistics[0].exit;
+  for(let t=0;t<lifetime-1;t++)endingFrame();
+  assert.equal(battleEnding.age,0);
+  assert.ok(!effects.some(effect=>effect.cinematic));
   endingFrame();
-  assert.equal(activeTacticalInfo.title,finalOutcome==='ammunition'?'SALVAGE RECOVERED':'SCAN COMPLETE');
-  const noticeLifetime=activeTacticalInfo.entrance+recoveryReportTicks+activeTacticalInfo.exit;
-  for(let t=0;t<noticeLifetime-1;t++)endingFrame();
+  assert.equal(battleEnding.recovering,false);
+  assert.equal(battleEnding.age,0);
+  assert.equal(shown,0);
+  endingFrame();
+  assert.ok(effects.some(effect=>effect.cinematic));
+  for(let t=1;t<battleEndingTicks-1;t++)endingFrame();
   assert.equal(shown,0);
   endingFrame();
   assert.equal(shown,1);
@@ -224,9 +246,10 @@ assert.equal(scavengerPose(scavengerQueue[0],false).art,'loaded');
 while(scavengerQueue.length)tickScavenger();
 assert.equal(units[0].ammo[1],2);
 assert.deepEqual(units[0].failedSystems,[]);
-assert.equal(tacticalInfoQueue.filter(info=>info.recipient===units[0]).length,1);
-assert.ok(tacticalInfoQueue[0].detail.includes('TARGETING COMPUTER RESTORED'));
-assert.ok(tacticalInfoQueue[0].detail.includes('COMMUNICATIONS RESTORED'));
+assert.equal([...activeLogistics,...logisticsQueue].filter(info=>info.recipient===units[0]).length,1);
+const consolidated=[...activeLogistics,...logisticsQueue].find(info=>info.recipient===units[0]);
+assert.ok(consolidated.detail.includes('TARGETING COMPUTER RESTORED'));
+assert.ok(consolidated.detail.includes('COMMUNICATIONS RESTORED'));
 reset();
 for(const chassis of types.keys())for(const reversed of [false,true]){
   reset();
@@ -251,11 +274,10 @@ for(const chassis of types.keys())for(const reversed of [false,true]){
 reset();
 applyMechHitPoints(units[1],300);
 resolveBattleSalvage(units[0],randomValues(.99));dock();
-tickCombatNotices();
-assert.equal($('combatNotice').dataset.recoveryEmpty,'true');
-for(let t=0;t<combatNoticeMotion.info[0]+recoveryReportTicks+combatNoticeMotion.info[1]-1;t++)tickCombatNotices();
-assert.equal(activeTacticalInfo.title,'SCAN COMPLETE');
-tickCombatNotices();assert.equal(activeTacticalInfo,null);
+assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
+for(let t=0;t<activeLogistics[0].entrance+recoveryReportTicks+activeLogistics[0].exit-1;t++)tickCombatNotices();
+assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
+tickCombatNotices();assert.equal(activeLogistics[0],undefined);
 reset();
 applyMechHitPoints(units[1],300);
 resolveBattleSalvage(units[0],success(.10,0,.8));
@@ -264,7 +286,32 @@ finish();
 assert.ok(over&&battleEnding);
 assert.equal(scavengerQueue.length,0);
 assert.equal(units[0].ammo[1],0);
-assert.equal(tacticalInfoQueue.length,0);
+assert.equal(logisticsQueue.length,0);
+reset();
+queueTacticalInfo('REAL-TIME ENEMY INTEL');
+queueTacticalInfo('ONBOARD WARNING','Targeting offline',undefined,undefined,false,null,'warning');
+queueTacticalInfo('ORDINARY LOGISTICS','Deferred safely',undefined,undefined,false,null,'info');
+applyMechHitPoints(units[1],300);
+resolveBattleSalvage(units[0],success(.1));
+dock();
+assert.equal(activeLogistics[0].title,'SALVAGE RECOVERED');
+assert.equal(activeLogistics[0].age,-combatNoticeMotion.info[0]);
+assert.equal(activeDiagnostics.title,'ONBOARD WARNING');
+assert.equal(enemyNotices[0].title,'REAL-TIME ENEMY INTEL');
+assert.equal(logisticsQueue[0].title,'ORDINARY LOGISTICS');
+const enemyAge=enemyNotices[0].age;
+paused=true;tickCombatNotices();assert.equal(enemyNotices[0].age,enemyAge);paused=false;
+for(let i=0;i<40;i++)queueTacticalInfo('BURST '+i);
+assert.deepEqual(enemyNotices.map(info=>info.title),['BURST 39','BURST 38','BURST 37']);
+reset();
+const savedWreck=units[1];
+applyMechHitPoints(savedWreck,savedWreck.hp);
+restoreScavengerQueue({scavengers:[{pilot:0,wreck:1,age:24,outcome:'none'}]});
+assert.ok(saveCheckpoint());assert.ok(restore());
+salvageRandom=randomValues();
+dock();
+assert.equal(units[0].ammo[1],0);
+assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
 reset();
 const uncorrupted={pilot:0,wreck:1,age:32,outcome:'none'};
 units[1].hp=0;

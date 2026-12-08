@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {performance} = require('node:perf_hooks');
 
-const context = vm.createContext({console, performance, location:{search:''}, URLSearchParams});
+const context = vm.createContext({console, performance, location:{search:''},matchMedia:()=>({matches:false}),playWindWarning(){}, URLSearchParams});
 const run = source => vm.runInContext(source, context);
 for (const name of ['config','atmosphere','collision','terrain','combat','supply','ai','rendering']) {
   run(readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'));
@@ -84,9 +84,9 @@ check(target.hp===105,'Direct upper armor lost configured damage');
 terrain.fill(400);supply={state:'active',x:400,y:130};shooter.hp=75;
 const supplyShot=shotAt(290,130,235,0);
 check(!step(supplyShot)&&supply.state==='hit'&&shooter.hp>75,'Fast supply interception');
-check(tacticalInfoQueue.length===1&&tacticalInfoQueue[0].title.startsWith('RESUPPLY ACQUIRED'),'Resupply notification queued');
+check(activeLogistics.length===1&&activeLogistics[0].title.startsWith('RESUPPLY ACQUIRED'),'Resupply notification queued');
 check(tacticalNoticeTicks===240,'Resupply uses the shared four-second reading period');
-tacticalInfoQueue.length=0;
+activeLogistics.length=0;
 supply={state:'active',x:480,y:330};
 terrain[390]=300;
 const beforeSupply=shotAt(350,330,230,0);
