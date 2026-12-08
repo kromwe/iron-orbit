@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.7 — Orbital Command Refinement
+
+- Fit the tactical map, targeting readouts and armored Strike control into three panels. Keep friendly caution in view and list all damage estimates in Contacts.
+- Acquire deliberately moved targets and keep authorization explicit. Show a short press and flash after successful authorization.
+- Update offline cache to v55.
+
 ## v2.12.0.13.6 — Orbital Tactical Display
 
 - Show the actual battlefield, unit contacts, fortress components and tracking beam in a split orbital command display. Remove player numbers from enemy targeting intelligence.

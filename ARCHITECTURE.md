@@ -285,3 +285,7 @@ Both orbital displays share inline SVG symbols. CSS drives their decorative moti
 ### Orbital tactical map in v2.12.0.13.6
 
 The command view projects the current collision heightfield and caches its SVG path by terrain identity and revision. It refreshes contact nodes only when geometry or status changes. The visible game loop advances one shared satellite and beam position at up to 30 Hz. Target acquisition, damage and protection come from the existing Orbital Strike analysis.
+
+### Orbital authorization presentation in v2.12.0.13.7
+
+All targeting inputs acquire through the existing guarded setter. The strike launches through the existing authorization path. After a successful launch, a pointer-inert copy of the Strike face plays the press animation over the cockpit while the simulation continues. The compact readout keeps friendly damage visible and exposes the full analysis in a modal contact list.

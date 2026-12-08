@@ -503,7 +503,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #orbitalTargetStatus {font-size:.92em}
 #orbitalFriendlyStatus {color:#9ae3bd;display:block;margin-top:3px}
 #orbitalFriendlyStatus[data-risk="true"] {color:#ffe3e3;background:#902a36;padding:2px 4px}
-.orbital-position .aim-adjust button {width:44px}
 #orbitalPosition {accent-color:#6ee9f5}
 .orbital-actions {display:grid;grid-template-columns:1.5fr 1fr;gap:6px}
 .orbital-actions button {min-width:0;font-size:clamp(10px,1.8vmin,15px);padding:4px}
@@ -874,7 +873,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   align-self:stretch;display:block;padding:7px;min-height:0;border:1px solid #619fb073;background:#071725de;
 }
 #orbitalConsole .orbital-position label {font:700 10px/1 monospace}
-#orbitalConsole .orbital-position .aim-adjust button {min-height:30px}
 #orbitalConsole .orbital-actions button {min-height:38px}
 #orbitalAuthorize[data-risk="clear"]:not(:disabled) {background:#7e2636;border-color:#ee8997;color:#fff5f5}
 #orbitalAuthorize:disabled:is([data-risk]) {
@@ -928,9 +926,85 @@ body:has(#pauseMenu[open],#confirmDialog[open]) :is(#orbitalControl,.satellite-t
 .orbital-command-measure {text-align:right}
 #orbitalCoordinates {font-size:clamp(11px,1.55vw,18px);margin:0}
 #orbitalConsole .orbital-intelligence {padding:3px 5px}
-#orbitalConsole .orbital-position .aim-adjust {margin:0}
-#orbitalConsole .orbital-position .aim-adjust button {min-height:24px}
 #orbitalConsole .orbital-actions button {min-height:34px}
 @media(max-width:620px) {
   #orbitalConsole:not([hidden]) {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,1fr) 151px;gap:5px}
 }
+
+/* The tactical map, readouts and authorization housing share the original console height. */
+#orbitalConsole:not([hidden]) {
+  grid-template-columns:minmax(0,44fr) minmax(0,38fr) minmax(0,18fr);gap:6px;
+}
+#orbitalConsole :is(.orbital-tactical,.orbital-command-data,.orbital-actions) {
+  min-width:0;min-height:0;border:1px solid #5c8fa0;
+  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+}
+#orbitalConsole .orbital-command-data {
+  grid-template-rows:34px minmax(0,1fr) 32px;gap:4px;padding:5px 7px;
+  background:linear-gradient(#112d3d,#091726);
+}
+#orbitalConsole .orbital-intelligence {
+  display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;gap:2px;
+  padding:3px 5px;overflow:visible;
+}
+.orbital-impact-heading {display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0}
+#orbitalImpactRadius {white-space:nowrap}
+#orbitalContacts {
+  padding:2px 5px;min-height:22px;white-space:nowrap;font:700 9px/1 monospace;
+  background:#132f42;border-color:#6aabbc;color:#caeff6;
+}
+#orbitalTargetStatus {align-self:center;color:#ffb2ac;line-height:1.18;overflow-wrap:anywhere}
+#orbitalFriendlyStatus {
+  margin:0;padding:2px 4px;border-top:1px solid #658c954a;color:#adffd1;
+  background:#15362e;line-height:1.12;
+}
+#orbitalFriendlyStatus[data-risk="true"] {
+  color:#fff3aa;background:#312a13;border-color:#f6d568;
+}
+#orbitalConsole .orbital-position {display:grid;align-content:center;gap:3px;text-align:center}
+#orbitalConsole .orbital-position label {margin:0}
+#orbitalPosition {width:91%;margin:0 auto;accent-color:#69e5f3}
+#orbitalConsole .orbital-actions {
+  display:grid;grid-template-rows:minmax(0,1fr) 28px;justify-items:center;align-items:center;
+  padding:4px;gap:3px;background:linear-gradient(140deg,#17313e,#091421);
+}
+#orbitalConsole #orbitalAuthorize {
+  display:grid;width:min(100%,104px);height:min(100%,104px);aspect-ratio:1;
+  padding:4px;border:1px solid #df7787;border-radius:0;background:#391c28;
+  color:#fff1f3;opacity:1;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+}
+#orbitalStrikeFace,.strike-feedback {
+  display:grid;justify-items:center;align-content:center;gap:2px;
+  box-sizing:border-box;min-width:0;padding:2px;background:#a01937;
+  border:1px solid #ff8b9a;color:#fff2f2;box-shadow:inset 0 0 16px #ff607970;
+}
+#orbitalStrikeFace svg,.strike-feedback svg {width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7}
+#orbitalStrikeFace small,.strike-feedback small {color:inherit;font:700 9px/1 monospace}
+#orbitalStrikeFace b,.strike-feedback b {font:900 clamp(16px,2.1vw,25px)/1 monospace}
+.strike-caution {display:none;color:inherit;font:900 8px/1 monospace}
+#orbitalAuthorize:disabled {animation:none !important;box-shadow:none !important}
+#orbitalAuthorize:disabled #orbitalStrikeFace {background:#322732;color:#a99faa;border-color:#66515c;box-shadow:none}
+#orbitalConsole #orbitalAuthorize[data-risk="hostile"]:not(:disabled) {border-color:#ff7d91;background:#771830}
+#orbitalAuthorize[data-risk="hostile"]:not(:disabled) #orbitalStrikeFace,.strike-feedback[data-risk="hostile"] {
+  background:#c21837;border-color:#ff92a0;box-shadow:inset 0 0 19px #ff839390;
+}
+#orbitalConsole #orbitalAuthorize[data-risk="friendly"]:not(:disabled) {background:#ffce30;border-color:#ffef87}
+#orbitalAuthorize[data-risk="friendly"]:not(:disabled) #orbitalStrikeFace,.strike-feedback[data-risk="friendly"] {
+  background:#ffda45;border-color:#fff799;color:#352305;box-shadow:inset 0 0 18px #fff9c8;
+}
+#orbitalAuthorize[data-risk="friendly"]:not(:disabled) .strike-caution,.strike-feedback[data-risk="friendly"] .strike-caution {display:block}
+.strike-feedback {position:absolute;pointer-events:none;z-index:6}
+#orbitalConsole #orbitalCancel {width:40px;height:28px;min-height:28px;padding:0;font:700 18px/1 monospace}
+#orbitalContactsDialog {
+  width:min(440px,calc(100vw - 24px));max-height:75vh;padding:12px;
+  color:#d8f6ff;background:#0d1d2c;border:1px solid #7dcbd9;
+}
+#orbitalContactsDialog header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#orbitalContactsTitle {font:700 15px/1.25 monospace;margin:0}
+#orbitalContactList {max-height:42vh;overflow:auto;padding-left:24px;font:13px/1.5 monospace;overflow-wrap:anywhere}
+@media(max-width:620px) {
+  #orbitalConsole:not([hidden]) {grid-template-columns:minmax(0,1fr) minmax(76px,.34fr);grid-template-rows:minmax(80px,1fr) 166px}
+  #orbitalConsole .orbital-tactical {grid-column:1/-1}
+}
+
+@media(prefers-reduced-motion:reduce) { .strike-feedback {display:none} }

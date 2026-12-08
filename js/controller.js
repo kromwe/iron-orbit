@@ -96,13 +96,13 @@ function bindGamepad() {
         state.reticle = null;
         if (now >= state.nextAim) {
           state.nextAim = now + 90;
-          setOrbitalTarget(orbitalAim.x + Math.sign(reticle),false);
+          setOrbitalTarget(orbitalAim.x + Math.sign(reticle));
         }
       } else {
         const strength = (Math.abs(reticle) - gamepadDeadzone) / (1 - gamepadDeadzone);
         if (state.reticle === null || Math.round(state.reticle) !== orbitalAim.x) state.reticle = orbitalAim.x;
         state.reticle = clamp(state.reticle + Math.sign(reticle) * (18 + 532 * strength ** 2) * elapsed / 1000, 0, W - 1);
-        if (Math.round(state.reticle) !== orbitalAim.x) setOrbitalTarget(state.reticle,false);
+        if (Math.round(state.reticle) !== orbitalAim.x) setOrbitalTarget(state.reticle);
       }
       return;
     }
@@ -116,7 +116,7 @@ function bindGamepad() {
 }
 
 function controllerScope() {
-  return [$('confirmDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog.open) ||
+  return [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog.open) ||
     (!$('story').hidden ? $('story') : !inMatch ? $('menu') : !$('result').hidden ? $('result') : $('combatConsole'));
 }
 
@@ -166,7 +166,7 @@ function navigateController(scope,direction) {
       return;
     }
     if (focused === $('orbitalPosition') && orbitalAim) {
-      setOrbitalTarget(orbitalAim.x + delta,false);
+      setOrbitalTarget(orbitalAim.x + delta);
       return;
     }
     if (focused.matches('input[type="range"]')) {
@@ -174,7 +174,7 @@ function navigateController(scope,direction) {
       focused.dispatchEvent(new Event('input',{bubbles:true}));
       return;
     }
-    if (focused === $('manualPage')) {
+    if (focused === $('manualPage') || focused === $('orbitalContactList')) {
       focused.scrollTop += delta * 120;
       return;
     }
@@ -207,6 +207,7 @@ function controllerButton(button,scope,context) {
   }
   if (button === 1) {
     if (scope === $('confirmDialog')) scope.querySelector('[value="cancel"]').click();
+    else if (scope === $('orbitalContactsDialog')) $('orbitalContactsClose').click();
     else if (scope === $('fieldManual')) $('closeManual').click();
     else if (scope === $('pauseMenu')) closePause();
     else if (scope === $('result') && !$('resultMenu').hidden) $('resultMenu').click();
@@ -222,8 +223,12 @@ function controllerButton(button,scope,context) {
   if (context === 'locked') return;
   if (context === 'orbital') {
     if (button === 0) {
-      setOrbitalTarget(orbitalAim.x);
-      $('orbitalAuthorize').click();
+      if (document.activeElement === $('orbitalContacts') && !$('orbitalContacts').hidden) {
+        $('orbitalContacts').click();
+      } else {
+        setOrbitalTarget(orbitalAim.x);
+        $('orbitalAuthorize').click();
+      }
     }
     return;
   }

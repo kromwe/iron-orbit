@@ -109,13 +109,16 @@ function updateFireControl() {
 }
 
 function animateFireControl() {
-  const face = $('fireFace');
-  if (windMotionReduced() || !face.animate) return;
+  animateArmoredPress($('fireFace'));
+}
+
+function animateArmoredPress(face, colors = ['#c22237','#f13a49','#9b1629']) {
+  if (windMotionReduced() || !face.animate) return null;
   face.getAnimations().forEach(animation => animation.cancel());
-  face.animate([
-    {transform:'scale(1)',backgroundColor:'#c22237',filter:'brightness(1)'},
-    {transform:'scale(.93)',backgroundColor:'#f13a49',filter:'brightness(1.9)',offset:.16},
-    {transform:'scale(.93)',backgroundColor:'#9b1629',filter:'brightness(1.25)',offset:.42},
+  return face.animate([
+    {transform:'scale(1)',backgroundColor:colors[0],filter:'brightness(1)'},
+    {transform:'scale(.93)',backgroundColor:colors[1],filter:'brightness(1.9)',offset:.16},
+    {transform:'scale(.93)',backgroundColor:colors[2],filter:'brightness(1.25)',offset:.42},
     {transform:'scale(1)',filter:'brightness(1)'}
   ],{duration:400,easing:'ease-out'});
 }
@@ -204,7 +207,7 @@ function finish() {
   schedule();
 }
 
-function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
+function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();document.querySelector('.strike-feedback')?.remove();}function showMenu() {
   if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
@@ -496,7 +499,7 @@ function bindControls() {
     if (!$('weaponIntel').contains(event.target)) closeWeaponIntel();
   }, true);
   document.addEventListener('keydown', event => {
-    if ($('confirmDialog').open) return;
+    if ($('confirmDialog').open || $('orbitalContactsDialog').open) return;
     if (event.key === 'Escape' && !$('weaponIntel').hidden) {
       event.preventDefault();
       closeWeaponIntel(weaponIntelPinned);
@@ -672,6 +675,8 @@ function drawOrbitalTracking(now) {
   positionOrbitalMapSatellite();
 }
 
+let orbitalContactDetails = [];
+
 function updateOrbitalIntelligence() {
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
@@ -691,21 +696,25 @@ function updateOrbitalIntelligence() {
   console.dataset.risk = analysis.friendly.length ? 'friendly' : 'clear';
   $('orbitalCommandCharge').textContent = 'CHARGE ' + units[turn].orbitalCharge + '%';
   syncOrbitalTacticalMap();
-  const targets = contacts.join(' / ') || (analysis.friendly.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
+  orbitalContactDetails = [...contacts,...analysis.friendly.map(contact => 'FRIENDLY DAMAGE · ' + impact(contact))];
+  const details = $('orbitalContacts');
+  details.hidden = !orbitalContactDetails.length;
+  details.textContent = 'CONTACTS ' + orbitalContactDetails.length;
+  const targets = contacts[0] || (analysis.friendly.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
   const friendly = $('orbitalFriendlyStatus');
   orbitalAim.friendlyRisk = analysis.friendly.length > 0;
-  const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' + analysis.friendly.map(impact).join(' / ') : 'FRIENDLY CLEAR';
+  const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' +
+    analysis.friendly.reduce((total,contact) => total + contact.damage,0) + ' HP' : 'FRIENDLY CLEAR';
   if ($('orbitalTargetStatus').textContent !== targets) $('orbitalTargetStatus').textContent = targets;
   if (friendly.textContent !== warning) friendly.textContent = warning;
   friendly.dataset.risk = String(orbitalAim.friendlyRisk);
   $('orbitalPosition').value = x;
   $('orbitalPositionReadout').textContent = x + ' / ' + (W - 1);
-  $('orbitalLeft').disabled = x === 0;
-  $('orbitalRight').disabled = x === W - 1;
   const authorize = $('orbitalAuthorize');
   const hostile = analysis.hostile.length > 0 || analysis.structures.some(contact => contact.damage > 0);
   authorize.dataset.risk = orbitalAim.friendlyRisk ? 'friendly' : hostile ? 'hostile' : 'clear';
   authorize.disabled = !acquired || !orbitalAvailable(units[turn]);
+  authorize.setAttribute('aria-label',orbitalAim.friendlyRisk ? 'Authorize Strike · Caution, friendly damage' : 'Authorize Strike');
 }
 
 function cancelOrbitalTargeting() {
@@ -714,10 +723,10 @@ function cancelOrbitalTargeting() {
   $('orbitalControl').focus({preventScroll:true});
 }
 
-function setOrbitalTarget(x, acquire = true) {
-  if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
+function setOrbitalTarget(x) {
+  if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai || !Number.isFinite(x)) return;
   orbitalAim.x = clamp(Math.round(x), 0, W - 1);
-  if (acquire) orbitalAim.acquired = true;
+  orbitalAim.acquired = true;
   updateOrbitalIntelligence();
 }
 
@@ -729,24 +738,59 @@ function bindOrbitalControls() {
     $('orbitalCancel').focus({preventScroll:true});
   };
   $('orbitalCancel').onclick = cancelOrbitalTargeting;
-  $('orbitalAuthorize').onclick = () => {
-    if (orbitalAim?.acquired) launchOrbital(orbitalAim.x);
+  $('orbitalAuthorize').onclick = authorizeOrbitalStrike;
+  const contacts = $('orbitalContactsDialog');
+  $('orbitalContacts').onclick = () => {
+    if (!orbitalAim || !orbitalContactDetails.length) return;
+    $('orbitalContactList').replaceChildren(...orbitalContactDetails.map(detail => {
+      const row = document.createElement('li');
+      row.textContent = detail;
+      return row;
+    }));
+    contacts.showModal();
   };
+  $('orbitalContactsClose').onclick = () => contacts.close();
+  contacts.addEventListener('close', () => $('orbitalContacts').focus({preventScroll:true}));
   $('orbitalPosition').oninput = () => setOrbitalTarget(+$('orbitalPosition').value);
-  $('orbitalLeft').onclick = () => setOrbitalTarget(orbitalAim.x - 1);
-  $('orbitalRight').onclick = () => setOrbitalTarget(orbitalAim.x + 1);
-  function updateTarget(event, acquire = false) {
+  function updateTarget(event) {
     if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
-    if (!acquire && orbitalAim.acquired) return;
+    if (event.type === 'pointermove' &&
+        (event.pointerType === 'touch' ? !event.buttons : orbitalAim.pointerPinned)) return;
     const rect = C.getBoundingClientRect();
     const scale = Math.min(rect.width / W, rect.height / H);
     const x = (event.clientX - rect.left - (rect.width - W * scale) / 2) / scale;
     const y = (event.clientY - rect.top - (rect.height - H * scale) / 2) / scale;
     if (x < 0 || x >= W || y < 0 || y >= H) return;
-    setOrbitalTarget(x, acquire);
+    setOrbitalTarget(x);
+    // A click holds the chosen point while the pointer travels to Authorize.
+    if (event.type === 'click') orbitalAim.pointerPinned = true;
   }
-  C.addEventListener('pointermove', event => updateTarget(event));
-  C.addEventListener('click', event => updateTarget(event, true));
+  C.addEventListener('pointermove', updateTarget);
+  C.addEventListener('click', updateTarget);
+}
+
+function authorizeOrbitalStrike() {
+  if (!orbitalAim?.acquired || !orbitalAvailable(units[turn])) return;
+  const face = $('orbitalStrikeFace');
+  const animate = !windMotionReduced() && typeof face.animate === 'function';
+  const bounds = animate ? face.getBoundingClientRect() : null;
+  const caution = orbitalAim.friendlyRisk;
+  if (!launchOrbital(orbitalAim.x) || !bounds) return;
+
+  // Leave the gameplay and command transition immediate. Only the feedback face lingers.
+  const console = $('combatConsole');
+  const origin = console.getBoundingClientRect();
+  const flash = face.cloneNode(true);
+  flash.removeAttribute('id');
+  flash.classList.add('strike-feedback');
+  flash.dataset.risk = caution ? 'friendly' : 'hostile';
+  flash.setAttribute('aria-hidden','true');
+  Object.assign(flash.style,{left:(bounds.left-origin.left)+'px',top:(bounds.top-origin.top)+'px',
+    width:bounds.width+'px',height:bounds.height+'px'});
+  console.append(flash);
+  const animation = animateArmoredPress(flash,caution ? ['#ffcd32','#ffe47a','#b98a13'] : undefined);
+  if (animation) animation.onfinish = animation.oncancel = () => flash.remove();
+  else flash.remove();
 }
 
 function updateSystemsStatus(unit) {
