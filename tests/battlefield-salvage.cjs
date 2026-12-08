@@ -38,11 +38,11 @@ function randomValues(...values){
   fn.calls=()=>calls;
   return fn;
 }
-for(const max of [110,330])for(const [remaining,chance] of [[1,.60],[.75,.6875],[.5,.775],
-    [.35,.8275],[.25,.8625],[.1,.915],[.01,.9465],[0,.95],[1.1,.60],[-.1,.95]]){
+for(const max of [110,330])for(const [remaining,chance] of [[1,.80],[.75,.85],[.5,.90],
+    [.35,.93],[.25,.95],[.1,.98],[.01,.998],[0,1],[1.1,.80],[-.1,1]]){
   assert.ok(Math.abs(scavengerChance({hp:max*remaining,max})-chance)<1e-12);
 }
-for(const max of [110,330])for(const [remaining,expected] of [[1,.60],[.5,.775],[.01,.9465]]){
+for(const max of [110,330])for(const [remaining,expected] of [[1,.80],[.5,.90],[.01,.998]]){
   reset();
   const [pilot,wreck]=units;
   pilot.max=max;pilot.hp=max*remaining;
@@ -52,7 +52,7 @@ for(const max of [110,330])for(const [remaining,expected] of [[1,.60],[.5,.775],
 }
 function dock(){for(let t=0;t<scavengerDuration;t++)tickScavenger();}
 function success(roll, weapon=0, rounds=0, system=0){return randomValues(.01,roll,weapon,rounds,system);}
-for(const [roll,reward] of [[.60,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
+for(const [roll,reward] of [[.80,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
   reset();const [pilot,enemy]=units;
   pilot.failedSystems=['targeting','power','comms'];pilot.systemBands=7;pilot.orbitalUsed=true;
   applyMechHitPoints(enemy,enemy.hp);

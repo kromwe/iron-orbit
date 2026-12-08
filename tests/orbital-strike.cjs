@@ -45,6 +45,21 @@ const fresh=()=>{
   resetOrbital();busy=false;shots=[];terrain=Array(W).fill(400);units=[make(120),make(700)];
   damageLabels=[];effects=[];particles=[];
 };
+for (const [x, angle, direction, edge] of [[320,45,1,false],[780,135,-1,false],[W-5,45,1,true],[4,135,-1,true]]) {
+  fresh();
+  const player = units[0];
+  Object.assign(player,{x,angle,orbitalCharge:100});
+  assert.ok(toggleOrbitalAim());
+  assert.equal(orbitalAim.acquired,undefined);
+  assert.equal(orbitalBeam,null);
+  assert.equal(Math.sign(orbitalAim.x-x),direction);
+  if (edge) assert.equal(orbitalAim.x,direction===1 ? W-1 : 0);
+  else assert.ok(Math.abs(orbitalAim.x-x)>orbital.radius+Math.max(...mechHitPieces[player.t].flat().map(([dx])=>dx))*mechScale(player));
+  assert.equal(analyzeOrbitalTarget(orbitalAim.x).friendly.length,edge ? 1 : 0);
+  assert.ok(toggleOrbitalAim());
+  assert.equal(orbitalAim,null);
+  assert.equal(player.orbitalCharge,100);
+}
 fresh();
 assert.equal(gun(units[0],3)[0],'Titan Breaker');
 assert.deepEqual(gun(units[0],3).slice(1),[115,55,1,4]);
