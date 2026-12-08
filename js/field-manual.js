@@ -25,8 +25,8 @@ function manualChassis() {
     return `<section class="manual-card" style="--manual-accent:${color}">
       <img src="${chassisArt[t].body}" alt="" loading="lazy">
       <div><h4>${name}</h4>${manualFacts([
-        ['Base / development', base + ' HP'],
-        ['Standard', chassisMaxHealth(t, 'standard') + ' HP'],
+        ['DEV armour', base + ' HP'],
+        ['Standard armour', chassisMaxHealth(t, 'standard') + ' HP'],
         ['Loadout', arsenal({t}).map(w => w[0]).join(', ')]
       ])}
       <p>${base === Math.max(...types.map(type => type[1])) ? 'Highest starting durability.' :
@@ -93,15 +93,15 @@ const fieldManualSections = [
     'Local Multiplayer supports two to eight combatants on the same device. Player 1 is human. Other slots can be human or AI. All seven environments are available in local play. Easy opponents make wider aiming errors and correct slowly. Normal opponents account for terrain and weather, and Hard uses a finer search with smaller aiming errors. Pass the device as each human turn begins. The last surviving combatant wins. Mutual destruction is a draw.'
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
-    'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 30% at full health toward 75% at critical health. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
-    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, with no health recovery. If the selected reward is unavailable, salvage can substitute the other reward. The drone works without using a turn and awards salvage when it docks. After the final kill, the drone finishes pending recovery and displays the five-second docking reports before the destruction cinematic and victory screen. Recovery reports appear independently of enemy alerts and diagnostics.',
+    'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 60% at full armour toward 95% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
+    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, without replacing destroyed mounts. When neither ammunition nor electronics can be recovered, a successful scan restores 5% of maximum armour, capped at the missing amount. The drone works without using a turn and awards salvage when it docks. After the final kill, recovery and the destruction cinematic run together. Victory waits until both are complete and every 4.5-second docking report has exited. Recovery reports appear independently of enemy alerts and diagnostics.',
     'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
   ])],
   ['Fortress Assault', () => manualParagraphs([
-    'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, health and status. Each of the seven structures can be hit independently.',
+    'Deploy one mech on Khepri IX and destroy the command center. Expand the objective panel for structure names, armour and status. Each of the seven structures can be hit independently.',
     'Radar improves defensive aim. Destroy the shield generator or power generator to remove incoming damage reduction. Cutting power also weakens both turrets and the heavy artillery. Only one operational weapon aims and fires each defense turn. The tactical notification explains what each loss changes. The shield’s cyan sweep is cosmetic.',
     'Aim at the structures. The shield dome reduces damage but does not stop shells. The foundation is decorative. Damage effects show active fires and electrical faults. A manual checkpoint preserves scorch marks.',
-    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The command center’s protection blocks all damage until the six other structures lose 60% of their combined health. The attack that crosses 60% can disable protection for later attacks. Destroying the shield or power generator alone cannot disengage it. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
+    'Ballistic and Orbital Strike damage can affect structures. Use the unlimited Rail Mortar when specialists run out. The command center’s protection blocks all damage until the six other structures lose 60% of their combined armour. The attack that crosses 60% can disable protection for later attacks. Destroying the shield or power generator alone cannot disengage it. The mission ends in defeat if your mech is destroyed. A manual checkpoint retains structure damage and whose turn is next.'
   ])],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
@@ -115,21 +115,21 @@ const fieldManualSections = [
   ['Chassis Guide', manualChassis],
   ['Weapons Guide', manualWeapons],
   ['Damage and Destruction', () => manualParagraphs([
-    'The health display shows current and maximum HP. At 50%, 25%, and 10% HP, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
+    'The armour meter shows current and maximum armour. Mechs at 25% or less display CRITICAL ARMOUR. At 50%, 25%, and 10% HP, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
     'A lost targeting computer hides both arcs and their markers. A destroyed mount disables its specialist weapons. Power faults cap power at 75%. Communications faults block Orbital Strike.',
-    `Below full health there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero HP it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
+    `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero HP it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
   ['Resupply and Repairs', () => manualParagraphs([
-    `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% health or less. There is at most one visit per battle. AI fire cannot collect it.`,
-    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum health, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A four-second logistics card reports the actual award. Resupply is never guaranteed.`
+    `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% armour or less. There is at most one visit per battle. AI fire cannot collect it.`,
+    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum armour, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A four-second logistics card reports the actual award. Resupply is never guaranteed.`
   ])],
   ['Saving and Loading', () => manualParagraphs([
     'Open Menu between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',
-    'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat profile, health, ammunition and atmosphere. Older checkpoints keep their original health.'
+    'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat profile, armour, ammunition and atmosphere. Older checkpoints keep their original armour.'
   ])],
   ['Settings and Development Mode', () => manualParagraphs([
     'Music Volume controls the theme in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible.',
-    'DEV MODE is optional and uses original health for rapid combat testing. Standard is the default and gives every chassis three times its base health while keeping weapon damage and ammunition intact.',
+    'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
     'The setting is stored on this device. New local battles and new campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]
 ];

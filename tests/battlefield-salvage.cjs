@@ -38,11 +38,11 @@ function randomValues(...values){
   fn.calls=()=>calls;
   return fn;
 }
-for(const max of [110,330])for(const [remaining,chance] of [[1,.30],[.75,.4125],[.5,.525],
-    [.35,.5925],[.25,.6375],[.1,.705],[.01,.7455],[0,.75],[1.1,.30],[-.1,.75]]){
+for(const max of [110,330])for(const [remaining,chance] of [[1,.60],[.75,.6875],[.5,.775],
+    [.35,.8275],[.25,.8625],[.1,.915],[.01,.9465],[0,.95],[1.1,.60],[-.1,.95]]){
   assert.ok(Math.abs(scavengerChance({hp:max*remaining,max})-chance)<1e-12);
 }
-for(const max of [110,330])for(const [remaining,expected] of [[1,.30],[.5,.525],[.01,.7455]]){
+for(const max of [110,330])for(const [remaining,expected] of [[1,.60],[.5,.775],[.01,.9465]]){
   reset();
   const [pilot,wreck]=units;
   pilot.max=max;pilot.hp=max*remaining;
@@ -52,7 +52,7 @@ for(const max of [110,330])for(const [remaining,expected] of [[1,.30],[.5,.525],
 }
 function dock(){for(let t=0;t<scavengerDuration;t++)tickScavenger();}
 function success(roll, weapon=0, rounds=0, system=0){return randomValues(.01,roll,weapon,rounds,system);}
-for(const [roll,reward] of [[.30,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
+for(const [roll,reward] of [[.60,'none'],[0,'ammunition'],[.599,'ammunition'],[.60,'repair'],[.899,'repair'],[.9,'combined']]){
   reset();const [pilot,enemy]=units;
   pilot.failedSystems=['targeting','power','comms'];pilot.systemBands=7;pilot.orbitalUsed=true;
   applyMechHitPoints(enemy,enemy.hp);
@@ -91,6 +91,38 @@ units[0].ammo=arsenal(units[0]).map(w=>w[3]);
 applyMechHitPoints(units[1],300);
 resolveBattleSalvage(units[0],success(.95));dock();
 assert.equal(activeLogistics[0].title,'SCAN COMPLETE');
+for(const [profile,max] of [['development',110],['standard',330]]){
+  for(const [missing,roll,expected] of [[30,0,Math.round(max*.05)],[1,.95,1],[30,null,0]]){
+    reset();battleProfile=profile;
+    const [pilot,enemy]=units;
+    pilot.max=max;pilot.hp=max;pilot.failedSystems=['port'];pilot.orbitalUsed=true;pilot.orbitalCharge=38;
+    pilot.ammo=arsenal(pilot).map(w=>w[3]);
+    applyMechHitPoints(enemy,enemy.hp);
+    resolveBattleSalvage(pilot,roll===null?randomValues(.99):success(roll));
+    pilot.hp=max-missing;
+    dock();tickScavenger();
+    assert.equal(pilot.hp,max-missing+expected);
+    assert.equal(pilot.orbitalCharge,38);
+    assert.equal(pilot.orbitalUsed,true);
+    assert.deepEqual(pilot.failedSystems,['port']);
+    assert.deepEqual(pilot.ammo,arsenal(pilot).map(w=>w[3]));
+    assert.equal(activeLogistics[0].title,expected?'SALVAGE RECOVERED':'SCAN COMPLETE');
+    if(expected)assert.equal(activeLogistics[0].detail,'ARMOUR RESTORED · +'+expected+' HP');
+  }
+}
+reset();
+units[0].hp=50;units[0].ammo=arsenal(units[0]).map(w=>w[3]);
+for(const enemy of units.slice(1))applyMechHitPoints(enemy,enemy.hp);
+resolveBattleSalvage(units[0],randomValues(.01,.1,0,0,0,.99,.01,.95,0,0,0));
+while(scavengerQueue.length)tickScavenger();
+assert.equal(units[0].hp,80);
+assert.equal(activeLogistics[0].detail,'ARMOUR RESTORED · +30 HP');
+reset();
+units[0].hp=60;units[0].ammo[1]=0;
+applyMechHitPoints(units[1],300);
+resolveBattleSalvage(units[0],success(.95));dock();
+assert.equal(units[0].hp,60);
+assert.equal(activeLogistics[0].detail,'+1 '+arsenal(units[0])[1][0]);
 for(const scenario of ['ai','self','mutual','prior','fortress']){
   reset();const [pilot,enemy]=units;
   if(scenario==='ai')pilot.ai=true;
@@ -194,12 +226,18 @@ for(const finalOutcome of ['ammunition','none']){
   assert.equal(enemyNotices.length,0);
   assert.equal(activeDiagnostics,null);
   assert.equal(scavengerQueue.length,2);
+  const cinematicWrecks=battleEnding.defeated.length;
   const actualResultScreen=resultScreen;
   let shown=0;resultScreen=()=>shown++;
   function endingFrame(){tickCombatNotices();tickScavenger();tickBattleEnding();}
   endingFrame();
   assert.equal(scavengerQueue[0].age,26);
-  assert.equal(battleEnding.age,0);
+  assert.equal(battleEnding.age,1);
+  assert.equal(effects.filter(effect=>effect.cinematic).length,cinematicWrecks);
+  const clock=scavengerQueue[0].age;
+  paused=true;endingFrame();paused=false;
+  assert.equal(battleEnding.age,1);
+  assert.equal(scavengerQueue[0].age,clock);
   assert.equal(shown,0);
   assert.equal(units[0].ammo[1],0);
   for(let t=0;t<scavengerDuration-26;t++)endingFrame();
@@ -211,25 +249,35 @@ for(const finalOutcome of ['ammunition','none']){
   assert.equal(units[0].ammo[1],finalOutcome==='ammunition'?2:0);
   assert.equal(shown,0);
   assert.equal(activeLogistics[0].title,finalOutcome==='ammunition'?'SALVAGE RECOVERED':'SCAN COMPLETE');
-  assert.equal(recoveryReportTicks,300);
+  assert.equal(recoveryReportTicks,270);
   const lifetime=activeLogistics[0].entrance+recoveryReportTicks+activeLogistics[0].exit;
+  assert.equal(activeLogistics[0].age,-activeLogistics[0].entrance);
   for(let t=0;t<lifetime-1;t++)endingFrame();
-  assert.equal(battleEnding.age,0);
-  assert.ok(!effects.some(effect=>effect.cinematic));
-  endingFrame();
-  assert.equal(battleEnding.recovering,false);
-  assert.equal(battleEnding.age,0);
+  assert.ok(battleEnding.age>battleEndingTicks);
+  assert.equal(effects.filter(effect=>effect.cinematic).length,cinematicWrecks*battleExplosionTicks.length);
   assert.equal(shown,0);
   endingFrame();
-  assert.ok(effects.some(effect=>effect.cinematic));
-  for(let t=1;t<battleEndingTicks-1;t++)endingFrame();
-  assert.equal(shown,0);
-  endingFrame();
+  assert.equal(battleEnding,null);
   assert.equal(shown,1);
   endingFrame();
   assert.equal(shown,1);
   resultScreen=actualResultScreen;
 }
+reset();
+const motionPreference=reducedWindMotion;
+reducedWindMotion={matches:true};
+for(const enemy of units.slice(1)){enemy.ai=true;enemy.hp=0;}
+finish();
+assert.ok(over&&!battleEnding.recovering);
+const resultWithNoRecovery=resultScreen;
+let noRecoveryResults=0;resultScreen=()=>noRecoveryResults++;
+for(let t=0;t<battleEndingTicks-1;t++)tickBattleEnding();
+assert.equal(noRecoveryResults,0);
+assert.equal(effects.filter(effect=>effect.cinematic).length,3);
+tickBattleEnding();
+assert.equal(noRecoveryResults,1);
+resultScreen=resultWithNoRecovery;
+reducedWindMotion=motionPreference;
 reset();
 applyMechHitPoints(units[3],300);applyMechHitPoints(units[1],300);applyMechHitPoints(units[2],300);
 units[0].failedSystems=['targeting','comms'];
@@ -320,4 +368,4 @@ assert.equal(scavengerQueue.length,1);
 restoreScavengerQueue({});
 assert.equal(scavengerQueue.length,0);
 `);
-console.log('Verified health odds, queued drone phases, eligible dock rewards, private reports, active checkpoints, and nonblocking aftermath.');
+console.log('Verified armour odds, queued drone phases, eligible dock rewards, private reports, active checkpoints, and nonblocking aftermath.');

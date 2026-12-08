@@ -499,7 +499,7 @@ function updateMissionStatus() {
   $('missionComponents').textContent = fortressStructures().map(part => {
     const hp = fortressHP(part.id);
     const status = !hp ? 'Destroyed' : part.id === 'command' && !exposed ? 'Protected' : part.attack && !fortressHP('power') ? 'Reduced power' : 'Operational';
-    return part.name + ' · ' + (hp ? hp + '/' + fortressMaxHealth(part) + ' HP · ' : '') + status;
+    return part.name + ' · ' + (hp ? hp + '/' + fortressMaxHealth(part) + ' ARMOUR · ' : '') + status;
   }).join('\n');
 }
 

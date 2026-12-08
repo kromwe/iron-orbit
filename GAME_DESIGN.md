@@ -6,7 +6,7 @@ This document describes the implemented v2.9.7 game. Planned mechanics are in [R
 
 Choose a chassis, aim with the angle and power controls, select a weapon, and fire. On desktop, the arrow keys adjust aim and power and Space fires when focus is outside a form control. Local multiplayer supports two to eight combatants on the same device, with per-opponent chassis selection and optional AI. Its battlefields are Highlands, Desert, Ruined city, and Lunar frontier.
 
-The six chassis are Vanguard, Marauder, Titan, Longbow, Phantom, and Behemoth. They have distinct maximum health, art, muzzle geometry, and loadouts. Each has Rail Mortar and three chassis-specific weapons. The three specials use limited ammunition. Weapon data governs blast radius, damage, and shot category, including three spread shots for the multi-projectile category.
+The six chassis are Vanguard, Marauder, Titan, Longbow, Phantom, and Behemoth. They have distinct maximum armour, art, muzzle geometry, and loadouts. Each has Rail Mortar and three chassis-specific weapons. The three specials use limited ammunition. Weapon data governs blast radius, damage, and shot category, including three spread shots for the multi-projectile category.
 
 World gravity and wind affect projectile flight. Hits apply distance-based blast damage, can affect nearby units including the shooter, and can carve terrain. Turns advance among surviving units after projectiles resolve, with wind changing when play wraps into the next combat round. A local battle ends when at most one unit remains. AI searches candidate shots and applies difficulty-dependent aiming error and weapon choice.
 
@@ -43,7 +43,7 @@ A distant target still requires an appropriate angle and power. For example, a f
 
 A new campaign generates eight to twelve chapters, selecting biomes with no immediate repeats. Chapter briefings offer a convoy protection or interception choice. The route and choices affect later briefings and deployment. Campaign victories unlock the next chapter until the final battle. Clearing a chapter carries forward the player's ammunition and awards credits based on the prior choice. Losing the player unit ends the campaign battle in defeat.
 
-When a living human-controlled mech drops to 35% health or lower, the supply delay can count down during active projectile simulation. The aircraft flies across the field. A human projectile interception can restore health and replenish special ammunition up to each weapon's limit.
+When a living human-controlled mech drops to 35% armour or lower, the supply delay can count down during active projectile simulation. The aircraft flies across the field. A human projectile interception can restore armour and replenish special ammunition up to each weapon's limit.
 
 ## Presentation and saves
 
@@ -100,9 +100,9 @@ Crater depth and width follow the existing blast settings. Bowls blend into slop
 
 ## v2.9.5 Vanguard prototype
 
-The XR-01 Vanguard uses a separate body and rotating weapon in the chassis preview, briefing and battle. It keeps its existing launch geometry, health and loadout. Collision sections follow the new body's armor and legs. Damage wear still follows HP and decreases after repairs. At zero HP the Vanguard uses the supplied wreck, with its smoke and fire baked into the art.
+The XR-01 Vanguard uses a separate body and rotating weapon in the chassis preview, briefing and battle. It keeps its existing launch geometry, armour and loadout. Collision sections follow the new body's armor and legs. Damage wear still follows HP and decreases after repairs. At zero HP the Vanguard uses the supplied wreck, with its smoke and fire baked into the art.
 
-A successful aircraft interception shows the repair and ammunition awards for up to five seconds of unpaused battle time. The banner clears sooner when the recipient's next turn starts. Loading and deploying begin with no banner. Awarded health and ammunition remain in effect.
+A successful aircraft interception shows the repair and ammunition awards for up to five seconds of unpaused battle time. The banner clears sooner when the recipient's next turn starts. Loading and deploying begin with no banner. Awarded armour and ammunition remain in effect.
 
 ## v2.9.6 theme music
 
@@ -236,7 +236,7 @@ Select ORBITAL and tap or click a target column. The strike takes the turn, warn
 
 ### v2.9.12 component damage
 
-Each surviving mech can suffer one failure at 50%, 25%, and 10% remaining HP in either combat profile. A direct hit prefers the component nearest the impact zone and uses facing for side mounts. Splash uses a deterministic spatial sample without consuming wind or AI randomness. Rail Mortar retains an independent backup mount. A targeting fault hides reference/history overlays and makes AI use a rough range estimate. Power faults cap aim power at 75%. Communications faults suspend earned Orbital Strike charge. Supply drops repair electronics. Weapon mounts and consumed health bands remain damaged or spent for the battle.
+Each surviving mech can suffer one failure at 50%, 25%, and 10% remaining HP in either combat profile. A direct hit prefers the component nearest the impact zone and uses facing for side mounts. Splash uses a deterministic spatial sample without consuming wind or AI randomness. Rail Mortar retains an independent backup mount. A targeting fault hides reference/history overlays and makes AI use a rough range estimate. Power faults cap aim power at 75%. Communications faults suspend earned Orbital Strike charge. Supply drops repair electronics. Weapon mounts and consumed armour bands remain damaged or spent for the battle.
 
 Red dots replay the previous ballistic salvo on each player’s next turn. Each path stores the muzzle, every sixth simulated point rounded to Canvas pixels, and the end point. A contact only has a ring when the swept solver registered a hit. Wind changes and orbital strikes preserve that history.
 
@@ -280,15 +280,15 @@ All 19 ballistic weapons were selected. Rail Mortar remained most used (185 of 3
 
 #### Balance proposal for separate approval
 
-Test Hydra Rockets at 28 direct HP per rocket instead of 25 if human playtests confirm the low value signal. Hold ammunition and chassis health for now. Re-run randomized Titan/Behemoth and Marauder matchups before making an armor recommendation. No damage, ammunition or health proposal is applied in v2.11.
+Test Hydra Rockets at 28 direct HP per rocket instead of 25 if human playtests confirm the low value signal. Hold ammunition and chassis armour for now. Re-run randomized Titan/Behemoth and Marauder matchups before making an armor recommendation. No damage, ammunition or armour proposal is applied in v2.11.
 
 ### Fortress Assault
 
-Destroy the command center on Khepri IX before losing your mech. In DEV, the radar has 55 HP, the two turrets, shield and power generator each have 65 HP, artillery has 80 HP, and the command center has 120 HP. Standard doubles structure HP while retaining the existing triple-health mech profile. The shield reduces damage by 28% until the shield generator or power generator is destroyed. Losing power reduces defense damage to 64% of normal. Losing radar multiplies aim error by 1.65.
+Destroy the command center on Khepri IX before losing your mech. In DEV, the radar has 55 HP, the two turrets, shield and power generator each have 65 HP, artillery has 80 HP, and the command center has 120 HP. Standard doubles structure HP while retaining the existing triple-armour mech profile. The shield reduces damage by 28% until the shield generator or power generator is destroyed. Losing power reduces defense damage to 64% of normal. Losing radar multiplies aim error by 1.65.
 
-Each turret deals up to 16 HP per hit with a 43 px blast radius. Artillery deals up to 25 HP with a 56 px radius. Only one surviving gun fires per defense turn. Orbital damage falls off horizontally, capped at 44% of each structure's maximum health and 53 HP in DEV or 118 HP in Standard before shield reduction. The Rail Mortar remains unlimited and mech weapon statistics are unchanged.
+Each turret deals up to 16 HP per hit with a 43 px blast radius. Artillery deals up to 25 HP with a 56 px radius. Only one surviving gun fires per defense turn. Orbital damage falls off horizontally, capped at 44% of each structure's maximum armour and 53 HP in DEV or 118 HP in Standard before shield reduction. The Rail Mortar remains unlimited and mech weapon statistics are unchanged.
 
-v2.12.0.1 gives the installation a common foundation and exclusive assault backdrop. The shield layer flickers and collapses when the shield generator or power is lost. Foundation wear reflects total remaining structure health and changes again on command destruction. Decals persist through manual saves. These layers do not create new collision surfaces. The revised chassis size, structure silhouettes and muzzle coordinates can affect hit rates while all combat statistics remain at v2.12 values.
+v2.12.0.1 gives the installation a common foundation and exclusive assault backdrop. The shield layer flickers and collapses when the shield generator or power is lost. Foundation wear reflects total remaining structure armour and changes again on command destruction. Decals persist through manual saves. These layers do not create new collision surfaces. The revised chassis size, structure silhouettes and muzzle coordinates can affect hit rates while all combat statistics remain at v2.12 values.
 
 v2.12.0.2 uses a translucent shield sized to cover the entire visible installation. It shares the original shield strength and dependency rules. Localized damage animation follows component condition and uses the current wind. Each new human turn starts on Rail Mortar. Players can switch to any available weapon and retain that selection through pause or a manual checkpoint.
 

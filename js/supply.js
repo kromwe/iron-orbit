@@ -18,6 +18,7 @@ function interceptableSupply() {
 function collectSupply(){let u=units[turn],pct=Math.floor(rnd(supplyTuning.minRepairPercent,supplyTuning.maxRepairPercent+1)),heal=Math.min(u.max-u.hp,Math.round(u.max*pct/100));u.hp+=heal;let gains=[];arsenal(u).forEach((w,i)=>{if(!i)return;let add=Math.max(0,Math.min(w[3]-u.ammo[i],Math.floor(rnd(1,w[3]+1))));u.ammo[i]+=add;gains.push(w[0]+' +'+add)});supply.state='hit';
   const repaired = repairElectronicSystems(u);
   if (repaired.length) gains.push('Online: ' + repaired.join(', '));
-  queueTacticalInfo('RESUPPLY ACQUIRED', 'P' + (turn + 1) + ' · +' + heal + ' HP · ' + gains.join(' / '), '#91e9a1', '+', true, null, 'info');
+  if (heal) gains.unshift('ARMOUR RESTORED · +' + heal + ' HP');
+  queueTacticalInfo('RESUPPLY ACQUIRED', 'P' + (turn + 1) + ' · ' + gains.join(' / '), '#91e9a1', '+', true, null, 'info');
   effects.push({x:supply.x,y:supply.y,w:3,r:28,age:0,life:45});beep(660,.35);sync();return true}
 function drawSupply(){if(!supply)return;g.save();if(supply.state==='active'){g.translate(supply.x,supply.y);g.save();g.scale(-supply.dir,1);if(supplyArt.complete&&supplyArt.naturalWidth){g.drawImage(supplyArt,-82,-27,164,54)}else{g.fillStyle='#7d9ba9';g.fillRect(-65,-12,130,24)}g.restore();g.font='bold 11px monospace';g.textAlign='center';g.fillStyle='#e5fff5';g.fillText('RS-74 / RESUPPLY',0,-34)}g.restore();}

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.12.9 — Battlefield Recovery and Victory Refinement
+
+- Run the final mech destruction cinematic alongside recovery. Wait for both and for all docking reports before showing victory.
+- Raise salvage success to 60–95% and add a 5% maximum-armour fallback when neither ammunition nor electronic repairs can be delivered.
+- Use Armour terminology across combat readouts and the Field Manual. Shorten recovery reports to 4.5 readable seconds.
+- Update offline cache to v46.
+
 ## v2.12.0.12.8 — Real-Time Tactical Notifications
 
 - Show enemy intelligence as events resolve in a bounded sliding stack. Give diagnostics and logistics independent display space.
