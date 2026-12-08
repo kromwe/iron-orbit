@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.12.0.13.3 — Cockpit Interface and Controller Polish
+
+- Add a holographic elevation dial, segmented power gauge and orbital charge ring. Human aim starts at 5° and 5%, within legal aim limits.
+- Add dominant-axis aiming and spatial Mission Control navigation. Streamline weapon inspection, pause and targeting controls.
+- Use clean R-7 artwork with an extending, sweeping and retracting scan cone. Return to Mission Control directly after a completed battle.
+- Update offline cache to v51.
+
 ## v2.12.0.13.2 — Controller and Combat Interface Refinements
 
 - Add endless Arcade survival runs with a fortress every fifth battle, separate DEV and Standard records, and manual checkpoint support.

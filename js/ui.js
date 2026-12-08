@@ -8,7 +8,7 @@ function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').
 
 function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(isFortressBattle())fortressBriefing();else deploy()};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
-if (wasHidden && advance && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
+if (wasHidden && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
 }
 let battleEnding = null;
 const battleEndingTicks = 300;
@@ -103,6 +103,18 @@ function readouts() {
   $('fire').disabled = $('power').disabled || +$('power').value < minimumFiringPower;
   $('av').textContent = $('angle').value + '°';
   $('pv').textContent = $('power').value + '%';
+  const angle = $('angle'), power = $('power'), unit = controlUnit();
+  const elevation = $('angleInstrument'), output = $('powerInstrument');
+  elevation.style.setProperty('--angle', angle.value);
+  elevation.style.setProperty('--angle-min', angle.min);
+  elevation.style.setProperty('--angle-max', angle.max);
+  output.style.setProperty('--power', power.value);
+  output.style.setProperty('--power-limit', power.max);
+  const offline = systemOffline(unit,'targeting');
+  $('angleInstrumentStatus').textContent = offline ? 'MANUAL AIM · TARGETING OFFLINE' : 'TARGETING ONLINE';
+  $('powerInstrumentStatus').textContent = +power.max < 100 ? 'OUTPUT LIMITED · ' + power.max + '%' : 'FULL OUTPUT';
+  elevation.dataset.fault = String(offline);
+  output.dataset.fault = String(+power.max < 100);
   for (const id of ['angle', 'power']) {
     const input = $(id);
     $(id+'Minus').disabled = input.disabled || +input.value <= +input.min;
@@ -176,7 +188,7 @@ function finish() {
 }
 
 function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();}function showMenu() {
-  if (inMatch && hasUnsavedProgress()) {
+  if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
 }
@@ -226,6 +238,7 @@ function leaveMatch() {
   resetMechVisuals();
   $('match').hidden = true;
   $('menu').hidden = false;
+  $('mode').focus({preventScroll:true});
   if ($('mode').value === 'local') { $('mode').value = 'campaign'; localConfig(); }
   $('story').hidden = true;
   $('chassis').disabled = false;
@@ -234,10 +247,13 @@ function leaveMatch() {
   preview();
 }
 
+let pauseFocus;
+
 function openPause() {
   if (!inMatch || paused) return;
 
   closeWeaponIntel();
+  pauseFocus = document.activeElement;
   paused = true;
   pauseAI();
   $('pauseSave').disabled = busy || battlePresentationActive();
@@ -251,7 +267,8 @@ function closePause(resume = true) {
   if (!paused) return;
   paused = false;
   $('pauseMenu').close();
-  if (document.activeElement === $('menuBack')) $('menuBack').blur();
+  if (resume && pauseFocus?.isConnected && !pauseFocus.disabled) pauseFocus.focus({preventScroll:true});
+  pauseFocus = null;
   last = performance.now();
   if (resume) resumeAI();
 }
@@ -328,7 +345,7 @@ function openWeaponIntel(unit, slot, anchor, pinned = false) {
   panel.hidden = false;
 }
 
-function bindWeaponInspection(card, info, unit, slot) {
+function bindWeaponInspection(card, unit, slot) {
   let press = null;
   let suppressClick = false;
   card.oncontextmenu = event => event.preventDefault();
@@ -348,7 +365,7 @@ function bindWeaponInspection(card, info, unit, slot) {
     clearTimeout(weaponIntelTimer);
     weaponIntelTimer = setTimeout(() => {
       suppressClick = true;
-      openWeaponIntel(unit, slot, card);
+      openWeaponIntel(unit, slot, card, true);
     }, 500);
   };
   card.onpointermove = event => {
@@ -371,10 +388,6 @@ function bindWeaponInspection(card, info, unit, slot) {
     $('weapon').value = slot;
     renderCards();
     if (event.detail === 0) $('weaponCards').children[slot].firstElementChild.focus();
-  };
-  info.onclick = () => {
-    if (weaponIntelPinned && weaponIntelAnchor === info) closeWeaponIntel();
-    else openWeaponIntel(unit, slot, info, true);
   };
 }
 
@@ -404,15 +417,10 @@ function renderCards() {
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
       <strong>${name}</strong><small>${damage} HP${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
       <b>${status[1]}</b>`;
-    const info = document.createElement('button');
-    info.type = 'button';
-    info.className = 'weaponInfoButton';
-    info.textContent = 'ⓘ';
-    info.setAttribute('aria-label', 'Information about ' + name);
-    info.setAttribute('aria-controls', 'weaponIntel');
-    info.setAttribute('aria-expanded', 'false');
-    bindWeaponInspection(card, info, unit, slot);
-    row.append(card, info);
+    card.setAttribute('aria-controls', 'weaponIntel');
+    card.setAttribute('aria-expanded', 'false');
+    bindWeaponInspection(card, unit, slot);
+    row.append(card);
     container.append(row);
   });
 }
@@ -442,13 +450,31 @@ function bindControls() {
   });
   $('fire').onclick = () => fire();
   bindOrbitalControls();
+  const dial = $('angle');
+  const dialSurface = dial.parentElement;
+  const setFromPointer = event => {
+    const rect = dialSurface.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - .5;
+    const y = Math.max(0, (62/70 - (event.clientY - rect.top) / rect.height) * 70/132);
+    adjustAim('angle', Math.round(Math.atan2(y,-x)*180/Math.PI));
+  };
+  dialSurface.onpointerdown = event => {
+    if (event.button !== 0 || dial.disabled) return;
+    event.preventDefault();
+    dial.focus({preventScroll:true});
+    dialSurface.setPointerCapture(event.pointerId);
+    setFromPointer(event);
+  };
+  dialSurface.onpointermove = event => {
+    if (dialSurface.hasPointerCapture(event.pointerId)) setFromPointer(event);
+  };
   for (const id of ['angle', 'power']) {
     $(id).oninput = () => adjustAim(id, +$(id).value);
     $(id+'Minus').onclick = () => adjustAim(id, +$(id).value - 1);
     $(id+'Plus').onclick = () => adjustAim(id, +$(id).value + 1);
   }
   document.addEventListener('pointerdown', event => {
-    if (!$('weaponIntel').contains(event.target) && !event.target.closest('.weaponInfoButton')) closeWeaponIntel();
+    if (!$('weaponIntel').contains(event.target)) closeWeaponIntel();
   }, true);
   document.addEventListener('keydown', event => {
     if ($('confirmDialog').open) return;
@@ -494,6 +520,7 @@ function updateOrbitalControl() {
     orbitalReady(unit) ? 'ready' : 'charging';
   const label = state === 'offline' ? 'COMMS OFFLINE' : state.toUpperCase();
   const meter = $('orbitalMeter');
+  $('orbitalChargePanel').dataset.state = state;
   if (orbitalMeterUnit !== unit || charge !== orbitalMeterCharge) {
     const animate = orbitalMeterUnit === unit && charge > orbitalMeterCharge;
     meter.style.setProperty('--charge-transition', animate ? '.26s' : '0s');

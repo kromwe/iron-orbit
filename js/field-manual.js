@@ -3,23 +3,23 @@
 const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
-      'Tap a weapon card to select it. Hold it for about half a second for a temporary inspection, or tap ⓘ to keep the panel open. Tap outside the panel to close it.',
-      'Drag the Angle and Power sliders or use their minus and plus buttons, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap Menu to pause. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
+      'Tap a weapon card to select it. Hold it for about half a second to inspect it. Tap outside the panel to close it.',
+      'Touch or drag the Elevation and Firing Output instruments or use their minus and plus buttons, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
   'gamepad': {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
-      'Use the D-pad to move focus. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
-      'In combat, move the left stick up to increase angle or down to decrease it. Move the right stick right to increase power or left to decrease it. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
+      'Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
+      'In combat, use the left stick for elevation and the right stick for firing power. Up or right increases the value. Down or left decreases it. The stronger direction is used on diagonals. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
       'Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
     ]
   },
   'web-desktop': {
     label: 'Mouse / keyboard', instructions: [
-      'Click a weapon card to select it. Hover for a temporary inspection or click ⓘ to keep the panel open. Click outside or press Escape to dismiss it.',
-      'Each new human turn starts with Rail Mortar selected. Use the sliders, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
-      'Click Menu or press Escape to pause. Escape also resumes from pause. Tab moves between controls.'
+      'Click a weapon card to select it. Hover to inspect the card. Click outside or press Escape to dismiss it.',
+      'Each new human turn starts with Rail Mortar selected. Use the instruments, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
+      'Click the battlefield pause icon or press Escape to pause. Escape also resumes from pause. Tab moves between controls.'
     ]
   }
 };
@@ -71,7 +71,7 @@ function manualWeapons() {
   </section><section class="manual-card"><div></div><div><h4>Orbital Strike</h4>
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
     <p>The Orbital Strike button glows when the strike is ready and available. In targeting, red means the strike can damage a hostile target. Pulsing yellow takes priority when it can damage your mech. Reduced motion keeps the colors static.</p>
-    <p>At READY, open Orbital Strike from the weapon row. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Cancel preserves charge and the turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
+    <p>At READY, open Orbital Strike from the weapon row. The reticle starts ahead of your mech. Move it with the slider, its step buttons or a battlefield tap. The console identifies hostile contacts, protected structures and friendly units that would take damage. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the small ×, to cancel and preserve the charge and turn. The beam favors targets near its center and excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
 
@@ -102,12 +102,12 @@ const fieldManualSections = [
     </select></label><div id="manualControlDetails"></div>`],
   ['Campaign and Arcade', () => manualParagraphs([
     'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
-    'Arcade is an endless survival run. Deploy immediately and fight four mech battles on different planets drawn from all seven, then assault the fortress on Khepri IX. Every fifth battle is a fortress assault. Select NEXT MISSION after each victory. Defeat ends the run and shows battles won, fortresses destroyed and enemy mechs destroyed. Personal bests are stored separately for DEV and Standard. Use a manual checkpoint to resume a run.'
+    'Arcade is an endless survival run. Deploy immediately and fight four mech battles on different planets drawn from all seven, then assault the fortress on Khepri IX. Every fifth battle is a fortress assault. Select NEXT MISSION after each victory. Defeat ends the run and shows battles won, fortresses destroyed and enemy mechs destroyed. Personal bests are stored separately for DEV and Standard. After defeat, Main Menu returns directly to Mission Control. Use a manual checkpoint to resume a run.'
   ])],
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
-    'Human aiming controls start at zero each battle. Raise power to at least 5% before firing. If opponents are only to the left, the angle moves into the legal range when you begin aiming.',
-    'The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
+    'Human aim starts at 5° and 5% each battle. If opponents are only to the left, the game clamps elevation to the legal range. The cockpit gauge places 0° on the left, 90° at the top and 180° on the right. Ballistic direction still follows the firing model.',
+    'Firing Output uses progressive segments and shows unavailable output after power damage. The orbital ring shows charge and link status. Targeting damage leaves manual aim available. The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],
   ['Atmospheric Conditions', manualAtmosphere],
@@ -138,7 +138,7 @@ const fieldManualSections = [
     'The upper stack reports enemy events. Player faults, resupply and private R-7 reports use separate lower channels. During final recovery, victory waits for the docking reports and the destruction cinematic.'
   ])],
   ['Manual Saves and Offline Play', () => manualParagraphs([
-    'Open Menu between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',
+    'Pause between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',
     'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat profile, armour, ammunition and atmosphere. Older checkpoints keep their original armour.',
     'Open the web game online once so it can cache the release for offline play. Keep browser or Home Screen website data to preserve the manual checkpoint. To pick up a downloaded update, close all open game pages and reopen.'
   ])],

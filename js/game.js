@@ -64,7 +64,7 @@ function start(advance = false) {
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ai, angle:ai ? 135 : 0, power:ai ? 65 : 0
+      ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
   }
   if (missionState) units.push(fortressTurnSlot());

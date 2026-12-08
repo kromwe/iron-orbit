@@ -269,3 +269,7 @@ A presentation loop polls one standard-mapped gamepad and waits for neutral inpu
 ### Arcade survival in v2.12.0.13.2
 
 Arcade uses the campaign’s difficulty bands, enemy counts and deployment carryover. It draws four distinct skirmish environments per cycle and uses the existing Khepri IX fortress for the fifth battle. Manual checkpoints store the battle number, outcomes and the current set of environments. The terrain, roster and fortress snapshot preserve the assigned encounter. Personal best counters use separate local keys for DEV and Standard. Legacy local multiplayer checkpoints still use their previous rules.
+
+### Cockpit instruments in v2.12.0.13.3
+
+The cockpit uses the existing accessible range controls and shared readout updates. SVG and CSS represent legal angle, damage-limited power and orbital charge without changing simulation values. The controller selects the stronger axis per stick. The R-7 scan is drawn from expedition progress and shared wreck dimensions using clean flight or loaded artwork.
