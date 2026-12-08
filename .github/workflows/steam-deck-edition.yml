@@ -20,14 +20,14 @@ jobs:
           bash steam-deck/build-linux.sh
           cd dist/steam-deck
           sha256sum -c *.sha256
-          stat -c "%n %s bytes" *.zip >> "$GITHUB_STEP_SUMMARY"
-          cat *.sha256 >> "$GITHUB_STEP_SUMMARY"
+          stat -c "%n %s bytes" *.zip | tee -a "$GITHUB_STEP_SUMMARY"
+          cat *.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Linux smoke test under Xvfb
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0 libasound2
+          sudo apt-get install -y --no-install-recommends xvfb xauth openbox libgtk-3-0 libasound2
           unzip -q dist/steam-deck/Iron-Orbit-v2.12.0.13.8-SteamDeck-x64.zip -d "$RUNNER_TEMP"
-          xvfb-run -a -s '-screen 0 1280x800x24' node steam-deck/smoke-linux.cjs "$RUNNER_TEMP/Iron-Orbit-v2.12.0.13.8-SteamDeck-x64/iron-orbit"
+          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/iron-orbit-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$RUNNER_TEMP/Iron-Orbit-v2.12.0.13.8-SteamDeck-x64/iron-orbit"
       - uses: actions/upload-artifact@v4
         with:
           name: Iron-Orbit-v2.12.0.13.8-SteamDeck-x64
