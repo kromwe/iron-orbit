@@ -522,6 +522,13 @@ function cancelOrbitalTargeting() {
   $('orbitalControl').focus({preventScroll:true});
 }
 
+function setOrbitalTarget(x, acquire = true) {
+  if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
+  orbitalAim.x = clamp(Math.round(x), 0, W - 1);
+  if (acquire) orbitalAim.acquired = true;
+  updateOrbitalIntelligence();
+}
+
 function bindOrbitalControls() {
   $('orbitalControl').onclick = () => {
     if (!toggleOrbitalAim()) return;
@@ -533,15 +540,9 @@ function bindOrbitalControls() {
   $('orbitalAuthorize').onclick = () => {
     if (orbitalAim?.acquired) launchOrbital(orbitalAim.x);
   };
-  function setTarget(x, acquire = true) {
-    if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
-    orbitalAim.x = clamp(Math.round(x), 0, W - 1);
-    if (acquire) orbitalAim.acquired = true;
-    updateOrbitalIntelligence();
-  }
-  $('orbitalPosition').oninput = () => setTarget(+$('orbitalPosition').value);
-  $('orbitalLeft').onclick = () => setTarget(orbitalAim.x - 1);
-  $('orbitalRight').onclick = () => setTarget(orbitalAim.x + 1);
+  $('orbitalPosition').oninput = () => setOrbitalTarget(+$('orbitalPosition').value);
+  $('orbitalLeft').onclick = () => setOrbitalTarget(orbitalAim.x - 1);
+  $('orbitalRight').onclick = () => setOrbitalTarget(orbitalAim.x + 1);
   function updateTarget(event, acquire = false) {
     if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai) return;
     if (!acquire && orbitalAim.acquired) return;
@@ -550,7 +551,7 @@ function bindOrbitalControls() {
     const x = (event.clientX - rect.left - (rect.width - W * scale) / 2) / scale;
     const y = (event.clientY - rect.top - (rect.height - H * scale) / 2) / scale;
     if (x < 0 || x >= W || y < 0 || y >= H) return;
-    setTarget(x, acquire);
+    setOrbitalTarget(x, acquire);
   }
   C.addEventListener('pointermove', event => updateTarget(event));
   C.addEventListener('click', event => updateTarget(event, true));

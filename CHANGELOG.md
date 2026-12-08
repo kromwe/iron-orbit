@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0.13.1 — Controller Support and Field Manual
+
+- Add standard Gamepad API controls for menus, combat and Orbital Strike.
+- Reorder the Field Manual and add controller, notification and offline play instructions.
+- Update offline cache to v49.
+
 ## v2.12.0.13.0.1 — Salvage and Orbital Targeting Refinement
 
 - Increase per-wreck salvage odds to 80–100% based on remaining armour in both profiles.

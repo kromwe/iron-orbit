@@ -261,3 +261,7 @@ Final enemy recovery runs before the existing victory destruction cinematic. The
 The fitted battlefield and device pixel ratio determine a 1× to 2× backing scale. The renderer keeps the 1100 × 510 logical space. A resize observer invalidates the backing size, and pointer input continues to project from the fitted CSS rectangle into logical coordinates. Menus and previews keep their original canvases.
 
 Impact flares, plume variants, material dust and the Orbital Strike spectrum are baked into small reusable canvases before deployment. Frame effects derive from existing simulation ticks and deterministic visual hashes. Damage plumes follow existing armour stages and stay out of vacuum, where sparks, ejecta and brief vents mark damage. The terrain cache rebuilds on its existing heightfield or material invalidation. The R-7 draws above destruction effects.
+
+### Controller input in v2.12.0.13.1
+
+A presentation loop polls one standard-mapped gamepad and waits for neutral input after connection, focus loss, scope changes and turn changes. It routes actions through the existing controls and combat guards. Modal focus takes precedence over battlefield controls. Orbital movement updates the shared targeting readout, while two separate A presses acquire and authorize the strike. Controller focus and prompts yield to pointer or keyboard input.
