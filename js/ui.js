@@ -102,9 +102,10 @@ function updateCombatStatus() {
 function updateFireControl() {
   const unit = units[turn];
   const available = !!unit && !unit.ai && canFireWeapon(unit,+$('weapon').value);
-  $('fire').disabled = !available;
-  $('fireStatus').textContent = available ? 'AUTHORIZED' :
-    !paused && !unit?.ai && busy && shots.length ? 'FIRING' : 'STANDBY';
+  const fire = $('fire');
+  fire.disabled = !available;
+  const status = available ? 'Authorized' : !paused && !unit?.ai && busy && shots.length ? 'Firing' : 'Standby';
+  fire.setAttribute('aria-label','Fire · ' + status);
 }
 
 function animateFireControl() {
@@ -136,11 +137,6 @@ function readouts() {
   $('powerInstrumentStatus').textContent = +power.max < 100 ? 'OUTPUT LIMITED · ' + power.max + '%' : 'FULL OUTPUT';
   elevation.dataset.fault = String(offline);
   output.dataset.fault = String(+power.max < 100);
-  for (const id of ['angle', 'power']) {
-    const input = $(id);
-    $(id+'Minus').disabled = input.disabled || +input.value <= +input.min;
-    $(id+'Plus').disabled = input.disabled || +input.value >= +input.max;
-  }
 }
 
 function adjustAim(id, value) {
@@ -496,11 +492,7 @@ function bindControls() {
   dialSurface.onpointermove = event => {
     if (dialSurface.hasPointerCapture(event.pointerId)) setFromPointer(event);
   };
-  for (const id of ['angle', 'power']) {
-    $(id).oninput = () => adjustAim(id, +$(id).value);
-    $(id+'Minus').onclick = () => adjustAim(id, +$(id).value - 1);
-    $(id+'Plus').onclick = () => adjustAim(id, +$(id).value + 1);
-  }
+  for (const id of ['angle','power']) $(id).oninput = () => adjustAim(id,+$(id).value);
   document.addEventListener('pointerdown', event => {
     if (!$('weaponIntel').contains(event.target)) closeWeaponIntel();
   }, true);
@@ -578,14 +570,25 @@ function updateOrbitalIntelligence() {
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
   const name = ({unit,index}) => 'P' + (index + 1) + ' ' + types[unit.t][0];
-  const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + name(contact));
-  for (const {part, blocked} of analysis.structures) {
-    contacts.push(part.name + (part.id === 'command' ? blocked ? ' · PROTECTED' : ' · VULNERABLE' : ''));
+  const impact = contact => name(contact) + ' · ' + contact.damage + ' HP';
+  const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + impact(contact));
+  for (const {part, blocked, damage} of analysis.structures) {
+    const protection = part.id === 'command' ? blocked ? ' · PROTECTED' : ' · VULNERABLE' : '';
+    contacts.push(part.name + protection + ' · ' + damage + ' HP');
   }
+  const coordinate = value => String(Math.round(value)).padStart(4,'0');
+  $('orbitalCoordinates').textContent = 'X-' + coordinate(x) + ' / Y-' + coordinate(ground(x));
+  $('orbitalImpactRadius').textContent = ' · RADIUS ' + orbital.radius;
+  $('orbitalLinkStatus').textContent = acquired ? 'LINK ONLINE · TARGET ACQUIRED' : 'LINK ONLINE · SEEKING TARGET';
+  const console = $('orbitalConsole');
+  console.dataset.acquired = String(!!acquired);
+  const link = 24 + 152*x/(W-1);
+  $('orbitalLinkPoint').setAttribute('cx',link);
+  $('orbitalSignal').setAttribute('x2',link);
   const targets = contacts.join(' / ') || (analysis.friendly.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
   const friendly = $('orbitalFriendlyStatus');
   orbitalAim.friendlyRisk = analysis.friendly.length > 0;
-  const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' + analysis.friendly.map(name).join(' / ') : 'FRIENDLY CLEAR';
+  const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' + analysis.friendly.map(impact).join(' / ') : 'FRIENDLY CLEAR';
   if ($('orbitalTargetStatus').textContent !== targets) $('orbitalTargetStatus').textContent = targets;
   if (friendly.textContent !== warning) friendly.textContent = warning;
   friendly.dataset.risk = String(orbitalAim.friendlyRisk);
