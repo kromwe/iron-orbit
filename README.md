@@ -71,3 +71,5 @@ The cockpit gauges show legal elevation, firing output and orbital charge. Aim w
 The integrated cockpit includes Tactical Status and a combined orbital charge and targeting control. Battlefield labels identify PLAYER and HOSTILE mechs above their armour meters.
 
 Orbital Weapons Command shows a live heightfield map, tracked contacts, coordinates, acquisition status, strike radius and damage estimates. The cockpit retains the segmented charge dial above a shared SVG satellite display.
+
+Orbital Command separates the tactical map, targeting intelligence and armored Strike control. Moving the reticle acquires the position. The Contacts control keeps longer damage reports available while the friendly warning stays visible.
