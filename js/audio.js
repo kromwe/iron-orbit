@@ -4,14 +4,23 @@ let audio;
 
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
-const themeUrl = './assets/audio/Iron_theme.wav?v=2.13';
+const soundtrackUrls = {
+  'main-theme':'./assets/audio/main-theme.wav?v=2.13.1',
+  lunar:'./assets/audio/lunar.wav?v=2.13.1',
+  urban:'./assets/audio/urban.wav?v=2.13.1',
+  volcanic:'./assets/audio/volcanic.wav?v=2.13.1',
+};
+const mainTheme = 'main-theme';
+const biomeThemes = {lunar:'lunar', urban:'urban', volcanic:'volcanic'};
+const musicFadeSeconds = .45;
 const musicVolumeKey = 'ironOrbitMusicVolume';
 const musicControls = ['menu', 'pause'].map(prefix => ({
   slider: document.getElementById(prefix + 'MusicVolume'),
   percent: document.getElementById(prefix + 'MusicPercent'),
 }));
 let musicVolume = readMusicVolume();
-let themeGain, themeSource, themeLoading;
+let themeGain, themeSource, trackGain, themeLoading, mainThemeBuffer;
+let requestedTheme = mainTheme, playingTheme;
 
 function readMusicVolume() {
   try {
@@ -32,20 +41,61 @@ function setMusicVolume(volume) {
   if (themeGain) themeGain.gain.value = volume / 100;
 }
 
-async function loadTheme(context) {
-  const response = await fetch(themeUrl);
-  if (!response.ok) throw new Error('Could not load Iron Orbit theme');
+function selectBattleSoundtrack(biome, fortress = false) {
+  requestedTheme = (!fortress && biomeThemes[environmentDefinitions[biome]?.id]) || mainTheme;
+  initializeTheme();
+}
+
+async function decodeTheme(context, name) {
+  if (name === mainTheme && mainThemeBuffer) return mainThemeBuffer;
+  const response = await fetch(soundtrackUrls[name]);
+  if (!response.ok) throw new Error('Could not load Iron Orbit soundtrack: ' + name);
   const buffer = await context.decodeAudioData(await response.arrayBuffer());
+  if (name === mainTheme) mainThemeBuffer = buffer;
+  return buffer;
+}
+
+function startTheme(context, name, buffer) {
+  if (!themeGain) {
+    themeGain = context.createGain();
+    themeGain.gain.value = musicVolume / 100;
+    themeGain.connect(context.destination);
+  }
+  const now = context.currentTime;
   const gain = context.createGain();
-  gain.gain.value = musicVolume / 100;
-  gain.connect(context.destination);
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
   source.connect(gain);
-  source.start();
-  themeGain = gain;
+  gain.connect(themeGain);
+  gain.gain.setValueAtTime(themeSource ? 0 : 1, now);
+  if (themeSource) {
+    gain.gain.linearRampToValueAtTime(1, now + musicFadeSeconds);
+    if (trackGain.gain.cancelAndHoldAtTime) trackGain.gain.cancelAndHoldAtTime(now);
+    else trackGain.gain.setValueAtTime(trackGain.gain.value, now);
+    trackGain.gain.linearRampToValueAtTime(0, now + musicFadeSeconds);
+    themeSource.stop(now + musicFadeSeconds);
+  }
+  source.onended = () => {
+    source.disconnect();
+    gain.disconnect();
+  };
+  source.start(now);
+  trackGain = gain;
   themeSource = source;
+  playingTheme = name;
+}
+
+async function updateSoundtrack(context) {
+  while (requestedTheme !== playingTheme) {
+    const name = requestedTheme;
+    try {
+      const buffer = await decodeTheme(context, name);
+      if (name === requestedTheme) startTheme(context, name, buffer);
+    } catch (error) {
+      if (name === requestedTheme) throw error;
+    }
+  }
 }
 
 function resumeAudio() {
@@ -64,8 +114,8 @@ function initializeTheme() {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
     // Request permission synchronously while the browser still sees the gesture.
     resumeAudio();
-    if (!themeSource && !themeLoading) {
-      themeLoading = loadTheme(audio).catch(error => console.warn(error.message))
+    if (requestedTheme !== playingTheme && !themeLoading) {
+      themeLoading = updateSoundtrack(audio).catch(error => console.warn(error.message))
         .finally(() => { themeLoading = null; });
     }
   } catch {

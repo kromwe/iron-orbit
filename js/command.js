@@ -31,7 +31,11 @@ function returnCommandScreen() {
 function refreshHangar() {
   const t = +$('chassis').value;
   $('hangarName').textContent = types[t][0];
-  $('hangarArmour').textContent = chassisMaxHealth(t,menuCombatProfile()) + ' ARMOUR';
+  const profile = menuCombatProfile();
+  const armour = chassisMaxHealth(t,profile);
+  const armourScale = Math.max(...types.map((_,index) => chassisMaxHealth(index,profile)));
+  $('hangarArmour').textContent = armour + ' ARMOUR';
+  $('hangarArmourSegments').style.setProperty('--armour', Math.round(armour / armourScale * 10) * 10 + '%');
   $('hangarIndex').textContent = (t+1) + ' / ' + types.length;
   $('hangarLoadout').replaceChildren(...arsenal({t}).map(([name,damage,,ammo]) => {
     const row = document.createElement('li');
@@ -77,8 +81,8 @@ function bindCommandInterface() {
     const seeds = new Uint32Array(3);
     crypto.getRandomValues(seeds);
     document.querySelectorAll('.title-surface i').forEach((flash,index) => {
-      flash.style.animationDelay = (seeds[index]%9000/1000)+'s';
-      flash.style.animationDuration = (11+seeds[index]%5)+'s';
+      flash.style.animationDelay = (seeds[index]%4500/1000)+'s';
+      flash.style.animationDuration = (5.5+seeds[index]%25/10)+'s';
     });
   },1000);
   start.onclick = () => {

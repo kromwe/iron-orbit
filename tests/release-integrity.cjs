@@ -65,9 +65,12 @@ for (const [name, entry] of Object.entries(scavengerArt)) {
 }
 const commandArt = [...read('css/command.css').toString().matchAll(/assets\/images\/command\/([^?]+)\?v=([^']+)'/g)];
 const commandPaths = new Map(commandArt.map(([,file,version]) => ['./assets/images/command/'+file,version]));
-assert.equal(commandPaths.size,2);
+assert.deepEqual([...commandPaths.keys()].sort(),
+  ['arcade','campaign','hangar','mission-control','title'].map(name => './assets/images/command/'+name+'.jpg'));
 for (const [file,version] of commandPaths) { assert.equal(version,release); assert.ok(checked.has(file)); }
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
+assert.deepEqual(audio.map(([,file]) => file).sort(),
+  ['lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
 assert.equal(checked.size, dependencies.length + commandPaths.size + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);

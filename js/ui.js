@@ -207,7 +207,7 @@ function finish() {
   schedule();
 }
 
-function showMatch(){preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();document.querySelector('.strike-feedback')?.remove();}function showMenu() {
+function showMatch(restored = false){if(restored)selectBattleSoundtrack(biome,Boolean(missionState));preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();document.querySelector('.strike-feedback')?.remove();}function showMenu() {
   if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
@@ -252,6 +252,7 @@ function leaveMatch() {
   if (paused) closePause(false);
   token++;
   inMatch = false;
+  selectBattleSoundtrack();
   resetAtmosphere();
   resetMission();
   busy = false;

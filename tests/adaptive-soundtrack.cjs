@@ -1,0 +1,87 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const vm = require('node:vm');
+const read = file => readFileSync(join(__dirname,'..',file),'utf8');
+
+const controls = new Map();
+const handlers = new Map();
+const fetches = [];
+const sources = [];
+const parameters = [];
+let releaseUrban;
+class MockAudioContext {
+  currentTime = 10;
+  state = 'suspended';
+  resume() { return Promise.resolve(); }
+  decodeAudioData(bytes) { return Promise.resolve(bytes); }
+  createBufferSource() {
+    const source = {connect(){}, disconnect(){}, start(){}, stop(time){ this.stopTime = time; }};
+    sources.push(source);
+    return source;
+  }
+  createGain() {
+    const gain = {
+      value: 1,
+      setValueAtTime(value) { this.value = value; },
+      linearRampToValueAtTime(value,time) { this.ramp = [value,time]; },
+      cancelAndHoldAtTime(){},
+    };
+    parameters.push(gain);
+    return {gain, connect(){}, disconnect(){}};
+  }
+}
+
+const ctx = vm.createContext({
+  window:{AudioContext:MockAudioContext, addEventListener(){}},
+  document:{
+    getElementById(id) {
+      if (!controls.has(id)) controls.set(id,{addEventListener(name,fn){ handlers.set(id + name,fn); }});
+      return controls.get(id);
+    },
+    addEventListener(name,fn){ handlers.set(name,fn); },
+  },
+  localStorage:{getItem:()=> '37', setItem(){}},
+  console,
+  async fetch(url) {
+    fetches.push(url);
+    if (url.includes('/urban.')) await new Promise(resolve => {releaseUrban = resolve;});
+    return {ok:true, arrayBuffer:async () => url};
+  },
+});
+const run = code => vm.runInContext(code,ctx);
+run(read('js/config.js'));
+run(read('js/audio.js'));
+
+(async () => {
+  await run('themeLoading');
+  assert.equal(run('playingTheme'),'main-theme');
+  assert.equal(parameters[0].value,.37);
+  assert.equal(sources[0].loop,true);
+  run("selectBattleSoundtrack('Desert')");
+  run("selectBattleSoundtrack('Volcanic',true)");
+  assert.equal(sources.length,1,'same track and fortress sustain the current source');
+  run("selectBattleSoundtrack('Lunar frontier')");
+  await run('themeLoading');
+  assert.equal(run('playingTheme'),'lunar');
+  assert.equal(sources[0].stopTime,10.45);
+  assert.deepEqual(parameters[2].ramp,[1,10.45]);
+  run("selectBattleSoundtrack('Ruined city')");
+  assert.ok(fetches.at(-1).endsWith('/urban.wav?v=2.13.1'));
+  run("selectBattleSoundtrack('Volcanic')");
+  releaseUrban();
+  await run('themeLoading');
+  assert.equal(run('playingTheme'),'volcanic');
+  assert.equal(sources.length,3,'stale decoded track never starts');
+  run('selectBattleSoundtrack()');
+  await run('themeLoading');
+  assert.equal(run('playingTheme'),'main-theme');
+  assert.equal(fetches.filter(url => url.includes('/main-theme.')).length,1);
+  run('setMusicVolume(0)');
+  assert.equal(parameters[0].value,0);
+  assert.equal(controls.get('pauseMusicPercent').textContent,'0%');
+  assert.equal(controls.get('menuMusicPercent').textContent,'0%');
+  console.log('Adaptive soundtrack routing, crossfades, stale-load suppression and volume passed.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

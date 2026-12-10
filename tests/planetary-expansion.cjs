@@ -11,6 +11,7 @@ for(const file of ['config','collision','terrain','combat','atmosphere','storage
 }
 run(`
 const W=1100,H=510;
+const $ = () => ({value:'Easy'});
 let terrain=Array(W).fill(400), wind=0, biome, gravity, g;
 const manifestProfiles=[
  ['Highlands','highlands',1,'mist'],['Desert','desert',.82,'dust'],
@@ -34,6 +35,7 @@ assert.equal(new Set(campaign.route.slice(0,8)).size,7);
 for(const [name,directory,factor,weather] of manifestProfiles){
   biome=name;
   const definition=environmentDefinitions[name];
+  assert.equal(definition.id,directory);
   assert.equal(definition.gravity,factor);
   assert.equal(definition.weather,weather);
   assert.ok(definition.background.includes('/'+directory+'/'));
