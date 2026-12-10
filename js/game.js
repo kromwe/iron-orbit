@@ -59,7 +59,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   for (let i = 0; i < count; i++) {
     const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : Math.floor(rnd(0, 6));
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
-    const max = chassisMaxHealth(t, battleProfile);
+    const baseHealth = chassisMaxHealth(t, battleProfile);
+    const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
     const ai = (mode === 'campaign' || isArcade) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
