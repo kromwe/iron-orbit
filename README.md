@@ -73,3 +73,6 @@ The integrated cockpit includes Tactical Status and a combined orbital charge an
 Orbital Weapons Command shows a live heightfield map, tracked contacts, coordinates, acquisition status, strike radius and damage estimates. The cockpit retains the segmented charge dial above a shared SVG satellite display.
 
 Orbital Command separates the tactical map, targeting intelligence and armored Strike control. Moving the reticle acquires the position. The Contacts control keeps longer damage reports available while the friendly warning stays visible.
+
+
+Mission Control opens after the cinematic title. New Game guides you through mode, chassis, starting AI difficulty and deployment. Settings contains volume and DEV mode. Press B to go back and LB or RB to browse chassis.

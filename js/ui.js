@@ -258,7 +258,7 @@ function leaveMatch() {
   resetMechVisuals();
   $('match').hidden = true;
   $('menu').hidden = false;
-  $('mode').focus({preventScroll:true});
+  if (typeof showCommandScreen === 'function') showCommandScreen('commandHome','newSetup');
   localConfig();
   $('story').hidden = true;
   $('chassis').disabled = false;

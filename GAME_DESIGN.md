@@ -299,3 +299,6 @@ v2.12.0.4 gives each fortress weapon a visible aiming phase. A single surviving 
 ### v2.12.0.10 presentation
 
 The Environmental Scan reports the real wind conditions and shows gravity at deployment. Tactical notices allow four seconds to read the content between transitions. The weapon cards identify depleted ammunition and destroyed mounts, with the same inspection controls for every card. Orbital Strike applies its existing damage and terrain excavation at the moment of visual impact, 1.8 seconds into the four-second sequence.
+
+
+New Campaign and Arcade runs can choose a starting difficulty floor. Easy follows the existing ramp, Normal starts at Normal before rising to Hard, and Hard uses the existing Hard profile from the start. Legacy runs without a difficulty field keep the previous progression.

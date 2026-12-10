@@ -63,8 +63,12 @@ for (const [name, entry] of Object.entries(scavengerArt)) {
   assert.ok(art.some(([, asset]) => asset === file));
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),entry.sha256,file);
 }
+const commandArt = [...read('css/command.css').toString().matchAll(/assets\/images\/command\/([^?]+)\?v=([^']+)'/g)];
+const commandPaths = new Map(commandArt.map(([,file,version]) => ['./assets/images/command/'+file,version]));
+assert.equal(commandPaths.size,2);
+for (const [file,version] of commandPaths) { assert.equal(version,release); assert.ok(checked.has(file)); }
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
-assert.equal(checked.size, dependencies.length + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+assert.equal(checked.size, dependencies.length + commandPaths.size + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

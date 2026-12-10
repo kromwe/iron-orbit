@@ -117,7 +117,7 @@ function bindGamepad() {
 
 function controllerScope() {
   return [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog.open) ||
-    (!$('story').hidden ? $('story') : !inMatch ? $('menu') : !$('result').hidden ? $('result') : $('combatConsole'));
+    (!$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
 }
 
 function controllerContext(scope) {
@@ -136,6 +136,7 @@ function showControllerPrompt(prompt,scope,context) {
     locked:'Menu Pause'
   };
   document.documentElement.classList.add('controller-active');
+  if (scope === $('titleScreen')) { prompt.hidden = true; return; }
   if (prompt.parentElement !== scope) scope.append(prompt);
   const label = scope === $('fieldManual') ? 'D-pad Navigate · ← / → Change or scroll · B Close' : labels[context];
   if (prompt.textContent !== label) prompt.textContent = label;
@@ -179,7 +180,7 @@ function navigateController(scope,direction) {
       return;
     }
   }
-  if (scope === $('menu') && index >= 0) {
+  if (scope.closest('#menu') && index >= 0) {
     const origin = focused.getBoundingClientRect();
     const center = rect => horizontal ? [rect.x+rect.width/2,rect.y+rect.height/2] :
       [rect.y+rect.height/2,rect.x+rect.width/2];
@@ -200,6 +201,7 @@ function navigateController(scope,direction) {
 }
 
 function controllerButton(button,scope,context) {
+  if (handleCommandController(button,scope)) return;
   if (button === 9) {
     if (scope === $('pauseMenu')) closePause();
     else if (scope === $('combatConsole') || scope === $('result')) openPause();

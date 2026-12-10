@@ -66,3 +66,8 @@ Adds the optional original-health development profile, standard extended battles
 - v3.0 — Feature-complete HTML game
 - Future standalone packaging, including possible Electron packaging
 - Future Steam Deck support and Steam integration
+
+
+## v2.13
+
+Holographic title, Mission Control, setup and settings are implemented in the development branch. Steam Deck and iPad hardware acceptance remains pending.

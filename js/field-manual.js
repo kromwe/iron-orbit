@@ -93,7 +93,7 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign or Arcade. Pick your chassis. Campaign and Arcade increase AI difficulty as you progress.</li>
+    <li>Choose Campaign or Arcade. Pick your chassis and starting difficulty. Easy follows the existing ramp, Normal starts at Normal, and Hard uses the Hard profile from the first battle.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
