@@ -93,7 +93,7 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign or Arcade. Pick your chassis and starting difficulty. Easy follows the existing ramp, Normal starts at Normal, and Hard uses the Hard profile from the first battle.</li>
+    <li>Choose Campaign or Arcade. Pick your chassis and deploy. New runs start at Normal and progress to Hard as battles advance.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
@@ -101,7 +101,7 @@ const fieldManualSections = [
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
   ['Campaign and Arcade', () => manualParagraphs([
-    'Choose a chassis and difficulty in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
+    'Choose a chassis in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
     'Arcade is an endless survival run. Deploy immediately and fight four mech battles on different planets drawn from all seven, then assault the fortress on Khepri IX. Every fifth battle is a fortress assault. Select NEXT MISSION after each victory. Defeat ends the run and shows battles won, fortresses destroyed and enemy mechs destroyed. Personal bests are stored separately for DEV and Standard. After defeat, Main Menu returns directly to Mission Control. Use a manual checkpoint to resume a run.'
   ])],
   ['Aiming and Firing', () => manualParagraphs([

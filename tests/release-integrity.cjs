@@ -64,9 +64,11 @@ for (const [name, entry] of Object.entries(scavengerArt)) {
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),entry.sha256,file);
 }
 const commandArt = [...read('css/command.css').toString().matchAll(/assets\/images\/command\/([^?]+)\?v=([^']+)'/g)];
-const commandPaths = new Map(commandArt.map(([,file,version]) => ['./assets/images/command/'+file,version]));
+const titleArt = [...html.matchAll(/src="\.\/assets\/images\/command\/([^"?]+)\?v=([^"]+)"/g)];
+const commandPaths = new Map([...commandArt, ...titleArt].map(([,file,version]) => ['./assets/images/command/'+file,version]));
 assert.deepEqual([...commandPaths.keys()].sort(),
-  ['arcade','campaign','hangar','mission-control','title'].map(name => './assets/images/command/'+name+'.jpg'));
+  ['arcade.jpg','campaign.jpg','hangar.jpg','mission-control.jpg','title-background.webp','title-carrier.png','title-logo.png']
+    .map(name => './assets/images/command/'+name));
 for (const [file,version] of commandPaths) { assert.equal(version,release); assert.ok(checked.has(file)); }
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),

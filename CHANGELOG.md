@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.13.2 — Layered Opening Cinematic & Difficulty Removal
+
+- Render the approved carrier and logo on separate title layers, with surface explosions, navigation lights and a centered start prompt.
+- Start new Campaign and Arcade runs on Normal using the existing progression. Preserve saved difficulty. Advance the offline cache to v59.
+
 ## v2.13.1 — Interface Polish & Adaptive Soundtrack
 
 - Integrate production menu artwork and cockpit styling. Refine setup navigation and double the frequency of title explosions.

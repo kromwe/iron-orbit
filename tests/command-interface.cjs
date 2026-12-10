@@ -45,6 +45,30 @@ vm.runInContext('returnCommandScreen()',ctx);
 assert.equal($('commandMode').hidden,true);
 assert.equal(focused,'newSetup');
 
+const mounted = read('index.html');
+assert.doesNotMatch(mounted,/commandDifficulty|data-command-difficulty/);
+assert.match(mounted,/<input type="hidden" id="diff" value="Medium">/);
+vm.runInContext(read('js/config.js'),ctx);
+vm.runInContext(read('js/story.js'),ctx);
+vm.runInContext(read('js/ai.js'),ctx);
+vm.runInContext(`
+  let mode='campaign', round=1;
+  let inMatch=false;
+  function deploy() {}
+  $('diff').value = 'Hard';
+  newCampaign();
+  if (campaign.startingDifficulty !== 'Medium' || aiDifficulty() !== aiProfiles.Medium) throw Error('new campaign defaults to Normal');
+  $('diff').value = 'Easy';
+  startArcade();
+  mode='arcade';
+  if (arcade.startingDifficulty !== 'Medium' || aiDifficulty() !== aiProfiles.Medium) throw Error('new Arcade defaults to Normal');
+  round=7;
+  if (aiDifficulty() !== aiProfiles.Hard) throw Error('Normal progression should still reach Hard');
+  round=1;
+  arcade.startingDifficulty='Hard';
+  if (aiDifficulty() !== aiProfiles.Hard) throw Error('legacy Hard should remain Hard');
+`,ctx);
+
 (async()=>{
   const listeners = {};
   const cached = new Map();
@@ -53,24 +77,24 @@ assert.equal(focused,'newSetup');
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2131-ipad-v58');
+      assert.equal(name,'iron-orbit-2132-ipad-v59');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
-  for (const path of ['assets/images/command/title.jpg','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js']) {
-    const url = scope+path+'?v=2.13.1';
+  for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js']) {
+    const url = scope+path+'?v=2.13.2';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
     assert.equal(await pending,cached.get(url));
     let oldIntercepted = false;
-    listeners.fetch({request:{url:scope+path+'?v=2.13',method:'GET'},
+    listeners.fetch({request:{url:scope+path+'?v=2.13.1',method:'GET'},
       respondWith(){oldIntercepted=true;}});
     assert.equal(oldIntercepted,false);
   }
   assert.equal(deleted.length,0,'install leaves previous cache available');
   await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
-  assert.ok(deleted.includes('iron-orbit-213-ipad-v57'));
+  assert.ok(deleted.includes('iron-orbit-2131-ipad-v58'));
   console.log('Title gating, controller start, focus restoration and mocked offline upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
