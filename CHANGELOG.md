@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.14.0 — Interface & Audio Polish
+
+- Remove persistent controller hints and standardize combat terminology. Keep dialogs inside safe areas and provide a close control on pinned weapon information.
+- Replace the Ruined City and Volcanic soundtracks with the supplied recordings. Advance the offline cache to v61.
+
 ## v2.13.2.1 — Soundtrack Loop Fix & Campaign Balancing
 
 - Replace the Volcanic battle track and advance the offline cache to v60.

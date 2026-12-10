@@ -7,14 +7,7 @@ const gamepadRepeatInterval = 115;
 function bindGamepad() {
   if (!navigator.getGamepads) return;
   const state = {index:null, armed:false, buttons:[], repeatKey:'', nextRepeat:0, nextAim:0};
-  const prompt = document.createElement('div');
-  prompt.className = 'controller-prompt';
-  prompt.hidden = true;
-  prompt.setAttribute('aria-hidden','true');
-  const relinquish = () => {
-    prompt.hidden = true;
-    document.documentElement.classList.remove('controller-active');
-  };
+  const relinquish = () => document.documentElement.classList.remove('controller-active');
   const reset = () => { state.armed = false; relinquish(); };
   window.addEventListener('blur',reset);
   document.addEventListener('visibilitychange',reset);
@@ -62,7 +55,6 @@ function bindGamepad() {
       state.repeatKey = '';
       state.nextAim = 0;
       state.reticle = null;
-      if (!prompt.hidden) showControllerPrompt(prompt,scope,context);
       return;
     }
     if (!reticle || context !== 'orbital') state.reticle = null;
@@ -71,7 +63,7 @@ function bindGamepad() {
       state.nextAim = 0;
       return;
     }
-    showControllerPrompt(prompt,scope,context);
+    document.documentElement.classList.add('controller-active');
     const pressed = index => buttons[index] && !previous[index];
     const action = [9,1,3,2,0,4,5].find(pressed);
     if (action !== undefined) {
@@ -125,22 +117,6 @@ function controllerContext(scope) {
   if (paused || busy || over || windWarning || battlePresentationActive() || !units[turn] || units[turn].ai) return 'locked';
   if (orbitalAim) return 'orbital';
   return !$('weaponIntel').hidden && weaponIntelPinned ? 'intel' : 'combat';
-}
-
-function showControllerPrompt(prompt,scope,context) {
-  const labels = {
-    menu:'D-pad Navigate · ← / → Change · A Select · B Back',
-    combat:'Left stick Angle · Right stick Power · LT Fine · A Fire / Select · X Intel · Y Orbital · LB / RB Weapon',
-    orbital:'Left stick Target · LT Fine · A Authorize · B Cancel',
-    intel:'X / B Close weapon information',
-    locked:'Menu Pause'
-  };
-  document.documentElement.classList.add('controller-active');
-  if (scope === $('titleScreen')) { prompt.hidden = true; return; }
-  if (prompt.parentElement !== scope) scope.append(prompt);
-  const label = scope === $('fieldManual') ? 'D-pad Navigate · ← / → Change or scroll · B Close' : labels[context];
-  if (prompt.textContent !== label) prompt.textContent = label;
-  prompt.hidden = false;
 }
 
 function controllerControls(scope) {

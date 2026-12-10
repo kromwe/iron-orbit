@@ -38,7 +38,7 @@ assert.deepEqual(Object.keys(controlProfiles).sort(),['gamepad','web-desktop','w
 const chassisGuide=manualChassis();
 for(let t=0;t<types.length;t++){
   const [name,base]=types[t];
-  assert.ok(chassisGuide.includes(name)&&chassisGuide.includes(chassisMaxHealth(t,'standard')+' HP'));
+  assert.ok(chassisGuide.includes(name)&&chassisGuide.includes(chassisMaxHealth(t,'standard')+' ARMOUR'));
   assert.equal(chassisMaxHealth(t,'development'),base);
   assert.equal(chassisMaxHealth(t,'standard'),base*3);
   const ordinaryLoadout=JSON.stringify(arsenal({t}));
