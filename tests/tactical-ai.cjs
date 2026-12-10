@@ -74,3 +74,30 @@ assert.equal(wind,.013);
 assert.equal(gravity,biomeGravity('Volcanic'));
 `);
 console.log('Difficulty progression, unsafe orbital rejection, grouped orbital targeting, and AI restrictions, paused visual aim, exact muzzle launch and reduced motion passed.');
+
+run(`
+let campaign = {startingDifficulty:'Medium', openingBalance:true};
+mode='campaign';
+actor.ai=true;
+assert.deepEqual([1,2,3,4,7].map(battle => {
+  round=battle;
+  return campaignEnemyDamage(actor,100);
+}),[80,87,93,100,100]);
+round=1;
+assert.equal(campaignEnemyDamage(far,100),100);
+delete campaign.openingBalance;
+assert.equal(campaignEnemyDamage(actor,100),100);
+campaign.openingBalance=true;
+mode='arcade';
+assert.equal(campaignEnemyDamage(actor,100),100);
+mode='campaign';
+resetOrbital();busy=false;shots=[];
+reducedWindMotion={matches:false};
+takeAITurn(actor,true);
+assert.equal(enemyAim.duration,14);
+for(let tick=1;tick<14;tick++) tickEnemyAim();
+assert.equal(shots.length,0);
+tickEnemyAim();
+assert.ok(shots.length);
+`);
+console.log('Campaign opening damage ramp, legacy and Arcade isolation, and slower aim timing passed.');

@@ -77,7 +77,7 @@ function chooseOrbitalTarget(u, enemies) {
   for (const x of candidates) {
     if (orbitalDamageAt(u, x) > 0) continue;
     const damage = enemies.reduce((sum, target) => {
-      const hit = orbitalDamageAt(target, x);
+      const hit = orbitalDamageAt(target, x, u);
       return sum + Math.min(target.hp, hit) + (hit >= target.hp ? 35 : 0);
     }, 0);
     if (damage > score) { score = damage; best = x; }
@@ -105,7 +105,7 @@ function scoreAIContact(state, contact, slot) {
   const splash = weaponProfiles[name].splash;
   let score = 0;
   for (const unit of state.living) {
-    const amount = ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit);
+    const amount = campaignEnemyDamage(state.unit, ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit));
     score += attackUtility(state.unit, unit, amount, state.profile);
   }
   return score;
@@ -144,7 +144,7 @@ function shortlistAIAims(state) {
     const sign = Math.sign(history.target.x - unit.x);
     const response = clamp((history.target.x - x) * sign * .06, -9, 9);
     const weather = clamp((wind - history.wind) * sign * 260, -5, 5);
-    consider(history.angle, history.power + (response - weather) * profile.tactical);
+    consider(history.angle, history.power + (response - weather) * profile.tactical * (profile.correction ?? 1));
   }
   for (const seed of ranked.slice(0, profile.refine)) {
     for (const da of [-3, 0, 3]) for (const dp of [-4, 0, 4]) consider(seed.angle + da, seed.power + dp);
@@ -189,7 +189,7 @@ function chooseBallisticAttack(state) {
 
 function tickEnemyAim() {
   if (paused || !enemyAim) return;
-  if (++enemyAim.age < enemyAimTicks && !windMotionReduced()) return;
+  if (++enemyAim.age < enemyAim.duration && !windMotionReduced()) return;
   const {unit, slot} = enemyAim;
   enemyAim = null;
   busy = false;
@@ -205,7 +205,10 @@ function takeAITurn(u, animate = false) {
   const strike = chooseOrbitalTarget(u, enemies);
   if (strike !== null && launchOrbital(strike)) return;
 
-  const profile = aiDifficulty();
+  const baseProfile = aiDifficulty();
+  const relief = campaignOpeningRelief();
+  const correction = 1 - .30 * relief;
+  const profile = relief ? {...baseProfile, error:baseProfile.error / correction, correction} : baseProfile;
   const [min, max] = aimRange(u);
   const powerLimit = maxFiringPower(u);
   const attack = chooseBallisticAttack({unit:u, living, enemies, profile, min, max, powerLimit,
@@ -218,7 +221,7 @@ function takeAITurn(u, animate = false) {
   if (animate && !windMotionReduced()) {
     // The shot uses the committed solution. Only the drawn barrel interpolates.
     const [lower, upper] = u.facing > 0 ? [0, 90] : [90, 180];
-    enemyAim = {unit:u, slot:attack.slot, from:clamp(previousAngle, lower, upper), age:0};
+    enemyAim = {unit:u, slot:attack.slot, from:clamp(previousAngle, lower, upper), age:0, duration:Math.round(enemyAimTicks / correction)};
     busy = true;
     sync();
   } else fire(attack.slot);

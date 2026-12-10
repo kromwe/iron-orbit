@@ -9,7 +9,17 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
 const normalDifficulty = 'Medium';
-const environmentAssetVersion = '2.13.2';
+
+function campaignOpeningRelief() {
+  if (typeof mode === 'undefined' || mode !== 'campaign' || typeof campaign === 'undefined' || !campaign?.openingBalance) return 0;
+  return Math.max(0, (4 - round) / 3);
+}
+
+function campaignEnemyDamage(attacker, damage) {
+  const relief = attacker?.ai ? campaignOpeningRelief() : 0;
+  return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
+}
+const environmentAssetVersion = '2.13.2.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -95,7 +105,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.13.2';
+  return './assets/images/weapons/' + slug + '.png?v=2.13.2.1';
 }
 
 

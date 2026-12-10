@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.13.2.1 — Soundtrack Loop Fix & Campaign Balancing
+
+- Replace the Volcanic battle track and advance the offline cache to v60.
+- Ease the opening three battles of new Campaign runs. Keep existing checkpoints and later encounters on their existing balance.
+
 ## v2.13.2 — Layered Opening Cinematic & Difficulty Removal
 
 - Render the approved carrier and logo on separate title layers, with surface explosions, navigation lights and a centered start prompt.

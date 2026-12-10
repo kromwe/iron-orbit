@@ -133,7 +133,7 @@ function impact(shot, directHit = null, structure = null) {
   let total = fortress ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
   for (const unit of fortress ? units.slice(0, 1) : units) {
     if (unit.hp <= 0) continue;
-    const actual = Math.min(unit.hp, ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit));
+    const actual = Math.min(unit.hp, campaignEnemyDamage(attacker, ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit)));
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
@@ -316,14 +316,15 @@ function launchOrbital(x) {
   return true;
 }
 
-function orbitalDamageAt(unit, x) {
+function orbitalDamageAt(unit, x, attacker) {
   const cap = battleProfile === 'standard' ? 170 : 90;
   const falloff = clamp((orbital.radius - Math.abs(unit.x - x)) / (orbital.radius - orbital.core), 0, 1);
-  return Math.round(Math.min(cap, unit.max * .48) * falloff);
+  const baseHealth = unit.ai && campaignOpeningRelief() ? chassisMaxHealth(unit.t, battleProfile) : unit.max;
+  return campaignEnemyDamage(attacker, Math.round(Math.min(cap, baseHealth * .48) * falloff));
 }
 
-function orbitalMechHit(unit, x) {
-  return unit.hp <= 0 ? 0 : Math.min(unit.hp, orbitalDamageAt(unit, x));
+function orbitalMechHit(unit, x, attacker) {
+  return unit.hp <= 0 ? 0 : Math.min(unit.hp, orbitalDamageAt(unit, x, attacker));
 }
 
 function analyzeOrbitalTarget(x, attacker = units[turn]) {
@@ -331,7 +332,7 @@ function analyzeOrbitalTarget(x, attacker = units[turn]) {
   const friendly = [], hostile = [];
   for (let index = 0; index < (fortress ? 1 : units.length); index++) {
     const unit = units[index];
-    const damage = orbitalMechHit(unit, x);
+    const damage = orbitalMechHit(unit, x, attacker);
     if (damage <= 0) continue;
     (unit === attacker ? friendly : hostile).push({unit, index, damage});
   }
@@ -348,7 +349,7 @@ function tickOrbital() {
     const fortress = typeof missionState !== 'undefined' && missionState;
     let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
     for (const unit of fortress ? units.slice(0, 1) : units) {
-      const damage = orbitalMechHit(unit, beam.x);
+      const damage = orbitalMechHit(unit, beam.x, attacker);
       if (damage <= 0) continue;
       const priorHP = unit.hp;
       applyMechHitPoints(unit, damage);

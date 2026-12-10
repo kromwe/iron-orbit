@@ -1,7 +1,7 @@
 'use strict';
 
 let campaign=null;const pick=a=>a[Math.floor(Math.random()*a.length)];
-function newCampaign(){$('diff').value=normalDifficulty;campaign={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
+function newCampaign(){$('diff').value=normalDifficulty;campaign={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,openingBalance:true,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
 function campaignMissionWorld(index) {
   const existing = campaign.route[index - 1];
   if (existing) return existing;
