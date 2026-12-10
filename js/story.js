@@ -1,7 +1,7 @@
 'use strict';
 
 let campaign=null;const pick=a=>a[Math.floor(Math.random()*a.length)];
-function newCampaign(){campaign={combatProfile:menuCombatProfile(),startingDifficulty:$('diff').value,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
+function newCampaign(){$('diff').value=normalDifficulty;campaign={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
 function campaignMissionWorld(index) {
   const existing = campaign.route[index - 1];
   if (existing) return existing;
@@ -26,8 +26,9 @@ let arcade = null;
 const arcadeCycle = battle => (battle - 1) % 5 + 1;
 
 function startArcade() {
+  $('diff').value = normalDifficulty;
   campaign = null;
-  arcade = {combatProfile:menuCombatProfile(),startingDifficulty:$('diff').value, recent:[], wins:0, fortresses:0, enemies:0};
+  arcade = {combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty, recent:[], wins:0, fortresses:0, enemies:0};
   deploy();
 }
 

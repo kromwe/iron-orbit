@@ -4,8 +4,7 @@ let commandScreen = 'commandHome';
 const commandBack = {
   commandMode:['commandHome','newSetup'],
   commandChassis:['commandMode'],
-  commandDifficulty:['commandChassis','confirmChassis'],
-  commandDeploy:['commandDifficulty'],
+  commandDeploy:['commandChassis','confirmChassis'],
   commandSettings:['commandHome','settingsSetup']
 };
 
@@ -78,10 +77,11 @@ function bindCommandInterface() {
     start.disabled = false;
     start.classList.add('shown');
     start.focus({preventScroll:true});
-    const seeds = new Uint32Array(3);
+    const flashes = document.querySelectorAll('.title-surface i');
+    const seeds = new Uint32Array(flashes.length);
     crypto.getRandomValues(seeds);
-    document.querySelectorAll('.title-surface i').forEach((flash,index) => {
-      flash.style.animationDelay = (seeds[index]%4500/1000)+'s';
+    flashes.forEach((flash,index) => {
+      flash.style.animationDelay = -(seeds[index]%6500/1000)+'s';
       flash.style.animationDuration = (5.5+seeds[index]%25/10)+'s';
     });
   },1000);
@@ -109,7 +109,6 @@ function bindCommandInterface() {
   $('settingsSetup').onclick = () => showCommandScreen('commandSettings','menuMusicVolume');
   $('previousChassis').onclick = () => cycleCommandChassis(-1);
   $('nextChassis').onclick = () => cycleCommandChassis(1);
-  $('confirmChassis').onclick = () => showCommandScreen('commandDifficulty');
   const choose = (buttons, attr, input, next) => {
     for (const button of buttons) {
       button.setAttribute('aria-pressed',String(button.dataset[attr] === $(input).value));
@@ -125,14 +124,13 @@ function bindCommandInterface() {
     refreshHangar();
     showCommandScreen('commandChassis','confirmChassis');
   });
-  $('diff').value = 'Easy';
-  choose(document.querySelectorAll('[data-command-difficulty]'),'commandDifficulty','diff',() => {
+  $('confirmChassis').onclick = () => {
     const arcadeMode = $('mode').value === 'arcade';
     $('deploymentSummary').textContent = [arcadeMode ? 'ARCADE' : 'CAMPAIGN', types[+$('chassis').value][0],
-      $('diff').selectedOptions[0].textContent, menuCombatProfile() === 'development' ? 'DEV' : 'STANDARD'].join(' · ');
+      menuCombatProfile() === 'development' ? 'DEV' : 'STANDARD'].join(' · ');
     $('deploymentBrief').textContent = arcadeMode ? 'Four randomized planetary battles precede each fortress assault.' :
       'The first battlefield is assigned when the campaign begins.';
     showCommandScreen('commandDeploy','new');
-  });
+  };
   for (const button of document.querySelectorAll('[data-command-back]')) button.onclick = returnCommandScreen;
 }
