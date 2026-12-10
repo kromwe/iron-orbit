@@ -89,20 +89,29 @@ async function launch(home, check) {
   try {
     let checkpoint;
     await launch(home, async(evalIn, click) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && $('menu').textContent.includes('2.12.0.13.8')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.13')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
+      await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
+      await click('#titleStart');
+      await until(() => evalIn("!$('menu').hidden"), 'Mission Control after title transition');
       await click('#openManual');
       assert.equal(await evalIn("$('fieldManual').open && $('manualPage').textContent.includes('Campaign')"),true);
       await click('#closeManual');
-      await evalIn("$('mode').value='arcade'; $('menuMusicVolume').value=36; $('menuMusicVolume').dispatchEvent(new Event('input'))");
-      await click('#new');
+      const deploy = async mode => {
+        await click('#newSetup');
+        await click('[data-command-mode="'+mode+'"]');
+        await click('#confirmChassis');
+        await click('[data-command-difficulty="Easy"]');
+        await click('#new');
+      };
+      await evalIn("$('menuMusicVolume').value=36; $('menuMusicVolume').dispatchEvent(new Event('input'))");
+      await deploy('arcade');
       await until(() => evalIn("inMatch && mode==='arcade' && !!themeSource && themeSource.loop && audio.state==='running'"), 'Arcade and local audio');
       await click('#menuBack');
       await click('#pauseMain');
       if (await evalIn("$('confirmDialog').open")) await click('#confirmAccept');
       await until(() => evalIn('!inMatch'), 'main menu');
-      await evalIn("$('mode').value='campaign'");
-      await click('#new');
+      await deploy('campaign');
       await until(() => evalIn("inMatch && mode==='campaign' && !$('fire').disabled"), 'Campaign ready');
       await evalIn(`window.smokePad={id:'Smoke test',index:0,mapping:'standard',connected:true,
         buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]};
@@ -127,6 +136,9 @@ async function launch(home, check) {
     await launch(home, async(evalIn, click) => {
       assert.equal(await evalIn('localStorage.getItem(manualSaveKey)'),checkpoint);
       assert.equal(await evalIn("$('menuMusicPercent').textContent"),'36%');
+      await until(() => evalIn("!$('titleStart').disabled"), 'title prompt');
+      await click('#titleStart');
+      await until(() => evalIn("!$('menu').hidden"), 'Mission Control after title transition');
       await click('#resume');
       await until(() => evalIn("inMatch && mode==='campaign' && turn===0"), 'restored saved battle');
       await click('#menuBack');

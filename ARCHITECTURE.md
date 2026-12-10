@@ -289,3 +289,6 @@ The command view projects the current collision heightfield and caches its SVG p
 ### Orbital authorization presentation in v2.12.0.13.7
 
 All targeting inputs acquire through the existing guarded setter. The strike launches through the existing authorization path. After a successful launch, a pointer-inert copy of the Strike face plays the press animation over the cockpit while the simulation continues. The compact readout keeps friendly damage visible and exposes the full analysis in a modal contact list.
+
+
+The command screens write to the previous configuration inputs before deploying. Controller arming resets on screen changes. The title uses independently animated CSS masks and lighting over provided artwork. The two menu images and command stylesheet and script are integrity-checked in cache v57.

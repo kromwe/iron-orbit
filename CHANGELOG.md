@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.13 — Holographic Command Interface
+
+- Add a cinematic title and graphical Mission Control, chassis hangar, game setup and settings.
+- Start the theme automatically where permitted and resume it on a trusted interaction when required.
+- New runs can start at Easy, Normal or Hard using the existing difficulty profiles. Offline cache advances to v57.
+
 ## v2.12.0.13.8 — Final Orbital Polish
 
 - Align and enlarge the armored Strike control. Tap the Orbital Weapons Command heading, press Escape, or press controller B to cancel targeting.

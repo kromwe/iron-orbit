@@ -25,6 +25,7 @@ protocol.registerSchemesAsPrivileged([{scheme: 'orbit', privileges: {
 app.setName('Iron Orbit Steam Deck');
 app.setPath('userData', path.join(app.getPath('appData'), 'Iron Orbit Steam Deck'));
 app.enableSandbox();
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 let window;
 
 function isGameURL(value) {

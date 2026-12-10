@@ -87,12 +87,13 @@ let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
 bindControls();
+bindCommandInterface();
 bindGamepad();
 bindFieldManual();
 bindDevMode();
 loadSupplyArt();
 $('mode').onchange=localConfig;$('count').onchange=localConfig;localConfig();
-const imageControls = ['chassis', 'new'].map($);
+const imageControls = ['chassis','new','newSetup'].map($);
 let battleArtReady = false;
 for (const control of imageControls) control.disabled = true;
 Promise.all([
@@ -107,6 +108,7 @@ Promise.all([
   preview();
   battleArtReady = true;
   for (const control of imageControls) control.disabled = false;
+  if (!$("menu").hidden && commandScreen === "commandHome" && document.activeElement === document.body) $("newSetup").focus();
   refreshLoadButtons();
   loop();
 }, error => {

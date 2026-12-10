@@ -1,0 +1,134 @@
+'use strict';
+
+let commandScreen = 'commandHome';
+const commandBack = {
+  commandMode:['commandHome','newSetup'],
+  commandChassis:['commandMode'],
+  commandDifficulty:['commandChassis','confirmChassis'],
+  commandDeploy:['commandDifficulty'],
+  commandSettings:['commandHome','settingsSetup']
+};
+
+function commandControllerScope() {
+  return !$('titleScreen').hidden ? $('titleScreen') : $(commandScreen);
+}
+
+function showCommandScreen(screen, focus) {
+  $(commandScreen).hidden = true;
+  commandScreen = screen;
+  const panel = $(screen);
+  panel.hidden = false;
+  const selected = panel.querySelector('[aria-pressed="true"]');
+  const target = focus ? $(focus) : selected || panel.querySelector('button:not(:disabled), input');
+  if (target && !target.disabled) target.focus({preventScroll:true});
+}
+
+function returnCommandScreen() {
+  const previous = commandBack[commandScreen];
+  if (previous) showCommandScreen(...previous);
+}
+
+function refreshHangar() {
+  const t = +$('chassis').value;
+  $('hangarName').textContent = types[t][0];
+  $('hangarArmour').textContent = chassisMaxHealth(t,menuCombatProfile()) + ' ARMOUR';
+  $('hangarIndex').textContent = (t+1) + ' / ' + types.length;
+  $('hangarLoadout').replaceChildren(...arsenal({t}).map(([name,damage,,ammo]) => {
+    const row = document.createElement('li');
+    row.textContent = name + ' · ' + damage + ' HP · ' + (ammo === 999 ? 'Unlimited' : ammo + (ammo === 1 ? ' round' : ' rounds'));
+    return row;
+  }));
+  if (battleArtReady) preview();
+  const view = $('preview').parentElement;
+  view.getAnimations().forEach(animation => animation.cancel());
+  if (!windMotionReduced()) view.animate([{filter:'brightness(1.4)'},{filter:'brightness(1)'}],480);
+}
+
+function cycleCommandChassis(offset) {
+  $('chassis').value = (+$('chassis').value+offset+types.length)%types.length;
+  refreshHangar();
+}
+
+function handleCommandController(button,scope) {
+  if (scope === $('titleScreen')) {
+    if (button === 0) $('titleStart').click();
+    return true;
+  }
+  if (!scope.closest('#menu')) return false;
+  if (button === 1 && commandBack[commandScreen]) {
+    returnCommandScreen();
+    return true;
+  }
+  if (scope === $('commandChassis') && (button === 4 || button === 5)) {
+    cycleCommandChassis(button === 4 ? -1 : 1);
+    return true;
+  }
+  return false;
+}
+
+function bindCommandInterface() {
+  const start = $('titleStart');
+  start.disabled = true;
+  setTimeout(() => {
+    if ($('titleScreen').hidden) return;
+    start.disabled = false;
+    start.classList.add('shown');
+    start.focus({preventScroll:true});
+    const seeds = new Uint32Array(3);
+    crypto.getRandomValues(seeds);
+    document.querySelectorAll('.title-surface i').forEach((flash,index) => {
+      flash.style.animationDelay = (seeds[index]%9000/1000)+'s';
+      flash.style.animationDuration = (11+seeds[index]%5)+'s';
+    });
+  },1000);
+  start.onclick = () => {
+    if (start.disabled || $('titleScreen').hidden) return;
+    const title = $('titleScreen');
+    start.disabled = true;
+    title.classList.add('leaving');
+    setTimeout(() => {
+      title.hidden = true;
+      $('menu').hidden = false;
+      showCommandScreen('commandHome','newSetup');
+    },windMotionReduced() ? 0 : 240);
+  };
+  document.addEventListener('keydown',event => {
+    if (!$('titleScreen').hidden && !event.repeat && (event.key === 'Enter' || event.code === 'Space')) {
+      event.preventDefault();
+      start.click();
+    } else if (event.key === 'Escape' && commandBack[commandScreen] && !$('menu').hidden && !$('fieldManual').open) {
+      event.preventDefault();
+      returnCommandScreen();
+    }
+  });
+  $('newSetup').onclick = () => showCommandScreen('commandMode');
+  $('settingsSetup').onclick = () => showCommandScreen('commandSettings','menuMusicVolume');
+  $('previousChassis').onclick = () => cycleCommandChassis(-1);
+  $('nextChassis').onclick = () => cycleCommandChassis(1);
+  $('confirmChassis').onclick = () => showCommandScreen('commandDifficulty');
+  const choose = (buttons, attr, input, next) => {
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed',String(button.dataset[attr] === $(input).value));
+      button.onclick = () => {
+        $(input).value = button.dataset[attr];
+        for (const choice of buttons) choice.setAttribute('aria-pressed',String(choice === button));
+        if (audio?.state === 'running') beep(420,.09);
+        next();
+      };
+    }
+  };
+  choose(document.querySelectorAll('[data-command-mode]'),'commandMode','mode',() => {
+    refreshHangar();
+    showCommandScreen('commandChassis','confirmChassis');
+  });
+  $('diff').value = 'Easy';
+  choose(document.querySelectorAll('[data-command-difficulty]'),'commandDifficulty','diff',() => {
+    const arcadeMode = $('mode').value === 'arcade';
+    $('deploymentSummary').textContent = [arcadeMode ? 'ARCADE' : 'CAMPAIGN', types[+$('chassis').value][0],
+      $('diff').selectedOptions[0].textContent, menuCombatProfile() === 'development' ? 'DEV' : 'STANDARD'].join(' · ');
+    $('deploymentBrief').textContent = arcadeMode ? 'Four randomized planetary battles precede each fortress assault.' :
+      'The first battlefield is assigned when the campaign begins.';
+    showCommandScreen('commandDeploy','new');
+  });
+  for (const button of document.querySelectorAll('[data-command-back]')) button.onclick = returnCommandScreen;
+}

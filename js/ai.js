@@ -47,7 +47,10 @@ const aiLastAim = new WeakMap();
 
 function aiDifficulty() {
   const level = (mode === 'campaign' || mode === 'arcade') ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
-  return aiProfiles[level] || aiProfiles.Medium;
+  const order = ['Easy','Medium','Hard'];
+  const run = mode === 'campaign' && typeof campaign !== 'undefined' ? campaign :
+    mode === 'arcade' && typeof arcade !== 'undefined' ? arcade : null;
+  return aiProfiles[order[Math.max(order.indexOf(level),order.indexOf(run?.startingDifficulty))]] || aiProfiles.Medium;
 }
 
 function attackUtility(attacker, target, damage, profile) {
