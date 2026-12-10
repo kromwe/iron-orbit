@@ -2,7 +2,7 @@ name: Steam Deck Edition
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v2.13-holographic-command]
+    branches: [main, feature/v2.13-holographic-command]
 permissions:
   contents: read
 jobs:
