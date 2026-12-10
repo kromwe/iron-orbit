@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.13.3
+
+- Replace the Volcanic battle track with the supplied loop. Advance the offline cache to v60.
+
 ## v2.13.2 — Layered Opening Cinematic & Difficulty Removal
 
 - Render the approved carrier and logo on separate title layers, with surface explosions, navigation lights and a centered start prompt.
