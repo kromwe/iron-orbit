@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.13.1 — Interface Polish & Adaptive Soundtrack
+
+- Integrate production menu artwork and cockpit styling. Refine setup navigation and double the frequency of title explosions.
+- Keep the main theme in menus and fortress battles. Crossfade to dedicated tracks in Lunar Frontier, Ruined City and Volcanic battles.
+- Bundle Steam library artwork for manual shortcut customization. Advance the offline cache to v58.
+
 ## v2.13 — Holographic Command Interface
 
 - Add a cinematic title and graphical Mission Control, chassis hangar, game setup and settings.

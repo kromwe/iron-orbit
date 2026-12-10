@@ -1,7 +1,7 @@
 #titleScreen[hidden],#menu[hidden],#menu .command-screen[hidden]{display:none}
-#titleScreen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#020a14 url('../assets/images/command/title.jpg?v=2.13') center/cover no-repeat;padding:0}
+#titleScreen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#020a14 url('../assets/images/command/title.jpg?v=2.13.1') center/cover no-repeat;padding:0}
 #titleScreen::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#010811d9,transparent 25%)}
-.title-shot{--shot:url('../assets/images/command/title.jpg?v=2.13');position:absolute;inset:0;margin:auto;width:min(100vw,177.68vh);height:min(100vh,56.28vw);background:var(--shot) center/100% 100%;animation:camera-breathe 22s ease-in-out infinite alternate}
+.title-shot{--shot:url('../assets/images/command/title.jpg?v=2.13.1');position:absolute;inset:0;margin:auto;width:min(100vw,177.68vh);height:min(100vh,56.28vw);background:var(--shot) center/100% 100%;animation:camera-breathe 22s ease-in-out infinite alternate}
 .title-layer{position:absolute;inset:0;background:var(--shot) center/100% 100%;pointer-events:none}
 .title-stars{clip-path:polygon(0 0,100% 0,100% 11%,0 11%);animation:star-shift 26s ease-in-out infinite alternate}
 .title-surface{clip-path:polygon(0 29%,16% 31%,42% 39%,64% 50%,50% 59%,25% 72%,12% 100%,0 100%);animation:surface-shift 28s ease-in-out infinite alternate}
@@ -25,20 +25,20 @@
 @keyframes sheen-light{from{opacity:.03}to{opacity:.7}}
 @keyframes surface-flash{0%,27%,36%,100%{opacity:0}31%{opacity:.83}}
 @keyframes prompt-light{from{text-shadow:0 0 4px #7ed7ff}to{text-shadow:0 0 19px #7ed7ff}}
-#menu.command-menu{margin:0;width:100%;max-width:none;min-height:100dvh;box-sizing:border-box;padding:max(22px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));display:grid;place-items:center;background:linear-gradient(90deg,#030b16 1%,#091a2bd9 50%,#08132568),url('../assets/images/command/carrier.jpg?v=2.13') center/cover;color:#e9f7ff;text-align:left}
+#menu.command-menu{margin:0;width:100%;max-width:none;min-height:100dvh;box-sizing:border-box;padding:max(22px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));display:grid;place-items:center;background:#050d17;color:#e9f7ff;text-align:left}
 .command-shell{width:min(1100px,100%);min-width:0}
 #menu .command-screen{position:relative;padding:clamp(20px,4vw,52px);display:grid;gap:17px;background:linear-gradient(125deg,#081728f5,#102b3ce8);border:1px solid #39778a;border-radius:0;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);box-shadow:inset 0 0 70px #02081580}
 #menu .command-home{grid-template-columns:minmax(260px,.88fr) minmax(160px,1fr);gap:18px 40px}
 .command-home header{grid-column:1;grid-row:1}.command-actions{grid-column:1;grid-row:2;display:grid;gap:9px}
-.command-viewport{grid-column:2;grid-row:1/3;position:relative;min-height:250px;background:linear-gradient(135deg,#09212e3b,transparent),url('../assets/images/command/carrier.jpg?v=2.13') 70% 62%/cover;border:1px solid #4d8394;overflow:hidden}
+.command-viewport{grid-column:2;grid-row:1/3;position:relative;min-height:250px;background:#091725;border:1px solid #4d8394;overflow:hidden}
 .command-viewport i{position:absolute;inset:12px;border:1px solid #6fddff5c;animation:viewport-scan 8s ease-in-out infinite alternate}
 @keyframes viewport-scan{to{inset:21px;border-color:#6fddff20}}
 #menu .command-kicker{color:#9aeafb;margin:0 0 9px;letter-spacing:.25em;font:700 12px monospace}
 #menu h1,#menu h2{margin:0;letter-spacing:.045em;line-height:1;font-family:system-ui,sans-serif;color:#edfaff;text-shadow:0 0 28px #79cded40}
 #menu h1{font-size:clamp(42px,7.6vw,100px);font-weight:800}#menu h2{font-size:clamp(29px,4.8vw,59px)}
 #menu .command-screen button,#orbitalContactsDialog button{min-height:44px;border:1px solid #4d9aad;background:#112f42;color:#daFAff;border-radius:0;padding:9px 14px;font:700 13px/1.25 system-ui;letter-spacing:.075em;text-align:left;margin:0}
-#menu .command-screen button:hover,#menu .command-screen button[aria-pressed=true]{background:#17415a;border-color:#9df2ff}
-#menu .command-screen button:focus-visible,.controller-active #menu .command-screen :focus{outline:3px solid #a2f5ff;outline-offset:2px;background:#1b4b65}
+#menu .command-screen button:hover,#menu .command-screen button[aria-pressed=true]{background-color:#17415a;border-color:#9df2ff}
+#menu .command-screen button:focus-visible,.controller-active #menu .command-screen :focus{outline:3px solid #a2f5ff;outline-offset:2px;background-color:#1b4b65}
 #menu .command-screen button:disabled{opacity:.42}
 #menu .command-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 #menu .command-choices button{min-height:110px;display:grid;align-content:center;gap:9px}
@@ -63,9 +63,64 @@
 #titleScreen #titleStart:focus-visible{color:#fff;text-shadow:0 0 13px #75e6ff,0 0 24px #44bedc}
 body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu .command-home h1{font-size:clamp(42px,6.6vw,84px)}
-.command-viewport{background-position:70% 81%}
 @media(orientation:portrait){#titleScreen{background:radial-gradient(ellipse at 50% 42%,#113449,#020713 72%)}.title-shot{width:100vw;height:56.28vw}}
 @media(prefers-reduced-motion:reduce){#titleScreen{transition:none}}
 #menu .command-screen:not(.command-home){grid-template-columns:minmax(0,1fr)}
 #commandChassis .command-hangar{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
 @media(max-width:650px){#commandChassis .command-hangar{grid-template-columns:1fr}}
+
+/* Command instruments share the cockpit's dark wells, cyan frames and amber selection. */
+#menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
+#menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
+.command-viewport{
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.13.1') center/cover;
+}
+#menu .command-screen button:not(.command-heading-return),#fieldManual button{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+#menu .command-screen button[aria-pressed=true],.controller-active #menu .command-screen :focus,#menu .command-screen button:focus-visible{
+  border-color:#ebbc73;outline-color:#ebbc73;box-shadow:inset 0 0 14px #ecaa4133;
+}
+#menu .command-screen .command-heading-return{
+  padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;
+}
+#menu #commandMode [data-command-mode]{
+  min-height:clamp(140px,26vw,290px);align-content:end;padding:clamp(12px,2vw,24px);
+  background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
+  background-size:cover;background-position:center;
+}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.13.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.13.1')}
+#commandDifficulty button[data-command-difficulty]::before{
+  content:"";width:var(--threat,22%);height:4px;display:block;background:repeating-linear-gradient(90deg,#68cadd 0 8px,transparent 8px 11px);
+}
+#commandDifficulty [data-command-difficulty=Medium]{--threat:44%}
+#commandDifficulty [data-command-difficulty=Hard]{--threat:67%}
+.hangar-viewport{
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.13.1') center/cover;
+  overflow:hidden;
+}
+#commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
+#hangarArmourSegments{
+  height:6px;max-width:250px;background:repeating-linear-gradient(90deg,transparent 0 8.8%,#091a25 8.8% 10%),
+    linear-gradient(90deg,#7ae6d2 0 var(--armour,0%),#244352 var(--armour,0%) 100%);
+}
+#commandChassis .command-footer{justify-content:end}
+#commandDeploy{text-align:center}
+#commandDeploy .command-deploy-footer{justify-content:center}
+#menu #commandDeploy #new{
+  background:none;border-color:transparent;color:#e9f8ff;text-shadow:0 1px 17px #59baff;text-align:center;
+  font-size:clamp(17px,2.1vw,25px);letter-spacing:.22em;
+}
+#commandDeploy #new span{
+  display:inline-grid;place-items:center;width:1.45em;height:1.45em;border:1px solid currentColor;border-radius:50%;
+  letter-spacing:0;margin-right:.33em;
+}
+#fieldManual{background:linear-gradient(145deg,#0e2637,#081421);border-color:#4d8799;border-radius:0}
+#fieldManual h2,#fieldManual h3,#commandSettings label{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+#commandSettings [type=range]{accent-color:#73d6e9}
+@media(max-width:650px){
+  #menu .command-viewport{display:block;grid-column:1;grid-row:2;min-height:0;aspect-ratio:2.5}
+  #menu .command-actions{grid-row:3}
+  #commandMode .command-choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
+}

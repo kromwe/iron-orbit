@@ -5,15 +5,16 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const storage = new Map();
-const context = vm.createContext({assert, URLSearchParams, location:{search:''},
+const context = vm.createContext({assert, URLSearchParams, location:{search:''}, matchMedia:()=>({matches:false}),
   localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}});
 const run = script => vm.runInContext(script, context);
 const modules = ['config','atmosphere','collision','terrain','combat','mech-damage','rendering','supply','field-manual'];
 for (const file of modules) run(readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
 run(`
 const W=1100,H=510;
-let terrain=Array(W).fill(400),units=[],turn=0,wind=0,effects=[];
+let terrain=Array(W).fill(400),units=[],turn=0,wind=0,effects=[],over=false,paused=false;
 function beep() {}
+function playWindWarning() {}
 function sync() {}
 assert.equal(menuCombatProfile(),'standard');
 setMenuCombatProfile(true);
@@ -33,7 +34,7 @@ for(const [name,weapon] of manual) {
   assert.equal(weapon.length,5);
 }
 assert.ok(fieldManualSections.some(([title])=>title==='Fortress Assault'));
-assert.equal(Object.keys(controlProfiles).length,2);
+assert.deepEqual(Object.keys(controlProfiles).sort(),['gamepad','web-desktop','web-touch']);
 const chassisGuide=manualChassis();
 for(let t=0;t<types.length;t++){
   const [name,base]=types[t];

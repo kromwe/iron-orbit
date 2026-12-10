@@ -1,15 +1,15 @@
-# Iron Orbit — Steam Deck Edition v2.13
+# Iron Orbit — Steam Deck Edition v2.13.1
 
-1. In SteamOS Desktop Mode, extract Iron-Orbit-v2.13-SteamDeck-x64.zip under Home, for example into ~/Games. Keep the entire extracted folder together.
+1. In SteamOS Desktop Mode, extract Iron-Orbit-v2.13.1-SteamDeck-x64.zip under Home, for example into ~/Games. Keep the entire extracted folder together.
 2. In a terminal, launch it once directly.
 
    ```sh
-   cd ~/Games/Iron-Orbit-v2.13-SteamDeck-x64
+   cd ~/Games/Iron-Orbit-v2.13.1-SteamDeck-x64
    chmod +x ./iron-orbit
    ./iron-orbit
    ```
 
-3. In Steam, add a non-Steam game. For the example above, set Target to `/home/deck/Games/Iron-Orbit-v2.13-SteamDeck-x64/iron-orbit` and Start In to `/home/deck/Games/Iron-Orbit-v2.13-SteamDeck-x64`. Adjust both if you extracted elsewhere. Leave forced compatibility tools disabled.
+3. In Steam, add a non-Steam game. For the example above, set Target to `/home/deck/Games/Iron-Orbit-v2.13.1-SteamDeck-x64/iron-orbit` and Start In to `/home/deck/Games/Iron-Orbit-v2.13.1-SteamDeck-x64`. Adjust both if you extracted elsewhere. Leave forced compatibility tools disabled.
 4. Return to Gaming Mode, select a standard **Gamepad** Steam Input template and launch. The right trackpad can optionally use **As Mouse**. The touchscreen continues to work.
 5. Pause and choose **Save Game** between shots. Return to Mission Control and select **Exit Game**, or use Steam's exit action. F10 also quits and F11 toggles fullscreen.
 
@@ -19,3 +19,7 @@ The app opens fullscreen and runs offline. For a window, launch with `./iron-orb
 
 
 The desktop runtime starts the title theme automatically. Press A to open Mission Control, then navigate with the D-pad or left stick. Menu settings and checkpoints continue to use the existing application data directory.
+
+## Custom library artwork
+
+The ZIP includes `library-artwork/`. Add the existing game shortcut first. In Desktop Steam, open the shortcut's Properties to select `icon.png`. In the library grid, right-click the shortcut and use **Manage > Set Custom Artwork**. Use `library-cover.png` for the portrait tile and `library-capsule.png` for the horizontal tile when it appears. On the game's library details page, right-click the header to set `library-hero.png` as the custom background and `library-logo.png` as the custom logo. The artwork is selected manually in Steam. The shortcut deployment procedure is unchanged.

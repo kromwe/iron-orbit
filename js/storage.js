@@ -143,7 +143,7 @@ function applyCheckpoint({state, raw, error}) {
   acc = 0;
   last = performance.now();
   notice = 'Saved battle restored';
-  showMatch();
+  showMatch(true);
   sync(state.weapon);
   rememberCheckpoint(raw);
   schedule();

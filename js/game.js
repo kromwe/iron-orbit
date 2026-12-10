@@ -44,6 +44,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   resetMission(isFortressBattle() ? 'fortress' : 'skirmish');
   if (missionState) campaign = null;
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
+  selectBattleSoundtrack(biome, Boolean(missionState));
   requestEnvironmentMaterials(biome);
   gravity = biomeGravity(biome);
   combatRound = 1;

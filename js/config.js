@@ -8,7 +8,7 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
-const environmentAssetVersion = '2.13';
+const environmentAssetVersion = '2.13.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -16,7 +16,7 @@ function planetaryEnvironment(directory, sector, gravity, sky, weather = null) {
   const asset = name => environmentAsset(directory, name);
   const atmosphere = directory === 'lunar' ? 'vacuum' : 'air';
   return {
-    sector, gravity, sky, atmosphere, wind: atmosphere === 'vacuum' ? 'none' : 'dynamic', weather,
+    id: directory, sector, gravity, sky, atmosphere, wind: atmosphere === 'vacuum' ? 'none' : 'dynamic', weather,
     background: asset('background.webp'),
     materials: {surface: asset('surface-tile.webp'), geology: asset('geology-strip.webp'), scorch: asset('scorched-rock.webp')},
     weatherArt: weather ? [1, 2, 3].map(i => asset(weather + '-' + i + '.png')) : []
@@ -26,7 +26,7 @@ function planetaryEnvironment(directory, sector, gravity, sky, weather = null) {
 const environmentDefinitions = {
   Highlands: planetaryEnvironment('highlands', 'VERIDIAN IV', 1, ['#101f3b','#9bb6bd','#536b65'], 'mist'),
   Desert: {
-    sector: 'KHEPRI IX', gravity: .82, atmosphere: 'air', wind: 'dynamic', weather: 'dust',
+    id: 'desert', sector: 'KHEPRI IX', gravity: .82, atmosphere: 'air', wind: 'dynamic', weather: 'dust',
     sky: ['#39283c','#e5a16b','#a97749'], background: desertAsset('mining-background.webp'),
     materials: {
       surface: desertAsset('surface-tile.webp'), geology: desertAsset('geology-strip.webp'),
@@ -94,7 +94,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.13';
+  return './assets/images/weapons/' + slug + '.png?v=2.13.1';
 }
 
 
