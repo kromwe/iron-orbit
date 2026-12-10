@@ -93,6 +93,7 @@ async function launch(home, check) {
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
       await click('#titleStart');
+      await until(() => evalIn("!$('menu').hidden"), 'Mission Control after title transition');
       await click('#openManual');
       assert.equal(await evalIn("$('fieldManual').open && $('manualPage').textContent.includes('Campaign')"),true);
       await click('#closeManual');
@@ -137,6 +138,7 @@ async function launch(home, check) {
       assert.equal(await evalIn("$('menuMusicPercent').textContent"),'36%');
       await until(() => evalIn("!$('titleStart').disabled"), 'title prompt');
       await click('#titleStart');
+      await until(() => evalIn("!$('menu').hidden"), 'Mission Control after title transition');
       await click('#resume');
       await until(() => evalIn("inMatch && mode==='campaign' && turn===0"), 'restored saved battle');
       await click('#menuBack');
