@@ -596,6 +596,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   outline: 3px solid #8af4ff;
   outline-offset: 2px;
 }
+#match #c:focus { outline: none; }
 
 #orbitalControl[data-state="ready"]:not(:disabled):not([aria-pressed="true"]) {
   animation: orbital-ready-glow 1.65s ease-in-out infinite alternate;
