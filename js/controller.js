@@ -63,7 +63,11 @@ function bindGamepad() {
   const state = {index:null, armed:false, buttons:[], repeatKey:'', nextRepeat:0, nextAim:0};
   let sawController = false;
   const relinquish = () => document.documentElement.classList.remove('controller-active');
-  const reset = () => { state.armed = false; relinquish(); };
+  const reset = () => {
+    state.armed = false;
+    state.leftArmed = state.rightArmed = false;
+    relinquish();
+  };
   window.addEventListener('blur',reset);
   document.addEventListener('visibilitychange',reset);
   document.addEventListener('pointerdown',relinquish,true);
@@ -89,19 +93,25 @@ function bindGamepad() {
       return Math.abs(value) > gamepadDeadzone ? value : 0;
     };
     const stick = (horizontal, vertical) => Math.abs(horizontal) > Math.abs(vertical) ? horizontal : vertical;
-    const reticle = axis(0), leftY = -axis(1), rightX = axis(2), rightY = -axis(3);
-    const angle = stick(reticle,leftY), power = stick(rightX,rightY);
     const elapsed = clamp(now - (state.lastFrame ?? now), 0, 100);
     state.lastFrame = now;
     const scope = controllerScope();
     const context = controllerContext(scope);
     if (state.scope !== scope || state.context !== context || state.token !== token || state.turn !== turn) {
       state.armed = false;
+      state.leftArmed = state.rightArmed = false;
+      state.hangarDirection = 0;
       state.scope = scope;
       state.context = context;
       state.token = token;
       state.turn = turn;
     }
+    const axes = [axis(0), -axis(1), axis(2), -axis(3)];
+    if (!axes[0] && !axes[1]) state.leftArmed = true;
+    if (!axes[2] && !axes[3]) state.rightArmed = true;
+    const [reticle,leftY] = state.leftArmed ? axes : [0,0];
+    const [rightX,rightY] = state.rightArmed ? axes.slice(2) : [0,0];
+    const angle = stick(reticle,leftY), power = stick(rightX,rightY);
     const previous = state.buttons;
     if (inputDiagnosticsEnabled && inMatch) {
       const activeContext = diagnosticTarget(scope) + ' / ' + context;
@@ -115,22 +125,26 @@ function bindGamepad() {
       });
     }
     state.buttons = buttons;
-    const active = buttons.some(Boolean) || angle || power;
+    const buttonActive = buttons.some(Boolean);
+    const active = buttonActive || angle || power;
     // Some browsers expose the first pad only when its first button is pressed.
     const firstPad = !sawController;
     sawController = true;
     if (firstPad && scope === $('titleScreen') && !$('titleStart').disabled &&
-        buttons[0] && buttons.filter(Boolean).length === 1 && !angle && !power) {
+        buttons[0] && buttons.filter(Boolean).length === 1 && axes.every(value => !value)) {
       controllerButton(0,scope,context);
       return;
     }
     if (!state.armed) {
-      state.armed = !active;
+      state.armed = !buttonActive;
+      if (state.armed && (!state.leftArmed || !state.rightArmed)) recordInputDiagnostic('buttons armed; waiting for neutral sticks');
       state.repeatKey = '';
       state.nextAim = 0;
       state.reticle = null;
       return;
     }
+    const inHangar = scope === $('commandChassis');
+    if (inHangar && !buttons[14] && !buttons[15] && Math.abs(reticle) < .30) state.hangarDirection = 0;
     if (!reticle || context !== 'orbital') state.reticle = null;
     if (!active) {
       state.repeatKey = '';
@@ -144,8 +158,16 @@ function bindGamepad() {
       controllerButton(action,scope,context);
       return;
     }
+    if (inHangar && (buttons[14] || buttons[15] || Math.abs(reticle) >= .55)) {
+      if (!state.hangarDirection && deploymentTimer === null) {
+        state.hangarDirection = buttons[14] ? -1 : buttons[15] ? 1 : Math.sign(reticle);
+        cycleCommandChassis(state.hangarDirection);
+      }
+      return;
+    }
+    if (inHangar && deploymentTimer !== null) return;
     const menuStick = context === 'menu' ? (Math.abs(reticle) > Math.abs(leftY) ?
-      Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
+      !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
       Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined) : undefined;
     const direction = [12,13,14,15].find(index => buttons[index]) ?? menuStick;
     if (direction !== undefined) {

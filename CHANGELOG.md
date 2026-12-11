@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.14.6
+
+- Add chassis browsing and a skippable hangar launch sequence. Refine the existing title and command artwork with lighting effects.
+- Rearm controller buttons independently of drifting sticks. Advance offline cache to v67.
+
 ## v2.14.5
 
 - Add optional combat input diagnostics and replace the Volcanic loop with the approved recording. Advance offline cache to v66.
