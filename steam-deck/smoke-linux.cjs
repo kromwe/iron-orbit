@@ -140,7 +140,7 @@ async function launch(home, label, check) {
   try {
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.14.10')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.14.11')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.11 — Battlefield Focus Outline Correction
+
+- Suppress the battlefield canvas focus outline. Advance offline cache to v72.
+
 ## v2.14.10 — Steam Deck Hybrid Weapon Selection Correction
 
 - Accept primary mouse and touch weapon selection with a controller connected. Advance offline cache to v71.
