@@ -144,7 +144,7 @@ function bindGamepad() {
       return;
     }
     const inHangar = scope === $('commandChassis');
-    if (inHangar && !buttons[14] && !buttons[15] && Math.abs(reticle) < .30) state.hangarDirection = 0;
+    if (inHangar && Math.abs(reticle) < .30) state.hangarDirection = 0;
     if (!reticle || context !== 'orbital') state.reticle = null;
     if (!active) {
       state.repeatKey = '';
@@ -158,14 +158,16 @@ function bindGamepad() {
       controllerButton(action,scope,context);
       return;
     }
+    if (inHangar && deploymentTimer !== null) return;
     if (inHangar && (buttons[14] || buttons[15] || Math.abs(reticle) >= .55)) {
-      if (!state.hangarDirection && deploymentTimer === null) {
-        state.hangarDirection = buttons[14] ? -1 : buttons[15] ? 1 : Math.sign(reticle);
-        cycleCommandChassis(state.hangarDirection);
-      }
+      const direction = Math.abs(reticle) >= .55 ? Math.sign(reticle) : 0;
+      const newStickDirection = state.hangarDirection ? 0 : direction;
+      state.hangarDirection ||= direction;
+      if (pressed(14)) cycleCommandChassis(-1);
+      else if (pressed(15)) cycleCommandChassis(1);
+      else if (!buttons[14] && !buttons[15] && newStickDirection) cycleCommandChassis(newStickDirection);
       return;
     }
-    if (inHangar && deploymentTimer !== null) return;
     const menuStick = context === 'menu' ? (Math.abs(reticle) > Math.abs(leftY) ?
       !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
       Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined) : undefined;

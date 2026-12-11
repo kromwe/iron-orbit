@@ -63,7 +63,7 @@ const PREVIOUS_CACHES = [
 const RELEASE = '2.14.6';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-/7v/EbJtWMe1dqU1716VfB/q6gM1CY5dYiZEWgI7BNA=',
+  './index.html': 'sha256-Mw91VuqQUHXBmlFKRcoRNZfLZnt0g2D3r4KoQHGeD3I=',
   './manifest.webmanifest': 'sha256-LJsPAn22h63/MocNlmHzIhffIutnqG85TfaFgXO1Hlg=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -209,7 +209,7 @@ const CHECKED_FILES = {
   './js/fortress-visuals.js': 'sha256-I1ljM9WzGNtH6OMn/RlM9KO+94YFk8slDY9Fp9/ZO1k=',
   './js/missions.js': 'sha256-OXYhZa7K51mElgWJFLPvntiG322BQbyZXfKGnuI/u/U=',
   './js/command.js': 'sha256-c2vqNyAjquao0qUondt5NCLL/m3G5c3pOGSamUC/YnA=',
-  './js/controller.js': 'sha256-uHkzqzxvsr07Kc6QQHSL8tXLOXU548mDry4+VRiklm4=',
+  './js/controller.js': 'sha256-AM8SGA1uEW4/7FmsxaSA20LIYDeyuYWlJ9/Lfi8F110=',
   './js/game.js': 'sha256-LD9o+7cF2H7Ahljh/rPAUgZaasXzhPDDrpGW4WnEGvE=',
   './js/audio.js': 'sha256-DdQWPcKA26UqCuQjJ6Af3ESwYEDqdioMLqbQZyC/Aig=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
