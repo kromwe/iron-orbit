@@ -122,9 +122,18 @@ async function launch(home, check) {
       await delay(180);
       await evalIn("smokePad.buttons[1].pressed=true");
       await until(() => evalIn("!orbitalAim"), 'controller cancels orbital targeting');
-      await evalIn("smokePad.buttons[1].pressed=false");
-      await click('#menuBack');
+      assert.equal(await evalIn("$('menuBack').hidden && !$('menuBack').getClientRects().length"),
+        true, 'Touch Pause is hidden while the controller is connected');
+      // Poll released buttons in the combat context before sending a new Menu press.
+      await evalIn(`smokePad.buttons.forEach(button => { button.pressed=false; button.value=0; });
+        smokePad.axes.fill(0);
+        new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+      await evalIn("smokePad.buttons[9].pressed=true");
+      await until(() => evalIn("paused && $('pauseMenu').open && !!$('pauseMenu').getClientRects().length"),
+        'controller opens Pause');
+      await evalIn("smokePad.buttons[9].pressed=false");
       await click('#pauseSave');
+      assert.equal(await evalIn("$('pauseStatus').textContent"), 'GAME SAVED');
       checkpoint = await evalIn('localStorage.getItem(manualSaveKey)');
       assert.ok(checkpoint);
       await click('#pauseMain');
