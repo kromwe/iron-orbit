@@ -345,7 +345,9 @@ function setControllerOrdnanceMode(enabled) {
   const cardFocused = cards.contains(document.activeElement);
   controllerOrdnanceMode = enabled;
   closeWeaponIntel(true);
-  cards.inert = enabled;
+  for (const card of cards.querySelectorAll('.weaponCard')) card.tabIndex = enabled ? -1 : 0;
+  $('menuBack').hidden = enabled;
+  if (enabled && document.activeElement === $('menuBack')) focusCombatSurface();
   if (enabled && cardFocused) focusCombatSurface();
   if (typeof recordInputDiagnostic === 'function')
     recordInputDiagnostic('ordnance mode: ' + (enabled ? 'controller' : 'pointer'));
@@ -419,7 +421,11 @@ function bindWeaponInspection(card, unit, slot) {
   };
   card.onpointerdown = event => {
     suppressClick = false;
-    if (controllerOrdnanceMode || event.pointerType === 'mouse' || weaponIntelPinned) return;
+    if (controllerOrdnanceMode) {
+      event.preventDefault();
+      return;
+    }
+    if (event.pointerType === 'mouse' || weaponIntelPinned) return;
     press = {x: event.clientX, y: event.clientY};
     clearTimeout(weaponIntelTimer);
     weaponIntelTimer = setTimeout(() => {
@@ -451,7 +457,12 @@ function bindWeaponInspection(card, unit, slot) {
       suppressClick = false;
       return;
     }
-    if (controllerOrdnanceMode || !selectCombatWeapon(unit,slot)) return;
+    if (controllerOrdnanceMode) {
+      const fromTouch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents;
+      if (event.isTrusted && fromTouch && !weaponIntelPinned && selectCombatWeapon(unit,slot)) focusCombatSurface();
+      return;
+    }
+    if (!selectCombatWeapon(unit,slot)) return;
     if (event.detail === 0) $('weaponCards').children[slot].firstElementChild.focus();
   };
 }
@@ -481,6 +492,7 @@ function renderCards() {
     row.className = 'weaponChoice';
     const card = document.createElement('button');
     card.className = 'weaponCard';
+    if (controllerOrdnanceMode) card.tabIndex = -1;
     card.type = 'button';
     card.setAttribute('aria-pressed', String(selected === slot));
     const status = weaponMountOffline(unit, slot) ? ['mount', 'MOUNT DESTROYED'] :

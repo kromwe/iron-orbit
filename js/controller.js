@@ -5,7 +5,7 @@ const gamepadRepeatDelay = 290;
 const gamepadRepeatInterval = 115;
 
 const inputHistory = [];
-let inputDiagnosticsEnabled = true;
+let inputDiagnosticsEnabled = false;
 let inputDiagnosticsPending = false;
 let inputDiagnosticsContext = '';
 const inputPoll = {count:0,last:null,pad:null,state:null,status:'waiting for polling'};

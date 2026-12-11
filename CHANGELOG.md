@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.9 — Hybrid Controls and Interface Cleanup
+
+- Enable touch weapon selection alongside gamepad controls, hide touch Pause while connected, and start with Input Diagnostics off. Advance offline cache to v70.
+
 ## v2.14.8
 
 - Separate controller and touch ordnance controls, return focus to the battlefield on dismissal, and allow input trace export. Advance offline cache to v69.
