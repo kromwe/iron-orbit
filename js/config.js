@@ -4,7 +4,7 @@
 const gameBuild = Object.freeze({
   version: '2.14.8',
   build: '0070',
-  commit: '3d9d4c20a8f4c9e572cc105ca68a22a7edcd0687',
+  commit: 'b2b100108df2e24f3d4e1bad84a8014da5321f3c',
   cache: 'v69',
 });
 
