@@ -458,8 +458,11 @@ function bindWeaponInspection(card, unit, slot) {
       return;
     }
     if (controllerOrdnanceMode) {
-      const fromTouch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents;
-      if (event.isTrusted && fromTouch && !weaponIntelPinned && selectCombatWeapon(unit,slot)) focusCombatSurface();
+      // Steam Deck touch can arrive as a primary mouse click without touch metadata.
+      // A keyboard or programmatic activation must not select a card.
+      if (!event.isTrusted || event.button !== 0 || event.detail < 1 ||
+          weaponIntelPinned || gamepadActionHeld()) return;
+      if (selectCombatWeapon(unit,slot)) focusCombatSurface();
       return;
     }
     if (!selectCombatWeapon(unit,slot)) return;

@@ -140,7 +140,7 @@ async function launch(home, label, check) {
   try {
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.14.9')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.14.10')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -170,7 +170,14 @@ async function launch(home, label, check) {
         buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]};
         Object.defineProperty(navigator,'getGamepads',{value:()=>[smokePad]});
         units[0].orbitalCharge=100;sync();`);
-      await delay(180);
+      await until(() => evalIn("controllerOrdnanceMode"), 'controller weapon mode');
+      stage('Checking mouse weapon selection with a connected controller');
+      await click('#weaponCards .weaponChoice:nth-child(2) .weaponCard');
+      assert.equal(await evalIn(`$('weapon').value==='1' &&
+        document.querySelector('#weaponCards .weaponChoice:nth-child(2) .weaponCard').getAttribute('aria-pressed')==='true' &&
+        document.activeElement===$('c') && $('weaponIntel').hidden`),true,'Mouse selects and highlights weapon, then focuses battlefield');
+      await click('#weaponCards .weaponChoice:first-child .weaponCard');
+      assert.equal(await evalIn("$('weapon').value"),'0');
       await evalIn("smokePad.buttons[3].pressed=true");
       await until(() => evalIn("!!orbitalAim && !$('orbitalConsole').hidden"), 'controller opens orbital targeting');
       await evalIn("smokePad.buttons[3].pressed=false");

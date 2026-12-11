@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.10 — Steam Deck Hybrid Weapon Selection Correction
+
+- Accept primary mouse and touch weapon selection with a controller connected. Advance offline cache to v71.
+
 ## v2.14.9 — Hybrid Controls and Interface Cleanup
 
 - Enable touch weapon selection alongside gamepad controls, hide touch Pause while connected, and start with Input Diagnostics off. Advance offline cache to v70.
