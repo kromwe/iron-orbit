@@ -201,8 +201,10 @@ for(const phase of [0,25,127,151,179]){
 }
 poly=originalPoly;
 const fitted={left:10,top:20,width:1100,height:800};
-assert.deepEqual(hudCellCenter('gravity',fitted),{x:469,y:194.5,width:190,height:39});
-assert.deepEqual(hudCellCenter('wind',fitted),{x:692,y:194.5,width:240,height:39});
+const displayedHudY = fitted.top + 29.5 * (800 / 510);
+const displayedHudHeight = 39 * (800 / 510);
+assert.deepEqual(hudCellCenter('gravity',fitted),{x:469,y:displayedHudY,width:190,height:displayedHudHeight});
+assert.deepEqual(hudCellCenter('wind',fitted),{x:692,y:displayedHudY,width:240,height:displayedHudHeight});
 
 resetAtmosphere();
 biome='Lunar frontier';
