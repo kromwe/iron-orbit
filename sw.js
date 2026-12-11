@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-2143-ipad-v64';
+const CACHE = 'iron-orbit-2144-ipad-v65';
 const PREVIOUS_CACHES = [
+  'iron-orbit-2143-ipad-v64',
   'iron-orbit-2142-ipad-v63',
   'iron-orbit-2141-ipad-v62',
   'iron-orbit-2140-ipad-v61',
@@ -57,11 +58,11 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.14.3';
+const RELEASE = '2.14.4';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-CspSUf8tvDNSaChfnEUGjb4UuUQrkk/ZenvYbwrMYvE=',
-  './manifest.webmanifest': 'sha256-lksaJanQjJh/7xv1iDEK7O1RY4xpuICX+xOYeXD5aFk=',
+  './index.html': 'sha256-pV0cBUXgj0dBSBXpfk/oLjwykVFIHgZ0p9QmwQSFD4Q=',
+  './manifest.webmanifest': 'sha256-Ut2Rr4SCLHikdHl5PZOa/O+K3JWeNA8pszRaI9NCYjY=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
   './assets/audio/urban.wav': 'sha256-MrCtFnV2tDthRzTd4y9AVp58ek4ogqIz4/L2cVhWqcc=',
@@ -189,8 +190,8 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-pnxFTdar59sC3Dj59qZ3UINhxTpex/L9JH0X6D3UCuE=',
-  './css/command.css': 'sha256-NF0mq/E25L4oWJYUGrLmT0NEdKnjgsNkNCDbpqIRIAg=',
-  './js/config.js': 'sha256-jJ2naeABRWJ+RQ4fDHWIN9cuGmh7xivI8/vco1fGqys=',
+  './css/command.css': 'sha256-3zczAtkOsPWeugdiB+T4piKW99xhTFPO5LLuxuLwmVg=',
+  './js/config.js': 'sha256-KJn2Hj1x5u/LYN0ssX83cKCcF+MJQa3eGdm0Oa+Kw10=',
   './js/story.js': 'sha256-FtYKBGIvVgIrg1MeqtOC4tejxEws7XRkffC/0oXIfHo=',
   './js/storage.js': 'sha256-b6ndUUwBoqCzx+461YSyl0qLMI5xUzoE54j/l1Cvrk0=',
   './js/collision.js': 'sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU=',
@@ -199,16 +200,16 @@ const CHECKED_FILES = {
   './js/combat.js': 'sha256-h5HccetjJ+ObzUh1ukE/0QUyyUHB8WfGYe8UnmC1eDk=',
   './js/ai.js': 'sha256-IEFOZWQe7ZDKFE1vbKbSXWLxpzmKbw+QD2hezOD+HLc=',
   './js/mech-damage.js': 'sha256-6eIFwK/Shw2inv6XiGU77t05HP5GOeiJAynSFTx5z94=',
-  './js/rendering.js': 'sha256-z34Oh/o1Vu2eTmLByZyU8P4NMYeJPdcyL+HFEsDZWMk=',
+  './js/rendering.js': 'sha256-G9IF1+L2ND6vmoCUedbIzY/iQuMvLIoeJLchzB1Khcs=',
   './js/supply.js': 'sha256-yhIoxNzBzLVmMLh5lBEkQsRme7dDB4T/tfO+7JvU01Q=',
   './js/ui.js': 'sha256-jnMuTZXuVe2rnwP5Fo4KC7p2sfyVBqScrrlgns/z0J8=',
   './js/field-manual.js': 'sha256-vlhNszuJt7DEmtVgCDfJTQra9+k8wPEGsl0jaE1l6+g=',
   './js/fortress-visuals.js': 'sha256-I1ljM9WzGNtH6OMn/RlM9KO+94YFk8slDY9Fp9/ZO1k=',
   './js/missions.js': 'sha256-OXYhZa7K51mElgWJFLPvntiG322BQbyZXfKGnuI/u/U=',
   './js/command.js': 'sha256-9kJsEAgjCQadRbzRSwX/ZdfqjySEh1QnUTu1QaIuC0U=',
-  './js/controller.js': 'sha256-0l7aLSweDVogk92Ub0kY2zmNLSBlN3sPL3LfSSqfqbk=',
+  './js/controller.js': 'sha256-JOrSuKaHlJzOuDcyPex2Y1qVJmOX/+qqoWrfFNGFyI4=',
   './js/game.js': 'sha256-LD9o+7cF2H7Ahljh/rPAUgZaasXzhPDDrpGW4WnEGvE=',
-  './js/audio.js': 'sha256-M2pSbvhz28MkUPR99Ls6FM8IYc30PL69jJo5xa/0wjg=',
+  './js/audio.js': 'sha256-3tSUdPOdtEifa+yMhPIP08DiNRonAYs02JudUjqMjRQ=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
 const STATIC_ASSETS = [

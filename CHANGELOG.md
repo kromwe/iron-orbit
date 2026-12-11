@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.4 — Controller Hotfix
+
+- Route combat controller A directly to Fire regardless of focused controls. Advance offline cache to v65.
+
 ## v2.14.3 — Handheld Interface & Input Refinement
 
 - Fit combat reports to the viewport with fixed actions, and extend the battlefield to the screen edges.
