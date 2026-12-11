@@ -38,7 +38,7 @@ function refreshHangar() {
   $('hangarIndex').textContent = (t+1) + ' / ' + types.length;
   $('hangarLoadout').replaceChildren(...arsenal({t}).map(([name,damage,,ammo]) => {
     const row = document.createElement('li');
-    row.textContent = name + ' · ' + damage + ' HP · ' + (ammo === 999 ? 'Unlimited' : ammo + (ammo === 1 ? ' round' : ' rounds'));
+    row.textContent = name + ' · ' + damage + ' DMG · ' + (ammo === 999 ? 'Unlimited' : ammo + (ammo === 1 ? ' round' : ' rounds'));
     return row;
   }));
   if (battleArtReady) preview();

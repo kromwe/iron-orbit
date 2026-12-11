@@ -3,16 +3,16 @@
 const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
-      'Tap a weapon card to select it. Hold it for about half a second to inspect it. Tap outside the panel to close it.',
+      'Tap a weapon card to select it. Hold it for about half a second to inspect it. Tap Close or outside the panel to dismiss it.',
       'Touch or drag the Elevation dial and Firing Output segments, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
   'gamepad': {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
-      'Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
+      'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
       'In combat, use the left stick for elevation and the right stick for firing power. Up or right increases the value. Down or left decreases it. The stronger direction is used on diagonals. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
-      'Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
+      'Press X or B to close pinned weapon information. Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
     ]
   },
   'web-desktop': {
@@ -33,8 +33,8 @@ function manualChassis() {
     return `<section class="manual-card" style="--manual-accent:${color}">
       <img src="${chassisArt[t].body}" alt="" loading="lazy">
       <div><h4>${name}</h4>${manualFacts([
-        ['DEV armour', base + ' HP'],
-        ['Standard armour', chassisMaxHealth(t, 'standard') + ' HP'],
+        ['DEV armour', base + ' ARMOUR'],
+        ['Standard armour', chassisMaxHealth(t, 'standard') + ' ARMOUR'],
         ['Loadout', arsenal({t}).map(w => w[0]).join(', ')]
       ])}
       <p>${base === Math.max(...types.map(type => type[1])) ? 'Highest starting durability.' :
@@ -56,8 +56,8 @@ function manualWeapons() {
       <img src="${weaponArtURL(slug)}" alt="" loading="lazy">
       <div><h4>${name}</h4><p>${role}</p>${manualFacts([
         ['Class', weaponCategories[category]],
-        ['Direct hit', damage + ' HP' + (category === 2 ? ' per projectile' : '')],
-        ['Splash', Math.round(damage * splash) + ' HP maximum per explosion, falling to zero at ' + splashReach(radius) + ' px'],
+        ['Direct hit', damage + ' DMG' + (category === 2 ? ' per projectile' : '')],
+        ['Splash', Math.round(damage * splash) + ' DMG maximum per explosion, falling to zero at ' + splashReach(radius) + ' px'],
         ['Blast / excavation', radius + ' px / ' + Math.round(terrain * 100) + '% of class strength'],
         ['Starting ammunition', capacity === 999 ? 'Unlimited' : capacity]
       ])}
@@ -114,13 +114,13 @@ const fieldManualSections = [
   ['Chassis Guide', manualChassis],
   ['Weapons Guide', manualWeapons],
   ['Damage and Destruction', () => manualParagraphs([
-    'Battlefield identification shows PLAYER or HOSTILE above the chassis name and current and maximum armour. The segmented meter tracks armour. At 25% or less the identification line also shows CRITICAL. At 50%, 25%, and 10% HP, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
+    'Battlefield identification shows PLAYER or HOSTILE above the chassis name and current and maximum armour. The segmented meter tracks armour. At 25% or less the identification line also shows CRITICAL. At 50%, 25%, and 10% armour, surviving mechs can lose a system. The tactical alert and status show which failed. Rail Mortar stays available.' ,
     'A lost targeting computer hides both arcs and their markers. A destroyed mount disables its specialist weapons. Power faults cap power at 75%. Communications faults block Orbital Strike.',
-    `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero HP it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
+    `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero armour it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
   ['Resupply and Repairs', () => manualParagraphs([
     `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% armour or less. There is at most one visit per battle. AI fire cannot collect it.`,
-    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum armour, capped at missing HP, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A four-second logistics card reports the actual award. Resupply is never guaranteed.`
+    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum armour, capped at missing armour, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A four-second logistics card reports the actual award. Resupply is never guaranteed.`
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
     'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 80% at full armour toward 100% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',

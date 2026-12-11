@@ -526,7 +526,7 @@ function deliverScavengerRecovery(expedition) {
       armourRestored += amount;
     }
   }
-  if (armourRestored) repairs.push('ARMOUR RESTORED · +' + armourRestored + ' HP');
+  if (armourRestored) repairs.push('ARMOUR REPAIR · +' + armourRestored + ' ARMOUR');
   const detail = [...Array.from(ammunition, ([name, rounds]) => '+' + rounds + ' ' + name), ...repairs].join('\n');
   if (detail && !over && (unit === units[turn] || unit === orbitalDisplayPilot())) sync();
   queueTacticalInfo(detail ? 'SALVAGE RECOVERED' : 'SCAN COMPLETE',

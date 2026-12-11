@@ -52,7 +52,7 @@ function renderAfterAction(winner) {
     ['Chassis', 'P' + (units.indexOf(unit)+1) + ' · ' + types[unit.t][0]],
     ['Battlefield', worlds[biome][0] + ' / ' + biome],
     ['Full rounds before outcome', combatRound - 1],
-    ['Armour remaining', Math.max(0, Math.ceil(unit.hp)) + ' / ' + unit.max + ' HP'],
+    ['Armour remaining', Math.max(0, Math.ceil(unit.hp)) + ' / ' + unit.max + ' ARMOUR'],
     [isFortressBattle() ? 'Structures destroyed' : 'Other combatants destroyed', destroyed],
     ['Orbital Strike', unit.orbitalUsed ? 'Used' : 'Unused']
   ];
@@ -76,7 +76,7 @@ function sync(selected = +$('weapon').value){
   $('angle').max = max;
   updateOrbitalControl();
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} HP<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
   if (units[turn].ai) sync();
   else sync(0);
@@ -354,18 +354,20 @@ function openWeaponIntel(unit, slot, anchor, pinned = false) {
   anchor.setAttribute('aria-expanded', 'true');
   panel.classList.toggle('pinned', pinned);
   panel.innerHTML = `
+    ${pinned ? '<button type="button" id="closeWeaponIntel" aria-label="Close weapon information">CLOSE</button>' : ''}
     <img alt="" src="${weaponArtURL(profile.slug)}">
     <div><h3 id="weaponIntelTitle">${name}</h3><p>${profile.role}</p>
     <dl>
       <dt>Class</dt><dd>${weaponCategories[category]}</dd>
-      <dt>Direct hit</dt><dd>${damage} HP ${category === 2 ? 'per projectile' : ''}</dd>
-      <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} HP max, falls off to zero over ${splashReach(radius)} px</dd>
+      <dt>Direct hit</dt><dd>${damage} DMG ${category === 2 ? 'per projectile' : ''}</dd>
+      <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} DMG max, falls off to zero over ${splashReach(radius)} px</dd>
       <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
       <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + capacity : 'Unlimited'}</dd>
     </dl>
     <p>${weaponFlightDescription(category)}</p>
     <p><strong>Best use</strong> ${profile.advantage}</p>
     <p><strong>Trade-off</strong> ${profile.tradeoff}</p></div>`;
+  if (pinned) $('closeWeaponIntel').onclick = () => closeWeaponIntel(true);
   panel.hidden = false;
 }
 
@@ -441,7 +443,7 @@ function renderCards() {
     card.dataset.availability = status[0];
     card.setAttribute('aria-disabled', String(busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)));
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
-      <strong>${name}</strong><small>${damage} HP${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
+      <strong>${name}</strong><small>${damage} DMG${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
       <b>${status[1]}</b>`;
     card.setAttribute('aria-controls', 'weaponIntel');
     card.setAttribute('aria-expanded', 'false');
@@ -682,11 +684,11 @@ function updateOrbitalIntelligence() {
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
   const name = ({unit}) => types[unit.t][0].toUpperCase();
-  const impact = contact => name(contact) + ' · ' + contact.damage + ' HP';
+  const impact = contact => name(contact) + ' · ' + contact.damage + ' DMG';
   const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + impact(contact));
   for (const {part, blocked, damage} of analysis.structures) {
     const protection = part.id === 'command' ? blocked ? ' · PROTECTED' : ' · VULNERABLE' : '';
-    contacts.push(part.name + protection + ' · ' + damage + ' HP');
+    contacts.push(part.name + protection + ' · ' + damage + ' DMG');
   }
   const coordinate = value => String(Math.round(value)).padStart(4,'0');
   $('orbitalCoordinates').textContent = 'X-' + coordinate(x) + ' / Y-' + coordinate(ground(x));
@@ -705,7 +707,7 @@ function updateOrbitalIntelligence() {
   const friendly = $('orbitalFriendlyStatus');
   orbitalAim.friendlyRisk = analysis.friendly.length > 0;
   const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' +
-    analysis.friendly.reduce((total,contact) => total + contact.damage,0) + ' HP' : 'FRIENDLY CLEAR';
+    analysis.friendly.reduce((total,contact) => total + contact.damage,0) + ' DMG' : 'FRIENDLY CLEAR';
   if ($('orbitalTargetStatus').textContent !== targets) $('orbitalTargetStatus').textContent = targets;
   if (friendly.textContent !== warning) friendly.textContent = warning;
   friendly.dataset.risk = String(orbitalAim.friendlyRisk);
