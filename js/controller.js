@@ -226,6 +226,11 @@ function controllerButton(button,scope,context) {
   }
   if (context === 'combat') {
     const slot = +$('weapon').value;
+    if (button === 0) {
+      // Combat A is a game action. Focus belongs to touch, mouse, and menu navigation.
+      fire(slot);
+      return;
+    }
     if (button === 3) {
       $('orbitalControl').click();
       return;
@@ -255,6 +260,5 @@ function controllerButton(button,scope,context) {
   if (controls.includes(focused)) {
     if (focused.matches('button, summary, input[type="checkbox"]')) focused.click();
     else navigateController(scope,13);
-  } else if (context === 'combat' && !$('fire').disabled) $('fire').click();
-  else controls[0]?.focus();
+  } else controls[0]?.focus();
 }
