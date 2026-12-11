@@ -3,6 +3,17 @@
 const gamepadDeadzone = .23;
 const gamepadRepeatDelay = 290;
 const gamepadRepeatInterval = 115;
+const gamepadActionButtons = [9,1,3,2,0,4,5];
+const gamepadButtonDown = button => Boolean(button?.pressed || button?.value > .5);
+
+function gamepadActionHeld() {
+  try {
+    return Array.from(navigator.getGamepads()).some(pad => pad?.connected && pad.mapping === 'standard' &&
+      gamepadActionButtons.some(index => gamepadButtonDown(pad.buttons[index])));
+  } catch {
+    return false;
+  }
+}
 
 const inputHistory = [];
 let inputDiagnosticsEnabled = false;
@@ -159,7 +170,7 @@ function bindGamepad() {
       describeInputPoll(connected.length ? 'unsupported mapping' : 'no gamepad',connected[0],state);
       return;
     }
-    const buttons = Array.from(pad.buttons, button => button.pressed || button.value > .5);
+    const buttons = Array.from(pad.buttons, gamepadButtonDown);
     const axis = index => {
       const value = pad.axes[index] || 0;
       return Math.abs(value) > gamepadDeadzone ? value : 0;
@@ -229,7 +240,7 @@ function bindGamepad() {
     }
     document.documentElement.classList.add('controller-active');
     const pressed = index => buttons[index] && !previous[index];
-    const action = [9,1,3,2,0,4,5].find(pressed);
+    const action = gamepadActionButtons.find(pressed);
     if (action !== undefined) {
       controllerButton(action,scope,context);
       return;
