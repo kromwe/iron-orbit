@@ -23,6 +23,7 @@ function showCommandScreen(screen, focus) {
 }
 
 function returnCommandScreen() {
+  if (deploymentTimer !== null) return;
   const previous = commandBack[commandScreen];
   if (previous) showCommandScreen(...previous);
 }
@@ -66,10 +67,7 @@ function handleCommandController(button,scope) {
     return true;
   }
   if (!scope.closest('#menu')) return false;
-  if (deploymentTimer !== null) {
-    if (button === 0 || button === 1) $('skipDeployment').click();
-    return true;
-  }
+  if (deploymentTimer !== null) return true;
   if (scope === $('commandChassis') && button === 0) {
     $('new').click();
     return true;
@@ -121,10 +119,11 @@ function bindCommandInterface() {
     if (typeof initializeTheme === 'function') initializeTheme();
   };
   document.addEventListener('keydown',event => {
-    if (deploymentTimer !== null && event.key === 'Escape') {
-      event.preventDefault();
-      if (!event.repeat) $('skipDeployment').click();
-    } else if (!$('titleScreen').hidden && !event.repeat && (event.key === 'Enter' || event.code === 'Space')) {
+    if (deploymentTimer !== null) {
+      if (event.key === 'Escape') event.preventDefault();
+      return;
+    }
+    if (!$('titleScreen').hidden && !event.repeat && (event.key === 'Enter' || event.code === 'Space')) {
       event.preventDefault();
       start.click();
     } else if (event.key === 'Escape' && commandBack[commandScreen] && !$('menu').hidden && !$('fieldManual').open) {
@@ -154,7 +153,6 @@ function bindCommandInterface() {
   const deployButton = $('new');
   const deploy = deployButton.onclick;
   if (deploy) {
-    const sequence = $('deploymentSequence');
     const hangar = $('commandChassis');
     for (const [index, [name]] of types.entries()) {
       const thumbnail = document.createElement('button');
@@ -171,20 +169,18 @@ function bindCommandInterface() {
       if (deploymentTimer === null) return;
       clearTimeout(deploymentTimer);
       deploymentTimer = null;
-      sequence.hidden = true;
       hangar.classList.remove('deploying');
+      hangar.inert = false;
       deployButton.disabled = false;
       deploy();
     }
-    $('skipDeployment').onclick = finishDeployment;
     deployButton.onclick = () => {
       if (deploymentTimer !== null) return;
       deployButton.disabled = true;
-      sequence.hidden = false;
+      hangar.inert = true;
       hangar.classList.add('deploying');
       if (audio?.state === 'running') beep(175,.34);
-      deploymentTimer = setTimeout(finishDeployment,windMotionReduced() ? 350 : 1900);
-      $('skipDeployment').focus({preventScroll:true});
+      deploymentTimer = setTimeout(finishDeployment,windMotionReduced() ? 350 : 1050);
     };
   }
   for (const button of document.querySelectorAll('[data-command-back]')) button.onclick = returnCommandScreen;

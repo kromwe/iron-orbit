@@ -93,7 +93,7 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign or Arcade. Browse chassis with the left stick, D-pad, LB/RB, or the touch arrows and thumbnails. Choose Deploy to launch. Use A, B, or Skip to bypass the launch sequence. New runs start at Normal and progress to Hard as battles advance.</li>
+    <li>Choose Campaign or Arcade. Browse chassis with the left stick, D-pad, LB/RB, or the touch arrows and thumbnails. Choose Deploy to start the launch sequence. New runs start at Normal and progress to Hard as battles advance.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],

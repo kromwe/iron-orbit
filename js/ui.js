@@ -410,13 +410,17 @@ function bindWeaponInspection(card, unit, slot) {
     suppressClick = true;
     if (!weaponIntelPinned) closeWeaponIntel();
   };
-  card.onpointerup = card.onpointercancel = () => {
+  card.onpointerup = () => {
     if (!press) return;
     press = null;
     if (!weaponIntelPinned) closeWeaponIntel();
   };
+  card.onpointercancel = () => {
+    card.onpointerup();
+    suppressClick = false;
+  };
   card.onclick = event => {
-    if (suppressClick) {
+    if (suppressClick && event.detail > 0) {
       suppressClick = false;
       return;
     }
