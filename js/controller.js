@@ -56,7 +56,7 @@ function refreshInputDiagnostics() {
       'Poll #' + count + ' · ' + age + ' · ' + status,
       'Buttons ' + (held.join(' ') || 'none') + ' · Raw axes ' + raw,
       context + ' · armed B/L/R ' + [state?.armed,state?.leftArmed,state?.rightArmed].map(value => value ? '1' : '0').join('/'),
-      'Focus ' + focus + ' · Ordnance ' + ordnance,
+      'Focus ' + focus + ' · Ordnance ' + ordnance + (controllerOrdnanceMode ? ' (controller)' : ' (pointer)'),
       'Combat lock: ' + (combatInputLock() || 'none'),
       'Last Fire: ' + lastFireDiagnostic,
       ...inputHistory.slice(-18).reverse()
@@ -68,11 +68,28 @@ function refreshInputDiagnostics() {
 function recordInputDiagnostic(message) {
   if (!inputDiagnosticsEnabled || !inMatch) return;
   inputHistory.push(Math.round(performance.now()) + '  ' + message);
-  if (inputHistory.length > 24) inputHistory.shift();
+  if (inputHistory.length > 160) inputHistory.shift();
   refreshInputDiagnostics();
 }
 
+function exportInputDiagnostics() {
+  const snapshot = $('inputDiagnostics').textContent.split('\n').slice(0,8).join('\n');
+  const report = ['Iron Orbit v' + gameBuild.version + ' BUILD ' + gameBuild.build,
+    new Date().toISOString(), snapshot, '', 'Recent events (newest first)',
+    ...inputHistory.slice().reverse()].join('\n');
+  const url = URL.createObjectURL(new Blob([report],{type:'text/plain'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'iron-orbit-input-build-' + gameBuild.build + '.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
 function bindInputDiagnostics() {
+  $('exportInputDiagnosticsSettings').onclick = exportInputDiagnostics;
+  $('exportInputDiagnosticsPause').onclick = exportInputDiagnostics;
   const toggle = $('inputDiagnosticsToggle');
   const apply = () => {
     inputDiagnosticsEnabled = toggle.checked;
@@ -132,6 +149,7 @@ function bindGamepad() {
     }
     const pads = connected.filter(pad => pad.mapping === 'standard');
     const pad = pads.find(item => item.index === state.index) || pads[0];
+    setControllerOrdnanceMode(Boolean(pad));
     if (!pad || state.index !== pad.index || state.id !== pad.id) {
       state.index = pad?.index;
       state.id = pad?.id;
@@ -400,19 +418,14 @@ function controllerButton(button,scope,context) {
     }
     if (button === 2) {
       const card = $('weaponCards').children[slot]?.firstElementChild;
-      if (card) openWeaponIntel(controlUnit(),slot,card,true);
+      if (card) openWeaponIntel(controlUnit(),slot,card,true,true);
       return;
     }
     if (button === 4 || button === 5) {
       const cards = $('weaponCards').children;
       for (let step=1;step<cards.length;step++) {
         const next = (slot + (button === 4 ? -step : step) + cards.length) % cards.length;
-        const card = cards[next].firstElementChild;
-        if (card.getAttribute('aria-disabled') !== 'true') {
-          card.click();
-          $('fire').focus({preventScroll:true});
-          break;
-        }
+        if (selectCombatWeapon(controlUnit(),next)) break;
       }
       return;
     }

@@ -15,7 +15,7 @@ if [[ -z "${ORBIT_ELECTRON_ZIP:-}" ]]; then
 fi
 printf '%s  %s\n' "$checksum" "$runtime" | shasum -a 256 -c -
 
-folder=Iron-Orbit-v2.14.7-SteamDeck-x64
+folder=Iron-Orbit-v2.14.8-SteamDeck-x64
 bundle="$scratch/$folder"
 mkdir -p "$bundle"
 unzip -q "$runtime" -d "$bundle"
@@ -24,7 +24,7 @@ chmod 755 "$bundle/iron-orbit"
 appDir="$bundle/resources/app"
 mkdir -p "$appDir/game"
 cp "$root/steam-deck/main.cjs" "$root/steam-deck/preload.cjs" "$appDir/"
-printf '%s\n' '{"name":"iron-orbit-steam-deck","version":"2.14.7","main":"main.cjs","private":true}' > "$appDir/package.json"
+printf '%s\n' '{"name":"iron-orbit-steam-deck","version":"2.14.8","main":"main.cjs","private":true}' > "$appDir/package.json"
 for entry in index.html manifest.webmanifest icon.png icon512.png css js assets; do
   cp -R "$root/$entry" "$appDir/game/"
 done
