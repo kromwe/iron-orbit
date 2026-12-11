@@ -33,18 +33,11 @@ jobs:
           cp steam-deck/{main,preload}.cjs "$app/"
           printf '%s\n' '{"name":"iron-orbit-steam-deck","version":"2.14.9","main":"main.cjs","private":true}' > "$app/package.json"
           cp -R index.html manifest.webmanifest icon.png icon512.png css js assets "$app/game/"
-      - name: Observe the previous harness with selector logging
+      - name: Verify clean real-process exit without a mouseup acknowledgement
         shell: bash
         run: |
-          git show d0fa78a31432751d475f132f91ffc9cd15f7c7de:steam-deck/smoke-linux.cjs > "$RUNNER_TEMP/baseline.cjs"
-          sed -i '/async function click(selector) {/a\      console.log("Baseline click",selector);' "$RUNNER_TEMP/baseline.cjs"
-          sed -i '/await call.*mouseReleased/a\      console.log("Baseline mouse release acknowledged",selector);' "$RUNNER_TEMP/baseline.cjs"
-          set +e
-          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/orbit-baseline-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node "$1" "$2"' smoke "$RUNNER_TEMP/baseline.cjs" "$RUNNER_TEMP/electron-fixture/iron-orbit"
-          status=$?
-          echo "Baseline smoke exit status: $status"
-          exit 0
-      - name: Verify updated smoke test under Xvfb
-        shell: bash
-        run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/orbit-candidate-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$RUNNER_TEMP/electron-fixture/iron-orbit"
+          sed -i '/function complete(response, error) {/a\          if (response?.result \&\& action === "mouseReleased #steamDeckExit") return;' steam-deck/smoke-linux.cjs
+          grep -F 'if (response?.result && action === "mouseReleased #steamDeckExit") return;' steam-deck/smoke-linux.cjs
+          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/orbit-candidate-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$RUNNER_TEMP/electron-fixture/iron-orbit" | tee "$RUNNER_TEMP/exit-test.log"
+          test "$(grep -Ec 'Exit mouse release: (DevTools closed before acknowledgement|process exited)' "$RUNNER_TEMP/exit-test.log")" -eq 2
+          test "$(grep -c 'Electron exited with code 0' "$RUNNER_TEMP/exit-test.log")" -eq 2
