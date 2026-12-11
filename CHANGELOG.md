@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.5
+
+- Add optional combat input diagnostics and replace the Volcanic loop with the approved recording. Advance offline cache to v66.
+
 ## v2.14.4 — Controller Hotfix
 
 - Route combat controller A directly to Fire regardless of focused controls. Advance offline cache to v65.
