@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.2
+
+- Display floating damage as a negative number without a unit suffix. Advance offline cache to v63.
+
 ## v2.14.1 — Build Identification
 
 - Show embedded build details on the title and in Settings. Advance offline cache to v62.
