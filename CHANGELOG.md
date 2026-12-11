@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.8
+
+- Separate controller and touch ordnance controls, return focus to the battlefield on dismissal, and allow input trace export. Advance offline cache to v69.
+
 ## v2.14.7
 
 - Show live input diagnostics by default and replace the deployment popup with a short automatic fade. Advance offline cache to v68.
