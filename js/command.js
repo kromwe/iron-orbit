@@ -70,7 +70,9 @@ function handleCommandController(button,scope) {
 }
 
 function bindCommandInterface() {
-  $('titleBuild').textContent = 'v' + gameBuild.version + ' | BUILD ' + gameBuild.build;
+  const buildLabel = 'v' + gameBuild.version + ' | BUILD ' + gameBuild.build;
+  $('titleBuild').textContent = buildLabel;
+  $('pauseBuild').textContent = buildLabel;
   $('settingsVersion').textContent = 'v' + gameBuild.version;
   $('settingsBuild').textContent = gameBuild.build;
   $('settingsCommit').textContent = gameBuild.commit;
@@ -100,6 +102,7 @@ function bindCommandInterface() {
       $('menu').hidden = false;
       showCommandScreen('commandHome','newSetup');
     },windMotionReduced() ? 0 : 240);
+    if (typeof initializeTheme === 'function') initializeTheme();
   };
   document.addEventListener('keydown',event => {
     if (!$('titleScreen').hidden && !event.repeat && (event.key === 'Enter' || event.code === 'Space')) {

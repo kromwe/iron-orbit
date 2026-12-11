@@ -6,7 +6,13 @@ function isFortressBattle() {
 
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
+function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if (wasHidden !== el.hidden) {
+  document.querySelector('#match .arena').inert = !el.hidden;
+  $('combatConsole').inert = !el.hidden;
+  $('missionPanel').inert = !el.hidden;
+  if (!el.hidden) $('resultDetails').scrollTop = 0;
+}
+if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if (wasHidden && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
 }
@@ -331,16 +337,18 @@ let weaponIntelTimer;
 let weaponIntelAnchor;
 let weaponIntelPinned = false;
 
-function closeWeaponIntel(restoreFocus = false) {
+function closeWeaponIntel(restoreCombatFocus = false) {
   clearTimeout(weaponIntelTimer);
-  $('weaponIntel').hidden = true;
-  $('weaponIntel').classList.remove('pinned');
-  if (weaponIntelAnchor) {
-    weaponIntelAnchor.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) weaponIntelAnchor.focus();
-  }
+  const panel = $('weaponIntel');
+  const focused = document.activeElement;
+  const pinned = weaponIntelPinned;
+  panel.hidden = true;
+  panel.classList.remove('pinned');
+  weaponIntelAnchor?.setAttribute('aria-expanded', 'false');
+  if (pinned && (focused === weaponIntelAnchor || panel.contains(focused))) focused.blur();
   weaponIntelAnchor = null;
   weaponIntelPinned = false;
+  if (pinned && restoreCombatFocus && !$('fire').disabled) $('fire').focus({preventScroll:true});
 }
 
 function openWeaponIntel(unit, slot, anchor, pinned = false) {
@@ -498,8 +506,22 @@ function bindControls() {
     if (dialSurface.hasPointerCapture(event.pointerId)) setFromPointer(event);
   };
   for (const id of ['angle','power']) $(id).oninput = () => adjustAim(id,+$(id).value);
+  let dismissingIntel = false;
   document.addEventListener('pointerdown', event => {
-    if (!$('weaponIntel').contains(event.target)) closeWeaponIntel();
+    dismissingIntel = false;
+    if ($('weaponIntel').contains(event.target)) return;
+    dismissingIntel = weaponIntelPinned;
+    closeWeaponIntel(dismissingIntel);
+    if (dismissingIntel) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  document.addEventListener('click', event => {
+    if (!dismissingIntel || !event.detail) return;
+    dismissingIntel = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }, true);
   document.addEventListener('keydown', event => {
     if ($('confirmDialog').open || $('orbitalContactsDialog').open) return;
@@ -760,9 +782,8 @@ function bindOrbitalControls() {
     if (event.type === 'pointermove' &&
         (event.pointerType === 'touch' ? !event.buttons : orbitalAim.pointerPinned)) return;
     const rect = C.getBoundingClientRect();
-    const scale = Math.min(rect.width / W, rect.height / H);
-    const x = (event.clientX - rect.left - (rect.width - W * scale) / 2) / scale;
-    const y = (event.clientY - rect.top - (rect.height - H * scale) / 2) / scale;
+    const x = (event.clientX - rect.left) * W / rect.width;
+    const y = (event.clientY - rect.top) * H / rect.height;
     if (x < 0 || x >= W || y < 0 || y >= H) return;
     setOrbitalTarget(x);
     // A click holds the chosen point while the pointer travels to Authorize.

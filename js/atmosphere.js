@@ -38,12 +38,12 @@ const tacticalHUD = {
 };
 
 function hudCellCenter(name, canvas) {
-  const scale = Math.min(canvas.width / W, canvas.height / H);
+  const scaleX = canvas.width / W, scaleY = canvas.height / H;
   const cell = tacticalHUD[name];
   return {
-    x: canvas.left + (canvas.width - W * scale) / 2 + (cell.x + cell.width / 2) * scale,
-    y: canvas.top + (canvas.height - H * scale) / 2 + (tacticalHUD.top + tacticalHUD.height / 2) * scale,
-    width: cell.width * scale, height: tacticalHUD.height * scale
+    x: canvas.left + (cell.x + cell.width / 2) * scaleX,
+    y: canvas.top + (tacticalHUD.top + tacticalHUD.height / 2) * scaleY,
+    width: cell.width * scaleX, height: tacticalHUD.height * scaleY
   };
 }
 
@@ -512,8 +512,7 @@ function drawEnemyNotices(panels, canvas, resized) {
   layer.style.top = canvas.top + 'px';
   layer.style.width = canvas.width + 'px';
   layer.style.height = canvas.height + 'px';
-  const scale = Math.min(canvas.width / W, canvas.height / H);
-  let top = (canvas.height - H * scale) / 2 + (tacticalHUD.top + tacticalHUD.height + 5) * scale;
+  let top = (tacticalHUD.top + tacticalHUD.height + 5) * canvas.height / H;
   if (windHighlight) top = Math.max(top, $('windInstrument').getBoundingClientRect().bottom - canvas.top + 3);
   const reduced = windMotionReduced();
   let previousLeft = canvas.width / 2;

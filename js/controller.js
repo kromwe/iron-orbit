@@ -7,6 +7,7 @@ const gamepadRepeatInterval = 115;
 function bindGamepad() {
   if (!navigator.getGamepads) return;
   const state = {index:null, armed:false, buttons:[], repeatKey:'', nextRepeat:0, nextAim:0};
+  let sawController = false;
   const relinquish = () => document.documentElement.classList.remove('controller-active');
   const reset = () => { state.armed = false; relinquish(); };
   window.addEventListener('blur',reset);
@@ -50,6 +51,14 @@ function bindGamepad() {
     const previous = state.buttons;
     state.buttons = buttons;
     const active = buttons.some(Boolean) || angle || power;
+    // Some browsers expose the first pad only when its first button is pressed.
+    const firstPad = !sawController;
+    sawController = true;
+    if (firstPad && scope === $('titleScreen') && !$('titleStart').disabled &&
+        buttons[0] && buttons.filter(Boolean).length === 1 && !angle && !power) {
+      controllerButton(0,scope,context);
+      return;
+    }
     if (!state.armed) {
       state.armed = !active;
       state.repeatKey = '';
@@ -114,9 +123,10 @@ function controllerScope() {
 
 function controllerContext(scope) {
   if (scope !== $('combatConsole')) return 'menu';
+  if (!$('weaponIntel').hidden && weaponIntelPinned) return 'intel';
   if (paused || busy || over || windWarning || battlePresentationActive() || !units[turn] || units[turn].ai) return 'locked';
   if (orbitalAim) return 'orbital';
-  return !$('weaponIntel').hidden && weaponIntelPinned ? 'intel' : 'combat';
+  return 'combat';
 }
 
 function controllerControls(scope) {
@@ -151,7 +161,7 @@ function navigateController(scope,direction) {
       focused.dispatchEvent(new Event('input',{bubbles:true}));
       return;
     }
-    if (focused === $('manualPage') || focused === $('orbitalContactList')) {
+    if (focused === $('manualPage') || focused === $('orbitalContactList') || focused === $('resultDetails')) {
       focused.scrollTop += delta * 120;
       return;
     }
