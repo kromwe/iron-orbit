@@ -1,0 +1,39 @@
+name: Isolated Electron smoke validation
+on:
+  push:
+    branches: [codex/verify-v2.14.10-electron]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Stage the Linux Electron application without creating a distribution
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth openbox libgtk-3-0 libasound2
+          runtime_version=$(sed -n 's/^version=//p' steam-deck/build-linux.sh)
+          runtime_hash=$(sed -n 's/^checksum=//p' steam-deck/build-linux.sh)
+          archive=electron-v$runtime_version-linux-x64.zip
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/electron/electron/releases/download/v$runtime_version/$archive"
+          printf '%s  %s\n' "$runtime_hash" "$RUNNER_TEMP/$archive" | sha256sum -c -
+          bundle="$RUNNER_TEMP/electron-fixture"
+          unzip -q "$RUNNER_TEMP/$archive" -d "$bundle"
+          mv "$bundle/electron" "$bundle/iron-orbit"
+          app="$bundle/resources/app"
+          mkdir -p "$app/game"
+          cp steam-deck/{main,preload}.cjs "$app/"
+          printf '%s\n' '{"name":"iron-orbit-steam-deck","version":"2.14.10","main":"main.cjs","private":true}' > "$app/package.json"
+          cp -R index.html manifest.webmanifest icon.png icon512.png css js assets "$app/game/"
+      - name: Verify updated smoke test under Xvfb
+        shell: bash
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/orbit-candidate-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$RUNNER_TEMP/electron-fixture/iron-orbit"
