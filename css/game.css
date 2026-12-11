@@ -1046,3 +1046,11 @@ body:has(#match:not([hidden])) main{padding:0}
 .result-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;padding-top:8px;border-top:1px solid #446473}
 .result-actions button{margin:0}
 #pauseBuild{display:block;color:#a9c4d0;font:700 11px/1.25 monospace;letter-spacing:.08em;margin:0 0 10px}
+
+#inputDiagnostics{
+  position:fixed;z-index:30;pointer-events:none;user-select:none;margin:0;
+  left:max(8px,env(safe-area-inset-left));top:max(62px,calc(env(safe-area-inset-top) + 58px));
+  width:min(395px,calc(100% - 20px));max-height:58dvh;overflow:hidden;
+  padding:7px;background:#06121bea;color:#d2f5ff;border:1px solid #527e91;
+  font:10px/1.15 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;
+}

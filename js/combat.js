@@ -78,7 +78,10 @@ function canFireWeapon(unit, slot) {
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  if (!canFireWeapon(u,w)) return;
+  const allowed = canFireWeapon(u,w);
+  if (typeof recordInputDiagnostic === 'function') recordInputDiagnostic(
+    'fire slot ' + (w + 1) + (allowed ? ' accepted' : ' blocked'));
+  if (!allowed) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};

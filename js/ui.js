@@ -213,7 +213,7 @@ function finish() {
   schedule();
 }
 
-function showMatch(restored = false){if(restored)selectBattleSoundtrack(biome,Boolean(missionState));preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();document.querySelector('.strike-feedback')?.remove();}function showMenu() {
+function showMatch(restored = false){if(restored)selectBattleSoundtrack(biome,Boolean(missionState));preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();document.querySelector('.strike-feedback')?.remove();}function showMenu() {
   if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
@@ -342,6 +342,7 @@ function closeWeaponIntel(restoreCombatFocus = false) {
   const panel = $('weaponIntel');
   const focused = document.activeElement;
   const pinned = weaponIntelPinned;
+  if (!panel.hidden && typeof recordInputDiagnostic === 'function') recordInputDiagnostic('ordnance closed');
   panel.hidden = true;
   panel.classList.remove('pinned');
   weaponIntelAnchor?.setAttribute('aria-expanded', 'false');
@@ -377,6 +378,7 @@ function openWeaponIntel(unit, slot, anchor, pinned = false) {
     <p><strong>Trade-off</strong> ${profile.tradeoff}</p></div>`;
   if (pinned) $('closeWeaponIntel').onclick = () => closeWeaponIntel(true);
   panel.hidden = false;
+  if (typeof recordInputDiagnostic === 'function') recordInputDiagnostic('ordnance ' + (pinned ? 'pinned' : 'opened'));
 }
 
 function bindWeaponInspection(card, unit, slot) {

@@ -4,7 +4,61 @@ const gamepadDeadzone = .23;
 const gamepadRepeatDelay = 290;
 const gamepadRepeatInterval = 115;
 
+const inputHistory = [];
+let inputDiagnosticsEnabled = false;
+let inputDiagnosticsPending = false;
+let inputDiagnosticsContext = '';
+const gamepadButtonNames = ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','Up','Down','Left','Right','Guide'];
+
+function diagnosticTarget(node) {
+  if (!(node instanceof Element)) return '—';
+  return node.id ? '#' + node.id : node.tagName.toLowerCase() +
+    (node.classList.length ? '.' + node.classList[0] : '');
+}
+
+function refreshInputDiagnostics() {
+  if (!inputDiagnosticsEnabled || inputDiagnosticsPending) return;
+  inputDiagnosticsPending = true;
+  requestAnimationFrame(() => {
+    inputDiagnosticsPending = false;
+    if (!inputDiagnosticsEnabled) return;
+    const scope = controllerScope();
+    const context = diagnosticTarget(scope) + ' / ' + controllerContext(scope);
+    const focus = diagnosticTarget(document.activeElement);
+    const ordnance = $('weaponIntel').hidden ? 'closed' : weaponIntelPinned ? 'pinned' : 'open';
+    $('inputDiagnostics').textContent =
+      ['INPUT DIAGNOSTICS · ms since launch', context, 'Focus ' + focus + ' · Ordnance ' + ordnance, ...inputHistory].join('\n');
+  });
+}
+
+function recordInputDiagnostic(message) {
+  if (!inputDiagnosticsEnabled || !inMatch) return;
+  inputHistory.push(Math.round(performance.now()) + '  ' + message);
+  if (inputHistory.length > 24) inputHistory.shift();
+  refreshInputDiagnostics();
+}
+
+function bindInputDiagnostics() {
+  const toggle = $('inputDiagnosticsToggle');
+  toggle.addEventListener('change', () => {
+    inputDiagnosticsEnabled = toggle.checked;
+    inputHistory.length = 0;
+    inputDiagnosticsContext = '';
+    $('inputDiagnostics').hidden = !inputDiagnosticsEnabled;
+    refreshInputDiagnostics();
+  });
+  for (const type of ['keydown','keyup','pointerdown','pointerup','pointercancel','click','focusin','focusout']) {
+    document.addEventListener(type, event => {
+      if (!inputDiagnosticsEnabled || !inMatch || event.repeat) return;
+      const data = 'key' in event ? ' ' + JSON.stringify(event.key) + '/' + event.code :
+        'detail' in event ? ' detail=' + event.detail + (event.pointerType ? ' ' + event.pointerType : '') : '';
+      recordInputDiagnostic(type + ' ' + diagnosticTarget(event.target) + data + (event.isTrusted ? '' : ' synthetic'));
+    }, {capture:true, passive:true});
+  }
+}
+
 function bindGamepad() {
+  bindInputDiagnostics();
   if (!navigator.getGamepads) return;
   const state = {index:null, armed:false, buttons:[], repeatKey:'', nextRepeat:0, nextAim:0};
   let sawController = false;
@@ -49,6 +103,17 @@ function bindGamepad() {
       state.turn = turn;
     }
     const previous = state.buttons;
+    if (inputDiagnosticsEnabled && inMatch) {
+      const activeContext = diagnosticTarget(scope) + ' / ' + context;
+      if (activeContext !== inputDiagnosticsContext) {
+        inputDiagnosticsContext = activeContext;
+        recordInputDiagnostic('context ' + activeContext);
+      }
+      buttons.forEach((pressed, index) => {
+        if (pressed !== Boolean(previous[index])) recordInputDiagnostic(
+          'pad ' + (gamepadButtonNames[index] || index) + (pressed ? ' down' : ' up'));
+      });
+    }
     state.buttons = buttons;
     const active = buttons.some(Boolean) || angle || power;
     // Some browsers expose the first pad only when its first button is pressed.
