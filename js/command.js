@@ -70,6 +70,11 @@ function handleCommandController(button,scope) {
 }
 
 function bindCommandInterface() {
+  $('titleBuild').textContent = 'v' + gameBuild.version + ' | BUILD ' + gameBuild.build;
+  $('settingsVersion').textContent = 'v' + gameBuild.version;
+  $('settingsBuild').textContent = gameBuild.build;
+  $('settingsCommit').textContent = gameBuild.commit;
+  $('settingsCache').textContent = gameBuild.cache;
   const start = $('titleStart');
   start.disabled = true;
   setTimeout(() => {

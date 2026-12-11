@@ -96,7 +96,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.14.0') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.14.1') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -112,10 +112,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.14.0')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.14.0')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.14.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.14.1')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.14.0') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.14.1') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -142,3 +142,15 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   #menu .command-actions{grid-row:3}
   #commandMode .command-choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
 }
+
+#titleBuild{
+  position:absolute;inset-inline-start:max(12px,calc(env(safe-area-inset-left) + 8px));
+  inset-block-end:max(10px,calc(env(safe-area-inset-bottom) + 6px));
+  color:#d6eaf2;background:#06101bc9;padding:3px 5px;
+  font:700 11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;
+}
+.build-details{
+  display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;margin:0;
+  font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#bfebf3;
+}
+.build-details dd{margin:0;overflow-wrap:anywhere}

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.1 — Build Identification
+
+- Show embedded build details on the title and in Settings. Advance offline cache to v62.
+
 ## v2.14.0 — Interface & Audio Polish
 
 - Remove persistent controller hints and standardize combat terminology. Keep dialogs inside safe areas and provide a close control on pinned weapon information.
