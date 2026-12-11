@@ -378,7 +378,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #resultStats {display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin:.55em 0;font:clamp(9px,2vmin,13px)/1.25 monospace;text-align:left}
 #resultStats dt {color:#a7c7d4}
 #resultStats dd {margin:0;text-align:right;color:#f0fbff}
-#resultPanel {max-height:100%;overflow:auto}
 @media (prefers-reduced-motion:reduce) {#match #status {transition:none}}
 
 /* The expanded instrument grows from the lower edge of the permanent cell. */
@@ -670,7 +669,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   width:40px;height:40px;min-height:0;padding:0;font:700 21px monospace;
   background:#0b2532e8;border:1px solid #70adbd;color:#e3faff;
 }
-#match .arena:has(#result:not([hidden])) #menuBack {visibility:hidden}
 .orbital-actions {grid-template-columns:minmax(0,1fr) 40px}
 #orbitalAuthorize[data-risk="hostile"] {background:#c51a36;border-color:#ff8897;color:#fff;box-shadow:inset 0 0 7px #ff879299,0 0 8px #fc173799}
 #orbitalAuthorize[data-risk="hostile"] {animation:orbital-hostile-glow 1.45s ease-in-out infinite alternate}
@@ -1015,3 +1013,36 @@ body:has(#pauseMenu[open],#confirmDialog[open]) :is(#orbitalControl,.satellite-t
   background:#0d2636;color:#e0f5ff;font:700 11px monospace;
 }
 #missionComponents {overflow-wrap:anywhere}
+
+/* The battlefield owns the screen edges. The console keeps its original gutter. */
+body:has(#match:not([hidden])) main{padding:0}
+#match:not([hidden]){height:100vh;height:100dvh}
+#match .arena{
+  border:0;box-shadow:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+#match .arena canvas{object-fit:fill}
+#combatConsole{margin-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));margin-bottom:max(6px,env(safe-area-inset-bottom))}
+#match:has(#result:not([hidden])) #menuBack{visibility:hidden}
+#result{
+  position:fixed;z-index:20;box-sizing:border-box;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  grid-template-rows:minmax(0,1fr);
+}
+#resultPanel{
+  width:min(100%,540px);max-height:100%;min-height:0;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;
+  padding:clamp(12px,2vw,24px);overflow:hidden;
+}
+#resultPanel svg{width:clamp(30px,6vh,54px);display:block;margin:4px auto}
+#resultPanel h2{font-size:clamp(18px,4.2vmin,34px);margin:4px 0}
+#resultPanel p{margin:4px 0}
+#resultDetails{
+  overflow:auto;overscroll-behavior:contain;padding:0 5px;min-height:0;
+  scrollbar-width:thin;scrollbar-color:#658b9c #0a1722;
+}
+#resultDetails:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#resultStats{margin:4px 0;font-size:clamp(11px,2vmin,13px)}
+.result-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;padding-top:8px;border-top:1px solid #446473}
+.result-actions button{margin:0}
+#pauseBuild{display:block;color:#a9c4d0;font:700 11px/1.25 monospace;letter-spacing:.08em;margin:0 0 10px}

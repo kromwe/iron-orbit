@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.14.3 — Handheld Interface & Input Refinement
+
+- Fit combat reports to the viewport with fixed actions, and extend the battlefield to the screen edges.
+- Refine mixed touch and controller input and show the build in pause. Advance offline cache to v64.
+
 ## v2.14.2
 
 - Display floating damage as a negative number without a unit suffix. Advance offline cache to v63.

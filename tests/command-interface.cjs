@@ -28,9 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.14.2 | BUILD 0064');
+assert.equal($('titleBuild').textContent,'v2.14.3 | BUILD 0065');
+assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v63');
+assert.equal($('settingsCache').textContent,'v64');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -80,24 +81,24 @@ vm.runInContext(`
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2142-ipad-v63');
+      assert.equal(name,'iron-orbit-2143-ipad-v64');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js']) {
-    const url = scope+path+'?v=2.14.2';
+    const url = scope+path+'?v=2.14.3';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
     assert.equal(await pending,cached.get(url));
     let oldIntercepted = false;
-    listeners.fetch({request:{url:scope+path+'?v=2.14.1',method:'GET'},
+    listeners.fetch({request:{url:scope+path+'?v=2.14.2',method:'GET'},
       respondWith(){oldIntercepted=true;}});
     assert.equal(oldIntercepted,false);
   }
   assert.equal(deleted.length,0,'install leaves previous cache available');
   await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
-  assert.ok(deleted.includes('iron-orbit-2141-ipad-v62'));
+  assert.ok(deleted.includes('iron-orbit-2142-ipad-v63'));
   console.log('Title gating, controller start, focus restoration and mocked offline upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
