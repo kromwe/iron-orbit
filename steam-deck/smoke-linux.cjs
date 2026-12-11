@@ -89,7 +89,7 @@ async function launch(home, check) {
   try {
     let checkpoint;
     await launch(home, async(evalIn, click) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.14.5')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.14.6')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
       await click('#titleStart');
@@ -100,7 +100,6 @@ async function launch(home, check) {
       const deploy = async mode => {
         await click('#newSetup');
         await click('[data-command-mode="'+mode+'"]');
-        await click('#confirmChassis');
         await click('#new');
       };
       await evalIn("$('menuMusicVolume').value=36; $('menuMusicVolume').dispatchEvent(new Event('input'))");

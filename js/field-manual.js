@@ -93,7 +93,7 @@ function manualAtmosphere() {
 
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
-    <li>Choose Campaign or Arcade. Pick your chassis and deploy. New runs start at Normal and progress to Hard as battles advance.</li>
+    <li>Choose Campaign or Arcade. Browse chassis with the left stick, D-pad, LB/RB, or the touch arrows and thumbnails. Choose Deploy to launch. Use A, B, or Skip to bypass the launch sequence. New runs start at Normal and progress to Hard as battles advance.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
@@ -144,7 +144,7 @@ const fieldManualSections = [
   ])],
   ['Settings and Development Mode', () => manualParagraphs([
     'Music Volume controls the soundtrack in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible. Lunar Frontier, Ruined City and Volcanic have their own battle tracks.',
-    'In setup, use B or Escape to go back. On a touchscreen, tap the operation, chassis or deployment heading to return to the previous screen.',
+    'In setup, use B or Escape to go back. On a touchscreen, tap the operation or chassis heading to return to the previous screen.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
     'The setting is stored on this device. New Arcade runs and campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]

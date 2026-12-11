@@ -96,7 +96,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.14.5') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.14.6') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -112,10 +112,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.14.5')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.14.5')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.14.6')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.14.6')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.14.5') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.14.6') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -124,15 +124,13 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
     linear-gradient(90deg,#7ae6d2 0 var(--armour,0%),#244352 var(--armour,0%) 100%);
 }
 #commandChassis .command-footer{justify-content:end}
-#commandDeploy{text-align:center}
-#commandDeploy .command-deploy-footer{justify-content:center}
-#menu #commandDeploy #new{
+#commandChassis .command-deploy-footer{justify-content:center}
+#menu #commandChassis #new{
   background:none;border-color:transparent;color:#e9f8ff;text-shadow:0 1px 17px #59baff;text-align:center;
   font-size:clamp(17px,2.1vw,25px);letter-spacing:.22em;
 }
-#commandDeploy #new span{
-  display:inline-grid;place-items:center;width:1.45em;height:1.45em;border:1px solid currentColor;border-radius:50%;
-  letter-spacing:0;margin-right:.33em;
+#commandChassis #new span{
+  letter-spacing:0;margin-right:.28em;
 }
 #fieldManual{background:linear-gradient(145deg,#0e2637,#081421);border-color:#4d8799;border-radius:0}
 #fieldManual h2,#fieldManual h3,#commandSettings label{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -154,3 +152,69 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#bfebf3;
 }
 .build-details dd{margin:0;overflow-wrap:anywhere}
+
+/* Lighting uses small composited overlays over the existing art. */
+.title-carrier::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 75%,#ffc06a74,transparent 3.5%),
+    radial-gradient(circle at 53% 70%,#ff9a4455,transparent 4%);
+  animation:engine-glow 5s ease-in-out infinite alternate;
+}
+@keyframes engine-glow{from{opacity:.24}to{opacity:.7}}
+@keyframes instrument-sweep{from{translate:0 -115%}to{translate:0 115%}}
+.command-viewport::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent 43%,#79e6fa14 50%,transparent 56%);
+  animation:instrument-sweep 7s linear infinite;
+}
+.command-viewport::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 13% 82%,#8aedff,transparent 1.7%),
+    radial-gradient(circle at 86% 15%,#ffe0a4,transparent 1.4%);
+  animation:engine-glow 3s ease-in-out infinite alternate;
+}
+#menu #commandMode [data-command-mode]{
+  transition:border-color .2s,box-shadow .2s,background-size .25s;
+  box-shadow:inset 0 -25px 35px #050e1980;
+}
+#menu #commandMode [data-command-mode]:is(:hover,:focus-visible,[aria-pressed=true]){
+  border-color:#ebbc73;box-shadow:inset 0 0 22px #ecaa415c,0 0 10px #8fd6db42;
+}
+#menu #commandChassis{gap:10px;padding:clamp(14px,2.8vw,32px)}
+#commandChassis .command-hangar{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+#commandChassis .hangar-viewport{position:relative}
+#commandChassis .hangar-viewport canvas{max-height:43vh;animation:hangar-idle 4s ease-in-out infinite alternate}
+#commandChassis .hangar-viewport::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 48% 72%,#9de6eb64,transparent 45%);
+  animation:hangar-steam 10s ease-out infinite;
+}
+@keyframes hangar-idle{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@keyframes hangar-steam{0%,76%,100%{opacity:0}82%{opacity:.54}98%{opacity:0;transform:translateY(-9%)}}
+#hangarThumbnails{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#menu #hangarThumbnails button{
+  min-width:0;padding:3px;text-align:center;background:linear-gradient(#163247,#0b1721);
+}
+#hangarThumbnails img{width:100%;height:clamp(28px,6vh,54px);object-fit:contain;display:block}
+#menu #hangarThumbnails button[aria-pressed=true]{border-color:#ebbc73;background:#273242}
+#deploymentSequence{
+  position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;
+  gap:8px;text-align:center;background:#16090dcc;color:#ffe3b8;font:700 16px monospace;
+  animation:command-arrival .22s ease-out;
+}
+#deploymentSequence[hidden]{display:none}
+.deploying .hangar-viewport::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 12%,#ff764bb8,transparent 60%);
+  animation:engine-glow .9s ease-in-out infinite alternate;
+}
+@media(max-width:650px){
+  #commandChassis .command-hangar{grid-template-columns:minmax(0,1fr)}
+  #commandChassis .hangar-viewport canvas{max-height:26vh}
+}
+@media(prefers-reduced-motion:reduce){
+  .title-carrier::after,.command-viewport::before,.command-viewport::after,
+  #commandChassis .hangar-viewport::after,#commandChassis .hangar-viewport canvas,
+  .deploying .hangar-viewport::before,#deploymentSequence{animation:none}
+  #menu #commandMode [data-command-mode]{transition:none}
+}
