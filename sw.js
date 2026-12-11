@@ -61,7 +61,7 @@ const PREVIOUS_CACHES = [
 const RELEASE = '2.14.4';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-pV0cBUXgj0dBSBXpfk/oLjwykVFIHgZ0p9QmwQSFD4Q=',
+  './index.html': 'sha256-1NgTML97ReZ9JXCLmRB24BGpKFQVuR/dUfZD8j4fBxI=',
   './manifest.webmanifest': 'sha256-Ut2Rr4SCLHikdHl5PZOa/O+K3JWeNA8pszRaI9NCYjY=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -191,7 +191,7 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-pnxFTdar59sC3Dj59qZ3UINhxTpex/L9JH0X6D3UCuE=',
   './css/command.css': 'sha256-3zczAtkOsPWeugdiB+T4piKW99xhTFPO5LLuxuLwmVg=',
-  './js/config.js': 'sha256-KJn2Hj1x5u/LYN0ssX83cKCcF+MJQa3eGdm0Oa+Kw10=',
+  './js/config.js': 'sha256-jPNriyQ1+D9gU0ewItKbROJxkZCGWwdrnaNjFzciBRw=',
   './js/story.js': 'sha256-FtYKBGIvVgIrg1MeqtOC4tejxEws7XRkffC/0oXIfHo=',
   './js/storage.js': 'sha256-b6ndUUwBoqCzx+461YSyl0qLMI5xUzoE54j/l1Cvrk0=',
   './js/collision.js': 'sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU=',
