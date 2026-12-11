@@ -1054,3 +1054,11 @@ body:has(#match:not([hidden])) main{padding:0}
   padding:7px;background:#06121bea;color:#d2f5ff;border:1px solid #527e91;
   font:10px/1.15 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;
 }
+
+#inputDiagnostics{
+  top:max(66px,calc(env(safe-area-inset-top) + 62px));z-index:40;
+  width:min(450px,calc(100% - 20px));max-height:64dvh;
+  font:700 11px/1.22 ui-monospace,monospace;
+  color:#deffff;background:#071421f5;border:1px solid #83cddb;
+}
+#match:has(#result:not([hidden])) #inputDiagnostics{visibility:hidden}

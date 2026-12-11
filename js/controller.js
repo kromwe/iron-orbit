@@ -5,9 +5,27 @@ const gamepadRepeatDelay = 290;
 const gamepadRepeatInterval = 115;
 
 const inputHistory = [];
-let inputDiagnosticsEnabled = false;
+let inputDiagnosticsEnabled = true;
 let inputDiagnosticsPending = false;
 let inputDiagnosticsContext = '';
+const inputPoll = {count:0,last:null,pad:null,state:null,status:'waiting for polling'};
+let lastFireDiagnostic = '—';
+
+function describeInputPoll(status, pad = null, state = null) {
+  if (!inputDiagnosticsEnabled || !inMatch) return;
+  inputPoll.pad = pad;
+  inputPoll.state = state;
+  if (inputPoll.status === status) return;
+  inputPoll.status = status;
+  recordInputDiagnostic('poll: ' + status);
+}
+
+function recordFireDiagnostic(message) {
+  if (!inputDiagnosticsEnabled || !inMatch) return;
+  lastFireDiagnostic = message;
+  recordInputDiagnostic(message);
+}
+
 const gamepadButtonNames = ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','Up','Down','Left','Right','Guide'];
 
 function diagnosticTarget(node) {
@@ -26,8 +44,24 @@ function refreshInputDiagnostics() {
     const context = diagnosticTarget(scope) + ' / ' + controllerContext(scope);
     const focus = diagnosticTarget(document.activeElement);
     const ordnance = $('weaponIntel').hidden ? 'closed' : weaponIntelPinned ? 'pinned' : 'open';
-    $('inputDiagnostics').textContent =
-      ['INPUT DIAGNOSTICS · ms since launch', context, 'Focus ' + focus + ' · Ordnance ' + ordnance, ...inputHistory].join('\n');
+    const overlay = $('inputDiagnostics');
+    const {pad,state,count,last,status} = inputPoll;
+    const held = pad ? Array.from(pad.buttons, (button,index) =>
+      button.pressed || button.value > .5 ? gamepadButtonNames[index] || String(index) : '').filter(Boolean) : [];
+    const raw = pad ? Array.from(pad.axes, value => value.toFixed(2)).join(' / ') : '—';
+    const age = last === null ? '—' : Math.round(performance.now() - last) + ' ms ago';
+    const text = [
+      'INPUT DIAGNOSTICS · newest events first',
+      pad ? 'Connected · ' + (pad.mapping || 'unmapped') + ' · index ' + pad.index : 'Disconnected / unavailable',
+      'Poll #' + count + ' · ' + age + ' · ' + status,
+      'Buttons ' + (held.join(' ') || 'none') + ' · Raw axes ' + raw,
+      context + ' · armed B/L/R ' + [state?.armed,state?.leftArmed,state?.rightArmed].map(value => value ? '1' : '0').join('/'),
+      'Focus ' + focus + ' · Ordnance ' + ordnance,
+      'Combat lock: ' + (combatInputLock() || 'none'),
+      'Last Fire: ' + lastFireDiagnostic,
+      ...inputHistory.slice(-18).reverse()
+    ].join('\n');
+    if (overlay.textContent !== text) overlay.textContent = text;
   });
 }
 
@@ -40,13 +74,17 @@ function recordInputDiagnostic(message) {
 
 function bindInputDiagnostics() {
   const toggle = $('inputDiagnosticsToggle');
-  toggle.addEventListener('change', () => {
+  const apply = () => {
     inputDiagnosticsEnabled = toggle.checked;
     inputHistory.length = 0;
     inputDiagnosticsContext = '';
+    lastFireDiagnostic = '—';
     $('inputDiagnostics').hidden = !inputDiagnosticsEnabled;
     refreshInputDiagnostics();
-  });
+  };
+  toggle.addEventListener('change',apply);
+  apply();
+  setInterval(() => {if (inMatch) refreshInputDiagnostics();},200);
   for (const type of ['keydown','keyup','pointerdown','pointerup','pointercancel','click','focusin','focusout']) {
     document.addEventListener(type, event => {
       if (!inputDiagnosticsEnabled || !inMatch || event.repeat) return;
@@ -59,7 +97,7 @@ function bindInputDiagnostics() {
 
 function bindGamepad() {
   bindInputDiagnostics();
-  if (!navigator.getGamepads) return;
+  if (!navigator.getGamepads) {inputPoll.status = 'Gamepad API unavailable';return;}
   const state = {index:null, armed:false, buttons:[], repeatKey:'', nextRepeat:0, nextAim:0};
   let sawController = false;
   const relinquish = () => document.documentElement.classList.remove('controller-active');
@@ -77,16 +115,32 @@ function bindGamepad() {
     requestAnimationFrame(poll);
     if (document.hidden || !document.hasFocus()) {
       reset();
+      describeInputPoll(document.hidden ? 'page hidden' : 'window unfocused',inputPoll.pad,state);
       return;
     }
-    const pads = Array.from(navigator.getGamepads()).filter(pad => pad?.connected && pad.mapping === 'standard');
+    let connected;
+    try {
+      connected = Array.from(navigator.getGamepads()).filter(pad => pad?.connected);
+      if (inputDiagnosticsEnabled && inMatch) {
+        inputPoll.last = now;
+        inputPoll.count++;
+      }
+    } catch (error) {
+      reset();
+      describeInputPoll('Gamepad API ' + (error.name || 'error'));
+      return;
+    }
+    const pads = connected.filter(pad => pad.mapping === 'standard');
     const pad = pads.find(item => item.index === state.index) || pads[0];
     if (!pad || state.index !== pad.index || state.id !== pad.id) {
       state.index = pad?.index;
       state.id = pad?.id;
       reset();
     }
-    if (!pad) return;
+    if (!pad) {
+      describeInputPoll(connected.length ? 'unsupported mapping' : 'no gamepad',connected[0],state);
+      return;
+    }
     const buttons = Array.from(pad.buttons, button => button.pressed || button.value > .5);
     const axis = index => {
       const value = pad.axes[index] || 0;
@@ -141,8 +195,12 @@ function bindGamepad() {
       state.repeatKey = '';
       state.nextAim = 0;
       state.reticle = null;
+      describeInputPoll(state.armed ? 'buttons armed' : 'waiting for button release',pad,state);
+      if (inMatch && scope === $('combatConsole') && buttons[0] && !previous[0])
+        recordFireDiagnostic('A rejected: waiting for button release');
       return;
     }
+    describeInputPoll(!state.leftArmed || !state.rightArmed ? 'waiting for neutral stick' : 'polling',pad,state);
     const inHangar = scope === $('commandChassis');
     if (inHangar && Math.abs(reticle) < .30) state.hangarDirection = 0;
     if (!reticle || context !== 'orbital') state.reticle = null;
@@ -210,10 +268,22 @@ function controllerScope() {
     (!$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
 }
 
+function combatInputLock() {
+  if (!inMatch) return 'outside battle';
+  if (paused) return 'paused';
+  if (busy) return 'attack or turn in progress';
+  if (over) return 'battle over';
+  if (windWarning) return 'atmospheric briefing';
+  if (battlePresentationActive()) return 'battle presentation';
+  if (!units[turn]) return 'no active unit';
+  if (units[turn].ai) return 'AI turn';
+  return '';
+}
+
 function controllerContext(scope) {
   if (scope !== $('combatConsole')) return 'menu';
   if (!$('weaponIntel').hidden && weaponIntelPinned) return 'intel';
-  if (paused || busy || over || windWarning || battlePresentationActive() || !units[turn] || units[turn].ai) return 'locked';
+  if (combatInputLock()) return 'locked';
   if (orbitalAim) return 'orbital';
   return 'combat';
 }
@@ -297,7 +367,10 @@ function controllerButton(button,scope,context) {
     else if (scope === $('combatConsole')) openPause();
     return;
   }
-  if (context === 'locked') return;
+  if (context === 'locked') {
+    if (button === 0) recordFireDiagnostic('A rejected: ' + combatInputLock());
+    return;
+  }
   if (context === 'orbital') {
     if (button === 0) {
       if (document.activeElement === $('orbitalContacts') && !$('orbitalContacts').hidden) {
@@ -311,6 +384,7 @@ function controllerButton(button,scope,context) {
   }
   if (context === 'intel') {
     if (button === 2) closeWeaponIntel(true);
+    if (button === 0) recordFireDiagnostic('A rejected: ordnance pinned');
     return;
   }
   if (context === 'combat') {

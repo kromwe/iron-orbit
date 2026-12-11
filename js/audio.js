@@ -5,10 +5,10 @@ let audio;
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.14.6',
-  lunar:'./assets/audio/lunar.wav?v=2.14.6',
-  urban:'./assets/audio/urban.wav?v=2.14.6',
-  volcanic:'./assets/audio/volcanic.wav?v=2.14.6',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.14.7',
+  lunar:'./assets/audio/lunar.wav?v=2.14.7',
+  urban:'./assets/audio/urban.wav?v=2.14.7',
+  volcanic:'./assets/audio/volcanic.wav?v=2.14.7',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {lunar:'lunar', urban:'urban', volcanic:'volcanic'};

@@ -69,7 +69,7 @@ run(read('js/audio.js'));
   assert.equal(sources[0].stopTime,10.45);
   assert.deepEqual(parameters[2].ramp,[1,10.45]);
   run("selectBattleSoundtrack('Ruined city')");
-  assert.ok(fetches.at(-1).endsWith('/urban.wav?v=2.14.6'));
+  assert.ok(fetches.at(-1).endsWith('/urban.wav?v=2.14.7'));
   run("selectBattleSoundtrack('Volcanic')");
   releaseUrban();
   await run('themeLoading');

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.14.7
+
+- Show live input diagnostics by default and replace the deployment popup with a short automatic fade. Advance offline cache to v68.
+
 ## v2.14.6
 
 - Add chassis browsing and a skippable hangar launch sequence. Refine the existing title and command artwork with lighting effects.

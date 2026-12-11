@@ -71,17 +71,29 @@ function shotBlockedForMissionSeat() {
   return typeof missionState !== 'undefined' && missionState && turn !== 0;
 }
 
+function fireBlockReason(unit, slot) {
+  if (paused) return 'paused';
+  if (busy) return 'attack in progress';
+  if (windWarning) return 'atmospheric briefing';
+  if (over) return 'battle over';
+  if (orbitalAim) return 'orbital targeting';
+  if (!(unit?.hp > 0)) return 'no surviving pilot';
+  if (!(unit.power >= minimumFiringPower)) return 'power below minimum';
+  if (shotBlockedForMissionSeat()) return 'fortress turn';
+  if (!weaponAvailable(unit, slot)) return 'weapon unavailable';
+  return '';
+}
+
 function canFireWeapon(unit, slot) {
-  return !paused && !busy && !windWarning && !over && !orbitalAim && unit?.hp > 0 &&
-    unit.power >= minimumFiringPower && !shotBlockedForMissionSeat() && weaponAvailable(unit, slot);
+  return !fireBlockReason(unit, slot);
 }
 
 function fire(w = +$('weapon').value) {
   const u = units[turn];
-  const allowed = canFireWeapon(u,w);
-  if (typeof recordInputDiagnostic === 'function') recordInputDiagnostic(
-    'fire slot ' + (w + 1) + (allowed ? ' accepted' : ' blocked'));
-  if (!allowed) return;
+  const reason = fireBlockReason(u,w);
+  if (typeof recordFireDiagnostic === 'function') recordFireDiagnostic(
+    'fire slot ' + (w + 1) + (reason ? ' rejected: ' + reason : ' accepted'));
+  if (reason) return;
 
   orbitalAim = null;
   orbitalAttack = {attacker: u, hit: 0};
