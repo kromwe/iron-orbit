@@ -179,30 +179,36 @@ function finish() {
   busy = false;
   const attacker = units[turn];
   if (isFortressBattle()) settleFortressAttack();
-  const alive = units.filter(unit => unit.hp > 0);
-  const outcome = isFortressBattle() ? missionOutcome() : null;
-  if (outcome === 'victory' || outcome === 'defeat') {
-    if (outcome === 'victory' && !over) startFortressVictory();
-    over = true;
-    notice = outcome === 'victory' ? 'Command center destroyed' : 'Combat unit destroyed';
-  } else if (alive.length <= 1) {
-    over = true;
-    const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
-    notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
-  } else if ((mode === 'campaign' || mode === 'arcade') && units[0].hp <= 0) {
-    over = true;
-    notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
-  } else {
+  let salvageOwner = attacker;
+  let alive, outcome;
+  do {
+    alive = units.filter(unit => unit.hp > 0);
+    outcome = isFortressBattle() ? missionOutcome() : null;
+    if (outcome === 'victory' || outcome === 'defeat') {
+      if (outcome === 'victory' && !over) startFortressVictory();
+      over = true;
+      notice = outcome === 'victory' ? 'Command center destroyed' : 'Combat unit destroyed';
+    } else if (alive.length <= 1) {
+      over = true;
+      const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
+      notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
+    } else if ((mode === 'campaign' || mode === 'arcade') && units[0].hp <= 0) {
+      over = true;
+      notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
+    }
+    if (over) break;
+    resolveBattleSalvage(salvageOwner);
     const previous = turn;
     do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
     if (turn <= previous) {
       combatRound++;
       completeWindRound();
     }
-  }
+    salvageOwner = applyGroundHazards();
+  } while (units[turn].hp <= 0);
   if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
   if (over && outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
-  resolveBattleSalvage(attacker);
+  resolveBattleSalvage(salvageOwner);
   flushSystemsWarning();
   if (over) {
     orbitalAim = null;

@@ -825,3 +825,22 @@ run(`{
   assert.equal(scavengerQueue.length,0);
 }`);
 console.log('Fortress shields, attack ordering and exclusions passed for Missile Swarm.');
+
+
+run(`{
+  setBattle();
+  restoreGroundHazards();
+  const base=fortressHP('command');
+  placeGroundHazard('Inferno Shell',units[1].x,ground(units[1].x));
+  finish();
+  assert.equal(turn,1);
+  assert.equal(units[1].hp,1);
+  assert.equal(fortressHP('command'),base);
+  placeGroundHazard('Inferno Shell',units[0].x,ground(units[0].x));
+  units[0].hp=8;
+  finish();
+  assert.equal(over,true);
+  assert.equal(missionOutcome(),'defeat');
+  assert.equal(scavengerQueue.length,0);
+}`);
+console.log('Fortress hazard damage excludes structures and the synthetic defense seat and resolves player defeat.');

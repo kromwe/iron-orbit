@@ -444,3 +444,53 @@ for(let t=0;t<types.length;t++){
 `);
 console.log('Missile Swarm stagger, wind and gravity flight, multiple craters, one attack, recovery ordering and checkpoint migration passed.');
 console.log('All six Signature capacities, legacy clamping, scar checkpoint serialization, and bounded salvage refills passed.');
+
+
+run(`
+for (const [name,kind,damage,rounds] of [
+  ['Inferno Shell','incendiary',8,2], ['Ion Lance','thermal',6,2],
+  ['Arc Disruptor','electrical',5,2], ['Gravity Implosion','gravitational',5,2],
+  ['Seismic Bomb','seismic',6,1]
+]) {
+  reset(); combatRound=1; restoreGroundHazards();
+  units[0].x=650;
+  placeGroundHazard(name,650,400);
+  placeGroundHazard(name,651,400);
+  assert.equal(groundHazards[0].kind,kind);
+  applyGroundHazards();
+  assert.equal(units[0].hp,300);
+  for(let r=1;r<=rounds;r++){
+    turn=1;combatRound=r;applyGroundHazards();applyGroundHazards();
+    assert.equal(units[1].hp,300-r*damage);
+    turn=3;applyGroundHazards();
+    assert.equal(units[3].hp,300);
+    turn=0;combatRound=r+1;applyGroundHazards();
+    assert.equal(units[0].hp,300-r*damage);
+  }
+  assert.equal(groundHazards.length,0);
+}
+reset();combatRound=1;restoreGroundHazards();
+units=units.slice(0,2);
+restoreGroundHazards();
+placeGroundHazard('Inferno Shell',650,400);
+units[1].hp=8;
+enemyAim=null; fortressAiming=null; salvageRandom=()=>.99;
+finish();
+assert.equal(over,true);
+assert.equal(units[1].hp,0);
+assert.equal(scavengerQueue[0].pilot,0);
+assert.equal(scavengerQueue[0].route.length,1);
+reset();combatRound=1;restoreGroundHazards();
+placeGroundHazard('Ion Lance',650,400);
+const hazardSave=JSON.parse(JSON.stringify(checkpoint()));
+assert.ok(applyCheckpoint({state:hazardSave,raw:JSON.stringify(hazardSave)}));
+assert.equal(groundHazards.length,1);
+turn=1;applyGroundHazards();
+assert.equal(units[1].hp,294);
+units[1].x=800;combatRound++;applyGroundHazards();
+assert.equal(units[1].hp,294);
+delete hazardSave.groundHazards;
+assert.ok(applyCheckpoint({state:hazardSave,raw:JSON.stringify(hazardSave)}));
+assert.equal(groundHazards.length,0);
+`);
+console.log('Five hazard profiles, turn boundaries, overlap, movement, expiration, victory salvage and checkpoint migration passed.');

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.15.3.3 — Hazardous Terrain
+
+- Add five ground hazards that damage units when their turns begin. Save active zones in checkpoints and retain crater damage after zones expire. Expand title battle placement across the visible planet. Advance offline cache to v78.
+
 ## v2.15.3.2.1 — Ammunition, Hangar and Title Effects
 
 - Correct Inferno Shell capacity, match hangar weapon categories to the HUD, and vary the timing and placement of planetary battle effects. Advance offline cache to v77.

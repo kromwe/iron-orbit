@@ -283,3 +283,151 @@ function drawWeaponTerrainScars(scorch) {
   g.restore();
 }
 
+
+
+const hazardProfiles = {
+  incendiary: {damage:8, rounds:2, radius:58, label:'Incendiary'},
+  thermal: {damage:6, rounds:2, radius:34, label:'Thermal'},
+  electrical: {damage:5, rounds:2, radius:48, label:'Electrical'},
+  gravitational: {damage:5, rounds:2, radius:46, label:'Gravitational'},
+  seismic: {damage:6, rounds:1, radius:62, label:'Seismic'}
+};
+const weaponHazards = {
+  'Inferno Shell':'incendiary', 'Ion Lance':'thermal', 'Arc Disruptor':'electrical',
+  'Gravity Implosion':'gravitational', 'Seismic Bomb':'seismic'
+};
+const maxGroundHazards = 24;
+let groundHazards = [];
+let lastHazardTurn = -1;
+let hazardVisualTick = 0;
+
+function hazardTurn() {
+  return combatRound * units.length + turn;
+}
+
+function placeGroundHazard(name, x, y) {
+  const kind = weaponHazards[name];
+  if (!kind || x < 0 || x >= W || ground(x) - y > 86) return;
+  const start = hazardTurn();
+  if (groundHazards.length >= maxGroundHazards) groundHazards.shift();
+  groundHazards.push({kind, x, owner:turn, start, end:start + hazardProfiles[kind].rounds * units.length});
+}
+
+function restoreGroundHazards(saved) {
+  const now = hazardTurn();
+  hazardVisualTick = 0;
+  lastHazardTurn = now;
+  groundHazards = Array.isArray(saved) ? saved.slice(-maxGroundHazards).filter(h =>
+    h && Object.hasOwn(hazardProfiles,h.kind) && Number.isFinite(h.x) && h.x >= 0 && h.x < W &&
+    Number.isInteger(h.owner) && h.owner >= 0 && h.owner < units.length &&
+    Number.isInteger(h.start) && Number.isInteger(h.end) && h.start <= now && h.end > now &&
+    h.end - h.start === hazardProfiles[h.kind].rounds * units.length) : [];
+}
+
+function applyGroundHazards() {
+  if (!groundHazards.length) return;
+  const now = hazardTurn();
+  if (now <= lastHazardTurn) return;
+  lastHazardTurn = now;
+  const unit = units[turn];
+  const active = new Map();
+  // One hit per type. The closest center wins, with the newest zone breaking ties.
+  for (const hazard of groundHazards) {
+    if (hazard.start >= now || hazard.end < now) continue;
+    const distance = Math.abs(unit.x - hazard.x);
+    const previous = active.get(hazard.kind);
+    if (distance <= hazardProfiles[hazard.kind].radius &&
+        (!previous || distance <= Math.abs(unit.x - previous.x))) active.set(hazard.kind,hazard);
+  }
+  groundHazards = groundHazards.filter(hazard => hazard.end > now);
+  if (isFortressBattle() && turn !== 0) return;
+  for (const hazard of active.values()) {
+    if (unit.hp <= 0) break;
+    const profile = hazardProfiles[hazard.kind];
+    const damage = Math.min(unit.hp,profile.damage);
+    applyMechHitPoints(unit,damage);
+    notice = profile.label + ' terrain · ' + damage + ' damage';
+    damageLabels.push({x:unit.x,y:Math.max(100,ground(unit.x)-120*mechScale(unit)),
+      hit:damage,life:100,color:unit.ai?'#ffc780':playerDamageColor});
+    recordMechHit(unit,hazard.x,damage);
+    if (unit.hp <= 0) return units[hazard.owner];
+  }
+}
+
+function drawGroundHazards() {
+  if (!groundHazards.length) return;
+  const now = hazardTurn();
+  const reduced = windMotionReduced();
+  const air = hasAtmosphericWind(biome);
+  for (const hazard of groundHazards) {
+    const {kind,x,start,end} = hazard;
+    const radius = hazardProfiles[kind].radius;
+    const fade = .26 + .74 * clamp((end - now) / (end - start),0,1);
+    const time = reduced ? 0 : hazardVisualTick;
+    g.save();
+    g.globalAlpha = fade * .7;
+    if (kind === 'thermal' || kind === 'incendiary') {
+      g.strokeStyle = kind === 'thermal' ? '#ff9b46' : '#271910';
+      g.lineWidth = kind === 'thermal' ? 4 : 9;
+      g.beginPath();
+      for (let dx = -radius; dx <= radius; dx += 4) g.lineTo(x+dx,ground(x+dx)+3);
+      g.stroke();
+    }
+    for (let i=0;i<6;i++) {
+      const px=x+radius*(i/3-.83);
+      const y=ground(px);
+      const phase=(time*(.017+i*.003)+hash(x+i))%1;
+      g.globalAlpha=fade*(.42+.4*(1-phase));
+      switch (kind) {
+        case 'incendiary': {
+          const size=15+phase*20;
+          g.drawImage(victoryFireTexture(i%4),px-size/2,y-size,size,size);
+          if (air && !reduced && i%2===0)
+            g.drawImage(cinematicSmokeTexture(i%4),px+wind*phase*380-10,y-phase*34-18,20,21);
+          if (!reduced) {
+            g.fillStyle='#ffb261';
+            g.fillRect(px+phase*8,y-8-phase*24,2,2);
+          }
+          break;
+        }
+        case 'thermal':
+          g.fillStyle=i%2?'#f37434':'#ffcb6f';
+          g.fillRect(px-6,y+3,12,2+phase*3);
+          break;
+        case 'electrical':
+          if (phase > .55 || reduced) {
+            g.strokeStyle='#a9efff';
+            g.beginPath();
+            g.moveTo(px-9,ground(px-9));
+            g.lineTo(px-3,y-14);
+            g.lineTo(px+2,y-7);
+            g.lineTo(px+10,ground(px+10));
+            g.moveTo(px-3,y-14);
+            g.lineTo(px+3,y-21);
+            g.stroke();
+          }
+          break;
+        case 'gravitational':
+          g.strokeStyle='#c9afff';
+          g.beginPath();
+          g.ellipse(px,y-5,6+phase*9,3+phase*4,0,0,Math.PI*2);
+          g.stroke();
+          g.fillStyle=groundPal[biome][4];
+          g.fillRect(px-2,y-9-phase*21,4,3);
+          break;
+        case 'seismic':
+          g.strokeStyle='#281f1b';
+          g.lineWidth=2;
+          g.beginPath();
+          g.moveTo(px-8,ground(px-8)+1);
+          g.lineTo(px,y+7+phase*5);
+          g.lineTo(px+7,ground(px+7)+2);
+          g.stroke();
+          if (air && !reduced && phase<.36)
+            g.drawImage(terrainDustTexture(groundPal[biome][4]),px-10,y-6-phase*24,22,12);
+          break;
+      }
+    }
+    g.restore();
+  }
+}
