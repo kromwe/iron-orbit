@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
   const browser=await chromium.launch({headless:true});
   const errors=[];
   try {
-    for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768}]){
+    for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>errors.push(error.message));
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
@@ -76,9 +76,9 @@ const server=http.createServer((req,res)=>{
       const stages=[
         ['available',()=>page.evaluate(()=>{mode='fortress';resetSupply();updateEmergencyResupplyControl();})],
         ['en-route',()=>page.evaluate(()=>{emergencyResupply={...makeEmergencyResupply(),state:'en-route',authorized:true,travelRounds:2,remainingRounds:2};updateEmergencyResupplyControl();})],
-        ['transport-inbound',()=>page.evaluate(({x,floor,W})=>{emergencyResupply={...makeEmergencyResupply(),state:'transport-inbound',authorized:true,travelRounds:1,transportTicks:45,transportStartX:W+110,transportX:W*.7,transportTargetX:x+108,transportDir:1,podX:x,podY:floor*.35};updateEmergencyResupplyControl();},fixture)],
-        ['refit-in-progress',()=>page.evaluate(({x,floor})=>{emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,travelRounds:1,remainingRounds:1,transportTicks:90,podX:x,podY:floor-22};updateEmergencyResupplyControl();},fixture)],
-        ['refit-complete',()=>page.evaluate(({x,floor})=>{emergencyResupply={...makeEmergencyResupply(),state:'refit-complete',authorized:true,consumed:true,travelRounds:2,transportTicks:112,podX:x,podY:floor-22,recovered:{armour:24,ammunition:[{weapon:'Inferno Shell',rounds:1}],systems:['Targeting computer']}};updateEmergencyResupplyControl();},fixture)],
+        ['transport-inbound',()=>page.evaluate(({x,floor,W})=>{emergencyResupply={...makeEmergencyResupply(),state:'transport-inbound',authorized:true,travelRounds:1,transportTicks:57,transportStartX:W+110,transportX:W*.7,transportTargetX:x+108,transportDir:1,podX:x,podY:floor*.35};updateEmergencyResupplyControl();},fixture)],
+        ['refit-in-progress',()=>page.evaluate(({x,floor})=>{emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,travelRounds:1,remainingRounds:1,transportTicks:90,serviceTicks:48,podX:x,podY:floor-22};updateEmergencyResupplyControl();},fixture)],
+        ['refit-complete',()=>page.evaluate(({x,floor})=>{emergencyResupply={...makeEmergencyResupply(),state:'refit-complete',authorized:true,consumed:true,travelRounds:2,transportTicks:110,serviceTicks:48,podX:x,podY:floor-22,recovered:{armour:24,ammunition:[{weapon:'Inferno Shell',rounds:1}],systems:['Targeting computer']}};updateEmergencyResupplyControl();},fixture)],
       ];
       for(const [name,setStage] of stages){
         await setStage();
@@ -86,6 +86,10 @@ const server=http.createServer((req,res)=>{
           const button=$('resupplyAction'),r=button.getBoundingClientRect(),c=$('combatConsole').getBoundingClientRect();
           return {text:$('resupplyState').textContent,detail:$('resupplyDetail').textContent,
             button:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},console:{left:c.left,top:c.top,right:c.right,bottom:c.bottom},
+            flash:getComputedStyle(button).animationName,
+            textFits:['resupplyState','resupplyDetail'].every(id=>$(id).scrollWidth<=$(id).clientWidth),
+            scale:31*refitCraftScale(units[0]),
+            mechHeight:mechSpriteHeight*mechScale(units[0]),
             fireLeft:$('fire').getBoundingClientRect().left,
             sameSize:r.width===$('fire').getBoundingClientRect().width&&r.height===$('fire').getBoundingClientRect().height,
             battleHidden:$('match').hidden};
@@ -94,18 +98,33 @@ const server=http.createServer((req,res)=>{
           name+' control fully inside '+size.width+'x'+size.height+' '+JSON.stringify(state));
         assert.ok(state.button.left>=state.console.left&&state.button.right<=state.console.right&&
           state.button.top>=state.console.top&&state.button.bottom<=state.console.bottom,'control remains inside existing console');
-        assert.ok(state.sameSize&&state.button.right<=state.fireLeft,'matched controls sit side by side');
+        assert.ok(state.sameSize&&Math.abs(state.fireLeft-state.button.right-6)<.1,'matched controls sit side by side');
+        assert.ok(state.textFits,'status and countdown fit without horizontal clipping');
+        assert.equal(state.flash,name==='available'?'resupply-ready':'none');
+        assert.ok(state.scale/state.mechHeight>=.4&&state.scale/state.mechHeight<=.5);
+        if(name==='en-route')assert.deepEqual([state.text,state.detail],['EN ROUTE','2 ROUNDS']);
+        if(name==='available'){
+          await page.emulateMedia({reducedMotion:'reduce'});
+          assert.equal(await page.locator('#resupplyAction').evaluate(el=>getComputedStyle(el).animationName),'none');
+          await page.emulateMedia({reducedMotion:'no-preference'});
+        }
         assert.ok(!state.battleHidden,'combat remains visible');
         await page.screenshot({path:path.join(output,`${name}-${size.width}x${size.height}.png`)});
       }
       if(size.width===1280&&size.height===800){
-        await page.evaluate(()=>{biome=Object.keys(environmentDefinitions).find(name=>environmentDefinitions[name].atmosphere==='vacuum');wind=0;hud();emergencyResupply={...makeEmergencyResupply(),state:'transport-inbound',authorized:true,travelRounds:1,transportTicks:45,transportStartX:W+110,transportX:W*.7,transportTargetX:fixtureX()+108,transportDir:1,podX:fixtureX(),podY:ground(fixtureX())*.35};updateEmergencyResupplyControl();});
+        await page.evaluate(()=>{biome=Object.keys(environmentDefinitions).find(name=>environmentDefinitions[name].atmosphere==='vacuum');wind=0;hud();emergencyResupply={...makeEmergencyResupply(),state:'transport-inbound',authorized:true,travelRounds:1,transportTicks:57,transportStartX:W+110,transportX:W*.7,transportTargetX:fixtureX()+108,transportDir:1,podX:fixtureX(),podY:ground(fixtureX())*.35};updateEmergencyResupplyControl();});
         assert.equal(await page.evaluate(()=>wind),0,'airless resupply deployment preserves vacuum wind');
         await page.screenshot({path:path.join(output,'transport-inbound-vacuum-1280x800.png')});
+      }
+      if(size.width===1280&&size.height===800){
+        for(const [name,setStage] of stages.slice(3)){
+          await setStage();
+          await page.screenshot({path:path.join(output,name+'-vacuum-1280x800.png')});
+        }
       }
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    console.log('Emergency resupply HUD stages rendered and fit all four supported viewports; captured 21 isolated Chromium screenshots, including vacuum delivery.');
+    console.log('ER-81 stages and console validated at five viewports; captured 28 screenshots including three vacuum stages.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
