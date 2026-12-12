@@ -18,26 +18,29 @@ const {chromium} = require('playwright');
     await page.waitForFunction(() => inMatch && environmentArt.Desert?.ready);
     const result = await page.evaluate(() => {
       paused = true;
+      terrain = Array(W).fill(400);
       const differences = (a,b) => a.reduce((sum,value,i)=>sum+(value!==b[i]),0);
       const snap = (x, y, width, height) => {
         draw();
-        return g.getImageData(x, y, width, height).data;
+        const scale = g.getTransform().a;
+        return g.getImageData(Math.round(x * scale), Math.round(y * scale),
+          Math.round(width * scale), Math.round(height * scale)).data;
       };
       impact({x:350,y:ground(350),w:0,slot:0});
       [640,655,671,685,705,718].forEach(x => impact({x,y:ground(x),w:5,slot:4}));
       const terrainMarks = terrainScarsFor(terrain).map(scar=>scar.slice());
       const visuals = effects.slice();
       effects = [];
-      const mortarBase = snap(276,250,144,120);
-      const swarmBase = snap(586,245,192,145);
+      const mortarBase = snap(265,320,170,115);
+      const swarmBase = snap(570,300,210,145);
       effects = visuals;
       effects.forEach((effect,i)=>{effect.age = 6 + i * 3});
-      const mortarLayer = differences(mortarBase,snap(276,250,144,120));
-      const swarmLayer = differences(swarmBase,snap(586,245,192,145));
+      const mortarLayer = differences(mortarBase,snap(265,320,170,115));
+      const swarmLayer = differences(swarmBase,snap(570,300,210,145));
       effects = [];
-      const before = snap(280,335,490,180);
+      const before = snap(275,375,500,90);
       restoreTerrainScars(terrain,[]);
-      const persistentLayer = differences(before,snap(280,335,490,180));
+      const persistentLayer = differences(before,snap(275,375,500,90));
       restoreTerrainScars(terrain,terrainMarks);
       effects = visuals;
       for (let i=0;i<4;i++) draw();
