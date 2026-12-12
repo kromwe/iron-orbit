@@ -13,15 +13,17 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      - name: Verify JavaScript syntax
+        run: |
+          for path in js/*.js sw.js tests/{collision-terrain,tactical-ai,weapon-profiles,combat-profiles,battlefield-salvage,fortress-assault,release-integrity}.cjs; do node --check "$path" || exit 1; done
       - name: Verify release digests against all repository bytes
         run: |
-          node tools/dev.cjs hashes
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-      - name: Run targeted groups
+      - name: Verify collision fixture and targeted groups
         run: |
+          node tests/collision-terrain.cjs
           node tools/dev.cjs test weapons
           node tools/dev.cjs test campaign
           node tools/dev.cjs test controller
-          node tools/dev.cjs test terrain
