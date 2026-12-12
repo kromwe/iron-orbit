@@ -1,0 +1,37 @@
+name: Targeted terrain and impact validation
+on:
+  push:
+    branches: [codex/verify-v2.15.3.1-impacts]
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Syntax, integrity and targeted Toolkit regressions
+        run: |
+          for path in js/*.js sw.js steam-deck/smoke-linux.cjs; do node --check "$path" || exit 1; done
+          bash -n steam-deck/build-linux.sh
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs test campaign
+          node tools/dev.cjs test controller
+          node tools/dev.cjs test audio
+          node tests/collision-terrain.cjs
+          node tests/tactical-aiming-wind.cjs
+          node tests/desert-environment.cjs
+      - name: Render layered impacts and persistent scars in Chrome
+        run: |
+          mkdir "$RUNNER_TEMP/serve"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/serve/iron-orbit"
+          python3 -m http.server 8122 --directory "$RUNNER_TEMP/serve" > /tmp/iron-orbit-impact-http.log 2>&1 &
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-verify" playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/iron-orbit-verify/node_modules" node tests/verify-impact-layout.cjs
