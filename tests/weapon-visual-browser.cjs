@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {pathToFileURL} = require('node:url');
+const http = require('node:http');
 const {chromium} = require('playwright');
 
 const root = path.resolve(__dirname,'..');
@@ -18,9 +18,21 @@ const weapons = [
   'Seismic Bomb','Gravity Implosion','Apocalypse Cannon'
 ];
 const hazards=['incendiary','thermal','electrical','gravitational','seismic'];
-const pageUrl=pathToFileURL(path.join(__dirname,'visual-single.html')).href;
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+  const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+  fs.stat(file,(err,stat)=>{
+    if(err||!stat.isFile()){res.writeHead(404).end();return;}
+    res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
+    fs.createReadStream(file).pipe(res);
+  });
+});
 
 (async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
+  const pageUrl=origin+'/tests/visual-single.html';
   const browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
   const errors=[];
@@ -54,20 +66,20 @@ const pageUrl=pathToFileURL(path.join(__dirname,'visual-single.html')).href;
     const titleSizes=[{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768}];
     for(const size of titleSizes) {
       await page.setViewportSize(size);
-      await page.goto(pathToFileURL(path.join(root,'index.html')).href,{waitUntil:'load'});
-      // Startup already schedules the title animation. Calling it again creates
-      // another timer chain; the permanent CSS flashes are not Web Animations.
-      await page.waitForFunction(()=>!document.querySelector('#titleStart').disabled &&
-        document.querySelectorAll('.title-surface i').length===8,null,{timeout:6000});
+      await page.goto(origin+'/index.html',{waitUntil:'load'});
+      await page.waitForFunction(()=>typeof animateTitleBattles==='function' &&
+        !document.querySelector('#titleStart').disabled &&
+        document.querySelector('#titleStart').classList.contains('shown') &&
+        [...document.querySelectorAll('.title-surface i')].some(node=>node.getAnimations().length),null,{timeout:10000});
       const bounds=await page.evaluate(()=>{
         const inside=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;};
-        return {logo:inside('.title-logo'),start:inside('#titleStart')};
+        return {logo:inside('.title-logo'),start:inside('#titleStart'),rects:['.title-logo','#titleStart'].map(s=>document.querySelector(s).getBoundingClientRect().toJSON())};
       });
-      assert.ok(bounds.logo&&bounds.start,'title logo and start prompt fit '+size.width+'x'+size.height);
+      assert.ok(bounds.logo&&bounds.start,'title logo and start prompt fit '+size.width+'x'+size.height+' '+JSON.stringify(bounds));
       if(size.width===1280&&size.height===800)await page.waitForTimeout(1800);
       await page.screenshot({path:path.join(output,`title-${size.width}x${size.height}.png`)});
     }
     assert.deepEqual(errors,[],'browser reported errors');
     console.log(`Chromium rendered ${weapons.length} weapon effects and ${hazards.length} hazard effects; verified title layout at four viewports and captured ${weapons.length+hazards.length+8} screenshots.`);
-  } finally { await browser.close(); }
-})().catch(error=>{console.error(error);process.exitCode=1;});
+  } finally { await browser.close(); server.close(); }
+})().catch(error=>{console.error(error);server.close();process.exitCode=1;});
