@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.1.1 · BUILD 0083
+
+- Grouped Resupply and Fire and added the ER-81 Field Refit Craft with a separate 5% landing stabilization repair.
+
 ## v2.15.6.1 · BUILD 0082
 
 - Moved emergency resupply beside Fire and added a DEV-only Fortress Test operation with checkpoint saving disabled.

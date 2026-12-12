@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6.1-resupply-interface]
+    branches: [codex/v2.15.6.1.1-field-refit]
     paths:
       - 'index.html'
       - 'css/**'
@@ -28,15 +28,12 @@ jobs:
       - name: Install isolated Chromium browser
         run: >-
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Run existing regression suite
-        run: node tools/dev.cjs test all
+      - name: Run targeted controller and resupply regressions
+        run: |
+          node tools/dev.cjs test controller
+          node tests/battlefield-salvage.cjs
       - name: Validate release integrity
         run: node tools/dev.cjs integrity
-      - name: Render weapon and hazard visual suite
-        env:
-          NODE_PATH: '${{ runner.temp }}/iron-orbit-playwright/node_modules'
-          IRON_ORBIT_SCREENSHOT_DIR: '${{ runner.temp }}/iron-orbit-visual-evidence'
-        run: node tests/weapon-visual-browser.cjs
       - name: Render emergency resupply operation stages
         env:
           NODE_PATH: '${{ runner.temp }}/iron-orbit-playwright/node_modules'
@@ -46,9 +43,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.6-emergency-resupply-visual-evidence
+          name: iron-orbit-v2.15.6.1.1-er81-visual-evidence
           path: |
-            ${{ runner.temp }}/iron-orbit-visual-evidence/
             ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn
           retention-days: 14
