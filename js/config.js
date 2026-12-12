@@ -135,7 +135,7 @@ const weaponProfiles = Object.fromEntries([
   ['Arc Disruptor','emp-charge','energy','#55e8d5',.9,.5,'Branching electrical discharge','Grouped targets with minimal excavation','Limited reach and reduced crater damage'],
   ['Gravity Implosion','graviton-bomb','siege','#ad9aff',.8,1.1,'Localized gravity well implosion','Clusters or enemies gathered behind cover','Compact affected area and scarce ammunition']
 ].map(([name, slug, style, color, splash, terrain, role, advantage, tradeoff], tone) =>
-  [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
+  [name, {name, slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 const arsenalMechanics = {
   'Burrowing Torpedo': 'burrow',

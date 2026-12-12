@@ -44,6 +44,10 @@ function drawEffectLight(color,x,y,rx,ry) {
 function impactFX(effect) {
   if (effect.mechanic) return drawArsenalImpact(effect);
   if (effect.terrainType) return drawWeaponImpact(effect);
+  if (['Pulse Rifle','Nova Grenade','Ion Lance'].includes(effect.weaponName)) {
+    drawVanguardImpact(effect);
+    return;
+  }
   const {age, life, r, profile, w, cinematic} = effect;
   const t = age / life;
   const style = profile?.style ?? 'energy';
@@ -980,9 +984,61 @@ function drawArsenalImpact(effect) {
   g.restore();
 }
 
+function drawVanguardImpact(effect) {
+  const {weaponName:name,x,y,r,age,life} = effect;
+  const t = age/life;
+  const reduced = windMotionReduced();
+  const pulse = Math.max(0,1-t);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  if (name === 'Pulse Rifle') {
+    const width = r*(.10+t*.34);
+    g.globalAlpha = pulse*.9;
+    drawEffectLight('#74e6ff',x,y,r*.58,width);
+    g.strokeStyle = '#d5fbff';g.lineWidth = 2.3*(1-t)+.5;
+    g.beginPath();g.ellipse(x,y,r*(.18+t*.46),Math.max(2,width*.43),0,0,Math.PI*2);g.stroke();
+  } else if (name === 'Nova Grenade') {
+    const radius = r*(.18+t*1.12);
+    g.globalAlpha = pulse*.84;
+    for(let i=0;i<3;i++) {
+      g.strokeStyle = i===0?'#fff2b7':i===1?'#ffbc58':'#ff7b34';
+      g.lineWidth = 3-i*.55;
+      g.beginPath();g.ellipse(x,y,radius*(1-i*.15),radius*(.56-i*.09),0,0,Math.PI*2);g.stroke();
+    }
+    drawEffectLight('#ff9d45',x,y,radius*.78,radius*.64);
+    if (!reduced && t<.46) {
+      g.globalAlpha = (1-t/.46)*.86;
+      for(let i=0;i<14;i++) {
+        const a=i*Math.PI*2/14 + t*.22;
+        const reach=radius*(.72+hash(x+i)*.48);
+        g.fillStyle=i%3?'#ffce72':'#fff3c2';
+        g.fillRect(x+Math.cos(a)*reach-2,y+Math.sin(a)*reach*.6-2,4,4);
+      }
+    }
+  } else if (name === 'Ion Lance') {
+    g.globalAlpha = pulse*.94;
+    drawEffectLight('#d1a0ff',x,y,r*.32,r*.58);
+    g.strokeStyle = '#fff0ce';g.lineWidth = 3*(1-t)+.7;
+    g.beginPath();g.moveTo(x,y-r*.72);g.lineTo(x,y+r*.22);g.stroke();
+    g.strokeStyle = '#ff813b';g.lineWidth = 2;
+    g.beginPath();g.ellipse(x,y+2,r*(.22+t*.35),r*(.08+t*.11),0,Math.PI,Math.PI*2);g.stroke();
+    if (!reduced && t<.6) {
+      g.globalAlpha = pulse*.78;
+      for(let i=0;i<7;i++) {
+        const a=i*.897+hash(x+i)*.2;
+        const reach=r*(.25+hash(x+i*3)*.48);
+        g.fillStyle=i%2?'#ffd276':'#fff0cd';
+        g.fillRect(x+Math.cos(a)*reach,y+Math.sin(a)*reach*.45,3,2);
+      }
+    }
+  }
+  g.restore();
+}
+
 function drawAmmo(s) {
   if (s.w === missileSwarm.category) return drawSwarmMissile(s);
   const {profile, member} = shotVisuals.get(s);
+  const weaponName = profile.name;
   if (s.mechanic) {
     g.save();
     g.translate(s.x, s.burrowTicks ? ground(s.x) - 2 : s.y);
@@ -1034,7 +1090,31 @@ function drawAmmo(s) {
   } else {
     paintOrdnance(slug, style === 'siege' ? 29 : style === 'shell' ? 20 : 25, 1);
   }
+  drawWeaponProjectileSignature(weaponName,s,profile,length);
   g.restore();
+}
+
+function drawWeaponProjectileSignature(name, shot, profile, length) {
+  const age = shot.age;
+  if (name === 'Pulse Rifle') {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.strokeStyle = '#8ceeff';
+    g.lineWidth = 2.2;
+    g.beginPath();g.moveTo(-length*1.25,0);g.lineTo(-length*.25,0);g.stroke();
+    g.globalAlpha = .68;
+    for (let i=0;i<3;i++) { g.beginPath();g.ellipse(-length*.38,0,4+i*2,2+i*1.5,0,0,Math.PI*2);g.stroke(); }
+    g.restore();
+  } else if (name === 'Nova Grenade') {
+    const pulse = 1 + Math.sin(age*.72)*.12;
+    g.save();g.globalCompositeOperation = 'screen';g.strokeStyle = '#ffd58a';g.fillStyle = '#ff9b42';g.lineWidth = 1.4;
+    g.beginPath();g.arc(0,0,7*pulse,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(0,0,11*pulse,0,Math.PI*2);g.stroke();g.restore();
+  } else if (name === 'Ion Lance') {
+    g.save();g.globalCompositeOperation = 'screen';g.strokeStyle = '#f1d4ff';g.lineWidth = 4;
+    g.beginPath();g.moveTo(-length*1.3,0);g.lineTo(7,0);g.stroke();
+    g.strokeStyle = profile.color;g.lineWidth = 1.4;g.beginPath();g.moveTo(-length,0);g.lineTo(9,0);g.stroke();g.restore();
+  }
 }
 
 function drawWeaponDischarge(visual) {
@@ -1048,6 +1128,25 @@ function drawWeaponDischarge(visual) {
   g.globalAlpha = fade;
   g.strokeStyle = profile.color;
   g.fillStyle = profile.color;
+  if (profile.name === 'Pulse Rifle') {
+    const length = 28*(1-fade)+4;
+    g.globalCompositeOperation = 'screen';g.lineWidth = 5*fade;
+    g.beginPath();g.moveTo(-5,0);g.lineTo(length,0);g.stroke();
+    g.lineWidth = 1.3;g.strokeStyle = '#e7fcff';
+    g.beginPath();g.moveTo(-2,0);g.lineTo(length*.82,0);g.stroke();g.restore();return;
+  }
+  if (profile.name === 'Nova Grenade') {
+    const radius = (7+age*2.3)*fade;
+    g.globalCompositeOperation = 'screen';g.lineWidth = 2*fade;
+    for(let i=0;i<3;i++){g.beginPath();g.ellipse(radius*.25,0,radius*(.45+i*.22),radius*(.20+i*.1),0,0,Math.PI*2);g.stroke();}
+    g.restore();return;
+  }
+  if (profile.name === 'Ion Lance') {
+    g.globalCompositeOperation = 'screen';g.lineWidth = 11*fade;
+    g.beginPath();g.moveTo(0,0);g.lineTo(36*fade,0);g.stroke();
+    g.strokeStyle = '#fff';g.lineWidth = 2*fade;
+    g.beginPath();g.moveTo(0,0);g.lineTo(30*fade,0);g.stroke();g.restore();return;
+  }
   if (visual.mechanic) {
     g.scale(1 + fade, .65 + fade);
     drawArsenalOutline(visual.mechanic);
