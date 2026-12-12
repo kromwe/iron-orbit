@@ -33,8 +33,19 @@ const server=http.createServer((req,res)=>{
         document.querySelector('#titleStart').classList.contains('shown'),null,{timeout:30000});
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if (size.width===1280 && size.height===800) {
+        const operation=page.locator('[data-command-mode="fortress-test"]');
+        await page.locator('#newSetup').click();
+        assert.equal(await operation.isVisible(),false);
+        await page.evaluate(()=>{sessionProfile='development';showCommandScreen('commandMode');});
+        await operation.click();
+        await page.locator('#new').click();
+        await page.waitForFunction(()=>mode==='fortress-test' && inMatch);
+        assert.equal(await page.evaluate(()=>isFortressBattle() && !!missionState && !saveCheckpoint()),true);
+      } else {
+        await page.evaluate(()=>deploy(false,'fortress'));
+      }
       await page.evaluate(()=>{
-        deploy(false,'fortress');
         windWarning=0;$('windWarning').hidden=true;
         units[0].hp=Math.floor(units[0].max*.5);
         window.fixtureX=()=>clamp(units[0].x+(units[0].x<W/2?68:-68),52,W-52);
@@ -48,7 +59,7 @@ const server=http.createServer((req,res)=>{
         return {x,floor, W};
       });
       if(size.width===1280&&size.height===800||size.width===1280&&size.height===720){
-        await page.evaluate(()=>{mode='fortress';resetSupply();sync();});
+        await page.evaluate(()=>{resetSupply();sync();});
         const before=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length}));
         if(size.height===800)await page.locator('#resupplyAction').tap();
         else await page.locator('#resupplyAction').click();
@@ -75,12 +86,15 @@ const server=http.createServer((req,res)=>{
           const button=$('resupplyAction'),r=button.getBoundingClientRect(),c=$('combatConsole').getBoundingClientRect();
           return {text:$('resupplyState').textContent,detail:$('resupplyDetail').textContent,
             button:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},console:{left:c.left,top:c.top,right:c.right,bottom:c.bottom},
+            fireLeft:$('fire').getBoundingClientRect().left,
+            sameSize:r.width===$('fire').getBoundingClientRect().width&&r.height===$('fire').getBoundingClientRect().height,
             battleHidden:$('match').hidden};
         });
         assert.ok(state.button.left>=0&&state.button.right<=size.width&&state.button.top>=0&&state.button.bottom<=size.height,
           name+' control fully inside '+size.width+'x'+size.height+' '+JSON.stringify(state));
         assert.ok(state.button.left>=state.console.left&&state.button.right<=state.console.right&&
           state.button.top>=state.console.top&&state.button.bottom<=state.console.bottom,'control remains inside existing console');
+        assert.ok(state.sameSize&&state.button.right<=state.fireLeft,'matched controls sit side by side');
         assert.ok(!state.battleHidden,'combat remains visible');
         await page.screenshot({path:path.join(output,`${name}-${size.width}x${size.height}.png`)});
       }

@@ -696,12 +696,12 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 }
 
 #match .ballistic-console {
-  grid-template-columns:minmax(112px,1.22fr) minmax(120px,1.18fr) minmax(124px,1.08fr) minmax(91px,.76fr) minmax(74px,.64fr);
+  grid-template-columns:minmax(112px,1.22fr) minmax(120px,1.18fr) minmax(124px,1.08fr) minmax(91px,.76fr) repeat(2,minmax(96px,.8fr));
   grid-template-rows:125px 54px;gap:5px 6px;padding:4px;
   border:1px solid #4b7584;
   background:linear-gradient(135deg,#23414d,#10232e 28%,#07131c 74%);
 }
-#match .ballistic-console > :is(#angleInstrument,#powerInstrument,#combatReadouts,#orbitalControl,#fire) {grid-row:1;margin:0;min-width:0}
+#match .ballistic-console > :is(#angleInstrument,#powerInstrument,#combatReadouts,#orbitalControl,#resupplyAction,#fire) {grid-row:1;margin:0;min-width:0}
 #match .ballistic-console #angleInstrument {grid-column:1;grid-template-rows:13px minmax(0,1fr) 26px 12px}
 #match .ballistic-console #powerInstrument {grid-column:2;grid-template-rows:22px minmax(0,1fr) 30px}
 #match .ballistic-console #combatReadouts {
@@ -709,7 +709,8 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   align-content:center;gap:4px;padding:8px 7px;text-align:left;
 }
 #match .ballistic-console #orbitalControl {grid-column:4}
-#match .ballistic-console #fire {grid-column:5}
+#match .ballistic-console #resupplyAction {grid-column:5}
+#match .ballistic-console #fire {grid-column:6}
 #match .combat-weapons {grid-row:2;grid-column:1/-1}
 #match .cockpit-instrument label {margin:0}
 #match #powerInstrument label {justify-content:space-between}
@@ -741,20 +742,21 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 #orbitalControl[data-state="expended"] #orbitalMeter {opacity:.37}
 #orbitalControl[data-state="offline"] {border-color:#8a6a38}
 #orbitalControl[data-state="offline"] #orbitalLabel {color:#ffd482}
-#match .ballistic-console #fire {
+#match .ballistic-console :is(#fire,#resupplyAction) {
   width:min(100%,112px);height:auto;aspect-ratio:1;align-self:center;justify-self:center;
   display:grid;padding:5px;min-height:0;border:1px solid #aa4c59;border-radius:0;
   clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
   background:#351a25;transition:border-color .18s,background .18s;opacity:1;
 }
-#fireFace {display:grid;align-content:center;justify-items:center;gap:2px;min-width:0;background-color:#a8112a;border:1px solid #ff818f;padding:2px;box-shadow:inset 0 0 17px #ff33486f;color:#fff0ee;transition:background-color .18s,box-shadow .18s}
-#fireFace svg {width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+:is(#fireFace,#resupplyFace) {display:grid;align-content:center;justify-items:center;gap:2px;min-width:0;background-color:#a8112a;border:1px solid #ff818f;padding:2px;box-shadow:inset 0 0 17px #ff33486f;color:#fff0ee;transition:background-color .18s,box-shadow .18s}
+:is(#fireFace,#resupplyFace) svg {width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
 #fireFace b {font:900 clamp(17px,2.5vw,26px)/1 monospace}
 #match #fire:disabled {border-color:#624552;background:#251c28}
 #fire:disabled #fireFace {background-color:#31212b;color:#c3aeb2;border-color:#72505b;box-shadow:none}
 @media(max-width:620px) {
   #match .ballistic-console {grid-template-columns:minmax(0,1.15fr) minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:108px 94px 94px;gap:4px}
-  #match .ballistic-console #orbitalControl {grid-column:1/3;grid-row:2}
+  #match .ballistic-console #orbitalControl {grid-column:1;grid-row:2}
+  #match .ballistic-console #resupplyAction {grid-column:2;grid-row:2;width:min(100%,89px)}
   #match .ballistic-console #fire {grid-column:3;grid-row:2;width:min(100%,89px)}
   #match .combat-weapons {grid-row:3}
   #match .ballistic-console #combatReadouts {padding-inline:4px}
@@ -762,7 +764,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   #match #angleInstrumentStatus,#match #powerInstrumentStatus {font-size:7px;white-space:normal}
 }
 @media(prefers-reduced-motion:reduce) {
-  #match .ballistic-console #fire,#fireFace {transition:none}
+  #match .ballistic-console :is(#fire,#resupplyAction),#fireFace,#resupplyFace {transition:none}
 }
 
 /* Symmetric armored frames around the existing five controls. */
@@ -770,7 +772,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
   background:linear-gradient(155deg,#1c3d4e,#091827 40%,#040d17);
 }
-#match .ballistic-console :is(.cockpit-instrument,#fire) {
+#match .ballistic-console :is(.cockpit-instrument,#fire,#resupplyAction) {
   --corner:6px;
   clip-path:polygon(var(--corner) 0,calc(100% - var(--corner)) 0,100% var(--corner),100% calc(100% - var(--corner)),calc(100% - var(--corner)) 100%,var(--corner) 100%,0 calc(100% - var(--corner)),0 var(--corner));
 }
@@ -1090,34 +1092,19 @@ body:has(#match:not([hidden])) main{padding:0}
 }
 
 
-/* Emergency logistics occupies the existing readout cell without changing the console footprint. */
-#match .ballistic-console #combatReadouts {
-  grid-template-rows:15px 19px minmax(12px,1fr) 15px 22px;
-  gap:2px;
+
+#match .ballistic-console #resupplyAction {border-color:#47946a;background:#132c23;color:#d7ffe4;letter-spacing:0}
+#resupplyFace {background:#174e34;border-color:#65c98c;color:#dcffe7;box-shadow:inset 0 0 17px #63ed8a4d}
+#resupplyFace b {font:900 13px/1 monospace}
+#resupplyState,#resupplyDetail {font:700 10px/1.1 monospace;letter-spacing:0;color:inherit;overflow-wrap:anywhere}
+#resupplyDetail {max-height:2.3em;overflow:hidden}
+#resupplyDetail:empty {display:none}
+#match #resupplyAction[data-state="unavailable"] {opacity:.46}
+#match #resupplyAction:focus-visible {outline:2px solid #ffd08a;outline-offset:-4px}
+#resupplyAction[data-state="available"]:enabled #resupplyFace {background:#23774a}
+@media(prefers-reduced-motion:no-preference) {
+  #resupplyAction[data-state="available"]:enabled #resupplyFace {animation:resupply-ready 1.35s ease-in-out infinite alternate}
 }
-#match #resupplyAction {
-  position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:11px 8px;
-  align-items:center;gap:0 5px;width:100%;height:22px;min-height:0;padding:1px 5px;overflow:hidden;
-  border:1px solid #537789;background:linear-gradient(100deg,#132b38,#0a1722 72%);color:#9fdef0;
-  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
-  font:700 8px/1 monospace;letter-spacing:.045em;text-align:left;white-space:nowrap;
-}
-#match #resupplyAction > span {grid-column:1;grid-row:1;overflow:hidden;text-overflow:ellipsis}
-#match #resupplyAction > b {grid-column:2;grid-row:1 / 3;color:#ffd18c;font-size:7px}
-#match #resupplyAction > small {grid-column:1;grid-row:2;overflow:hidden;text-overflow:ellipsis;color:#9bb9c8;font:6px/1 monospace;letter-spacing:.015em}
-#match #resupplyAction[data-state="available"] {border-color:#7ce7a1;color:#a5ffc1;box-shadow:inset 0 0 9px #35db7540}
-#match #resupplyAction:is([data-state="en-route"],[data-state="transport-inbound"],[data-state="refit-in-progress"]) {border-color:#f1bd70;color:#ffe0a1}
-#match #resupplyAction[data-state="refit-complete"] {border-color:#79e6a0;color:#aaffc0}
-#match #resupplyAction:disabled {opacity:.82;cursor:default}
-#match #resupplyAction:focus-visible {outline:2px solid #ffd08a;outline-offset:1px}
-@media(max-width:620px) {
-  #match .ballistic-console #combatReadouts {grid-template-rows:13px 18px minmax(12px,1fr) 13px 22px;gap:1px}
-  #match #resupplyAction {padding-inline:3px;grid-template-columns:minmax(0,1fr);grid-template-rows:11px 8px}
-  #match #resupplyAction > b {display:none}
-  #match #resupplyAction > span {font-size:7px}
-  #match #resupplyAction > small {font-size:6px}
-}
-@media(max-height:500px) {
-  #match .ballistic-console #combatReadouts {grid-template-rows:12px 16px minmax(10px,1fr) 12px 20px;gap:1px;padding-block:4px}
-  #match #resupplyAction {height:20px;grid-template-rows:10px 7px}
+@keyframes resupply-ready {
+  to {background:#39935b;box-shadow:inset 0 0 22px #a1ffc79c}
 }
