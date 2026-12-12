@@ -170,15 +170,20 @@ function impact(shot, directHit = null, structure = null) {
   normalizeAimAngles();
   notice = name + ' · ' + total + ' damage';
   kickCombatShake([1,3,2,2,4,.7][w]);
-  const groundImpact = excavateTerrain(x, y, radius, w, profile.terrain);
-  effects.push({x, y, w, r: radius, profile, age: 0, life: [38, 65, 28, 65, 75, 28][w], groundImpact});
+  const terrainType = weaponTerrainType[name];
+  const groundImpact = excavateTerrain(x, y, radius, w, profile.terrain, terrainType);
+  const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];
+  addImpactEffect({x, y, w, r: radius, profile, age: 0, life, groundImpact, terrainType});
   // Preserve the baseline RNG calls and particle timing.
   for (let i = 0; i < [42, 110, 25, 80, 100, 12][w]; i++) {
     const angle = rnd(0, Math.PI * 2);
     const speed = rnd(1, [5, 9, 5, 8, 7, 4][w]);
+    const life = rnd(18, 60);
+    const size = rnd(1, w === 1 ? 7 : 4);
+    if (terrainType) continue;
     particles.push({
       x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
-      life: rnd(18, 60), size: rnd(1, w === 1 ? 7 : 4), w,
+      life, size, w,
       smoke: (w === 0 || w === 1 || w === 4) && i % 4 === 0
     });
   }

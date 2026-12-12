@@ -61,6 +61,9 @@ for(let t=0;t<types.length;t++){
     collectSupply();
     assert.equal(units[0].hp-prior,Math.round(max*.10));
     assert.equal(supply.state,'hit');
+    const signature=chassisWeaponSlots[t].at(-1);
+    assert.equal(arsenal(units[0])[signature][3],1);
+    assert.equal(units[0].ammo[signature],1);
     assert.ok(units[0].ammo.slice(1).every((value,i)=>value>0&&value<=arsenal(units[0])[i+1][3]));
   }
 }

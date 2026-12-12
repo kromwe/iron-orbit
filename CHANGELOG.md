@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.15.3.1 — Cinematic Impacts and Terrain Damage
+
+- Give Rail Mortar a rounded dirt crater and expanding dust, and give Missile Swarm shallow fractures, distinct bursts and lingering smoke. Checkpoints retain recent impact scars. Standardize Signature capacity at one round. Advance offline cache to v75.
+
 ## v2.15.2 — Weapon Architecture
 
 - Arrange existing weapons in five consistent tactical categories with distinct emblems. Leave unassigned slots inactive and reserve a sixth space for future equipment. Preserve weapon and checkpoint indices. Advance offline cache to v74.

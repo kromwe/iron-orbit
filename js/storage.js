@@ -99,10 +99,12 @@ function applyCheckpoint({state, raw, error}) {
     }
   }
   if (campaign) campaign.combatProfile = battleProfile;
-  // Legacy Marauder saves predate the fifth weapon. Leave existing counts intact.
+  // Older Marauder checkpoints may lack the fifth slot. Use its current starting capacity.
   for (const unit of units) {
     const weapons = arsenal(unit);
     for (let slot = unit.ammo.length; slot < weapons.length; slot++) unit.ammo.push(weapons[slot][3]);
+    const signature = chassisWeaponSlots[unit.t].at(-1);
+    unit.ammo[signature] = clamp(Math.trunc(unit.ammo[signature]), 0, signatureAmmoCapacity);
   }
   restoreTerrainScars(terrain, state.terrainScars);
   requestEnvironmentMaterials(biome);
