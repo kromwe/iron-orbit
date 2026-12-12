@@ -116,6 +116,7 @@ function fire(w = +$('weapon').value) {
     const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing);
     // Queued missiles stay in shots so finish() waits for every launch and impact.
     if (swarm && member) shot.launchDelay = member * missileSwarm.interval;
+    shot.mechanic = arsenalMechanics[gun(u, w)[0]];
     shotVisuals.set(shot, {profile, member});
     const path = {points: [[Math.round(shot.x), Math.round(shot.y)]], impact: false};
     projectileHistory.set(shot, path);
@@ -123,7 +124,7 @@ function fire(w = +$('weapon').value) {
     return shot;
   });
   const muzzle = muzzleVector(u, u.angle, u.facing);
-  firingVisual = {unit: u, age: 0, muzzle, profile};
+  firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic};
   playWeaponSound(profile, 'fire');
   notice = 'Projectile away';
   sync();
@@ -150,11 +151,15 @@ function impact(shot, directHit = null, structure = null) {
   const [name, damage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
   const {x, y, w} = shot;
   const profile = weaponProfiles[name];
+  const mechanic = arsenalMechanics[name];
+  const arcTargets = [];
   const fortress = typeof missionState !== 'undefined' && missionState;
   let total = fortress ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
   for (const unit of fortress ? units.slice(0, 1) : units) {
     if (unit.hp <= 0) continue;
-    const actual = Math.min(unit.hp, campaignEnemyDamage(attacker, ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit)));
+    const splash = ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit);
+    const fragment = shot.fragmentHits?.some(hit => hit.unit === unit) ? Math.round(damage * .55) : 0;
+    const actual = Math.min(unit.hp, campaignEnemyDamage(attacker, Math.max(splash, fragment)));
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
@@ -165,22 +170,24 @@ function impact(shot, directHit = null, structure = null) {
       damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor});
       recordMechHit(unit, x, actual);
     }
+    if (mechanic === 'arc') arcTargets.push([unit.x, ground(unit.x) - 25 * mechScale(unit)]);
+    if (mechanic === 'gravity' && !fortress && unit.hp > 0) pullTowardImpact(unit, x);
     if (unit !== attacker) attacker.credits += actual;
   }
   normalizeAimAngles();
   notice = name + ' · ' + total + ' damage';
   kickCombatShake([1,3,2,2,4,.7][w]);
   const terrainType = weaponTerrainType[name];
-  const groundImpact = excavateTerrain(x, y, radius, w, profile.terrain, terrainType);
+  const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];
-  addImpactEffect({x, y, w, r: radius, profile, age: 0, life, groundImpact, terrainType});
+  addImpactEffect({x, y, w, r: radius, profile, age: 0, life, groundImpact, terrainType, mechanic, arcTargets, fragmentHits: shot.fragmentHits});
   // Preserve the baseline RNG calls and particle timing.
   for (let i = 0; i < [42, 110, 25, 80, 100, 12][w]; i++) {
     const angle = rnd(0, Math.PI * 2);
     const speed = rnd(1, [5, 9, 5, 8, 7, 4][w]);
     const life = rnd(18, 60);
     const size = rnd(1, w === 1 ? 7 : 4);
-    if (terrainType) continue;
+    if (terrainType || mechanic) continue;
     particles.push({
       x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
       life, size, w,
@@ -203,6 +210,32 @@ function projectileExpired(s) {
   return s.x < 0 || s.x >= W || s.y > H || s.age > projectileTuning.maxAge;
 }
 
+function pullTowardImpact(unit, x) {
+  const start = unit.x;
+  const direction = Math.sign(x - start);
+  const distance = Math.min(12, Math.floor(Math.abs(x - start)));
+  const halfWidth = mechSpriteWidths[unit.t] / 2;
+  for (let i = 1; i <= distance; i++) {
+    const next = start + direction * i;
+    if (next < halfWidth || next >= W - halfWidth ||
+        Math.abs(ground(next) - ground(unit.x)) > 2 ||
+        units.some(other => other !== unit && other.hp > 0 &&
+          Math.abs(other.x - next) < halfWidth + mechSpriteWidths[other.t] / 2)) break;
+    unit.x = next;
+  }
+}
+
+function burstFlak(shot, bodies) {
+  shot.fragmentHits = [-42, -21, 0, 21, 42].map(dx => {
+    const end = {x: shot.x + dx, y: shot.y + 62, age: shot.age};
+    return traceProjectile(end, shot.x, shot.y, units[turn], bodies) ??
+      {x: clamp(end.x, 0, W - 1), y: Math.min(H, end.y)};
+  });
+  recordProjectilePoint(shot, true, true);
+  impact(shot);
+  return false;
+}
+
 function step(s) {
   if (s.launchDelay > 0) {
     s.launchDelay--;
@@ -211,6 +244,18 @@ function step(s) {
   if (s.w === missileSwarm.category && s.age === 0) {
     const visual = shotVisuals.get(s);
     if (visual?.member) playWeaponSound(visual.profile, 'fire');
+  }
+  if (s.burrowTicks) {
+    s.x = clamp(s.x + s.vx, 0, W - 1);
+    s.y = Math.min(H - 9, ground(s.x) + 22 - s.burrowTicks * 1.5);
+    s.age++;
+    if (--s.burrowTicks) {
+      recordProjectilePoint(s);
+      return true;
+    }
+    recordProjectilePoint(s, true, true);
+    impact(s);
+    return false;
   }
   const fromX = s.x, fromY = s.y;
   advanceProjectile(s);
@@ -223,7 +268,20 @@ function step(s) {
     const visual = shotVisuals.get(s);
     if (visual?.member === 1) playWeaponSound(visual.profile, 'separate');
   }
-  const hit = traceProjectile(s, fromX, fromY, units[turn], collisionBodies(), -Infinity, interceptableSupply());
+  const bodies = collisionBodies();
+  const hit = traceProjectile(s, fromX, fromY, units[turn], bodies, -Infinity, interceptableSupply());
+  if (s.mechanic === 'flak' && s.vy > 0 && s.age > 6 && fromY < ground(fromX) - 26) {
+    const fuse = terrainContactTime(fromX, fromY + 26, s.x - fromX, s.y - fromY, 1);
+    if (fuse <= 1) {
+      const x = fromX + (s.x - fromX) * fuse;
+      const y = fromY + (s.y - fromY) * fuse;
+      if (x >= 0 && x < W && (!hit || Math.hypot(x - fromX, y - fromY) < Math.hypot(hit.x - fromX, hit.y - fromY))) {
+        s.x = x;
+        s.y = y;
+        return burstFlak(s, bodies);
+      }
+    }
+  }
   if (!hit) {
     const expired = projectileExpired(s);
     recordProjectilePoint(s, false, expired);
@@ -231,6 +289,12 @@ function step(s) {
   }
   s.x = hit.x;
   s.y = hit.y;
+  if (s.mechanic === 'burrow' && hit.kind === 'terrain') {
+    s.burrowTicks = 8;
+    s.vx = clamp(s.vx * .22, -3, 3);
+    recordProjectilePoint(s);
+    return true;
+  }
   recordProjectilePoint(s, true, true);
   if (hit.kind === 'supply') collectSupply();
   else impact(s, hit.unit, hit.structure);
@@ -414,12 +478,12 @@ const systemThresholds = [.50, .25, .10];
 const electronicSystems = ['targeting', 'power', 'comms'];
 const mountSystems = ['port', 'starboard'];
 const chassisMounts = [
-  [['Rifle arm', [1, 3]], ['Grenade mount', [2]]],
+  [['Rifle arm', [1, 3]], ['Grenade mount', [2, 4]]],
   [['Rocket rack', [1, 4]], ['Ordnance arm', [2, 3]]],
-  [['Twin turret', [1, 3]], ['Missile mount', [2]]],
-  [['Precision turret', [1, 3]], ['Cluster rack', [2]]],
-  [['Phase arm', [1, 2]], ['Missile rack', [3]]],
-  [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2]]]
+  [['Twin turret', [1, 3]], ['Missile mount', [2, 4]]],
+  [['Precision turret', [1, 3]], ['Cluster rack', [2, 4]]],
+  [['Phase arm', [1, 2, 4]], ['Missile rack', [3]]],
+  [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2, 4]]]
 ];
 const componentNames = {targeting: 'Targeting computer', power: 'Power distribution', comms: 'Communications'};
 let systemsFailures = new Map();
@@ -674,3 +738,4 @@ function restoreComponentState(unit) {
     return points.length >= 2 ? [{points, impact: path.impact === true && points.length === path.points.length}] : [];
   }) : [];
 }
+

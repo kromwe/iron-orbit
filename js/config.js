@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.3.1',
-  build: '0076',
-  commit: '0230b9815987435a02c6d6e4f7608eb7a455ac24',
-  cache: 'v75',
+  version: '2.15.3.2',
+  build: '0077',
+  commit: '7e356469c05a95bd86a02ce2c53393a109e398e2',
+  cache: 'v76',
 });
 
 const missileSwarm = Object.freeze({
@@ -17,22 +17,22 @@ const missileSwarm = Object.freeze({
 const signatureAmmoCapacity = 1;
 
 const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['H-09 Titan',145,'#a99bbd'],['A-77 Longbow',95,'#d7a45e'],['S-13 Phantom',85,'#69b9c6'],['D-88 Behemoth',155,'#b66e59']];const guns=[['Rail mortar',40,48,0],['Siege rocket',65,80,2],['Scatter pod',28,32,2],['Plasma charge',85,95,1],['Bunker breaker',120,42,1]];const loadouts=[
-[['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,signatureAmmoCapacity,4]],
+[['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,signatureAmmoCapacity,4],['Burrowing Torpedo',68,46,2,4]],
 [['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1],['Missile Swarm',13,24,signatureAmmoCapacity,missileSwarm.category]],
-[['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,signatureAmmoCapacity,4]],
-[['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,signatureAmmoCapacity,4]],
-[['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,signatureAmmoCapacity,1]],
-[['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,signatureAmmoCapacity,4]]];
+[['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,signatureAmmoCapacity,4],['Bunker Buster',105,52,2,4]],
+[['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,signatureAmmoCapacity,4],['Airburst Flak',54,72,2,1]],
+[['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,signatureAmmoCapacity,1],['Arc Disruptor',48,58,2,3]],
+[['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,signatureAmmoCapacity,4],['Gravity Implosion',58,68,2,4]]];
 
 // Display slots are independent of the persisted weapon and ammunition indices.
 const weaponSlotCategories = Object.freeze(['Standard', 'Heavy Assault', 'Area Saturation', 'Tactical', 'Signature']);
 const chassisWeaponSlots = [
-  [0, null, 2, 1, 3], // Vanguard
-  [0, 3, 2, 1, 4],    // Marauder
-  [0, 2, 1, null, 3], // Titan
-  [0, null, 2, 1, 3], // Longbow
-  [0, null, 2, 1, 3], // Phantom
-  [0, 2, 1, null, 3]  // Behemoth
+  [0, 1, 2, 4, 3], // Vanguard, appended torpedo is slot 4
+  [0, 3, 1, 2, 4], // Marauder
+  [0, 2, 1, 4, 3], // Titan
+  [0, 1, 2, 4, 3], // Longbow
+  [0, 1, 4, 2, 3], // Phantom
+  [0, 1, 2, 4, 3]  // Behemoth
 ];
 
 const normalDifficulty = 'Medium';
@@ -46,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.3.1';
+const environmentAssetVersion = '2.15.3.2';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -128,12 +128,25 @@ const weaponProfiles = Object.fromEntries([
   ['Earthshaker','earthshaker','blast','#ff8a5f',1.05,1.25,'Heavy excavation shell','Space-clearing hits and terrain removal','Large self-damage and friendly-fire area'],
   ['Seismic Bomb','seismic-bomb','siege','#f8a08d',.86,1.22,'Wide demolition charge','Removing a broad section of cover','Reduced blast damage away from impact'],
   ['Apocalypse Cannon','apocalypse-cannon','siege','#ff657c',.70,1.18,'Superheavy armored penetrator','Maximum direct damage against a durable target','One round and weaker indirect damage'],
-  ['Missile Swarm','hydra-submunition','rocket','#f8a86c',.72,.85,'Six staggered ballistic micro-missiles','Saturating a strip of ground or separated targets','Small individual blasts and limited concentrated damage']
+  ['Missile Swarm','hydra-submunition','rocket','#f8a86c',.72,.85,'Six staggered ballistic micro-missiles','Saturating a strip of ground or separated targets','Small individual blasts and limited concentrated damage'],
+  ['Burrowing Torpedo','thunder-missile','siege','#e3a965',.8,1.35,'Subsurface penetration torpedo','A protected target behind shallow terrain','Narrow blast footprint and short ground-combat range'],
+  ['Bunker Buster','orbital-strike','siege','#ffb86c',.75,1.45,'Delayed-fuse penetration shell','Breaking fortified cover and concentrated terrain','Direct-hit focused and only two rounds'],
+  ['Airburst Flak','fragmentation-bomb','blast','#e8d18a',1.05,.75,'Proximity-fused fragmentation burst','Softening exposed ground targets over a broad area','Low penetration against reinforced terrain'],
+  ['Arc Disruptor','emp-charge','energy','#55e8d5',.9,.5,'Branching electrical discharge','Grouped targets with minimal excavation','Limited reach and reduced crater damage'],
+  ['Gravity Implosion','graviton-bomb','siege','#ad9aff',.8,1.1,'Localized gravity well implosion','Clusters or enemies gathered behind cover','Compact affected area and scarce ammunition']
 ].map(([name, slug, style, color, splash, terrain, role, advantage, tradeoff], tone) =>
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
+const arsenalMechanics = {
+  'Burrowing Torpedo': 'burrow',
+  'Bunker Buster': 'penetrator',
+  'Airburst Flak': 'flak',
+  'Arc Disruptor': 'arc',
+  'Gravity Implosion': 'gravity'
+};
+
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.3.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.3.2';
 }
 
 
@@ -192,3 +205,4 @@ const scavengerTuning = {
   baseChance:.80, healthBonus:.20, maxChance:1, fallbackArmour:.05,
   rewards:{ammunition:60, repair:30, combined:10}
 };
+

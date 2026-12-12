@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.15.3.2 — Complete Arsenal
+
+- Complete the five weapon categories on all six chassis. Add underground torpedo excavation, penetrating bunker impacts, downward flak, branching electrical bursts and gravity pulls. Advance offline cache to v76.
+
 ## v2.15.3.1 — Cinematic Impacts and Terrain Damage
 
 - Give Rail Mortar a rounded dirt crater and expanding dust, and give Missile Swarm shallow fractures, distinct bursts and lingering smoke. Checkpoints retain recent impact scars. Standardize Signature capacity at one round. Advance offline cache to v75.

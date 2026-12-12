@@ -42,6 +42,7 @@ function drawEffectLight(color,x,y,rx,ry) {
 }
 
 function impactFX(effect) {
+  if (effect.mechanic) return drawArsenalImpact(effect);
   if (effect.terrainType) return drawWeaponImpact(effect);
   const {age, life, r, profile, w, cinematic} = effect;
   const t = age / life;
@@ -156,44 +157,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.15.3.1',
-    weapon: './assets/images/vanguard-weapon.png?v=2.15.3.1',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.3.1',
+    body: './assets/images/vanguard-body.png?v=2.15.3.2',
+    weapon: './assets/images/vanguard-weapon.png?v=2.15.3.2',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.3.2',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.15.3.1',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.3.1',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.3.1',
+    body: './assets/images/chassis/marauder-body.png?v=2.15.3.2',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.3.2',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.3.2',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.15.3.1',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.3.1',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.3.1',
+    body: './assets/images/chassis/titan-body.png?v=2.15.3.2',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.3.2',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.3.2',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.15.3.1',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.3.1',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.3.1',
+    body: './assets/images/chassis/longbow-body.png?v=2.15.3.2',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.3.2',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.3.2',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.15.3.1',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.3.1',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.3.1',
+    body: './assets/images/chassis/phantom-body.png?v=2.15.3.2',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.3.2',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.3.2',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.15.3.1',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.3.1',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.3.1',
+    body: './assets/images/chassis/behemoth-body.png?v=2.15.3.2',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.3.2',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.3.2',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -218,10 +219,10 @@ function drawChassisWeapon(image, art, m) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.3.1', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.3.1', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.3.1', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.3.1', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.3.2', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.3.2', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.3.2', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.3.2', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -916,9 +917,81 @@ function drawSwarmMissile(shot) {
   g.restore();
 }
 
+const arsenalOutlines = {
+  burrow: [[-17,-4], [2,-5], [12,0], [2,5], [-17,4], [-11,0]],
+  penetrator: [[-18,-3], [4,-3], [13,0], [4,3], [-18,3]],
+  flak: [[-10,-5], [6,-5], [10,0], [6,5], [-10,5], [-5,0]],
+  arc: [[-18,4], [-8,-5], [-2,1], [5,-5], [13,0], [4,4], [-2,0], [-8,5]],
+  gravity: [[-8,-5], [0,-8], [8,-5], [8,5], [0,8], [-8,5]]
+};
+
+function drawArsenalOutline(mechanic) {
+  g.beginPath();
+  arsenalOutlines[mechanic].forEach(([x,y]) => g.lineTo(x,y));
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+
+function drawArsenalImpact(effect) {
+  const {mechanic, x, y, r, age, life, profile} = effect;
+  const t = age / life;
+  const surface = Math.min(y, ground(x));
+  g.save();
+  g.strokeStyle = profile.color;
+  g.lineWidth = 2;
+  g.globalAlpha = (1 - t) ** 2;
+  if (mechanic === 'arc' || mechanic === 'flak') {
+    const endpoints = mechanic === 'arc' ? effect.arcTargets :
+      effect.fragmentHits?.map(hit => [hit.x, hit.y]) ?? [];
+    for (const [ex,ey] of endpoints) {
+      const dx = ex - x, dy = ey - y;
+      g.beginPath();
+      g.moveTo(x,y);
+      if (mechanic === 'arc') {
+        g.lineTo(x + dx * .35 + dy * .15, y + dy * .35 - dx * .15);
+        g.lineTo(x + dx * .65 - dy * .11, y + dy * .65 + dx * .11);
+      }
+      g.lineTo(ex,ey);
+      g.stroke();
+    }
+    drawEffectLight(profile.color,x,y,r * .52,r * .38);
+  } else if (mechanic === 'gravity') {
+    for (const scale of [1,.68,.36]) {
+      const size = r * (.13 + (1 - t) * scale);
+      g.beginPath();
+      g.ellipse(x,y,size,size * .55,0,0,Math.PI * 2);
+      g.stroke();
+    }
+    drawEffectLight(profile.color,x,y,r * .25,r * .25);
+  } else {
+    const burrow = mechanic === 'burrow';
+    const height = r * (.15 + Math.sin(Math.PI * t) * (burrow ? .38 : 1));
+    const span = r * (burrow ? .7 : .22);
+    drawEffectLight(profile.color,x,surface - height * .4,span,height);
+    if (!windMotionReduced()) {
+      g.fillStyle = groundPal[biome][2];
+      for (let i = -4; i <= 4; i++) {
+        g.fillRect(x + i * span * (.1 + t), surface - height * (.45 + hash(i + x)), 3, 2);
+      }
+    }
+  }
+  g.restore();
+}
+
 function drawAmmo(s) {
   if (s.w === missileSwarm.category) return drawSwarmMissile(s);
   const {profile, member} = shotVisuals.get(s);
+  if (s.mechanic) {
+    g.save();
+    g.translate(s.x, s.burrowTicks ? ground(s.x) - 2 : s.y);
+    g.rotate(s.burrowTicks ? 0 : Math.atan2(s.vy, s.vx));
+    g.fillStyle = '#15212b';
+    g.strokeStyle = profile.color;
+    drawArsenalOutline(s.mechanic);
+    g.restore();
+    return;
+  }
   const {age} = s;
   const {color, style, slug} = profile;
   const cluster = s.w === 2;
@@ -974,6 +1047,12 @@ function drawWeaponDischarge(visual) {
   g.globalAlpha = fade;
   g.strokeStyle = profile.color;
   g.fillStyle = profile.color;
+  if (visual.mechanic) {
+    g.scale(1 + fade, .65 + fade);
+    drawArsenalOutline(visual.mechanic);
+    g.restore();
+    return;
+  }
   if (age < 7) {
     const reach = (heavy ? 27 : 15) * (1 + profile.tone / 48) * (1 - age / 8);
     const flash = g.createRadialGradient(0,0,0,0,0,reach);
@@ -1193,3 +1272,4 @@ function drawOrbitalImpact(x,y,age,reduced) {
   }
   g.restore();
 }
+

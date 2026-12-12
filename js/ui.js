@@ -518,14 +518,6 @@ function renderCards() {
     const row = document.createElement('div');
     row.className = 'weaponChoice';
     const label = weaponSlotCategories[position];
-    if (slot === null) {
-      row.classList.add('weaponVacant');
-      row.setAttribute('role', 'img');
-      row.setAttribute('aria-label', label + ' slot unassigned');
-      row.innerHTML = weaponSlotEmblem(position) + '<span aria-hidden="true">—</span>';
-      container.append(row);
-      return;
-    }
     const [name, damage, radius, capacity, category] = weapons[slot];
     const card = document.createElement('button');
     card.className = 'weaponCard';
@@ -551,10 +543,6 @@ function renderCards() {
     row.append(card);
     container.append(row);
   });
-  const reserved = document.createElement('div');
-  reserved.className = 'weaponReserved';
-  reserved.setAttribute('aria-hidden', 'true');
-  container.append(reserved);
 }
 
 function bindControls() {
@@ -920,3 +908,4 @@ function updateSystemsStatus(unit) {
   indicator.textContent = failures.length ? 'OFFLINE · ' + failures.join(' / ') : 'SYSTEMS ONLINE';
   indicator.classList.toggle('fault', failures.length > 0);
 }
+

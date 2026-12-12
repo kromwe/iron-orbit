@@ -5,9 +5,9 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const context = vm.createContext({assert});
+const context = vm.createContext({assert, URLSearchParams, location:{search:''}});
 const run = script => vm.runInContext(script, context);
-for (const file of ['config', 'terrain', 'combat', 'rendering']) {
+for (const file of ['config', 'collision', 'terrain', 'combat', 'rendering']) {
   run(readFileSync(path.join(__dirname, '../js', file + '.js'), 'utf8'));
 }
 run(`
@@ -26,9 +26,20 @@ run(`
     shots = []; particles = []; effects = []; damageLabels = [];
   }
   assert.equal(weaponSlotCategories.join('|'), 'Standard|Heavy Assault|Area Saturation|Tactical|Signature');
+  const categoryLoadouts = [
+    'Rail Mortar|Pulse Rifle|Nova Grenade|Burrowing Torpedo|Ion Lance',
+    'Rail Mortar|Inferno Shell|Hydra Rockets|Fragmentation Bomb|Missile Swarm',
+    'Rail Mortar|Thunder Missile|Twin Siege Cannons|Bunker Buster|Graviton Bomb',
+    'Rail Mortar|Precision Shell|Cluster Barrage|Airburst Flak|Titan Breaker',
+    'Rail Mortar|Phase Bolt|Arc Disruptor|EMP Charge|Phantom Missile',
+    'Rail Mortar|Earthshaker|Seismic Bomb|Gravity Implosion|Apocalypse Cannon'
+  ];
   for (const [t, slots] of chassisWeaponSlots.entries()) {
     const weapons = arsenal({t});
     assert.equal(slots.length, 5);
+    assert.equal(slots.map(slot => weapons[slot][0]).join("|"), categoryLoadouts[t]);
+    assert.equal(weapons[slots[4]][3], 1);
+    if (t !== 1) assert.equal(weapons[4][3], 2);
     assert.equal(slots[0], 0);
     assert.equal(weapons[slots[0]][0], 'Rail Mortar');
     assert.equal(weapons[slots[0]][3], 999);
@@ -60,8 +71,8 @@ run(`
         reset(biome);
         units[0].t = t;
         units[1].x = 500 + (radius + 22) / 2;
-        impact({...shot, y: 375});
         const distance = Math.hypot(units[1].x - 500, groundBeforeImpact(biome, units[1].x) - 400);
+        impact({...shot, y: 375});
         assert.equal(units[1].hp, 200 - Math.round(hit * profile.splash * (1 - distance / (radius + 22))), name + ' splash');
       }
     }
@@ -72,6 +83,46 @@ run(`
     const low = 399 + Math.cos((floor - 500) / 60);
     return low + (x - floor) * (399 + Math.cos((floor + 1 - 500) / 60) - low);
   }
-  assert.equal(checkedNames.size, 20);
+  let wind = 0, gravity = 0;
+  function interceptableSupply() { return null; }
+  reset('Highlands');
+  const narrow = (slot, t) => {
+    units[0].t = t;
+    impact({x:320,y:400,w:gun(units[0],slot)[4],slot});
+    return [ground(320)-400, terrain.filter(y=>y>400).length];
+  };
+  const [railDepth, railWidth] = narrow(0,0);
+  reset('Highlands');
+  const [busterDepth, busterWidth] = narrow(4,2);
+  assert.ok(busterDepth > railDepth && busterWidth < railWidth);
+  reset('Highlands');
+  const torpedo = {x:300,y:398,vx:8,vy:5,age:10,w:4,slot:4,mechanic:'burrow'};
+  assert.equal(step(torpedo),true);
+  assert.equal(effects.length,0);
+  const entry = torpedo.x;
+  for(let i=0;i<7;i++) assert.equal(step(torpedo),true);
+  assert.equal(step(torpedo),false);
+  assert.ok(torpedo.x > entry && torpedo.y > 400 && effects[0].groundImpact);
+  reset('Highlands');
+  units[0].t=3;
+  const flak = {x:555,y:368,vx:0,vy:8,age:10,w:1,slot:4,mechanic:'flak'};
+  assert.equal(step(flak),false);
+  assert.equal(flak.y,374);
+  assert.equal(flak.fragmentHits.length,5);
+  assert.ok(units[1].hp < 200);
+  assert.ok(terrain.every(y=>y===400));
+  reset('Highlands');
+  units[0].t=4;
+  units.push({...units[1],x:528});
+  impact({x:507,y:375,w:3,slot:4});
+  assert.equal(effects[0].arcTargets.length,2);
+  reset('Highlands');
+  units[0].t=5;
+  impact({x:535,y:375,w:4,slot:4});
+  assert.equal(units[1].x,512);
+  terrain[513]=420;
+  pullTowardImpact(units[1],535);
+  assert.equal(units[1].x,512);
+  assert.equal(checkedNames.size, 25);
 `);
-console.log('20 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');
+console.log('25 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');

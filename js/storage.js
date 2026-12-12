@@ -99,7 +99,7 @@ function applyCheckpoint({state, raw, error}) {
     }
   }
   if (campaign) campaign.combatProfile = battleProfile;
-  // Older Marauder checkpoints may lack the fifth slot. Use its current starting capacity.
+  // Older checkpoints may lack the fifth slot. Use its current starting capacity.
   for (const unit of units) {
     const weapons = arsenal(unit);
     for (let slot = unit.ammo.length; slot < weapons.length; slot++) unit.ammo.push(weapons[slot][3]);
@@ -168,3 +168,4 @@ function restoreWind(savedWind, savedGravity, name) {
   const boundedWind = clamp(windOnCurrentScale, -maxWind, maxWind);
   return Math.round(boundedWind / windStep) * windStep;
 }
+

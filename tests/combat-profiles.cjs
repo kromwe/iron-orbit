@@ -27,7 +27,7 @@ assert.equal(menuCombatProfile(),'standard');
 assert.equal(checkpointCombatProfile(undefined),'development');
 assert.equal(checkpointCombatProfile('standard'),'standard');
 const manual=manualWeaponEntries();
-assert.equal(manual.size,20);
+assert.equal(manual.size,25);
 const guide=manualWeapons();
 for(const [name,weapon] of manual) {
   assert.ok(weaponProfiles[name] && guide.includes('<h4>'+name+'</h4>'));
@@ -68,4 +68,4 @@ for(let t=0;t<types.length;t++){
   }
 }
 `);
-console.log('Combat profile preference and migration, 6 chassis, 20 weapons, damage thresholds and proportional resupply passed.');
+console.log('Combat profile preference and migration, 6 chassis, 25 weapons, damage thresholds and proportional resupply passed.');
