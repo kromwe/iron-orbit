@@ -603,11 +603,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 }
 #orbitalAuthorize[data-risk="friendly"] {
   background:#584113;border-color:#ffe294;color:#fff5c7;
-  animation: orbital-friendly-alert .85s ease-in-out infinite alternate;
-}
-@keyframes orbital-friendly-alert {
-  from {box-shadow:inset 0 0 4px #ffce4233}
-  to {box-shadow:inset 0 0 13px #ffce4299, 0 0 9px #ffce4266}
+  
 }
 @media (prefers-reduced-motion: reduce) {
   #orbitalControl[data-state="ready"]:not(:disabled), #orbitalAuthorize[data-risk="friendly"] {
@@ -665,16 +661,8 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 }
 .orbital-actions {grid-template-columns:minmax(0,1fr) 40px}
 #orbitalAuthorize[data-risk="hostile"] {background:#c51a36;border-color:#ff8897;color:#fff;box-shadow:inset 0 0 7px #ff879299,0 0 8px #fc173799}
-#orbitalAuthorize[data-risk="hostile"] {animation:orbital-hostile-glow 1.45s ease-in-out infinite alternate}
-#orbitalAuthorize[data-risk="friendly"] {background:#ffc736;color:#281700;border-color:#fff1a8;box-shadow:inset 0 0 9px #fff7b8,0 0 10px #ffd544c7;animation:orbital-friendly-alert .74s ease-in-out infinite alternate}
-@keyframes orbital-hostile-glow {
-  from {box-shadow:inset 0 0 7px #ffa0ac80,0 0 6px #fc173788}
-  to {box-shadow:inset 0 0 18px #ff8daab9,0 0 15px #ff294ad1}
-}
-@keyframes orbital-friendly-alert {
-  from {box-shadow:inset 0 0 5px #ffff9390,0 0 5px #ffd544aa}
-  to {box-shadow:inset 0 0 16px #ffffb8,0 0 15px #ffd544}
-}
+#orbitalAuthorize[data-risk="hostile"] {}
+#orbitalAuthorize[data-risk="friendly"] {background:#ffc736;color:#281700;border-color:#fff1a8;box-shadow:inset 0 0 9px #fff7b8,0 0 10px #ffd544c7;}
 .controller-active #menu label:focus-within {background:#164451;box-shadow:0 0 8px #38ddeb66}
 @media(max-width:760px) {
   #match .ballistic-console {grid-template-rows:46px 88px 112px}
@@ -1095,9 +1083,18 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #resupplyAction:focus-visible {outline:2px solid #ffd08a;outline-offset:-4px}
 #resupplyAction[data-state="available"]:enabled #resupplyFace {background:#23774a}
 @media(prefers-reduced-motion:no-preference) {
+  #orbitalConsole #orbitalAuthorize:is([data-risk="hostile"],[data-risk="friendly"]):enabled,
   #match #resupplyAction[data-state="available"]:enabled,
   #match .ballistic-console #orbitalControl[data-state="ready"]:enabled:not([aria-pressed="true"]) {
     animation:combat-ready-flash 1s step-end infinite;
+  }
+  #orbitalAuthorize[data-risk="hostile"] {
+    --ready-bright:#c51a36;--ready-dark:#4e1025;
+    --ready-bright-border:#ffc0cb;--ready-dark-border:#9b4859;
+  }
+  #orbitalAuthorize[data-risk="friendly"] {
+    --ready-bright:#ffc736;--ready-dark:#6e5112;
+    --ready-bright-border:#fff1a8;--ready-dark-border:#bd9a4e;
   }
   #match #resupplyAction[data-state="available"]:enabled {
     --ready-bright:#49be72;--ready-dark:#0c2b1b;

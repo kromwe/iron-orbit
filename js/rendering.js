@@ -751,7 +751,7 @@ function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMech
   return reserve(centered,ideal);
 }
 
-function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, active = false, locked = false, fault = false, identity = '') {
+function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, active = false, locked = false, fault = false, identity = '', vulnerable = false) {
   if (hp <= 0) return;
   const ratio = clamp(hp / max, 0, 1);
   const health = Math.ceil(hp) + ' / ' + max + ' ARMOUR';
@@ -777,11 +777,18 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
   const right = x+width, bottom = y+height, center = x+width/2;
   const pointer = clamp(anchor,x+9,right-9);
   const hostile = identity === 'HOSTILE';
-  const outline = identity ? hostile ? active ? '#ff958c' : '#c86869' : active ? '#ffd19a' : '#c09b60' :
+  if (vulnerable) {
+    const pulse=windMotionReduced()? .65 : .65+.35*Math.sin(mechVisualTick*.11);
+    g.shadowColor='#ff3648';
+    g.shadowBlur=7+12*pulse;
+    g.lineWidth=1.5+pulse;
+  }
+  const outline = vulnerable ? '#ff5366' : identity ? hostile ? active ? '#ff958c' : '#c86869' : active ? '#ffd19a' : '#c09b60' :
     active || locked ? '#ffd19a' : '#84a8b9';
   poly([[x+5,y],[right-5,y],[right,y+5],[right,bottom-5],[right-5,bottom],
     [pointer+4,bottom],[pointer,bottom+4],[pointer-4,bottom],[x+5,bottom],[x,bottom-5],[x,y+5]],
-    ratio <= .25 ? '#311620eb' : '#081721e9', outline);
+    vulnerable || ratio <= .25 ? '#311620eb' : '#081721e9', outline);
+  if (vulnerable) g.shadowBlur=0;
   g.textAlign = 'center';
   if (identity) {
     g.font = 'bold 9px monospace';
@@ -791,7 +798,7 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   }
   g.font = identity ? chassisLabelFont : tacticalLabelFont;
-  g.fillStyle = identity ? '#e8f9ff' : active || locked ? '#ffe1ab' : '#ebf6fa';
+  g.fillStyle = vulnerable ? '#ffb2b9' : identity ? '#e8f9ff' : active || locked ? '#ffe1ab' : '#ebf6fa';
   g.fillText(heading,center,y+(identity ? 23 : 11));
   g.font = tacticalLabelFont;
   g.fillStyle = fault ? '#ffcb91' : '#d9e9f1';

@@ -7,8 +7,8 @@ let foundationCache;
 let fortressShieldCollapse = null;
 const fortressVictoryTicks = 300;
 const fortressVictoryBlasts = [
-  [0,734,351,77], [61,455,372,42], [80,548,398,46], [100,634,375,54],
-  [122,831,384,52], [140,916,373,45], [158,1007,390,58], [180,734,444,146]
+  [0,'command',77], [61,'radar',42], [80,'turretA',46], [100,'shield',54],
+  [122,'power',52], [140,'turretB',45], [158,'artillery',58], [180,'command',146]
 ];
 let fortressVictoryStart = null;
 let shieldGeometry;
@@ -421,7 +421,10 @@ function drawFortressVictory() {
   if (!fortressVictoryAnimating()) return;
   const age = mechVisualTime() - fortressVictoryStart;
   const reduced = windMotionReduced();
-  for (const [time,x,y,r] of fortressVictoryBlasts) {
+  for (const [time,id,r] of fortressVictoryBlasts) {
+    const part=fortressStructures().find(component=>component.id===id);
+    const center=fortressDamageCenter(part);
+    const x=center.x, y=r>100?fortressDeck+45:center.y;
     const phase = age - time;
     if (phase < 0 || phase >= 94) continue;
     const size = r * (reduced ? .65 : 1) * (.48 + .52 * Math.min(1,phase / 13));
@@ -539,49 +542,44 @@ function drawFortressMounts(bounds) {
 const fortressWeaponArt = new Map();
 
 function prepareFortressWeaponArt(part, image) {
-  const layers = ['barrel','body'].map(kind => {
-    const layer = document.createElement('canvas');
-    layer.width = image.naturalWidth;
-    layer.height = image.naturalHeight;
-    const ctx = layer.getContext('2d');
+  const layers = ['upper','pedestal'].map(kind => {
+    const layer=document.createElement('canvas');
+    layer.width=image.naturalWidth;
+    layer.height=image.naturalHeight;
+    const ctx=layer.getContext('2d');
+    const seam=part.attack.seam;
     ctx.beginPath();
-    for (const [x,y] of part.attack.cut) ctx.lineTo(x,y);
-    ctx.closePath();
-    if (kind === 'barrel') {
-      ctx.clip();
-      ctx.drawImage(image,0,0);
-    } else {
-      ctx.drawImage(image,0,0);
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fill();
-    }
+    // Keep a narrow bearing lip behind the rotating assembly to cover the joint.
+    const start=kind==='upper'?0:seam-3;
+    const end=kind==='upper'?seam:layer.height;
+    ctx.rect(0,start,layer.width,end-start);
+    ctx.clip();
+    ctx.drawImage(image,0,0);
     return layer;
   });
-  // Randomized layouts clone component data. The art belongs to the stable component ID.
   fortressWeaponArt.set(part.id,layers);
 }
 
 function drawFortressWeapon(part, frame, pose) {
-  const [barrel,body] = fortressWeaponArt.get(part.id);
-  const mount = fortressWeaponMount(part);
+  const [upper,pedestal] = fortressWeaponArt.get(part.id);
+  const transform=fortressWeaponTransform(part,pose.angle);
   const radians = pose.angle * Math.PI / 180;
   const age = mechVisualTime() - pose.fired;
-  const firing = age >= 0 && age < 16;
+  const firing = age >= 0 && age < 14;
   const recoil = firing && age > 0 && !windMotionReduced() ?
-    (part.id === 'artillery' ? 5 : 3) * Math.max(0,1 - (age - 1) / 12) : 0;
-  const [px,py] = part.attack.pivot;
-  g.save();
-  g.translate(mount.x - Math.cos(radians) * recoil,mount.y + Math.sin(radians) * recoil);
-  g.rotate(Math.PI - radians);
-  g.scale(-mount.scale,mount.scale);
-  g.rotate(-mount.barrelAngle);
-  g.drawImage(barrel,-px,-py);
-  g.restore();
+    (part.id === 'artillery' ? 4 : 2.6) * Math.sin(Math.PI * age / 14) : 0;
+  const [px,py] = part.attack.joint;
 
   g.save();
   g.translate(frame.x * 2 + frame.width,0);
   g.scale(-1,1);
-  g.drawImage(body,frame.x,frame.y,frame.width,frame.height);
+  g.drawImage(pedestal,frame.x,frame.y,frame.width,frame.height);
+  g.restore();
+
+  g.save();
+  g.transform(transform.a,transform.b,transform.c,transform.d,
+    transform.x-Math.cos(radians)*recoil,transform.y+Math.sin(radians)*recoil);
+  g.drawImage(upper,-px,-py);
   g.restore();
   if (firing) {
     const muzzle = fortressMuzzle(part,pose.angle);
@@ -604,7 +602,7 @@ function drawFortress() {
     const intact = !wrecked && fortressHP(part.id) > 0;
     const image = fortressComponentArt(part, intact);
     const frame = fortressFrame(part, intact ? null : image);
-    const pose = intact && fortressWeaponPoses.get(part);
+    const pose = intact && part.attack && fortressWeaponPose(part);
     const burst = !intact && !wrecked && !windMotionReduced() && fortressBursts.find(entry=>entry.part===part);
     const age = burst ? mechVisualTime() - burst.tick : 38;
     g.save();

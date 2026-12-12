@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
   });
 });
 
-async function exerciseFortressCombat(page) {
+async function exerciseFortressCombat(page, targetId) {
   const capture = name => page.screenshot({path:path.join(output,name+'.png')});
   let reportException;
   const exception = new Promise((_,reject)=>{reportException=error=>reject(error);});
@@ -28,46 +28,86 @@ async function exerciseFortressCombat(page) {
     await Promise.race([exception,(async()=>{
       await page.waitForFunction(()=>!windWarning && !busy && turn===0);
       await page.evaluate(()=>{
-        const render=draw;
+        const render=window.uninstrumentedFortressDraw??=draw;
         window.fortressFrames=0;
-        draw=()=>{render();window.fortressFrames++;};
+        window.turretEvidence={};
+        const launchAttack=window.uninstrumentedFortressLaunch??=launchFortressAttack;
+        window.turretOrigins={};
+        launchFortressAttack=()=>{
+          const {part,target}=fortressAiming;
+          const muzzle=fortressMuzzle(part,target);
+          launchAttack();
+          const shot=shots[0];
+          window.turretOrigins[part.id]=Math.abs(muzzle.x-shot.x)<1e-7&&Math.abs(muzzle.y-shot.y)<1e-7;
+        };
+        draw=()=>{
+          render();
+          window.fortressFrames++;
+          const active=fortressAiming?.part;
+          const fired=shots.find(shot=>shot.defenseId && shot.age<=8);
+          const phase=active && fortressAiming.age>=10?'aiming':fired?'firing':null;
+          if(!phase)return;
+          const id=active?.id??fired.defenseId;
+          const key=id+'-'+phase;
+          if(window.turretEvidence[key])return;
+          const otherGuns=fortressStructures().filter(component=>component.attack&&component.id!==id);
+          const independent=otherGuns.every(component=>fortressWeaponPose(component).angle===component.attack.standby);
+          window.turretEvidence[key]={image:C.toDataURL(),independent,aligned:phase!=='firing'||window.turretOrigins[id]};
+        };
       });
-      await capture('fortress-before-first-shot');
+      await capture('fortress-standby-'+targetId);
       const guns=[];
       for(let round=1;round<=3;round++){
-        const aim=await page.evaluate(()=>{
+        const aim=await page.evaluate(id=>{
           const unit=units[0], [min,max]=aimRange(unit), bodies=collisionBodies();
           const state={unit,min,max,bodies,terrainTop:Math.min(...terrain)};
           for(let angle=min;angle<=max;angle+=2){
             for(let power=25;power<=100;power+=2){
-              if(predictAIContact(state,angle,power).structure?.id==='shield'){
+              if(predictAIContact(state,angle,power).structure?.id===id){
                 adjustAim('angle',angle);
                 adjustAim('power',power);
-                return {health:fortressHP('shield'),round:combatRound};
+                return {health:fortressHP(id),round:combatRound};
               }
             }
           }
           return null;
-        });
-        assert.ok(aim,'Rail Mortar has a direct trajectory to the active shield generator');
+        },targetId);
+        assert.ok(aim,'Rail Mortar has a direct trajectory to the targeted component');
         await page.locator('#fire').click();
-        await page.waitForFunction(before=>fortressHP('shield')<before,aim.health,{timeout:20000});
+        await page.waitForFunction(({id,before})=>fortressHP(id)<before,{id:targetId,before:aim.health},{timeout:20000});
         const impactFrame=await page.evaluate(()=>window.fortressFrames);
         await page.waitForFunction(before=>window.fortressFrames>before+2,impactFrame);
         if(round===1){
           assert.equal(await page.evaluate(()=>fortressShielded() && shieldRipples.length>0),true);
-          await capture('fortress-after-shielded-impact');
+          await capture('fortress-shielded-impact-'+targetId);
         }
         const gun=await page.waitForFunction(()=>shots.find(shot=>shot.defenseId)?.defenseId,null,{timeout:20000});
         guns.push(await gun.jsonValue());
         await page.waitForFunction(before=>turn===0 && !busy && combatRound===before+1,aim.round,{timeout:20000});
         const retaliatedFrame=await page.evaluate(()=>window.fortressFrames);
         await page.waitForFunction(before=>window.fortressFrames>before+2,retaliatedFrame);
-        if(round===1)await capture('fortress-after-enemy-retaliation');
+        await page.waitForFunction(()=>fortressStructures().filter(part=>part.attack)
+          .every(part=>fortressWeaponPose(part).angle===part.attack.standby));
+        if(round===1)await capture('fortress-retaliation-'+targetId);
       }
       assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
-      assert.equal(await page.evaluate(()=>fortressHP('shield')===0 && !fortressShielded()),true);
-      await capture('fortress-after-shield-collapse');
+      assert.equal(await page.evaluate(id=>fortressHP(id)===0 && fortressShielded()===(id!=='shield'),targetId),true);
+      await capture('fortress-destroyed-'+targetId);
+      const evidence=await page.evaluate(()=>window.turretEvidence);
+      for(const id of guns)for(const phase of ['aiming','firing']){
+        const sample=evidence[id+'-'+phase];
+        assert.ok(sample?.independent&&sample?.aligned,id+' '+phase+' uses independent pose and matching muzzle');
+        fs.writeFileSync(path.join(output,targetId+'-'+id+'-'+phase+'.png'),Buffer.from(sample.image.split(',')[1],'base64'));
+      }
+      if(targetId!=='shield')return;
+
+      // Isolate the vulnerable label visual after the live battle checks.
+      await page.evaluate(()=>{
+        for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+        settleFortressAttack();
+      });
+      await page.waitForFunction(()=>missionState.commandUnlocked);
+      await capture('fortress-vulnerable-command');
       await page.evaluate(()=>{units[0].orbitalCharge=100;updateOrbitalControl();});
       const orbital=page.locator('#orbitalControl');
       assert.deepEqual(await orbital.evaluate(el=>{
@@ -85,8 +125,24 @@ async function exerciseFortressCombat(page) {
       await page.locator('#orbitalConsoleTitle').click();
       assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'combat-ready-flash');
       await orbital.click();
-      await page.evaluate(()=>setOrbitalTarget(355));
-      await page.locator('#orbitalAuthorize').click();
+      const authorize=page.locator('#orbitalAuthorize');
+      for (const risk of ['friendly','hostile']) {
+        await page.evaluate(risk=>setOrbitalTarget(risk==='friendly'?units[0].x:
+          fortressStructures().find(part=>part.id==='command').x),risk);
+        const flash=await authorize.evaluate(el=>{
+          const animation=el.getAnimations().find(item=>item.animationName==='combat-ready-flash');
+          animation.pause();
+          animation.currentTime=0;
+          const lit=getComputedStyle(el).backgroundColor;
+          animation.currentTime=550;
+          return {risk:el.dataset.risk,lit,dim:getComputedStyle(el).backgroundColor,duration:animation.effect.getTiming().duration};
+        });
+        assert.equal(flash.risk,risk);
+        assert.notEqual(flash.lit,flash.dim);
+        assert.equal(flash.duration,1000);
+        await capture('orbital-authorize-'+risk);
+      }
+      await authorize.click();
       assert.equal(await page.evaluate(()=>units[0].orbitalUsed),true);
       assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'none');
 
@@ -127,7 +183,16 @@ async function exerciseFortressCombat(page) {
         await page.locator('#new').click();
         await page.waitForFunction(()=>mode==='fortress-test' && inMatch);
         assert.equal(await page.evaluate(()=>isFortressBattle() && !!missionState && !saveCheckpoint()),true);
-        await exerciseFortressCombat(page);
+        await exerciseFortressCombat(page,'shield');
+        await page.evaluate(()=>{
+          // Repro fixture: find a generated layout with power in the reported slot.
+          for(let i=0;i<64;i++){
+            deploy(false,'fortress-test');
+            if(fortressStructures()[1].id==='power')return;
+          }
+          throw Error('Could not generate second-slot power fixture');
+        });
+        await exerciseFortressCombat(page,'power');
         await page.evaluate(()=>deploy(false,'fortress-test'));
       } else {
         await page.evaluate(()=>deploy(false,'fortress'));
