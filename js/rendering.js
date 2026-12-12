@@ -44,6 +44,11 @@ function drawEffectLight(color,x,y,rx,ry) {
 function impactFX(effect) {
   if (effect.mechanic) return drawArsenalImpact(effect);
   if (effect.terrainType) return drawWeaponImpact(effect);
+  if (['Pulse Rifle','Nova Grenade','Ion Lance'].includes(effect.weaponName)) {
+    drawVanguardImpact(effect);
+    return;
+  }
+  if (drawCinematicWeaponImpact(effect)) return;
   const {age, life, r, profile, w, cinematic} = effect;
   const t = age / life;
   const style = profile?.style ?? 'energy';
@@ -157,44 +162,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.15.3.3',
-    weapon: './assets/images/vanguard-weapon.png?v=2.15.3.3',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.3.3',
+    body: './assets/images/vanguard-body.png?v=2.15.4',
+    weapon: './assets/images/vanguard-weapon.png?v=2.15.4',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.4',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.15.3.3',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.3.3',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.3.3',
+    body: './assets/images/chassis/marauder-body.png?v=2.15.4',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.4',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.4',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.15.3.3',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.3.3',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.3.3',
+    body: './assets/images/chassis/titan-body.png?v=2.15.4',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.4',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.4',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.15.3.3',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.3.3',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.3.3',
+    body: './assets/images/chassis/longbow-body.png?v=2.15.4',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.4',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.4',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.15.3.3',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.3.3',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.3.3',
+    body: './assets/images/chassis/phantom-body.png?v=2.15.4',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.4',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.4',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.15.3.3',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.3.3',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.3.3',
+    body: './assets/images/chassis/behemoth-body.png?v=2.15.4',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.4',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.4',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -219,10 +224,10 @@ function drawChassisWeapon(image, art, m) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.3.3', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.3.3', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.3.3', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.3.3', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.4', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.4', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.4', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.4', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -937,6 +942,7 @@ function drawArsenalOutline(mechanic) {
 function drawArsenalImpact(effect) {
   const {mechanic, x, y, r, age, life, profile} = effect;
   const t = age / life;
+  const reduced = windMotionReduced();
   const surface = Math.min(y, ground(x));
   g.save();
   g.strokeStyle = profile.color;
@@ -945,8 +951,24 @@ function drawArsenalImpact(effect) {
   if (mechanic === 'arc' || mechanic === 'flak') {
     const endpoints = mechanic === 'arc' ? effect.arcTargets :
       effect.fragmentHits?.map(hit => [hit.x, hit.y]) ?? [];
+    if (mechanic === 'arc' && !reduced) {
+      // Independent forked branches keep the electrical discharge visible
+      // even when no mech happened to be close enough to become an endpoint.
+      for(let branch=0;branch<7;branch++) {
+        const angle=branch*Math.PI*2/7+hash(x+y)*.2;
+        const reach=r*(.52+hash(x+branch*13)*.46);
+        const ex=x+Math.cos(angle)*reach,ey=surface+Math.sin(angle)*reach*.32;
+        g.strokeStyle=branch%2?'#83e9ff':'#e9fdff';g.lineWidth=branch%2?1.7:2.7;
+        g.beginPath();g.moveTo(x,y);
+        g.lineTo(x+(ex-x)*.34+Math.sin(angle*3+age)*8,y+(ey-y)*.34);
+        g.lineTo(x+(ex-x)*.68-Math.sin(angle*4-age)*6,y+(ey-y)*.68);
+        g.lineTo(ex,ey);g.stroke();
+      }
+    }
     for (const [ex,ey] of endpoints) {
       const dx = ex - x, dy = ey - y;
+      g.strokeStyle=mechanic==='arc'?'#d6fbff':'#ffe5bc';
+      g.lineWidth=mechanic==='arc'?3:1.5;
       g.beginPath();
       g.moveTo(x,y);
       if (mechanic === 'arc') {
@@ -956,19 +978,50 @@ function drawArsenalImpact(effect) {
       g.lineTo(ex,ey);
       g.stroke();
     }
+    if(mechanic==='flak'&&!reduced) {
+      // Fragmented shell opens above the ground; its bright fragments then rake
+      // downward toward five independently swept collision endpoints.
+      g.globalAlpha=(1-t)*.8;g.strokeStyle='#ffe3ad';g.lineWidth=1.8;
+      for(let i=0;i<10;i++) {
+        const a=i*Math.PI/5,reach=r*(.28+hash(x+i)*.52);
+        g.beginPath();g.moveTo(x+Math.cos(a)*r*.12,y+Math.sin(a)*r*.10);
+        g.lineTo(x+Math.cos(a)*reach,y+Math.sin(a)*reach*.5+age*.22);g.stroke();
+      }
+    }
     drawEffectLight(profile.color,x,y,r * .52,r * .38);
   } else if (mechanic === 'gravity') {
-    for (const scale of [1,.68,.36]) {
+    // Gravity well draws inward-moving elliptical bands and suspended fragments.
+    for (let i=0;i<4;i++) {
+      const scale=[1,.76,.52,.29][i];
       const size = r * (.13 + (1 - t) * scale);
+      g.globalAlpha=(1-t)**2*(.9-i*.13);
+      g.strokeStyle=i%2?'#c8adff':'#eee4ff';g.lineWidth=i===0?2.5:1.5;
       g.beginPath();
-      g.ellipse(x,y,size,size * .55,0,0,Math.PI * 2);
+      g.ellipse(x,y,size,size * (.43+i*.045),age*.025*(i%2?1:-1),0,Math.PI * 2);
       g.stroke();
     }
-    drawEffectLight(profile.color,x,y,r * .25,r * .25);
+    if(!reduced) for(let i=0;i<8;i++) {
+      const angle=age*.11+i*Math.PI/4,orbit=r*(.25+hash(x+i)*.56)*(1-t*.45);
+      const px=x+Math.cos(angle)*orbit,py=y+Math.sin(angle)*orbit*.46;
+      g.globalAlpha=(1-t)*.9;g.fillStyle=i%3?'#c3b5e7':'#fff0d1';
+      g.save();g.translate(px,py);g.rotate(angle);g.fillRect(-3,-2,6,4);g.restore();
+    }
+    drawEffectLight(profile.color,x,y,r * (.3+t*.16),r * .28);
   } else {
     const burrow = mechanic === 'burrow';
-    const height = r * (.15 + Math.sin(Math.PI * t) * (burrow ? .38 : 1));
-    const span = r * (burrow ? .7 : .22);
+    const height = r * (.15 + Math.sin(Math.PI * t) * (burrow ? .52 : 1.24));
+    const span = r * (burrow ? .8 : .22);
+    if(burrow) {
+      const mouth=r*(.18+Math.sin(Math.PI*t)*.23);
+      g.globalAlpha=(1-t)*.84;g.strokeStyle='#ffd27c';g.lineWidth=2;
+      g.beginPath();g.ellipse(x,surface-1,mouth,mouth*.18,0,Math.PI,Math.PI*2);g.stroke();
+      g.strokeStyle='#45352c';g.lineWidth=3;
+      g.beginPath();g.ellipse(x,surface+2,mouth*1.35,mouth*.30,0,0,Math.PI);g.stroke();
+    } else {
+      // Penetrator impact throws a narrow vertical plug of rock before collapse.
+      g.globalAlpha=(1-t)*.78;g.strokeStyle='#ffe0ab';g.lineWidth=2.4*(1-t)+.8;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(age*.2)*3,surface-height);g.stroke();
+    }
     drawEffectLight(profile.color,x,surface - height * .4,span,height);
     if (!windMotionReduced()) {
       g.fillStyle = groundPal[biome][2];
@@ -980,9 +1033,237 @@ function drawArsenalImpact(effect) {
   g.restore();
 }
 
+function drawVanguardImpact(effect) {
+  const {weaponName:name,x,y,r,age,life} = effect;
+  const t = age/life;
+  const reduced = windMotionReduced();
+  const pulse = Math.max(0,1-t);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  if (name === 'Pulse Rifle') {
+    const width = r*(.10+t*.34);
+    g.globalAlpha = pulse*.9;
+    drawEffectLight('#74e6ff',x,y,r*.58,width);
+    g.strokeStyle = '#d5fbff';g.lineWidth = 2.3*(1-t)+.5;
+    g.beginPath();g.ellipse(x,y,r*(.18+t*.46),Math.max(2,width*.43),0,0,Math.PI*2);g.stroke();
+  } else if (name === 'Nova Grenade') {
+    const radius = r*(.18+t*1.12);
+    g.globalAlpha = pulse*.84;
+    for(let i=0;i<3;i++) {
+      g.strokeStyle = i===0?'#fff2b7':i===1?'#ffbc58':'#ff7b34';
+      g.lineWidth = 3-i*.55;
+      g.beginPath();g.ellipse(x,y,radius*(1-i*.15),radius*(.56-i*.09),0,0,Math.PI*2);g.stroke();
+    }
+    drawEffectLight('#ff9d45',x,y,radius*.78,radius*.64);
+    if (!reduced && t<.46) {
+      g.globalAlpha = (1-t/.46)*.86;
+      for(let i=0;i<14;i++) {
+        const a=i*Math.PI*2/14 + t*.22;
+        const reach=radius*(.72+hash(x+i)*.48);
+        g.fillStyle=i%3?'#ffce72':'#fff3c2';
+        g.fillRect(x+Math.cos(a)*reach-2,y+Math.sin(a)*reach*.6-2,4,4);
+      }
+    }
+  } else if (name === 'Ion Lance') {
+    g.globalAlpha = pulse*.94;
+    drawEffectLight('#d1a0ff',x,y,r*.32,r*.58);
+    g.strokeStyle = '#fff0ce';g.lineWidth = 3*(1-t)+.7;
+    g.beginPath();g.moveTo(x,y-r*.72);g.lineTo(x,y+r*.22);g.stroke();
+    g.strokeStyle = '#ff813b';g.lineWidth = 2;
+    g.beginPath();g.ellipse(x,y+2,r*(.22+t*.35),r*(.08+t*.11),0,Math.PI,Math.PI*2);g.stroke();
+    if (!reduced && t<.6) {
+      g.globalAlpha = pulse*.78;
+      for(let i=0;i<7;i++) {
+        const a=i*.897+hash(x+i)*.2;
+        const reach=r*(.25+hash(x+i*3)*.48);
+        g.fillStyle=i%2?'#ffd276':'#fff0cd';
+        g.fillRect(x+Math.cos(a)*reach,y+Math.sin(a)*reach*.45,3,2);
+      }
+    }
+  }
+  g.restore();
+}
+
+// Hand-authored signatures for the remaining conventional and energy weapons.
+// The silhouettes and motion differ by weapon purpose; color is only a material
+// cue. Every loop is fixed-size and uses no per-tick particle allocation.
+function drawCinematicWeaponImpact(effect) {
+  const {weaponName:name,x,y,r,age,life,profile} = effect;
+  const t = age/life, fade = Math.max(0,1-t), reduced = windMotionReduced();
+  const color = profile?.color || '#ffb56f';
+  if (!name) return false;
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const ring = (scale,alpha,stroke=color,width=2,ellipse=.42) => {
+    g.globalAlpha=alpha;g.strokeStyle=stroke;g.lineWidth=width;
+    g.beginPath();g.ellipse(x,y,r*scale,r*scale*ellipse,0,0,Math.PI*2);g.stroke();
+  };
+  switch(name) {
+    case 'Inferno Shell': {
+      // A low, wide fire-front with three persistent pockets, not a spherical blast.
+      const spread=r*(.34+t*.74);
+      g.globalAlpha=fade*.78;
+      for(let i=0;i<3;i++) {
+        const px=x+(i-1)*spread*.58, size=r*(.35+Math.sin(age*.4+i)*.035)*(1-t*.25);
+        g.drawImage(victoryFireTexture((i+Math.floor(x))%4),px-size*.42,y-size*.86,size*.84,size);
+      }
+      ring(.55+t*.73,fade*.48,'#ffb25e',2,.20);
+      if(!reduced&&t<.75) for(let i=0;i<8;i++) {
+        const a=i*2.399+age*.035, reach=spread*(.55+hash(x+i)*.65);
+        g.globalAlpha=fade*.8;g.fillStyle=i%3?'#ff8b36':'#ffe194';
+        g.fillRect(x+Math.cos(a)*reach,y-Math.abs(Math.sin(a))*r*.33-8-hash(i+x)*20,3,4);
+      }
+      break;
+    }
+    case 'Hydra Rockets': {
+      // Three distinct impact columns retain the rocket battery's spread identity.
+      for(let i=-1;i<=1;i++) {
+        const phase=Math.max(0,t-Math.abs(i)*.035), rr=r*(.20+phase*.46);
+        g.globalAlpha=fade*.8;drawEffectLight(i?'#ff9c4d':'#fff0b2',x+i*r*.27,y,rr,rr*.72);
+        g.globalAlpha=fade*.64;g.strokeStyle=i?'#ff9848':'#fff0b2';g.lineWidth=1.5;
+        g.beginPath();g.ellipse(x+i*r*.27,y,rr,rr*.48,0,0,Math.PI*2);g.stroke();
+      }
+      break;
+    }
+    case 'Fragmentation Bomb': {
+      // Fragment cone radiates from a dark central casing in straight ballistic spokes.
+      const reach=r*(.2+t*.95);
+      g.globalAlpha=fade*.9;g.strokeStyle='#ffe1a5';g.lineWidth=1.6;
+      for(let i=0;i<18;i++) {
+        const a=i*Math.PI/9, end=reach*(.64+hash(x+i)*.36);
+        g.beginPath();g.moveTo(x+Math.cos(a)*r*.08,y+Math.sin(a)*r*.08);
+        g.lineTo(x+Math.cos(a)*end,y+Math.sin(a)*end*.62);g.stroke();
+      }
+      drawEffectLight('#ffb35a',x,y,r*.26,r*.22);
+      break;
+    }
+    case 'Thunder Missile': {
+      // Heavy missile wavefront and rising debris column.
+      ring(.24+t*1.2,fade*.86,'#fff1c9',3,.34);
+      ring(.08+t*.83,fade*.6,'#ff8a46',2,.65);
+      if(t<.42) {g.globalAlpha=fade*.68;drawEffectLight('#ff8b45',x,y-r*.14,r*(.75+t*.4),r*(.62+t*.35));}
+      break;
+    }
+    case 'Twin Siege Cannons': {
+      // Paired shell impact signatures offset across the crater rim.
+      for(let side of [-1,1]) {
+        const px=x+side*r*.28, rr=r*(.22+t*.53);
+        g.globalAlpha=fade*.74;drawEffectLight('#ffd18b',px,y,rr,rr*.55);
+        g.globalAlpha=fade*.62;g.strokeStyle=side<0?'#fff0c9':'#ff9f59';g.lineWidth=2;
+        g.beginPath();g.ellipse(px,y,rr,rr*.31,0,0,Math.PI*2);g.stroke();
+      }
+      break;
+    }
+    case 'Graviton Bomb': {
+      // Inward-moving orbital rails converge on a dense, contracting core.
+      const size=r*(1.05-t*.78);
+      for(let i=0;i<3;i++) {
+        const phase=(t*1.6+i*.27)%1, rr=size*(.52+phase*.46);
+        ring(rr/r,fade*.7,['#c9a3ff','#7969d5','#f0dbff'][i],1.7,.56);
+      }
+      g.globalAlpha=fade*.86;drawEffectLight('#bda5ff',x,y,r*(.35*(1-t)+.1),r*(.5*(1-t)+.08));
+      break;
+    }
+    case 'Precision Shell': {
+      // Tight high-velocity penetration aperture and a short, straight shock line.
+      g.globalAlpha=fade*.9;drawEffectLight('#fff0c5',x,y,r*.22,r*.62);
+      g.strokeStyle='#fff8dc';g.lineWidth=2.4*(1-t)+.6;
+      g.beginPath();g.moveTo(x-r*.16,y-r*(.32+t*.3));g.lineTo(x+r*.16,y+r*.28);g.stroke();
+      ring(.12+t*.27,fade*.47,'#d7e9ff',1.2,.32);
+      break;
+    }
+    case 'Cluster Barrage': {
+      // Three payloads blossom at distinct sub-centres, carpet-bomb pattern.
+      for(let i=0;i<3;i++) {
+        const a=i*Math.PI*2/3-.5, px=x+Math.cos(a)*r*.35, py=y+Math.sin(a)*r*.20;
+        const rr=r*(.20+t*.38);
+        g.globalAlpha=fade*.76;drawEffectLight(i===1?'#fff0bd':'#ffb04f',px,py,rr,rr*.74);
+        g.globalAlpha=fade*.65;g.strokeStyle=i===1?'#ffe4ad':'#ff883f';g.lineWidth=1.3;
+        g.beginPath();g.ellipse(px,py,rr,rr*.48,0,0,Math.PI*2);g.stroke();
+      }
+      break;
+    }
+    case 'Titan Breaker': {
+      // Armor-piercing lance flashes through the centre before a delayed radial split.
+      const lance=age<10;
+      g.globalAlpha=fade*.94;drawEffectLight('#fff2d0',x,y,r*(lance?.18:.60),r*(lance?.75:.32));
+      g.strokeStyle=lance?'#fff':'#ffad59';g.lineWidth=lance?4:2;
+      g.beginPath();g.moveTo(x,y-r*.8);g.lineTo(x,y+r*(lance?.17:.36));g.stroke();
+      if(age>7) ring(.22+t*.71,fade*.74,'#ffd082',2,.46);
+      break;
+    }
+    case 'Phase Bolt': {
+      // Two displaced afterimages shear apart and collapse back through phase space.
+      for(let i=-1;i<=1;i+=2) {
+        const offset=i*Math.sin(t*Math.PI*4)*r*.17;
+        g.globalAlpha=fade*(.66-Math.abs(offset)/(r*5));g.strokeStyle=i<0?'#b8faff':'#7a8bff';g.lineWidth=2;
+        g.beginPath();g.ellipse(x+offset,y,r*(.26+t*.57),r*(.16+t*.38),i*.28,0,Math.PI*2);g.stroke();
+      }
+      drawEffectLight('#84efff',x,y,r*.35,r*.25);
+      break;
+    }
+    case 'EMP Charge': {
+      // Electromagnetic pulse expands as stacked orthogonal rings and radial ticks.
+      for(let i=0;i<3;i++) ring(.18+t*(1.1-i*.18),fade*(.78-i*.16),i?'#54d8ff':'#dcfcff',i?1.4:2.2,.74-i*.13);
+      g.globalAlpha=fade*.8;g.strokeStyle='#bceeff';g.lineWidth=1;
+      for(let i=0;i<12;i++) {const a=i*Math.PI/6;g.beginPath();g.moveTo(x+Math.cos(a)*r*.58,y+Math.sin(a)*r*.31);g.lineTo(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.44);g.stroke();}
+      break;
+    }
+    case 'Phantom Missile': {
+      // Ghostly duplicated impact blooms collapse into a compact missile fireball.
+      for(let i=0;i<3;i++) {
+        const dx=Math.sin(age*.18+i*2.1)*r*.12, scale=.28+i*.19;
+        g.globalAlpha=fade*(.46-i*.08);drawEffectLight('#9daeff',x+dx,y-i*2,r*scale,r*scale*.72);
+        g.globalAlpha=fade*.44;g.strokeStyle='#c7d8ff';g.lineWidth=1;
+        g.beginPath();g.ellipse(x+dx,y-i*2,r*scale,r*scale*.44,0,0,Math.PI*2);g.stroke();
+      }
+      break;
+    }
+    case 'Earthshaker': {
+      // Twin ground-hugging seismic fronts, with vertical ejecta at the centre.
+      ring(.22+t*1.15,fade*.72,'#ffd097',2.4,.18);
+      ring(.04+t*.78,fade*.5,'#b98a67',1.4,.12);
+      if(!reduced&&t<.7) for(let i=0;i<10;i++) {
+        const a=i*Math.PI/5, reach=r*(.18+t*.55);
+        g.globalAlpha=fade*.78;g.fillStyle=i%2?'#7b5a43':'#d8b388';
+        g.fillRect(x+Math.cos(a)*reach-2,y-Math.abs(Math.sin(a))*r*.25-6,4,7);
+      }
+      break;
+    }
+    case 'Seismic Bomb': {
+      // Angular fault lines split outward from a compact detonation point.
+      g.globalAlpha=fade*.8;g.strokeStyle='#e5b99b';g.lineWidth=2;
+      for(let i=0;i<8;i++) {
+        const a=i*Math.PI/4, reach=r*(.2+t*.9), bend=(i%2?1:-1)*r*.11;
+        g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*reach*.5+bend,y+Math.sin(a)*reach*.18);
+        g.lineTo(x+Math.cos(a)*reach,y+Math.sin(a)*reach*.34);g.stroke();
+      }
+      ring(.16+t*.88,fade*.5,'#b9a18b',1.3,.22);
+      break;
+    }
+    case 'Apocalypse Cannon': {
+      // Superheavy layered detonation: hot center, triple pressure rings, debris pillars.
+      if(t<.55) {g.globalAlpha=fade*.96;drawEffectLight('#ff754c',x,y,r*(.82+t*.42),r*(.68+t*.36));}
+      ring(.17+t*1.26,fade*.8,'#fff1c7',3,.48);
+      ring(.12+t*.96,fade*.64,'#ffbd74',2.4,.28);
+      ring(.08+t*.65,fade*.5,'#ff744d',1.7,.66);
+      if(!reduced&&t<.48) for(let i=0;i<16;i++) {
+        const a=i*2.399+age*.014, reach=r*(.4+t*.92);
+        g.globalAlpha=fade*.85;g.fillStyle=i%4?'#d88e61':'#fff0ba';
+        g.fillRect(x+Math.cos(a)*reach-2,y+Math.sin(a)*reach*.45-4,4,8);
+      }
+      break;
+    }
+    default: g.restore();return false;
+  }
+  g.restore();
+  return true;
+}
+
 function drawAmmo(s) {
   if (s.w === missileSwarm.category) return drawSwarmMissile(s);
   const {profile, member} = shotVisuals.get(s);
+  const weaponName = profile.name;
   if (s.mechanic) {
     g.save();
     g.translate(s.x, s.burrowTicks ? ground(s.x) - 2 : s.y);
@@ -990,6 +1271,25 @@ function drawAmmo(s) {
     g.fillStyle = '#15212b';
     g.strokeStyle = profile.color;
     drawArsenalOutline(s.mechanic);
+    if(s.mechanic==='burrow'&&s.burrowTicks) {
+      g.rotate(0);g.globalAlpha=.68;g.strokeStyle='#d4ad79';g.lineWidth=2;
+      g.beginPath();g.moveTo(-24,5);g.quadraticCurveTo(-13,-2,-3,4);g.stroke();
+      g.fillStyle='#b3926e';
+      for(let i=0;i<4;i++) g.fillRect(-18+i*5,-5-(i%2)*3,2,2);
+    } else if(s.mechanic==='penetrator') {
+      g.globalAlpha=.48;g.strokeStyle='#ffe2b3';g.lineWidth=1.4;
+      g.beginPath();g.moveTo(-32,-4);g.lineTo(-12,-4);g.moveTo(-28,4);g.lineTo(-10,4);g.stroke();
+    } else if(s.mechanic==='flak') {
+      g.globalAlpha=.65;g.strokeStyle='#ffe2b3';g.lineWidth=1;
+      for(let i=-1;i<=1;i++) {g.beginPath();g.moveTo(i*3,4);g.lineTo(i*7+3,17);g.stroke();}
+    } else if(s.mechanic==='arc') {
+      g.globalAlpha=.8;g.strokeStyle='#bdffff';g.lineWidth=1.2;
+      g.beginPath();g.moveTo(-15,0);g.lineTo(-8,-5);g.lineTo(-2,1);g.lineTo(5,-6);g.lineTo(12,0);g.stroke();
+    } else if(s.mechanic==='gravity') {
+      g.globalAlpha=.75;g.strokeStyle='#e7dcff';g.lineWidth=1;
+      g.beginPath();g.ellipse(0,0,17,7,s.age*.03,0,Math.PI*2);g.stroke();
+      g.beginPath();g.ellipse(0,0,8,15,-s.age*.03,0,Math.PI*2);g.stroke();
+    }
     g.restore();
     return;
   }
@@ -1034,7 +1334,77 @@ function drawAmmo(s) {
   } else {
     paintOrdnance(slug, style === 'siege' ? 29 : style === 'shell' ? 20 : 25, 1);
   }
+  drawWeaponProjectileSignature(weaponName,s,profile,length);
   g.restore();
+}
+
+function drawWeaponProjectileSignature(name, shot, profile, length) {
+  const age = shot.age;
+  if (name === 'Pulse Rifle') {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.strokeStyle = '#8ceeff';
+    g.lineWidth = 2.2;
+    g.beginPath();g.moveTo(-length*1.25,0);g.lineTo(-length*.25,0);g.stroke();
+    g.globalAlpha = .68;
+    for (let i=0;i<3;i++) { g.beginPath();g.ellipse(-length*.38,0,4+i*2,2+i*1.5,0,0,Math.PI*2);g.stroke(); }
+    g.restore();
+  } else if (name === 'Nova Grenade') {
+    const pulse = 1 + Math.sin(age*.72)*.12;
+    g.save();g.globalCompositeOperation = 'screen';g.strokeStyle = '#ffd58a';g.fillStyle = '#ff9b42';g.lineWidth = 1.4;
+    g.beginPath();g.arc(0,0,7*pulse,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(0,0,11*pulse,0,Math.PI*2);g.stroke();g.restore();
+  } else if (name === 'Ion Lance') {
+    g.save();g.globalCompositeOperation = 'screen';g.strokeStyle = '#f1d4ff';g.lineWidth = 4;
+    g.beginPath();g.moveTo(-length*1.3,0);g.lineTo(7,0);g.stroke();
+    g.strokeStyle = profile.color;g.lineWidth = 1.4;g.beginPath();g.moveTo(-length,0);g.lineTo(9,0);g.stroke();g.restore();
+  } else if (name === 'Inferno Shell' || name === 'Hydra Rockets' || name === 'Thunder Missile' || name === 'Phantom Missile') {
+    // Hot exhaust is a turbulent, tapering combustion trail; Phantom adds a
+    // delayed afterimage, while the other rockets carry a brighter ignition core.
+    g.save();g.globalCompositeOperation='screen';
+    const phantom=name==='Phantom Missile';
+    for(let i=0;i<(phantom?3:4);i++) {
+      const pulse=phantom?((age+i*3)%9)/9:.4+.6*Math.sin(age*.6+i*.8);
+      g.globalAlpha=(phantom?.23:.55)*(1-i*.19)*pulse;
+      g.fillStyle=phantom?'#96b9ff':i%2?'#ff6a32':'#ffd17b';
+      g.beginPath();g.ellipse(-length*(.45+i*.28),0,2+i*.6,1.4+i*.4,0,0,Math.PI*2);g.fill();
+    }
+    g.restore();
+  } else if (name === 'Fragmentation Bomb' || name === 'Seismic Bomb' || name === 'Earthshaker') {
+    // Rotating artillery casings show their separate fin geometry in flight.
+    g.save();g.rotate(age*.18);g.strokeStyle=name==='Fragmentation Bomb'?'#ffe0a2':'#d9c4a5';g.lineWidth=1;
+    for(let i=0;i<4;i++) {g.rotate(Math.PI/2);g.beginPath();g.moveTo(-3,-7);g.lineTo(0,-11);g.lineTo(3,-7);g.stroke();}
+    if(name==='Seismic Bomb') {g.strokeStyle='#ffb196';g.beginPath();g.arc(0,0,13+Math.sin(age*.35)*2,0,Math.PI*2);g.stroke();}
+    g.restore();
+  } else if (name === 'Graviton Bomb' || name === 'Gravity Implosion') {
+    g.save();g.strokeStyle='#d8c7ff';g.lineWidth=1.2;g.globalAlpha=.72;
+    g.beginPath();g.ellipse(0,0,14,5,age*.06,0,Math.PI*2);g.stroke();
+    g.beginPath();g.ellipse(0,0,9,13,-age*.04,0,Math.PI*2);g.stroke();g.restore();
+  } else if (name === 'Precision Shell' || name === 'Titan Breaker' || name === 'Bunker Buster') {
+    g.save();g.globalCompositeOperation='screen';
+    g.strokeStyle=name==='Precision Shell'?'#fff5cd':'#ffca83';
+    g.lineWidth=name==='Precision Shell'?1.2:2;
+    g.beginPath();g.moveTo(-length*1.5,0);g.lineTo(-5,0);g.stroke();
+    g.beginPath();g.moveTo(-5,-2);g.lineTo(2,0);g.lineTo(-5,2);g.stroke();g.restore();
+  } else if (name === 'Twin Siege Cannons' || name === 'Cluster Barrage') {
+    g.save();g.globalCompositeOperation='screen';g.strokeStyle=name==='Cluster Barrage'?'#ffd87f':'#d7c1ff';
+    g.lineWidth=1.3;g.globalAlpha=.72;
+    for(let side of [-1,1]) {g.beginPath();g.moveTo(-length,side*2.3);g.lineTo(1,side*1.2);g.stroke();}
+    if(name==='Cluster Barrage') {g.beginPath();g.arc(1,0,5+Math.sin(age*.3)*1.4,0,Math.PI*2);g.stroke();}
+    g.restore();
+  } else if (name === 'Phase Bolt') {
+    g.save();g.globalCompositeOperation='screen';g.strokeStyle='#b4f5ff';g.lineWidth=1.4;
+    for(let i=0;i<3;i++){g.globalAlpha=.25+i*.2;g.beginPath();g.moveTo(-length*(1-i*.17),Math.sin(age*.5+i)*3);g.lineTo(1,0);g.stroke();}
+    g.restore();
+  } else if (name === 'EMP Charge') {
+    g.save();g.globalCompositeOperation='screen';g.strokeStyle='#c5ffff';g.lineWidth=1.1;g.globalAlpha=.72;
+    g.beginPath();g.arc(0,0,8+Math.sin(age*.35)*1.5,0,Math.PI*2);g.stroke();
+    g.beginPath();g.moveTo(-12,0);g.lineTo(10,0);g.stroke();g.restore();
+  } else if (name === 'Apocalypse Cannon') {
+    g.save();g.globalCompositeOperation='screen';g.strokeStyle='#fff0c2';g.lineWidth=2.2;g.globalAlpha=.8;
+    g.beginPath();g.ellipse(0,0,18,7,0,0,Math.PI*2);g.stroke();
+    g.strokeStyle='#ff794f';g.lineWidth=1;g.beginPath();g.moveTo(-length*1.2,0);g.lineTo(5,0);g.stroke();g.restore();
+  }
 }
 
 function drawWeaponDischarge(visual) {
@@ -1048,12 +1418,32 @@ function drawWeaponDischarge(visual) {
   g.globalAlpha = fade;
   g.strokeStyle = profile.color;
   g.fillStyle = profile.color;
+  if (profile.name === 'Pulse Rifle') {
+    const length = 28*(1-fade)+4;
+    g.globalCompositeOperation = 'screen';g.lineWidth = 5*fade;
+    g.beginPath();g.moveTo(-5,0);g.lineTo(length,0);g.stroke();
+    g.lineWidth = 1.3;g.strokeStyle = '#e7fcff';
+    g.beginPath();g.moveTo(-2,0);g.lineTo(length*.82,0);g.stroke();g.restore();return;
+  }
+  if (profile.name === 'Nova Grenade') {
+    const radius = (7+age*2.3)*fade;
+    g.globalCompositeOperation = 'screen';g.lineWidth = 2*fade;
+    for(let i=0;i<3;i++){g.beginPath();g.ellipse(radius*.25,0,radius*(.45+i*.22),radius*(.20+i*.1),0,0,Math.PI*2);g.stroke();}
+    g.restore();return;
+  }
+  if (profile.name === 'Ion Lance') {
+    g.globalCompositeOperation = 'screen';g.lineWidth = 11*fade;
+    g.beginPath();g.moveTo(0,0);g.lineTo(36*fade,0);g.stroke();
+    g.strokeStyle = '#fff';g.lineWidth = 2*fade;
+    g.beginPath();g.moveTo(0,0);g.lineTo(30*fade,0);g.stroke();g.restore();return;
+  }
   if (visual.mechanic) {
     g.scale(1 + fade, .65 + fade);
     drawArsenalOutline(visual.mechanic);
     g.restore();
     return;
   }
+  if (drawWeaponLaunchSignature(visual)) { g.restore(); return; }
   if (age < 7) {
     const reach = (heavy ? 27 : 15) * (1 + profile.tone / 48) * (1 - age / 8);
     const flash = g.createRadialGradient(0,0,0,0,0,reach);
@@ -1080,6 +1470,49 @@ function drawWeaponDischarge(visual) {
     }
   }
   g.restore();
+}
+
+function drawWeaponLaunchSignature(visual) {
+  const {profile,age}=visual, name=profile.name, fade=1-age/16;
+  const line=(x1,y1,x2,y2,color=profile.color,width=2)=>{
+    g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  };
+  g.globalCompositeOperation='screen';
+  switch(name) {
+    case 'Inferno Shell':
+      g.globalAlpha=fade*.8;g.fillStyle='#ff7834';
+      g.beginPath();g.moveTo(0,-3);g.lineTo(14+age*1.2,-7-age*.5);g.lineTo(9+age*.7,0);g.lineTo(14+age*1.2,7+age*.5);g.lineTo(0,3);g.closePath();g.fill();
+      line(0,0,12+age,0,'#fff0b6',1.4);return true;
+    case 'Hydra Rockets':
+      g.globalAlpha=fade*.8;for(let i=-1;i<=1;i++)line(-3,i*3,17+age*1.2,i*5,'#ffd39b',2.5-i*.3);return true;
+    case 'Fragmentation Bomb':
+      g.globalAlpha=fade*.72;for(let i=0;i<6;i++){const a=i*Math.PI/3;line(0,0,9*Math.cos(a),9*Math.sin(a),'#ffe1aa',1.4);}return true;
+    case 'Thunder Missile':
+      g.globalAlpha=fade*.75;g.strokeStyle='#fff0ca';g.lineWidth=2;g.beginPath();g.ellipse(3,0,7+age*.6,4+age*.25,0,0,Math.PI*2);g.stroke();return true;
+    case 'Twin Siege Cannons':
+      g.globalAlpha=fade*.78;for(let side of [-1,1]){line(0,side*3,18+age,side*4,'#ffe0ac',3);line(2,side*2,14+age*.7,side*3,'#fff5d5',1);}return true;
+    case 'Graviton Bomb':
+      g.globalAlpha=fade*.72;g.strokeStyle='#d8c5ff';g.lineWidth=1.6;g.beginPath();g.ellipse(2,0,9+age*.35,4+age*.16,age*.08,0,Math.PI*2);g.stroke();return true;
+    case 'Precision Shell':
+      g.globalAlpha=fade*.88;line(0,0,23+age,0,'#fff4d6',2.2);line(0,-1,16+age*.6,-1,'#ffce7b',1);return true;
+    case 'Cluster Barrage':
+      g.globalAlpha=fade*.66;for(let i=0;i<3;i++){const a=i*Math.PI*2/3+age*.06;g.beginPath();g.arc(4,0,6+i*2,a,a+1.4);g.strokeStyle='#ffe191';g.lineWidth=1.6;g.stroke();}return true;
+    case 'Titan Breaker':
+      g.globalAlpha=fade*.9;line(-1,0,27+age*1.3,0,'#fff4ce',3);line(6,-2,22+age,0,'#ff9e59',1.3);return true;
+    case 'Phase Bolt':
+      g.globalAlpha=fade*.78;for(let i=0;i<3;i++)line(-5-i*3,Math.sin(age*.7+i)*4,13,0,i===1?'#efffff':'#9acbff',1.5);return true;
+    case 'EMP Charge':
+      g.globalAlpha=fade*.75;for(let i=0;i<2;i++){g.beginPath();g.arc(1,0,5+i*4+age*.5,0,Math.PI*2);g.strokeStyle=i?'#53d9ee':'#edffff';g.lineWidth=1.3;g.stroke();}return true;
+    case 'Phantom Missile':
+      g.globalAlpha=fade*.44;for(let i=0;i<3;i++){g.beginPath();g.ellipse(-i*4,0,12,4,-.08*i,0,Math.PI*2);g.strokeStyle='#b7d1ff';g.lineWidth=1.2;g.stroke();}return true;
+    case 'Earthshaker':
+      g.globalAlpha=fade*.78;g.strokeStyle='#ffe0bb';g.lineWidth=2;g.beginPath();g.ellipse(1,3,7+age*.7,2+age*.25,0,Math.PI,Math.PI*2);g.stroke();return true;
+    case 'Seismic Bomb':
+      g.globalAlpha=fade*.72;line(0,-2,9+age*.3,0,'#ffe0c5',1.5);line(0,2,8+age*.3,0,'#ff9d86',1.4);return true;
+    case 'Apocalypse Cannon':
+      g.globalAlpha=fade*.82;for(let i=0;i<8;i++){const a=i*Math.PI/4;line(0,0,Math.cos(a)*(14+age),Math.sin(a)*(7+age*.45),i%2?'#ff9a70':'#fff1bd',1.6);}return true;
+    default:return false;
+  }
 }
 
 function preview() {

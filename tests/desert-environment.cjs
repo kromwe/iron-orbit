@@ -38,7 +38,7 @@ assert.ok(windDuration>=5&&windDuration<=8);
 assert.ok(environmentDefinitions.Desert.background.includes('mining-background.webp'));
 assert.equal(restoreWind(.018,biomeGravity(biome),biome),.018000000000000002);
 const commands=[];
-const painter=new Proxy({}, {get:(_,key)=>(...args)=>commands.push([key,...args]),set:()=>true});
+const painter=new Proxy({}, {get:(_,key)=>key==='createRadialGradient'?((...args)=>({addColorStop:(...stop)=>commands.push(['addColorStop',...stop])})):(...args)=>commands.push([key,...args]),set:()=>true});
 const document={createElement:()=>({getContext:()=>painter})};
 let g=painter;
 environmentArt.Desert={materials:{surface:{image:'surface'},geology:{image:'geology'},scorch:{image:'scorch'}},weather:[],ready:true};
@@ -107,3 +107,4 @@ assert.ok(!drawImpact('swarm',65,108).some(([op])=>op==='drawImage'),'vacuum has
 `);
 console.log('Environment defaults, zero-wind vacuum and migration, terrain-only collisions, cache reuse and persistent bounded scars passed.');
 console.log('Weapon-specific collision cuts, overlap, typed and legacy scar restoration, bounded effects, cached detail, and distinct atmospheric effects passed.');
+

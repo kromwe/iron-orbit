@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.3.3',
-  build: '0079',
-  commit: 'a5da59813dfa915cfe439bc9f553114d9cadd4d2',
-  cache: 'v78',
+  version: '2.15.4',
+  build: '0080',
+  commit: '6b85c89893d28547f11561124133e795f99e9d0b',
+  cache: 'v79',
 });
 
 const missileSwarm = Object.freeze({
@@ -46,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.3.3';
+const environmentAssetVersion = '2.15.4';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -135,7 +135,7 @@ const weaponProfiles = Object.fromEntries([
   ['Arc Disruptor','emp-charge','energy','#55e8d5',.9,.5,'Branching electrical discharge','Grouped targets with minimal excavation','Limited reach and reduced crater damage'],
   ['Gravity Implosion','graviton-bomb','siege','#ad9aff',.8,1.1,'Localized gravity well implosion','Clusters or enemies gathered behind cover','Compact affected area and scarce ammunition']
 ].map(([name, slug, style, color, splash, terrain, role, advantage, tradeoff], tone) =>
-  [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
+  [name, {name, slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 const arsenalMechanics = {
   'Burrowing Torpedo': 'burrow',
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.3.3';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.4';
 }
 
 

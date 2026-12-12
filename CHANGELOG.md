@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.15.4 — Complete Cinematic Weapons Overhaul
+
+- Give each weapon a distinct launch, flight and impact signature, strengthen terrain and hazard visuals, and increase the frequency and variety of planetary battle flashes. Advance the offline cache to v79.
+
+
 ## v2.15.3.3 — Hazardous Terrain
 
 - Add five ground hazards that damage units when their turns begin. Save active zones in checkpoints and retain crater damage after zones expire. Expand title battle placement across the visible planet. Advance offline cache to v78.

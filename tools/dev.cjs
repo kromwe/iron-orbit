@@ -15,8 +15,8 @@ const run = (exe, args) => {
 };
 
 const groups = {
-  controller: ['command-interface', 'orbital-strike'],
-  weapons: ['weapon-profiles', 'combat-profiles', 'component-damage', 'orbital-strike'],
+  controller: ['command-interface', 'title-battle-placement', 'orbital-strike'],
+  weapons: ['weapon-profiles', 'weapon-impact-visuals', 'combat-profiles', 'component-damage', 'orbital-strike'],
   terrain: ['collision-terrain', 'tactical-aiming-wind', 'trajectory-comparison', 'desert-environment'],
   campaign: ['arcade', 'fortress-assault', 'planetary-expansion', 'battlefield-salvage', 'tactical-ai'],
   audio: ['adaptive-soundtrack'],
@@ -41,7 +41,7 @@ function findSource(symbol) {
 function test(group, baseline) {
   const historical = 'phase1-physics';
   const names = group === 'all'
-    ? fs.readdirSync('tests').sort().filter(file => file.endsWith('.cjs') && !/^(compare|simulate)-/.test(file)).map(file => file.slice(0, -4))
+    ? fs.readdirSync('tests').sort().filter(file => file.endsWith('.cjs') && !/^(compare|simulate)-/.test(file) && file !== 'weapon-visual-browser.cjs').map(file => file.slice(0, -4))
     : groups[group];
   if (!Array.isArray(names)) throw Error('Unknown test group');
   if (baseline && !fs.existsSync(path.join(baseline, 'js', 'config.js'))) throw Error('Expected a v2.8.4 checkout at ' + baseline);
