@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.2 · BUILD 0084
+
+- Randomized fortress layouts, rotating guns and adaptive shields. Added a resupply availability notice and a 50% armour floor at refit completion. Increased title-screen impact frequency.
+
 ## v2.15.6.1.1 · BUILD 0083
 
 - Grouped Resupply and Fire and added the ER-81 Field Refit Craft with a separate 5% landing stabilization repair.

@@ -11,7 +11,7 @@ const emergencyResupplyStates = Object.freeze([
 function makeSupply() { return {state:'waiting',delay:0,x:0,y:0,dir:1,passes:0}; }
 function makeEmergencyResupply() {
   return {state:'unavailable',authorized:false,consumed:false,cancelled:false,
-    landingRepairApplied:false,travelRounds:0,remainingRounds:0,transportTicks:0,serviceTicks:0,
+    landingRepairApplied:false,availabilityNoticeSeen:false,travelRounds:0,remainingRounds:0,transportTicks:0,serviceTicks:0,
     transportX:0,transportStartX:0,transportTargetX:0,transportDir:1,podX:0,podY:0,recovered:null};
 }
 
@@ -30,6 +30,11 @@ function updateEmergencyResupplyAvailability() {
   if (!emergencyResupply) emergencyResupply = makeEmergencyResupply();
   if (emergencyResupply.authorized || emergencyResupply.consumed) return emergencyResupply.state;
   emergencyResupply.state = emergencyResupplyEligible() ? 'available' : 'unavailable';
+  if (emergencyResupply.state === 'available' && !emergencyResupply.availabilityNoticeSeen && !over) {
+    emergencyResupply.availabilityNoticeSeen = true;
+    queueTacticalInfo('EMERGENCY RESUPPLY AVAILABLE','ACTIVATE THE FLASHING RESUPPLY CONTROL',
+      '#91e9a1','▣',true,null,'info',units[0],{duration:240});
+  }
   return emergencyResupply.state;
 }
 
@@ -111,7 +116,7 @@ function stabilizeRefitArmour(state) {
   state.landingRepairApplied=true;
   const restored=Math.max(0,Math.min(player.max-player.hp,Math.round(player.max*.05)));
   player.hp+=restored;
-  queueTacticalInfo('EMERGENCY ARMOUR STABILIZATION','+'+restored+' ARMOUR','#91e9a1','▣',true,player,'info');
+  queueTacticalInfo('EMERGENCY ARMOUR STABILIZATION','+'+restored+' ARMOUR','#91e9a1','▣',true,null,'info',player);
   sync();
 }
 
@@ -120,7 +125,9 @@ function deliverEmergencyResupply() {
   const player=units[0];
   if (!player || player.hp<=0 || over) return cancelEmergencyResupplyForBattleEnd();
   const percent=Math.floor(rnd(supplyTuning.minRepairPercent,supplyTuning.maxRepairPercent+1));
-  const armour=Math.min(player.max-player.hp,Math.round(player.max*percent/100));
+  const randomRepair=Math.round(player.max*percent/100);
+  const minimumRepair=Math.ceil(player.max*.5)-player.hp;
+  const armour=Math.max(0,Math.min(player.max-player.hp,Math.max(randomRepair,minimumRepair)));
   player.hp+=armour;
   const ammunition=[];
   arsenal(player).forEach((weapon,index)=>{
@@ -135,7 +142,7 @@ function deliverEmergencyResupply() {
   const detail=[armour ? '+'+armour+' ARMOUR' : 'ARMOUR AT CAPACITY',
     ...ammunition.map(item=>'+'+item.rounds+' '+item.weapon),
     ...systems.map(name=>name+' ONLINE')].join(' · ');
-  queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,player,'info');
+  queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,null,'info',player);
   beep(660,.35);
   updateEmergencyResupplyControl();
   sync();
@@ -151,6 +158,7 @@ function cancelEmergencyResupplyForBattleEnd() {
 
 function validEmergencyResupply(saved) {
   if (!saved || !emergencyResupplyStates.includes(saved.state) ||
+      (saved.availabilityNoticeSeen !== undefined && typeof saved.availabilityNoticeSeen !== 'boolean') ||
       (saved.landingRepairApplied !== undefined && typeof saved.landingRepairApplied !== 'boolean') ||
       !['authorized','consumed','cancelled'].every(key=>typeof saved[key]==='boolean') ||
       ![saved.travelRounds,saved.remainingRounds,saved.transportTicks,saved.serviceTicks].every(Number.isInteger) ||
@@ -169,11 +177,11 @@ function validEmergencyResupply(saved) {
 function restoreEmergencyResupply(saved) {
   if (!saved) {
     emergencyResupply=makeEmergencyResupply();
-    updateEmergencyResupplyAvailability();
+    emergencyResupply.availabilityNoticeSeen = emergencyResupplyEligible();
     return emergencyResupply;
   }
   if (!validEmergencyResupply(saved)) return makeEmergencyResupply();
-  return {...saved,landingRepairApplied:saved.landingRepairApplied ?? ['refit-in-progress','refit-complete'].includes(saved.state),recovered:saved.recovered?{
+  return {...saved,availabilityNoticeSeen:saved.availabilityNoticeSeen ?? (saved.authorized || saved.state==='available' || emergencyResupplyEligible()),landingRepairApplied:saved.landingRepairApplied ?? ['refit-in-progress','refit-complete'].includes(saved.state),recovered:saved.recovered?{
     armour:saved.recovered.armour,
     ammunition:saved.recovered.ammunition.map(item=>({weapon:item.weapon,rounds:item.rounds})),
     systems:[...saved.recovered.systems]

@@ -109,28 +109,29 @@ function animateTitleBattles() {
   function strike() {
     if (title.hidden) return;
     if (!document.hidden && !windMotionReduced()) {
-      const centerX = random(2, 98);
-      const centerY = random(surfaceTop(centerX) + 1.5, 97);
+
       const count = Math.random() < .26 ? (Math.random() < .55 ? 2 : 3) : 1;
+      let region = Math.floor(random(0,4));
       for (const burst of bursts.filter(node => !node.getAnimations().length).slice(0, count)) {
-        const x = Math.max(2, Math.min(98, centerX + random(-3.2, 3.2)));
-        const y = Math.max(surfaceTop(x) + 1.5, Math.min(98, centerY + random(-3, 3)));
+        const x = random(2 + region * 24, 26 + region * 24);
+        const y = random(surfaceTop(x) + 1.5, 98);
+        region = (region + 1) % 4;
         const strength = random(.50, .93);
         burst.style.left = x + '%';
         burst.style.top = y + '%';
-        burst.style.width = random(4, 8) + '%';
+        burst.style.width = random(3, 9) + '%';
         burst.animate([
           {opacity:0, transform:'scale(.12)', offset:0},
           {opacity:strength, transform:'scale(.32)', offset:.08},
           {opacity:strength * .63, transform:'scale(.65)', offset:.27},
           {opacity:strength * .25, transform:'scale(.92)', offset:.59},
           {opacity:0, transform:'scale(1.25)', offset:1}
-        ], {duration:random(1000, 2200), delay:count > 1 ? random(0, 450) : 0});
+        ], {duration:random(650, 1450)});
       }
     }
-    setTimeout(strike, random(500, 1500));
+    setTimeout(strike, random(250, 750));
   }
-  setTimeout(strike, random(300, 800));
+  strike();
 }
 
 function bindCommandInterface() {

@@ -41,7 +41,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   const isArcade = mode === 'arcade';
   battleProfile = isArcade ? arcade.combatProfile :
     mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
-  resetMission(isFortressBattle() ? 'fortress' : 'skirmish');
+  resetMission(isFortressBattle() ? 'fortress' : 'skirmish', null, true);
   if (missionState) campaign = null;
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
   selectBattleSoundtrack(biome, Boolean(missionState));

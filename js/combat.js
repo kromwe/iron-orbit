@@ -283,6 +283,13 @@ function step(s) {
       }
     }
   }
+  if (typeof missionState !== 'undefined' && missionState?.layoutOrder && !s.defenseId && !s.shieldContact && fortressShielded()) {
+    const contact=fortressShieldContact(fortressDome(foundationBounds()),fromX,fromY,hit?.x??s.x,hit?.y??s.y);
+    if (contact) {
+      s.shieldContact=true;
+      recordShieldRipple(contact.x,contact.y);
+    }
+  }
   if (!hit) {
     const expired = projectileExpired(s);
     recordProjectilePoint(s, false, expired);

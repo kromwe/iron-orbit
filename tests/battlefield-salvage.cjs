@@ -545,10 +545,15 @@ for(const [random,rounds] of [[0,1],[.75,2]]){
   assert.equal(restoreEmergencyResupply(legacyRefit).landingRepairApplied,true);
   stabilizeRefitArmour(emergencyResupply);
   assert.equal(units[0].hp,180+stabilization,'restored landed checkpoint cannot repeat stabilization');
+  units[0].hp=rounds===1?1:Math.ceil(units[0].max*.70);
+  const beforeRefit=units[0].hp;
   advanceEmergencyResupplyRound();
   assert.equal(emergencyResupply.state,'refit-complete');
-  assert.ok(units[0].hp>180&&units[0].hp<=units[0].max,'armour is restored only after the refit round and remains capped');
-  assert.equal(units[0].hp,180+stabilization+emergencyResupply.recovered.armour);
+  assert.ok(units[0].hp>=beforeRefit&&units[0].hp<=units[0].max,'armour is restored only after the refit round and remains capped');
+  assert.equal(units[0].hp,beforeRefit+emergencyResupply.recovered.armour);
+  assert.ok(units[0].hp>=Math.max(beforeRefit,Math.ceil(units[0].max*.5)));
+  if(rounds===1)assert.equal(units[0].hp,Math.ceil(units[0].max*.5));
+  assert.equal(emergencyResupply.availabilityNoticeSeen,true);
   const recovered=JSON.stringify(emergencyResupply.recovered);
   assert.equal(deliverEmergencyResupply(),false,'delivery cannot duplicate');
   assert.equal(JSON.stringify(emergencyResupply.recovered),recovered);
