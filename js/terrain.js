@@ -166,6 +166,8 @@ function drawWeaponImpact(effect) {
   const flash = Math.max(0, 1 - age / (mortar ? 13 : 10));
   g.save();
 
+  if (mortar) drawMortarDetonation(effect, t, reduced, air, palette);
+
   if (flash > 0) {
     g.globalAlpha = flash * (reduced ? .48 : .94);
     const glow = r * (mortar ? .72 : 1.3);
@@ -229,6 +231,84 @@ function drawWeaponImpact(effect) {
     drawEffectLight('#f8a86c', x, ground(x) + 1, r * .70, r * .16);
   }
   g.restore();
+}
+
+// Rail Mortar uses a staged high-explosive sequence rather than the compact
+// generic blast: white flash, expanding pressure front, ejected regolith,
+// then a wind-advected dust column. All positions are seeded from impact
+// coordinates so replay and checkpoint visuals stay deterministic.
+function drawMortarDetonation(effect, t, reduced, air, palette) {
+  const {x,y,r,age} = effect;
+  const baseline = Math.min(ground(x), y + 4);
+  const flash = Math.max(0, 1 - age / 11);
+  const bloom = Math.min(1, age / 5);
+  if (flash > 0) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = flash * (reduced ? .72 : 1);
+    const core = g.createRadialGradient(x,baseline-r*.18,1,x,baseline-r*.18,r*1.25);
+    core.addColorStop(0,'#fffef0');
+    core.addColorStop(.12,'#fff0c0');
+    core.addColorStop(.36,'#ff9b43c9');
+    core.addColorStop(.72,'#e64c2170');
+    core.addColorStop(1,'#e64c2100');
+    g.fillStyle = core;
+    g.beginPath();
+    g.ellipse(x,baseline-r*.18,r*(.35+bloom*.82),r*(.22+bloom*.68),0,0,Math.PI*2);
+    g.fill();
+    g.restore();
+  }
+
+  // Pressure rings expand along the ground and lift dust off the crater lip.
+  if (!reduced && age < 31) {
+    const p = age / 31;
+    for (let ring=0; ring<2; ring++) {
+      const progress = Math.max(0,p-ring*.16);
+      g.globalAlpha = (1-progress) * (ring ? .33 : .62);
+      g.strokeStyle = ring ? '#ffc477' : '#fff1ca';
+      g.lineWidth = ring ? 1.4 : 2.2;
+      g.beginPath();
+      g.ellipse(x,baseline-1,r*(.20+progress*1.52),r*(.07+progress*.35),0,Math.PI,Math.PI*2);
+      g.stroke();
+    }
+  }
+
+  if (!reduced && age < 39) {
+    const flight = age / 39;
+    // A bounded, deterministic shower of angular rock fragments.
+    for (let i=0;i<18;i++) {
+      const seed = x + i*47 + y*3;
+      const side = hash(seed)*2-1;
+      const reach = r*(.28+hash(seed+2)*1.08);
+      const px = x + side*reach*flight;
+      const py = baseline - (10+hash(seed+5)*r*.9)*Math.sin(Math.PI*flight) + flight*flight*8;
+      if (py > ground(px)) continue;
+      const size = 2 + hash(seed+8)*4.5;
+      g.globalAlpha = (1-flight)*.9;
+      g.fillStyle = i%5===0 ? '#ffb765' : palette[(i%2)?2:4];
+      g.beginPath();
+      g.moveTo(px,py-size);
+      g.lineTo(px+size*.7,py+size*.4);
+      g.lineTo(px-size*.65,py+size*.6);
+      g.closePath();
+      g.fill();
+    }
+  }
+
+  // Steam and dust remain visible behind the new crater; smoke drifts only in
+  // an atmosphere. A vacuum still receives the impact flash and debris.
+  if (air && age > 5 && age < 60) {
+    const rise = (age-5)/55;
+    const drift = wind*age*5;
+    for (let i=0;i<3;i++) {
+      const phase = Math.max(0,Math.min(1,rise-i*.17));
+      const size = r*(.43+phase*.86);
+      g.globalAlpha = (1-rise)*(.52-i*.09);
+      g.drawImage(cinematicSmokeTexture((Math.floor(x+i*3)+i)%4),
+        x-size*.5+drift+i*r*.18, baseline-size*.72-phase*r*.78,
+        size,size*.88);
+    }
+  }
 }
 
 function drawWeaponTerrainScars(scorch) {
