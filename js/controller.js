@@ -382,10 +382,6 @@ function controllerButton(button,scope,context) {
     return;
   }
   if (button === 1) {
-    if (scope === $('combatConsole') && document.activeElement === $('resupplyAction') && emergencyResupply?.state === 'en-route') {
-      $('resupplyAction').click();
-      return;
-    }
     if (scope === $('confirmDialog')) scope.querySelector('[value="cancel"]').click();
     else if (scope === $('orbitalContactsDialog')) $('orbitalContactsClose').click();
     else if (scope === $('fieldManual')) $('closeManual').click();

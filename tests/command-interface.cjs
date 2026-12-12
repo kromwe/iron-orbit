@@ -108,10 +108,13 @@ assert.equal(ctx.document.activeElement,logistics,'logistics action participates
 vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
 assert.equal(logisticsCalls,1,'A authorizes only when the logistics action is intentionally focused');
 assert.deepEqual(firedSlots,[2],'logistics authorization does not fire a weapon');
-ctx.emergencyResupply={state:'en-route'};
+logistics.disabled=true;
+ctx.openPause=()=>{};
 vm.runInContext("controllerButton(1,$('combatConsole'),'combat')",ctx);
-assert.equal(logisticsCalls,2,'B cancels only the focused en-route request');
-assert.deepEqual(firedSlots,[2],'cancellation does not fire a weapon');
+assert.equal(logisticsCalls,1,'B does not activate committed logistics');
+vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,1,'A does not activate committed logistics');
+assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{
   const listeners = {};

@@ -57,10 +57,9 @@ const server=http.createServer((req,res)=>{
         assert.ok(requested.rounds===1||requested.rounds===2,'authorization stores one/two round travel duration');
         assert.deepEqual({turn:requested.turn,hp:requested.hp,ammo:requested.ammo,shots:requested.shots},before,
           'touch/mouse authorization does not consume a firing turn or fire a weapon');
-        await page.locator('#resupplyAction').click();
-        await page.waitForFunction(()=>emergencyResupply.cancelled===true);
-        const cancelled=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length}));
-        assert.deepEqual(cancelled,before,'cancellation does not alter combat state or fire');
+        assert.deepEqual(await page.evaluate(()=>({
+          disabled:$('resupplyAction').disabled, focused:document.activeElement===C
+        })),{disabled:true,focused:true},'committed logistics is status-only and focus returns to combat');
         await page.evaluate(()=>{resetSupply();sync();});
       }
       const stages=[

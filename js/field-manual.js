@@ -120,7 +120,7 @@ const fieldManualSections = [
     `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero armour it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
   ['Emergency Resupply and Repairs', () => manualParagraphs([
-    'Normal battles rely on the R-7 Scavenger. Emergency resupply is available only in boss and fortress battles when player armour is at or below 60%. Explicitly authorize one request per battle from the logistics control in the combat console. Requesting resupply does not consume a firing turn; an en-route request can be cancelled before arrival.',
+    'Normal battles rely on the R-7 Scavenger. Emergency resupply is available only in boss and fortress battles when player armour is at or below 60%. Explicitly authorize one request per battle from the logistics control in the combat console. Authorization commits the request without consuming a firing turn.',
     'A transport takes one or two complete combat rounds to arrive. The supply pod then remains beside your mech for one full combat round while refit is in progress. Combat continues throughout. On completion, the existing repair, ammunition and electronic-system rewards apply within current capacities and restrictions. The HUD reports the actual recovery. Pending operation state is preserved in manual checkpoints.'
   ])],
   ['Battlefield Salvage', () => manualParagraphs([

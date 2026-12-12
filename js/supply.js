@@ -68,14 +68,6 @@ function authorizeEmergencyResupply() {
   return true;
 }
 
-function cancelEmergencyResupply() {
-  if (!emergencyResupply || emergencyResupply.state !== 'en-route' || paused || busy || over) return false;
-  emergencyResupply = {...emergencyResupply,state:'unavailable',consumed:true,cancelled:true,remainingRounds:0};
-  updateEmergencyResupplyControl();
-  beep(330,.12);
-  return true;
-}
-
 function advanceEmergencyResupplyRound() {
   if (!emergencyResupply || over) return false;
   if (emergencyResupply.state === 'en-route') {
@@ -196,10 +188,9 @@ function updateEmergencyResupplyControl() {
     'transport-inbound':'TRANSPORT INBOUND','refit-in-progress':'REFIT IN PROGRESS','refit-complete':'REFIT COMPLETE'}[state];
   if(stateNode.textContent!==label)stateNode.textContent=label;
   if(button.dataset.state!==state)button.dataset.state=state;
-  const canCancel=state==='en-route'&&!paused&&!busy&&!over;
   const canAuthorize=state==='available'&&canAuthorizeEmergencyResupply();
-  button.disabled=!(canCancel||canAuthorize);
-  const action=canCancel?'CANCEL REQUEST':canAuthorize?'AUTHORIZE':'LOGISTICS LINK';
+  button.disabled=!canAuthorize;
+  const action=canAuthorize?'AUTHORIZE':'LOGISTICS LINK';
   if(actionNode.textContent!==action)actionNode.textContent=action;
   let detail='';
   if(state==='unavailable') detail=emergencyResupply.cancelled?'REQUEST CANCELLED · ONE REQUEST PER BATTLE':
@@ -223,8 +214,7 @@ function bindEmergencyResupply() {
   const button=$('resupplyAction');
   button.addEventListener('click',event=>{
     event.preventDefault();event.stopPropagation();
-    if(emergencyResupply?.state==='en-route')cancelEmergencyResupply();
-    else authorizeEmergencyResupply();
+    if (authorizeEmergencyResupply()) focusCombatSurface();
   });
   button.addEventListener('pointerdown',event=>event.stopPropagation());
 }
