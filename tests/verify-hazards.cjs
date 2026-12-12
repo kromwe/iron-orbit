@@ -24,7 +24,8 @@ const {chromium}=require('playwright');
  const counts=await page.evaluate(()=>{
    paused=true;
    terrain=Array(W).fill(400);
-   const pixels=()=>g.getImageData(310,350,170,90).data;
+   const scale=g.getTransform().a;
+   const pixels=()=>g.getImageData(...[310,350,170,90].map(n=>Math.round(n*scale))).data;
    const difference=(a,b)=>a.reduce((n,v,i)=>n+(v!==b[i]),0);
    const clean=()=>{g.clearRect(0,0,W,H);return pixels()};
    const differences=[];
