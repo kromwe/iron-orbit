@@ -76,7 +76,7 @@ const PREVIOUS_CACHES = [
 const RELEASE = '2.15.6';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-zz4umuKDz1bH3/+7uC9Wmkv515p6gUf8VinjBSSOqRQ=',
+  './index.html': 'sha256-3lOi+LClMq3L9cpcstQ/f0xp+BGZlnXkbNgKbnposnM=',
   './manifest.webmanifest': 'sha256-5q86/dABvlUTMuUNfZVfCd2bfNBjw/ty81xKlr2Z7Fo=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -217,7 +217,7 @@ const CHECKED_FILES = {
   './js/mech-damage.js': 'sha256-6eIFwK/Shw2inv6XiGU77t05HP5GOeiJAynSFTx5z94=',
   './js/rendering.js': 'sha256-JSHy2764y7gPvXRVhNbYofOGowPzLH36GXKWcKuFqHc=',
   './js/supply.js': 'sha256-8c0f8sakgyg4dYszYQtC10cm7GscxV9ptxKTKmbfLsE=',
-  './js/ui.js': 'sha256-OdVFsiraGEMHuYzPv74vuNbhbmog9GTlXTOho4j0Hjg=',
+  './js/ui.js': 'sha256-7izqOvHoiFXgzST0IsSfRD0uziiDNljI6QXoNvq/iTI=',
   './js/field-manual.js': 'sha256-oNcdY3jZbLqwU3VpEpdaVzbneZDccngJFquIgeYcUto=',
   './js/fortress-visuals.js': 'sha256-I1ljM9WzGNtH6OMn/RlM9KO+94YFk8slDY9Fp9/ZO1k=',
   './js/missions.js': 'sha256-OXYhZa7K51mElgWJFLPvntiG322BQbyZXfKGnuI/u/U=',

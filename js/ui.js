@@ -578,6 +578,7 @@ function bindControls() {
   });
   $('fire').onclick = () => { if (!controllerOrdnanceMode || !weaponIntelPinned) fire(); };
   bindOrbitalControls();
+  bindEmergencyResupply();
   const dial = $('angle');
   const dialSurface = dial.parentElement;
   const setFromPointer = event => {
