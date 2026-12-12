@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-21531-ipad-v75';
+const CACHE = 'iron-orbit-21532-ipad-v76';
 const PREVIOUS_CACHES = [
+  'iron-orbit-21531-ipad-v75',
   'iron-orbit-2152-ipad-v74',
   'iron-orbit-2151-ipad-v73',
   'iron-orbit-21411-ipad-v72',
@@ -68,11 +69,11 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.15.3.1';
+const RELEASE = '2.15.3.2';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-4h2RzxxytyHowJa7pSeE9Xv5sKUiffyKe25ybKH7CTo=',
-  './manifest.webmanifest': 'sha256-fws14qm4Y2i5bpS1KIx9SYE4lSdywTIiNzcIZpOrPug=',
+  './index.html': 'sha256-FYWbVih09L7bIMgsjPvQUxuazeLECzg6mNDVQjk/eBQ=',
+  './manifest.webmanifest': 'sha256-cLrPnecehSdXjJtbquDpZqeVSJ6ct0ZZ60ldpl2SsRE=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
   './assets/audio/urban.wav': 'sha256-MrCtFnV2tDthRzTd4y9AVp58ek4ogqIz4/L2cVhWqcc=',
@@ -199,27 +200,27 @@ const CHECKED_FILES = {
   './assets/images/fortress/radar-intact.png': 'sha256-wX4+eWXmGmuRZzDK4XT6Iag2YXuntgcNY6we9b5MqEg=',
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
-  './css/game.css': 'sha256-qf7TsvXQgqDGy2Jy6iBGpYXV+KzYn79WOqIfmQ3jlYE=',
-  './css/command.css': 'sha256-irvmJueHcfW84PTKkN6gDSGqPHAn80O7unSWQC3e/Eg=',
-  './js/config.js': 'sha256-LIha3CKYrxYFeOoI1LQjHXQMCAs5aHhE5ej/PS9m9k4=',
+  './css/game.css': 'sha256-rw8MvoOa0Pz8uuntLoFJ2T5gANiU0FHw66cxVZ6Cyxk=',
+  './css/command.css': 'sha256-VfTS5PBP+59qQMX42z0r7mFBloW7w15LHkrj2au4e8c=',
+  './js/config.js': 'sha256-fOA3PjhLM4lI+thzkdZq9ynr2tgd/+PNdM4WS1X0CjI=',
   './js/story.js': 'sha256-FtYKBGIvVgIrg1MeqtOC4tejxEws7XRkffC/0oXIfHo=',
-  './js/storage.js': 'sha256-fnqUKG3O5ktMl/uzL7EWupH/qboxvoVP7yDsmJq66Tw=',
+  './js/storage.js': 'sha256-Shyp3HbfXwv31QjqQId+LqbzV6Ho8CRvzMDaIJU6lyQ=',
   './js/collision.js': 'sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU=',
   './js/atmosphere.js': 'sha256-xLsFZ31/xN5PGljLrrEGgBVrEBUxmTD3Fx4Aigu1bo4=',
-  './js/terrain.js': 'sha256-W41Hsj3hEk1StAlpmXJnN6xS9+tkqXC2GL+49hpjYUs=',
-  './js/combat.js': 'sha256-1wDGlFr8vIXv5ghMxezeGX6Gm3ehy0+A6NgfaJQpCp8=',
+  './js/terrain.js': 'sha256-by77nab41hjHiVprQWeoaw1BYMvvlaOp47VXkOo+FOk=',
+  './js/combat.js': 'sha256-felvXiNrgGBDob4FZdzkC54q5d8ZMJAEqCnNcre7KqI=',
   './js/ai.js': 'sha256-IbKF6rtEJvE+i3s560zHZZY/B3zh9sqeGwiBfd7PhTg=',
   './js/mech-damage.js': 'sha256-6eIFwK/Shw2inv6XiGU77t05HP5GOeiJAynSFTx5z94=',
-  './js/rendering.js': 'sha256-4XDN4fCThFzoMEh/5lhDI7bAuJdhA06fdq9XliXLCWY=',
+  './js/rendering.js': 'sha256-SkbDf/z0v5tVNDZcrdcfCquzaQJ6sT94ZlKpTtgcZUk=',
   './js/supply.js': 'sha256-yhIoxNzBzLVmMLh5lBEkQsRme7dDB4T/tfO+7JvU01Q=',
-  './js/ui.js': 'sha256-Wgc80rhzb+GI8nhvYzGWf3ZT6Fqoqhd0jgYP7P4bt9c=',
-  './js/field-manual.js': 'sha256-yDuVkTrvt055fxuYWrEbStFYLwCekkUKxFsDZ1As5XY=',
+  './js/ui.js': 'sha256-vOxBs1pwUbeBBBgfx2dkwmgN7GmA/Hmevu9LOIRDGCs=',
+  './js/field-manual.js': 'sha256-AUyZ22rXIpc1NAXHnT1AIUfN5P4SZXTOyyGXfIooppk=',
   './js/fortress-visuals.js': 'sha256-I1ljM9WzGNtH6OMn/RlM9KO+94YFk8slDY9Fp9/ZO1k=',
   './js/missions.js': 'sha256-OXYhZa7K51mElgWJFLPvntiG322BQbyZXfKGnuI/u/U=',
   './js/command.js': 'sha256-1PDV29QMp6AUqVZzz/28kmWTEbvuob525sfUZCKAJpg=',
-  './js/controller.js': 'sha256-746JAub15laQzFJwQfIAJjlk9Ex1ypJI3w+MIEY6c+4=',
-  './js/game.js': 'sha256-LD9o+7cF2H7Ahljh/rPAUgZaasXzhPDDrpGW4WnEGvE=',
-  './js/audio.js': 'sha256-j6oxjI/ugN+TfVIJAOiOoX1DefLRwM444jgsosmWphs=',
+  './js/controller.js': 'sha256-qivraVrTyOY6viS/T45IoeVSnx1qmQfAtcW7Mo2x//o=',
+  './js/game.js': 'sha256-wYadAr0EwcU6ROp82VrpBgRXP5sp3F4v7YO8PCrIxsI=',
+  './js/audio.js': 'sha256-lRWcbOQOzSKQlzK9BOm0e6LGMH5KwW5ERxJe6Xreat8=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
 const STATIC_ASSETS = [
@@ -273,3 +274,4 @@ self.addEventListener('fetch', event => {
       ? new Response('Iron Orbit could not load this release. Reopen while online to retry.', {status: 503})
       : Response.error()));
 });
+
