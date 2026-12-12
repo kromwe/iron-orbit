@@ -19,6 +19,60 @@ const server=http.createServer((req,res)=>{
   });
 });
 
+async function exerciseFortressCombat(page) {
+  const capture = name => page.screenshot({path:path.join(output,name+'.png')});
+  let reportException;
+  const exception = new Promise((_,reject)=>{reportException=error=>reject(error);});
+  page.on('pageerror',reportException);
+  try {
+    await Promise.race([exception,(async()=>{
+      await page.waitForFunction(()=>!windWarning && !busy && turn===0);
+      await page.evaluate(()=>{
+        const render=draw;
+        window.fortressFrames=0;
+        draw=()=>{render();window.fortressFrames++;};
+      });
+      await capture('fortress-before-first-shot');
+      const guns=[];
+      for(let round=1;round<=3;round++){
+        const aim=await page.evaluate(()=>{
+          const unit=units[0], [min,max]=aimRange(unit), bodies=collisionBodies();
+          const state={unit,min,max,bodies,terrainTop:Math.min(...terrain)};
+          for(let angle=min;angle<=max;angle+=2){
+            for(let power=25;power<=100;power+=2){
+              if(predictAIContact(state,angle,power).structure?.id==='shield'){
+                adjustAim('angle',angle);
+                adjustAim('power',power);
+                return {health:fortressHP('shield'),frame:window.fortressFrames,round:combatRound};
+              }
+            }
+          }
+          return null;
+        });
+        assert.ok(aim,'Rail Mortar has a direct trajectory to the active shield generator');
+        await page.locator('#fire').click();
+        await page.waitForFunction(before=>fortressHP('shield')<before,aim.health,{timeout:20000});
+        await page.waitForFunction(before=>window.fortressFrames>before+2,aim.frame);
+        if(round===1){
+          assert.equal(await page.evaluate(()=>fortressShielded() && shieldRipples.length>0),true);
+          await capture('fortress-after-shielded-impact');
+        }
+        const gun=await page.waitForFunction(()=>shots.find(shot=>shot.defenseId)?.defenseId,null,{timeout:20000});
+        guns.push(await gun.jsonValue());
+        await page.waitForFunction(before=>turn===0 && !busy && combatRound===before+1,aim.round,{timeout:20000});
+        const retaliatedFrame=await page.evaluate(()=>window.fortressFrames);
+        await page.waitForFunction(before=>window.fortressFrames>before+2,retaliatedFrame);
+        if(round===1)await capture('fortress-after-enemy-retaliation');
+      }
+      assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
+      assert.equal(await page.evaluate(()=>fortressHP('shield')===0 && !fortressShielded()),true);
+      await capture('fortress-after-shield-collapse');
+    })()]);
+  } finally {
+    page.off('pageerror',reportException);
+  }
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -43,9 +97,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(await operation.isVisible(),false);
         await page.evaluate(()=>{sessionProfile='development';showCommandScreen('commandMode');});
         await operation.click();
+        await page.evaluate(()=>{
+          let seed=7441;
+          Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+        });
         await page.locator('#new').click();
         await page.waitForFunction(()=>mode==='fortress-test' && inMatch);
         assert.equal(await page.evaluate(()=>isFortressBattle() && !!missionState && !saveCheckpoint()),true);
+        await exerciseFortressCombat(page);
+        await page.evaluate(()=>deploy(false,'fortress-test'));
       } else {
         await page.evaluate(()=>deploy(false,'fortress'));
       }
