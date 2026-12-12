@@ -1,0 +1,28 @@
+name: Targeted weapon architecture validation
+on:
+  push:
+    branches: [codex/verify-v21532-release]
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Targeted Toolkit tests, syntax and integrity
+        run: |
+          for path in js/*.js sw.js steam-deck/smoke-linux.cjs; do node --check "$path" || exit 1; done
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/steam-deck-edition.yml
+          bash -n steam-deck/build-linux.sh
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs test audio
+          node tools/dev.cjs test controller
+          node tests/battlefield-salvage.cjs
