@@ -50,6 +50,7 @@
       <div class="command-choices">
         <button type="button" data-command-mode="campaign"><strong>Campaign</strong><small>Advance through planetary missions.</small></button>
         <button type="button" data-command-mode="arcade"><strong>Arcade</strong><small>Survive escalating battles and fortress assaults.</small></button>
+        <button type="button" data-command-mode="fortress-test" hidden><strong>Fortress Test</strong><small>Deploy directly into a fortress assault without saving progress.</small></button>
       </div>
     </section>
     <section id="commandChassis" class="command-screen" hidden aria-labelledby="hangarHeading">
@@ -83,7 +84,7 @@
     <p id="menuStatus" role="status"></p><p id="menuUpdate" role="status" hidden></p>
   </div>
   <div hidden>
-    <label>Mode<select id="mode"><option value="campaign">Campaign</option><option value="arcade">Arcade</option></select></label>
+    <label>Mode<select id="mode"><option value="campaign">Campaign</option><option value="arcade">Arcade</option><option value="fortress-test" hidden>Fortress Test</option></select></label>
     <label>Combatants<select id="count"></select></label><label>Chassis<select id="chassis"></select></label>
     <input type="hidden" id="diff" value="Medium">
     <label>Battlefield<select id="map"></select></label><div id="localSetup"></div>
@@ -146,11 +147,7 @@
   <strong id="turnLabel">STANDBY</strong><div id="status" role="status"></div>
   <div id="systemsStatus" aria-live="polite">SYSTEMS ONLINE</div>
   <small id="previousShot">LAST SALVO · —</small>
-  <button id="resupplyAction" class="resupply-control" type="button" aria-label="Emergency resupply" disabled>
-    <span id="resupplyState">RESUPPLY UNAVAILABLE</span>
-    <b id="resupplyActionLabel">LOGISTICS LINK</b>
-    <small id="resupplyDetail">FORTRESS / BOSS OPERATIONS ONLY</small>
-  </button>
+
 </div><button id="orbitalControl" type="button" class="aim-control cockpit-instrument" aria-pressed="false" disabled>
   <span class="orbital-charge-heading"><b>ORBITAL STRIKE</b></span>
 <svg class="orbital-wire charge-wire" viewBox="0 0 200 112" aria-hidden="true">
@@ -159,6 +156,11 @@
   </svg>
   <span id="orbitalMeter" class="orbital-segments" role="meter" aria-label="Orbital charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="--turn:0deg"></i><i style="--turn:36deg"></i><i style="--turn:72deg"></i><i style="--turn:108deg"></i><i style="--turn:144deg"></i><i style="--turn:180deg"></i><i style="--turn:216deg"></i><i style="--turn:252deg"></i><i style="--turn:288deg"></i><i style="--turn:324deg"></i></span>
   <strong id="orbitalPercent" aria-hidden="true">0%</strong><small id="orbitalLabel">CHARGING</small>
+</button><button id="resupplyAction" type="button" disabled>
+  <span id="resupplyFace">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h22v15H5z M5 11l5-5h12l5 5 M11 11v15 M21 11v15 M13 17h6 M16 14v6"/></svg>
+    <b>RESUPPLY</b><span id="resupplyState">RESUPPLY UNAVAILABLE</span><small id="resupplyDetail"></small>
+  </span>
 </button><button id="fire" type="button"><span id="fireFace"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v8m0 12v8M2 16h8m12 0h8"/><circle cx="16" cy="16" r="9"/></svg><b>FIRE</b></span></button><select id=weapon hidden aria-label="Selected weapon"></select>
 <div class="combat-weapons"><div id="weaponCards" role="group" aria-label="Weapon selection"></div>
 </div>

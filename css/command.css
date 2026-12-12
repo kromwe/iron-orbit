@@ -210,3 +210,5 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   #menu #commandMode [data-command-mode]{transition:none}
 }
 
+
+[data-command-mode=fortress-test] {--operation-art:linear-gradient(135deg,#264550,#101e27)}

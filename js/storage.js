@@ -26,7 +26,7 @@ function hasUnsavedProgress() {
 }
 
 function saveCheckpoint() {
-  if (battlePresentationActive()) return false;
+  if (mode === 'fortress-test' || battlePresentationActive()) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);

@@ -181,8 +181,8 @@ function restoreEmergencyResupply(saved) {
 
 function updateEmergencyResupplyControl() {
   if (typeof document==='undefined' || typeof $!=='function') return;
-  const button=$('resupplyAction'),stateNode=$('resupplyState'),detailNode=$('resupplyDetail'),actionNode=$('resupplyActionLabel');
-  if (!button || !stateNode || !detailNode || !actionNode) return;
+  const button=$('resupplyAction'),stateNode=$('resupplyState'),detailNode=$('resupplyDetail');
+  if (!button || !stateNode || !detailNode) return;
   const state=updateEmergencyResupplyAvailability();
   const label={unavailable:'RESUPPLY UNAVAILABLE',available:'RESUPPLY AVAILABLE','en-route':'RESUPPLY EN ROUTE',
     'transport-inbound':'TRANSPORT INBOUND','refit-in-progress':'REFIT IN PROGRESS','refit-complete':'REFIT COMPLETE'}[state];
@@ -190,8 +190,6 @@ function updateEmergencyResupplyControl() {
   if(button.dataset.state!==state)button.dataset.state=state;
   const canAuthorize=state==='available'&&canAuthorizeEmergencyResupply();
   button.disabled=!canAuthorize;
-  const action=canAuthorize?'AUTHORIZE':'LOGISTICS LINK';
-  if(actionNode.textContent!==action)actionNode.textContent=action;
   let detail='';
   if(state==='unavailable') detail=emergencyResupply.cancelled?'REQUEST CANCELLED · ONE REQUEST PER BATTLE':
     isEmergencyResupplyBattle()?'ARMOUR THRESHOLD · 60%':'FORTRESS / BOSS OPERATIONS ONLY';
@@ -205,7 +203,9 @@ function updateEmergencyResupplyControl() {
       (recovered.ammunition.length?' · '+recovered.ammunition.map(item=>'+'+item.rounds+' '+item.weapon).join(', '):'')+
       (recovered.systems.length?' · '+recovered.systems.join(', ')+' ONLINE':'');
   }
-  if(detailNode.textContent!==detail)detailNode.textContent=detail;
+  const displayedDetail = ['unavailable','available'].includes(state) ? '' : detail;
+  if(detailNode.textContent!==displayedDetail)detailNode.textContent=displayedDetail;
+  if(button.title!==detail)button.title=detail;
   const aria=label+(detail?' · '+detail:'');
   if(button.getAttribute('aria-label')!==aria)button.setAttribute('aria-label',aria);
 }
@@ -214,7 +214,10 @@ function bindEmergencyResupply() {
   const button=$('resupplyAction');
   button.addEventListener('click',event=>{
     event.preventDefault();event.stopPropagation();
-    if (authorizeEmergencyResupply()) focusCombatSurface();
+    if (authorizeEmergencyResupply()) {
+      animateArmoredPress($('resupplyFace'), ['#187d42','#60ff9c','#125331']);
+      focusCombatSurface();
+    }
   });
   button.addEventListener('pointerdown',event=>event.stopPropagation());
 }

@@ -17,6 +17,15 @@ function showCommandScreen(screen, focus) {
   commandScreen = screen;
   const panel = $(screen);
   panel.hidden = false;
+  if (screen === 'commandMode') {
+    const test = panel.querySelector('[data-command-mode="fortress-test"]');
+    test.hidden = menuCombatProfile() !== 'development';
+    if (test.hidden && $('mode').value === 'fortress-test') {
+      $('mode').value = 'campaign';
+      test.setAttribute('aria-pressed', 'false');
+      panel.querySelector('[data-command-mode="campaign"]').setAttribute('aria-pressed', 'true');
+    }
+  }
   const selected = panel.querySelector('[aria-pressed="true"]');
   const target = focus ? $(focus) : selected || panel.querySelector('button:not(:disabled), input');
   if (target && !target.disabled) target.focus({preventScroll:true});
@@ -180,6 +189,7 @@ function bindCommandInterface() {
     for (const button of buttons) {
       button.setAttribute('aria-pressed',String(button.dataset[attr] === $(input).value));
       button.onclick = () => {
+        if (button.hidden) return;
         $(input).value = button.dataset[attr];
         for (const choice of buttons) choice.setAttribute('aria-pressed',String(choice === button));
         if (audio?.state === 'running') beep(420,.09);
@@ -226,3 +236,4 @@ function bindCommandInterface() {
   }
   for (const button of document.querySelectorAll('[data-command-back]')) button.onclick = returnCommandScreen;
 }
+
