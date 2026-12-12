@@ -179,7 +179,7 @@ function impact(shot, directHit = null, structure = null) {
   kickCombatShake([1,3,2,2,4,.7][w]);
   placeGroundHazard(name, x, y);
   const terrainType = weaponTerrainType[name];
-  const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType);
+  const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType, name);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];
   addImpactEffect({x, y, w, r: radius, profile, weaponName:name, age: 0, life, groundImpact, terrainType, mechanic, arcTargets, fragmentHits: shot.fragmentHits});
   // Preserve the baseline RNG calls and particle timing.

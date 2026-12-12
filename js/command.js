@@ -106,22 +106,22 @@ function animateTitleBattles() {
       for (const burst of bursts.filter(node => !node.getAnimations().length).slice(0, count)) {
         const x = Math.max(2, Math.min(98, centerX + random(-3.2, 3.2)));
         const y = Math.max(surfaceTop(x) + 1.5, Math.min(98, centerY + random(-3, 3)));
-        const strength = random(.42, .85);
+        const strength = random(.50, .93);
         burst.style.left = x + '%';
         burst.style.top = y + '%';
-        burst.style.width = random(3, 7) + '%';
+        burst.style.width = random(4, 8) + '%';
         burst.animate([
           {opacity:0, transform:'scale(.12)', offset:0},
           {opacity:strength, transform:'scale(.32)', offset:.08},
           {opacity:strength * .63, transform:'scale(.65)', offset:.27},
           {opacity:strength * .25, transform:'scale(.92)', offset:.59},
           {opacity:0, transform:'scale(1.25)', offset:1}
-        ], {duration:random(850, 1900), delay:count > 1 ? random(0, 450) : 0});
+        ], {duration:random(1000, 2200), delay:count > 1 ? random(0, 450) : 0});
       }
     }
-    setTimeout(strike, random(650, 3100));
+    setTimeout(strike, random(500, 1500));
   }
-  setTimeout(strike, random(240, 950));
+  setTimeout(strike, random(300, 800));
 }
 
 function bindCommandInterface() {

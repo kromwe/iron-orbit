@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>Iron Orbit weapon visual test</title>
+<style>html,body{margin:0;width:100%;min-height:100%;background:#040b13;color:#dff3fb;font:14px ui-monospace,monospace}#scene{display:block;width:min(100vw,1280px);height:auto}.caption{padding:10px 16px;color:#a9e9f7;letter-spacing:.08em;background:#091724}</style>
+<div class="caption" id="caption">IRON ORBIT // WEAPON SYSTEMS</div><canvas id="scene" width="1100" height="510"></canvas>
+<script>const W=1100,H=510;let terrain=Array(W).fill(360),biome='Highlands',wind=.002,gravity=.23,turn=0,combatRound=1,units=[],g;function windMotionReduced(){return false}</script>
+<script src="../js/config.js"></script><script src="../js/collision.js"></script><script src="../js/terrain.js"></script><script src="../js/combat.js"></script><script src="../js/rendering.js"></script><script src="../js/fortress-visuals.js"></script>
+<script>
+(async()=>{
+const q=new URLSearchParams(location.search),name=q.get('weapon'),hazard=q.get('hazard');
+const canvas=document.querySelector('#scene');g=canvas.getContext('2d');
+const title=hazard?hazard.toUpperCase()+' // ACTIVE HAZARD':name+' // FIRING, IMPACT AND CRATER';document.querySelector('#caption').textContent='IRON ORBIT // '+title;
+const palette=groundPal[biome];
+const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#0a1930');sky.addColorStop(.68,'#263d51');sky.addColorStop(1,'#79684f');g.fillStyle=sky;g.fillRect(0,0,W,H);
+g.fillStyle='#443f34';g.beginPath();g.moveTo(0,360);g.lineTo(W,360);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();
+g.strokeStyle='#c5b48c';g.lineWidth=2;g.beginPath();g.moveTo(0,360);g.lineTo(W,360);g.stroke();
+if(hazard){groundHazards=[{kind:hazard,x:550,owner:0,start:0,end:120}];hazardVisualTick=46;drawGroundHazards();}
+else {
+  const profile=weaponProfiles[name];if(!profile)throw Error('Unknown weapon '+name);
+  const entry=[...loadouts.flat(),...guns.map(gun=>[gun[0],gun[1],gun[2],999,gun[3]])].find(item=>item[0]===name);
+  const category=entry?.[4]??0;
+  const image=weaponImage(profile.slug);try{await image.decode()}catch{}
+  const projectile={x:260,y:226,vx:5,vy:-1.2,age:9,w:category,slot:Math.max(0,loadouts.flat().findIndex(item=>item[0]===name)),mechanic:arsenalMechanics[name]};
+  shotVisuals.set(projectile,{profile,member:0});
+  drawWeaponDischarge({muzzle:{x:150,y:224,dx:1,dy:0},profile,age:2,mechanic:arsenalMechanics[name]});
+  drawAmmo(projectile);
+  const x=570,y=358,r=entry?.[2]||58,age=16,life=profile.name==='Missile Swarm'?108:70;
+  const effect={weaponName:name,x,y,r,age,life,w:category,profile,groundImpact:true,terrainType:weaponTerrainType[name],mechanic:arsenalMechanics[name],arcTargets:[[x+42,y-28],[x-38,y-34]],fragmentHits:[{x:x-45,y:y+32},{x,y:y+40},{x:x+45,y:y+32}]};
+  terrainScars.set(terrain,[[x,Math.min(100,r),weaponTerrainType[name]||null,name]]);
+  drawWeaponTerrainScars(null);
+  impactFX(effect);
+}
+window.galleryReady=true;
+})().catch(error=>{document.body.dataset.error=error.stack||error;throw error});
+</script>

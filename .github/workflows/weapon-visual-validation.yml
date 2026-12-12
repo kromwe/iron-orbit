@@ -1,0 +1,46 @@
+name: Weapon Visual Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'assets/images/weapons/**'
+      - 'tests/**'
+      - 'tools/**'
+      - '.github/workflows/weapon-visual-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-and-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install isolated Playwright runtime
+        run: npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+      - name: Install isolated Chromium browser
+        run: "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run existing regression suite
+        run: node tools/dev.cjs test all
+      - name: Validate release integrity
+        run: node tools/dev.cjs integrity
+      - name: Render weapon and hazard visual suite
+        env:
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-visual-evidence
+        run: node tests/weapon-visual-browser.cjs
+      - name: Upload Chromium screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: iron-orbit-v2.15.4-weapon-visual-evidence
+          path: ${{ runner.temp }}/iron-orbit-visual-evidence/
+          if-no-files-found: warn
+          retention-days: 14

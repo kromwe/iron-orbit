@@ -19,6 +19,18 @@ const terrainDamageProfiles = {
   swarm: {width: .83, depth: .40, bowl: 1.45, edge: .16, life: 108, fragments: 9}
 };
 
+const weaponCraterSignatures = Object.freeze({
+  'Rail Mortar':'bowl-rim','Pulse Rifle':'energy-scorch','Nova Grenade':'plasma-petals',
+  'Burrowing Torpedo':'subsurface-split','Ion Lance':'penetration-rift',
+  'Inferno Shell':'char-ring','Hydra Rockets':'triple-pits','Fragmentation Bomb':'spall-rays',
+  'Missile Swarm':'cluster-pocks','Thunder Missile':'shock-rings','Twin Siege Cannons':'paired-pits',
+  'Bunker Buster':'deep-bore','Graviton Bomb':'convergence','Precision Shell':'needle-scar',
+  'Cluster Barrage':'carpet-pits','Airburst Flak':'fragment-fan','Titan Breaker':'armor-rift',
+  'Phase Bolt':'phase-shear','Arc Disruptor':'branching-scar','EMP Charge':'pulse-rings',
+  'Phantom Missile':'ghost-rim','Earthshaker':'fault-split','Seismic Bomb':'fracture-web',
+  'Gravity Implosion':'vortex-scar','Apocalypse Cannon':'radial-crown'
+});
+
 function terrainScarsFor(heightfield) {
   return terrainScars.get(heightfield) || [];
 }
@@ -26,7 +38,9 @@ function terrainScarsFor(heightfield) {
 function restoreTerrainScars(heightfield, saved) {
   if (!Array.isArray(saved)) return;
   terrainScars.set(heightfield, saved.slice(-maxTerrainScars).filter(scar =>
-    Array.isArray(scar) && (scar.length === 2 || scar.length === 3 && Object.hasOwn(terrainDamageProfiles, scar[2])) &&
+    Array.isArray(scar) && (scar.length === 2 || scar.length === 3 && Object.hasOwn(terrainDamageProfiles, scar[2]) ||
+      scar.length === 4 && (scar[2] === null || Object.hasOwn(terrainDamageProfiles,scar[2])) &&
+      Object.hasOwn(weaponCraterSignatures,scar[3])) &&
     Number.isFinite(scar[0]) && scar[0] >= 0 && scar[0] < W &&
     Number.isFinite(scar[1]) && scar[1] > 0 && scar[1] <= 150));
   terrainRevision++;
@@ -34,7 +48,7 @@ function restoreTerrainScars(heightfield, saved) {
 
 const excavationStrength = [.55, .75, .4, .45, 1.25, .47];
 
-function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType) {
+function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType, weaponName) {
   const damage = terrainDamageProfiles[terrainType];
   const strength = radius * (damage?.depth ?? excavationStrength[category]) * multiplier;
   const centerDepth = strength - Math.max(0, ground(x) - y);
@@ -78,6 +92,10 @@ function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType) {
       if (scars.length >= maxTerrainScars) scars.shift();
       const scar = [x, Math.min(150, width)];
       if (damage) scar.push(terrainType);
+      if (weaponName && Object.hasOwn(weaponCraterSignatures,weaponName)) {
+        if (!damage) scar.push(null);
+        scar.push(weaponName);
+      }
       scars.push(scar);
       terrainScars.set(terrain, scars);
     }
@@ -167,6 +185,7 @@ function drawWeaponImpact(effect) {
   g.save();
 
   if (mortar) drawMortarDetonation(effect, t, reduced, air, palette);
+  else if (terrainType === 'swarm') drawSwarmDetonation(effect, t, reduced, air, palette);
 
   if (flash > 0) {
     g.globalAlpha = flash * (reduced ? .48 : .94);
@@ -311,15 +330,45 @@ function drawMortarDetonation(effect, t, reduced, air, palette) {
   }
 }
 
+function drawSwarmDetonation(effect,t,reduced,air,palette) {
+  const {x,y,r,age}=effect;
+  // Each micro-missile leaves an independent fast burst; the existing staggered
+  // launch/impact schedule and six ballistic paths are unchanged.
+  const pulse=Math.max(0,1-age/31), radius=r*(.22+Math.min(1,age/9)*.48);
+  g.save();g.globalCompositeOperation='screen';
+  if(pulse>0) {
+    g.globalAlpha=pulse*.9;
+    const core=g.createRadialGradient(x,y,1,x,y,radius*1.5);
+    core.addColorStop(0,'#fff9dc');core.addColorStop(.18,'#ffd077');core.addColorStop(.54,'#ff6c37a8');core.addColorStop(1,'#ff542000');
+    g.fillStyle=core;g.beginPath();g.ellipse(x,y,radius,radius*.82,0,0,Math.PI*2);g.fill();
+  }
+  if(!reduced&&age<22) {
+    const progress=age/22;
+    g.globalAlpha=(1-progress)*.72;g.strokeStyle='#ffe4b1';g.lineWidth=1.5;
+    g.beginPath();g.ellipse(x,y,r*(.17+progress*.85),r*(.10+progress*.34),0,0,Math.PI*2);g.stroke();
+    for(let i=0;i<8;i++) {
+      const a=i*Math.PI/4+hash(x+i), reach=r*(.35+progress*.55);
+      g.globalAlpha=(1-progress)*.85;g.fillStyle=i%3?'#d3c3a6':'#ffbd6a';
+      g.fillRect(x+Math.cos(a)*reach-2,y+Math.sin(a)*reach*.55-2,3,4);
+    }
+  }
+  if(air&&age>5&&age<55) {
+    const rise=(age-5)/50,size=r*(.42+rise*.5);
+    g.globalAlpha=(1-rise)*.48;
+    g.drawImage(cinematicSmokeTexture(Math.floor(x)%4),x-size*.5+wind*age*3,y-size*.8-rise*r*.45,size,size*.72);
+  }
+  g.restore();
+}
+
 function drawWeaponTerrainScars(scorch) {
   const scars = terrainScarsFor(terrain);
-  if (!scars.some(scar => scar[2])) return;
+  if (!scars.some(scar => scar[2] || scar[3])) return;
   const palette = groundPal[biome];
   g.save();
   terrainBand();
   g.clip();
-  for (const [x, width, type] of scars) {
-    if (!type) continue;
+  for (const [x, width, type, weaponName] of scars) {
+    if (!type && !weaponName) continue;
     const mortar = type === 'mortar';
     const extent = mortar ? .93 : 1.12;
     const left = Math.max(0, Math.ceil(x - width * extent));
@@ -358,7 +407,74 @@ function drawWeaponTerrainScars(scorch) {
       g.lineWidth = 1 + hash(sample + 2);
       g.stroke();
     }
+    if (weaponName) drawCraterSignature(x,width,weaponName,palette);
     g.restore();
+  }
+  g.restore();
+}
+
+function drawCraterSignature(x,width,weaponName,palette) {
+  const signature=weaponCraterSignatures[weaponName];
+  if (!signature) return;
+  const span=Math.min(88,width*.72), y=ground(x)+2;
+  const fracture=(angle,reach,offset=0)=>{
+    const endX=x+Math.cos(angle)*reach, endY=y+Math.sin(angle)*reach*.34;
+    g.beginPath();g.moveTo(x+Math.cos(angle)*offset,y+Math.sin(angle)*offset*.34);
+    g.lineTo(x+Math.cos(angle)*reach*.53+(angle%2?3:-3),y+Math.sin(angle)*reach*.18);
+    g.lineTo(endX,endY);g.stroke();
+  };
+  g.save();g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle=palette[4];g.lineWidth=1.4;g.globalAlpha=.82;
+  switch(signature) {
+    case 'bowl-rim': case 'shock-rings': case 'pulse-rings': case 'ghost-rim':
+      for(let i=0;i<(signature==='bowl-rim'?2:3);i++) {
+        g.beginPath();g.ellipse(x,y,span*(.38+i*.19),3+i*1.2,0,Math.PI,Math.PI*2);g.stroke();
+      }
+      if(signature==='bowl-rim') {g.fillStyle='#141a1e';g.globalAlpha=.36;g.beginPath();g.ellipse(x,y+2,span*.34,5,0,0,Math.PI*2);g.fill();}
+      break;
+    case 'energy-scorch': case 'needle-scar': case 'phase-shear':
+      g.lineWidth=signature==='needle-scar'?2.6:1.8;
+      g.beginPath();g.moveTo(x-span*.62,y-2);g.lineTo(x-span*.2,y+1);g.lineTo(x+span*.58,y-1);g.stroke();
+      if(signature==='phase-shear') {g.globalAlpha=.48;g.beginPath();g.moveTo(x-span*.5,y+4);g.lineTo(x+span*.45,y+2);g.stroke();}
+      break;
+    case 'plasma-petals': case 'char-ring': case 'fragment-fan': case 'radial-crown':
+      for(let i=0;i<(signature==='radial-crown'?12:7);i++) {
+        const a=i*Math.PI*2/(signature==='radial-crown'?12:7), r=span*(.42+hash(x+i)*.2);
+        g.beginPath();g.moveTo(x+Math.cos(a)*span*.19,y+Math.sin(a)*span*.06);
+        g.quadraticCurveTo(x+Math.cos(a+.24)*r,y+Math.sin(a+.24)*r*.32,x+Math.cos(a)*r,y+Math.sin(a)*r*.3);g.stroke();
+      }
+      break;
+    case 'subsurface-split': case 'deep-bore': case 'armor-rift':
+      g.lineWidth=signature==='deep-bore'?3:2;
+      g.beginPath();g.moveTo(x-span*.13,y-1);g.lineTo(x-span*.06,y+5);g.lineTo(x+span*.04,y+11);g.lineTo(x+span*.11,y+17);g.stroke();
+      if(signature!=='deep-bore') {fracture(-.6,span*.64,span*.25);fracture(3.7,span*.57,span*.22);}
+      break;
+    case 'triple-pits': case 'cluster-pocks': case 'paired-pits': case 'carpet-pits':
+      for(let i=0;i<(signature==='carpet-pits'?5:signature==='triple-pits'||signature==='cluster-pocks'?3:2);i++) {
+        const count=signature==='carpet-pits'?5:signature==='paired-pits'?2:3;
+        const px=x+(i-(count-1)/2)*span*.28, rx=span*(signature==='carpet-pits'?.10:.15);
+        g.beginPath();g.ellipse(px,ground(px)+2,rx,3+i%2,0,0,Math.PI*2);g.stroke();
+      }
+      break;
+    case 'spall-rays': case 'fracture-web': case 'fault-split': case 'branching-scar':
+      g.lineWidth=signature==='fracture-web'?2.2:1.8;
+      for(let i=0;i<(signature==='fracture-web'?8:6);i++) {
+        const a=i*Math.PI/3.5+(signature==='fault-split'?.22:0);
+        fracture(a,span*(.36+hash(x+i)*.38),span*.08);
+        if(signature==='branching-scar'||signature==='fracture-web') fracture(a+.27,span*.34,span*.24);
+      }
+      break;
+    case 'convergence': case 'vortex-scar':
+      for(let i=0;i<4;i++) {
+        const phase=i*.6;
+        g.beginPath();g.ellipse(x,y+1,span*(.48-i*.09),4+i*.7,phase,phase,phase+Math.PI*1.62);g.stroke();
+      }
+      break;
+    case 'penetration-rift': case 'paired-scar': case 'fragment-fan':
+      fracture(-.8,span*.7);fracture(-.35,span*.5);fracture(3.7,span*.65);fracture(4.3,span*.48);
+      break;
+    default:
+      for(let i=0;i<5;i++) fracture(i*Math.PI*.4,span*.48);
   }
   g.restore();
 }
@@ -442,70 +558,104 @@ function drawGroundHazards() {
   for (const hazard of groundHazards) {
     const {kind,x,start,end} = hazard;
     const radius = hazardProfiles[kind].radius;
-    const fade = .26 + .74 * clamp((end - now) / (end - start),0,1);
+    const fade = clamp((end - now) / (end - start),0,1);
     const time = reduced ? 0 : hazardVisualTick;
     g.save();
-    g.globalAlpha = fade * .7;
+    g.globalAlpha = fade;
     if (kind === 'thermal' || kind === 'incendiary') {
-      g.strokeStyle = kind === 'thermal' ? '#ff9b46' : '#271910';
-      g.lineWidth = kind === 'thermal' ? 4 : 9;
+      g.strokeStyle = kind === 'thermal' ? '#ffb45e' : '#180f0d';
+      g.lineWidth = kind === 'thermal' ? 7 : 11;
       g.beginPath();
       for (let dx = -radius; dx <= radius; dx += 4) g.lineTo(x+dx,ground(x+dx)+3);
       g.stroke();
     }
-    for (let i=0;i<6;i++) {
-      const px=x+radius*(i/3-.83);
+    if (kind === 'gravitational') {
+      const pulse=reduced?.55:.5+.5*Math.sin(time*.105);
+      drawEffectLight('#9b78ff',x,ground(x)-12,radius*(.42+pulse*.3),22+pulse*18);
+      for(let ring=0;ring<4;ring++) {
+        const phase=reduced?.5:(time*.012+ring*.22)%1;
+        g.globalAlpha=fade*(.68-ring*.1)*(1-phase*.32);
+        g.strokeStyle=ring%2?'#d3bfff':'#8f74e8';g.lineWidth=ring===0?2.3:1.4;
+        g.beginPath();g.ellipse(x,ground(x)-12, radius*(.20+phase*.62), 8+phase*13, ring%2?-.11:.11,0,Math.PI*2);g.stroke();
+      }
+    }
+    const points=kind==='seismic'?5:kind==='gravitational'?4:6;
+    for (let i=0;i<points;i++) {
+      const px=x+radius*(i/Math.max(1,points-1)*1.66-.83);
       const y=ground(px);
       const phase=(time*(.017+i*.003)+hash(x+i))%1;
-      g.globalAlpha=fade*(.42+.4*(1-phase));
+      g.globalAlpha=fade*(.62+.35*(1-phase));
       switch (kind) {
         case 'incendiary': {
-          const size=15+phase*20;
-          g.drawImage(victoryFireTexture(i%4),px-size/2,y-size,size,size);
+          const size=24+phase*24;
+          g.globalAlpha=fade*(.80+.18*(1-phase));
+          drawEffectLight('#ff6127',px,y-8,size*.78,size*.50);
+          g.drawImage(victoryFireTexture((i+Math.floor(time/4))%4),px-size*.52,y-size,size*1.04,size);
+          if(i%2===0) g.drawImage(victoryFireTexture((i+2)%4),px-size*.20,y-size*.78,size*.55,size*.74);
           if (air && !reduced && i%2===0)
-            g.drawImage(cinematicSmokeTexture(i%4),px+wind*phase*380-10,y-phase*34-18,20,21);
+            g.drawImage(cinematicSmokeTexture(i%4),px+wind*phase*420-size*.25,y-phase*40-size*.9,size*.55,size*.58);
           if (!reduced) {
             g.fillStyle='#ffb261';
-            g.fillRect(px+phase*8,y-8-phase*24,2,2);
+            for(let ember=0;ember<3;ember++) {
+              const drift=(hash(x+i*9+ember)-.5)*size*.55+wind*time*.25;
+              g.fillRect(px+drift,y-8-phase*(20+ember*13),2+ember%2,3);
+            }
           }
           break;
         }
-        case 'thermal':
-          g.fillStyle=i%2?'#f37434':'#ffcb6f';
-          g.fillRect(px-6,y+3,12,2+phase*3);
+        case 'thermal': {
+          const glow= .5+.5*Math.sin(time*.09+i*1.4);
+          g.globalAlpha=fade*(.5+glow*.45);
+          drawEffectLight('#ff702e',px,y+2,17+glow*8,8+glow*5);
+          g.fillStyle=i%2?'#ff6a29':'#ffe08a';
+          g.fillRect(px-9,y+2,18,3+phase*3);
+          g.strokeStyle='#fff0b5';g.lineWidth=1.3;
+          g.beginPath();g.moveTo(px-7,y+2);g.lineTo(px-2,y-3-phase*4);g.lineTo(px+2,y+1);g.lineTo(px+8,y-4);g.stroke();
           break;
-        case 'electrical':
-          if (phase > .55 || reduced) {
-            g.strokeStyle='#a9efff';
+        }
+        case 'electrical': {
+          if (Math.sin(time*.19+i*2.31)>.05 || reduced) {
+            drawEffectLight('#6deaff',px,y-7,22,26);
+            g.strokeStyle='#c4f8ff';g.lineWidth=2.2;
             g.beginPath();
-            g.moveTo(px-9,ground(px-9));
-            g.lineTo(px-3,y-14);
-            g.lineTo(px+2,y-7);
-            g.lineTo(px+10,ground(px+10));
-            g.moveTo(px-3,y-14);
-            g.lineTo(px+3,y-21);
+            g.moveTo(px-13,ground(px-13));
+            g.lineTo(px-7,y-15);
+            g.lineTo(px+1,y-9);
+            g.lineTo(px+13,ground(px+13));
+            g.moveTo(px-7,y-15);
+            g.lineTo(px-2,y-25);
+            g.lineTo(px+3,y-19);
+            g.lineTo(px+7,y-29);
             g.stroke();
+            g.strokeStyle='#61dff5';g.lineWidth=1;
+            g.beginPath();g.moveTo(px-13,ground(px-13));g.lineTo(px-7,y-15);g.lineTo(px+1,y-9);g.lineTo(px+13,ground(px+13));g.stroke();
           }
           break;
-        case 'gravitational':
-          g.strokeStyle='#c9afff';
-          g.beginPath();
-          g.ellipse(px,y-5,6+phase*9,3+phase*4,0,0,Math.PI*2);
-          g.stroke();
-          g.fillStyle=groundPal[biome][4];
-          g.fillRect(px-2,y-9-phase*21,4,3);
+        }
+        case 'gravitational': {
+          const angle=time*.055+i*2.1, orbit=radius*(.18+((time*.01+i*.17)%1)*.56);
+          const rockX=x+Math.cos(angle)*orbit, rockY=ground(x)-20-Math.abs(Math.sin(angle))*28;
+          g.save();g.translate(rockX,rockY);g.rotate(angle);g.fillStyle=groundPal[biome][4];
+          g.beginPath();g.moveTo(-5,-3);g.lineTo(2,-5);g.lineTo(6,1);g.lineTo(-2,4);g.closePath();g.fill();
+          g.restore();
           break;
-        case 'seismic':
-          g.strokeStyle='#281f1b';
-          g.lineWidth=2;
+        }
+        case 'seismic': {
+          const shake=reduced?0:Math.sin(time*.23+i*1.7)*2.5;
+          g.strokeStyle='#241a18';g.lineWidth=3;
           g.beginPath();
-          g.moveTo(px-8,ground(px-8)+1);
-          g.lineTo(px,y+7+phase*5);
-          g.lineTo(px+7,ground(px+7)+2);
+          g.moveTo(px-radius*.14,y+1);
+          g.lineTo(px-radius*.03,y+10+phase*7+shake);
+          g.lineTo(px+2,y+4);
+          g.lineTo(px+radius*.10,y+13+phase*5);
+          g.lineTo(px+radius*.19,ground(px+radius*.19)+2);
           g.stroke();
+          g.strokeStyle='#d8c2a7';g.lineWidth=1;
+          g.beginPath();g.moveTo(px-radius*.12,y+2);g.lineTo(px-radius*.03,y+10+phase*7+shake);g.stroke();
           if (air && !reduced && phase<.36)
-            g.drawImage(terrainDustTexture(groundPal[biome][4]),px-10,y-6-phase*24,22,12);
+            g.drawImage(terrainDustTexture(groundPal[biome][4]),px-18,y-9-phase*30,36,22);
           break;
+        }
       }
     }
     g.restore();
