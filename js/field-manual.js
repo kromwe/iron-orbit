@@ -50,13 +50,14 @@ function manualWeaponEntries() {
 
 function manualWeapons() {
   const entries = [...manualWeaponEntries().values()];
-  return entries.map(([name, damage, radius, capacity, category]) => {
+  return '<p>Weapon slots run left to right: Standard, Heavy Assault, Area Saturation, Tactical and Signature. Each has its own symbol. An unassigned slot is inactive. Rail Mortar is the shared unlimited Standard weapon.</p>' +
+    entries.map(([name, damage, radius, capacity, category]) => {
     const {slug, role, splash, terrain, advantage, tradeoff} = weaponProfiles[name];
     return `<section class="manual-card">
       <img src="${weaponArtURL(slug)}" alt="" loading="lazy">
       <div><h4>${name}</h4><p>${role}</p>${manualFacts([
-        ['Class', weaponCategories[category]],
-        ['Direct hit', damage + ' DMG' + (category === 2 ? ' per projectile' : '')],
+        ['Class', weaponFlightClasses[category]],
+        ['Direct hit', damage + ' DMG' + (weaponProjectileCount(category) > 1 ? ' per projectile' : '')],
         ['Splash', Math.round(damage * splash) + ' DMG maximum per explosion, falling to zero at ' + splashReach(radius) + ' px'],
         ['Blast / excavation', radius + ' px / ' + Math.round(terrain * 100) + '% of class strength'],
         ['Starting ammunition', capacity === 999 ? 'Unlimited' : capacity]

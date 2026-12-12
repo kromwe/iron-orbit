@@ -177,6 +177,12 @@ function chooseBallisticAttack(state) {
         split ??= [-7, 7].map(offset => predictAIContact(state, aim.angle, aim.power, offset));
         value += split.reduce((score, hit) => score + scoreAIContact(state, hit, slot) * .64, 0);
       }
+      if (category === missileSwarm.category) {
+        value = missileSwarm.angleOffsets.reduce((sum, offset, index) => {
+          const power = clamp(aim.power + missileSwarm.powerOffsets[index], minimumFiringPower, powerLimit);
+          return sum + scoreAIContact(state, predictAIContact(state, aim.angle, power, offset), slot) * .72;
+        },0);
+      }
       if (slot) value -= profile.thrift * (unit.ammo[slot] === 1 ? 1.25 : 1);
       value += aim.score * .035;
       if (!best || value > best.value) best = {...aim, slot, value, target: aim.hit.unit !== unit ? aim.hit.unit : null};

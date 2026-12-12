@@ -133,9 +133,10 @@ for(const scenario of ['ai','self','mutual','prior','fortress']){
   resolveBattleSalvage(pilot,randomValues());
   assert.equal(scavengerQueue.length,0);
 }
-for(const profile of ['development','standard'])for(const attack of ['ballistic','split','orbital']){
+for(const profile of ['development','standard'])for(const attack of ['ballistic','split','swarm','orbital']){
   reset();battleProfile=profile;
   if(attack==='split')units[0]=make(100,3);
+  if(attack==='swarm')units[0]=make(100,1);
   const [pilot,direct,splash]=units;
   pilot.failedSystems=['power'];direct.hp=1;splash.hp=1;
   const rng=randomValues(.01,.7,0,0,0,.01,.1,0,.8,0);salvageRandom=rng;
@@ -145,7 +146,7 @@ for(const profile of ['development','standard'])for(const attack of ['ballistic'
     finish();assert.equal(rng.calls(),0);
     while(orbitalBeam)tickOrbital();
   }else{
-    const slot=attack==='split'?2:0;
+    const slot=attack==='split'?2:attack==='swarm'?4:0;
     if(slot)pilot.ammo[slot]=1;
     fire(slot);
     for(const shell of shots)impact({...shell,x:direct.x,y:375},direct);
@@ -380,3 +381,47 @@ restoreScavengerQueue({});
 assert.equal(scavengerQueue.length,0);
 `);
 console.log('Verified armour odds, queued drone phases, eligible dock rewards, private reports, active checkpoints, and nonblocking aftermath.');
+
+run(`
+for (const direction of [-1,1]){
+  reset();
+  const t=1, slot=4, firingAngle=direction===1?45:135;
+  const pilot=make(direction===1?120:985,t);
+  Object.assign(pilot,{ammo:arsenal(pilot).map(weapon=>weapon[3]),angle:firingAngle,power:49,facing:direction});
+  units=[pilot,make(direction===1?1075:20)];
+  const start=pilot.ammo[slot];
+  wind=.009;gravity=.23;
+  fire(slot);
+  assert.equal(pilot.ammo[slot],start-1);
+  assert.equal(shots.length,6);
+  assert.deepEqual(shots.map(shot=>shot.launchDelay||0),[0,3,6,9,12,15]);
+  assert.equal(busy,true);
+  for(let tick=0;shots.length && tick<701;tick++){
+    finish();
+    assert.equal(turn,0,'pending missiles keep the same attacker');
+    assert.equal(scavengerQueue.length,0);
+    shots=shots.filter(step);
+  }
+  assert.equal(shots.length,0);
+  assert.equal(pilot.previousSalvo.length,6);
+  assert.ok(effects.length>=4,'spread hits several terrain locations');
+  assert.ok(new Set(effects.map(effect=>Math.round(effect.x))).size>=4);
+  assert.ok(effects.every(effect=>effect.r===24&&effect.groundImpact));
+  restoreComponentState(pilot);
+  assert.equal(pilot.previousSalvo.length,6);
+  finish();
+  assert.equal(turn,1);
+}
+reset();
+units[0]=make(100,1);
+const legacy=checkpoint();
+assert.equal(validCheckpoint(legacy),true);
+assert.equal(applyCheckpoint({state:legacy,raw:JSON.stringify(legacy)}),true);
+assert.deepEqual(units[0].ammo,[999,0,0,0,2]);
+units[0].ammo[4]=0;
+const newer=checkpoint();
+assert.equal(validCheckpoint(newer),true);
+assert.equal(applyCheckpoint({state:newer,raw:JSON.stringify(newer)}),true);
+assert.equal(units[0].ammo[4],0,'spent swarm ammunition must stay spent');
+`);
+console.log('Missile Swarm stagger, wind and gravity flight, multiple craters, one attack, recovery ordering and checkpoint migration passed.');

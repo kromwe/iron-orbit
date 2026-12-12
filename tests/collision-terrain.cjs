@@ -77,8 +77,8 @@ terrain.fill(400);
 const highAngle = trace(500,180,500,460,shooter);
 check(highAngle?.unit===target && highAngle.y<ground(target.x)-65,'High-angle upper contact');
 const high=shotAt(500,250,0,180);
-const preview=trace(500,250,500,430,shooter);
-check(preview?.kind==='mech'&&!step(high)&&approx(preview.x,high.x)&&approx(preview.y,high.y),'AI/live contact disagreed');
+const previewContact=trace(500,250,500,430,shooter);
+check(previewContact?.kind==='mech'&&!step(high)&&approx(previewContact.x,high.x)&&approx(previewContact.y,high.y),'AI/live contact disagreed');
 check(target.hp===105,'Direct upper armor lost configured damage');
 
 terrain.fill(400);supply={state:'active',x:400,y:130};shooter.hp=75;

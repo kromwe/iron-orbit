@@ -27,7 +27,7 @@ assert.equal(menuCombatProfile(),'standard');
 assert.equal(checkpointCombatProfile(undefined),'development');
 assert.equal(checkpointCombatProfile('standard'),'standard');
 const manual=manualWeaponEntries();
-assert.equal(manual.size,19);
+assert.equal(manual.size,20);
 const guide=manualWeapons();
 for(const [name,weapon] of manual) {
   assert.ok(weaponProfiles[name] && guide.includes('<h4>'+name+'</h4>'));
@@ -47,7 +47,7 @@ for(let t=0;t<types.length;t++){
     for(const [fraction,stage] of [[1,0],[.9,1],[.75,2],[.5,3],[.25,4],[0,5]]){
       assert.equal(damageLevel({hp:max*fraction,max}),stage);
     }
-    units=[{x:40,t,ai:false,hp:Math.floor(max*.35),max,ammo:[999,0,0,0]}];
+    units=[{x:40,t,ai:false,hp:Math.floor(max*.35),max,ammo:arsenal({t}).map((weapon,slot)=>slot?0:weapon[3])}];
     assert.equal(ordinaryLoadout,JSON.stringify(arsenal(units[0])));
     supply={state:'waiting',delay:1,x:0,y:0,dir:1};
     Math.random=()=>.25;
@@ -65,4 +65,4 @@ for(let t=0;t<types.length;t++){
   }
 }
 `);
-console.log('Combat profile preference and migration, 6 chassis, 19 weapons, damage thresholds and proportional resupply passed.');
+console.log('Combat profile preference and migration, 6 chassis, 20 weapons, damage thresholds and proportional resupply passed.');

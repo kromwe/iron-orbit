@@ -15,7 +15,7 @@ function restoreTerrainScars(heightfield, saved) {
     Number.isFinite(scar[1]) && scar[1] > 0 && scar[1] <= 150));
 }
 
-const excavationStrength = [.55, .75, .4, .45, 1.25];
+const excavationStrength = [.55, .75, .4, .45, 1.25, .47];
 
 function excavateTerrain(x, y, radius, category, multiplier = 1) {
   const strength = radius * excavationStrength[category] * multiplier;
