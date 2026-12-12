@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.2.1 · BUILD 0085
+
+- Fixed fortress turret rendering during retaliation in randomized layouts. Added a whole-control readiness flash for Orbital Strike.
+
 ## v2.15.6.2 · BUILD 0084
 
 - Randomized fortress layouts, rotating guns and adaptive shields. Added a resupply availability notice and a 50% armour floor at refit completion. Increased title-screen impact frequency.
