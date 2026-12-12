@@ -119,9 +119,9 @@ const fieldManualSections = [
     'A lost targeting computer hides both arcs and their markers. A destroyed mount disables its specialist weapons. Power faults cap power at 75%. Communications faults block Orbital Strike.',
     `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero armour it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
-  ['Resupply and Repairs', () => manualParagraphs([
-    `A supply aircraft may appear when a surviving human combatant has ${Math.round(supplyTuning.eligibleFraction * 100)}% armour or less. There is at most one visit per battle. AI fire cannot collect it.`,
-    `Hit the aircraft during your turn to recover ${supplyTuning.minRepairPercent}–${supplyTuning.maxRepairPercent}% of your maximum armour, capped at missing armour, and receive random specialist ammunition up to capacity. The drop also restores offline electronics. Destroyed weapon mounts remain offline. A four-second logistics card reports the actual award. Resupply is never guaranteed.`
+  ['Emergency Resupply and Repairs', () => manualParagraphs([
+    'Normal battles rely on the R-7 Scavenger. Emergency resupply is available only in boss and fortress battles when player armour is at or below 60%. Explicitly authorize one request per battle from the logistics control in the combat console. Requesting resupply does not consume a firing turn; an en-route request can be cancelled before arrival.',
+    'A transport takes one or two complete combat rounds to arrive. The supply pod then remains beside your mech for one full combat round while refit is in progress. Combat continues throughout. On completion, the existing repair, ammunition and electronic-system rewards apply within current capacities and restrictions. The HUD reports the actual recovery. Pending operation state is preserved in manual checkpoints.'
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
     'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 80% at full armour toward 100% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',

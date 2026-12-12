@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({assert, URLSearchParams, location:{search:''}, matchMedia: () => ({matches: false})});
 const run = script => vm.runInContext(script, context);
-for (const file of ['config', 'atmosphere', 'collision', 'terrain', 'combat', 'rendering', 'storage', 'ui']) {
+for (const file of ['config', 'atmosphere', 'collision', 'terrain', 'combat', 'supply', 'rendering', 'storage', 'ui']) {
   run(readFileSync(path.join(__dirname, '../js', file + '.js'), 'utf8'));
 }
 run(`
@@ -224,3 +224,4 @@ restoreWindDuration({});
 assert.equal(windDuration,5); assert.equal(windRounds,0);
 `);
 console.log('504 reference trajectories, swept hill/crater contacts, all wind steps and durations, safe turn wrapping and legacy defaults passed.');
+

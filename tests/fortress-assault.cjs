@@ -477,7 +477,8 @@ systemsFailures.set(units[0],['Targeting computer']);
 systemsFailures.set(units[1],['Power distribution']);
 recordFortressDestruction(['radar'],false);
 missionEvents.add(commandVulnerableEvent);
-collectSupply();
+assert.equal(collectSupply(),false);
+assert.equal(interceptableSupply(),null);
 flushSystemsWarning();
 assert.equal(activeDiagnostics.kind,'warning');
 const notices=Object.fromEntries([...enemyNotices,...activeLogistics].map(info=>[info.title,info]));
@@ -486,7 +487,6 @@ assert.ok(activeDiagnostics.detail.includes('Aiming guides disabled'));
 assert.equal(notices['ENEMY SYSTEM OFFLINE'].color,'#ffb477');
 assert.equal(notices['ENEMY SYSTEM DESTROYED'].color,'#ffb477');
 assert.equal(notices['TARGET VULNERABLE'].color,'#ffb477');
-assert.equal(notices['RESUPPLY ACQUIRED'].color,'#91e9a1');
 console.log('Manual restore suppresses the seen popup, legacy/new battles default unseen, and tactical colors retain their roles.');
 
 

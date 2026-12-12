@@ -1,0 +1,79 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
+fs.mkdirSync(output,{recursive:true});
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+  const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+  fs.stat(file,(err,stat)=>{
+    if(err||!stat.isFile()){res.writeHead(404).end();return;}
+    res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
+    fs.createReadStream(file).pipe(res);
+  });
+});
+
+(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const browser=await chromium.launch({headless:true});
+  const errors=[];
+  try {
+    for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768}]){
+      const page=await browser.newPage({viewport:size,deviceScaleFactor:1});
+      page.on('pageerror',error=>errors.push(error.message));
+      page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+      await page.waitForFunction(()=>!document.querySelector('#newSetup').disabled,{timeout:30000});
+      await page.evaluate(()=>{
+        deploy(false,'fortress');
+        windWarning=0;$('windWarning').hidden=true;
+        units[0].hp=Math.floor(units[0].max*.5);
+        window.fixtureX=()=>clamp(units[0].x+(units[0].x<W/2?68:-68),52,W-52);
+        resetSupply();sync();
+      });
+      await page.waitForFunction(()=>!!document.querySelector('#resupplyAction')&&
+        document.querySelector('#match')&&!document.querySelector('#match').hidden);
+      await page.waitForTimeout(250);
+      const fixture=await page.evaluate(()=>{
+        const unit=units[0], x=clamp(unit.x+(unit.x<W/2?68:-68),52,W-52), floor=ground(x);
+        return {x,floor, W};
+      });
+      const stages=[
+        ['available',()=>page.evaluate(()=>{mode='fortress';resetSupply();updateEmergencyResupplyControl();})],
+        ['en-route',()=>page.evaluate(()=>{emergencyResupply={...makeEmergencyResupply(),state:'en-route',authorized:true,travelRounds:2,remainingRounds:2};updateEmergencyResupplyControl();})],
+        ['transport-inbound',()=>page.evaluate(({x,floor,W})=>{emergencyResupply={...makeEmergencyResupply(),state:'transport-inbound',authorized:true,travelRounds:1,transportTicks:45,transportStartX:W+110,transportX:W*.7,transportTargetX:x+108,transportDir:1,podX:x,podY:floor*.35};updateEmergencyResupplyControl();},fixture)],
+        ['refit-in-progress',()=>page.evaluate(({x,floor})=>{emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,travelRounds:1,remainingRounds:1,transportTicks:90,podX:x,podY:floor-22};updateEmergencyResupplyControl();},fixture)],
+        ['refit-complete',()=>page.evaluate(({x,floor})=>{emergencyResupply={...makeEmergencyResupply(),state:'refit-complete',authorized:true,consumed:true,travelRounds:2,transportTicks:112,podX:x,podY:floor-22,recovered:{armour:24,ammunition:[{weapon:'Inferno Shell',rounds:1}],systems:['Targeting computer']}};updateEmergencyResupplyControl();},fixture)],
+      ];
+      for(const [name,setStage] of stages){
+        await setStage();
+        const state=await page.evaluate(()=>{
+          const button=$('resupplyAction'),r=button.getBoundingClientRect(),c=$('combatConsole').getBoundingClientRect();
+          return {text:$('resupplyState').textContent,detail:$('resupplyDetail').textContent,
+            button:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},console:{left:c.left,top:c.top,right:c.right,bottom:c.bottom},
+            battleHidden:$('match').hidden};
+        });
+        assert.ok(state.button.left>=0&&state.button.right<=size.width&&state.button.top>=0&&state.button.bottom<=size.height,
+          name+' control fully inside '+size.width+'x'+size.height+' '+JSON.stringify(state));
+        assert.ok(state.button.left>=state.console.left&&state.button.right<=state.console.right&&
+          state.button.top>=state.console.top&&state.button.bottom<=state.console.bottom,'control remains inside existing console');
+        assert.ok(!state.battleHidden,'combat remains visible');
+        await page.screenshot({path:path.join(output,`${name}-${size.width}x${size.height}.png`)});
+      }
+      if(size.width===1280&&size.height===800){
+        await page.evaluate(()=>{biome=Object.keys(environmentDefinitions).find(name=>environmentDefinitions[name].atmosphere==='vacuum');wind=0;hud();emergencyResupply={...makeEmergencyResupply(),state:'transport-inbound',authorized:true,travelRounds:1,transportTicks:45,transportStartX:W+110,transportX:W*.7,transportTargetX:fixtureX()+108,transportDir:1,podX:fixtureX(),podY:ground(fixtureX())*.35};updateEmergencyResupplyControl();});
+        assert.equal(await page.evaluate(()=>wind),0,'airless resupply deployment preserves vacuum wind');
+        await page.screenshot({path:path.join(output,'transport-inbound-vacuum-1280x800.png')});
+      }
+      await page.close();
+    }
+    assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
+    console.log('Emergency resupply HUD stages rendered and fit all four supported viewports; captured 21 isolated Chromium screenshots, including vacuum delivery.');
+  } finally {await browser.close();server.close();}
+})().catch(error=>{console.error(error);server.close();process.exitCode=1;});

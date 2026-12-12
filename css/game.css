@@ -1089,3 +1089,35 @@ body:has(#match:not([hidden])) main{padding:0}
   #match #weaponCards {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr))}
 }
 
+
+/* Emergency logistics occupies the existing readout cell without changing the console footprint. */
+#match .ballistic-console #combatReadouts {
+  grid-template-rows:15px 19px minmax(12px,1fr) 15px 22px;
+  gap:2px;
+}
+#match #resupplyAction {
+  position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:11px 8px;
+  align-items:center;gap:0 5px;width:100%;height:22px;min-height:0;padding:1px 5px;overflow:hidden;
+  border:1px solid #537789;background:linear-gradient(100deg,#132b38,#0a1722 72%);color:#9fdef0;
+  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+  font:700 8px/1 monospace;letter-spacing:.045em;text-align:left;white-space:nowrap;
+}
+#match #resupplyAction > span {grid-column:1;grid-row:1;overflow:hidden;text-overflow:ellipsis}
+#match #resupplyAction > b {grid-column:2;grid-row:1 / 3;color:#ffd18c;font-size:7px}
+#match #resupplyAction > small {grid-column:1;grid-row:2;overflow:hidden;text-overflow:ellipsis;color:#9bb9c8;font:6px/1 monospace;letter-spacing:.015em}
+#match #resupplyAction[data-state="available"] {border-color:#7ce7a1;color:#a5ffc1;box-shadow:inset 0 0 9px #35db7540}
+#match #resupplyAction:is([data-state="en-route"],[data-state="transport-inbound"],[data-state="refit-in-progress"]) {border-color:#f1bd70;color:#ffe0a1}
+#match #resupplyAction[data-state="refit-complete"] {border-color:#79e6a0;color:#aaffc0}
+#match #resupplyAction:disabled {opacity:.82;cursor:default}
+#match #resupplyAction:focus-visible {outline:2px solid #ffd08a;outline-offset:1px}
+@media(max-width:620px) {
+  #match .ballistic-console #combatReadouts {grid-template-rows:13px 18px minmax(12px,1fr) 13px 22px;gap:1px}
+  #match #resupplyAction {padding-inline:3px;grid-template-columns:minmax(0,1fr);grid-template-rows:11px 8px}
+  #match #resupplyAction > b {display:none}
+  #match #resupplyAction > span {font-size:7px}
+  #match #resupplyAction > small {font-size:6px}
+}
+@media(max-height:500px) {
+  #match .ballistic-console #combatReadouts {grid-template-rows:12px 16px minmax(10px,1fr) 12px 20px;gap:1px;padding-block:4px}
+  #match #resupplyAction {height:20px;grid-template-rows:10px 7px}
+}

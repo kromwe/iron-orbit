@@ -130,6 +130,7 @@ function animateArmoredPress(face, colors = ['#c22237','#f13a49','#9b1629']) {
 }
 
 function readouts() {
+  updateEmergencyResupplyControl();
   updateFireControl();
   updateCombatStatus();
   $('av').textContent = $('angle').value + '°';
@@ -203,6 +204,7 @@ function finish() {
     if (turn <= previous) {
       combatRound++;
       completeWindRound();
+      advanceEmergencyResupplyRound();
     }
     salvageOwner = applyGroundHazards();
   } while (units[turn].hp <= 0);
@@ -211,6 +213,7 @@ function finish() {
   resolveBattleSalvage(salvageOwner);
   flushSystemsWarning();
   if (over) {
+    cancelEmergencyResupplyForBattleEnd();
     orbitalAim = null;
     resetAtmosphere(true);
     if (battleEnding) battleEnding.recovering = !!scavengerQueue.length || recoveryReportsPending();

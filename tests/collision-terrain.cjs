@@ -82,15 +82,13 @@ check(previewContact?.kind==='mech'&&!step(high)&&approx(previewContact.x,high.x
 check(target.hp===105,'Direct upper armor lost configured damage');
 
 terrain.fill(400);supply={state:'active',x:400,y:130};shooter.hp=75;
-const supplyShot=shotAt(290,130,235,0);
-check(!step(supplyShot)&&supply.state==='hit'&&shooter.hp>75,'Fast supply interception');
-check(activeLogistics.length===1&&activeLogistics[0].title.startsWith('RESUPPLY ACQUIRED'),'Resupply notification queued');
-check(tacticalNoticeTicks===240,'Resupply uses the shared four-second reading period');
-activeLogistics.length=0;
+const supplyShot=shotAt(290,130,235,0),noticesBefore=activeLogistics.length;
+check(step(supplyShot)&&supply.state==='active'&&shooter.hp===75,'Combat fire cannot intercept a resupply transport');
+check(activeLogistics.length===noticesBefore,'Shooting does not generate a resupply reward');
 supply={state:'active',x:480,y:330};
 terrain[390]=300;
 const beforeSupply=shotAt(350,330,230,0);
-check(!step(beforeSupply)&&supply.state==='active','Aircraft overrode earlier terrain');
+check(!step(beforeSupply)&&supply.state==='active','Supply state cannot override terrain collision');
 supply=null;terrain.fill(400);
 target.hp=115;
 const spread=[shotAt(380,345,200,0),shotAt(380,345,200,0),shotAt(380,345,200,0)];
@@ -146,3 +144,4 @@ assert.equal(stats.bodyCases, 120);
 assert.equal(stats.terrainCases, 56);
 console.log('120 chassis/facing contacts and misses, 56 terrain profiles, supply, spread, and earliest-contact checks passed.');
 console.log('Eight-mech AI search median: ' + timings[3].toFixed(1) + ' ms in the Node VM.');
+

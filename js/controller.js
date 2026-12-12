@@ -382,6 +382,10 @@ function controllerButton(button,scope,context) {
     return;
   }
   if (button === 1) {
+    if (scope === $('combatConsole') && document.activeElement === $('resupplyAction') && emergencyResupply?.state === 'en-route') {
+      $('resupplyAction').click();
+      return;
+    }
     if (scope === $('confirmDialog')) scope.querySelector('[value="cancel"]').click();
     else if (scope === $('orbitalContactsDialog')) $('orbitalContactsClose').click();
     else if (scope === $('fieldManual')) $('closeManual').click();
@@ -419,7 +423,11 @@ function controllerButton(button,scope,context) {
   if (context === 'combat') {
     const slot = +$('weapon').value;
     if (button === 0) {
-      // Combat A is a game action. Focus belongs to touch, mouse, and menu navigation.
+      if (document.activeElement === $('resupplyAction') && !$('resupplyAction').disabled) {
+        $('resupplyAction').click();
+        return;
+      }
+      // Combat A is a game action unless a logistics control is explicitly focused.
       fire(slot);
       return;
     }

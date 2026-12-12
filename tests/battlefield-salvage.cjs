@@ -492,5 +492,68 @@ assert.equal(units[1].hp,294);
 delete hazardSave.groundHazards;
 assert.ok(applyCheckpoint({state:hazardSave,raw:JSON.stringify(hazardSave)}));
 assert.equal(groundHazards.length,0);
+
+function beep(){}
+reset();units[0].hp=180;mode='local';resetSupply();
+assert.equal(emergencyResupply.state,'unavailable','normal battle does not offer emergency logistics');
+assert.equal(authorizeEmergencyResupply(),false);
+mode='fortress';missionState={type:'fortress'};resetSupply();
+assert.equal(emergencyResupply.state,'available','fortress request activates at exactly 60% armour');
+units[0].hp=181;updateEmergencyResupplyAvailability();
+assert.equal(emergencyResupply.state,'unavailable','eligibility is strictly at or below 60%');
+units[0].hp=180;updateEmergencyResupplyAvailability();
+assert.equal(emergencyResupply.state,'available');
+
+const originalRandom=Math.random;
+for(const [random,rounds] of [[0,1],[.75,2]]){
+  mode='fortress';missionState={type:'fortress'};
+  Math.random=()=>random;turn=0;busy=false;paused=false;over=false;windWarning=0;orbitalAim=null;
+  units[0].hp=180;units[0].ammo=arsenal(units[0]).map(w=>w[3]);units[0].ammo[0]=999;
+  resetSupply();assert.ok(authorizeEmergencyResupply());
+  assert.equal(emergencyResupply.travelRounds,rounds);
+  assert.equal(emergencyResupply.remainingRounds,rounds);
+  assert.equal(turn,0,'request does not consume a firing turn');
+  assert.equal(authorizeEmergencyResupply(),false,'one request per battle');
+  // Exercise the same full-round boundary used by finish().
+  mode='local';missionState=null;turn=units.length-1;finish();
+  assert.equal(emergencyResupply.remainingRounds,rounds-1);
+  assert.equal(emergencyResupply.state,rounds===1?'transport-inbound':'en-route');
+  let saved=JSON.parse(JSON.stringify(checkpoint()));
+  assert.ok(validCheckpoint(saved));
+  emergencyResupply=restoreEmergencyResupply(saved.emergencyResupply);
+  assert.equal(emergencyResupply.state,rounds===1?'transport-inbound':'en-route');
+  if(rounds===2){advanceEmergencyResupplyRound();assert.equal(emergencyResupply.state,'transport-inbound');}
+  for(let tick=0;tick<90;tick++)tickEmergencyResupply();
+  assert.equal(emergencyResupply.state,'refit-in-progress');
+  assert.equal(units[0].hp,180,'arrival itself applies no rewards');
+  saved=JSON.parse(JSON.stringify(checkpoint()));
+  assert.ok(validCheckpoint(saved));
+  emergencyResupply=restoreEmergencyResupply(saved.emergencyResupply);
+  assert.equal(emergencyResupply.state,'refit-in-progress');
+  assert.equal(emergencyResupply.transportTicks,90);
+  assert.equal(emergencyResupply.serviceTicks,0);
+  advanceEmergencyResupplyRound();
+  assert.equal(emergencyResupply.state,'refit-complete');
+  assert.ok(units[0].hp>180&&units[0].hp<=units[0].max,'armour is restored only after the refit round and remains capped');
+  assert.equal(units[0].hp,180+emergencyResupply.recovered.armour);
+  const recovered=JSON.stringify(emergencyResupply.recovered);
+  assert.equal(deliverEmergencyResupply(),false,'delivery cannot duplicate');
+  assert.equal(JSON.stringify(emergencyResupply.recovered),recovered);
+  saved=JSON.parse(JSON.stringify(checkpoint()));
+  assert.ok(validCheckpoint(saved));
+  assert.equal(restoreEmergencyResupply(saved.emergencyResupply).state,'refit-complete');
+}
+Math.random=originalRandom;
+reset();mode='local';missionState=null;units[0].hp=180;resetSupply();
+const legacyCheckpoint=checkpoint();delete legacyCheckpoint.emergencyResupply;
+assert.ok(validCheckpoint(legacyCheckpoint),'legacy checkpoint remains valid');
+emergencyResupply=restoreEmergencyResupply(undefined);
+assert.equal(emergencyResupply.state,'unavailable','legacy normal battle does not invent an operation');
+emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,remainingRounds:1};
+units[0].hp=0;
+assert.ok(cancelEmergencyResupplyForBattleEnd());
+assert.equal(emergencyResupply.consumed,true);
+assert.equal(emergencyResupply.state,'unavailable');
+assert.equal(collectSupply(),false,'shoot-to-resupply is disabled');
 `);
-console.log('Five hazard profiles, turn boundaries, overlap, movement, expiration, victory salvage and checkpoint migration passed.');
+console.log('Five hazard profiles, turn boundaries, overlap, movement, expiration, victory salvage, checkpoint migration, and emergency resupply lifecycle passed.');

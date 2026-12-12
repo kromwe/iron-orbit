@@ -2,12 +2,12 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.4-cinematic-weapons]
+    branches: [codex/v2.15.6-emergency-resupply]
     paths:
       - 'index.html'
       - 'css/**'
       - 'js/**'
-      - 'assets/images/weapons/**'
+      - 'assets/images/**'
       - 'tests/**'
       - 'tools/**'
       - '.github/workflows/weapon-visual-validation.yml'
@@ -37,11 +37,19 @@ jobs:
           NODE_PATH: '${{ runner.temp }}/iron-orbit-playwright/node_modules'
           IRON_ORBIT_SCREENSHOT_DIR: '${{ runner.temp }}/iron-orbit-visual-evidence'
         run: node tests/weapon-visual-browser.cjs
+      - name: Render emergency resupply operation stages
+        env:
+          NODE_PATH: '${{ runner.temp }}/iron-orbit-playwright/node_modules'
+          IRON_ORBIT_SCREENSHOT_DIR: '${{ runner.temp }}/iron-orbit-resupply-evidence'
+        run: node tests/emergency-resupply-browser.cjs
       - name: Upload Chromium screenshots
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.4-weapon-visual-evidence
-          path: '${{ runner.temp }}/iron-orbit-visual-evidence/'
+          name: iron-orbit-v2.15.6-emergency-resupply-visual-evidence
+          path: |
+            ${{ runner.temp }}/iron-orbit-visual-evidence/
+            ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn
           retention-days: 14
+
