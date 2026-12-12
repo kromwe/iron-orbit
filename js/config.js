@@ -2,15 +2,21 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.14.11',
-  build: '0073',
-  commit: '11b80884faed2ed498ea5b0d0794220d3bea254d',
-  cache: 'v72',
+  version: '2.15.1',
+  build: '0074',
+  commit: 'ef719f70a92c430d0d4a66a79cff8053f70ba6d7',
+  cache: 'v73',
+});
+
+const missileSwarm = Object.freeze({
+  category: 5, interval: 3,
+  angleOffsets: Object.freeze([-10, -6, -2, 2, 6, 10]),
+  powerOffsets: Object.freeze([-7, 5, -3, 7, -5, 1]),
 });
 
 const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['H-09 Titan',145,'#a99bbd'],['A-77 Longbow',95,'#d7a45e'],['S-13 Phantom',85,'#69b9c6'],['D-88 Behemoth',155,'#b66e59']];const guns=[['Rail mortar',40,48,0],['Siege rocket',65,80,2],['Scatter pod',28,32,2],['Plasma charge',85,95,1],['Bunker breaker',120,42,1]];const loadouts=[
 [['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,1,4]],
-[['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1]],
+[['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1],['Missile Swarm',13,24,2,missileSwarm.category]],
 [['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,1,4]],
 [['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,1,4]],
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
@@ -27,7 +33,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.14.11';
+const environmentAssetVersion = '2.15.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -108,12 +114,13 @@ const weaponProfiles = Object.fromEntries([
   ['Phantom Missile','phantom-missile','rocket','#83acff',.66,1.03,'Compact precision missile','Armored targets in confined positions','Small splash footprint and one round'],
   ['Earthshaker','earthshaker','blast','#ff8a5f',1.05,1.25,'Heavy excavation shell','Space-clearing hits and terrain removal','Large self-damage and friendly-fire area'],
   ['Seismic Bomb','seismic-bomb','siege','#f8a08d',.86,1.22,'Wide demolition charge','Removing a broad section of cover','Reduced blast damage away from impact'],
-  ['Apocalypse Cannon','apocalypse-cannon','siege','#ff657c',.70,1.18,'Superheavy armored penetrator','Maximum direct damage against a durable target','One round and weaker indirect damage']
+  ['Apocalypse Cannon','apocalypse-cannon','siege','#ff657c',.70,1.18,'Superheavy armored penetrator','Maximum direct damage against a durable target','One round and weaker indirect damage'],
+  ['Missile Swarm','hydra-submunition','rocket','#f8a86c',.72,.85,'Six staggered ballistic micro-missiles','Saturating a strip of ground or separated targets','Small individual blasts and limited concentrated damage']
 ].map(([name, slug, style, color, splash, terrain, role, advantage, tradeoff], tone) =>
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.14.11';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.1';
 }
 
 
@@ -147,9 +154,15 @@ function chassisMaxHealth(chassis, profile) {
   return types[chassis][1] * combatProfiles[profile].healthMultiplier;
 }
 
-const weaponCategories = ['Standard shell', 'Wide explosive', 'Triple spread', 'Energy pulse', 'Focused heavy impact'];
+const weaponCategories = ['Standard shell', 'Wide explosive', 'Triple spread', 'Energy pulse', 'Focused heavy impact', 'Rapid missile salvo'];
+
+function weaponProjectileCount(category) {
+  return category === missileSwarm.category ? missileSwarm.angleOffsets.length : category === 2 ? 3 : 1;
+}
 
 function weaponFlightDescription(category) {
+  if (category === missileSwarm.category)
+    return 'Six staggered missiles per round. Each follows its own ballistic path and makes a small crater. Wind and gravity affect every missile.';
   return category === 2 ? 'Fires three ballistic shots at once in a spread.' :
     'Single ballistic shot. Gravity and wind affect flight.';
 }

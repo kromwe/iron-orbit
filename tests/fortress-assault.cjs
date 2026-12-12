@@ -806,3 +806,22 @@ turn=1;tickAtmosphere();
 assert.equal(activeLogistics[0],undefined);
 console.log('Human defeat cinematics exclude earlier wrecks and survivors. Orbital readiness remains private to the displayed human pilot.');
 `);
+
+run(`{
+  setBattle(1);
+  const command = fortressStructures().find(part => part.id === 'command');
+  const previous = fortressHP(command.id);
+  fire(4);
+  assert.equal(shots.length,6);
+  assert.equal(units[0].ammo[4],1);
+  const direct = shots.shift();
+  impact({...direct,x:command.x,y:fortressDamageCenter(command).y},null,command);
+  assert.equal(fortressHP(command.id),previous,'swarm obeys command center protection');
+  finish();
+  assert.equal(turn,0,'swarm does not yield the fortress turn while missiles are queued');
+  shots=[];
+  finish();
+  assert.equal(turn,1,'after the complete volley the fortress gets one turn');
+  assert.equal(scavengerQueue.length,0);
+}`);
+console.log('Fortress shields, attack ordering and exclusions passed for Missile Swarm.');

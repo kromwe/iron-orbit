@@ -1063,3 +1063,8 @@ body:has(#match:not([hidden])) main{padding:0}
   color:#deffff;background:#071421f5;border:1px solid #83cddb;
 }
 #match:has(#result:not([hidden])) #inputDiagnostics{visibility:hidden}
+
+#match #weaponCards[data-expanded]{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:760px){
+  #match #weaponCards[data-expanded]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

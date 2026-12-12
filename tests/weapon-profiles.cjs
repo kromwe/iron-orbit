@@ -28,7 +28,7 @@ run(`
   const checkedNames = new Set();
   for (const biome of Object.keys(worlds)) {
     for (let t = 0; t < loadouts.length; t++) {
-      for (let slot = 0; slot < 4; slot++) {
+      for (let slot = 0; slot < loadouts[t].length + 1; slot++) {
         reset(biome);
         units[0].t = t;
         const target = units[1];
@@ -61,6 +61,6 @@ run(`
     const low = 399 + Math.cos((floor - 500) / 60);
     return low + (x - floor) * (399 + Math.cos((floor + 1 - 500) / 60) - low);
   }
-  assert.equal(checkedNames.size, 19);
+  assert.equal(checkedNames.size, 20);
 `);
-console.log('19 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');
+console.log('20 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');

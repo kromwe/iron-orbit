@@ -18,11 +18,11 @@ assert.ok(dependencies.length > 0);
 const art = [...read('js/rendering.js').toString().matchAll(/'(\.\/assets\/images\/[^'?]+)\?v=([^']+)'/g)];
 const weaponArt = [...read('js/config.js').toString().matchAll(/^  \['[^']+','([a-z-]+)','(?:shell|blast|energy|rocket|siege)'/gm)]
   .map(([, slug]) => slug);
-assert.equal(weaponArt.length, 19);
+assert.equal(weaponArt.length, 20);
 weaponArt.push('hydra-submunition', 'cluster-submunition');
 const weaponURL = read('js/config.js').toString().match(/'\.\/assets\/images\/weapons\/' \+ slug \+ '\.png\?v=([^']+)'/);
 assert.equal(weaponURL?.[1], release);
-for (const slug of weaponArt) art.push([null, './assets/images/weapons/' + slug + '.png', release]);
+for (const slug of new Set(weaponArt)) art.push([null, './assets/images/weapons/' + slug + '.png', release]);
 const desertManifest = './assets/environments/desert/asset-manifest.json';
 assert.ok(checked.has(desertManifest));
 const environments = JSON.parse(read(desertManifest));

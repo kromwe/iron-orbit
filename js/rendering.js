@@ -2,7 +2,7 @@
 
 function scene(world,idx){let q=$('scene').getContext('2d'),w=worlds[world],gr=q.createLinearGradient(0,0,0,360);gr.addColorStop(0,w[2]);gr.addColorStop(1,w[3]);q.fillStyle=gr;q.fillRect(0,0,1100,360);q.fillStyle='#dbe6eb';q.beginPath();q.arc(830,95,64,0,7);q.fill();for(let j=0;j<4;j++){q.fillStyle=['#506477','#354959','#263846','#14232e'][j];q.beginPath();q.moveTo(0,360);for(let x=0;x<=1100;x+=20)q.lineTo(x,180+j*45+35*Math.sin(x/95+j*3+idx)+20*Math.sin(x/32+j));q.lineTo(1100,360);q.fill()}let bg=landscapeImages[world];if(bg&&bg.complete&&bg.naturalWidth)q.drawImage(bg,0,0,1100,360);let og=g,ot=terrain;g=q;terrain=Array(W).fill(310);try{for(let i=0;i<3;i++){q.save();q.translate(180+i*330,310);q.scale(2.6,2.6);q.translate(-100,-310);mech({x:100,t:(idx+i)%6,hp:100,angle:i===2?145:20},-1);q.restore()}}finally{g=og;terrain=ot}q.fillStyle='#e2f1ff';q.font='20px monospace';q.fillText(worlds[world][0]+' // FIELD TRANSMISSION',25,35)}
 
-const fxColors=['#ffbc72','#ff6434','#ffe37c','#56eaff','#d6a0ff'];
+const fxColors=['#ffbc72','#ff6434','#ffe37c','#56eaff','#d6a0ff','#f8a86c'];
 
 const effectLights = new Map();
 
@@ -155,44 +155,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.14.11',
-    weapon: './assets/images/vanguard-weapon.png?v=2.14.11',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.14.11',
+    body: './assets/images/vanguard-body.png?v=2.15.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.15.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.14.11',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.14.11',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.14.11',
+    body: './assets/images/chassis/marauder-body.png?v=2.15.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.14.11',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.14.11',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.14.11',
+    body: './assets/images/chassis/titan-body.png?v=2.15.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.14.11',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.14.11',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.14.11',
+    body: './assets/images/chassis/longbow-body.png?v=2.15.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.14.11',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.14.11',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.14.11',
+    body: './assets/images/chassis/phantom-body.png?v=2.15.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.14.11',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.14.11',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.14.11',
+    body: './assets/images/chassis/behemoth-body.png?v=2.15.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -217,10 +217,10 @@ function drawChassisWeapon(image, art, m) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.14.11', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.14.11', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.14.11', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.14.11', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.1', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.1', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.1', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.1', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -885,7 +885,36 @@ function paintOrdnance(slug, width, alpha) {
   g.drawImage(image, -width / 2, -height / 2, width, height);
 }
 
+function drawSwarmMissile(shot) {
+  if (!shot.age) return;
+  g.save();
+  if (!windMotionReduced()) {
+    const trail = shot.trail ?? [];
+    for (const [index,[x,y]] of trail.entries()) {
+      g.globalAlpha = .22 * (index + 1) / trail.length;
+      g.fillStyle = '#aab4be';
+      g.beginPath();
+      g.arc(x,y,1.5 + (trail.length - index) * .38,0,Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  g.translate(shot.x,shot.y);
+  g.rotate(Math.atan2(shot.vy,shot.vx));
+  g.fillStyle = '#ff9641';
+  g.beginPath();
+  g.moveTo(-8,-2);
+  g.lineTo(-16 - shot.age % 4,0);
+  g.lineTo(-8,2);
+  g.fill();
+  g.fillStyle = '#fff2bb';
+  g.fillRect(-12,-1,5,2);
+  paintOrdnance('hydra-submunition',19,1);
+  g.restore();
+}
+
 function drawAmmo(s) {
+  if (s.w === missileSwarm.category) return drawSwarmMissile(s);
   const {profile, member} = shotVisuals.get(s);
   const {age} = s;
   const {color, style, slug} = profile;

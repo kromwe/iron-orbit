@@ -391,7 +391,7 @@ function openWeaponIntel(unit, slot, anchor, pinned = false, fromController = fa
     <div><h3 id="weaponIntelTitle">${name}</h3><p>${profile.role}</p>
     <dl>
       <dt>Class</dt><dd>${weaponCategories[category]}</dd>
-      <dt>Direct hit</dt><dd>${damage} DMG ${category === 2 ? 'per projectile' : ''}</dd>
+      <dt>Direct hit</dt><dd>${damage} DMG ${weaponProjectileCount(category) > 1 ? 'per projectile' : ''}</dd>
       <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} DMG max, falls off to zero over ${splashReach(radius)} px</dd>
       <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
       <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + capacity : 'Unlimited'}</dd>
@@ -489,8 +489,10 @@ function renderCards() {
   const unit = controlUnit();
   const selected = +$('weapon').value;
   const container = $('weaponCards');
+  const weapons = arsenal(unit);
+  container.toggleAttribute('data-expanded',weapons.length > 4);
   container.replaceChildren();
-  arsenal(unit).forEach(([name, damage, radius, capacity, category], slot) => {
+  weapons.forEach(([name, damage, radius, capacity, category], slot) => {
     const row = document.createElement('div');
     row.className = 'weaponChoice';
     const card = document.createElement('button');
@@ -505,7 +507,7 @@ function renderCards() {
     card.dataset.availability = status[0];
     card.setAttribute('aria-disabled', String(busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)));
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
-      <strong>${name}</strong><small>${damage} DMG${category === 2 ? ' × 3' : ''} · Blast ${radius}</small>
+      <strong>${name}</strong><small>${damage} DMG${weaponProjectileCount(category) > 1 ? ' × ' + weaponProjectileCount(category) : ''} · Blast ${radius}</small>
       <b>${status[1]}</b>`;
     card.setAttribute('aria-controls', 'weaponIntel');
     card.setAttribute('aria-expanded', 'false');
