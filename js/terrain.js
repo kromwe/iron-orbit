@@ -7,10 +7,14 @@ const maxWeaponImpactEffects = 24;
 
 const weaponTerrainType = {
   'Rail Mortar': 'mortar',
-  'Missile Swarm': 'swarm'
+  'Missile Swarm': 'swarm',
+  'Burrowing Torpedo': 'burrow',
+  'Bunker Buster': 'penetrator'
 };
 
 const terrainDamageProfiles = {
+  burrow: {width: 1.15, depth: 1.2, bowl: 3, edge: .25, life: 55},
+  penetrator: {width: .62, depth: 1.6, bowl: 1.7, edge: .08, life: 52},
   mortar: {width: 1.06, depth: .55, bowl: 1.7, edge: .035, life: 72, fragments: 16},
   swarm: {width: .83, depth: .40, bowl: 1.45, edge: .16, life: 108, fragments: 9}
 };
@@ -278,3 +282,4 @@ function drawWeaponTerrainScars(scorch) {
   }
   g.restore();
 }
+

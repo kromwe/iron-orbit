@@ -137,6 +137,14 @@ const weaponProfiles = Object.fromEntries([
 ].map(([name, slug, style, color, splash, terrain, role, advantage, tradeoff], tone) =>
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
+const arsenalMechanics = {
+  'Burrowing Torpedo': 'burrow',
+  'Bunker Buster': 'penetrator',
+  'Airburst Flak': 'flak',
+  'Arc Disruptor': 'arc',
+  'Gravity Implosion': 'gravity'
+};
+
 function weaponArtURL(slug) {
   return './assets/images/weapons/' + slug + '.png?v=2.15.3.1';
 }

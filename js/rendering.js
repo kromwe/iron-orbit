@@ -42,6 +42,7 @@ function drawEffectLight(color,x,y,rx,ry) {
 }
 
 function impactFX(effect) {
+  if (effect.mechanic) return drawArsenalImpact(effect);
   if (effect.terrainType) return drawWeaponImpact(effect);
   const {age, life, r, profile, w, cinematic} = effect;
   const t = age / life;
@@ -916,9 +917,81 @@ function drawSwarmMissile(shot) {
   g.restore();
 }
 
+const arsenalOutlines = {
+  burrow: [[-17,-4], [2,-5], [12,0], [2,5], [-17,4], [-11,0]],
+  penetrator: [[-18,-3], [4,-3], [13,0], [4,3], [-18,3]],
+  flak: [[-10,-5], [6,-5], [10,0], [6,5], [-10,5], [-5,0]],
+  arc: [[-18,4], [-8,-5], [-2,1], [5,-5], [13,0], [4,4], [-2,0], [-8,5]],
+  gravity: [[-8,-5], [0,-8], [8,-5], [8,5], [0,8], [-8,5]]
+};
+
+function drawArsenalOutline(mechanic) {
+  g.beginPath();
+  arsenalOutlines[mechanic].forEach(([x,y]) => g.lineTo(x,y));
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+
+function drawArsenalImpact(effect) {
+  const {mechanic, x, y, r, age, life, profile} = effect;
+  const t = age / life;
+  const surface = Math.min(y, ground(x));
+  g.save();
+  g.strokeStyle = profile.color;
+  g.lineWidth = 2;
+  g.globalAlpha = (1 - t) ** 2;
+  if (mechanic === 'arc' || mechanic === 'flak') {
+    const endpoints = mechanic === 'arc' ? effect.arcTargets :
+      effect.fragmentHits?.map(hit => [hit.x, hit.y]) ?? [];
+    for (const [ex,ey] of endpoints) {
+      const dx = ex - x, dy = ey - y;
+      g.beginPath();
+      g.moveTo(x,y);
+      if (mechanic === 'arc') {
+        g.lineTo(x + dx * .35 + dy * .15, y + dy * .35 - dx * .15);
+        g.lineTo(x + dx * .65 - dy * .11, y + dy * .65 + dx * .11);
+      }
+      g.lineTo(ex,ey);
+      g.stroke();
+    }
+    drawEffectLight(profile.color,x,y,r * .52,r * .38);
+  } else if (mechanic === 'gravity') {
+    for (const scale of [1,.68,.36]) {
+      const size = r * (.13 + (1 - t) * scale);
+      g.beginPath();
+      g.ellipse(x,y,size,size * .55,0,0,Math.PI * 2);
+      g.stroke();
+    }
+    drawEffectLight(profile.color,x,y,r * .25,r * .25);
+  } else {
+    const burrow = mechanic === 'burrow';
+    const height = r * (.15 + Math.sin(Math.PI * t) * (burrow ? .38 : 1));
+    const span = r * (burrow ? .7 : .22);
+    drawEffectLight(profile.color,x,surface - height * .4,span,height);
+    if (!windMotionReduced()) {
+      g.fillStyle = groundPal[biome][2];
+      for (let i = -4; i <= 4; i++) {
+        g.fillRect(x + i * span * (.1 + t), surface - height * (.45 + hash(i + x)), 3, 2);
+      }
+    }
+  }
+  g.restore();
+}
+
 function drawAmmo(s) {
   if (s.w === missileSwarm.category) return drawSwarmMissile(s);
   const {profile, member} = shotVisuals.get(s);
+  if (s.mechanic) {
+    g.save();
+    g.translate(s.x, s.burrowTicks ? ground(s.x) - 2 : s.y);
+    g.rotate(s.burrowTicks ? 0 : Math.atan2(s.vy, s.vx));
+    g.fillStyle = '#15212b';
+    g.strokeStyle = profile.color;
+    drawArsenalOutline(s.mechanic);
+    g.restore();
+    return;
+  }
   const {age} = s;
   const {color, style, slug} = profile;
   const cluster = s.w === 2;
@@ -974,6 +1047,12 @@ function drawWeaponDischarge(visual) {
   g.globalAlpha = fade;
   g.strokeStyle = profile.color;
   g.fillStyle = profile.color;
+  if (visual.mechanic) {
+    g.scale(1 + fade, .65 + fade);
+    drawArsenalOutline(visual.mechanic);
+    g.restore();
+    return;
+  }
   if (age < 7) {
     const reach = (heavy ? 27 : 15) * (1 + profile.tone / 48) * (1 - age / 8);
     const flash = g.createRadialGradient(0,0,0,0,0,reach);
@@ -1193,3 +1272,4 @@ function drawOrbitalImpact(x,y,age,reduced) {
   }
   g.restore();
 }
+
