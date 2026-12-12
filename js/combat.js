@@ -414,12 +414,12 @@ const systemThresholds = [.50, .25, .10];
 const electronicSystems = ['targeting', 'power', 'comms'];
 const mountSystems = ['port', 'starboard'];
 const chassisMounts = [
-  [['Rifle arm', [1, 3]], ['Grenade mount', [2]]],
+  [['Rifle arm', [1, 3]], ['Grenade mount', [2, 4]]],
   [['Rocket rack', [1, 4]], ['Ordnance arm', [2, 3]]],
-  [['Twin turret', [1, 3]], ['Missile mount', [2]]],
-  [['Precision turret', [1, 3]], ['Cluster rack', [2]]],
-  [['Phase arm', [1, 2]], ['Missile rack', [3]]],
-  [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2]]]
+  [['Twin turret', [1, 3]], ['Missile mount', [2, 4]]],
+  [['Precision turret', [1, 3]], ['Cluster rack', [2, 4]]],
+  [['Phase arm', [1, 2, 4]], ['Missile rack', [3]]],
+  [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2, 4]]]
 ];
 const componentNames = {targeting: 'Targeting computer', power: 'Power distribution', comms: 'Communications'};
 let systemsFailures = new Map();
@@ -674,3 +674,4 @@ function restoreComponentState(unit) {
     return points.length >= 2 ? [{points, impact: path.impact === true && points.length === path.points.length}] : [];
   }) : [];
 }
+

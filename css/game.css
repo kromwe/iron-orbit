@@ -1065,7 +1065,7 @@ body:has(#match:not([hidden])) main{padding:0}
 #match:has(#result:not([hidden])) #inputDiagnostics{visibility:hidden}
 
 /* Five ordnance slots and one blank mounting bay for future equipment. */
-#match #weaponCards {grid-template-columns:repeat(6,minmax(0,1fr))}
+#match #weaponCards {grid-template-columns:repeat(5,minmax(0,1fr))}
 #match #weaponCards .weaponCard {
   width:100%;padding:4px 5px;grid-template-columns:30px minmax(0,1fr) auto;
   grid-template-rows:minmax(0,1fr) auto;column-gap:4px;row-gap:2px;
@@ -1082,17 +1082,10 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #weaponCards [aria-pressed="true"] .weaponCategory {color:#ffd39d}
 #match #weaponCards .weaponCard[data-availability]:not([data-availability="available"]) small {display:none}
 #match #weaponCards .weaponCard[data-availability]:not([data-availability="available"]) b {grid-column:1/-1}
-#match #weaponCards :is(.weaponVacant,.weaponReserved) {
-  display:grid;place-items:center;min-width:0;min-height:0;
-  border:1px solid #385969;color:#7899a7;background:#07151e;
-  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
-}
-#match #weaponCards .weaponVacant {grid-template-columns:auto auto;justify-content:center;gap:6px}
-#match #weaponCards .weaponVacant .weaponCategory {grid-column:1;color:inherit}
-#match #weaponCards .weaponReserved {background:repeating-linear-gradient(135deg,#081720 0 7px,#102630 7px 8px)}
 @media (max-width:950px) {
-  #match #weaponCards {grid-template-columns:repeat(6,minmax(140px,1fr));grid-template-rows:minmax(44px,1fr);overflow-x:auto;scrollbar-width:thin;scrollbar-color:#527e91 #07151e}
+  #match #weaponCards {grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(44px,1fr);overflow:visible}
 }
 @media (min-width:480px) and (max-width:620px) {
   #match #weaponCards {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr))}
 }
+

@@ -26,9 +26,20 @@ run(`
     shots = []; particles = []; effects = []; damageLabels = [];
   }
   assert.equal(weaponSlotCategories.join('|'), 'Standard|Heavy Assault|Area Saturation|Tactical|Signature');
+  const categoryLoadouts = [
+    'Rail Mortar|Pulse Rifle|Nova Grenade|Burrowing Torpedo|Ion Lance',
+    'Rail Mortar|Inferno Shell|Hydra Rockets|Fragmentation Bomb|Missile Swarm',
+    'Rail Mortar|Thunder Missile|Twin Siege Cannons|Bunker Buster|Graviton Bomb',
+    'Rail Mortar|Precision Shell|Cluster Barrage|Airburst Flak|Titan Breaker',
+    'Rail Mortar|Phase Bolt|Arc Disruptor|EMP Charge|Phantom Missile',
+    'Rail Mortar|Earthshaker|Seismic Bomb|Gravity Implosion|Apocalypse Cannon'
+  ];
   for (const [t, slots] of chassisWeaponSlots.entries()) {
     const weapons = arsenal({t});
     assert.equal(slots.length, 5);
+    assert.equal(slots.map(slot => weapons[slot][0]).join("|"), categoryLoadouts[t]);
+    assert.equal(weapons[slots[4]][3], 1);
+    if (t !== 1) assert.equal(weapons[4][3], 2);
     assert.equal(slots[0], 0);
     assert.equal(weapons[slots[0]][0], 'Rail Mortar');
     assert.equal(weapons[slots[0]][3], 999);
@@ -72,6 +83,6 @@ run(`
     const low = 399 + Math.cos((floor - 500) / 60);
     return low + (x - floor) * (399 + Math.cos((floor + 1 - 500) / 60) - low);
   }
-  assert.equal(checkedNames.size, 20);
+  assert.equal(checkedNames.size, 25);
 `);
-console.log('20 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');
+console.log('25 weapon profiles checked across seven biomes for direct damage, splash, and excavation.');

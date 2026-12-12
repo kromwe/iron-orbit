@@ -438,7 +438,7 @@ function controllerButton(button,scope,context) {
       const position = slots.indexOf(slot);
       for (let step = 1; step < slots.length; step++) {
         const next = slots[(position + (button === 4 ? -step : step) + slots.length) % slots.length];
-        if (next !== null && selectCombatWeapon(unit, next)) break;
+        if (selectCombatWeapon(unit, next)) break;
       }
       return;
     }
@@ -451,3 +451,4 @@ function controllerButton(button,scope,context) {
     else navigateController(scope,13);
   } else controls[0]?.focus();
 }
+
