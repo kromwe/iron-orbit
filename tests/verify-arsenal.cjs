@@ -85,6 +85,7 @@ const {chromium} = require('playwright');
         const card=next.locator('[data-weapon-slot="'+id+'"]');
         await card.tap();
         assert.equal(await next.evaluate(()=>$('weapon').value),id);
+        await next.locator('[data-weapon-slot="'+ids[(ids.indexOf(id)+1)%5]+'"]').tap();
         await card.click();
         assert.equal(await next.evaluate(()=>$('weapon').value),id);
       }
@@ -112,6 +113,24 @@ const {chromium} = require('playwright');
     await next.locator('[data-weapon-slot="2"]').tap();
     await press(2,() => !$('weaponIntel').hidden && $('weaponIntelTitle').textContent==='Fragmentation Bomb');
     await press(1,() => $('weaponIntel').hidden);
+    await next.evaluate(() => {
+      units[0].failedSystems=[mountSystems[1]];
+      units[0].ammo[1]=0;
+      sync(0);
+    });
+    await press(5,()=>$('weapon').value==='4');
+    await press(4,()=>$('weapon').value==='0');
+    await press(1,()=>$('pauseMenu').open);
+    await press(1,()=>!$('pauseMenu').open);
+    await next.evaluate(() => {
+      units[0].failedSystems=[];
+      units[0].ammo[1]=2;
+      units[0].orbitalCharge=100;
+      sync(0);
+    });
+    await press(3,()=>!!orbitalAim);
+    await press(1,()=>!orbitalAim && !$('pauseMenu').open);
+    console.log('LB/RB skipped a disabled mount and empty weapon. B opened and closed pause, and cancelled orbital targeting.');
     await next.locator('[data-weapon-slot="4"]').tap();
     const ammo = await next.evaluate(() => units[0].ammo[4]);
     await press(0,() => busy && units[0].ammo[4]===0);
