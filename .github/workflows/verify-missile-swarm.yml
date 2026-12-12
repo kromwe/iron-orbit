@@ -1,0 +1,27 @@
+name: Targeted Missile Swarm validation
+on:
+  push:
+    branches: [codex/verify-v2.15.1-swarm]
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Verify release digests against all repository bytes
+        run: |
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+      - name: Run targeted groups
+        run: |
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs test campaign
+          node tools/dev.cjs test controller
+          node tools/dev.cjs test terrain
