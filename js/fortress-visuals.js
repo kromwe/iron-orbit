@@ -16,6 +16,7 @@ const shieldRipples = [];
 const fortressBursts = [];
 
 function resetFortressVisuals() {
+  shieldGeometry = undefined;
   fortressShieldCollapse = null;
   fortressVictoryStart = null;
   shieldRipples.length = 0;
@@ -193,9 +194,40 @@ function shieldDomePoint(dome, angle, width = 1, height = 1) {
 }
 
 function fortressDome(bounds) {
-  return shieldGeometry ||= fortressShieldGeometry(bounds, fortressStructures().flatMap(part => [
+  if (shieldGeometry) return shieldGeometry;
+  const frames = fortressStructures().flatMap(part => [
     fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0], naturalHeight:part.wreckSource[1]})
-  ]));
+  ]);
+  if (missionState?.layoutOrder) {
+    const left = Math.min(...frames.map(frame => frame.x));
+    const right = Math.max(...frames.map(frame => frame.x + frame.width));
+    bounds = {...bounds,x:left,width:right-left};
+  }
+  shieldGeometry = fortressShieldGeometry(bounds, frames);
+  if (missionState?.layoutOrder) missionState.shield = shieldGeometry;
+  return shieldGeometry;
+}
+
+const shieldRoofSegments = 72;
+
+function fortressShieldContact(dome, fromX, fromY, toX, toY) {
+  if (Math.max(fromX,toX)<dome.x-dome.rx || Math.min(fromX,toX)>dome.x+dome.rx ||
+      Math.max(fromY,toY)<dome.y-dome.ry || Math.min(fromY,toY)>dome.y) return null;
+  const dx=toX-fromX, dy=toY-fromY;
+  let [ax,ay]=shieldDomePoint(dome,Math.PI);
+  let first=Infinity;
+  for(let i=1;i<=shieldRoofSegments;i++) {
+    const [bx,by]=shieldDomePoint(dome,Math.PI+Math.PI*i/shieldRoofSegments);
+    const sx=bx-ax, sy=by-ay;
+    const cross=dx*sy-dy*sx;
+    if (Math.abs(cross)>1e-8) {
+      const t=((ax-fromX)*sy-(ay-fromY)*sx)/cross;
+      const u=((ax-fromX)*dy-(ay-fromY)*dx)/cross;
+      if(t>=0&&t<=1&&u>=0&&u<=1) first=Math.min(first,t);
+    }
+    ax=bx;ay=by;
+  }
+  return Number.isFinite(first)?{x:fromX+dx*first,y:fromY+dy*first}:null;
 }
 
 const shieldWaveTicks = 252;
@@ -248,8 +280,8 @@ function drawFortressShield(bounds) {
   g.save();
   g.globalAlpha = fade;
   g.beginPath();
-  for (let i = 0; i <= 72; i++) {
-    g.lineTo(...shieldDomePoint(shieldGeometry, Math.PI + Math.PI * i / 72, 1, heightScale));
+  for (let i = 0; i <= shieldRoofSegments; i++) {
+    g.lineTo(...shieldDomePoint(shieldGeometry, Math.PI + Math.PI * i / shieldRoofSegments, 1, heightScale));
   }
   const fill = g.createLinearGradient(0, y - height, 0, y);
   fill.addColorStop(0, 'rgba(93,202,255,' + (shimmer + .08) + ')');

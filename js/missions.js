@@ -66,8 +66,39 @@ function missionDefinition() {
   return missionDefinitions[missionState?.type || 'skirmish'];
 }
 
+let placedFortressParts = [];
+
 function fortressStructures() {
-  return missionDefinition().structures || [];
+  return missionState ? placedFortressParts : [];
+}
+
+// Each construction slot is packed by the footprint of its assigned component.
+function placeFortressParts(definition, order) {
+  if (!order) return definition.structures;
+  const parts = order.map(id => definition.structures.find(part => part.id === id));
+  const gap = 5;
+  const {platformStart, platformEnd} = definition.layout;
+  const footprint = part => Math.max(part.width * part.seat[0], part.wreckWidth / 2) +
+    Math.max(part.width * (1 - part.seat[0]), part.wreckWidth / 2);
+  const scale = (platformEnd - platformStart - gap * (parts.length + 1)) /
+    parts.reduce((total, part) => total + footprint(part), 0);
+  let left = platformStart + gap;
+  return parts.map(part => {
+    const x = left + scale * Math.max(part.width * part.seat[0], part.wreckWidth / 2);
+    left += scale * footprint(part) + gap;
+    return {...part, x, width:part.width * scale, wreckWidth:part.wreckWidth * scale};
+  });
+}
+
+function generateFortressOrder(parts) {
+  const guns = parts.filter(part => part.attack);
+  const first = guns[Math.floor(Math.random() * guns.length)];
+  const rest = parts.filter(part => part !== first).map(part => part.id);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i],rest[j]] = [rest[j],rest[i]];
+  }
+  return [first.id,...rest];
 }
 
 function fortressHP(id) {
@@ -119,21 +150,27 @@ function showArmorBlock(part, x, y) {
   playWeaponSound(fortressEffect, 'impact');
 }
 
-function resetMission(type = 'skirmish') {
+function resetMission(type = 'skirmish', saved = null, randomize = false) {
   protectedHitPending = false;
   missionEvents.clear();
   missionWarning = false;
   resetFortressVisuals();
   fortressAiming = null;
   fortressWeaponPoses.clear();
+  fortressAimLimits.clear();
   const definition = missionDefinitions[type];
+  const layoutOrder = saved?.layoutOrder ?? (randomize && definition.structures ? generateFortressOrder(definition.structures) : null);
+  placedFortressParts = definition.structures ? placeFortressParts(definition,layoutOrder) : [];
   missionState = definition.structures ? {
+    layoutOrder, nextGun: saved?.nextGun ?? 0,
     type,
     commandUnlocked: false,
     armorNoticeSeen: false,
     marks: [],
     health: Object.fromEntries(definition.structures.map(part => [part.id, fortressMaxHealth(part, definition)]))
   } : null;
+  fortressCollisionBodies = placedFortressParts.map(makeFortressCollisionBody);
+  if (layoutOrder) fortressDome(foundationBounds());
 }
 
 // This seat participates in turn scheduling only. Structures own all enemy health and geometry.
@@ -188,7 +225,9 @@ function fortressDamageCenter(part) {
   return {x:part.x, y:frame.y + frame.height * .62};
 }
 
-const fortressCollisionBodies = missionDefinitions.fortress.structures.map(part => {
+let fortressCollisionBodies = [];
+
+function makeFortressCollisionBody(part) {
   const frame = fortressFrame(part);
   // The broad phase uses the full registered sprite. Collision polygons use solid armor bands.
   const x = frame.x + frame.width / 2;
@@ -201,7 +240,7 @@ const fortressCollisionBodies = missionDefinitions.fortress.structures.map(part 
       return [[left,top],[right,top],[right,end],[left,end]];
     })
   };
-});
+}
 
 function structureBodies() {
   return fortressCollisionBodies.filter(body => fortressHP(body.structure.id) > 0);
@@ -365,7 +404,7 @@ function fortressBarrelFits(part, angle, dome) {
 function fortressFiringRange(part) {
   if (!fortressAimLimits.has(part)) {
     const dome = fortressDome(foundationBounds());
-    let min = 177;
+    let min = missionState.layoutOrder ? 95 : 177;
     while (min > 95 && fortressBarrelFits(part,min - 1,dome)) min--;
     fortressAimLimits.set(part,[min,177]);
   }
@@ -379,15 +418,16 @@ function fortressAttackStats(id) {
 
 function chooseFortressAttack(defense) {
   const target = units[0];
-  const guns = fortressStructures().filter(part => part.attack && fortressHP(part.id) > 0)
-    .sort((a, b) => b.attack.damage - a.attack.damage);
-  if (!guns.length) return null;
+  const guns = fortressStructures().filter(part => part.attack);
+  const ordered = guns.slice(missionState.nextGun).concat(guns.slice(0,missionState.nextGun));
+  const next = ordered.find(part => fortressHP(part.id) > 0);
+  if (!next) return null;
   const profile = aiDifficulty();
   const bodies = collisionBodies();
   const terrainTop = Math.min(...terrain);
   let best = null;
   let bestScore = -Infinity;
-  for (const part of guns) {
+  for (const part of [next]) {
     const [, damage, radius] = fortressAttackStats(part.id);
     const [min,max] = fortressFiringRange(part);
     const state = {unit:defense, min, max, terrainTop, bodies, launch:(angle, power) => fortressLaunch(part, angle, power)};
@@ -405,7 +445,7 @@ function chooseFortressAttack(defense) {
     };
     for (let angle = Math.max(104,min); angle <= max; angle += profile.angleStep) {
       for (let power = 40; power <= 100; power += profile.powerStep) {
-        // Sources are ordered by damage. A direct hit already reaches the maximum useful damage.
+        // A direct hit reaches the selected gun’s maximum useful damage.
         if (consider(angle, power)) return best;
       }
     }
@@ -430,9 +470,18 @@ function takeFortressTurn(defense) {
   const error = aiDifficulty().error * radarFactor;
   const {part, angle, power} = attack;
   const [min,max] = fortressFiringRange(part);
-  const target = clamp(angle + rnd(-error, error), min, max);
+  let target = clamp(angle + rnd(-error, error), min, max);
+  let shotPower = clamp(power + rnd(-error, error), 5, 100);
+  if (missionState.layoutOrder) {
+    const state = {unit:defense, min, max, terrainTop:Math.min(...terrain),
+      bodies:collisionBodies(), launch:(bearing, output) => fortressLaunch(part,bearing,output)};
+    if (predictAIContact(state,target,shotPower).structure) {
+      target = angle;
+      shotPower = power;
+    }
+  }
   const initial = fortressWeaponPoses.get(part)?.angle ?? (180 + fortressWeaponMount(part).barrelAngle * 180 / Math.PI);
-  fortressAiming = {part,initial,target,power:clamp(power + rnd(-error, error), 5, 100),age:0};
+  fortressAiming = {part,initial,target,power:shotPower,age:0};
   busy = true;
   notice = part.name + ' · Aiming';
   if (windMotionReduced()) launchFortressAttack();
@@ -459,6 +508,8 @@ function launchFortressAttack() {
   const {part,target,power} = fortressAiming;
   fortressAiming = null;
   const shot = fortressLaunch(part,target,power);
+  const guns = fortressStructures().filter(component => component.attack);
+  missionState.nextGun = (guns.indexOf(part) + 1) % guns.length;
   const profile = weaponProfiles['Rail Mortar'];
   fortressWeaponPoses.set(part,{angle:target, fired:mechVisualTime()});
   shotVisuals.set(shot, {profile, member:0});
@@ -506,6 +557,12 @@ function updateMissionStatus() {
 function validMissionCheckpoint(state) {
   if (state.mode !== 'fortress' && !(state.mode === 'arcade' && arcadeCycle(state.round) === 5)) return state.mission == null;
   const definition = missionDefinitions.fortress;
+  const order = state.mission?.layoutOrder;
+  if (order != null && (!Array.isArray(order) || order.length !== definition.structures.length ||
+      !definition.structures.some(part => part.id === order[0] && part.attack) ||
+      !definition.structures.every(part => order.includes(part.id)))) return false;
+  const nextGun = state.mission?.nextGun;
+  if (nextGun !== undefined && (!Number.isInteger(nextGun) || nextGun < 0 || nextGun >= 3)) return false;
   const healthMultiplier = definition.healthMultipliers[checkpointCombatProfile(state.combatProfile)];
   return state.biome === definition.biome && state.mission?.type === 'fortress' &&
     state.units.length === 2 && state.units[0]?.ai === false && state.units[1]?.ai === true && state.units[1].hp === 1 &&

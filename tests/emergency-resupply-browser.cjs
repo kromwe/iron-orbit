@@ -31,6 +31,10 @@ const server=http.createServer((req,res)=>{
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
       await page.waitForFunction(()=>!document.querySelector('#newSetup').disabled&&
         document.querySelector('#titleStart').classList.contains('shown'),null,{timeout:30000});
+      if(size.width===1280&&size.height===800){
+        await page.waitForFunction(()=>[...document.querySelector('.title-surface').children].some(node=>node.getAnimations().length));
+        await page.screenshot({path:path.join(output,'title-planetary-impacts.png')});
+      }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if (size.width===1280 && size.height===800) {
@@ -54,6 +58,10 @@ const server=http.createServer((req,res)=>{
       await page.waitForFunction(()=>!!document.querySelector('#resupplyAction')&&
         document.querySelector('#match')&&!document.querySelector('#match').hidden);
       await page.waitForTimeout(250);
+      if(size.width===1280&&size.height===800){
+        assert.ok(await page.evaluate(()=>missionState.layoutOrder?.length===7 && fortressStructures()[0].attack && missionState.shield.ry>0));
+        await page.screenshot({path:path.join(output,'randomized-fortress-dome.png')});
+      }
       const fixture=await page.evaluate(()=>{
         const unit=units[0], x=clamp(unit.x+(unit.x<W/2?68:-68),52,W-52), floor=ground(x);
         return {x,floor, W};
@@ -125,6 +133,6 @@ const server=http.createServer((req,res)=>{
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    console.log('ER-81 stages and console validated at five viewports; captured 28 screenshots including three vacuum stages.');
+    console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

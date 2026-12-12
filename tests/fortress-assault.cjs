@@ -844,3 +844,64 @@ run(`{
   assert.equal(scavengerQueue.length,0);
 }`);
 console.log('Fortress hazard damage excludes structures and the synthetic defense seat and resolves player defeat.');
+
+run(`{
+  const layouts=new Set();
+  for (const seed of [1,156,778,9001,4412,17646]) {
+    setBattle(0,'development',seed);
+    resetMission('fortress',null,true);
+    units[1]=fortressTurnSlot();
+    assert.ok(fortressStructures()[0].attack);
+    const geometry=fortressDome(foundationBounds());
+    const frames=fortressStructures().map(part=>fortressFrame(part));
+    for(const [i,frame] of frames.entries()){
+      assert.ok(frame.x>=404 && frame.x+frame.width<=1064);
+      if(i)assert.ok(frame.x>frames[i-1].x+frames[i-1].width);
+      for(const x of [frame.x,frame.x+frame.width]){
+        const contact=fortressShieldContact(geometry,x,100,x,frame.y);
+        assert.ok(contact && contact.y<frame.y);
+      }
+    }
+    const guns=fortressStructures().filter(part=>part.attack);
+    const fire=()=>{
+      busy=false;shots=[];turn=1;
+      takeFortressTurn(units[1]);
+      const {part,target,power}=fortressAiming;
+      launchFortressAttack();
+      assert.deepEqual(shots,[fortressLaunch(part,target,power)]);
+      return part.id;
+    };
+    assert.equal(fire(),guns[0].id);
+    missionState.health[guns[1].id]=0;
+    assert.equal(fire(),guns[2].id);
+    missionState.health[guns[0].id]=0;
+    assert.equal(fire(),guns[2].id);
+    assert.equal(fire(),guns[2].id);
+    assert.equal(fortressDome(foundationBounds()),geometry);
+    const saved=JSON.parse(JSON.stringify(missionState));
+    layouts.add(saved.layoutOrder.join());
+    resetMission('fortress',saved);
+    assert.deepEqual(fortressStructures().map(part=>fortressFrame(part)),frames);
+    assert.deepEqual(missionState.shield,geometry);
+    assert.equal(missionState.nextGun,saved.nextGun);
+  }
+  assert.ok(layouts.size>1);
+}`);
+console.log('Seeded fortress placement, swept shield contact, rotating gun fire and layout checkpoint state passed.');
+
+run(`{
+  setBattle();
+  clearCombatNotices();
+  units[0].hp=Math.floor(units[0].max*.6);
+  updateEmergencyResupplyAvailability();
+  assert.equal(activeLogistics[0].title,'EMERGENCY RESUPPLY AVAILABLE');
+  assert.equal(activeLogistics[0].duration,240);
+  updateEmergencyResupplyAvailability();
+  assert.equal(logisticsQueue.length,0);
+  const saved=JSON.parse(JSON.stringify(emergencyResupply));
+  clearCombatNotices();
+  emergencyResupply=restoreEmergencyResupply(saved);
+  updateEmergencyResupplyAvailability();
+  assert.equal(activeLogistics.length,0);
+}`);
+console.log('Emergency resupply shows one four-second availability notice, including across checkpoint restore.');

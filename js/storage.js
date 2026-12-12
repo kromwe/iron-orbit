@@ -90,7 +90,7 @@ function applyCheckpoint({state, raw, error}) {
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);
   if (typeof resetMission === 'function') {
-    resetMission(state.mission?.type);
+    resetMission(state.mission?.type, state.mission);
     if (state.mission) {
       missionState.health = {...state.mission.health};
       missionState.commandUnlocked = state.mission.commandUnlocked ?? commandThresholdReached();
