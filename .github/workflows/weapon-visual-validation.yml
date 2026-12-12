@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6-emergency-resupply]
+    branches: [codex/v2.15.6.1-resupply-interface]
     paths:
       - 'index.html'
       - 'css/**'

@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.1 · BUILD 0082
+
+- Moved emergency resupply beside Fire and added a DEV-only Fortress Test operation with checkpoint saving disabled.
+
 - Replace shoot-to-resupply with explicitly authorized boss/fortress logistics at 60% armour or below; persist travel, arrival, refit and reward state, with a pod-and-transport operation in the existing battlefield renderer. Offline cache v80.
 
 # Changelog
