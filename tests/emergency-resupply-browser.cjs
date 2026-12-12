@@ -29,7 +29,10 @@ const server=http.createServer((req,res)=>{
       page.on('pageerror',error=>errors.push(error.message));
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
-      await page.waitForFunction(()=>!document.querySelector('#newSetup').disabled,{timeout:30000});
+      await page.waitForFunction(()=>!document.querySelector('#newSetup').disabled&&
+        document.querySelector('#titleStart').classList.contains('shown'),null,{timeout:30000});
+      await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       await page.evaluate(()=>{
         deploy(false,'fortress');
         windWarning=0;$('windWarning').hidden=true;
