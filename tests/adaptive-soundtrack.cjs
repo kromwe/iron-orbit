@@ -69,7 +69,7 @@ run(read('js/audio.js'));
   assert.equal(sources[0].stopTime,10.45);
   assert.deepEqual(parameters[2].ramp,[1,10.45]);
   run("selectBattleSoundtrack('Ruined city')");
-  assert.ok(fetches.at(-1).endsWith('/urban.wav?v=2.15.4'));
+  assert.ok(fetches.at(-1).endsWith('/urban.wav?v=2.15.6'));
   run("selectBattleSoundtrack('Volcanic')");
   releaseUrban();
   await run('themeLoading');
@@ -85,3 +85,4 @@ run(read('js/audio.js'));
   assert.equal(controls.get('menuMusicPercent').textContent,'0%');
   console.log('Adaptive soundtrack routing, crossfades, stale-load suppression and volume passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

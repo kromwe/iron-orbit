@@ -1,3 +1,7 @@
+## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
+
+- Replace shoot-to-resupply with explicitly authorized boss/fortress logistics at 60% armour or below; persist travel, arrival, refit and reward state, with a pod-and-transport operation in the existing battlefield renderer. Offline cache v80.
+
 # Changelog
 
 ## v2.15.4 — Complete Cinematic Weapons Overhaul

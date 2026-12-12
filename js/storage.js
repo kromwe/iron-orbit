@@ -7,7 +7,7 @@ function checkpoint() {
   return {
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
-    combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
+    combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
     enemyOrbital: {...enemyOrbital},
     ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route})=>({pilot,age,route:route.map(stop=>({...stop}))}))} : {}),
     weapon: +$('weapon').value,
@@ -60,7 +60,8 @@ function validCheckpoint(state) {
       !Number.isInteger(state.turn) || !state.units[state.turn] ||
       typeof state.over !== 'boolean' ||
       (state.campaign != null && (!Array.isArray(state.campaign.route) || !Array.isArray(state.campaign.choices))) ||
-      (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state))) return false;
+      (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state)) ||
+      (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
@@ -120,6 +121,7 @@ function applyCheckpoint({state, raw, error}) {
   delete supply.message;
   delete supply.detail;
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
+  emergencyResupply = restoreEmergencyResupply(state.emergencyResupply);
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
   $('mode').value = mode === 'arcade' ? 'arcade' : 'campaign';

@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.15.4 | BUILD 0080');
+assert.equal($('titleBuild').textContent,'v2.15.6 | BUILD 0081');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v79');
+assert.equal($('settingsCache').textContent,'v80');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -93,6 +93,28 @@ for (const context of ['locked','intel','combat']) {
 }
 assert.deepEqual(firedSlots,[2],'only normal combat A invokes the selected weapon');
 assert.equal(ordnanceClicks,0,'combat A must not activate retained ordnance focus');
+const logistics=$('resupplyAction');
+logistics.disabled=false;
+logistics.matches=selector=>selector.includes('button');
+logistics.getClientRects=()=>[{}];
+logistics.closest=()=>null;
+logistics.focus=()=>{ctx.document.activeElement=logistics;};
+let logisticsCalls=0;
+logistics.click=()=>{logisticsCalls++;};
+$('combatConsole').querySelectorAll=()=>[focusedOrdnance,logistics];
+ctx.emergencyResupply={state:'available'};
+vm.runInContext("navigateController($('combatConsole'),13)",ctx);
+assert.equal(ctx.document.activeElement,logistics,'logistics action participates in controller navigation');
+vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,1,'A authorizes only when the logistics action is intentionally focused');
+assert.deepEqual(firedSlots,[2],'logistics authorization does not fire a weapon');
+logistics.disabled=true;
+ctx.openPause=()=>{};
+vm.runInContext("controllerButton(1,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,1,'B does not activate committed logistics');
+vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,1,'A does not activate committed logistics');
+assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{
   const listeners = {};
@@ -102,13 +124,13 @@ assert.equal(ordnanceClicks,0,'combat A must not activate retained ordnance focu
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2154-ipad-v79');
+      assert.equal(name,'iron-orbit-2156-ipad-v80');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js']) {
-    const url = scope+path+'?v=2.15.4';
+    const url = scope+path+'?v=2.15.6';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
@@ -123,3 +145,4 @@ assert.equal(ordnanceClicks,0,'combat A must not activate retained ordnance focu
   assert.ok(deleted.includes('iron-orbit-215321-ipad-v77'));
   console.log('Title gating, controller start, focus restoration and mocked offline upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+

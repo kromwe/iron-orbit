@@ -52,20 +52,17 @@ for(let t=0;t<types.length;t++){
     supply={state:'waiting',delay:1,x:0,y:0,dir:1};
     Math.random=()=>.25;
     tickSupply();
-    assert.equal(supply.state,'active');
-    assert.ok(interceptableSupply());
-    units[0].ai=true;
-    assert.equal(interceptableSupply(),null);
-    units[0].ai=false;
+    assert.equal(supply.state,'waiting','legacy aircraft state remains inert in both combat profiles');
+    assert.equal(interceptableSupply(),null,'shoot-to-resupply interception is removed');
     const prior=units[0].hp;
-    collectSupply();
-    assert.equal(units[0].hp-prior,Math.round(max*.10));
-    assert.equal(supply.state,'hit');
+    assert.equal(collectSupply(),false);
+    assert.equal(units[0].hp,prior,'a projectile cannot deliver emergency resupply');
     const signature=chassisWeaponSlots[t].at(-1);
     assert.equal(arsenal(units[0])[signature][3],1);
-    assert.equal(units[0].ammo[signature],1);
-    assert.ok(units[0].ammo.slice(1).every((value,i)=>value>0&&value<=arsenal(units[0])[i+1][3]));
+    assert.equal(units[0].ammo[signature],0,'no ammunition is awarded by shooting a transport');
+    assert.ok(units[0].ammo.slice(1).every((value,i)=>value>=0&&value<=arsenal(units[0])[i+1][3]));
   }
 }
 `);
 console.log('Combat profile preference and migration, 6 chassis, 25 weapons, damage thresholds and proportional resupply passed.');
+
