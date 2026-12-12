@@ -67,7 +67,8 @@ function validCheckpoint(state) {
   return state.units.every(unit => unit &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
-    Array.isArray(unit.ammo) && unit.ammo.length === 4 && unit.ammo.every(Number.isFinite));
+    Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
+    (unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
 }
 
 function restore() {
@@ -98,6 +99,11 @@ function applyCheckpoint({state, raw, error}) {
     }
   }
   if (campaign) campaign.combatProfile = battleProfile;
+  // Legacy Marauder saves predate the fifth weapon. Leave existing counts intact.
+  for (const unit of units) {
+    const weapons = arsenal(unit);
+    for (let slot = unit.ammo.length; slot < weapons.length; slot++) unit.ammo.push(weapons[slot][3]);
+  }
   restoreTerrainScars(terrain, state.terrainScars);
   requestEnvironmentMaterials(biome);
   gravity = biomeGravity(biome);

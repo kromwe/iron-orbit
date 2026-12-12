@@ -65,7 +65,8 @@ function launch(u, angle, power, slot, facing) {
 
 const spreadOffsets = [-7, 0, 7];
 const singleOffset = [0];
-const salvoOffsets = category => category === 2 ? spreadOffsets : singleOffset;
+const salvoOffsets = category => category === missileSwarm.category ? missileSwarm.angleOffsets :
+  category === 2 ? spreadOffsets : singleOffset;
 
 function shotBlockedForMissionSeat() {
   return typeof missionState !== 'undefined' && missionState && turn !== 0;
@@ -103,13 +104,18 @@ function fire(w = +$('weapon').value) {
   const range = aimRange(u);
   setAimAngle(u, u.angle, range);
   const [min, max] = range;
-  const offsets = salvoOffsets(gun(u, w)[4]);
+  const category = gun(u,w)[4];
+  const swarm = category === missileSwarm.category;
+  const offsets = salvoOffsets(category);
   const profile = weaponProfiles[gun(u, w)[0]];
   const power = Math.min(u.power, maxFiringPower(u));
   if (!u.ai) u.previousAim = {angle: u.angle, power};
   u.previousSalvo = [];
   shots = offsets.map((offset, member) => {
-    const shot = launch(u, clamp(u.angle + offset, min, max), power, w, u.facing);
+    const missilePower = swarm ? clamp(power + missileSwarm.powerOffsets[member], minimumFiringPower, maxFiringPower(u)) : power;
+    const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing);
+    // Queued missiles stay in shots so finish() waits for every launch and impact.
+    if (swarm && member) shot.launchDelay = member * missileSwarm.interval;
     shotVisuals.set(shot, {profile, member});
     const path = {points: [[Math.round(shot.x), Math.round(shot.y)]], impact: false};
     projectileHistory.set(shot, path);
@@ -163,13 +169,13 @@ function impact(shot, directHit = null, structure = null) {
   }
   normalizeAimAngles();
   notice = name + ' · ' + total + ' damage';
-  kickCombatShake([1,3,2,2,4][w]);
+  kickCombatShake([1,3,2,2,4,.7][w]);
   const groundImpact = excavateTerrain(x, y, radius, w, profile.terrain);
-  effects.push({x, y, w, r: radius, profile, age: 0, life: [38, 65, 28, 65, 75][w], groundImpact});
+  effects.push({x, y, w, r: radius, profile, age: 0, life: [38, 65, 28, 65, 75, 28][w], groundImpact});
   // Preserve the baseline RNG calls and particle timing.
-  for (let i = 0; i < [42, 110, 25, 80, 100][w]; i++) {
+  for (let i = 0; i < [42, 110, 25, 80, 100, 12][w]; i++) {
     const angle = rnd(0, Math.PI * 2);
-    const speed = rnd(1, [5, 9, 5, 8, 7][w]);
+    const speed = rnd(1, [5, 9, 5, 8, 7, 4][w]);
     particles.push({
       x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
       life: rnd(18, 60), size: rnd(1, w === 1 ? 7 : 4), w,
@@ -193,8 +199,21 @@ function projectileExpired(s) {
 }
 
 function step(s) {
+  if (s.launchDelay > 0) {
+    s.launchDelay--;
+    return true;
+  }
+  if (s.w === missileSwarm.category && s.age === 0) {
+    const visual = shotVisuals.get(s);
+    if (visual?.member) playWeaponSound(visual.profile, 'fire');
+  }
   const fromX = s.x, fromY = s.y;
   advanceProjectile(s);
+  if (s.w === missileSwarm.category && s.age % 2 === 0) {
+    s.trail ??= [];
+    s.trail.push([fromX,fromY]);
+    if (s.trail.length > 10) s.trail.shift();
+  }
   if (s.w === 2 && s.age === 7) {
     const visual = shotVisuals.get(s);
     if (visual?.member === 1) playWeaponSound(visual.profile, 'separate');
@@ -391,7 +410,7 @@ const electronicSystems = ['targeting', 'power', 'comms'];
 const mountSystems = ['port', 'starboard'];
 const chassisMounts = [
   [['Rifle arm', [1, 3]], ['Grenade mount', [2]]],
-  [['Rocket rack', [1]], ['Ordnance arm', [2, 3]]],
+  [['Rocket rack', [1, 4]], ['Ordnance arm', [2, 3]]],
   [['Twin turret', [1, 3]], ['Missile mount', [2]]],
   [['Precision turret', [1, 3]], ['Cluster rack', [2]]],
   [['Phase arm', [1, 2]], ['Missile rack', [3]]],
@@ -643,7 +662,7 @@ function restoreComponentState(unit) {
   if (unit.ai || !Number.isFinite(angle) || angle < 0 || angle > 180 ||
       !Number.isFinite(power) || power < 5 || power > 100) delete unit.previousAim;
   else unit.previousAim = {angle, power};
-  unit.previousSalvo = Array.isArray(unit.previousSalvo) ? unit.previousSalvo.slice(0, 3).flatMap(path => {
+  unit.previousSalvo = Array.isArray(unit.previousSalvo) ? unit.previousSalvo.slice(0, missileSwarm.angleOffsets.length).flatMap(path => {
     if (!Array.isArray(path?.points)) return [];
     const points = path.points.slice(0, maxHistoryPoints).filter(point =>
       Array.isArray(point) && point.length === 2 && point.every(n => Number.isFinite(n) && Math.abs(n) <= 100000));
