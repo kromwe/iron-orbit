@@ -121,7 +121,7 @@ const fieldManualSections = [
   ])],
   ['Emergency Resupply and Repairs', () => manualParagraphs([
     'Normal battles rely on the R-7 Scavenger. Emergency resupply is available only in boss and fortress battles when player armour is at or below 60%. Explicitly authorize one request per battle from the logistics control in the combat console. Authorization commits the request without consuming a firing turn.',
-    'A transport takes one or two complete combat rounds to arrive. The supply pod then remains beside your mech for one full combat round while refit is in progress. Combat continues throughout. On completion, the existing repair, ammunition and electronic-system rewards apply within current capacities and restrictions. The HUD reports the actual recovery. Pending operation state is preserved in manual checkpoints.'
+    'The ER-81 Field Refit Craft arrives after one or two complete combat rounds. On landing it restores 5% of maximum armour, capped at full armour. It then services your mech for one full combat round. Combat continues throughout. On completion, the existing repair, ammunition and electronic-system rewards apply within current capacities and restrictions. The HUD reports the actual recovery. Pending operation state is preserved in manual checkpoints.'
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
     'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 80% at full armour toward 100% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',

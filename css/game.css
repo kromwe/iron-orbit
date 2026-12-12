@@ -696,12 +696,12 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 }
 
 #match .ballistic-console {
-  grid-template-columns:minmax(112px,1.22fr) minmax(120px,1.18fr) minmax(124px,1.08fr) minmax(91px,.76fr) repeat(2,minmax(96px,.8fr));
+  grid-template-columns:minmax(112px,1.22fr) minmax(120px,1.18fr) minmax(124px,1.08fr) minmax(91px,.76fr) max-content;
   grid-template-rows:125px 54px;gap:5px 6px;padding:4px;
   border:1px solid #4b7584;
   background:linear-gradient(135deg,#23414d,#10232e 28%,#07131c 74%);
 }
-#match .ballistic-console > :is(#angleInstrument,#powerInstrument,#combatReadouts,#orbitalControl,#resupplyAction,#fire) {grid-row:1;margin:0;min-width:0}
+#match .ballistic-console > :is(#angleInstrument,#powerInstrument,#combatReadouts,#orbitalControl,.combat-actions) {grid-row:1;margin:0;min-width:0}
 #match .ballistic-console #angleInstrument {grid-column:1;grid-template-rows:13px minmax(0,1fr) 26px 12px}
 #match .ballistic-console #powerInstrument {grid-column:2;grid-template-rows:22px minmax(0,1fr) 30px}
 #match .ballistic-console #combatReadouts {
@@ -709,8 +709,11 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
   align-content:center;gap:4px;padding:8px 7px;text-align:left;
 }
 #match .ballistic-console #orbitalControl {grid-column:4}
-#match .ballistic-console #resupplyAction {grid-column:5}
-#match .ballistic-console #fire {grid-column:6}
+#match .combat-actions {
+  grid-column:5;display:grid;grid-template-columns:repeat(2,var(--action-size));
+  --action-size:clamp(90px,9vw,112px);gap:6px;align-self:center;
+  padding:3px;background:#091922;border:1px solid #3c626b;
+}
 #match .combat-weapons {grid-row:2;grid-column:1/-1}
 #match .cockpit-instrument label {margin:0}
 #match #powerInstrument label {justify-content:space-between}
@@ -756,8 +759,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) {
 @media(max-width:620px) {
   #match .ballistic-console {grid-template-columns:minmax(0,1.15fr) minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:108px 94px 94px;gap:4px}
   #match .ballistic-console #orbitalControl {grid-column:1;grid-row:2}
-  #match .ballistic-console #resupplyAction {grid-column:2;grid-row:2;width:min(100%,89px)}
-  #match .ballistic-console #fire {grid-column:3;grid-row:2;width:min(100%,89px)}
+  #match .combat-actions {grid-column:2/4;grid-row:2;justify-self:end;--action-size:clamp(70px,14vw,82px)}
   #match .combat-weapons {grid-row:3}
   #match .ballistic-console #combatReadouts {padding-inline:4px}
   #match .cockpit-instrument {padding-inline:4px}
@@ -1097,14 +1099,16 @@ body:has(#match:not([hidden])) main{padding:0}
 #resupplyFace {background:#174e34;border-color:#65c98c;color:#dcffe7;box-shadow:inset 0 0 17px #63ed8a4d}
 #resupplyFace b {font:900 13px/1 monospace}
 #resupplyState,#resupplyDetail {font:700 10px/1.1 monospace;letter-spacing:0;color:inherit;overflow-wrap:anywhere}
-#resupplyDetail {max-height:2.3em;overflow:hidden}
+#resupplyState,#resupplyDetail {white-space:nowrap;overflow-wrap:normal}
+#resupplyFace {gap:4px}
 #resupplyDetail:empty {display:none}
 #match #resupplyAction[data-state="unavailable"] {opacity:.46}
 #match #resupplyAction:focus-visible {outline:2px solid #ffd08a;outline-offset:-4px}
 #resupplyAction[data-state="available"]:enabled #resupplyFace {background:#23774a}
 @media(prefers-reduced-motion:no-preference) {
-  #resupplyAction[data-state="available"]:enabled #resupplyFace {animation:resupply-ready 1.35s ease-in-out infinite alternate}
+  #match #resupplyAction[data-state="available"]:enabled {animation:resupply-ready 1s step-end infinite}
 }
 @keyframes resupply-ready {
-  to {background:#39935b;box-shadow:inset 0 0 22px #a1ffc79c}
+  0% {background:#49be72;border-color:#b1ffd0;filter:brightness(1.65)}
+  50% {background:#0c2b1b;border-color:#438160;filter:brightness(.77)}
 }

@@ -95,7 +95,6 @@ animateTitleBattles();
 bindGamepad();
 bindFieldManual();
 bindDevMode();
-loadSupplyArt();
 $('mode').onchange=localConfig;$('count').onchange=localConfig;localConfig();
 const imageControls = ['chassis','new','newSetup'].map($);
 let battleArtReady = false;
@@ -103,7 +102,6 @@ for (const control of imageControls) control.disabled = true;
 Promise.all([
   ...chassisAssets.flat().map(asset => asset.ready),
   ...landscapeAssets.map(([, asset]) => asset.ready),
-  supplyAsset.ready,
   ...loadScavengerArt(),
   ...loadMissionArt(),
 ]).then(() => {

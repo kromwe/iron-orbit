@@ -1,11 +1,5 @@
 'use strict';
 
-let supplyAsset, supplyArt;
-function loadSupplyArt() {
-  supplyAsset = loadImage('./assets/images/supply-aircraft.png');
-  supplyArt = supplyAsset.image;
-}
-
 // Retain the old checkpoint field so v2.15.4 saves still load. The old
 // shoot-to-resupply aircraft is inert; emergency operations use their own state.
 let supply = null;
@@ -17,7 +11,7 @@ const emergencyResupplyStates = Object.freeze([
 function makeSupply() { return {state:'waiting',delay:0,x:0,y:0,dir:1,passes:0}; }
 function makeEmergencyResupply() {
   return {state:'unavailable',authorized:false,consumed:false,cancelled:false,
-    travelRounds:0,remainingRounds:0,transportTicks:0,serviceTicks:0,
+    landingRepairApplied:false,travelRounds:0,remainingRounds:0,transportTicks:0,serviceTicks:0,
     transportX:0,transportStartX:0,transportTargetX:0,transportDir:1,podX:0,podY:0,recovered:null};
 }
 
@@ -74,10 +68,10 @@ function advanceEmergencyResupplyRound() {
     emergencyResupply.remainingRounds = Math.max(0,emergencyResupply.remainingRounds - 1);
     if (emergencyResupply.remainingRounds === 0) {
       const player=units[0], dir=player.x < W/2 ? 1 : -1;
-      const podX=clamp(player.x + dir*68,52,W-52);
+      const podX=clamp(player.x + dir*74,32,W-32);
       emergencyResupply={...emergencyResupply,state:'transport-inbound',transportTicks:0,
         transportStartX:dir>0?W+110:-110,transportX:dir>0?W+110:-110,
-        transportDir:dir,transportTargetX:podX+dir*108,podX,podY:-30};
+        transportDir:dir,transportTargetX:podX,podX,podY:-30};
     }
     updateEmergencyResupplyControl();
     return true;
@@ -95,16 +89,12 @@ function tickEmergencyResupply() {
   if (!emergencyResupply || paused || over) return;
   if (emergencyResupply.state === 'transport-inbound') {
     const ticks=emergencyResupply.transportTicks+1, duration=90, t=Math.min(1,ticks/duration);
-    const eased=1-(1-t)**2;
-    emergencyResupply.transportTicks=ticks;
-    emergencyResupply.transportX=emergencyResupply.transportStartX+
-      (emergencyResupply.transportTargetX-emergencyResupply.transportStartX)*eased;
-    emergencyResupply.podY=-32+(ground(emergencyResupply.podX)-22+32)*Math.min(1,t**1.65);
+    const state=emergencyResupply;
+    state.transportTicks=ticks;
+    Object.assign(state,refitFlightPose(state,t,false));
     if (ticks>=duration) {
-      emergencyResupply={...emergencyResupply,state:'refit-in-progress',remainingRounds:1,
-        serviceTicks:0,podY:ground(emergencyResupply.podX)-22};
-      const x=emergencyResupply.podX;
-      for(let i=0;i<5;i++)effects.push({x:x+(i-2)*13,y:ground(x),w:3,r:10+i,age:0,life:22+i*2});
+      emergencyResupply={...state,state:'refit-in-progress',remainingRounds:1,serviceTicks:0};
+      stabilizeRefitArmour(emergencyResupply);
       beep(730,.24);
     }
     updateEmergencyResupplyControl();
@@ -113,6 +103,16 @@ function tickEmergencyResupply() {
   } else if (emergencyResupply.state === 'refit-complete' && emergencyResupply.transportTicks < 145) {
     emergencyResupply.transportTicks++;
   }
+}
+
+function stabilizeRefitArmour(state) {
+  const player=units[0];
+  if (state.landingRepairApplied || !player || player.hp<=0 || over) return;
+  state.landingRepairApplied=true;
+  const restored=Math.max(0,Math.min(player.max-player.hp,Math.round(player.max*.05)));
+  player.hp+=restored;
+  queueTacticalInfo('EMERGENCY ARMOUR STABILIZATION','+'+restored+' ARMOUR','#91e9a1','▣',true,player,'info');
+  sync();
 }
 
 function deliverEmergencyResupply() {
@@ -151,6 +151,7 @@ function cancelEmergencyResupplyForBattleEnd() {
 
 function validEmergencyResupply(saved) {
   if (!saved || !emergencyResupplyStates.includes(saved.state) ||
+      (saved.landingRepairApplied !== undefined && typeof saved.landingRepairApplied !== 'boolean') ||
       !['authorized','consumed','cancelled'].every(key=>typeof saved[key]==='boolean') ||
       ![saved.travelRounds,saved.remainingRounds,saved.transportTicks,saved.serviceTicks].every(Number.isInteger) ||
       saved.travelRounds<0 || saved.travelRounds>2 || saved.remainingRounds<0 || saved.remainingRounds>2 ||
@@ -172,7 +173,7 @@ function restoreEmergencyResupply(saved) {
     return emergencyResupply;
   }
   if (!validEmergencyResupply(saved)) return makeEmergencyResupply();
-  return {...saved,recovered:saved.recovered?{
+  return {...saved,landingRepairApplied:saved.landingRepairApplied ?? ['refit-in-progress','refit-complete'].includes(saved.state),recovered:saved.recovered?{
     armour:saved.recovered.armour,
     ammunition:saved.recovered.ammunition.map(item=>({weapon:item.weapon,rounds:item.rounds})),
     systems:[...saved.recovered.systems]
@@ -184,29 +185,16 @@ function updateEmergencyResupplyControl() {
   const button=$('resupplyAction'),stateNode=$('resupplyState'),detailNode=$('resupplyDetail');
   if (!button || !stateNode || !detailNode) return;
   const state=updateEmergencyResupplyAvailability();
-  const label={unavailable:'RESUPPLY UNAVAILABLE',available:'RESUPPLY AVAILABLE','en-route':'RESUPPLY EN ROUTE',
-    'transport-inbound':'TRANSPORT INBOUND','refit-in-progress':'REFIT IN PROGRESS','refit-complete':'REFIT COMPLETE'}[state];
+  const label={unavailable:'STANDBY',available:'READY','en-route':'EN ROUTE',
+    'transport-inbound':'INBOUND','refit-in-progress':'REFIT','refit-complete':'COMPLETE'}[state];
   if(stateNode.textContent!==label)stateNode.textContent=label;
   if(button.dataset.state!==state)button.dataset.state=state;
   const canAuthorize=state==='available'&&canAuthorizeEmergencyResupply();
   button.disabled=!canAuthorize;
-  let detail='';
-  if(state==='unavailable') detail=emergencyResupply.cancelled?'REQUEST CANCELLED · ONE REQUEST PER BATTLE':
-    isEmergencyResupplyBattle()?'ARMOUR THRESHOLD · 60%':'FORTRESS / BOSS OPERATIONS ONLY';
-  else if(state==='available') detail='ARMOUR ≤60% · ONE AUTHORIZED REQUEST';
-  else if(state==='en-route') detail='ARRIVAL IN '+emergencyResupply.remainingRounds+' '+(emergencyResupply.remainingRounds===1?'ROUND':'ROUNDS');
-  else if(state==='transport-inbound') detail='SUPPLY POD DESCENDING';
-  else if(state==='refit-in-progress') detail='REFIT COMPLETES IN '+emergencyResupply.remainingRounds+' '+(emergencyResupply.remainingRounds===1?'ROUND':'ROUNDS');
-  else if(state==='refit-complete') {
-    const recovered=emergencyResupply.recovered||{armour:0,ammunition:[],systems:[]};
-    detail=(recovered.armour?'+'+recovered.armour+' ARMOUR':'ARMOUR AT CAPACITY')+
-      (recovered.ammunition.length?' · '+recovered.ammunition.map(item=>'+'+item.rounds+' '+item.weapon).join(', '):'')+
-      (recovered.systems.length?' · '+recovered.systems.join(', ')+' ONLINE':'');
-  }
-  const displayedDetail = ['unavailable','available'].includes(state) ? '' : detail;
-  if(detailNode.textContent!==displayedDetail)detailNode.textContent=displayedDetail;
-  if(button.title!==detail)button.title=detail;
-  const aria=label+(detail?' · '+detail:'');
+  const rounds=emergencyResupply.remainingRounds;
+  const detail=['en-route','refit-in-progress'].includes(state) ? rounds+' '+(rounds===1?'ROUND':'ROUNDS') : '';
+  if(detailNode.textContent!==detail)detailNode.textContent=detail;
+  const aria='RESUPPLY '+label+(detail?' · '+detail:'');
   if(button.getAttribute('aria-label')!==aria)button.setAttribute('aria-label',aria);
 }
 
@@ -230,76 +218,108 @@ function drawSupplyThruster(x,y,size,phase) {
   g.restore();
 }
 
-function drawResupplyPod(state) {
-  const {podX:x,podY:y,serviceTicks=0,transportTicks=0}=state;
-  const landed=state.state!=='transport-inbound'||state.transportTicks>=48;
-  const motion=windMotionReduced()?0:serviceTicks;
-  g.save();g.translate(x,y);
-  if(!landed) {
-    drawSupplyThruster(-18,19,10,Math.sin(transportTicks*.32));
-    drawSupplyThruster(18,19,10,Math.sin(transportTicks*.32+1));
+function refitFlightPose(state,t,departing) {
+  const site=state.podX;
+  const approach=departing ? Math.max(0,(t-.25)/.75)**2 : (1-t)**3;
+  const edge=state.transportDir>0 ? W+70 : -70;
+  const x=site+(edge-site)*approach;
+  const floor=Math.min(ground(x-19),ground(x),ground(x+19));
+  const lift=departing ? Math.min(1,Math.max(0,(t-.15)/.55)) : 1-t**2;
+  return {transportX:x,podY:floor-lift*Math.max(0,floor-82)};
+}
+
+function refitPlate(points, fill, edge='#193039') {
+  g.beginPath();
+  points.forEach(([x,y],i)=>i ? g.lineTo(x,y) : g.moveTo(x,y));
+  g.closePath();
+  g.fillStyle=fill;
+  g.fill();
+  g.strokeStyle=edge;
+  g.lineWidth=.65;
+  g.stroke();
+}
+
+function refitCraftScale(player) {
+  return mechSpriteHeight * mechScale(player) * .46 / 31;
+}
+
+function drawRefitCraft(state,pose,gear,service,thrust,facing) {
+  const scale=refitCraftScale(units[0]);
+  const phase=windMotionReduced()?0:state.serviceTicks;
+  g.save();
+  g.translate(pose.transportX,pose.podY);
+  g.scale(facing*scale,scale);
+  if(thrust>.06) {
+    g.save();
+    g.globalAlpha=thrust;
+    drawSupplyThruster(-15,-6,11,0);
+    drawSupplyThruster(14,-6,10,0);
+    if(!hasAtmosphericWind(biome)) {
+      g.strokeStyle='#a1eaf2';
+      g.lineWidth=.6;
+      g.beginPath();g.moveTo(-15,-7);g.lineTo(-20,4);g.moveTo(14,-7);g.lineTo(18,4);g.stroke();
+    }
+    g.restore();
   }
-  // Armored field pod: chamfered shell, structural rails, hazard banding and powered legs.
-  g.fillStyle='#111d25';g.strokeStyle='#b1cbd2';g.lineWidth=1.5;
-  g.beginPath();g.moveTo(-31,-13);g.lineTo(-23,-22);g.lineTo(22,-22);g.lineTo(31,-13);g.lineTo(28,15);g.lineTo(18,21);g.lineTo(-22,21);g.lineTo(-30,14);g.closePath();g.fill();g.stroke();
-  const panel=g.createLinearGradient(0,-20,0,18);panel.addColorStop(0,'#708892');panel.addColorStop(.32,'#314852');panel.addColorStop(1,'#172832');
-  g.fillStyle=panel;g.beginPath();g.moveTo(-24,-12);g.lineTo(-18,-18);g.lineTo(18,-18);g.lineTo(25,-12);g.lineTo(22,11);g.lineTo(17,15);g.lineTo(-17,15);g.lineTo(-23,10);g.closePath();g.fill();
-  g.fillStyle='#e2b65e';g.beginPath();g.moveTo(-19,-18);g.lineTo(-12,-18);g.lineTo(-24,8);g.lineTo(-24,-3);g.closePath();g.fill();
-  g.beginPath();g.moveTo(19,-18);g.lineTo(12,-18);g.lineTo(24,8);g.lineTo(24,-3);g.closePath();g.fill();
-  g.strokeStyle='#a5c2cb';g.lineWidth=1;g.beginPath();g.moveTo(-18,-6);g.lineTo(18,-6);g.moveTo(-17,9);g.lineTo(17,9);g.stroke();
-  g.fillStyle='#09151e';g.fillRect(-11,-3,22,10);g.strokeStyle='#81dbe7';g.strokeRect(-11,-3,22,10);
-  g.fillStyle='#bdeeff';g.font='bold 5px monospace';g.textAlign='center';g.fillText('ER-81 / FIELD REFIT',0,1);
-  for(let i=0;i<4;i++) {
-    const light=i<3?['#9affc7','#86edff','#ffc66e'][i]:'#ff6f64';
-    g.fillStyle=state.state==='refit-in-progress'&&Math.floor(motion/8)%4===i?light:'#37525a';
-    g.fillRect(-16+i*9,5,4,2);
+  for(const x of [-18,15]) {
+    g.strokeStyle='#738c90';g.lineWidth=2.4;
+    g.beginPath();g.moveTo(x,-11);g.lineTo(x-2,-8+gear*6);g.lineTo(x+2,-7+gear*7);g.stroke();
+    g.fillStyle='#2e4449';g.fillRect(x-3,-9+gear*7,10,2);
   }
-  const sway=windMotionReduced()?0:Math.sin(serviceTicks*.09)*2;
-  for(const side of [-1,1]) {
-    const rootX=side*26, rootY=-3;
-    g.strokeStyle='#d8e8ed';g.lineWidth=3;g.beginPath();g.moveTo(rootX,rootY);g.lineTo(side*35,rootY+5+sway);g.lineTo(side*38,rootY+13+sway);g.stroke();
-    g.strokeStyle='#6c9ca9';g.lineWidth=1;g.beginPath();g.moveTo(side*35,rootY+5+sway);g.lineTo(side*39,rootY+5+sway);g.stroke();
-    g.fillStyle='#d2ab58';g.fillRect(side*35-2,rootY+13+sway,7,3);
-    g.fillStyle='#14242c';g.fillRect(side*18,18,4,8);g.fillRect(side*25,18,4,8);
-    g.fillStyle='#bdccd0';g.fillRect(side*17,24,7,2);g.fillRect(side*24,24,7,2);
+  const steel=g.createLinearGradient(0,-30,0,-8);
+  steel.addColorStop(0,'#b3c2bc');steel.addColorStop(.22,'#677f7b');
+  steel.addColorStop(.5,'#435858');steel.addColorStop(1,'#15282d');
+  refitPlate([[-29,-16],[-27,-24],[-19,-27],[6,-28],[17,-24],[28,-16],[31,-12],[20,-8],[-23,-8]],steel);
+  refitPlate([[-25,-24],[-16,-30],[5,-31],[15,-27],[5,-23],[-20,-21]],'#718781','#a2b0a3');
+  refitPlate([[3,-26],[11,-28],[20,-24],[25,-19],[13,-19],[8,-22]],'#183139','#8caaa8');
+  refitPlate([[12,-26],[18,-23],[20,-21],[14,-21]],'#6ba6aa');
+  refitPlate([[-27,-19],[-21,-21],[-8,-20],[-6,-13],[-11,-9],[-26,-10],[-31,-13]],steel,'#80968e');
+  refitPlate([[3,-17],[10,-19],[24,-17],[30,-13],[23,-10],[8,-10]],steel,'#849991');
+  for(let i=0;i<5;i++) {
+    g.fillStyle='#263e40';g.fillRect(-24+i*2.4,-17,1.2,4.5);
+    g.fillStyle='#9baea2';g.fillRect(-23+i*2.4,-17,1,.8);
   }
-  if(state.state==='refit-in-progress') {
-    g.strokeStyle='#77e9ff88';g.lineWidth=1;g.beginPath();g.moveTo(-39,14);g.lineTo(-31,10);g.lineTo(-39,6);g.stroke();
-    g.beginPath();g.moveTo(39,14);g.lineTo(31,10);g.lineTo(39,6);g.stroke();
-    if(!windMotionReduced()&&Math.floor(serviceTicks/18)%2===0){g.strokeStyle='#81f2ff';g.beginPath();g.arc(0,-1,37,Math.PI,Math.PI*2);g.stroke();}
+  g.fillStyle='#b79d5a';g.fillRect(-4,-19,5,1.7);
+  g.fillStyle='#466262';g.fillRect(-3,-14,7,5);
+  g.strokeStyle='#9bad9d';g.lineWidth=.7;g.strokeRect(-3,-14,7,5);
+  g.fillStyle='#f1ad61';g.fillRect(-29,-14,3,1.6);
+  g.fillStyle='#b8ffe2';g.fillRect(25,-14,3,1.6);
+  g.fillStyle=service && Math.floor(phase/16)%2 ? '#fff3ae' : '#79dcb4';
+  g.fillRect(-1,-27,3,1.7);
+  if(service>.03) {
+    const reach=service*(10+Math.sin(phase*.08)*2), elbow=24+reach*.45, tip=24+reach;
+    g.beginPath();g.moveTo(19,-13);g.lineTo(elbow,-5);g.lineTo(tip,-12);
+    g.strokeStyle='#17282a';g.lineWidth=4;g.stroke();
+    g.strokeStyle='#a0af94';g.lineWidth=2;g.stroke();
+    g.fillStyle='#e5bf65';g.fillRect(tip-1,-14,3,4);
+    g.fillStyle='#aaffd0';g.fillRect(tip+2,-13,1.5,1.5);
+    if (!windMotionReduced() && phase%23<5) drawSupplyThruster(tip+3,-12,5,0);
   }
   g.restore();
 }
 
 function drawSupply() {
   const state=emergencyResupply;
-  if(!state)return;
-  g.save();
-  if(state.state==='transport-inbound') {
-    const ticks=state.transportTicks;
-    if(ticks<82&&supplyArt?.complete&&supplyArt.naturalWidth) {
-      g.save();g.translate(state.transportX,118);g.scale(-state.transportDir,1);
-      g.drawImage(supplyArt,-82,-27,164,54);g.restore();
-      const wake=windMotionReduced()?0:Math.sin(ticks*.35);
-      drawSupplyThruster(state.transportX-state.transportDir*72,128,16,wake);
-      drawSupplyThruster(state.transportX-state.transportDir*72,108,9,wake);
+  if(!state) return;
+  const inbound=state.state==='transport-inbound', landed=state.state==='refit-in-progress';
+  const leaving=state.state==='refit-complete'&&state.transportTicks<145;
+  if(!inbound&&!landed&&!leaving) return;
+  const t=inbound?Math.min(1,state.transportTicks/90):leaving?(state.transportTicks-90)/55:1;
+  const pose=refitFlightPose(state,t,leaving);
+  const gear=inbound?clamp((t-.55)/.33,0,1):leaving?1-clamp((t-.25)/.35,0,1):1;
+  const service=landed?clamp(state.serviceTicks/20,0,1):leaving?1-clamp(t/.2,0,1):0;
+  const thrust=landed?0:inbound?1-t*.55:clamp(t*3,0,1);
+  drawRefitCraft(state,pose,gear,service,thrust,-state.transportDir);
+  if (!windMotionReduced() && hasAtmosphericWind(biome) &&
+      (inbound&&t>.78 || leaving&&t<.5&&t>.15)) {
+    const progress=inbound?(t-.78)/.22:(t-.15)/.35;
+    g.save();
+    for(let i=0;i<6;i++) {
+      const x=state.podX+(i-2.5)*(5+progress*6)+wind*progress*25;
+      g.globalAlpha=Math.sin(Math.PI*progress)*.19;
+      g.fillStyle='#c3b297';
+      g.beginPath();g.ellipse(x,ground(x)-2-progress*5,4+progress*5,1.6,0,0,Math.PI*2);g.fill();
     }
-    drawResupplyPod(state);
-    if(!windMotionReduced()&&hasAtmosphericWind(biome)&&ticks>45&&ticks<90) {
-      for(let i=0;i<7;i++) {
-        const spread=(ticks-45)*.75,px=state.podX+(i-3)*spread*.18+wind*ticks*2;
-        g.globalAlpha=Math.max(0,1-(ticks-45)/50)*.24;g.fillStyle='#d4c5ab';
-        g.fillRect(px,ground(state.podX)-3-i%2*3,3,2);
-      }
-    }
-  } else if(state.state==='refit-in-progress') drawResupplyPod(state);
-  else if(state.state==='refit-complete'&&state.transportTicks<145) {
-    drawResupplyPod({...state,state:'refit-in-progress'});
-    if(supplyArt?.complete&&supplyArt.naturalWidth) {
-      const t=Math.min(1,(state.transportTicks-90)/55),x=state.podX+state.transportDir*(state.transportTicks-90)*3.2;
-      g.save();g.globalAlpha=Math.max(0,1-t);g.translate(x,Math.max(65,state.podY-t*190));g.scale(-state.transportDir,1);
-      g.drawImage(supplyArt,-82,-27,164,54);g.restore();
-    }
+    g.restore();
   }
-  g.restore();
 }

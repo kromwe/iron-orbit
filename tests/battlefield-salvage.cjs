@@ -523,19 +523,32 @@ for(const [random,rounds] of [[0,1],[.75,2]]){
   emergencyResupply=restoreEmergencyResupply(saved.emergencyResupply);
   assert.equal(emergencyResupply.state,rounds===1?'transport-inbound':'en-route');
   if(rounds===2){advanceEmergencyResupplyRound();assert.equal(emergencyResupply.state,'transport-inbound');}
-  for(let tick=0;tick<90;tick++)tickEmergencyResupply();
+  for(let tick=0;tick<89;tick++)tickEmergencyResupply();
+  assert.equal(units[0].hp,180,'approach does not repair before touchdown');
+  const inbound=restoreEmergencyResupply(JSON.parse(JSON.stringify(emergencyResupply)));
+  assert.equal(inbound.landingRepairApplied,false);
+  emergencyResupply=inbound;
+  tickEmergencyResupply();
   assert.equal(emergencyResupply.state,'refit-in-progress');
-  assert.equal(units[0].hp,180,'arrival itself applies no rewards');
+  const stabilization=Math.round(units[0].max*.05);
+  assert.equal(units[0].hp,180+stabilization,'touchdown restores five percent armour');
+  assert.equal(emergencyResupply.landingRepairApplied,true);
+  assert.equal(emergencyResupply.recovered,null,'final rewards wait for refit');
   saved=JSON.parse(JSON.stringify(checkpoint()));
   assert.ok(validCheckpoint(saved));
   emergencyResupply=restoreEmergencyResupply(saved.emergencyResupply);
   assert.equal(emergencyResupply.state,'refit-in-progress');
   assert.equal(emergencyResupply.transportTicks,90);
   assert.equal(emergencyResupply.serviceTicks,0);
+  const legacyRefit={...saved.emergencyResupply};
+  delete legacyRefit.landingRepairApplied;
+  assert.equal(restoreEmergencyResupply(legacyRefit).landingRepairApplied,true);
+  stabilizeRefitArmour(emergencyResupply);
+  assert.equal(units[0].hp,180+stabilization,'restored landed checkpoint cannot repeat stabilization');
   advanceEmergencyResupplyRound();
   assert.equal(emergencyResupply.state,'refit-complete');
   assert.ok(units[0].hp>180&&units[0].hp<=units[0].max,'armour is restored only after the refit round and remains capped');
-  assert.equal(units[0].hp,180+emergencyResupply.recovered.armour);
+  assert.equal(units[0].hp,180+stabilization+emergencyResupply.recovered.armour);
   const recovered=JSON.stringify(emergencyResupply.recovered);
   assert.equal(deliverEmergencyResupply(),false,'delivery cannot duplicate');
   assert.equal(JSON.stringify(emergencyResupply.recovered),recovered);
@@ -544,6 +557,11 @@ for(const [random,rounds] of [[0,1],[.75,2]]){
   assert.equal(restoreEmergencyResupply(saved.emergencyResupply).state,'refit-complete');
 }
 Math.random=originalRandom;
+units[0].hp=units[0].max-1;
+const nearFull=makeEmergencyResupply();
+stabilizeRefitArmour(nearFull);
+assert.equal(units[0].hp,units[0].max,'stabilization caps armour at maximum');
+assert.equal(nearFull.landingRepairApplied,true);
 reset();mode='local';missionState=null;units[0].hp=180;resetSupply();
 const legacyCheckpoint=checkpoint();delete legacyCheckpoint.emergencyResupply;
 assert.ok(validCheckpoint(legacyCheckpoint),'legacy checkpoint remains valid');
