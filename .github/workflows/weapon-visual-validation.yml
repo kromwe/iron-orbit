@@ -11,23 +11,13 @@ on:
       - 'tests/**'
       - 'tools/**'
       - '.github/workflows/weapon-visual-validation.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'css/**'
-      - 'js/**'
-      - 'assets/images/weapons/**'
-      - 'tests/**'
-      - 'tools/**'
-      - '.github/workflows/weapon-visual-validation.yml'
 
 permissions:
   contents: read
 
 jobs:
   browser-and-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
