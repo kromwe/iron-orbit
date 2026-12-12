@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6.1.1-field-refit]
+    branches: [codex/v2.15.6.2-fortress-tactics]
     paths:
       - 'index.html'
       - 'css/**'
@@ -32,6 +32,8 @@ jobs:
         run: |
           node tools/dev.cjs test controller
           node tests/battlefield-salvage.cjs
+          node tests/fortress-assault.cjs
+          node tests/collision-terrain.cjs
       - name: Validate release integrity
         run: node tools/dev.cjs integrity
       - name: Render emergency resupply operation stages
@@ -43,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.6.1.1-er81-visual-evidence
+          name: iron-orbit-v2.15.6.2-fortress-visual-evidence
           path: |
             ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn

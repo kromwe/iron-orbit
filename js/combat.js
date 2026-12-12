@@ -283,7 +283,7 @@ function step(s) {
       }
     }
   }
-  if (missionState?.layoutOrder && !s.defenseId && !s.shieldContact && fortressShielded()) {
+  if (typeof missionState !== 'undefined' && missionState?.layoutOrder && !s.defenseId && !s.shieldContact && fortressShielded()) {
     const contact=fortressShieldContact(fortressDome(foundationBounds()),fromX,fromY,hit?.x??s.x,hit?.y??s.y);
     if (contact) {
       s.shieldContact=true;
