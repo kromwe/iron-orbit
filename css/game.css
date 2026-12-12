@@ -1064,7 +1064,35 @@ body:has(#match:not([hidden])) main{padding:0}
 }
 #match:has(#result:not([hidden])) #inputDiagnostics{visibility:hidden}
 
-#match #weaponCards[data-expanded]{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media(max-width:760px){
-  #match #weaponCards[data-expanded]{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Five ordnance slots and one blank mounting bay for future equipment. */
+#match #weaponCards {grid-template-columns:repeat(6,minmax(0,1fr))}
+#match #weaponCards .weaponCard {
+  width:100%;padding:4px 5px;grid-template-columns:30px minmax(0,1fr) auto;
+  grid-template-rows:minmax(0,1fr) auto;column-gap:4px;row-gap:2px;
+}
+#match #weaponCards .weaponCard img {grid-column:1;grid-row:1;height:24px}
+#match #weaponCards .weaponCard strong {grid-column:2;grid-row:1;text-align:left}
+#match #weaponCards .weaponCard small {grid-column:1/3;grid-row:2;text-align:left;letter-spacing:normal;font-size:10px}
+#match #weaponCards .weaponCard b {grid-column:3;grid-row:2;white-space:nowrap}
+#match #weaponCards .weaponCategory {
+  grid-column:3;grid-row:1;width:18px;height:18px;justify-self:end;
+  fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;
+  color:#9bd4df;
+}
+#match #weaponCards [aria-pressed="true"] .weaponCategory {color:#ffd39d}
+#match #weaponCards .weaponCard[data-availability]:not([data-availability="available"]) small {display:none}
+#match #weaponCards .weaponCard[data-availability]:not([data-availability="available"]) b {grid-column:1/-1}
+#match #weaponCards :is(.weaponVacant,.weaponReserved) {
+  display:grid;place-items:center;min-width:0;min-height:0;
+  border:1px solid #385969;color:#7899a7;background:#07151e;
+  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+}
+#match #weaponCards .weaponVacant {grid-template-columns:auto auto;justify-content:center;gap:6px}
+#match #weaponCards .weaponVacant .weaponCategory {grid-column:1;color:inherit}
+#match #weaponCards .weaponReserved {background:repeating-linear-gradient(135deg,#081720 0 7px,#102630 7px 8px)}
+@media (max-width:950px) {
+  #match #weaponCards {grid-template-columns:repeat(6,minmax(140px,1fr));grid-template-rows:minmax(44px,1fr);overflow-x:auto;scrollbar-width:thin;scrollbar-color:#527e91 #07151e}
+}
+@media (min-width:480px) and (max-width:620px) {
+  #match #weaponCards {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr))}
 }

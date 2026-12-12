@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.1',
-  build: '0074',
+  version: '2.15.2',
+  build: '0075',
   commit: 'ef719f70a92c430d0d4a66a79cff8053f70ba6d7',
-  cache: 'v73',
+  cache: 'v74',
 });
 
 const missileSwarm = Object.freeze({
@@ -22,6 +22,17 @@ const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
 [['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
 
+// Display slots are independent of the persisted weapon and ammunition indices.
+const weaponSlotCategories = Object.freeze(['Standard', 'Heavy Assault', 'Area Saturation', 'Tactical', 'Signature']);
+const chassisWeaponSlots = [
+  [0, null, 2, 1, 3], // Vanguard
+  [0, 3, 2, 1, 4],    // Marauder
+  [0, 2, 1, null, 3], // Titan
+  [0, null, 2, 1, 3], // Longbow
+  [0, null, 2, 1, 3], // Phantom
+  [0, 2, 1, null, 3]  // Behemoth
+];
+
 const normalDifficulty = 'Medium';
 
 function campaignOpeningRelief() {
@@ -33,7 +44,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.1';
+const environmentAssetVersion = '2.15.2';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -120,7 +131,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.2';
 }
 
 
@@ -154,7 +165,7 @@ function chassisMaxHealth(chassis, profile) {
   return types[chassis][1] * combatProfiles[profile].healthMultiplier;
 }
 
-const weaponCategories = ['Standard shell', 'Wide explosive', 'Triple spread', 'Energy pulse', 'Focused heavy impact', 'Rapid missile salvo'];
+const weaponFlightClasses = ['Standard shell', 'Wide explosive', 'Triple spread', 'Energy pulse', 'Focused heavy impact', 'Rapid missile salvo'];
 
 function weaponProjectileCount(category) {
   return category === missileSwarm.category ? missileSwarm.angleOffsets.length : category === 2 ? 3 : 1;

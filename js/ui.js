@@ -390,7 +390,8 @@ function openWeaponIntel(unit, slot, anchor, pinned = false, fromController = fa
     <img alt="" src="${weaponArtURL(profile.slug)}">
     <div><h3 id="weaponIntelTitle">${name}</h3><p>${profile.role}</p>
     <dl>
-      <dt>Class</dt><dd>${weaponCategories[category]}</dd>
+      <dt>Category</dt><dd>${weaponSlotCategories[chassisWeaponSlots[unit.t].indexOf(slot)]}</dd>
+      <dt>Class</dt><dd>${weaponFlightClasses[category]}</dd>
       <dt>Direct hit</dt><dd>${damage} DMG ${weaponProjectileCount(category) > 1 ? 'per projectile' : ''}</dd>
       <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} DMG max, falls off to zero over ${splashReach(radius)} px</dd>
       <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
@@ -466,7 +467,7 @@ function bindWeaponInspection(card, unit, slot) {
       return;
     }
     if (!selectCombatWeapon(unit,slot)) return;
-    if (event.detail === 0) $('weaponCards').children[slot].firstElementChild.focus();
+    if (event.detail === 0) combatWeaponCard(slot)?.focus();
   };
 }
 
@@ -475,6 +476,12 @@ function selectCombatWeapon(unit, slot) {
       !weaponAvailable(unit,slot)) return false;
   $('weapon').value = slot;
   renderCards();
+  const cards = $('weaponCards');
+  if (cards.scrollWidth > cards.clientWidth) {
+    const card = combatWeaponCard(slot).getBoundingClientRect();
+    const strip = cards.getBoundingClientRect();
+    cards.scrollLeft += Math.max(0, card.right - strip.right) + Math.min(0, card.left - strip.left);
+  }
   updateFireControl();
   updateCombatStatus();
   return true;
@@ -484,21 +491,47 @@ function controlUnit() {
   return isFortressBattle() ? units[0] : units[turn];
 }
 
+function combatWeaponCard(slot) {
+  return $('weaponCards').querySelector(`[data-weapon-slot="${slot}"]`);
+}
+
+const weaponSlotEmblems = [
+  '<path d="M6 4h12v3H6zM8 8h8v12H8zM5 12h3m8 0h3M5 16h3m8 0h3M11 10h2v7h-2"/>',
+  '<path d="M12 2 21 6v6c0 4-4 8-9 10-5-2-9-6-9-10V6zM7 14l5-5 5 5m-9 3 4-4 4 4"/>',
+  '<path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3m0-14-3 3m-8 8-3 3"/><circle cx="12" cy="12" r="3"/>',
+  '<path d="M12 3 3 12l9 9 9-9zM3 12h5m8 0h5M12 3v5m0 8v5"/><circle cx="12" cy="12" r="2"/>',
+  '<path d="m3 7 4 3 5-6 5 6 4-3-2 11H5zM7 21h10m-9-7 4 2 4-2"/>'
+];
+
+function weaponSlotEmblem(position) {
+  return `<svg class="weaponCategory" viewBox="0 0 24 24" aria-hidden="true">${weaponSlotEmblems[position]}</svg>`;
+}
+
 function renderCards() {
   closeWeaponIntel();
   const unit = controlUnit();
   const selected = +$('weapon').value;
   const container = $('weaponCards');
   const weapons = arsenal(unit);
-  container.toggleAttribute('data-expanded',weapons.length > 4);
   container.replaceChildren();
-  weapons.forEach(([name, damage, radius, capacity, category], slot) => {
+  chassisWeaponSlots[unit.t].forEach((slot, position) => {
     const row = document.createElement('div');
     row.className = 'weaponChoice';
+    const label = weaponSlotCategories[position];
+    if (slot === null) {
+      row.classList.add('weaponVacant');
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', label + ' slot unassigned');
+      row.innerHTML = weaponSlotEmblem(position) + '<span aria-hidden="true">—</span>';
+      container.append(row);
+      return;
+    }
+    const [name, damage, radius, capacity, category] = weapons[slot];
     const card = document.createElement('button');
     card.className = 'weaponCard';
     if (controllerOrdnanceMode) card.tabIndex = -1;
     card.type = 'button';
+    card.dataset.weaponSlot = slot;
     card.setAttribute('aria-pressed', String(selected === slot));
     const status = weaponMountOffline(unit, slot) ? ['mount', 'MOUNT DESTROYED'] :
       slot && !unit.ammo[slot] ? ['empty', 'NO AMMO'] :
@@ -506,15 +539,22 @@ function renderCards() {
       ['available', slot ? unit.ammo[slot] + '/' + capacity : '∞'];
     card.dataset.availability = status[0];
     card.setAttribute('aria-disabled', String(busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)));
+    const damageText = damage + ' DMG' + (weaponProjectileCount(category) > 1 ? ' × ' + weaponProjectileCount(category) : '');
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
-      <strong>${name}</strong><small>${damage} DMG${weaponProjectileCount(category) > 1 ? ' × ' + weaponProjectileCount(category) : ''} · Blast ${radius}</small>
+      <strong>${name}</strong>${weaponSlotEmblem(position)}
+      <small>${damageText} · ${radius} px</small>
       <b>${status[1]}</b>`;
+    card.setAttribute('aria-label', [name, label, damageText, 'Blast ' + radius + ' pixels', status[1]].join(', '));
     card.setAttribute('aria-controls', 'weaponIntel');
     card.setAttribute('aria-expanded', 'false');
     bindWeaponInspection(card, unit, slot);
     row.append(card);
     container.append(row);
   });
+  const reserved = document.createElement('div');
+  reserved.className = 'weaponReserved';
+  reserved.setAttribute('aria-hidden', 'true');
+  container.append(reserved);
 }
 
 function bindControls() {

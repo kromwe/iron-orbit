@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.15.2 — Weapon Architecture
+
+- Arrange existing weapons in five consistent tactical categories with distinct emblems. Leave unassigned slots inactive and reserve a sixth space for future equipment. Preserve weapon and checkpoint indices. Advance offline cache to v74.
+
 ## v2.15.1 — Missile Swarm
 
 - Add the Marauder’s six-missile saturation salvo with two rounds and small individual craters. Advance offline cache to v73.

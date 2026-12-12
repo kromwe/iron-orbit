@@ -428,15 +428,17 @@ function controllerButton(button,scope,context) {
       return;
     }
     if (button === 2) {
-      const card = $('weaponCards').children[slot]?.firstElementChild;
+      const card = combatWeaponCard(slot);
       if (card) openWeaponIntel(controlUnit(),slot,card,true,true);
       return;
     }
     if (button === 4 || button === 5) {
-      const cards = $('weaponCards').children;
-      for (let step=1;step<cards.length;step++) {
-        const next = (slot + (button === 4 ? -step : step) + cards.length) % cards.length;
-        if (selectCombatWeapon(controlUnit(),next)) break;
+      const unit = controlUnit();
+      const slots = chassisWeaponSlots[unit.t];
+      const position = slots.indexOf(slot);
+      for (let step = 1; step < slots.length; step++) {
+        const next = slots[(position + (button === 4 ? -step : step) + slots.length) % slots.length];
+        if (next !== null && selectCombatWeapon(unit, next)) break;
       }
       return;
     }

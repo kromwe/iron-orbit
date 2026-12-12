@@ -25,6 +25,17 @@ run(`
     units = foes();
     shots = []; particles = []; effects = []; damageLabels = [];
   }
+  assert.equal(weaponSlotCategories.join('|'), 'Standard|Heavy Assault|Area Saturation|Tactical|Signature');
+  for (const [t, slots] of chassisWeaponSlots.entries()) {
+    const weapons = arsenal({t});
+    assert.equal(slots.length, 5);
+    assert.equal(slots[0], 0);
+    assert.equal(weapons[slots[0]][0], 'Rail Mortar');
+    assert.equal(weapons[slots[0]][3], 999);
+    assert.equal(slots.filter(slot => slot !== null).sort((a,b) => a - b).join(','), Array.from(weapons.keys()).join(','));
+  }
+  assert.equal(chassisWeaponSlots[1][4], 4);
+  assert.equal(arsenal({t:1})[4][0], 'Missile Swarm');
   const checkedNames = new Set();
   for (const biome of Object.keys(worlds)) {
     for (let t = 0; t < loadouts.length; t++) {
