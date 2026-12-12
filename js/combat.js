@@ -177,6 +177,7 @@ function impact(shot, directHit = null, structure = null) {
   normalizeAimAngles();
   notice = name + ' · ' + total + ' damage';
   kickCombatShake([1,3,2,2,4,.7][w]);
+  placeGroundHazard(name, x, y);
   const terrainType = weaponTerrainType[name];
   const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];

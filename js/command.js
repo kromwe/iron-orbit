@@ -95,17 +95,17 @@ function animateTitleBattles() {
   const surface = title.querySelector('.title-surface');
   const bursts = [...surface.children];
   const random = (min, max) => min + Math.random() * (max - min);
-  const surfaceTop = x => 33 + x * .25;
+  const surfaceTop = x => 32.5 + .056 * x + .00094 * x * x;
 
   function strike() {
     if (title.hidden) return;
     if (!document.hidden && !windMotionReduced()) {
-      const centerX = random(10, 90);
-      const centerY = random(surfaceTop(centerX) + 5, 92);
+      const centerX = random(2, 98);
+      const centerY = random(surfaceTop(centerX) + 1.5, 97);
       const count = Math.random() < .26 ? (Math.random() < .55 ? 2 : 3) : 1;
       for (const burst of bursts.filter(node => !node.getAnimations().length).slice(0, count)) {
-        const x = Math.max(8, Math.min(92, centerX + random(-3.2, 3.2)));
-        const y = Math.max(surfaceTop(x) + 3, Math.min(94, centerY + random(-3, 3)));
+        const x = Math.max(2, Math.min(98, centerX + random(-3.2, 3.2)));
+        const y = Math.max(surfaceTop(x) + 1.5, Math.min(98, centerY + random(-3, 3)));
         const strength = random(.42, .85);
         burst.style.left = x + '%';
         burst.style.top = y + '%';

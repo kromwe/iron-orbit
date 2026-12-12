@@ -13,7 +13,7 @@ for (const file of ['config', 'collision', 'terrain', 'combat', 'rendering']) {
 run(`
   const W = 1100, H = 510;
   let terrain, units, shots, particles, effects, damageLabels, notice;
-  let turn = 0;
+  let turn = 0, combatRound = 1;
   function recordMechHit() {}
   function playWeaponSound() {}
   const foes = () => [
@@ -23,6 +23,7 @@ run(`
   function reset(biome) {
     terrain = Array.from({length: W}, (_, x) => 400 + (biome === 'Lunar frontier' ? Math.cos((x - 500) / 60) - 1 : 0));
     units = foes();
+    restoreGroundHazards();
     shots = []; particles = []; effects = []; damageLabels = [];
   }
   assert.equal(weaponSlotCategories.join('|'), 'Standard|Heavy Assault|Area Saturation|Tactical|Signature');

@@ -5,7 +5,8 @@ let savedBattle = null;
 
 function checkpoint() {
   return {
-    terrain, terrainScars: terrainScarsFor(terrain), units, turn, wind, gravity, round, mode, biome, over,
+    terrain, terrainScars: terrainScarsFor(terrain),
+    ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, difficulty: $('diff').value,
     enemyOrbital: {...enemyOrbital},
     ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route})=>({pilot,age,route:route.map(stop=>({...stop}))}))} : {}),
@@ -137,6 +138,7 @@ function applyCheckpoint({state, raw, error}) {
   effects = [];
   firingVisual = null;
   resetOrbital();
+  restoreGroundHazards(state.groundHazards);
   battleEnding = null;
   restoreEnemyOrbital(state);
   restoreScavengerQueue(state);
