@@ -417,11 +417,30 @@ units[0]=make(100,1);
 const legacy=checkpoint();
 assert.equal(validCheckpoint(legacy),true);
 assert.equal(applyCheckpoint({state:legacy,raw:JSON.stringify(legacy)}),true);
-assert.deepEqual(units[0].ammo,[999,0,0,0,2]);
+assert.deepEqual(units[0].ammo,[999,0,0,0,1]);
 units[0].ammo[4]=0;
 const newer=checkpoint();
 assert.equal(validCheckpoint(newer),true);
 assert.equal(applyCheckpoint({state:newer,raw:JSON.stringify(newer)}),true);
 assert.equal(units[0].ammo[4],0,'spent swarm ammunition must stay spent');
+for(let t=0;t<types.length;t++){
+  reset();
+  const pilot=units[0]=make(100,t);
+  const signature=chassisWeaponSlots[t].at(-1);
+  pilot.ammo=arsenal(pilot).map(w=>w[3]);
+  assert.equal(pilot.ammo[signature],1);
+  pilot.ammo[signature]=2;
+  excavateTerrain(340,400,24,5,1,'swarm');
+  const prior=JSON.parse(JSON.stringify(checkpoint()));
+  assert.equal(applyCheckpoint({state:prior,raw:JSON.stringify(prior)}),true);
+  assert.equal(units[0].ammo[signature],1,'old over-capacity stock is clamped');
+  assert.equal(terrainScarsFor(terrain)[0][2],'swarm');
+  assert.equal(recoverSalvageAmmo(units[0],{weaponRoll:0,rounds:2}),null);
+  units[0].ammo[signature]=0;
+  assert.equal(recoverSalvageAmmo(units[0],{weaponRoll:0,rounds:2}).rounds,1);
+  assert.equal(units[0].ammo[signature],1);
+}
+
 `);
 console.log('Missile Swarm stagger, wind and gravity flight, multiple craters, one attack, recovery ordering and checkpoint migration passed.');
+console.log('All six Signature capacities, legacy clamping, scar checkpoint serialization, and bounded salvage refills passed.');

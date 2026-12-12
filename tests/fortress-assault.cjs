@@ -813,7 +813,7 @@ run(`{
   const previous = fortressHP(command.id);
   fire(4);
   assert.equal(shots.length,6);
-  assert.equal(units[0].ammo[4],1);
+  assert.equal(units[0].ammo[4],0);
   const direct = shots.shift();
   impact({...direct,x:command.x,y:fortressDamageCenter(command).y},null,command);
   assert.equal(fortressHP(command.id),previous,'swarm obeys command center protection');

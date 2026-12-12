@@ -50,7 +50,7 @@ function manualWeaponEntries() {
 
 function manualWeapons() {
   const entries = [...manualWeaponEntries().values()];
-  return '<p>Weapon slots run left to right: Standard, Heavy Assault, Area Saturation, Tactical and Signature. Each has its own symbol. An unassigned slot is inactive. Rail Mortar is the shared unlimited Standard weapon.</p>' +
+  return '<p>Weapon slots run left to right: Standard, Heavy Assault, Area Saturation, Tactical and Signature. Each has its own symbol. An unassigned slot is inactive. Rail Mortar is the shared unlimited Standard weapon. Each Signature weapon starts with one round and holds at most one. Rail Mortar cuts a rounded crater and throws up a low dust cloud in atmosphere. Missile Swarm leaves overlapping shallow craters, fractured scorch marks and lingering smoke in atmosphere.</p>' +
     entries.map(([name, damage, radius, capacity, category]) => {
     const {slug, role, splash, terrain, advantage, tradeoff} = weaponProfiles[name];
     return `<section class="manual-card">

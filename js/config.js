@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.2',
-  build: '0075',
-  commit: 'e583baa43b370427ed07bd112a70133f5734127e',
-  cache: 'v74',
+  version: '2.15.3.1',
+  build: '0076',
+  commit: '0230b9815987435a02c6d6e4f7608eb7a455ac24',
+  cache: 'v75',
 });
 
 const missileSwarm = Object.freeze({
@@ -14,13 +14,15 @@ const missileSwarm = Object.freeze({
   powerOffsets: Object.freeze([-7, 5, -3, 7, -5, 1]),
 });
 
+const signatureAmmoCapacity = 1;
+
 const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['H-09 Titan',145,'#a99bbd'],['A-77 Longbow',95,'#d7a45e'],['S-13 Phantom',85,'#69b9c6'],['D-88 Behemoth',155,'#b66e59']];const guns=[['Rail mortar',40,48,0],['Siege rocket',65,80,2],['Scatter pod',28,32,2],['Plasma charge',85,95,1],['Bunker breaker',120,42,1]];const loadouts=[
-[['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,1,4]],
-[['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1],['Missile Swarm',13,24,2,missileSwarm.category]],
-[['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,1,4]],
-[['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,1,4]],
-[['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,1,1]],
-[['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,1,4]]];
+[['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,signatureAmmoCapacity,4]],
+[['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1],['Missile Swarm',13,24,signatureAmmoCapacity,missileSwarm.category]],
+[['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,signatureAmmoCapacity,4]],
+[['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,signatureAmmoCapacity,4]],
+[['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,signatureAmmoCapacity,1]],
+[['Earthshaker',85,75,2,1],['Seismic Bomb',95,95,2,4],['Apocalypse Cannon',125,50,signatureAmmoCapacity,4]]];
 
 // Display slots are independent of the persisted weapon and ammunition indices.
 const weaponSlotCategories = Object.freeze(['Standard', 'Heavy Assault', 'Area Saturation', 'Tactical', 'Signature']);
@@ -44,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.2';
+const environmentAssetVersion = '2.15.3.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -131,7 +133,7 @@ const weaponProfiles = Object.fromEntries([
   [name, {slug, style, color, splash, terrain, role, advantage, tradeoff, tone}]));
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.2';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.3.1';
 }
 
 
