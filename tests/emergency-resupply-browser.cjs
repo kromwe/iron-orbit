@@ -43,7 +43,7 @@ async function exerciseFortressCombat(page) {
               if(predictAIContact(state,angle,power).structure?.id==='shield'){
                 adjustAim('angle',angle);
                 adjustAim('power',power);
-                return {health:fortressHP('shield'),frame:window.fortressFrames,round:combatRound};
+                return {health:fortressHP('shield'),round:combatRound};
               }
             }
           }
@@ -52,7 +52,8 @@ async function exerciseFortressCombat(page) {
         assert.ok(aim,'Rail Mortar has a direct trajectory to the active shield generator');
         await page.locator('#fire').click();
         await page.waitForFunction(before=>fortressHP('shield')<before,aim.health,{timeout:20000});
-        await page.waitForFunction(before=>window.fortressFrames>before+2,aim.frame);
+        const impactFrame=await page.evaluate(()=>window.fortressFrames);
+        await page.waitForFunction(before=>window.fortressFrames>before+2,impactFrame);
         if(round===1){
           assert.equal(await page.evaluate(()=>fortressShielded() && shieldRipples.length>0),true);
           await capture('fortress-after-shielded-impact');
@@ -67,6 +68,28 @@ async function exerciseFortressCombat(page) {
       assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
       assert.equal(await page.evaluate(()=>fortressHP('shield')===0 && !fortressShielded()),true);
       await capture('fortress-after-shield-collapse');
+      await page.evaluate(()=>{units[0].orbitalCharge=100;updateOrbitalControl();});
+      const orbital=page.locator('#orbitalControl');
+      assert.deepEqual(await orbital.evaluate(el=>{
+        const animation=el.getAnimations().find(item=>item.animationName==='combat-ready-flash');
+        animation.pause();
+        animation.currentTime=0;
+        const lit=getComputedStyle(el).filter;
+        animation.currentTime=550;
+        return {lit,dim:getComputedStyle(el).filter,duration:animation.effect.getTiming().duration};
+      }),{lit:'brightness(1.65)',dim:'brightness(0.77)',duration:1000});
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'none');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await orbital.click();
+      await page.locator('#orbitalConsoleTitle').click();
+      assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'combat-ready-flash');
+      await orbital.click();
+      await page.evaluate(()=>setOrbitalTarget(355));
+      await page.locator('#orbitalAuthorize').click();
+      assert.equal(await page.evaluate(()=>units[0].orbitalUsed),true);
+      assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'none');
+
     })()]);
   } finally {
     page.off('pageerror',reportException);
@@ -168,7 +191,7 @@ async function exerciseFortressCombat(page) {
           state.button.top>=state.console.top&&state.button.bottom<=state.console.bottom,'control remains inside existing console');
         assert.ok(state.sameSize&&Math.abs(state.fireLeft-state.button.right-6)<.1,'matched controls sit side by side');
         assert.ok(state.textFits,'status and countdown fit without horizontal clipping');
-        assert.equal(state.flash,name==='available'?'resupply-ready':'none');
+        assert.equal(state.flash,name==='available'?'combat-ready-flash':'none');
         assert.ok(state.scale/state.mechHeight>=.4&&state.scale/state.mechHeight<=.5);
         if(name==='en-route')assert.deepEqual([state.text,state.detail],['EN ROUTE','2 ROUNDS']);
         if(name==='available'){
