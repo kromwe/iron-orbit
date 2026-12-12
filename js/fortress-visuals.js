@@ -557,11 +557,12 @@ function prepareFortressWeaponArt(part, image) {
     }
     return layer;
   });
-  fortressWeaponArt.set(part,layers);
+  // Randomized layouts clone component data. The art belongs to the stable component ID.
+  fortressWeaponArt.set(part.id,layers);
 }
 
 function drawFortressWeapon(part, frame, pose) {
-  const [barrel,body] = fortressWeaponArt.get(part);
+  const [barrel,body] = fortressWeaponArt.get(part.id);
   const mount = fortressWeaponMount(part);
   const radians = pose.angle * Math.PI / 180;
   const age = mechVisualTime() - pose.fired;
