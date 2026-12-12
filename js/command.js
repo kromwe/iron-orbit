@@ -37,9 +37,16 @@ function refreshHangar() {
   $('hangarArmour').textContent = armour + ' ARMOUR';
   $('hangarArmourSegments').style.setProperty('--armour', Math.round(armour / armourScale * 10) * 10 + '%');
   $('hangarIndex').textContent = (t+1) + ' / ' + types.length;
-  $('hangarLoadout').replaceChildren(...arsenal({t}).map(([name,damage,,ammo]) => {
+  const weapons = arsenal({t});
+  $('hangarLoadout').replaceChildren(...chassisWeaponSlots[t].map((slot, position) => {
+    const [name, damage, , ammo, category] = weapons[slot];
     const row = document.createElement('li');
-    row.textContent = name + ' · ' + damage + ' DMG · ' + (ammo === 999 ? 'Unlimited' : ammo + (ammo === 1 ? ' round' : ' rounds'));
+    const count = weaponProjectileCount(category);
+    const label = document.createElement('span');
+    label.textContent = name + ' · ' + damage + ' DMG' + (count > 1 ? ' × ' + count : '') +
+      ' · ' + (slot === 0 ? 'Unlimited' : ammo + '/' + ammo);
+    row.innerHTML = weaponSlotEmblem(position);
+    row.append(label);
     return row;
   }));
   if (battleArtReady) preview();
@@ -81,6 +88,40 @@ function handleCommandController(button,scope) {
     return true;
   }
   return false;
+}
+
+function animateTitleBattles() {
+  const title = $('titleScreen');
+  const surface = title.querySelector('.title-surface');
+  const bursts = [...surface.children];
+  const random = (min, max) => min + Math.random() * (max - min);
+  const surfaceTop = x => 33 + x * .25;
+
+  function strike() {
+    if (title.hidden) return;
+    if (!document.hidden && !windMotionReduced()) {
+      const centerX = random(10, 90);
+      const centerY = random(surfaceTop(centerX) + 5, 92);
+      const count = Math.random() < .26 ? (Math.random() < .55 ? 2 : 3) : 1;
+      for (const burst of bursts.filter(node => !node.getAnimations().length).slice(0, count)) {
+        const x = Math.max(8, Math.min(92, centerX + random(-3.2, 3.2)));
+        const y = Math.max(surfaceTop(x) + 3, Math.min(94, centerY + random(-3, 3)));
+        const strength = random(.42, .85);
+        burst.style.left = x + '%';
+        burst.style.top = y + '%';
+        burst.style.width = random(3, 7) + '%';
+        burst.animate([
+          {opacity:0, transform:'scale(.12)', offset:0},
+          {opacity:strength, transform:'scale(.32)', offset:.08},
+          {opacity:strength * .63, transform:'scale(.65)', offset:.27},
+          {opacity:strength * .25, transform:'scale(.92)', offset:.59},
+          {opacity:0, transform:'scale(1.25)', offset:1}
+        ], {duration:random(850, 1900), delay:count > 1 ? random(0, 450) : 0});
+      }
+    }
+    setTimeout(strike, random(650, 3100));
+  }
+  setTimeout(strike, random(240, 950));
 }
 
 function bindCommandInterface() {

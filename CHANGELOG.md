@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.15.3.2.1 — Ammunition, Hangar and Title Effects
+
+- Correct Inferno Shell capacity, match hangar weapon categories to the HUD, and vary the timing and placement of planetary battle effects. Advance offline cache to v77.
+
 ## v2.15.3.2 — Complete Arsenal
 
 - Complete the five weapon categories on all six chassis. Add underground torpedo excavation, penetrating bunker impacts, downward flak, branching electrical bursts and gravity pulls. Advance offline cache to v76.

@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.3.2',
-  build: '0077',
-  commit: '7e356469c05a95bd86a02ce2c53393a109e398e2',
-  cache: 'v76',
+  version: '2.15.3.2.1',
+  build: '0078',
+  commit: '29096c28cbcaae3c97536d9b9e95a47832ec4e86',
+  cache: 'v77',
 });
 
 const missileSwarm = Object.freeze({
@@ -18,7 +18,7 @@ const signatureAmmoCapacity = 1;
 
 const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['H-09 Titan',145,'#a99bbd'],['A-77 Longbow',95,'#d7a45e'],['S-13 Phantom',85,'#69b9c6'],['D-88 Behemoth',155,'#b66e59']];const guns=[['Rail mortar',40,48,0],['Siege rocket',65,80,2],['Scatter pod',28,32,2],['Plasma charge',85,95,1],['Bunker breaker',120,42,1]];const loadouts=[
 [['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,signatureAmmoCapacity,4],['Burrowing Torpedo',68,46,2,4]],
-[['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,1,1],['Missile Swarm',13,24,signatureAmmoCapacity,missileSwarm.category]],
+[['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,2,1],['Missile Swarm',13,24,signatureAmmoCapacity,missileSwarm.category]],
 [['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,signatureAmmoCapacity,4],['Bunker Buster',105,52,2,4]],
 [['Precision Shell',78,32,2,0],['Cluster Barrage',30,42,2,2],['Titan Breaker',115,55,signatureAmmoCapacity,4],['Airburst Flak',54,72,2,1]],
 [['Phase Bolt',70,42,2,3],['EMP Charge',64,95,2,3],['Phantom Missile',92,45,signatureAmmoCapacity,1],['Arc Disruptor',48,58,2,3]],
@@ -46,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.3.2';
+const environmentAssetVersion = '2.15.3.2.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.3.2';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.3.2.1';
 }
 
 

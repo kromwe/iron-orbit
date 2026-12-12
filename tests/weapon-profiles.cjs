@@ -38,7 +38,7 @@ run(`
     const weapons = arsenal({t});
     assert.equal(slots.length, 5);
     assert.equal(slots.map(slot => weapons[slot][0]).join("|"), categoryLoadouts[t]);
-    assert.equal(weapons[slots[4]][3], 1);
+    assert.deepEqual(slots.map(slot=>weapons[slot][3]), [999,2,2,2,1]);
     if (t !== 1) assert.equal(weapons[4][3], 2);
     assert.equal(slots[0], 0);
     assert.equal(weapons[slots[0]][0], 'Rail Mortar');

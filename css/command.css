@@ -14,13 +14,7 @@
 .title-surface i{
   position:absolute;width:7%;aspect-ratio:1;translate:-50% -50%;opacity:0;
   background:radial-gradient(circle,#fff8dd 0 4%,#ffad54 8%,#ff571699 22%,#ee481922 39%,transparent 64%);
-  animation:title-explosion 7s infinite;
 }
-.title-surface i:nth-child(1){left:15%;top:45%;animation-delay:1s}
-.title-surface i:nth-child(2){left:33%;top:51%;animation-delay:3.1s}
-.title-surface i:nth-child(3){left:20%;top:66%;animation-delay:5.7s}
-.title-surface i:nth-child(4){left:81%;top:77%;animation-delay:2.4s}
-.title-surface i:nth-child(5){left:77%;top:91%;animation-delay:6.3s}
 .title-carrier{
   width:min(calc(100% - 2 * var(--title-edge)),158vh);
   animation:title-carrier-drift 17s ease-in-out infinite alternate;
@@ -52,7 +46,6 @@
 }
 @keyframes title-orbit{from{transform:scale(1.045) translate(-.43%,.28%)}to{transform:scale(1.055) translate(.47%,-.31%)}}
 @keyframes title-carrier-drift{from{transform:translate(-.23%,.17%)}to{transform:translate(.25%,-.35%)}}
-@keyframes title-explosion{0%,25%,42%,100%{opacity:0;transform:scale(.5)}29%{opacity:.95;transform:scale(.84)}40%{opacity:.13;transform:scale(1.1)}}
 @keyframes title-navigation-light{0%,61%,100%{opacity:.08}16%,30%{opacity:.87}}
 @keyframes prompt-light{from{text-shadow:0 0 4px #7ed7ff}to{text-shadow:0 0 19px #7ed7ff}}
 #menu.command-menu{margin:0;width:100%;max-width:none;min-height:100dvh;box-sizing:border-box;padding:max(22px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));display:grid;place-items:center;background:#050d17;color:#e9f7ff;text-align:left}
@@ -76,7 +69,9 @@
 .command-footer,.hangar-cycle{display:flex;gap:12px;align-items:center;justify-content:space-between}
 .command-hangar{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;gap:18px}
 .hangar-viewport{border:1px solid #4595a8;background:#030c17}.hangar-viewport canvas{display:block;width:100%;max-height:300px;object-fit:contain;border:0}
-#hangarLoadout{padding-left:18px;line-height:1.65}#hangarName{font-size:clamp(17px,2.6vw,30px);margin:0}#hangarArmour{color:#a1f3ff}
+#hangarLoadout{padding-left:0;line-height:1.65;list-style:none}
+#hangarLoadout li{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:baseline;gap:4px}
+#hangarLoadout svg{width:13px;height:13px;align-self:center;fill:none;stroke:#9aeafb;stroke-width:1.6}#hangarName{font-size:clamp(17px,2.6vw,30px);margin:0}#hangarArmour{color:#a1f3ff}
 #menuStatus,#menuUpdate{margin:.5em 0;color:#b1e8f4}#menuStatus:empty{display:none}
 #commandSettings .music-volume{max-width:490px}#fieldManual{border:1px solid #5cb5c8;background:linear-gradient(145deg,#0d293d,#081421);color:#ecfaff}#fieldManual article{border-top:1px solid #42788c}
 @media(max-width:650px){#menu.command-menu{padding-inline:max(12px,env(safe-area-inset-left))}#menu .command-home{grid-template-columns:1fr}.command-viewport{display:none}.command-hangar{grid-template-columns:1fr}.hangar-viewport canvas{max-height:180px}}
@@ -96,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.15.3.2') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.15.3.2.1') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -112,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.15.3.2')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.15.3.2')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.15.3.2.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.15.3.2.1')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.15.3.2') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.15.3.2.1') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}

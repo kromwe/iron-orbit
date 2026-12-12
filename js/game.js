@@ -90,6 +90,7 @@ let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();
 loadBattleArt();
 bindControls();
 bindCommandInterface();
+animateTitleBattles();
 bindGamepad();
 bindFieldManual();
 bindDevMode();
@@ -117,3 +118,4 @@ Promise.all([
   $('menuStatus').textContent = 'Game images could not load. Reload to try again.';
   console.error(error);
 });
+
