@@ -55,10 +55,10 @@ const pageUrl=pathToFileURL(path.join(__dirname,'visual-single.html')).href;
     for(const size of titleSizes) {
       await page.setViewportSize(size);
       await page.goto(pathToFileURL(path.join(root,'index.html')).href,{waitUntil:'load'});
-      await page.waitForFunction(()=>typeof animateTitleBattles==='function');
-      await page.evaluate(()=>animateTitleBattles());
+      // Startup already schedules the title animation. Calling it again creates
+      // another timer chain; the permanent CSS flashes are not Web Animations.
       await page.waitForFunction(()=>!document.querySelector('#titleStart').disabled &&
-        [...document.querySelectorAll('.title-surface i')].some(node=>node.getAnimations().length),null,{timeout:6000});
+        document.querySelectorAll('.title-surface i').length===8,null,{timeout:6000});
       const bounds=await page.evaluate(()=>{
         const inside=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;};
         return {logo:inside('.title-logo'),start:inside('#titleStart')};
