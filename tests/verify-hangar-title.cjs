@@ -48,6 +48,23 @@ for(const [width,height] of [[1280,800],[1280,720],[1112,834],[1024,768]]) {
  }
  console.log('Six hangar loadouts, category symbols, ammo, damage and bounds at '+width+'x'+height);
 }
+await page.evaluate(()=>deploy(false,'campaign'));
+await page.waitForFunction(()=>inMatch && !$('fire').disabled);
+await page.evaluate(()=>{
+ for(let t=0;t<6;t++) {
+   units[0].t=t;units[0].ammo=arsenal(units[0]).map(w=>w[3]);sync(0);
+   const cards=[...$('weaponCards').querySelectorAll('.weaponCard')];
+   const names=cards.map(card=>card.querySelector('strong').textContent);
+   const counts=cards.map(card=>card.querySelector('b').textContent);
+   if(names.join('|')!==chassisWeaponSlots[t].map(slot=>gun(units[0],slot)[0]).join('|') || counts.join('|')!=='∞|2/2|2/2|2/2|1/1')
+     throw Error('Combat categories or capacity do not match for chassis '+t);
+ }
+ units[0].t=1;units[0].ammo=[999,2,2,0,1];sync(0);
+ if(!saveCheckpoint()) throw Error('Checkpoint save failed');
+ units[0].ammo[3]=2;
+ if(!restore() || units[0].ammo[3]!==0) throw Error('Spent Inferno Shell was replenished');
+});
+console.log('Combat categories and capacities for all chassis and spent Inferno Shell checkpoint passed.');
 assert.deepEqual(errors,[]);
 }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
