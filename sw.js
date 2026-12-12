@@ -72,7 +72,7 @@ const PREVIOUS_CACHES = [
 const RELEASE = '2.15.3.2';
 const CHECKED_FILES = {
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-FYWbVih09L7bIMgsjPvQUxuazeLECzg6mNDVQjk/eBQ=',
+  './index.html': 'sha256-gLAMHY+57cs8U6/kKJkxigCa3sxQp1/lBMD/rCpuops=',
   './manifest.webmanifest': 'sha256-cLrPnecehSdXjJtbquDpZqeVSJ6ct0ZZ60ldpl2SsRE=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -219,7 +219,7 @@ const CHECKED_FILES = {
   './js/missions.js': 'sha256-OXYhZa7K51mElgWJFLPvntiG322BQbyZXfKGnuI/u/U=',
   './js/command.js': 'sha256-1PDV29QMp6AUqVZzz/28kmWTEbvuob525sfUZCKAJpg=',
   './js/controller.js': 'sha256-qivraVrTyOY6viS/T45IoeVSnx1qmQfAtcW7Mo2x//o=',
-  './js/game.js': 'sha256-wYadAr0EwcU6ROp82VrpBgRXP5sp3F4v7YO8PCrIxsI=',
+  './js/game.js': 'sha256-LD9o+7cF2H7Ahljh/rPAUgZaasXzhPDDrpGW4WnEGvE=',
   './js/audio.js': 'sha256-lRWcbOQOzSKQlzK9BOm0e6LGMH5KwW5ERxJe6Xreat8=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
