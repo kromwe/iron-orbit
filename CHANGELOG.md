@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.2.2 · BUILD 0086
+
+- Rotated complete fortress gun assemblies, separated shield and power behavior by component ID, and added vulnerable command and orbital authorization signals.
+
 ## v2.15.6.2.1 · BUILD 0085
 
 - Fixed fortress turret rendering during retaliation in randomized layouts. Added a whole-control readiness flash for Orbital Strike.

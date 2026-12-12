@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6.2.1-fortress-regression]
+    branches: [codex/v2.15.6.2.2-fortress-polish]
     paths:
       - 'index.html'
       - 'css/**'
@@ -45,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.6.2.1-fortress-gameplay-evidence
+          name: iron-orbit-v2.15.6.2.2-fortress-visual-evidence
           path: |
             ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn

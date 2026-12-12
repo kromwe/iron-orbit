@@ -287,7 +287,10 @@ for (let t=0;t<types.length;t++) {
     const shot=fortressLaunch(part,min,70);
     assert.ok(fortressBarrelFits(part,min,fortressDome(foundationBounds())));
     assert.ok(fortressBarrelFits(part,max,fortressDome(foundationBounds())));
-    assert.ok(shot.x<fortressWeaponMount(part).x);
+    const transform=fortressWeaponTransform(part,min);
+    const bore=fortressWeaponPoint(part,transform,part.attack.pivot);
+    assert.ok(shot.x<bore.x);
+    assert.ok(Math.abs((shot.x-bore.x)*shot.vy-(shot.y-bore.y)*shot.vx)<1e-8);
     assert.ok(!traceProjectile(shot,shot.x,shot.y,units[1],collisionBodies()));
   }
 }
@@ -385,11 +388,11 @@ for(const part of testGuns){
   paused=false;
   for(let i=0;i<12;i++)tickFortressAim();
   assert.equal(shots.length,0);
-  assert.ok(fortressWeaponPoses.has(part)&&fortressWeaponPoses.size===1);
+  assert.ok(fortressWeaponPoses.has(part.id)&&fortressWeaponPoses.size===1);
   while(fortressAiming)tickFortressAim();
   assert.equal(shots.length,1);
   assert.equal(shots[0].defenseId,part.id);
-  assert.equal(fortressWeaponPoses.get(part).angle,plan.target);
+  assert.equal(fortressWeaponPoses.get(part.id).angle,plan.target);
   assert.equal(shots[0].x,fortressMuzzle(part,plan.target).x);
   tickFortressAim();
   assert.equal(shots.length,1);
@@ -402,7 +405,7 @@ reducedWindMotion={matches:false};
 console.log('Independent gun pivots, safe angle ranges, muzzle origins, single attacks, pause, and reduced motion passed.');
 setBattle();
 recordFortressDestruction(['radar','power','turretA','turretB','artillery'],true);
-for (const label of ['Enemy targeting accuracy reduced','Enemy weapon damage reduced by 36%','Shield offline','Turret A can no longer fire','Turret B can no longer fire','Heavy artillery fire eliminated']){
+for (const label of ['Enemy targeting accuracy reduced','Enemy weapon damage reduced by 36%','Turret A can no longer fire','Turret B can no longer fire','Heavy artillery fire eliminated']){
   assert.ok([...missionEvents].join(' ').includes(label));
 }
 missionEvents.clear();
@@ -883,7 +886,7 @@ run(`{
     resetMission('fortress',saved);
     assert.deepEqual(fortressStructures().map(part=>fortressFrame(part)),frames);
     assert.deepEqual(missionState.shield,geometry);
-    assert.equal(missionState.nextGun,saved.nextGun);
+    assert.equal(missionState.nextGunId,saved.nextGunId);
   }
   assert.ok(layouts.size>1);
 }`);
@@ -905,3 +908,42 @@ run(`{
   assert.equal(activeLogistics.length,0);
 }`);
 console.log('Emergency resupply shows one four-second availability notice, including across checkpoint restore.');
+
+run(`{
+  let cases=0;
+  const parts=missionDefinitions.fortress.structures;
+  for (const target of parts) {
+    for (let slot=0;slot<parts.length;slot++) {
+      if (!slot && !target.attack) continue;
+      setBattle();
+      const other=parts.filter(part=>part.id!==target.id);
+      const front=slot && other.find(part=>part.attack);
+      const order=other.filter(part=>part!==front).map(part=>part.id);
+      if(front)order.unshift(front.id);
+      order.splice(slot,0,target.id);
+      resetMission('fortress',{layoutOrder:order});
+      units[1]=fortressTurnSlot();
+      missionState.commandUnlocked=true;
+      const part=fortressStructures().find(component=>component.id===target.id);
+      const center=fortressDamageCenter(part);
+      const hit=traceProjectile({x:part.x,y:fortressFloor-2,age:10},part.x,240,units[0],collisionBodies());
+      assert.equal(hit.structure.id,target.id);
+      const original=fortressHP(part.id);
+      const splash=fortressBallisticDamage(units[0],center,null,8,12,1);
+      assert.ok(splash>0 && fortressHP(part.id)<original);
+      assert.ok(fortressOrbitalContacts(part.x).some(contact=>contact.part.id===part.id));
+      const before={...missionState.health};
+      fortressBallisticDamage(units[0],center,{...part},500,1,0);
+      assert.equal(fortressHP(part.id),0);
+      for(const id of Object.keys(before))if(id!==part.id)assert.equal(fortressHP(id),before[id]);
+      assert.equal(fortressShielded(),part.id!=='shield');
+      assert.equal(fortressShieldCollapse!==null,part.id==='shield');
+      assert.equal(fortressRadarErrorFactor(),part.id==='radar'?1.65:1);
+      assert.equal(fortressAttackStats('artillery')[1],part.id==='power'?16:25);
+      assert.ok(!structureBodies().some(body=>body.structure.id===part.id));
+      cases++;
+    }
+  }
+  assert.equal(cases,45);
+}`);
+console.log('Stable identity across all 45 legal component/slot combinations passed.');
