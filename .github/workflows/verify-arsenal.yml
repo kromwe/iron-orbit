@@ -1,0 +1,34 @@
+name: Targeted weapon architecture validation
+on:
+  push:
+    branches: [codex/verify-v21532-controls]
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Targeted Toolkit tests, syntax and integrity
+        run: |
+          for path in js/*.js sw.js steam-deck/smoke-linux.cjs; do node --check "$path" || exit 1; done
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs test controller
+          node tests/battlefield-salvage.cjs
+      - name: Compare baseline and candidate console in Chrome
+        run: |
+          git fetch --depth=1 origin b8870fc2b6de764e9eef95973cc5927c7ab0cb72
+          git worktree add --detach "$RUNNER_TEMP/prior" FETCH_HEAD
+          mkdir "$RUNNER_TEMP/serve-prior" "$RUNNER_TEMP/serve-next"
+          ln -s "$RUNNER_TEMP/prior" "$RUNNER_TEMP/serve-prior/iron-orbit"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/serve-next/iron-orbit"
+          python3 -m http.server 8121 --directory "$RUNNER_TEMP/serve-prior" >/tmp/iron-orbit-prior-http.log 2>&1 &
+          python3 -m http.server 8122 --directory "$RUNNER_TEMP/serve-next" >/tmp/iron-orbit-next-http.log 2>&1 &
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-verify" playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/iron-orbit-verify/node_modules" node tests/verify-arsenal.cjs
