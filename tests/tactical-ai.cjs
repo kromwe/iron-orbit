@@ -17,14 +17,14 @@ const $=()=>({value:'Hard'});
 function sync(){}
 function playWeaponSound(){}
 function playOrbitalSound(){}
-const mech=(x,t=0)=>({x,t,hp:100,max:100,credits:0,power:60,angle:x<400?45:135,ammo:[999,2,2,1]});
+const makeMech=(x,t=0)=>({x,t,hp:100,max:100,credits:0,power:60,angle:x<400?45:135,ammo:[999,2,2,1]});
 mode='campaign';
 assert.equal(aiDifficulty(),aiProfiles.Easy);
 round=3;assert.equal(aiDifficulty(),aiProfiles.Medium);
 round=7;assert.equal(aiDifficulty(),aiProfiles.Hard);
 assert.ok(aiProfiles.Easy.error>aiProfiles.Medium.error&&aiProfiles.Medium.error>aiProfiles.Hard.error);
 mode='local';
-const actor=mech(100), near=mech(130), far=mech(600), grouped=mech(633);
+const actor=makeMech(100), near=makeMech(130), far=makeMech(600), grouped=makeMech(633);
 units=[actor,near,far,grouped];
 actor.orbitalCharge=100;
 assert.equal(chooseOrbitalTarget(actor,[near]),null);
