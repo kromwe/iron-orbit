@@ -51,14 +51,23 @@ const pageUrl=pathToFileURL(path.join(__dirname,'visual-single.html')).href;
       assert.ok(bounds.width<=size.width,'weapon rendering overflows at '+size.width+'x'+size.height);
       await page.screenshot({path:path.join(output,`layout-${size.width}x${size.height}.png`)});
     }
-    await page.setViewportSize({width:1280,height:800});
-    await page.goto(pathToFileURL(path.join(root,'index.html')).href,{waitUntil:'load'});
-    await page.waitForFunction(()=>typeof animateTitleBattles==='function');
-    await page.evaluate(()=>animateTitleBattles());
-    await page.waitForFunction(()=>[...document.querySelectorAll('.title-surface i')].some(node=>node.getAnimations().length),null,{timeout:6000});
-    await page.waitForTimeout(1800);
-    await page.screenshot({path:path.join(output,'title-planet-battle.png')});
+    const titleSizes=[{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768}];
+    for(const size of titleSizes) {
+      await page.setViewportSize(size);
+      await page.goto(pathToFileURL(path.join(root,'index.html')).href,{waitUntil:'load'});
+      await page.waitForFunction(()=>typeof animateTitleBattles==='function');
+      await page.evaluate(()=>animateTitleBattles());
+      await page.waitForFunction(()=>!document.querySelector('#titleStart').disabled &&
+        [...document.querySelectorAll('.title-surface i')].some(node=>node.getAnimations().length),null,{timeout:6000});
+      const bounds=await page.evaluate(()=>{
+        const inside=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;};
+        return {logo:inside('.title-logo'),start:inside('#titleStart')};
+      });
+      assert.ok(bounds.logo&&bounds.start,'title logo and start prompt fit '+size.width+'x'+size.height);
+      if(size.width===1280&&size.height===800)await page.waitForTimeout(1800);
+      await page.screenshot({path:path.join(output,`title-${size.width}x${size.height}.png`)});
+    }
     assert.deepEqual(errors,[],'browser reported errors');
-    console.log(`Chromium rendered ${weapons.length} weapon effects, ${hazards.length} hazard effects, and the live title screen; captured ${weapons.length+hazards.length+5} screenshots.`);
+    console.log(`Chromium rendered ${weapons.length} weapon effects and ${hazards.length} hazard effects; verified title layout at four viewports and captured ${weapons.length+hazards.length+8} screenshots.`);
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

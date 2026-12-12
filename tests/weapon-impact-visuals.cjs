@@ -61,6 +61,12 @@ const distinctWeapons = [
   'Phantom Missile','Earthshaker','Seismic Bomb','Apocalypse Cannon'
 ];
 run(`for(const name of Object.keys(weaponProfiles))assert.ok(Object.hasOwn(weaponCraterSignatures,name),'missing persistent crater identity: '+name)`);
+for (const mechanic of ['burrow','penetrator','flak','arc','gravity']) {
+  ops=0;
+  run(`drawArsenalImpact({mechanic:${JSON.stringify(mechanic)},x:520,y:350,r:58,age:16,life:65,profile:{color:'#9adfff'},arcTargets:[],fragmentHits:[]})`);
+  assert.ok(ops>0,mechanic+' special impact is rendered');
+  assert.ok(ops<900,mechanic+' special impact work is bounded');
+}
 for (const weaponName of distinctWeapons) {
   ops=0;
   run(`drawCinematicWeaponImpact({weaponName:${JSON.stringify(weaponName)},x:520,y:360,r:58,age:16,life:65,profile:weaponProfiles[${JSON.stringify(weaponName)}]})`);
