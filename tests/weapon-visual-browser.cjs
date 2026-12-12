@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
   fs.stat(file,(err,stat)=>{
-    if(err||!stat.isFile()){res.writeHead(404).end();return;}
+    if(err||!stat.isFile()){console.error('Missing browser resource:',req.url);res.writeHead(404).end();return;}
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
     fs.createReadStream(file).pipe(res);
   });
@@ -36,6 +36,7 @@ const server=http.createServer((req,res)=>{
   const browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
   const errors=[];
+  page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
   try {
