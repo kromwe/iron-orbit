@@ -25,7 +25,7 @@ const server=http.createServer((req,res)=>{
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768}]){
-      const page=await browser.newPage({viewport:size,deviceScaleFactor:1});
+      const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>errors.push(error.message));
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
@@ -44,6 +44,22 @@ const server=http.createServer((req,res)=>{
         const unit=units[0], x=clamp(unit.x+(unit.x<W/2?68:-68),52,W-52), floor=ground(x);
         return {x,floor, W};
       });
+      if(size.width===1280&&size.height===800||size.width===1280&&size.height===720){
+        await page.evaluate(()=>{mode='fortress';resetSupply();sync();});
+        const before=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length}));
+        if(size.height===800)await page.locator('#resupplyAction').tap();
+        else await page.locator('#resupplyAction').click();
+        await page.waitForFunction(()=>emergencyResupply.state==='en-route');
+        const requested=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length,state:emergencyResupply.state,rounds:emergencyResupply.travelRounds}));
+        assert.ok(requested.rounds===1||requested.rounds===2,'authorization stores one/two round travel duration');
+        assert.deepEqual({turn:requested.turn,hp:requested.hp,ammo:requested.ammo,shots:requested.shots},before,
+          'touch/mouse authorization does not consume a firing turn or fire a weapon');
+        await page.locator('#resupplyAction').click();
+        await page.waitForFunction(()=>emergencyResupply.cancelled===true);
+        const cancelled=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length}));
+        assert.deepEqual(cancelled,before,'cancellation does not alter combat state or fire');
+        await page.evaluate(()=>{resetSupply();sync();});
+      }
       const stages=[
         ['available',()=>page.evaluate(()=>{mode='fortress';resetSupply();updateEmergencyResupplyControl();})],
         ['en-route',()=>page.evaluate(()=>{emergencyResupply={...makeEmergencyResupply(),state:'en-route',authorized:true,travelRounds:2,remainingRounds:2};updateEmergencyResupplyControl();})],
