@@ -656,15 +656,16 @@ function drawAimReference() {
   if (active.power < minimumFiringPower) return;
   const {points, impact} = referenceTrajectory(active, +$('weapon').value);
   g.save();
-  g.strokeStyle = '#e0f9ffb8';
-  g.lineWidth = 2.4;
+  g.strokeStyle = '#142D38';
+  g.lineWidth = 5;
   g.lineCap = 'round';
   g.setLineDash([1, 8]);
-  g.shadowColor = '#102d3a';
-  g.shadowBlur = 3;
   g.beginPath();
   g.moveTo(...points[0]);
   for (let i = 1; i < points.length; i++) g.lineTo(...points[i]);
+  g.stroke();
+  g.strokeStyle = '#54EDFF';
+  g.lineWidth = 3.2;
   g.stroke();
   g.setLineDash([]);
   if (impact) {
@@ -678,8 +679,13 @@ function drawAimReference() {
       g.moveTo(x * 6, y * 6);
       g.lineTo(x * 16, y * 16);
     }
+    g.strokeStyle = '#142D38';
+    g.lineWidth = 3.8;
     g.stroke();
-    g.fillStyle = '#e0f9ff';
+    g.strokeStyle = '#54EDFF';
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.fillStyle = '#54EDFF';
     g.fillRect(-1, -1, 2, 2);
   }
   g.restore();

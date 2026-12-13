@@ -54,7 +54,6 @@ function refreshInputDiagnostics() {
     const scope = controllerScope();
     const context = diagnosticTarget(scope) + ' / ' + controllerContext(scope);
     const focus = diagnosticTarget(document.activeElement);
-    const ordnance = $('weaponIntel').hidden ? 'closed' : weaponIntelPinned ? 'pinned' : 'open';
     const overlay = $('inputDiagnostics');
     const {pad,state,count,last,status} = inputPoll;
     const held = pad ? Array.from(pad.buttons, (button,index) =>
@@ -67,7 +66,7 @@ function refreshInputDiagnostics() {
       'Poll #' + count + ' · ' + age + ' · ' + status,
       'Buttons ' + (held.join(' ') || 'none') + ' · Raw axes ' + raw,
       context + ' · armed B/L/R ' + [state?.armed,state?.leftArmed,state?.rightArmed].map(value => value ? '1' : '0').join('/'),
-      'Focus ' + focus + ' · Ordnance ' + ordnance + (controllerOrdnanceMode ? ' (controller)' : ' (pointer)'),
+      'Focus ' + focus + (controllerOrdnanceMode ? ' · Controller' : ' · Pointer'),
       'Combat lock: ' + (combatInputLock() || 'none'),
       'Last Fire: ' + lastFireDiagnostic,
       ...inputHistory.slice(-18).reverse()
@@ -311,7 +310,6 @@ function combatInputLock() {
 
 function controllerContext(scope) {
   if (scope !== $('combatConsole')) return 'menu';
-  if (!$('weaponIntel').hidden && weaponIntelPinned) return 'intel';
   if (combatInputLock()) return 'locked';
   if (orbitalAim) return 'orbital';
   return 'combat';
@@ -392,7 +390,6 @@ function controllerButton(button,scope,context) {
       showMenu();
     }
     else if (context === 'orbital') cancelOrbitalTargeting();
-    else if (context === 'intel') closeWeaponIntel(true);
     else if (scope === $('combatConsole')) openPause();
     return;
   }
@@ -411,11 +408,6 @@ function controllerButton(button,scope,context) {
     }
     return;
   }
-  if (context === 'intel') {
-    if (button === 2) closeWeaponIntel(true);
-    if (button === 0) recordFireDiagnostic('A rejected: ordnance pinned');
-    return;
-  }
   if (context === 'combat') {
     const slot = +$('weapon').value;
     if (button === 0) {
@@ -432,8 +424,7 @@ function controllerButton(button,scope,context) {
       return;
     }
     if (button === 2) {
-      const card = combatWeaponCard(slot);
-      if (card) openWeaponIntel(controlUnit(),slot,card,true,true);
+      if (!$('resupplyAction').disabled) $('resupplyAction').click();
       return;
     }
     if (button === 4 || button === 5) {

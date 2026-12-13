@@ -50,17 +50,6 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,sel
 #match .weaponCard[aria-disabled="true"] {opacity:.65}
 #match .weaponCard img {grid-row:1/3;width:100%;height:28px;object-fit:contain}
 #match .weaponCard strong {overflow-wrap:anywhere}
-#weaponIntel {position:fixed;z-index:15;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(370px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:12px;background:#09141cf5;border:1px solid #5da8c1;color:#def3fa;box-shadow:0 6px 24px #000b;pointer-events:none}
-#weaponIntel.pinned {pointer-events:auto}
-#weaponIntel img {width:100%;height:72px;object-fit:contain}
-#weaponIntel h3,#weaponIntel p {margin:4px 0}
-#weaponIntel dl {display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:8px 0;font-size:13px}
-#weaponIntel dd {margin:0;color:#b5e8f5}
-@media (max-height:470px) {
-  #weaponIntel {width:min(440px,calc(100vw - 24px))}
-  #weaponIntel img {float:left;width:28%;margin-right:10px}
-  #weaponIntel > div {overflow:hidden}
-}
 @media (max-width:420px) {
   #match .weaponCard {grid-template-columns:24px minmax(0,1fr) auto;padding:4px;gap:2px 4px}
   #match .weaponCard small {font-size:9px}
@@ -939,27 +928,26 @@ body:has(#pauseMenu[open],#confirmDialog[open]) :is(#orbitalControl,.satellite-t
   padding:4px;border:1px solid #df7787;border-radius:0;background:#391c28;
   color:#fff1f3;opacity:1;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
 }
-#orbitalStrikeFace,.strike-feedback {
+#orbitalStrikeFace {
   display:grid;justify-items:center;align-content:center;gap:2px;
   box-sizing:border-box;min-width:0;padding:2px;background:#a01937;
   border:1px solid #ff8b9a;color:#fff2f2;box-shadow:inset 0 0 16px #ff607970;
 }
-#orbitalStrikeFace svg,.strike-feedback svg {width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7}
-#orbitalStrikeFace small,.strike-feedback small {color:inherit;font:700 9px/1 monospace}
-#orbitalStrikeFace b,.strike-feedback b {font:900 clamp(16px,2.1vw,25px)/1 monospace}
+#orbitalStrikeFace svg {width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7}
+#orbitalStrikeFace small {color:inherit;font:700 9px/1 monospace}
+#orbitalStrikeFace b {font:900 clamp(16px,2.1vw,25px)/1 monospace}
 .strike-caution {display:none;color:inherit;font:900 8px/1 monospace}
 #orbitalAuthorize:disabled {animation:none !important;box-shadow:none !important}
 #orbitalAuthorize:disabled #orbitalStrikeFace {background:#322732;color:#a99faa;border-color:#66515c;box-shadow:none}
 #orbitalConsole #orbitalAuthorize[data-risk="hostile"]:not(:disabled) {border-color:#ff7d91;background:#771830}
-#orbitalAuthorize[data-risk="hostile"]:not(:disabled) #orbitalStrikeFace,.strike-feedback[data-risk="hostile"] {
+#orbitalAuthorize[data-risk="hostile"]:not(:disabled) #orbitalStrikeFace {
   background:#c21837;border-color:#ff92a0;box-shadow:inset 0 0 19px #ff839390;
 }
 #orbitalConsole #orbitalAuthorize[data-risk="friendly"]:not(:disabled) {background:#ffce30;border-color:#ffef87}
-#orbitalAuthorize[data-risk="friendly"]:not(:disabled) #orbitalStrikeFace,.strike-feedback[data-risk="friendly"] {
+#orbitalAuthorize[data-risk="friendly"]:not(:disabled) #orbitalStrikeFace {
   background:#ffda45;border-color:#fff799;color:#352305;box-shadow:inset 0 0 18px #fff9c8;
 }
-#orbitalAuthorize[data-risk="friendly"]:not(:disabled) .strike-caution,.strike-feedback[data-risk="friendly"] .strike-caution {display:block}
-.strike-feedback {position:absolute;pointer-events:none;z-index:6}
+#orbitalAuthorize[data-risk="friendly"]:not(:disabled) .strike-caution {display:block}
 #orbitalContactsDialog {
   width:min(440px,calc(100vw - 24px));max-height:75vh;padding:12px;
   color:#d8f6ff;background:#0d1d2c;border:1px solid #7dcbd9;
@@ -972,7 +960,6 @@ body:has(#pauseMenu[open],#confirmDialog[open]) :is(#orbitalControl,.satellite-t
   #orbitalConsole .orbital-tactical {grid-column:1/-1}
 }
 
-@media(prefers-reduced-motion:reduce) { .strike-feedback {display:none} }
 
 /* Keep tactical windows clear of the system insets and keep long readouts readable. */
 :is(#pauseMenu,#confirmDialog,#fieldManual,#orbitalContactsDialog) {
@@ -984,16 +971,6 @@ body:has(#pauseMenu[open],#confirmDialog[open]) :is(#orbitalControl,.satellite-t
   overflow-wrap:anywhere;
 }
 #orbitalContactList {max-height:min(42dvh,360px)}
-#weaponIntel {
-  max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
-  width:min(370px,calc(100vw - max(12px,env(safe-area-inset-right)) - max(12px,env(safe-area-inset-left))));
-  overflow-wrap:anywhere;
-}
-#closeWeaponIntel {
-  position:sticky;top:0;float:right;z-index:1;margin:0 0 4px 6px;
-  min-height:44px;padding:6px 10px;border:1px solid #6793a4;border-radius:0;
-  background:#0d2636;color:#e0f5ff;font:700 11px monospace;
-}
 #missionComponents {overflow-wrap:anywhere}
 
 /* The battlefield owns the screen edges. The console keeps its original gutter. */
@@ -1116,3 +1093,6 @@ body:has(#match:not([hidden])) main{padding:0}
 #ammoUpgradePanel label {grid-column:1/-1;color:#abeeff;font:bold 12px monospace}
 #ammoUpgradePanel select {min-width:0}
 #ammoUpgradePanel button {font:700 12px monospace;padding:6px 10px}
+
+.resupply-gamepad {display:none}
+.controller-connected .resupply-gamepad {display:inline}

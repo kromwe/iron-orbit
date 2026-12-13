@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.8-ammo-upgrades]
+    branches: [codex/v2.15.8.1-combat-refinements]
     paths:
       - 'index.html'
       - 'css/**'

@@ -101,7 +101,7 @@ $('weapon').value = '2';
 ctx.document.activeElement = focusedOrdnance;
 ctx.fire = slot => firedSlots.push(slot);
 vm.runInContext(read('js/controller.js'),ctx);
-for (const context of ['locked','intel','combat']) {
+for (const context of ['locked','combat']) {
   vm.runInContext(`controllerButton(0,$('combatConsole'),'${context}')`,ctx);
 }
 assert.deepEqual(firedSlots,[2],'only normal combat A invokes the selected weapon');
@@ -121,12 +121,17 @@ assert.equal(ctx.document.activeElement,logistics,'logistics action participates
 vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
 assert.equal(logisticsCalls,1,'A authorizes only when the logistics action is intentionally focused');
 assert.deepEqual(firedSlots,[2],'logistics authorization does not fire a weapon');
+ctx.document.activeElement=focusedOrdnance;
+vm.runInContext("controllerButton(2,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,2,'X authorizes resupply without requiring button focus');
 logistics.disabled=true;
+vm.runInContext("controllerButton(2,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,2,'unavailable X has no action');
 ctx.openPause=()=>{};
 vm.runInContext("controllerButton(1,$('combatConsole'),'combat')",ctx);
-assert.equal(logisticsCalls,1,'B does not activate committed logistics');
+assert.equal(logisticsCalls,2,'B does not activate committed logistics');
 vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
-assert.equal(logisticsCalls,1,'A does not activate committed logistics');
+assert.equal(logisticsCalls,2,'A does not activate committed logistics');
 assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{

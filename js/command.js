@@ -55,6 +55,8 @@ function refreshHangar() {
     label.textContent = name + ' · ' + damage + ' DMG' + (count > 1 ? ' × ' + count : '') +
       ' · ' + (slot === 0 ? 'Unlimited' : ammo + '/' + ammo);
     row.innerHTML = weaponSlotEmblem(position);
+    const profile=weaponProfiles[name];
+    row.title=profile.role+' · '+profile.advantage;
     row.append(label);
     return row;
   }));

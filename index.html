@@ -164,7 +164,7 @@
 </button><div class="combat-actions"><button id="resupplyAction" type="button" disabled>
   <span id="resupplyFace">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h22v15H5z M5 11l5-5h12l5 5 M11 11v15 M21 11v15 M13 17h6 M16 14v6"/></svg>
-    <b>RESUPPLY</b><span id="resupplyState">STANDBY</span><small id="resupplyDetail"></small>
+    <b><span class="resupply-gamepad" aria-hidden="true">Ⓧ </span>RESUPPLY</b><span id="resupplyState">STANDBY</span><small id="resupplyDetail"></small>
   </span>
 </button><button id="fire" type="button"><span id="fireFace"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v8m0 12v8M2 16h8m12 0h8"/><circle cx="16" cy="16" r="9"/></svg><b>FIRE</b></span></button></div><select id=weapon hidden aria-label="Selected weapon"></select>
 <div class="combat-weapons"><div id="weaponCards" role="group" aria-label="Weapon selection"></div>
@@ -212,7 +212,7 @@
       </span>
     </button>
   </div>
-</div></section><aside id="weaponIntel" aria-labelledby="weaponIntelTitle" hidden></aside><div id="windWarning" hidden role="status" aria-live="polite"><div id="windWarningCard">
+</div></section><div id="windWarning" hidden role="status" aria-live="polite"><div id="windWarningCard">
   <header><small>ENVIRONMENTAL SCAN</small><h2 id="windWarningTitle">WIND SHIFT DETECTED</h2></header>
   <div class="atmosphere-readings">
     <div class="atmosphere-slot">

@@ -150,6 +150,7 @@ function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
   const [name, damage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
   const {x, y, w} = shot;
+  const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
   const mechanic = arsenalMechanics[name];
   const arcTargets = [];
@@ -177,7 +178,7 @@ function impact(shot, directHit = null, structure = null) {
   normalizeAimAngles();
   notice = name + ' · ' + total + ' damage';
   kickCombatShake([1,3,2,2,4,.7][w]);
-  placeGroundHazard(name, x, y);
+  placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
   const terrainType = weaponTerrainType[name];
   const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType, name);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];

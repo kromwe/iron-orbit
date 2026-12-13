@@ -3,7 +3,7 @@
 const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
-      'With no active gamepad, tap a weapon card to select it. Hold for about half a second to inspect it. Tap Close or outside the panel to dismiss it.',
+      'Tap a weapon card to select it. Weapon descriptions are available in the Hangar and Field Manual.',
       'Touch or drag the Elevation dial and Firing Output segments, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
@@ -11,13 +11,13 @@ const controlProfiles = {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
       'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
-      'In combat, use the left stick for elevation and the right stick for firing power. Up or right increases the value. Down or left decreases it. The stronger direction is used on diagonals. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X toggles weapon information.',
-      'With a connected standard-mapped gamepad, use X to inspect weapons and X or B to close. Tap a weapon card or use LB/RB to change weapons. Use Menu to pause. Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
+      'In combat, use the left stick for elevation and the right stick for firing power. Up or right increases the value. Down or left decreases it. The stronger direction is used on diagonals. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X authorizes Emergency Resupply when ready.',
+      'Tap a weapon card or use LB/RB to change weapons. Use Menu to pause. Y opens Orbital Strike when ready. Move the reticle horizontally with the left stick. A light tilt moves it slowly. Full tilt crosses the battlefield in about two seconds. Hold LT for single-coordinate moves. Press A once to authorize and B to cancel.'
     ]
   },
   'web-desktop': {
     label: 'Mouse / keyboard', instructions: [
-      'Click a weapon card to select it. Hover to inspect the card. Click outside or press Escape to dismiss it.',
+      'Click a weapon card to select it.',
       'Each new human turn starts with Rail Mortar selected. Use the instruments, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
       'Click the battlefield pause icon or press Escape to pause. Escape also resumes from pause. Tab moves between controls.'
     ]

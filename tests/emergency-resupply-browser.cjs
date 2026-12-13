@@ -192,6 +192,10 @@ async function exerciseFortressCombat(page, targetId) {
       }
       await authorize.click();
       assert.equal(await page.evaluate(()=>units[0].orbitalUsed),true);
+      assert.equal(await page.locator('#orbitalAuthorize').isVisible(),false);
+      assert.equal(await page.locator('.strike-feedback').count(),0);
+      assert.equal(await page.locator('#fire').isVisible(),true);
+      assert.equal(await page.locator('#fire').isDisabled(),true);
       assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'none');
 
     })()]);
@@ -322,6 +326,34 @@ async function exerciseAmmoUpgrade(page,size) {
 }
 
 
+async function exerciseHighHitHazards(page) {
+  const names=await page.evaluate(()=>Object.keys(weaponHazards));
+  for(const name of names){
+    const state=await page.evaluate(name=>{
+      $('count').value='3';
+      localConfig(true);
+      $('localAI2').checked=false;
+      $('chassis').value=loadouts.findIndex(weapons=>weapons.some(weapon=>weapon[0]===name));
+      deploy(false,'local');
+      windWarning=0;
+      $('windWarning').hidden=true;
+      const target=units[1], x=target.x;
+      const slot=arsenal(units[0]).findIndex(weapon=>weapon[0]===name);
+      impact({x:x-11,y:ground(x)-102,w:0,slot},target);
+      const before=target.hp;
+      finish();
+      return {hazard:groundHazards[0],x,damage:before-target.hp,label:damageLabels.at(-1)?.hit,
+        expected:hazardProfiles[weaponHazards[name]].damage};
+    },name);
+    assert.equal(state.hazard.x,state.x,name+' anchors beneath the mech');
+    assert.equal(state.damage,state.expected);
+    assert.equal(state.label,state.expected);
+    await page.screenshot({path:path.join(output,'high-hit-'+state.hazard.kind+'.png')});
+  }
+  assert.equal(await page.locator('#weaponIntel').count(),0);
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -384,10 +416,18 @@ async function exerciseAmmoUpgrade(page,size) {
         const unit=units[0], x=clamp(unit.x+(unit.x<W/2?68:-68),52,W-52), floor=ground(x);
         return {x,floor, W};
       });
-      if(size.width===1280&&size.height===800||size.width===1280&&size.height===720){
+      if(size.width===1280||size.width===1112){
         await page.evaluate(()=>{resetSupply();sync();});
         const before=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length}));
-        if(size.height===800)await page.locator('#resupplyAction').tap();
+        if(size.height===800){
+          await page.evaluate(()=>setControllerOrdnanceMode(true));
+          assert.ok(await page.locator('.resupply-gamepad').isVisible());
+          await page.evaluate(()=>adjustAim('power',62));
+          await page.screenshot({path:path.join(output,'controller-x-resupply-and-cyan-aim.png')});
+          await page.evaluate(()=>controllerButton(2,$('combatConsole'),'combat'));
+          await page.evaluate(()=>setControllerOrdnanceMode(false));
+        }
+        else if(size.width===1112)await page.locator('#resupplyAction').tap();
         else await page.locator('#resupplyAction').click();
         await page.waitForFunction(()=>emergencyResupply.state==='en-route');
         const requested=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length,state:emergencyResupply.state,rounds:emergencyResupply.travelRounds}));
@@ -450,6 +490,7 @@ async function exerciseAmmoUpgrade(page,size) {
       }
       if(size.width===1280&&size.height===800)await exerciseScavenger(page);
       if(size.width===1280)await exerciseAmmoUpgrade(page,size);
+      if(size.width===1280&&size.height===800)await exerciseHighHitHazards(page);
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
