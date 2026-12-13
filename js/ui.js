@@ -259,7 +259,7 @@ function finish() {
   schedule();
 }
 
-function showMatch(restored = false){if(restored)selectBattleSoundtrack(biome,Boolean(missionState));preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();document.querySelector('.strike-feedback')?.remove();}function showMenu() {
+function showMatch(restored = false){if(restored)selectBattleSoundtrack(biome,Boolean(missionState));preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();}function showMenu() {
   if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
@@ -300,7 +300,6 @@ function leaveMatch() {
   particles = [];
   effects = [];
   damageLabels = [];
-  closeWeaponIntel();
   if (paused) closePause(false);
   token++;
   inMatch = false;
@@ -325,7 +324,6 @@ let pauseFocus;
 function openPause() {
   if (!inMatch || paused) return;
 
-  closeWeaponIntel();
   pauseFocus = document.activeElement;
   paused = true;
   pauseAI();
@@ -379,10 +377,6 @@ function loadManualCheckpoint() {
 
 function localConfig(local = false){local=local===true;$('localSetup').hidden=!local;for(const id of ['count','map']){$(id).closest('label').hidden=!local;$(id).disabled=!local;}let el=$('localSetup');el.innerHTML='';for(let i=1;i<+$('count').value;i++){let row=document.createElement('section');row.innerHTML='<label>Player '+(i+1)+' chassis<select id="localCh'+i+'"></select></label><label>Computer opponent<input type="checkbox" id="localAI'+i+'"></label>';el.append(row);types.forEach((t,j)=>$('localCh'+i).add(new Option(t[0],j)));$('localCh'+i).value=i%6;}}
 
-let weaponIntelTimer;
-let weaponIntelAnchor;
-let weaponIntelPinned = false;
-let weaponHoverNeedsMovement = false;
 let controllerOrdnanceMode = false;
 
 function setControllerOrdnanceMode(enabled) {
@@ -390,7 +384,7 @@ function setControllerOrdnanceMode(enabled) {
   const cards = $('weaponCards');
   const cardFocused = cards.contains(document.activeElement);
   controllerOrdnanceMode = enabled;
-  closeWeaponIntel(true);
+  document.documentElement.classList.toggle('controller-connected',enabled);
   for (const card of cards.querySelectorAll('.weaponCard')) card.tabIndex = enabled ? -1 : 0;
   $('menuBack').hidden = enabled;
   if (enabled && document.activeElement === $('menuBack')) focusCombatSurface();
@@ -403,117 +397,19 @@ function focusCombatSurface() {
   if (inMatch && !paused && !over && !orbitalAim) C.focus({preventScroll:true});
 }
 
-function closeWeaponIntel(restoreCombatFocus = false) {
-  clearTimeout(weaponIntelTimer);
-  const panel = $('weaponIntel');
-  const focused = document.activeElement;
-  const pinned = weaponIntelPinned;
-  if (!panel.hidden && typeof recordInputDiagnostic === 'function') recordInputDiagnostic('ordnance closed');
-  panel.hidden = true;
-  panel.classList.remove('pinned');
-  weaponIntelAnchor?.setAttribute('aria-expanded', 'false');
-  if (pinned && (focused === weaponIntelAnchor || panel.contains(focused))) focused.blur();
-  weaponIntelAnchor = null;
-  weaponIntelPinned = false;
-  if (pinned && restoreCombatFocus) {
-    weaponHoverNeedsMovement = true;
-    focusCombatSurface();
-  }
-}
-
-function openWeaponIntel(unit, slot, anchor, pinned = false, fromController = false) {
-  if (controllerOrdnanceMode !== fromController || !inMatch || paused || over || controlUnit() !== unit) return;
-  closeWeaponIntel();
-  const [name, damage, radius, , category] = gun(unit, slot);
-  const profile = weaponProfiles[name];
-  const panel = $('weaponIntel');
-  weaponIntelAnchor = anchor;
-  weaponIntelPinned = pinned;
-  anchor.setAttribute('aria-expanded', 'true');
-  panel.classList.toggle('pinned', pinned);
-  panel.innerHTML = `
-    ${pinned && !fromController ? '<button type="button" id="closeWeaponIntel" aria-label="Close weapon information">CLOSE</button>' : ''}
-    <img alt="" src="${weaponArtURL(profile.slug)}">
-    <div><h3 id="weaponIntelTitle">${name}</h3><p>${profile.role}</p>
-    <dl>
-      <dt>Category</dt><dd>${weaponSlotCategories[chassisWeaponSlots[unit.t].indexOf(slot)]}</dd>
-      <dt>Class</dt><dd>${weaponFlightClasses[category]}</dd>
-      <dt>Direct hit</dt><dd>${damage} DMG ${weaponProjectileCount(category) > 1 ? 'per projectile' : ''}</dd>
-      <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} DMG max, falls off to zero over ${splashReach(radius)} px</dd>
-      <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
-      <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + effectiveAmmoCapacity(unit,slot) : 'Unlimited'}</dd>
-    </dl>
-    <p>${weaponFlightDescription(category)}</p>
-    <p><strong>Best use</strong> ${profile.advantage}</p>
-    <p><strong>Trade-off</strong> ${profile.tradeoff}</p></div>`;
-  if (pinned && !fromController) $('closeWeaponIntel').onclick = () => closeWeaponIntel(true);
-  panel.hidden = false;
-  if (typeof recordInputDiagnostic === 'function') recordInputDiagnostic('ordnance ' + (pinned ? 'pinned' : 'opened'));
-}
-
-function bindWeaponInspection(card, unit, slot) {
-  let press = null;
-  let suppressClick = false;
+function bindWeaponSelection(card, unit, slot) {
   card.oncontextmenu = event => event.preventDefault();
-  const scheduleHover = () => {
-    if (controllerOrdnanceMode || weaponIntelPinned) return;
-    clearTimeout(weaponIntelTimer);
-    weaponIntelTimer = setTimeout(() => openWeaponIntel(unit, slot, card), 450);
-  };
-  card.onpointerenter = event => {
-    if (event.pointerType === 'mouse' && !weaponHoverNeedsMovement) scheduleHover();
-  };
-  card.onpointerleave = () => {
-    if (!controllerOrdnanceMode && !weaponIntelPinned) closeWeaponIntel();
-  };
   card.onpointerdown = event => {
-    suppressClick = false;
-    if (controllerOrdnanceMode) {
-      event.preventDefault();
-      return;
-    }
-    if (event.pointerType === 'mouse' || weaponIntelPinned) return;
-    press = {x: event.clientX, y: event.clientY};
-    clearTimeout(weaponIntelTimer);
-    weaponIntelTimer = setTimeout(() => {
-      suppressClick = true;
-      openWeaponIntel(unit, slot, card, true);
-    }, 500);
-  };
-  card.onpointermove = event => {
-    if (weaponHoverNeedsMovement && event.pointerType === 'mouse' && (event.movementX || event.movementY)) {
-      weaponHoverNeedsMovement = false;
-      scheduleHover();
-    }
-    if (!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 10) return;
-    press = null;
-    suppressClick = true;
-    if (!weaponIntelPinned) closeWeaponIntel();
-  };
-  card.onpointerup = () => {
-    if (!press) return;
-    press = null;
-    if (!weaponIntelPinned) closeWeaponIntel();
-  };
-  card.onpointercancel = () => {
-    card.onpointerup();
-    suppressClick = false;
+    if (controllerOrdnanceMode) event.preventDefault();
   };
   card.onclick = event => {
-    if (suppressClick && event.detail > 0) {
-      suppressClick = false;
-      return;
-    }
     if (controllerOrdnanceMode) {
-      // Steam Deck touch can arrive as a primary mouse click without touch metadata.
-      // A keyboard or programmatic activation must not select a card.
-      if (!event.isTrusted || event.button !== 0 || event.detail < 1 ||
-          weaponIntelPinned || gamepadActionHeld()) return;
+      // Steam Deck touch may arrive as a primary mouse click.
+      if (!event.isTrusted || event.button!==0 || event.detail<1 || gamepadActionHeld()) return;
       if (selectCombatWeapon(unit,slot)) focusCombatSurface();
       return;
     }
-    if (!selectCombatWeapon(unit,slot)) return;
-    if (event.detail === 0) combatWeaponCard(slot)?.focus();
+    if (selectCombatWeapon(unit,slot) && event.detail===0) combatWeaponCard(slot)?.focus();
   };
 }
 
@@ -554,7 +450,6 @@ function weaponSlotEmblem(position) {
 }
 
 function renderCards() {
-  closeWeaponIntel();
   const unit = controlUnit();
   const selected = +$('weapon').value;
   const container = $('weaponCards');
@@ -583,9 +478,7 @@ function renderCards() {
       <small>${damageText} · ${radius} px</small>
       <b>${status[1]}</b>`;
     card.setAttribute('aria-label', [name, label, damageText, 'Blast ' + radius + ' pixels', status[1]].join(', '));
-    card.setAttribute('aria-controls', 'weaponIntel');
-    card.setAttribute('aria-expanded', 'false');
-    bindWeaponInspection(card, unit, slot);
+    bindWeaponSelection(card, unit, slot);
     row.append(card);
     container.append(row);
   });
@@ -614,7 +507,7 @@ function bindControls() {
     event.preventDefault();
     closePause();
   });
-  $('fire').onclick = () => { if (!controllerOrdnanceMode || !weaponIntelPinned) fire(); };
+  $('fire').onclick = () => fire();
   bindOrbitalControls();
   bindEmergencyResupply();
   const dial = $('angle');
@@ -639,30 +532,8 @@ function bindControls() {
   };
   for (const id of ['angle','power']) $(id).oninput = () => adjustAim(id,+$(id).value);
   C.addEventListener('pointerdown',focusCombatSurface);
-  let dismissingIntel = false;
-  document.addEventListener('pointerdown', event => {
-    dismissingIntel = false;
-    if (controllerOrdnanceMode || $('weaponIntel').contains(event.target)) return;
-    dismissingIntel = weaponIntelPinned;
-    closeWeaponIntel(dismissingIntel);
-    if (dismissingIntel) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
-  document.addEventListener('click', event => {
-    if (!dismissingIntel || !event.detail) return;
-    dismissingIntel = false;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }, true);
   document.addEventListener('keydown', event => {
     if ($('confirmDialog').open || $('orbitalContactsDialog').open) return;
-    if (event.key === 'Escape' && !$('weaponIntel').hidden) {
-      event.preventDefault();
-      closeWeaponIntel(weaponIntelPinned);
-      return;
-    }
     if (event.key === 'Escape' && inMatch) {
       event.preventDefault();
       if (paused) closePause();
@@ -675,7 +546,7 @@ function bindControls() {
     const u = units[turn];
     if (event.code === 'Space' || (event.key === 'Enter' && document.activeElement === C)) {
       event.preventDefault();
-      if (!event.repeat && (!controllerOrdnanceMode || !weaponIntelPinned)) fire();
+      if (!event.repeat) fire();
       return;
     }
     switch (event.key) {
@@ -891,8 +762,7 @@ function setOrbitalTarget(x) {
 function bindOrbitalControls() {
   $('orbitalControl').onclick = () => {
     if (!toggleOrbitalAim()) return;
-    closeWeaponIntel();
-    updateOrbitalControl();
+      updateOrbitalControl();
     $('orbitalPosition').focus({preventScroll:true});
   };
   $('orbitalConsoleTitle').onclick = cancelOrbitalTargeting;
@@ -928,26 +798,7 @@ function bindOrbitalControls() {
 
 function authorizeOrbitalStrike() {
   if (!orbitalAim?.acquired || !orbitalAvailable(units[turn])) return;
-  const face = $('orbitalStrikeFace');
-  const animate = !windMotionReduced() && typeof face.animate === 'function';
-  const bounds = animate ? face.getBoundingClientRect() : null;
-  const caution = orbitalAim.friendlyRisk;
-  if (!launchOrbital(orbitalAim.x) || !bounds) return;
-
-  // Leave the gameplay and command transition immediate. Only the feedback face lingers.
-  const console = $('combatConsole');
-  const origin = console.getBoundingClientRect();
-  const flash = face.cloneNode(true);
-  flash.removeAttribute('id');
-  flash.classList.add('strike-feedback');
-  flash.dataset.risk = caution ? 'friendly' : 'hostile';
-  flash.setAttribute('aria-hidden','true');
-  Object.assign(flash.style,{left:(bounds.left-origin.left)+'px',top:(bounds.top-origin.top)+'px',
-    width:bounds.width+'px',height:bounds.height+'px'});
-  console.append(flash);
-  const animation = animateArmoredPress(flash,caution ? ['#ffcd32','#ffe47a','#b98a13'] : undefined);
-  if (animation) animation.onfinish = animation.oncancel = () => flash.remove();
-  else flash.remove();
+  if (launchOrbital(orbitalAim.x)) focusCombatSurface();
 }
 
 function updateSystemsStatus(unit) {

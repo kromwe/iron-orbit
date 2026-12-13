@@ -683,3 +683,27 @@ run(`{
   }
 }`);
 console.log('Capacity caps, legacy defaults, checkpoint restoration and final-salvage bonus boundary passed.');
+
+run(`{
+  for(const [name,kind] of Object.entries(weaponHazards)){
+    reset();
+    restoreGroundHazards();
+    const type=loadouts.findIndex(weapons=>weapons.some(weapon=>weapon[0]===name));
+    const pilot=units[0]=make(100,type);
+    const slot=arsenal(pilot).findIndex(weapon=>weapon[0]===name);
+    const target=units[1];
+    units[2].x=850;
+    impact({x:target.x-8,y:ground(target.x)-102,w:0,slot},target);
+    assert.equal(groundHazards.length,1,name);
+    assert.equal(groundHazards[0].kind,kind);
+    assert.equal(groundHazards[0].x,650);
+    const before=target.hp;
+    turn=1;
+    applyGroundHazards();
+    assert.equal(target.hp,before-hazardProfiles[kind].damage);
+    assert.equal(damageLabels.at(-1).hit,hazardProfiles[kind].damage);
+    applyGroundHazards();
+    assert.equal(target.hp,before-hazardProfiles[kind].damage);
+  }
+}`);
+console.log('All five hazards spawn below high direct hits and damage once per subsequent turn.');

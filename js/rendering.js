@@ -162,44 +162,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.15.8',
-    weapon: './assets/images/vanguard-weapon.png?v=2.15.8',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.8',
+    body: './assets/images/vanguard-body.png?v=2.15.8.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.15.8.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.15.8.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.15.8',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.8',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.8',
+    body: './assets/images/chassis/marauder-body.png?v=2.15.8.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.15.8.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.15.8.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.15.8',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.8',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.8',
+    body: './assets/images/chassis/titan-body.png?v=2.15.8.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.15.8.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.15.8.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.15.8',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.8',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.8',
+    body: './assets/images/chassis/longbow-body.png?v=2.15.8.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.15.8.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.15.8.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.15.8',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.8',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.8',
+    body: './assets/images/chassis/phantom-body.png?v=2.15.8.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.15.8.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.15.8.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.15.8',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.8',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.8',
+    body: './assets/images/chassis/behemoth-body.png?v=2.15.8.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.15.8.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.15.8.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -224,10 +224,10 @@ function drawChassisWeapon(image, art, m) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.8', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.8', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.8', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.8', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.15.8.1', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.15.8.1', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.15.8.1', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.15.8.1', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -656,15 +656,16 @@ function drawAimReference() {
   if (active.power < minimumFiringPower) return;
   const {points, impact} = referenceTrajectory(active, +$('weapon').value);
   g.save();
-  g.strokeStyle = '#e0f9ffb8';
-  g.lineWidth = 2.4;
+  g.strokeStyle = '#142D38';
+  g.lineWidth = 5;
   g.lineCap = 'round';
   g.setLineDash([1, 8]);
-  g.shadowColor = '#102d3a';
-  g.shadowBlur = 3;
   g.beginPath();
   g.moveTo(...points[0]);
   for (let i = 1; i < points.length; i++) g.lineTo(...points[i]);
+  g.stroke();
+  g.strokeStyle = '#54EDFF';
+  g.lineWidth = 3.2;
   g.stroke();
   g.setLineDash([]);
   if (impact) {
@@ -678,8 +679,13 @@ function drawAimReference() {
       g.moveTo(x * 6, y * 6);
       g.lineTo(x * 16, y * 16);
     }
+    g.strokeStyle = '#142D38';
+    g.lineWidth = 3.8;
     g.stroke();
-    g.fillStyle = '#e0f9ff';
+    g.strokeStyle = '#54EDFF';
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.fillStyle = '#54EDFF';
     g.fillRect(-1, -1, 2, 2);
   }
   g.restore();

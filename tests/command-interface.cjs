@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.15.8 | BUILD 0090');
+assert.equal($('titleBuild').textContent,'v2.15.8.1 | BUILD 0091');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v89');
+assert.equal($('settingsCache').textContent,'v90');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -101,7 +101,7 @@ $('weapon').value = '2';
 ctx.document.activeElement = focusedOrdnance;
 ctx.fire = slot => firedSlots.push(slot);
 vm.runInContext(read('js/controller.js'),ctx);
-for (const context of ['locked','intel','combat']) {
+for (const context of ['locked','combat']) {
   vm.runInContext(`controllerButton(0,$('combatConsole'),'${context}')`,ctx);
 }
 assert.deepEqual(firedSlots,[2],'only normal combat A invokes the selected weapon');
@@ -121,12 +121,17 @@ assert.equal(ctx.document.activeElement,logistics,'logistics action participates
 vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
 assert.equal(logisticsCalls,1,'A authorizes only when the logistics action is intentionally focused');
 assert.deepEqual(firedSlots,[2],'logistics authorization does not fire a weapon');
+ctx.document.activeElement=focusedOrdnance;
+vm.runInContext("controllerButton(2,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,2,'X authorizes resupply without requiring button focus');
 logistics.disabled=true;
+vm.runInContext("controllerButton(2,$('combatConsole'),'combat')",ctx);
+assert.equal(logisticsCalls,2,'unavailable X has no action');
 ctx.openPause=()=>{};
 vm.runInContext("controllerButton(1,$('combatConsole'),'combat')",ctx);
-assert.equal(logisticsCalls,1,'B does not activate committed logistics');
+assert.equal(logisticsCalls,2,'B does not activate committed logistics');
 vm.runInContext("controllerButton(0,$('combatConsole'),'combat')",ctx);
-assert.equal(logisticsCalls,1,'A does not activate committed logistics');
+assert.equal(logisticsCalls,2,'A does not activate committed logistics');
 assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{
@@ -137,13 +142,13 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2158-ipad-v89');
+      assert.equal(name,'iron-orbit-21581-ipad-v90');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js']) {
-    const url = scope+path+'?v=2.15.8';
+    const url = scope+path+'?v=2.15.8.1';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
@@ -155,7 +160,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   }
   assert.equal(deleted.length,0,'install leaves previous cache available');
   await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
-  assert.ok(deleted.includes('iron-orbit-2157-ipad-v88'));
+  assert.ok(deleted.includes('iron-orbit-2158-ipad-v89'));
   console.log('Title gating, controller start, focus restoration and mocked offline upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
