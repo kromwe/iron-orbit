@@ -143,6 +143,7 @@ const defeatedThisAttack = new Set();
 function applyMechHitPoints(unit, damage) {
   const wasAlive = unit.hp > 0;
   unit.hp -= damage;
+  if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0) defeatedThisAttack.add(unit);
 }
 
@@ -168,7 +169,7 @@ function impact(shot, directHit = null, structure = null) {
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
-      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor});
+      damageLabels.push({unit,x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor});
       recordMechHit(unit, x, actual);
     }
     if (mechanic === 'arc') arcTargets.push([unit.x, ground(unit.x) - 25 * mechScale(unit)]);
@@ -373,6 +374,7 @@ function chargeOrbital(attacker, defender, direct, damage) {
   const previousCharge = attacker.orbitalCharge || 0;
   attacker.orbitalCharge = Math.min(100, (attacker.orbitalCharge || 0) + improvement + (defender.hp === 0 ? 25 : 0));
   if (!attacker.ai && previousCharge < 100 && orbitalReady(attacker) && typeof queueTacticalInfo === 'function') {
+    if(!attacker.ai&&typeof combatComputer!=='undefined')combatComputer.announce('orbital-'+units.indexOf(attacker),'Orbital strike ready.',3);
     queueTacticalInfo('ORBITAL STRIKE READY', 'Satellite uplink established.', '#91e9a1', '◎', true, attacker, 'info');
   }
 }
@@ -674,11 +676,19 @@ function deliverScavengerRecovery(expedition) {
   const ammoOnly=over||expedition.final;
   // Legacy saves may already be past the scan without a recorded payload.
   expedition.route.forEach((_,i)=>discoverScavengerCargo(expedition,i,false));
+  const recovered={ammo:0,armour:0,systems:0,beacon:false,upgrade:false};
   for(const stop of expedition.route){
+    const beforeHP=unit.hp;
+    const beforeAmmo=stop.cargo.ammo?unit.ammo[stop.cargo.ammo.slot]:0;
+    const failed=unit.failedSystems?.length??0;
     applyScavengerCargo(unit,stop.cargo,ammoOnly);
-    if(stop.cargo.upgradeSlot)grantAmmoUpgrade(unit,stop.cargo.upgradeSlot);
+    if(stop.cargo.ammo)recovered.ammo+=unit.ammo[stop.cargo.ammo.slot]-beforeAmmo;
+    recovered.armour+=unit.hp-beforeHP;
+    recovered.systems+=failed-(unit.failedSystems?.length??0);
+    if(stop.cargo.upgradeSlot&&grantAmmoUpgrade(unit,stop.cargo.upgradeSlot))recovered.upgrade=true;
     if(!ammoOnly&&stop.cargo.beacon&&canRecoverRefitBeacon(unit)){
       emergencyResupply.beaconAcquired=true;
+      recovered.beacon=true;
       updateEmergencyResupplyAvailability();
     }
   }
@@ -686,6 +696,7 @@ function deliverScavengerRecovery(expedition) {
     unit.failedSystems?.some(id=>componentName(unit,id)===name));
   if(remaining?.length)systemsFailures.set(unit,remaining);
   else systemsFailures.delete(unit);
+  if(typeof combatComputer!=='undefined')combatComputer.cargo(unit,recovered);
   if(!over&&(unit===units[turn]||unit===orbitalDisplayPilot()))sync();
 }
 

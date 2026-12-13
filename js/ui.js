@@ -206,8 +206,8 @@ function cinematicDefeatedMechs(alive) {
   return units.filter(unit => unit.hp <= 0);
 }
 
-function finish() {
-  if (over || paused || shots.length || orbitalBeam || windWarning ||
+function finish(resumeHazards = false) {
+  if (over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
       (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
   busy = false;
@@ -231,14 +231,22 @@ function finish() {
       notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
     }
     if (over) break;
-    resolveBattleSalvage(salvageOwner);
-    const previous = turn;
-    do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
-    if (turn <= previous) {
-      combatRound++;
-      completeWindRound();
-      advanceEmergencyResupplyRound();
+    if (!resumeHazards) {
+      resolveBattleSalvage(salvageOwner);
+      const previous = turn;
+      do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
+      if (turn <= previous) {
+        combatRound++;
+        completeWindRound();
+        advanceEmergencyResupplyRound();
+      }
+      if (deferGroundHazardsForImpact()) {
+        busy=true;
+        sync();
+        return;
+      }
     }
+    resumeHazards=false;
     salvageOwner = applyGroundHazards();
   } while (units[turn].hp <= 0);
   if (over && units[0].hp>0 && isEmergencyResupplyBattle() &&
@@ -250,6 +258,7 @@ function finish() {
   resolveBattleSalvage(salvageOwner);
   flushSystemsWarning();
   if (over) {
+    if(typeof combatComputer!=='undefined')combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]));
     cancelEmergencyResupplyForBattleEnd();
     orbitalAim = null;
     resetAtmosphere(true);
@@ -292,6 +301,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof combatComputer!=='undefined')combatComputer.clear();
   cancelAI();
   resetOrbital();
   battleEnding = null;
@@ -326,6 +336,7 @@ function openPause() {
 
   pauseFocus = document.activeElement;
   paused = true;
+  if(typeof combatComputer!=='undefined')combatComputer.tick();
   pauseAI();
   $('pauseSave').disabled = mode === 'fortress-test' || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade());
   const checkpoint = refreshLoadButtons();

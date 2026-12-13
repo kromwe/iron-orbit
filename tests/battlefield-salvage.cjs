@@ -707,3 +707,34 @@ run(`{
   }
 }`);
 console.log('All five hazards spawn below high direct hits and damage once per subsequent turn.');
+
+run(`{
+  for(const [name,kind] of Object.entries(weaponHazards)){
+    reset();restoreGroundHazards();
+    salvageRandom=()=>.99;
+    const victim=units[1];
+    const damage=hazardProfiles[kind].damage;
+    victim.hp=damage;
+    placeGroundHazard(name,victim.x,ground(victim.x));
+    damageLabels.push({unit:victim,life:100,hit:20});
+    finish();
+    assert.equal(victim.hp,damage);
+    assert.ok(busy&&hazardPresentationTicks>0);
+    assert.equal(saveCheckpoint(),false);
+    const pending=hazardPresentationTicks;
+    paused=true;tickHazardPresentation();paused=false;
+    assert.equal(hazardPresentationTicks,pending);
+    for(let i=0;i<pending;i++){
+      tickHazardPresentation();
+      damageLabels=damageLabels.filter(label=>label.life-->0);
+    }
+    assert.equal(victim.hp,0);
+    assert.equal(turn,2);
+    assert.ok(!damageLabels.some(label=>label.unit===victim));
+    assert.equal(damageLabels.at(-1).hit,damage);
+    assert.equal(scavengerQueue[0].route[0].wreck,1);
+    applyGroundHazards();
+    assert.ok(victim.hp===0);
+  }
+}`);
+console.log('All five lethal hazard ticks wait for impact labels, pause correctly and preserve salvage attribution.');

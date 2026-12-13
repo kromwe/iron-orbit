@@ -68,6 +68,9 @@
       <header><p class="command-kicker">MISSION CONTROL</p><h2 id="settingsHeading">Settings</h2></header>
       <label class="music-volume" for="menuMusicVolume">Music Volume <span id="menuMusicPercent">20%</span>
         <input id="menuMusicVolume" type="range" min="0" max="100" value="20"></label>
+      <label><input id="combatVoiceEnabled" type="checkbox" checked> Onboard Computer Voice</label>
+      <label class="music-volume" for="combatVoiceVolume">Voice Volume <span id="combatVoicePercent">70%</span>
+        <input id="combatVoiceVolume" type="range" min="0" max="100" value="70"></label>
       <label class="dev-mode"><span>DEV MODE</span><input id="devMode" type="checkbox" role="switch" aria-describedby="devModeDescription"><span id="devModeState" aria-hidden="true">OFF</span></label>
       <small id="devModeDescription"></small>
       <label><input id="inputDiagnosticsToggle" type="checkbox"> Input Diagnostics</label>
@@ -290,6 +293,8 @@
 <script src="./js/controller.js?v=2.15.8.1" integrity="sha256-TfF0iXsmWGsddaOeTGx84lCICEkc1Ao+qg5OlPir8kI="></script>
 <script src="./js/game.js?v=2.15.8.1" integrity="sha256-Cu/CHeMAKGJGsj6nG8Rw19g8gaG/Wb8JfG2bll0RsGM="></script>
 <script src="./js/audio.js?v=2.15.8.1" integrity="sha256-3Z0xX2x7e7v+3ccMPv8yoOQuxXM12Wo4uuB7XIYTNsE="></script>
+<script src="./js/voice-synth.js?v=2.15.8.1"></script>
+<script src="./js/combat-computer.js?v=2.15.8.1"></script>
 <script src="./js/register-sw.js?v=2.15.8.1" integrity="sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8="></script>
 </body>
 </html>

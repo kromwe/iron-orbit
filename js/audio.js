@@ -20,6 +20,7 @@ const musicControls = ['menu', 'pause'].map(prefix => ({
 }));
 let musicVolume = readMusicVolume();
 let themeGain, themeSource, trackGain, themeLoading, mainThemeBuffer;
+let combatMusicDucked = false;
 let requestedTheme = mainTheme, playingTheme;
 
 function readMusicVolume() {
@@ -38,7 +39,13 @@ function setMusicVolume(volume) {
     slider.value = volume;
     percent.textContent = volume + '%';
   }
-  if (themeGain) themeGain.gain.value = volume / 100;
+  if (themeGain) themeGain.gain.value = volume / 100 * (combatMusicDucked ? .36 : 1);
+}
+
+function setCombatMusicDuck(ducked) {
+  if (combatMusicDucked===ducked) return;
+  combatMusicDucked=ducked;
+  if (themeGain) themeGain.gain.value=musicVolume/100*(ducked ? .36 : 1);
 }
 
 function selectBattleSoundtrack(biome, fortress = false) {
@@ -58,7 +65,7 @@ async function decodeTheme(context, name) {
 function startTheme(context, name, buffer) {
   if (!themeGain) {
     themeGain = context.createGain();
-    themeGain.gain.value = musicVolume / 100;
+    themeGain.gain.value = musicVolume / 100 * (combatMusicDucked ? .36 : 1);
     themeGain.connect(context.destination);
   }
   const now = context.currentTime;
