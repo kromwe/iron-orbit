@@ -45,6 +45,9 @@ jobs:
           node tools/dev.cjs test controller
           node tests/adaptive-soundtrack.cjs
           node tests/battlefield-salvage.cjs
+          node tests/arcade.cjs
+          node tests/fortress-assault.cjs
+          node tests/collision-terrain.cjs
           node tools/dev.cjs integrity
       - name: Install isolated Chromium
         run: |

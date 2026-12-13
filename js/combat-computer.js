@@ -121,8 +121,8 @@ const combatComputer=(()=>{
   }
 
   function shield(text,offline=false) {
-    const key='player-shield';
-    discard(key);
+    const key=offline?'player-shield-offline':'player-shield-status';
+    discard('player-shield-');
     seen.delete(key);
     announce(key,text,offline?5:3);
   }
@@ -205,7 +205,7 @@ const combatComputer=(()=>{
   }
 
   function battleEnd(won, fortress) {
-    discard('player-shield');
+    discard('player-shield-status');
     if(won&&fortress)discard('tactical:');
     // Drop outdated conditions while leaving valid recovery updates available.
     for(let i=queue.length-1;i>=0;i--)if(queue[i].priority<3)queue.splice(i,1);

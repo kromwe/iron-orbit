@@ -378,12 +378,13 @@ async function exerciseEquipment(page,size) {
   await capture('equipment-inventory');
   await page.locator('#equipmentCancel').click();
   await dialog.waitFor({state:'hidden'});
+  let press;
   if(size.width===1280){
     await page.evaluate(()=>{
       window.equipmentPad=Array.from({length:17},()=>({pressed:false,value:0}));
       navigator.getGamepads=()=>[{id:'Equipment test pad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:equipmentPad}];
     });
-    const press=(button,pressed)=>page.evaluate(([button,pressed])=>{
+    press=(button,pressed)=>page.evaluate(([button,pressed])=>{
       equipmentPad[button]={pressed,value:Number(pressed)};
     },[button,pressed]);
     await page.waitForFunction(()=>controllerOrdnanceMode);
@@ -405,7 +406,6 @@ async function exerciseEquipment(page,size) {
     await page.waitForTimeout(150);
     assert.deepEqual(await page.evaluate(()=>[equipmentQuantity(units[0],'shield'),shieldAbsorption(units[0]),busy,shots.length,+$('weapon').value]),[0,1,false,0,0]);
     await press(0,false);
-    await page.evaluate(()=>{delete navigator.getGamepads;});
   }else{
     await card.tap();
     await page.locator('#equipmentActivate').tap();
@@ -418,6 +418,27 @@ async function exerciseEquipment(page,size) {
   assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
   await capture('energy-shield-weakened-hud');
   await page.evaluate(()=>advanceEnergyShield(units[0],true));
+  if(press){
+    await page.evaluate(()=>{
+      adjustAim('power',65);adjustAim('angle',65);
+      window.equipmentShotCalls=0;
+      window.equipmentOriginalFire=fire;
+      fire=(...args)=>{equipmentShotCalls++; return equipmentOriginalFire(...args);};
+    });
+    await press(0,true);
+    await page.waitForFunction(()=>equipmentShotCalls===1 && shots.length>0);
+    await page.waitForTimeout(160);
+    assert.equal(await page.evaluate(()=>equipmentShotCalls),1,'one attack from a held fresh A press');
+    await press(0,false);
+    await page.evaluate(()=>{
+      fire=equipmentOriginalFire;
+      delete navigator.getGamepads;
+      deploy(false,mode);
+      windWarning=0;$('windWarning').hidden=true;
+      units[0].hp=Math.floor(units[0].max*.5);
+      resetSupply();sync();
+    });
+  }
 }
 
 async function exerciseOfflineVoice(page, size) {

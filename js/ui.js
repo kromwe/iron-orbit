@@ -558,6 +558,7 @@ function renderCards() {
   card.setAttribute('aria-haspopup','dialog');
   const quantity=equipmentQuantity(unit,'shield');
   card.innerHTML=equipmentIcon+'<strong>EQUIPMENT</strong><small>ENERGY SHIELD</small><b>'+quantity+'</b>';
+  card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
   card.onclick=event=>{
     if(controllerOrdnanceMode && (!event.isTrusted || event.detail<1 || gamepadActionHeld()))return;
     openEquipmentInventory();
@@ -634,7 +635,7 @@ function bindControls() {
     const u = units[turn];
     if (event.code === 'Space' || (event.key === 'Enter' && document.activeElement === C)) {
       event.preventDefault();
-      if (!event.repeat) fire();
+      if (!event.repeat && !(controllerOrdnanceMode && gamepadActionHeld())) fire();
       return;
     }
     switch (event.key) {
