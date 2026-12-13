@@ -287,7 +287,7 @@ function step(s) {
     const contact=fortressShieldContact(fortressDome(foundationBounds()),fromX,fromY,hit?.x??s.x,hit?.y??s.y);
     if (contact) {
       s.shieldContact=true;
-      recordShieldRipple(contact.x,contact.y);
+      recordShieldRipple(contact.x,contact.y,true);
     }
   }
   if (!hit) {

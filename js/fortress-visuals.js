@@ -121,9 +121,9 @@ function tickFortressVisuals() {
   if (blast && age > 0) playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
 }
 
-function recordShieldRipple(x, y) {
+function recordShieldRipple(x, y, contact = false) {
   if (shieldRipples.length === 8) shieldRipples.shift();
-  shieldRipples.push({x,y,tick:mechVisualTime()});
+  shieldRipples.push({x,y,contact,tick:mechVisualTime()});
 }
 
 function recordFortressBurst(part) {
@@ -231,90 +231,260 @@ function fortressShieldContact(dome, fromX, fromY, toX, toY) {
 }
 
 const shieldWaveTicks = 252;
+const shieldVisualCache = new WeakMap();
+const shieldCollapseTicks = 32;
 
-function shieldWaveX(dome, tick) {
-  return dome.x - dome.rx + 2 * dome.rx * (tick % shieldWaveTicks) / (shieldWaveTicks - 1);
+function shieldVisualGeometry(dome) {
+  let surface=shieldVisualCache.get(dome);
+  if (surface) return surface;
+  const roof=Array.from({length:shieldRoofSegments+1},(_,i)=>
+    shieldDomePoint(dome,Math.PI+Math.PI*i/shieldRoofSegments));
+  const path=typeof Path2D==='function' ? new Path2D() : null;
+  if (path) {
+    roof.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));
+    path.closePath();
+  }
+  surface={roof,path,cells:[],lattice:null};
+  shieldVisualCache.set(dome,surface);
+  for (let row=0;row<7;row++) {
+    for (let col=0;col<25;col++) {
+      const u=-.96+.08*col+(row%2)*.04;
+      const v=.075+.135*row;
+      if (Math.abs(u)>.96) continue;
+      const center=shieldSurfacePoint(dome,u,v);
+      const corners=Array.from({length:6},(_,i)=>{
+        const angle=Math.PI/6+i*Math.PI/3;
+        return shieldSurfacePoint(dome,u+.046*Math.cos(angle),v+.09*Math.sin(angle));
+      });
+      surface.cells.push({center,corners});
+    }
+  }
+  if (typeof Path2D==='function') {
+    surface.lattice=new Path2D();
+    for (const cell of surface.cells) shieldCellPath(surface.lattice,cell);
+  }
+  return surface;
 }
 
-function drawShieldWave(dome, tick, reduced) {
-  const left = dome.x - dome.rx, right = dome.x + dome.rx;
-  const head = reduced ? dome.x : shieldWaveX(dome,tick);
-  for (let trail = reduced ? 1 : 4; trail >= 0; trail--) {
-    const x = head - trail * 7;
-    if (x < left) continue;
-    const end = Math.min(right,x + 9);
-    const index = (end - left) / (2 * dome.rx) * (dome.heights.length - 1);
-    const base = Math.floor(index);
-    const start = dome.heights[base];
-    const rise = start + ((dome.heights[base+1] ?? start) - start) * (index - base);
-    const edge = Math.min(1,(head-left)/15,(right+1-head)/15);
+function shieldRoofY(dome, x) {
+  const {roof}=shieldVisualGeometry(dome);
+  let left=0,right=roof.length-1;
+  while (right-left>1) {
+    const mid=(left+right)>>>1;
+    if(roof[mid][0]<x) left=mid;
+    else right=mid;
+  }
+  const [ax,ay]=roof[left], [bx,by]=roof[right];
+  return ay+(by-ay)*clamp((x-ax)/(bx-ax),0,1);
+}
+
+// Perspective convergence grows with surface depth. The adaptive roof then
+// supplies the vertical extent at the projected column.
+function shieldSurfacePoint(dome,u,v) {
+  u=clamp(u,-1,1);
+  v=clamp(v,0,1);
+  const depth=Math.sqrt(1-u*u)*Math.sin(Math.PI*v);
+  const x=dome.x+dome.rx*u/(1+.4*depth);
+  return [x,dome.y+(shieldRoofY(dome,x)-dome.y)*v];
+}
+
+function shieldSurfaceAnchor(dome,x,y) {
+  const u=clamp((x-dome.x)/dome.rx,-1,1);
+  const v=clamp((dome.y-y)/Math.max(1,dome.y-shieldRoofY(dome,x)),0,1);
+  let left=-1,right=1;
+  for(let i=0;i<12;i++) {
+    const mid=(left+right)/2;
+    if(shieldSurfacePoint(dome,mid,v)[0]<x) left=mid;
+    else right=mid;
+  }
+  return [v===1||v===0?u:(left+right)/2,v];
+}
+
+function shieldWaveX(dome,tick) {
+  return dome.x-dome.rx+2*dome.rx*(tick%shieldWaveTicks)/(shieldWaveTicks-1);
+}
+
+function shieldWavePath(dome,u) {
+  for(let i=0;i<=22;i++) {
+    const [x,y]=shieldSurfacePoint(dome,u,i/22);
+    if(i)g.lineTo(x,y);
+    else g.moveTo(x,y);
+  }
+}
+
+function drawShieldWave(dome,tick,opacity,instability) {
+  const u=(shieldWaveX(dome,tick)-dome.x)/dome.rx;
+  const edge=Math.sin(Math.PI*(u+1)/2)**1.35;
+  const flicker=1-instability*(.1+.1*Math.sin(tick*.31));
+  for(let trail=3;trail>=0;trail--) {
+    const longitude=u-trail*.028;
+    if(longitude< -1)continue;
     g.beginPath();
-    g.moveTo(x,dome.y);
-    g.quadraticCurveTo(x - 15,dome.y - rise*.55,end,dome.y - rise);
-    g.globalAlpha = reduced ? .11 : edge * (1 - trail*.21);
-    g.lineWidth = trail ? 3 : 12;
-    g.strokeStyle = '#419deb59';
+    shieldWavePath(dome,longitude);
+    g.globalAlpha=opacity*edge*flicker*(trail===0?.79:.42-trail*.08);
+    g.lineWidth=trail?4:14;
+    g.strokeStyle='#238df685';
     g.stroke();
-    g.lineWidth = trail ? 1 : 2.5;
-    g.strokeStyle = trail ? '#78dfffad' : '#a9f8ff';
+    g.lineWidth=trail?1:2.5;
+    g.strokeStyle=trail?'#6acaff':'#c4f7ff';
     g.stroke();
   }
-  g.globalAlpha = 1;
+}
+
+function shieldCellPath(path,cell) {
+  for(let i=0;i<cell.corners.length;i++) {
+    const [x,y]=cell.corners[i];
+    if(i)path.lineTo(x,y);
+    else path.moveTo(x,y);
+  }
+  path.closePath();
+}
+
+function drawShieldLattice(surface,tick,opacity,instability,reduced) {
+  g.globalAlpha=opacity*(.19+.08*instability);
+  g.strokeStyle='#80c6ea';
+  g.lineWidth=.65;
+  if(surface.lattice)g.stroke(surface.lattice);
+  else {
+    g.beginPath();
+    for(const cell of surface.cells)shieldCellPath(g,cell);
+    g.stroke();
+  }
+  if(reduced) return;
+  const phase=tick%110;
+  const index=Math.floor(tick/110);
+  for(let i=0;i<3;i++) {
+    const cell=surface.cells[(index*37+i*13)%surface.cells.length];
+    g.globalAlpha=opacity*(.15+.11*instability)*Math.sin(Math.PI*phase/110)**3;
+    g.fillStyle='#63cdff';
+    g.beginPath();
+    shieldCellPath(g,cell);
+    g.fill();
+  }
+}
+
+function drawShieldImpact(dome,surface,ripple,tick,opacity,reduced) {
+  const age=tick-ripple.tick;
+  const progress=clamp(age/30,0,1);
+  const flash=(1-progress)**3;
+  const [u,v]=shieldSurfaceAnchor(dome,ripple.x,ripple.y);
+  if(ripple.contact || reduced) {
+    const size=12+age*.7;
+    const light=g.createRadialGradient(ripple.x,ripple.y,0,ripple.x,ripple.y,size);
+    light.addColorStop(0,'#e9fbff');
+    light.addColorStop(.34,'#66d9ffad');
+    light.addColorStop(1,'#268af000');
+    g.globalAlpha=opacity*flash*(ripple.contact ? .9 : .18);
+    g.fillStyle=light;
+    g.fillRect(ripple.x-size,ripple.y-size,2*size,2*size);
+  }
+  if(reduced) return;
+  g.strokeStyle='#adf0ff';
+  g.fillStyle='#79dbff';
+  if(ripple.contact && age<15) {
+    g.beginPath();
+    for(const cell of surface.cells) {
+      const [x,y]=cell.center;
+      if((x-ripple.x)**2+(y-ripple.y)**2<1300) shieldCellPath(g,cell);
+    }
+    g.globalAlpha=opacity*flash*.55;
+    g.fill();
+  }
+  for(let ring=0;ring<2;ring++) {
+    const expansion=clamp((age-ring*6)/30,0,1);
+    if(expansion<=0) continue;
+    const radius=6+expansion*66;
+    g.globalAlpha=opacity*(1-progress)**1.5*(ripple.contact ? .82 : .29);
+    g.lineWidth=ring?1:2;
+    g.beginPath();
+    let previousInside=false;
+    for(let i=0;i<=32;i++) {
+      const angle=i*Math.PI/16;
+      const nextU=u+Math.cos(angle)*radius/dome.rx;
+      const nextV=v+Math.sin(angle)*radius/dome.ry;
+      const inside=Math.abs(nextU)<=1 && nextV>=0 && nextV<=1;
+      if(inside) {
+        const [x,y]=shieldSurfacePoint(dome,nextU,nextV);
+        if(previousInside)g.lineTo(x,y);
+        else g.moveTo(x,y);
+      }
+      previousInside=inside;
+    }
+    g.stroke();
+  }
+}
+
+function drawShieldDischarge(dome,age,opacity) {
+  const progress=age/shieldCollapseTicks;
+  g.strokeStyle='#b7f1ff';
+  g.lineWidth=2;
+  g.globalAlpha=opacity*(1-progress)*.8;
+  for(const u of [-.86,-.62,-.32,.14,.43,.72,.93]) {
+    g.beginPath();
+    shieldWavePath(dome,u);
+    g.stroke();
+  }
+  g.fillStyle='#9fe2ff';
+  for(let i=0;i<28;i++) {
+    const u=Math.sin(i*19.7)*(.28+progress*.65);
+    const v=.93-progress*(.32+.51*(i%7)/6);
+    const [x,y]=shieldSurfacePoint(dome,u,v);
+    g.globalAlpha=opacity*(.25+.55*(i%4)/3);
+    g.fillRect(x,y,1+i%3,1+(i%2));
+  }
 }
 
 function drawFortressShield(bounds) {
-  const intact = !fortressSceneryWrecked() && fortressShielded();
-  const reduced = windMotionReduced();
-  const tick = mechVisualTime();
-  const age = fortressShieldCollapse === null ? Infinity : tick - fortressShieldCollapse;
-  const collapse = !intact && !reduced && age >= 0 && age < 32;
-  if (!intact && !collapse) return;
+  const intact=!fortressSceneryWrecked() && fortressShielded();
+  const reduced=windMotionReduced();
+  const tick=mechVisualTime();
+  const age=fortressShieldCollapse===null?Infinity:tick-fortressShieldCollapse;
+  const collapse=!intact&&!reduced&&age>=0&&age<shieldCollapseTicks;
+  if(!intact&&!collapse) return;
 
-  const {x,y,rx,ry} = fortressDome(bounds);
-  const phase = reduced ? 0 : tick;
-  const fade = collapse ? 1 - age / 32 : 1;
-  const heightScale = collapse ? .22 + .78 * fade : 1;
-  const height = ry * heightScale;
-  const shimmer = reduced ? .11 : .11 + .025 * Math.sin(phase * .12);
+  const dome=fortressDome(bounds);
+  const {x,y,rx,ry}=dome;
+  const surface=shieldVisualGeometry(dome);
+  const opacity=collapse?(1-age/shieldCollapseTicks)**1.2:1;
+  const shield=fortressStructures().find(part=>part.id==='shield');
+  const instability=1-clamp(fortressHP('shield')/fortressMaxHealth(shield),0,1);
 
   g.save();
-  g.globalAlpha = fade;
-  g.beginPath();
-  for (let i = 0; i <= shieldRoofSegments; i++) {
-    g.lineTo(...shieldDomePoint(shieldGeometry, Math.PI + Math.PI * i / shieldRoofSegments, 1, heightScale));
-  }
-  const fill = g.createLinearGradient(0, y - height, 0, y);
-  fill.addColorStop(0, 'rgba(93,202,255,' + (shimmer + .08) + ')');
-  fill.addColorStop(.5, 'rgba(27,132,236,' + shimmer * .46 + ')');
-  fill.addColorStop(1, 'rgba(60,174,249,' + shimmer + ')');
-  g.fillStyle = fill;
-  g.fill();
-  g.lineWidth = collapse ? 2.8 : 1.8;
-  g.strokeStyle = 'rgba(119,215,255,.70)';
-  g.stroke();
-  g.clip();
-  g.strokeStyle = 'rgba(105,198,255,.15)';
-  g.lineWidth = .8;
-  for (let band = 1; band <= 4; band++) {
-    const fraction = .2 * band + (reduced ? 0 : (phase % 118) / 590);
-    const width = 2 * rx * Math.sqrt(1 - fraction ** 2);
+  if(surface.path)g.clip(surface.path);
+  else {
     g.beginPath();
-    g.ellipse(x, y - height * fraction, width / 2, 7 + band, 0, 0, Math.PI);
-    g.stroke();
+    surface.roof.forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));
+    g.closePath();
+    g.clip();
   }
+  const shade=g.createLinearGradient(0,y-ry,0,y);
+  shade.addColorStop(0,'#2e9be83e');
+  shade.addColorStop(.42,'#123f8213');
+  shade.addColorStop(.76,'#2253a508');
+  shade.addColorStop(1,'#4ac9fa2d');
+  g.globalAlpha=opacity;
+  g.fillStyle=shade;
+  g.fillRect(x-rx,y-ry,2*rx,ry);
+  const ground=g.createLinearGradient(0,y-19,0,y);
+  ground.addColorStop(0,'#2d99f200');
+  ground.addColorStop(.79,'#328de333');
+  ground.addColorStop(1,'#92edff95');
+  g.fillStyle=ground;
+  g.fillRect(x-rx,y-19,2*rx,19);
 
-  if (intact) drawShieldWave(shieldGeometry,tick,reduced);
-  if (!reduced) {
-    for (const ripple of shieldRipples) {
-      const progress = (tick - ripple.tick) / 30;
-      const angle = Math.atan2(Math.min(-1, ripple.y - y) / ry, (ripple.x - x) / rx);
-      const [px,py] = shieldDomePoint(shieldGeometry, angle, .92, heightScale * .92);
-      g.strokeStyle = 'rgba(157,230,255,' + ((1 - progress) * .85) + ')';
-      g.beginPath();
-      g.ellipse(px, py, 5 + progress * 35, 3 + progress * 19, 0, 0, Math.PI * 2);
-      g.stroke();
-    }
+  for(const [width,color] of [[16,'#276add35'],[6,'#3caff76f'],[2,'#a7eaffc4']]) {
+    g.lineWidth=width;
+    g.strokeStyle=color;
+    if(surface.path)g.stroke(surface.path);
+    else g.stroke();
   }
+  drawShieldLattice(surface,tick,opacity,instability,reduced);
+  if(intact&&!reduced) {
+    drawShieldWave(dome,tick,opacity,instability);
+    if(instability>.35) drawShieldWave(dome,tick+85,opacity*instability*.34,instability);
+  }
+  for(const ripple of shieldRipples)drawShieldImpact(dome,surface,ripple,tick,opacity,reduced);
+  if(collapse) drawShieldDischarge(dome,age,opacity);
   g.restore();
 }
 
