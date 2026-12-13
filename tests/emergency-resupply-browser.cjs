@@ -338,6 +338,7 @@ async function exerciseHighHitHazards(page) {
       windWarning=0;
       $('windWarning').hidden=true;
       const target=units[1], x=target.x;
+      target.hp=target.max=300;
       const slot=arsenal(units[0]).findIndex(weapon=>weapon[0]===name);
       impact({x:x-11,y:ground(x)-102,w:0,slot},target);
       const before=target.hp;
