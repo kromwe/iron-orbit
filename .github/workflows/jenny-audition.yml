@@ -26,37 +26,27 @@ jobs:
           python -m piper.download_voices en_GB-jenny_dioco-medium
           mkdir -p audition
           sha256sum en_GB-jenny_dioco-medium.onnx* > audition/model-sha256.txt
+          cp en_GB-jenny_dioco-medium.onnx.json audition/model-config.json
+          python -m pip freeze > audition/engine-versions.txt
           python - <<'PY'
-          import wave
-          from piper import PiperVoice, SynthesisConfig
-          voice = PiperVoice.load("en_GB-jenny_dioco-medium.onnx")
-          text = "Onboard computer online. All systems ready. Gravity zero point eight G. Wind twenty-six kilometers per hour, moving left. Warning. Critical armour. Orbital strike authorized."
-          with wave.open("audition/Jenny-dry.wav", "wb") as out:
-              voice.synthesize_wav(text, out, syn_config=SynthesisConfig(length_scale=1/0.95))
-          with wave.open("audition/Jenny-B2-dry.wav", "wb") as out:
-              voice.synthesize_wav(text.replace("G.", "gee."), out, syn_config=SynthesisConfig(length_scale=1.0))
+          import wave, json
+          from piper import PiperVoice
+          model = "en_GB-jenny_dioco-medium.onnx"
+          config = json.load(open(model + ".json"))
+          print("Model phonemizer:", config.get("espeak"), config.get("phoneme_type"))
+          voice = PiperVoice.load(model)
+          text = "Onboard computer online. All systems ready. Gravity zero point eight G. Wind twenty-six kilometres per hour, moving left. Warning. Critical armour. Orbital strike authorised."
+          with wave.open("audition/Jenny-B3-A-default.wav", "wb") as out:
+              voice.synthesize_wav(text, out)
+          with wave.open("audition/Jenny-rainbow-default.wav", "wb") as out:
+              voice.synthesize_wav("A rainbow is a meteorological phenomenon that is caused by reflection, refraction and dispersion of light in water droplets.", out)
           PY
-          ffmpeg -hide_banner -y -i audition/Jenny-dry.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-Profile-B.wav
-          ffmpeg -hide_banner -y -i audition/Jenny-B2-dry.wav -af "highpass=f=110,equalizer=f=2400:t=q:w=2:g=2.5,tremolo=f=42:d=0.18,aecho=0.9:0.95:13|29:0.14|0.07,acompressor=threshold=0.125:ratio=2.5:attack=10:release=90,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-Profile-B2.wav
-          for candidate in en_US-lessac-medium en_US-amy-medium; do
-            python -m piper.download_voices "$candidate"
-            sha256sum "$candidate".onnx* >> audition/model-sha256.txt
-            python - "$candidate" <<'PY'
-          import sys, wave
-          from piper import PiperVoice, SynthesisConfig
-          candidate = sys.argv[1]
-          voice = PiperVoice.load(candidate + ".onnx")
-          text = "Onboard computer online. All systems ready. Gravity zero point eight gee. Wind twenty-six kilometers per hour, moving left. Warning. Critical armor. Orbital strike authorized."
-          with wave.open("audition/" + candidate + "-dry.wav", "wb") as out:
-              voice.synthesize_wav(text, out, syn_config=SynthesisConfig(length_scale=1.0))
-          PY
-          ffmpeg -hide_banner -y -i "audition/$candidate-dry.wav" -af "highpass=f=110,equalizer=f=2400:t=q:w=2:g=2.5,tremolo=f=42:d=0.18,aecho=0.9:0.95:13|29:0.14|0.07,acompressor=threshold=0.125:ratio=2.5:attack=10:release=90,alimiter=limit=0.89" -c:a pcm_s16le "audition/$candidate-B2.wav"
-          done
-          ffprobe -v error -show_streams audition/Jenny-Profile-B.wav
-          ffprobe -v error -show_streams audition/Jenny-Profile-B2.wav
+          ffmpeg -hide_banner -y -i audition/Jenny-B3-A-default.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-B3-B-moderate.wav
+          ffmpeg -hide_banner -y -i audition/Jenny-B3-A-default.wav -af "highpass=f=110,equalizer=f=2400:t=q:w=2:g=2.5,tremolo=f=42:d=0.18,aecho=0.9:0.95:13|29:0.14|0.07,acompressor=threshold=0.125:ratio=2.5:attack=10:release=90,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-B3-C-strong.wav
+          for f in audition/*.wav; do ffprobe -v error -show_streams "$f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Neutral-female-voice-audition
+          name: Jenny-B3-default-comparison
           path: audition/
           retention-days: 14
