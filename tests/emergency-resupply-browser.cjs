@@ -242,15 +242,19 @@ async function exerciseScavenger(page) {
     fs.writeFileSync(path.join(output,name+'.png'),Buffer.from((await frame.jsonValue()).split(',')[1],'base64'));
   };
   await capture('outbound','scavenger-curved-flight');
-  // Pass the second pilot's turn with a real shot aimed safely out of bounds.
+  // Pass the second pilot's turn with a real shot into unoccupied ground.
   await page.waitForFunction(()=>turn===2&&!busy);
   assert.ok(await page.evaluate(()=>{
     const unit=units[2], [min,max]=aimRange(unit);
     const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
-    for(let angle=min;angle<85;angle+=2)if(predictAIContact(state,angle,60).kind==='exit'){
-      adjustAim('angle',angle);
-      adjustAim('power',60);
-      return true;
+    for(let angle=max;angle>=min;angle-=2){
+      for(let power=40;power<=85;power+=3){
+        const contact=predictAIContact(state,angle,power);
+        if(contact.kind!=='terrain'||contact.x<280||contact.x>850)continue;
+        adjustAim('angle',angle);
+        adjustAim('power',power);
+        return true;
+      }
     }
     return false;
   }));
