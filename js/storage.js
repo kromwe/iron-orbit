@@ -78,6 +78,11 @@ function validCheckpoint(state) {
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
     validAmmoUpgrades(unit) &&
+    (unit.equipment===undefined || (unit===state.units[0] && unit.equipment &&
+      Number.isInteger(unit.equipment.shield) && unit.equipment.shield>=0 && unit.equipment.shield<=equipmentConfig.shield.capacity)) &&
+    (unit.energyShield===undefined || (unit===state.units[0] && !unit.ai && unit.hp>0 && unit.equipment &&
+      Number.isInteger(unit.energyShield?.step) && unit.energyShield.step>=0 &&
+      unit.energyShield.step<equipmentConfig.shield.absorption.length)) &&
     (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
     (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
@@ -112,6 +117,7 @@ function applyCheckpoint({state, raw, error}) {
       campaign = null;
     }
   }
+  units[0].equipment ??= {shield:equipmentConfig.shield.start};
   if (campaign) campaign.combatProfile = battleProfile;
   // Older checkpoints may lack the fifth slot. Use its current starting capacity.
   for (const unit of units) {

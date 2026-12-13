@@ -106,7 +106,7 @@ function animateTitleBattles() {
   const surface = title.querySelector('.title-surface');
   const bursts = [...surface.children];
   const random = (min, max) => min + Math.random() * (max - min);
-  const surfaceTop = x => 32.5 + .056 * x + .00094 * x * x;
+  const surfaceTop = x => 32.5 + .056 * x + .00095 * x * x;
 
   function strike() {
     if (title.hidden) return;

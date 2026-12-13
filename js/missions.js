@@ -134,8 +134,14 @@ function settleFortressAttack() {
   if (!missionState.commandUnlocked && commandThresholdReached()) {
     missionState.commandUnlocked = true;
     missionEvents.add(commandVulnerableEvent);
+    if(typeof combatComputer!=='undefined'){
+      combatComputer.discard('tactical:fortress-protected');
+      combatComputer.tactical('fortress-vulnerable','Enemy command center vulnerable.',4);
+    }
   } else if (!missionState.commandUnlocked && protectedHitPending && !missionState.armorNoticeSeen) {
     missionState.armorNoticeSeen = true;
+    if(typeof combatComputer!=='undefined')combatComputer.tactical('fortress-protected',
+      'Command center protected. Neutralize enemy defenses first.',3);
     queueTacticalInfo('TARGET PROTECTED', armorBlockedMessage, '#ffb477', '◇');
   }
   protectedHitPending = false;
@@ -259,6 +265,20 @@ function recordFortressDestruction(ids, shieldLost) {
     command:'COMMAND CENTER DESTROYED · Fortress objective complete.'
   };
   for (const id of ids) missionEvents.add(lines[id]);
+  if(typeof combatComputer==='undefined')return;
+  const calls={shield:'Enemy shields offline.',power:'Enemy firepower reduced.',radar:'Enemy targeting accuracy reduced.'};
+  for(const id of ['shield','power','radar']){
+    if(ids.includes(id))combatComputer.tactical('fortress-'+id,calls[id],id==='shield'?4:3);
+  }
+  const guns=fortressStructures().filter(part=>part.attack);
+  const destroyed=guns.filter(part=>ids.includes(part.id));
+  if(!destroyed.length)return;
+  if(guns.some(part=>fortressHP(part.id)>0)){
+    for(const part of destroyed)combatComputer.tactical('fortress-gun-'+part.id,'Enemy firepower weakened.');
+  }else{
+    combatComputer.discard('tactical:fortress-gun-');
+    combatComputer.tactical('fortress-weapons-offline','Enemy weapons offline.',4);
+  }
 }
 
 function fortressAdjustedDamage(part, amount, shielded) {

@@ -358,12 +358,74 @@ async function exerciseHighHitHazards(page) {
 }
 
 
+async function exerciseEquipment(page,size) {
+  const card=page.locator('#equipmentCard');
+  const dialog=page.locator('#equipmentInventory');
+  const capture=label=>page.screenshot({path:path.join(output,label+'-'+size.width+'x'+size.height+'.png')});
+  const bounds=await page.locator('#weaponCards').evaluate(strip=>({
+    width:strip.clientWidth,scroll:strip.scrollWidth,
+    cards:[...strip.querySelectorAll('button')].map(el=>el.getBoundingClientRect().toJSON())
+  }));
+  assert.equal(bounds.cards.length,6);
+  assert.equal(bounds.scroll,bounds.width);
+  const height=await page.locator('#c').evaluate(canvas=>canvas.getBoundingClientRect().height);
+  for(const rect of bounds.cards)assert.ok(rect.left>=0&&rect.right<=size.width+.01&&rect.bottom<=size.height+.01);
+  await capture('equipment-card-fortress');
+  if(size.width===1112)await card.tap();
+  else await card.click();
+  assert.ok(await dialog.isVisible());
+  await page.locator('.equipment-item').tap();
+  await capture('equipment-inventory');
+  await page.locator('#equipmentCancel').click();
+  await dialog.waitFor({state:'hidden'});
+  if(size.width===1280){
+    await page.evaluate(()=>{
+      window.equipmentPad=Array.from({length:17},()=>({pressed:false,value:0}));
+      navigator.getGamepads=()=>[{id:'Equipment test pad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:equipmentPad}];
+    });
+    const press=(button,pressed)=>page.evaluate(([button,pressed])=>{
+      equipmentPad[button]={pressed,value:Number(pressed)};
+    },[button,pressed]);
+    await page.waitForFunction(()=>controllerOrdnanceMode);
+    await page.waitForTimeout(90);
+    await press(4,true);
+    await dialog.waitFor({state:'visible'});
+    await press(4,false);
+    await page.waitForTimeout(90);
+    await press(1,true);
+    await dialog.waitFor({state:'hidden'});
+    await press(1,false);
+    await page.waitForTimeout(90);
+    await press(4,true);
+    await dialog.waitFor({state:'visible'});
+    await press(4,false);
+    await page.waitForTimeout(90);
+    await press(0,true);
+    await dialog.waitFor({state:'hidden'});
+    await page.waitForTimeout(150);
+    assert.deepEqual(await page.evaluate(()=>[equipmentQuantity(units[0],'shield'),shieldAbsorption(units[0]),busy,shots.length,+$('weapon').value]),[0,1,false,0,0]);
+    await press(0,false);
+    await page.evaluate(()=>{delete navigator.getGamepads;});
+  }else{
+    await card.tap();
+    await page.locator('#equipmentActivate').tap();
+    await dialog.waitFor({state:'hidden'});
+  }
+  assert.equal(await page.locator('#c').evaluate(canvas=>canvas.getBoundingClientRect().height),height);
+  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1);
+  await capture('energy-shield-active-hud');
+  await page.evaluate(()=>{advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);});
+  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
+  await capture('energy-shield-weakened-hud');
+  await page.evaluate(()=>advanceEnergyShield(units[0],true));
+}
+
 async function exerciseOfflineVoice(page, size) {
   await page.locator('#settingsSetup').click();
   const voice=page.locator('#combatVoiceEnabled');
   const slider=page.locator('#combatVoiceVolume');
   assert.ok(await voice.isVisible());
-  assert.equal(await slider.inputValue(),'50');
+  assert.equal(await slider.inputValue(),'40');
   const bounds=await slider.boundingBox();
   assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height);
   await slider.fill('42');
@@ -458,6 +520,7 @@ async function exerciseOfflineVoice(page, size) {
         assert.ok(await page.evaluate(()=>missionState.layoutOrder?.length===7 && fortressStructures()[0].attack && missionState.shield.ry>0));
         await page.screenshot({path:path.join(output,'randomized-fortress-dome.png')});
       }
+      if((size.width===1280&&size.height===800)||size.width>=1112)await exerciseEquipment(page,size);
       const fixture=await page.evaluate(()=>{
         const unit=units[0], x=clamp(unit.x+(unit.x<W/2?68:-68),52,W-52), floor=ground(x);
         return {x,floor, W};

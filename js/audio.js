@@ -5,10 +5,10 @@ let audio;
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.15.9.2',
-  lunar:'./assets/audio/lunar.wav?v=2.15.9.2',
-  urban:'./assets/audio/urban.wav?v=2.15.9.2',
-  volcanic:'./assets/audio/volcanic.wav?v=2.15.9.2',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.15.10',
+  lunar:'./assets/audio/lunar.wav?v=2.15.10',
+  urban:'./assets/audio/urban.wav?v=2.15.10',
+  volcanic:'./assets/audio/volcanic.wav?v=2.15.10',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {lunar:'lunar', urban:'urban', volcanic:'volcanic'};
@@ -266,6 +266,26 @@ function playTacticalCue(kind) {
     oscillator.start(start);
     oscillator.stop(start + .12);
     oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+  }
+}
+
+const shieldCuePitches={activate:[330,495,740],impact:[510,245],offline:[360,240,115]};
+function playEnergyShieldCue(event) {
+  const pitches=shieldCuePitches[event];
+  if(!audio||audio.state!=='running')return;
+  for(const [i,pitch] of pitches.entries()){
+    const at=audio.currentTime+i*.066,osc=audio.createOscillator(),level=audio.createGain();
+    osc.type=event==='impact'?'triangle':'sine';
+    osc.frequency.setValueAtTime(pitch,at);
+    osc.frequency.exponentialRampToValueAtTime(pitch*(event==='activate'?1.42:.54),at+.12);
+    level.gain.setValueAtTime(.0001,at);
+    level.gain.exponentialRampToValueAtTime(.034,at+.014);
+    level.gain.exponentialRampToValueAtTime(.0001,at+.14);
+    osc.connect(level);
+    level.connect(audio.destination);
+    osc.start(at);
+    osc.stop(at+.14);
+    osc.onended=()=>{osc.disconnect();level.disconnect();};
   }
 }
 

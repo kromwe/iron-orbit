@@ -1,5 +1,11 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.10 · Build 0095
+
+- Added a tactical equipment bay, consumable energy shields and Scavenger shield recovery.
+- Limited early Arcade enemy chassis and added fortress intelligence to the offline Kristin voice. New voice settings default to 40%.
+
+
 ## v2.15.9.2 · BUILD 0094
 
 - Replaced the onboard formant voice with local recordings of the approved Kristin B3-B Moderate profile.

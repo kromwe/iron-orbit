@@ -4,7 +4,7 @@ const kristinVoiceRoot='./assets/audio/kristin/';
 
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
-  const settings={enabled:true,volume:50};
+  const settings={enabled:true,volume:40};
   let volumeCustomized=false;
   try {
     const saved=JSON.parse(localStorage.getItem(preferenceKey));
@@ -111,6 +111,26 @@ const combatComputer=(()=>{
     queue.sort((a,b)=>b.priority-a.priority);
   }
 
+  function discard(prefix) {
+    for(let i=queue.length-1;i>=0;i--)if(queue[i].key.startsWith(prefix))queue.splice(i,1);
+    if(current?.key.startsWith(prefix)){
+      stopSource(false);
+      current=null;
+      offset=0;
+    }
+  }
+
+  function shield(text,offline=false) {
+    const key='player-shield';
+    discard(key);
+    seen.delete(key);
+    announce(key,text,offline?5:3);
+  }
+
+  function tactical(event,text,priority=3) {
+    announce('tactical:'+event,text,priority);
+  }
+
   function tick() {
     if(paused||document.hidden||audio?.state!=='running'){
       if(source)stopSource(true);
@@ -168,7 +188,7 @@ const combatComputer=(()=>{
     const hostiles=missionState?.type==='fortress'
       ? fortressStructures().filter(part=>part.attack&&fortressHP(part.id)>0).length
       : units.slice(1).filter(unit=>unit.hp>0).length;
-    announce('deployment','Onboard computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
+    announce('deployment','Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
       (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+number(hostiles)+' hostile units detected.');
   }
 
@@ -184,10 +204,12 @@ const combatComputer=(()=>{
     announce('failure-'+units.indexOf(unit),[...new Set(spoken)].map(name=>name+' offline.').join(' '),4);
   }
 
-  function battleEnd(won) {
+  function battleEnd(won, fortress) {
+    discard('player-shield');
+    if(won&&fortress)discard('tactical:');
     // Drop outdated conditions while leaving valid recovery updates available.
     for(let i=queue.length-1;i>=0;i--)if(queue[i].priority<3)queue.splice(i,1);
-    announce('result',won?'Mission victory.':'Mission defeat.',5);
+    announce('result',won?(fortress?'Enemy fortress neutralized.':'Mission victory.'):'Mission defeat.',5);
   }
 
   function cargo(unit,reward) {
@@ -198,12 +220,13 @@ const combatComputer=(()=>{
     if(reward.systems)details.push('Electronics recovered.');
     if(reward.beacon)details.push('Emergency refit beacon recovered.');
     if(reward.upgrade)details.push('Capacity upgrade recovered.');
+    if(reward.shield)details.push('Energy shield recovered.');
     announce('salvage-'+units.indexOf(unit),details.join(' ')||'No useful salvage recovered.',2);
     // Two distinct expeditions can deliver the same cargo.
     seen.delete('salvage-'+units.indexOf(unit));
   }
 
-  return {announce,clear,tick,deploy,hit,failures,battleEnd,cargo,
+  return {announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);
       seen.delete('orbital-'+index);

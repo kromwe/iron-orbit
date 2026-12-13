@@ -30,6 +30,11 @@ $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new 
 let combatRound=1;
 let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='campaign',biome='Highlands',token=0,notice='';
 
+function randomEnemyChassis(arcadeBattle) {
+  const pool = arcadeBattle >= 1 && arcadeBattle <= 3 ? [0,1,3,4] : [0,1,2,3,4,5];
+  return pool[Math.floor(rnd(0,pool.length))];
+}
+
 function start(advance = false, selectedMode = $('mode').value) {
   resetOrbital();
   battleEnding = null;
@@ -57,7 +62,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if (missionState) count = 1;
   else if (mode === 'campaign' || isArcade) count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
   for (let i = 0; i < count; i++) {
-    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : Math.floor(rnd(0, 6));
+    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : randomEnemyChassis(isArcade ? round : 0);
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const baseHealth = chassisMaxHealth(t, battleProfile);
     const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
@@ -66,6 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
+      ...(i===0 ? {equipment:{shield:advance ? equipmentQuantity(old,'shield') : equipmentConfig.shield.start}} : {}),
       ammoUpgrades:advance && i===0 ? {...old.ammoUpgrades} : {},
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });

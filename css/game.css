@@ -1022,8 +1022,8 @@ body:has(#match:not([hidden])) main{padding:0}
 }
 #match:has(#result:not([hidden])) #inputDiagnostics{visibility:hidden}
 
-/* Five ordnance slots and one blank mounting bay for future equipment. */
-#match #weaponCards {grid-template-columns:repeat(5,minmax(0,1fr))}
+/* Five ordnance slots and the tactical equipment bay. */
+#match #weaponCards {grid-template-columns:repeat(6,minmax(0,1fr))}
 #match #weaponCards .weaponCard {
   width:100%;padding:4px 5px;grid-template-columns:30px minmax(0,1fr) auto;
   grid-template-rows:minmax(0,1fr) auto;column-gap:4px;row-gap:2px;
@@ -1041,7 +1041,7 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #weaponCards .weaponCard[data-availability]:not([data-availability="available"]) small {display:none}
 #match #weaponCards .weaponCard[data-availability]:not([data-availability="available"]) b {grid-column:1/-1}
 @media (max-width:950px) {
-  #match #weaponCards {grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(44px,1fr);overflow:visible}
+  #match #weaponCards {grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(44px,1fr);overflow:visible}
 }
 @media (min-width:480px) and (max-width:620px) {
   #match #weaponCards {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr))}
@@ -1096,3 +1096,18 @@ body:has(#match:not([hidden])) main{padding:0}
 
 .resupply-gamepad {display:none}
 .controller-connected .resupply-gamepad {display:inline}
+
+#match #weaponCards .equipment-card {border-color:#3a8496;background:linear-gradient(160deg,#213a48,#0a1621);color:#acf2ff}
+#match #weaponCards .equipment-card svg {width:24px;height:24px;grid-column:1;grid-row:1;fill:#255c6b66;stroke:#80e6fc;stroke-width:1.5}
+#match #weaponCards .equipment-card strong {grid-column:2/-1}
+#equipmentInventory {box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);padding:18px;color:#daf5ff;background:linear-gradient(145deg,#192f40,#080f19 76%);border:1px solid #54899d;border-radius:0;box-shadow:0 0 0 4px #102332,0 14px 50px #000c}
+#equipmentInventory::backdrop {background:#030a13bb}
+#equipmentInventory header {border-left:3px solid #51d2eb;padding-left:12px;margin-bottom:14px}
+#equipmentInventory header p {margin:0;letter-spacing:.17em;color:#89dff0;font:700 11px monospace}
+#equipmentInventory h2 {margin:3px 0;font-size:20px;letter-spacing:.1em}
+#equipmentInventory .equipment-item {width:100%;display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;text-align:left;background:#0e202e;border:1px solid #527888;color:#d5f8ff;padding:9px 12px}
+#equipmentInventory .equipment-item[aria-pressed="true"] {border-color:#edbd7c;box-shadow:inset 0 0 12px #e3a64726}
+#equipmentInventory svg {width:27px;fill:#285466;stroke:#8ceeff;stroke-width:1.5}
+#equipmentInventory footer {display:flex;justify-content:end;gap:8px}
+#equipmentInventory footer button {min-height:42px;padding:6px 14px}
+#equipmentDescription {line-height:1.45}
