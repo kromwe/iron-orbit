@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.2.4 · BUILD 0088
+
+- Reversed the fortress shield surface curvature so the sweep bows outward.
+
 ## v2.15.6.2.3 · BUILD 0087
 
 - Added a projected fortress shield sweep and lattice, localized shell-contact lighting and a clipped collapse discharge.
