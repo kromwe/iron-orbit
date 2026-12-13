@@ -185,11 +185,9 @@ const combatComputer=(()=>{
     clear();
     const environment=environmentDefinitions[biome];
     const sector=environment.sector.toLowerCase().replace(' iv',' four').replace(' ix',' nine').replace('-7',' seven');
-    const hostiles=missionState?.type==='fortress'
-      ? fortressStructures().filter(part=>part.attack&&fortressHP(part.id)>0).length
-      : units.slice(1).filter(unit=>unit.hp>0).length;
+    const hostileReport=isEmergencyResupplyBattle()?'': ' '+number(units.slice(1).filter(unit=>unit.hp>0).length)+' hostile units detected.';
     announce('deployment','Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
-      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+number(hostiles)+' hostile units detected.');
+      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+hostileReport);
   }
 
   function hit(unit,previous) {

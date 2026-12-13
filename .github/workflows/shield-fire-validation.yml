@@ -1,0 +1,44 @@
+name: Shield and FIRE hotfix validation
+on:
+  push:
+    branches: [fix/v2.15.10.1-shield-fire]
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          node tests/tactical-equipment.cjs
+          node tools/dev.cjs test controller
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs integrity
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Isolated browser validation
+        env:
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-hotfix-evidence
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: hotfix-browser-evidence
+          path: ${{ runner.temp }}/iron-orbit-hotfix-evidence/
+      - name: Publish validated release digests
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh validated hotfix release digests"
+            git push origin HEAD:fix/v2.15.10.1-shield-fire
+          fi

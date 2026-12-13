@@ -39,8 +39,16 @@ player.equipment.shield=1;
 assert.ok(activateEquipment(player,'shield'));
 advanceEnergyShield(player,false);
 advanceEnergyShield(player,true);
+assert.equal(shieldAbsorption(player),.75);
+advanceEnergyShield(player,false);
+advanceEnergyShield(player,true);
+assert.equal(shieldAbsorption(player),.50);
+advanceEnergyShield(player,false);
+advanceEnergyShield(player,true);
+assert.equal(shieldAbsorption(player),.25);
+advanceEnergyShield(player,false);
 assert.equal(shieldAbsorption(player),0);
-assert.equal(spoken.filter(([line])=>line==='Shield strength at fifty percent.').length,1);
+assert.equal(spoken.filter(([line])=>line==='Shield strength at fifty percent.').length,2);
 assert.equal(shieldAdjustedDamage(enemy,40,400,200),40);
 
 for(let round=0;round<=4;round++){
@@ -62,3 +70,23 @@ for(const phrase of ['Enemy shields offline.','Enemy firepower reduced.','Enemy 
 assert.ok(invalidations.includes('tactical:fortress-gun-'));
 `,context);
 console.log('Equipment consumption, player-only shielding, stable salvo absorption, expiration, Arcade pools and fortress destruction calls passed.');
+
+// Verify the actual cinematic selector without initializing the combat UI.
+const ui=read('ui');
+const cinematicContext=vm.createContext({assert});
+vm.runInContext(ui.slice(ui.indexOf('function cinematicDefeatedMechs'),ui.indexOf('function finish(')),cinematicContext);
+vm.runInContext(`
+  const player={hp:100}, oldWreck={hp:0,ai:true}, first={hp:0,ai:true}, last={hp:0,ai:true};
+  const units=[player,oldWreck,last,first];
+  const defeatedThisAttack=new Set([first,last]);
+  let mode='campaign', boss=false;
+  const isEmergencyResupplyBattle=()=>boss;
+  assert.deepEqual(cinematicDefeatedMechs([player]),[last]);
+  mode='arcade';
+  assert.deepEqual(cinematicDefeatedMechs([player]),[last]);
+  boss=true;
+  assert.deepEqual(cinematicDefeatedMechs([player]),[oldWreck,last,first]);
+  boss=false; player.hp=0;
+  assert.deepEqual(cinematicDefeatedMechs([]),[player]);
+`,cinematicContext);
+console.log('Final enemy cinematic selection and unchanged boss/defeat behavior passed.');

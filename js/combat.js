@@ -167,10 +167,10 @@ function activateEquipment(unit, id) {
 }
 
 function advanceEnergyShield(unit, playerTurn) {
-  if (!unit?.energyShield) return;
+  if (!unit?.energyShield || playerTurn) return;
   const lines = ['','Shield strength at seventy-five percent.','Shield strength at fifty percent.',
     'Shield strength at twenty-five percent.'];
-  if (!playerTurn && ++unit.energyShield.step < equipmentConfig.shield.absorption.length) {
+  if (++unit.energyShield.step < equipmentConfig.shield.absorption.length) {
     if(typeof combatComputer!=='undefined')combatComputer.shield(lines[unit.energyShield.step]);
     return;
   }
