@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.9.2 · BUILD 0094
+
+- Replaced the onboard formant voice with local recordings of the approved Kristin B3-B Moderate profile.
+
 ## v2.15.9.1 · BUILD 0093
 
 - Refined onboard voice prosody and softened its sound. Lowered the default voice volume to 50% and eased soundtrack ducking.
