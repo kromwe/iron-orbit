@@ -203,6 +203,10 @@ function cinematicDefeatedMechs(alive) {
   if (mode === 'local' && !alive.some(unit => !unit.ai)) {
     return [...defeatedThisAttack].filter(unit => !unit.ai);
   }
+  if ((mode === 'campaign' || mode === 'arcade') && !isEmergencyResupplyBattle()) {
+    // Set insertion order records actual destruction order, including simultaneous salvos.
+    return [...defeatedThisAttack].filter(unit => unit !== units[0] && unit.hp <= 0).slice(-1);
+  }
   return units.filter(unit => unit.hp <= 0);
 }
 
