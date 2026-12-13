@@ -175,7 +175,7 @@ async function launch(home, label, check) {
       await click('#weaponCards [data-weapon-slot="1"]');
       assert.equal(await evalIn(`$('weapon').value==='1' &&
         document.querySelector('#weaponCards [data-weapon-slot="1"]').getAttribute('aria-pressed')==='true' &&
-        document.activeElement===$('c') && $('weaponIntel').hidden`),true,'Mouse selects and highlights weapon, then focuses battlefield');
+        document.activeElement===$('c') && !$('weaponIntel')`),true,'Mouse selects and highlights weapon, then focuses battlefield');
       await click('#weaponCards [data-weapon-slot="0"]');
       assert.equal(await evalIn("$('weapon').value"),'0');
       await evalIn("smokePad.buttons[3].pressed=true");
