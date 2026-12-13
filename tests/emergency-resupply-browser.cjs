@@ -200,6 +200,62 @@ async function exerciseFortressCombat(page, targetId) {
   }
 }
 
+async function exerciseScavenger(page) {
+  await page.evaluate(()=>{
+    $('count').value='3';
+    localConfig(true);
+    $('localAI2').checked=true;
+    deploy(false,'local');
+    // Deterministic rewards and a one-hit wreck, with damage resolved by a real shot.
+    salvageRandom=()=>.01;
+    scavengerBeaconRandom=()=>.01;
+    units[0].hp=Math.floor(units[0].max*.6);
+    units[0].ammo[1]=0;
+    units[1].hp=1;
+    sync();
+  });
+  await page.waitForFunction(()=>!windWarning&&!busy&&turn===0);
+  const aim=await page.evaluate(()=>{
+    const unit=units[0], [min,max]=aimRange(unit);
+    const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
+    for(let angle=min;angle<=max;angle+=2){
+      for(let power=25;power<=100;power++){
+        if(predictAIContact(state,angle,power).unit===units[1]){
+          adjustAim('angle',angle);
+          adjustAim('power',power);
+          return true;
+        }
+      }
+    }
+    return false;
+  });
+  assert.ok(aim,'Rail Mortar has a live trajectory to the salvage target');
+  await page.locator('#fire').click();
+  const capture=async (stage,name)=>{
+    const frame=await page.waitForFunction(stage=>{
+      const expedition=scavengerQueue[0];
+      if(!expedition || scavengerPose(expedition,false)?.stage!==stage)return null;
+      return C.toDataURL();
+    },stage,{timeout:15000});
+    fs.writeFileSync(path.join(output,name+'.png'),Buffer.from((await frame.jsonValue()).split(',')[1],'base64'));
+  };
+  await capture('outbound','scavenger-curved-flight');
+  await capture('scan','scavenger-wreck-scan');
+  await page.waitForFunction(()=>scavengerQueue[0]?.route[0].cargo?.beacon===true&&
+    activeLogistics.some(info=>info.title==='RARE SALVAGE RECOVERED'));
+  assert.equal(await page.evaluate(()=>scavengerPose(scavengerQueue[0],false).stage),'inbound');
+  assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],emergencyResupply.beaconAcquired]),[0,false]);
+  await page.screenshot({path:path.join(output,'scavenger-beacon-discovery.png')});
+  await capture('dock','scavenger-docking');
+  await page.waitForFunction(()=>emergencyResupply.beaconAcquired && emergencyResupply.state==='available' && turn===0 && !busy);
+  assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],scavengerQueue.length,
+    [...activeLogistics,...logisticsQueue].filter(info=>info.title==='RARE SALVAGE RECOVERED').length]),[1,0,1]);
+  await page.screenshot({path:path.join(output,'beacon-resupply-available.png')});
+  await page.locator('#resupplyAction').click();
+  assert.equal(await page.evaluate(()=>emergencyResupply.state),'en-route');
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -326,6 +382,7 @@ async function exerciseFortressCombat(page, targetId) {
           await page.screenshot({path:path.join(output,name+'-vacuum-1280x800.png')});
         }
       }
+      if(size.width===1280&&size.height===800)await exerciseScavenger(page);
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');

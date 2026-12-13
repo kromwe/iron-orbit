@@ -11,7 +11,7 @@ const emergencyResupplyStates = Object.freeze([
 function makeSupply() { return {state:'waiting',delay:0,x:0,y:0,dir:1,passes:0}; }
 function makeEmergencyResupply() {
   return {state:'unavailable',authorized:false,consumed:false,cancelled:false,
-    landingRepairApplied:false,availabilityNoticeSeen:false,travelRounds:0,remainingRounds:0,transportTicks:0,serviceTicks:0,
+    landingRepairApplied:false,availabilityNoticeSeen:false,beaconAcquired:false,travelRounds:0,remainingRounds:0,transportTicks:0,serviceTicks:0,
     transportX:0,transportStartX:0,transportTargetX:0,transportDir:1,podX:0,podY:0,recovered:null};
 }
 
@@ -23,7 +23,7 @@ function isEmergencyResupplyBattle() {
 
 function emergencyResupplyEligible() {
   const player = units[0];
-  return isEmergencyResupplyBattle() && player?.hp > 0 && player.max > 0 && player.hp / player.max <= .60;
+  return (isEmergencyResupplyBattle() || emergencyResupply?.beaconAcquired === true) && player?.hp > 0 && player.max > 0 && player.hp / player.max <= .60;
 }
 
 function updateEmergencyResupplyAvailability() {
@@ -54,7 +54,7 @@ function canAuthorizeEmergencyResupply() {
   updateEmergencyResupplyAvailability();
   return emergencyResupply.state === 'available' && emergencyResupplyEligible() &&
     !emergencyResupply.authorized && !emergencyResupply.consumed && !paused && !busy &&
-    !windWarning && !over && !orbitalAim && units[turn]?.hp > 0 && !units[turn]?.ai;
+    !windWarning && !over && !orbitalAim && units[turn] === units[0] && !units[0].ai;
 }
 
 function authorizeEmergencyResupply() {
@@ -158,6 +158,7 @@ function cancelEmergencyResupplyForBattleEnd() {
 
 function validEmergencyResupply(saved) {
   if (!saved || !emergencyResupplyStates.includes(saved.state) ||
+      (saved.beaconAcquired !== undefined && typeof saved.beaconAcquired !== 'boolean') ||
       (saved.availabilityNoticeSeen !== undefined && typeof saved.availabilityNoticeSeen !== 'boolean') ||
       (saved.landingRepairApplied !== undefined && typeof saved.landingRepairApplied !== 'boolean') ||
       !['authorized','consumed','cancelled'].every(key=>typeof saved[key]==='boolean') ||

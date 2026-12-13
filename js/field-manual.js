@@ -120,12 +120,12 @@ const fieldManualSections = [
     `Below full armour there is light wear. Damage intensifies at ${[...damageHealthThresholds].reverse().map(ratio => Math.round(ratio * 100) + '%').join(', ')} remaining, with heavier smoke, fire and embers. Repair can move the chassis back to a less damaged stage. At zero armour it stops fighting, loses its overhead display, and becomes a noncolliding wreck that may keep burning.`
   ])],
   ['Emergency Resupply and Repairs', () => manualParagraphs([
-    'Normal battles rely on the R-7 Scavenger. Emergency resupply is available only in boss and fortress battles when player armour is at or below 60%. Explicitly authorize one request per battle from the logistics control in the combat console. Authorization commits the request without consuming a firing turn.',
+    'Normal battles rely on the R-7 Scavenger. Emergency resupply is available in boss and fortress battles, or after the primary pilot docks with an Emergency Refit Beacon, when armour is at or below 60%. Explicitly authorize one request per battle from the logistics control in the combat console. Authorization commits the request without consuming a firing turn.',
     'The ER-81 Field Refit Craft arrives after one or two complete combat rounds. On landing it restores 5% of maximum armour, capped at full armour. It then services your mech for one full combat round. Combat continues throughout. On completion, the existing repair, ammunition and electronic-system rewards apply within current capacities and restrictions, with armour restored to at least 50%. The HUD reports the actual recovery. Pending operation state is preserved in manual checkpoints.'
   ])],
   ['Battlefield Salvage', () => manualParagraphs([
     'After an eligible kill, a surviving human pilot dispatches an R-7 recovery drone. A single attack with multiple kills sends one drone to visit the wrecks in nearest-first order. Salvage chance rises from 80% at full armour toward 100% as armour falls. On a successful roll, the conditional reward is 60% ammunition, 30% one electronic repair, or 10% both.',
-    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, without replacing destroyed mounts. When neither ammunition nor electronics can be recovered, a successful scan restores 5% of maximum armour, capped at the missing amount. The drone works without using a turn and awards salvage when it docks. After the final kill, recovery and the destruction cinematic run together. Victory waits until both are complete and every 4.5-second docking report has exited. Recovery reports appear independently of enemy alerts and diagnostics.',
+    'Ammunition respects normal capacity and cannot refill a destroyed mount or charge Orbital Strike. Repairs can restore targeting, power or communications, without replacing destroyed mounts. When neither ammunition nor electronics can be recovered, a successful scan restores 5% of maximum armour, capped at the missing amount. Each completed scan reports its discoveries or lack of useful salvage, and rewards are delivered only on docking. Successful eligible mid-battle scans have a 5% chance to find a beacon that unlocks one ER-81 request for the current battle. Final-kill salvage contains only useful ammunition. Recovery and the destruction cinematic run together. Victory waits until both are complete and every 4.5-second discovery report has exited. Recovery reports appear independently of enemy alerts and diagnostics.',
     'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds carry forward with the rest of your ammunition.'
   ])],
   ['Fortress Assault', () => manualParagraphs([
@@ -136,7 +136,7 @@ const fieldManualSections = [
   ])],
   ['Tactical Notifications', () => manualParagraphs([
     'The initial Environmental Scan presents gravity and wind before combat. Later wind shifts animate in the wind instrument without blocking play.',
-    'The upper stack reports enemy events. Player faults, resupply and private R-7 reports use separate lower channels. During final recovery, victory waits for the docking reports and the destruction cinematic.'
+    'The upper stack reports enemy events. Player faults, resupply and private R-7 reports use separate lower channels. During final recovery, victory waits for the discovery reports and docking and the destruction cinematic.'
   ])],
   ['Manual Saves and Offline Play', () => manualParagraphs([
     'Pause between shots and select Save Game to create a manual checkpoint. Each save replaces the previous checkpoint. Resume Game returns to the current battle.',

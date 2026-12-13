@@ -584,66 +584,101 @@ function planScavengerRecovery(pilot, wreck, random) {
   return operation;
 }
 
-function recoverSalvageAmmo(unit, {weaponRoll, rounds}) {
-  const weapons = arsenal(unit);
-  const slots = unit.ammo.map((count, slot) => slot > 0 && count < weapons[slot][3] &&
-    !weaponMountOffline(unit, slot) ? slot : 0).filter(Boolean);
+function selectSalvageAmmo(unit, {weaponRoll, rounds}) {
+  const weapons=arsenal(unit);
+  const slots=unit.ammo.map((count,slot)=>slot>0 && count<weapons[slot][3] &&
+    !weaponMountOffline(unit,slot)?slot:0).filter(Boolean);
   if (!slots.length) return null;
-  const slot = slots[Math.floor(weaponRoll * slots.length)];
-  const [name, , , capacity] = weapons[slot];
-  const recovered = Math.min(rounds, capacity - unit.ammo[slot]);
-  unit.ammo[slot] += recovered;
-  return {name, rounds:recovered};
+  const slot=slots[Math.floor(weaponRoll*slots.length)];
+  return {slot,rounds:Math.min(rounds,weapons[slot][3]-unit.ammo[slot])};
 }
 
-function recoverSalvageSystem(unit, {systemRoll}) {
-  const failed = electronicSystems.filter(id => systemOffline(unit, id));
-  if (!failed.length) return null;
-  const [repaired] = repairElectronicSystems(unit, [failed[Math.floor(systemRoll * failed.length)]]);
-  const failures = systemsFailures.get(unit)?.filter(name => name !== repaired);
-  if (failures?.length) systemsFailures.set(unit, failures);
-  else systemsFailures.delete(unit);
-  return repaired.toUpperCase() + ' RESTORED';
+function selectSalvageSystem(unit, {systemRoll}) {
+  const failed=electronicSystems.filter(id=>systemOffline(unit,id));
+  return failed[Math.floor(systemRoll*failed.length)] ?? null;
+}
+
+const beaconSalvageChance = .05;
+const scavengerFlightSeed = new Uint32Array(1);
+scavengerFlightSeed[0]=salvageSeed[0]^0x91b0af35;
+function scavengerFlightRandom() {
+  scavengerFlightSeed[0]=Math.imul(scavengerFlightSeed[0],1664525)+1013904223;
+  return scavengerFlightSeed[0]/2**32;
+}
+function scavengerBeaconRandom() { return scavengerFlightRandom(); }
+
+function canRecoverRefitBeacon(pilot) {
+  return !over && pilot===units[0] && !isEmergencyResupplyBattle() &&
+    !emergencyResupply?.beaconAcquired && !emergencyResupply?.authorized && !emergencyResupply?.consumed;
+}
+
+function applyScavengerCargo(unit,cargo,ammoOnly) {
+  if(!cargo) return;
+  if(cargo.ammo){
+    const {slot,rounds}=cargo.ammo;
+    const capacity=arsenal(unit)[slot]?.[3] ?? 0;
+    if(!weaponMountOffline(unit,slot))unit.ammo[slot]+=Math.max(0,Math.min(rounds,capacity-unit.ammo[slot]));
+  }
+  if(ammoOnly)return;
+  if(cargo.system)repairElectronicSystems(unit,[cargo.system]);
+  unit.hp+=Math.max(0,Math.min(cargo.armour,unit.max-unit.hp));
+}
+
+function discoverScavengerCargo(expedition,index,announce=true) {
+  const operation=expedition.route[index];
+  if (Object.hasOwn(operation,'cargo')) return;
+  const unit=units[expedition.pilot];
+  const projected={...unit,ammo:unit.ammo.slice(),failedSystems:[...(unit.failedSystems??[])]};
+  const ammoOnly=over||expedition.final;
+  for(const stop of expedition.route.slice(0,index))applyScavengerCargo(projected,stop.cargo,ammoOnly);
+
+  const cargo={ammo:null,system:null,armour:0,beacon:false};
+  if(operation.outcome!=='none'){
+    if(ammoOnly||operation.outcome!=='repair')cargo.ammo=selectSalvageAmmo(projected,operation);
+    if(!ammoOnly){
+      if(operation.outcome==='repair'||operation.outcome==='combined'||!cargo.ammo){
+        cargo.system=selectSalvageSystem(projected,operation);
+      }
+      if(!cargo.system&&!cargo.ammo){
+        cargo.ammo=selectSalvageAmmo(projected,operation);
+        if(!cargo.ammo)cargo.armour=Math.max(0,Math.min(projected.max-projected.hp,
+          Math.round(projected.max*scavengerTuning.fallbackArmour)));
+      }
+      cargo.beacon=operation.beaconCandidate===true&&canRecoverRefitBeacon(unit)&&
+        !expedition.route.some(stop=>stop.cargo?.beacon);
+    }
+  }
+  operation.cargo=cargo;
+  if(!announce)return;
+  const details=[];
+  if(cargo.ammo)details.push('+'+cargo.ammo.rounds+' '+arsenal(unit)[cargo.ammo.slot][0]);
+  if(cargo.system)details.push(componentName(unit,cargo.system).toUpperCase()+' REPAIR');
+  if(cargo.armour)details.push('ARMOUR REPAIR · +'+cargo.armour+' ARMOUR');
+  if(cargo.beacon)details.push('EMERGENCY REFIT BEACON');
+  queueTacticalInfo(cargo.beacon?'RARE SALVAGE RECOVERED':details.length?'SALVAGE RECOVERED':'SCAN COMPLETE',
+    details.join('\n')||'No useful salvage recovered.',
+    cargo.beacon?'#ffcf80':details.length?'#91e9a1':'#a8dcff','▣',true,null,'info',unit,
+    {duration:recoveryReportTicks});
 }
 
 function deliverScavengerRecovery(expedition) {
-  const unit = units[expedition.pilot];
-  if (!unit || unit.ai || unit.hp <= 0) return;
-  const ammunition = new Map(), repairs = [];
-  let armourRestored = 0;
-  const ammo = operation => {
-    const reward = recoverSalvageAmmo(unit, operation);
-    if (!reward) return false;
-    const {name, rounds} = reward;
-    ammunition.set(name, (ammunition.get(name) ?? 0) + rounds);
-    return true;
-  };
-  const repair = operation => {
-    const reward = recoverSalvageSystem(unit, operation);
-    if (reward) repairs.push(reward);
-    return !!reward;
-  };
-  for (const operation of expedition.route) {
-    let delivered;
-    if (operation.outcome === 'ammunition') delivered = ammo(operation) || repair(operation);
-    else if (operation.outcome === 'repair') delivered = repair(operation) || ammo(operation);
-    else if (operation.outcome === 'combined') {
-      const suppliedAmmo = ammo(operation);
-      delivered = repair(operation) || suppliedAmmo;
-    } else continue;
-    if (!delivered) {
-      const amount = Math.min(unit.max - unit.hp, Math.round(unit.max * scavengerTuning.fallbackArmour));
-      unit.hp += amount;
-      armourRestored += amount;
+  const unit=units[expedition.pilot];
+  if(!unit||unit.ai||unit.hp<=0)return;
+  const ammoOnly=over||expedition.final;
+  // Legacy saves may already be past the scan without a recorded payload.
+  expedition.route.forEach((_,i)=>discoverScavengerCargo(expedition,i,false));
+  for(const stop of expedition.route){
+    applyScavengerCargo(unit,stop.cargo,ammoOnly);
+    if(!ammoOnly&&stop.cargo.beacon&&canRecoverRefitBeacon(unit)){
+      emergencyResupply.beaconAcquired=true;
+      updateEmergencyResupplyAvailability();
     }
   }
-  if (armourRestored) repairs.push('ARMOUR REPAIR · +' + armourRestored + ' ARMOUR');
-  const detail = [...Array.from(ammunition, ([name, rounds]) => '+' + rounds + ' ' + name), ...repairs].join('\n');
-  if (detail && !over && (unit === units[turn] || unit === orbitalDisplayPilot())) sync();
-  queueTacticalInfo(detail ? 'SALVAGE RECOVERED' : 'SCAN COMPLETE',
-    detail || 'No usable salvage recovered.\nDrone returned safely.',
-    detail ? '#91e9a1' : '#a8dcff', '▣', true, null, 'info', unit,
-    {duration:recoveryReportTicks});
+  const remaining=systemsFailures.get(unit)?.filter(name=>
+    unit.failedSystems?.some(id=>componentName(unit,id)===name));
+  if(remaining?.length)systemsFailures.set(unit,remaining);
+  else systemsFailures.delete(unit);
+  if(!over&&(unit===units[turn]||unit===orbitalDisplayPilot()))sync();
 }
 
 function resolveBattleSalvage(attacker, random = salvageRandom) {
@@ -660,7 +695,13 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
       route.push(planScavengerRecovery(attacker, wreck, random));
       x = wreck.x;
     }
-    if (route.length) scavengerQueue.push({pilot:units.indexOf(attacker), age:0, route});
+    if (route.length) {
+      if(canRecoverRefitBeacon(attacker))for(const stop of route){
+        if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconSalvageChance;
+      }
+      scavengerQueue.push({pilot:units.indexOf(attacker),age:0,route,final:over,
+        flight:{altitude:scavengerFlightRandom(),curve:scavengerFlightRandom()}});
+    }
   }
   defeatedThisAttack.clear();
 }
@@ -676,7 +717,13 @@ function tickScavenger() {
     scavengerQueue.shift();
     return;
   }
-  if (++expedition.age >= scavengerExpeditionDuration(expedition.route)) {
+  expedition.age++;
+  const elapsed=expedition.age-scavengerTiming.launch;
+  if(elapsed>0 && elapsed%scavengerLegTicks===0){
+    const index=elapsed/scavengerLegTicks-1;
+    if(index<expedition.route.length)discoverScavengerCargo(expedition,index);
+  }
+  if (expedition.age >= scavengerExpeditionDuration(expedition.route)) {
     scavengerQueue.shift();
     deliverScavengerRecovery(expedition);
   }
@@ -704,11 +751,25 @@ function restoreScavengerQueue(state) {
           (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome) ||
             !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) break;
       localWrecks.add(wreck);
-      cleanRoute.push({wreck, outcome, ...(outcome === 'none' ? {} : {weaponRoll, rounds, systemRoll})});
+      const cargo=stop.cargo;
+      if(cargo!==undefined && (!cargo || typeof cargo.beacon!=='boolean' ||
+        !Number.isFinite(cargo.armour) || cargo.armour<0 || cargo.armour>Math.round(units[pilot].max*scavengerTuning.fallbackArmour) ||
+        (cargo.system!==null&&!electronicSystems.includes(cargo.system)) ||
+        (cargo.ammo!==null&&(!cargo.ammo||!Number.isInteger(cargo.ammo.slot)||cargo.ammo.slot<1||
+          cargo.ammo.slot>=arsenal(units[pilot]).length||![1,2].includes(cargo.ammo.rounds))))) break;
+      cleanRoute.push({wreck,outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
+        beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
     }
     if (cleanRoute.length !== route.length) continue;
     for (const wreck of localWrecks) usedWrecks.add(wreck);
-    scavengerQueue.push({pilot, age:scavengerQueue.length ? 0 : age, route:cleanRoute});
+    const flight=record.flight;
+    scavengerQueue.push({pilot,age:scavengerQueue.length?0:age,route:cleanRoute,
+      final:record.final===true,
+      flight:odds(flight?.altitude)&&odds(flight?.curve)?{...flight}:{altitude:.5,curve:.5}});
+    const expedition=scavengerQueue.at(-1);
+    cleanRoute.forEach((_,i)=>{
+      if(expedition.age>=scavengerTiming.launch+(i+1)*scavengerLegTicks)discoverScavengerCargo(expedition,i,false);
+    });
   }
 }
 

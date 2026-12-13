@@ -466,49 +466,66 @@ function drawEnvironmentWeather() {
   g.restore();
 }
 
+function scavengerCargoLoaded(stop) {
+  const cargo=stop.cargo;
+  return cargo ? !!(cargo.ammo||cargo.system||cargo.armour||cargo.beacon) : stop.outcome!=='none';
+}
+
 function scavengerPose(expedition, reduced) {
-  const {pilot, route} = expedition;
-  const home = units[pilot].x;
-  const climb = 70;
-  const dockY = ground(home) - 75 * mechScale(units[pilot]);
-  const {launch, outbound, inbound, dock} = scavengerTiming;
-  const first = units[route[0].wreck].x;
-  const between = (from, to, progress) => from + (to - from) * windEase(progress);
-  const hover = x => ground(x) - 77;
-  let age = expedition.age;
-  if (age < launch) {
-    return reduced ? null : {stage:'launch', art:'flight', x:home,
-      y:between(dockY,climb,age/launch), dir:Math.sign(first-home)||1};
+  const {pilot,route,flight={altitude:.5,curve:.5}}=expedition;
+  const home=units[pilot].x;
+  const dockY=ground(home)-75*mechScale(units[pilot]);
+  const {launch,outbound,inbound,dock}=scavengerTiming;
+  const hover=x=>ground(x)-77;
+  const launchY=dockY-45;
+  const approachY=dockY-22;
+  const smooth=t=>t*t*(3-2*t);
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const travel=(stage,art,from,to,startY,endY,t,returning=false)=>{
+    const dir=Math.sign(to-from)||1;
+    const ease=smooth(t);
+    const x=lerp(from,to,ease);
+    const spread=Math.min(160,Math.abs(to-from)*.55);
+    const arc=(spread+26*flight.altitude)*(returning ? .76 : 1);
+    const curve=1+(flight.curve-.5)*.6*(2*t-1);
+    const lift=Math.sin(Math.PI*t)**2*arc*curve;
+    const ceiling=Math.min(ground(x-18),ground(x),ground(x+18))-45;
+    const y=Math.max(36,Math.min(lerp(startY,endY,ease)-lift,ceiling));
+    const bank=dir*Math.sin(2*Math.PI*t)*(.07+flight.curve*.09)*(returning ? .75 : 1);
+    return {stage,art,x,y,dir,bank,thrust:.34+.66*Math.sin(Math.PI*t)};
+  };
+  let age=expedition.age;
+  const first=units[route[0].wreck].x;
+  if(age<launch){
+    if(reduced)return null;
+    return {stage:'launch',art:'flight',x:home,y:lerp(dockY,launchY,smooth(age/launch)),
+      dir:Math.sign(first-home)||1,thrust:smooth(age/launch)};
   }
-  age -= launch;
-  const index = Math.floor(age / scavengerLegTicks);
-  const loaded = route.some((stop, stopIndex) => stopIndex < index && stop.outcome !== 'none');
-  const source = index === 0 ? home : units[route[Math.min(index,route.length)-1].wreck].x;
-  if (index < route.length) {
-    const target = units[route[index].wreck].x;
-    const dir = Math.sign(target-source)||1;
-    const legAge = age % scavengerLegTicks;
-    if (legAge >= outbound) return {stage:'scan', art:loaded?'loaded':'flight', x:target, y:hover(target), dir,
-      wreck:route[index].wreck, progress:(legAge-outbound)/scavengerTiming.scan};
-    if (reduced) return null;
-    const start = index === 0 ? 0 : .23;
-    const end = .77;
-    const progress = legAge / outbound;
-    const y = progress < start ? between(hover(source),climb,progress/start) :
-      between(climb,hover(target),(progress-end)/(1-end));
-    return {stage:'outbound', art:loaded?'loaded':'flight',
-      x:between(source,target,(progress-start)/(end-start)), y, dir};
+  age-=launch;
+  const index=Math.floor(age/scavengerLegTicks);
+  const loaded=route.slice(0,index).some(scavengerCargoLoaded);
+  const source=index===0?home:units[route[Math.min(index,route.length)-1].wreck].x;
+  if(index<route.length){
+    const target=units[route[index].wreck].x;
+    const legAge=age%scavengerLegTicks;
+    if(legAge>=outbound){
+      const progress=(legAge-outbound)/scavengerTiming.scan;
+      const envelope=reduced?0:Math.sin(Math.PI*progress)**2;
+      return {stage:'scan',art:loaded?'loaded':'flight',x:target,
+        y:hover(target)+Math.sin(progress*Math.PI*4)*2.2*envelope,dir:Math.sign(target-source)||1,
+        wreck:route[index].wreck,progress,thrust:.34};
+    }
+    if(reduced)return null;
+    return travel('outbound',loaded?'loaded':'flight',source,target,index===0?launchY:hover(source),
+      hover(target),legAge/outbound);
   }
-  if (reduced) return null;
-  age -= route.length * scavengerLegTicks;
-  const dir = Math.sign(home-source)||1;
-  const art = loaded ? 'loaded' : 'empty';
-  if (age < inbound) {
-    const progress = age / inbound;
-    return {stage:'inbound', art, x:between(source,home,(progress-.24)/.76),
-      y:between(hover(source),climb,progress/.24), dir};
-  }
-  return {stage:'dock', art, x:home, y:between(climb,dockY,(age-inbound)/dock), dir};
+  if(reduced)return null;
+  age-=route.length*scavengerLegTicks;
+  const dir=Math.sign(home-source)||1;
+  const art=loaded?'loaded':'empty';
+  if(age<inbound)return travel('inbound',art,source,home,hover(source),approachY,age/inbound,true);
+  return {stage:'dock',art,x:home,y:lerp(approachY,dockY,smooth((age-inbound)/dock)),dir,
+    thrust:.34*(1-smooth((age-inbound)/dock))};
 }
 
 function scavengerScanBounds(unit) {
@@ -584,10 +601,17 @@ function drawScavenger() {
   const {asset, anchor} = scavengerArt[pose.art];
   if (!asset?.image.complete || !asset.image.naturalWidth) return;
   const scale = 64 / asset.image.naturalWidth;
-  const bob = reduced ? 0 : .9 * Math.sin(expedition.age * .31);
+  const bob = 0;
   if (pose.stage === 'scan') drawScavengerScan(pose,bob,reduced);
   g.save();
   g.translate(pose.x, pose.y + bob);
+  g.rotate(pose.bank??0);
+  if(!reduced&&pose.thrust>.12){
+    g.save();
+    g.globalAlpha=pose.thrust*(hasAtmosphericWind(biome) ? .47 : .32);
+    drawSupplyThruster(-pose.dir*21,4,hasAtmosphericWind(biome)?9:6,0);
+    g.restore();
+  }
   g.scale(pose.dir * scale, scale);
   g.drawImage(asset.image, -anchor[0], -anchor[1]);
   g.restore();

@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6.2.4-shield-curvature]
+    branches: [codex/v2.15.7-scavenger-beacon]
     paths:
       - 'index.html'
       - 'css/**'
