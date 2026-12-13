@@ -5,10 +5,10 @@ let audio;
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.15.8.1',
-  lunar:'./assets/audio/lunar.wav?v=2.15.8.1',
-  urban:'./assets/audio/urban.wav?v=2.15.8.1',
-  volcanic:'./assets/audio/volcanic.wav?v=2.15.8.1',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.15.9',
+  lunar:'./assets/audio/lunar.wav?v=2.15.9',
+  urban:'./assets/audio/urban.wav?v=2.15.9',
+  volcanic:'./assets/audio/volcanic.wav?v=2.15.9',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {lunar:'lunar', urban:'urban', volcanic:'volcanic'};
@@ -20,6 +20,7 @@ const musicControls = ['menu', 'pause'].map(prefix => ({
 }));
 let musicVolume = readMusicVolume();
 let themeGain, themeSource, trackGain, themeLoading, mainThemeBuffer;
+let combatMusicDucked = false;
 let requestedTheme = mainTheme, playingTheme;
 
 function readMusicVolume() {
@@ -38,7 +39,13 @@ function setMusicVolume(volume) {
     slider.value = volume;
     percent.textContent = volume + '%';
   }
-  if (themeGain) themeGain.gain.value = volume / 100;
+  if (themeGain) themeGain.gain.value = volume / 100 * (combatMusicDucked ? .36 : 1);
+}
+
+function setCombatMusicDuck(ducked) {
+  if (combatMusicDucked===ducked) return;
+  combatMusicDucked=ducked;
+  if (themeGain) themeGain.gain.value=musicVolume/100*(ducked ? .36 : 1);
 }
 
 function selectBattleSoundtrack(biome, fortress = false) {
@@ -58,7 +65,7 @@ async function decodeTheme(context, name) {
 function startTheme(context, name, buffer) {
   if (!themeGain) {
     themeGain = context.createGain();
-    themeGain.gain.value = musicVolume / 100;
+    themeGain.gain.value = musicVolume / 100 * (combatMusicDucked ? .36 : 1);
     themeGain.connect(context.destination);
   }
   const now = context.currentTime;

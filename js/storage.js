@@ -32,7 +32,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
-  if (mode === 'fortress-test' || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
+  if (mode === 'fortress-test' || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);
@@ -95,6 +95,7 @@ function applyCheckpoint({state, raw, error}) {
   }
 
   cancelAI();
+  if(typeof combatComputer!=='undefined')combatComputer.clear();
   if (paused) closePause(false);
   token++;
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);

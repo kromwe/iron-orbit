@@ -32,6 +32,7 @@ function updateEmergencyResupplyAvailability() {
   emergencyResupply.state = emergencyResupplyEligible() ? 'available' : 'unavailable';
   if (emergencyResupply.state === 'available' && !emergencyResupply.availabilityNoticeSeen && !over) {
     emergencyResupply.availabilityNoticeSeen = true;
+    if(typeof combatComputer!=='undefined')combatComputer.announce('resupply-ready','Emergency resupply available.',3);
     queueTacticalInfo('EMERGENCY RESUPPLY AVAILABLE','ACTIVATE THE FLASHING RESUPPLY CONTROL',
       '#91e9a1','▣',true,null,'info',units[0],{duration:240});
   }
@@ -143,6 +144,12 @@ function deliverEmergencyResupply() {
   const detail=[armour ? '+'+armour+' ARMOUR' : 'ARMOUR AT CAPACITY',
     ...ammunition.map(item=>'+'+item.rounds+' '+item.weapon),
     ...systems.map(name=>name+' ONLINE')].join(' · ');
+  if(typeof combatComputer!=='undefined'){
+    const number=combatVoiceNumber;
+    const rounds=ammunition.reduce((sum,item)=>sum+item.rounds,0);
+    combatComputer.announce('refit','Refit complete. '+number(armour)+' armor restored. '+
+      number(rounds)+' ammunition rounds recovered. '+(systems.length?'Electronics restored.':''),3);
+  }
   queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,null,'info',player);
   beep(660,.35);
   updateEmergencyResupplyControl();

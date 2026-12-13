@@ -343,15 +343,49 @@ async function exerciseHighHitHazards(page) {
       impact({x:x-11,y:ground(x)-102,w:0,slot},target);
       const before=target.hp;
       finish();
-      return {hazard:groundHazards[0],x,damage:before-target.hp,label:damageLabels.at(-1)?.hit,
-        expected:hazardProfiles[weaponHazards[name]].damage};
+      return {hazard:groundHazards[0],x,immediate:before-target.hp,before,
+        delayed:hazardPresentationTicks>0,expected:hazardProfiles[weaponHazards[name]].damage};
     },name);
     assert.equal(state.hazard.x,state.x,name+' anchors beneath the mech');
-    assert.equal(state.damage,state.expected);
-    assert.equal(state.label,state.expected);
+    assert.equal(state.immediate,0);
+    assert.ok(state.delayed);
+    await page.waitForFunction(({before,expected})=>units[1].hp===before-expected&&!hazardPresentationTicks,state);
+    assert.equal(await page.evaluate(()=>damageLabels.at(-1)?.hit),state.expected);
+    assert.equal(await page.evaluate(()=>damageLabels.some(label=>label.unit===units[1])),false);
     await page.screenshot({path:path.join(output,'high-hit-'+state.hazard.kind+'.png')});
   }
   assert.equal(await page.locator('#weaponIntel').count(),0);
+}
+
+
+async function exerciseOfflineVoice(page, size) {
+  await page.locator('#settingsSetup').click();
+  const voice=page.locator('#combatVoiceEnabled');
+  const slider=page.locator('#combatVoiceVolume');
+  assert.ok(await voice.isVisible());
+  assert.equal(await slider.inputValue(),'70');
+  const bounds=await slider.boundingBox();
+  assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height);
+  await slider.fill('42');
+  assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
+  const theme=await page.evaluate(()=>musicVolume);
+  await page.context().setOffline(true);
+  try {
+    await page.evaluate(()=>{
+      combatComputer.clear();
+      combatComputer.announce('fixture','Wind twenty six kilometers per hour, moving left.',3);
+    });
+    await page.waitForFunction(()=>combatMusicDucked&&audio.state==='running');
+    await page.screenshot({path:path.join(output,'offline-voice-settings-'+size.width+'x'+size.height+'.png')});
+    await voice.uncheck();
+    assert.equal(await page.evaluate(()=>combatMusicDucked),false);
+    assert.equal(await page.evaluate(()=>musicVolume),theme);
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ironOrbitCombatVoice'))),{enabled:false,volume:42});
+  }finally{
+    await page.context().setOffline(false);
+    await voice.check();
+    await page.evaluate(()=>showCommandScreen('commandHome','newSetup'));
+  }
 }
 
 
@@ -373,6 +407,7 @@ async function exerciseHighHitHazards(page) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(size.width===1280&&size.height===800||size.width===1112)await exerciseOfflineVoice(page,size);
       if (size.width===1280 && size.height===800) {
         const operation=page.locator('[data-command-mode="fortress-test"]');
         await page.locator('#newSetup').click();

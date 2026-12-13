@@ -496,6 +496,7 @@ const maxGroundHazards = 24;
 let groundHazards = [];
 let lastHazardTurn = -1;
 let hazardVisualTick = 0;
+let hazardPresentationTicks = 0;
 
 function hazardTurn() {
   return combatRound * units.length + turn;
@@ -512,12 +513,29 @@ function placeGroundHazard(name, x, y) {
 function restoreGroundHazards(saved) {
   const now = hazardTurn();
   hazardVisualTick = 0;
+  hazardPresentationTicks = 0;
   lastHazardTurn = now;
   groundHazards = Array.isArray(saved) ? saved.slice(-maxGroundHazards).filter(h =>
     h && Object.hasOwn(hazardProfiles,h.kind) && Number.isFinite(h.x) && h.x >= 0 && h.x < W &&
     Number.isInteger(h.owner) && h.owner >= 0 && h.owner < units.length &&
     Number.isInteger(h.start) && Number.isInteger(h.end) && h.start <= now && h.end > now &&
     h.end - h.start === hazardProfiles[h.kind].rounds * units.length) : [];
+}
+
+function deferGroundHazardsForImpact() {
+  if (isFortressBattle() && turn!==0) return false;
+  const unit=units[turn], now=hazardTurn();
+  if (!groundHazards.some(hazard=>hazard.start<now&&hazard.end>=now&&
+    Math.abs(unit.x-hazard.x)<=hazardProfiles[hazard.kind].radius)) return false;
+  const impactLabels=damageLabels.filter(label=>label.unit===unit&&label.life>0);
+  if (!impactLabels.length) return false;
+  for (const label of impactLabels)label.life=Math.min(label.life,38);
+  hazardPresentationTicks=Math.max(...impactLabels.map(label=>label.life))+2;
+  return true;
+}
+
+function tickHazardPresentation() {
+  if(!paused && hazardPresentationTicks && --hazardPresentationTicks===0)finish(true);
 }
 
 function applyGroundHazards() {

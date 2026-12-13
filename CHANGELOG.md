@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.9 · BUILD 0092
+
+- Added an original offline onboard combat voice with independent settings and music ducking. Separated direct-impact and persistent terrain damage presentation.
+
 ## v2.15.8.1 · BUILD 0091
 
 - Fixed high-hit hazards and the Orbital Strike panel transition. Mapped controller X to Emergency Resupply and improved cyan aiming reference visibility.

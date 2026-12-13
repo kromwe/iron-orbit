@@ -121,6 +121,7 @@ function completeWindRound() {
   windDuration = 5 + Math.floor(Math.random() * 4);
   windRounds = 0;
   showWindInstrument(previous);
+  if(typeof combatComputer!=='undefined')combatComputer.wind(battleWindConditions());
 }
 
 function showWindInstrument(previous) {
@@ -381,6 +382,7 @@ function flushSystemsWarning() {
     const detail = displayUnit(unit) + ' · Offline: ' + failures.join(', ') + '.';
     const outcome = [...new Set(Object.keys(consequences)
       .filter(id => failures.includes(componentName(unit,id))).map(id => consequences[id]))].join(' · ');
+    if(typeof combatComputer!=='undefined')combatComputer.failures(unit,failures);
     if (unit.ai) enemyFailures.push(detail + ' ' + outcome);
     else queueTacticalInfo(failures.length === 1 ? failures[0].toUpperCase() + ' OFFLINE' : 'CRITICAL SYSTEM FAILURE',
       detail + ' ' + outcome, playerDamageColor, '⚠', true, null, 'warning');
