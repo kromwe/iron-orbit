@@ -369,13 +369,23 @@ async function exerciseOfflineVoice(page, size) {
   await slider.fill('42');
   assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
   const theme=await page.evaluate(()=>musicVolume);
+  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:60000});
   await page.context().setOffline(true);
   try {
+    await page.reload({waitUntil:'load'});
+    assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
+    await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
+    await page.locator('#titleStart').click();
+    await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);
+    await page.locator('#settingsSetup').click();
+    assert.equal(await slider.inputValue(),'42');
+    const voiceStart=Date.now();
     await page.evaluate(()=>{
       combatComputer.clear();
       combatComputer.announce('fixture','Wind twenty six kilometers per hour, moving left.',3);
     });
     await page.waitForFunction(()=>combatMusicDucked&&audio.state==='running');
+    console.log('Offline Kristin first playback at '+size.width+'x'+size.height+': '+(Date.now()-voiceStart)+' ms');
     await page.screenshot({path:path.join(output,'offline-voice-settings-'+size.width+'x'+size.height+'.png')});
     await voice.uncheck();
     assert.equal(await page.evaluate(()=>combatMusicDucked),false);
@@ -456,12 +466,16 @@ async function exerciseOfflineVoice(page, size) {
         await page.evaluate(()=>{resetSupply();sync();});
         const before=await page.evaluate(()=>({turn,hp:units[0].hp,ammo:JSON.stringify(units[0].ammo),shots:shots.length}));
         if(size.height===800){
-          await page.evaluate(()=>setControllerOrdnanceMode(true));
+          await page.evaluate(()=>{
+            navigator.getGamepads=()=>[{id:'Chromium test gamepad',index:0,mapping:'standard',connected:true,
+              axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}];
+          });
+          await page.locator('.resupply-gamepad').waitFor({state:'visible'});
           assert.ok(await page.locator('.resupply-gamepad').isVisible());
           await page.evaluate(()=>adjustAim('power',62));
           await page.screenshot({path:path.join(output,'controller-x-resupply-and-cyan-aim.png')});
           await page.evaluate(()=>controllerButton(2,$('combatConsole'),'combat'));
-          await page.evaluate(()=>setControllerOrdnanceMode(false));
+          await page.evaluate(()=>{delete navigator.getGamepads;setControllerOrdnanceMode(false);});
         }
         else if(size.width===1112)await page.locator('#resupplyAction').tap();
         else await page.locator('#resupplyAction').click();

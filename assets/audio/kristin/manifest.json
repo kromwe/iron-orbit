@@ -1,0 +1,958 @@
+{
+  "model": "en_US-kristin-medium",
+  "modelSha256": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4",
+  "piper": "1.3.0",
+  "sampleRate": 22050,
+  "clips": {
+    "onboard computer online": [
+      0,
+      35931
+    ],
+    "deployment complete": [
+      35931,
+      31325
+    ],
+    "atmosphere detected": [
+      67256,
+      29198
+    ],
+    "vacuum detected": [
+      96454,
+      25704
+    ],
+    "wind calm": [
+      122158,
+      23885
+    ],
+    "targeting offline": [
+      146043,
+      33495
+    ],
+    "power offline": [
+      179538,
+      27779
+    ],
+    "communications offline": [
+      207317,
+      39211
+    ],
+    "weapon mount offline": [
+      246528,
+      29693
+    ],
+    "orbital strike ready": [
+      276221,
+      31278
+    ],
+    "orbital strike complete": [
+      307499,
+      33123
+    ],
+    "emergency resupply available": [
+      340622,
+      50498
+    ],
+    "refit complete": [
+      391120,
+      22976
+    ],
+    "ammunition rounds recovered": [
+      414096,
+      41971
+    ],
+    "armor recovered": [
+      456067,
+      25424
+    ],
+    "armor restored": [
+      481491,
+      23060
+    ],
+    "electronics recovered": [
+      504551,
+      30272
+    ],
+    "electronics restored": [
+      534823,
+      30973
+    ],
+    "emergency refit beacon recovered": [
+      565796,
+      45082
+    ],
+    "capacity upgrade recovered": [
+      610878,
+      37028
+    ],
+    "no useful salvage recovered": [
+      647906,
+      41254
+    ],
+    "mission victory": [
+      689160,
+      24344
+    ],
+    "mission defeat": [
+      713504,
+      24410
+    ],
+    "percent": [
+      737914,
+      16153
+    ],
+    "gee": [
+      754067,
+      11860
+    ],
+    "point": [
+      765927,
+      12954
+    ],
+    "hundred": [
+      778881,
+      15752
+    ],
+    "planet veridian four": [
+      794633,
+      36765
+    ],
+    "planet khepri nine": [
+      831398,
+      30064
+    ],
+    "planet nexus prime": [
+      861462,
+      33612
+    ],
+    "planet selene seven": [
+      895074,
+      33876
+    ],
+    "planet borealis": [
+      928950,
+      36312
+    ],
+    "planet pyra": [
+      965262,
+      23981
+    ],
+    "planet vesper": [
+      989243,
+      23884
+    ],
+    "gravity zero point five gee": [
+      1013127,
+      51055
+    ],
+    "gravity zero point eight two gee": [
+      1064182,
+      48783
+    ],
+    "gravity one gee": [
+      1112965,
+      30647
+    ],
+    "gravity one point one five gee": [
+      1143612,
+      56063
+    ],
+    "zero hostile units detected": [
+      1199675,
+      46518
+    ],
+    "one hostile units detected": [
+      1246193,
+      39448
+    ],
+    "two hostile units detected": [
+      1285641,
+      38491
+    ],
+    "three hostile units detected": [
+      1324132,
+      38393
+    ],
+    "four hostile units detected": [
+      1362525,
+      41518
+    ],
+    "five hostile units detected": [
+      1404043,
+      44000
+    ],
+    "six hostile units detected": [
+      1448043,
+      43535
+    ],
+    "seven hostile units detected": [
+      1491578,
+      43698
+    ],
+    "critical armor zero percent": [
+      1535276,
+      43869
+    ],
+    "critical armor one percent": [
+      1579145,
+      42828
+    ],
+    "critical armor two percent": [
+      1621973,
+      38135
+    ],
+    "critical armor three percent": [
+      1660108,
+      41261
+    ],
+    "critical armor four percent": [
+      1701369,
+      41528
+    ],
+    "critical armor five percent": [
+      1742897,
+      43032
+    ],
+    "critical armor six percent": [
+      1785929,
+      36424
+    ],
+    "critical armor seven percent": [
+      1822353,
+      40605
+    ],
+    "critical armor eight percent": [
+      1862958,
+      36172
+    ],
+    "critical armor nine percent": [
+      1899130,
+      40433
+    ],
+    "critical armor ten percent": [
+      1939563,
+      35904
+    ],
+    "critical armor eleven percent": [
+      1975467,
+      44543
+    ],
+    "critical armor twelve percent": [
+      2020010,
+      37254
+    ],
+    "critical armor thirteen percent": [
+      2057264,
+      45680
+    ],
+    "critical armor fourteen percent": [
+      2102944,
+      45612
+    ],
+    "critical armor fifteen percent": [
+      2148556,
+      45650
+    ],
+    "critical armor sixteen percent": [
+      2194206,
+      47376
+    ],
+    "critical armor seventeen percent": [
+      2241582,
+      45465
+    ],
+    "critical armor eighteen percent": [
+      2287047,
+      46098
+    ],
+    "critical armor nineteen percent": [
+      2333145,
+      46666
+    ],
+    "critical armor twenty percent": [
+      2379811,
+      34939
+    ],
+    "critical armor twenty one percent": [
+      2414750,
+      45255
+    ],
+    "critical armor twenty two percent": [
+      2460005,
+      41846
+    ],
+    "critical armor twenty three percent": [
+      2501851,
+      44648
+    ],
+    "critical armor twenty four percent": [
+      2546499,
+      43493
+    ],
+    "critical armor twenty five percent": [
+      2589992,
+      48044
+    ],
+    "wind one kilometers per hour moving left": [
+      2638036,
+      69858
+    ],
+    "wind one kilometers per hour moving right": [
+      2707894,
+      67370
+    ],
+    "wind two kilometers per hour moving left": [
+      2775264,
+      59368
+    ],
+    "wind two kilometers per hour moving right": [
+      2834632,
+      61821
+    ],
+    "wind three kilometers per hour moving left": [
+      2896453,
+      68264
+    ],
+    "wind three kilometers per hour moving right": [
+      2964717,
+      65782
+    ],
+    "wind four kilometers per hour moving left": [
+      3030499,
+      59345
+    ],
+    "wind four kilometers per hour moving right": [
+      3089844,
+      63215
+    ],
+    "wind five kilometers per hour moving left": [
+      3153059,
+      61930
+    ],
+    "wind five kilometers per hour moving right": [
+      3214989,
+      58881
+    ],
+    "wind six kilometers per hour moving left": [
+      3273870,
+      70178
+    ],
+    "wind six kilometers per hour moving right": [
+      3344048,
+      68533
+    ],
+    "wind seven kilometers per hour moving left": [
+      3412581,
+      65739
+    ],
+    "wind seven kilometers per hour moving right": [
+      3478320,
+      64387
+    ],
+    "wind eight kilometers per hour moving left": [
+      3542707,
+      64360
+    ],
+    "wind eight kilometers per hour moving right": [
+      3607067,
+      64661
+    ],
+    "wind nine kilometers per hour moving left": [
+      3671728,
+      68083
+    ],
+    "wind nine kilometers per hour moving right": [
+      3739811,
+      69033
+    ],
+    "wind ten kilometers per hour moving left": [
+      3808844,
+      60404
+    ],
+    "wind ten kilometers per hour moving right": [
+      3869248,
+      70094
+    ],
+    "wind eleven kilometers per hour moving left": [
+      3939342,
+      64631
+    ],
+    "wind eleven kilometers per hour moving right": [
+      4003973,
+      67200
+    ],
+    "wind twelve kilometers per hour moving left": [
+      4071173,
+      65742
+    ],
+    "wind twelve kilometers per hour moving right": [
+      4136915,
+      66290
+    ],
+    "wind thirteen kilometers per hour moving left": [
+      4203205,
+      79362
+    ],
+    "wind thirteen kilometers per hour moving right": [
+      4282567,
+      82669
+    ],
+    "wind fourteen kilometers per hour moving left": [
+      4365236,
+      71118
+    ],
+    "wind fourteen kilometers per hour moving right": [
+      4436354,
+      68271
+    ],
+    "wind fifteen kilometers per hour moving left": [
+      4504625,
+      70202
+    ],
+    "wind fifteen kilometers per hour moving right": [
+      4574827,
+      64162
+    ],
+    "wind sixteen kilometers per hour moving left": [
+      4638989,
+      76218
+    ],
+    "wind sixteen kilometers per hour moving right": [
+      4715207,
+      71987
+    ],
+    "wind seventeen kilometers per hour moving left": [
+      4787194,
+      73751
+    ],
+    "wind seventeen kilometers per hour moving right": [
+      4860945,
+      75450
+    ],
+    "wind eighteen kilometers per hour moving left": [
+      4936395,
+      71943
+    ],
+    "wind eighteen kilometers per hour moving right": [
+      5008338,
+      78134
+    ],
+    "wind nineteen kilometers per hour moving left": [
+      5086472,
+      67218
+    ],
+    "wind nineteen kilometers per hour moving right": [
+      5153690,
+      76023
+    ],
+    "wind twenty kilometers per hour moving left": [
+      5229713,
+      63473
+    ],
+    "wind twenty kilometers per hour moving right": [
+      5293186,
+      72363
+    ],
+    "wind twenty one kilometers per hour moving left": [
+      5365549,
+      78240
+    ],
+    "wind twenty one kilometers per hour moving right": [
+      5443789,
+      77170
+    ],
+    "wind twenty two kilometers per hour moving left": [
+      5520959,
+      64668
+    ],
+    "wind twenty two kilometers per hour moving right": [
+      5585627,
+      68154
+    ],
+    "wind twenty three kilometers per hour moving left": [
+      5653781,
+      79352
+    ],
+    "wind twenty three kilometers per hour moving right": [
+      5733133,
+      68643
+    ],
+    "wind twenty four kilometers per hour moving left": [
+      5801776,
+      70636
+    ],
+    "wind twenty four kilometers per hour moving right": [
+      5872412,
+      70391
+    ],
+    "wind twenty five kilometers per hour moving left": [
+      5942803,
+      71100
+    ],
+    "wind twenty five kilometers per hour moving right": [
+      6013903,
+      73963
+    ],
+    "wind twenty six kilometers per hour moving left": [
+      6087866,
+      78655
+    ],
+    "wind twenty six kilometers per hour moving right": [
+      6166521,
+      76123
+    ],
+    "wind twenty seven kilometers per hour moving left": [
+      6242644,
+      77782
+    ],
+    "wind twenty seven kilometers per hour moving right": [
+      6320426,
+      77110
+    ],
+    "wind twenty eight kilometers per hour moving left": [
+      6397536,
+      66212
+    ],
+    "wind twenty eight kilometers per hour moving right": [
+      6463748,
+      74843
+    ],
+    "wind twenty nine kilometers per hour moving left": [
+      6538591,
+      71334
+    ],
+    "wind twenty nine kilometers per hour moving right": [
+      6609925,
+      75688
+    ],
+    "wind thirty kilometers per hour moving left": [
+      6685613,
+      71173
+    ],
+    "wind thirty kilometers per hour moving right": [
+      6756786,
+      67989
+    ],
+    "zero": [
+      6824775,
+      16094
+    ],
+    "one": [
+      6840869,
+      10251
+    ],
+    "two": [
+      6851120,
+      11657
+    ],
+    "three": [
+      6862777,
+      16860
+    ],
+    "four": [
+      6879637,
+      11950
+    ],
+    "five": [
+      6891587,
+      28554
+    ],
+    "six": [
+      6920141,
+      14685
+    ],
+    "seven": [
+      6934826,
+      36476
+    ],
+    "eight": [
+      6971302,
+      10819
+    ],
+    "nine": [
+      6982121,
+      13090
+    ],
+    "ten": [
+      6995211,
+      13323
+    ],
+    "eleven": [
+      7008534,
+      15570
+    ],
+    "twelve": [
+      7024104,
+      54145
+    ],
+    "thirteen": [
+      7078249,
+      17889
+    ],
+    "fourteen": [
+      7096138,
+      18515
+    ],
+    "fifteen": [
+      7114653,
+      25748
+    ],
+    "sixteen": [
+      7140401,
+      20442
+    ],
+    "seventeen": [
+      7160843,
+      23653
+    ],
+    "eighteen": [
+      7184496,
+      17284
+    ],
+    "nineteen": [
+      7201780,
+      21800
+    ],
+    "twenty": [
+      7223580,
+      16084
+    ],
+    "twenty one": [
+      7239664,
+      18274
+    ],
+    "twenty two": [
+      7257938,
+      22399
+    ],
+    "twenty three": [
+      7280337,
+      22318
+    ],
+    "twenty four": [
+      7302655,
+      19873
+    ],
+    "twenty five": [
+      7322528,
+      20302
+    ],
+    "twenty six": [
+      7342830,
+      21429
+    ],
+    "twenty seven": [
+      7364259,
+      21330
+    ],
+    "twenty eight": [
+      7385589,
+      17810
+    ],
+    "twenty nine": [
+      7403399,
+      21046
+    ],
+    "thirty": [
+      7424445,
+      24650
+    ],
+    "thirty one": [
+      7449095,
+      23138
+    ],
+    "thirty two": [
+      7472233,
+      26806
+    ],
+    "thirty three": [
+      7499039,
+      33949
+    ],
+    "thirty four": [
+      7532988,
+      20426
+    ],
+    "thirty five": [
+      7553414,
+      57193
+    ],
+    "thirty six": [
+      7610607,
+      24398
+    ],
+    "thirty seven": [
+      7635005,
+      23189
+    ],
+    "thirty eight": [
+      7658194,
+      19952
+    ],
+    "thirty nine": [
+      7678146,
+      21321
+    ],
+    "forty": [
+      7699467,
+      13914
+    ],
+    "forty one": [
+      7713381,
+      20075
+    ],
+    "forty two": [
+      7733456,
+      22238
+    ],
+    "forty three": [
+      7755694,
+      22461
+    ],
+    "forty four": [
+      7778155,
+      20844
+    ],
+    "forty five": [
+      7798999,
+      22766
+    ],
+    "forty six": [
+      7821765,
+      24274
+    ],
+    "forty seven": [
+      7846039,
+      22706
+    ],
+    "forty eight": [
+      7868745,
+      20842
+    ],
+    "forty nine": [
+      7889587,
+      20747
+    ],
+    "fifty": [
+      7910334,
+      47659
+    ],
+    "fifty one": [
+      7957993,
+      20951
+    ],
+    "fifty two": [
+      7978944,
+      24061
+    ],
+    "fifty three": [
+      8003005,
+      22840
+    ],
+    "fifty four": [
+      8025845,
+      22147
+    ],
+    "fifty five": [
+      8047992,
+      27208
+    ],
+    "fifty six": [
+      8075200,
+      25149
+    ],
+    "fifty seven": [
+      8100349,
+      23380
+    ],
+    "fifty eight": [
+      8123729,
+      22471
+    ],
+    "fifty nine": [
+      8146200,
+      22146
+    ],
+    "sixty": [
+      8168346,
+      17203
+    ],
+    "sixty one": [
+      8185549,
+      21064
+    ],
+    "sixty two": [
+      8206613,
+      25231
+    ],
+    "sixty three": [
+      8231844,
+      24807
+    ],
+    "sixty four": [
+      8256651,
+      23309
+    ],
+    "sixty five": [
+      8279960,
+      31735
+    ],
+    "sixty six": [
+      8311695,
+      25627
+    ],
+    "sixty seven": [
+      8337322,
+      24947
+    ],
+    "sixty eight": [
+      8362269,
+      22070
+    ],
+    "sixty nine": [
+      8384339,
+      25213
+    ],
+    "seventy": [
+      8409552,
+      18637
+    ],
+    "seventy one": [
+      8428189,
+      22630
+    ],
+    "seventy two": [
+      8450819,
+      22521
+    ],
+    "seventy three": [
+      8473340,
+      26290
+    ],
+    "seventy four": [
+      8499630,
+      23124
+    ],
+    "seventy five": [
+      8522754,
+      27285
+    ],
+    "seventy six": [
+      8550039,
+      25097
+    ],
+    "seventy seven": [
+      8575136,
+      24904
+    ],
+    "seventy eight": [
+      8600040,
+      23102
+    ],
+    "seventy nine": [
+      8623142,
+      22599
+    ],
+    "eighty": [
+      8645741,
+      13687
+    ],
+    "eighty one": [
+      8659428,
+      20092
+    ],
+    "eighty two": [
+      8679520,
+      17138
+    ],
+    "eighty three": [
+      8696658,
+      26062
+    ],
+    "eighty four": [
+      8722720,
+      17959
+    ],
+    "eighty five": [
+      8740679,
+      23742
+    ],
+    "eighty six": [
+      8764421,
+      18845
+    ],
+    "eighty seven": [
+      8783266,
+      18970
+    ],
+    "eighty eight": [
+      8802236,
+      18912
+    ],
+    "eighty nine": [
+      8821148,
+      20282
+    ],
+    "ninety": [
+      8841430,
+      16116
+    ],
+    "ninety one": [
+      8857546,
+      18860
+    ],
+    "ninety two": [
+      8876406,
+      21537
+    ],
+    "ninety three": [
+      8897943,
+      26012
+    ],
+    "ninety four": [
+      8923955,
+      19833
+    ],
+    "ninety five": [
+      8943788,
+      24587
+    ],
+    "ninety six": [
+      8968375,
+      22984
+    ],
+    "ninety seven": [
+      8991359,
+      22371
+    ],
+    "ninety eight": [
+      9013730,
+      20157
+    ],
+    "ninety nine": [
+      9033887,
+      22421
+    ],
+    "one hundred": [
+      9056308,
+      18675
+    ],
+    "gravity": [
+      9074983,
+      17699
+    ],
+    "wind": [
+      9092682,
+      12808
+    ],
+    "kilometers per hour moving left": [
+      9105490,
+      47118
+    ],
+    "kilometers per hour moving right": [
+      9152608,
+      45748
+    ]
+  },
+  "sha256": "692e5ea5643e51f8d576b22827e6f1972c0787e3288811edc9339b0d7db3abaf",
+  "bytes": 18396756
+}

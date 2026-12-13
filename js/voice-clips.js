@@ -1,0 +1,70 @@
+'use strict';
+
+const voiceDigits='zero one two three four five six seven eight nine'.split(' ');
+const voiceTeens='ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const voiceTens='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+
+function combatVoiceNumber(value) {
+  const number=Number(value);
+  if(!Number.isFinite(number)||number<0||number>=1000)return 'zero';
+  const [integer,fraction]=String(Math.round(number*100)/100).split('.');
+  let remaining=Number(integer);
+  const words=[];
+  if(remaining>=100){
+    words.push(voiceDigits[Math.floor(remaining/100)],'hundred');
+    remaining%=100;
+  }
+  if(remaining>=20){
+    words.push(voiceTens[Math.floor(remaining/10)]);
+    if(remaining%10)words.push(voiceDigits[remaining%10]);
+  }else if(remaining>=10)words.push(voiceTeens[remaining-10]);
+  else if(remaining||!words.length)words.push(voiceDigits[remaining]);
+  if(fraction)words.push('point',...Array.from(fraction,digit=>voiceDigits[Number(digit)]));
+  return words.join(' ');
+}
+
+// Full recordings for common callouts; exact number segments fill the variable
+// recovery and measurement fragments shared by generation and playback.
+function combatVoicePhrases() {
+  const phrases=[
+    'Onboard computer online.', 'Deployment complete.', 'Atmosphere detected.', 'Vacuum detected.', 'Wind calm.',
+    'Targeting offline.', 'Power offline.', 'Communications offline.', 'Weapon mount offline.',
+    'Orbital strike ready.', 'Orbital strike complete.', 'Emergency resupply available.', 'Refit complete.',
+    'Ammunition rounds recovered.', 'Armor recovered.', 'Armor restored.', 'Electronics recovered.',
+    'Electronics restored.', 'Emergency refit beacon recovered.', 'Capacity upgrade recovered.',
+    'No useful salvage recovered.', 'Mission victory.', 'Mission defeat.', 'Percent.', 'Gee.', 'Point', 'Hundred'
+  ];
+  for(const planet of ['Veridian four','Khepri nine','Nexus Prime','Selene seven','Borealis','Pyra','Vesper'])
+    phrases.push('Planet '+planet+'.');
+  for(const gravity of [.5,.82,1,1.15])phrases.push('Gravity '+combatVoiceNumber(gravity)+' gee.');
+  for(let count=0;count<=7;count++)phrases.push(combatVoiceNumber(count)+' hostile units detected.');
+  for(let hp=0;hp<=25;hp++)phrases.push('Critical armor. '+combatVoiceNumber(hp)+' percent.');
+  for(let speed=1;speed<=30;speed++)for(const direction of ['left','right'])
+    phrases.push('Wind '+combatVoiceNumber(speed)+' kilometers per hour, moving '+direction+'.');
+  for(let number=0;number<=100;number++)phrases.push(combatVoiceNumber(number));
+  // Deployment environments and wind readings are currently bounded, but keep a
+  // composable fallback for supported values beyond the full-phrase set.
+  phrases.push('Gravity','Wind','Kilometers per hour, moving left.','Kilometers per hour, moving right.');
+  return phrases;
+}
+
+const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');
+const combatVoiceSentences=combatVoicePhrases().filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
+const combatVoiceVocabulary=new Set(combatVoicePhrases().map(combatVoiceKey));
+
+function combatVoiceSequence(text) {
+  const words=combatVoiceKey(text).split(' ');
+  const clips=[];
+  for(let i=0;i<words.length;){
+    let key, next;
+    // Longest match preserves the phrasing of prerecorded sentences.
+    for(let end=Math.min(words.length,i+12);end>i;end--){
+      const phrase=words.slice(i,end).join(' ');
+      if(combatVoiceVocabulary.has(phrase)){key=phrase;next=end;break;}
+    }
+    if(!key)throw Error('Missing Kristin phrase: '+words[i]);
+    clips.push({key,gap:combatVoiceSentences.includes(key) ? .13 : .035});
+    i=next;
+  }
+  return clips;
+}
