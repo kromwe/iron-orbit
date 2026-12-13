@@ -500,12 +500,14 @@ function openEquipmentInventory() {
   if(!equipmentInputAvailable() || $('equipmentInventory').open)return false;
   $('equipmentInventory').showModal();
   selectEquipmentItem();
+  updateFireControl();
   return true;
 }
 
 function closeEquipmentInventory() {
   if(!$('equipmentInventory')?.open)return;
   $('equipmentInventory').close();
+  updateFireControl();
   focusCombatSurface();
 }
 
