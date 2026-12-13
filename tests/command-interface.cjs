@@ -74,6 +74,12 @@ vm.runInContext(`
   startArcade();
   mode='arcade';
   if (arcade.startingDifficulty !== 'Medium' || aiDifficulty() !== aiProfiles.Medium) throw Error('new Arcade defaults to Normal');
+  const lunar=campaignBiomes.find(name=>environmentDefinitions[name].id==='lunar');
+  arcade.recent=campaignBiomes.filter(name=>name!==lunar);
+  round=2;
+  if(selectArcadeBiome()!==lunar)throw Error('Lunar is eligible from battle two');
+  round=1;
+  for(let i=0;i<50;i++)if(selectArcadeBiome()===lunar)throw Error('Opening battle cannot be lunar');
   round=7;
   if (aiDifficulty() !== aiProfiles.Hard) throw Error('Normal progression should still reach Hard');
   round=1;

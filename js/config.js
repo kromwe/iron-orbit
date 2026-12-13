@@ -206,3 +206,31 @@ const scavengerTuning = {
   rewards:{ammunition:60, repair:30, combined:10}
 };
 
+
+const maxAmmoUpgrade = 3;
+
+function effectiveAmmoCapacity(unit, slot) {
+  if (slot===0) return Infinity;
+  return loadouts[unit.t][slot-1][3]+(unit.ammoUpgrades?.[slot]??0);
+}
+
+function ammoUpgradeSlots(unit) {
+  return loadouts[unit.t].map((_,i)=>i+1).filter(slot=>(unit.ammoUpgrades?.[slot]??0)<maxAmmoUpgrade);
+}
+
+function grantAmmoUpgrade(unit, slot) {
+  if (!ammoUpgradeSlots(unit).includes(slot)) return false;
+  unit.ammoUpgrades ??= {};
+  unit.ammoUpgrades[slot]=(unit.ammoUpgrades[slot]??0)+1;
+  unit.ammo[slot]=Math.min(effectiveAmmoCapacity(unit,slot),unit.ammo[slot]+1);
+  return true;
+}
+
+function validAmmoUpgrades(unit) {
+  const upgrades=unit.ammoUpgrades;
+  if(upgrades===undefined)return true;
+  return !!upgrades && typeof upgrades==='object' && !Array.isArray(upgrades) &&
+    Object.entries(upgrades).every(([slot,level])=>
+      /^[1-9][0-9]*$/.test(slot)&&+slot<=loadouts[unit.t].length&&
+      Number.isInteger(level)&&level>=0&&level<=maxAmmoUpgrade);
+}

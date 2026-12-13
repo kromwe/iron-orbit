@@ -102,8 +102,13 @@
 <div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
   <div class="result-panel" id="resultPanel">
     <header><small>IRON ORBIT // COMBAT REPORT</small><div id="resultIcon"></div><h2 id="resultTitle"></h2><p id="resultDetail"></p></header>
-    <div id="resultDetails" tabindex="0" aria-label="Combat report details"><dl id="resultStats"></dl></div>
-    <footer class="result-actions"><button id="resultAction"></button><button id="resultMenu">MAIN MENU</button></footer>
+    <div id="resultDetails" tabindex="0" aria-label="Combat report details"><dl id="resultStats"></dl>
+      <section id="ammoUpgradePanel" hidden aria-label="Ammunition capacity reward">
+        <label for="ammoUpgradeWeapon">SELECT CAPACITY UPGRADE</label>
+        <select id="ammoUpgradeWeapon"></select>
+        <button id="ammoUpgradeApply" type="button">APPLY +1 CAPACITY</button>
+      </section></div>
+    <footer class="result-actions"><button id="resultAction"></button><button id="ammoUpgradeSave" type="button" hidden>SAVE CHECKPOINT</button><button id="resultMenu">MAIN MENU</button></footer>
   </div>
 </div><svg class="orbital-vector-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>

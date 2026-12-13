@@ -29,6 +29,7 @@ requestEnvironmentMaterials=()=>{};
 const make=(x,t=0)=>({t,x,hp:300,max:300,credits:0,facing:1,angle:45,power:65,ammo:[999,0,0,0]});
 function reset(){
   scavengerBeaconRandom=()=>.99;
+  scavengerUpgradeRandom=()=>.99;
   resetOrbital();resetAtmosphere();resetMission();battleEnding=null;
   mode='local';terrain=Array(W).fill(400);units=[make(100),make(650),make(666),make(990)];
   turn=0;shots=[];effects=[];damageLabels=[];particles=[];paused=false;busy=false;over=false;resetSupply();
@@ -642,3 +643,43 @@ run(`{
   }
 }`);
 console.log('Scans reveal cargo before docking, checkpoint replay is suppressed, and beacons and final-kill cargo obey eligibility.');
+
+run(`{
+  reset();
+  const pilot=units[0];
+  assert.equal(effectiveAmmoCapacity(pilot,0),Infinity);
+  assert.equal(grantAmmoUpgrade(pilot,0),false);
+  for(let i=0;i<3;i++)assert.ok(grantAmmoUpgrade(pilot,1));
+  assert.equal(grantAmmoUpgrade(pilot,1),false);
+  assert.equal(effectiveAmmoCapacity(pilot,1),5);
+  assert.equal(pilot.ammo[1],3);
+  assert.equal(selectSalvageAmmo(pilot,{weaponRoll:0,rounds:2}).rounds,2);
+  assert.ok(saveCheckpoint());assert.ok(restore());
+  assert.equal(effectiveAmmoCapacity(units[0],1),5);
+  assert.equal(units[0].ammo[1],3);
+  assert.equal(validAmmoUpgrades({...units[0],ammoUpgrades:{1:4}}),false);
+  emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,remainingRounds:1};
+  assert.ok(deliverEmergencyResupply());
+  assert.ok(units[0].ammo[1]>3 && units[0].ammo[1]<=5,'ER-81 uses upgraded capacity');
+
+  for(const roll of [.199,.2]){
+    reset();
+    units=units.slice(0,2);
+    salvageRandom=success(.1);
+    scavengerUpgradeRandom=roll<.2?randomValues(roll,0):randomValues(roll);
+    applyMechHitPoints(units[1],300);
+    finish();
+    for(let i=0;i<scavengerTiming.launch+scavengerLegTicks;i++)tickScavenger();
+    assert.equal(units[0].ammo[1],0);
+    assert.equal(activeLogistics[0].detail.includes('CAPACITY UPGRADE'),roll<.2);
+    if(roll<.2){
+      assert.ok(saveCheckpoint());assert.ok(restore());
+      assert.equal(scavengerQueue[0].route[0].cargo.upgradeSlot,1);
+      assert.equal(activeLogistics.length,0);
+    }
+    dock();
+    assert.equal(units[0].ammo[1],roll<.2?2:1);
+    assert.equal(effectiveAmmoCapacity(units[0],1),roll<.2?3:2);
+  }
+}`);
+console.log('Capacity caps, legacy defaults, checkpoint restoration and final-salvage bonus boundary passed.');

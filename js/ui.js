@@ -14,8 +14,41 @@ function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||
 }
 if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
-if (wasHidden && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
+if ($('ammoUpgradePanel')) renderAmmoUpgradeChoice(wasHidden);
+if (wasHidden && !units[0]?.pendingAmmoUpgrade && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
 }
+function renderAmmoUpgradeChoice(focus) {
+  const pilot=units[0];
+  const picker=$('ammoUpgradeWeapon');
+  const panel=$('ammoUpgradePanel');
+  const save=$('ammoUpgradeSave');
+  const pending=pilot?.pendingAmmoUpgrade && ammoUpgradeSlots(pilot).length>0;
+  const wasHidden=panel.hidden;
+  panel.hidden=!pending;
+  save.hidden=!pending||mode==='fortress-test';
+  $('resultAction').disabled=!!pending;
+  if(pending)$('resultMenu').hidden=true;
+  if(!pending)return;
+  if(wasHidden||focus){
+    picker.replaceChildren(...ammoUpgradeSlots(pilot).map(slot=>new Option(
+      gun(pilot,slot)[0]+' · '+effectiveAmmoCapacity(pilot,slot)+' → '+(effectiveAmmoCapacity(pilot,slot)+1),slot)));
+    if(ammoUpgradeSlots(pilot).includes(pilot.pendingAmmoSlot))picker.value=String(pilot.pendingAmmoSlot);
+    picker.focus({preventScroll:true});
+  }
+  picker.onchange=()=>{pilot.pendingAmmoSlot=+picker.value;};
+  $('ammoUpgradeApply').onclick=()=>{
+    if(!pilot.pendingAmmoUpgrade||!grantAmmoUpgrade(pilot,+picker.value))return;
+    pilot.pendingAmmoUpgrade=false;
+    delete pilot.pendingAmmoSlot;
+    sync();
+    $('resultAction').focus({preventScroll:true});
+  };
+  save.onclick=()=>{
+    $('resultDetail').textContent=saveCheckpoint()?'GAME SAVED':'COULD NOT SAVE CHECKPOINT';
+    refreshLoadButtons();
+  };
+}
+
 let battleEnding = null;
 const battleEndingTicks = 300;
 const battleExplosionTicks = [1, 44, 92, 146];
@@ -208,6 +241,10 @@ function finish() {
     }
     salvageOwner = applyGroundHazards();
   } while (units[turn].hp <= 0);
+  if (over && units[0].hp>0 && isEmergencyResupplyBattle() &&
+      (outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]))) {
+    units[0].pendingAmmoUpgrade=ammoUpgradeSlots(units[0]).length>0;
+  }
   if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
   if (over && outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
   resolveBattleSalvage(salvageOwner);
@@ -292,9 +329,9 @@ function openPause() {
   pauseFocus = document.activeElement;
   paused = true;
   pauseAI();
-  $('pauseSave').disabled = mode === 'fortress-test' || busy || battlePresentationActive();
+  $('pauseSave').disabled = mode === 'fortress-test' || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade());
   const checkpoint = refreshLoadButtons();
-  $('pauseStatus').textContent = battlePresentationActive() ? 'Wait for the combat report before saving.' : busy ? 'Finish the current shot before saving.' :
+  $('pauseStatus').textContent = battlePresentationActive() && !canSavePendingSalvageUpgrade() ? 'Wait for the combat report before saving.' : busy ? 'Finish the current shot before saving.' :
     (checkpoint.error || (hasUnsavedProgress() ? 'Unsaved progress.' : ''));
   updateOrbitalControl();
   updateCombatStatus();
@@ -313,7 +350,7 @@ function closePause(resume = true) {
 }
 
 function saveManualCheckpoint() {
-  if (!paused || busy || battlePresentationActive()) return;
+  if (!paused || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return;
   const saved = saveCheckpoint();
   $('pauseStatus').textContent = saved ? 'GAME SAVED' : 'Could not save the game. Check browser storage and try again.';
   refreshLoadButtons();
@@ -387,7 +424,7 @@ function closeWeaponIntel(restoreCombatFocus = false) {
 function openWeaponIntel(unit, slot, anchor, pinned = false, fromController = false) {
   if (controllerOrdnanceMode !== fromController || !inMatch || paused || over || controlUnit() !== unit) return;
   closeWeaponIntel();
-  const [name, damage, radius, capacity, category] = gun(unit, slot);
+  const [name, damage, radius, , category] = gun(unit, slot);
   const profile = weaponProfiles[name];
   const panel = $('weaponIntel');
   weaponIntelAnchor = anchor;
@@ -404,7 +441,7 @@ function openWeaponIntel(unit, slot, anchor, pinned = false, fromController = fa
       <dt>Direct hit</dt><dd>${damage} DMG ${weaponProjectileCount(category) > 1 ? 'per projectile' : ''}</dd>
       <dt>Splash</dt><dd>${Math.round(damage * profile.splash)} DMG max, falls off to zero over ${splashReach(radius)} px</dd>
       <dt>Blast / terrain</dt><dd>${radius} px / ${Math.round(profile.terrain * 100)}% of class excavation</dd>
-      <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + capacity : 'Unlimited'}</dd>
+      <dt>Ammunition</dt><dd>${slot ? unit.ammo[slot] + ' / ' + effectiveAmmoCapacity(unit,slot) : 'Unlimited'}</dd>
     </dl>
     <p>${weaponFlightDescription(category)}</p>
     <p><strong>Best use</strong> ${profile.advantage}</p>
@@ -527,7 +564,7 @@ function renderCards() {
     const row = document.createElement('div');
     row.className = 'weaponChoice';
     const label = weaponSlotCategories[position];
-    const [name, damage, radius, capacity, category] = weapons[slot];
+    const [name, damage, radius, , category] = weapons[slot];
     const card = document.createElement('button');
     card.className = 'weaponCard';
     if (controllerOrdnanceMode) card.tabIndex = -1;
@@ -537,7 +574,7 @@ function renderCards() {
     const status = weaponMountOffline(unit, slot) ? ['mount', 'MOUNT DESTROYED'] :
       slot && !unit.ammo[slot] ? ['empty', 'NO AMMO'] :
       !weaponAvailable(unit, slot) ? ['restricted', 'SYSTEM LOCKED'] :
-      ['available', slot ? unit.ammo[slot] + '/' + capacity : '∞'];
+      ['available', slot ? unit.ammo[slot] + '/' + effectiveAmmoCapacity(unit,slot) : '∞'];
     card.dataset.availability = status[0];
     card.setAttribute('aria-disabled', String(busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)));
     const damageText = damage + ' DMG' + (weaponProjectileCount(category) > 1 ? ' × ' + weaponProjectileCount(category) : '');
