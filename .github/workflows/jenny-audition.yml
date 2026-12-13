@@ -1,4 +1,4 @@
-name: Jenny voice audition
+name: Kristin voice audition
 on:
   push:
     branches: [audio/jenny-profile-b-audition]
@@ -23,30 +23,30 @@ jobs:
         run: |
           set -euxo pipefail
           pip install piper-tts==1.3.0
-          python -m piper.download_voices en_GB-jenny_dioco-medium
+          python -m piper.download_voices en_US-kristin-medium
           mkdir -p audition
-          sha256sum en_GB-jenny_dioco-medium.onnx* > audition/model-sha256.txt
-          cp en_GB-jenny_dioco-medium.onnx.json audition/model-config.json
+          sha256sum en_US-kristin-medium.onnx* > audition/model-sha256.txt
+          cp en_US-kristin-medium.onnx.json audition/model-config.json
           python -m pip freeze > audition/engine-versions.txt
           python - <<'PY'
           import wave, json
           from piper import PiperVoice
-          model = "en_GB-jenny_dioco-medium.onnx"
+          model = "en_US-kristin-medium.onnx"
           config = json.load(open(model + ".json"))
           print("Model phonemizer:", config.get("espeak"), config.get("phoneme_type"))
           voice = PiperVoice.load(model)
-          text = "Onboard computer online. All systems ready. Gravity zero point eight G. Wind twenty-six kilometres per hour, moving left. Warning. Critical armour. Orbital strike authorised."
-          with wave.open("audition/Jenny-B3-A-default.wav", "wb") as out:
+          text = "Onboard computer online. All systems ready. Gravity zero point eight gee. Wind twenty-six kilometers per hour, moving left. Warning. Critical armor. Orbital strike authorized."
+          with wave.open("audition/Kristin-B3-A-default.wav", "wb") as out:
               voice.synthesize_wav(text, out)
-          with wave.open("audition/Jenny-rainbow-default.wav", "wb") as out:
+          with wave.open("audition/Kristin-rainbow-default.wav", "wb") as out:
               voice.synthesize_wav("A rainbow is a meteorological phenomenon that is caused by reflection, refraction and dispersion of light in water droplets.", out)
           PY
-          ffmpeg -hide_banner -y -i audition/Jenny-B3-A-default.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-B3-B-moderate.wav
-          ffmpeg -hide_banner -y -i audition/Jenny-B3-A-default.wav -af "highpass=f=110,equalizer=f=2400:t=q:w=2:g=2.5,tremolo=f=42:d=0.18,aecho=0.9:0.95:13|29:0.14|0.07,acompressor=threshold=0.125:ratio=2.5:attack=10:release=90,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-B3-C-strong.wav
+          ffmpeg -hide_banner -y -i audition/Kristin-B3-A-default.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Kristin-B3-B-moderate.wav
+          ffmpeg -hide_banner -y -i audition/Kristin-B3-A-default.wav -af "highpass=f=110,equalizer=f=2400:t=q:w=2:g=2.5,tremolo=f=42:d=0.18,aecho=0.9:0.95:13|29:0.14|0.07,acompressor=threshold=0.125:ratio=2.5:attack=10:release=90,alimiter=limit=0.89" -c:a pcm_s16le audition/Kristin-B3-C-strong.wav
           for f in audition/*.wav; do ffprobe -v error -show_streams "$f"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Jenny-B3-default-comparison
+          name: Kristin-B3-default-comparison
           path: audition/
           retention-days: 14
