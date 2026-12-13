@@ -70,10 +70,28 @@ assert.deepEqual([...commandPaths.keys()].sort(),
   ['arcade.jpg','campaign.jpg','hangar.jpg','mission-control.jpg','title-background.webp','title-carrier.png','title-logo.png']
     .map(name => './assets/images/command/'+name));
 for (const [file,version] of commandPaths) { assert.equal(version,release); assert.ok(checked.has(file)); }
+const kristinPaths=['./assets/audio/kristin/manifest.json','./assets/audio/kristin/announcements.wav'];
+const voice=JSON.parse(read(kristinPaths[0]));
+const atlas=read(kristinPaths[1]);
+assert.equal(atlas.length,voice.bytes);
+assert.equal(createHash('sha256').update(atlas).digest('hex'),voice.sha256);
+assert.equal(atlas.toString('ascii',0,4),'RIFF');
+assert.equal(atlas.toString('ascii',8,12),'WAVE');
+assert.equal(atlas.readUInt16LE(22),1);
+assert.equal(atlas.readUInt32LE(24),22050);
+assert.equal(atlas.readUInt16LE(34),16);
+let end=0;
+for(const [start,length] of Object.values(voice.clips)){
+  assert.equal(start,end);
+  assert.ok(Number.isInteger(length)&&length>0);
+  end=start+length;
+}
+assert.equal(end*2,atlas.length-44);
+assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),
   ['lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
-assert.equal(checked.size, dependencies.length + commandPaths.size + art.length + audio.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+assert.equal(checked.size, dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

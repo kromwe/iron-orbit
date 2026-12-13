@@ -3,60 +3,78 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const nodes=new Map(), spoken=[], sources=[], duck=[], preferences=new Map();
+const root=path.join(__dirname,'..');
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
+const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
+const unit={};
 const context=vm.createContext({
+  console, units:[unit], gameBuild:{version:'2.15.9.2'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
   }},
   localStorage:{getItem:key=>preferences.get(key)??null,setItem:(key,value)=>preferences.set(key,value)},
   paused:false,setCombatMusicDuck:value=>duck.push(value),
+  fetch:async url=>{
+    requests.push(url);
+    return {ok:true,json:async()=>manifest,arrayBuffer:async()=>Buffer.alloc(0)};
+  },
   audio:{state:'running',currentTime:0,createGain:()=>({gain:{},connect(){}}),
+    decodeAudioData:async()=>({sampleRate:22050,getChannelData:()=>new Float32Array((manifest.bytes-44)/2)}),
     createBuffer:(channels,length,rate)=>({duration:length/rate,getChannelData:()=>new Float32Array(length)}),
     createBufferSource(){const source={connect(){},disconnect(){},stop(){this.stopped=true;},
       start(_,offset){this.offset=offset;}};sources.push(source);return source;}
   }
 });
 const run=source=>vm.runInContext(source,context);
-for(const file of ['voice-synth','combat-computer'])
-  run(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
-assert.equal(run('combatVoiceNumber(26.05)'),'twenty six point zero five');
-assert.equal(run('combatVoiceNumber(105)'),'one hundred five');
-assert.ok(run("planCombatSpeech('Critical armor.',true).reduce((a,b)=>a+b.length,0)<planCombatSpeech('Critical armor.').reduce((a,b)=>a+b.length,0)"));
-const pcm=run("synthesizeCombatVoice('Computer online. Wind twenty six kilometers per hour.')");
-assert.ok(pcm.length>32000&&pcm.every(Number.isFinite)&&pcm.some(x=>Math.abs(x)>.5));
-assert.deepEqual(pcm,run("synthesizeCombatVoice('Computer online. Wind twenty six kilometers per hour.')"));
-context.spoken=spoken;
-run('const originalSynth=synthesizeCombatVoice; synthesizeCombatVoice=text=>{spoken.push(text);return originalSynth(text);};');
-run(`combatComputer.wind({speed:26,arrow:'←'}); combatComputer.wind({speed:26,arrow:'←'});
-combatComputer.announce('ready','Orbital strike ready.',3); combatComputer.tick(); combatComputer.tick();`);
-assert.deepEqual(spoken,['Orbital strike ready.']);
-assert.equal(sources.length,1);
-assert.equal(duck.at(-1),true);
-run('audio.currentTime=.25; paused=true; combatComputer.tick();');
-assert.equal(sources[0].stopped,true);
-assert.equal(duck.at(-1),false);
-run('paused=false; combatComputer.tick();');
-assert.equal(sources[1].offset,.25);
-sources[1].onended();
-run('audio.currentTime=1; combatComputer.tick();');
-assert.deepEqual(spoken,['Orbital strike ready.','Wind twenty six kilometers per hour, moving left.']);
-assert.equal(sources.length,3);
-const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
-assert.equal(slider.value,50);
-slider.value='42';slider.input();
-assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});
-toggle.checked=false;toggle.change();
-assert.equal(sources.at(-1).stopped,true);
-assert.equal(duck.at(-1),false);
-run("combatComputer.announce('disabled','Mission victory.'); combatComputer.tick();");
-assert.equal(sources.length,3);
-console.log('Offline PCM synthesis, numeric speech, priority, deduplication, pause offsets, ducking and saved settings passed.');
+for(const file of ['voice-clips','combat-computer'])
+  run(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'));
 
-const script=fs.readFileSync(path.join(__dirname,'../js/combat-computer.js'),'utf8');
-for (const [saved,expected] of [[{enabled:false},50],[{enabled:true,volume:70},70],[{enabled:true,volume:33},33]]) {
-  preferences.set('ironOrbitCombatVoice',JSON.stringify(saved));
-  run('{'+script+'\n}');
-  assert.equal(slider.value,expected);
-  assert.equal(toggle.checked,saved.enabled);
-}
+(async()=>{
+  assert.equal(run('combatVoiceNumber(26.05)'),'twenty six point zero five');
+  assert.equal(run('combatVoiceNumber(105)'),'one hundred five');
+  assert.equal(run("combatVoiceSequence('Wind twenty six kilometers per hour, moving left.').length"),1);
+  const paths=run(`[
+    'Onboard computer online. Planet Khepri nine. Gravity zero point eight two gee. Atmosphere detected. Wind calm. Three hostile units detected.',
+    'Planet Selene seven. Vacuum detected. Zero hostile units detected.',
+    'Refit complete. One hundred five armor restored. Twelve ammunition rounds recovered. Electronics restored.',
+    'Critical armor. Twenty five percent. Targeting offline. Emergency refit beacon recovered. Capacity upgrade recovered.',
+    'Mission victory. Mission defeat. Orbital strike ready. Orbital strike complete. No useful salvage recovered.'
+  ].flatMap(combatVoiceSequence)`);
+  for(const {key} of paths)assert.ok(manifest.clips[key],key);
+  for(const key of run('Array.from(combatVoiceVocabulary)'))assert.ok(manifest.clips[key],key);
+
+  run("combatComputer.announce('discard','Mission victory.'); combatComputer.tick(); combatComputer.clear();");
+  await new Promise(resolve=>setImmediate(resolve));
+  run('combatComputer.tick();');
+  assert.equal(sources.length,0,'clearing during load never plays the stale announcement');
+  run(`combatComputer.wind({speed:26,arrow:'←'}); combatComputer.wind({speed:26,arrow:'←'});
+  combatComputer.announce('orbital-0','Orbital strike ready.',3); combatComputer.tick(); combatComputer.tick();`);
+  assert.equal(requests.length,2,'atlas and index are loaded once');
+  assert.equal(sources.length,1);
+  const duration=manifest.clips['orbital strike ready'][1]/22050;
+  assert.equal(sources[0].buffer.duration,duration,'priority recording starts first');
+  assert.equal(duck.at(-1),true);
+  run('audio.currentTime=.25; paused=true; combatComputer.tick();');
+  assert.equal(sources[0].stopped,true);
+  assert.equal(duck.at(-1),false);
+  run('paused=false; combatComputer.tick();');
+  assert.equal(sources[1].offset,.25);
+  sources[1].onended();
+  run('audio.currentTime=1; combatComputer.tick();');
+  assert.equal(sources.length,3);
+  sources[2].onended();
+  run('audio.currentTime=2; combatComputer.tick();');
+  assert.equal(sources.length,3,'unchanged wind is only announced once');
+  context.unit=unit;
+  run("combatComputer.orbitalSpent(unit); combatComputer.announce('orbital-0','Orbital strike ready.',3);combatComputer.tick();");
+  assert.equal(sources.length,4,'orbital readiness can be announced again after spending');
+  const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
+  assert.equal(slider.value,50);
+  slider.value='42';slider.input();
+  assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});
+  toggle.checked=false;toggle.change();
+  assert.ok(sources.at(-1).stopped);
+  assert.equal(duck.at(-1),false);
+  console.log('Kristin phrase coverage, asynchronous cancellation, priority, deduplication, pause offsets and voice settings passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

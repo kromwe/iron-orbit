@@ -420,6 +420,7 @@ function launchOrbital(x) {
   orbitalAttack = undefined;
   if (attacker.ai) enemyOrbital.used = true;
   attacker.orbitalUsed = true;
+  if(!attacker.ai&&typeof combatComputer!=='undefined')combatComputer.orbitalSpent(attacker);
   attacker.orbitalCharge = 0;
   attacker.hasFired = true;
   orbitalBeam = {x, y: ground(x), age: 0};
@@ -482,7 +483,12 @@ function tickOrbital() {
     playOrbitalSound('impact');
     if (typeof flushSystemsWarning === 'function') flushSystemsWarning();
   }
-  if (beam.age >= orbital.finish) orbitalBeam = null;
+  if (beam.age >= orbital.finish) {
+    orbitalBeam = null;
+    const attacker=units[turn];
+    if(!attacker.ai&&typeof combatComputer!=='undefined')
+      combatComputer.announce('orbital-complete-'+units.indexOf(attacker),'Orbital strike complete.',3,true);
+  }
 }
 
 const systemThresholds = [.50, .25, .10];

@@ -1,5 +1,7 @@
 'use strict';
 
+const kristinVoiceRoot='./assets/audio/kristin/';
+
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
   const settings={enabled:true,volume:50};
@@ -14,6 +16,43 @@ const combatComputer=(()=>{
   const volume=document.getElementById('combatVoiceVolume');
   const percent=document.getElementById('combatVoicePercent');
   let current=null, source=null, gain=null, offset=0, started=0, readyAt=0;
+  let library=null, loading=null, retryAt=0;
+
+  function loadLibrary() {
+    if(loading||audio.currentTime<retryAt)return;
+    const context=audio;
+    const asset=name=>fetch(kristinVoiceRoot+name+'?v='+gameBuild.version).then(response=>{
+      if(!response.ok)throw Error('Unable to load Kristin '+name);
+      return response;
+    });
+    loading=Promise.all([
+      asset('manifest.json').then(response=>response.json()),
+      asset('announcements.wav').then(response=>response.arrayBuffer()).then(bytes=>context.decodeAudioData(bytes))
+    ]).then(([manifest,buffer])=>{library={manifest,buffer};})
+      .catch(error=>{retryAt=context.currentTime+5;console.warn(error.message);})
+      .finally(()=>{loading=null;});
+  }
+
+  function recordedAnnouncement(text) {
+    const {manifest,buffer}=library;
+    const samples=buffer.getChannelData(0), rate=buffer.sampleRate;
+    const clips=combatVoiceSequence(text).map(({key,gap})=>{
+      const range=manifest.clips[key];
+      if(!range)throw Error('Missing Kristin recording: '+key);
+      const [start,count]=range;
+      return {from:Math.round(start*rate/manifest.sampleRate),
+        to:Math.round((start+count)*rate/manifest.sampleRate),gap:Math.round(gap*rate)};
+    });
+    const length=clips.reduce((sum,clip,i)=>sum+clip.to-clip.from+(i===clips.length-1?0:clip.gap),0);
+    const result=audio.createBuffer(1,length,rate);
+    const pcm=result.getChannelData(0);
+    let offset=0;
+    for(const {from,to,gap} of clips){
+      pcm.set(samples.subarray(from,to),offset);
+      offset+=to-from+gap;
+    }
+    return result;
+  }
 
   function stopSource(preserve) {
     if(source){
@@ -80,11 +119,10 @@ const combatComputer=(()=>{
     if(source||audio.currentTime<readyAt)return;
     if(!current){
       if(!queue.length)return;
-      current=queue.shift();
-      const samples=synthesizeCombatVoice(current.text,current.priority>=4);
-      const buffer=audio.createBuffer(1,samples.length,combatVoiceRate);
-      buffer.getChannelData(0).set(samples);
-      current.buffer=buffer;
+      if(!library){loadLibrary();return;}
+      const next=queue.shift();
+      try {current={...next,buffer:recordedAnnouncement(next.text)};}
+      catch(error){console.warn(error.message);return;}
       offset=0;
     }
     if(offset>=current.buffer.duration){
@@ -166,5 +204,12 @@ const combatComputer=(()=>{
   }
 
   return {announce,clear,tick,deploy,hit,failures,battleEnd,cargo,
+    orbitalSpent:unit=>{
+      const index=units.indexOf(unit);
+      seen.delete('orbital-'+index);
+      seen.delete('orbital-complete-'+index);
+      const stale=queue.findIndex(item=>item.key==='orbital-'+index);
+      if(stale>=0)queue.splice(stale,1);
+    },
     wind:reading=>announce('wind',windText(reading),1,true)};
 })();

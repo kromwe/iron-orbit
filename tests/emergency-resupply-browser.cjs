@@ -369,8 +369,16 @@ async function exerciseOfflineVoice(page, size) {
   await slider.fill('42');
   assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
   const theme=await page.evaluate(()=>musicVolume);
+  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:60000});
   await page.context().setOffline(true);
   try {
+    await page.reload({waitUntil:'load'});
+    assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
+    await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
+    await page.locator('#titleStart').click();
+    await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);
+    await page.locator('#settingsSetup').click();
+    assert.equal(await slider.inputValue(),'42');
     await page.evaluate(()=>{
       combatComputer.clear();
       combatComputer.announce('fixture','Wind twenty six kilometers per hour, moving left.',3);
