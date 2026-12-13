@@ -46,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.8.1-combat-evidence
+          name: iron-orbit-v2.15.9-combat-computer-evidence
           path: |
             ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn
