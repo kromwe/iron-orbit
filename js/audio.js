@@ -39,13 +39,22 @@ function setMusicVolume(volume) {
     slider.value = volume;
     percent.textContent = volume + '%';
   }
-  if (themeGain) themeGain.gain.value = volume / 100 * (combatMusicDucked ? .36 : 1);
+  if (themeGain) {
+    themeGain.gain.cancelScheduledValues(audio.currentTime);
+    themeGain.gain.value=volume/100*(combatMusicDucked ? .60 : 1);
+  }
 }
 
 function setCombatMusicDuck(ducked) {
   if (combatMusicDucked===ducked) return;
   combatMusicDucked=ducked;
-  if (themeGain) themeGain.gain.value=musicVolume/100*(ducked ? .36 : 1);
+  if (themeGain) {
+    const gain=themeGain.gain;
+    const now=audio.currentTime;
+    if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now);
+    else gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(musicVolume/100*(ducked ? .60 : 1),now,ducked ? .055 : .14);
+  }
 }
 
 function selectBattleSoundtrack(biome, fortress = false) {
@@ -65,7 +74,7 @@ async function decodeTheme(context, name) {
 function startTheme(context, name, buffer) {
   if (!themeGain) {
     themeGain = context.createGain();
-    themeGain.gain.value = musicVolume / 100 * (combatMusicDucked ? .36 : 1);
+    themeGain.gain.value = musicVolume / 100 * (combatMusicDucked ? .60 : 1);
     themeGain.connect(context.destination);
   }
   const now = context.currentTime;

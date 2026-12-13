@@ -28,6 +28,8 @@ class MockAudioContext {
       setValueAtTime(value) { this.value = value; },
       linearRampToValueAtTime(value,time) { this.ramp = [value,time]; },
       cancelAndHoldAtTime(){},
+      cancelScheduledValues(){},
+      setTargetAtTime(...args){this.target=args;},
     };
     parameters.push(gain);
     return {gain, connect(){}, disconnect(){}};
@@ -79,6 +81,12 @@ run(read('js/audio.js'));
   await run('themeLoading');
   assert.equal(run('playingTheme'),'main-theme');
   assert.equal(fetches.filter(url => url.includes('/main-theme.')).length,1);
+  run('setCombatMusicDuck(true)');
+  assert.deepEqual(parameters[0].target,[.37*.60,10,.055]);
+  run('setMusicVolume(40)');
+  assert.equal(parameters[0].value,.24);
+  run('setCombatMusicDuck(false)');
+  assert.deepEqual(parameters[0].target,[.40,10,.14]);
   run('setMusicVolume(0)');
   assert.equal(parameters[0].value,0);
   assert.equal(controls.get('pauseMusicPercent').textContent,'0%');
