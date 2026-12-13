@@ -39,8 +39,16 @@ player.equipment.shield=1;
 assert.ok(activateEquipment(player,'shield'));
 advanceEnergyShield(player,false);
 advanceEnergyShield(player,true);
+assert.equal(shieldAbsorption(player),.75);
+advanceEnergyShield(player,false);
+advanceEnergyShield(player,true);
+assert.equal(shieldAbsorption(player),.50);
+advanceEnergyShield(player,false);
+advanceEnergyShield(player,true);
+assert.equal(shieldAbsorption(player),.25);
+advanceEnergyShield(player,false);
 assert.equal(shieldAbsorption(player),0);
-assert.equal(spoken.filter(([line])=>line==='Shield strength at fifty percent.').length,1);
+assert.equal(spoken.filter(([line])=>line==='Shield strength at fifty percent.').length,2);
 assert.equal(shieldAdjustedDamage(enemy,40,400,200),40);
 
 for(let round=0;round<=4;round++){
