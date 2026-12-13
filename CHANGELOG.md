@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.8.1 · BUILD 0091
+
+- Fixed high-hit hazards and the Orbital Strike panel transition. Mapped controller X to Emergency Resupply and improved cyan aiming reference visibility.
+
 ## v2.15.8 · BUILD 0090
 
 - Added run-persistent ammunition capacity upgrades from final salvage and boss or fortress victories. Excluded Lunar from the first Arcade battle.
