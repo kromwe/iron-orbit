@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.9.1 · BUILD 0093
+
+- Refined onboard voice prosody and softened its sound. Lowered the default voice volume to 50% and eased soundtrack ducking.
+
 ## v2.15.9 · BUILD 0092
 
 - Added an original offline onboard combat voice with independent settings and music ducking. Separated direct-impact and persistent terrain damage presentation.

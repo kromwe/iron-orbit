@@ -363,7 +363,7 @@ async function exerciseOfflineVoice(page, size) {
   const voice=page.locator('#combatVoiceEnabled');
   const slider=page.locator('#combatVoiceVolume');
   assert.ok(await voice.isVisible());
-  assert.equal(await slider.inputValue(),'70');
+  assert.equal(await slider.inputValue(),'50');
   const bounds=await slider.boundingBox();
   assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height);
   await slider.fill('42');

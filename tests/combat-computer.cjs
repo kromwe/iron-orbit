@@ -22,6 +22,7 @@ for(const file of ['voice-synth','combat-computer'])
   run(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
 assert.equal(run('combatVoiceNumber(26.05)'),'twenty six point zero five');
 assert.equal(run('combatVoiceNumber(105)'),'one hundred five');
+assert.ok(run("planCombatSpeech('Critical armor.',true).reduce((a,b)=>a+b.length,0)<planCombatSpeech('Critical armor.').reduce((a,b)=>a+b.length,0)"));
 const pcm=run("synthesizeCombatVoice('Computer online. Wind twenty six kilometers per hour.')");
 assert.ok(pcm.length>32000&&pcm.every(Number.isFinite)&&pcm.some(x=>Math.abs(x)>.5));
 assert.deepEqual(pcm,run("synthesizeCombatVoice('Computer online. Wind twenty six kilometers per hour.')"));
@@ -42,7 +43,7 @@ run('audio.currentTime=1; combatComputer.tick();');
 assert.deepEqual(spoken,['Orbital strike ready.','Wind twenty six kilometers per hour, moving left.']);
 assert.equal(sources.length,3);
 const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
-assert.equal(slider.value,70);
+assert.equal(slider.value,50);
 slider.value='42';slider.input();
 assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});
 toggle.checked=false;toggle.change();
@@ -51,3 +52,11 @@ assert.equal(duck.at(-1),false);
 run("combatComputer.announce('disabled','Mission victory.'); combatComputer.tick();");
 assert.equal(sources.length,3);
 console.log('Offline PCM synthesis, numeric speech, priority, deduplication, pause offsets, ducking and saved settings passed.');
+
+const script=fs.readFileSync(path.join(__dirname,'../js/combat-computer.js'),'utf8');
+for (const [saved,expected] of [[{enabled:false},50],[{enabled:true,volume:70},70],[{enabled:true,volume:33},33]]) {
+  preferences.set('ironOrbitCombatVoice',JSON.stringify(saved));
+  run('{'+script+'\n}');
+  assert.equal(slider.value,expected);
+  assert.equal(toggle.checked,saved.enabled);
+}

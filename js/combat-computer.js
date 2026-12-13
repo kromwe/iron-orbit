@@ -2,11 +2,12 @@
 
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
-  const settings={enabled:true,volume:70};
+  const settings={enabled:true,volume:50};
+  let volumeCustomized=false;
   try {
     const saved=JSON.parse(localStorage.getItem(preferenceKey));
     if(typeof saved?.enabled==='boolean')settings.enabled=saved.enabled;
-    if(Number.isInteger(saved?.volume)&&saved.volume>=0&&saved.volume<=100)settings.volume=saved.volume;
+    if(Number.isInteger(saved?.volume)&&saved.volume>=0&&saved.volume<=100){settings.volume=saved.volume;volumeCustomized=true;}
   } catch {}
   const queue=[], seen=new Map();
   const enabled=document.getElementById('combatVoiceEnabled');
@@ -42,7 +43,7 @@ const combatComputer=(()=>{
   }
   function saveSettings() {
     refreshSettings();
-    try {localStorage.setItem(preferenceKey,JSON.stringify(settings));} catch {}
+    try {localStorage.setItem(preferenceKey,JSON.stringify(volumeCustomized?settings:{enabled:settings.enabled}));} catch {}
   }
   enabled.addEventListener('change',()=>{
     settings.enabled=enabled.checked;
@@ -50,6 +51,7 @@ const combatComputer=(()=>{
     saveSettings();
   });
   volume.addEventListener('input',()=>{
+    volumeCustomized=true;
     settings.volume=Number(volume.value);
     saveSettings();
     if(!settings.volume)clear();
@@ -79,7 +81,7 @@ const combatComputer=(()=>{
     if(!current){
       if(!queue.length)return;
       current=queue.shift();
-      const samples=synthesizeCombatVoice(current.text);
+      const samples=synthesizeCombatVoice(current.text,current.priority>=4);
       const buffer=audio.createBuffer(1,samples.length,combatVoiceRate);
       buffer.getChannelData(0).set(samples);
       current.buffer=buffer;

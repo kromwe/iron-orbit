@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.9-combat-computer]
+    branches: [codex/v2.15.9.1-voice-refinement]
     paths:
       - 'index.html'
       - 'css/**'
@@ -23,32 +23,21 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Install isolated Playwright runtime
-        run: npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
-      - name: Install isolated Chromium browser
-        run: >-
-          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Run targeted controller and resupply regressions
+      - name: Run voice and audio regressions
         run: |
-          node tools/dev.cjs test controller
-          node tests/battlefield-salvage.cjs
           node tests/combat-computer.cjs
-          node tests/fortress-assault.cjs
-          node tests/collision-terrain.cjs
+          node tests/adaptive-soundtrack.cjs
       - name: Validate release integrity
         run: node tools/dev.cjs integrity
-      - name: Validate live fortress and Scavenger operations
-        env:
-          NODE_PATH: '${{ runner.temp }}/iron-orbit-playwright/node_modules'
-          IRON_ORBIT_SCREENSHOT_DIR: '${{ runner.temp }}/iron-orbit-resupply-evidence'
-        run: node tests/emergency-resupply-browser.cjs
-      - name: Upload Chromium screenshots
-        if: always()
+      - name: Generate matched voice comparisons
+        run: |
+          git fetch --depth=1 origin 14916c7fad5aa5550c65fe8c836e6a4ee324e968
+          git show FETCH_HEAD:js/voice-synth.js > "$RUNNER_TEMP/iron-orbit-voice-before.js"
+          node tools/voice-comparison.cjs "$RUNNER_TEMP/iron-orbit-voice-before.js" "$RUNNER_TEMP/iron-orbit-voice-comparison"
+      - name: Upload playable WAV comparisons
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.9-combat-computer-evidence
-          path: |
-            ${{ runner.temp }}/iron-orbit-resupply-evidence/
-          if-no-files-found: warn
+          name: iron-orbit-v2.15.9.1-voice-comparison
+          path: ${{ runner.temp }}/iron-orbit-voice-comparison/
+          if-no-files-found: error
           retention-days: 14
-

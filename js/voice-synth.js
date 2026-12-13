@@ -63,49 +63,95 @@ const voiceFormants={
   M:[240,1200,2130], N:[270,1640,2300], NG:[300,1850,2490]
 };
 const voiceDiphthongs={AY:['AA','IH'],EY:['EH','IY'],OY:['AO','IH'],OW:['AO','UW'],AW:['AA','UH']};
-const voiceNoiseBands={S:5200,Z:4900,SH:3150,F:4200,V:3250,TH:3650,H:1430,
-  P:2600,B:1500,T:5100,D:3000,K:2250,G:1750,JH:3030};
+const voiceNoiseBands={S:4350,Z:4150,SH:2850,F:3500,V:2900,TH:3100,H:1430,
+  P:2600,B:1500,T:4350,D:3000,K:2250,G:1750,JH:3030};
 const voiceSonorants=new Set(['L','R','W','Y','M','N','NG']);
 const voiceStops=new Set(['P','B','T','D','K','G','JH']);
 const voiceMixed=new Set(['Z','V','B','D','G','JH']);
 
-function synthesizeCombatVoice(text) {
+// Stress indexes refer to vowel nuclei, keeping the pronunciation dictionary intact.
+const voiceStress={computer:1,deployment:1,detected:1,kilometers:1,moving:0,
+  emergency:1,resupply:2,available:1,ammunition:2,communications:3,
+  electronics:2,recovered:1,restored:1,upgrade:0};
+
+function planCombatSpeech(text, urgent=false) {
   const tokens=text.toLowerCase().match(/[a-z]+|[.!,]/g)??[];
-  const phones=tokens.flatMap(word=>combatVoiceWords[word]?.split(' ').concat('|')??
-    [word.length===1&&'.!,'.includes(word)?'.':'|']);
-  const segments=phones.map(phone=>({
-    phone,
-    length:Math.round(combatVoiceRate*(phone==='.' ? .20 : phone==='|' ? .018 :
-      voiceStops.has(phone) ? .068 : voiceSonorants.has(phone) ? .070 : voiceDiphthongs[phone] ? .145 :
-      voiceFormants[phone] ? .112 : .078))
-  }));
+  const segments=[];
+  for(const word of tokens){
+    if(/[.!,]/.test(word)){
+      if(segments.at(-1)?.phone==='|')segments.pop();
+      segments.push({phone:word,length:Math.round(combatVoiceRate*(word===',' ? .135:.28))});
+      continue;
+    }
+    const phones=combatVoiceWords[word]?.split(' ')??[];
+    let nucleus=0;
+    for(const phone of phones){
+      const vowel=(voiceFormants[phone]&&!voiceSonorants.has(phone))||voiceDiphthongs[phone];
+      const stress=!!vowel && nucleus++===(voiceStress[word]??0);
+      const time=voiceStops.has(phone) ? .058:voiceSonorants.has(phone) ? .067:
+        voiceDiphthongs[phone]?(stress ? .151:.121):vowel?(stress ? .121:phone==='AX' ? .067:.093):.074;
+      segments.push({phone,stress,length:Math.round(combatVoiceRate*time*(urgent ? .94:1))});
+    }
+    const final=segments.at(-1);
+    if(final && !/[.!,|]/.test(final.phone))final.length=Math.round(final.length*1.11);
+    segments.push({phone:'|',length:Math.round(combatVoiceRate*.012)});
+  }
+  let start=0;
+  for(let i=0;i<=segments.length;i++){
+    if(i<segments.length&&!/[.!]/.test(segments[i].phone))continue;
+    let duration=0, elapsed=0;
+    for(let j=start;j<i;j++)duration+=segments[j].length;
+    for(let j=start;j<i;j++){
+      segments[j].phraseStart=elapsed;
+      segments[j].phraseLength=duration||1;
+      elapsed+=segments[j].length;
+    }
+    start=i+1;
+  }
+  return segments;
+}
+
+function synthesizeCombatVoice(text, urgent=false) {
+  const segments=planCombatSpeech(text,urgent);
   const samples=new Float32Array(segments.reduce((sum,segment)=>sum+segment.length,0));
   let noise=7919, phase=0, clock=0, peak=.01;
-  for(const {phone,length} of segments){
-    if(phone==='|'||phone==='.'){clock+=length;continue;}
+  let previousFormants=null;
+  for(const {phone,length,stress,phraseStart,phraseLength} of segments){
+    if(/[.|,!]/.test(phone)){
+      if(phone!=='|')previousFormants=null;
+      clock+=length;
+      continue;
+    }
     const dip=voiceDiphthongs[phone], vowel=voiceFormants[dip?.[0]??phone];
     const end=voiceFormants[dip?.[1]]??vowel;
     const isStop=voiceStops.has(phone);
     const y1=[0,0,0], y2=[0,0,0];
-    let filter=[], low=0;
+    let filter=[], low=0, softened=0, pitch=108;
     for(let i=0;i<length;i++,clock++){
       const t=i/length;
       if(i%32===0){
         const glide=dip?Math.max(0,Math.min(1,(t-.22)/.62)):0;
-        const frequencies=vowel?vowel.map((f,j)=>f+(end[j]-f)*glide):[voiceNoiseBands[phone]??1800,3700,5400];
+        const transition=Math.min(1,i/(combatVoiceRate*.023));
+        const frequencies=vowel?vowel.map((f,j)=>{
+          const target=f+(end[j]-f)*glide;
+          return previousFormants?previousFormants[j]+(target-previousFormants[j])*transition:target;
+        }):[voiceNoiseBands[phone]??1800,3350,4540];
+        const phrase=Math.min(1,(phraseStart+i)/phraseLength);
+        pitch=108+(urgent?6:0)+10*Math.sin(Math.PI*phrase)-10*phrase+
+          (stress?8:0)*Math.sin(Math.PI*t);
         filter=frequencies.map((f,j)=>{
           const r=Math.exp(-Math.PI*(vowel?[90,125,185][j]:[1150,1400,1650][j])/combatVoiceRate);
           return [2*r*Math.cos(2*Math.PI*f/combatVoiceRate),-r*r,1-r];
         });
       }
       noise=(Math.imul(noise,1664525)+1013904223)>>>0;
-      const pitch=119+((Math.floor(clock/(combatVoiceRate*.12))%4)-1)*2;
       phase+=pitch/combatVoiceRate;
-      const pulse=phase>=1?1:0;
-      if(pulse)phase-=1;
+      if(phase>=1)phase-=1;
+      // A rounded glottal closure keeps useful harmonics with fewer sharp transients.
+      const pulse=phase<.24 ? .5-.5*Math.cos(2*Math.PI*phase/.24):0;
       const noiseSample=noise/2**31-1;
-      const source=vowel?pulse-(pitch/combatVoiceRate):
-        (isStop&&t<.42?0:noiseSample*.14)+(voiceMixed.has(phone)?pulse*.19:0);
+      const source=vowel?pulse-.12:
+        (isStop&&t<.42?0:noiseSample*.09)+(voiceMixed.has(phone)?pulse*.19:0);
       let wave=0;
       for(let j=0;j<3;j++){
         const [a,b,gain]=filter[j];
@@ -114,11 +160,14 @@ function synthesizeCombatVoice(text) {
         wave+=y*[1,.55,.33][j];
       }
       low+=(wave-low)*.13;
-      const envelope=Math.min(1,i/60,(length-i)/95);
-      const sample=(wave-low*.82)*envelope*(.84+.16*Math.cos(clock*2*Math.PI*32/combatVoiceRate));
+      softened+=(wave-low*.76-softened)*.67;
+      const fade=Math.min(1,i/145,(length-i)/195);
+      const envelope=fade*fade*(3-2*fade);
+      const sample=softened*envelope*(stress?1:.84)*(.978+.022*Math.cos(clock*2*Math.PI*32/combatVoiceRate));
       samples[clock]=sample;
       peak=Math.max(peak,Math.abs(sample));
     }
+    previousFormants=end??null;
   }
   for(let i=0;i<samples.length;i++)samples[i]*=.82/peak;
   return samples;
