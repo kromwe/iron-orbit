@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.6.2.3 · BUILD 0087
+
+- Added a projected fortress shield sweep and lattice, localized shell-contact lighting and a clipped collapse discharge.
+
 ## v2.15.6.2.2 · BUILD 0086
 
 - Rotated complete fortress gun assemblies, separated shield and power behavior by component ID, and added vulnerable command and orbital authorization signals.
