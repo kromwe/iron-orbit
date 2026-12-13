@@ -861,7 +861,8 @@ run(`{
     for(const side of [-.7,0,.7]){
       const [base]=shieldSurfacePoint(geometry,side,0);
       const [mid]=shieldSurfacePoint(geometry,side,.5);
-      assert.equal(Math.sign(mid-base),-Math.sign(side)||0);
+      assert.equal(Math.sign(mid-base),Math.sign(side),'wave bows outward from its endpoints');
+      assert.equal(shieldSurfacePoint(geometry,side,1)[0],base,'wave ends on the same meridian');
     }
     for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
       const [x,y]=shieldSurfacePoint(geometry,i/10-1,j/20);

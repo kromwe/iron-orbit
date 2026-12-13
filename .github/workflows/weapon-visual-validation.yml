@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6.2.3-cinematic-shield]
+    branches: [codex/v2.15.6.2.4-shield-curvature]
     paths:
       - 'index.html'
       - 'css/**'

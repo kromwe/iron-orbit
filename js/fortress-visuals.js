@@ -278,13 +278,13 @@ function shieldRoofY(dome, x) {
   return ay+(by-ay)*clamp((x-ax)/(bx-ax),0,1);
 }
 
-// Perspective convergence grows with surface depth. The adaptive roof then
-// supplies the vertical extent at the projected column.
+// Bow the front surface outwards while keeping the rim and centre fixed.
+// The adaptive roof supplies the vertical extent at the projected column.
 function shieldSurfacePoint(dome,u,v) {
   u=clamp(u,-1,1);
   v=clamp(v,0,1);
-  const depth=Math.sqrt(1-u*u)*Math.sin(Math.PI*v);
-  const x=dome.x+dome.rx*u/(1+.4*depth);
+  const bulge=.42*(1-u*u)*Math.sin(Math.PI*v);
+  const x=dome.x+dome.rx*u*(1+bulge);
   return [x,dome.y+(shieldRoofY(dome,x)-dome.y)*v];
 }
 
