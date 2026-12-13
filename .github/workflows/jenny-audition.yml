@@ -14,6 +14,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
       - name: Generate voice
         run: |
           set -euxo pipefail
@@ -32,6 +37,7 @@ jobs:
           ffmpeg -hide_banner -y -i audition/Jenny-dry.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-Profile-B.wav
           ffprobe -v error -show_streams audition/Jenny-Profile-B.wav
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Jenny-Profile-B-audition
           path: audition/
