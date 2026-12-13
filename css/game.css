@@ -1111,3 +1111,10 @@ body:has(#match:not([hidden])) main{padding:0}
 #equipmentInventory footer {display:flex;justify-content:end;gap:8px}
 #equipmentInventory footer button {min-height:42px;padding:6px 14px}
 #equipmentDescription {line-height:1.45}
+
+/* FIRE readiness: retain red in both states, pulse the whole control only when authorized. */
+#match #fire:disabled {background:#701c20;border-color:#df4848;color:#ffdddd;opacity:1}
+#match #fire:disabled #fireFace {background-color:#701c20;border-color:#df4848;color:#ffdddd;box-shadow:inset 0 0 12px #ff334833}
+#match #fire:not(:disabled) {animation:fireReadyPulse 1.3s ease-in-out infinite}
+@keyframes fireReadyPulse {0%,100% {filter:brightness(1)} 50% {filter:brightness(1.65)}}
+@media(prefers-reduced-motion:reduce){#match #fire:not(:disabled){animation:none;filter:brightness(1.3)}}
