@@ -202,6 +202,8 @@ async function exerciseFortressCombat(page, targetId) {
 
 async function exerciseScavenger(page) {
   await page.evaluate(()=>{
+    draw=window.uninstrumentedFortressDraw;
+    launchFortressAttack=window.uninstrumentedFortressLaunch;
     $('count').value='3';
     localConfig(true);
     $('localAI2').checked=true;
