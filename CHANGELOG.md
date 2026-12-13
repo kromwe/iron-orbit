@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.8 · BUILD 0090
+
+- Added run-persistent ammunition capacity upgrades from final salvage and boss or fortress victories. Excluded Lunar from the first Arcade battle.
+
 ## v2.15.7 · BUILD 0089
 
 - Added curved Scavenger flights, individual scan-time discoveries, ammo-only final salvage and rare Emergency Refit Beacons.
