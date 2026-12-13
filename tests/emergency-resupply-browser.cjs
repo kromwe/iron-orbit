@@ -206,7 +206,7 @@ async function exerciseScavenger(page) {
     launchFortressAttack=window.uninstrumentedFortressLaunch;
     $('count').value='3';
     localConfig(true);
-    $('localAI2').checked=true;
+    $('localAI2').checked=false;
     deploy(false,'local');
     // Deterministic rewards and a one-hit wreck, with damage resolved by a real shot.
     salvageRandom=()=>.01;
@@ -242,6 +242,19 @@ async function exerciseScavenger(page) {
     fs.writeFileSync(path.join(output,name+'.png'),Buffer.from((await frame.jsonValue()).split(',')[1],'base64'));
   };
   await capture('outbound','scavenger-curved-flight');
+  // Pass the second pilot's turn with a real shot aimed safely out of bounds.
+  await page.waitForFunction(()=>turn===2&&!busy);
+  assert.ok(await page.evaluate(()=>{
+    const unit=units[2], [min,max]=aimRange(unit);
+    const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
+    for(let angle=min;angle<85;angle+=2)if(predictAIContact(state,angle,60).kind==='exit'){
+      adjustAim('angle',angle);
+      adjustAim('power',60);
+      return true;
+    }
+    return false;
+  }));
+  await page.locator('#fire').click();
   await capture('scan','scavenger-wreck-scan');
   try {
     await page.waitForFunction(()=>scavengerQueue[0]?.route[0].cargo?.beacon===true&&
