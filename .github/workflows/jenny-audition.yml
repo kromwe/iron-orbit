@@ -1,0 +1,38 @@
+name: Jenny voice audition
+on:
+  push:
+    branches: [audio/jenny-profile-b-audition]
+    paths: ['.github/workflows/jenny-audition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate voice
+        run: |
+          set -euxo pipefail
+          pip install piper-tts==1.3.0
+          python -m piper.download_voices en_GB-jenny_dioco-medium
+          mkdir -p audition
+          sha256sum en_GB-jenny_dioco-medium.onnx* > audition/model-sha256.txt
+          python - <<'PY'
+          import wave
+          from piper import PiperVoice, SynthesisConfig
+          voice = PiperVoice.load("en_GB-jenny_dioco-medium.onnx")
+          text = "Onboard computer online. All systems ready. Gravity zero point eight G. Wind twenty-six kilometers per hour, moving left. Warning. Critical armour. Orbital strike authorized."
+          with wave.open("audition/Jenny-dry.wav", "wb") as out:
+              voice.synthesize_wav(text, out, syn_config=SynthesisConfig(length_scale=1/0.95))
+          PY
+          ffmpeg -hide_banner -y -i audition/Jenny-dry.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-Profile-B.wav
+          ffprobe -v error -show_streams audition/Jenny-Profile-B.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jenny-Profile-B-audition
+          path: audition/
+          retention-days: 14
