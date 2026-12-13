@@ -243,8 +243,17 @@ async function exerciseScavenger(page) {
   };
   await capture('outbound','scavenger-curved-flight');
   await capture('scan','scavenger-wreck-scan');
-  await page.waitForFunction(()=>scavengerQueue[0]?.route[0].cargo?.beacon===true&&
-    activeLogistics.some(info=>info.title==='RARE SALVAGE RECOVERED'));
+  try {
+    await page.waitForFunction(()=>scavengerQueue[0]?.route[0].cargo?.beacon===true&&
+      activeLogistics.some(info=>info.title==='RARE SALVAGE RECOVERED'),null,{timeout:6000});
+  } catch (error) {
+    console.error('Scavenger discovery state',await page.evaluate(()=>({
+      mode,over,turn,ai:units.map(unit=>unit.ai),health:units.map(unit=>unit.hp),scavengerQueue,
+      scope:noticePilot()?.x,rare:activeLogistics.map(info=>info.title),queued:logisticsQueue.map(info=>info.title),
+      emergencyResupply
+    })));
+    throw error;
+  }
   assert.equal(await page.evaluate(()=>scavengerPose(scavengerQueue[0],false).stage),'inbound');
   assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],emergencyResupply.beaconAcquired]),[0,false]);
   await page.screenshot({path:path.join(output,'scavenger-beacon-discovery.png')});
@@ -265,7 +274,7 @@ async function exerciseScavenger(page) {
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
-      page.on('pageerror',error=>errors.push(error.message));
+      page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
       await page.waitForFunction(()=>!document.querySelector('#newSetup').disabled&&
