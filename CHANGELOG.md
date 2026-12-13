@@ -1,5 +1,9 @@
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
+## v2.15.7 · BUILD 0089
+
+- Added curved Scavenger flights, individual scan-time discoveries, ammo-only final salvage and rare Emergency Refit Beacons.
+
 ## v2.15.6.2.4 · BUILD 0088
 
 - Reversed the fortress shield surface curvature so the sweep bows outward.
