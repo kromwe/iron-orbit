@@ -200,6 +200,90 @@ async function exerciseFortressCombat(page, targetId) {
   }
 }
 
+async function exerciseScavenger(page) {
+  await page.evaluate(()=>{
+    draw=window.uninstrumentedFortressDraw;
+    launchFortressAttack=window.uninstrumentedFortressLaunch;
+    $('count').value='3';
+    localConfig(true);
+    $('localAI2').checked=false;
+    deploy(false,'local');
+    // Deterministic rewards and a one-hit wreck, with damage resolved by a real shot.
+    salvageRandom=()=>.01;
+    scavengerBeaconRandom=()=>.01;
+    units[0].hp=Math.floor(units[0].max*.6);
+    units[0].ammo[1]=0;
+    units[1].hp=1;
+    sync();
+  });
+  await page.waitForFunction(()=>!windWarning&&!busy&&turn===0);
+  const aim=await page.evaluate(()=>{
+    const unit=units[0], [min,max]=aimRange(unit);
+    const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
+    for(let angle=min;angle<=max;angle+=2){
+      for(let power=25;power<=100;power++){
+        if(predictAIContact(state,angle,power).unit===units[1]){
+          adjustAim('angle',angle);
+          adjustAim('power',power);
+          return true;
+        }
+      }
+    }
+    return false;
+  });
+  assert.ok(aim,'Rail Mortar has a live trajectory to the salvage target');
+  await page.locator('#fire').click();
+  const capture=async (stage,name)=>{
+    const frame=await page.waitForFunction(stage=>{
+      const expedition=scavengerQueue[0];
+      if(!expedition || scavengerPose(expedition,false)?.stage!==stage)return null;
+      return C.toDataURL();
+    },stage,{timeout:15000});
+    fs.writeFileSync(path.join(output,name+'.png'),Buffer.from((await frame.jsonValue()).split(',')[1],'base64'));
+  };
+  await capture('outbound','scavenger-curved-flight');
+  // Pass the second pilot's turn with a real shot into unoccupied ground.
+  await page.waitForFunction(()=>turn===2&&!busy);
+  assert.ok(await page.evaluate(()=>{
+    const unit=units[2], [min,max]=aimRange(unit);
+    const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
+    for(let angle=max;angle>=min;angle-=2){
+      for(let power=40;power<=85;power+=3){
+        const contact=predictAIContact(state,angle,power);
+        if(contact.kind!=='terrain'||contact.x<280||contact.x>850)continue;
+        adjustAim('angle',angle);
+        adjustAim('power',power);
+        return true;
+      }
+    }
+    return false;
+  }));
+  await page.locator('#fire').click();
+  await capture('scan','scavenger-wreck-scan');
+  try {
+    await page.waitForFunction(()=>scavengerQueue[0]?.route[0].cargo?.beacon===true&&
+      activeLogistics.some(info=>info.title==='RARE SALVAGE RECOVERED'),null,{timeout:6000});
+  } catch (error) {
+    console.error('Scavenger discovery state',await page.evaluate(()=>({
+      mode,over,turn,ai:units.map(unit=>unit.ai),health:units.map(unit=>unit.hp),scavengerQueue,
+      scope:noticePilot()?.x,rare:activeLogistics.map(info=>info.title),queued:logisticsQueue.map(info=>info.title),
+      emergencyResupply
+    })));
+    throw error;
+  }
+  assert.equal(await page.evaluate(()=>scavengerPose(scavengerQueue[0],false).stage),'inbound');
+  assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],emergencyResupply.beaconAcquired]),[0,false]);
+  await page.screenshot({path:path.join(output,'scavenger-beacon-discovery.png')});
+  await capture('dock','scavenger-docking');
+  await page.waitForFunction(()=>emergencyResupply.beaconAcquired && emergencyResupply.state==='available' && turn===0 && !busy);
+  assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],scavengerQueue.length,
+    [...activeLogistics,...logisticsQueue].filter(info=>info.title==='RARE SALVAGE RECOVERED').length]),[1,0,1]);
+  await page.screenshot({path:path.join(output,'beacon-resupply-available.png')});
+  await page.locator('#resupplyAction').click();
+  assert.equal(await page.evaluate(()=>emergencyResupply.state),'en-route');
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -207,7 +291,7 @@ async function exerciseFortressCombat(page, targetId) {
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
-      page.on('pageerror',error=>errors.push(error.message));
+      page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
       await page.waitForFunction(()=>!document.querySelector('#newSetup').disabled&&
@@ -326,6 +410,7 @@ async function exerciseFortressCombat(page, targetId) {
           await page.screenshot({path:path.join(output,name+'-vacuum-1280x800.png')});
         }
       }
+      if(size.width===1280&&size.height===800)await exerciseScavenger(page);
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');

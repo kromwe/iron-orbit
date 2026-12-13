@@ -28,6 +28,7 @@ requestEnvironmentMaterials=()=>{};
 
 const make=(x,t=0)=>({t,x,hp:300,max:300,credits:0,facing:1,angle:45,power:65,ammo:[999,0,0,0]});
 function reset(){
+  scavengerBeaconRandom=()=>.99;
   resetOrbital();resetAtmosphere();resetMission();battleEnding=null;
   mode='local';terrain=Array(W).fill(400);units=[make(100),make(650),make(666),make(990)];
   turn=0;shots=[];effects=[];damageLabels=[];particles=[];paused=false;busy=false;over=false;resetSupply();
@@ -116,7 +117,7 @@ for(const enemy of units.slice(1))applyMechHitPoints(enemy,enemy.hp);
 resolveBattleSalvage(units[0],randomValues(.01,.1,0,0,0,.99,.01,.95,0,0,0));
 while(scavengerQueue.length)tickScavenger();
 assert.equal(units[0].hp,80);
-assert.equal(activeLogistics[0].detail,'ARMOUR REPAIR · +30 ARMOUR');
+assert.deepEqual([...activeLogistics,...logisticsQueue].filter(info=>info.detail==='ARMOUR REPAIR · +15 ARMOUR').length,2);
 reset();
 units[0].hp=60;units[0].ammo[1]=0;
 applyMechHitPoints(units[1],300);
@@ -164,7 +165,7 @@ for(const profile of ['development','standard'])for(const attack of ['ballistic'
   assert.equal(scavengerQueue.length,0);
   assert.equal(pilot.failedSystems.length,0);
   assert.equal(pilot.ammo[1],2);
-  assert.equal([...activeLogistics,...logisticsQueue].filter(info=>info.recipient===pilot).length,1);
+  assert.equal([...activeLogistics,...logisticsQueue].filter(info=>info.recipient===pilot).length,2);
 }
 reset();
 const pilot=units[0];
@@ -192,11 +193,15 @@ assert.ok(saveCheckpoint());assert.ok(restore());
 assert.equal(scavengerQueue[0].age,108);
 assert.equal(scavengerQueue[0].route[0].outcome,'combined');
 assert.equal(scavengerQueue[0].route[0].rounds,2);
+units[0].failedSystems=['port','targeting'];
 for(let t=0;t<60;t++)tickScavenger();
 assert.equal(scavengerPose(scavengerQueue[0],false).stage,'inbound');
+assert.equal(units[0].ammo[2],0,'scan discovers cargo without applying it');
+assert.equal(activeLogistics[0].title,'SALVAGE RECOVERED');
+assert.ok(saveCheckpoint());assert.ok(restore());
+assert.equal(activeLogistics.length,0,'discovery does not replay after load');
 for(let t=0;t<84;t++)tickScavenger();
 assert.equal(scavengerPose(scavengerQueue[0],false).stage,'dock');
-units[0].failedSystems=['port','targeting'];
 for(let t=0;t<18;t++)tickScavenger();
 assert.equal(units[0].ammo[1],0);
 assert.equal(units[0].ammo[2],2);
@@ -260,15 +265,11 @@ for(const finalOutcome of ['ammunition','none']){
   assert.equal(scavengerQueue.length,0);
   assert.equal(units[0].ammo[1],finalOutcome==='ammunition'?2:0);
   assert.equal(shown,0);
-  assert.equal(activeLogistics[0].title,finalOutcome==='ammunition'?'SALVAGE RECOVERED':'SCAN COMPLETE');
+  assert.ok([...activeLogistics,...logisticsQueue].some(info=>info.title===(finalOutcome==='ammunition'?'SALVAGE RECOVERED':'SCAN COMPLETE')));
   assert.equal(recoveryReportTicks,270);
-  const lifetime=activeLogistics[0].entrance+recoveryReportTicks+activeLogistics[0].exit;
-  assert.equal(activeLogistics[0].age,-activeLogistics[0].entrance);
-  for(let t=0;t<lifetime-1;t++)endingFrame();
-  assert.ok(battleEnding.age>battleEndingTicks);
+  let remaining=0;
+  while(battleEnding && remaining++<900)endingFrame();
   assert.equal(effects.filter(effect=>effect.cinematic).length,cinematicWrecks*battleExplosionTicks.length);
-  assert.equal(shown,0);
-  endingFrame();
   assert.equal(battleEnding,null);
   assert.equal(shown,1);
   endingFrame();
@@ -306,10 +307,10 @@ assert.equal(scavengerPose(scavengerQueue[0],false).art,'loaded');
 while(scavengerQueue.length)tickScavenger();
 assert.equal(units[0].ammo[1],2);
 assert.deepEqual(units[0].failedSystems,[]);
-assert.equal([...activeLogistics,...logisticsQueue].filter(info=>info.recipient===units[0]).length,1);
-const consolidated=[...activeLogistics,...logisticsQueue].find(info=>info.recipient===units[0]);
-assert.ok(consolidated.detail.includes('TARGETING COMPUTER RESTORED'));
-assert.ok(consolidated.detail.includes('COMMUNICATIONS RESTORED'));
+const discoveries=[...activeLogistics,...logisticsQueue].filter(info=>info.recipient===units[0]);
+assert.equal(discoveries.length,2,'only the two unscanned wrecks report after restoring');
+assert.ok(!discoveries.some(info=>info.detail.includes('TARGETING COMPUTER REPAIR')));
+assert.ok(discoveries.some(info=>info.detail.includes('COMMUNICATIONS REPAIR')));
 reset();
 for(const chassis of types.keys())for(const reversed of [false,true]){
   reset();
@@ -324,7 +325,7 @@ for(const chassis of types.keys())for(const reversed of [false,true]){
   assert.equal(origin.art,'flight');
   planned.age=scavengerTiming.launch+40;
   const transit=scavengerPose(planned,false);
-  assert.ok(transit.y<175-104);
+  assert.ok(transit.y<=ground(transit.x)-45);
   planned.age=scavengerDuration-1;
   const docked=scavengerPose(planned,false);
   assert.equal(docked.x,units[0].x);
@@ -435,9 +436,10 @@ for(let t=0;t<types.length;t++){
   assert.equal(applyCheckpoint({state:prior,raw:JSON.stringify(prior)}),true);
   assert.equal(units[0].ammo[signature],1,'old over-capacity stock is clamped');
   assert.equal(terrainScarsFor(terrain)[0][2],'swarm');
-  assert.equal(recoverSalvageAmmo(units[0],{weaponRoll:0,rounds:2}),null);
+  assert.equal(selectSalvageAmmo(units[0],{weaponRoll:0,rounds:2}),null);
   units[0].ammo[signature]=0;
-  assert.equal(recoverSalvageAmmo(units[0],{weaponRoll:0,rounds:2}).rounds,1);
+  assert.equal(selectSalvageAmmo(units[0],{weaponRoll:0,rounds:2}).rounds,1);
+  applyScavengerCargo(units[0],{ammo:{slot:signature,rounds:2}},true);
   assert.equal(units[0].ammo[signature],1);
 }
 
@@ -580,3 +582,63 @@ assert.equal(emergencyResupply.state,'unavailable');
 assert.equal(collectSupply(),false,'shoot-to-resupply is disabled');
 `);
 console.log('Five hazard profiles, turn boundaries, overlap, movement, expiration, victory salvage, checkpoint migration, and emergency resupply lifecycle passed.');
+
+run(`{
+  for(const health of [181,180]){
+    reset();
+    units[0].hp=health;
+    scavengerBeaconRandom=randomValues(.049,.01);
+    applyMechHitPoints(units[1],300);
+    applyMechHitPoints(units[2],300);
+    resolveBattleSalvage(units[0],randomValues(.01,0,0,0,0,.01,0,0,0,0));
+    const flight=JSON.stringify(scavengerQueue[0].flight);
+    const endOfScan=scavengerTiming.launch+scavengerLegTicks;
+    for(let i=0;i<endOfScan-1;i++)tickScavenger();
+    assert.equal(activeLogistics.length,0);
+    tickScavenger();
+    assert.equal(scavengerPose(scavengerQueue[0],false).stage,'outbound');
+    assert.equal(activeLogistics[0].title,'RARE SALVAGE RECOVERED');
+    assert.match(activeLogistics[0].detail,/EMERGENCY REFIT BEACON/);
+    assert.equal(emergencyResupply.beaconAcquired,false);
+    assert.equal(units[0].ammo[1],0);
+    assert.ok(saveCheckpoint());assert.ok(restore());
+    assert.equal(JSON.stringify(scavengerQueue[0].flight),flight);
+    assert.equal(activeLogistics.length,0);
+    while(scavengerQueue.length)tickScavenger();
+    assert.equal(units[0].ammo[1],2);
+    assert.equal(emergencyResupply.beaconAcquired,true);
+    assert.equal(emergencyResupply.state,health===180?'available':'unavailable');
+    assert.equal([...activeLogistics,...logisticsQueue].filter(info=>info.title==='RARE SALVAGE RECOVERED').length,0);
+    units[0].hp=180;
+    updateEmergencyResupplyAvailability();
+    assert.equal(emergencyResupply.state,'available');
+    assert.ok(authorizeEmergencyResupply());
+    assert.equal(authorizeEmergencyResupply(),false);
+    assert.ok(saveCheckpoint());assert.ok(restore());
+    assert.equal(emergencyResupply.beaconAcquired,true);
+    assert.equal(emergencyResupply.state,'en-route');
+    assert.equal(authorizeEmergencyResupply(),false);
+    resetSupply();
+    assert.equal(emergencyResupply.beaconAcquired,false);
+  }
+  for(const spendAmmo of [false,true]){
+    reset();
+    units[0].hp=30;
+    units[0].failedSystems=['targeting'];
+    units[0].ammo=arsenal(units[0]).map(w=>w[3]);
+    if(spendAmmo)units[0].ammo[1]=0;
+    units=units.slice(0,2);
+    scavengerBeaconRandom=()=>{throw Error('Final kill must not roll a beacon');};
+    salvageRandom=success(.7);
+    applyMechHitPoints(units[1],300);
+    finish();
+    assert.ok(over);
+    dock();
+    assert.equal(units[0].hp,30);
+    assert.deepEqual(units[0].failedSystems,['targeting']);
+    assert.equal(units[0].ammo[1],spendAmmo?1:2);
+    assert.equal(activeLogistics[0].title,spendAmmo?'SALVAGE RECOVERED':'SCAN COMPLETE');
+    assert.equal(emergencyResupply.beaconAcquired,false);
+  }
+}`);
+console.log('Scans reveal cargo before docking, checkpoint replay is suppressed, and beacons and final-kill cargo obey eligibility.');

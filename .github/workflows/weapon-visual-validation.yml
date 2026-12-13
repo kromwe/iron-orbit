@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.6.2.4-shield-curvature]
+    branches: [codex/v2.15.7-scavenger-beacon]
     paths:
       - 'index.html'
       - 'css/**'
@@ -36,7 +36,7 @@ jobs:
           node tests/collision-terrain.cjs
       - name: Validate release integrity
         run: node tools/dev.cjs integrity
-      - name: Validate fortress combat and render operation stages
+      - name: Validate live fortress and Scavenger operations
         env:
           NODE_PATH: '${{ runner.temp }}/iron-orbit-playwright/node_modules'
           IRON_ORBIT_SCREENSHOT_DIR: '${{ runner.temp }}/iron-orbit-resupply-evidence'
@@ -45,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.6.2.4-shield-visual-evidence
+          name: iron-orbit-v2.15.7-scavenger-visual-evidence
           path: |
             ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn

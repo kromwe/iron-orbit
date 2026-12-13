@@ -9,7 +9,7 @@ function checkpoint() {
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
     enemyOrbital: {...enemyOrbital},
-    ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route})=>({pilot,age,route:route.map(stop=>({...stop}))}))} : {}),
+    ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route,flight,final})=>({pilot,age,flight,final,route:route.map(stop=>({...stop}))}))} : {}),
     weapon: +$('weapon').value,
     ...(mode === 'arcade' ? {arcade} : {}),
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
@@ -121,7 +121,6 @@ function applyCheckpoint({state, raw, error}) {
   delete supply.message;
   delete supply.detail;
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
-  emergencyResupply = restoreEmergencyResupply(state.emergencyResupply);
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
   $('mode').value = mode === 'arcade' ? 'arcade' : 'campaign';
@@ -143,6 +142,7 @@ function applyCheckpoint({state, raw, error}) {
   restoreGroundHazards(state.groundHazards);
   battleEnding = null;
   restoreEnemyOrbital(state);
+  emergencyResupply = restoreEmergencyResupply(state.emergencyResupply);
   restoreScavengerQueue(state);
   for (const unit of units) {
     restoreComponentState(unit);
