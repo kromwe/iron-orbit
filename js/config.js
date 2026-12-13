@@ -196,7 +196,7 @@ function weaponFlightDescription(category) {
 const equipmentConfig = Object.freeze({
   shield: Object.freeze({name:'Energy Shield', start:1, capacity:3, salvageChance:.10,
     absorption:Object.freeze([1,.75,.50,.25]),
-    description:'Absorbs incoming damage. Weakens each enemy turn and expires when your next turn begins.'})
+    description:'Absorbs incoming damage. Weakens each enemy turn until depleted; remains active during your turns.'})
 });
 const damageHealthThresholds = [.25, .50, .75];
 const supplyTuning = {eligibleFraction: .35, minRepairPercent: 5, maxRepairPercent: 25};
