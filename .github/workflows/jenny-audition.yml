@@ -33,12 +33,16 @@ jobs:
           text = "Onboard computer online. All systems ready. Gravity zero point eight G. Wind twenty-six kilometers per hour, moving left. Warning. Critical armour. Orbital strike authorized."
           with wave.open("audition/Jenny-dry.wav", "wb") as out:
               voice.synthesize_wav(text, out, syn_config=SynthesisConfig(length_scale=1/0.95))
+          with wave.open("audition/Jenny-B2-dry.wav", "wb") as out:
+              voice.synthesize_wav(text.replace("G.", "gee."), out, syn_config=SynthesisConfig(length_scale=1.0))
           PY
           ffmpeg -hide_banner -y -i audition/Jenny-dry.wav -af "highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-Profile-B.wav
+          ffmpeg -hide_banner -y -i audition/Jenny-B2-dry.wav -af "highpass=f=110,equalizer=f=2400:t=q:w=2:g=2.5,tremolo=f=42:d=0.18,aecho=0.9:0.95:13|29:0.14|0.07,acompressor=threshold=0.125:ratio=2.5:attack=10:release=90,alimiter=limit=0.89" -c:a pcm_s16le audition/Jenny-Profile-B2.wav
           ffprobe -v error -show_streams audition/Jenny-Profile-B.wav
+          ffprobe -v error -show_streams audition/Jenny-Profile-B2.wav
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Jenny-Profile-B-audition
+          name: Jenny-B-and-B2-audition
           path: audition/
           retention-days: 14
