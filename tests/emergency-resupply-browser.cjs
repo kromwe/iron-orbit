@@ -31,6 +31,7 @@ async function exerciseFortressCombat(page, targetId) {
         const render=window.uninstrumentedFortressDraw??=draw;
         window.fortressFrames=0;
         window.turretEvidence={};
+        window.shieldEvidence={};
         const launchAttack=window.uninstrumentedFortressLaunch??=launchFortressAttack;
         window.turretOrigins={};
         launchFortressAttack=()=>{
@@ -40,9 +41,48 @@ async function exerciseFortressCombat(page, targetId) {
           const shot=shots[0];
           window.turretOrigins[part.id]=Math.abs(muzzle.x-shot.x)<1e-7&&Math.abs(muzzle.y-shot.y)<1e-7;
         };
+        function shieldPixelsStayInside(dome) {
+          const canvas=document.createElement('canvas');
+          canvas.width=W;canvas.height=H;
+          const layer=canvas.getContext('2d', {willReadFrequently:true});
+          const previous=g;
+          try {
+            g=layer;
+            drawFortressShield(foundationBounds());
+          } finally {
+            g=previous;
+          }
+          const painted=layer.getImageData(0,0,W,H).data;
+          layer.clearRect(0,0,W,H);
+          layer.fill(shieldVisualGeometry(dome).path);
+          const mask=layer.getImageData(0,0,W,H).data;
+          let visible=0;
+          for(let i=3;i<painted.length;i+=4) {
+            if(painted[i]>3) {
+              visible++;
+              if(mask[i]===0)return false;
+            }
+          }
+          return visible>1000;
+        }
         draw=()=>{
           render();
           window.fortressFrames++;
+          const frames=window.shieldEvidence;
+          const tick=mechVisualTime(), phaseTick=tick%shieldWaveTicks;
+          const dome=fortressDome(foundationBounds());
+          if(fortressShielded()) {
+            const side=phaseTick>=38&&phaseTick<=49?'left':
+              phaseTick>=121&&phaseTick<=131?'centre':phaseTick>=202&&phaseTick<=214?'right':null;
+            if(side&&!frames[side])frames[side]=C.toDataURL();
+            if(!frames.contact && shieldRipples.some(ripple=>ripple.contact&&tick-ripple.tick<=5)) {
+              frames.contact=C.toDataURL();
+              frames.clippedImpact=shieldPixelsStayInside(dome);
+            }
+          } else if(!frames.collapse && fortressShieldCollapse!==null && tick-fortressShieldCollapse>=7 && tick-fortressShieldCollapse<16) {
+            frames.collapse=C.toDataURL();
+            frames.clippedCollapse=shieldPixelsStayInside(dome);
+          }
           const active=fortressAiming?.part;
           const fired=shots.find(shot=>shot.defenseId && shot.age<=8);
           const phase=active && fortressAiming.age>=10?'aiming':fired?'firing':null;
@@ -56,6 +96,7 @@ async function exerciseFortressCombat(page, targetId) {
         };
       });
       await capture('fortress-standby-'+targetId);
+      if(targetId==='shield')await page.waitForFunction(()=>['left','centre','right'].every(side=>window.shieldEvidence[side]));
       const guns=[];
       for(let round=1;round<=3;round++){
         const aim=await page.evaluate(id=>{
@@ -93,6 +134,13 @@ async function exerciseFortressCombat(page, targetId) {
       assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
       assert.equal(await page.evaluate(id=>fortressHP(id)===0 && fortressShielded()===(id!=='shield'),targetId),true);
       await capture('fortress-destroyed-'+targetId);
+      const shieldEvidence=await page.evaluate(()=>window.shieldEvidence);
+      assert.equal(shieldEvidence.clippedImpact,true,'live shield impact stays inside the adaptive roof');
+      if(targetId==='shield')assert.equal(shieldEvidence.clippedCollapse,true,'live collapse stays inside the adaptive roof');
+      for(const phase of ['left','centre','right','contact','collapse']){
+        const frame=shieldEvidence[phase];
+        if(frame)fs.writeFileSync(path.join(output,targetId+'-shield-'+phase+'.png'),Buffer.from(frame.split(',')[1],'base64'));
+      }
       const evidence=await page.evaluate(()=>window.turretEvidence);
       for(const id of guns)for(const phase of ['aiming','firing']){
         const sample=evidence[id+'-'+phase];

@@ -331,24 +331,25 @@ setBattle();
 shieldGeometry=dome;
 let strokeWidth=[];
 let width=0;
+let fragments=0;
 g=new Proxy({}, {
-  get:(_,method)=>method==='createLinearGradient'?()=>({addColorStop(){}}):method==='stroke'?()=>strokeWidth.push(width):()=>{},
+  get:(_,method)=>['createLinearGradient','createRadialGradient'].includes(method)?()=>({addColorStop(){}}):method==='stroke'?()=>strokeWidth.push(width):method==='fillRect'?()=>fragments++:()=>{},
   set:(_,method,value)=>{if(method==='lineWidth')width=value;return true;}
 });
 mechVisualTick=100;
-recordShieldRipple(640,330);
+recordShieldRipple(640,330,true);
 drawFortressShield(foundationBounds());
-assert.ok(strokeWidth.includes(12)&&strokeWidth.includes(2.5),'active bright electrical wave');
+assert.ok(strokeWidth.includes(14)&&strokeWidth.includes(2.5),'active bright electrical wave');
 reducedWindMotion={matches:true};
 strokeWidth=[];
 drawFortressShield(foundationBounds());
-assert.ok(strokeWidth.length>0,'reduced motion draws dome without the electrical wave');
+assert.ok(strokeWidth.includes(2)&&!strokeWidth.includes(14),'reduced motion draws the rim without a moving wave');
 reducedWindMotion={matches:false};
 missionState.health.shield=0;
 fortressShieldCollapse=mechVisualTick;
-strokeWidth=[];
+strokeWidth=[];fragments=0;
 drawFortressShield(foundationBounds());
-assert.ok(strokeWidth.includes(2.8),'collapse draws a temporary dome');
+assert.ok(strokeWidth.includes(2)&&fragments===31,'collapse draws 28 fragments, the surface, ground and contact glow');
 mechVisualTick+=33;
 strokeWidth=[];
 drawFortressShield(foundationBounds());
@@ -857,6 +858,15 @@ run(`{
     assert.ok(fortressStructures()[0].attack);
     const geometry=fortressDome(foundationBounds());
     const frames=fortressStructures().map(part=>fortressFrame(part));
+    for(const side of [-.7,0,.7]){
+      const [base]=shieldSurfacePoint(geometry,side,0);
+      const [mid]=shieldSurfacePoint(geometry,side,.5);
+      assert.equal(Math.sign(mid-base),-Math.sign(side)||0);
+    }
+    for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
+      const [x,y]=shieldSurfacePoint(geometry,i/10-1,j/20);
+      assert.ok(y>=shieldRoofY(geometry,x)-1e-8 && y<=geometry.y);
+    }
     for(const [i,frame] of frames.entries()){
       assert.ok(frame.x>=404 && frame.x+frame.width<=1064);
       if(i)assert.ok(frame.x>frames[i-1].x+frames[i-1].width);
