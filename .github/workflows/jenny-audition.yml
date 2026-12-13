@@ -2,7 +2,7 @@ name: Kristin voice generation and validation
 
 on:
   push:
-    branches: [codex/v2.15.9.2-kristin-combat-computer]
+    branches: [codex/v2.15.10-tactical-equipment]
     paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/voice-clips.js', 'tests/**']
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audition:
-    if: github.ref == 'refs/heads/codex/v2.15.9.2-kristin-combat-computer'
+    if: github.ref == 'refs/heads/codex/v2.15.10-tactical-equipment'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -34,16 +34,20 @@ jobs:
           pip install piper-tts==1.3.0
           python -m piper.download_voices en_US-kristin-medium
           python tools/generate-kristin.py
-          curl --fail --silent --show-error --location 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/MODEL_CARD' -o assets/audio/kristin/MODEL_CARD.md
           rm en_US-kristin-medium.onnx en_US-kristin-medium.onnx.json
-          git rm --ignore-unmatch js/voice-synth.js
           node tools/dev.cjs hashes
           node tools/dev.cjs hashes --write
       - name: Test queue, soundtrack, checkpoints and release integrity
         run: |
+          node tests/tactical-equipment.cjs
           node tests/combat-computer.cjs
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs test controller
           node tests/adaptive-soundtrack.cjs
           node tests/battlefield-salvage.cjs
+          node tests/arcade.cjs
+          node tests/fortress-assault.cjs
+          node tests/collision-terrain.cjs
           node tools/dev.cjs integrity
       - name: Install isolated Chromium
         run: |

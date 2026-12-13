@@ -1,5 +1,6 @@
 """Build the release voice atlas with the approved Kristin audition settings."""
 import array
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -30,11 +31,37 @@ console.log(JSON.stringify(list));
 manifest = {"model": MODEL.stem, "modelSha256": MODEL_SHA, "piper": "1.3.0",
             "sampleRate": 22050, "clips": {}}
 
+# Read the approved atlas before rewriting it. Match clips by normalized phrase.
+recording = output / "announcements.wav"
+previous = json.loads((output / "manifest.json").read_text())
+if hashlib.sha256(recording.read_bytes()).hexdigest() != previous["sha256"]:
+    raise ValueError("Existing Kristin atlas does not match its manifest")
+with wave.open(str(recording), "rb") as old_atlas:
+    if (old_atlas.getnchannels(), old_atlas.getsampwidth(), old_atlas.getframerate()) != (1, 2, 22050):
+        raise ValueError("Existing Kristin atlas uses an unexpected format")
+    old_pcm = old_atlas.readframes(old_atlas.getnframes())
+if len(Counter(key for key, _ in phrases)) != len(phrases):
+    raise ValueError("Duplicate Kristin recording keys")
+missing = {key for key, _ in phrases} - previous["clips"].keys()
+if len(missing) not in (0, 15):
+    raise ValueError(f"Expected exactly fifteen new clips on first generation, found {len(missing)}")
+preserved = 0
+
 with tempfile.TemporaryDirectory() as directory, wave.open(str(output / "announcements.wav"), "wb") as atlas:
     raw, processed = Path(directory) / "raw.wav", Path(directory) / "processed.wav"
     atlas.setparams((1, 2, 22050, 0, "NONE", "not compressed"))
     cursor = 0
     for key, phrase in phrases:
+        if key in previous["clips"]:
+            start, length = previous["clips"][key]
+            pcm = old_pcm[2*start:2*(start+length)]
+            if len(pcm) != 2*length:
+                raise ValueError(f"Invalid previous clip range: {key}")
+            atlas.writeframesraw(pcm)
+            manifest["clips"][key] = [cursor, length]
+            cursor += length
+            preserved += 1
+            continue
         with wave.open(str(raw), "wb") as target:
             voice.synthesize_wav(phrase, target)
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(raw),
@@ -58,9 +85,15 @@ with tempfile.TemporaryDirectory() as directory, wave.open(str(output / "announc
         manifest["clips"][key] = [cursor, len(payload)]
         cursor += len(payload)
 
-recording = output / "announcements.wav"
+with wave.open(str(recording), "rb") as new_atlas:
+    for key, (start, length) in manifest["clips"].items():
+        if key in missing:
+            continue
+        prior_start, prior_length = previous["clips"][key]
+        new_atlas.setpos(start)
+        if length != prior_length or new_atlas.readframes(length) != old_pcm[2*prior_start:2*(prior_start+prior_length)]:
+            raise ValueError(f"Unchanged PCM differs: {key}")
 manifest["sha256"] = hashlib.sha256(recording.read_bytes()).hexdigest()
 manifest["bytes"] = recording.stat().st_size
 (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-(output / "model-config.json").write_bytes(Path(str(MODEL) + ".json").read_bytes())
-print(f"Generated {len(manifest['clips'])} clips, {cursor / 22050:.1f} seconds, {manifest['bytes']} bytes.")
+print(f"Generated {len(missing)} clips and verified {preserved} byte-identical clips, {cursor / 22050:.1f} seconds, {manifest['bytes']} bytes.")

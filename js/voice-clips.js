@@ -27,11 +27,17 @@ function combatVoiceNumber(value) {
 // recovery and measurement fragments shared by generation and playback.
 function combatVoicePhrases() {
   const phrases=[
-    'Onboard computer online.', 'Deployment complete.', 'Atmosphere detected.', 'Vacuum detected.', 'Wind calm.',
+    'Computer online.', 'Deployment complete.', 'Atmosphere detected.', 'Vacuum detected.', 'Wind calm.',
     'Targeting offline.', 'Power offline.', 'Communications offline.', 'Weapon mount offline.',
     'Orbital strike ready.', 'Orbital strike complete.', 'Emergency resupply available.', 'Refit complete.',
     'Ammunition rounds recovered.', 'Armor recovered.', 'Armor restored.', 'Electronics recovered.',
     'Electronics restored.', 'Emergency refit beacon recovered.', 'Capacity upgrade recovered.',
+     'Energy shield active.', 'Shield strength at seventy-five percent.', 'Shield strength at fifty percent.',
+    'Shield strength at twenty-five percent.', 'Shield offline.', 'Energy shield recovered.',
+    'Enemy shields offline.', 'Enemy firepower reduced.', 'Enemy targeting accuracy reduced.',
+    'Enemy firepower weakened.', 'Enemy weapons offline.',
+    'Command center protected. Neutralize enemy defenses first.', 'Enemy command center vulnerable.',
+    'Enemy fortress neutralized.',
     'No useful salvage recovered.', 'Mission victory.', 'Mission defeat.', 'Percent.', 'Gee.', 'Point', 'Hundred'
   ];
   for(const planet of ['Veridian four','Khepri nine','Nexus Prime','Selene seven','Borealis','Pyra','Vesper'])

@@ -29,6 +29,7 @@ requestEnvironmentMaterials=()=>{};
 const make=(x,t=0)=>({t,x,hp:300,max:300,credits:0,facing:1,angle:45,power:65,ammo:[999,0,0,0]});
 function reset(){
   scavengerBeaconRandom=()=>.99;
+  scavengerShieldRandom=()=>.99;
   scavengerUpgradeRandom=()=>.99;
   resetOrbital();resetAtmosphere();resetMission();battleEnding=null;
   mode='local';terrain=Array(W).fill(400);units=[make(100),make(650),make(666),make(990)];
@@ -738,3 +739,34 @@ run(`{
   }
 }`);
 console.log('All five lethal hazard ticks wait for impact labels, pause correctly and preserve salvage attribution.');
+
+run(`{
+  for(const roll of [.099,.10]){
+    reset();
+    const pilot=units[0];
+    pilot.equipment={shield:2};
+    scavengerShieldRandom=()=>roll;
+    applyMechHitPoints(units[1],300);
+    applyMechHitPoints(units[2],300);
+    resolveBattleSalvage(pilot,()=>0);
+    const scans=scavengerTiming.launch+2*scavengerLegTicks;
+    for(let i=0;i<scans;i++)tickScavenger();
+    assert.equal(scavengerQueue[0].route.filter(stop=>stop.cargo?.shield).length,roll<.10?1:0);
+    assert.equal(pilot.equipment.shield,2);
+    assert.ok(saveCheckpoint());assert.ok(restore());
+    assert.equal(activeLogistics.length,0);
+    while(scavengerQueue.length)tickScavenger();
+    assert.equal(units[0].equipment.shield,roll<.10?3:2);
+    tickScavenger();
+    assert.equal(units[0].equipment.shield,roll<.10?3:2);
+  }
+  reset();
+  assert.ok(saveCheckpoint());assert.ok(restore());
+  assert.equal(units[0].equipment.shield,1,'legacy checkpoint migrates exactly once');
+  assert.ok(activateEquipment(units[0],'shield'));
+  advanceEnergyShield(units[0],false);
+  assert.ok(saveCheckpoint());assert.ok(restore());
+  assert.equal(units[0].equipment.shield,0);
+  assert.equal(shieldAbsorption(units[0]),.75);
+}`);
+console.log('Independent shield discovery threshold, docking cap, checkpoint migration and shield strength restoration passed.');

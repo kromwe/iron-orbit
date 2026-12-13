@@ -292,7 +292,7 @@ function bindGamepad() {
 }
 
 function controllerScope() {
-  return [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog.open) ||
+  return [$('confirmDialog'),$('equipmentInventory'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog?.open) ||
     (!$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
 }
 
@@ -322,6 +322,10 @@ function controllerControls(scope) {
 }
 
 function navigateController(scope,direction) {
+  if(scope === $('equipmentInventory')){
+    selectEquipmentItem(direction===12||direction===14?-1:1);
+    return;
+  }
   const controls = controllerControls(scope);
   if (!controls.length) return;
   const focused = document.activeElement;
@@ -373,6 +377,12 @@ function navigateController(scope,direction) {
 }
 
 function controllerButton(button,scope,context) {
+  if (scope === $('equipmentInventory')) {
+    if(button===0)confirmEquipment();
+    else if(button===1)closeEquipmentInventory();
+    else if(button===4||button===5)selectEquipmentItem(button===4?-1:1);
+    return;
+  }
   if (handleCommandController(button,scope)) return;
   if (button === 9) {
     if (scope === $('pauseMenu')) closePause();
@@ -431,9 +441,9 @@ function controllerButton(button,scope,context) {
       const unit = controlUnit();
       const slots = chassisWeaponSlots[unit.t];
       const position = slots.indexOf(slot);
-      for (let step = 1; step < slots.length; step++) {
-        const next = slots[(position + (button === 4 ? -step : step) + slots.length) % slots.length];
-        if (selectCombatWeapon(unit, next)) break;
+      for (let step = 1; step <= slots.length; step++) {
+        const index=(position+(button===4?-step:step)+slots.length+1)%(slots.length+1);
+        if(index===slots.length ? openEquipmentInventory() : selectCombatWeapon(unit,slots[index]))break;
       }
       return;
     }

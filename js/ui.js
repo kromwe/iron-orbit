@@ -235,6 +235,7 @@ function finish(resumeHazards = false) {
       resolveBattleSalvage(salvageOwner);
       const previous = turn;
       do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
+      advanceEnergyShield(units[0],turn===0);
       if (turn <= previous) {
         combatRound++;
         completeWindRound();
@@ -258,7 +259,8 @@ function finish(resumeHazards = false) {
   resolveBattleSalvage(salvageOwner);
   flushSystemsWarning();
   if (over) {
-    if(typeof combatComputer!=='undefined')combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]));
+    delete units[0].energyShield;
+    if(typeof combatComputer!=='undefined')combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]),isFortressBattle());
     cancelEmergencyResupplyForBattleEnd();
     orbitalAim = null;
     resetAtmosphere(true);
@@ -301,6 +303,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  closeEquipmentInventory();
   if(typeof combatComputer!=='undefined')combatComputer.clear();
   cancelAI();
   resetOrbital();
@@ -460,6 +463,58 @@ function weaponSlotEmblem(position) {
   return `<svg class="weaponCategory" viewBox="0 0 24 24" aria-hidden="true">${weaponSlotEmblems[position]}</svg>`;
 }
 
+const equipmentIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 26 7v8c0 6-4 10-10 14C10 25 6 21 6 15V7Z"/><path d="m16 8 5 3v7l-5 3-5-3v-7Zm0 0v7l5 3m-5-3-5 3"/></svg>';
+let inventoryItem = 'shield';
+
+function equipmentInventoryOpen() {
+  return $('equipmentInventory')?.open === true;
+}
+
+function equipmentInputAvailable() {
+  return inMatch && units[turn]===units[0] && !units[0]?.ai && units[0]?.hp>0 &&
+    !paused && !busy && !over && !windWarning && !orbitalAim;
+}
+
+function selectEquipmentItem(direction = 0) {
+  const ids=Object.keys(equipmentConfig);
+  inventoryItem=ids[(ids.indexOf(inventoryItem)+direction+ids.length)%ids.length];
+  const unit=units[0], list=$('equipmentItems');
+  list.replaceChildren();
+  for(const id of ids){
+    const button=document.createElement('button');
+    const count=equipmentQuantity(unit,id);
+    button.type='button';
+    button.className='equipment-item';
+    button.setAttribute('aria-pressed',String(id===inventoryItem));
+    button.innerHTML=equipmentIcon+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+' / '+equipmentConfig[id].capacity+'</b>';
+    button.onclick=()=>{inventoryItem=id;selectEquipmentItem();};
+    list.append(button);
+    if(id===inventoryItem)button.focus({preventScroll:true});
+  }
+  $('equipmentDescription').textContent = equipmentConfig[inventoryItem].description +
+    (!equipmentQuantity(unit,inventoryItem) ? ' No equipment available.' : unit.energyShield ? ' A shield is already active.' : '');
+  $('equipmentActivate').disabled=!equipmentUsable(unit,inventoryItem);
+}
+
+function openEquipmentInventory() {
+  if(!equipmentInputAvailable() || $('equipmentInventory').open)return false;
+  $('equipmentInventory').showModal();
+  selectEquipmentItem();
+  return true;
+}
+
+function closeEquipmentInventory() {
+  if(!$('equipmentInventory')?.open)return;
+  $('equipmentInventory').close();
+  focusCombatSurface();
+}
+
+function confirmEquipment() {
+  if(!$('equipmentInventory').open || !equipmentInputAvailable() || !activateEquipment(units[0],inventoryItem))return;
+  closeEquipmentInventory();
+  sync();
+}
+
 function renderCards() {
   const unit = controlUnit();
   const selected = +$('weapon').value;
@@ -493,9 +548,32 @@ function renderCards() {
     row.append(card);
     container.append(row);
   });
+  const row=document.createElement('div'),card=document.createElement('button');
+  row.className='weaponChoice';
+  card.className='weaponCard equipment-card';
+  card.type='button';
+  if(controllerOrdnanceMode)card.tabIndex=-1;
+  card.id='equipmentCard';
+  card.disabled=!equipmentInputAvailable();
+  card.setAttribute('aria-haspopup','dialog');
+  const quantity=equipmentQuantity(unit,'shield');
+  card.innerHTML=equipmentIcon+'<strong>EQUIPMENT</strong><small>ENERGY SHIELD</small><b>'+quantity+'</b>';
+  card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
+  card.onclick=event=>{
+    if(controllerOrdnanceMode && (!event.isTrusted || event.detail<1 || gamepadActionHeld()))return;
+    openEquipmentInventory();
+  };
+  row.append(card);
+  container.append(row);
 }
 
 function bindControls() {
+  $('equipmentCancel').onclick=closeEquipmentInventory;
+  $('equipmentActivate').onclick=confirmEquipment;
+  $('equipmentInventory').addEventListener('cancel',event=>{
+    event.preventDefault();
+    closeEquipmentInventory();
+  });
   $('chassis').onchange = preview;
   $('new').onclick = () => {
     const selected = $('mode').value;
@@ -544,7 +622,7 @@ function bindControls() {
   for (const id of ['angle','power']) $(id).oninput = () => adjustAim(id,+$(id).value);
   C.addEventListener('pointerdown',focusCombatSurface);
   document.addEventListener('keydown', event => {
-    if ($('confirmDialog').open || $('orbitalContactsDialog').open) return;
+    if ($('confirmDialog').open || $('orbitalContactsDialog').open || $('equipmentInventory').open) return;
     if (event.key === 'Escape' && inMatch) {
       event.preventDefault();
       if (paused) closePause();
@@ -557,7 +635,7 @@ function bindControls() {
     const u = units[turn];
     if (event.code === 'Space' || (event.key === 'Enter' && document.activeElement === C)) {
       event.preventDefault();
-      if (!event.repeat) fire();
+      if (!event.repeat && !(controllerOrdnanceMode && gamepadActionHeld())) fire();
       return;
     }
     switch (event.key) {

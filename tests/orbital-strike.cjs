@@ -18,7 +18,7 @@ const audioContext = vm.createContext({
 vm.runInContext(get('audio'),audioContext);
 assert.equal(node('menuMusicPercent').textContent,'37%');
 assert.equal(node('pauseMusicPercent').textContent,'37%');
-vm.runInContext('themeGain = {gain: {value: .37}}',audioContext);
+vm.runInContext('audio = {currentTime: 0}; themeGain = {gain: {value: .37, cancelScheduledValues(){}}}',audioContext);
 node('pauseMusicVolume').value='82';
 node('pauseMusicVolume').input();
 assert.equal(node('menuMusicPercent').textContent,'82%');

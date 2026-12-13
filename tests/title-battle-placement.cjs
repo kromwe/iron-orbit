@@ -22,7 +22,7 @@ assert.ok(events.length>=1&&events.length<=3,'a strike is single or a two/three-
 assert.ok(events.every(event=>event.options.duration>=650&&event.options.duration<=1450));
 for(const {node} of events) {
   const x=parseFloat(node.style.left),y=parseFloat(node.style.top);
-  const horizon=32.5+.056*x+.00094*x*x;
+  const horizon=32.5+.056*x+.00095*x*x;
   assert.ok(x>=2&&x<=98);
   assert.ok(y>=horizon+1.5&&y<=98,'planet impacts remain below the curved horizon');
 }

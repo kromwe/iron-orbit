@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.9.2',
-  build: '0094',
-  commit: 'c0d334ff9ec442be7a03eab632247f7e9b5aad8c',
-  cache: 'v93',
+  version: '2.15.10',
+  build: '0095',
+  commit: 'cff3a4f1efd4d3d247d86a0dc67ed4c37d560be9',
+  cache: 'v94',
 });
 
 const missileSwarm = Object.freeze({
@@ -46,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.9.2';
+const environmentAssetVersion = '2.15.10';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.9.2';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.10';
 }
 
 
@@ -193,6 +193,11 @@ function weaponFlightDescription(category) {
     'Single ballistic shot. Gravity and wind affect flight.';
 }
 
+const equipmentConfig = Object.freeze({
+  shield: Object.freeze({name:'Energy Shield', start:1, capacity:3, salvageChance:.10,
+    absorption:Object.freeze([1,.75,.50,.25]),
+    description:'Absorbs incoming damage. Weakens each enemy turn and expires when your next turn begins.'})
+});
 const damageHealthThresholds = [.25, .50, .75];
 const supplyTuning = {eligibleFraction: .35, minRepairPercent: 5, maxRepairPercent: 25};
 

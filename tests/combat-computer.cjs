@@ -8,7 +8,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], gameBuild:{version:'2.15.9.2'},
+  console, units:[unit], gameBuild:{version:'2.15.10'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -35,7 +35,7 @@ for(const file of ['voice-clips','combat-computer'])
   assert.equal(run('combatVoiceNumber(105)'),'one hundred five');
   assert.equal(run("combatVoiceSequence('Wind twenty six kilometers per hour, moving left.').length"),1);
   const paths=run(`[
-    'Onboard computer online. Planet Khepri nine. Gravity zero point eight two gee. Atmosphere detected. Wind calm. Three hostile units detected.',
+    'Computer online. Planet Khepri nine. Gravity zero point eight two gee. Atmosphere detected. Wind calm. Three hostile units detected.',
     'Planet Selene seven. Vacuum detected. Zero hostile units detected.',
     'Refit complete. One hundred five armor restored. Twelve ammunition rounds recovered. Electronics restored.',
     'Critical armor. Twenty five percent. Targeting offline. Emergency refit beacon recovered. Capacity upgrade recovered.',
@@ -69,8 +69,15 @@ for(const file of ['voice-clips','combat-computer'])
   context.unit=unit;
   run("combatComputer.orbitalSpent(unit); combatComputer.announce('orbital-0','Orbital strike ready.',3);combatComputer.tick();");
   assert.equal(sources.length,4,'orbital readiness can be announced again after spending');
+
+  run(`combatComputer.clear(); audio.currentTime=3;
+    combatComputer.shield('Shield strength at seventy-five percent.');
+    combatComputer.shield('Shield strength at fifty percent.');
+    combatComputer.shield('Shield offline.',true);
+    combatComputer.tick();`);
+  assert.equal(sources.at(-1).buffer.duration,manifest.clips['shield offline'][1]/22050);
   const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
-  assert.equal(slider.value,50);
+  assert.equal(slider.value,40);
   slider.value='42';slider.input();
   assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});
   toggle.checked=false;toggle.change();
