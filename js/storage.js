@@ -9,6 +9,7 @@ function checkpoint() {
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
     enemyOrbital: {...enemyOrbital},
+    ...(canSavePendingSalvageUpgrade() ? {upgradeRecoveryAge:battleEnding.age} : {}),
     ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route,flight,final})=>({pilot,age,flight,final,route:route.map(stop=>({...stop}))}))} : {}),
     weapon: +$('weapon').value,
     ...(mode === 'arcade' ? {arcade} : {}),
@@ -25,8 +26,13 @@ function hasUnsavedProgress() {
     savedBattle.snapshot !== JSON.stringify(checkpoint()) || readCheckpoint().raw !== savedBattle.raw;
 }
 
+function canSavePendingSalvageUpgrade() {
+  return over && battleEnding?.recovering && scavengerQueue.some(expedition=>
+    expedition.route.some(stop=>stop.upgradeSlot));
+}
+
 function saveCheckpoint() {
-  if (mode === 'fortress-test' || battlePresentationActive()) return false;
+  if (mode === 'fortress-test' || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);
@@ -59,6 +65,8 @@ function validCheckpoint(state) {
       !Array.isArray(state.units) || state.units.length < 2 || state.units.length > 8 ||
       !Number.isInteger(state.turn) || !state.units[state.turn] ||
       typeof state.over !== 'boolean' ||
+      (state.upgradeRecoveryAge !== undefined && (!state.over || !Number.isInteger(state.upgradeRecoveryAge) ||
+        state.upgradeRecoveryAge<0 || state.upgradeRecoveryAge>10000 || !Array.isArray(state.scavengers))) ||
       (state.campaign != null && (!Array.isArray(state.campaign.route) || !Array.isArray(state.campaign.choices))) ||
       (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state)) ||
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
@@ -69,6 +77,9 @@ function validCheckpoint(state) {
   return state.units.every(unit => unit &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
+    validAmmoUpgrades(unit) &&
+    (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
+    (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
     (unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
 }
@@ -105,8 +116,7 @@ function applyCheckpoint({state, raw, error}) {
   for (const unit of units) {
     const weapons = arsenal(unit);
     for (let slot = unit.ammo.length; slot < weapons.length; slot++) unit.ammo.push(weapons[slot][3]);
-    const signature = chassisWeaponSlots[unit.t].at(-1);
-    unit.ammo[signature] = clamp(Math.trunc(unit.ammo[signature]), 0, signatureAmmoCapacity);
+    for(let slot=1;slot<weapons.length;slot++)unit.ammo[slot]=clamp(Math.trunc(unit.ammo[slot]),0,effectiveAmmoCapacity(unit,slot));
   }
   restoreTerrainScars(terrain, state.terrainScars);
   requestEnvironmentMaterials(biome);
@@ -144,6 +154,10 @@ function applyCheckpoint({state, raw, error}) {
   restoreEnemyOrbital(state);
   emergencyResupply = restoreEmergencyResupply(state.emergencyResupply);
   restoreScavengerQueue(state);
+  if (state.upgradeRecoveryAge!==undefined && scavengerQueue.length) {
+    battleEnding={age:state.upgradeRecoveryAge,recovering:true,
+      defeated:cinematicDefeatedMechs(units.filter(unit=>unit.hp>0))};
+  }
   for (const unit of units) {
     restoreComponentState(unit);
     unit.orbitalUsed = unit.orbitalUsed === true;

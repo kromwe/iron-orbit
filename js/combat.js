@@ -585,12 +585,11 @@ function planScavengerRecovery(pilot, wreck, random) {
 }
 
 function selectSalvageAmmo(unit, {weaponRoll, rounds}) {
-  const weapons=arsenal(unit);
-  const slots=unit.ammo.map((count,slot)=>slot>0 && count<weapons[slot][3] &&
+  const slots=unit.ammo.map((count,slot)=>slot>0 && count<effectiveAmmoCapacity(unit,slot) &&
     !weaponMountOffline(unit,slot)?slot:0).filter(Boolean);
   if (!slots.length) return null;
   const slot=slots[Math.floor(weaponRoll*slots.length)];
-  return {slot,rounds:Math.min(rounds,weapons[slot][3]-unit.ammo[slot])};
+  return {slot,rounds:Math.min(rounds,effectiveAmmoCapacity(unit,slot)-unit.ammo[slot])};
 }
 
 function selectSalvageSystem(unit, {systemRoll}) {
@@ -606,6 +605,11 @@ function scavengerFlightRandom() {
   return scavengerFlightSeed[0]/2**32;
 }
 function scavengerBeaconRandom() { return scavengerFlightRandom(); }
+const ammoUpgradeSeed=new Uint32Array([salvageSeed[0]^0xa72639ef]);
+function scavengerUpgradeRandom(){
+  ammoUpgradeSeed[0]=Math.imul(ammoUpgradeSeed[0],1664525)+1013904223;
+  return ammoUpgradeSeed[0]/2**32;
+}
 
 function canRecoverRefitBeacon(pilot) {
   return !over && pilot===units[0] && !isEmergencyResupplyBattle() &&
@@ -616,7 +620,7 @@ function applyScavengerCargo(unit,cargo,ammoOnly) {
   if(!cargo) return;
   if(cargo.ammo){
     const {slot,rounds}=cargo.ammo;
-    const capacity=arsenal(unit)[slot]?.[3] ?? 0;
+    const capacity=effectiveAmmoCapacity(unit,slot);
     if(!weaponMountOffline(unit,slot))unit.ammo[slot]+=Math.max(0,Math.min(rounds,capacity-unit.ammo[slot]));
   }
   if(ammoOnly)return;
@@ -648,12 +652,14 @@ function discoverScavengerCargo(expedition,index,announce=true) {
         !expedition.route.some(stop=>stop.cargo?.beacon);
     }
   }
+  cargo.upgradeSlot=operation.upgradeSlot??null;
   operation.cargo=cargo;
   if(!announce)return;
   const details=[];
   if(cargo.ammo)details.push('+'+cargo.ammo.rounds+' '+arsenal(unit)[cargo.ammo.slot][0]);
   if(cargo.system)details.push(componentName(unit,cargo.system).toUpperCase()+' REPAIR');
   if(cargo.armour)details.push('ARMOUR REPAIR · +'+cargo.armour+' ARMOUR');
+  if(cargo.upgradeSlot)details.push('CAPACITY UPGRADE · '+arsenal(unit)[cargo.upgradeSlot][0]+' +1');
   if(cargo.beacon)details.push('EMERGENCY REFIT BEACON');
   queueTacticalInfo(cargo.beacon?'RARE SALVAGE RECOVERED':details.length?'SALVAGE RECOVERED':'SCAN COMPLETE',
     details.join('\n')||'No useful salvage recovered.',
@@ -669,6 +675,7 @@ function deliverScavengerRecovery(expedition) {
   expedition.route.forEach((_,i)=>discoverScavengerCargo(expedition,i,false));
   for(const stop of expedition.route){
     applyScavengerCargo(unit,stop.cargo,ammoOnly);
+    if(stop.cargo.upgradeSlot)grantAmmoUpgrade(unit,stop.cargo.upgradeSlot);
     if(!ammoOnly&&stop.cargo.beacon&&canRecoverRefitBeacon(unit)){
       emergencyResupply.beaconAcquired=true;
       updateEmergencyResupplyAvailability();
@@ -696,6 +703,11 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
       x = wreck.x;
     }
     if (route.length) {
+      const eligible=ammoUpgradeSlots(attacker);
+      const successful=route.find(stop=>stop.outcome!=='none');
+      if(over && !isEmergencyResupplyBattle() && eligible.length && successful && scavengerUpgradeRandom()<.2) {
+        successful.upgradeSlot=eligible[Math.floor(scavengerUpgradeRandom()*eligible.length)];
+      }
       if(canRecoverRefitBeacon(attacker))for(const stop of route){
         if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconSalvageChance;
       }
@@ -731,7 +743,7 @@ function tickScavenger() {
 
 function restoreScavengerQueue(state) {
   scavengerQueue.length = 0;
-  if (state.over || state.mode === 'fortress' || state.mission || !Array.isArray(state.scavengers)) return;
+  if ((state.over && state.upgradeRecoveryAge===undefined) || state.mode === 'fortress' || state.mission || !Array.isArray(state.scavengers)) return;
   const usedWrecks = new Set();
   const odds = value => Number.isFinite(value) && value >= 0 && value < 1;
   for (const record of state.scavengers.slice(0, scavengerQueueLimit)) {
@@ -752,13 +764,15 @@ function restoreScavengerQueue(state) {
             !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) break;
       localWrecks.add(wreck);
       const cargo=stop.cargo;
+      const upgrade=slot=>slot==null || (Number.isInteger(slot)&&slot>0&&slot<arsenal(units[pilot]).length);
+      if(!upgrade(stop.upgradeSlot)||!upgrade(cargo?.upgradeSlot))break;
       if(cargo!==undefined && (!cargo || typeof cargo.beacon!=='boolean' ||
         !Number.isFinite(cargo.armour) || cargo.armour<0 || cargo.armour>Math.round(units[pilot].max*scavengerTuning.fallbackArmour) ||
         (cargo.system!==null&&!electronicSystems.includes(cargo.system)) ||
         (cargo.ammo!==null&&(!cargo.ammo||!Number.isInteger(cargo.ammo.slot)||cargo.ammo.slot<1||
           cargo.ammo.slot>=arsenal(units[pilot]).length||![1,2].includes(cargo.ammo.rounds))))) break;
       cleanRoute.push({wreck,outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
-        beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
+        upgradeSlot:stop.upgradeSlot,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
     }
     if (cleanRoute.length !== route.length) continue;
     for (const wreck of localWrecks) usedWrecks.add(wreck);

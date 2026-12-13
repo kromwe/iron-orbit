@@ -2,7 +2,7 @@ name: Weapon Visual Validation
 
 on:
   push:
-    branches: [codex/v2.15.7-scavenger-beacon]
+    branches: [codex/v2.15.8-ammo-upgrades]
     paths:
       - 'index.html'
       - 'css/**'
@@ -45,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: iron-orbit-v2.15.7-scavenger-visual-evidence
+          name: iron-orbit-v2.15.8-ammo-upgrade-evidence
           path: |
             ${{ runner.temp }}/iron-orbit-resupply-evidence/
           if-no-files-found: warn

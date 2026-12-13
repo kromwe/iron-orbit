@@ -1110,3 +1110,9 @@ body:has(#match:not([hidden])) main{padding:0}
   0% {background:var(--ready-bright);border-color:var(--ready-bright-border);filter:brightness(1.65)}
   50% {background:var(--ready-dark);border-color:var(--ready-dark-border);filter:brightness(.77)}
 }
+
+#ammoUpgradePanel {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;
+  padding:8px;margin:6px 0;border-color:#537988;background:#102533}
+#ammoUpgradePanel label {grid-column:1/-1;color:#abeeff;font:bold 12px monospace}
+#ammoUpgradePanel select {min-width:0}
+#ammoUpgradePanel button {font:700 12px monospace;padding:6px 10px}

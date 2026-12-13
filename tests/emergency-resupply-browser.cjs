@@ -284,6 +284,44 @@ async function exerciseScavenger(page) {
 }
 
 
+async function exerciseAmmoUpgrade(page,size) {
+  await page.evaluate(()=>{
+    deploy(false,'fortress');
+    arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:[],wins:4,fortresses:0,enemies:4};
+    round=5;
+    deploy(true,'arcade');
+    windWarning=0;
+    missionState.health.command=0;
+    finish();
+  });
+  await page.locator('#ammoUpgradePanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#resultAction').isDisabled(),true);
+  const picker=page.locator('#ammoUpgradeWeapon');
+  assert.equal(await picker.locator('option').count(),4);
+  assert.ok(await picker.evaluate(el=>el===document.activeElement));
+  await picker.selectOption('2');
+  await page.locator('#ammoUpgradeSave').click();
+  await page.evaluate(()=>restore());
+  assert.equal(await page.locator('#ammoUpgradePanel').isVisible(),true);
+  assert.equal(await picker.inputValue(),'2');
+  await picker.selectOption('1');
+  await page.screenshot({path:path.join(output,'capacity-upgrade-'+size.width+'x'+size.height+'.png')});
+  if(size.height===800){
+    await page.evaluate(()=>{
+      $('ammoUpgradeApply').focus();
+      controllerButton(0,$('result'),'menu');
+    });
+  }else await page.locator('#ammoUpgradeApply').tap();
+  assert.equal(await page.locator('#ammoUpgradePanel').isVisible(),false);
+  assert.equal(await page.locator('#resultAction').isEnabled(),true);
+  assert.deepEqual(await page.evaluate(()=>[units[0].ammoUpgrades[1],effectiveAmmoCapacity(units[0],1),
+    units[0].ammo[1],units[0].pendingAmmoUpgrade]),[1,3,3,false]);
+  await page.evaluate(()=>{units[0].ammo[1]--;});
+  await page.locator('#resultAction').click();
+  assert.deepEqual(await page.evaluate(()=>[round,effectiveAmmoCapacity(units[0],1),units[0].ammo[1]]),[6,3,2]);
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -411,6 +449,7 @@ async function exerciseScavenger(page) {
         }
       }
       if(size.width===1280&&size.height===800)await exerciseScavenger(page);
+      if(size.width===1280)await exerciseAmmoUpgrade(page,size);
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');

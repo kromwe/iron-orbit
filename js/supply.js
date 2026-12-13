@@ -132,7 +132,8 @@ function deliverEmergencyResupply() {
   const ammunition=[];
   arsenal(player).forEach((weapon,index)=>{
     if(!index)return;
-    const rounds=Math.max(0,Math.min(weapon[3]-player.ammo[index],Math.floor(rnd(1,weapon[3]+1))));
+    const capacity=effectiveAmmoCapacity(player,index);
+    const rounds=Math.max(0,Math.min(capacity-player.ammo[index],Math.floor(rnd(1,weapon[3]+1))));
     player.ammo[index]+=rounds;
     if(rounds)ammunition.push({weapon:weapon[0],rounds});
   });
