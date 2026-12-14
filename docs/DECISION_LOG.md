@@ -18,3 +18,5 @@
 | Deferred | Fighters, mobility, component damage, faction warfare, galactic campaign, commercial release | Printed roadmap |
 | Deferred | More believable logistics/resupply | Recovered project history; placement TBD |
 | Approved | Maintain master reference in GitHub | Dec 14 user approval |
+
+| Implementation pending validation | Orbital completion queued above mission result; no cinematic changes | Build 0102 candidate |
