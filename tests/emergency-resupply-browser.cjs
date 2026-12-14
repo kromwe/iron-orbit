@@ -400,9 +400,12 @@ async function exerciseEquipment(page,size) {
   await page.keyboard.press('ArrowUp');
   assert.deepEqual(await equipmentGeometry(),initialGeometry);
   await capture('equipment-inventory');
+  assert.ok((await dialog.locator('.equipment-item b').allTextContents()).every(x=>/^\d+$/.test(x)));
+  await page.evaluate(()=>{$('weapon').value=chassisWeaponSlots[units[0].t].at(-1);});
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   assert.equal(await page.evaluate(()=>paused),false,'Escape dismisses Equipment without opening Pause');
+  assert.equal(await page.evaluate(()=>+$('weapon').value),0,'Equipment cancel restores Rail Mortar');
   let press;
   if(size.width===1280){
     await page.evaluate(()=>{
