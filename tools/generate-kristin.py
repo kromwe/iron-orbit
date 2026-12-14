@@ -44,8 +44,9 @@ if len(Counter(key for key, _ in phrases)) != len(phrases):
     raise ValueError("Duplicate Kristin recording keys")
 missing = {key for key, _ in phrases} - previous["clips"].keys()
 removed = previous["clips"].keys() - {key for key, _ in phrases}
-if removed:
-    raise ValueError(f"Refusing to remove existing Kristin clips: {sorted(removed)}")
+retired = {"round remaining", "rounds remaining", "targeting booster recovered"}
+if removed - retired:
+    raise ValueError(f"Refusing to remove existing Kristin clips: {sorted(removed - retired)}")
 preserved = 0
 
 with tempfile.TemporaryDirectory() as directory, wave.open(str(output / "announcements.wav"), "wb") as atlas:
