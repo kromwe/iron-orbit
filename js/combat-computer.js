@@ -116,6 +116,8 @@ const combatComputer=(()=>{
 
   function announce(key,text,priority=1,replace=false) {
     if(!settings.enabled||!settings.volume||seen.get(key)===text)return;
+    // Completion must survive queue pressure and precede the mission result.
+    if(key.startsWith('orbital-complete-'))priority=6;
     seen.set(key,text);
     const existing=queue.findIndex(item=>item.key===key);
     if(replace&&existing>=0)queue.splice(existing,1);
