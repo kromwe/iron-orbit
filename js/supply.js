@@ -148,7 +148,8 @@ function deliverEmergencyResupply() {
     const number=combatVoiceNumber;
     const rounds=ammunition.reduce((sum,item)=>sum+item.rounds,0);
     combatComputer.announce('refit','Refit complete. '+number(armour)+' armor restored. '+
-      number(rounds)+' ammunition rounds recovered. '+(systems.length?'Electronics restored.':''),3);
+      combatVoiceQuantity(rounds,'round recovered','rounds recovered')+' '+
+      (systems.length?combatVoiceQuantity(systems.length,'system restored','systems restored'):''),3);
   }
   queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,null,'info',player);
   beep(660,.35);

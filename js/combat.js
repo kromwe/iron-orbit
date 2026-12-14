@@ -78,7 +78,7 @@ function fireBlockReason(unit, slot) {
   if (windWarning) return 'atmospheric briefing';
   if (over) return 'battle over';
   if (orbitalAim) return 'orbital targeting';
-  if (typeof equipmentInventoryOpen==='function' && equipmentInventoryOpen())return 'equipment inventory';
+  if (typeof equipmentInventoryOpen==='function' && (equipmentInventoryOpen() || equipmentSelected))return 'equipment inventory';
   if (!(unit?.hp > 0)) return 'no surviving pilot';
   if (!(unit.power >= minimumFiringPower)) return 'power below minimum';
   if (shotBlockedForMissionSeat()) return 'fortress turn';
@@ -101,7 +101,10 @@ function fire(w = +$('weapon').value) {
   orbitalAttack = {attacker: u, hit: 0};
   busy = true;
   u.hasFired = true;
-  if (w) u.ammo[w]--;
+  if (w) {
+    u.ammo[w]--;
+    if(!u.ai && typeof combatComputer!=='undefined')combatComputer.roundsRemaining?.(u.ammo[w]);
+  }
   const range = aimRange(u);
   setAimAngle(u, u.angle, range);
   const [min, max] = range;
@@ -795,7 +798,7 @@ function deliverScavengerRecovery(expedition) {
       unit.equipment ??= {};
       unit.equipment[item]=equipmentQuantity(unit,item)+1;
       if(item==='shield')recovered.shield=true;
-      else recovered.equipment=true;
+      else (recovered.equipment??=[]).push(item);
     }
     if(!ammoOnly&&stop.cargo.beacon&&canRecoverRefitBeacon(unit)){
       emergencyResupply.beaconAcquired=true;

@@ -292,7 +292,8 @@ function bindGamepad() {
 }
 
 function controllerScope() {
-  return [$('confirmDialog'),$('equipmentInventory'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog?.open) ||
+  return (typeof equipmentInventoryOpen==='function' && equipmentInventoryOpen() ? $('equipmentInventory') : null) ||
+    [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog?.open) ||
     (!$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
 }
 
@@ -309,6 +310,7 @@ function combatInputLock() {
 }
 
 function controllerContext(scope) {
+  if (scope === $('result') && $('ammoUpgradePanel') && $('resultAction').disabled) return 'capacity-reward';
   if (scope !== $('combatConsole')) return 'menu';
   if (combatInputLock()) return 'locked';
   if (orbitalAim) return 'orbital';
@@ -323,7 +325,14 @@ function controllerControls(scope) {
 
 function navigateController(scope,direction) {
   if(scope === $('equipmentInventory')){
-    selectEquipmentItem(direction===12||direction===14?-1:1);
+    if(direction===12||direction===13)selectEquipmentItem(direction===12?-1:1);
+    return;
+  }
+  if(scope===$('result') && controllerContext(scope)==='capacity-reward'){
+    if(direction!==14&&direction!==15)return;
+    const cards=[...$('ammoUpgradeCards').querySelectorAll('button:not(:disabled)')];
+    const current=cards.indexOf(document.activeElement), delta=direction===14?-1:1;
+    if(cards.length)cards[current<0?0:(current+delta+cards.length)%cards.length].focus();
     return;
   }
   const controls = controllerControls(scope);
@@ -380,7 +389,7 @@ function controllerButton(button,scope,context) {
   if (scope === $('equipmentInventory')) {
     if(button===0)confirmEquipment();
     else if(button===1)closeEquipmentInventory();
-    else if(button===4||button===5)selectEquipmentItem(button===4?-1:1);
+
     return;
   }
   if (handleCommandController(button,scope)) return;
@@ -419,6 +428,8 @@ function controllerButton(button,scope,context) {
     return;
   }
   if (context === 'combat') {
+    const browsing=typeof equipmentSelected!=='undefined'&&equipmentSelected;
+    if(browsing && button===0){openEquipmentInventory();return;}
     const slot = +$('weapon').value;
     if (button === 0) {
       if (document.activeElement === $('resupplyAction') && !$('resupplyAction').disabled) {
@@ -440,10 +451,10 @@ function controllerButton(button,scope,context) {
     if (button === 4 || button === 5) {
       const unit = controlUnit();
       const slots = chassisWeaponSlots[unit.t];
-      const position = slots.indexOf(slot);
+      const position = browsing ? slots.length : slots.indexOf(slot);
       for (let step = 1; step <= slots.length; step++) {
         const index=(position+(button===4?-step:step)+slots.length+1)%(slots.length+1);
-        if(index===slots.length ? openEquipmentInventory() : selectCombatWeapon(unit,slots[index]))break;
+        if(index===slots.length ? selectEquipmentCard() : selectCombatWeapon(unit,slots[index]))break;
       }
       return;
     }
