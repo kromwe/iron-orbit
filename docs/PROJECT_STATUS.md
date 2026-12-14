@@ -19,3 +19,9 @@ The [approved reference archive](design/phase-3/README.md) records four founding
 - The left joystick cannot select a weapon upgrade slot.
 
 Both reports remain open. This archive import does not investigate or resolve them.
+
+
+## v2.15.13.1 — BUILD 0106 (candidate)
+- Enable left-stick horizontal navigation in the weapon capacity reward context; preserve D-pad and A confirmation.
+- Fortress protected-command voice report deferred by user; voice assets and logic unchanged.
+- Automated validation pending; no Steam Deck package requested.

@@ -26,3 +26,9 @@
 | Approved visual reference | Founding insignia sheet is authoritative; use the selected second Wraith rendering | [Phase 3 design archive](design/phase-3/README.md) |
 | Architecture direction | Stable faction and chassis IDs, reusable palettes and insignias, optional exclusive units, sparse relationships; support hundreds of factions | [Game design](GAME_DESIGN.md#faction-architecture-direction) |
 | Provisional | Combat roles, statistics and capabilities shown on concept sheets require balancing; Viper flight threshold remains open | [Phase 3 design archive](design/phase-3/README.md) |
+
+
+## v2.15.13.1 — BUILD 0106 (candidate)
+- Enable left-stick horizontal navigation in the weapon capacity reward context; preserve D-pad and A confirmation.
+- Fortress protected-command voice report deferred by user; voice assets and logic unchanged.
+- Automated validation pending; no Steam Deck package requested.
