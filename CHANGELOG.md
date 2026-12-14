@@ -1,3 +1,7 @@
+## v2.15.11 · BUILD 0097
+
+- Expanded tactical equipment and changed energy shields to weaken once per hostile attack that hits.
+
 ## v2.15.6 — Emergency Resupply Operations (BUILD 0081)
 
 ## v2.15.10 · Build 0095

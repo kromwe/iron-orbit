@@ -153,12 +153,37 @@ function equipmentQuantity(unit, id) {
 
 function equipmentUsable(unit, id) {
   return unit === units[0] && !unit.ai && unit.hp > 0 && equipmentQuantity(unit,id) > 0 &&
-    (id === 'shield' && !unit.energyShield);
+    ({shield:!unit.energyShield, armour:unit.hp<unit.max,
+      targeting:!unit.targetingBoost && systemOffline(unit,'targeting'),
+      systems:electronicSystems.some(id=>systemOffline(unit,id)),
+      orbital:!unit.orbitalUsed && (unit.orbitalCharge||0)<100})[id];
+}
+
+function equipmentInventory(previous) {
+  return Object.fromEntries(Object.entries(equipmentConfig).map(([id,item])=>[id,previous?.[id]??item.start]));
+}
+
+function validEquipmentInventory(inventory) {
+  return inventory && typeof inventory==='object' && !Array.isArray(inventory) &&
+    Object.entries(inventory).every(([id,count])=>Object.hasOwn(equipmentConfig,id) &&
+      Number.isInteger(count) && count>=0 && count<=equipmentConfig[id].capacity);
+}
+
+function equipmentRecovery(unit, random) {
+  const eligible=Object.keys(equipmentConfig).filter(id=>equipmentQuantity(unit,id)<equipmentConfig[id].capacity);
+  return eligible.length && random()<.10 ? eligible[Math.floor(random()*eligible.length)] : null;
 }
 
 function activateEquipment(unit, id) {
   if (!equipmentUsable(unit,id)) return false;
   unit.equipment[id]--;
+  if(id!=='shield'){
+    if(id==='armour')unit.hp=Math.min(unit.max,unit.hp+Math.round(unit.max*.20));
+    if(id==='targeting')unit.targetingBoost=true;
+    if(id==='systems')repairElectronicSystems(unit,[electronicSystems.find(id=>systemOffline(unit,id))]);
+    if(id==='orbital')unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
+    return true;
+  }
   unit.energyShield = {step:0};
   shieldVisuals.set(unit,{ripples:[]});
   if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('activate');
@@ -166,8 +191,16 @@ function activateEquipment(unit, id) {
   return true;
 }
 
-function advanceEnergyShield(unit, playerTurn) {
-  if (!unit?.energyShield || playerTurn) return;
+const shieldHits = new WeakSet();
+
+function settleEquipmentAttack(attacker) {
+  const unit=units[0];
+  if(attacker===unit)delete unit.targetingBoost;
+  if(shieldHits.delete(unit))advanceEnergyShield(unit);
+}
+
+function advanceEnergyShield(unit) {
+  if (!unit?.energyShield) return;
   const lines = ['','Shield strength at seventy-five percent.','Shield strength at fifty percent.',
     'Shield strength at twenty-five percent.'];
   if (++unit.energyShield.step < equipmentConfig.shield.absorption.length) {
@@ -180,9 +213,10 @@ function advanceEnergyShield(unit, playerTurn) {
   if(typeof combatComputer!=='undefined')combatComputer.shield('Shield offline.',true);
 }
 
-function shieldAdjustedDamage(unit, damage, x, y) {
+function shieldAdjustedDamage(unit, damage, x, y, attacker) {
   const absorption = damage > 0 ? shieldAbsorption(unit) : 0;
   if (!absorption) return damage;
+  if(attacker && attacker!==unit)shieldHits.add(unit);
   const state = shieldVisuals.get(unit) ?? {ripples:[]};
   if(state.ripples.at(-1)?.tick !== hazardVisualTick){
     state.ripples=state.ripples.filter(ripple=>hazardVisualTick-ripple.tick<30).slice(-3);
@@ -214,7 +248,7 @@ function impact(shot, directHit = null, structure = null) {
     if (unit.hp <= 0) continue;
     const splash = ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit);
     const fragment = shot.fragmentHits?.some(hit => hit.unit === unit) ? Math.round(damage * .55) : 0;
-    const actual = Math.min(unit.hp, shieldAdjustedDamage(unit, campaignEnemyDamage(attacker, Math.max(splash, fragment)), x, y));
+    const actual = Math.min(unit.hp, shieldAdjustedDamage(unit, campaignEnemyDamage(attacker, Math.max(splash, fragment)), x, y, attacker));
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
@@ -517,7 +551,7 @@ function tickOrbital() {
     const fortress = typeof missionState !== 'undefined' && missionState;
     let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
     for (const unit of fortress ? units.slice(0, 1) : units) {
-      const damage = shieldAdjustedDamage(unit, orbitalMechHit(unit, beam.x, attacker), beam.x, beam.y);
+      const damage = shieldAdjustedDamage(unit, orbitalMechHit(unit, beam.x, attacker), beam.x, beam.y, attacker);
       if (damage <= 0) continue;
       const priorHP = unit.hp;
       applyMechHitPoints(unit, damage);
@@ -720,8 +754,10 @@ function discoverScavengerCargo(expedition,index,announce=true) {
         !expedition.route.some(stop=>stop.cargo?.beacon);
     }
   }
-  cargo.shield=operation.shieldCandidate===true && equipmentQuantity(unit,'shield') +
-    expedition.route.slice(0,index).filter(stop=>stop.cargo?.shield).length < equipmentConfig.shield.capacity;
+  const item=operation.equipmentCandidate ?? (operation.shieldCandidate ? 'shield' : null);
+  cargo.equipment=item && equipmentQuantity(unit,item) +
+    expedition.route.slice(0,index).filter(stop=>(stop.cargo?.equipment ?? (stop.cargo?.shield ? 'shield' : null))===item).length <
+    equipmentConfig[item].capacity ? item : null;
   cargo.upgradeSlot=operation.upgradeSlot??null;
   operation.cargo=cargo;
   if(!announce)return;
@@ -731,7 +767,7 @@ function discoverScavengerCargo(expedition,index,announce=true) {
   if(cargo.armour)details.push('ARMOUR REPAIR · +'+cargo.armour+' ARMOUR');
   if(cargo.upgradeSlot)details.push('CAPACITY UPGRADE · '+arsenal(unit)[cargo.upgradeSlot][0]+' +1');
   if(cargo.beacon)details.push('EMERGENCY REFIT BEACON');
-  if(cargo.shield)details.push('+1 ENERGY SHIELD');
+  if(cargo.equipment)details.push('+1 '+equipmentConfig[cargo.equipment].name.toUpperCase());
   queueTacticalInfo(cargo.beacon?'RARE SALVAGE RECOVERED':details.length?'SALVAGE RECOVERED':'SCAN COMPLETE',
     details.join('\n')||'No useful salvage recovered.',
     cargo.beacon?'#ffcf80':details.length?'#91e9a1':'#a8dcff','▣',true,null,'info',unit,
@@ -754,10 +790,12 @@ function deliverScavengerRecovery(expedition) {
     recovered.armour+=unit.hp-beforeHP;
     recovered.systems+=failed-(unit.failedSystems?.length??0);
     if(stop.cargo.upgradeSlot&&grantAmmoUpgrade(unit,stop.cargo.upgradeSlot))recovered.upgrade=true;
-    if(stop.cargo.shield && equipmentQuantity(unit,'shield')<equipmentConfig.shield.capacity){
-      unit.equipment ??= {shield:0};
-      unit.equipment.shield++;
-      recovered.shield=true;
+    const item=stop.cargo.equipment ?? (stop.cargo.shield ? 'shield' : null);
+    if(item && equipmentQuantity(unit,item)<equipmentConfig[item].capacity){
+      unit.equipment ??= {};
+      unit.equipment[item]=equipmentQuantity(unit,item)+1;
+      if(item==='shield')recovered.shield=true;
+      else recovered.equipment=true;
     }
     if(!ammoOnly&&stop.cargo.beacon&&canRecoverRefitBeacon(unit)){
       emergencyResupply.beaconAcquired=true;
@@ -796,9 +834,7 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
       if(canRecoverRefitBeacon(attacker))for(const stop of route){
         if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconSalvageChance;
       }
-      if(attacker===units[0])for(const stop of route){
-        if(stop.outcome!=='none')stop.shieldCandidate=scavengerShieldRandom()<equipmentConfig.shield.salvageChance;
-      }
+      if(attacker===units[0]&&successful)successful.equipmentCandidate=equipmentRecovery(attacker,scavengerShieldRandom);
       scavengerQueue.push({pilot:units.indexOf(attacker),age:0,route,final:over,
         flight:{altitude:scavengerFlightRandom(),curve:scavengerFlightRandom()}});
     }
@@ -855,14 +891,15 @@ function restoreScavengerQueue(state) {
       const upgrade=slot=>slot==null || (Number.isInteger(slot)&&slot>0&&slot<arsenal(units[pilot]).length);
       if(!upgrade(stop.upgradeSlot)||!upgrade(cargo?.upgradeSlot)||
         (cargo?.shield!==undefined&&typeof cargo.shield!=='boolean')||
-        ((cargo?.shield||stop.shieldCandidate)&& (pilot!==0||outcome==='none')))break;
+        ([cargo?.equipment,stop.equipmentCandidate].some(id=>id!=null&&!Object.hasOwn(equipmentConfig,id)))||
+        ((cargo?.equipment||stop.equipmentCandidate||cargo?.shield||stop.shieldCandidate)&& (pilot!==0||outcome==='none')))break;
       if(cargo!==undefined && (!cargo || typeof cargo.beacon!=='boolean' ||
         !Number.isFinite(cargo.armour) || cargo.armour<0 || cargo.armour>Math.round(units[pilot].max*scavengerTuning.fallbackArmour) ||
         (cargo.system!==null&&!electronicSystems.includes(cargo.system)) ||
         (cargo.ammo!==null&&(!cargo.ammo||!Number.isInteger(cargo.ammo.slot)||cargo.ammo.slot<1||
           cargo.ammo.slot>=arsenal(units[pilot]).length||![1,2].includes(cargo.ammo.rounds))))) break;
       cleanRoute.push({wreck,outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
-        upgradeSlot:stop.upgradeSlot,shieldCandidate:stop.shieldCandidate===true,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
+        upgradeSlot:stop.upgradeSlot,equipmentCandidate:stop.equipmentCandidate,shieldCandidate:stop.shieldCandidate===true,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
     }
     if (cleanRoute.length !== route.length) continue;
     for (const wreck of localWrecks) usedWrecks.add(wreck);

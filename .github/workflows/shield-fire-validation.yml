@@ -1,7 +1,7 @@
-name: Shield and FIRE hotfix validation
+name: Expanded tactical equipment validation
 on:
   push:
-    branches: [fix/v2.15.10.1-shield-fire]
+    branches: [codex/v2.15.11-expanded-equipment]
 permissions:
   contents: write
 jobs:
@@ -17,6 +17,8 @@ jobs:
           node tools/dev.cjs hashes
           node tools/dev.cjs hashes --write
           node tests/tactical-equipment.cjs
+          node tests/battlefield-salvage.cjs
+          node tests/adaptive-soundtrack.cjs
           node tools/dev.cjs test controller
           node tools/dev.cjs test weapons
           node tools/dev.cjs integrity
@@ -26,19 +28,19 @@ jobs:
       - name: Isolated browser validation
         env:
           NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
-          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-hotfix-evidence
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-equipment-evidence
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: hotfix-browser-evidence
-          path: ${{ runner.temp }}/iron-orbit-hotfix-evidence/
+          name: equipment-browser-evidence
+          path: ${{ runner.temp }}/iron-orbit-equipment-evidence/
       - name: Publish validated release digests
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html sw.js
           if ! git diff --cached --quiet; then
-            git commit -m "Refresh validated hotfix release digests"
-            git push origin HEAD:fix/v2.15.10.1-shield-fire
+            git commit -m "Refresh validated equipment release digests"
+            git push origin HEAD:codex/v2.15.11-expanded-equipment
           fi

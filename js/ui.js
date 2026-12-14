@@ -175,8 +175,8 @@ function readouts() {
   elevation.style.setProperty('--angle-max', angle.max);
   output.style.setProperty('--power', power.value);
   output.style.setProperty('--power-limit', power.max);
-  const offline = systemOffline(unit,'targeting');
-  $('angleInstrumentStatus').textContent = offline ? 'MANUAL AIM · TARGETING OFFLINE' : 'TARGETING ONLINE';
+  const offline = systemOffline(unit,'targeting') && !unit.targetingBoost;
+  $('angleInstrumentStatus').textContent = offline ? 'MANUAL AIM · TARGETING OFFLINE' : unit.targetingBoost ? 'TARGETING BOOSTED' : 'TARGETING ONLINE';
   $('powerInstrumentStatus').textContent = +power.max < 100 ? 'OUTPUT LIMITED · ' + power.max + '%' : 'FULL OUTPUT';
   elevation.dataset.fault = String(offline);
   output.dataset.fault = String(+power.max < 100);
@@ -216,6 +216,7 @@ function finish(resumeHazards = false) {
       (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
   busy = false;
   const attacker = units[turn];
+  if (!resumeHazards) settleEquipmentAttack(attacker);
   if (isFortressBattle()) settleFortressAttack();
   let salvageOwner = attacker;
   let alive, outcome;
@@ -239,7 +240,6 @@ function finish(resumeHazards = false) {
       resolveBattleSalvage(salvageOwner);
       const previous = turn;
       do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0);
-      advanceEnergyShield(units[0],turn===0);
       if (turn <= previous) {
         combatRound++;
         completeWindRound();
@@ -468,6 +468,15 @@ function weaponSlotEmblem(position) {
 }
 
 const equipmentIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 26 7v8c0 6-4 10-10 14C10 25 6 21 6 15V7Z"/><path d="m16 8 5 3v7l-5 3-5-3v-7Zm0 0v7l5 3m-5-3-5 3"/></svg>';
+const equipmentGlyphs={
+  armour:'M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7Z',
+  targeting:'M16 3v8m0 10v8M3 16h8m10 0h8M8 16a8 8 0 1 0 16 0 8 8 0 1 0-16 0',
+  systems:'M7 7h18v18H7Zm5 5h8v8h-8ZM11 3v4m10-4v4m-10 18v4m10-4v4M3 11h4m-4 10h4m18-10h4m-4 10h4',
+  orbital:'M10 5h12v22H10Zm4-3h4v3m-1 4-4 8h6l-4 6'
+};
+function inventoryIcon(id) {
+  return id==='shield'?equipmentIcon:'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" d="'+equipmentGlyphs[id]+'"/></svg>';
+}
 let inventoryItem = 'shield';
 
 function equipmentInventoryOpen() {
@@ -490,13 +499,13 @@ function selectEquipmentItem(direction = 0) {
     button.type='button';
     button.className='equipment-item';
     button.setAttribute('aria-pressed',String(id===inventoryItem));
-    button.innerHTML=equipmentIcon+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+' / '+equipmentConfig[id].capacity+'</b>';
+    button.innerHTML=inventoryIcon(id)+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+' / '+equipmentConfig[id].capacity+'</b>';
     button.onclick=()=>{inventoryItem=id;selectEquipmentItem();};
     list.append(button);
     if(id===inventoryItem)button.focus({preventScroll:true});
   }
   $('equipmentDescription').textContent = equipmentConfig[inventoryItem].description +
-    (!equipmentQuantity(unit,inventoryItem) ? ' No equipment available.' : unit.energyShield ? ' A shield is already active.' : '');
+    (!equipmentQuantity(unit,inventoryItem) ? ' Out of stock.' : !equipmentUsable(unit,inventoryItem) ? ' Unavailable: no benefit in the current state.' : ' Ready to activate.');
   $('equipmentActivate').disabled=!equipmentUsable(unit,inventoryItem);
 }
 
@@ -562,8 +571,8 @@ function renderCards() {
   card.id='equipmentCard';
   card.disabled=!equipmentInputAvailable();
   card.setAttribute('aria-haspopup','dialog');
-  const quantity=equipmentQuantity(unit,'shield');
-  card.innerHTML=equipmentIcon+'<strong>EQUIPMENT</strong><small>ENERGY SHIELD</small><b>'+quantity+'</b>';
+  const quantity=Object.keys(equipmentConfig).reduce((sum,id)=>sum+equipmentQuantity(unit,id),0);
+  card.innerHTML=equipmentIcon+'<strong>EQUIPMENT</strong><small>TACTICAL STORES</small><b>'+quantity+'</b>';
   card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
   card.onclick=event=>{
     if(controllerOrdnanceMode && (!event.isTrusted || event.detail<1 || gamepadActionHeld()))return;

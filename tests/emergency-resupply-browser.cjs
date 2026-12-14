@@ -374,7 +374,8 @@ async function exerciseEquipment(page,size) {
   if(size.width===1112)await card.tap();
   else await card.click();
   assert.ok(await dialog.isVisible());
-  await page.locator('.equipment-item').tap();
+  assert.equal(await dialog.locator(".equipment-item").count(),5);
+  await page.locator('.equipment-item').first().tap();
   await capture('equipment-inventory');
   await page.locator('#equipmentCancel').click();
   await dialog.waitFor({state:'hidden'});
@@ -417,7 +418,7 @@ async function exerciseEquipment(page,size) {
   await page.evaluate(()=>{advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);});
   assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
   await capture('energy-shield-weakened-hud');
-  await page.evaluate(()=>advanceEnergyShield(units[0],true));
+  await page.evaluate(()=>advanceEnergyShield(units[0]));
   if(press){
     await page.evaluate(()=>{
       adjustAim('power',65);adjustAim('angle',65);
