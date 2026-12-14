@@ -179,11 +179,22 @@ function equipmentRecovery(unit, random) {
 
 function activateEquipment(unit, id) {
   if (!equipmentUsable(unit,id)) return false;
-  if(id==='systems' && !repairElectronicSystems(unit,[nextElectronicRepair(unit)]).length)return false;
+  const repaired=id==='systems'?nextElectronicRepair(unit):null;
+  if(repaired && !repairElectronicSystems(unit,[repaired]).length)return false;
   unit.equipment[id]--;
   if(id!=='shield'){
-    if(id==='armour')unit.hp=Math.min(unit.max,unit.hp+Math.round(unit.max*.20));
-    if(id==='orbital')unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
+    let line;
+    if(id==='armour'){
+      const before=unit.hp;
+      unit.hp=Math.min(unit.max,unit.hp+Math.round(unit.max*.20));
+      if(typeof combatVoiceNumber==='function')line=combatVoiceNumber(Math.round((unit.hp-before)/unit.max*100))+' percent armor restored.';
+    }
+    if(id==='systems')line=({targeting:'Targeting system repaired.',power:'Power system repaired.',comms:'Communications system repaired.'})[repaired];
+    if(id==='orbital'){
+      unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
+      line='Orbital power restored.';
+    }
+    if(line && typeof combatComputer!=='undefined')combatComputer.equipment?.(id,line);
     return true;
   }
   unit.energyShield = {step:0};
