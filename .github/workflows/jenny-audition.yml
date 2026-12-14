@@ -6,6 +6,10 @@ on:
     paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/**', 'css/**', 'tests/**', 'index.html', 'sw.js', 'manifest.webmanifest']
   workflow_dispatch:
 
+concurrency:
+  group: kristin-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
