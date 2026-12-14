@@ -1,3 +1,7 @@
+## v2.15.12.1 · BUILD 0104
+
+- Added the original Highlands soundtrack to biome playback and the offline cache.
+
 ## v2.15.12 · BUILD 0103
 
 - Matched the dotted reference to live 1.00 g, zero-wind terrain contact and aligned AI prediction with the live expiry rule. Ballistic tuning and weapon identities are preserved.

@@ -540,6 +540,33 @@ async function exerciseOfflineVoice(page, size) {
     await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);
     await page.locator('#settingsSetup').click();
     assert.equal(await slider.inputValue(),'42');
+    await page.evaluate(()=>selectBattleSoundtrack('Highlands'));
+    await page.waitForFunction(()=>playingTheme==='highlands'&&audio.state==='running');
+    const highlands=await page.evaluate(async()=>{
+      const live=themeSource, buffer=live.buffer;
+      await audio.suspend();
+      await audio.resume();
+      const result={duration:buffer.duration,channels:buffer.numberOfChannels,sameSource:live===themeSource,loop:live.loop};
+      const frames=buffer.length;
+      const context=new OfflineAudioContext(2,2*frames+1,buffer.sampleRate);
+      const source=context.createBufferSource();
+      source.buffer=buffer;source.loop=true;
+      source.connect(context.destination);source.start();
+      const rendered=await context.startRendering();
+      result.repeated=[0,1].every(channel=>{
+        const pcm=rendered.getChannelData(channel);
+        for(let i=0;i<frames;i++)if(pcm[i]!==pcm[i+frames])return false;
+        return pcm[2*frames]===pcm[0];
+      });
+      return result;
+    });
+    assert.ok(Math.abs(highlands.duration-21.386145)<.002);
+    assert.deepEqual({...highlands,duration:undefined},{
+      duration:undefined,channels:2,sameSource:true,loop:true,repeated:true
+    });
+    console.log('Offline Highlands stereo decode and two sample-aligned loop cycles at '+size.width+'x'+size.height);
+    await page.evaluate(()=>selectBattleSoundtrack());
+    await page.waitForFunction(()=>playingTheme==='main-theme');
     const voiceStart=Date.now();
     await page.evaluate(()=>{
       combatComputer.clear();

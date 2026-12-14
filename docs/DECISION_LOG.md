@@ -20,5 +20,7 @@
 | Approved | Maintain master reference in GitHub | Dec 14 user approval |
 
 | Implemented on main | Orbital completion queued ahead of mission result; cinematic timing unchanged | PR #107 / BUILD 0102; physical iPad validation pending alongside BUILD 0103 |
-| Implemented in BUILD 0103 candidate | Exact 1.00 g, zero-wind guide shares ballistic stepping and terrain sweep; AI prediction uses live expiry | 120,420 deterministic cases; no change to live acceleration, launch speed, lifetime or weapon behavior |
+| Implemented on main in BUILD 0103 | Exact 1.00 g, zero-wind guide shares ballistic stepping and terrain sweep; AI prediction uses live expiry | 120,420 deterministic cases; no change to live acceleration, launch speed, lifetime or weapon behavior |
 | Verified discrepancy | Current DEV atmospheric battles use the same dynamic wind rules as Standard; the old “DEV wind off” note did not describe main | initializeWind, completeWindRound and selectWind; no mode rule changed |
+
+| Implemented in BUILD 0104 candidate | Use the approved Highlands WAV byte-for-byte through existing biome playback and precache | 44.1 kHz, 24-bit stereo, 21.386 s; independent listening acceptance pending |

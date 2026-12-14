@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-21512-ipad-v102';
+const CACHE = 'iron-orbit-215121-ipad-v103';
 const PREVIOUS_CACHES = [
+  'iron-orbit-21512-ipad-v102',
   'iron-orbit-215115-ipad-v101',
   'iron-orbit-215114-ipad-v100',
   'iron-orbit-215113-ipad-v99',
@@ -95,7 +96,7 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.15.12';
+const RELEASE = '2.15.12.1';
 const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-CuqHRGwz/zrEhRsD5l3pIEqlHhTuUegWOyz93NHE8qI=',
   './assets/audio/kristin/announcements.wav': 'sha256-pbVODHaapJCObMuEbPdSHi1AOcFKM1Wn6QFLcnRV6L4=',
@@ -103,6 +104,7 @@ const CHECKED_FILES = {
   './index.html': 'sha256-NW2ZTLLbVmYX6eHcD2rAePyQeAZXBHlXwT5AsfEGMxg=',
   './manifest.webmanifest': 'sha256-CS8oWs60qL0fG3og5vkUcjnu/eAu133zdltc7IPYSZA=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
+  './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
   './assets/audio/urban.wav': 'sha256-MrCtFnV2tDthRzTd4y9AVp58ek4ogqIz4/L2cVhWqcc=',
   './assets/audio/volcanic.wav': 'sha256-awdc4t4Zfc/idK922WmNW6hj94dtRJxinWx+ec/u8cE=',

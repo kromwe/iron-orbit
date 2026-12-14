@@ -31,7 +31,7 @@ DEFERRED: jump jets, tactical repositioning, hovering; enemy fighters, attack ru
 - APPROVED: Controller single A confirm, directional angle/power, orbital targeting responsiveness; fit Steam Deck screen, iPad first. Exact current mappings require source verification.
 
 ## Audio
-User writes and performs original music and SFX. Main theme plus reusable biome tracks, filenames based on biome not planet/level; boss/fortress track; seamless loops; main theme fallback. Preserve approved recordings, volume controls and music settings; title music starts subject to browser interaction requirements. Kristin voice library (Piper en_US-kristin-medium, reported implementation) uses atlas and manifest; no weapon inventory announcements. Voice priority must not discard required completion messages.
+User writes and performs original music and SFX. Main theme plus reusable biome tracks, filenames based on biome not planet/level; boss/fortress track; seamless loops; main theme fallback. BUILD 0104 adds the original Highlands biome recording to the existing gapless buffer loop and offline cache. Preserve approved recordings, volume controls and music settings; title music starts subject to browser interaction requirements. Kristin voice library (Piper en_US-kristin-medium, reported implementation) uses atlas and manifest; no weapon inventory announcements. Voice priority must not discard required completion messages.
 
 ## Campaign
 Linear mission progression; scenery matches narrative. Later galactic map, star systems, territory and faction control, local objectives, expanded storyline, biomes, bosses, fortresses, arcade variety. Data-driven systems preferred over excessive new mechanics. Exact story, faction names and mission count require confirmation.

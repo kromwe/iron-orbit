@@ -90,7 +90,7 @@ assert.equal(end*2,atlas.length-44);
 assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),
-  ['lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
+  ['highlands','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
 assert.equal(checked.size, dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
