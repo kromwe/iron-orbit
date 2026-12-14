@@ -283,7 +283,9 @@ function referenceTrajectory(unit, slot) {
     points: [[shot.x, shot.y]], impact: null
   };
   for (let tick = 0; tick < projectileTuning.maxAge; tick++) {
-    shot.vy += projectileTuning.guideGravity;
+    const fromX = shot.x, fromY = shot.y;
+    advanceProjectile(shot, 0, projectileTuning.referenceGravity);
+    shot.x = fromX; shot.y = fromY;
     const side = shot.vx > 0 ? (W - shot.x) / shot.vx : shot.vx < 0 ? -shot.x / shot.vx : Infinity;
     const limit = Math.min(1, side);
     const contact = terrainContactTime(shot.x, shot.y, shot.vx, shot.vy, limit);
