@@ -1012,63 +1012,71 @@
       9821279,
       38643
     ],
-    "targeting booster recovered": [
-      9859922,
-      35316
-    ],
     "systems recovery kit recovered": [
-      9895238,
+      9859922,
       45560
     ],
     "orbital power cell recovered": [
-      9940798,
+      9905482,
       41007
     ],
     "weapon capacity upgrade available select weapon": [
-      9981805,
+      9946489,
       71891
     ],
     "weapon capacity increased": [
-      10053696,
+      10018380,
       40904
     ],
     "one hostile unit detected": [
-      10094600,
+      10059284,
       39846
     ],
-    "round remaining": [
-      10134446,
-      20305
-    ],
-    "rounds remaining": [
-      10154751,
-      20939
-    ],
     "round recovered": [
-      10175690,
+      10099130,
       21525
     ],
     "rounds recovered": [
-      10197215,
+      10120655,
       21817
     ],
     "system recovered": [
-      10219032,
+      10142472,
       30510
     ],
     "systems recovered": [
-      10249542,
+      10172982,
       29893
     ],
     "system restored": [
-      10279435,
+      10202875,
       26860
     ],
     "systems restored": [
-      10306295,
+      10229735,
       28891
+    ],
+    "percent armor restored": [
+      10258626,
+      34554
+    ],
+    "targeting system repaired": [
+      10293180,
+      40194
+    ],
+    "power system repaired": [
+      10333374,
+      39268
+    ],
+    "communications system repaired": [
+      10372642,
+      44520
+    ],
+    "orbital power restored": [
+      10417162,
+      27915
     ]
   },
-  "sha256": "e8d06a05e5d3efdbf1707e916c8603a07a0f6de80bbc3b6de9b78de7ea4acca3",
-  "bytes": 20670416
+  "sha256": "a5b54e0c769aa4908e6ccb846cf7521e2d4039c14a3355a7e9014b727455e8be",
+  "bytes": 20890198
 }

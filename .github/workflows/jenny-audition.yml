@@ -2,7 +2,7 @@ name: Kristin voice generation and validation
 
 on:
   push:
-    branches: [release/v2.15.11.2-kristin]
+    branches: [release/v2.15.11.2-kristin, fix/equipment-kristin-voice]
     paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/voice-clips.js', 'tests/**']
   workflow_dispatch:
 
@@ -11,11 +11,11 @@ permissions:
 
 jobs:
   audition:
-    if: github.ref == 'refs/heads/release/v2.15.11.2-kristin'
+    if: github.ref == 'refs/heads/release/v2.15.11.2-kristin' || github.ref == 'refs/heads/fix/equipment-kristin-voice'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -26,8 +26,12 @@ jobs:
           node-version: 24
       - name: Install FFmpeg
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -version
+          else
+            sudo apt-get -o Acquire::Retries=3 update
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg
+          fi
       - name: Generate the approved Kristin library
         run: |
           set -euxo pipefail
