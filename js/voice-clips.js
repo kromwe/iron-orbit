@@ -59,7 +59,9 @@ const pendingKristinPhrases=[
   'Armor repair kit recovered.', 'Systems recovery kit recovered.',
   'Orbital power cell recovered.', 'Weapon capacity upgrade available. Select weapon.', 'Weapon capacity increased.',
   'One hostile unit detected.', 'Round recovered.', 'Rounds recovered.',
-  'System recovered.', 'Systems recovered.', 'System restored.', 'Systems restored.'
+  'System recovered.', 'Systems recovered.', 'System restored.', 'Systems restored.',
+  'Percent armor restored.', 'Targeting system repaired.', 'Power system repaired.',
+  'Communications system repaired.', 'Orbital power restored.'
 ];
 const combatVoiceSentences=combatVoicePhrases().filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
 const combatVoiceVocabulary=new Set(combatVoicePhrases().map(combatVoiceKey));
