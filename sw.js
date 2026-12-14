@@ -94,10 +94,10 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.15.11.3';
 const CHECKED_FILES = {
-  './assets/audio/kristin/manifest.json': 'sha256-x1ZatwTPp1ND0JQzWxbx0d/jZql7F3M1s2ydTqby8VM=',
-  './assets/audio/kristin/announcements.wav': 'sha256-6NBqBeXT79vxcH6RbIYDoHoPbegLvDtt6beN5+pKzKM=',
+  './assets/audio/kristin/manifest.json': 'sha256-CuqHRGwz/zrEhRsD5l3pIEqlHhTuUegWOyz93NHE8qI=',
+  './assets/audio/kristin/announcements.wav': 'sha256-pbVODHaapJCObMuEbPdSHi1AOcFKM1Wn6QFLcnRV6L4=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-mzELfU/Eaa+swci8Wufxrbt/6UYfXExRicdC1kpbldo=',
+  './index.html': 'sha256-XS8cKW7COBH512A78DcJ2Mu7u8XR/vrjSaAxTbAMSnU=',
   './manifest.webmanifest': 'sha256-Nnx3mXdf70H5qCs0zuCihgz5eJroHVPDHDMmYLly6U8=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -233,7 +233,7 @@ const CHECKED_FILES = {
   './js/collision.js': 'sha256-1x16Dt+R6Yx6JOff6DHli86gyC6oFqyitmtPZhVhoCU=',
   './js/atmosphere.js': 'sha256-OLmUhc9L5nSTZbiWjSYlN/N1RC8LtELIb1MYwjO+AWk=',
   './js/terrain.js': 'sha256-JmR6hMVJqRpxnTHMivN3Q0PPadj9ofgSxECt5Qxt78o=',
-  './js/combat.js': 'sha256-JKtlNme4aGDz5R0MxN1xHeTfnX7hE+yvfJDDxSp5nTk=',
+  './js/combat.js': 'sha256-XfYlW9tMyR/GOsrGWo0eOYhmHIw7EmMXoQHnFDM/3Gs=',
   './js/ai.js': 'sha256-IbKF6rtEJvE+i3s560zHZZY/B3zh9sqeGwiBfd7PhTg=',
   './js/mech-damage.js': 'sha256-6eIFwK/Shw2inv6XiGU77t05HP5GOeiJAynSFTx5z94=',
   './js/rendering.js': 'sha256-FDf0PU6WM+7eQJoufiLHTwu94Vjag9p1kF8Mrg7u6Ig=',
@@ -245,8 +245,8 @@ const CHECKED_FILES = {
   './js/command.js': 'sha256-DCsh8CARA0PeLdl3cr0VD4TJyMlrPHIeffbha10l7jg=',
   './js/controller.js': 'sha256-yQgyeQhdHw34eEDGH20QUqrX+iWM04sHWIZR42nr0oc=',
   './js/game.js': 'sha256-HGFCNBXT/h3yV3268TjW0KaEMYMZjprUUxAtWTy95+Y=',
-  './js/voice-clips.js': 'sha256-LgxxkKKQ/QzOqCzDFB0hxDZbY32iO5G5u8UCUgTsB2I=',
-  './js/combat-computer.js': 'sha256-jcatJdj7rUq/CYjJotyQXSGLGpuCGH0NkNk2UFZL4DA=',
+  './js/voice-clips.js': 'sha256-7zVm897PB/4B1rJCr/6+qidwsb2r2oXgIKk7dojBWrk=',
+  './js/combat-computer.js': 'sha256-Z81OthMcneuTfshACJkOQi+4AKaAPZGLBVhFxMZao4A=',
   './js/audio.js': 'sha256-2+RbM3eKlQbNiiRQwgJU+VE2K87jno/TONiGRW2E6vo=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
