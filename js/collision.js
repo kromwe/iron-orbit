@@ -98,9 +98,13 @@ function terrainContactTime(x, y, dx, dy, limit) {
   return Infinity;
 }
 
+function projectileBoundaryTime(fromX, dx) {
+  return dx > 0 ? (W - fromX) / dx : dx < 0 ? -fromX / dx : Infinity;
+}
+
 function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinity, aircraft = null) {
   const dx = s.x - fromX, dy = s.y - fromY;
-  const boundary = dx > 0 ? (W - fromX) / dx : dx < 0 ? -fromX / dx : Infinity;
+  const boundary = projectileBoundaryTime(fromX, dx);
   const limit = Math.min(1, boundary);
   if (limit < 0) return null;
 

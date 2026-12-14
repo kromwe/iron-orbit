@@ -34,7 +34,7 @@ function collect(key,ref,actual) {
   else item.oneExit++;
 }
 for(const [name,world] of Object.entries(worlds)){
- for(let t=0;t<types.length;t++)for(let slot=0;slot<4;slot++){
+ for(let t=0;t<types.length;t++)for(let slot=0;slot<arsenal({t}).length;slot++){
   namedWeapons.add(gun({t},slot)[0]);
   for(const facing of [1,-1])for(const a of [15,43,72])for(const power of [25,55,90]){
    const variant=(t+slot+power+a)%3;
@@ -42,7 +42,7 @@ for(const [name,world] of Object.entries(worlds)){
    const x=100+variant*100;
    const actor={t, x:facing===1?x:W-x, angle:facing===1?a:180-a,power,facing};
    units=[actor];
-   wind=0;gravity=projectileTuning.guideGravity;
+   wind=0;gravity=biomeGravity('Highlands');
    const reference=referenceTrajectory(actor,slot);
    const guide=reference.impact?.[0]??null;
    const matching=impactAt(actor,slot,actor.angle);
@@ -56,6 +56,7 @@ for(const [name,world] of Object.entries(worlds)){
    const candidate26=impactAt(actor,slot,actor.angle);
    const range=ref===null?'reference exit':Math.abs(ref-actor.x)<250?'short':Math.abs(ref-actor.x)<500?'medium':'long';
    for(let step=-18;step<=18;step++){
+    if(!hasAtmosphericWind(name)&&step!==0)continue;
     gravity=neutral*world[1];wind=step*.001;
     const conditions=windConditions();
     const actual=impactAt(actor,slot,actor.angle);
@@ -77,8 +78,8 @@ for(const [name,world] of Object.entries(worlds)){
   }
  }
 }
-assert.equal(namedWeapons.size,19);
-assert.equal(cases,111888);
+assert.equal(namedWeapons.size,25);
+assert.equal(cases,120420);
 assert.equal(referenceInvariant,cases);
 const quantile=(values,p)=>values[Math.floor((values.length-1)*p)];
 const summary=Object.fromEntries(Object.entries(groups).map(([key,v])=>{

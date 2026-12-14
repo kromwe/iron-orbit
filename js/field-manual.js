@@ -96,7 +96,7 @@ const fieldManualSections = [
   ['Getting Started', () => `<ol>
     <li>Choose Campaign or Arcade. Browse chassis with the left stick, D-pad, LB/RB, or the touch arrows and thumbnails. Choose Deploy to start the launch sequence. New runs start at Normal and progress to Hard as battles advance.</li>
     <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
-    <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair. Account for actual gravity and wind.</li>
+    <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair at 1.00 g and zero wind. Use the previous salvo to adjust for actual conditions. The guide shows the central ballistic path for spread and special-effect weapons.</li>
     <li>Fire. When all shots resolve, the turn passes to the next surviving combatant. Win by outlasting the opposition.</li></ol>`],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}

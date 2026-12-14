@@ -1,13 +1,16 @@
-name: Tactical Stores and shield validation
+name: Ballistic calibration validation
 on:
   push:
-    branches: [codex/v2.15.11.3-tactical-stores]
+    branches: [release/v2.15.12-ballistic-calibration]
+concurrency:
+  group: ballistic-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -16,12 +19,7 @@ jobs:
       - run: |
           node tools/dev.cjs hashes
           node tools/dev.cjs hashes --write
-          node tests/tactical-equipment.cjs
-          node tests/battlefield-salvage.cjs
-          node tests/adaptive-soundtrack.cjs
-          node tests/combat-computer.cjs
-          node tools/dev.cjs test controller
-          node tools/dev.cjs test weapons
+          node tools/dev.cjs test all
           node tools/dev.cjs integrity
       - run: |
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
@@ -34,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: equipment-browser-evidence
+          name: ballistic-browser-evidence
           path: ${{ runner.temp }}/iron-orbit-equipment-evidence/
       - name: Publish validated release digests
         run: |
@@ -42,6 +40,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html sw.js
           if ! git diff --cached --quiet; then
-            git commit -m "Refresh validated equipment release digests"
-            git push origin HEAD:codex/v2.15.11.3-tactical-stores
+            git commit -m "Publish validated v2.15.12 release digests"
+            git push origin HEAD:release/v2.15.12-ballistic-calibration
           fi
