@@ -89,7 +89,7 @@ function predictAIContact(state, angle, power, offset = 0) {
   const facing = aimFacing(state.unit, angle);
   const actual = clamp(angle + offset, state.min, state.max);
   const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, 0, facing);
-  for (let tick = 0; tick < 450; tick++) {
+  for (let tick = 0; tick < projectileTuning.maxAge; tick++) {
     const x = shot.x, y = shot.y;
     advanceProjectile(shot);
     const hit = traceProjectile(shot, x, y, state.unit, state.bodies, state.terrainTop);
@@ -157,7 +157,7 @@ function chooseBallisticAttack(state) {
   if (systemOffline(unit, 'targeting')) {
     const target = enemies.reduce((closest, enemy) => Math.abs(enemy.x - unit.x) < Math.abs(closest.x - unit.x) ? enemy : closest);
     return {angle: clamp(target.x > unit.x ? 45 : 135, min, max),
-      power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * projectileTuning.guideGravity) / projectileTuning.speedPerPower),
+      power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * gravity) / projectileTuning.speedPerPower),
       slot: 0, target};
   }
   const available = state.weapons.map((_, slot) => slot).filter(slot => weaponAvailable(unit, slot));
