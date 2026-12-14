@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.12',
-  build: '0103',
-  commit: '1f2505fd3441f0fb7b0d80d180abbf88abc4871f',
-  cache: 'v102',
+  version: '2.15.11.5',
+  build: '0102',
+  commit: '35f21ec734a7ce9a4f7d92f2605c4a3e47bd28fc',
+  cache: 'v101',
 });
 
 const missileSwarm = Object.freeze({
@@ -97,6 +97,7 @@ const tacticalNoticeFadeTicks = 47;
 const projectileTuning = {
   speedPerPower: 0.18,
   referenceGravity: 0.23,
+  guideGravity: 0.25,
   maxWindSteps: 18,
   windStep: 0.001,
   minWindChange: 0.003,
