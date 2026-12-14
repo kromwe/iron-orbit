@@ -388,7 +388,7 @@ function navigateController(scope,direction) {
 function controllerButton(button,scope,context) {
   if (scope === $('equipmentInventory')) {
     if(button===0)confirmEquipment();
-    else if(button===1)closeEquipmentInventory();
+    else if(button===1)closeEquipmentInventory(true);
 
     return;
   }
