@@ -1,5 +1,5 @@
 # Iron Orbit — Game design bible
-Approved reference baseline | 2026-12-14 | Verified main v2.15.13 BUILD 0105
+Approved reference baseline | 2026-12-14 | Verified main v2.15.13.1 BUILD 0106
 
 Status vocabulary: APPROVED = explicit user direction; REPORTED = prior implementation or test report, not a fresh source audit; PROPOSED = requires approval; DEFERRED = later roadmap; VERIFY = evidence incomplete. Current source and explicit user decisions override this reference; flag conflicts rather than silently resolving them.
 
@@ -29,6 +29,10 @@ The archived visuals are authoritative. Roles, numerical statistics, named capab
 ### Faction architecture direction
 
 Use data-driven faction records with stable IDs, display names, palettes, insignia references, roster references and doctrine references. Keep chassis records and their visual assets independent. A unit can reference one chassis ID and one faction ID, with the faction palette and insignia reused across chassis. Reserve separate assets for occasional exclusive variants. Store explicit relationships as sparse faction ID pairs with a default relationship for unspecified pairs. This supports hundreds of factions without a hard-coded faction limit, an artwork matrix, or a required relationship entry for every pair. Production sprites, membership, doctrine behavior and faction rules remain future work.
+
+The v2.16 catalogue in [force-registry.js](../js/force-registry.js) records the approved 18 enemy identities, four founding factions, and stable names for the six existing player save slots. Shared enemy IDs have no default ownership. Cross-faction relations default to neutral, self-relations to allied, and explicit relations are directed. Production insignias, palettes beyond provisional reference colours, doctrine assignments, exclusive units and territory associations remain open. Physical reference measurements are separate from runtime scale, collision and muzzle metadata.
+
+Mobility is per chassis. Only light and medium mechs are eligible for jump jets, and heavy and superheavy mechs cannot jump or hover. Jackal is the sole provisional jump-jet candidate because its approved sheet depicts the system. Player jump hardware remains unset. Ground movement, jump availability, jump distance, hovering and cooldown are separate data. Movement execution is scheduled for v2.17. Viper's density threshold is unset and cannot grant operating eligibility until configured.
 
 DEFERRED: jump jets, tactical repositioning, hovering; enemy fighters, attack runs and anti-air; advanced component damage (lost arms disable weapons, targeting computer loss removes arc, persistent component loss display), EMP and recovery. Movement rules, exact stats and attack frequencies need approval.
 

@@ -1,3 +1,7 @@
+## v2.16 · BUILD 0107
+
+- Added validated Phase 3 faction, enemy and player identity catalogues. Legacy combat remains active while Phase 3 production assets and mobility are prepared.
+
 ## v2.15.13 · BUILD 0105
 
 - Added terrain-supported, range-checked enemy formations in standard Campaign and Arcade battles. Player, authored encounters, fortresses and local placement retain their existing rules.
