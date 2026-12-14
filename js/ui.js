@@ -537,7 +537,7 @@ function selectEquipmentItem(direction = 0) {
     button.className='equipment-item';
     button.disabled=!equipmentUsable(unit,id);
     button.setAttribute('aria-pressed',String(id===inventoryItem));
-    button.innerHTML=inventoryIcon(id)+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+' / '+equipmentConfig[id].capacity+'</b>';
+    button.innerHTML=inventoryIcon(id)+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+'</b>';
     button.onclick=()=>{inventoryItem=id;confirmEquipment();};
     list.append(button);
     if(id===inventoryItem)(button.disabled ? $('equipmentInventory') : button).focus({preventScroll:true});
@@ -558,12 +558,17 @@ function openEquipmentInventory() {
   return true;
 }
 
-function closeEquipmentInventory() {
+function closeEquipmentInventory(resetWeapon = false) {
   if(!$('equipmentInventory'))return;
   const selected=equipmentSelected || equipmentInventoryOpen();
   equipmentSelected=false;
   $('equipmentInventory').hidden=true;
   if(!selected)return;
+  if(resetWeapon && equipmentInputAvailable() && weaponAvailable(units[0],0)){
+    selectCombatWeapon(units[0],0);
+    focusCombatSurface();
+    return;
+  }
   $('equipmentCard')?.setAttribute('aria-pressed','false');
   $('equipmentCard')?.setAttribute('aria-expanded','false');
   document.querySelector('#weaponCards [data-weapon-slot="'+$('weapon').value+'"]')?.setAttribute('aria-pressed','true');
@@ -640,7 +645,7 @@ function bindControls() {
   window.addEventListener('resize',positionEquipmentInventory);
   $('equipmentInventory').tabIndex=-1;
   $('equipmentInventory').addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeEquipmentInventory();}
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeEquipmentInventory(true);}
     if(event.key==='ArrowUp'||event.key==='ArrowDown'){
       event.preventDefault();selectEquipmentItem(event.key==='ArrowUp'?-1:1);
     }
