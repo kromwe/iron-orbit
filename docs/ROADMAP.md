@@ -5,7 +5,8 @@ Approved reference baseline, transcribed from user-provided printed page (2026-1
 |---|---|---|
 | 2 | v2.15.11 / Lite | Additional tactical consumables: repair kits, targeting boosters, electronics recovery and orbital energy cells. Exact items subject to approval. Targeting booster subsequently rejected. |
 | 2 | v2.15.11.5 / merged | Orbital strike complete announcement finishes before mission victory. Added after printed roadmap. |
-| 2 | v2.15.12 / review candidate | Ballistic calibration: perfect-condition aiming at 1.0G and zero wind; predictable gravity, wind, angle and power. |
+| 2 | v2.15.12 / merged | Ballistic calibration: perfect-condition aiming at 1.0G and zero wind; predictable gravity, wind, angle and power. |
+| 2 | v2.15.12.1 / review candidate | Original Highlands biome soundtrack. |
 | 2 | v2.15.13 / Lite | Randomized deployment: valid terrain and variable formations. Minimum separation from player: 50% battlefield width for one enemy; 30% for multiple enemies. |
 | 3 | v2.16 / Medium | Jump jets, tactical repositioning, enemy movement and hovering. |
 | 3 | v2.17 / Medium | Enemy fighters, attack runs, anti-air capabilities and player-exclusive orbital strikes. |
@@ -20,4 +21,4 @@ Approved reference baseline, transcribed from user-provided printed page (2026-1
 | 5 | v3.0 | Steam launch, trailer, screenshots, commercial licensing review, Windows and Steam Deck packages. |
 
 ## Proposed execution order (not renumbered)
-Next after ballistic calibration acceptance is v2.15.13 Randomized Deployment; design factions and ten enemy mechs, then ground vehicles; implement mobility, fighters and advanced component damage; complete faction AI and proceed to Phase 4. Logistics redesign remains a backlog item, placement TBD. No roadmap item is removed. Confirm ordering and version assignments before implementation.
+Next after Highlands soundtrack acceptance is v2.15.13 Randomized Deployment; design factions and ten enemy mechs, then ground vehicles; implement mobility, fighters and advanced component damage; complete faction AI and proceed to Phase 4. Logistics redesign remains a backlog item, placement TBD. No roadmap item is removed. Confirm ordering and version assignments before implementation.
