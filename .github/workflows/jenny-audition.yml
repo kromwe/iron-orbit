@@ -2,7 +2,7 @@ name: Kristin voice generation and validation
 
 on:
   push:
-    branches: [release/v2.15.11.2-kristin]
+    branches: [release/v2.15.11.2-kristin, fix/equipment-kristin-voice]
     paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/voice-clips.js', 'tests/**']
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audition:
-    if: github.ref == 'refs/heads/release/v2.15.11.2-kristin'
+    if: github.ref == 'refs/heads/release/v2.15.11.2-kristin' || github.ref == 'refs/heads/fix/equipment-kristin-voice'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
