@@ -8,7 +8,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], gameBuild:{version:'2.15.11.3'},
+  console, units:[unit], gameBuild:{version:'2.15.11.4'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -82,6 +82,13 @@ for(const file of ['voice-clips','combat-computer'])
     combatComputer.shield('Shield offline.',true);
     combatComputer.tick();`);
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['shield offline'][1]/22050);
+  for(const [id,line] of [['armour','Twenty percent armor restored.'],['systems','Targeting system repaired.'],['systems','Power system repaired.'],['systems','Communications system repaired.'],['orbital','Orbital power restored.']]){
+    run('combatComputer.clear(); audio.currentTime+=1; combatComputer.equipment('+JSON.stringify(id)+','+JSON.stringify(line)+'); combatComputer.tick();');
+    const parts=run('combatVoiceSequence('+JSON.stringify(line)+')');
+    const expected=parts.reduce((sum,p,i)=>sum+manifest.clips[p.key][1]+(i===parts.length-1?0:Math.round(p.gap*22050)),0)/22050;
+    assert.equal(sources.at(-1).buffer.duration,expected,line);
+    assert.equal(duck.at(-1),true,line);
+  }
   const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
   assert.equal(slider.value,40);
   slider.value='42';slider.input();
