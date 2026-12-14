@@ -8,3 +8,5 @@ PR #104 integrated five Kristin clips; PR #105 equipment focus, remaining count,
 Next approved bug: enforce orbital completion voice before mission victory without overlap/discard; preserve cinematic timing. Proposed release v2.15.11.5, next build number to verify against main. Then finish remaining Phase 2 roadmap and confirm enemy design/mobility ordering.
 
 This reference is based on the supplied printed roadmap, current conversation and recovered prior context, not a new exhaustive repository audit. Historical details marked REPORTED or VERIFY need checking against current code before implementation. User approved the reference baseline on 2026-12-14.
+
+Candidate v2.15.11.5 build 0102: orbital completion priority above mission result; regression tests for normal and fortress victories. Validation pending; do not treat as released until merged.
