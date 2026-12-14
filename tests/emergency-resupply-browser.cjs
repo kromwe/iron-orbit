@@ -323,9 +323,20 @@ async function exerciseAmmoUpgrade(page,size) {
   await page.screenshot({path:path.join(output,'capacity-upgrade-'+size.width+'x'+size.height+'.png')});
   if(size.height===800){
     await page.evaluate(()=>{
-      $('ammoUpgradeCards').querySelector('[data-upgrade-slot="1"]').focus();
-      controllerButton(0,$('result'),'capacity-reward');
+      window.upgradeTestAxes=[0,0,0,0];
+      window.upgradeTestButtons=Array.from({length:17},()=>({pressed:false,value:0}));
+      navigator.getGamepads=()=>[{id:'Upgrade regression pad',index:0,mapping:'standard',connected:true,
+        axes:upgradeTestAxes,buttons:upgradeTestButtons}];
     });
+    await page.waitForFunction(()=>controllerOrdnanceMode);
+    await page.waitForTimeout(90);
+    await page.evaluate(()=>{upgradeTestAxes[0]=-.8;});
+    await page.waitForFunction(()=>document.activeElement.dataset.upgradeSlot==='1');
+    await page.evaluate(()=>{upgradeTestAxes[0]=0;});
+    await page.waitForTimeout(90);
+    await page.evaluate(()=>{upgradeTestButtons[0]={pressed:true,value:1};});
+    await page.waitForFunction(()=>!units[0].pendingAmmoUpgrade);
+    await page.evaluate(()=>{delete navigator.getGamepads;});
   }else await page.locator('[data-upgrade-slot="1"]').tap();
   assert.equal(await page.locator('.capacity-awarded').count(),1);
   await page.evaluate(()=>repeatUpgradeFixture());
@@ -347,6 +358,7 @@ async function exerciseRandomizedDeployment(page) {
     $('map').value=campaignMissionWorld(1);
     deploy(false,'campaign');
     const campaignLayout=units.map(unit=>unit.x);
+    const legacyRoster=units.map(unit=>unit.t);
     const surface=JSON.stringify(terrain);
     windWarning=0;
     const saved=saveCheckpoint();
@@ -357,10 +369,13 @@ async function exerciseRandomizedDeployment(page) {
     round=4;
     deploy(true,'arcade');
     const formation=units.map(unit=>unit.x);
-    return {campaignLayout,saved,restored,identical,formation,width:W};
+    const liveOnlyLegacy=units.every(unit=>Number.isInteger(unit.t)&&!!types[unit.t]&&unit.enemyUnitId===undefined);
+    return {campaignLayout,saved,restored,identical,formation,width:W,legacyRoster,liveOnlyLegacy};
   });
   assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
   assert.equal(result.campaignLayout.length,2);
+  assert.ok(result.legacyRoster.every(slot=>Number.isInteger(slot)&&slot>=0&&slot<6));
+  assert.equal(result.liveOnlyLegacy,true);
   assert.equal(result.campaignLayout[0],65);
   assert.ok(result.campaignLayout[1]-65>=result.width*.5);
   assert.equal(result.formation.length,4);
@@ -566,6 +581,7 @@ async function exerciseOfflineVoice(page, size) {
   try {
     await page.reload({waitUntil:'load'});
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
+    assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[4,18,6]);
     await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
     await page.locator('#titleStart').click();
     await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);

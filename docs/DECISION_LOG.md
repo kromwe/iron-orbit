@@ -14,7 +14,7 @@
 | Approved | Orbital strike complete before mission victory | PR #107 merged; Actions run 49356867698 passed |
 | Approved scope | Ten enemy mechs, four ground vehicle classes, factions | Printed roadmap and Dec 14 user reminder |
 | Approved visual roster | Ten archived enemy mech names and designs; gameplay roles and capabilities remain provisional | [Phase 3 design archive](design/phase-3/README.md) |
-| Proposed | Enemy forces before mobility | Dec 14 user suggested; exact ordering/version assignments pending |
+| Approved | Phase 3 proceeds from registries to enemy mechs, ground vehicles, mobility, aircraft, component damage and faction warfare | [Revised roadmap](ROADMAP.md) |
 | Deferred | Fighters, mobility, component damage, faction warfare, galactic campaign, commercial release | Printed roadmap |
 | Deferred | More believable logistics/resupply | Recovered project history; placement TBD |
 | Approved | Maintain master reference in GitHub | Dec 14 user approval |
@@ -32,3 +32,6 @@
 - Enable left-stick horizontal navigation in the weapon capacity reward context; preserve D-pad and A confirmation.
 - Fortress protected-command voice report deferred by user; voice assets and logic unchanged.
 - Automated validation pending; no Steam Deck package requested.
+| Implemented in BUILD 0107 candidate | Shared enemy catalogue, neutral default stance, directed sparse overrides and no production deployment | Registry tests cover 500 synthetic factions and exclusive/shared chassis references |
+| Approved | Jump jets are optional for light/medium chassis only. Heavy and superheavy mechs cannot jump or hover | v2.16 mobility amendment; execution deferred to v2.17 |
+| Provisional | Jackal is the sole named jump-jet candidate in the catalogue. Player eligibility and all movement tuning remain open | Approved Jackal concept shows a jump-jet system |

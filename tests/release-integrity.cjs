@@ -104,6 +104,9 @@ for (const [, file, query, hash] of dependencies) {
   assert.equal(hash, checked.get(file), file);
 }
 assert.ok(checked.has('./index.html'));
+assert.ok(checked.has('./js/force-registry.js'));
+assert.ok([...checked.keys()].every(file=>!file.startsWith('./docs/design/phase-3/')),
+  'Approved concept artwork stays outside runtime caching');
 assert.ok(checked.has('./manifest.webmanifest'));
 for (const [file, recorded] of checked) {
   const actual = 'sha256-' + createHash('sha256').update(read(file)).digest('base64');
