@@ -22,34 +22,40 @@ assert.equal(activateEquipment(enemy,'shield'),false);
 assert.equal(activateEquipment(player,'shield'),true);
 assert.equal(player.equipment.shield,0);
 assert.equal(activateEquipment(player,'shield'),false);
-const shots=[0,25,50,75];
-for(const [step,damage] of shots.entries()){
-  assert.equal(shieldAdjustedDamage(player,100,92,210),damage);
-  assert.equal(shieldAdjustedDamage(player,100,98,205),damage,'entire salvo has the same shielding');
+settleEquipmentAttack(enemy);
+assert.equal(shieldAbsorption(player),1,'miss causes no depletion');
+assert.equal(shieldAdjustedDamage(player,100,92,210,player),0);
+settleEquipmentAttack(player);
+assert.equal(shieldAbsorption(player),1,'self damage does not deplete shields');
+for(const [step,damage] of [0,25,50,75].entries()){
+  assert.equal(shieldAdjustedDamage(player,100,92,210,enemy),damage);
+  assert.equal(shieldAdjustedDamage(player,100,98,205,enemy),damage);
   assert.equal(player.energyShield.step,step);
-  advanceEnergyShield(player,false);
+  settleEquipmentAttack(enemy);
+  settleEquipmentAttack(enemy);
 }
-assert.equal(shieldAdjustedDamage(player,100,90,210),100);
-advanceEnergyShield(player,true);
-assert.equal(spoken.filter(([line])=>line==='Shield offline.').length,1);
-assert.deepEqual(spoken.slice(1,4).map(([line])=>line),[
-  'Shield strength at seventy-five percent.','Shield strength at fifty percent.','Shield strength at twenty-five percent.'
-]);
-player.equipment.shield=1;
-assert.ok(activateEquipment(player,'shield'));
-advanceEnergyShield(player,false);
-advanceEnergyShield(player,true);
-assert.equal(shieldAbsorption(player),.75);
-advanceEnergyShield(player,false);
-advanceEnergyShield(player,true);
-assert.equal(shieldAbsorption(player),.50);
-advanceEnergyShield(player,false);
-advanceEnergyShield(player,true);
-assert.equal(shieldAbsorption(player),.25);
-advanceEnergyShield(player,false);
 assert.equal(shieldAbsorption(player),0);
-assert.equal(spoken.filter(([line])=>line==='Shield strength at fifty percent.').length,2);
-assert.equal(shieldAdjustedDamage(enemy,40,400,200),40);
+assert.equal(spoken.filter(([line])=>line==='Shield offline.').length,1);
+player.equipment=equipmentInventory({targeting:1,systems:1,orbital:1});
+assert.equal(activateEquipment(player,'armour'),false);
+player.hp=90;
+assert.ok(activateEquipment(player,'armour'));
+assert.equal(player.hp,100);
+player.failedSystems=['targeting','power'];
+assert.ok(activateEquipment(player,'targeting'));
+assert.equal(player.targetingBoost,true);
+settleEquipmentAttack(enemy);
+assert.equal(player.targetingBoost,true);
+settleEquipmentAttack(player);
+assert.equal(player.targetingBoost,undefined);
+assert.ok(activateEquipment(player,'systems'));
+assert.deepEqual(player.failedSystems,['power']);
+player.orbitalCharge=92;
+assert.ok(activateEquipment(player,'orbital'));
+assert.equal(player.orbitalCharge,100);
+assert.equal(validEquipmentInventory({armour:4}),false);
+assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,targeting:2,systems:2,orbital:0}},()=>.01),'orbital');
+assert.equal(equipmentRecovery(player,()=>.10),null);
 
 for(let round=0;round<=4;round++){
   const pool=new Set();

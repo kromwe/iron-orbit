@@ -751,7 +751,7 @@ run(`{
     resolveBattleSalvage(pilot,()=>0);
     const scans=scavengerTiming.launch+2*scavengerLegTicks;
     for(let i=0;i<scans;i++)tickScavenger();
-    assert.equal(scavengerQueue[0].route.filter(stop=>stop.cargo?.shield).length,roll<.10?1:0);
+    assert.equal(scavengerQueue[0].route.filter(stop=>stop.cargo?.equipment==='shield').length,roll<.10?1:0);
     assert.equal(pilot.equipment.shield,2);
     assert.ok(saveCheckpoint());assert.ok(restore());
     assert.equal(activeLogistics.length,0);

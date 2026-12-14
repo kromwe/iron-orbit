@@ -71,7 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ...(i===0 ? {equipment:{shield:advance ? equipmentQuantity(old,'shield') : equipmentConfig.shield.start}} : {}),
+      ...(i===0 ? {equipment:equipmentInventory(advance ? old.equipment : null)} : {}),
       ammoUpgrades:advance && i===0 ? {...old.ammoUpgrades} : {},
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });

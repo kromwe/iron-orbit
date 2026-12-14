@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.10.1',
-  build: '0096',
-  commit: '8fa33643397797e85a7fa69c51ef7eec758c91a6',
-  cache: 'v95',
+  version: '2.15.11',
+  build: '0097',
+  commit: 'a2969ecd5e7012c7ba7957928f1e6e07dca71b62',
+  cache: 'v96',
 });
 
 const missileSwarm = Object.freeze({
@@ -46,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.10.1';
+const environmentAssetVersion = '2.15.11';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.10.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.11';
 }
 
 
@@ -194,9 +194,13 @@ function weaponFlightDescription(category) {
 }
 
 const equipmentConfig = Object.freeze({
-  shield: Object.freeze({name:'Energy Shield', start:1, capacity:3, salvageChance:.10,
+  shield: Object.freeze({name:'Energy Shield', start:1, capacity:3, 
     absorption:Object.freeze([1,.75,.50,.25]),
-    description:'Absorbs incoming damage. Weakens each enemy turn until depleted; remains active during your turns.'})
+    description:'Absorbs incoming damage. Weakens after each hostile attack that hits.'}),
+  armour: {name:"Armor Repair Kit", start:1, capacity:3, description:"Restores 20% of maximum armour."},
+  targeting: {name:"Targeting Booster", start:0, capacity:2, description:"Restores aiming aids until your next attack resolves."},
+  systems: {name:"Systems Recovery Kit", start:0, capacity:2, description:"Repairs one failed electronic system, prioritizing targeting, power, then communications."},
+  orbital: {name:"Orbital Power Cell", start:0, capacity:2, description:"Adds 25 percentage points of orbital charge, up to 100%."}
 });
 const damageHealthThresholds = [.25, .50, .75];
 const supplyTuning = {eligibleFraction: .35, minRepairPercent: 5, maxRepairPercent: 25};

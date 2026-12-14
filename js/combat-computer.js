@@ -219,7 +219,8 @@ const combatComputer=(()=>{
     if(reward.beacon)details.push('Emergency refit beacon recovered.');
     if(reward.upgrade)details.push('Capacity upgrade recovered.');
     if(reward.shield)details.push('Energy shield recovered.');
-    announce('salvage-'+units.indexOf(unit),details.join(' ')||'No useful salvage recovered.',2);
+    if(reward.equipment&&!details.length)return;
+    announce('salvage-'+units.indexOf(unit),details.join(' ')||(reward.equipment?'':'No useful salvage recovered.'),2);
     // Two distinct expeditions can deliver the same cargo.
     seen.delete('salvage-'+units.indexOf(unit));
   }
