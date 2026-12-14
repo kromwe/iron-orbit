@@ -13,16 +13,16 @@
 | Approved | Equipment cancel returns to rail mortar; count only | Dec 14 current conversation |
 | Approved | Orbital strike complete before mission victory | PR #107 merged; Actions run 49356867698 passed |
 | Approved scope | Ten enemy mechs, four ground vehicle classes, factions | Printed roadmap and Dec 14 user reminder |
-| Proposed | Specific ten enemy names and role assignments | Recent assistant recap; original approval not independently recovered |
+| Approved visual roster | Ten archived enemy mech names and designs; gameplay roles and capabilities remain provisional | [Phase 3 design archive](design/phase-3/README.md) |
 | Proposed | Enemy forces before mobility | Dec 14 user suggested; exact ordering/version assignments pending |
 | Deferred | Fighters, mobility, component damage, faction warfare, galactic campaign, commercial release | Printed roadmap |
 | Deferred | More believable logistics/resupply | Recovered project history; placement TBD |
 | Approved | Maintain master reference in GitHub | Dec 14 user approval |
-
 | Implemented on main | Orbital completion queued ahead of mission result; cinematic timing unchanged | PR #107 / BUILD 0102; physical iPad validation pending alongside BUILD 0103 |
 | Implemented on main in BUILD 0103 | Exact 1.00 g, zero-wind guide shares ballistic stepping and terrain sweep; AI prediction uses live expiry | 120,420 deterministic cases; no change to live acceleration, launch speed, lifetime or weapon behavior |
 | Verified discrepancy | Current DEV atmospheric battles use the same dynamic wind rules as Standard; the old “DEV wind off” note did not describe main | initializeWind, completeWindRound and selectWind; no mode rule changed |
-
 | Implemented on main in BUILD 0104 | Use the approved Highlands WAV byte-for-byte through existing biome playback and precache | 44.1 kHz, 24-bit stereo, 21.386 s; independent listening acceptance pending |
-
-| Implemented in BUILD 0105 candidate | Randomize standard enemy seats only. Preserve minimum separation, player x, and authored layouts | 12 bounded random attempts, then compact seats on original, half-relief, or level procedural terrain. Mandatory distances never decrease. |
+| Implemented on main in BUILD 0105 | Randomize standard enemy seats only. Preserve minimum separation, player x, and authored layouts | 12 bounded random attempts, then compact seats on original, half-relief, or level procedural terrain. Mandatory distances never decrease. |
+| Approved visual reference | Founding insignia sheet is authoritative; use the selected second Wraith rendering | [Phase 3 design archive](design/phase-3/README.md) |
+| Architecture direction | Stable faction and chassis IDs, reusable palettes and insignias, optional exclusive units, sparse relationships; support hundreds of factions | [Game design](GAME_DESIGN.md#faction-architecture-direction) |
+| Provisional | Combat roles, statistics and capabilities shown on concept sheets require balancing; Viper flight threshold remains open | [Phase 3 design archive](design/phase-3/README.md) |
