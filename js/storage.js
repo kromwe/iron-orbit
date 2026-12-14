@@ -118,6 +118,7 @@ function applyCheckpoint({state, raw, error}) {
     }
   }
   units[0].equipment = equipmentInventory(units[0].equipment);
+  delete units[0].targetingBoost;
   if (campaign) campaign.combatProfile = battleProfile;
   // Older checkpoints may lack the fifth slot. Use its current starting capacity.
   for (const unit of units) {

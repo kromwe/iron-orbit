@@ -1,7 +1,7 @@
-name: Interface and voice validation
+name: Tactical Stores and shield validation
 on:
   push:
-    branches: [codex/v2.15.11.1-interface-voice]
+    branches: [codex/v2.15.11.3-tactical-stores]
 permissions:
   contents: write
 jobs:
@@ -43,5 +43,5 @@ jobs:
           git add index.html sw.js
           if ! git diff --cached --quiet; then
             git commit -m "Refresh validated equipment release digests"
-            git push origin HEAD:codex/v2.15.11.1-interface-voice
+            git push origin HEAD:codex/v2.15.11.3-tactical-stores
           fi

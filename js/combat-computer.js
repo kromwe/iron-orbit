@@ -236,7 +236,7 @@ const combatComputer=(()=>{
     if(reward.beacon)details.push('Emergency refit beacon recovered.');
     if(reward.upgrade)details.push('Capacity upgrade recovered.');
     if(reward.shield)details.push('Energy shield recovered.');
-    const equipmentLines={armour:'Armor repair kit recovered.',targeting:'Targeting booster recovered.',
+    const equipmentLines={armour:'Armor repair kit recovered.',
       systems:'Systems recovery kit recovered.',orbital:'Orbital power cell recovered.'};
     for(const id of reward.equipment??[])details.push(equipmentLines[id]);
     announce('salvage-'+units.indexOf(unit),details.join(' ')||'No useful salvage recovered.',2);
@@ -245,7 +245,6 @@ const combatComputer=(()=>{
   }
 
   return {
-    roundsRemaining:(count)=>announce('rounds-remaining',combatVoiceQuantity(count,'round remaining','rounds remaining'),1,true),
     upgradeAvailable:()=>announce('capacity-choice','Weapon capacity upgrade available. Select weapon.',4),
     upgradeAwarded:()=>{
       discard('capacity-choice');

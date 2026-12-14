@@ -8,7 +8,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], gameBuild:{version:'2.15.11.2'},
+  console, units:[unit], gameBuild:{version:'2.15.11.3'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -34,7 +34,7 @@ for(const file of ['voice-clips','combat-computer'])
   assert.equal(run('combatVoiceNumber(26.05)'),'twenty six point zero five');
   assert.equal(run('combatVoiceNumber(105)'),'one hundred five');
   for(const [count,singular,plural] of [[1,'hostile unit detected','hostile units detected'],
-    [2,'round remaining','rounds remaining'],[1,'round recovered','rounds recovered'],
+    [1,'round recovered','rounds recovered'],
     [2,'system restored','systems restored']]){
     const line=run('combatVoiceQuantity('+[count,singular,plural].map(JSON.stringify).join(',')+')');
     assert.equal(line,(count===1?'one '+singular:'two '+plural)+'.');

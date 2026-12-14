@@ -1,3 +1,7 @@
+## v2.15.11.3 · BUILD 0100
+
+- Removed spoken ammunition counters and the Targeting Booster, stabilized Tactical Stores sizing, softened the player shield glow and added cache cleanup for v97 and v98.
+
 ## v2.15.11.1 · BUILD 0098
 
 - Added anchored Equipment controls, illustrated capacity rewards and quantity-aware Kristin announcement logic.
