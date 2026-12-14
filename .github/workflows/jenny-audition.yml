@@ -3,7 +3,7 @@ name: Kristin voice generation and validation
 on:
   push:
     branches: [release/v2.15.11.2-kristin, fix/equipment-kristin-voice, fix/equipment-focus-voice-0101]
-    paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/voice-clips.js', 'tests/**']
+    paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/**', 'css/**', 'tests/**', 'index.html', 'sw.js', 'manifest.webmanifest']
   workflow_dispatch:
 
 permissions:
