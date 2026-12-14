@@ -23,4 +23,6 @@
 | Implemented on main in BUILD 0103 | Exact 1.00 g, zero-wind guide shares ballistic stepping and terrain sweep; AI prediction uses live expiry | 120,420 deterministic cases; no change to live acceleration, launch speed, lifetime or weapon behavior |
 | Verified discrepancy | Current DEV atmospheric battles use the same dynamic wind rules as Standard; the old “DEV wind off” note did not describe main | initializeWind, completeWindRound and selectWind; no mode rule changed |
 
-| Implemented in BUILD 0104 candidate | Use the approved Highlands WAV byte-for-byte through existing biome playback and precache | 44.1 kHz, 24-bit stereo, 21.386 s; independent listening acceptance pending |
+| Implemented on main in BUILD 0104 | Use the approved Highlands WAV byte-for-byte through existing biome playback and precache | 44.1 kHz, 24-bit stereo, 21.386 s; independent listening acceptance pending |
+
+| Implemented in BUILD 0105 candidate | Randomize standard enemy seats only. Preserve minimum separation, player x, and authored layouts | 12 bounded random attempts, then compact seats on original, half-relief, or level procedural terrain. Mandatory distances never decrease. |

@@ -1,3 +1,7 @@
+## v2.15.13 · BUILD 0105
+
+- Added terrain-supported, range-checked enemy formations in standard Campaign and Arcade battles. Player, authored encounters, fortresses and local placement retain their existing rules.
+
 ## v2.15.12.1 · BUILD 0104
 
 - Added the original Highlands soundtrack to biome playback and the offline cache.

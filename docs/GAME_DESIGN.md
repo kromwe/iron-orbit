@@ -35,3 +35,6 @@ User writes and performs original music and SFX. Main theme plus reusable biome 
 
 ## Campaign
 Linear mission progression; scenery matches narrative. Later galactic map, star systems, territory and faction control, local objectives, expanded storyline, biomes, bosses, fortresses, arcade variety. Data-driven systems preferred over excessive new mechanics. Exact story, faction names and mission count require confirmation.
+
+### Standard deployment
+BUILD 0105 keeps the player at battlefield x=65 and varies enemy seats and elevations. Enemy centers are at least 50% of the battlefield width away for one enemy and 30% for multiple enemies. Chassis-width pads and tapered shoulders preserve terrain support and muzzle clearance. Live collision checks screen out layouts without a shot in each direction under the starting atmosphere. Authored encounters, fortress layouts, and local multiplayer retain their existing placement rules.

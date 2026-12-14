@@ -66,7 +66,6 @@ function start(advance = false, selectedMode = $('mode').value) {
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const baseHealth = chassisMaxHealth(t, battleProfile);
     const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
-    for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
     const ai = (mode === 'campaign' || isArcade) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
@@ -75,6 +74,10 @@ function start(advance = false, selectedMode = $('mode').value) {
       ammoUpgrades:advance && i===0 ? {...old.ammoUpgrades} : {},
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
+  }
+  const randomDeployment = supportsRandomDeployment(mode, !!missionState || isEmergencyResupplyBattle());
+  if (!randomDeployment) for (const {x} of units) {
+    for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
   }
   if (missionState) units.push(fortressTurnSlot());
   turn = 0;
@@ -86,6 +89,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   busy = false;
   over = false;
   initializeWind();
+  if (randomDeployment) placeStandardDeployment();
   resetSupply();
   resetMechVisuals();
   initializeEnemyOrbital();
