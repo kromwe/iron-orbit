@@ -8,7 +8,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], gameBuild:{version:'2.15.11.4'},
+  console, units:[unit], gameBuild:{version:'2.15.11.5'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -88,6 +88,17 @@ for(const file of ['voice-clips','combat-computer'])
     const expected=parts.reduce((sum,p,i)=>sum+manifest.clips[p.key][1]+(i===parts.length-1?0:Math.round(p.gap*22050)),0)/22050;
     assert.equal(sources.at(-1).buffer.duration,expected,line);
     assert.equal(duck.at(-1),true,line);
+  }
+  for(const fortress of [false,true]){
+    run("combatComputer.clear(); audio.currentTime+=1; combatComputer.announce('orbital-complete-0','Orbital strike complete.',3,true); combatComputer.battleEnd(true,"+fortress+"); combatComputer.tick();");
+    const completion=sources.at(-1);
+    assert.equal(completion.buffer.duration,manifest.clips['orbital strike complete'][1]/22050);
+    const count=sources.length;
+    run('combatComputer.tick();');
+    assert.equal(sources.length,count,'result must wait for completion');
+    completion.onended();
+    run('audio.currentTime+=1; combatComputer.tick();');
+    assert.equal(sources.at(-1).buffer.duration,manifest.clips[fortress?'enemy fortress neutralized':'mission victory'][1]/22050);
   }
   const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
   assert.equal(slider.value,40);
