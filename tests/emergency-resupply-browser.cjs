@@ -291,7 +291,7 @@ async function exerciseScavenger(page) {
 async function exerciseAmmoUpgrade(page,size) {
   await page.evaluate(()=>{
     deploy(false,'fortress');
-    arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:[],wins:4,fortresses:0,enemies:4};
+    arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:campaignBiomes.slice(0,4),wins:4,fortresses:0,enemies:4};
     round=5;
     deploy(true,'arcade');
     windWarning=0;
@@ -307,7 +307,11 @@ async function exerciseAmmoUpgrade(page,size) {
     units[0].pendingAmmoSlot=2;
     units[0].ammoUpgrades[3]=3;
   });
-  await page.evaluate(()=>{saveCheckpoint();restore();});
+  assert.deepEqual(await page.evaluate(()=>{
+    const saved=saveCheckpoint();
+    const checkpoint=readCheckpoint();
+    return [saved,checkpoint.error??null,restore()];
+  }),[true,null,true]);
   assert.ok(await cards.filter({hasText:'2 → 3'}).count());
   assert.equal(await page.evaluate(()=>+document.activeElement.dataset.upgradeSlot),2);
   assert.ok(await page.locator('[data-upgrade-slot="3"]').isDisabled());
