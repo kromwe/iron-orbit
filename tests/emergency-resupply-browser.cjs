@@ -300,23 +300,22 @@ async function exerciseAmmoUpgrade(page,size) {
   });
   await page.locator('#ammoUpgradePanel').waitFor({state:'visible'});
   assert.equal(await page.locator('#resultAction').isDisabled(),true);
-  const picker=page.locator('#ammoUpgradeWeapon');
-  assert.equal(await picker.locator('option').count(),4);
-  assert.ok(await picker.evaluate(el=>el===document.activeElement));
-  await picker.selectOption('2');
-  await page.locator('#ammoUpgradeSave').click();
-  await page.evaluate(()=>restore());
-  assert.equal(await page.locator('#ammoUpgradePanel').isVisible(),true);
-  assert.equal(await picker.inputValue(),'2');
-  await picker.selectOption('1');
+  const cards=page.locator('#ammoUpgradeCards button');
+  assert.equal(await cards.count(),4);
+  assert.equal(await page.locator('#ammoUpgradeSave').count(),0);
+  await page.evaluate(()=>{units[0].pendingAmmoSlot=2;});
+  await page.evaluate(()=>{saveCheckpoint();restore();});
+  assert.ok(await cards.filter({hasText:'2 → 3'}).count());
+  assert.equal(await page.evaluate(()=>+document.activeElement.dataset.upgradeSlot),2);
   await page.screenshot({path:path.join(output,'capacity-upgrade-'+size.width+'x'+size.height+'.png')});
   if(size.height===800){
     await page.evaluate(()=>{
-      $('ammoUpgradeApply').focus();
-      controllerButton(0,$('result'),'menu');
+      $('ammoUpgradeCards').querySelector('[data-upgrade-slot="1"]').focus();
+      controllerButton(0,$('result'),'capacity-reward');
     });
-  }else await page.locator('#ammoUpgradeApply').tap();
-  assert.equal(await page.locator('#ammoUpgradePanel').isVisible(),false);
+  }else await page.locator('[data-upgrade-slot="1"]').tap();
+  assert.equal(await page.locator('.capacity-awarded').count(),1);
+  assert.equal(await page.locator('[data-upgrade-slot="1"]').isDisabled(),true);
   assert.equal(await page.locator('#resultAction').isEnabled(),true);
   assert.deepEqual(await page.evaluate(()=>[units[0].ammoUpgrades[1],effectiveAmmoCapacity(units[0],1),
     units[0].ammo[1],units[0].pendingAmmoUpgrade]),[1,3,3,false]);
@@ -374,10 +373,10 @@ async function exerciseEquipment(page,size) {
   if(size.width===1112)await card.tap();
   else await card.click();
   assert.ok(await dialog.isVisible());
-  assert.equal(await dialog.locator(".equipment-item").count(),5);
-  await page.locator('.equipment-item').first().tap();
+  assert.equal(await dialog.locator(".equipment-item").count(),2);
+  assert.ok(await dialog.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#equipmentCard').getBoundingClientRect().top));
   await capture('equipment-inventory');
-  await page.locator('#equipmentCancel').click();
+  await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   let press;
   if(size.width===1280){
@@ -391,16 +390,25 @@ async function exerciseEquipment(page,size) {
     await page.waitForFunction(()=>controllerOrdnanceMode);
     await page.waitForTimeout(90);
     await press(4,true);
-    await dialog.waitFor({state:'visible'});
+    await page.waitForFunction(()=>equipmentSelected);
+    assert.equal(await dialog.isVisible(),false);
     await press(4,false);
+    await page.waitForTimeout(90);
+    await press(0,true);
+    await dialog.waitFor({state:'visible'});
+    await press(0,false);
     await page.waitForTimeout(90);
     await press(1,true);
     await dialog.waitFor({state:'hidden'});
     await press(1,false);
     await page.waitForTimeout(90);
     await press(4,true);
-    await dialog.waitFor({state:'visible'});
+    await page.waitForFunction(()=>equipmentSelected);
     await press(4,false);
+    await page.waitForTimeout(90);
+    await press(0,true);
+    await dialog.waitFor({state:'visible'});
+    await press(0,false);
     await page.waitForTimeout(90);
     await press(0,true);
     await dialog.waitFor({state:'hidden'});
@@ -409,11 +417,15 @@ async function exerciseEquipment(page,size) {
     await press(0,false);
   }else{
     await card.tap();
-    await page.locator('#equipmentActivate').tap();
+    await page.locator('.equipment-item').first().tap();
     await dialog.waitFor({state:'hidden'});
   }
   assert.equal(await page.locator('#c').evaluate(canvas=>canvas.getBoundingClientRect().height),height);
   assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1);
+  await page.evaluate(()=>{units[0].equipment.armour=0;sync();});
+  assert.ok(await card.isDisabled());
+  await page.evaluate(()=>{units[0].equipment.armour=1;sync();});
+  assert.ok(await card.isEnabled());
   await capture('energy-shield-active-hud');
   await page.evaluate(()=>{advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);});
   assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
@@ -624,7 +636,7 @@ async function exerciseOfflineVoice(page, size) {
         }
       }
       if(size.width===1280&&size.height===800)await exerciseScavenger(page);
-      if(size.width===1280)await exerciseAmmoUpgrade(page,size);
+      if(size.width===1280||size.width===1112)await exerciseAmmoUpgrade(page,size);
       if(size.width===1280&&size.height===800)await exerciseHighHitHazards(page);
       await page.close();
     }

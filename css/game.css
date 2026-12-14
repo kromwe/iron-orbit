@@ -1088,11 +1088,19 @@ body:has(#match:not([hidden])) main{padding:0}
   50% {background:var(--ready-dark);border-color:var(--ready-dark-border);filter:brightness(.77)}
 }
 
-#ammoUpgradePanel {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;
-  padding:8px;margin:6px 0;border-color:#537988;background:#102533}
-#ammoUpgradePanel label {grid-column:1/-1;color:#abeeff;font:bold 12px monospace}
-#ammoUpgradePanel select {min-width:0}
-#ammoUpgradePanel button {font:700 12px monospace;padding:6px 10px}
+#ammoUpgradePanel {padding:6px 0;margin-top:6px;border-top:1px solid #537988}
+#ammoUpgradePanel h3 {margin:0 0 5px;color:#abeeff;font:bold 12px monospace}
+#ammoUpgradeCards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#ammoUpgradeCards button {min-width:0;min-height:68px;display:grid;justify-items:center;align-content:center;gap:3px;padding:4px;
+  background:linear-gradient(#193545,#101e2a);border:1px solid #537988;color:#e0f8ff;font:700 11px/1.2 monospace}
+#ammoUpgradeCards img {width:100%;height:30px;object-fit:contain}
+#ammoUpgradeCards button:focus-visible {outline:2px solid #edbd7c;outline-offset:-2px}
+#ammoUpgradeCards button:disabled {filter:grayscale(1);opacity:.55}
+#ammoUpgradeCards button.capacity-awarded {background:#245840;color:#baffce;border-color:#7aefa4;filter:none;opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  #ammoUpgradeCards button.capacity-awarded {animation:upgrade-confirmed .65s ease-out}
+}
+@keyframes upgrade-confirmed {0%{background:#6af7a2;color:#092619}100%{background:#245840}}
 
 .resupply-gamepad {display:none}
 .controller-connected .resupply-gamepad {display:inline}
@@ -1100,16 +1108,22 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #weaponCards .equipment-card {border-color:#3a8496;background:linear-gradient(160deg,#213a48,#0a1621);color:#acf2ff}
 #match #weaponCards .equipment-card svg {width:24px;height:24px;grid-column:1;grid-row:1;fill:#255c6b66;stroke:#80e6fc;stroke-width:1.5}
 #match #weaponCards .equipment-card strong {grid-column:2/-1}
-#equipmentInventory {box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);padding:18px;color:#daf5ff;background:linear-gradient(145deg,#192f40,#080f19 76%);border:1px solid #54899d;border-radius:0;box-shadow:0 0 0 4px #102332,0 14px 50px #000c}
-#equipmentInventory::backdrop {background:#030a13bb}
+#equipmentInventory {position:fixed;z-index:40;box-sizing:border-box;width:min(350px,calc(100vw - 16px));overflow:auto;
+  padding:10px;color:#daf5ff;background:linear-gradient(145deg,#192f40,#080f19 76%);border:1px solid #54899d;
+  box-shadow:0 0 0 3px #102332,0 8px 24px #0009;transform-origin:bottom right}
+#equipmentInventory[hidden],#ammoUpgradePanel[hidden] {display:none}
+#match #weaponCards .equipment-card:disabled {filter:grayscale(1);opacity:.55}
+#equipmentInventory .equipment-item:disabled {opacity:.55}
+@media(prefers-reduced-motion:no-preference){
+  #equipmentInventory:not([hidden]){animation:equipment-rise .17s ease-out}
+}
+@keyframes equipment-rise {from{opacity:0;transform:scaleY(.65)}to{opacity:1;transform:scaleY(1)}}
 #equipmentInventory header {border-left:3px solid #51d2eb;padding-left:12px;margin-bottom:14px}
 #equipmentInventory header p {margin:0;letter-spacing:.17em;color:#89dff0;font:700 11px monospace}
 #equipmentInventory h2 {margin:3px 0;font-size:20px;letter-spacing:.1em}
 #equipmentInventory .equipment-item {width:100%;display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;text-align:left;background:#0e202e;border:1px solid #527888;color:#d5f8ff;padding:9px 12px}
 #equipmentInventory .equipment-item[aria-pressed="true"] {border-color:#edbd7c;box-shadow:inset 0 0 12px #e3a64726}
 #equipmentInventory svg {width:27px;fill:#285466;stroke:#8ceeff;stroke-width:1.5}
-#equipmentInventory footer {display:flex;justify-content:end;gap:8px}
-#equipmentInventory footer button {min-height:42px;padding:6px 14px}
 #equipmentDescription {line-height:1.45}
 
 /* FIRE readiness: retain red in both states, pulse the whole control only when authorized. */

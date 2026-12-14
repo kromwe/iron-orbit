@@ -1,3 +1,7 @@
+## v2.15.11.1 · BUILD 0098
+
+- Added anchored Equipment controls, illustrated capacity rewards and quantity-aware Kristin announcement logic.
+
 ## v2.15.11 · BUILD 0097
 
 - Expanded tactical equipment and changed energy shields to weaken once per hostile attack that hits.

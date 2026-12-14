@@ -15,38 +15,51 @@ function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||
 if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if ($('ammoUpgradePanel')) renderAmmoUpgradeChoice(wasHidden);
-if (wasHidden && !units[0]?.pendingAmmoUpgrade && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
+if (wasHidden && !$('resultAction').disabled && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
 }
+let ammoUpgradeFlash;
 function renderAmmoUpgradeChoice(focus) {
-  const pilot=units[0];
-  const picker=$('ammoUpgradeWeapon');
-  const panel=$('ammoUpgradePanel');
-  const save=$('ammoUpgradeSave');
-  const pending=pilot?.pendingAmmoUpgrade && ammoUpgradeSlots(pilot).length>0;
+  const pilot=units[0], panel=$('ammoUpgradePanel');
+  const eligible=pilot?.pendingAmmoUpgrade ? ammoUpgradeSlots(pilot) : [];
+  const pending=eligible.length>0;
+  const award=ammoUpgradeFlash?.token===token ? ammoUpgradeFlash : null;
   const wasHidden=panel.hidden;
-  panel.hidden=!pending;
-  save.hidden=!pending||mode==='fortress-test';
-  $('resultAction').disabled=!!pending;
+  panel.hidden=!pending&&!award;
+  $('resultAction').disabled=pending;
+  if(!pending&&!award)return;
   if(pending)$('resultMenu').hidden=true;
-  if(!pending)return;
-  if(wasHidden||focus){
-    picker.replaceChildren(...ammoUpgradeSlots(pilot).map(slot=>new Option(
-      gun(pilot,slot)[0]+' · '+effectiveAmmoCapacity(pilot,slot)+' → '+(effectiveAmmoCapacity(pilot,slot)+1),slot)));
-    if(ammoUpgradeSlots(pilot).includes(pilot.pendingAmmoSlot))picker.value=String(pilot.pendingAmmoSlot);
-    picker.focus({preventScroll:true});
+  const selected=eligible.includes(pilot.pendingAmmoSlot)?pilot.pendingAmmoSlot:eligible[0];
+  const cards=chassisWeaponSlots[pilot.t].filter(Boolean).map(slot=>{
+    const card=document.createElement('button');
+    const [name]=gun(pilot,slot);
+    const capacity=effectiveAmmoCapacity(pilot,slot);
+    card.type='button';
+    card.dataset.upgradeSlot=slot;
+    card.disabled=!eligible.includes(slot);
+    card.classList.toggle('capacity-awarded',award?.slot===slot);
+    card.innerHTML='<img alt="" src="'+weaponArtURL(weaponProfiles[name].slug)+'"><strong>'+name+'</strong><span>'+
+      (award?.slot===slot ? (capacity-1)+' → '+capacity : capacity+(card.disabled ? (pending?' · MAX':'') : ' → '+(capacity+1)))+'</span>';
+    card.onfocus=()=>{if(pilot.pendingAmmoUpgrade)pilot.pendingAmmoSlot=slot;};
+    card.onclick=()=>{
+      if(!pilot.pendingAmmoUpgrade||!grantAmmoUpgrade(pilot,slot))return;
+      pilot.pendingAmmoUpgrade=false;
+      delete pilot.pendingAmmoSlot;
+      const flash=ammoUpgradeFlash={token,slot};
+      if(typeof combatComputer!=='undefined')combatComputer.upgradeAwarded();
+      sync();
+      $('resultAction').focus({preventScroll:true});
+      setTimeout(()=>{if(ammoUpgradeFlash===flash){
+        ammoUpgradeFlash=null;
+        if(token===flash.token)panel.hidden=true;
+      }},650);
+    };
+    return card;
+  });
+  $('ammoUpgradeCards').replaceChildren(...cards);
+  if(pending && (wasHidden||focus)){
+    if(typeof combatComputer!=='undefined')combatComputer.upgradeAvailable();
+    cards.find(card=>+card.dataset.upgradeSlot===selected)?.focus({preventScroll:true});
   }
-  picker.onchange=()=>{pilot.pendingAmmoSlot=+picker.value;};
-  $('ammoUpgradeApply').onclick=()=>{
-    if(!pilot.pendingAmmoUpgrade||!grantAmmoUpgrade(pilot,+picker.value))return;
-    pilot.pendingAmmoUpgrade=false;
-    delete pilot.pendingAmmoSlot;
-    sync();
-    $('resultAction').focus({preventScroll:true});
-  };
-  save.onclick=()=>{
-    $('resultDetail').textContent=saveCheckpoint()?'GAME SAVED':'COULD NOT SAVE CHECKPOINT';
-    refreshLoadButtons();
-  };
 }
 
 let battleEnding = null;
@@ -434,6 +447,7 @@ function bindWeaponSelection(card, unit, slot) {
 function selectCombatWeapon(unit, slot) {
   if (paused || busy || windWarning || over || !units[turn] || units[turn].ai ||
       !weaponAvailable(unit,slot)) return false;
+  closeEquipmentInventory();
   $('weapon').value = slot;
   renderCards();
   const cards = $('weaponCards');
@@ -477,10 +491,10 @@ const equipmentGlyphs={
 function inventoryIcon(id) {
   return id==='shield'?equipmentIcon:'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" d="'+equipmentGlyphs[id]+'"/></svg>';
 }
-let inventoryItem = 'shield';
+let inventoryItem = 'shield', equipmentSelected=false;
 
 function equipmentInventoryOpen() {
-  return $('equipmentInventory')?.open === true;
+  return $('equipmentInventory')?.hidden === false;
 }
 
 function equipmentInputAvailable() {
@@ -488,8 +502,31 @@ function equipmentInputAvailable() {
     !paused && !busy && !over && !windWarning && !orbitalAim;
 }
 
+function equipmentStock(unit) {
+  return Object.keys(equipmentConfig).reduce((sum,id)=>sum+equipmentQuantity(unit,id),0);
+}
+
+function selectEquipmentCard() {
+  const card=$('equipmentCard');
+  if(!card || card.disabled)return false;
+  equipmentSelected=true;
+  renderCards();
+  updateFireControl();
+  return true;
+}
+
+function positionEquipmentInventory() {
+  const card=$('equipmentCard');
+  if(!card || !equipmentInventoryOpen())return;
+  const bounds=card.getBoundingClientRect(), panel=$('equipmentInventory');
+  panel.style.right=Math.max(8,innerWidth-bounds.right)+'px';
+  panel.style.bottom=(innerHeight-bounds.top+4)+'px';
+  panel.style.maxHeight=Math.max(0,bounds.top-12)+'px';
+}
+
 function selectEquipmentItem(direction = 0) {
-  const ids=Object.keys(equipmentConfig);
+  const ids=Object.keys(equipmentConfig).filter(id=>equipmentQuantity(units[0],id)>0);
+  if(!ids.length)return;
   inventoryItem=ids[(ids.indexOf(inventoryItem)+direction+ids.length)%ids.length];
   const unit=units[0], list=$('equipmentItems');
   list.replaceChildren();
@@ -498,41 +535,52 @@ function selectEquipmentItem(direction = 0) {
     const count=equipmentQuantity(unit,id);
     button.type='button';
     button.className='equipment-item';
+    button.disabled=!equipmentUsable(unit,id);
     button.setAttribute('aria-pressed',String(id===inventoryItem));
     button.innerHTML=inventoryIcon(id)+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+' / '+equipmentConfig[id].capacity+'</b>';
-    button.onclick=()=>{inventoryItem=id;selectEquipmentItem();};
+    button.onclick=()=>{inventoryItem=id;confirmEquipment();};
     list.append(button);
-    if(id===inventoryItem)button.focus({preventScroll:true});
+    if(id===inventoryItem)(button.disabled ? $('equipmentInventory') : button).focus({preventScroll:true});
   }
   $('equipmentDescription').textContent = equipmentConfig[inventoryItem].description +
     (!equipmentQuantity(unit,inventoryItem) ? ' Out of stock.' : !equipmentUsable(unit,inventoryItem) ? ' Unavailable: no benefit in the current state.' : ' Ready to activate.');
-  $('equipmentActivate').disabled=!equipmentUsable(unit,inventoryItem);
+
 }
 
 function openEquipmentInventory() {
-  if(!equipmentInputAvailable() || $('equipmentInventory').open)return false;
-  $('equipmentInventory').showModal();
+  if(!equipmentInputAvailable() || equipmentInventoryOpen() || !selectEquipmentCard())return false;
+  inventoryItem=Object.keys(equipmentConfig).find(id=>equipmentUsable(units[0],id)) ??
+    Object.keys(equipmentConfig).find(id=>equipmentQuantity(units[0],id)>0);
+  $('equipmentInventory').hidden=false;
+  positionEquipmentInventory();
   selectEquipmentItem();
   updateFireControl();
   return true;
 }
 
 function closeEquipmentInventory() {
-  if(!$('equipmentInventory')?.open)return;
-  $('equipmentInventory').close();
+  if(!$('equipmentInventory'))return;
+  const selected=equipmentSelected || equipmentInventoryOpen();
+  equipmentSelected=false;
+  $('equipmentInventory').hidden=true;
+  if(!selected)return;
+  $('equipmentCard')?.setAttribute('aria-pressed','false');
+  $('equipmentCard')?.setAttribute('aria-expanded','false');
+  document.querySelector('#weaponCards [data-weapon-slot="'+$('weapon').value+'"]')?.setAttribute('aria-pressed','true');
   updateFireControl();
   focusCombatSurface();
 }
 
 function confirmEquipment() {
-  if(!$('equipmentInventory').open || !equipmentInputAvailable() || !activateEquipment(units[0],inventoryItem))return;
+  if(!equipmentInventoryOpen() || !equipmentInputAvailable() || !activateEquipment(units[0],inventoryItem))return;
   closeEquipmentInventory();
   sync();
 }
 
 function renderCards() {
   const unit = controlUnit();
-  const selected = +$('weapon').value;
+  if(!equipmentInputAvailable() || !equipmentStock(unit))closeEquipmentInventory();
+  const selected = equipmentSelected ? -1 : +$('weapon').value;
   const container = $('weaponCards');
   const weapons = arsenal(unit);
   container.replaceChildren();
@@ -569,9 +617,11 @@ function renderCards() {
   card.type='button';
   if(controllerOrdnanceMode)card.tabIndex=-1;
   card.id='equipmentCard';
-  card.disabled=!equipmentInputAvailable();
-  card.setAttribute('aria-haspopup','dialog');
-  const quantity=Object.keys(equipmentConfig).reduce((sum,id)=>sum+equipmentQuantity(unit,id),0);
+  const quantity=equipmentStock(unit);
+  card.disabled=!equipmentInputAvailable()||!quantity;
+  card.setAttribute('aria-controls','equipmentInventory');
+  card.setAttribute('aria-expanded',String(equipmentInventoryOpen()));
+  card.setAttribute('aria-pressed',String(equipmentSelected));
   card.innerHTML=equipmentIcon+'<strong>EQUIPMENT</strong><small>TACTICAL STORES</small><b>'+quantity+'</b>';
   card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
   card.onclick=event=>{
@@ -580,14 +630,17 @@ function renderCards() {
   };
   row.append(card);
   container.append(row);
+  positionEquipmentInventory();
 }
 
 function bindControls() {
-  $('equipmentCancel').onclick=closeEquipmentInventory;
-  $('equipmentActivate').onclick=confirmEquipment;
-  $('equipmentInventory').addEventListener('cancel',event=>{
-    event.preventDefault();
-    closeEquipmentInventory();
+  window.addEventListener('resize',positionEquipmentInventory);
+  $('equipmentInventory').tabIndex=-1;
+  $('equipmentInventory').addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();closeEquipmentInventory();}
+    if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+      event.preventDefault();selectEquipmentItem(event.key==='ArrowUp'?-1:1);
+    }
   });
   $('chassis').onchange = preview;
   $('new').onclick = () => {
@@ -637,7 +690,7 @@ function bindControls() {
   for (const id of ['angle','power']) $(id).oninput = () => adjustAim(id,+$(id).value);
   C.addEventListener('pointerdown',focusCombatSurface);
   document.addEventListener('keydown', event => {
-    if ($('confirmDialog').open || $('orbitalContactsDialog').open || $('equipmentInventory').open) return;
+    if ($('confirmDialog').open || $('orbitalContactsDialog').open || equipmentInventoryOpen()) return;
     if (event.key === 'Escape' && inMatch) {
       event.preventDefault();
       if (paused) closePause();

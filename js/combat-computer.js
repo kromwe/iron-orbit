@@ -2,6 +2,10 @@
 
 const kristinVoiceRoot='./assets/audio/kristin/';
 
+function combatVoiceQuantity(count,singular,plural) {
+  return combatVoiceNumber(count)+' '+(count===1?singular:plural)+'.';
+}
+
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
   const settings={enabled:true,volume:40};
@@ -36,7 +40,20 @@ const combatComputer=(()=>{
   function recordedAnnouncement(text) {
     const {manifest,buffer}=library;
     const samples=buffer.getChannelData(0), rate=buffer.sampleRate;
-    const clips=combatVoiceSequence(text).map(({key,gap})=>{
+    const pending=new Set(pendingKristinPhrases.map(combatVoiceKey));
+    const sentences=pending.has(combatVoiceKey(text))?[text]:text.match(/[^.!?]+[.!?]?/g);
+    const sequence=sentences?.flatMap(sentence=>{
+      const parts=combatVoiceSequence(sentence);
+      // Missing production fragments must never interrupt a recorded sentence or use a substitute voice.
+      if(!parts.some(({key})=>pending.has(key)&&!manifest.clips[key]))return parts;
+      // Keep grammatical recordings already in the atlas while the new clips are in production.
+      if(/ rounds recovered\.$/i.test(sentence))return combatVoiceSequence(sentence.replace(/ rounds recovered\.$/i,' ammunition rounds recovered.'));
+      if(/ systems? recovered\.$/i.test(sentence))return combatVoiceSequence('Electronics recovered.');
+      if(/ systems? restored\.$/i.test(sentence))return combatVoiceSequence('Electronics restored.');
+      return [];
+    }) ?? [];
+    if(!sequence.length)return null;
+    const clips=sequence.map(({key,gap})=>{
       const range=manifest.clips[key];
       if(!range)throw Error('Missing Kristin recording: '+key);
       const [start,count]=range;
@@ -141,7 +158,7 @@ const combatComputer=(()=>{
       if(!queue.length)return;
       if(!library){loadLibrary();return;}
       const next=queue.shift();
-      try {current={...next,buffer:recordedAnnouncement(next.text)};}
+      try {const buffer=recordedAnnouncement(next.text);if(!buffer)return;current={...next,buffer};}
       catch(error){console.warn(error.message);return;}
       offset=0;
     }
@@ -185,7 +202,7 @@ const combatComputer=(()=>{
     clear();
     const environment=environmentDefinitions[biome];
     const sector=environment.sector.toLowerCase().replace(' iv',' four').replace(' ix',' nine').replace('-7',' seven');
-    const hostileReport=isEmergencyResupplyBattle()?'': ' '+number(units.slice(1).filter(unit=>unit.hp>0).length)+' hostile units detected.';
+    const hostileReport=isEmergencyResupplyBattle()?'': ' '+combatVoiceQuantity(units.slice(1).filter(unit=>unit.hp>0).length,'hostile unit detected','hostile units detected');
     announce('deployment','Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
       (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+hostileReport);
   }
@@ -213,19 +230,28 @@ const combatComputer=(()=>{
   function cargo(unit,reward) {
     if(unit.ai)return;
     const details=[];
-    if(reward.ammo)details.push(number(reward.ammo)+' ammunition rounds recovered.');
+    if(reward.ammo)details.push(combatVoiceQuantity(reward.ammo,'round recovered','rounds recovered'));
     if(reward.armour)details.push(number(reward.armour)+' armor recovered.');
-    if(reward.systems)details.push('Electronics recovered.');
+    if(reward.systems)details.push(combatVoiceQuantity(reward.systems,'system recovered','systems recovered'));
     if(reward.beacon)details.push('Emergency refit beacon recovered.');
     if(reward.upgrade)details.push('Capacity upgrade recovered.');
     if(reward.shield)details.push('Energy shield recovered.');
-    if(reward.equipment&&!details.length)return;
-    announce('salvage-'+units.indexOf(unit),details.join(' ')||(reward.equipment?'':'No useful salvage recovered.'),2);
+    const equipmentLines={armour:'Armor repair kit recovered.',targeting:'Targeting booster recovered.',
+      systems:'Systems recovery kit recovered.',orbital:'Orbital power cell recovered.'};
+    for(const id of reward.equipment??[])details.push(equipmentLines[id]);
+    announce('salvage-'+units.indexOf(unit),details.join(' ')||'No useful salvage recovered.',2);
     // Two distinct expeditions can deliver the same cargo.
     seen.delete('salvage-'+units.indexOf(unit));
   }
 
-  return {announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
+  return {
+    roundsRemaining:(count)=>announce('rounds-remaining',combatVoiceQuantity(count,'round remaining','rounds remaining'),1,true),
+    upgradeAvailable:()=>announce('capacity-choice','Weapon capacity upgrade available. Select weapon.',4),
+    upgradeAwarded:()=>{
+      discard('capacity-choice');
+      announce('capacity-awarded','Weapon capacity increased.',4);
+    },
+    announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);
       seen.delete('orbital-'+index);

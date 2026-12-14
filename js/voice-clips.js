@@ -55,8 +55,14 @@ function combatVoicePhrases() {
 }
 
 const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');
-const combatVoiceSentences=combatVoicePhrases().filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
-const combatVoiceVocabulary=new Set(combatVoicePhrases().map(combatVoiceKey));
+const pendingKristinPhrases=[
+  'Armor repair kit recovered.', 'Targeting booster recovered.', 'Systems recovery kit recovered.',
+  'Orbital power cell recovered.', 'Weapon capacity upgrade available. Select weapon.', 'Weapon capacity increased.',
+  'One hostile unit detected.', 'Round remaining.', 'Rounds remaining.', 'Round recovered.', 'Rounds recovered.',
+  'System recovered.', 'Systems recovered.', 'System restored.', 'Systems restored.'
+];
+const combatVoiceSentences=[...combatVoicePhrases(),...pendingKristinPhrases].filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
+const combatVoiceVocabulary=new Set([...combatVoicePhrases(),...pendingKristinPhrases].map(combatVoiceKey));
 
 function combatVoiceSequence(text) {
   const words=combatVoiceKey(text).split(' ');

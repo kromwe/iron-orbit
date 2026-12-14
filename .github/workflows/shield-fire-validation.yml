@@ -1,7 +1,7 @@
-name: Expanded tactical equipment validation
+name: Interface and voice validation
 on:
   push:
-    branches: [codex/v2.15.11-expanded-equipment]
+    branches: [codex/v2.15.11.1-interface-voice]
 permissions:
   contents: write
 jobs:
@@ -19,6 +19,7 @@ jobs:
           node tests/tactical-equipment.cjs
           node tests/battlefield-salvage.cjs
           node tests/adaptive-soundtrack.cjs
+          node tests/combat-computer.cjs
           node tools/dev.cjs test controller
           node tools/dev.cjs test weapons
           node tools/dev.cjs integrity
@@ -42,5 +43,5 @@ jobs:
           git add index.html sw.js
           if ! git diff --cached --quiet; then
             git commit -m "Refresh validated equipment release digests"
-            git push origin HEAD:codex/v2.15.11-expanded-equipment
+            git push origin HEAD:codex/v2.15.11.1-interface-voice
           fi
