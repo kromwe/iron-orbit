@@ -339,6 +339,36 @@ async function exerciseAmmoUpgrade(page,size) {
 }
 
 
+async function exerciseRandomizedDeployment(page) {
+  const result=await page.evaluate(()=>{
+    $('chassis').value='0';
+    newCampaign();
+    campaign.choices[0]='rescue';
+    $('map').value=campaignMissionWorld(1);
+    deploy(false,'campaign');
+    const campaignLayout=units.map(unit=>unit.x);
+    const surface=JSON.stringify(terrain);
+    windWarning=0;
+    const saved=saveCheckpoint();
+    deploy(false,'campaign');
+    const restored=restore();
+    const identical=JSON.stringify(terrain)===surface&&units.every((unit,i)=>unit.x===campaignLayout[i]);
+    arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:campaignBiomes.slice(0,3),wins:3,fortresses:0,enemies:4};
+    round=4;
+    deploy(true,'arcade');
+    const formation=units.map(unit=>unit.x);
+    return {campaignLayout,saved,restored,identical,formation,width:W};
+  });
+  assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
+  assert.equal(result.campaignLayout.length,2);
+  assert.equal(result.campaignLayout[0],65);
+  assert.ok(result.campaignLayout[1]-65>=result.width*.5);
+  assert.equal(result.formation.length,4);
+  assert.equal(result.formation[0],65);
+  assert.ok(result.formation.slice(1).every(x=>x-65>=result.width*.3));
+  await page.screenshot({path:path.join(output,'arcade-randomized-deployment.png')});
+}
+
 async function exerciseBallisticCalibration(page) {
   const results=[];
   for(const windValue of [0,.018]){
@@ -349,6 +379,7 @@ async function exerciseBallisticCalibration(page) {
       $('map').value='Highlands';
       $('chassis').value='0';
       deploy(false,'local');
+      if(units[0].x!==65||units[1].x!==W-65)throw Error('Local deployment seats changed');
       terrain=Array(W).fill(400);
       windWarning=0;
       $('windWarning').hidden=true;
@@ -730,6 +761,7 @@ async function exerciseOfflineVoice(page, size) {
       if(size.width===1280&&size.height===800)await exerciseScavenger(page);
       if(size.width===1280||size.width===1112)await exerciseAmmoUpgrade(page,size);
       if(size.width===1280&&size.height===800){
+        await exerciseRandomizedDeployment(page);
         await exerciseHighHitHazards(page);
         await exerciseBallisticCalibration(page);
       }

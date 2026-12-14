@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-215121-ipad-v103';
+const CACHE = 'iron-orbit-21513-ipad-v104';
 const PREVIOUS_CACHES = [
+  'iron-orbit-215121-ipad-v103',
   'iron-orbit-21512-ipad-v102',
   'iron-orbit-215115-ipad-v101',
   'iron-orbit-215114-ipad-v100',
@@ -96,7 +97,7 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.15.12.1';
+const RELEASE = '2.15.13';
 const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-CuqHRGwz/zrEhRsD5l3pIEqlHhTuUegWOyz93NHE8qI=',
   './assets/audio/kristin/announcements.wav': 'sha256-pbVODHaapJCObMuEbPdSHi1AOcFKM1Wn6QFLcnRV6L4=',
@@ -249,6 +250,7 @@ const CHECKED_FILES = {
   './js/missions.js': 'sha256-dlYpNU9avq/VEpGm3VoFeASs+5R2dCG4kTD8Z7WnlJA=',
   './js/command.js': 'sha256-DCsh8CARA0PeLdl3cr0VD4TJyMlrPHIeffbha10l7jg=',
   './js/controller.js': 'sha256-pupHP2juEVyWlzN6FIvoy1dHCN8Q/WePyQsMBmijR6I=',
+  './js/deployment.js': 'sha256-ElpGsvvCsyoWueb9b/Aphkub1wmKHtiePhJBM8pM2dk=',
   './js/game.js': 'sha256-HGFCNBXT/h3yV3268TjW0KaEMYMZjprUUxAtWTy95+Y=',
   './js/voice-clips.js': 'sha256-7zVm897PB/4B1rJCr/6+qidwsb2r2oXgIKk7dojBWrk=',
   './js/combat-computer.js': 'sha256-a8V1xW2EEoZcPRAGj48ITkqYb4amxi6GaNQC6SKrM2w=',

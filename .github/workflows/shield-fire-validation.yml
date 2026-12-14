@@ -1,9 +1,9 @@
-name: Highlands soundtrack validation
+name: Randomized deployment validation
 on:
   push:
-    branches: [release/v2.15.12.1-highlands-music]
+    branches: [release/v2.15.13-randomized-deployment]
 concurrency:
-  group: highlands-${{ github.ref }}
+  group: deployment-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -17,10 +17,6 @@ jobs:
         with:
           node-version: 24
       - run: |
-          printf '%s  %s\n' af83a7e9284c187879f3fe02eb738f4f117fd941fb924dc9fc13dac00b390231 assets/audio/highlands.wav | sha256sum -c -
-          if command -v ffmpeg >/dev/null; then
-            ffmpeg -hide_banner -i assets/audio/highlands.wav -af ebur128=peak=true -f null - 2>&1 | tail -15
-          fi
           node tools/dev.cjs hashes
           node tools/dev.cjs hashes --write
           node tools/dev.cjs test all
@@ -36,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: highlands-browser-evidence
+          name: deployment-browser-evidence
           path: ${{ runner.temp }}/iron-orbit-equipment-evidence/
       - name: Publish validated release digests
         run: |
@@ -44,6 +40,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html sw.js
           if ! git diff --cached --quiet; then
-            git commit -m "Publish validated v2.15.12.1 release digests"
-            git push origin HEAD:release/v2.15.12.1-highlands-music
+            git commit -m "Publish validated v2.15.13 release digests"
+            git push origin HEAD:release/v2.15.13-randomized-deployment
           fi
