@@ -56,9 +56,10 @@ function renderAmmoUpgradeChoice(focus) {
     return card;
   });
   $('ammoUpgradeCards').replaceChildren(...cards);
-  if(pending && (wasHidden||focus)){
-    if(typeof combatComputer!=='undefined')combatComputer.upgradeAvailable();
-    cards.find(card=>+card.dataset.upgradeSlot===selected)?.focus({preventScroll:true});
+  if(pending){
+    if((wasHidden||focus) && typeof combatComputer!=='undefined')combatComputer.upgradeAvailable();
+    if(!$('pauseMenu').open && !$('confirmDialog').open)
+      cards.find(card=>+card.dataset.upgradeSlot===selected)?.focus({preventScroll:true});
   }
 }
 
@@ -630,7 +631,10 @@ function renderCards() {
   };
   row.append(card);
   container.append(row);
-  positionEquipmentInventory();
+  if(equipmentInventoryOpen()){
+    positionEquipmentInventory();
+    selectEquipmentItem();
+  }
 }
 
 function bindControls() {

@@ -160,7 +160,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   }
   assert.equal(deleted.length,0,'install leaves previous cache available');
   await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
-  assert.ok(deleted.includes('iron-orbit-21592-ipad-v93'));
+  assert.ok(deleted.includes('iron-orbit-21511-ipad-v96'));
   console.log('Title gating, controller start, focus restoration and mocked offline upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

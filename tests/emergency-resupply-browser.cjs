@@ -303,10 +303,19 @@ async function exerciseAmmoUpgrade(page,size) {
   const cards=page.locator('#ammoUpgradeCards button');
   assert.equal(await cards.count(),4);
   assert.equal(await page.locator('#ammoUpgradeSave').count(),0);
-  await page.evaluate(()=>{units[0].pendingAmmoSlot=2;});
+  await page.evaluate(()=>{
+    units[0].pendingAmmoSlot=2;
+    units[0].ammoUpgrades[3]=3;
+  });
   await page.evaluate(()=>{saveCheckpoint();restore();});
   assert.ok(await cards.filter({hasText:'2 → 3'}).count());
   assert.equal(await page.evaluate(()=>+document.activeElement.dataset.upgradeSlot),2);
+  assert.ok(await page.locator('[data-upgrade-slot="3"]').isDisabled());
+  assert.ok(await page.locator('#resultAction').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  await page.evaluate(()=>{
+    const card=$('ammoUpgradeCards').querySelector('[data-upgrade-slot="1"]');
+    window.repeatUpgradeFixture=()=>card.onclick();
+  });
   await page.screenshot({path:path.join(output,'capacity-upgrade-'+size.width+'x'+size.height+'.png')});
   if(size.height===800){
     await page.evaluate(()=>{
@@ -315,6 +324,7 @@ async function exerciseAmmoUpgrade(page,size) {
     });
   }else await page.locator('[data-upgrade-slot="1"]').tap();
   assert.equal(await page.locator('.capacity-awarded').count(),1);
+  await page.evaluate(()=>repeatUpgradeFixture());
   assert.equal(await page.locator('[data-upgrade-slot="1"]').isDisabled(),true);
   assert.equal(await page.locator('#resultAction').isEnabled(),true);
   assert.deepEqual(await page.evaluate(()=>[units[0].ammoUpgrades[1],effectiveAmmoCapacity(units[0],1),
@@ -424,6 +434,11 @@ async function exerciseEquipment(page,size) {
   assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1);
   await page.evaluate(()=>{units[0].equipment.armour=0;sync();});
   assert.ok(await card.isDisabled());
+  if(press)await page.evaluate(()=>{
+    controllerButton(4,$('combatConsole'),'combat');
+    if(equipmentSelected||+$('weapon').value===0)throw Error('Empty equipment did not skip to a weapon');
+    selectCombatWeapon(units[0],0);
+  });
   await page.evaluate(()=>{units[0].equipment.armour=1;sync();});
   assert.ok(await card.isEnabled());
   await capture('energy-shield-active-hud');
