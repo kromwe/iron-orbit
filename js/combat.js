@@ -300,9 +300,9 @@ function impact(shot, directHit = null, structure = null) {
   if (typeof flushSystemsWarning === 'function') flushSystemsWarning();
 }
 
-function advanceProjectile(s, accelerationX = wind, accelerationY = gravity) {
-  s.vx += accelerationX;
-  s.vy += accelerationY;
+function advanceProjectile(s) {
+  s.vx += wind;
+  s.vy += gravity;
   s.x += s.vx;
   s.y += s.vy;
   s.age++;
