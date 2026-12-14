@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const {join}=require('node:path');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
 const read=name=>fs.readFileSync(join(__dirname,'../js',name+'.js'),'utf8');
-for(const name of ['config','combat','collision','fortress-visuals','missions','storage'])
+for(const name of ['config','voice-clips','combat','collision','fortress-visuals','missions','storage'])
   vm.runInContext(read(name),context);
 const game=read('game');
 vm.runInContext(game.slice(game.indexOf('function randomEnemyChassis'),game.indexOf('function start(advance')),context);
@@ -17,6 +17,7 @@ const enemy={t:2,x:400,hp:0,max:100,ai:true};
 const units=[player,enemy];
 const spoken=[], invalidations=[];
 const combatComputer={shield:(line,offline)=>spoken.push([line,offline===true]),
+  equipment:(id,line)=>spoken.push([id,line]),
   tactical:(id,line)=>spoken.push([id,line]),discard:key=>invalidations.push(key)};
 assert.equal(activateEquipment(enemy,'shield'),false);
 assert.equal(activateEquipment(player,'shield'),true);
@@ -41,6 +42,7 @@ assert.equal(activateEquipment(player,'armour'),false);
 player.hp=90;
 assert.ok(activateEquipment(player,'armour'));
 assert.equal(player.hp,100);
+assert.ok(spoken.some(([id,line])=>id==='armour'&&line==='ten percent armor restored.'));
 assert.equal(equipmentQuantity(player,'targeting'),0);
 assert.equal(validEquipmentInventory({targeting:2,systems:1}),true,'old booster stock can be loaded');
 player.failedSystems=['comms','power','targeting','port'];
@@ -51,6 +53,7 @@ for(const id of ['targeting','power','comms']){
   assert.equal(systemOffline(player,id),false);
 }
 assert.deepEqual(player.failedSystems,['port']);
+for(const line of ['Targeting system repaired.','Power system repaired.','Communications system repaired.'])assert.ok(spoken.some(([id,value])=>id==='systems'&&value===line));
 player.equipment.systems=1;
 assert.equal(equipmentUsable(player,'systems'),false);
 assert.equal(activateEquipment(player,'systems'),false);
@@ -58,6 +61,7 @@ assert.equal(player.equipment.systems,1);
 player.orbitalCharge=92;
 assert.ok(activateEquipment(player,'orbital'));
 assert.equal(player.orbitalCharge,100);
+assert.ok(spoken.some(([id,line])=>id==='orbital'&&line==='Orbital power restored.'));
 assert.equal(validEquipmentInventory({armour:4}),false);
 assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.01),'orbital');
 assert.equal(equipmentRecovery(player,()=>.10),null);
