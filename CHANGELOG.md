@@ -540,3 +540,9 @@ The owner passed all physical iPad acceptance checks for this release.
 ## v2.8 — iPad edition
 
 - Baseline tablet edition with campaign and local battles, browser-local saves, and support for offline Home Screen play after an online launch.
+
+
+## v2.15.13.1 — BUILD 0106 (candidate)
+- Enable left-stick horizontal navigation in the weapon capacity reward context; preserve D-pad and A confirmation.
+- Fortress protected-command voice report deferred by user; voice assets and logic unchanged.
+- Automated validation pending; no Steam Deck package requested.
