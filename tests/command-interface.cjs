@@ -101,6 +101,14 @@ $('weapon').value = '2';
 ctx.document.activeElement = focusedOrdnance;
 ctx.fire = slot => firedSlots.push(slot);
 vm.runInContext(read('js/controller.js'),ctx);
+for (const [context,x,y,hangar,expected] of [
+  ['capacity-reward',-.8,0,false,14], ['capacity-reward',.8,0,false,15],
+  ['capacity-reward',.2,0,false,undefined], ['menu',.8,0,false,15],
+  ['menu',0,.8,false,12], ['menu',.8,0,true,undefined],
+  ['combat',.8,0,false,undefined], ['orbital',.8,0,false,undefined],
+  ['locked',.8,0,false,undefined]
+]) assert.equal(vm.runInContext(`controllerMenuStick(${JSON.stringify(context)},${x},${y},${hangar})`,ctx),expected);
+
 for (const context of ['locked','combat']) {
   vm.runInContext(`controllerButton(0,$('combatConsole'),'${context}')`,ctx);
 }
