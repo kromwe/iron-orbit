@@ -51,7 +51,7 @@ function combatVoicePhrases() {
   // Deployment environments and wind readings are currently bounded, but keep a
   // composable fallback for supported values beyond the full-phrase set.
   phrases.push('Gravity','Wind','Kilometers per hour, moving left.','Kilometers per hour, moving right.');
-  return phrases;
+  return [...phrases,...pendingKristinPhrases];
 }
 
 const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');
@@ -61,8 +61,8 @@ const pendingKristinPhrases=[
   'One hostile unit detected.', 'Round remaining.', 'Rounds remaining.', 'Round recovered.', 'Rounds recovered.',
   'System recovered.', 'Systems recovered.', 'System restored.', 'Systems restored.'
 ];
-const combatVoiceSentences=[...combatVoicePhrases(),...pendingKristinPhrases].filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
-const combatVoiceVocabulary=new Set([...combatVoicePhrases(),...pendingKristinPhrases].map(combatVoiceKey));
+const combatVoiceSentences=combatVoicePhrases().filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
+const combatVoiceVocabulary=new Set(combatVoicePhrases().map(combatVoiceKey));
 
 function combatVoiceSequence(text) {
   const words=combatVoiceKey(text).split(' ');
