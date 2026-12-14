@@ -349,6 +349,7 @@ async function exerciseBallisticCalibration(page) {
       $('map').value='Highlands';
       $('chassis').value='0';
       deploy(false,'local');
+      terrain=Array(W).fill(400);
       windWarning=0;
       $('windWarning').hidden=true;
       wind=windValue;
