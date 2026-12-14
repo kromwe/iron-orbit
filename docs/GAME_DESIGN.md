@@ -1,5 +1,5 @@
 # Iron Orbit — Game design bible
-Approved reference baseline | 2026-12-14 | Verified main v2.15.11.5 build 0102
+Approved reference baseline | 2026-12-14 | Verified main v2.15.13 BUILD 0105
 
 Status vocabulary: APPROVED = explicit user direction; REPORTED = prior implementation or test report, not a fresh source audit; PROPOSED = requires approval; DEFERRED = later roadmap; VERIFY = evidence incomplete. Current source and explicit user decisions override this reference; flag conflicts rather than silently resolving them.
 
@@ -7,7 +7,7 @@ Status vocabulary: APPROVED = explicit user direction; REPORTED = prior implemen
 APPROVED: Turn-based mech artillery, inspired by classic artillery games, with meaningful angle and power, wind and planetary gravity, distinct weapons, linear campaign, local multiplayer and arcade/skirmish. Polished tactical presentation suitable for iPad and Steam Deck; commercial Steam release eventually. Preserve the artillery identity as tactical depth increases.
 
 ## Combat
-- APPROVED: Dotted aiming reference represents perfect conditions, not actual wind/gravity; directional aiming prevents unintended flips. Wind and gravity should matter without making shots impossible. Build 0103 candidate uses the live ballistic step and terrain sweep at 1.00 g and zero wind. Spread and special flight effects use a central ballistic guide.
+- APPROVED: Dotted aiming reference represents perfect conditions, not actual wind/gravity; directional aiming prevents unintended flips. Wind and gravity should matter without making shots impossible. Build 0103 uses the live ballistic step and terrain sweep at 1.00 g and zero wind. Spread and special flight effects use a central ballistic guide.
 - REPORTED: Swept collision, rounded craters, previous shot trail, chassis damage overlays, health meters, distinct weapons, rail mortar default, split projectile, orbital beam. Destroyed units lose overhead info. Damage text uses numeric loss rather than HP suffix.
 - APPROVED: Player-exclusive orbital strike; meter and targeting panel, friendly-fire warning, single controller confirmation. Enemy orbital attacks replaced in future by fighter attacks. Completion voice finishes before victory voice; implemented in PR #107.
 - REPORTED: Fortress shield, guns, command damage threshold, shielded wording, cinematic destruction before result popup. Preserve existing fortress mechanics.
@@ -18,9 +18,17 @@ APPROVED: Turn-based mech artillery, inspired by classic artillery games, with m
 ## Forces
 Existing player roster: XR-01 Vanguard, M-06 Marauder, H-09 Titan, A-77 Longbow, S-13 Phantom, D-88 Behemoth. Printed roadmap specifies these six become player roster and ten unique enemy mechs are added.
 
-PROPOSED / VERIFY names (from recent assistant recap, original approval not recovered): Stalker (recon), Jackal (skirmisher), Raptor (attack), Enforcer (assault), Spectre (electronic warfare), Scorpion (artillery), Juggernaut (siege), Hellfire (missile), Revenant (elite assault), Leviathan (command/boss). Do not treat names, stats or roles as final without confirmation. Initial reuse of existing arsenal with campaign restrictions is a proposal.
+APPROVED visual reference: [Phase 3 design archive](design/phase-3/README.md). The [founding insignia sheet](design/phase-3/artwork/factions/founding-insignias.png) defines Crimson Dominion, Obsidian Syndicate, Iron Marauders and Helix Coalition. Individual unit-sheet emblems are illustrative.
 
-APPROVED scope from printed roadmap: light and assault tanks, missile carriers, mobile artillery; smaller targets, unique wrecks, sequential missile launches. Faction liveries, insignia, combat roles. Rival factions fight each other and player; allied enemies cooperate. Improved AI, randomized loadouts, mixed formations and gradual difficulty. Faction names, colours, membership and doctrine not finalized in recovered evidence.
+- Enemy mechs: Stalker, Jackal, Raptor, Enforcer, Spectre, Scorpion, Juggernaut, Hellfire, Revenant and Leviathan.
+- Ground vehicles: Scouter, Rampart, Barrage and Thunderbolt.
+- Aircraft: Talon, Wraith (second rendering), Harbinger and H-04 Viper attack helicopter.
+
+The archived visuals are authoritative. Roles, numerical statistics, named capabilities, vehicle and aircraft behavior, and combat balance remain provisional. The Viper sheet says “breathable atmosphere.” The archive describes suitability in terms of atmospheric density. Treat density as the design reference and defer the actual flight threshold.
+
+### Faction architecture direction
+
+Use data-driven faction records with stable IDs, display names, palettes, insignia references, roster references and doctrine references. Keep chassis records and their visual assets independent. A unit can reference one chassis ID and one faction ID, with the faction palette and insignia reused across chassis. Reserve separate assets for occasional exclusive variants. Store explicit relationships as sparse faction ID pairs with a default relationship for unspecified pairs. This supports hundreds of factions without a hard-coded faction limit, an artwork matrix, or a required relationship entry for every pair. Production sprites, membership, doctrine behavior and faction rules remain future work.
 
 DEFERRED: jump jets, tactical repositioning, hovering; enemy fighters, attack runs and anti-air; advanced component damage (lost arms disable weapons, targeting computer loss removes arc, persistent component loss display), EMP and recovery. Movement rules, exact stats and attack frequencies need approval.
 
