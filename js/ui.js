@@ -641,7 +641,7 @@ function bindControls() {
   window.addEventListener('resize',positionEquipmentInventory);
   $('equipmentInventory').tabIndex=-1;
   $('equipmentInventory').addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();closeEquipmentInventory();}
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeEquipmentInventory();}
     if(event.key==='ArrowUp'||event.key==='ArrowDown'){
       event.preventDefault();selectEquipmentItem(event.key==='ArrowUp'?-1:1);
     }

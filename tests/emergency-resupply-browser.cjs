@@ -388,6 +388,7 @@ async function exerciseEquipment(page,size) {
   await capture('equipment-inventory');
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>paused),false,'Escape dismisses Equipment without opening Pause');
   let press;
   if(size.width===1280){
     await page.evaluate(()=>{
