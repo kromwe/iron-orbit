@@ -1,0 +1,37 @@
+# Iron Orbit — Game design bible
+Approved reference baseline | 2026-12-14 | Baseline v2.15.11.4 build 0101
+
+Status vocabulary: APPROVED = explicit user direction; REPORTED = prior implementation or test report, not a fresh source audit; PROPOSED = requires approval; DEFERRED = later roadmap; VERIFY = evidence incomplete. Current source and explicit user decisions override this reference; flag conflicts rather than silently resolving them.
+
+## Vision
+APPROVED: Turn-based mech artillery, inspired by classic artillery games, with meaningful angle and power, wind and planetary gravity, distinct weapons, linear campaign, local multiplayer and arcade/skirmish. Polished tactical presentation suitable for iPad and Steam Deck; commercial Steam release eventually. Preserve the artillery identity as tactical depth increases.
+
+## Combat
+- APPROVED: Dotted aiming reference represents perfect conditions, not actual wind/gravity; directional aiming prevents unintended flips. Wind and gravity should matter without making shots impossible. Roadmap calibration: 1.0G, zero wind.
+- REPORTED: Swept collision, rounded craters, previous shot trail, chassis damage overlays, health meters, distinct weapons, rail mortar default, split projectile, orbital beam. Destroyed units lose overhead info. Damage text uses numeric loss rather than HP suffix.
+- APPROVED: Player-exclusive orbital strike; meter and targeting panel, friendly-fire warning, single controller confirmation. Enemy orbital attacks replaced in future by fighter attacks. Completion voice must finish before victory voice; pending fix.
+- REPORTED: Fortress shield, guns, command damage threshold, shielded wording, cinematic destruction before result popup. Preserve existing fortress mechanics.
+- APPROVED: Manual save only, one slot, Load Game restores latest manual save; preserve checkpoint compatibility. Pause and controller navigation remain supported.
+- REPORTED: Equipment includes armour repair, shield, systems recovery, orbital power. Targeting booster removed. Show remaining count only, cancel returns to rail mortar. Voice only for successful effect, not remaining inventory. Armour voice reports actual percentage restored; communications line exactly “Communications system repaired.”
+- REPORTED: Salvage bot travels to wrecks and returns, can handle two wrecks, delays results when necessary; probability rises with damage. Earlier resupply ship appeared at <=35% health, once per match, random 5–25% repair and ammo; later emergency resupply/recovery implementation supersedes details where changed. VERIFY current source before editing. User wants a more believable alternative to shooting a resupply ship.
+
+## Forces
+Existing player roster: XR-01 Vanguard, M-06 Marauder, H-09 Titan, A-77 Longbow, S-13 Phantom, D-88 Behemoth. Printed roadmap specifies these six become player roster and ten unique enemy mechs are added.
+
+PROPOSED / VERIFY names (from recent assistant recap, original approval not recovered): Stalker (recon), Jackal (skirmisher), Raptor (attack), Enforcer (assault), Spectre (electronic warfare), Scorpion (artillery), Juggernaut (siege), Hellfire (missile), Revenant (elite assault), Leviathan (command/boss). Do not treat names, stats or roles as final without confirmation. Initial reuse of existing arsenal with campaign restrictions is a proposal.
+
+APPROVED scope from printed roadmap: light and assault tanks, missile carriers, mobile artillery; smaller targets, unique wrecks, sequential missile launches. Faction liveries, insignia, combat roles. Rival factions fight each other and player; allied enemies cooperate. Improved AI, randomized loadouts, mixed formations and gradual difficulty. Faction names, colours, membership and doctrine not finalized in recovered evidence.
+
+DEFERRED: jump jets, tactical repositioning, hovering; enemy fighters, attack runs and anti-air; advanced component damage (lost arms disable weapons, targeting computer loss removes arc, persistent component loss display), EMP and recovery. Movement rules, exact stats and attack frequencies need approval.
+
+## Presentation
+- APPROVED: Tactical HUD, no title/subtitle in combat, compact without scrolling. Enemy info top, player bottom; popups nonblocking; preserve approved honeycomb without harsh blue outline. Menus must not grow unexpectedly. No difficulty selection, Normal default.
+- APPROVED: Original Iron Orbit logo, approved jagged industrial carrier (not triangular), unique mechs in bays, do not change approved ship. Title splash then main menu, A START after short delay; holographic Mission Control styling; consistent fonts, boxes, spacing. No unnecessary back buttons or story intermissions; fortress pre-screen Deploy only.
+- REPORTED: Wind indicator always visible, enlarged on change then retracts; dev mode wind off. Dev mode short battles, normal mode longer. Airless moon no wind. Preserve planet art, fortress shield pulse, animated smoke/fire and explosions.
+- APPROVED: Controller single A confirm, directional angle/power, orbital targeting responsiveness; fit Steam Deck screen, iPad first. Exact current mappings require source verification.
+
+## Audio
+User writes and performs original music and SFX. Main theme plus reusable biome tracks, filenames based on biome not planet/level; boss/fortress track; seamless loops; main theme fallback. Preserve approved recordings, volume controls and music settings; title music starts subject to browser interaction requirements. Kristin voice library (Piper en_US-kristin-medium, reported implementation) uses atlas and manifest; no weapon inventory announcements. Voice priority must not discard required completion messages.
+
+## Campaign
+Linear mission progression; scenery matches narrative. Later galactic map, star systems, territory and faction control, local objectives, expanded storyline, biomes, bosses, fortresses, arcade variety. Data-driven systems preferred over excessive new mechanics. Exact story, faction names and mission count require confirmation.
