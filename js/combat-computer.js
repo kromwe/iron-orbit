@@ -250,6 +250,11 @@ const combatComputer=(()=>{
       discard('capacity-choice');
       announce('capacity-awarded','Weapon capacity increased.',4);
     },
+    equipment:(id,line)=>{
+      const key='equipment:'+id;
+      seen.delete(key);
+      announce(key,line,3);
+    },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);
