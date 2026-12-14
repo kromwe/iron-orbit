@@ -392,6 +392,7 @@ async function exerciseEquipment(page,size) {
   const equipmentGeometry=()=>dialog.evaluate(el=>[el.offsetWidth,el.offsetHeight,
     ...[...el.querySelectorAll('.equipment-item')].map(item=>item.offsetTop)]);
   const initialGeometry=await equipmentGeometry();
+  assert.ok(await dialog.evaluate(el=>document.querySelector('#equipmentDescription').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom));
   await page.keyboard.press('ArrowDown');
   assert.match(await page.locator('#equipmentDescription').textContent(),/20%/);
   assert.deepEqual(await equipmentGeometry(),initialGeometry,'description and stock navigation never resize or reflow Tactical Stores');

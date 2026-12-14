@@ -1108,7 +1108,7 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #weaponCards .equipment-card {border-color:#3a8496;background:linear-gradient(160deg,#213a48,#0a1621);color:#acf2ff}
 #match #weaponCards .equipment-card svg {width:24px;height:24px;grid-column:1;grid-row:1;fill:#255c6b66;stroke:#80e6fc;stroke-width:1.5}
 #match #weaponCards .equipment-card strong {grid-column:2/-1}
-#equipmentInventory {position:fixed;z-index:40;box-sizing:border-box;width:min(350px,calc(100vw - 16px));height:312px;overflow:hidden;
+#equipmentInventory {position:fixed;z-index:40;box-sizing:border-box;width:min(350px,calc(100vw - 16px));height:340px;overflow:hidden;
   padding:10px;color:#daf5ff;background:linear-gradient(145deg,#192f40,#080f19 76%);border:1px solid #54899d;
   box-shadow:0 0 0 3px #102332,0 8px 24px #0009;transform-origin:bottom right}
 #equipmentInventory[hidden],#ammoUpgradePanel[hidden] {display:none}
@@ -1126,7 +1126,7 @@ body:has(#match:not([hidden])) main{padding:0}
 #equipmentInventory svg {width:27px;fill:#285466;stroke:#8ceeff;stroke-width:1.5}
 #equipmentItems {height:176px;overflow:auto;scrollbar-width:thin}
 #equipmentInventory .equipment-item {height:44px;padding-block:4px}
-#equipmentDescription {height:72px;overflow:auto;margin:8px 0 0;line-height:1.4}
+#equipmentDescription {height:84px;overflow:auto;margin:8px 0 0;line-height:1.4}
 @media(max-height:480px){
   #equipmentInventory {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
   #equipmentItems {height:auto;min-height:0}
