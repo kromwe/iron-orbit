@@ -253,7 +253,7 @@ const combatComputer=(()=>{
     equipment:(id,line)=>{
       const key='equipment:'+id;
       seen.delete(key);
-      announce(key,line,3);
+      announce(key,line,5);
     },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
