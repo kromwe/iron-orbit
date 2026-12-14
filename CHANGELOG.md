@@ -1,3 +1,7 @@
+## v2.15.12 · BUILD 0103
+
+- Matched the dotted reference to live 1.00 g, zero-wind terrain contact and aligned AI prediction with the live expiry rule. Ballistic tuning and weapon identities are preserved.
+
 ## v2.15.11.3 · BUILD 0100
 
 - Removed spoken ammunition counters and the Targeting Booster, stabilized Tactical Stores sizing, softened the player shield glow and added cache cleanup for v97 and v98.

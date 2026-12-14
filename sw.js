@@ -1,7 +1,10 @@
 'use strict';
 
-const CACHE = 'iron-orbit-215115-ipad-v101';
+const CACHE = 'iron-orbit-21512-ipad-v102';
 const PREVIOUS_CACHES = [
+  'iron-orbit-215115-ipad-v101',
+  'iron-orbit-215114-ipad-v100',
+  'iron-orbit-215113-ipad-v99',
   'iron-orbit-215112-ipad-v98',
   'iron-orbit-215111-ipad-v97',
   'iron-orbit-21511-ipad-v96',
@@ -92,7 +95,7 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.15.11.5';
+const RELEASE = '2.15.12';
 const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-CuqHRGwz/zrEhRsD5l3pIEqlHhTuUegWOyz93NHE8qI=',
   './assets/audio/kristin/announcements.wav': 'sha256-pbVODHaapJCObMuEbPdSHi1AOcFKM1Wn6QFLcnRV6L4=',

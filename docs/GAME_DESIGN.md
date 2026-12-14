@@ -1,5 +1,5 @@
 # Iron Orbit — Game design bible
-Approved reference baseline | 2026-12-14 | Baseline v2.15.11.4 build 0101
+Approved reference baseline | 2026-12-14 | Verified main v2.15.11.5 build 0102
 
 Status vocabulary: APPROVED = explicit user direction; REPORTED = prior implementation or test report, not a fresh source audit; PROPOSED = requires approval; DEFERRED = later roadmap; VERIFY = evidence incomplete. Current source and explicit user decisions override this reference; flag conflicts rather than silently resolving them.
 
@@ -7,9 +7,9 @@ Status vocabulary: APPROVED = explicit user direction; REPORTED = prior implemen
 APPROVED: Turn-based mech artillery, inspired by classic artillery games, with meaningful angle and power, wind and planetary gravity, distinct weapons, linear campaign, local multiplayer and arcade/skirmish. Polished tactical presentation suitable for iPad and Steam Deck; commercial Steam release eventually. Preserve the artillery identity as tactical depth increases.
 
 ## Combat
-- APPROVED: Dotted aiming reference represents perfect conditions, not actual wind/gravity; directional aiming prevents unintended flips. Wind and gravity should matter without making shots impossible. Roadmap calibration: 1.0G, zero wind.
+- APPROVED: Dotted aiming reference represents perfect conditions, not actual wind/gravity; directional aiming prevents unintended flips. Wind and gravity should matter without making shots impossible. Build 0103 candidate uses the live ballistic step and terrain sweep at 1.00 g and zero wind. Spread and special flight effects use a central ballistic guide.
 - REPORTED: Swept collision, rounded craters, previous shot trail, chassis damage overlays, health meters, distinct weapons, rail mortar default, split projectile, orbital beam. Destroyed units lose overhead info. Damage text uses numeric loss rather than HP suffix.
-- APPROVED: Player-exclusive orbital strike; meter and targeting panel, friendly-fire warning, single controller confirmation. Enemy orbital attacks replaced in future by fighter attacks. Completion voice must finish before victory voice; pending fix.
+- APPROVED: Player-exclusive orbital strike; meter and targeting panel, friendly-fire warning, single controller confirmation. Enemy orbital attacks replaced in future by fighter attacks. Completion voice finishes before victory voice; implemented in PR #107.
 - REPORTED: Fortress shield, guns, command damage threshold, shielded wording, cinematic destruction before result popup. Preserve existing fortress mechanics.
 - APPROVED: Manual save only, one slot, Load Game restores latest manual save; preserve checkpoint compatibility. Pause and controller navigation remain supported.
 - REPORTED: Equipment includes armour repair, shield, systems recovery, orbital power. Targeting booster removed. Show remaining count only, cancel returns to rail mortar. Voice only for successful effect, not remaining inventory. Armour voice reports actual percentage restored; communications line exactly “Communications system repaired.”
@@ -27,7 +27,7 @@ DEFERRED: jump jets, tactical repositioning, hovering; enemy fighters, attack ru
 ## Presentation
 - APPROVED: Tactical HUD, no title/subtitle in combat, compact without scrolling. Enemy info top, player bottom; popups nonblocking; preserve approved honeycomb without harsh blue outline. Menus must not grow unexpectedly. No difficulty selection, Normal default.
 - APPROVED: Original Iron Orbit logo, approved jagged industrial carrier (not triangular), unique mechs in bays, do not change approved ship. Title splash then main menu, A START after short delay; holographic Mission Control styling; consistent fonts, boxes, spacing. No unnecessary back buttons or story intermissions; fortress pre-screen Deploy only.
-- REPORTED: Wind indicator always visible, enlarged on change then retracts; dev mode wind off. Dev mode short battles, normal mode longer. Airless moon no wind. Preserve planet art, fortress shield pulse, animated smoke/fire and explosions.
+- REPORTED: Wind indicator always visible, enlarged on change then retracts; DEV and Standard use the same atmospheric wind rules in current source. Dev mode short battles, normal mode longer. Airless moon no wind. Preserve planet art, fortress shield pulse, animated smoke/fire and explosions.
 - APPROVED: Controller single A confirm, directional angle/power, orbital targeting responsiveness; fit Steam Deck screen, iPad first. Exact current mappings require source verification.
 
 ## Audio

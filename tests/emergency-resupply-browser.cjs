@@ -339,6 +339,37 @@ async function exerciseAmmoUpgrade(page,size) {
 }
 
 
+async function exerciseBallisticCalibration(page) {
+  const results=[];
+  for(const windValue of [0,.018]){
+    const aim=await page.evaluate(windValue=>{
+      $('count').value='2';
+      localConfig(true);
+      $('localAI1').checked=false;
+      $('map').value='Highlands';
+      $('chassis').value='0';
+      deploy(false,'local');
+      windWarning=0;
+      $('windWarning').hidden=true;
+      wind=windValue;
+      const actor=units[0];
+      setAimAngle(actor,38);
+      actor.power=45;
+      sync(0);
+      return referenceTrajectory(actor,0).impact.map(Math.round);
+    },windValue);
+    await page.screenshot({path:path.join(output,'ballistic-guide-'+(windValue?'tailwind':'calm')+'.png')});
+    await page.locator('#fire').click();
+    await page.waitForFunction(()=>turn===1&&!busy&&units[0].previousSalvo[0]?.impact);
+    const actual=await page.evaluate(()=>units[0].previousSalvo[0].points.at(-1));
+    results.push({aim,actual});
+  }
+  console.log('Live ballistic calibration: '+JSON.stringify(results));
+  assert.deepEqual(results[0].actual,results[0].aim,'real 1.00 g calm shot agrees with the rendered guide');
+  assert.ok(results[1].actual[0]>results[1].aim[0]+10,'real tailwind shot passes the reference impact');
+  await page.screenshot({path:path.join(output,'ballistic-tailwind-contact.png')});
+}
+
 async function exerciseHighHitHazards(page) {
   const names=await page.evaluate(()=>Object.keys(weaponHazards));
   for(const name of names){
@@ -670,7 +701,10 @@ async function exerciseOfflineVoice(page, size) {
       }
       if(size.width===1280&&size.height===800)await exerciseScavenger(page);
       if(size.width===1280||size.width===1112)await exerciseAmmoUpgrade(page,size);
-      if(size.width===1280&&size.height===800)await exerciseHighHitHazards(page);
+      if(size.width===1280&&size.height===800){
+        await exerciseHighHitHazards(page);
+        await exerciseBallisticCalibration(page);
+      }
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');

@@ -11,7 +11,7 @@
 | Rejected | Difficulty selection; branching story as routine; targeting booster; inventory voice announcements; harsh blue honeycomb outline | Recovered project history / recent equipment discussion |
 | Approved | Communications system repaired; armour voice reports effect | Recent project discussion |
 | Approved | Equipment cancel returns to rail mortar; count only | Dec 14 current conversation |
-| Approved | Orbital strike complete before mission victory | Dec 14 current conversation; pending |
+| Approved | Orbital strike complete before mission victory | PR #107 merged; Actions run 49356867698 passed |
 | Approved scope | Ten enemy mechs, four ground vehicle classes, factions | Printed roadmap and Dec 14 user reminder |
 | Proposed | Specific ten enemy names and role assignments | Recent assistant recap; original approval not independently recovered |
 | Proposed | Enemy forces before mobility | Dec 14 user suggested; exact ordering/version assignments pending |
@@ -19,4 +19,6 @@
 | Deferred | More believable logistics/resupply | Recovered project history; placement TBD |
 | Approved | Maintain master reference in GitHub | Dec 14 user approval |
 
-| Implementation pending validation | Orbital completion queued above mission result; no cinematic changes | Build 0102 candidate |
+| Implemented on main | Orbital completion queued ahead of mission result; cinematic timing unchanged | PR #107 / BUILD 0102; physical iPad validation pending alongside BUILD 0103 |
+| Implemented in BUILD 0103 candidate | Exact 1.00 g, zero-wind guide shares ballistic stepping and terrain sweep; AI prediction uses live expiry | 120,420 deterministic cases; no change to live acceleration, launch speed, lifetime or weapon behavior |
+| Verified discrepancy | Current DEV atmospheric battles use the same dynamic wind rules as Standard; the old “DEV wind off” note did not describe main | initializeWind, completeWindRound and selectWind; no mode rule changed |

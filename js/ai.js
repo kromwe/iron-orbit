@@ -89,13 +89,12 @@ function predictAIContact(state, angle, power, offset = 0) {
   const facing = aimFacing(state.unit, angle);
   const actual = clamp(angle + offset, state.min, state.max);
   const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, 0, facing);
-  for (let tick = 0; tick < 450; tick++) {
+  do {
     const x = shot.x, y = shot.y;
     advanceProjectile(shot);
     const hit = traceProjectile(shot, x, y, state.unit, state.bodies, state.terrainTop);
     if (hit) return hit;
-    if (projectileExpired(shot)) break;
-  }
+  } while (!projectileExpired(shot));
   return {kind: 'exit', x: shot.x, y: shot.y};
 }
 
@@ -155,9 +154,11 @@ function shortlistAIAims(state) {
 function chooseBallisticAttack(state) {
   const {unit, profile, min, max, powerLimit, enemies} = state;
   if (systemOffline(unit, 'targeting')) {
+    // Retain the damaged computer’s old fixed estimate and inherent aiming error.
+    const fallbackGravityEstimate = .25;
     const target = enemies.reduce((closest, enemy) => Math.abs(enemy.x - unit.x) < Math.abs(closest.x - unit.x) ? enemy : closest);
     return {angle: clamp(target.x > unit.x ? 45 : 135, min, max),
-      power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * projectileTuning.guideGravity) / projectileTuning.speedPerPower),
+      power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * fallbackGravityEstimate) / projectileTuning.speedPerPower),
       slot: 0, target};
   }
   const available = state.weapons.map((_, slot) => slot).filter(slot => weaponAvailable(unit, slot));

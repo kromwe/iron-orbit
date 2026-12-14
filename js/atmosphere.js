@@ -268,32 +268,39 @@ function drawAtmosphere() {
   overlay.style.setProperty('--frame-opacity', entrance * visible * (1 - eased));
 }
 
+const noReferenceTargets = [];
+
 function referenceTrajectory(unit, slot) {
+  const scale = mechScale(unit);
   const facing = aimFacing(unit, unit.angle);
   const key = aimCache?.key;
   if (key && key.terrain === terrain && key.revision === terrainRevision &&
-      key.x === unit.x && key.chassis === unit.t && key.angle === unit.angle &&
+      key.x === unit.x && key.chassis === unit.t && key.scale === scale && key.angle === unit.angle &&
       key.power === unit.power && key.facing === facing && key.slot === slot) {
     return aimCache;
   }
   const shot = launch(unit, unit.angle, unit.power, slot, facing);
   const result = {
     key: {terrain, revision: terrainRevision, x: unit.x, chassis: unit.t, angle: unit.angle,
-      power: unit.power, facing, slot},
+      power: unit.power, facing, slot, scale},
     points: [[shot.x, shot.y]], impact: null
   };
   for (let tick = 0; tick < projectileTuning.maxAge; tick++) {
-    shot.vy += projectileTuning.guideGravity;
-    const side = shot.vx > 0 ? (W - shot.x) / shot.vx : shot.vx < 0 ? -shot.x / shot.vx : Infinity;
-    const limit = Math.min(1, side);
-    const contact = terrainContactTime(shot.x, shot.y, shot.vx, shot.vy, limit);
-    const duration = Math.min(contact, limit);
-    shot.x += shot.vx * duration;
-    shot.y += shot.vy * duration;
-    const point = [shot.x, shot.y];
-    result.points.push(point);
-    if (Number.isFinite(contact)) { result.impact = point; break; }
-    if (side <= 1) break;
+    const x = shot.x, y = shot.y;
+    advanceProjectile(shot, 0, projectileTuning.referenceGravity);
+    const hit = traceProjectile(shot, x, y, unit, noReferenceTargets);
+    if (hit) {
+      result.impact = [hit.x, hit.y];
+      result.points.push(result.impact);
+      break;
+    }
+    const side = projectileBoundaryTime(x, shot.x - x);
+    if (side <= 1) {
+      result.points.push([shot.x < x ? 0 : W, y + (shot.y - y) * side]);
+      break;
+    }
+    result.points.push([shot.x, shot.y]);
+    if (projectileExpired(shot)) break;
   }
   return aimCache = result;
 }
