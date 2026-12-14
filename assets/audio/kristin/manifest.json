@@ -1007,8 +1007,68 @@
     "kilometers per hour moving right": [
       9775531,
       45748
+    ],
+    "armor repair kit recovered": [
+      9821279,
+      38643
+    ],
+    "targeting booster recovered": [
+      9859922,
+      35316
+    ],
+    "systems recovery kit recovered": [
+      9895238,
+      45560
+    ],
+    "orbital power cell recovered": [
+      9940798,
+      41007
+    ],
+    "weapon capacity upgrade available select weapon": [
+      9981805,
+      71891
+    ],
+    "weapon capacity increased": [
+      10053696,
+      40904
+    ],
+    "one hostile unit detected": [
+      10094600,
+      39846
+    ],
+    "round remaining": [
+      10134446,
+      20305
+    ],
+    "rounds remaining": [
+      10154751,
+      20939
+    ],
+    "round recovered": [
+      10175690,
+      21525
+    ],
+    "rounds recovered": [
+      10197215,
+      21817
+    ],
+    "system recovered": [
+      10219032,
+      30510
+    ],
+    "systems recovered": [
+      10249542,
+      29893
+    ],
+    "system restored": [
+      10279435,
+      26860
+    ],
+    "systems restored": [
+      10306295,
+      28891
     ]
   },
-  "sha256": "fe703a599eef35825d5c473a11d5b2b6de32e3a65f80c4e1025255e777d6c1c2",
-  "bytes": 19642602
+  "sha256": "e8d06a05e5d3efdbf1707e916c8603a07a0f6de80bbc3b6de9b78de7ea4acca3",
+  "bytes": 20670416
 }
