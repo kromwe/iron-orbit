@@ -122,6 +122,13 @@ function bindInputDiagnostics() {
   }
 }
 
+function controllerMenuStick(context, reticle, leftY, inHangar) {
+  if (context !== 'menu' && context !== 'capacity-reward') return undefined;
+  return Math.abs(reticle) > Math.abs(leftY) ?
+    !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
+    Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined;
+}
+
 function bindGamepad() {
   bindInputDiagnostics();
   if (!navigator.getGamepads) {inputPoll.status = 'Gamepad API unavailable';return;}
@@ -254,9 +261,7 @@ function bindGamepad() {
       else if (!buttons[14] && !buttons[15] && newStickDirection) cycleCommandChassis(newStickDirection);
       return;
     }
-    const menuStick = (context === 'menu' || context === 'capacity-reward') ? (Math.abs(reticle) > Math.abs(leftY) ?
-      !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
-      Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined) : undefined;
+    const menuStick = controllerMenuStick(context, reticle, leftY, inHangar);
     const direction = [12,13,14,15].find(index => buttons[index]) ?? menuStick;
     if (direction !== undefined) {
       if (state.repeatKey !== direction || now >= state.nextRepeat) {
