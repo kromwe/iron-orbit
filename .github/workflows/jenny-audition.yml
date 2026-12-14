@@ -2,7 +2,7 @@ name: Kristin voice generation and validation
 
 on:
   push:
-    branches: [release/v2.15.11.2-kristin, fix/equipment-kristin-voice, fix/equipment-focus-voice-0101]
+    branches: [release/v2.15.11.2-kristin, fix/equipment-kristin-voice, fix/equipment-focus-voice-0101, fix/orbital-voice-0102]
     paths: ['.github/workflows/jenny-audition.yml', 'tools/generate-kristin.py', 'js/**', 'css/**', 'tests/**', 'index.html', 'sw.js', 'manifest.webmanifest']
   workflow_dispatch:
 
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audition:
-    if: github.ref == 'refs/heads/release/v2.15.11.2-kristin' || github.ref == 'refs/heads/fix/equipment-kristin-voice' || github.ref == 'refs/heads/fix/equipment-focus-voice-0101'
+    if: github.ref == 'refs/heads/release/v2.15.11.2-kristin' || github.ref == 'refs/heads/fix/equipment-kristin-voice' || github.ref == 'refs/heads/fix/equipment-focus-voice-0101' || github.ref == 'refs/heads/fix/orbital-voice-0102'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
