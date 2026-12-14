@@ -254,7 +254,7 @@ function bindGamepad() {
       else if (!buttons[14] && !buttons[15] && newStickDirection) cycleCommandChassis(newStickDirection);
       return;
     }
-    const menuStick = context === 'menu' ? (Math.abs(reticle) > Math.abs(leftY) ?
+    const menuStick = (context === 'menu' || context === 'capacity-reward') ? (Math.abs(reticle) > Math.abs(leftY) ?
       !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
       Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined) : undefined;
     const direction = [12,13,14,15].find(index => buttons[index]) ?? menuStick;
