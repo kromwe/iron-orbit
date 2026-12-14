@@ -768,5 +768,10 @@ run(`{
   assert.ok(saveCheckpoint());assert.ok(restore());
   assert.equal(units[0].equipment.shield,0);
   assert.equal(shieldAbsorption(units[0]),.75);
+  units[0].equipment={shield:0,armour:2,systems:1,orbital:2,targeting:2};
+  units[0].targetingBoost=true;
+  assert.ok(saveCheckpoint());assert.ok(restore());
+  assert.deepEqual(units[0].equipment,{shield:0,armour:2,systems:1,orbital:2});
+  assert.equal(units[0].targetingBoost,undefined);
 }`);
 console.log('Independent shield discovery threshold, docking cap, checkpoint migration and shield strength restoration passed.');

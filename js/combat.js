@@ -101,10 +101,7 @@ function fire(w = +$('weapon').value) {
   orbitalAttack = {attacker: u, hit: 0};
   busy = true;
   u.hasFired = true;
-  if (w) {
-    u.ammo[w]--;
-    if(!u.ai && typeof combatComputer!=='undefined')combatComputer.roundsRemaining?.(u.ammo[w]);
-  }
+  if (w) u.ammo[w]--;
   const range = aimRange(u);
   setAimAngle(u, u.angle, range);
   const [min, max] = range;
@@ -157,8 +154,7 @@ function equipmentQuantity(unit, id) {
 function equipmentUsable(unit, id) {
   return unit === units[0] && !unit.ai && unit.hp > 0 && equipmentQuantity(unit,id) > 0 &&
     ({shield:!unit.energyShield, armour:unit.hp<unit.max,
-      targeting:!unit.targetingBoost && systemOffline(unit,'targeting'),
-      systems:electronicSystems.some(id=>systemOffline(unit,id)),
+      systems:!!nextElectronicRepair(unit),
       orbital:!unit.orbitalUsed && (unit.orbitalCharge||0)<100})[id];
 }
 
@@ -166,10 +162,14 @@ function equipmentInventory(previous) {
   return Object.fromEntries(Object.entries(equipmentConfig).map(([id,item])=>[id,previous?.[id]??item.start]));
 }
 
+function nextElectronicRepair(unit) {
+  return electronicSystems.find(id=>systemOffline(unit,id));
+}
+
 function validEquipmentInventory(inventory) {
   return inventory && typeof inventory==='object' && !Array.isArray(inventory) &&
-    Object.entries(inventory).every(([id,count])=>Object.hasOwn(equipmentConfig,id) &&
-      Number.isInteger(count) && count>=0 && count<=equipmentConfig[id].capacity);
+    Object.entries(inventory).every(([id,count])=>Number.isInteger(count) && count>=0 &&
+      count<=(id==='targeting' ? 2 : equipmentConfig[id]?.capacity));
 }
 
 function equipmentRecovery(unit, random) {
@@ -179,11 +179,10 @@ function equipmentRecovery(unit, random) {
 
 function activateEquipment(unit, id) {
   if (!equipmentUsable(unit,id)) return false;
+  if(id==='systems' && !repairElectronicSystems(unit,[nextElectronicRepair(unit)]).length)return false;
   unit.equipment[id]--;
   if(id!=='shield'){
     if(id==='armour')unit.hp=Math.min(unit.max,unit.hp+Math.round(unit.max*.20));
-    if(id==='targeting')unit.targetingBoost=true;
-    if(id==='systems')repairElectronicSystems(unit,[electronicSystems.find(id=>systemOffline(unit,id))]);
     if(id==='orbital')unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
     return true;
   }
@@ -196,9 +195,8 @@ function activateEquipment(unit, id) {
 
 const shieldHits = new WeakSet();
 
-function settleEquipmentAttack(attacker) {
+function settleEquipmentAttack() {
   const unit=units[0];
-  if(attacker===unit)delete unit.targetingBoost;
   if(shieldHits.delete(unit))advanceEnergyShield(unit);
 }
 
@@ -894,7 +892,7 @@ function restoreScavengerQueue(state) {
       const upgrade=slot=>slot==null || (Number.isInteger(slot)&&slot>0&&slot<arsenal(units[pilot]).length);
       if(!upgrade(stop.upgradeSlot)||!upgrade(cargo?.upgradeSlot)||
         (cargo?.shield!==undefined&&typeof cargo.shield!=='boolean')||
-        ([cargo?.equipment,stop.equipmentCandidate].some(id=>id!=null&&!Object.hasOwn(equipmentConfig,id)))||
+        ([cargo?.equipment,stop.equipmentCandidate].some(id=>id!=null&&id!=='targeting'&&!Object.hasOwn(equipmentConfig,id)))||
         ((cargo?.equipment||stop.equipmentCandidate||cargo?.shield||stop.shieldCandidate)&& (pilot!==0||outcome==='none')))break;
       if(cargo!==undefined && (!cargo || typeof cargo.beacon!=='boolean' ||
         !Number.isFinite(cargo.armour) || cargo.armour<0 || cargo.armour>Math.round(units[pilot].max*scavengerTuning.fallbackArmour) ||
@@ -902,7 +900,7 @@ function restoreScavengerQueue(state) {
         (cargo.ammo!==null&&(!cargo.ammo||!Number.isInteger(cargo.ammo.slot)||cargo.ammo.slot<1||
           cargo.ammo.slot>=arsenal(units[pilot]).length||![1,2].includes(cargo.ammo.rounds))))) break;
       cleanRoute.push({wreck,outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
-        upgradeSlot:stop.upgradeSlot,equipmentCandidate:stop.equipmentCandidate,shieldCandidate:stop.shieldCandidate===true,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
+        upgradeSlot:stop.upgradeSlot,equipmentCandidate:stop.equipmentCandidate==='targeting'?null:stop.equipmentCandidate,shieldCandidate:stop.shieldCandidate===true,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,equipment:cargo.equipment==='targeting'?null:cargo.equipment,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
     }
     if (cleanRoute.length !== route.length) continue;
     for (const wreck of localWrecks) usedWrecks.add(wreck);

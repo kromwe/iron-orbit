@@ -36,25 +36,30 @@ for(const [step,damage] of [0,25,50,75].entries()){
 }
 assert.equal(shieldAbsorption(player),0);
 assert.equal(spoken.filter(([line])=>line==='Shield offline.').length,1);
-player.equipment=equipmentInventory({targeting:1,systems:1,orbital:1});
+player.equipment=equipmentInventory({targeting:1,systems:2,orbital:1});
 assert.equal(activateEquipment(player,'armour'),false);
 player.hp=90;
 assert.ok(activateEquipment(player,'armour'));
 assert.equal(player.hp,100);
-player.failedSystems=['targeting','power'];
-assert.ok(activateEquipment(player,'targeting'));
-assert.equal(player.targetingBoost,true);
-settleEquipmentAttack(enemy);
-assert.equal(player.targetingBoost,true);
-settleEquipmentAttack(player);
-assert.equal(player.targetingBoost,undefined);
-assert.ok(activateEquipment(player,'systems'));
-assert.deepEqual(player.failedSystems,['power']);
+assert.equal(equipmentQuantity(player,'targeting'),0);
+assert.equal(validEquipmentInventory({targeting:2,systems:1}),true,'old booster stock can be loaded');
+player.failedSystems=['comms','power','targeting','port'];
+assert.equal(activateEquipment(player,'targeting'),false);
+for(const id of ['targeting','power','comms']){
+  if(!player.equipment.systems)player.equipment.systems=1;
+  assert.ok(activateEquipment(player,'systems'));
+  assert.equal(systemOffline(player,id),false);
+}
+assert.deepEqual(player.failedSystems,['port']);
+player.equipment.systems=1;
+assert.equal(equipmentUsable(player,'systems'),false);
+assert.equal(activateEquipment(player,'systems'),false);
+assert.equal(player.equipment.systems,1);
 player.orbitalCharge=92;
 assert.ok(activateEquipment(player,'orbital'));
 assert.equal(player.orbitalCharge,100);
 assert.equal(validEquipmentInventory({armour:4}),false);
-assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,targeting:2,systems:2,orbital:0}},()=>.01),'orbital');
+assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.01),'orbital');
 assert.equal(equipmentRecovery(player,()=>.10),null);
 
 for(let round=0;round<=4;round++){

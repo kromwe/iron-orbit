@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.15.11.2',
-  build: '0099',
-  commit: '9dd0641c5132938601077e4777eee961f0de46f0',
-  cache: 'v98',
+  version: '2.15.11.3',
+  build: '0100',
+  commit: 'a529dec1e19c41729c7462372273ab145d2f23e1',
+  cache: 'v99',
 });
 
 const missileSwarm = Object.freeze({
@@ -46,7 +46,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.15.11.2';
+const environmentAssetVersion = '2.15.11.3';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.15.11.2';
+  return './assets/images/weapons/' + slug + '.png?v=2.15.11.3';
 }
 
 
@@ -198,7 +198,6 @@ const equipmentConfig = Object.freeze({
     absorption:Object.freeze([1,.75,.50,.25]),
     description:'Absorbs incoming damage. Weakens after each hostile attack that hits.'}),
   armour: {name:"Armor Repair Kit", start:1, capacity:3, description:"Restores 20% of maximum armour."},
-  targeting: {name:"Targeting Booster", start:0, capacity:2, description:"Restores aiming aids until your next attack resolves."},
   systems: {name:"Systems Recovery Kit", start:0, capacity:2, description:"Repairs one failed electronic system, prioritizing targeting, power, then communications."},
   orbital: {name:"Orbital Power Cell", start:0, capacity:2, description:"Adds 25 percentage points of orbital charge, up to 100%."}
 });
