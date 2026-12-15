@@ -3,7 +3,11 @@
 const shotVisuals = new WeakMap();
 let firingVisual = null;
 
-function arsenal(u){return [['Rail Mortar',40,48,999,0],...loadouts[u.t]]}function gun(u,w){return arsenal(u)[w]}
+function arsenal(unit) {
+  const vehicle = typeof groundVehicle === 'function' && groundVehicle(unit);
+  return vehicle ? [groundVehicleWeapon(vehicle)] : [railMortar,...loadouts[unit.t]];
+}
+function gun(unit, slot) { return arsenal(unit)[slot]; }
 
 function biomeGravity(name) {
   return projectileTuning.referenceGravity * environmentDefinitions[name].gravity;
@@ -17,6 +21,7 @@ function ground(x) {
 }
 
 function aimRange(u) {
+  if (u.vehicleId) return units[0].x < u.x ? [90,180] : [0,90];
   let left = false, right = false;
   for (const opponent of units) {
     if (opponent.hp <= 0) continue;
@@ -58,8 +63,9 @@ function muzzleVector(u, angle, facing, member = 0) {
   return {x: m.x + dx * (m.len + 2), y: m.y + dy * (m.len + 2), dx, dy};
 }
 
-function launch(u, angle, power, slot, facing, member=0) {
-  const {x, y, dx, dy} = muzzleVector(u, angle, facing,member);
+function launch(u, angle, power, slot, facing, member=0, barrelAngle=angle) {
+  const {x, y, dx, dy} = u.vehicleId === 'barrage' ?
+    groundVehicleMuzzle(u,angle,facing,member,barrelAngle) : muzzleVector(u, angle, facing,member);
   const speed = power * projectileTuning.speedPerPower;
   return {x, y, vx: dx * speed, vy: dy * speed, w: gun(u, slot)[4], slot, age: 0};
 }
@@ -109,36 +115,38 @@ function fire(w = +$('weapon').value) {
   const category = gun(u,w)[4];
   const swarm = category === missileSwarm.category;
   const vehicleSalvo=swarm&&u.vehicleId==='barrage';
-  const offsets = vehicleSalvo ? Array.from({length:12},(_,i)=>missileSwarm.angleOffsets[i%6]) : salvoOffsets(category);
+  const offsets = vehicleSalvo ? Array.from({length:barrageRocketCount},(_,i)=>missileSwarm.angleOffsets[i%6]) : salvoOffsets(category);
   const profile = weaponProfiles[gun(u, w)[0]];
   const power = Math.min(u.power, maxFiringPower(u));
   if (!u.ai) u.previousAim = {angle: u.angle, power};
   u.previousSalvo = [];
   shots = offsets.map((offset, member) => {
     const missilePower = swarm ? clamp(power + missileSwarm.powerOffsets[member%missileSwarm.powerOffsets.length], minimumFiringPower, maxFiringPower(u)) : power;
-    const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing, member);
+    const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing, member, u.angle);
     // Queued missiles stay in shots so finish() waits for every launch and impact.
     if (swarm && member) shot.launchDelay = Math.round(member * (vehicleSalvo ? 11.4 : missileSwarm.interval));
-    shot.mechanic = arsenalMechanics[gun(u, w)[0]];
+    shot.mechanic = u.vehicleId ? undefined : arsenalMechanics[gun(u, w)[0]];
+    if (u.vehicleId) shot.visualScale = groundVehicleScale;
     shotVisuals.set(shot, {profile, member});
     const path = {points: [[Math.round(shot.x), Math.round(shot.y)]], impact: false};
     projectileHistory.set(shot, path);
     u.previousSalvo.push(path);
     return shot;
   });
-  const muzzle = muzzleVector(u, u.angle, u.facing);
-  firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic};
+  const muzzle = vehicleSalvo ? {...muzzleVector(u, u.angle, u.facing),x:shots[0].x,y:shots[0].y} : muzzleVector(u, u.angle, u.facing);
+  firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0};
   playWeaponSound(profile, 'fire');
   notice = 'Projectile away';
   sync();
   if (!u.ai && typeof animateFireControl === 'function') animateFireControl();
 }
 
-function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct) {
+function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
   if (direct) return damage;
-  const distance = Math.hypot(unit.x - x, ground(unit.x) - 25 * mechScale(unit) - y);
-  const reach = splashReach(radius);
-  return distance >= reach ? 0 : Math.round(damage * splash * (1 - distance / reach));
+  const distance = Math.hypot(unit.x - x, ground(unit.x) - (unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
+  const reach = fractional ? splashReach(radius / groundVehicleScale) * groundVehicleScale : splashReach(radius);
+  const falloff = distance >= reach ? 0 : damage * splash * (1 - distance / reach);
+  return fractional ? roundVehicleDamage(falloff) : Math.round(falloff);
 }
 
 const defeatedThisAttack = new Set();
@@ -238,12 +246,14 @@ function shieldAdjustedDamage(unit, damage, x, y, attacker) {
     if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
   }
   shieldVisuals.set(unit,state);
-  return Math.max(0,Math.round(damage*(1-absorption)));
+  const remaining=damage*(1-absorption);
+  return Math.max(0,attacker?.vehicleId?roundVehicleDamage(remaining):Math.round(remaining));
 }
 
 function applyMechHitPoints(unit, damage) {
   const wasAlive = unit.hp > 0;
   unit.hp -= damage;
+  if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
     defeatedThisAttack.add(unit);
@@ -254,19 +264,18 @@ function applyMechHitPoints(unit, damage) {
 function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
   const [name, shotDamage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
-  // Barrage's two pods distribute the legacy six-rocket damage budget across twelve launches.
-  const damage=attacker.vehicleId==='barrage'&&shot.w===missileSwarm.category?
-    Math.floor(shotDamage/2)+(shotVisuals.get(shot)?.member%2===0?shotDamage%2:0):shotDamage;
+  const vehicle = attacker.vehicleId && groundVehicle(attacker);
+  const damage = attacker.vehicleId==='barrage' ? barrageRocketDamage(shotDamage, shotVisuals.get(shot)?.member ?? 0) : shotDamage;
   const {x, y, w} = shot;
   const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
-  const mechanic = arsenalMechanics[name];
+  const mechanic = vehicle ? undefined : arsenalMechanics[name];
   const arcTargets = [];
   const fortress = typeof missionState !== 'undefined' && missionState;
   let total = fortress ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
   for (const unit of fortress ? units.slice(0, 1) : units) {
     if (unit.hp <= 0) continue;
-    const splash = ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit);
+    const splash = ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit, Boolean(vehicle));
     const fragment = shot.fragmentHits?.some(hit => hit.unit === unit) ? Math.round(damage * .55) : 0;
     const actual = Math.min(unit.hp, shieldAdjustedDamage(unit, campaignEnemyDamage(attacker, Math.max(splash, fragment)), x, y, attacker));
     if (actual <= 0) continue;
@@ -284,9 +293,9 @@ function impact(shot, directHit = null, structure = null) {
     if (unit !== attacker) attacker.credits += actual;
   }
   normalizeAimAngles();
-  notice = name + ' · ' + total + ' damage';
-  kickCombatShake([1,3,2,2,4,.7][w]);
-  placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
+  notice = (vehicle?.label || name) + ' · ' + (vehicle ? roundVehicleDamage(total) : total) + ' damage';
+  kickCombatShake([1,3,2,2,4,.7][w] * (vehicle ? groundVehicleScale : 1));
+  if (!vehicle) placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
   const terrainType = weaponTerrainType[name];
   const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType, name);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];
@@ -294,12 +303,12 @@ function impact(shot, directHit = null, structure = null) {
   // Preserve the baseline RNG calls and particle timing.
   for (let i = 0; i < [42, 110, 25, 80, 100, 12][w]; i++) {
     const angle = rnd(0, Math.PI * 2);
-    const speed = rnd(1, [5, 9, 5, 8, 7, 4][w]);
+    const speed = rnd(1, [5, 9, 5, 8, 7, 4][w]) * (vehicle ? groundVehicleScale : 1);
     const life = rnd(18, 60);
-    const size = rnd(1, w === 1 ? 7 : 4);
+    const size = rnd(1, w === 1 ? 7 : 4) * (vehicle ? groundVehicleScale : 1);
     if (terrainType || mechanic) continue;
     particles.push({
-      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - (vehicle ? 2 * groundVehicleScale : 2),
       life, size, w,
       smoke: (w === 0 || w === 1 || w === 4) && i % 4 === 0
     });
@@ -358,7 +367,7 @@ function step(s) {
       const unit=units[turn];
       if(unit.vehicleId==='barrage'){
         const speed=Math.hypot(s.vx,s.vy);
-        firingVisual={unit,age:0,muzzle:{x:s.x,y:s.y,dx:s.vx/speed,dy:s.vy/speed},profile:visual.profile,mechanic:s.mechanic};
+        firingVisual={unit,age:0,muzzle:{x:s.x,y:s.y,dx:s.vx/speed,dy:s.vy/speed},profile:visual.profile,mechanic:s.mechanic,member:visual.member};
       }
     }
   }
@@ -480,7 +489,7 @@ function resetOrbital() {
 }
 
 function chargeOrbital(attacker, defender, direct, damage) {
-  if (orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
+  if (attacker.vehicleId || orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
   // Splash can upgrade to a direct hit, but additional pellets never award a second hit.
   const hit = direct ? 20 : 10;
   const improvement = Math.max(0, hit - orbitalAttack.hit);
@@ -494,7 +503,7 @@ function chargeOrbital(attacker, defender, direct, damage) {
 }
 
 function orbitalReady(unit) {
-  return unit?.hp > 0 && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
+  return unit?.hp > 0 && !unit.vehicleId && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
 }
 
 function orbitalDisplayPilot() {
@@ -633,6 +642,7 @@ function weaponMountOffline(unit, slot) {
 }
 
 function weaponAvailable(unit, slot) {
+  if (unit.vehicleId) return slot === 0;
   return slot === 0 || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
 }
 
@@ -641,7 +651,7 @@ function maxFiringPower(unit) {
 }
 
 function applyComponentDamage(unit, previousHP, x, y, direct) {
-  if (unit.hp <= 0 || unit.hp >= previousHP) return;
+  if (unit.vehicleId || unit.hp <= 0 || unit.hp >= previousHP) return;
   for (const [index, threshold] of systemThresholds.entries()) {
     const bit = 1 << index;
     if (unit.hp / unit.max > threshold || previousHP / unit.max <= threshold ||

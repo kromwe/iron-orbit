@@ -91,7 +91,7 @@ function validCheckpoint(state) {
     (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
     (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
-    (unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
+    ((unit.vehicleId && unit.ammo.length === 1) || unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
 }
 
 function restore() {
@@ -127,6 +127,7 @@ function applyCheckpoint({state, raw, error}) {
   if (campaign) campaign.combatProfile = battleProfile;
   // Older checkpoints may lack the fifth slot. Use its current starting capacity.
   for (const unit of units) {
+    if (typeof restoreGroundVehicle==='function' && restoreGroundVehicle(unit,battleProfile)) continue;
     const weapons = arsenal(unit);
     for (let slot = unit.ammo.length; slot < weapons.length; slot++) unit.ammo.push(weapons[slot][3]);
     for(let slot=1;slot<weapons.length;slot++)unit.ammo[slot]=clamp(Math.trunc(unit.ammo[slot]),0,effectiveAmmoCapacity(unit,slot));

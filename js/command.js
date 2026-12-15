@@ -5,6 +5,7 @@ let deploymentTimer = null;
 const commandBack = {
   commandMode:['commandHome','newSetup'],
   commandChassis:['commandMode'],
+  commandGroundVehicle:['commandMode'],
   commandSettings:['commandHome','settingsSetup']
 };
 
@@ -29,6 +30,10 @@ function showCommandScreen(screen, focus) {
       panel.querySelector('[data-command-mode="campaign"]').setAttribute('aria-pressed', 'true');
     }
   }
+  if (screen === 'commandGroundVehicle') {
+    for (const card of panel.querySelectorAll('[data-ground-vehicle]'))
+      card.setAttribute('aria-pressed', String(card.dataset.groundVehicle === $('groundVehicleSelect').value));
+  }
   const selected = panel.querySelector('[aria-pressed="true"]');
   const target = focus ? $(focus) : selected || panel.querySelector('button:not(:disabled), input');
   if (target && !target.disabled) target.focus({preventScroll:true});
@@ -36,7 +41,8 @@ function showCommandScreen(screen, focus) {
 
 function returnCommandScreen() {
   if (deploymentTimer !== null) return;
-  const previous = commandBack[commandScreen];
+  const previous = commandScreen === 'commandChassis' && $('mode').value === 'ground-test' ?
+    ['commandGroundVehicle'] : commandBack[commandScreen];
   if (previous) showCommandScreen(...previous);
 }
 
@@ -203,10 +209,15 @@ function bindCommandInterface() {
       };
     }
   };
-  choose(document.querySelectorAll('[data-command-mode]'),'commandMode','mode',() => {
+  const openHangar = () => {
     refreshHangar();
     showCommandScreen('commandChassis','new');
+  };
+  choose(document.querySelectorAll('[data-command-mode]'),'commandMode','mode',() => {
+    if ($('mode').value === 'ground-test') showCommandScreen('commandGroundVehicle');
+    else openHangar();
   });
+  choose(document.querySelectorAll('[data-ground-vehicle]'),'groundVehicle','groundVehicleSelect',openHangar);
   const deployButton = $('new');
   const deploy = deployButton.onclick;
   if (deploy) {
