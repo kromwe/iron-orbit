@@ -935,6 +935,10 @@ async function exerciseJackal(page) {
       if(index)await page.waitForFunction(()=>units[1].jackalAltitude>50);
       await page.screenshot({path:path.join(output,'jackal-movement-'+view.width+'.png')});
       await page.waitForFunction(()=>turn===0&&!busy);
+      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===0);
+      assert.equal(await page.evaluate(()=>units[0].angle),8);
+      await page.evaluate(()=>adjustAim('angle',18));
+      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===18);
     }finally{await page.evaluate(()=>{beginJackalTurn=window.originalJackalTurn;});}
   }
   const airborne=await page.evaluate(()=>{

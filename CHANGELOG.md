@@ -1,6 +1,7 @@
 ## v2.17.1.1 · BUILD 0121
 
 - Ground vehicles approach at individually sampled speeds between 75% and 100% of the existing pace. Wheel rotation follows distance travelled, and the atmospheric briefing waits for all vehicles and stabilizers to finish.
+- Mech weapons return to neutral after the final projectile launches. Aiming eases the visual barrel back to the selected elevation while retaining the firing solution.
 
 ## v2.17.1 · BUILD 0120
 

@@ -204,6 +204,7 @@ function readouts() {
 function adjustAim(id, value) {
   if (!inMatch || paused || busy || windWarning || over || units[turn].ai || $(id).disabled) return;
   const unit = units[turn];
+  const from=visualWeaponElevation(unit,aimFacing(unit,unit.angle));
   if (id === 'angle') {
     setAimAngle(unit, value);
   } else {
@@ -211,6 +212,7 @@ function adjustAim(id, value) {
       clamp(value, minimumFiringPower, maxFiringPower(unit));
     if (!parkedAim(unit)) setAimAngle(unit, unit.angle);
   }
+  aimMechWeapon(unit,from);
   $('angle').min = parkedAim(unit) ? 0 : aimRange(unit)[0];
   $('angle').value = unit.angle;
   $('power').value = unit.power;

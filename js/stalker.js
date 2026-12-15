@@ -315,8 +315,7 @@ function drawStalker(unit) {
   const lost=stalkerArmLost(unit);
   if(lost&&visual.arm===undefined)visual.arm={tick:mechVisualTick,altitude:unit.stalkerAltitude||0};
   const recoil=firingVisual?.unit===unit&&!reduced?8*Math.sin(Math.PI*clamp(firingVisual.age/14,0,1)):0;
-  const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
-  const angle=aiming?aiming.from+(unit.angle-aiming.from)*(aiming.age/aiming.duration)**2:unit.angle;
+  const angle=mechWeaponVisualAngle(unit,facing);
   const pose=stalkerAimPose(angle,facing);
   const landing=mechVisualTick-(visual.landing??-100);
   const crouch=reduced?0:motion?.phase==='jump'&&q<.18?16*Math.sin(Math.PI*q/.18):

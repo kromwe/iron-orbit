@@ -7,6 +7,7 @@ let mechReactions = new WeakMap();
 let tacticalReadouts = new WeakMap();
 
 function resetMechVisuals() {
+  resetMechWeaponPoses();
   if(typeof resetJackalVisuals==='function')resetJackalVisuals();
   if(typeof resetStalkerVisuals==='function')resetStalkerVisuals();
   mechVisualTick = 0;

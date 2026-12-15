@@ -204,14 +204,16 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   const attack = chooseBallisticAttack({unit:u, living, enemies, profile, min, max, powerLimit,
     weapons:arsenal(u), bodies:collisionBodies(), terrainTop:Math.min(...terrain)});
   const error = profile.error * (systemOffline(u, 'targeting') ? 1.35 : 1);
-  const previousAngle = u.vehicleId ? groundVehicleGunAngle(u,windMotionReduced()) : u.angle;
+  const previous = u.vehicleId ? groundVehicleGunAngle(u,windMotionReduced()) :
+    visualWeaponElevation(u,aimFacing(u,u.angle));
   setAimAngle(u, attack.angle + rnd(-error, error), [min, max]);
   u.power = clamp(attack.power + rnd(-error, error), 5, powerLimit);
   aiLastAim.set(u, {target: attack.target, angle: u.angle, power: u.power, wind});
   if (animate && !windMotionReduced()) {
     // The shot uses the committed solution. Only the drawn barrel interpolates.
     const [lower, upper] = u.facing > 0 ? [0, 90] : [90, 180];
-    enemyAim = {unit:u, slot:attack.slot, from:clamp(previousAngle, lower, upper), age:0, duration:u.vehicleId ? groundVehicleAimTicks : Math.round(enemyAimTicks / correction)};
+    const from=u.vehicleId||u.facing>0?previous:180-previous;
+    enemyAim = {unit:u, slot:attack.slot, from:clamp(from, lower, upper), age:0, duration:u.vehicleId ? groundVehicleAimTicks : Math.round(enemyAimTicks / correction)};
     busy = true;
     sync();
   } else fire(attack.slot);

@@ -21,6 +21,7 @@ jobs:
           sha256sum -c docs/design/phase-3/GROUND-SHA256SUMS
           sha256sum -c docs/design/phase-3/AIRCRAFT-SHA256SUMS
           node tools/dev.cjs hashes
+          node tests/mech-weapon-visuals.cjs
           node tests/jackal.cjs
           node tests/stalker.cjs
           node tests/aircraft.cjs

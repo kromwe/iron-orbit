@@ -262,9 +262,9 @@ function mech(unit, index, battle = false) {
   const hitAge = reaction ? mechVisualTick - reaction.start : Infinity;
   const collapse = level === 5 && hitAge < 18 ? hitAge / 18 : null;
   const pose = moving && typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
-  const aimProgress = pose ? (pose.age / pose.duration) ** 2 * (3 - 2 * pose.age / pose.duration) : 1;
-  const angle = pose ? pose.from + (unit.angle - pose.from) * aimProgress : unit.angle;
-  const mountPoint = mount(unit, angle, aimFacing(unit, unit.angle));
+  const visualFacing=aimFacing(unit,unit.angle);
+  const angle=battle?mechWeaponVisualAngle(unit,visualFacing):unit.angle;
+  const mountPoint=mount(unit,angle,visualFacing);
   const scale = battle ? mechScale(unit) : 1;
   const y = ground(unit.x);
   const {width,height} = level === 5 ? wreckSpriteSize(unit,wreck.image) :
@@ -309,7 +309,7 @@ function mech(unit, index, battle = false) {
   if (level !== 5) {
     mountPoint.x += response - facing * recoil * .18 - Math.cos(mountPoint.r) * recoil;
     mountPoint.y += Math.sin(mountPoint.r) * recoil;
-    mountPoint.r += idle * .012;
+    if(!mechWeaponPoses.has(unit))mountPoint.r += idle * .012;
     drawChassisWeapon(weapon.image, art, mountPoint);
     if (visual && visual.age < 16) drawWeaponDischarge(visual);
   }
