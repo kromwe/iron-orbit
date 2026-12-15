@@ -813,22 +813,24 @@ function syncOrbitalTacticalMap() {
 
   const fortress = typeof missionState !== 'undefined' && missionState;
   const mechs = (fortress ? units.filter((_,index)=>index!==1) : units).filter(unit => unit.hp > 0);
+  const aircraft=typeof aircraftCollisionBody==='function'?aircraftCollisionBody()?.unit:null;
+  if(aircraft)mechs.push(aircraft);
   const structures = fortress ? fortressStructures() : [];
   const contactKey = JSON.stringify([
-    mechs.map(unit => [unit.x,unit.t,unit === units[turn]]),
+    mechs.map(unit => [unit.x,unit.y,unit.t,unit.aircraftId,orbitalFriendly(units[turn],unit)]),
     structures.map(part => [part.id,fortressHP(part.id) > 0])
   ]);
   if (orbitalMapContacts !== contactKey) {
     const icons = [];
     for (const unit of mechs) {
-      const size = 13 * mechScale(unit);
+      const size = unit.aircraftId?13:13*mechScale(unit);
       const icon = document.createElementNS(orbitalMapSVG,'use');
       icon.setAttribute('href','#orbitalMechMarker');
-      icon.setAttribute('class',unit === units[turn] ? 'friendly' : 'hostile');
+      icon.setAttribute('class',orbitalFriendly(units[turn],unit) ? 'friendly' : 'hostile');
       icon.setAttribute('width',size);
       icon.setAttribute('height',size*19/16);
       icon.setAttribute('x',orbitalMapX(unit.x)-size/2);
-      icon.setAttribute('y',orbitalMapY(ground(unit.x))-size*19/16);
+      icon.setAttribute('y',orbitalMapY(unit.aircraftId?unit.y:ground(unit.x))-size*19/16);
       icons.push(icon);
     }
     for (const part of structures) {

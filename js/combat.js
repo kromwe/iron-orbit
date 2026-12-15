@@ -253,6 +253,11 @@ function shieldAdjustedDamage(unit, damage, x, y, attacker) {
     if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
   }
   shieldVisuals.set(unit,state);
+  return damageAfterShield(damage,absorption,attacker);
+}
+
+function damageAfterShield(damage,absorption,attacker) {
+  if(!absorption)return damage;
   const remaining=damage*(1-absorption);
   return Math.max(0,attacker?.vehicleId?roundVehicleDamage(remaining):Math.round(remaining));
 }
@@ -465,7 +470,7 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
     r, dir, turret, len:((turret ? 24 : 25) + 2) * scale - 2};
 }
 
-const orbital = {radius: 76, core: 14, authorization: 42, impactVisual: 108, finish: 240};
+const orbital = {radius: 95, core: 17.5, authorization: 42, impactVisual: 108, finish: 240};
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
 let orbitalAttack, orbitalAim = null, orbitalBeam = null;
 
@@ -554,27 +559,43 @@ function launchOrbital(x) {
   return true;
 }
 
-function orbitalDamageAt(unit, x, attacker) {
-  const cap = battleProfile === 'standard' ? 170 : 90;
-  const falloff = clamp((orbital.radius - Math.abs(unit.x - x)) / (orbital.radius - orbital.core), 0, 1);
-  const baseHealth = unit.ai && campaignOpeningRelief() ? chassisMaxHealth(unit.t, battleProfile) : unit.max;
-  return campaignEnemyDamage(attacker, Math.round(Math.min(cap, baseHealth * .48) * falloff));
+function orbitalBodyIntersects(body,x) {
+  return collisionBodyIntersectsBand(body,x-orbital.radius,x+orbital.radius);
 }
 
-function orbitalMechHit(unit, x, attacker) {
-  return unit.hp <= 0 ? 0 : Math.min(unit.hp, orbitalDamageAt(unit, x, attacker));
+function orbitalFalloff(distance) {
+  return clamp((orbital.radius-distance)/(orbital.radius-orbital.core),0,1);
+}
+
+function orbitalDamageAt(unit,x,attacker) {
+  const cap=battleProfile==='standard'?170:90;
+  const baseHealth=unit.ai&&!unit.aircraftId&&campaignOpeningRelief() ?
+    chassisMaxHealth(unit.t,battleProfile) : unit.max;
+  // Preserve centre-based falloff and allow one point for a grazing hull.
+  const raw=Math.max(1,Math.round(Math.min(cap,baseHealth*.48)*orbitalFalloff(Math.abs(unit.x-x))));
+  return Math.min(unit.hp,campaignEnemyDamage(attacker,raw));
+}
+
+function orbitalFriendly(attacker,unit) {
+  return unit===attacker||(typeof combatHostile==='function'&&!combatHostile(attacker,unit));
+}
+
+function orbitalUnitContacts(x,attacker) {
+  return collisionBodies().flatMap(body=>{
+    const {unit}=body;
+    if(!unit||!orbitalBodyIntersects(body,x))return [];
+    const raw=orbitalDamageAt(unit,x,attacker);
+    return [{unit,raw,damage:damageAfterShield(raw,shieldAbsorption(unit),attacker)}];
+  });
 }
 
 function analyzeOrbitalTarget(x, attacker = units[turn]) {
-  const fortress = typeof missionState !== 'undefined' && missionState;
-  const friendly = [], hostile = [];
-  for (let index = 0; index < (fortress ? 1 : units.length); index++) {
-    const unit = units[index];
-    const damage = orbitalMechHit(unit, x, attacker);
-    if (damage <= 0) continue;
-    (unit === attacker ? friendly : hostile).push({unit, index, damage});
+  const friendly=[],hostile=[];
+  for(const contact of orbitalUnitContacts(x,attacker)){
+    (orbitalFriendly(attacker,contact.unit)?friendly:hostile).push(contact);
   }
-  return {friendly, hostile, structures:fortress ? fortressOrbitalContacts(x) : []};
+  const fortress=typeof missionState!=='undefined'&&missionState;
+  return {friendly,hostile,structures:fortress ? fortressOrbitalContacts(x) : []};
 }
 
 function tickOrbital() {
@@ -585,10 +606,15 @@ function tickOrbital() {
   if (beam.age === orbital.impactVisual) {
     const attacker = units[turn];
     const fortress = typeof missionState !== 'undefined' && missionState;
-    let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
-    for (const unit of fortress ? units.filter((_,index)=>index!==1) : units) {
-      const damage = shieldAdjustedDamage(unit, orbitalMechHit(unit, beam.x, attacker), beam.x, beam.y, attacker);
-      if (damage <= 0) continue;
+    const contacts=orbitalUnitContacts(beam.x,attacker);
+    let total=fortress ? fortressOrbitalDamage(attacker,beam.x) : 0;
+    for(const {unit,raw} of contacts){
+      const damage=shieldAdjustedDamage(unit,raw,beam.x,beam.y,attacker);
+      if(damage<=0)continue;
+      if(unit.aircraftId){
+        total+=applyAircraftDamage(attacker,unit,damage,true);
+        continue;
+      }
       const priorHP = unit.hp;
       applyMechHitPoints(unit, damage);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);

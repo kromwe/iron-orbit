@@ -36,6 +36,7 @@ const groundArrivalTravel = 135;
 const groundArrivalTicks = groundArrivalTravel + 38;
 let groundArrival = groundArrivalTicks;
 let groundVehicleRoster = [];
+let groundArrivalOrigins = new WeakMap();
 let groundDeaths = new WeakMap();
 let groundGunPoses = new WeakMap();
 
@@ -79,7 +80,8 @@ function restoreGroundVehicle(unit, profile) {
 }
 
 function combatUnitName(unit) {
-  return groundVehicle(unit) ? phase3Forces.enemyUnit(unit.vehicleId).name : types[unit.t][0];
+  const id=unit.vehicleId??unit.aircraftId;
+  return id ? phase3Forces.enemyUnit(id).name : types[unit.t][0];
 }
 
 function combatHostile(one,two) {
@@ -100,17 +102,40 @@ function configureGroundOpponent(unit,id) {
   return unit;
 }
 
-function setupGroundOpponents(mode, round, roster, selection = 'scouter', random = Math.random) {
-  if(mode!=='ground-test'&&(mode!=='arcade'||round<2||random()>=.5))return false;
-  const test=mode==='ground-test';
-  const id=test?selection:groundVehicleIds[Math.floor(random()*groundVehicleIds.length)];
-  const enemy=test?roster[1]:{ai:true,angle:135,power:65,credits:100};
-  if(!groundVehicle({vehicleId:id})||!enemy)return false;
-  // The artwork has Crimson markings baked in. Formation mechs use the same team.
+function groundSupportTier(battle,fortress=false) {
+  if(fortress||battle>=8)return {minimum:2,maximum:4,types:4};
+  if(battle>=6)return {minimum:2,maximum:3,types:4};
+  if(battle>=3)return {minimum:1,maximum:3,types:3};
+  return {minimum:1,maximum:2,types:2};
+}
+
+function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.random,fortress=false) {
+  if(mode==='ground-test'){
+    if(!groundVehicle({vehicleId:selection})||!roster[1])return false;
+    configureGroundOpponent(roster[1],selection);
+    return true;
+  }
+  if(mode!=='campaign'&&mode!=='arcade'&&mode!=='fortress')return false;
+  const {minimum,maximum,types}=groundSupportTier(round,fortress||mode==='fortress');
+  const count=minimum+Math.floor(random()*(maximum-minimum+1));
   for(const pilot of roster.slice(1))pilot.factionId='crimson-dominion';
-  configureGroundOpponent(enemy,id);
-  if(!test)roster.push(enemy);
+  for(let index=0;index<count;index++){
+    const id=groundVehicleIds[Math.floor(random()*types)];
+    roster.push(configureGroundOpponent({ai:true,angle:135,power:65,credits:100},id));
+  }
   return true;
+}
+
+function groundVehicleArrivalOrigin(unit,roster) {
+  const direction=unit.x<roster[0].x?-1:1;
+  let clearance=direction>0?(typeof missionState!=='undefined'&&missionState ?
+    missionDefinition().layout.platformStart-2:W-1)-unit.x:unit.x;
+  for(const neighbor of roster){
+    if((neighbor.x-unit.x)*direction<=0||(typeof missionState!=='undefined'&&missionState&&neighbor===roster[1]))continue;
+    clearance=Math.min(clearance,Math.abs(neighbor.x-unit.x)-deploymentFooting(neighbor)-2);
+  }
+  const travel=Math.max(0,Math.min(96,clearance-deploymentFooting(unit)));
+  return unit.x+direction*travel;
 }
 
 function groundVehicleBody(unit) {
@@ -152,8 +177,10 @@ function prepareGroundVehicles(roster, restored = false) {
   groundDeaths=new WeakMap();
   groundGunPoses=new WeakMap();
   groundVehicleRoster=roster.filter(unit=>groundVehicle(unit));
+  groundArrivalOrigins=new WeakMap();
   groundArrival=!restored&&groundVehicleRoster.length ? 0 : groundArrivalTicks;
   for(const unit of groundVehicleRoster){
+    groundArrivalOrigins.set(unit,restored?unit.x:groundVehicleArrivalOrigin(unit,roster));
     const data=groundVehicle(unit);
     const parts=[data.base,...data.extra,...data.wheels.map((_,i)=>'wheel'+i)];
     if(unit.vehicleId!=='barrage')parts.push('wreck');
@@ -239,16 +266,8 @@ function drawGroundVehicle(ctx,unit) {
   const reduced=windMotionReduced();
   const drive=reduced?1:clamp(groundArrival/groundArrivalTravel,0,1);
   const ease=drive*drive*(3-2*drive);
-  // Launch from offset seats on the faction side. Combat positions remain fixed.
-  let edge=typeof missionState!=='undefined'&&missionState ? missionDefinition().layout.platformStart-8 : W;
-  if(drive<1){
-    for(const next of groundVehicleRoster){
-      if(next.x<=unit.x)continue;
-      const spec=groundVehicle(next);
-      edge=Math.min(edge,next.x-spec.width*spec.scale/2-6);
-    }
-  }
-  const offset=Math.max(0,Math.min(96,edge-data.width*data.scale/2-unit.x)), x=unit.x+offset*(1-ease);
+  const origin=groundArrivalOrigins.get(unit)??unit.x;
+  const x=unit.x+(origin-unit.x)*(1-ease);
   let y=ground(x), slope=0;
   if(drive<1){
     const foot=data.width*data.scale*.50;
@@ -291,7 +310,7 @@ function drawGroundVehicle(ctx,unit) {
     const factor=data.wheelScale||1;
     data.wheels.forEach(([wx,wy,r],i)=>{
       ctx.save();ctx.translate(wx*factor,wy*factor);
-      ctx.rotate(-facing*offset*ease/(r*factor*size*scale));
+      ctx.rotate(facing*(x-origin)/(r*factor*size*scale));
       draw(image('wheel'+i),-r*factor,-r*factor,2*r*factor,2*r*factor);ctx.restore();
     });
     ctx.restore();

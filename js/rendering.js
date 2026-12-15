@@ -162,44 +162,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.16.4.1',
-    weapon: './assets/images/vanguard-weapon.png?v=2.16.4.1',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.16.4.1',
+    body: './assets/images/vanguard-body.png?v=2.16.4.2',
+    weapon: './assets/images/vanguard-weapon.png?v=2.16.4.2',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.16.4.2',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.16.4.1',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.16.4.1',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.16.4.1',
+    body: './assets/images/chassis/marauder-body.png?v=2.16.4.2',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.16.4.2',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.16.4.2',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.16.4.1',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.16.4.1',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.16.4.1',
+    body: './assets/images/chassis/titan-body.png?v=2.16.4.2',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.16.4.2',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.16.4.2',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.16.4.1',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.16.4.1',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.16.4.1',
+    body: './assets/images/chassis/longbow-body.png?v=2.16.4.2',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.16.4.2',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.16.4.2',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.16.4.1',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.16.4.1',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.16.4.1',
+    body: './assets/images/chassis/phantom-body.png?v=2.16.4.2',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.16.4.2',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.16.4.2',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.16.4.1',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.16.4.1',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.16.4.1',
+    body: './assets/images/chassis/behemoth-body.png?v=2.16.4.2',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.16.4.2',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.16.4.2',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -224,10 +224,10 @@ function drawChassisWeapon(image, art, m) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.16.4.1', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.16.4.1', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.16.4.1', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.16.4.1', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.16.4.2', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.16.4.2', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.16.4.2', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.16.4.2', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -716,9 +716,10 @@ function drawPlayerEnergyShield(unit) {
 function drawPlayerShieldStatus(unit) {
   const absorption=shieldAbsorption(unit);
   if(!absorption||unit.hp<=0)return;
-  const {x,y}=tacticalLabelPosition(unit.x,ground(unit.x)-116*mechScale(unit),95,18,true);
+  const {x,y,opacity}=tacticalLabelPosition(unit.x,ground(unit.x)-116*mechScale(unit),95,18,true);
   const cyan=absorption>.5?'#8cecff':absorption>.25?'#6dcaff':'#8baaf5';
   g.save();
+  g.globalAlpha*=opacity;
   poly([[x,y+5],[x+5,y],[x+95,y],[x+95,y+13],[x+90,y+18],[x,y+18]],'#091928e8',cyan);
   g.fillStyle=cyan;
   g.font='bold 10px monospace';
@@ -820,15 +821,19 @@ function drawPreviousSalvo(unit) {
 
 const tacticalLabelBounds = [];
 const tacticalMechBounds = [];
+let tacticalAircraftClearance;
 
 function prepareTacticalLabels(visibleUnits) {
   tacticalLabelBounds.length = 0;
   tacticalMechBounds.length = 0;
+  tacticalAircraftClearance=typeof aircraftPanelClearance==='function'?aircraftPanelClearance():null;
   for (const unit of visibleUnits) {
     if (unit.hp <= 0) continue;
-    const scale = mechScale(unit);
-    const width = mechSpriteWidths[unit.t]*scale;
-    tacticalMechBounds.push({x:unit.x-width/2,y:ground(unit.x)-mechSpriteHeight*scale,width,height:mechSpriteHeight*scale});
+    const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
+    const scale=vehicle?.scale??mechScale(unit);
+    const width=(vehicle?.width??mechSpriteWidths[unit.t])*scale;
+    const height=(vehicle?.height??mechSpriteHeight)*scale;
+    tacticalMechBounds.push({x:unit.x-width/2,y:ground(unit.x)-height,width,height});
   }
 }
 const tacticalLabelFont = 'bold 11px monospace';
@@ -855,7 +860,7 @@ function tacticalMeterRatio(state, ratio, reduced) {
   return current;
 }
 
-function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMechs) {
+function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMechs, owner) {
   const floor = tacticalHUD.top + tacticalHUD.height + 4;
   const ceiling = H - height - 5;
   const centered = clamp(anchor - width / 2,4,W-width-4);
@@ -863,18 +868,34 @@ function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMech
   const step = height+7;
   const fits = (x,y,other) => x+width+3 <= other.x || other.x+other.width+3 <= x ||
     y+height+7 <= other.y || other.y+other.height+7 <= y;
+  const parked=tacticalAircraftClearance?.parked;
+  const clearsAircraft=(x,y)=>!parked||!aircraftVisualOverlap({x,y,width,height:height+4},parked,5);
   const clear = (x,y) => tacticalLabelBounds.every(other => fits(x,y,other)) &&
-    (!avoidMechs || tacticalMechBounds.every(other => fits(x,y,other)));
+    (!avoidMechs || tacticalMechBounds.every(other => fits(x,y,other)))&&clearsAircraft(x,y);
   const reserve = (x,y) => {
-    const box = {x,y,width,height};
+    const box={x,y,width,height,owner,opacity:1};
+    if(!clearsAircraft(x,y))box.opacity=.18;
+    for(const body of tacticalAircraftClearance?.moving??[]){
+      const proximity=Math.min(x+width-body.x,body.x+body.width-x,
+        y+box.height+4-body.y,body.y+body.height-y);
+      box.opacity=Math.min(box.opacity,1-.82*clamp((proximity+8)/8,0,1));
+    }
     tacticalLabelBounds.push(box);
     return box;
   };
-  const positions = avoidMechs ? [centered,clamp(anchor-width-14,4,W-width-4),clamp(anchor+14,4,W-width-4)] : [centered];
+  const positions = (avoidMechs||tacticalAircraftClearance?.parked) ? [centered,clamp(anchor-width-14,4,W-width-4),clamp(anchor+14,4,W-width-4)] : [centered];
   for (const x of positions) {
     for (let y=ideal;y>=floor;y-=step) if (clear(x,y)) return reserve(x,y);
     if (clear(x,floor)) return reserve(x,floor);
     for (let y=ideal+step;y<=ceiling;y+=step) if (clear(x,y)) return reserve(x,y);
+  }
+  if(!clearsAircraft(centered,ideal)){
+    for(let x=4;x<=W-width-4;x+=Math.max(8,Math.floor(width/2))){
+      for(let y=floor;y<=ceiling;y+=step)if(clear(x,y))return reserve(x,y);
+    }
+    const left=clamp(parked.x-width-6,4,W-width-4);
+    const right=clamp(parked.x+parked.width+6,4,W-width-4);
+    for(const x of [left,right])if(clearsAircraft(x,ideal))return reserve(x,ideal);
   }
   return reserve(centered,ideal);
 }
@@ -901,7 +922,8 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     state.width = Math.ceil(Math.max(details, g.measureText(heading).width)) + 20;
   }
   const height = identity ? mechLabelHeight : tacticalLabelHeight;
-  const {x,y,width} = tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity);
+  const {x,y,width,opacity}=tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity,key);
+  g.globalAlpha*=opacity;
   const right = x+width, bottom = y+height, center = x+width/2;
   const pointer = clamp(anchor,x+9,right-9);
   const hostile = identity === 'HOSTILE';
@@ -1752,11 +1774,20 @@ function drawOrbitalColumn(x,y,age,phase,reduced) {
   const impact = age - orbital.impactVisual;
   const fade = impact < 0 ? Math.min(.74,(age-orbital.authorization+3)/16) : (189-age)/81;
   const peak = impact < 0 ? .62 : 1;
-  const width = (24 + Math.sin(phase*.21)*4) * peak;
+  const width = (24 + Math.sin(phase*.21)*4) * peak * orbital.radius/76;
+  const left=Math.max(0,x-orbital.radius),right=Math.min(W-1,x+orbital.radius);
   g.save();
+  g.beginPath();
+  g.moveTo(left,0);
+  g.lineTo(right,0);
+  g.lineTo(right,ground(right)+4);
+  for(let column=Math.floor(right);column>left;column-=3)g.lineTo(column,ground(column)+4);
+  g.lineTo(left,ground(left)+4);
+  g.closePath();
+  g.clip();
   g.globalCompositeOperation = 'screen';
   g.globalAlpha = fade * (reduced ? .68 : .94);
-  g.drawImage(orbitalSpectrum(),x-width*2.8,0,width*5.6,y+4);
+  g.drawImage(orbitalSpectrum(),x-orbital.radius,0,orbital.radius*2,H);
   g.translate(x,0);
   g.scale(width,1);
   g.save();

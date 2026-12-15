@@ -5,15 +5,6 @@ function campaignFortressChapter(length=8) {
   return Math.min(10,length-1);
 }
 
-function campaignCombinedArms(chapter,length=8,fortress=false) {
-  const late=Math.min(8,length-1);
-  const aircraft=chapter<3?[]:chapter<6?['talon','viper']:
-    chapter<late?['talon','viper','wraith']:['talon','viper','wraith','harbinger'];
-  const vehicles=fortress?['rampart']:chapter>=late?['thunderbolt','barrage']:
-    chapter>=6?['thunderbolt']:chapter>=5?['barrage']:chapter>=3?['rampart']:['scouter'];
-  return {aircraft,vehicles};
-}
-
 let campaign=null;const pick=a=>a[Math.floor(Math.random()*a.length)];
 function newCampaign(){$('diff').value=normalDifficulty;campaign={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,openingBalance:true,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
 function campaignMissionWorld(index) {

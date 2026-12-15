@@ -46,6 +46,19 @@ function collisionBodies() {
   return bodies;
 }
 
+function collisionBodyIntersectsBand(body,left,right) {
+  const scale=body.facing*(body.scale||1);
+  return (body.pieces||mechHitPieces[body.type]).some(polygon=>{
+    let min=Infinity,max=-Infinity;
+    for(const [x] of polygon){
+      const worldX=body.x+x*scale;
+      min=Math.min(min,worldX);
+      max=Math.max(max,worldX);
+    }
+    return min<=right&&max>=left;
+  });
+}
+
 function segmentBoxTime(x, y, dx, dy, left, top, right, bottom, limit) {
   let enter = 0, exit = limit;
   if (!dx) {

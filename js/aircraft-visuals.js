@@ -54,9 +54,9 @@ function drawAircraftBody(id,x,y,pitch,facing,ticks=-1) {
 
 function drawViperRotors([x,y], phase, speed, reduced) {
   const rotor=combatAircraftImage('viper-rotor');
-  const radius=480, bladeHeight=66;
+  const radius=viperRotorRadius, bladeHeight=viperRotorBladeHeight;
   // Paint the lower assembly first. Offset the phases so both blade profiles stay readable.
-  for(const [index,offset] of [[1,55],[0,0]]){
+  for(const [index,offset] of [[1,viperRotorSeparation],[0,0]]){
     const direction=index?-1:1;
     const angle=index*.82+phase*.50*speed*direction;
     g.save();
@@ -176,14 +176,30 @@ function drawCombatAircraft() {
   drawAircraftAttack(aircraftAction);
 }
 
+function aircraftPanelClearance() {
+  const moving=[];
+  let parked=null;
+  const unit=aircraftSupport.active;
+  if(unit){
+    const box=aircraftVisualBounds(combatAircraft[unit.aircraftId],unit.x,unit.y,unit.pitch);
+    if(aircraftEvasion||(aircraftAction&&aircraftAction.phase!=='attack'))moving.push(box);
+    else parked=box;
+  }
+  for(const wreck of aircraftSupport.wrecks){
+    const spec=combatAircraft[wreck.aircraftId];
+    if(wreck.ticks>=spec.crash[0])continue;
+    const [x,y,bank]=aircraftCrashPose(wreck,wreck.ticks,ground(wreck.x)-aircraftHeight(spec)*.32);
+    moving.push(aircraftVisualBounds(spec,x,y,bank));
+  }
+  return {moving,parked};
+}
+
 function drawCombatAircraftStatus() {
   const unit=aircraftSupport.active;
-  if(!unit||unit.x<0||unit.x>=W||aircraftAction) return;
-  const spec=combatAircraft[unit.aircraftId];
-  const hullTop=unit.y-aircraftHeight(spec)*.54;
-  const panelAbove=hullTop-7-mechLabelHeight>=aircraftHudBottom()+4;
-  const panelBottom=panelAbove?hullTop-7:unit.y+aircraftHeight(spec)*.54+8+mechLabelHeight;
-  tacticalMechBounds.push({x:unit.x-spec.width*.5,y:hullTop,width:spec.width,height:aircraftHeight(spec)*1.08});
+  if(!unit||unit.x<0||unit.x>=W||aircraftAction||aircraftEvasion)return;
+  const box=aircraftVisualBounds(combatAircraft[unit.aircraftId],unit.x,unit.y,unit.pitch);
+  const panelAbove=box.y-7-mechLabelHeight>=aircraftHudBottom()+4;
+  const panelBottom=panelAbove?box.y-7:box.y+box.height+8+mechLabelHeight;
   drawTacticalLabel(unit,unit.x,panelBottom,
     phase3Forces.enemyUnit(unit.aircraftId).name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

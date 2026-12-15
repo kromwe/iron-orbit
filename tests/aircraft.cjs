@@ -11,7 +11,7 @@ run(`
 const W=1100,H=510;
 let terrain=Array(W).fill(408),biome='Highlands',round=4,combatRound=1,mode='aircraft-test',turn=1;
 let wind=0,gravity=biomeGravity(biome),units=[],reduced=false,paused=false,busy=false,over=false,notice='',finishCalls=0;
-const effects=[],damageLabels=[],notices=[];
+const effects=[],damageLabels=[],notices=[],tacticalLabelBounds=[];
 const queueTacticalInfo=title=>notices.push(title);
 let selected='talon';
 const $=()=>({value:selected});
@@ -118,7 +118,7 @@ for(let i=0;i<route.length;i++){
   assert.ok(route[i]<=aircraftClearanceCeiling(x,spec,[obstacle])+1e-8);
   if(i)assert.ok(Math.abs(route[i]-route[i-1])<=1.45);
 }
-mode='arcade';battleProfile='standard';combatRound=1;resetAircraftSupport();
+mode='arcade';round=4;battleProfile='standard';combatRound=1;resetAircraftSupport();
 units=[make(110),make(900,true)];
 assert.equal(beginAircraftTurn(()=>{throw Error('round one must not roll');}),false);
 combatRound=2;
@@ -263,24 +263,76 @@ for (let fixture=1;fixture<=32;fixture++){
   }
 }
 assert.deepEqual(unsafe,[],'all four aircraft have safe routes through the first three turns over 32 seeded deployments');
+terrain=Array(W).fill(400);units=[make(110),make(730,true)];
+const visibilityViper=spawnCombatAircraft('viper',battleProfile,W);
+const viperSpec=combatAircraft.viper;
+const viperBounds=aircraftVisualBounds(viperSpec,510,180);
+assert.ok(viperBounds.x<510-viperSpec.width/2);
+assert.ok(viperBounds.width>viperSpec.width);
+const rotorOnly={x:viperBounds.x-3,y:viperBounds.y+10,width:6,height:8};
+assert.equal(aircraftCanStop(viperSpec,510,180,[rotorOnly]),false);
+assert.equal(aircraftCanStop(viperSpec,510,180,[{...rotorOnly,x:rotorOnly.x-14}]),true);
+assert.equal(aircraftCanStop(viperSpec,510,aircraftMinimumCenter(viperSpec)-1,[]),false);
+const fortressSprite={structure:{id:'radar'},x:585,y:260,width:96,height:120};
+assert.equal(aircraftCanStop(viperSpec,510,180,aircraftStopObstacles(visibilityViper,[fortressSprite])),false);
+
+
+const incoming=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
+const blockedPanel={x:incoming.to-34,y:incoming.route.at(-1)-18,width:68,height:36,owner:units[1]};
+tacticalLabelBounds.push(blockedPanel);
+const arrival=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
+assert.ok(arrival&&aircraftCanStop(viperSpec,arrival.to,arrival.route.at(-1),[blockedPanel]));
+assert.notDeepEqual([arrival.to,arrival.route.at(-1)],[incoming.to,incoming.route.at(-1)]);
+tacticalLabelBounds.length=0;
+
+Object.assign(visibilityViper,{x:510,y:190,legs:2});
+const obstacles=collisionBodies().filter(body=>!body.unit?.aircraftId);
+const dodgeBefore=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
+const dodgePanel={x:dodgeBefore.x+45,y:dodgeBefore.y-18,width:64,height:36,owner:units[1]};
+tacticalLabelBounds.push(dodgePanel);
+const dodgeAfter=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
+assert.ok(dodgeAfter&&aircraftCanStop(viperSpec,dodgeAfter.x,dodgeAfter.y,[dodgePanel]));
+assert.notDeepEqual(dodgeAfter,dodgeBefore);
+tacticalLabelBounds.length=0;
 const crimson='crimson-dominion';
 for(const [roll,id] of [[0,'viper'],[.4999,'viper'],[.5,'talon'],[.7499,'talon'],
   [.75,'wraith'],[.8999,'wraith'],[.9,'harbinger'],[.999,'harbinger']]){
   assert.equal(selectAircraftSupport(combatAircraftIds,crimson,()=>roll),id);
 }
-const openingAir=campaignCombinedArms(3,8).aircraft;
+const openingAir=encounterAircraftPool(3);
 assert.equal(selectAircraftSupport(openingAir,crimson,()=>.66),'viper');
 assert.equal(selectAircraftSupport(openingAir,crimson,()=>.67),'talon');
 assert.equal(selectAircraftSupport(['wraith'],crimson,()=>.9),'wraith');
 assert.equal(selectAircraftSupport(combatAircraftIds,'missing-faction',()=>{throw Error('no eligible aircraft');}),null);
 assert.equal(selectAircraftSupport([],crimson,()=>{throw Error('no eligible aircraft');}),null);
-assert.deepEqual(campaignCombinedArms(1,8).vehicles,['scouter']);
-assert.deepEqual(campaignCombinedArms(3,8),{vehicles:['rampart'],aircraft:['talon','viper']});
-assert.deepEqual(campaignCombinedArms(5,8),{vehicles:['barrage'],aircraft:['talon','viper']});
-assert.deepEqual(campaignCombinedArms(6,8),{vehicles:['thunderbolt'],aircraft:['talon','viper','wraith']});
-assert.deepEqual(campaignCombinedArms(7,8,true),{vehicles:['rampart'],aircraft:['talon','viper','wraith','harbinger']});
-assert.deepEqual(campaignCombinedArms(8,8).vehicles,['thunderbolt','barrage']);
 for(let length=8;length<=12;length++)assert.ok(campaignFortressChapter(length)<length);
+biome='Highlands';terrain=Array(W).fill(408);gravity=.23;wind=0;
+for(const gameMode of ['campaign','arcade']){
+  mode=gameMode;
+  for(round=1;round<=9;round++){
+    resetAircraftSupport();
+    assert.equal(aircraftSupport.nextRound,2);
+    combatRound=1;
+    aircraftSupport.nextRound=0; // Older valid checkpoints can contain a lower scheduler threshold.
+    assert.equal(beginAircraftTurn(()=>{throw Error('normal round one cannot roll');}),false);
+    combatRound=2;
+    units=[make(110),make(870,true)];turn=1;
+    if(round<3){
+      assert.equal(beginAircraftTurn(()=>{throw Error('early battles cannot roll');}),false);
+    }else{
+      const rolls=[.34,.999];
+      assert.ok(beginAircraftTurn(()=>rolls.shift()??.5));
+      assert.equal(aircraftSupport.active.aircraftId,round<6?'talon':round<8?'wraith':'harbinger');
+    }
+  }
+}
+// A valid in-progress aircraft remains present after loading, even under a newer progression gate.
+round=1;combatRound=2;mode='arcade';
+const legacyAir=JSON.parse(JSON.stringify(aircraftSupport));
+assert.equal(legacyAir.active.aircraftId,'harbinger');
+assert.ok(validAircraftSupport(legacyAir,biome,battleProfile,combatRound));
+resetAircraftSupport(legacyAir);
+assert.equal(aircraftSupport.active.aircraftId,'harbinger');
 console.log('Aircraft cruising, reachable height, bounded sorties, Viper directions, evasion, pause, collisions, wrecks and checkpoints passed.');
 `);
 
@@ -314,6 +366,13 @@ const initializeTurn=()=>{};
 const completeWindRound=()=>{};
 const advanceEmergencyResupplyRound=()=>{};
 const $status={textContent:''};
+const playOrbitalSound=()=>{};
+const hash=n=>{const v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v);};
+const spoken=[];
+const combatComputer={
+  announce:(key,text)=>spoken.push(text),
+  hit(){},orbitalSpent(){},battleEnd(won){if(won)spoken.push('Mission victory.');}
+};
 const reset=()=>{
   mode='local';biome='Highlands';terrain=Array(W).fill(408);gravity=.23;wind=0;
   units=[make(110),make(820,true)];turn=0;combatRound=3;over=false;busy=false;reduced=true;
@@ -356,5 +415,83 @@ assert.equal(scavengerQueue.length,0);
 tickAircraftWrecks();
 assert.equal(scavengerQueue.length,1);
 assert.ok(battleEnding.recovering);
+reset();
+resetOrbital();
+units=[make(65),...Array.from({length:4},(_,i)=>make(330+i*95,true))];
+setupGroundOpponents('arcade',8,units,undefined,()=>.999);
+assert.equal(units.length,9);
+for(let seat=1;seat<units.length;seat++){
+  finish();
+  assert.equal(turn,seat,'each supplemental vehicle receives an independent turn');
+  assert.equal(over,false);
+}
+finish();
+assert.equal(turn,0);
+assert.equal(combatRound,4);
+assert.equal(orbital.radius,76*1.25);
+for(const [index,id] of combatAircraftIds.entries()){
+  reset();
+  resetOrbital();
+  const pilot=units[0];
+  const mech=make(552,true);
+  const vehicle=configureGroundOpponent(make(470,true),groundVehicleIds[index]);
+  const partial=make(609,true);
+  const outside=make(660,true);
+  units=[pilot,mech,vehicle,partial,outside];
+  const craft=spawnCombatAircraft(id,battleProfile,W);
+  Object.assign(craft,{x:515,y:index%2?190:126,legs:1});
+  aircraftSupport.active=craft;
+  const before=analyzeOrbitalTarget(515,pilot);
+  assert.deepEqual(before.hostile.map(contact=>contact.unit),[mech,vehicle,partial,craft]);
+  assert.equal(before.hostile.find(contact=>contact.unit===partial).damage,1);
+  assert.equal(before.hostile.find(contact=>contact.unit===craft).damage,Math.round(craft.max*.48));
+  const expected=before.hostile.map(({unit,damage})=>[unit,unit.hp-damage]);
+  pilot.orbitalCharge=100;
+  assert.ok(launchOrbital(515));
+  for(let i=0;i<orbital.impactVisual;i++)tickOrbital();
+  for(const [unit,hp] of expected)assert.equal(unit.hp,hp);
+  assert.equal(outside.hp,110);
+  assert.equal(aircraftEvasion,null);
+}
+reset();
+resetOrbital();
+const pilot=units[0];
+pilot.x=420;
+pilot.factionId=crimson;
+pilot.energyShield={step:1};
+const ally={...make(594),factionId:crimson};
+units.push(ally);
+const warning=analyzeOrbitalTarget(500,pilot);
+assert.deepEqual(warning.friendly.map(({unit})=>unit),[pilot,ally]);
+const hull=pilot.hp;
+pilot.orbitalCharge=100;
+assert.ok(launchOrbital(500));
+for(let i=0;i<orbital.impactVisual;i++)tickOrbital();
+assert.equal(hull-pilot.hp,warning.friendly[0].damage);
+assert.equal(110-ally.hp,warning.friendly[1].damage);
+reset();
+resetOrbital();
+spoken.length=0;
+units[1]=configureGroundOpponent(make(500,true),'barrage');
+units[1].hp=1;
+const bomber=spawnCombatAircraft('harbinger',battleProfile,W);
+Object.assign(bomber,{x:500,y:136,hp:1,legs:1});
+aircraftSupport.active=bomber;
+units[0].orbitalCharge=100;
+assert.ok(launchOrbital(500));
+for(let i=0;i<orbital.impactVisual;i++)tickOrbital();
+assert.ok(groundDeaths.has(units[1]));
+assert.ok(aircraftCrashesPending());
+assert.equal(aircraftSupport.wrecks[0].salvagePilot,0);
+assert.ok(!scavengerQueue.length);
+for(let i=orbital.impactVisual;i<orbital.finish;i++)tickOrbital();
+finish();
+assert.deepEqual(spoken,['Orbital strike complete.','Mission victory.']);
+assert.ok(battleEnding.recovering);
+assert.ok(scavengerQueue[0].route.some(stop=>stop.wreck===1));
+tickAircraftWrecks();
+assert.equal(aircraftSupport.wrecks[0].salvagePilot,undefined);
+assert.equal(scavengerQueue.length,2);
+console.log('Orbital Strike hit all aircraft and vehicle types, including simultaneous and partial contacts, with warnings, crash recovery and completion priority preserved.');
 console.log('Turn resolution passed for a lone ground vehicle, fixed-wing departure, helicopter and pending crash recovery.');
 `);

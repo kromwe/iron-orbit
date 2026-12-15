@@ -742,6 +742,45 @@ async function exerciseStandardArcade(page) {
   });
   assert.equal(loaded,true);
   await page.screenshot({path:path.join(output,'standard-arcade-combined-arms.png')});
+  await page.evaluate(()=>{
+    terrain.fill(410);terrainRevision++;
+    [units[0].x,units[1].x,units[2].x,units[3].x,units[4].x]=[435,548,780,900,476];
+    const aircraft=aircraftSupport.active;
+    aircraft.x=510;aircraft.y=155;aircraft.pitch=0;
+    units[0].orbitalCharge=100;
+    delete units[0].failedSystems;
+    sync();
+  });
+  await page.locator('#orbitalControl').click();
+  const target=await page.evaluate(()=>{
+    setOrbitalTarget(500);
+    const hit=analyzeOrbitalTarget(500);
+    const expected=Object.fromEntries(hit.hostile.map(({unit,damage})=>
+      [unit.aircraftId?'aircraft':unit.vehicleId?'vehicle':'mech',unit.hp-damage]));
+    return {
+      expected,
+      warning:$('orbitalFriendlyStatus').textContent,
+      band:Number($('orbitalStrikeBand').getAttribute('width')),
+      expectedBand:orbitalMapX(595)-orbitalMapX(405),
+      unaffected:[units[2].hp,units[3].hp]
+    };
+  });
+  assert.deepEqual(Object.keys(target.expected).sort(),['aircraft','mech','vehicle']);
+  assert.match(target.warning,/FRIENDLY DAMAGE/);
+  assert.ok(Math.abs(target.band-target.expectedBand)<.001);
+  await page.screenshot({path:path.join(output,'orbital-combined-contacts.png')});
+  await page.locator('#orbitalAuthorize').click();
+  await page.waitForFunction(()=>orbitalBeam?.age>=orbital.impactVisual&&orbitalBeam.age<150);
+  const strike=await page.evaluate(()=>{
+    const craft=aircraftSupport.active;
+    return {
+      aircraft:craft?.hp??0,mech:units[1].hp,vehicle:units[4].hp,
+      unaffected:[units[2].hp,units[3].hp],evasion:!!aircraftEvasion
+    };
+  });
+  assert.deepEqual(strike,{...target.expected,unaffected:target.unaffected,evasion:false});
+  await page.screenshot({path:path.join(output,'orbital-combined-impact.png')});
+
 }
 
 async function exerciseCombinedCampaign(page) {
@@ -751,7 +790,9 @@ async function exerciseCombinedCampaign(page) {
   await page.locator('#new').click();
   await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
   assert.equal(await page.evaluate(()=>battleProfile),'standard');
-  assert.deepEqual(await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech')),['mech','scouter']);
+  const opening=await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech'));
+  assert.equal(opening[0],'mech');
+  assert.ok([2,3].includes(opening.length)&&opening.slice(1).every(id=>['scouter','rampart'].includes(id)));
   const arrivalStart=await page.evaluate(()=>groundArrival);
   await page.waitForFunction(start=>groundArrival>start&&groundDeploymentPending()&&!!windWarning,arrivalStart);
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
@@ -768,7 +809,9 @@ async function exerciseCombinedCampaign(page) {
     const next=chapter=>{
       round=chapter-1;
       campaign.route[chapter-1]='Highlands';
-      advanceCampaign();
+      const random=Math.random;
+      Math.random=()=>.999;
+      try{advanceCampaign();}finally{Math.random=random;}
       const ground=units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId);
       const mechCount=units.filter((unit,index)=>index>0&&unit.ai&&!unit.vehicleId&&!missionState).length;
       const fortress=Boolean(missionState), pending=groundDeploymentPending(), scan=!!windWarning;
@@ -795,8 +838,9 @@ async function exerciseCombinedCampaign(page) {
   assert.deepEqual([deployment.noTalon,deployment.talon,deployment.viper,deployment.wraith,deployment.harbinger],
     [null,'talon','viper','wraith','harbinger']);
   assert.deepEqual(deployment.airless,['Lunar frontier',null]);
-  for(const [stage,ground] of Object.entries({early:['rampart'],middle:['barrage'],artillery:['thunderbolt'],
-    late:['thunderbolt','barrage'],fortress:['rampart']})){
+  for(const [stage,[id,count]] of Object.entries({early:['barrage',3],middle:['barrage',3],
+    artillery:['thunderbolt',3],late:['thunderbolt',4],fortress:['thunderbolt',4]})){
+    const ground=Array(count).fill(id);
     const entry=deployment[stage];
     assert.deepEqual(entry.ground,ground);
     assert.equal(entry.mechCount,entry.predictedMechCount);
@@ -804,30 +848,116 @@ async function exerciseCombinedCampaign(page) {
   }
   assert.ok(deployment.fortress.fortress);
   await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
-  await page.screenshot({path:path.join(output,'campaign-fortress-with-rampart.png')});
+  for(const size of [{width:1280,height:800},{width:1112,height:834}]){
+    await page.setViewportSize(size);
+    assert.ok(await page.evaluate(()=>{
+      const roster=[units[0],...units.slice(2)].sort((a,b)=>a.x-b.x);
+      const footing=unit=>deploymentFooting(unit,unit===units[0]?fortressMechScale:1);
+      const box=$('c').getBoundingClientRect();
+      return roster.length===5&&box.left>=-1&&box.right<=innerWidth+1&&
+        roster.every((unit,index)=>unit.x-footing(unit)>=0&&
+          unit.x+footing(unit)<missionDefinition().layout.platformStart&&
+          (!index||unit.x-roster[index-1].x>=footing(unit)+footing(roster[index-1])));
+    }));
+    await page.screenshot({path:path.join(output,'fortress-maximum-escorts-'+size.width+'x'+size.height+'.png')});
+  }
+  await page.setViewportSize({width:1280,height:800});
 
   const holdout=await page.evaluate(()=>{
     missionState.health.command=0;
     finish();
     const active=!over&&units[1].hp===0&&units[2].hp>0;
     const saved=saveCheckpoint(), loaded=restore();
-    return {active,saved,loaded,chapter:round,escort:units[2]?.vehicleId,pilotTurn:turn};
+    return {active,saved,loaded,chapter:round,escorts:units.slice(2).map(unit=>unit.vehicleId),pilotTurn:turn};
   });
-  assert.deepEqual(holdout,{active:true,saved:true,loaded:true,chapter:7,escort:'rampart',pilotTurn:2});
+  assert.deepEqual(holdout,{active:true,saved:true,loaded:true,chapter:7,escorts:Array(4).fill('thunderbolt'),pilotTurn:2});
   const victory=await page.evaluate(()=>{
     cancelAI();turn=0;
-    applyMechHitPoints(units[2],units[2].hp);
+    for(const escort of units.slice(2))applyMechHitPoints(escort,escort.hp);
     finish();
-    const active=scavengerQueue[0]?.route[0];
-    return {won:over,recovering:battleEnding?.recovering,groundSalvage:active?.wreck===2,fortress:missionOutcome()};
+    const wrecks=scavengerQueue[0]?.route.map(stop=>stop.wreck).sort();
+    return {won:over,recovering:battleEnding?.recovering,wrecks,fortress:missionOutcome()};
   });
-  assert.deepEqual(victory,{won:true,recovering:true,groundSalvage:true,fortress:'victory'});
+  assert.deepEqual(victory,{won:true,recovering:true,wrecks:[2,3,4,5],fortress:'victory'});
   assert.equal(await page.locator('#result').isVisible(),false);
-  await page.locator('#result').waitFor();
+  await page.locator('#result').waitFor({timeout:60000});
   const eligible=page.locator('#ammoUpgradeCards button:not(:disabled)').first();
   if(await eligible.isVisible())await eligible.click();
   await page.locator('#resultAction').click();
-  await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length===2);
+  await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length>=2);
+}
+
+async function exerciseMaximumFormation(page) {
+  const place=await page.evaluate(()=>{
+    $('mode').value='arcade';
+    arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
+      recent:['Highlands','Lunar frontier'],wins:7,fortresses:1,enemies:8};
+    round=7;
+    const random=Math.random;Math.random=()=>.999;
+    try{advanceArcade();}finally{Math.random=random;}
+    return {size:units.length,vehicles:units.filter(unit=>unit.vehicleId).length,
+      mechs:units.filter(unit=>unit.ai&&!unit.vehicleId).length,waiting:groundDeploymentPending()};
+  });
+  assert.deepEqual(place,{size:9,vehicles:4,mechs:4,waiting:true});
+  const viewports=[{width:1280,height:800},{width:1112,height:834}];
+  for(const [index,size] of viewports.entries()){
+    await page.setViewportSize(size);
+    await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
+    const layout=await page.evaluate(()=>{
+      const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
+      const box=$('c').getBoundingClientRect();
+      return {count:bodies.length,spaced:units.every((unit,index)=>index===0||
+        unit.x-units[index-1].x>=deploymentFooting(unit)+deploymentFooting(units[index-1])),
+        inside:units.every(unit=>unit.x-deploymentFooting(unit)>=0&&unit.x+deploymentFooting(unit)<W),
+        visible:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1};
+    });
+    assert.deepEqual(layout,{count:9,spaced:true,inside:true,visible:true});
+    const sent=await page.evaluate(index=>{
+      combatRound=2+index;
+      const rolls=[.1,.1];
+      return beginAircraftTurn(()=>rolls.shift()??.55,true);
+    },index);
+    assert.equal(sent,true);
+    await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&!aircraftAction&&
+      tacticalLabelBounds.some(box=>box.owner===aircraftSupport.active),index+1);
+    const parked=await page.evaluate(()=>{
+      const unit=aircraftSupport.active,spec=combatAircraft.viper;
+      const bounds=aircraftVisualBounds(spec,unit.x,unit.y);
+      const bodies=collisionBodies().filter(body=>body.unit!==unit);
+      const otherPanels=tacticalLabelBounds.filter(box=>box.owner!==unit);
+      return {id:unit.aircraftId,pose:[unit.x,unit.y],
+        safe:aircraftCanStop(spec,unit.x,unit.y,aircraftStopObstacles(unit,bodies)),
+        panels:otherPanels.every(box=>!aircraftVisualOverlap(bounds,box)),
+        rotor:bounds.width>spec.width};
+    });
+    assert.equal(parked.id,'viper');
+    assert.ok(parked.safe&&parked.panels&&parked.rotor);
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),parked.pose);
+    await page.screenshot({path:path.join(output,'maximum-formation-aircraft-'+size.width+'x'+size.height+'.png')});
+  }
+  const faded=await page.evaluate(()=>{
+    const aircraft=aircraftSupport.active, pose={x:aircraft.x,y:aircraft.y};
+    const panel=tacticalLabelBounds.find(box=>box.owner===units[0]);
+    try{
+      aircraft.x=panel.x+panel.width/2;
+      aircraft.y=panel.y+panel.height/2;
+      aircraftAction={phase:'flight'};
+      prepareTacticalLabels(units);
+      healthHUD(units[0],0);
+      return tacticalLabelBounds[0].opacity;
+    }finally{
+      Object.assign(aircraft,pose);
+      aircraftAction=null;
+      draw();
+    }
+  });
+  assert.ok(faded<.25,'a crossing aircraft stays visible through a faded panel');
+  assert.equal(await page.evaluate(()=>{
+    const positions=units.map(unit=>unit.x);
+    return saveCheckpoint()&&restore()&&units.length===9&&
+      units.every((unit,index)=>unit.x===positions[index]);
+  }),true);
 }
 
 async function exerciseRandomizedDeployment(page) {
@@ -853,12 +983,12 @@ async function exerciseRandomizedDeployment(page) {
     return {campaignLayout,saved,restored,identical,formation,width:W,legacyRoster,liveOnlyLegacy};
   });
   assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
-  assert.equal(result.campaignLayout.length,3);
+  assert.ok([3,4].includes(result.campaignLayout.length));
   assert.ok(result.legacyRoster.every(slot=>Number.isInteger(slot)&&slot>=0&&slot<6));
   assert.equal(result.liveOnlyLegacy,true);
   assert.equal(result.campaignLayout[0],65);
   assert.ok(result.campaignLayout.slice(1).every(x=>x-65>=result.width*.3));
-  assert.ok([4,5].includes(result.formation.length));
+  assert.ok([5,6,7].includes(result.formation.length));
   assert.equal(result.formation[0],65);
   assert.ok(result.formation.slice(1).every(x=>x-65>=result.width*.3));
   await page.screenshot({path:path.join(output,'arcade-randomized-deployment.png')});
@@ -1155,7 +1285,8 @@ async function exerciseOfflineVoice(page, size) {
         await exerciseCombatAircraft(page);
         await exerciseStandardArcade(page);
         await exerciseCombinedCampaign(page);
-        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed.');
+        await exerciseMaximumFormation(page);
+        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Nine-unit formations and visible aircraft stops passed at Steam Deck and iPad viewport sizes.');
         await page.close();
         break;
       }
