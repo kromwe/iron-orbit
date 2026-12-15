@@ -30,13 +30,16 @@ for(const id of combatAircraftIds){
   assert.equal(beginAircraftTurn(()=>.4),true);
   assert.equal(aircraftSupport.active.aircraftId,id);
   assert.ok(aircraftAction.to>W-135,'entry stops near the edge');
+  units[1].factionId='crimson-dominion';
+  assert.ok(aircraftAction.to-units[0].x>850 && aircraftAction.target===units[0],
+    'select the distant hostile over the nearby ally on the entry turn');
   assert.equal(aircraftSupport.active.hp,spec.health);
   const fixed=aircraftSupport.active.x;
   paused=true;tickAircraftAction();
   assert.equal(aircraftSupport.active.x,fixed);
   paused=false;runAction();
   assert.equal(finishCalls,1);
-  assert.equal(units[0].hp,110,'initial edge entry is beyond attack range');
+  assert.equal(units[0].hp,110-spec.damage,'the first pass attacks the far edge once');
   assert.equal(units[1].hp,110,'the aircraft does not attack allied forces');
   assert.equal(beginAircraftTurn(()=>0),false,'support cannot act twice in a round');
   const unit=aircraftSupport.active, body=aircraftCollisionBody();
@@ -62,7 +65,7 @@ for(const id of combatAircraftIds){
       runAction();
     }
     assert.ok(aircraftSupport.active);
-    assert.ok(units[0].hp<110,'Viper attacks once its bounded patrol reaches firing range');
+    assert.equal(units[0].hp,110-9*spec.damage,'Viper keeps one attack per round');
   }else{
     for(combatRound=2;aircraftSupport.active&&combatRound<=12;combatRound++){
       const current=aircraftSupport.active;
@@ -80,7 +83,7 @@ for(const id of combatAircraftIds){
     assert.ok(combatRound>=7&&combatRound<=11);
     assert.equal(aircraftSupport.active,null,'fixed wing passes leave without wreckage');
     assert.equal(aircraftSupport.wrecks.length,0);
-    assert.ok(units[0].hp<110,'fixed-wing aircraft fire when their route brings them into range');
+    assert.equal(units[0].hp,110-(combatRound-2)*spec.damage,'one attack per active round and none on departure');
   }
   resetAircraftSupport(JSON.parse(JSON.stringify(saved)));
   const active=aircraftSupport.active;

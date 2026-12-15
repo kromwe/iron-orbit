@@ -1,3 +1,8 @@
+## v2.16.3.2 · BUILD 0112
+
+- Aircraft can attack hostile targets across the battlefield immediately after arrival. The existing attack cadence and flight paths are retained.
+- The environmental scan uses translucent backgrounds with opaque labels, instruments and borders during the readable hold.
+
 ## v2.16.3.1 · BUILD 0111
 
 - Doubled ground vehicle visuals and hulls from BUILD 0110. Turrets elevate and return to horizontal independently of ballistic aim. Barrage holds its aim through the final rocket.
