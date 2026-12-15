@@ -388,7 +388,9 @@ function flushSystemsWarning() {
   for (const [unit, failures] of systemsFailures) {
     const names=failures.join(', ');
     const outcomes=[...new Set(Object.keys(consequences)
-      .filter(id=>failures.includes(componentName(unit,id))).map(id=>consequences[id]+'.'))];
+      .filter(id=>failures.includes(componentName(unit,id)))
+      .map(id=>unit.ai&&id==='targeting'?'Targeting accuracy reduced.':
+        unit.ai&&id==='comms'?'Satellite uplink unavailable.':consequences[id]+'.'))];
     const detail=[names+'.',...outcomes].join(' ');
     if(typeof combatComputer!=='undefined')combatComputer.failures(unit,failures);
     if (unit.ai) enemyFailures.push(detail);

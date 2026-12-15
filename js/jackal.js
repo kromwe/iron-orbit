@@ -68,7 +68,8 @@ function jackalPose(unit) {
   const landing=mechVisualTick-(visual.landing??-100);
   const impact=landing<25?55*Math.sin(Math.PI*landing/25)*(1-landing/28):0;
   const limp=systemOffline(unit,'power');
-  return {stride,bend:windMotionReduced()?0:prep+impact,landing,limp,tuck:clamp((unit.jackalAltitude||0)/18,0,1)};
+  const altitude=unit.jackalCrash?jackalFallHeight(unit.jackalCrash):unit.jackalAltitude||0;
+  return {stride,bend:windMotionReduced()?0:prep+impact,landing,limp,tuck:clamp(altitude/18,0,1)};
 }
 
 function jackalLegPose(pose,index) {

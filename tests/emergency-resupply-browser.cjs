@@ -905,6 +905,18 @@ async function exerciseJackal(page) {
     Object.keys(jackalLayers).every(key=>jackalImages.get(key).naturalWidth)
   ]),[false,3,'jackal',true,true]);
 
+  const cluster=await page.evaluate(()=>{
+    const pilot=units[0],target=units[1],initial=target.hp;
+    const [name,damage,, ,type]=gun(pilot,2);
+    for(let hit=0;hit<3;hit++)impact({x:target.x,y:jackalBase(target)-70,slot:2,w:type},target);
+    const observed={name,armour:initial-target.hp,expected:3*damage,visible:damageLabels.length,
+      pending:damageLabelTracks.get(target)?.pending.length};
+    target.hp=initial;
+    delete target.failedSystems;delete target.systemBands;delete target.jackalArms;
+    defeatedThisAttack.clear();systemsFailures.clear();resetJackalVisuals();resetDamageLabels();
+    return observed;
+  });
+  assert.deepEqual(cluster,{name:'Cluster Barrage',armour:90,expected:90,visible:1,pending:2});
   for(const [index,view] of [{width:1280,height:800},{width:1112,height:834}].entries()){
     await page.setViewportSize(view);
     await page.evaluate(index=>{
