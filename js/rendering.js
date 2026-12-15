@@ -716,9 +716,10 @@ function drawPlayerEnergyShield(unit) {
 function drawPlayerShieldStatus(unit) {
   const absorption=shieldAbsorption(unit);
   if(!absorption||unit.hp<=0)return;
-  const {x,y}=tacticalLabelPosition(unit.x,ground(unit.x)-116*mechScale(unit),95,18,true);
+  const {x,y,opacity}=tacticalLabelPosition(unit.x,ground(unit.x)-116*mechScale(unit),95,18,true);
   const cyan=absorption>.5?'#8cecff':absorption>.25?'#6dcaff':'#8baaf5';
   g.save();
+  g.globalAlpha*=opacity;
   poly([[x,y+5],[x+5,y],[x+95,y],[x+95,y+13],[x+90,y+18],[x,y+18]],'#091928e8',cyan);
   g.fillStyle=cyan;
   g.font='bold 10px monospace';
@@ -820,15 +821,19 @@ function drawPreviousSalvo(unit) {
 
 const tacticalLabelBounds = [];
 const tacticalMechBounds = [];
+let tacticalAircraftClearance;
 
 function prepareTacticalLabels(visibleUnits) {
   tacticalLabelBounds.length = 0;
   tacticalMechBounds.length = 0;
+  tacticalAircraftClearance=typeof aircraftPanelClearance==='function'?aircraftPanelClearance():null;
   for (const unit of visibleUnits) {
     if (unit.hp <= 0) continue;
-    const scale = mechScale(unit);
-    const width = mechSpriteWidths[unit.t]*scale;
-    tacticalMechBounds.push({x:unit.x-width/2,y:ground(unit.x)-mechSpriteHeight*scale,width,height:mechSpriteHeight*scale});
+    const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
+    const scale=vehicle?.scale??mechScale(unit);
+    const width=(vehicle?.width??mechSpriteWidths[unit.t])*scale;
+    const height=(vehicle?.height??mechSpriteHeight)*scale;
+    tacticalMechBounds.push({x:unit.x-width/2,y:ground(unit.x)-height,width,height});
   }
 }
 const tacticalLabelFont = 'bold 11px monospace';
@@ -855,7 +860,7 @@ function tacticalMeterRatio(state, ratio, reduced) {
   return current;
 }
 
-function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMechs) {
+function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMechs, owner) {
   const floor = tacticalHUD.top + tacticalHUD.height + 4;
   const ceiling = H - height - 5;
   const centered = clamp(anchor - width / 2,4,W-width-4);
@@ -863,18 +868,34 @@ function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMech
   const step = height+7;
   const fits = (x,y,other) => x+width+3 <= other.x || other.x+other.width+3 <= x ||
     y+height+7 <= other.y || other.y+other.height+7 <= y;
+  const parked=tacticalAircraftClearance?.parked;
+  const clearsAircraft=(x,y)=>!parked||!aircraftVisualOverlap({x,y,width,height:height+4},parked,5);
   const clear = (x,y) => tacticalLabelBounds.every(other => fits(x,y,other)) &&
-    (!avoidMechs || tacticalMechBounds.every(other => fits(x,y,other)));
+    (!avoidMechs || tacticalMechBounds.every(other => fits(x,y,other)))&&clearsAircraft(x,y);
   const reserve = (x,y) => {
-    const box = {x,y,width,height};
+    const box={x,y,width,height,owner,opacity:1};
+    if(!clearsAircraft(x,y))box.opacity=.18;
+    for(const body of tacticalAircraftClearance?.moving??[]){
+      const proximity=Math.min(x+width-body.x,body.x+body.width-x,
+        y+box.height+4-body.y,body.y+body.height-y);
+      box.opacity=Math.min(box.opacity,1-.82*clamp((proximity+8)/8,0,1));
+    }
     tacticalLabelBounds.push(box);
     return box;
   };
-  const positions = avoidMechs ? [centered,clamp(anchor-width-14,4,W-width-4),clamp(anchor+14,4,W-width-4)] : [centered];
+  const positions = (avoidMechs||tacticalAircraftClearance?.parked) ? [centered,clamp(anchor-width-14,4,W-width-4),clamp(anchor+14,4,W-width-4)] : [centered];
   for (const x of positions) {
     for (let y=ideal;y>=floor;y-=step) if (clear(x,y)) return reserve(x,y);
     if (clear(x,floor)) return reserve(x,floor);
     for (let y=ideal+step;y<=ceiling;y+=step) if (clear(x,y)) return reserve(x,y);
+  }
+  if(!clearsAircraft(centered,ideal)){
+    for(let x=4;x<=W-width-4;x+=Math.max(8,Math.floor(width/2))){
+      for(let y=floor;y<=ceiling;y+=step)if(clear(x,y))return reserve(x,y);
+    }
+    const left=clamp(parked.x-width-6,4,W-width-4);
+    const right=clamp(parked.x+parked.width+6,4,W-width-4);
+    for(const x of [left,right])if(clearsAircraft(x,ideal))return reserve(x,ideal);
   }
   return reserve(centered,ideal);
 }
@@ -901,7 +922,8 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     state.width = Math.ceil(Math.max(details, g.measureText(heading).width)) + 20;
   }
   const height = identity ? mechLabelHeight : tacticalLabelHeight;
-  const {x,y,width} = tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity);
+  const {x,y,width,opacity}=tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity,key);
+  g.globalAlpha*=opacity;
   const right = x+width, bottom = y+height, center = x+width/2;
   const pointer = clamp(anchor,x+9,right-9);
   const hostile = identity === 'HOSTILE';

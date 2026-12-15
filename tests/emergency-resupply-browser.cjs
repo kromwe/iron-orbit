@@ -891,7 +891,7 @@ async function exerciseMaximumFormation(page) {
   const place=await page.evaluate(()=>{
     $('mode').value='arcade';
     arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
-      recent:['Highlands','Desert'],wins:7,fortresses:1,enemies:8};
+      recent:['Highlands','Lunar frontier'],wins:7,fortresses:1,enemies:8};
     round=7;
     const random=Math.random;Math.random=()=>.999;
     try{advanceArcade();}finally{Math.random=random;}
@@ -900,11 +900,11 @@ async function exerciseMaximumFormation(page) {
   });
   assert.deepEqual(place,{size:9,vehicles:4,mechs:4,waiting:true});
   const viewports=[{width:1280,height:800},{width:1112,height:834}];
-  for(const size of viewports){
+  for(const [index,size] of viewports.entries()){
     await page.setViewportSize(size);
     await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
     const layout=await page.evaluate(()=>{
-      const bodies=collisionBodies();
+      const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
       const box=$('c').getBoundingClientRect();
       return {count:bodies.length,spaced:units.every((unit,index)=>index===0||
         unit.x-units[index-1].x>=deploymentFooting(unit)+deploymentFooting(units[index-1])),
@@ -912,8 +912,47 @@ async function exerciseMaximumFormation(page) {
         visible:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1};
     });
     assert.deepEqual(layout,{count:9,spaced:true,inside:true,visible:true});
-    await page.screenshot({path:path.join(output,'maximum-formation-'+size.width+'x'+size.height+'.png')});
+    const sent=await page.evaluate(index=>{
+      combatRound=2+index;
+      const rolls=[.1,.1];
+      return beginAircraftTurn(()=>rolls.shift()??.55,true);
+    },index);
+    assert.equal(sent,true);
+    await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&!aircraftAction&&
+      tacticalLabelBounds.some(box=>box.owner===aircraftSupport.active),index+1);
+    const parked=await page.evaluate(()=>{
+      const unit=aircraftSupport.active,spec=combatAircraft.viper;
+      const bounds=aircraftVisualBounds(spec,unit.x,unit.y);
+      const bodies=collisionBodies().filter(body=>body.unit!==unit);
+      const otherPanels=tacticalLabelBounds.filter(box=>box.owner!==unit);
+      return {id:unit.aircraftId,pose:[unit.x,unit.y],
+        safe:aircraftCanStop(spec,unit.x,unit.y,aircraftStopObstacles(unit,bodies)),
+        panels:otherPanels.every(box=>!aircraftVisualOverlap(bounds,box)),
+        rotor:bounds.width>spec.width};
+    });
+    assert.equal(parked.id,'viper');
+    assert.ok(parked.safe&&parked.panels&&parked.rotor);
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),parked.pose);
+    await page.screenshot({path:path.join(output,'maximum-formation-aircraft-'+size.width+'x'+size.height+'.png')});
   }
+  const faded=await page.evaluate(()=>{
+    const aircraft=aircraftSupport.active, pose={x:aircraft.x,y:aircraft.y};
+    const panel=tacticalLabelBounds.find(box=>box.owner===units[0]);
+    try{
+      aircraft.x=panel.x+panel.width/2;
+      aircraft.y=panel.y+panel.height/2;
+      aircraftAction={phase:'flight'};
+      prepareTacticalLabels(units);
+      healthHUD(units[0],0);
+      return tacticalLabelBounds[0].opacity;
+    }finally{
+      Object.assign(aircraft,pose);
+      aircraftAction=null;
+      draw();
+    }
+  });
+  assert.ok(faded<.25,'a crossing aircraft stays visible through a faded panel');
   assert.equal(await page.evaluate(()=>{
     const positions=units.map(unit=>unit.x);
     return saveCheckpoint()&&restore()&&units.length===9&&
@@ -1247,7 +1286,7 @@ async function exerciseOfflineVoice(page, size) {
         await exerciseStandardArcade(page);
         await exerciseCombinedCampaign(page);
         await exerciseMaximumFormation(page);
-        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Nine-unit formations fit both Steam Deck and iPad viewports.');
+        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Nine-unit formations and visible aircraft stops passed at Steam Deck and iPad viewport sizes.');
         await page.close();
         break;
       }

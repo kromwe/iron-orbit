@@ -11,7 +11,7 @@ run(`
 const W=1100,H=510;
 let terrain=Array(W).fill(408),biome='Highlands',round=4,combatRound=1,mode='aircraft-test',turn=1;
 let wind=0,gravity=biomeGravity(biome),units=[],reduced=false,paused=false,busy=false,over=false,notice='',finishCalls=0;
-const effects=[],damageLabels=[],notices=[];
+const effects=[],damageLabels=[],notices=[],tacticalLabelBounds=[];
 const queueTacticalInfo=title=>notices.push(title);
 let selected='talon';
 const $=()=>({value:selected});
@@ -263,6 +263,37 @@ for (let fixture=1;fixture<=32;fixture++){
   }
 }
 assert.deepEqual(unsafe,[],'all four aircraft have safe routes through the first three turns over 32 seeded deployments');
+terrain=Array(W).fill(400);units=[make(110),make(730,true)];
+const visibilityViper=spawnCombatAircraft('viper',battleProfile,W);
+const viperSpec=combatAircraft.viper;
+const viperBounds=aircraftVisualBounds(viperSpec,510,180);
+assert.ok(viperBounds.x<510-viperSpec.width/2);
+assert.ok(viperBounds.width>viperSpec.width);
+const rotorOnly={x:viperBounds.x-3,y:viperBounds.y+10,width:6,height:8};
+assert.equal(aircraftCanStop(viperSpec,510,180,[rotorOnly]),false);
+assert.equal(aircraftCanStop(viperSpec,510,180,[{...rotorOnly,x:rotorOnly.x-14}]),true);
+assert.equal(aircraftCanStop(viperSpec,510,aircraftMinimumCenter(viperSpec)-1,[]),false);
+const fortressSprite={structure:{id:'radar'},x:585,y:260,width:96,height:120};
+assert.equal(aircraftCanStop(viperSpec,510,180,aircraftStopObstacles(visibilityViper,[fortressSprite])),false);
+
+
+const incoming=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
+const blockedPanel={x:incoming.to-34,y:incoming.route.at(-1)-18,width:68,height:36,owner:units[1]};
+tacticalLabelBounds.push(blockedPanel);
+const arrival=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
+assert.ok(arrival&&aircraftCanStop(viperSpec,arrival.to,arrival.route.at(-1),[blockedPanel]));
+assert.notDeepEqual([arrival.to,arrival.route.at(-1)],[incoming.to,incoming.route.at(-1)]);
+tacticalLabelBounds.length=0;
+
+Object.assign(visibilityViper,{x:510,y:190,legs:2});
+const obstacles=collisionBodies().filter(body=>!body.unit?.aircraftId);
+const dodgeBefore=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
+const dodgePanel={x:dodgeBefore.x+45,y:dodgeBefore.y-18,width:64,height:36,owner:units[1]};
+tacticalLabelBounds.push(dodgePanel);
+const dodgeAfter=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
+assert.ok(dodgeAfter&&aircraftCanStop(viperSpec,dodgeAfter.x,dodgeAfter.y,[dodgePanel]));
+assert.notDeepEqual(dodgeAfter,dodgeBefore);
+tacticalLabelBounds.length=0;
 const crimson='crimson-dominion';
 for(const [roll,id] of [[0,'viper'],[.4999,'viper'],[.5,'talon'],[.7499,'talon'],
   [.75,'wraith'],[.8999,'wraith'],[.9,'harbinger'],[.999,'harbinger']]){
