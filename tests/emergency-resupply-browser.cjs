@@ -575,6 +575,7 @@ async function exerciseCombatAircraft(page) {
     }else if(id==='wraith')await card.click();
     else await card.tap();
     if(index===0)await page.setViewportSize({width:1280,height:800});
+    await page.evaluate(()=>{$('map').value='Highlands';});
     await page.locator('#new').click();
     await page.waitForFunction(()=>inMatch&&mode==='aircraft-test'&&!windWarning);
     const before=await page.evaluate(()=>{
@@ -586,12 +587,14 @@ async function exerciseCombatAircraft(page) {
     const snapshot=await page.evaluate(()=>{
       const aircraft=aircraftSupport.active;
       const struck=traceProjectile({x:aircraft.x+100,y:aircraft.y,age:10},aircraft.x-100,aircraft.y,units[0],collisionBodies());
-      return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:combatAircraft[aircraft.aircraftId].damage,
+      const spec=combatAircraft[aircraft.aircraftId];
+      return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:spec.damage,
+        inRange:Math.abs(units[0].x-aircraft.x)<=spec.range, direction:aircraft.travelDirection,
         hit:struck?.unit===aircraft,busy};
     });
     assert.ok(snapshot.hit&&!snapshot.busy);
-    assert.equal(before,snapshot.armour,'first entry is out of range on the opposite edge');
-    assert.ok(snapshot.still[0]>950);
+    assert.equal(before-snapshot.armour,snapshot.inRange?snapshot.damage:0);
+    assert.ok(snapshot.still[0]>950||snapshot.still[0]<150,'first leg ends near the entry edge');
     assert.ok(id==='viper'?snapshot.still[1]>=180:snapshot.still[1]<=170);
     await page.screenshot({path:path.join(output,'aircraft-'+id+'-holding.png')});
     await page.waitForTimeout(100);
@@ -609,7 +612,7 @@ async function exerciseCombatAircraft(page) {
       });
       assert.ok(position.clear);
       assert.ok(Math.abs(position.x-prior)<=position.stride+.01);
-      if(id!=='viper')assert.ok(position.x<prior&&position.y<=170);
+      if(id!=='viper')assert.ok(Math.sign(position.x-prior)===snapshot.direction&&position.y<=170);
       prior=position.x;
     }
     if(id==='viper'){
@@ -874,7 +877,12 @@ async function exerciseOfflineVoice(page, size) {
   await slider.fill('42');
   assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
   const theme=await page.evaluate(()=>musicVolume);
-  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:60000});
+  await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
+  if(!await page.evaluate(()=>Boolean(navigator.serviceWorker.controller))){
+    // A fresh install controls subsequent navigations. Establish control while still online.
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+  }
   await page.context().setOffline(true);
   try {
     await page.reload({waitUntil:'load'});
@@ -928,8 +936,10 @@ async function exerciseOfflineVoice(page, size) {
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ironOrbitCombatVoice'))),{enabled:false,volume:42});
   }finally{
     await page.context().setOffline(false);
-    await voice.check();
-    await page.evaluate(()=>showCommandScreen('commandHome','newSetup'));
+    if(await voice.isVisible()){
+      await voice.check();
+      await page.evaluate(()=>showCommandScreen('commandHome','newSetup'));
+    }
   }
 }
 

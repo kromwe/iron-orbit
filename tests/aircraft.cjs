@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const ctx=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
 const run=source=>vm.runInContext(source,ctx);
-for(const file of ['config','force-registry','collision','terrain','combat','ground-vehicles','aircraft'])
+for(const file of ['config','force-registry','collision','terrain','combat','ground-vehicles','aircraft','deployment'])
   run(readFileSync(join(__dirname,'../js',file+'.js'),'utf8'));
 run(`
 const W=1100,H=510;
@@ -167,5 +167,24 @@ assert.equal(aircraftCollisionBody().x,evasive.x);
 assert.equal(JSON.stringify(salvo),ballistic);
 const nextHit=traceProjectile({x:evasive.x+110,y:evasive.y,age:10},evasive.x-110,evasive.y,units[0],collisionBodies());
 assert.equal(nextHit.unit,evasive,'another projectile can still hit the moved hull');
+assert.ok(damageCombatAircraft(units[0],evasive.x+15,evasive.y,10,false,25,.5)>0,'a nearby explosion still damages an evading aircraft');
+
+const unsafe=[];
+mode='aircraft-test';reduced=true;wind=0;gravity=biomeGravity('Highlands');
+for (let fixture=1;fixture<=32;fixture++){
+  let seed=fixture*191;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
+  const p=random()*6,q=random()*6;
+  const surface=Array.from({length:W},(_,x)=>clamp(345+65*Math.sin(x/125+p)+36*Math.sin(x/53+q)+15*Math.sin(x/23),175,455));
+  for(const id of combatAircraftIds){
+    units=[make(65),make(1035,true)];terrain=surface.slice();placeStandardDeployment(random);
+    selected=id;resetAircraftSupport();
+    for(combatRound=1;combatRound<=3;combatRound++){
+      if(!beginAircraftTurn(random))unsafe.push([fixture,id,combatRound]);
+      else runAction();
+    }
+  }
+}
+assert.deepEqual(unsafe,[],'all four aircraft have safe routes through the first three turns over 32 seeded deployments');
 console.log('Aircraft cruising, reachable height, bounded sorties, Viper directions, evasion, pause, collisions, wrecks and checkpoints passed.');
 `);
