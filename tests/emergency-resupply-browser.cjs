@@ -907,7 +907,12 @@ async function exerciseStalker(page) {
 
   for(const [index,size] of [{width:1280,height:800},{width:1112,height:834}].entries()){
     await page.setViewportSize(size);
-    await page.evaluate(()=>{setAimAngle(units[0],8);units[0].power=5;sync(0);});
+    await page.evaluate(()=>{
+      // Keep the live firing sequence reproducible with the standard weapon.
+      units[1].ammo.fill(0,1);
+      units[0].hp=units[0].max;
+      setAimAngle(units[0],8);units[0].power=5;sync(0);
+    });
     await page.locator('#fire').click();
     await page.waitForFunction(phase=>stalkerMotion?.phase===phase,index?'jump':'walk');
     await page.screenshot({path:path.join(output,'stalker-movement-'+size.width+'x'+size.height+'.png')});

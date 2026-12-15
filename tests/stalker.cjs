@@ -66,10 +66,10 @@ assert.equal(traceProjectile({x:opponent.x+85,y:sweepY,age:20},opponent.x-85,swe
 const anchor=opponent.x;
 tickStalkerMotion();
 assert.equal(opponent.x,anchor,'hover remains a stable targeting position');
-const checkpoint={mode,round,terrain,units,turn,biome,over,combatProfile:'development'};
-assert.ok(validCheckpoint(JSON.parse(JSON.stringify(checkpoint))));
-assert.equal(validCheckpoint({...checkpoint,units:[{...player,enemyUnitId:'stalker'},opponent]}),false);
-const legacy={...checkpoint,mode:'campaign',units:[player,{...player,ai:true}]};
+const fixtureSave={mode,round,terrain,units,turn,biome,over,combatProfile:'development'};
+assert.ok(validCheckpoint(JSON.parse(JSON.stringify(fixtureSave))));
+assert.equal(validCheckpoint({...fixtureSave,units:[{...player,enemyUnitId:'stalker'},opponent]}),false);
+const legacy={...fixtureSave,mode:'campaign',units:[player,{...player,ai:true}]};
 assert.ok(validCheckpoint(legacy));
 
 combatRound=3;
@@ -85,7 +85,7 @@ assert.ok(systemOffline(opponent,'starboard')&&stalkerArmLost(opponent));
 assert.ok(weaponAvailable(opponent,0));
 opponent.hp=max;
 assert.ok(stalkerArmLost(opponent),'armour restoration does not replace a detached arm');
-assert.ok(validCheckpoint(JSON.parse(JSON.stringify(checkpoint))));
+assert.ok(validCheckpoint(JSON.parse(JSON.stringify(fixtureSave))));
 opponent.stalkerAltitude=stalkerHoverHeight;
 applyMechHitPoints(opponent,opponent.hp);
 assert.equal(stalkerVisual(opponent).death.altitude,stalkerHoverHeight);
