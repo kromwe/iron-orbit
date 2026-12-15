@@ -350,6 +350,72 @@ async function exerciseAmmoUpgrade(page,size) {
 }
 
 
+async function exerciseGroundVehicles(page) {
+  await page.evaluate(()=>leaveMatch());
+  await page.locator('#settingsSetup').click();
+  if (!(await page.locator('#devMode').isChecked())) await page.locator('#devMode').click();
+  assert.ok(await page.locator('#groundVehicleSelect').isVisible());
+  await page.locator('#groundVehicleSelect').selectOption('scouter');
+  await page.keyboard.press('Escape');
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="ground-test"]').click();
+  await page.locator('#new').click();
+  for(const id of ['scouter','rampart','barrage','thunderbolt']){
+    if(id==='scouter') await page.waitForFunction(()=>inMatch&&units[1]?.vehicleId==='scouter');
+    else await page.evaluate(id=>{
+      $('groundVehicleSelect').value=id;
+      $('map').value='Highlands';
+      deploy(false,'ground-test');
+    },id);
+    const opening=await page.evaluate(()=>({
+      id:units[1].vehicleId,pending:groundDeploymentPending(),briefing:!!windWarning,locked:$('fire').disabled,
+      rejectedSave:!saveCheckpoint()
+    }));
+    assert.deepEqual(opening,{id,pending:true,briefing:true,locked:true,rejectedSave:true});
+    await page.waitForFunction(()=>[...groundImages.values()].every(image=>image.complete&&image.naturalWidth));
+    if(id==='scouter'){
+      await page.screenshot({path:path.join(output,'ground-arrival-briefing.png')});
+      await page.evaluate(()=>openPause());
+      const tick=await page.evaluate(()=>groundArrival);
+      await page.waitForTimeout(130);
+      assert.equal(await page.evaluate(()=>groundArrival),tick,'Pause freezes incoming vehicles');
+      await page.evaluate(()=>closePause());
+    }
+    await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
+    await page.screenshot({path:path.join(output,'ground-'+id+'-deployed.png')});
+    const shotCount=await page.evaluate(id=>{
+      turn=1;setAimAngle(units[1],137);units[1].power=62;
+      fire(id==='barrage'?arsenal(units[1]).findIndex(weapon=>weapon[4]===missileSwarm.category):0);
+      return shots.length;
+    },id);
+    assert.equal(shotCount,id==='barrage'?12:1);
+    await page.waitForFunction(()=>turn===0&&!busy);
+    if(id==='thunderbolt'){
+      const saved=await page.evaluate(()=>{
+        const position=units[1].x,hp=units[1].hp;
+        const saved=saveCheckpoint();units[1].x+=10;units[1].hp-=5;
+        return [saved,restore(),units[1].vehicleId,units[1].x===position,units[1].hp===hp,groundDeploymentPending()];
+      });
+      assert.deepEqual(saved,[true,true,id,true,true,false]);
+      await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);finish();});
+      await page.waitForFunction(()=>over&&groundDeaths.get(units[1])?.age>=groundVehicles.thunderbolt.deathTicks);
+      await page.screenshot({path:path.join(output,'ground-thunderbolt-wreck.png')});
+    }
+  }
+  const formation=await page.evaluate(()=>{
+    const random=Math.random;Math.random=()=>.24;
+    try{
+      arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:campaignBiomes.slice(0,3),wins:3,fortresses:0,enemies:4};
+      round=4;
+      deploy(true,'arcade');
+      return units.map(unit=>unit.vehicleId??null);
+    }finally{Math.random=random;}
+  });
+  assert.equal(formation.length,4);
+  assert.equal(formation.filter(Boolean).length,1);
+  assert.equal(formation[0],null);
+}
+
 async function exerciseRandomizedDeployment(page) {
   const result=await page.evaluate(()=>{
     $('chassis').value='0';
@@ -581,6 +647,7 @@ async function exerciseOfflineVoice(page, size) {
   try {
     await page.reload({waitUntil:'load'});
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
+    assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
     assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[4,18,6]);
     await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
     await page.locator('#titleStart').click();
@@ -778,6 +845,7 @@ async function exerciseOfflineVoice(page, size) {
       if(size.width===1280||size.width===1112)await exerciseAmmoUpgrade(page,size);
       if(size.width===1280&&size.height===800){
         await exerciseRandomizedDeployment(page);
+        await exerciseGroundVehicles(page);
         await exerciseHighHitHazards(page);
         await exerciseBallisticCalibration(page);
       }

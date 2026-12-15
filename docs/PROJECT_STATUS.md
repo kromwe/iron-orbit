@@ -18,8 +18,12 @@ The [approved reference archive](design/phase-3/README.md) records four founding
 - The first hit on an invulnerable fortress command center is missing the Kristin announcement. Investigation remains deferred.
 - [PR #112](https://github.com/kromwe/iron-orbit/pull/112) merged the left-stick weapon upgrade selection fix in BUILD 0106. This release retains that controller path.
 
-## v2.16 — BUILD 0107 / cache v106 review candidate
+## v2.16 — BUILD 0107 / cache v106 (merged)
 
 The four founding factions, 18 enemy concepts and six existing player save slots are represented in validated catalogues. Gameplay continues to use the legacy roster and checkpoints. Local registry tests covered 500 synthetic factions, directed relationships, exclusivity, archived concept links, density restrictions and chassis-specific mobility rules. Final regression, archive hashes, browser and offline evidence are tracked in the PR. Physical iPad and Steam Deck validation remain open.
 
 Next is v2.16.1 Enemy Mech Production Artwork and Integration. See the [approved sequence](ROADMAP.md).
+
+## Ground integration review candidate
+
+v2.16.2 BUILD 0108, cache v107, follows merged PR #113. Ground Vehicle Test uses the opponent selected in DEV Settings. Arcade can add one ground vehicle to eligible regular formations starting at battle two. Vehicle and allied mech identity survives manual checkpoints. Campaign and aircraft integration remain pending. The draft PR contains automated and browser evidence. The separate v2.16.1 enemy-mech artwork work is still pending.

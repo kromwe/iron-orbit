@@ -1,3 +1,7 @@
+## v2.16.2 · BUILD 0108
+
+- Added Scouter, Rampart, Barrage and Thunderbolt to DEV ground tests and eligible Arcade formations. Vehicles drive in during the planetary scan before combat unlocks.
+
 ## v2.16 · BUILD 0107
 
 - Added validated Phase 3 faction, enemy and player identity catalogues. Legacy combat remains active while Phase 3 production assets and mobility are prepared.

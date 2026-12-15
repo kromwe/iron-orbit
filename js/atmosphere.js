@@ -224,7 +224,8 @@ function tickAtmosphere() {
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
   const duration = 1 + initialScanTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
-  if (++windWarning < duration) return;
+  if (++windWarning < duration ||
+      (typeof groundDeploymentPending==='function' && groundDeploymentPending())) return;
   windWarning = 0;
   $('windWarning').hidden = true;
   sync();

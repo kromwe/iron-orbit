@@ -15,10 +15,15 @@ function deploymentSeparation(enemyCount) {
   return Math.ceil(W * (enemyCount === 1 ? .5 : .3));
 }
 
+function deploymentFooting(unit) {
+  const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
+  return Math.ceil((vehicle?vehicle.width*vehicle.scale:mechSpriteWidths[unit.t])/2)+3;
+}
+
 function applyDeploymentPads(surface, roster) {
   const result = surface.slice();
   for (const unit of roster) {
-    const radius = Math.ceil(mechSpriteWidths[unit.t] / 2) + 3;
+    const radius = deploymentFooting(unit);
     const center = surface[unit.x];
     for (let offset = -radius-deploymentShoulder; offset <= radius+deploymentShoulder; offset++) {
       const weight = clamp((radius+deploymentShoulder-Math.abs(offset))/deploymentShoulder,0,1);
@@ -35,15 +40,26 @@ function applyDeploymentPads(surface, roster) {
 function deploymentCanEngage(shooter, target, bodies, terrainTop) {
   const facing = target.x > shooter.x ? 1 : -1;
   const base = mount(shooter,facing===1?0:180,facing);
-  const targetY = ground(target.x)-mechSpriteHeight*.69;
+  const shooterVehicle=typeof groundVehicle==='function'?groundVehicle(shooter):null;
+  const targetVehicle=typeof groundVehicle==='function'?groundVehicle(target):null;
+  const targetY = ground(target.x)-(targetVehicle?targetVehicle.height*targetVehicle.scale*.44:mechSpriteHeight*.69);
   const [minimum,maximum] = aimRange(shooter);
   for (let time=24; time<=240; time+=12) {
     const accelerationTicks = time*(time+1)/2;
-    const dx = target.x-base.x-wind*accelerationTicks;
-    const dy = targetY-base.y-gravity*accelerationTicks;
+    const correctedX=target.x-wind*accelerationTicks, correctedY=targetY-gravity*accelerationTicks;
+    let dx=correctedX-base.x, dy=correctedY-base.y, barrelLength=base.len+2;
+    if(shooterVehicle){
+      // Vehicle muzzle offsets rotate with the barrel. Refine the bearing against the actual tip.
+      barrelLength=0;
+      for(let iteration=0;iteration<6;iteration++){
+        const probe=clamp(Math.atan2(-dy,dx)*180/Math.PI,minimum,maximum);
+        const tip=muzzleVector(shooter,probe,facing);
+        dx=correctedX-tip.x;dy=correctedY-tip.y;
+      }
+    }
     if (dy>0 || dx*facing<=0) continue;
     const angle = Math.atan2(-dy,dx)*180/Math.PI;
-    const power = (Math.hypot(dx,dy)-base.len-2)/(time*projectileTuning.speedPerPower);
+    const power = (Math.hypot(dx,dy)-barrelLength)/(time*projectileTuning.speedPerPower);
     if (angle<minimum || angle>maximum || power<minimumFiringPower || power>100) continue;
     const shot = launch(shooter,angle,power,0,facing);
     for (let tick=0; tick<=time && !projectileExpired(shot); tick++) {
@@ -61,11 +77,13 @@ function placeStandardDeployment(random = Math.random, attempts = deploymentAtte
   const original = terrain;
   const [player,...enemies] = units;
   const first = player.x + deploymentSeparation(enemies.length);
-  const slack = W-1-deploymentMargin-first-(enemies.length-1)*deploymentSpacing;
+  const margin=Math.max(deploymentMargin,...enemies.map(enemy=>deploymentFooting(enemy)+deploymentShoulder));
+  const spacing=Math.max(deploymentSpacing,2*margin+4);
+  const slack = W-1-margin-first-(enemies.length-1)*spacing;
   if (slack<0) throw new RangeError('Battlefield cannot fit the approved deployment separation and chassis clearances');
 
   function place(offsets, surface) {
-    enemies.forEach((enemy,index)=>{enemy.x=first+index*deploymentSpacing+offsets[index];});
+    enemies.forEach((enemy,index)=>{enemy.x=first+index*spacing+offsets[index];});
     terrain=applyDeploymentPads(surface,units);
   }
 

@@ -8,7 +8,9 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], gameBuild:{version:'2.16'},
+  console, units:[unit], battleProfile:"standard", effects:[],
+  resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.16.2'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -27,7 +29,7 @@ const context=vm.createContext({
   }
 });
 const run=source=>vm.runInContext(source,context);
-for(const file of ['voice-clips','combat-computer'])
+for(const file of ['voice-clips','combat-computer','missions'])
   run(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'));
 
 (async()=>{
@@ -89,6 +91,37 @@ for(const file of ['voice-clips','combat-computer'])
     assert.equal(sources.at(-1).buffer.duration,expected,line);
     assert.equal(duck.at(-1),true,line);
   }
+  const protectedRecording=manifest.clips['command center protected neutralize enemy defenses first'][1]/22050;
+  run(`combatComputer.clear(); audio.currentTime+=1; resetMission('fortress');
+    const command=fortressStructures().find(part=>part.id==='command');
+    const protectedHit=()=>{
+      const health=fortressHP('command');
+      damageFortress(units[0],command.x,360,part=>({amount:part===command?40:0,direct:part===command}));
+      return fortressHP('command')===health;
+    };`);
+  const beforeProtection=sources.length;
+  assert.equal(run('protectedHit()'),true);
+  run('settleFortressAttack(); combatComputer.tick();');
+  assert.equal(sources.length,beforeProtection+1,'the first resolved protected hit starts one recording');
+  assert.equal(sources.at(-1).buffer.duration,protectedRecording,'play the complete original recording');
+  sources.at(-1).onended();
+  assert.equal(run('protectedHit()'),true);
+  run('settleFortressAttack(); audio.currentTime+=1; combatComputer.tick();');
+  assert.equal(sources.length,beforeProtection+1,'subsequent blocked hits stay silent');
+  run(`for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+    settleFortressAttack(); combatComputer.tick();`);
+  assert.equal(sources.at(-1).buffer.duration,manifest.clips['enemy command center vulnerable'][1]/22050);
+  const beforeThreshold=sources.length;
+  run(`combatComputer.clear(); audio.currentTime+=1; resetMission('fortress'); protectedHit();
+    for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+    settleFortressAttack(); combatComputer.tick();`);
+  assert.equal(sources.length,beforeThreshold+1);
+  assert.equal(sources.at(-1).buffer.duration,manifest.clips['enemy command center vulnerable'][1]/22050);
+  sources.at(-1).onended();
+  run('audio.currentTime+=1; combatComputer.tick();');
+  assert.equal(sources.length,beforeThreshold+1,'threshold attack never queues the protected recording');
+  assert.equal(requests.length,2,'fortress recordings reuse the already decoded atlas');
+
   for(const fortress of [false,true]){
     run("combatComputer.clear(); audio.currentTime+=1; combatComputer.announce('orbital-complete-0','Orbital strike complete.',3,true); combatComputer.battleEnd(true,"+fortress+"); combatComputer.tick();");
     const completion=sources.at(-1);

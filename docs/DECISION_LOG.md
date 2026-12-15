@@ -35,3 +35,6 @@
 | Implemented in BUILD 0107 candidate | Shared enemy catalogue, neutral default stance, directed sparse overrides and no production deployment | Registry tests cover 500 synthetic factions and exclusive/shared chassis references |
 | Approved | Jump jets are optional for light/medium chassis only. Heavy and superheavy mechs cannot jump or hover | v2.16 mobility amendment; execution deferred to v2.17 |
 | Provisional | Jackal is the sole named jump-jet candidate in the catalogue. Player eligibility and all movement tuning remain open | Approved Jackal concept shows a jump-jet system |
+
+| Ground review candidate | Place vehicles in DEV and Arcade first. Keep Crimson artwork assignments and existing chassis stats as provisional values | Supplied combined-arms package and Arcade amendment |
+| Deferred | Aircraft support and replacement of enemy orbital dispatch, then any Campaign changes | Ground review first |
