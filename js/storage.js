@@ -33,6 +33,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if(typeof jackalMotion!=='undefined'&&jackalMotion)return false;
   if(typeof stalkerMotion!=='undefined'&&stalkerMotion)return false;
   if ((typeof aircraftAction!=='undefined' && (aircraftAction||aircraftEvasion)) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
@@ -60,7 +61,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test','jackal-test'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -80,8 +81,12 @@ function validCheckpoint(state) {
       !validAircraftSupport(state.aircraftSupport,state.biome,checkpointCombatProfile(state.combatProfile),state.combatRound||1))) return false;
   if (state.mode==='aircraft-test' && (typeof combatAircraft==='undefined'||!Object.hasOwn(combatAircraft,state.testAircraft))) return false;
   if(state.mode==='stalker-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='stalker'))return false;
+  if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
   return state.units.every((unit,index) => unit &&
-    (unit.enemyUnitId===undefined ? unit.stalkerAltitude===undefined&&unit.stalkerNextJump===undefined&&unit.stalkerArmDetached===undefined :
+    (unit.enemyUnitId==='jackal' ? index>0&&unit.ai===true&&unit.t===3&&!unit.vehicleId&&
+      ['campaign','arcade','jackal-test'].includes(state.mode)&&validJackalCheckpoint(unit,state.units.length) :
+      ['jackalAltitude','jackalNextJump','jackalArms','jackalCrash'].every(key=>unit[key]===undefined)) &&
+    (unit.enemyUnitId===undefined||unit.enemyUnitId==='jackal' ? unit.stalkerAltitude===undefined&&unit.stalkerNextJump===undefined&&unit.stalkerArmDetached===undefined :
       index>0&&unit.ai===true&&unit.t===4&&unit.enemyUnitId==='stalker'&&!unit.vehicleId&&
       ['campaign','arcade','stalker-test'].includes(state.mode)&&
       (unit.stalkerAltitude===undefined||unit.hp>0&&Number.isFinite(unit.stalkerAltitude)&&unit.stalkerAltitude>=0&&
@@ -163,7 +168,7 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test'].includes(mode) ? mode : 'campaign';
+  $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test','jackal-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;
   $('count').value = Math.min(8,units.length);
@@ -195,7 +200,7 @@ function applyCheckpoint({state, raw, error}) {
     unit.orbitalUsed = unit.orbitalUsed === true;
     unit.orbitalCharge = unit.orbitalUsed ? 0 : clamp(Number.isFinite(unit.orbitalCharge) ? unit.orbitalCharge : 0, 0, 100);
   }
-  damageLabels = [];
+  resetDamageLabels();
   resetMechVisuals();
   if(typeof restoreStalkerVisuals==='function')restoreStalkerVisuals(units);
   if(typeof prepareGroundVehicles==='function')prepareGroundVehicles(units,true);

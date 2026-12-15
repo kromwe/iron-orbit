@@ -75,7 +75,8 @@ function battlePresentationActive() {
 function tickBattleEnding() {
   if (!battleEnding || paused) return;
   if (battleEnding.recovering && !scavengerQueue.length && !recoveryReportsPending() &&
-      !(typeof aircraftCrashesPending==='function'&&aircraftCrashesPending())) {
+      !(typeof aircraftCrashesPending==='function'&&aircraftCrashesPending())&&
+      !(typeof jackalCrashesPending==='function'&&jackalCrashesPending())) {
     battleEnding.recovering = false;
     $('status').textContent = notice;
   }
@@ -231,6 +232,7 @@ function cinematicDefeatedMechs(alive) {
 function finish(resumeHazards = false) {
   if (over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
+      (typeof jackalMotion!=='undefined'&&jackalMotion) ||
       (typeof stalkerMotion!=='undefined'&&stalkerMotion) ||
       (typeof fortressAiming !== 'undefined' && fortressAiming) ||
       (typeof aircraftAction !== 'undefined' && aircraftAction)) return;
@@ -262,7 +264,7 @@ function finish(resumeHazards = false) {
       over = true;
       const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
       notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
-    } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test' || mode === 'aircraft-test' || mode === 'stalker-test') && units[0].hp <= 0) {
+    } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test' || mode === 'aircraft-test' || mode === 'stalker-test' || mode === 'jackal-test') && units[0].hp <= 0) {
       over = true;
       notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
     }
@@ -292,7 +294,9 @@ function finish(resumeHazards = false) {
     units[0].pendingAmmoUpgrade=ammoUpgradeSlots(units[0]).length>0;
   }
   if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
-  const crashPending=alive.some(unit=>!unit.ai)&&typeof aircraftCrashesPending==='function'&&aircraftCrashesPending();
+  const crashPending=alive.some(unit=>!unit.ai)&&
+    ((typeof aircraftCrashesPending==='function'&&aircraftCrashesPending())||
+     (typeof jackalCrashesPending==='function'&&jackalCrashesPending()));
   const defeated=over&&outcome!=='victory'?cinematicDefeatedMechs(alive):[];
   resolveBattleSalvage(salvageOwner);
   if(over&&(outcome!=='victory'||crashPending||scavengerQueue.length||recoveryReportsPending()))
@@ -354,7 +358,7 @@ function leaveMatch() {
   shots = [];
   particles = [];
   effects = [];
-  damageLabels = [];
+  resetDamageLabels();
   if (paused) closePause(false);
   token++;
   inMatch = false;
@@ -680,7 +684,7 @@ function bindControls() {
     const selected = $('mode').value;
     if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
-    else if (['fortress-test','ground-test','aircraft-test','stalker-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
+    else if (['fortress-test','ground-test','aircraft-test','stalker-test','jackal-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
     else startCampaign();
   };
   $('resume').onclick = () => restore();

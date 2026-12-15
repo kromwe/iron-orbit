@@ -306,7 +306,7 @@ function selectAircraftSupport(pool, factionId, random) {
 }
 
 function beginAircraftTurn(random=Math.random, standalone=false) {
-  if (aircraftAction || (mode==='ground-test'||mode==='stalker-test') || !hasAtmosphericWind(biome) ||
+  if (aircraftAction || (mode==='ground-test'||mode==='stalker-test'||mode==='jackal-test') || !hasAtmosphericWind(biome) ||
       aircraftSupport.checkedRound===combatRound) return false;
   aircraftSupport.checkedRound=combatRound;
   const test=mode==='aircraft-test';
@@ -449,7 +449,7 @@ function applyAircraftDamage(attacker,unit,amount,direct) {
   unit.hp=Math.max(0,Math.round((unit.hp-damage)*100)/100);
   chargeOrbital(attacker,unit,direct,damage);
   if(!attacker.ai)attacker.credits+=damage;
-  damageLabels.push({x:unit.x,y:Math.max(90,unit.y),hit:damage,life:75,color:playerDamageColor});
+  showDamageLabel(unit,{x:unit.x,y:Math.max(90,unit.y),hit:damage,life:75,color:playerDamageColor});
   if(!unit.hp){
     const spec=combatAircraft[unit.aircraftId];
     const pilot=units.indexOf(attacker);
@@ -575,7 +575,7 @@ function applyAircraftImpact(shot, contact) {
       applyMechHitPoints(direct,actual);
       applyComponentDamage(direct,prior,x,y,true);
       recordMechHit(direct,x,actual);
-      damageLabels.push({unit:direct,x,y,hit:actual,life:80,color:playerDamageColor});
+      showDamageLabel(direct,{unit:direct,x,y,hit:actual,life:80,color:playerDamageColor},true);
       if(typeof flushSystemsWarning==='function')flushSystemsWarning();
     }
   }

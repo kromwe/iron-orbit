@@ -1,3 +1,9 @@
+## v2.17.1 · BUILD 0120
+
+- Jackal replaces newly deployed enemy Longbows in Campaign and Arcade. It uses the approved V3.2 layers, inherited Longbow combat values, twin cannon articulation, and tactical walking and jump jets.
+- Jackal Test provides a repeatable DEV encounter. Airborne Jackal wrecks qualify for salvage after touchdown.
+- Floating damage numbers queue independently per target. Tactical popups identify affected components and consequences without internal player identifiers.
+
 ## v2.17.0.1 · BUILD 0119
 
 - Stalker jump jets use taller, brighter blue-white exhaust and can rise up to 93 world pixels where terrain and HUD clearance allow.

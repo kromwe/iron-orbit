@@ -1,7 +1,7 @@
-name: Stalker tactical jump validation
+name: Jackal and combined arms validation
 on:
   push:
-    branches: [codex/v2.17.0.1-stalker-tactics]
+    branches: [codex/v2.17.1-jackal]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
@@ -21,6 +21,7 @@ jobs:
           sha256sum -c docs/design/phase-3/GROUND-SHA256SUMS
           sha256sum -c docs/design/phase-3/AIRCRAFT-SHA256SUMS
           node tools/dev.cjs hashes
+          node tests/jackal.cjs
           node tests/stalker.cjs
           node tests/aircraft.cjs
           node tests/ground-vehicles.cjs

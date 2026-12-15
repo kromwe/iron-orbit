@@ -143,7 +143,7 @@ function deliverEmergencyResupply() {
     transportTicks:90,recovered:{armour,ammunition,systems}};
   const detail=[armour ? '+'+armour+' ARMOUR' : 'ARMOUR AT CAPACITY',
     ...ammunition.map(item=>'+'+item.rounds+' '+item.weapon),
-    ...systems.map(name=>name+' ONLINE')].join(' · ');
+    ...electronicSystems.filter(id=>systems.includes(componentName(player,id))).map(id=>systemRepairDetail(player,id))].join(' · ');
   if(typeof combatComputer!=='undefined'){
     const number=combatVoiceNumber;
     const rounds=ammunition.reduce((sum,item)=>sum+item.rounds,0);

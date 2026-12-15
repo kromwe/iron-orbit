@@ -5,7 +5,7 @@ const fortressDeck = 399;
 const fortressMechScale = .70;
 const fortressEffect = {style: 'energy', color: '#84eaff', tone: 24};
 const commandVulnerableEvent = 'COMMAND CENTER VULNERABLE';
-const armorBlockedMessage = 'COMMAND CENTER PROTECTED — DAMAGE BLOCKED';
+const armorBlockedMessage = 'Command center. Neutralize the supporting defenses to deal damage.';
 
 // Collision bands are fractions of the intact sprite, with transparent margins and antennae excluded.
 const turretShape = [[.20,.14,.66,.40],[.40,.40,.60,.57],[.12,.57,.82,.89]];
@@ -255,14 +255,13 @@ function structureBodies() {
 function recordFortressDestruction(ids, shieldLost) {
   if (!ids.length) return;
   const lines = {
-    radar:'RADAR DESTROYED · Enemy targeting accuracy reduced.',
-    power:'POWER GENERATOR DESTROYED · Enemy weapon damage reduced by 36%.',
-    shield:'SHIELD GENERATOR DESTROYED · ' +
-      (shieldLost ? 'Fortress damage protection disabled.' : 'Shield was already offline.'),
-    turretA:'DEFENSE TURRET A DESTROYED · Turret A can no longer fire.',
-    turretB:'DEFENSE TURRET B DESTROYED · Turret B can no longer fire.',
-    artillery:'HEAVY ARTILLERY DESTROYED · Heavy artillery fire eliminated.',
-    command:'COMMAND CENTER DESTROYED · Fortress objective complete.'
+    radar:'Radar tower. Enemy targeting accuracy reduced.',
+    power:'Power generator. Enemy weapon damage reduced by 36%.',
+    shield:'Shield generator. '+(shieldLost?'Fortress damage protection disabled.':'Protection was already disabled.'),
+    turretA:'Defense turret A. Can no longer fire.',
+    turretB:'Defense turret B. Can no longer fire.',
+    artillery:'Heavy artillery. Can no longer fire.',
+    command:'Command center. Fortress objective complete.'
   };
   for (const id of ids) missionEvents.add(lines[id]);
   if(typeof combatComputer==='undefined')return;
@@ -315,7 +314,7 @@ function damageFortress(attacker, x, y, amountFor) {
     }
     const frame = fortressFrame(part);
     const center = frame.y + frame.height * .50;
-    damageLabels.push({x: part.x, y: center, hit, life: 80, color: shielded ? '#86eaff' : '#ffc080'});
+    showDamageLabel(part.id,{x: part.x, y: center, hit, life: 80, color: shielded ? '#86eaff' : '#ffc080'});
     if (shielded || destroyed) {
       effects.push({x: clamp(x, frame.x + frame.width * .18, frame.x + frame.width * .82),
         y: clamp(y, frame.y + 5, frame.y + frame.height * .78), w:destroyed ? 1 : 3,

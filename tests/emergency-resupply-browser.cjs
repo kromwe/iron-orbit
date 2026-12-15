@@ -891,6 +891,96 @@ async function exerciseCombinedCampaign(page) {
   await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length>=2);
 }
 
+async function exerciseJackal(page) {
+  await page.locator('#newSetup').click();
+  const option=page.locator('[data-command-mode="jackal-test"]');
+  assert.equal(await option.isVisible(),false);
+  await page.evaluate(()=>{setMenuCombatProfile(true);showCommandScreen('commandMode');});
+  await option.click();
+  await page.evaluate(()=>{$('chassis').value='3';refreshHangar();});
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>mode==='jackal-test'&&!windWarning&&turn===0);
+  assert.deepEqual(await page.evaluate(()=>[
+    isJackal(units[0]),units[0].t,units[1].enemyUnitId,units[0].max===units[1].max,
+    Object.keys(jackalLayers).every(key=>jackalImages.get(key).naturalWidth)
+  ]),[false,3,'jackal',true,true]);
+
+  const cluster=await page.evaluate(()=>{
+    const pilot=units[0],target=units[1],initial=target.hp;
+    const [name,damage,, ,type]=gun(pilot,2);
+    for(let hit=0;hit<3;hit++)impact({x:target.x,y:jackalBase(target)-70,slot:2,w:type},target);
+    const observed={name,armour:initial-target.hp,expected:3*damage,visible:damageLabels.length,
+      pending:damageLabelTracks.get(target)?.pending.length};
+    target.hp=initial;
+    delete target.failedSystems;delete target.systemBands;delete target.jackalArms;
+    defeatedThisAttack.clear();systemsFailures.clear();resetJackalVisuals();resetDamageLabels();
+    return observed;
+  });
+  assert.deepEqual(cluster,{name:'Cluster Barrage',armour:90,expected:90,visible:1,pending:2});
+  for(const [index,view] of [{width:1280,height:800},{width:1112,height:834}].entries()){
+    await page.setViewportSize(view);
+    await page.evaluate(index=>{
+      terrain.fill(410);terrainRevision++;
+      units[0].hp=units[0].max;units[0].x=65;
+      units[1].x=730;units[1].ammo.fill(0,1);
+      combatRound=index?3:1;
+      const rolls=[.2,.9];
+      window.originalJackalTurn??=beginJackalTurn;
+      beginJackalTurn=unit=>window.originalJackalTurn(unit,()=>rolls.shift()??.9);
+      setAimAngle(units[0],8);units[0].power=5;sync(0);
+    },index);
+    try{
+      await page.locator('#fire').click();
+      await page.waitForFunction(phase=>jackalMotion?.phase===phase,index?'jump':'walk');
+      if(index)await page.waitForFunction(()=>units[1].jackalAltitude>50);
+      await page.screenshot({path:path.join(output,'jackal-movement-'+view.width+'.png')});
+      await page.waitForFunction(()=>turn===0&&!busy);
+    }finally{await page.evaluate(()=>{beginJackalTurn=window.originalJackalTurn;});}
+  }
+  const airborne=await page.evaluate(()=>{
+    const unit=units[1],old=unit.jackalAltitude;
+    return old===jackalHoverHeight&&unit.x===597&&saveCheckpoint()&&restore()&&units[1].jackalAltitude===old&&
+      collisionBodies().some(body=>body.unit===units[1]&&body.y===ground(units[1].x)-old);
+  });
+  assert.ok(airborne);
+  await page.evaluate(()=>{
+    const unit=units[1];
+    unit.hp=3;
+    applyComponentDamage(unit,unit.max,unit.x+30,jackalBase(unit)-65,true);
+  });
+  await page.screenshot({path:path.join(output,'jackal-damage.png')});
+  const falling=await page.evaluate(()=>{
+    const unit=units[1],x=unit.x,y=jackalBase(unit)-64;
+    impact({x,y,slot:0,w:0},unit);finish();
+    return {altitude:unit.jackalCrash?.altitude,dead:unit.hp===0,ready:scavengerQueue.length,
+      pending:over&&battlePresentationActive()};
+  });
+  assert.deepEqual(falling,{altitude:76,dead:true,ready:0,pending:true});
+  await page.waitForFunction(()=>!units[1].jackalCrash&&scavengerQueue.some(entry=>entry.route.some(stop=>stop.wreck===1)));
+  await page.screenshot({path:path.join(output,'jackal-wreck.png')});
+  await page.locator('#result').waitFor({timeout:60000});
+  await page.locator('#resultMenu').click();
+  await page.locator('#commandHome').waitFor();
+
+  const rosters=await page.evaluate(()=>{
+    const original=Math.random;
+    $('chassis').value='3';
+    setMenuCombatProfile(false);
+    try{
+      Math.random=()=>.55;
+      $('mode').value='campaign';startCampaign();
+      const campaignRoster=units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId);
+      Math.random=()=>.6;
+      $('mode').value='arcade';startArcade();
+      return {campaignRoster,arcadeRoster:units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId),
+        longbow:units[0].t===3&&!isJackal(units[0]),profile:battleProfile};
+    }finally{Math.random=original;}
+  });
+  assert.deepEqual(rosters,{campaignRoster:['jackal'],arcadeRoster:['jackal'],longbow:true,profile:'standard'});
+  await page.evaluate(()=>leaveMatch());
+  await page.setViewportSize({width:1280,height:800});
+}
+
 async function exerciseStalkerManeuvers(page,modeName) {
   for(const [index,{maneuver,roll,shift,altitude}] of [
     {maneuver:'vertical-hover',roll:.2,shift:0,altitude:93},
@@ -1090,7 +1180,7 @@ async function exerciseRandomizedDeployment(page) {
     round=4;
     deploy(true,'arcade');
     const formation=units.map(unit=>unit.x);
-    const liveOnlyLegacy=units.every(unit=>Number.isInteger(unit.t)&&!!types[unit.t]&&(unit.enemyUnitId===undefined||unit.t===4&&unit.ai&&isStalker(unit)));
+    const liveOnlyLegacy=units.every(unit=>Number.isInteger(unit.t)&&!!types[unit.t]&&(unit.enemyUnitId===undefined||unit.ai&&(unit.t===4&&isStalker(unit)||unit.t===3&&isJackal(unit))));
     return {campaignLayout,saved,restored,identical,formation,width:W,legacyRoster,liveOnlyLegacy};
   });
   assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
@@ -1392,6 +1482,7 @@ async function exerciseOfflineVoice(page, size) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
+        await exerciseJackal(page);
         await exerciseStalker(page);
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
