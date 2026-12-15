@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const ctx=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
 const run=source=>vm.runInContext(source,ctx);
-for(const file of ['config','force-registry','collision','terrain','combat','ground-vehicles','aircraft','deployment'])
+for(const file of ['config','force-registry','collision','terrain','combat','ground-vehicles','aircraft','deployment','story'])
   run(readFileSync(join(__dirname,'../js',file+'.js'),'utf8'));
 run(`
 const W=1100,H=510;
@@ -194,12 +194,39 @@ for(const height of [165,225]){
   while(step(low)){}
   assert.ok(low.x>=419&&low.x<511);
   assert.equal(units[0].hp,110);
-  const clear=aircraftAttackSolution(gunship);
-  assert.ok(clear,'the planner can choose a higher route over the ridge');
-  while(step(clear)){}
-  assert.equal(units[0].hp,102);
+}
+terrain=Array.from({length:W},(_,x)=>x>=420&&x<=510?72:408);
+assert.equal(aircraftAttackSolution(gunship),null,'the solver skips a hostile behind a ridge it cannot clear downward');
+const alternate=make(350);
+units.push(alternate);
+const close=aircraftAttackSolution(gunship);
+assert.equal(close.kind,'gun','Viper uses direct fire on a nearby valid target');
+while(step(close)){}
+assert.equal(alternate.hp,102);
+assert.equal(units[0].hp,110);
+terrain=Array(W).fill(408);
+units=[make(820),make(900,true)];
+const flightProfiles=[];
+for(const id of combatAircraftIds){
+  const aircraft=spawnCombatAircraft(id,battleProfile,W);
+  Object.assign(aircraft,{x:185,y:150,legs:1,facing:1});
+  aircraftSupport.active=aircraft;
+  const shot=aircraftAttackSolution(aircraft);
+  assert.ok(shot&&shot.vy>=0,id+' can hit a clear distant target without launching upward');
+  flightProfiles.push([shot.kind,shot.airGravity]);
+  let previousY=shot.y;
+  do {
+    const flying=step(shot);
+    assert.ok(shot.y>=previousY);
+    previousY=shot.y;
+    if(!flying)break;
+  }while(true);
+  assert.equal(units[0].hp,110-combatAircraft[id].damage);
   units[0].hp=110;
 }
+assert.deepEqual(flightProfiles.map(profile=>profile[0]),['gun','missile','bomb','rocket']);
+const drops=flightProfiles.map(profile=>profile[1]);
+assert.ok(drops[0]<drops[1]&&drops[1]<drops[3]&&drops[3]<drops[2]);
 for(const vehicleId of groundVehicleIds){
   const wreck={...make(420,true),hp:0,vehicleId};
   units=[make(100),wreck];
@@ -224,6 +251,13 @@ for (let fixture=1;fixture<=32;fixture++){
   }
 }
 assert.deepEqual(unsafe,[],'all four aircraft have safe routes through the first three turns over 32 seeded deployments');
+assert.deepEqual(campaignCombinedArms(1,8).vehicles,['scouter']);
+assert.deepEqual(campaignCombinedArms(3,8),{vehicles:['rampart'],aircraft:['talon']});
+assert.deepEqual(campaignCombinedArms(5,8),{vehicles:['barrage'],aircraft:['talon','viper']});
+assert.deepEqual(campaignCombinedArms(6,8),{vehicles:['thunderbolt'],aircraft:['talon','viper','wraith']});
+assert.deepEqual(campaignCombinedArms(7,8,true),{vehicles:['rampart'],aircraft:['talon','viper','wraith','harbinger']});
+assert.deepEqual(campaignCombinedArms(8,8).vehicles,['thunderbolt','barrage']);
+for(let length=8;length<=12;length++)assert.ok(campaignFortressChapter(length)<length);
 console.log('Aircraft cruising, reachable height, bounded sorties, Viper directions, evasion, pause, collisions, wrecks and checkpoints passed.');
 `);
 
@@ -237,7 +271,6 @@ const isFortressBattle=()=>Boolean(missionState);
 const missionOutcome=()=>missionState?.outcome;
 const settleFortressAttack=()=>{};
 const startFortressVictory=()=>{};
-const recordArcadeOutcome=()=>{};
 const cancelEmergencyResupplyForBattleEnd=()=>{};
 const recoveryReportsPending=()=>false;
 const flushSystemsWarning=()=>{};

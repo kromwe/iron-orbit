@@ -219,10 +219,11 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   let unit=aircraftSupport.active;
   if(!unit){
     if(!units.some(pilot=>pilot.ai&&pilot.hp>0))return false;
-    if(test ? combatRound!==1 : combatRound<aircraftSupport.nextRound||random()>=aircraftSupportRules.chance) return false;
+    const pool=mode==='campaign'&&campaign?campaignCombinedArms(round,campaign.length,isFortressBattle()).aircraft:combatAircraftIds;
+    if(test ? combatRound!==1 : !pool.length||combatRound<aircraftSupport.nextRound||random()>=aircraftSupportRules.chance) return false;
     const selected=$('aircraftSelect').value;
     const id=test&&Object.hasOwn(combatAircraft,selected) ? selected :
-      combatAircraftIds[Math.floor(random()*combatAircraftIds.length)];
+      pool[Math.floor(random()*pool.length)];
     const factionId=units[turn]?.factionId ?? 'crimson-dominion';
     if(!phase3Forces.canField(factionId,id))return false;
     unit=spawnCombatAircraft(id,battleProfile,W,factionId);
@@ -410,6 +411,13 @@ function finishAircraftAction(action) {
   else takeAITurn(units[turn],true);
 }
 
+const aircraftProjectileProfiles = {
+  gun:{drop:.12,speed:46},
+  missile:{drop:.40,speed:38},
+  rocket:{drop:.58,speed:38,longest:true},
+  bomb:{drop:1.25,speed:43,longest:true}
+};
+
 function aircraftAttackSolution(unit) {
   const [x,y]=aircraftMuzzle(unit);
   if(y>=ground(x))return null;
@@ -417,19 +425,27 @@ function aircraftAttackSolution(unit) {
   const terrainTop=Math.min(...terrain);
   const targets=bodies.filter(({unit:pilot})=>pilot&&pilot.hp>0&&aircraftTeamHostile(unit,pilot))
     .sort((a,b)=>Math.abs(a.x-unit.x)-Math.abs(b.x-unit.x));
-  const bomber=unit.aircraftId==='harbinger';
   for(const target of targets){
+    const kind=unit.aircraftId==='harbinger'?'bomb':unit.aircraftId==='wraith'?'missile':
+      unit.aircraftId==='viper'&&Math.abs(target.x-x)>360?'rocket':'gun';
+    // Aircraft ordnance uses the shared integrator with its own drop rate.
+    const {drop,speed,longest}=aircraftProjectileProfiles[kind];
+    const airGravity=gravity*drop;
     const scale=target.scale||1;
     const targetY=target.y-(target.height||mechSpriteHeight)*scale*.48;
-    for(let ticks=bomber?46:24;ticks<=150;ticks+=3){
+    const descent=targetY-y;
+    if(descent<=0)continue;
+    const maximum=airGravity>0?Math.min(145,Math.floor((Math.sqrt(1+8*descent/airGravity)-1)/2)):145;
+    for(let offset=0;offset<maximum;offset++){
+      const ticks=longest?maximum-offset:offset+1;
       const vx=(target.x-x)/ticks-wind*(ticks+1)/2;
-      const vy=(targetY-y)/ticks-gravity*(ticks+1)/2;
-      if(Math.hypot(vx,vy)>(bomber?25:32))continue;
-      const shot={x,y,vx,vy,age:0,aircraft:unit};
+      const vy=descent/ticks-airGravity*(ticks+1)/2;
+      if(vy<0||Math.hypot(vx,vy)>speed)continue;
+      const shot={x,y,vx,vy,age:0,aircraft:unit,airGravity,kind};
       const preview={...shot};
       while(!projectileExpired(preview)){
         const {x:fromX,y:fromY}=preview;
-        advanceProjectile(preview);
+        advanceProjectile(preview,wind,airGravity);
         const hit=traceProjectile(preview,fromX,fromY,unit,bodies,terrainTop);
         if(hit){
           if(hit.unit===target.unit)return shot;

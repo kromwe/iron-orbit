@@ -1,10 +1,28 @@
 'use strict';
 
+function campaignFortressChapter(length=8) {
+  // Use the existing Siege chapter when the route reaches it. Keep the final ace encounter.
+  return Math.min(10,length-1);
+}
+
+function campaignCombinedArms(chapter,length=8,fortress=false) {
+  const late=Math.min(8,length-1);
+  const aircraft=chapter<3?[]:chapter<5?['talon']:chapter<6?['talon','viper']:
+    chapter<late?['talon','viper','wraith']:['talon','viper','wraith','harbinger'];
+  const vehicles=fortress?['rampart']:chapter>=late?['thunderbolt','barrage']:
+    chapter>=6?['thunderbolt']:chapter>=5?['barrage']:chapter>=3?['rampart']:['scouter'];
+  return {aircraft,vehicles};
+}
+
 let campaign=null;const pick=a=>a[Math.floor(Math.random()*a.length)];
 function newCampaign(){$('diff').value=normalDifficulty;campaign={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,openingBalance:true,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
 function campaignMissionWorld(index) {
   const existing = campaign.route[index - 1];
   if (existing) return existing;
+  if(index===campaignFortressChapter(campaign.length)){
+    campaign.route[index-1]='Desert';
+    return campaign.route[index-1];
+  }
   const past = campaign.route.slice(0, index - 1);
   const eligible = campaignBiomes.filter(name => name !== past.at(-1));
   const unvisited = eligible.filter(name => !past.includes(name));

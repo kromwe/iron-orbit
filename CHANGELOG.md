@@ -1,3 +1,10 @@
+## v2.16.4 · BUILD 0114
+
+- Campaign adds reconnaissance vehicles, tanks, missile vehicles and artillery alongside the existing mech formations.
+- Campaign aircraft support progresses through all four airframes. It retains intermittent dispatch and stays grounded on airless planets.
+- A late fortress siege includes a ground escort. Victory and manual checkpoints account for the fortress objective and surviving hostiles.
+- Aircraft use distinct descending gun, missile, rocket and bomb trajectories and skip obstructed attacks.
+
 ## v2.16.3.3 · BUILD 0113
 
 - Aircraft choose clear ballistic trajectories and their shots use swept collision. Hostile aircraft can continue combat after the ground opposition is destroyed.

@@ -152,12 +152,11 @@ function drawAircraftWreck(wreck) {
 
 function drawAircraftAttack(action) {
   if(action?.phase!=='attack') return;
-  const {x,y,vx,vy}=action.projectile;
-  const id=action.unit.aircraftId;
+  const {x,y,vx,vy,kind}=action.projectile;
   g.save();
   g.translate(x,y);
   g.rotate(Math.atan2(vy,vx));
-  if(id==='talon'){
+  if(kind==='gun'){
     g.strokeStyle='#ffd483';g.lineWidth=1.75;
     for(let i=0;i<3;i++){
       g.beginPath();g.moveTo(-15-i*8,(i-1)*2);
@@ -165,7 +164,7 @@ function drawAircraftAttack(action) {
     }
   } else {
     g.fillStyle='#c7ced0';g.fillRect(-6,-2,12,4);
-    if(id!=='harbinger')drawEffectLight('#ff873c',-8,0,9,3);
+    if(kind!=='bomb')drawEffectLight('#ff873c',-8,0,9,3);
   }
   g.restore();
 }

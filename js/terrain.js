@@ -554,7 +554,7 @@ function applyGroundHazards() {
         (!previous || distance <= Math.abs(unit.x - previous.x))) active.set(hazard.kind,hazard);
   }
   groundHazards = groundHazards.filter(hazard => hazard.end > now);
-  if (isFortressBattle() && turn !== 0) return;
+  if (isFortressBattle() && turn === 1) return;
   for (const hazard of active.values()) {
     if (unit.hp <= 0) break;
     const profile = hazardProfiles[hazard.kind];

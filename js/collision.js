@@ -37,8 +37,8 @@ const mechHitPieces = chassisSections.map((sections, type) => sections.map(secti
 
 function collisionBodies() {
   const mission = typeof missionState !== 'undefined' && missionState;
-  const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index === 0)).map(unit => typeof groundVehicle==='function'&&groundVehicle(unit) ? groundVehicleBody(unit) : ({
-    unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t, scale:mission ? fortressMechScale : 1,
+  const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index !== 1)).map(unit => typeof groundVehicle==='function'&&groundVehicle(unit) ? groundVehicleBody(unit) : ({
+    unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t, scale:mission && unit===units[0] ? fortressMechScale : 1,
   }));
   const bodies=mission ? mechs.concat(structureBodies()) : mechs;
   const aircraft=typeof aircraftCollisionBody==='function'&&aircraftCollisionBody();

@@ -28,4 +28,4 @@ Approved reference baseline, transcribed from user-provided printed page (2026-1
 
 Next is v2.16.1. Prepare approved enemy mech body, weapon, mask and wreck assets with pivot and muzzle metadata. Start activation only after production assets, collision geometry, and first-pass balancing are ready.
 
-The first two combined-arms phases add ground vehicles and atmospheric aircraft support to Arcade. Review authored Campaign encounter design separately.
+Arcade and Campaign support combined ground and air formations. Campaign introduces support vehicles and aircraft in stages and adds a fortress siege before the final mech battle.
