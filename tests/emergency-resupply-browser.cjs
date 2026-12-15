@@ -971,7 +971,8 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
-      if(size.width===1280&&size.height===800||size.width===1112)await exerciseOfflineVoice(page,size);
+      // Cache storage and audio decoding are viewport-independent. Run the offline case once.
+      if(size.width===1280&&size.height===800)await exerciseOfflineVoice(page,size);
       if (size.width===1280 && size.height===800) {
         const operation=page.locator('[data-command-mode="fortress-test"]');
         await page.locator('#newSetup').click();
@@ -1099,6 +1100,7 @@ async function exerciseOfflineVoice(page, size) {
         await exerciseRandomizedDeployment(page);
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
+        console.log('All eight DEV picks, ground turret recovery, bounded sorties and Viper rotor contrast passed.');
         await exerciseHighHitHazards(page);
         await exerciseBallisticCalibration(page);
       }
