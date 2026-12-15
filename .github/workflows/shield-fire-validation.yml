@@ -1,7 +1,7 @@
 name: Combined arms campaign validation
 on:
   push:
-    branches: [release/v2.16.4-combined-arms-gameplay]
+    branches: [release/v2.16.4-campaign]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
