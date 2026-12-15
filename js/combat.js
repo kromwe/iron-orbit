@@ -395,6 +395,14 @@ function step(s) {
   }
   const fromX = s.x, fromY = s.y;
   advanceProjectile(s);
+  if(s.aircraft){
+    const hit=traceProjectile(s,fromX,fromY,s.aircraft,collisionBodies());
+    if(!hit)return !projectileExpired(s);
+    s.x=hit.x;
+    s.y=hit.y;
+    applyAircraftImpact(s,hit);
+    return false;
+  }
   if (s.w === missileSwarm.category && s.age % 2 === 0) {
     s.trail ??= [];
     s.trail.push([fromX,fromY]);
@@ -677,7 +685,7 @@ const salvageSeed = new Uint32Array(1);
 if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(salvageSeed);
 else salvageSeed[0] = Date.now();
 const scavengerQueue = [];
-const scavengerQueueLimit = 7;
+const scavengerQueueLimit = 11; // Ground roster plus the bounded aircraft wreck pool.
 const scavengerTiming = {launch:24, outbound:84, scan:60, inbound:84, dock:18};
 const scavengerDuration = Object.values(scavengerTiming).reduce((sum, ticks) => sum + ticks, 0);
 const scavengerLegTicks = scavengerTiming.outbound + scavengerTiming.scan;
@@ -697,14 +705,20 @@ function scavengerChance(unit) {
   return clamp(baseChance + healthBonus * (1 - unit.hp / unit.max), baseChance, maxChance);
 }
 
+function scavengerWreck(stop) {
+  return stop.airWreck??units[stop.wreck];
+}
+
 function planScavengerRecovery(pilot, wreck, random) {
-  const operation = {wreck:units.indexOf(wreck), outcome:'none'};
+  const operation = wreck.aircraftId ?
+    {airWreck:{id:wreck.id,aircraftId:wreck.aircraftId,x:wreck.x},outcome:'none'} :
+    {wreck:units.indexOf(wreck),outcome:'none'};
   if (random() >= scavengerChance(pilot)) return operation;
   const {ammunition, repair, combined} = scavengerTuning.rewards;
   const choice = random() * (ammunition + repair + combined);
   operation.outcome = choice < ammunition ? 'ammunition' : choice < ammunition + repair ? 'repair' : 'combined';
   operation.weaponRoll = random();
-  operation.rounds = random() < .5 ? 1 : 2;
+  operation.rounds = Math.min(random()<.5?1:2,wreck.aircraftId||wreck.vehicleId?1:2);
   operation.systemRoll = random();
   return operation;
 }
@@ -765,6 +779,8 @@ function discoverScavengerCargo(expedition,index,announce=true) {
   const unit=units[expedition.pilot];
   const projected={...unit,ammo:unit.ammo.slice(),failedSystems:[...(unit.failedSystems??[])]};
   const ammoOnly=over||expedition.final;
+  const wreck=scavengerWreck(operation);
+  const lightWreck=Boolean(wreck?.aircraftId||wreck?.vehicleId);
   for(const stop of expedition.route.slice(0,index))applyScavengerCargo(projected,stop.cargo,ammoOnly);
 
   const cargo={ammo:null,system:null,armour:0,beacon:false};
@@ -777,7 +793,7 @@ function discoverScavengerCargo(expedition,index,announce=true) {
       if(!cargo.system&&!cargo.ammo){
         cargo.ammo=selectSalvageAmmo(projected,operation);
         if(!cargo.ammo)cargo.armour=Math.max(0,Math.min(projected.max-projected.hp,
-          Math.round(projected.max*scavengerTuning.fallbackArmour)));
+          Math.round(projected.max*scavengerTuning.fallbackArmour*(lightWreck?.5:1))));
       }
       cargo.beacon=operation.beaconCandidate===true&&canRecoverRefitBeacon(unit)&&
         !expedition.route.some(stop=>stop.cargo?.beacon);
@@ -840,34 +856,34 @@ function deliverScavengerRecovery(expedition) {
   if(!over&&(unit===units[turn]||unit===orbitalDisplayPilot()))sync();
 }
 
+function queueScavengerExpedition(pilot, wrecks, random=salvageRandom) {
+  const route=[];
+  let x=pilot.x;
+  while(wrecks.length){
+    wrecks.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x));
+    const wreck=wrecks.shift();
+    route.push(planScavengerRecovery(pilot,wreck,random));
+    x=wreck.x;
+  }
+  if(!route.length)return;
+  const eligible=ammoUpgradeSlots(pilot);
+  const successful=route.find(stop=>stop.outcome!=='none');
+  if(over&&!isEmergencyResupplyBattle()&&eligible.length&&successful&&scavengerUpgradeRandom()<.2)
+    successful.upgradeSlot=eligible[Math.floor(scavengerUpgradeRandom()*eligible.length)];
+  if(canRecoverRefitBeacon(pilot))for(const stop of route){
+    if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconSalvageChance;
+  }
+  if(pilot===units[0]&&successful)successful.equipmentCandidate=equipmentRecovery(pilot,scavengerShieldRandom);
+  scavengerQueue.push({pilot:units.indexOf(pilot),age:0,route,final:over,
+    flight:{altitude:scavengerFlightRandom(),curve:scavengerFlightRandom()}});
+}
+
 function resolveBattleSalvage(attacker, random = salvageRandom) {
-  for (let index = scavengerQueue.length - 1; index >= 0; index--) {
-    if (units[scavengerQueue[index].pilot]?.hp <= 0) scavengerQueue.splice(index, 1);
+  for(let index=scavengerQueue.length-1;index>=0;index--){
+    if(units[scavengerQueue[index].pilot]?.hp<=0)scavengerQueue.splice(index,1);
   }
-  if (attacker && !attacker.ai && attacker.hp > 0 && defeatedThisAttack.size) {
-    const remaining = [...defeatedThisAttack].filter(unit => unit !== attacker);
-    const route = [];
-    let x = attacker.x;
-    while (remaining.length) {
-      remaining.sort((a,b) => Math.abs(a.x - x) - Math.abs(b.x - x));
-      const wreck = remaining.shift();
-      route.push(planScavengerRecovery(attacker, wreck, random));
-      x = wreck.x;
-    }
-    if (route.length) {
-      const eligible=ammoUpgradeSlots(attacker);
-      const successful=route.find(stop=>stop.outcome!=='none');
-      if(over && !isEmergencyResupplyBattle() && eligible.length && successful && scavengerUpgradeRandom()<.2) {
-        successful.upgradeSlot=eligible[Math.floor(scavengerUpgradeRandom()*eligible.length)];
-      }
-      if(canRecoverRefitBeacon(attacker))for(const stop of route){
-        if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconSalvageChance;
-      }
-      if(attacker===units[0]&&successful)successful.equipmentCandidate=equipmentRecovery(attacker,scavengerShieldRandom);
-      scavengerQueue.push({pilot:units.indexOf(attacker),age:0,route,final:over,
-        flight:{altitude:scavengerFlightRandom(),curve:scavengerFlightRandom()}});
-    }
-  }
+  if(attacker&&!attacker.ai&&attacker.hp>0&&defeatedThisAttack.size)
+    queueScavengerExpedition(attacker,[...defeatedThisAttack].filter(unit=>unit!==attacker),random);
   defeatedThisAttack.clear();
 }
 
@@ -896,7 +912,7 @@ function tickScavenger() {
 
 function restoreScavengerQueue(state) {
   scavengerQueue.length = 0;
-  if ((state.over && state.upgradeRecoveryAge===undefined) || state.mode === 'fortress' || state.mission || !Array.isArray(state.scavengers)) return;
+  if ((state.over && state.upgradeRecoveryAge===undefined) || !Array.isArray(state.scavengers)) return;
   const usedWrecks = new Set();
   const odds = value => Number.isFinite(value) && value >= 0 && value < 1;
   for (const record of state.scavengers.slice(0, scavengerQueueLimit)) {
@@ -910,12 +926,17 @@ function restoreScavengerQueue(state) {
     const cleanRoute = [];
     for (const stop of route) {
       if (!stop) break;
-      const {wreck, outcome, weaponRoll, rounds, systemRoll} = stop;
-      if (!Number.isInteger(wreck) || !units[wreck] || units[wreck].hp > 0 ||
-          usedWrecks.has(wreck) || localWrecks.has(wreck) || typeof outcome !== 'string' ||
+      const {wreck,airWreck,outcome,weaponRoll,rounds,systemRoll}=stop;
+      const airId=airWreck?.id;
+      const validAir=airWreck&&Number.isInteger(airId)&&airId>0&&typeof combatAircraft!=='undefined'&&
+        Object.hasOwn(combatAircraft,airWreck.aircraftId)&&Number.isFinite(airWreck.x)&&airWreck.x>=0&&airWreck.x<W;
+      const validGround=Number.isInteger(wreck)&&units[wreck]?.hp<=0&&!state.mission&&state.mode!=='fortress';
+      const key=validAir?'air:'+airId:wreck;
+      if (!(airWreck ? validAir : validGround) ||
+          usedWrecks.has(key) || localWrecks.has(key) || typeof outcome !== 'string' ||
           (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome) ||
             !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) break;
-      localWrecks.add(wreck);
+      localWrecks.add(key);
       const cargo=stop.cargo;
       const upgrade=slot=>slot==null || (Number.isInteger(slot)&&slot>0&&slot<arsenal(units[pilot]).length);
       if(!upgrade(stop.upgradeSlot)||!upgrade(cargo?.upgradeSlot)||
@@ -927,7 +948,7 @@ function restoreScavengerQueue(state) {
         (cargo.system!==null&&!electronicSystems.includes(cargo.system)) ||
         (cargo.ammo!==null&&(!cargo.ammo||!Number.isInteger(cargo.ammo.slot)||cargo.ammo.slot<1||
           cargo.ammo.slot>=arsenal(units[pilot]).length||![1,2].includes(cargo.ammo.rounds))))) break;
-      cleanRoute.push({wreck,outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
+      cleanRoute.push({...(validAir?{airWreck:{id:airId,aircraftId:airWreck.aircraftId,x:airWreck.x}}:{wreck}),outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
         upgradeSlot:stop.upgradeSlot,equipmentCandidate:stop.equipmentCandidate==='targeting'?null:stop.equipmentCandidate,shieldCandidate:stop.shieldCandidate===true,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,equipment:cargo.equipment==='targeting'?null:cargo.equipment,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
     }
     if (cleanRoute.length !== route.length) continue;

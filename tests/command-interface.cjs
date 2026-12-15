@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.16.3.2 | BUILD 0112');
+assert.equal($('titleBuild').textContent,'v2.16.3.3 | BUILD 0113');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v111');
+assert.equal($('settingsCache').textContent,'v112');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -60,6 +60,10 @@ assert.equal(focused,'newSetup');
 const mounted = read('index.html');
 assert.doesNotMatch(mounted,/commandDifficulty|commandDeploy|confirmChassis|deploymentSequence|skipDeployment/);
 assert.match(mounted,/hangarThumbnails/);
+const gaugeTicks=mounted.match(/class="gauge-ticks" d="([^"]+)"/)[1];
+assert.match(gaugeTicks,/^(?:M\d+\.\d+ \d+\.\d+L\d+\.\d+ \d+\.\d+)+$/);
+assert.match(gaugeTicks,/M43\.00 22\.16L44\.50 24\.76/);
+assert.match(gaugeTicks,/M89\.00 22\.16L87\.50 24\.76/);
 assert.match(mounted,/<option value="aircraft-test" hidden>Aircraft Test<\/option>/);
 assert.match(mounted,/<input type="hidden" id="diff" value="Medium">/);
 vm.runInContext(read('js/story.js'),ctx);
@@ -151,13 +155,13 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-21632-ipad-v111');
+      assert.equal(name,'iron-orbit-21633-ipad-v112');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/highlands.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js','js/deployment.js','js/force-registry.js','js/ground-vehicles.js','assets/images/ground/scouter/chassis.png']) {
-    const url = scope+path+'?v=2.16.3.2';
+    const url = scope+path+'?v=2.16.3.3';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
@@ -169,6 +173,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   }
   assert.equal(deleted.length,0,'install leaves previous cache available');
   await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
+  assert.ok(deleted.includes('iron-orbit-21632-ipad-v111'));
   assert.ok(deleted.includes('iron-orbit-21631-ipad-v110'));
   assert.ok(deleted.includes('iron-orbit-2163-ipad-v109'));
   assert.ok(deleted.includes('iron-orbit-21621-ipad-v108'));

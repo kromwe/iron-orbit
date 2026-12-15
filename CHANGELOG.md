@@ -1,3 +1,9 @@
+## v2.16.3.3 · BUILD 0113
+
+- Aircraft choose clear ballistic trajectories and their shots use swept collision. Hostile aircraft can continue combat after the ground opposition is destroyed.
+- Ground vehicles and landed aircraft wrecks provide lighter Scavenger rewards. Victory waits for eligible recovery and crash presentation.
+- Restored two aiming-gauge coordinates and added a regression check for their SVG path.
+
 ## v2.16.3.2 · BUILD 0112
 
 - Aircraft can attack hostile targets across the battlefield immediately after arrival. The existing attack cadence and flight paths are retained.

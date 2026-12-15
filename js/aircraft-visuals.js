@@ -152,23 +152,18 @@ function drawAircraftWreck(wreck) {
 
 function drawAircraftAttack(action) {
   if(action?.phase!=='attack') return;
-  const [startX,startY]=action.origin,[endX,endY]=action.impact;
+  const {x,y,vx,vy}=action.projectile;
   const id=action.unit.aircraftId;
-  const p=clamp(action.tick/action.duration,0,1);
-  const x=startX+(endX-startX)*p;
-  const y=startY+(endY-startY)*(id==='harbinger'?p*p:p);
   g.save();
+  g.translate(x,y);
+  g.rotate(Math.atan2(vy,vx));
   if(id==='talon'){
     g.strokeStyle='#ffd483';g.lineWidth=1.75;
     for(let i=0;i<3;i++){
-      const offset=i*.14, progress=clamp(p-offset,0,1);
-      const tracer=clamp(progress-.18,0,1);
-      g.beginPath();g.moveTo(startX+(endX-startX)*tracer,startY+(endY-startY)*tracer);
-      g.lineTo(startX+(endX-startX)*progress,startY+(endY-startY)*progress);g.stroke();
+      g.beginPath();g.moveTo(-15-i*8,(i-1)*2);
+      g.lineTo(-i*8,(i-1)*2);g.stroke();
     }
   } else {
-    g.translate(x,y);
-    g.rotate(Math.atan2((endY-startY)*(id==='harbinger'?2*p:1),endX-startX));
     g.fillStyle='#c7ced0';g.fillRect(-6,-2,12,4);
     if(id!=='harbinger')drawEffectLight('#ff873c',-8,0,9,3);
   }

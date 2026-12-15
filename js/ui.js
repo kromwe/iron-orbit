@@ -73,7 +73,8 @@ function battlePresentationActive() {
 
 function tickBattleEnding() {
   if (!battleEnding || paused) return;
-  if (battleEnding.recovering && !scavengerQueue.length && !recoveryReportsPending()) {
+  if (battleEnding.recovering && !scavengerQueue.length && !recoveryReportsPending() &&
+      !(typeof aircraftCrashesPending==='function'&&aircraftCrashesPending())) {
     battleEnding.recovering = false;
     $('status').textContent = notice;
   }
@@ -137,15 +138,16 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
+  const airTurn=typeof aircraftAction!=='undefined'&&aircraftAction;
   $('turnLabel').textContent = over || windWarning || paused ? 'STANDBY' :
-    unit.ai ? 'ENEMY TURN' : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
+    unit.ai || airTurn ? 'ENEMY TURN' : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
   const text = over ? (battleEnding?.recovering ? 'RECOVERY IN PROGRESS' : notice) :
     paused ? 'PAUSED' : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
-    typeof aircraftAction!=='undefined'&&aircraftAction ? (aircraftAction.phase==='attack'?'AIR ATTACK':'AIRCRAFT MANEUVERING') :
+    airTurn ? (airTurn.phase==='attack'?'AIR ATTACK':'AIRCRAFT MANEUVERING') :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN' :
     orbitalAim ? 'ORBITAL TARGETING' : !unit.ai && canFireWeapon(unit,+$('weapon').value) ? 'WEAPONS AUTHORIZED' : 'STANDBY';
   $('status').dataset.phase = over || windWarning || paused ? 'idle' :
-    shots.length || orbitalBeam || (typeof aircraftAction!=='undefined'&&aircraftAction) ? 'attack' : unit.ai ? 'enemy' : 'player';
+    shots.length || orbitalBeam || airTurn ? 'attack' : unit.ai ? 'enemy' : 'player';
   if ($('status').textContent !== text) $('status').textContent = text;
   const pilot = orbitalDisplayPilot() || controlUnit();
   updateSystemsStatus(pilot);
@@ -242,11 +244,17 @@ function finish(resumeHazards = false) {
   do {
     alive = units.filter(unit => unit.hp > 0);
     outcome = isFortressBattle() ? missionOutcome() : null;
+    const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
+    if(outcome==='victory'&&airThreat){
+      // The command objective is complete. Only the airborne opposition still takes a turn.
+      units[1].hp=0;
+      outcome='active';
+    }
     if (outcome === 'victory' || outcome === 'defeat') {
       if (outcome === 'victory' && !over) startFortressVictory();
       over = true;
       notice = outcome === 'victory' ? 'Command center destroyed' : 'Combat unit destroyed';
-    } else if (alive.length <= 1) {
+    } else if (alive.length <= 1 && !airThreat) {
       over = true;
       const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
       notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
@@ -270,6 +278,8 @@ function finish(resumeHazards = false) {
         return;
       }
     }
+    if(typeof aircraftOnlyOpposition==='function'&&aircraftOnlyOpposition()&&
+        beginAircraftTurn(Math.random,true))return;
     resumeHazards=false;
     salvageOwner = applyGroundHazards();
   } while (units[turn].hp <= 0);
@@ -278,7 +288,9 @@ function finish(resumeHazards = false) {
     units[0].pendingAmmoUpgrade=ammoUpgradeSlots(units[0]).length>0;
   }
   if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
-  if (over && outcome !== 'victory') battleEnding = {age:0, defeated:cinematicDefeatedMechs(alive)};
+  const crashPending=alive.some(unit=>!unit.ai)&&typeof aircraftCrashesPending==='function'&&aircraftCrashesPending();
+  if(over&&(outcome!=='victory'||crashPending||scavengerQueue.length||recoveryReportsPending()))
+    battleEnding={age:0,defeated:outcome==='victory'?[]:cinematicDefeatedMechs(alive)};
   resolveBattleSalvage(salvageOwner);
   flushSystemsWarning();
   if (over) {
@@ -288,7 +300,7 @@ function finish(resumeHazards = false) {
     if(typeof aircraftSupport!=='undefined')aircraftSupport.active=null;
     orbitalAim = null;
     resetAtmosphere(true);
-    if (battleEnding) battleEnding.recovering = !!scavengerQueue.length || recoveryReportsPending();
+    if (battleEnding) battleEnding.recovering = crashPending || !!scavengerQueue.length || recoveryReportsPending();
     sync();
   } else initializeTurn();
   schedule();
