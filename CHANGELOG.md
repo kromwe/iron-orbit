@@ -1,3 +1,9 @@
+## v2.17.0 · BUILD 0118
+
+- ST-01 Stalker replaces new enemy Phantom deployments in Campaign and Arcade while keeping the enemy slot's armour, weapons and damage. Player Phantoms and existing encounter checkpoints retain their identity.
+- The V7 Stalker uses seven external PNG layers for walking, cannon articulation, jump jets, hovering, landing, component failures and wreckage.
+- DEV Stalker Test deploys a single ST-01. The Stalker takes one attack per turn and uses bounded movement, with a three-round jump cooldown.
+
 ## v2.16.4.3 · BUILD 0117
 
 - Vehicles deploy in gaps between enemy mechs. Procedural formations prefer level ground and clear approaches while preserving turn order and the original unit counts.

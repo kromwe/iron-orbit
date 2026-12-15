@@ -306,7 +306,7 @@ function selectAircraftSupport(pool, factionId, random) {
 }
 
 function beginAircraftTurn(random=Math.random, standalone=false) {
-  if (aircraftAction || mode==='ground-test' || !hasAtmosphericWind(biome) ||
+  if (aircraftAction || (mode==='ground-test'||mode==='stalker-test') || !hasAtmosphericWind(biome) ||
       aircraftSupport.checkedRound===combatRound) return false;
   aircraftSupport.checkedRound=combatRound;
   const test=mode==='aircraft-test';

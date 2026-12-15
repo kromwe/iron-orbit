@@ -17,6 +17,7 @@ function deploymentSeparation(enemyCount) {
 
 function deploymentFooting(unit,scale=1) {
   const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
+  if(typeof isStalker==='function'&&isStalker(unit))return stalkerWidth/2+3;
   return Math.ceil((vehicle?vehicle.width*vehicle.scale:mechSpriteWidths[unit.t]*scale)/2)+3;
 }
 
@@ -50,7 +51,7 @@ function deploymentCanEngage(shooter, target, bodies, terrainTop) {
     const accelerationTicks = time*(time+1)/2;
     const correctedX=target.x-wind*accelerationTicks, correctedY=targetY-gravity*accelerationTicks;
     let dx=correctedX-base.x, dy=correctedY-base.y, barrelLength=base.len+2;
-    if(shooterVehicle){
+    if(shooterVehicle||(typeof isStalker==='function'&&isStalker(shooter))){
       // Vehicle muzzle offsets rotate with the barrel. Refine the bearing against the actual tip.
       barrelLength=0;
       for(let iteration=0;iteration<6;iteration++){

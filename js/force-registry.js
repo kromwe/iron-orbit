@@ -45,7 +45,7 @@ const foundingFactions = [
 }));
 
 const enemyUnitDesigns = [
-  ['stalker','Stalker','mech','light reconnaissance',1],
+  ['stalker','ST-01 Stalker','mech','light reconnaissance',1],
   ['jackal','Jackal','mech','light skirmisher',2],
   ['raptor','Raptor','mech','medium attack',3],
   ['enforcer','Enforcer','mech','frontline assault',4],
@@ -65,15 +65,18 @@ const enemyUnitDesigns = [
   ['viper','H-04 Viper','aircraft','attack helicopter',4]
 ].map(([id,name,category,role,number]) => {
   const weightClass=category==='mech'?['light','light','medium','medium','medium','medium','heavy','heavy','heavy','superheavy'][number-1]:null;
-  const movement=mobilityDefinition(category,{jumpJets:id==='jackal',hovering:id==='viper'});
+  const movement=mobilityDefinition(category,{jumpJets:id==='jackal'||id==='stalker',hovering:id==='viper'||id==='stalker'});
+  if(id==='stalker')Object.assign(movement,{jumpDistance:38,jumpCooldownTurns:3});
   const folder = {mech:'mechs','ground-vehicle':'vehicles',aircraft:'aircraft'}[category];
   return {
-    id, name, category, role, weightClass, readiness:'concept',
+    id, name, category, role, weightClass, readiness:id==='stalker'?'production':'concept',
     conceptArt:phase3Artwork+folder+'/'+String(number).padStart(2,'0')+'-'+id+'.png',
     physical:{lengthMetres:id==='viper'?14.9:null,widthMetres:null,
       heightMetres:({stalker:7.6,jackal:8.4})[id]??null},
     battlefield:{relativeScale:null,collisionGeometry:null,weaponPivots:null,muzzlePoints:null},
-    assets:{body:null,weapons:null,liveryMask:null,insigniaAnchors:null,damageOverlays:null,wreck:null,
+    assets:{body:id==='stalker'?'./assets/images/stalker/chassis.png':null,
+      weapons:id==='stalker'?['./assets/images/stalker/upper-arm.png','./assets/images/stalker/cannon.png']:null,
+      liveryMask:null,insigniaAnchors:null,damageOverlays:null,wreck:id==='stalker'?'./assets/images/stalker/wreck.png':null,
       movementAnimation:null,attackAnimation:null},
     capabilities:{
       armor:null, shields:null, weaponMounts:[], weaponClasses:[],

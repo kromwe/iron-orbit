@@ -1,0 +1,290 @@
+'use strict';
+
+const stalkerScale=.22; // World pixels per pixel of the approved V7 stage.
+const stalkerWidth=70, stalkerHeight=100, stalkerHoverHeight=31;
+const stalkerImages=new Map();
+const stalkerLayers=['chassis','upper-arm','cannon','torso','near-leg','far-leg','wreck'];
+let stalkerMotion=null, stalkerVisuals=new WeakMap();
+
+function isStalker(unit) { return unit?.enemyUnitId==='stalker'; }
+
+function preloadStalker() {
+  if(stalkerImages.size)return [];
+  const ready=[];
+  for(const layer of stalkerLayers){
+    const image=new Image();
+    ready.push(new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;}));
+    image.src='./assets/images/stalker/'+layer+'.png?v='+gameBuild.version;
+    stalkerImages.set(layer,image);
+  }
+  return ready;
+}
+
+function resetStalkerVisuals() {
+  stalkerMotion=null;
+  stalkerVisuals=new WeakMap();
+}
+
+function stalkerBase(unit) { return ground(unit.x)-(unit.stalkerAltitude||0); }
+
+function stalkerAimPose(angle,facing) {
+  const barrel=-(facing>0?angle:180-angle)*Math.PI/180;
+  const shoulder=.65+barrel*.58;
+  return {barrel,shoulder,elbowX:405+57*Math.cos(shoulder),elbowY:202+57*Math.sin(shoulder)};
+}
+
+function stalkerArmLost(unit) {
+  return systemOffline(unit,'starboard')&&unit.hp<=unit.max*.25;
+}
+
+function stalkerMuzzle(unit,angle,facing,barrelAngle=angle) {
+  const {barrel,elbowX,elbowY}=stalkerAimPose(barrelAngle,facing);
+  // The recessed hull port carries the unlimited standard weapon after arm loss.
+  const lost=stalkerArmLost(unit);
+  const x=lost?466:elbowX+137*Math.cos(barrel);
+  const y=lost?155:elbowY+137*Math.sin(barrel);
+  const radians=angle*Math.PI/180;
+  return {x:unit.x+facing*(x-365)*stalkerScale,y:stalkerBase(unit)+(y-483)*stalkerScale,
+    dx:angle===90?0:Math.cos(radians),dy:-Math.sin(radians)};
+}
+
+// Solid armour traced from the registered V7 sprite. The weapons and antennae are decorative.
+const stalkerHitPieces=[
+  [[269,107],[318,77],[446,73],[478,106],[506,128],[499,157],[451,179],[366,193],[281,163]],
+  [[299,165],[364,177],[368,248],[319,311],[316,361],[282,421],[296,465],[271,480],[231,477],[239,439],[261,397],[253,345],[264,307],[289,258],[270,218]],
+  [[371,182],[429,185],[466,235],[454,286],[421,331],[432,373],[472,417],[518,463],[517,480],[469,478],[432,448],[396,409],[384,375],[371,329],[393,275],[376,226]],
+].map(points=>convexHull(points.map(([x,y])=>[(x-365)*stalkerScale,(y-483)*stalkerScale])));
+
+function stalkerCollisionBody(unit) {
+  return {unit,x:unit.x,y:stalkerBase(unit),width:stalkerWidth,height:stalkerHeight,
+    facing:aimFacing(unit,unit.angle),pieces:stalkerHitPieces};
+}
+
+function stalkerDestination(unit, distance) {
+  const clearance=collisionBodies().filter(body=>body.unit!==unit);
+  const direction=Math.sign(units[0].x-unit.x)||1;
+  for(const side of [direction,-direction]){
+    const end=unit.x+side*distance;
+    if(end<stalkerWidth||end>W-stalkerWidth)continue;
+    const left=Math.min(end,unit.x),right=Math.max(end,unit.x);
+    if(clearance.some(body=>{
+      const half=(body.width??mechSpriteWidths[body.type])*(body.scale||1)/2;
+      return left-stalkerWidth/2-7<body.x+half&&right+stalkerWidth/2+7>body.x-half;
+    }))continue;
+    const samples=Array.from({length:9},(_,i)=>ground(left+(right-left)*i/8));
+    if(Math.max(...samples)-Math.min(...samples)<=13)return end;
+  }
+  return unit.x;
+}
+
+function beginStalkerTurn(unit) {
+  if(!isStalker(unit)||unit.hp<=0||stalkerMotion)return false;
+  const mobility=phase3Forces.enemyUnit('stalker').capabilities.movement;
+  const limp=systemOffline(unit,'power');
+  const airborne=!!unit.stalkerAltitude;
+  const jump=mobility.jumpJets&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
+  const phase=airborne?'land':jump?'jump':'walk';
+  const to=airborne?unit.x:stalkerDestination(unit,jump?mobility.jumpDistance:limp?9:19);
+  if(phase==='walk'&&to===unit.x)return false;
+  // A nearby airframe still occupies the approach even when a jump is vertical.
+  if(jump&&typeof aircraftSupport!=='undefined'&&aircraftSupport.active){
+    const aircraft=aircraftSupport.active,spec=combatAircraft[aircraft.aircraftId];
+    const box=aircraftVisualBounds(spec,aircraft.x,aircraft.y,aircraft.pitch);
+    if(aircraftVisualOverlap(box,{x:Math.min(unit.x,to)-stalkerWidth/2,
+      y:Math.min(ground(unit.x),ground(to))-stalkerHeight-stalkerHoverHeight,
+      width:Math.abs(to-unit.x)+stalkerWidth,height:stalkerHeight+stalkerHoverHeight},6))return false;
+  }
+  if(jump)unit.stalkerNextJump=combatRound+mobility.jumpCooldownTurns;
+  stalkerMotion={unit,phase,from:unit.x,to,altitude:unit.stalkerAltitude||0,ticks:0,
+    duration:airborne?40:jump?62:limp?44:34};
+  busy=true;
+  sync();
+  return true;
+}
+
+function tickStalkerMotion() {
+  const motion=stalkerMotion;
+  if(!motion||paused)return;
+  const {unit,phase,from,to,altitude,duration}=motion;
+  if(unit.hp<=0||units[turn]!==unit){
+    stalkerMotion=null;
+    return;
+  }
+  const q=windMotionReduced()?1:Math.min(1,++motion.ticks/duration);
+  const travel=phase==='jump'?clamp((q-.18)/.82,0,1):q;
+  const ease=travel*travel*(3-2*travel);
+  unit.x=from+(to-from)*ease;
+  if(phase==='jump')unit.stalkerAltitude=stalkerHoverHeight*(1-(1-travel)**2.5);
+  else if(phase==='land')unit.stalkerAltitude=altitude*(1-q**1.55);
+  if(q===1){
+    if(phase==='land'){
+      delete unit.stalkerAltitude;
+      stalkerVisual(unit).landing=mechVisualTick;
+    }
+    stalkerMotion=null;
+    busy=false;
+    takeAITurn(unit,true,true);
+  }
+}
+
+function stalkerVisual(unit) {
+  if(!stalkerVisuals.has(unit))stalkerVisuals.set(unit,{});
+  return stalkerVisuals.get(unit);
+}
+
+function destroyStalker(unit) {
+  if(!isStalker(unit))return;
+  const visual=stalkerVisual(unit);
+  visual.death={tick:mechVisualTick,altitude:unit.stalkerAltitude||0,
+    detached:unit.failedSystems?.includes('starboard')&&(unit.hp<=unit.max*.25)};
+  delete unit.stalkerAltitude;
+}
+
+function paintStalker(layer,x,y,width,height) {
+  const image=stalkerImages.get(layer);
+  if(image?.complete&&image.naturalWidth)g.drawImage(image,x,y,width,height);
+}
+
+function stalkerLeg(layer,phase,blend,crouch,limp) {
+  const image=stalkerImages.get(layer);
+  if(!image?.complete||!image.naturalWidth)return;
+  const knee=limp ? .18 : 1;
+  const stride=-Math.cos(phase)*24*blend*knee;
+  const lift=Math.max(0,Math.sin(phase))*16*blend*(limp ? .12 : 1);
+  // Sample the supplied full-canvas layer in bands, like the approved articulated gait.
+  const bands=26;
+  for(let i=0;i<bands;i++){
+    const top=i*image.naturalHeight/bands,end=(i+1)*image.naturalHeight/bands;
+    const bend=clamp((i/bands-.39)/.58,0,1);
+    g.drawImage(image,0,top,image.naturalWidth,end-top,
+      220+stride*bend+Math.sin(phase)*9*Math.sin(bend*Math.PI)*blend*knee,
+      28+i*454.72/bands-lift*bend+crouch*(1-bend),311.36,454.72/bands+.34);
+  }
+}
+
+function stalkerScar(x,y,size,open) {
+  g.save();
+  g.translate(x,y);
+  poly([[-size*.75,-size*.25],[-size*.45,-size*.60],[size*.54,-size*.55],
+    [size*.74,size*.2],[size*.21,size*.62],[-size*.52,size*.43]],
+    open?'#15191b':'#352721','#b3a28c');
+  g.strokeStyle=open?'#726c5d':'#d2bea1';
+  g.beginPath();g.moveTo(-size*.48,0);g.lineTo(size*.44,-size*.32);g.stroke();
+  if(open){
+    g.strokeStyle='#b3783d';g.beginPath();g.moveTo(-size*.5,size*.18);
+    g.quadraticCurveTo(0,-size*.18,size*.56,size*.25);g.stroke();
+  }
+  g.restore();
+}
+
+function stalkerArm(pose,recoil=0,damaged=false) {
+  g.save();
+  g.translate(405,202);g.rotate(pose.shoulder);
+  paintStalker('upper-arm',-12,-25,82,51);g.restore();
+  g.save();
+  g.translate(pose.elbowX,pose.elbowY);g.rotate(pose.barrel);
+  paintStalker('cannon',-18-recoil,-25,160,50);
+  if(damaged)stalkerScar(74,-5,15,true);
+  g.restore();
+}
+
+function drawStalkerWreck(unit,visual,facing) {
+  const death=visual.death;
+  const ticks=death&&!windMotionReduced()?mechVisualTick-death.tick:120;
+  const fall=death?Math.ceil(Math.sqrt(death.altitude/.038)):0;
+  const collapse=clamp((ticks-fall)/52,0,1);
+  const altitude=Math.max(0,(death?.altitude||0)-ticks*ticks*.038);
+  g.save();
+  g.translate(unit.x,ground(unit.x));
+  g.scale(facing*stalkerScale,stalkerScale);
+  if(collapse<1){
+    g.save();g.translate(0,-altitude/stalkerScale);g.rotate(-.98*collapse*collapse);
+    g.translate(-365,-483);
+    paintStalker('chassis',220,28,311.36,454.72);
+    stalkerScar(330,151,29,true);stalkerScar(397,177,19,true);
+    g.restore();
+  }
+  if(collapse>.65){
+    g.globalAlpha=clamp((collapse-.65)/.35,0,1);
+    paintStalker('wreck',-160,-316,353,316);
+    g.globalAlpha=1;
+  }
+  if(death&&ticks<fall+62&&!death.detached){
+    const q=clamp(ticks/(fall+52),0,1);
+    g.save();g.translate(40+70*q,-(279+(death.altitude/stalkerScale))*(1-q*q)-24);
+    g.rotate(1.1*q);paintStalker('upper-arm',-12,-25,82,51);
+    paintStalker('cannon',40,-25,160,50);g.restore();
+  }
+  g.restore();
+  if(collapse>.65)drawMechWear(unit,5,unit.x,ground(unit.x),facing,78,70,-39,-70);
+}
+
+function drawStalker(unit) {
+  if(!stalkerImages.get('chassis')?.naturalWidth)return false;
+  const visual=stalkerVisual(unit), reduced=windMotionReduced();
+  const facing=aimFacing(unit,unit.angle);
+  if(unit.hp<=0){drawStalkerWreck(unit,visual,facing);return true;}
+  const motion=stalkerMotion?.unit===unit?stalkerMotion:null;
+  const q=motion?clamp(motion.ticks/motion.duration,0,1):1;
+  const walking=motion?.phase==='walk'&&!reduced;
+  const hovering=(unit.stalkerAltitude||0)>.1;
+  const limp=systemOffline(unit,'power');
+  const lost=stalkerArmLost(unit);
+  if(lost&&visual.arm===undefined)visual.arm={tick:mechVisualTick,altitude:unit.stalkerAltitude||0};
+  const recoil=firingVisual?.unit===unit&&!reduced?8*Math.sin(Math.PI*clamp(firingVisual.age/14,0,1)):0;
+  const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
+  const angle=aiming?aiming.from+(unit.angle-aiming.from)*(aiming.age/aiming.duration)**2:unit.angle;
+  const pose=stalkerAimPose(angle,facing);
+  const landing=mechVisualTick-(visual.landing??-100);
+  const crouch=reduced?0:motion?.phase==='jump'&&q<.18?16*Math.sin(Math.PI*q/.18):
+    landing<26?19*Math.sin(Math.PI*landing/26)*(1-landing/28):0;
+  const stage=damageLevel(unit);
+  const feet=stalkerBase(unit);
+  if(visual.arm){
+    const falling=reduced?1:clamp((mechVisualTick-visual.arm.tick)/49,0,1);
+    g.save();g.translate(unit.x+facing*(9+falling*11),ground(unit.x)-8-(54+visual.arm.altitude)*(1-falling**2));
+    g.scale(facing*stalkerScale,stalkerScale);g.rotate(1.1*falling);
+    paintStalker('upper-arm',-12,-25,82,51);paintStalker('cannon',40,-25,160,50);g.restore();
+  }
+  if(landing<24&&!reduced&&hasAtmosphericWind(biome)){
+    g.save();g.globalAlpha=(1-landing/24)*.35;
+    drawEffectLight('#b8a48b',unit.x,ground(unit.x)-4,24+landing,8);
+    g.restore();
+  }
+  g.save();
+  g.translate(unit.x,feet);g.scale(facing*stalkerScale,stalkerScale);g.translate(-365,-483);
+  if(hovering){
+    for(const [x,y] of [[320,246],[405,248]]){
+      const length=motion?.phase==='land'?32:65+(reduced?0:9*Math.sin(mechVisualTick*.45+x));
+      const flame=g.createLinearGradient(x,y,x-12,y+length);
+      flame.addColorStop(0,'#efffff');flame.addColorStop(.35,'#66dfff');flame.addColorStop(1,'#187dff00');
+      g.fillStyle=flame;g.beginPath();g.moveTo(x-7,y);
+      g.quadraticCurveTo(x-15,y+length*.5,x-12,y+length);g.quadraticCurveTo(x+9,y+length*.4,x+7,y);g.fill();
+    }
+  }
+  const layered=walking||hovering||crouch>0||limp;
+  if(layered&&['torso','near-leg','far-leg'].every(key=>stalkerImages.get(key)?.naturalWidth)){
+    const gait=motion?motion.ticks*(limp ? .30 : .48):0;
+    const blend=walking?Math.sin(Math.PI*q)*.9:hovering ? .45 : 0;
+    stalkerLeg('far-leg',hovering?1.1:gait+Math.PI,blend,crouch,false);
+    stalkerLeg('near-leg',hovering?2.1:gait,blend,crouch,limp);
+    g.translate(0,crouch);
+    paintStalker('torso',220,28,311.36,454.72);
+  }else paintStalker('chassis',220,28,311.36,454.72);
+  if(stage>=1){stalkerScar(310,147,14,false);stalkerScar(438,139,12,false);}
+  if(stage>=2){stalkerScar(330,151,29,true);stalkerScar(424,137,19,true);}
+  if(stage>=4){stalkerScar(365,119,21,true);stalkerScar(397,177,19,true);}
+  if(limp){stalkerScar(334,263,14,true);stalkerScar(291,356,12,true);}
+  if(systemOffline(unit,'targeting')||stage>=4){
+    g.fillStyle='#241c1c';
+    for(const [x,y,r] of [[406,81,5],[427,84,5],[450,173,6],[474,176,9],[491,176,4]]){
+      g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+    }
+  }
+  if(lost)stalkerScar(405,202,17,true);
+  else stalkerArm(pose,recoil,systemOffline(unit,'starboard'));
+  g.restore();
+  if(stage>=3)drawMechWear(unit,stage,unit.x,feet,facing,70,100,-35,-100);
+  if(firingVisual?.unit===unit&&firingVisual.age<16)drawWeaponDischarge(firingVisual);
+  return true;
+}

@@ -185,8 +185,9 @@ function tickEnemyAim() {
   if (unit === units[turn]) fire(slot);
 }
 
-function takeAITurn(u, animate = false) {
+function takeAITurn(u, animate = false, afterMovement = false) {
   if (enemyAim) return;
+  if(!afterMovement&&typeof beginStalkerTurn==='function'&&beginStalkerTurn(u))return;
   const fortress=typeof missionState!=='undefined'&&missionState;
   if(fortress&&u===units[1])return takeFortressTurn(u);
   const living=units.filter((unit,index)=>unit.hp>0&&(!fortress||index!==1));

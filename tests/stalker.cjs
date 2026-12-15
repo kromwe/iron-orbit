@@ -1,0 +1,94 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const context=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
+const run=source=>vm.runInContext(source,context);
+for(const script of ['config','force-registry','story','collision','combat','storage','stalker'])
+  run(readFileSync(join(__dirname,'../js',script+'.js'),'utf8'));
+for(const layer of ['chassis','torso','near-leg','far-leg','upper-arm','cannon','wreck']){
+  const bytes=readFileSync(join(__dirname,'../assets/images/stalker',layer+'.png'));
+  assert.equal(bytes.subarray(1,4).toString(),'PNG');
+  assert.ok(bytes[25]===6||bytes.includes('tRNS'),layer+' keeps transparency');
+  assert.ok(bytes.readUInt32BE(16)<=408&&bytes.readUInt32BE(20)<=408);
+}
+run(`
+const W=1100,H=510,terrain=Array(W).fill(410);
+let paused=false,busy=false,over=false,combatRound=1,turn=1,mode='stalker-test',round=1;
+let biome='Highlands',wind=0,gravity=biomeGravity(biome),mechVisualTick=0,nextShots=0;
+const sync=()=>{};
+const windMotionReduced=()=>false;
+function takeAITurn(unit,animate,afterMovement){
+  assert.equal(unit,units[1]);
+  assert.ok(animate&&afterMovement);
+  nextShots++;
+}
+const max=chassisMaxHealth(4,'development');
+const player={t:4,x:65,hp:max,max,angle:35,power:45,ai:false,credits:100,ammo:[999,2,2,2,1]};
+const opponent={...player,x:830,angle:145,ai:true,enemyUnitId:'stalker'};
+const units=[player,opponent];
+battleProfile='development';
+assert.equal(isStalker(player),false);
+assert.deepEqual(arsenal(player),arsenal(opponent));
+const mobility=phase3Forces.enemyUnit('stalker').capabilities.movement;
+assert.ok(mobility.jumpJets&&mobility.hovering);
+assert.equal(phase3Forces.enemyUnit('stalker').weightClass,'light');
+
+assert.ok(beginStalkerTurn(opponent));
+assert.equal(stalkerMotion.phase,'walk');
+const walk=stalkerMotion.to;
+assert.ok(walk<830&&830-walk<=19);
+paused=true;tickStalkerMotion();assert.equal(opponent.x,830);
+paused=false;
+while(stalkerMotion)tickStalkerMotion();
+assert.equal(opponent.x,walk);
+assert.equal(nextShots,1);
+
+combatRound=2;
+assert.ok(beginStalkerTurn(opponent));
+assert.equal(stalkerMotion.phase,'jump');
+while(stalkerMotion)tickStalkerMotion();
+assert.equal(nextShots,2);
+assert.equal(opponent.stalkerAltitude,stalkerHoverHeight);
+assert.equal(opponent.stalkerNextJump,combatRound+mobility.jumpCooldownTurns);
+const hovering=collisionBodies().find(body=>body.unit===opponent);
+assert.equal(hovering.y,410-stalkerHoverHeight);
+for(const facing of [-1,1]){
+  const angle=facing>0?32:148;
+  const muzzle=stalkerMuzzle(opponent,angle,facing);
+  const shot=launch(opponent,angle,60,0,facing);
+  assert.deepEqual([shot.x,shot.y],[muzzle.x,muzzle.y]);
+  assert.equal(Math.sign(shot.vx),facing);
+}
+const sweepY=hovering.y-60;
+assert.equal(traceProjectile({x:opponent.x+85,y:sweepY,age:20},opponent.x-85,sweepY,player,collisionBodies()).unit,opponent);
+const anchor=opponent.x;
+tickStalkerMotion();
+assert.equal(opponent.x,anchor,'hover remains a stable targeting position');
+const checkpoint={mode,round,terrain,units,turn,biome,over,combatProfile:'development'};
+assert.ok(validCheckpoint(JSON.parse(JSON.stringify(checkpoint))));
+assert.equal(validCheckpoint({...checkpoint,units:[{...player,enemyUnitId:'stalker'},opponent]}),false);
+const legacy={...checkpoint,mode:'campaign',units:[player,{...player,ai:true}]};
+assert.ok(validCheckpoint(legacy));
+
+combatRound=3;
+assert.ok(beginStalkerTurn(opponent));
+assert.equal(stalkerMotion.phase,'land');
+while(stalkerMotion)tickStalkerMotion();
+assert.equal(stalkerBase(opponent),410);
+assert.equal(nextShots,3);
+
+opponent.facing=1;opponent.hp=Math.floor(max*.24);
+applyComponentDamage(opponent,max,opponent.x+24,ground(opponent.x)-63,true);
+assert.ok(systemOffline(opponent,'starboard')&&stalkerArmLost(opponent));
+assert.ok(weaponAvailable(opponent,0));
+opponent.stalkerAltitude=stalkerHoverHeight;
+applyMechHitPoints(opponent,opponent.hp);
+assert.equal(stalkerVisual(opponent).death.altitude,stalkerHoverHeight);
+assert.equal(stalkerVisual(opponent).death.detached,true);
+assert.ok(defeatedThisAttack.has(opponent));
+assert.ok(!collisionBodies().some(body=>body.unit===opponent));
+assert.equal(scavengerWreck(planScavengerRecovery(player,opponent,()=>.30)),opponent);
+console.log('Stalker: seven alpha sprites, compatible Phantom stats, grounded and airborne hitboxes, mirrored muzzle, pause, hover, landing, checkpoints, actual damage and salvage passed.');
+`);
