@@ -625,13 +625,16 @@ async function exerciseCombatAircraft(page) {
       const spec=combatAircraft[aircraft.aircraftId];
       return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:spec.damage,
         allyArmour:units[1].hp,allyMax:units[1].max,direction:aircraft.travelDirection,
+        altitude:[aircraftMinimumCenter(spec),Math.min(reachableCruiseY(aircraft.x,spec.cruiseY[1]),
+          aircraftClearanceCeiling(aircraft.x,spec,collisionBodies().filter(body=>body.unit!==aircraft)))],
         hit:struck?.unit===aircraft,busy};
     });
     assert.ok(snapshot.hit&&!snapshot.busy);
     assert.equal(before-snapshot.armour,snapshot.damage,'the first pass can attack from the far edge');
     assert.equal(snapshot.allyArmour,snapshot.allyMax,'aircraft leave the nearby allied seat unharmed');
     assert.ok(snapshot.still[0]>950||snapshot.still[0]<150,'first leg ends near the entry edge');
-    assert.ok(id==='viper'?snapshot.still[1]>=180:snapshot.still[1]<=170);
+    assert.ok(snapshot.still[1]>=snapshot.altitude[0]&&snapshot.still[1]<=snapshot.altitude[1]+.01,
+      id+' respects HUD, terrain and reachable cruise limits: '+JSON.stringify(snapshot));
     await page.screenshot({path:path.join(output,'aircraft-'+id+'-holding.png')});
     await page.waitForTimeout(100);
     assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),snapshot.still);
@@ -644,11 +647,13 @@ async function exerciseCombatAircraft(page) {
         const unit=aircraftSupport.active, spec=combatAircraft[unit.aircraftId];
         const panel=tacticalLabelBounds.at(-1);
         return {x:unit.x,y:unit.y,stride:spec.stride[1],
-          clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H};
+          clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H&&
+            unit.y<=Math.min(reachableCruiseY(unit.x,spec.cruiseY[1]),
+              aircraftClearanceCeiling(unit.x,spec,collisionBodies().filter(body=>body.unit!==unit)))+.01};
       });
       assert.ok(position.clear);
       assert.ok(Math.abs(position.x-prior)<=position.stride+.01);
-      if(id!=='viper')assert.ok(Math.sign(position.x-prior)===snapshot.direction&&position.y<=170);
+      if(id!=='viper')assert.equal(Math.sign(position.x-prior),snapshot.direction);
       prior=position.x;
     }
     if(id==='viper'){
