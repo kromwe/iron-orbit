@@ -734,17 +734,13 @@ run(`
 setBattle();
 mode='local';biome='Highlands';resetMission();
 units[1].ai=true;
-initializeEnemyOrbital(()=>.05);
 assert.ok(saveCheckpoint());
-enemyOrbital.used=true;
-assert.ok(restore());
-assert.deepEqual(enemyOrbital,{authorized:true,used:false});
-enemyOrbital.used=true;
-assert.ok(saveCheckpoint());
-initializeEnemyOrbital(()=>.5);
-assert.ok(restore());
-assert.deepEqual(enemyOrbital,{authorized:true,used:true});
-console.log('Manual save/load preserves the shared AI orbital allowance without rerolling.');
+const legacyAir=readCheckpoint();
+legacyAir.state.enemyOrbital={authorized:true,used:false};
+assert.ok(applyCheckpoint(legacyAir));
+turn=1;units[1].orbitalCharge=100;
+assert.equal(launchOrbital(units[0].x),false,'legacy allowance cannot restore enemy orbital assaults');
+console.log('Legacy checkpoints load without granting enemy orbital assaults.');
 `);
 
 run(`

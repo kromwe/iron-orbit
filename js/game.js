@@ -37,6 +37,7 @@ function randomEnemyChassis(arcadeBattle) {
 
 function start(advance = false, selectedMode = $('mode').value) {
   resetOrbital();
+  resetAircraftSupport();
   battleEnding = null;
   firingVisual = null;
   cancelAI();
@@ -47,9 +48,11 @@ function start(advance = false, selectedMode = $('mode').value) {
   battleProfile = isArcade ? arcade.combatProfile :
     mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
   resetMission(isFortressBattle() ? 'fortress' : 'skirmish', null, true);
-  if (missionState || mode==='ground-test') campaign = null;
-  if(mode==='ground-test')arcade=null;
+  const forceTest = mode==='ground-test'||mode==='aircraft-test';
+  if (missionState || forceTest) campaign = null;
+  if (forceTest) arcade=null;
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
+  if(mode==='aircraft-test'&&!hasAtmosphericWind(biome))biome='Highlands';
   selectBattleSoundtrack(biome, Boolean(missionState));
   requestEnvironmentMaterials(biome);
   gravity = biomeGravity(biome);
@@ -60,7 +63,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
   units = [];
   let count = +$('count').value;
-  if (mode === 'ground-test') count=2;
+  if (forceTest) count=2;
   else if (missionState) count = 1;
   else if (mode === 'campaign' || isArcade) count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
   for (let i = 0; i < count; i++) {
@@ -68,7 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const baseHealth = chassisMaxHealth(t, battleProfile);
     const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
-    const ai = (mode === 'campaign' || isArcade || mode === 'ground-test') && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
+    const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
@@ -77,7 +80,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
   }
-  const randomDeployment = mode==='ground-test' || supportsRandomDeployment(mode, !!missionState || isEmergencyResupplyBattle());
+  const randomDeployment = forceTest || supportsRandomDeployment(mode, !!missionState || isEmergencyResupplyBattle());
   if (!randomDeployment) for (const {x} of units) {
     for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
   }
@@ -98,12 +101,11 @@ function start(advance = false, selectedMode = $('mode').value) {
   prepareGroundVehicles(units);
   resetSupply();
   resetMechVisuals();
-  initializeEnemyOrbital();
   notice = 'Deployment complete';
   if(typeof combatComputer!=='undefined')combatComputer.deploy();
   initializeTurn();
 }
-let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();tickScavenger();tickEmergencyResupply();if(battleEnding)tickBattleEnding();if(missionState)tickFortressVisuals();if(busy){if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim)finish()}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(typeof tickAircraftWrecks==='function')tickAircraftWrecks();tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();tickScavenger();tickEmergencyResupply();if(battleEnding)tickBattleEnding();if(missionState)tickFortressVisuals();if(busy){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim)finish()}}damageLabels=damageLabels.filter(d=>d.life-->0);for(let d of damageLabels)d.y=Math.max(74,d.y-.45);effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();

@@ -8,7 +8,8 @@ function checkpoint() {
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
-    enemyOrbital: {...enemyOrbital},
+    ...(typeof aircraftSupport!=='undefined' ? {aircraftSupport} : {}),
+    ...(mode==='aircraft-test' ? {testAircraft:$('aircraftSelect').value} : {}),
     ...(canSavePendingSalvageUpgrade() ? {upgradeRecoveryAge:battleEnding.age} : {}),
     ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route,flight,final})=>({pilot,age,flight,final,route:route.map(stop=>({...stop}))}))} : {}),
     weapon: +$('weapon').value,
@@ -32,7 +33,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
-  if (mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
+  if ((typeof aircraftAction!=='undefined' && aircraftAction) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);
@@ -58,7 +59,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign', 'fortress', 'arcade','ground-test'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -74,6 +75,9 @@ function validCheckpoint(state) {
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
 
+  if (state.aircraftSupport!==undefined && (typeof validAircraftSupport!=='function' ||
+      !validAircraftSupport(state.aircraftSupport,state.biome,checkpointCombatProfile(state.combatProfile),state.combatRound||1))) return false;
+  if (state.mode==='aircraft-test' && (typeof combatAircraft==='undefined'||!Object.hasOwn(combatAircraft,state.testAircraft))) return false;
   return state.units.every((unit,index) => unit &&
     (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&
       index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
@@ -147,8 +151,9 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  $('mode').value = mode === 'arcade' || mode === 'ground-test' ? mode : 'campaign';
+  $('mode').value = ['arcade','ground-test','aircraft-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
+  if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;
   $('count').value = units.length;
   if (typeof localConfig === 'function') {
     localConfig(mode === 'local');
@@ -166,7 +171,7 @@ function applyCheckpoint({state, raw, error}) {
   resetOrbital();
   restoreGroundHazards(state.groundHazards);
   battleEnding = null;
-  restoreEnemyOrbital(state);
+  if(typeof resetAircraftSupport==='function')resetAircraftSupport(state.aircraftSupport);
   emergencyResupply = restoreEmergencyResupply(state.emergencyResupply);
   restoreScavengerQueue(state);
   if (state.upgradeRecoveryAge!==undefined && scavengerQueue.length) {

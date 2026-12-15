@@ -6,6 +6,7 @@ const commandBack = {
   commandMode:['commandHome','newSetup'],
   commandChassis:['commandMode'],
   commandGroundVehicle:['commandMode'],
+  commandAircraft:['commandMode'],
   commandSettings:['commandHome','settingsSetup']
 };
 
@@ -21,18 +22,22 @@ function showCommandScreen(screen, focus) {
   if (screen === 'commandMode') {
     const test = panel.querySelector('[data-command-mode="fortress-test"]');
     const ground = panel.querySelector('[data-command-mode="ground-test"]');
-    if (ground) ground.hidden=menuCombatProfile()!=='development';
-    test.hidden = menuCombatProfile() !== 'development';
-    if (test.hidden && ['fortress-test','ground-test'].includes($('mode').value)) {
+    const air = panel.querySelector('[data-command-mode="aircraft-test"]');
+    const dev = menuCombatProfile()==='development';
+    for(const card of [test,ground,air])if(card)card.hidden=!dev;
+    if (!dev && ['fortress-test','ground-test','aircraft-test'].includes($('mode').value)) {
       $('mode').value = 'campaign';
-      test.setAttribute('aria-pressed', 'false');
-      ground?.setAttribute('aria-pressed','false');
+      for(const card of [test,ground,air])card?.setAttribute('aria-pressed','false');
       panel.querySelector('[data-command-mode="campaign"]').setAttribute('aria-pressed', 'true');
     }
   }
   if (screen === 'commandGroundVehicle') {
     for (const card of panel.querySelectorAll('[data-ground-vehicle]'))
       card.setAttribute('aria-pressed', String(card.dataset.groundVehicle === $('groundVehicleSelect').value));
+  }
+  if (screen === 'commandAircraft') {
+    for (const card of panel.querySelectorAll('[data-combat-aircraft]'))
+      card.setAttribute('aria-pressed', String(card.dataset.combatAircraft === $('aircraftSelect').value));
   }
   const selected = panel.querySelector('[aria-pressed="true"]');
   const target = focus ? $(focus) : selected || panel.querySelector('button:not(:disabled), input');
@@ -41,8 +46,9 @@ function showCommandScreen(screen, focus) {
 
 function returnCommandScreen() {
   if (deploymentTimer !== null) return;
-  const previous = commandScreen === 'commandChassis' && $('mode').value === 'ground-test' ?
-    ['commandGroundVehicle'] : commandBack[commandScreen];
+  const picker = commandScreen==='commandChassis' &&
+    {'ground-test':'commandGroundVehicle','aircraft-test':'commandAircraft'}[$('mode').value];
+  const previous = picker ? [picker] : commandBack[commandScreen];
   if (previous) showCommandScreen(...previous);
 }
 
@@ -215,9 +221,11 @@ function bindCommandInterface() {
   };
   choose(document.querySelectorAll('[data-command-mode]'),'commandMode','mode',() => {
     if ($('mode').value === 'ground-test') showCommandScreen('commandGroundVehicle');
+    else if ($('mode').value === 'aircraft-test') showCommandScreen('commandAircraft');
     else openHangar();
   });
   choose(document.querySelectorAll('[data-ground-vehicle]'),'groundVehicle','groundVehicleSelect',openHangar);
+  choose(document.querySelectorAll('[data-combat-aircraft]'),'combatAircraft','aircraftSelect',openHangar);
   const deployButton = $('new');
   const deploy = deployButton.onclick;
   if (deploy) {

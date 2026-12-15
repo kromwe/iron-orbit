@@ -28,6 +28,11 @@ function aimRange(u) {
     left ||= opponent.x < u.x;
     right ||= opponent.x > u.x;
   }
+  const air=typeof aircraftSupport!=='undefined'&&aircraftSupport.active;
+  if (air && !u.ai && air.x>=0 && air.x<W) {
+    left ||= air.x<u.x;
+    right ||= air.x>u.x;
+  }
   return [left && !right ? 90 : 0, right && !left ? 90 : 180];
 }
 
@@ -273,6 +278,8 @@ function impact(shot, directHit = null, structure = null) {
   const arcTargets = [];
   const fortress = typeof missionState !== 'undefined' && missionState;
   let total = fortress ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
+  if(typeof damageCombatAircraft==='function')
+    total+=damageCombatAircraft(attacker,x,y,damage,Boolean(directHit?.aircraftId),radius,profile.splash);
   for (const unit of fortress ? units.slice(0, 1) : units) {
     if (unit.hp <= 0) continue;
     const splash = ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit, Boolean(vehicle));
@@ -448,23 +455,6 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
 }
 
 const orbital = {radius: 76, core: 14, authorization: 42, impactVisual: 108, finish: 240};
-const enemyOrbitalProbability = .15;
-let enemyOrbital = {authorized:false, used:false};
-
-function initializeEnemyOrbital(random = Math.random) {
-  enemyOrbital = {authorized:random() < enemyOrbitalProbability, used:false};
-}
-
-function restoreEnemyOrbital(state) {
-  const used = state.enemyOrbital?.used === true || state.units.some(unit => unit.ai && unit.orbitalUsed);
-  enemyOrbital = {authorized:state.enemyOrbital?.authorized === true, used};
-}
-
-function enemyOrbitalAvailable(unit) {
-  return !unit.ai || (!unit.vehicleId && enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress' &&
-    !(typeof missionState !== 'undefined' && missionState));
-}
-
 const orbitalEffect = {style: 'energy', color: '#86eaff', tone: 24};
 let orbitalAttack, orbitalAim = null, orbitalBeam = null;
 
@@ -489,7 +479,7 @@ function resetOrbital() {
 }
 
 function chargeOrbital(attacker, defender, direct, damage) {
-  if (attacker.vehicleId || orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
+  if (attacker.ai || orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
   // Splash can upgrade to a direct hit, but additional pellets never award a second hit.
   const hit = direct ? 20 : 10;
   const improvement = Math.max(0, hit - orbitalAttack.hit);
@@ -518,7 +508,7 @@ function orbitalDisplayPilot() {
 }
 
 function orbitalAvailable(unit) {
-  return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && orbitalReady(unit) && enemyOrbitalAvailable(unit);
+  return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && !unit?.ai && orbitalReady(unit);
 }
 
 function toggleOrbitalAim() {
@@ -541,7 +531,6 @@ function launchOrbital(x) {
   x = clamp(x, 0, W - 1);
   orbitalAim = null;
   orbitalAttack = undefined;
-  if (attacker.ai) enemyOrbital.used = true;
   attacker.orbitalUsed = true;
   if(!attacker.ai&&typeof combatComputer!=='undefined')combatComputer.orbitalSpent(attacker);
   attacker.orbitalCharge = 0;

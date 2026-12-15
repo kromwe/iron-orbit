@@ -39,7 +39,7 @@ for(const id of groundVehicleIds){
     scouter:[.27,10,3.2],rampart:[.25,25,6],barrage:[.24,15,8],thunderbolt:[.25,20,10]
   }[id];
   const data = groundVehicle(unit);
-  assert.equal(data.scale,oldScale/4);
+  assert.equal(data.scale,oldScale*.3125);
   assert.equal(unit.hp,armour);
   assert.equal(groundVehicleArmour(data,'standard'),armour*3);
   assert.equal(arsenal(unit).length,1);

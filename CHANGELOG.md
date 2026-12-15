@@ -1,3 +1,8 @@
+## v2.16.3 · BUILD 0110
+
+- Added Talon, Wraith, Harbinger and Viper support in atmospheric battles, with an Aircraft Test picker in DEV. Enemy aircraft replace enemy Orbital Strike.
+- Increased all four ground vehicle sprites by 25% from Build 0109, with matching terrain seats, hit geometry and effects.
+
 ## v2.16.2.1 · BUILD 0109
 
 - Reduced ground vehicles to one quarter of their former linear size and gave them independent armour and weapon budgets.
