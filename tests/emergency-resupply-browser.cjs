@@ -414,6 +414,7 @@ async function exerciseGroundVehicles(page) {
       const body=groundVehicleBody(unit);
       takeAITurn(unit,true);
       const initial=groundVehicleGunAngle(unit,false);
+      const playerConsole=controlUnit()===units[0]&&$('weaponCards').querySelectorAll('[data-weapon-slot]').length===5&&$('fire').disabled;
       const target=unit.angle;
       for(let tick=1;tick<groundVehicleAimTicks;tick++)tickEnemyAim();
       const before=shots.length;
@@ -421,14 +422,14 @@ async function exerciseGroundVehicles(page) {
       const stable=body.x===unit.x&&body.y===ground(unit.x);
       tickEnemyAim();
       const muzzle=muzzleVector(unit,target,unit.facing);
-      return {before,stable,initial,target,near,count:shots.length,
+      return {before,stable,initial,target,near,playerConsole,count:shots.length,
         aligned:Math.abs(shots[0].x-muzzle.x)<1e-8&&Math.abs(shots[0].y-muzzle.y)<1e-8,
         armour:unit.max,damage:gun(unit,0)[1]};
     });
     const stats=[[10,3.2],[25,6],[15,8],[20,10]][index];
     assert.deepEqual([firing.armour,firing.damage],stats);
     assert.ok(firing.target!==firing.initial&&Math.abs(firing.target-firing.near)<Math.abs(firing.target-firing.initial));
-    assert.deepEqual([firing.before,firing.stable,firing.aligned,firing.count],[0,true,true,id==='barrage'?12:1]);
+    assert.deepEqual([firing.before,firing.stable,firing.aligned,firing.playerConsole,firing.count],[0,true,true,true,id==='barrage'?12:1]);
     await page.waitForFunction(()=>turn===0&&!busy);
     if(id==='thunderbolt'){
       const saved=await page.evaluate(()=>{

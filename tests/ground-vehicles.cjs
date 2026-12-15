@@ -10,16 +10,19 @@ const context=vm.createContext({assert,console,URLSearchParams,location:{search:
   naturalHeight=100;
 }});
 const run=source=>vm.runInContext(source,context);
-for(const name of ['config','collision','combat','force-registry','ground-vehicles','deployment']){
+for(const name of ['config','collision','combat','force-registry','ground-vehicles','deployment','terrain']){
   run(fs.readFileSync(join(__dirname,'../js',name+'.js'),'utf8'));
 }
 
 run(`
 const W=1100,H=510;
-let terrain,units,wind=0,gravity=biomeGravity('Highlands'),hazardVisualTick=0;
+let terrain,units,wind=0,gravity=biomeGravity('Highlands');
 let reduced=false;
 const windMotionReduced=()=>reduced;
-const effects=[];
+const effects=[],particles=[],damageLabels=[];
+let turn=1,notice;
+const recordMechHit=()=>{},playWeaponSound=()=>{};
+
 function pilots(aiCount=1){
   terrain=Array(W).fill(400);
   return Array.from({length:aiCount+1},(_,index)=>({
@@ -76,6 +79,18 @@ for(const id of groundVehicleIds){
       assert.deepEqual([rocket.x,rocket.y],[tube.x,tube.y],'spread does not move the active launch tube');
     }
   }
+  const pilot=units[0];
+  const before=pilot.hp;
+  const count=id==='barrage'?12:1;
+  for(let i=0;i<count;i++){
+    const shot={x:pilot.x,y:ground(pilot.x)-30,w:gun(unit,0)[4],slot:0};
+    shotVisuals.set(shot,{member:i});
+    impact(shot,pilot);
+  }
+  assert.equal(roundVehicleDamage(before-pilot.hp),damage);
+  assert.equal(damageLabels.length,count);
+  assert.ok(damageLabels.every(label=>label.hit>0));
+  damageLabels.length=0;
   prepareGroundVehicles(units);
   assert.ok(groundDeploymentPending());
   for(let i=0;i<groundArrivalTicks;i++)tickGroundVehicles();
@@ -102,5 +117,5 @@ reduced=true;
 prepareGroundVehicles(units);
 tickGroundVehicles();
 assert.equal(groundDeploymentPending(),false);
-console.log('Ground vehicle seating, teams, swept collision, mirrored launch, stabilizer timing, bounded destruction and restore passed.');
+console.log('Ground vehicle scale, swept collision, muzzle alignment, applied damage, stabilizer timing, destruction and restore passed.');
 `);
