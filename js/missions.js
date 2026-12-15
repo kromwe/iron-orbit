@@ -617,7 +617,7 @@ function validMissionCheckpoint(state) {
   if (nextGun !== undefined && (!Number.isInteger(nextGun) || nextGun < 0 || nextGun >= 3)) return false;
   const healthMultiplier = definition.healthMultipliers[checkpointCombatProfile(state.combatProfile)];
   return state.biome === definition.biome && state.mission?.type === 'fortress' &&
-    (campaignFortress?state.units.length===3&&state.units[2]?.vehicleId==='rampart':state.units.length===2) &&
+    state.units.length<=6&&state.units.slice(2).every(unit=>typeof groundVehicle==='function'&&groundVehicle(unit)) &&
     state.units[0]?.ai === false && state.units[1]?.ai === true &&
     (state.units[1].hp===1||(state.units[1].hp===0&&state.mission.health?.command===0)) &&
     (state.mission.commandUnlocked === undefined || typeof state.mission.commandUnlocked === 'boolean') &&

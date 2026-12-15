@@ -274,12 +274,6 @@ assert.equal(selectAircraftSupport(openingAir,crimson,()=>.67),'talon');
 assert.equal(selectAircraftSupport(['wraith'],crimson,()=>.9),'wraith');
 assert.equal(selectAircraftSupport(combatAircraftIds,'missing-faction',()=>{throw Error('no eligible aircraft');}),null);
 assert.equal(selectAircraftSupport([],crimson,()=>{throw Error('no eligible aircraft');}),null);
-assert.deepEqual(campaignCombinedArms(1,8).vehicles,['scouter']);
-assert.deepEqual(campaignCombinedArms(3,8).vehicles,['rampart']);
-assert.deepEqual(campaignCombinedArms(5,8).vehicles,['barrage']);
-assert.deepEqual(campaignCombinedArms(6,8).vehicles,['thunderbolt']);
-assert.deepEqual(campaignCombinedArms(7,8,true).vehicles,['rampart']);
-assert.deepEqual(campaignCombinedArms(8,8).vehicles,['thunderbolt','barrage']);
 for(let length=8;length<=12;length++)assert.ok(campaignFortressChapter(length)<length);
 biome='Highlands';terrain=Array(W).fill(408);gravity=.23;wind=0;
 for(const gameMode of ['campaign','arcade']){
@@ -390,6 +384,19 @@ assert.equal(scavengerQueue.length,0);
 tickAircraftWrecks();
 assert.equal(scavengerQueue.length,1);
 assert.ok(battleEnding.recovering);
+reset();
+resetOrbital();
+units=[make(65),...Array.from({length:4},(_,i)=>make(330+i*95,true))];
+setupGroundOpponents('arcade',8,units,undefined,()=>.999);
+assert.equal(units.length,9);
+for(let seat=1;seat<units.length;seat++){
+  finish();
+  assert.equal(turn,seat,'each supplemental vehicle receives an independent turn');
+  assert.equal(over,false);
+}
+finish();
+assert.equal(turn,0);
+assert.equal(combatRound,4);
 assert.equal(orbital.radius,76*1.25);
 for(const [index,id] of combatAircraftIds.entries()){
   reset();

@@ -82,24 +82,16 @@ function start(advance = false, selectedMode = $('mode').value) {
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
   }
-  if (missionState) units.push(fortressTurnSlot());
-  if(campaignBattle){
-    const {vehicles}=campaignCombinedArms(round,campaign.length,fortress);
-    if(fortress)campaign.route[round-1]=biome;
-    for(const unit of units.slice(1))unit.factionId='crimson-dominion';
-    const spacing=(W-130)/Math.max(1,count-1);
-    vehicles.forEach((id,index)=>{
-      const x=fortress?Math.round(missionDefinition().layout.platformStart-75):
-        Math.round(65+spacing*(count-1-index-.5));
-      units.push(configureGroundOpponent({x,ai:true,angle:135,power:65,credits:100},id));
-    });
-  }
-  const randomDeployment = forceTest || supportsRandomDeployment(mode, !!missionState || isEmergencyResupplyBattle());
-  if(!randomDeployment){
-    const pilots=missionState?units.slice(2):units;
-    for(const unit of pilots){
-      const x=Math.floor(unit.x), footing=unit.vehicleId?deploymentFooting(unit):24;
-      for(let column=x-footing;column<=x+footing;column++)terrain[column]=terrain[x];
+  if(missionState)units.push(fortressTurnSlot());
+  if(campaignBattle&&fortress)campaign.route[round-1]=biome;
+  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState));
+  const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
+  if(missionState&&supplemented){
+    placeFortressEscorts(units[0],units.slice(2),missionDefinition().layout.platformStart);
+  }else if(!randomDeployment&&!missionState){
+    for(const unit of units){
+      const x=Math.floor(unit.x);
+      for(let column=x-24;column<=x+24;column++)terrain[column]=terrain[x];
     }
   }
   turn = 0;
@@ -111,10 +103,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   busy = false;
   over = false;
   initializeWind();
-  if(randomDeployment){
-    setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value);
-    placeStandardDeployment();
-  }
+  if(randomDeployment)placeStandardDeployment();
   prepareGroundVehicles(units);
   resetSupply();
   resetMechVisuals();

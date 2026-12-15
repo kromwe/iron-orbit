@@ -1,5 +1,6 @@
 ## v2.16.4.2 · BUILD 0116
 
+- Campaign and Arcade add randomized ground vehicles alongside the original mech roster, with up to four escorts in late battles and Fortress Assault.
 - Orbital Strike spans a 25% wider column and hits intersecting aircraft, ground vehicles, mechs and fortress structures independently. The tactical display uses the same footprint for friendly-damage estimates.
 - Campaign and Arcade both unlock Talon and Viper in battle three, Wraith in battle six and Harbinger in battle eight. A hard round-two dispatch gate also applies to older checkpoints.
 

@@ -63,7 +63,7 @@ function validCheckpoint(state) {
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
-      !Array.isArray(state.units) || state.units.length < 2 || state.units.length > 8 ||
+      !Array.isArray(state.units) || state.units.length < 2 || state.units.length > (['campaign','arcade'].includes(state.mode)?9:8) ||
       !Number.isInteger(state.turn) || !state.units[state.turn] ||
       typeof state.over !== 'boolean' ||
       (state.upgradeRecoveryAge !== undefined && (!state.over || !Number.isInteger(state.upgradeRecoveryAge) ||
@@ -81,9 +81,9 @@ function validCheckpoint(state) {
   return state.units.every((unit,index) => unit &&
     (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&
       index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
-      unit.factionId==='crimson-dominion' && ['arcade','ground-test','campaign'].includes(state.mode))) &&
+      unit.factionId==='crimson-dominion' && ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
     (unit.factionId===undefined || (index>0 && unit.ai===true && unit.factionId==='crimson-dominion' &&
-      ['arcade','ground-test','campaign'].includes(state.mode))) &&
+      ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
     validAmmoUpgrades(unit) &&
@@ -157,7 +157,7 @@ function applyCheckpoint({state, raw, error}) {
   $('mode').value = ['arcade','ground-test','aircraft-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;
-  $('count').value = units.length;
+  $('count').value = Math.min(8,units.length);
   if (typeof localConfig === 'function') {
     localConfig(mode === 'local');
     if (mode === 'local') for (let i=1;i<units.length;i++) {

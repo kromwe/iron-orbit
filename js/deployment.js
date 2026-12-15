@@ -1,6 +1,6 @@
 'use strict';
 
-// Standard battles have at most four enemies. These reservations include the
+// Standard deployment reservations include the
 // widest chassis, a level footing, and a tapered approach on both sides.
 const deploymentAttempts = 12;
 const deploymentShoulder = 10;
@@ -15,20 +15,22 @@ function deploymentSeparation(enemyCount) {
   return Math.ceil(W * (enemyCount === 1 ? .5 : .3));
 }
 
-function deploymentFooting(unit) {
+function deploymentFooting(unit,scale=1) {
   const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
-  return Math.ceil((vehicle?vehicle.width*vehicle.scale:mechSpriteWidths[unit.t])/2)+3;
+  return Math.ceil((vehicle?vehicle.width*vehicle.scale:mechSpriteWidths[unit.t]*scale)/2)+3;
 }
 
-function applyDeploymentPads(surface, roster) {
-  const result = surface.slice();
+function applyDeploymentPads(surface,roster,footing=deploymentFooting,limit=W) {
+  const result=surface.slice(), weights=new Float32Array(limit);
   for (const unit of roster) {
-    const radius = deploymentFooting(unit);
+    const radius=footing(unit);
     const center = surface[unit.x];
     for (let offset = -radius-deploymentShoulder; offset <= radius+deploymentShoulder; offset++) {
       const weight = clamp((radius+deploymentShoulder-Math.abs(offset))/deploymentShoulder,0,1);
       const x = unit.x+offset;
-      result[x] = surface[x]+(center-surface[x])*weight;
+      if(x<0||x>=limit||weight<=weights[x])continue;
+      weights[x]=weight;
+      result[x]=surface[x]+(center-surface[x])*weight;
     }
   }
   return result;
@@ -73,17 +75,47 @@ function deploymentCanEngage(shooter, target, bodies, terrainTop) {
   return false;
 }
 
+function placeFortressEscorts(player, escorts, platformStart) {
+  const gap=3;
+  const left=escorts.slice(2), right=escorts.slice(0,2);
+  const footprint=group=>group.reduce((width,unit)=>width+2*deploymentFooting(unit)+gap,0);
+  const half=deploymentFooting(player,fortressMechScale);
+  player.x=clamp(player.x,half+footprint(left)+1,platformStart-half-footprint(right)-2);
+  for(const [group,direction] of [[left,-1],[right,1]]){
+    let edge=player.x+direction*half;
+    for(const unit of group){
+      const radius=deploymentFooting(unit);
+      unit.x=edge+direction*(gap+radius);
+      unit.angle=direction<0?45:135;
+      edge=unit.x+direction*radius;
+    }
+  }
+  terrain=applyDeploymentPads(terrain,[player,...escorts],unit=>
+    deploymentFooting(unit,unit===player?fortressMechScale:1),platformStart);
+}
+
 function placeStandardDeployment(random = Math.random, attempts = deploymentAttempts) {
   const original = terrain;
   const [player,...enemies] = units;
-  const first = player.x + deploymentSeparation(enemies.length);
-  const margin=Math.max(deploymentMargin,...enemies.map(enemy=>deploymentFooting(enemy)+deploymentShoulder));
+  const footprints=enemies.map(enemy=>deploymentFooting(enemy));
+  const margin=Math.max(deploymentMargin,...footprints.map(size=>size+deploymentShoulder));
   const spacing=Math.max(deploymentSpacing,2*margin+4);
-  const slack = W-1-margin-first-(enemies.length-1)*spacing;
-  if (slack<0) throw new RangeError('Battlefield cannot fit the approved deployment separation and chassis clearances');
+  let first=player.x+deploymentSeparation(enemies.length);
+  let offsetsBySeat=enemies.map((_,index)=>index*spacing);
+  if(first+offsetsBySeat.at(-1)+margin>=W){
+    // Large combined formations reserve each hull's actual footing and approaches.
+    offsetsBySeat=[0];
+    for(let index=1;index<enemies.length;index++){
+      offsetsBySeat.push(offsetsBySeat.at(-1)+footprints[index-1]+footprints[index]+2*deploymentShoulder+4);
+    }
+    first=Math.min(first,W-1-margin-offsetsBySeat.at(-1));
+  }
+  const slack=W-1-margin-first-offsetsBySeat.at(-1);
+  if(first<player.x+deploymentFooting(player)+footprints[0]+2*deploymentShoulder)
+    throw new RangeError('Battlefield cannot fit the combined formation');
 
-  function place(offsets, surface) {
-    enemies.forEach((enemy,index)=>{enemy.x=first+index*spacing+offsets[index];});
+  function place(offsets,surface) {
+    enemies.forEach((enemy,index)=>{enemy.x=first+offsetsBySeat[index]+offsets[index];});
     terrain=applyDeploymentPads(surface,units);
   }
 

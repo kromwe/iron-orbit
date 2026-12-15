@@ -125,29 +125,44 @@ for(const id of groundVehicleIds){
   assert.equal(groundDeaths.get(unit),undefined,'restored wreck does not replay destruction');
 }
 battleProfile='standard';
-for(let mechCount=1;mechCount<=4;mechCount++){
-  for(const [index,id] of groundVehicleIds.entries()){
-    units=pilots(mechCount);
-    const original=units.slice();
-    const rolls=[.49,(index+.5)/groundVehicleIds.length];
-    assert.equal(setupGroundOpponents('arcade',1,units,undefined,()=>0),false);
-    assert.equal(setupGroundOpponents('campaign',4,units,undefined,()=>0),false);
-    assert.equal(setupGroundOpponents('arcade',4,units,undefined,()=>.5),false);
-    assert.equal(setupGroundOpponents('arcade',4,units,undefined,()=>rolls.shift()),true);
-    assert.equal(units.length,mechCount+2);
-    for(const [seat,pilot] of original.entries()){
-      assert.equal(units[seat],pilot);
-      assert.equal(pilot.vehicleId,undefined);
-    }
-    assert.equal(units.at(-1).vehicleId,id);
-    assert.equal(units.at(-1).hp,groundVehicleArmour(groundVehicles[id],'standard'));
-    assert.equal(combatHostile(units[1],units.at(-1)),false);
-    placeStandardDeployment(()=>.2);
-    for(let seat=1;seat<units.length;seat++){
-      const [left,right]=units.slice(seat-1,seat+1);
-      assert.ok(right.x-left.x>=deploymentFooting(left)+deploymentFooting(right));
+for(const mode of ['campaign','arcade','fortress']){
+  for(const [battle,minimum,maximum,types] of [[1,1,2,2],[2,1,2,2],[3,1,3,3],[5,1,3,3],
+    [6,2,3,4],[7,2,3,4],[8,2,4,4],[12,2,4,4]]){
+    for(const random of [0,.999]){
+      units=pilots(4);
+      const original=units.slice();
+      const count=mode==='fortress'?(random?4:2):random?maximum:minimum;
+      assert.ok(setupGroundOpponents(mode,battle,units,undefined,()=>random));
+      assert.equal(units.length,5+count);
+      for(const [seat,pilot] of original.entries()){
+        assert.equal(units[seat],pilot);
+        assert.equal(pilot.vehicleId,undefined);
+      }
+      const id=groundVehicleIds[random?(mode==='fortress'?3:types-1):0];
+      assert.ok(units.slice(5).every(unit=>unit.vehicleId===id),'duplicate vehicles are allowed');
+      assert.equal(units.at(-1).hp,groundVehicleArmour(groundVehicles[id],'standard'));
+      assert.equal(combatHostile(units[1],units.at(-1)),false);
+      if(mode==='fortress')continue;
+      placeStandardDeployment(()=>.2,1);
+      for(let seat=1;seat<units.length;seat++){
+        const [left,right]=units.slice(seat-1,seat+1);
+        assert.ok(right.x-left.x>=deploymentFooting(left)+deploymentFooting(right));
+      }
+      assert.ok(collisionBodies().every(body=>body.x>=0&&body.x<W));
     }
   }
+}
+const fortressMechScale=.70;
+units=pilots(1);
+units[0].x=175;
+assert.ok(setupGroundOpponents('fortress',1,units,undefined,()=>.999));
+placeFortressEscorts(units[0],units.slice(2),404);
+const sorted=[units[0],...units.slice(2)].sort((a,b)=>a.x-b.x);
+for(let i=1;i<sorted.length;i++){
+  const [a,b]=sorted.slice(i-1,i+1);
+  const footing=unit=>deploymentFooting(unit,unit===units[0]?fortressMechScale:1);
+  assert.ok(b.x-a.x>=footing(a)+footing(b));
+  assert.ok(b.x+footing(b)<404);
 }
 reduced=true;
 prepareGroundVehicles(units);
