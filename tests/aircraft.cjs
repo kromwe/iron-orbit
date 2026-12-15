@@ -271,7 +271,6 @@ const isFortressBattle=()=>Boolean(missionState);
 const missionOutcome=()=>missionState?.outcome;
 const settleFortressAttack=()=>{};
 const startFortressVictory=()=>{};
-const recordArcadeOutcome=()=>{};
 const cancelEmergencyResupplyForBattleEnd=()=>{};
 const recoveryReportsPending=()=>false;
 const flushSystemsWarning=()=>{};
