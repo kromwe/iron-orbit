@@ -742,6 +742,45 @@ async function exerciseStandardArcade(page) {
   });
   assert.equal(loaded,true);
   await page.screenshot({path:path.join(output,'standard-arcade-combined-arms.png')});
+  await page.evaluate(()=>{
+    terrain.fill(410);terrainRevision++;
+    [units[0].x,units[1].x,units[2].x,units[3].x,units[4].x]=[435,548,780,900,476];
+    const aircraft=aircraftSupport.active;
+    aircraft.x=510;aircraft.y=155;aircraft.pitch=0;
+    units[0].orbitalCharge=100;
+    delete units[0].failedSystems;
+    sync();
+  });
+  await page.locator('#orbitalControl').click();
+  const target=await page.evaluate(()=>{
+    setOrbitalTarget(500);
+    const hit=analyzeOrbitalTarget(500);
+    const expected=Object.fromEntries(hit.hostile.map(({unit,damage})=>
+      [unit.aircraftId?'aircraft':unit.vehicleId?'vehicle':'mech',unit.hp-damage]));
+    return {
+      expected,
+      warning:$('orbitalFriendlyStatus').textContent,
+      band:Number($('orbitalStrikeBand').getAttribute('width')),
+      expectedBand:orbitalMapX(595)-orbitalMapX(405),
+      unaffected:[units[2].hp,units[3].hp]
+    };
+  });
+  assert.deepEqual(Object.keys(target.expected).sort(),['aircraft','mech','vehicle']);
+  assert.match(target.warning,/FRIENDLY DAMAGE/);
+  assert.ok(Math.abs(target.band-target.expectedBand)<.001);
+  await page.screenshot({path:path.join(output,'orbital-combined-contacts.png')});
+  await page.locator('#orbitalAuthorize').click();
+  await page.waitForFunction(()=>orbitalBeam?.age>=orbital.impactVisual&&orbitalBeam.age<150);
+  const strike=await page.evaluate(()=>{
+    const craft=aircraftSupport.active;
+    return {
+      aircraft:craft?.hp??0,mech:units[1].hp,vehicle:units[4].hp,
+      unaffected:[units[2].hp,units[3].hp],evasion:!!aircraftEvasion
+    };
+  });
+  assert.deepEqual(strike,{...target.expected,unaffected:target.unaffected,evasion:false});
+  await page.screenshot({path:path.join(output,'orbital-combined-impact.png')});
+
 }
 
 async function exerciseCombinedCampaign(page) {

@@ -79,7 +79,8 @@ function restoreGroundVehicle(unit, profile) {
 }
 
 function combatUnitName(unit) {
-  return groundVehicle(unit) ? phase3Forces.enemyUnit(unit.vehicleId).name : types[unit.t][0];
+  const id=unit.vehicleId??unit.aircraftId;
+  return id ? phase3Forces.enemyUnit(id).name : types[unit.t][0];
 }
 
 function combatHostile(one,two) {

@@ -761,6 +761,11 @@ for(const profile of ['development','standard'])for(const protectedCommand of [t
   assert.equal(dealt,analysis.structures.reduce((sum,contact)=>sum+contact.damage,0));
   for(const {part,damage} of analysis.structures) assert.equal(hp[part.id]-fortressHP(part.id),damage);
 }
+setBattle();
+const hull=structureBodies().find(body=>body.structure.id==='command');
+const edge=Math.min(...hull.pieces.flat().map(([x])=>hull.x+x*hull.facing));
+assert.ok(fortressOrbitalContacts(edge-orbital.radius+1).some(contact=>contact.part.id==='command'));
+assert.ok(!fortressOrbitalContacts(edge-orbital.radius-1).some(contact=>contact.part.id==='command'));
 console.log('Read-only orbital reconnaissance matches protected and vulnerable fortress damage in both profiles.');
 `);
 

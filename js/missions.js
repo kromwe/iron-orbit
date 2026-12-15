@@ -347,26 +347,28 @@ function fortressBallisticDamage(attacker, shot, directHit, damage, radius, spla
   });
 }
 
-function fortressOrbitalAmount(part, x) {
-  return Math.min(battleProfile === 'standard' ? 118 : 53, fortressMaxHealth(part) * .44) *
-    clamp((orbital.radius - Math.abs(part.x - x)) / (orbital.radius - orbital.core), 0, 1);
+function fortressOrbitalAmounts(x) {
+  return structureBodies().flatMap(body=>{
+    if(!orbitalBodyIntersects(body,x))return [];
+    const part=body.structure;
+    const base=Math.min(battleProfile==='standard'?118:53,fortressMaxHealth(part)*.44);
+    return [{part,amount:Math.max(1,base*orbitalFalloff(Math.abs(part.x-x)))}];
+  });
 }
 
-function fortressOrbitalDamage(attacker, x) {
-  if (!missionState) return 0;
-  markFoundation(x, fortressDeck + 18, 61);
-  return damageFortress(attacker, x, fortressDeck, part => ({
-    amount:fortressOrbitalAmount(part, x), direct:false
-  }));
+function fortressOrbitalDamage(attacker,x) {
+  if(!missionState)return 0;
+  markFoundation(x,fortressDeck+18,61);
+  const amounts=new Map(fortressOrbitalAmounts(x).map(({part,amount})=>[part.id,amount]));
+  return damageFortress(attacker,x,fortressDeck,part=>({amount:amounts.get(part.id)??0,direct:false}));
 }
 
 function fortressOrbitalContacts(x) {
-  const shielded = fortressShielded();
-  return fortressStructures().flatMap(part => {
-    const hit = fortressAdjustedDamage(part, fortressOrbitalAmount(part, x), shielded);
-    if (hit <= 0) return [];
-    const blocked = fortressPartProtected(part);
-    return [{part, blocked, damage:blocked ? 0 : hit}];
+  const shielded=fortressShielded();
+  return fortressOrbitalAmounts(x).map(({part,amount})=>{
+    const hit=fortressAdjustedDamage(part,amount,shielded);
+    const blocked=fortressPartProtected(part);
+    return {part,blocked,damage:blocked?0:hit};
   });
 }
 

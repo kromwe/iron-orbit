@@ -212,6 +212,13 @@ function aircraftOnlyOpposition() {
   return activeAircraftThreat()&&!units.some(unit=>unit.ai&&unit.hp>0);
 }
 
+function encounterAircraftPool(battle) {
+  if(battle<3)return [];
+  if(battle<6)return ['viper','talon'];
+  if(battle<8)return ['viper','talon','wraith'];
+  return combatAircraftIds;
+}
+
 function selectAircraftSupport(pool, factionId, random) {
   const eligible=Object.entries(aircraftSupportWeights).filter(([id])=>
     pool.includes(id)&&phase3Forces.canField(factionId,id));
@@ -231,11 +238,12 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   let unit=aircraftSupport.active;
   if(!unit){
     if(!units.some(pilot=>pilot.ai&&pilot.hp>0))return false;
-    const pool=mode==='campaign'&&campaign?campaignCombinedArms(round,campaign.length,isFortressBattle()).aircraft:combatAircraftIds;
-    if(test ? combatRound!==1 : !pool.length||combatRound<aircraftSupport.nextRound||random()>=aircraftSupportRules.chance) return false;
+    const weighted=mode==='campaign'||mode==='arcade';
+    const pool=weighted ? encounterAircraftPool(round) : combatAircraftIds;
+    const firstRound=Math.max(aircraftSupportRules.firstRound,aircraftSupport.nextRound);
+    if(test ? combatRound!==1 : !pool.length||combatRound<firstRound||random()>=aircraftSupportRules.chance) return false;
     const factionId=units[turn]?.factionId ?? 'crimson-dominion';
     const selected=test ? $('aircraftSelect').value : null;
-    const weighted=mode==='campaign'||mode==='arcade';
     const id=weighted ? selectAircraftSupport(pool,factionId,random) :
       Object.hasOwn(combatAircraft,selected) ? selected : pool[Math.floor(random()*pool.length)];
     if(!id||!phase3Forces.canField(factionId,id))return false;
@@ -352,7 +360,12 @@ function damageCombatAircraft(attacker,x,y,amount,direct,radius,splash) {
   const unit=aircraftSupport.active;
   if (!unit || unit===attacker) return 0;
   const reach=splashReach(radius), distance=Math.hypot(unit.x-x,unit.y-y);
-  const damage=Math.min(unit.hp,direct ? amount : Math.round(amount*splash*Math.max(0,1-distance/reach)));
+  const damage=direct ? amount : Math.round(amount*splash*Math.max(0,1-distance/reach));
+  return applyAircraftDamage(attacker,unit,damage,direct);
+}
+
+function applyAircraftDamage(attacker,unit,amount,direct) {
+  const damage=Math.min(unit.hp,amount);
   if (damage<=0) return 0;
   unit.hp=Math.max(0,Math.round((unit.hp-damage)*100)/100);
   chargeOrbital(attacker,unit,direct,damage);
