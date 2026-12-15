@@ -354,19 +354,43 @@ async function exerciseGroundVehicles(page) {
   await page.evaluate(()=>leaveMatch());
   await page.locator('#settingsSetup').click();
   if (!(await page.locator('#devMode').isChecked())) await page.locator('#devMode').click();
-  assert.ok(await page.locator('#groundVehicleSelect').isVisible());
-  await page.locator('#groundVehicleSelect').selectOption('scouter');
   await page.keyboard.press('Escape');
-  await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="ground-test"]').click();
-  await page.locator('#new').click();
-  for(const id of ['scouter','rampart','barrage','thunderbolt']){
-    if(id==='scouter') await page.waitForFunction(()=>inMatch&&units[1]?.vehicleId==='scouter');
-    else await page.evaluate(id=>{
-      $('groundVehicleSelect').value=id;
-      $('map').value='Highlands';
-      deploy(false,'ground-test');
-    },id);
+  const ids=['scouter','rampart','barrage','thunderbolt'];
+  for(const [index,id] of ids.entries()){
+    await page.locator('#newSetup').click();
+    await page.locator('[data-command-mode="ground-test"]').click();
+    if (index===0) await page.setViewportSize({width:1112,height:834});
+    const choices=page.locator('#commandGroundVehicle [data-ground-vehicle]');
+    assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(node=>node.dataset.groundVehicle)),ids);
+    assert.ok(await choices.evaluateAll(nodes=>nodes.every(node=>{
+      const rect=node.getBoundingClientRect();
+      return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight;
+    })));
+    if (index===0) await page.screenshot({path:path.join(output,'ground-opponent-picker-ipad.png')});
+    const card=page.locator('[data-ground-vehicle="'+id+'"]');
+    if (id==='barrage') {
+      await page.evaluate(()=>{
+        window.groundTestAxes=[0,0,0,0];
+        window.groundTestButtons=Array.from({length:17},()=>({pressed:false,value:0}));
+        navigator.getGamepads=()=>[{id:'Ground opponent regression pad',index:0,mapping:'standard',
+          connected:true,axes:groundTestAxes,buttons:groundTestButtons}];
+      });
+      await page.waitForFunction(()=>controllerOrdnanceMode);
+      await page.waitForTimeout(90);
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.groundVehicle),'rampart');
+      await page.evaluate(()=>{groundTestAxes[0]=.8;});
+      await page.waitForFunction(()=>document.activeElement.dataset.groundVehicle==='barrage');
+      await page.evaluate(()=>{groundTestAxes[0]=0;});
+      await page.waitForTimeout(90);
+      await page.evaluate(()=>{groundTestButtons[0]={pressed:true,value:1};});
+      await page.locator('#commandChassis').waitFor();
+      await page.evaluate(()=>{delete navigator.getGamepads;});
+      await page.waitForFunction(()=>!controllerOrdnanceMode);
+    } else if (id==='rampart') await card.click();
+    else await card.tap();
+    if (index===0) await page.setViewportSize({width:1280,height:800});
+    await page.locator('#new').click();
+    await page.waitForFunction(id=>inMatch&&units[1]?.vehicleId===id,id);
     const opening=await page.evaluate(()=>({
       id:units[1].vehicleId,pending:groundDeploymentPending(),briefing:!!windWarning,locked:$('fire').disabled,
       rejectedSave:!saveCheckpoint()
@@ -383,12 +407,29 @@ async function exerciseGroundVehicles(page) {
     }
     await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
     await page.screenshot({path:path.join(output,'ground-'+id+'-deployed.png')});
-    const shotCount=await page.evaluate(id=>{
-      turn=1;setAimAngle(units[1],137);units[1].power=62;
-      fire(id==='barrage'?arsenal(units[1]).findIndex(weapon=>weapon[4]===missileSwarm.category):0);
-      return shots.length;
-    },id);
-    assert.equal(shotCount,id==='barrage'?12:1);
+    const firing=await page.evaluate(()=>{
+      turn=1;
+      const unit=units[1];
+      setAimAngle(unit,90);
+      const body=groundVehicleBody(unit);
+      takeAITurn(unit,true);
+      const initial=groundVehicleGunAngle(unit,false);
+      const playerConsole=controlUnit()===units[0]&&$('weaponCards').querySelectorAll('[data-weapon-slot]').length===5&&$('fire').disabled;
+      const target=unit.angle;
+      for(let tick=1;tick<groundVehicleAimTicks;tick++)tickEnemyAim();
+      const before=shots.length;
+      const near=groundVehicleGunAngle(unit,false);
+      const stable=body.x===unit.x&&body.y===ground(unit.x);
+      tickEnemyAim();
+      const muzzle=muzzleVector(unit,target,unit.facing);
+      return {before,stable,initial,target,near,playerConsole,count:shots.length,
+        aligned:Math.abs(shots[0].x-muzzle.x)<1e-8&&Math.abs(shots[0].y-muzzle.y)<1e-8,
+        armour:unit.max,damage:gun(unit,0)[1]};
+    });
+    const stats=[[10,3.2],[25,6],[15,8],[20,10]][index];
+    assert.deepEqual([firing.armour,firing.damage],stats);
+    assert.ok(firing.target!==firing.initial&&Math.abs(firing.target-firing.near)<Math.abs(firing.target-firing.initial));
+    assert.deepEqual([firing.before,firing.stable,firing.aligned,firing.playerConsole,firing.count],[0,true,true,true,id==='barrage'?12:1]);
     await page.waitForFunction(()=>turn===0&&!busy);
     if(id==='thunderbolt'){
       const saved=await page.evaluate(()=>{
@@ -400,7 +441,14 @@ async function exerciseGroundVehicles(page) {
       await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);finish();});
       await page.waitForFunction(()=>over&&groundDeaths.get(units[1])?.age>=groundVehicles.thunderbolt.deathTicks);
       await page.screenshot({path:path.join(output,'ground-thunderbolt-wreck.png')});
+      await page.locator('#resultMenu').click();
+    } else {
+      await page.locator('#menuBack').click();
+      await page.locator('#pauseMain').click();
     }
+    const confirm=page.locator('#confirmAccept');
+    if(await confirm.isVisible())await confirm.click();
+    await page.locator('#commandHome').waitFor();
   }
   const formation=await page.evaluate(()=>{
     const random=Math.random;Math.random=()=>.24;

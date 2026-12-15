@@ -26,4 +26,4 @@ Next is v2.16.1 Enemy Mech Production Artwork and Integration. See the [approved
 
 ## Ground integration review candidate
 
-v2.16.2 BUILD 0108, cache v107, follows merged PR #113. Ground Vehicle Test uses the opponent selected in DEV Settings. Arcade can add one ground vehicle to eligible regular formations starting at battle two. Vehicle and allied mech identity survives manual checkpoints. Campaign and aircraft integration remain pending. The draft PR contains automated and browser evidence. The separate v2.16.1 enemy-mech artwork work is still pending.
+v2.16.2.1 BUILD 0109, cache v108, revises the ground vehicles introduced in PR #114. In DEV, choose New Game → Ground Vehicle Test, then choose an opponent before the hangar. Arcade still mixes vehicles into eligible regular formations from battle two. Vehicle armour is based on the M-06 Marauder and vehicle damage on the shared Rail Mortar. Campaign and aircraft integration remain pending.

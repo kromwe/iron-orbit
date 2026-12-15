@@ -1,7 +1,7 @@
 name: Ground vehicle integration validation
 on:
   push:
-    branches: [release/v2.16.2-ground-vehicles]
+    branches: [release/v2.16.2.1-ground-vehicle-corrections]
 concurrency:
   group: ground-vehicles-${{ github.ref }}
   cancel-in-progress: true

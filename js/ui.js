@@ -463,7 +463,7 @@ function selectCombatWeapon(unit, slot) {
 }
 
 function controlUnit() {
-  return isFortressBattle() ? units[0] : units[turn];
+  return isFortressBattle() || units[turn]?.vehicleId ? units[0] : units[turn];
 }
 
 function combatWeaponCard(slot) {

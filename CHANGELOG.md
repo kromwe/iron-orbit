@@ -1,3 +1,8 @@
+## v2.16.2.1 · BUILD 0109
+
+- Reduced ground vehicles to one quarter of their former linear size and gave them independent armour and weapon budgets.
+- Added a dedicated ground opponent picker to the DEV mission flow. Vehicle guns now complete a separate aiming phase before firing.
+
 ## v2.16.2 · BUILD 0108
 
 - Added Scouter, Rampart, Barrage and Thunderbolt to DEV ground tests and eligible Arcade formations. Vehicles drive in during the planetary scan before combat unlocks.

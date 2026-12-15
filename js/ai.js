@@ -88,7 +88,7 @@ function chooseOrbitalTarget(u, enemies) {
 function predictAIContact(state, angle, power, offset = 0) {
   const facing = aimFacing(state.unit, angle);
   const actual = clamp(angle + offset, state.min, state.max);
-  const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, 0, facing);
+  const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, 0, facing, 0, angle);
   do {
     const x = shot.x, y = shot.y;
     advanceProjectile(shot);
@@ -104,7 +104,7 @@ function scoreAIContact(state, contact, slot) {
   const splash = weaponProfiles[name].splash;
   let score = 0;
   for (const unit of state.living) {
-    const amount = campaignEnemyDamage(state.unit, ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit));
+    const amount = campaignEnemyDamage(state.unit, ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit, Boolean(state.unit.vehicleId)));
     score += attackUtility(state.unit, unit, amount, state.profile);
   }
   return score;
@@ -228,7 +228,7 @@ function takeAITurn(u, animate = false) {
   if (animate && !windMotionReduced()) {
     // The shot uses the committed solution. Only the drawn barrel interpolates.
     const [lower, upper] = u.facing > 0 ? [0, 90] : [90, 180];
-    enemyAim = {unit:u, slot:attack.slot, from:clamp(previousAngle, lower, upper), age:0, duration:Math.round(enemyAimTicks / correction)};
+    enemyAim = {unit:u, slot:attack.slot, from:clamp(previousAngle, lower, upper), age:0, duration:u.vehicleId ? groundVehicleAimTicks : Math.round(enemyAimTicks / correction)};
     busy = true;
     sync();
   } else fire(attack.slot);

@@ -10,16 +10,19 @@ const context=vm.createContext({assert,console,URLSearchParams,location:{search:
   naturalHeight=100;
 }});
 const run=source=>vm.runInContext(source,context);
-for(const name of ['config','collision','combat','force-registry','ground-vehicles','deployment']){
+for(const name of ['config','collision','combat','force-registry','ground-vehicles','deployment','terrain']){
   run(fs.readFileSync(join(__dirname,'../js',name+'.js'),'utf8'));
 }
 
 run(`
 const W=1100,H=510;
-let terrain,units,wind=0,gravity=biomeGravity('Highlands'),hazardVisualTick=0;
+let terrain,units,wind=0,gravity=biomeGravity('Highlands');
 let reduced=false;
 const windMotionReduced=()=>reduced;
-const effects=[];
+const effects=[],particles=[],damageLabels=[];
+let turn=1,notice;
+const recordMechHit=()=>{},playWeaponSound=()=>{};
+
 function pilots(aiCount=1){
   terrain=Array(W).fill(400);
   return Array.from({length:aiCount+1},(_,index)=>({
@@ -32,6 +35,24 @@ for(const id of groundVehicleIds){
   const unit=units[1];
   assert.equal(combatUnitName(unit),phase3Forces.enemyUnit(id).name);
   assert.equal(unit.factionId,'crimson-dominion');
+  const [oldScale,armour,damage] = {
+    scouter:[.27,10,3.2],rampart:[.25,25,6],barrage:[.24,15,8],thunderbolt:[.25,20,10]
+  }[id];
+  const data = groundVehicle(unit);
+  assert.equal(data.scale,oldScale/4);
+  assert.equal(unit.hp,armour);
+  assert.equal(groundVehicleArmour(data,'standard'),armour*3);
+  assert.equal(arsenal(unit).length,1);
+  assert.equal(gun(unit,0)[1],damage);
+  assert.equal(weaponAvailable(unit,1),false);
+  unit.orbitalCharge=100;
+  assert.equal(orbitalReady(unit),false);
+  const oldSave={...unit,max:120,hp:60,ammo:[999,2,2,2,2],failedSystems:['power']};
+  assert.equal(restoreGroundVehicle(oldSave,'development'),true);
+  assert.equal(oldSave.hp,armour/2);
+  assert.deepEqual(oldSave.ammo,[999]);
+  assert.equal(oldSave.failedSystems,undefined);
+  assert.equal(oldSave.orbitalCharge,undefined);
   assert.equal(combatHostile(unit,units[0]),true);
   const start=placeStandardDeployment(()=>.1);
   assert.notEqual(start,'level');
@@ -45,6 +66,31 @@ for(const id of groundVehicleIds){
   const body=collisionBodies()[1], y=body.y-body.height*.3;
   const hit=traceProjectile({x:unit.x+80,y,age:6},unit.x-80,y,units[0],collisionBodies());
   assert.equal(hit.unit,unit,'swept shot hits the vehicle hull');
+  const oldHullY=body.y-body.height*2;
+  assert.equal(traceProjectile({x:unit.x+80,y:oldHullY,age:6},unit.x-80,oldHullY,units[0],collisionBodies()),null,
+    'flight through old vehicle silhouette misses');
+  if (id==='barrage') {
+    const fractions=Array.from({length:12},(_,i)=>barrageRocketDamage(damage,i));
+    assert.equal(roundVehicleDamage(fractions.reduce((sum,part)=>sum+part,0)),8);
+    assert.ok(fractions.every(part=>part>0));
+    for(let i=0;i<12;i++){
+      const rocket=launch(unit,140,50,0,-1,i,135);
+      const tube=groundVehicleMuzzle(unit,135,-1,i);
+      assert.deepEqual([rocket.x,rocket.y],[tube.x,tube.y],'spread does not move the active launch tube');
+    }
+  }
+  const pilot=units[0];
+  const before=pilot.hp;
+  const count=id==='barrage'?12:1;
+  for(let i=0;i<count;i++){
+    const shot={x:pilot.x,y:ground(pilot.x)-30,w:gun(unit,0)[4],slot:0};
+    shotVisuals.set(shot,{member:i});
+    impact(shot,pilot);
+  }
+  assert.equal(roundVehicleDamage(before-pilot.hp),damage);
+  assert.equal(damageLabels.length,count);
+  assert.ok(damageLabels.every(label=>label.hit>0));
+  damageLabels.length=0;
   prepareGroundVehicles(units);
   assert.ok(groundDeploymentPending());
   for(let i=0;i<groundArrivalTicks;i++)tickGroundVehicles();
@@ -71,5 +117,5 @@ reduced=true;
 prepareGroundVehicles(units);
 tickGroundVehicles();
 assert.equal(groundDeploymentPending(),false);
-console.log('Ground vehicle seating, teams, swept collision, mirrored launch, stabilizer timing, bounded destruction and restore passed.');
+console.log('Ground vehicle scale, swept collision, muzzle alignment, applied damage, stabilizer timing, destruction and restore passed.');
 `);
