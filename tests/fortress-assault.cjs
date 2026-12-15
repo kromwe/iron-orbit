@@ -78,7 +78,7 @@ assert.equal(fortressBallisticDamage(units[0],spot,null,40,48,1),29);
 assert.equal(fortressHP('command'),120);
 fortressBallisticDamage(units[0],spot,part,40,48,1);
 assert.equal(fortressShielded(),false);
-assert.deepEqual([...missionEvents],['SHIELD GENERATOR DESTROYED · Fortress damage protection disabled.']);
+assert.deepEqual([...missionEvents],['Shield generator. Fortress damage protection disabled.']);
 assert.equal(collisionBodies().length,7);
 const turret=fortressStructures().find(part=>part.id==='turretA');
 assert.equal(fortressAttackStats(turret.id)[1],16);
@@ -406,7 +406,7 @@ reducedWindMotion={matches:false};
 console.log('Independent gun pivots, safe angle ranges, muzzle origins, single attacks, pause, and reduced motion passed.');
 setBattle();
 recordFortressDestruction(['radar','power','turretA','turretB','artillery'],true);
-for (const label of ['Enemy targeting accuracy reduced','Enemy weapon damage reduced by 36%','Turret A can no longer fire','Turret B can no longer fire','Heavy artillery fire eliminated']){
+for (const label of ['Enemy targeting accuracy reduced','Enemy weapon damage reduced by 36%','Defense turret A. Can no longer fire','Defense turret B. Can no longer fire','Heavy artillery. Can no longer fire']){
   assert.ok([...missionEvents].join(' ').includes(label));
 }
 missionEvents.clear();
@@ -415,7 +415,7 @@ assert.equal([...missionEvents].filter(text=>text.includes('protection disabled'
 assert.ok(![...missionEvents].join(' ').includes('Shield offline'),'simultaneous shield shutdown reported once');
 missionEvents.clear();
 recordFortressDestruction(['shield'],false);
-assert.ok([...missionEvents][0].includes('Shield was already offline'));
+assert.ok([...missionEvents][0].includes('Protection was already disabled.'));
 missionEvents.clear();
 queueTacticalInfo('TARGET PROTECTED');
 queueTacticalInfo('LOGISTICS UPDATE','Repairs and ammunition','#91e9a1','▣',true,null,'info');
@@ -487,7 +487,8 @@ flushSystemsWarning();
 assert.equal(activeDiagnostics.kind,'warning');
 const notices=Object.fromEntries([...enemyNotices,...activeLogistics].map(info=>[info.title,info]));
 assert.equal(activeDiagnostics.color,playerDamageColor);
-assert.ok(activeDiagnostics.detail.includes('Aiming guides disabled'));
+assert.equal(activeDiagnostics.detail,'Targeting computer. Aiming guides disabled.');
+assert.equal(notices['ENEMY SYSTEM OFFLINE'].detail,'Power distribution. Firing power limited.');
 assert.equal(notices['ENEMY SYSTEM OFFLINE'].color,'#ffb477');
 assert.equal(notices['ENEMY SYSTEM DESTROYED'].color,'#ffb477');
 assert.equal(notices['TARGET VULNERABLE'].color,'#ffb477');

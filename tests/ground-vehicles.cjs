@@ -19,7 +19,8 @@ const W=1100,H=510;
 let terrain,units,wind=0,gravity=biomeGravity('Highlands');
 let reduced=false;
 const windMotionReduced=()=>reduced;
-const effects=[],particles=[],damageLabels=[];
+const effects=[],particles=[];
+let damageLabels=[];
 let turn=1,notice,enemyAim=null;
 const recordMechHit=()=>{},playWeaponSound=()=>{};
 
@@ -89,9 +90,17 @@ for(const id of groundVehicleIds){
     impact(shot,pilot);
   }
   assert.equal(roundVehicleDamage(before-pilot.hp),damage);
-  assert.equal(damageLabels.length,count);
-  assert.ok(damageLabels.every(label=>label.hit>0));
-  damageLabels.length=0;
+  assert.equal(damageLabels.length,1);
+  const snapshots=new Set(damageLabels);
+  assert.equal(damageLabelTracks.get(pilot).pending.length,count-1);
+  for(let tick=0;tick<count*102;tick++){
+    tickDamageLabels();
+    for(const label of damageLabels)snapshots.add(label);
+    if(damageLabels.length>1)assert.ok(damageLabels.at(-1).y-damageLabels[0].y>=damageLabelGap-.001);
+  }
+  assert.equal(snapshots.size,count);
+  assert.ok([...snapshots].every(label=>label.hit>0));
+  resetDamageLabels();
   prepareGroundVehicles(units);
   assert.ok(groundDeploymentPending());
   for(let i=0;i<groundArrivalTicks;i++)tickGroundVehicles();

@@ -527,11 +527,8 @@ function deferGroundHazardsForImpact() {
   const unit=units[turn], now=hazardTurn();
   if (!groundHazards.some(hazard=>hazard.start<now&&hazard.end>=now&&
     Math.abs(unit.x-hazard.x)<=hazardProfiles[hazard.kind].radius)) return false;
-  const impactLabels=damageLabels.filter(label=>label.unit===unit&&label.life>0);
-  if (!impactLabels.length) return false;
-  for (const label of impactLabels)label.life=Math.min(label.life,38);
-  hazardPresentationTicks=Math.max(...impactLabels.map(label=>label.life))+2;
-  return true;
+  hazardPresentationTicks=impactLabelDelay(unit);
+  return hazardPresentationTicks>0;
 }
 
 function tickHazardPresentation() {
@@ -561,7 +558,7 @@ function applyGroundHazards() {
     const damage = Math.min(unit.hp,profile.damage);
     applyMechHitPoints(unit,damage);
     notice = profile.label + ' terrain · ' + damage + ' damage';
-    damageLabels.push({x:unit.x,y:Math.max(100,ground(unit.x)-120*mechScale(unit)),
+    showDamageLabel(unit,{x:unit.x,y:Math.max(100,ground(unit.x)-120*mechScale(unit)),
       hit:damage,life:100,color:unit.ai?'#ffc780':playerDamageColor});
     recordMechHit(unit,hazard.x,damage);
     if (unit.hp <= 0) return units[hazard.owner];

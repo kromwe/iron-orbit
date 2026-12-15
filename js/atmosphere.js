@@ -375,25 +375,25 @@ function flushSystemsWarning() {
   }
   if (typeof missionEvents !== 'undefined' && missionEvents.size) {
     if (missionEvents.delete(commandVulnerableEvent)) {
-      queueTacticalInfo('TARGET VULNERABLE', 'Protection disabled. Command center can now be damaged.', '#ffb477', '◈', true);
+      queueTacticalInfo('TARGET VULNERABLE', 'Command center. Attacks can now deal damage.', '#ffb477', '◈', true);
     }
     if (missionEvents.size) queueTacticalInfo('ENEMY SYSTEM DESTROYED', [...missionEvents].join('\n'), '#ffb477', '✕', true);
     missionEvents.clear();
   }
-  const displayUnit = unit => 'P' + (units.indexOf(unit) + 1);
   const enemyFailures = [];
   const consequences = {
     targeting: 'Aiming guides disabled', power: 'Firing power limited', comms: 'Orbital Strike disabled',
     port: 'Associated weapons disabled', starboard: 'Associated weapons disabled'
   };
   for (const [unit, failures] of systemsFailures) {
-    const detail = displayUnit(unit) + ' · Offline: ' + failures.join(', ') + '.';
-    const outcome = [...new Set(Object.keys(consequences)
-      .filter(id => failures.includes(componentName(unit,id))).map(id => consequences[id]))].join(' · ');
+    const names=failures.join(', ');
+    const outcomes=[...new Set(Object.keys(consequences)
+      .filter(id=>failures.includes(componentName(unit,id))).map(id=>consequences[id]+'.'))];
+    const detail=[names+'.',...outcomes].join(' ');
     if(typeof combatComputer!=='undefined')combatComputer.failures(unit,failures);
-    if (unit.ai) enemyFailures.push(detail + ' ' + outcome);
+    if (unit.ai) enemyFailures.push(detail);
     else queueTacticalInfo(failures.length === 1 ? failures[0].toUpperCase() + ' OFFLINE' : 'CRITICAL SYSTEM FAILURE',
-      detail + ' ' + outcome, playerDamageColor, '⚠', true, null, 'warning');
+      detail, playerDamageColor, '⚠', true, null, 'warning');
   }
   if (enemyFailures.length) queueTacticalInfo('ENEMY SYSTEM OFFLINE', enemyFailures.join('\n'), '#ffb477', '⦿', true);
   systemsFailures.clear();

@@ -7,6 +7,7 @@ let mechReactions = new WeakMap();
 let tacticalReadouts = new WeakMap();
 
 function resetMechVisuals() {
+  if(typeof resetJackalVisuals==='function')resetJackalVisuals();
   if(typeof resetStalkerVisuals==='function')resetStalkerVisuals();
   mechVisualTick = 0;
   mechHitEffects = [];
@@ -212,7 +213,8 @@ function recordMechHit(unit, impactX, damage) {
   mechHitEffects.push({
     x: unit.x + (destroyed ? 0 : clamp(impactX - unit.x, -19 * mechScale(unit), 19 * mechScale(unit))),
     y: (destroyed && typeof isStalker==='function'&&isStalker(unit) ?
-      ground(unit.x)-(stalkerVisual(unit).death?.altitude||0):mechBaseY(unit)) - (destroyed ? 49 : 55) * mechScale(unit),
+      ground(unit.x)-(stalkerVisual(unit).death?.altitude||0):
+      unit.jackalCrash?ground(unit.x)-jackalFallHeight(unit.jackalCrash):mechBaseY(unit)) - (destroyed ? 49 : 55) * mechScale(unit),
     start: mechVisualTick,
     duration: destroyed ? 38 : 12,
     destroyed, strength, direction,

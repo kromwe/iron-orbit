@@ -70,16 +70,16 @@ function stalkerCollisionBody(unit) {
     facing:aimFacing(unit,unit.angle),pieces:stalkerHitPieces};
 }
 
-function stalkerDestination(unit, distance) {
+function stalkerDestination(unit, distance, width=stalkerWidth) {
   const clearance=collisionBodies().filter(body=>body.unit!==unit);
   const direction=Math.sign(units[0].x-unit.x)||1;
   for(const side of [direction,-direction]){
     const end=unit.x+side*distance;
-    if(end<stalkerWidth||end>W-stalkerWidth)continue;
+    if(end<width||end>W-width)continue;
     const left=Math.min(end,unit.x),right=Math.max(end,unit.x);
     if(clearance.some(body=>{
       const half=(body.width??mechSpriteWidths[body.type])*(body.scale||1)/2;
-      return left-stalkerWidth/2-7<body.x+half&&right+stalkerWidth/2+7>body.x-half;
+      return left-width/2-7<body.x+half&&right+width/2+7>body.x-half;
     }))continue;
     const samples=Array.from({length:9},(_,i)=>ground(left+(right-left)*i/8));
     if(Math.max(...samples)-Math.min(...samples)<=13)return end;
@@ -105,8 +105,8 @@ function stalkerJumpObstacles(unit) {
   });
 }
 
-function planStalkerJump(unit,to,obstacles) {
-  const edge=stalkerWidth/2+5;
+function planStalkerJump(unit,to,obstacles,{width=stalkerWidth,height=stalkerHeight,altitude=stalkerHoverHeight}={}) {
+  const edge=width/2+5;
   if(to<edge||to>W-edge)return null;
   const fromFeet=stalkerBase(unit), toGround=ground(to);
   const hud=typeof tacticalHUD==='undefined'?50:tacticalHUD.top+tacticalHUD.height;
@@ -117,14 +117,14 @@ function planStalkerJump(unit,to,obstacles) {
     highestTerrain=Math.min(highestTerrain,floor);
     lowestTerrain=Math.max(lowestTerrain,floor);
   }
-  const peak=Math.max(hud+stalkerHeight+8,lowestTerrain-stalkerHoverHeight);
+  const peak=Math.max(hud+height+8,lowestTerrain-altitude);
   if(highestTerrain<peak+6)return null;
   if(Math.min(fromFeet,toGround)-peak<24)return null;
   const clear=(left,right,top,bottom)=>obstacles.every(box=>
     left>=box.x+box.width+3||right+3<=box.x||top>=box.y+box.height+3||bottom+3<=box.y);
-  if(!clear(unit.x-edge,unit.x+edge,peak-stalkerHeight,fromFeet)||
-     !clear(to-edge,to+edge,peak-stalkerHeight,toGround))return null;
-  if(!clear(Math.min(unit.x,to)-edge,Math.max(unit.x,to)+edge,peak-stalkerHeight,peak))return null;
+  if(!clear(unit.x-edge,unit.x+edge,peak-height,fromFeet)||
+     !clear(to-edge,to+edge,peak-height,toGround))return null;
+  if(!clear(Math.min(unit.x,to)-edge,Math.max(unit.x,to)+edge,peak-height,peak))return null;
   // A landing takes the local grade across the hull into account.
   if(to!==unit.x&&Math.max(...[ground(to-edge),toGround,ground(to+edge)])-
      Math.min(...[ground(to-edge),toGround,ground(to+edge)])>19)return null;

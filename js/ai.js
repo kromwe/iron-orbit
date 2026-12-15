@@ -187,6 +187,7 @@ function tickEnemyAim() {
 
 function takeAITurn(u, animate = false, afterMovement = false) {
   if (enemyAim) return;
+  if(!afterMovement&&typeof beginJackalTurn==='function'&&beginJackalTurn(u))return;
   if(!afterMovement&&typeof beginStalkerTurn==='function'&&beginStalkerTurn(u))return;
   const fortress=typeof missionState!=='undefined'&&missionState;
   if(fortress&&u===units[1])return takeFortressTurn(u);

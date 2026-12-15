@@ -3,6 +3,61 @@
 const shotVisuals = new WeakMap();
 let firingVisual = null;
 
+const damageLabelTracks=new Map();
+const impactLabelUntil=new Map();
+const damageLabelStep=.45;
+const damageLabelTop=74;
+const damageLabelGap=22;
+let damageLabelTick=0;
+
+function damageLabelClear(previous,next) {
+  if(!previous||previous.life<0)return true;
+  // Keep clearance through the earlier label's last frame, even at the HUD clamp.
+  const steps=Math.min(previous.life,next.life);
+  return Math.max(damageLabelTop,next.y-steps*damageLabelStep)-
+    Math.max(damageLabelTop,previous.y-steps*damageLabelStep)>=damageLabelGap;
+}
+
+function showDamageLabel(target,label,impact=false) {
+  let track=damageLabelTracks.get(target);
+  if(!track){track={last:null,pending:[]};damageLabelTracks.set(target,track);}
+  if(impact)impactLabelUntil.set(target,damageLabelTick+label.life);
+  if(track.pending.length||!damageLabelClear(track.last,label)){
+    track.pending.push(label);
+  }else{
+    track.last=label;
+    damageLabels.push(label);
+  }
+}
+
+function tickDamageLabels() {
+  damageLabelTick++;
+  damageLabels=damageLabels.filter(label=>label.life-->0);
+  for(const label of damageLabels)label.y=Math.max(damageLabelTop,label.y-damageLabelStep);
+  for(const [target,track] of damageLabelTracks){
+    const next=track.pending[0];
+    if(next&&damageLabelClear(track.last,next)){
+      track.last=track.pending.shift();
+      damageLabels.push(track.last);
+    }
+    if(!track.pending.length&&track.last.life<0)damageLabelTracks.delete(target);
+  }
+  for(const [target,deadline] of impactLabelUntil)if(deadline<=damageLabelTick)impactLabelUntil.delete(target);
+}
+
+function resetDamageLabels() {
+  damageLabels=[];
+  damageLabelTracks.clear();
+  impactLabelUntil.clear();
+  damageLabelTick=0;
+}
+
+function impactLabelDelay(unit) {
+  const remaining=(impactLabelUntil.get(unit)??0)-damageLabelTick;
+  impactLabelUntil.delete(unit);
+  return remaining>0?Math.min(38,remaining)+2:0;
+}
+
 function arsenal(unit) {
   const vehicle = typeof groundVehicle === 'function' && groundVehicle(unit);
   return vehicle ? [groundVehicleWeapon(vehicle)] : [railMortar,...loadouts[unit.t]];
@@ -62,6 +117,7 @@ function normalizeAimAngles() {
 
 function muzzleVector(u, angle, facing, member = 0) {
   if(typeof groundVehicle==='function'&&groundVehicle(u))return groundVehicleMuzzle(u,angle,facing,member);
+  if(typeof isJackal==='function'&&isJackal(u))return jackalMuzzle(u,angle,facing,member);
   if(typeof isStalker==='function'&&isStalker(u))return stalkerMuzzle(u,angle,facing);
   const m = mount(u, angle, facing);
   const dx = angle === 90 ? 0 : Math.cos(m.r);
@@ -72,6 +128,7 @@ function muzzleVector(u, angle, facing, member = 0) {
 function launch(u, angle, power, slot, facing, member=0, barrelAngle=angle) {
   const {x, y, dx, dy} = u.vehicleId === 'barrage' ?
     groundVehicleMuzzle(u,angle,facing,member,barrelAngle) :
+    typeof isJackal==='function'&&isJackal(u)?jackalMuzzle(u,angle,facing,member,barrelAngle):
     typeof isStalker==='function'&&isStalker(u)?stalkerMuzzle(u,angle,facing,barrelAngle):muzzleVector(u,angle,facing,member);
   const speed = power * projectileTuning.speedPerPower;
   return {x, y, vx: dx * speed, vy: dy * speed, w: gun(u, slot)[4], slot, age: 0};
@@ -151,6 +208,7 @@ function fire(w = +$('weapon').value) {
 }
 
 function mechBaseY(unit) {
+  if(typeof isJackal==='function'&&isJackal(unit))return jackalBase(unit);
   return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):ground(unit.x);
 }
 
@@ -274,6 +332,7 @@ function applyMechHitPoints(unit, damage) {
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
+    if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);
     defeatedThisAttack.add(unit);
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
@@ -306,7 +365,7 @@ function impact(shot, directHit = null, structure = null) {
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
-      damageLabels.push({unit,x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor});
+      showDamageLabel(unit,{unit,x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: actual, life: 100, color: unit.ai ? fxColors[w] : playerDamageColor},true);
       recordMechHit(unit, x, actual);
     }
     if (mechanic === 'arc') arcTargets.push([unit.x, ground(unit.x) - 25 * mechScale(unit)]);
@@ -470,6 +529,7 @@ function mechScale(unit) {
 
 function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   const r = a * Math.PI / 180;
+  if(typeof isJackal==='function'&&isJackal(u))return {...jackalMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   if(typeof isStalker==='function'&&isStalker(u))return {...stalkerMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   const turret = [2,3,5].includes(u.t);
   const [dx, dy] = [[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][u.t];
@@ -629,7 +689,7 @@ function tickOrbital() {
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
       recordMechHit(unit, beam.x, damage);
-      damageLabels.push({x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: unit.ai ? orbitalEffect.color : playerDamageColor});
+      showDamageLabel(unit,{x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: unit.ai ? orbitalEffect.color : playerDamageColor});
     }
     normalizeAimAngles();
     beam.groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
@@ -706,7 +766,16 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
     if (!systemsFailures.has(unit)) systemsFailures.set(unit, []);
     systemsFailures.get(unit).push(componentName(unit, id));
   }
+  if(typeof updateJackalDamage==='function')updateJackalDamage(unit);
   if(typeof updateStalkerDamage==='function')updateStalkerDamage(unit);
+}
+
+function systemRepairDetail(unit,id,pending=false) {
+  const restored={targeting:'Aiming guides restored.',power:'Full firing power restored.',
+    comms:'Orbital Strike communications restored.'};
+  const delivery={targeting:'Restores aiming guides on delivery.',power:'Restores full firing power on delivery.',
+    comms:'Restores Orbital Strike communications on delivery.'};
+  return componentName(unit,id)+'. '+(pending?delivery:restored)[id];
 }
 
 function repairElectronicSystems(unit, requested = electronicSystems) {
@@ -843,13 +912,13 @@ function discoverScavengerCargo(expedition,index,announce=true) {
   if(!announce)return;
   const details=[];
   if(cargo.ammo)details.push('+'+cargo.ammo.rounds+' '+arsenal(unit)[cargo.ammo.slot][0]);
-  if(cargo.system)details.push(componentName(unit,cargo.system).toUpperCase()+' REPAIR');
-  if(cargo.armour)details.push('ARMOUR REPAIR · +'+cargo.armour+' ARMOUR');
+  if(cargo.system)details.push(systemRepairDetail(unit,cargo.system,true));
+  if(cargo.armour)details.push('+'+cargo.armour+' ARMOUR');
   if(cargo.upgradeSlot)details.push('CAPACITY UPGRADE · '+arsenal(unit)[cargo.upgradeSlot][0]+' +1');
   if(cargo.beacon)details.push('EMERGENCY REFIT BEACON');
   if(cargo.equipment)details.push('+1 '+equipmentConfig[cargo.equipment].name.toUpperCase());
   queueTacticalInfo(cargo.beacon?'RARE SALVAGE RECOVERED':details.length?'SALVAGE RECOVERED':'SCAN COMPLETE',
-    details.join('\n')||'No useful salvage recovered.',
+    details.join('\n')||'No usable parts or supplies.',
     cargo.beacon?'#ffcf80':details.length?'#91e9a1':'#a8dcff','▣',true,null,'info',unit,
     {duration:recoveryReportTicks});
 }
@@ -917,8 +986,15 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
   for(let index=scavengerQueue.length-1;index>=0;index--){
     if(units[scavengerQueue[index].pilot]?.hp<=0)scavengerQueue.splice(index,1);
   }
-  if(attacker&&!attacker.ai&&attacker.hp>0&&defeatedThisAttack.size)
-    queueScavengerExpedition(attacker,[...defeatedThisAttack].filter(unit=>unit!==attacker),random);
+  if(attacker&&!attacker.ai&&attacker.hp>0&&defeatedThisAttack.size){
+    const ready=[];
+    for(const wreck of defeatedThisAttack){
+      if(wreck===attacker)continue;
+      if(wreck.jackalCrash)wreck.jackalCrash.pilot=units.indexOf(attacker);
+      else ready.push(wreck);
+    }
+    queueScavengerExpedition(attacker,ready,random);
+  }
   defeatedThisAttack.clear();
 }
 

@@ -25,10 +25,11 @@ function showCommandScreen(screen, focus) {
     const air = panel.querySelector('[data-command-mode="aircraft-test"]');
     const dev = menuCombatProfile()==='development';
     const stalker=panel.querySelector('[data-command-mode=stalker-test]');
-    for(const card of [test,ground,air,stalker])if(card)card.hidden=!dev;
-    if (!dev && ['fortress-test','ground-test','aircraft-test','stalker-test'].includes($('mode').value)) {
+    const jackal=panel.querySelector('[data-command-mode=jackal-test]');
+    for(const card of [test,ground,air,stalker,jackal])if(card)card.hidden=!dev;
+    if (!dev && ['fortress-test','ground-test','aircraft-test','stalker-test','jackal-test'].includes($('mode').value)) {
       $('mode').value = 'campaign';
-      for(const card of [test,ground,air,stalker])card?.setAttribute('aria-pressed','false');
+      for(const card of [test,ground,air,stalker,jackal])card?.setAttribute('aria-pressed','false');
       panel.querySelector('[data-command-mode="campaign"]').setAttribute('aria-pressed', 'true');
     }
   }
