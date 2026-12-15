@@ -12,7 +12,7 @@ const combatAircraft = Object.freeze({
     rotor:[365,43],weapon:[99,371],crash:[123,69,.20,1],profile:'Thunder Missile'}
 });
 const combatAircraftIds = Object.keys(combatAircraft);
-const aircraftSupportRules = Object.freeze({firstRound:3,chance:.20,minimumCooldown:3,maximumCooldown:5});
+const aircraftSupportRules = Object.freeze({firstRound:2,chance:.35,minimumCooldown:3,maximumCooldown:5});
 const aircraftCrashLimit = 4;
 let aircraftSupport = {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 let aircraftAction = null;

@@ -118,16 +118,28 @@ for(let i=0;i<route.length;i++){
   assert.ok(route[i]<=aircraftClearanceCeiling(x,spec,[obstacle])+1e-8);
   if(i)assert.ok(Math.abs(route[i]-route[i-1])<=1.45);
 }
-mode='arcade';combatRound=2;resetAircraftSupport();
+mode='arcade';battleProfile='standard';combatRound=1;resetAircraftSupport();
 units=[make(110),make(900,true)];
-assert.equal(beginAircraftTurn(()=>0),false);
-combatRound=3;
+assert.equal(beginAircraftTurn(()=>{throw Error('round one must not roll');}),false);
+combatRound=2;
 const vacuum=Object.keys(environmentDefinitions).find(name=>!hasAtmosphericWind(name));
-biome=vacuum;assert.equal(beginAircraftTurn(()=>0),false);
+biome=vacuum;assert.equal(beginAircraftTurn(()=>{throw Error('vacuum must not roll');}),false);
 biome='Highlands';terrain=Array(W).fill(408);
-assert.equal(beginAircraftTurn(()=>.20),false);
-combatRound=4;
-assert.equal(beginAircraftTurn(()=>.19),true);runAction();
+let dispatchRolls=0;
+assert.equal(beginAircraftTurn(()=>{dispatchRolls++;return .35;}),false);
+assert.equal(beginAircraftTurn(()=>{dispatchRolls++;return .1;}),false);
+assert.equal(dispatchRolls,1);
+resetAircraftSupport();
+assert.equal(beginAircraftTurn(()=>.3499),true);
+const sortie=aircraftSupport.active;
+assert.equal(beginAircraftTurn(()=>0),false);
+runAction();
+assert.equal(aircraftSupport.active,sortie);
+for(const [roll,rounds] of [[0,3],[.5,4],[.999,5]]){
+  cooldownAircraftSupport(()=>roll);
+  assert.equal(aircraftSupport.nextRound,combatRound+rounds);
+}
+battleProfile='development';
 assert.ok(aircraftSupport.active);
 assert.equal(aircraftTeamHostile(aircraftSupport.active,{ai:true,factionId:'crimson-dominion'}),false);
 assert.equal(aircraftTeamHostile(aircraftSupport.active,{ai:true,factionId:'iron-marauders'}),false);

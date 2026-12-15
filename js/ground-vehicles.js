@@ -102,13 +102,14 @@ function configureGroundOpponent(unit,id) {
 
 function setupGroundOpponents(mode, round, roster, selection = 'scouter', random = Math.random) {
   if(mode!=='ground-test'&&(mode!=='arcade'||round<2||random()>=.5))return false;
-  const enemy=mode==='ground-test'?roster[1]:roster[1+Math.floor(random()*(roster.length-1))];
-  const id=mode==='ground-test'?selection:groundVehicleIds[Math.floor(random()*groundVehicleIds.length)];
-  const data=groundVehicle({vehicleId:id});
-  if(!data||!enemy)return false;
+  const test=mode==='ground-test';
+  const id=test?selection:groundVehicleIds[Math.floor(random()*groundVehicleIds.length)];
+  const enemy=test?roster[1]:{ai:true,angle:135,power:65,credits:100};
+  if(!groundVehicle({vehicleId:id})||!enemy)return false;
   // The artwork has Crimson markings baked in. Formation mechs use the same team.
   for(const pilot of roster.slice(1))pilot.factionId='crimson-dominion';
   configureGroundOpponent(enemy,id);
+  if(!test)roster.push(enemy);
   return true;
 }
 
@@ -239,7 +240,14 @@ function drawGroundVehicle(ctx,unit) {
   const drive=reduced?1:clamp(groundArrival/groundArrivalTravel,0,1);
   const ease=drive*drive*(3-2*drive);
   // Launch from offset seats on the faction side. Combat positions remain fixed.
-  const edge=typeof missionState!=='undefined'&&missionState ? missionDefinition().layout.platformStart-8 : W;
+  let edge=typeof missionState!=='undefined'&&missionState ? missionDefinition().layout.platformStart-8 : W;
+  if(drive<1){
+    for(const next of groundVehicleRoster){
+      if(next.x<=unit.x)continue;
+      const spec=groundVehicle(next);
+      edge=Math.min(edge,next.x-spec.width*spec.scale/2-6);
+    }
+  }
   const offset=Math.max(0,Math.min(96,edge-data.width*data.scale/2-unit.x)), x=unit.x+offset*(1-ease);
   let y=ground(x), slope=0;
   if(drive<1){
