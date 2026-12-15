@@ -848,7 +848,20 @@ async function exerciseCombinedCampaign(page) {
   }
   assert.ok(deployment.fortress.fortress);
   await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
-  await page.screenshot({path:path.join(output,'campaign-fortress-with-rampart.png')});
+  for(const size of [{width:1280,height:800},{width:1112,height:834}]){
+    await page.setViewportSize(size);
+    assert.ok(await page.evaluate(()=>{
+      const roster=[units[0],...units.slice(2)].sort((a,b)=>a.x-b.x);
+      const footing=unit=>deploymentFooting(unit,unit===units[0]?fortressMechScale:1);
+      const box=$('c').getBoundingClientRect();
+      return roster.length===5&&box.left>=-1&&box.right<=innerWidth+1&&
+        roster.every((unit,index)=>unit.x-footing(unit)>=0&&
+          unit.x+footing(unit)<missionDefinition().layout.platformStart&&
+          (!index||unit.x-roster[index-1].x>=footing(unit)+footing(roster[index-1])));
+    }));
+    await page.screenshot({path:path.join(output,'fortress-maximum-escorts-'+size.width+'x'+size.height+'.png')});
+  }
+  await page.setViewportSize({width:1280,height:800});
 
   const holdout=await page.evaluate(()=>{
     missionState.health.command=0;
