@@ -60,6 +60,7 @@ assert.equal(focused,'newSetup');
 const mounted = read('index.html');
 assert.doesNotMatch(mounted,/commandDifficulty|commandDeploy|confirmChassis|deploymentSequence|skipDeployment/);
 assert.match(mounted,/hangarThumbnails/);
+assert.match(mounted,/<option value="aircraft-test" hidden>Aircraft Test<\/option>/);
 assert.match(mounted,/<input type="hidden" id="diff" value="Medium">/);
 vm.runInContext(read('js/story.js'),ctx);
 vm.runInContext(read('js/ai.js'),ctx);

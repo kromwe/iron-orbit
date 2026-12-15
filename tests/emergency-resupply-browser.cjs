@@ -470,14 +470,17 @@ async function exerciseCombatAircraft(page) {
   for(const [index,id] of ids.entries()){
     await page.locator('#newSetup').click();
     await page.locator('[data-command-mode="aircraft-test"]').click();
+    await page.locator('#commandAircraft').waitFor();
     const choices=page.locator('#commandAircraft [data-combat-aircraft]');
     assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(node=>node.dataset.combatAircraft)),ids);
     if(index===0){
       await page.setViewportSize({width:1112,height:834});
-      assert.ok(await choices.evaluateAll(nodes=>nodes.every(node=>{
-        const bounds=node.getBoundingClientRect();
-        return bounds.width>0&&bounds.left>=0&&bounds.right<=innerWidth&&bounds.bottom<=innerHeight;
-      })));
+      const bounds=await choices.evaluateAll(nodes=>nodes.map(node=>{
+        const rect=node.getBoundingClientRect();
+        return [rect.left,rect.top,rect.right,rect.bottom,innerWidth,innerHeight];
+      }));
+      assert.ok(bounds.every(([left,top,right,bottom,w,h])=>right>left&&left>=0&&top>=0&&right<=w&&bottom<=h),
+        'Aircraft picker fits iPad landscape: '+JSON.stringify(bounds));
       await page.screenshot({path:path.join(output,'aircraft-picker-ipad.png')});
     }
     const card=page.locator('[data-combat-aircraft="'+id+'"]');

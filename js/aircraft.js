@@ -34,7 +34,7 @@ function validAircraftSupport(saved, world, profile, round) {
   if (unit !== null) {
     const spec = Object.hasOwn(combatAircraft,unit?.aircraftId) && combatAircraft[unit.aircraftId];
     if (!spec || !hasAtmosphericWind(world) || !point(unit.x,unit.y) ||
-        ![-1,1].includes(unit.facing) || unit.factionId !== 'crimson-dominion' ||
+        ![-1,1].includes(unit.facing) || !phase3Forces.faction(unit.factionId) ||
         unit.ai !== true || !Number.isFinite(unit.pitch) || Math.abs(unit.pitch)>.5 ||
         !integer(unit.legs) || unit.legs>=spec.rounds || unit.legs>round ||
         unit.max !== spec.health*combatProfiles[profile].healthMultiplier ||
@@ -124,9 +124,9 @@ function aircraftRoutePose(action, progress) {
   return {x,y,pitch:clamp(tangent*.021,-.24,.24)*Math.sign(action.to-action.from)};
 }
 
-function spawnCombatAircraft(id, profile, width) {
+function spawnCombatAircraft(id, profile, width, factionId='crimson-dominion') {
   const spec=combatAircraft[id], max=spec.health*combatProfiles[profile].healthMultiplier;
-  return {aircraftId:id,hp:max,max,factionId:'crimson-dominion',ai:true,facing:-1,
+  return {aircraftId:id,hp:max,max,factionId,ai:true,facing:-1,
     x:width+spec.width,y:85,pitch:0,legs:0};
 }
 
@@ -165,7 +165,9 @@ function beginAircraftTurn(random=Math.random) {
     const selected=$('aircraftSelect').value;
     const id=test&&Object.hasOwn(combatAircraft,selected) ? selected :
       combatAircraftIds[Math.floor(random()*combatAircraftIds.length)];
-    unit=spawnCombatAircraft(id,battleProfile,W);
+    const factionId=units[turn]?.factionId ?? 'crimson-dominion';
+    if(!phase3Forces.canField(factionId,id))return false;
+    unit=spawnCombatAircraft(id,battleProfile,W,factionId);
     preloadCombatAircraft(id);
   }
   const spec=combatAircraft[unit.aircraftId];
