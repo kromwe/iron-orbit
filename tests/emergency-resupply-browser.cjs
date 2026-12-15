@@ -823,7 +823,7 @@ async function exerciseCombinedCampaign(page) {
     };
     const dispatch=(accept,selection=.99)=>{
       terrain.fill(408);terrainRevision++;
-      turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalTicks;
+      turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalEnd;
       const rolls=[accept ? .30 : .35,selection];
       const sent=beginAircraftTurn(()=>rolls.shift()??.99);
       return sent?aircraftSupport.active.aircraftId:null;
@@ -1093,10 +1093,18 @@ async function exerciseMaximumFormation(page) {
     round=7;
     const random=Math.random;Math.random=()=>.999;
     try{advanceArcade();}finally{Math.random=random;}
+    const rolls=[1,0,.5,.75];
+    prepareGroundVehicles(units,false,()=>rolls.shift());
     return {size:units.length,vehicles:units.filter(unit=>unit.vehicleId).length,
       mechs:units.filter(unit=>unit.ai&&!unit.vehicleId).length,waiting:groundDeploymentPending()};
   });
   assert.deepEqual(place,{size:9,vehicles:4,mechs:4,waiting:true});
+  const staged=await page.waitForFunction(()=>{
+    const [fast,slow]=groundVehicleRoster.map(unit=>groundArrivals.get(unit));
+    if(groundArrival<fast.travel+groundStabilizerTicks||groundArrival>=slow.travel+groundStabilizerTicks)return false;
+    return [$('fire').disabled,groundDeploymentPending(),fireBlockReason(units[0],0)];
+  });
+  assert.deepEqual(await staged.jsonValue(),[true,true,'atmospheric briefing']);
   const viewports=[{width:1280,height:800},{width:1112,height:834}];
   for(const [index,size] of viewports.entries()){
     await page.setViewportSize(size);
@@ -1171,7 +1179,7 @@ async function exerciseRandomizedDeployment(page) {
     const campaignLayout=units.map(unit=>unit.x);
     const legacyRoster=units.map(unit=>unit.t);
     const surface=JSON.stringify(terrain);
-    windWarning=0;groundArrival=groundArrivalTicks;
+    windWarning=0;groundArrival=groundArrivalEnd;
     const saved=saveCheckpoint();
     deploy(false,'campaign');
     const restored=restore();

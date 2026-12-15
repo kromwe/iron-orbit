@@ -33,10 +33,13 @@ const groundVehicles = Object.freeze({
 const groundVehicleIds = Object.keys(groundVehicles);
 const groundImages = new Map();
 const groundArrivalTravel = 135;
-const groundArrivalTicks = groundArrivalTravel + 38;
-let groundArrival = groundArrivalTicks;
+const groundStabilizerTicks=38;
+const groundArrivalSeed=new Uint32Array(1);
+if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(groundArrivalSeed);
+else groundArrivalSeed[0]=Date.now();
+let groundArrival=0, groundArrivalEnd=0;
 let groundVehicleRoster = [];
-let groundArrivalOrigins = new WeakMap();
+let groundArrivals = new WeakMap();
 let groundDeaths = new WeakMap();
 let groundGunPoses = new WeakMap();
 
@@ -182,14 +185,25 @@ function loadGroundImage(id,part) {
   return groundImages.get(path);
 }
 
-function prepareGroundVehicles(roster, restored = false) {
+function groundArrivalRandom() {
+  groundArrivalSeed[0]=Math.imul(1664525,groundArrivalSeed[0])+1013904223;
+  return groundArrivalSeed[0]/2**32;
+}
+
+function prepareGroundVehicles(roster, restored=false, random=groundArrivalRandom) {
   groundDeaths=new WeakMap();
   groundGunPoses=new WeakMap();
   groundVehicleRoster=roster.filter(unit=>groundVehicle(unit));
-  groundArrivalOrigins=new WeakMap();
-  groundArrival=!restored&&groundVehicleRoster.length ? 0 : groundArrivalTicks;
+  groundArrivals=new WeakMap();
+  groundArrival=0;
+  groundArrivalEnd=0;
   for(const unit of groundVehicleRoster){
-    groundArrivalOrigins.set(unit,restored?unit.x:groundVehicleArrivalOrigin(unit,roster));
+    if(!restored){
+      const origin=groundVehicleArrivalOrigin(unit,roster);
+      const travel=groundArrivalTravel/(.75+.25*random());
+      groundArrivals.set(unit,{origin,travel});
+      groundArrivalEnd=Math.max(groundArrivalEnd,Math.ceil(travel+groundStabilizerTicks));
+    }
     const data=groundVehicle(unit);
     const parts=[data.base,...data.extra,...data.wheels.map((_,i)=>'wheel'+i)];
     if(unit.vehicleId!=='barrage')parts.push('wreck');
@@ -200,11 +214,11 @@ function prepareGroundVehicles(roster, restored = false) {
 }
 
 function groundDeploymentPending() {
-  return groundArrival<groundArrivalTicks;
+  return groundArrival<groundArrivalEnd;
 }
 
 function tickGroundVehicles() {
-  if(groundDeploymentPending())groundArrival=windMotionReduced()?groundArrivalTicks:groundArrival+1;
+  if(groundDeploymentPending())groundArrival=windMotionReduced()?groundArrivalEnd:groundArrival+1;
   for(const unit of groundVehicleRoster){
     const pose=groundGunPoses.get(unit);
     if(pose){
@@ -273,9 +287,10 @@ function groundVehicleGunAngle(unit, reduced) {
 function drawGroundVehicle(ctx,unit) {
   const id=unit.vehicleId, data=groundVehicles[id], death=groundDeaths.get(unit);
   const reduced=windMotionReduced();
-  const drive=reduced?1:clamp(groundArrival/groundArrivalTravel,0,1);
+  const arrival=groundArrivals.get(unit);
+  const drive=reduced||!arrival?1:clamp(groundArrival/arrival.travel,0,1);
   const ease=drive*drive*(3-2*drive);
-  const origin=groundArrivalOrigins.get(unit)??unit.x;
+  const origin=arrival?.origin??unit.x;
   const x=unit.x+(origin-unit.x)*(1-ease);
   let y=ground(x), slope=0;
   if(drive<1){
@@ -283,7 +298,7 @@ function drawGroundVehicle(ctx,unit) {
     slope=(ground(x+foot)-ground(x-foot))/(foot*2);
     for(const delta of [-foot,-foot*.5,0,foot*.5,foot])y=Math.min(y,ground(x+delta)-delta*slope);
   }
-  const stabilizers=reduced?1:clamp((groundArrival-groundArrivalTravel)/38,0,1);
+  const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
   const facing=aimFacing(unit,unit.angle), scale=data.scale;
   const image=(part)=>loadGroundImage(id,part);
   const draw=(img,left,top,width,height)=>{

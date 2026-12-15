@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-2171-ipad-v119';
+const CACHE = 'iron-orbit-21711-ipad-v120';
 const PREVIOUS_CACHES = [
+  'iron-orbit-2171-ipad-v119',
   'iron-orbit-21701-ipad-v118',
   'iron-orbit-2170-ipad-v117',
   'iron-orbit-21643-ipad-v116',
@@ -112,7 +113,7 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.17.1';
+const RELEASE = '2.17.1.1';
 const CHECKED_FILES = {
   './js/jackal.js': 'sha256-pzpqdagtbtDriZTIv0c6GrDMvgsTBALH57eviEeLAcY=',
   './assets/images/jackal/arm.png': 'sha256-LWnU6Kv4x1aBkHr9m0XFqqksRihCWupgP3fsNJidZgM=',
@@ -148,8 +149,8 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-CuqHRGwz/zrEhRsD5l3pIEqlHhTuUegWOyz93NHE8qI=',
   './assets/audio/kristin/announcements.wav': 'sha256-pbVODHaapJCObMuEbPdSHi1AOcFKM1Wn6QFLcnRV6L4=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-3/o2oxXhLACUTiBdhDxtTBcypO5wIWhCeLQ82yWC36w=',
-  './manifest.webmanifest': 'sha256-DR3EIssFFWlpTmk+py7cSgYo5qiNIeQj35WRjM80GnA=',
+  './index.html': 'sha256-w5AlDj4tG5zYHw5A6ImK6ofPWyqr1o6gGuLj8XdNZ7c=',
+  './manifest.webmanifest': 'sha256-JxIJHG47aSYAzTSA3kLuR6PQBib15wKhvGQ2jbjVr1U=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -278,8 +279,8 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-JTWFdh+dDvjHs01IEEXX80YM/FUczqjnCmajK+5+dOA=',
-  './css/command.css': 'sha256-0ecO2i2gqEGGOQztDoD9zjrRvTYEhz0zgClBhcRQMLI=',
-  './js/config.js': 'sha256-aqNroZLt+eh5IcHBMeuhIqYa9YxeWxm8TF/KropGeBU=',
+  './css/command.css': 'sha256-+70syoUM3ICfyknWLqs92v4guksKhSH5lWWvdo1y86U=',
+  './js/config.js': 'sha256-2K3ZSja7vVuuXQ1QZOVUbjaJpmPbfxnQe8Y4ZwuBwGQ=',
   './js/story.js': 'sha256-cvf2wKXde+eBmF90wBkdX6njyguG/DJbDHKxfVJZ+MU=',
   './js/storage.js': 'sha256-2WRHmb3x2l/YS7HvqmGf/IpKTusiBMRBIYBYsWbwzxE=',
   './js/collision.js': 'sha256-NlQkx6xUWYLUSRbGi6TyZdqLuoQBozK7cFUPocMnzSk=',
@@ -288,7 +289,7 @@ const CHECKED_FILES = {
   './js/combat.js': 'sha256-jWAaGSQtnU6X/5fpx6RUAja4SRoKjGuQFFZu5jRf4/s=',
   './js/ai.js': 'sha256-ze+znRiKcBN8BtAKhZ9Z/l/f50Ko2sncY1SYwITmhaw=',
   './js/mech-damage.js': 'sha256-IaKZ7HpzYMgVsLoz7aBkDolM57GPb9+hiu18laZ7bAc=',
-  './js/rendering.js': 'sha256-v3HTyde+zBISln72jLZTR4m4kw4+0uCyubZuTDWTdqg=',
+  './js/rendering.js': 'sha256-WagpP5dBAHsr/7zG8WTq0ferC8Gl79tvwer5JBTPL7M=',
   './js/supply.js': 'sha256-IKNOMuBsggtgIcK/xRTD17c43QpXuvvHLxUR1vKSEtM=',
   './js/ui.js': 'sha256-a7rqdJ3lGTHam5GlNTIVuzg9pF/0/ELgz3hRZ9giyKA=',
   './js/field-manual.js': 'sha256-Nk6XGyOHj+FFfIzO9qt7MSM0jRUUKvy1I1PKtXoliME=',
@@ -348,11 +349,11 @@ const CHECKED_FILES = {
   './assets/images/ground/thunderbolt/wheel5.png': 'sha256-i4pOpOzek/6dd4QSrVvqrqCLFVyHuER2ikBj+CVCzLE=',
   './assets/images/ground/thunderbolt/wheel6.png': 'sha256-m15V6kK9rwz8v9i/Qf8i6MjuGYgpcibwhtm3EoNWbd0=',
   './assets/images/ground/thunderbolt/wreck.png': 'sha256-6yd8Z+8+PX2b8VEmo/4Sfv92Dby4W1C3dAwUTl4AbsY=',
-  './js/ground-vehicles.js': 'sha256-C2vQ25LM6EZ7/wOcRCGOAx3Zf6h8AJtaeEm45GML2v4=',
+  './js/ground-vehicles.js': 'sha256-gPFdestr+LY9HCzQ6KwSeRaPdcSa3e4ikw7mcqUf+Rc=',
   './js/game.js': 'sha256-AdMLfd8ZN7RASOLEUC+a36Fl5r4VxGNTL2Fn/1IpgOE=',
   './js/voice-clips.js': 'sha256-7zVm897PB/4B1rJCr/6+qidwsb2r2oXgIKk7dojBWrk=',
   './js/combat-computer.js': 'sha256-W9qh/nzseMio7/uF/g4m1RIFByVN5MsKRSgpGjVAWS8=',
-  './js/audio.js': 'sha256-+Rr5c2Sp6/9Yj7hIUtP33cDVvs9FBVU96K1dCsYe4/0=',
+  './js/audio.js': 'sha256-0sZKxLu9WjIdlOCKRIM7yqlGCakMicCLO+NuAPbqVg0=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
 const STATIC_ASSETS = [

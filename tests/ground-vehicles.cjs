@@ -103,7 +103,7 @@ for(const id of groundVehicleIds){
   resetDamageLabels();
   prepareGroundVehicles(units);
   assert.ok(groundDeploymentPending());
-  for(let i=0;i<groundArrivalTicks;i++)tickGroundVehicles();
+  for(let i=0;i<groundArrivalEnd;i++)tickGroundVehicles();
   assert.equal(groundDeploymentPending(),false);
   const initial=groundVehicleGunAngle(unit,false);
   unit.angle=138;
@@ -219,6 +219,25 @@ for(let i=1;i<sorted.length;i++){
   assert.ok(b.x-a.x>=footing(a)+footing(b));
   assert.ok(b.x+footing(b)<404);
 }
+const arrivals=units.slice(2);
+const destinations=arrivals.map(unit=>unit.x);
+const arrivalRolls=[1,0,.5,.75];
+let arrivalDraws=0;
+prepareGroundVehicles(units,false,()=>arrivalRolls[arrivalDraws++]);
+const arrivalsByUnit=arrivals.map(unit=>groundArrivals.get(unit));
+assert.equal(arrivalDraws,4);
+assert.equal(arrivalsByUnit[0].travel,groundArrivalTravel);
+assert.equal(arrivalsByUnit[1].travel,groundArrivalTravel/.75);
+assert.equal(groundArrivalEnd,218);
+const settledPositions=arrivals.map(unit=>unit.x);
+while(groundArrival<groundArrivalTravel+groundStabilizerTicks)tickGroundVehicles();
+assert.ok(groundDeploymentPending(),'the slower vehicles hold the briefing open');
+while(groundDeploymentPending())tickGroundVehicles();
+assert.equal(arrivalDraws,4,'movement ticks do not reroll speeds');
+assert.deepEqual(arrivals.map(unit=>unit.x),destinations);
+assert.deepEqual(arrivals.map(unit=>unit.x),settledPositions);
+prepareGroundVehicles(units,true,()=>{throw Error('saved deployments must not resample');});
+assert.equal(groundDeploymentPending(),false);
 reduced=true;
 prepareGroundVehicles(units);
 tickGroundVehicles();

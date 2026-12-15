@@ -1,7 +1,7 @@
-name: Jackal and combined arms validation
+name: Ground vehicle arrival validation
 on:
   push:
-    branches: [codex/v2.17.1-jackal]
+    branches: [codex/v2.17.1.1-vehicle-arrivals]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
