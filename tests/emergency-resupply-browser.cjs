@@ -878,14 +878,23 @@ async function exerciseOfflineVoice(page, size) {
   assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
   const theme=await page.evaluate(()=>musicVolume);
   await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
+  const release=new URL(page.url());
   if(!await page.evaluate(()=>Boolean(navigator.serviceWorker.controller))){
-    // A fresh install controls subsequent navigations. Establish control while still online.
-    await page.reload({waitUntil:'load'});
-    await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+    // A new navigation uses the active worker even when Chromium bypasses it on reload.
+    const controlled=new URL(release);
+    controlled.searchParams.set('check','controlled');
+    await page.goto(controlled.href,{waitUntil:'load'});
+    const registration=await page.evaluate(async()=>{
+      const worker=await navigator.serviceWorker.getRegistration();
+      return {controller:navigator.serviceWorker.controller?.scriptURL??null,scope:worker?.scope,active:worker?.active?.state};
+    });
+    assert.ok(registration.controller,'Fresh navigation must use the active release worker: '+JSON.stringify(registration));
   }
   await page.context().setOffline(true);
   try {
-    await page.reload({waitUntil:'load'});
+    release.searchParams.set('check','offline');
+    const shell=await page.goto(release.href,{waitUntil:'load'});
+    assert.equal(shell.status(),200,'The worker must serve the release shell offline');
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/aircraft/viper-rotor.png?v='+gameBuild.version)));
