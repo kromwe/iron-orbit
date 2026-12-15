@@ -34,7 +34,17 @@ function stalkerAimPose(angle,facing) {
 }
 
 function stalkerArmLost(unit) {
-  return systemOffline(unit,'starboard')&&unit.hp<=unit.max*.25;
+  return unit.stalkerArmDetached===true;
+}
+
+function updateStalkerDamage(unit) {
+  if(isStalker(unit)&&unit.hp<=unit.max*.25&&systemOffline(unit,'starboard'))
+    unit.stalkerArmDetached=true;
+}
+
+function restoreStalkerVisuals(roster) {
+  for(const unit of roster)
+    if(isStalker(unit)&&stalkerArmLost(unit))stalkerVisual(unit).arm={tick:-49,altitude:0};
 }
 
 function stalkerMuzzle(unit,angle,facing,barrelAngle=angle) {
@@ -136,7 +146,7 @@ function destroyStalker(unit) {
   if(!isStalker(unit))return;
   const visual=stalkerVisual(unit);
   visual.death={tick:mechVisualTick,altitude:unit.stalkerAltitude||0,
-    detached:unit.failedSystems?.includes('starboard')&&(unit.hp<=unit.max*.25)};
+    detached:stalkerArmLost(unit)};
   delete unit.stalkerAltitude;
 }
 
@@ -214,6 +224,17 @@ function drawStalkerWreck(unit,visual,facing) {
     g.save();g.translate(40+70*q,-(279+(death.altitude/stalkerScale))*(1-q*q)-24);
     g.rotate(1.1*q);paintStalker('upper-arm',-12,-25,82,51);
     paintStalker('cannon',40,-25,160,50);g.restore();
+  }
+  if(death&&ticks<fall+42){
+    const t=ticks/60;
+    g.globalAlpha=1-clamp((ticks-fall)/42,0,1);
+    for(let i=0;i<14;i++){
+      const spin=i*2.399, dx=Math.cos(spin)*(45+i*7)*t;
+      const dy=Math.min(-8,-(170+death.altitude/stalkerScale)-(65+i%5*19)*t+300*t*t);
+      g.save();g.translate(dx,dy);g.rotate(spin+t*(i%3-1)*3);
+      g.fillStyle=i%3?'#787d7c':'#d19451';
+      g.fillRect(-3-i%4,-2,6+i%4*2,4+i%3);g.restore();
+    }
   }
   g.restore();
   if(collapse>.65)drawMechWear(unit,5,unit.x,ground(unit.x),facing,78,70,-39,-70);

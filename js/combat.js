@@ -706,6 +706,7 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
     if (!systemsFailures.has(unit)) systemsFailures.set(unit, []);
     systemsFailures.get(unit).push(componentName(unit, id));
   }
+  if(typeof updateStalkerDamage==='function')updateStalkerDamage(unit);
 }
 
 function repairElectronicSystems(unit, requested = electronicSystems) {
