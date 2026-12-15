@@ -116,6 +116,7 @@ function fire(w = +$('weapon').value) {
   if (w) u.ammo[w]--;
   const range = aimRange(u);
   setAimAngle(u, u.angle, range);
+  if (u.vehicleId) groundGunFired(u);
   const [min, max] = range;
   const category = gun(u,w)[4];
   const swarm = category === missileSwarm.category;
@@ -138,6 +139,7 @@ function fire(w = +$('weapon').value) {
     u.previousSalvo.push(path);
     return shot;
   });
+  if(typeof planAircraftEvasion==='function')planAircraftEvasion(u,shots);
   const muzzle = vehicleSalvo ? {...muzzleVector(u, u.angle, u.facing),x:shots[0].x,y:shots[0].y} : muzzleVector(u, u.angle, u.facing);
   firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0};
   playWeaponSound(profile, 'fire');
@@ -149,7 +151,7 @@ function fire(w = +$('weapon').value) {
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
   if (direct) return damage;
   const distance = Math.hypot(unit.x - x, ground(unit.x) - (unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
-  const reach = fractional ? splashReach(radius / groundVehicleScale) * groundVehicleScale : splashReach(radius);
+  const reach = fractional ? splashReach(radius / groundVehicleBlastScale) * groundVehicleBlastScale : splashReach(radius);
   const falloff = distance >= reach ? 0 : damage * splash * (1 - distance / reach);
   return fractional ? roundVehicleDamage(falloff) : Math.round(falloff);
 }
@@ -306,7 +308,8 @@ function impact(shot, directHit = null, structure = null) {
   const terrainType = weaponTerrainType[name];
   const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType, name);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];
-  addImpactEffect({x, y, w, r: radius, profile, weaponName:name, age: 0, life, groundImpact, terrainType, mechanic, arcTargets, fragmentHits: shot.fragmentHits});
+  const effectRadius = vehicle ? radius * groundVehicleScale / groundVehicleBlastScale : radius;
+  addImpactEffect({x, y, w, r: effectRadius, profile, weaponName:name, age: 0, life, groundImpact, terrainType, mechanic, arcTargets, fragmentHits: shot.fragmentHits});
   // Preserve the baseline RNG calls and particle timing.
   for (let i = 0; i < [42, 110, 25, 80, 100, 12][w]; i++) {
     const angle = rnd(0, Math.PI * 2);

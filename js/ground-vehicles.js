@@ -1,6 +1,9 @@
 'use strict';
 
-const groundVehicleScale = .25 * 1.25;
+const groundVehicleScale = .625;
+const groundVehicleBlastScale = .3125;
+const groundVehicleReturnTicks = 32;
+const groundVehicleRecoilTicks = 12;
 const groundVehicleAimTicks = 26;
 const barrageRocketCount = 12;
 const mediumMechReference = 1; // M-06 Marauder
@@ -34,6 +37,7 @@ const groundArrivalTicks = groundArrivalTravel + 38;
 let groundArrival = groundArrivalTicks;
 let groundVehicleRoster = [];
 let groundDeaths = new WeakMap();
+let groundGunPoses = new WeakMap();
 
 function groundVehicle(unit) {
   return unit && Object.hasOwn(groundVehicles,unit.vehicleId) ? groundVehicles[unit.vehicleId] : null;
@@ -46,7 +50,7 @@ function groundVehicleArmour(data, profile) {
 function groundVehicleWeapon(data) {
   const signature = data.weapon === 'Missile Swarm';
   return [data.weapon, roundVehicleDamage(railMortar[1] * data.attack),
-    (signature ? 24 : railMortar[2]) * groundVehicleScale, 999,
+    (signature ? 24 : railMortar[2]) * groundVehicleBlastScale, 999,
     signature ? missileSwarm.category : data.weapon === 'Thunder Missile' ? 1 : 0];
 }
 
@@ -138,6 +142,7 @@ function loadGroundImage(id,part) {
 
 function prepareGroundVehicles(roster, restored = false) {
   groundDeaths=new WeakMap();
+  groundGunPoses=new WeakMap();
   groundVehicleRoster=roster.filter(unit=>groundVehicle(unit));
   groundArrival=!restored&&groundVehicleRoster.length ? 0 : groundArrivalTicks;
   for(const unit of groundVehicleRoster){
@@ -157,6 +162,12 @@ function groundDeploymentPending() {
 function tickGroundVehicles() {
   if(groundDeploymentPending())groundArrival=windMotionReduced()?groundArrivalTicks:groundArrival+1;
   for(const unit of groundVehicleRoster){
+    const pose=groundGunPoses.get(unit);
+    if(pose){
+      const elapsed=++pose.age;
+      if((!pose.waiting&&elapsed>=groundVehicleReturnTicks+groundVehicleRecoilTicks)||unit.hp<=0)
+        groundGunPoses.delete(unit);
+    }
     const data=groundVehicle(unit), state=groundDeaths.get(unit);
     if(!data||!state)continue;
     state.age++;
@@ -188,12 +199,31 @@ function recordGroundVehicleLoss(unit) {
   if(groundVehicle(unit))groundDeaths.set(unit,{age:0,stage:0,parts:[]});
 }
 
+function groundGunFired(unit) {
+  groundGunPoses.set(unit,{angle:unit.angle,age:0,waiting:unit.vehicleId==='barrage'});
+}
+
+function finishGroundGunSalvo(unit) {
+  const pose=groundGunPoses.get(unit);
+  if(pose?.waiting){
+    pose.waiting=false;
+    pose.age=groundVehicleRecoilTicks;
+  }
+}
+
+function easeGroundGun(from,to,t) {
+  return from+(to-from)*t*t*(3-2*t);
+}
+
 function groundVehicleGunAngle(unit, reduced) {
-  const aim = typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
-  if (!aim || reduced) return unit.angle;
-  const progress = clamp(aim.age / aim.duration, 0, 1);
-  const ease = progress ** 2 * (3 - 2 * progress);
-  return aim.from + (unit.angle - aim.from) * ease;
+  if(unit.hp<=0)return unit.angle;
+  const rest=aimFacing(unit,unit.angle)>0?0:180;
+  const aim=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit?enemyAim:null;
+  if(aim)return reduced?unit.angle:easeGroundGun(aim.from,unit.angle,clamp(aim.age/aim.duration,0,1));
+  const pose=groundGunPoses.get(unit);
+  if(!pose)return rest;
+  if(pose.waiting||pose.age<groundVehicleRecoilTicks)return pose.angle;
+  return reduced?rest:easeGroundGun(pose.angle,rest,clamp((pose.age-groundVehicleRecoilTicks)/groundVehicleReturnTicks,0,1));
 }
 
 function drawGroundVehicle(ctx,unit) {

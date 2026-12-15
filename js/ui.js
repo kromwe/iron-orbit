@@ -232,7 +232,10 @@ function finish(resumeHazards = false) {
       (typeof aircraftAction !== 'undefined' && aircraftAction)) return;
   busy = false;
   const attacker = units[turn];
-  if (!resumeHazards) settleEquipmentAttack();
+  if (!resumeHazards) {
+    settleEquipmentAttack();
+    if (attacker.vehicleId) finishGroundGunSalvo(attacker);
+  }
   if (isFortressBattle()) settleFortressAttack();
   let salvageOwner = attacker;
   let alive, outcome;
@@ -363,9 +366,10 @@ function openPause() {
   paused = true;
   if(typeof combatComputer!=='undefined')combatComputer.tick();
   pauseAI();
-  $('pauseSave').disabled = mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade());
+  const movingAircraft=typeof aircraftEvasion!=='undefined'&&aircraftEvasion;
+  $('pauseSave').disabled = movingAircraft || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade());
   const checkpoint = refreshLoadButtons();
-  $('pauseStatus').textContent = battlePresentationActive() && !canSavePendingSalvageUpgrade() ? 'Wait for the combat report before saving.' : busy ? 'Finish the current shot before saving.' :
+  $('pauseStatus').textContent = battlePresentationActive() && !canSavePendingSalvageUpgrade() ? 'Wait for the combat report before saving.' : busy ? 'Finish the current shot before saving.' : movingAircraft ? 'Wait for the evasive maneuver before saving.' :
     (checkpoint.error || (hasUnsavedProgress() ? 'Unsaved progress.' : ''));
   updateOrbitalControl();
   updateCombatStatus();

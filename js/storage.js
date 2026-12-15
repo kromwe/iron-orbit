@@ -33,7 +33,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
-  if ((typeof aircraftAction!=='undefined' && aircraftAction) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
+  if ((typeof aircraftAction!=='undefined' && (aircraftAction||aircraftEvasion)) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);

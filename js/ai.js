@@ -201,7 +201,7 @@ function takeAITurn(u, animate = false) {
   const attack = chooseBallisticAttack({unit:u, living, enemies, profile, min, max, powerLimit,
     weapons:arsenal(u), bodies:collisionBodies(), terrainTop:Math.min(...terrain)});
   const error = profile.error * (systemOffline(u, 'targeting') ? 1.35 : 1);
-  const previousAngle = u.angle;
+  const previousAngle = u.vehicleId ? groundVehicleGunAngle(u,windMotionReduced()) : u.angle;
   setAimAngle(u, attack.angle + rnd(-error, error), [min, max]);
   u.power = clamp(attack.power + rnd(-error, error), 5, powerLimit);
   aiLastAim.set(u, {target: attack.target, angle: u.angle, power: u.power, wind});
