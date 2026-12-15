@@ -26,4 +26,4 @@ Next is v2.16.1 Enemy Mech Production Artwork and Integration. See the [approved
 
 ## Ground integration review candidate
 
-v2.16.3.1 BUILD 0111, cache v110, refines ground vehicle scale and independent turret poses. Fixed-wing aircraft fly longer passes with bounded steps, and Viper has slower loitering maneuvers and two visible rotors. Cruising routes reserve HUD space, and a threatened aircraft can attempt one dodge per player salvo. DEV pickers still provide repeatable testing.
+v2.16.3.2 BUILD 0112, cache v111, removes aircraft attack distance limits while retaining the round scheduler and independent flight paths. The environmental scan uses a 50% outer background and 30% instrument panels so deployment remains visible. The approved BUILD 0111 ground and aircraft movement changes carry forward.

@@ -2,13 +2,13 @@
 
 // Layer registration and crash profiles come from the approved aircraft previews.
 const combatAircraft = Object.freeze({
-  talon:{evade:.25,width:108,source:[619,384],stride:[180,215],speed:[2.35,2.85],cruiseY:[132,156],health:30,damage:6,range:480,
+  talon:{evade:.25,width:108,source:[619,384],stride:[180,215],speed:[2.35,2.85],cruiseY:[132,156],health:30,damage:6,
     engines:[[407,131],[542,186]],weapon:[12,370],crash:[129,167,.42,1],profile:'Precision Shell'},
-  wraith:{evade:.20,width:125,source:[780,362],stride:[155,190],speed:[2.10,2.60],cruiseY:[136,161],health:38,damage:9,range:535,
+  wraith:{evade:.20,width:125,source:[780,362],stride:[155,190],speed:[2.10,2.60],cruiseY:[136,161],health:38,damage:9,
     engines:[[511,61],[605,92]],weapon:[25,345],crash:[159,147,.85,1.1],profile:'Thunder Missile'},
-  harbinger:{evade:.05,width:149,source:[886,355],stride:[132,157],speed:[1.85,2.30],cruiseY:[141,165],health:48,damage:12,range:340,
+  harbinger:{evade:.05,width:149,source:[886,355],stride:[132,157],speed:[1.85,2.30],cruiseY:[141,165],health:48,damage:12,
     engines:[[358,45],[453,71],[599,108],[699,144]],weapon:[165,325],crash:[213,105,.22,1.6],profile:'Rail Mortar'},
-  viper:{evade:.15,width:112,source:[732,425],stride:[72,124],speed:[1.10,1.60],cruiseY:[180,211],health:34,damage:8,range:420,
+  viper:{evade:.15,width:112,source:[732,425],stride:[72,124],speed:[1.10,1.60],cruiseY:[180,211],health:34,damage:8,
     rotor:[365,43],weapon:[99,371],crash:[123,69,.20,1],profile:'Thunder Missile'}
 });
 const combatAircraftIds = Object.keys(combatAircraft);
@@ -196,9 +196,9 @@ function nextAircraftAction(unit, spec, hostiles, random) {
   const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
   const route=planAircraftRoute(unit.x,to,airborne?unit.y:undefined,spec,cruiseY,bodies);
   if(!route)return null;
-  // Select contacts only after the route is decided. A fighter can pass out of range.
-  const target=departing?null:hostiles.filter(pilot=>Math.abs(pilot.x-to)<=spec.range)
-    .sort((a,b)=>Math.abs(a.x-to)-Math.abs(b.x-to))[0];
+  // Reassess hostile contacts after planning the route.
+  const target=departing?null:hostiles.reduce((nearest,pilot)=>
+    !nearest||Math.abs(pilot.x-to)<Math.abs(nearest.x-to)?pilot:nearest,null);
   const duration=Math.max(36,Math.ceil(Math.abs(to-unit.x)/aircraftBetween(spec.speed,random)));
   return {unit,from:unit.x,to,route,bodies,target,departing,tick:0,duration,phase:'flight'};
 }

@@ -398,7 +398,42 @@ async function exerciseGroundVehicles(page) {
     assert.deepEqual(opening,{id,pending:true,briefing:true,locked:true,rejectedSave:true});
     await page.waitForFunction(()=>[...groundImages.values()].every(image=>image.complete&&image.naturalWidth));
     if(id==='scouter'){
-      await page.screenshot({path:path.join(output,'ground-arrival-briefing.png')});
+      await page.waitForFunction(()=>groundArrival>=30&&groundDeploymentPending()&&
+        getComputedStyle($('windWarningCard'),'::before').opacity==='1');
+      await page.evaluate(()=>{paused=true;});
+      try{
+        for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
+          await page.setViewportSize(viewport);
+          const scan=await page.evaluate(()=>{
+            drawAtmosphere();
+            const card=$('windWarningCard'), outer=getComputedStyle(card,'::before');
+            const panels=[...card.querySelectorAll('.atmosphere-instrument')];
+            const alpha=style=>Array.from(style.backgroundImage.matchAll(/rgba\([^)]*,\s*(0\.\d+)\)/g),match=>Number(match[1]));
+            const rect=card.getBoundingClientRect();
+            return {
+              outer:alpha(outer), inner:panels.map(panel=>alpha(getComputedStyle(panel))),
+              opaque:outer.opacity==='1'&&panels.every(panel=>{
+                const style=getComputedStyle(panel);
+                return style.opacity==='1'&&style.borderTopColor.startsWith('rgb(')&&
+                  getComputedStyle(panel.querySelector('.atmosphere-reading')).opacity==='1'&&
+                  getComputedStyle(panel.querySelector('.atmosphere-sensor')).opacity==='1';
+              }),
+              unblurred:[card,$('windWarning'),...panels].every(node=>{
+                const style=getComputedStyle(node);
+                return style.filter==='none'&&(!style.backdropFilter||style.backdropFilter==='none');
+              }),
+              fits:rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight,
+              deploying:groundArrival<groundArrivalTravel
+            };
+          });
+          assert.deepEqual(scan,{outer:[.5,.5],inner:[[.3,.3],[.3,.3],[.3,.3]],opaque:true,
+            unblurred:true,fits:true,deploying:true});
+          await page.screenshot({path:path.join(output,'ground-arrival-briefing-'+viewport.width+'.png')});
+        }
+      }finally{
+        await page.setViewportSize({width:1280,height:800});
+        await page.evaluate(()=>{paused=false;last=performance.now();});
+      }
       await page.evaluate(()=>openPause());
       const tick=await page.evaluate(()=>groundArrival);
       await page.waitForTimeout(130);
@@ -589,13 +624,17 @@ async function exerciseCombatAircraft(page) {
       const struck=traceProjectile({x:aircraft.x+100,y:aircraft.y,age:10},aircraft.x-100,aircraft.y,units[0],collisionBodies());
       const spec=combatAircraft[aircraft.aircraftId];
       return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:spec.damage,
-        inRange:Math.abs(units[0].x-aircraft.x)<=spec.range, direction:aircraft.travelDirection,
+        allyArmour:units[1].hp,allyMax:units[1].max,direction:aircraft.travelDirection,
+        altitude:[aircraftMinimumCenter(spec),Math.min(reachableCruiseY(aircraft.x,spec.cruiseY[1]),
+          aircraftClearanceCeiling(aircraft.x,spec,collisionBodies().filter(body=>body.unit!==aircraft)))],
         hit:struck?.unit===aircraft,busy};
     });
     assert.ok(snapshot.hit&&!snapshot.busy);
-    assert.equal(before-snapshot.armour,snapshot.inRange?snapshot.damage:0);
+    assert.equal(before-snapshot.armour,snapshot.damage,'the first pass can attack from the far edge');
+    assert.equal(snapshot.allyArmour,snapshot.allyMax,'aircraft leave the nearby allied seat unharmed');
     assert.ok(snapshot.still[0]>950||snapshot.still[0]<150,'first leg ends near the entry edge');
-    assert.ok(id==='viper'?snapshot.still[1]>=180:snapshot.still[1]<=170);
+    assert.ok(snapshot.still[1]>=snapshot.altitude[0]&&snapshot.still[1]<=snapshot.altitude[1]+.01,
+      id+' respects HUD, terrain and reachable cruise limits: '+JSON.stringify(snapshot));
     await page.screenshot({path:path.join(output,'aircraft-'+id+'-holding.png')});
     await page.waitForTimeout(100);
     assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),snapshot.still);
@@ -608,11 +647,13 @@ async function exerciseCombatAircraft(page) {
         const unit=aircraftSupport.active, spec=combatAircraft[unit.aircraftId];
         const panel=tacticalLabelBounds.at(-1);
         return {x:unit.x,y:unit.y,stride:spec.stride[1],
-          clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H};
+          clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H&&
+            unit.y<=Math.min(reachableCruiseY(unit.x,spec.cruiseY[1]),
+              aircraftClearanceCeiling(unit.x,spec,collisionBodies().filter(body=>body.unit!==unit)))+.01};
       });
       assert.ok(position.clear);
       assert.ok(Math.abs(position.x-prior)<=position.stride+.01);
-      if(id!=='viper')assert.ok(Math.sign(position.x-prior)===snapshot.direction&&position.y<=170);
+      if(id!=='viper')assert.equal(Math.sign(position.x-prior),snapshot.direction);
       prior=position.x;
     }
     if(id==='viper'){
@@ -971,6 +1012,13 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
+        await exerciseGroundVehicles(page);
+        await exerciseCombatAircraft(page);
+        console.log('Combined arms: all eight DEV picks, distant first-pass attacks and translucent briefing checks passed.');
+        await page.close();
+        break;
+      }
       // Cache storage and audio decoding are viewport-independent. Run the offline case once.
       if(size.width===1280&&size.height===800)await exerciseOfflineVoice(page,size);
       if (size.width===1280 && size.height===800) {
@@ -1107,6 +1155,6 @@ async function exerciseOfflineVoice(page, size) {
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
