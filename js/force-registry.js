@@ -66,7 +66,7 @@ const enemyUnitDesigns = [
 ].map(([id,name,category,role,number]) => {
   const weightClass=category==='mech'?['light','light','medium','medium','medium','medium','heavy','heavy','heavy','superheavy'][number-1]:null;
   const movement=mobilityDefinition(category,{jumpJets:id==='jackal'||id==='stalker',hovering:id==='viper'||id==='stalker'});
-  if(id==='stalker')Object.assign(movement,{jumpDistance:38,jumpCooldownTurns:3});
+  if(id==='stalker')Object.assign(movement,{jumpDistance:108,jumpCooldownTurns:3});
   const folder = {mech:'mechs','ground-vehicle':'vehicles',aircraft:'aircraft'}[category];
   return {
     id, name, category, role, weightClass, readiness:id==='stalker'?'production':'concept',

@@ -84,7 +84,8 @@ function validCheckpoint(state) {
     (unit.enemyUnitId===undefined ? unit.stalkerAltitude===undefined&&unit.stalkerNextJump===undefined&&unit.stalkerArmDetached===undefined :
       index>0&&unit.ai===true&&unit.t===4&&unit.enemyUnitId==='stalker'&&!unit.vehicleId&&
       ['campaign','arcade','stalker-test'].includes(state.mode)&&
-      (unit.stalkerAltitude===undefined||unit.hp>0&&typeof stalkerHoverHeight==='number'&&unit.stalkerAltitude===stalkerHoverHeight)&&
+      (unit.stalkerAltitude===undefined||unit.hp>0&&Number.isFinite(unit.stalkerAltitude)&&unit.stalkerAltitude>=0&&
+        typeof stalkerHoverHeight==='number'&&unit.stalkerAltitude<=stalkerHoverHeight)&&
       (unit.stalkerArmDetached===undefined||unit.stalkerArmDetached===true)&&
       (unit.stalkerNextJump===undefined||Number.isSafeInteger(unit.stalkerNextJump)&&unit.stalkerNextJump>=2)) &&
     (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&

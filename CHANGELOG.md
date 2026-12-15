@@ -1,3 +1,9 @@
+## v2.17.0.1 · BUILD 0119
+
+- Stalker jump jets use taller, brighter blue-white exhaust and can rise up to 93 world pixels where terrain and HUD clearance allow.
+- Stalkers roll for vertical hover, lateral landing or lateral hover. Lateral routes use clear ground and occupied-space checks, with a vertical hover fallback when relocation is blocked.
+- Airborne checkpoints retain their actual altitude, including existing BUILD 0118 saves.
+
 ## v2.17.0 · BUILD 0118
 
 - ST-01 Stalker replaces new enemy Phantom deployments in Campaign and Arcade while keeping the enemy slot's armour, weapons and damage. Player Phantoms and existing encounter checkpoints retain their identity.

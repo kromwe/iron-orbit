@@ -1,7 +1,7 @@
 'use strict';
 
 const stalkerScale=.22; // World pixels per pixel of the approved V7 stage.
-const stalkerWidth=70, stalkerHeight=100, stalkerHoverHeight=31;
+const stalkerWidth=70, stalkerHeight=100, stalkerHoverHeight=93;
 const stalkerImages=new Map();
 const stalkerLayers=['chassis','upper-arm','cannon','torso','near-leg','far-leg','wreck'];
 let stalkerMotion=null, stalkerVisuals=new WeakMap();
@@ -87,26 +87,80 @@ function stalkerDestination(unit, distance) {
   return unit.x;
 }
 
-function beginStalkerTurn(unit) {
-  if(!isStalker(unit)||unit.hp<=0||stalkerMotion)return false;
+function chooseStalkerManeuver(roll) {
+  if(roll<.4)return 'vertical-hover';
+  return roll<.8?'lateral-land':'lateral-hover';
+}
+
+function stalkerJumpObstacles(unit) {
+  return collisionBodies().filter(body=>body.unit!==unit).map(body=>{
+    if(body.unit?.aircraftId){
+      const aircraft=body.unit;
+      return aircraftVisualBounds(combatAircraft[aircraft.aircraftId],aircraft.x,aircraft.y,aircraft.pitch);
+    }
+    const scale=body.scale||1;
+    const width=(body.width??mechSpriteWidths[body.type])*scale;
+    const height=(body.height??mechSpriteHeight)*scale;
+    return {x:body.x-width/2,y:body.y-height,width,height};
+  });
+}
+
+function planStalkerJump(unit,to,obstacles) {
+  const edge=stalkerWidth/2+5;
+  if(to<edge||to>W-edge)return null;
+  const fromFeet=stalkerBase(unit), toGround=ground(to);
+  const hud=typeof tacticalHUD==='undefined'?50:tacticalHUD.top+tacticalHUD.height;
+  const left=Math.floor(Math.min(unit.x,to)-edge),right=Math.ceil(Math.max(unit.x,to)+edge);
+  let highestTerrain=Infinity,lowestTerrain=-Infinity;
+  for(let column=left;column<=right;column++){
+    const floor=ground(column);
+    highestTerrain=Math.min(highestTerrain,floor);
+    lowestTerrain=Math.max(lowestTerrain,floor);
+  }
+  const peak=Math.max(hud+stalkerHeight+8,lowestTerrain-stalkerHoverHeight);
+  if(highestTerrain<peak+6)return null;
+  if(Math.min(fromFeet,toGround)-peak<24)return null;
+  const clear=(left,right,top,bottom)=>obstacles.every(box=>
+    left>=box.x+box.width+3||right+3<=box.x||top>=box.y+box.height+3||bottom+3<=box.y);
+  if(!clear(unit.x-edge,unit.x+edge,peak-stalkerHeight,fromFeet)||
+     !clear(to-edge,to+edge,peak-stalkerHeight,toGround))return null;
+  if(!clear(Math.min(unit.x,to)-edge,Math.max(unit.x,to)+edge,peak-stalkerHeight,peak))return null;
+  // A landing takes the local grade across the hull into account.
+  if(to!==unit.x&&Math.max(...[ground(to-edge),toGround,ground(to+edge)])-
+     Math.min(...[ground(to-edge),toGround,ground(to+edge)])>19)return null;
+  return {to,peak};
+}
+
+function selectStalkerJump(unit,random) {
+  const maneuver=chooseStalkerManeuver(random());
+  const obstacles=stalkerJumpObstacles(unit);
+  if(maneuver!=='vertical-hover'){
+    const side=random()<.5?-1:1;
+    const distance=phase3Forces.enemyUnit('stalker').capabilities.movement.jumpDistance;
+    for(const stride of [distance,distance*.77,distance*.58]){
+      for(const direction of [side,-side]){
+        const plan=planStalkerJump(unit,unit.x+stride*direction,obstacles);
+        if(plan)return {...plan,maneuver};
+      }
+    }
+  }
+  const plan=planStalkerJump(unit,unit.x,obstacles);
+  return plan?{...plan,maneuver:'vertical-hover'}:null;
+}
+
+function beginStalkerTurn(unit,random=Math.random) {
+  if(!isStalker(unit)||unit.hp<=0||stalkerMotion||paused||busy||over||units[turn]!==unit)return false;
   const mobility=phase3Forces.enemyUnit('stalker').capabilities.movement;
   const limp=systemOffline(unit,'power');
   const airborne=!!unit.stalkerAltitude;
-  const jump=mobility.jumpJets&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
+  const ready=mobility.jumpJets&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
+  const jump=ready?selectStalkerJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
-  const to=airborne?unit.x:stalkerDestination(unit,jump?mobility.jumpDistance:limp?9:19);
+  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,limp?9:19);
   if(phase==='walk'&&to===unit.x)return false;
-  // A nearby airframe still occupies the approach even when a jump is vertical.
-  if(jump&&typeof aircraftSupport!=='undefined'&&aircraftSupport.active){
-    const aircraft=aircraftSupport.active,spec=combatAircraft[aircraft.aircraftId];
-    const box=aircraftVisualBounds(spec,aircraft.x,aircraft.y,aircraft.pitch);
-    if(aircraftVisualOverlap(box,{x:Math.min(unit.x,to)-stalkerWidth/2,
-      y:Math.min(ground(unit.x),ground(to))-stalkerHeight-stalkerHoverHeight,
-      width:Math.abs(to-unit.x)+stalkerWidth,height:stalkerHeight+stalkerHoverHeight},6))return false;
-  }
   if(jump)unit.stalkerNextJump=combatRound+mobility.jumpCooldownTurns;
-  stalkerMotion={unit,phase,from:unit.x,to,altitude:unit.stalkerAltitude||0,ticks:0,
-    duration:airborne?40:jump?62:limp?44:34};
+  stalkerMotion={unit,phase,from:unit.x,to,feet:stalkerBase(unit),jump,ticks:0,
+    duration:airborne?46:jump?.maneuver==='lateral-land'?96:jump?68:limp?44:34};
   busy=true;
   sync();
   return true;
@@ -115,19 +169,27 @@ function beginStalkerTurn(unit) {
 function tickStalkerMotion() {
   const motion=stalkerMotion;
   if(!motion||paused)return;
-  const {unit,phase,from,to,altitude,duration}=motion;
+  const {unit,phase,from,to,feet,jump,duration}=motion;
   if(unit.hp<=0||units[turn]!==unit){
     stalkerMotion=null;
     return;
   }
   const q=windMotionReduced()?1:Math.min(1,++motion.ticks/duration);
-  const travel=phase==='jump'?clamp((q-.18)/.82,0,1):q;
-  const ease=travel*travel*(3-2*travel);
-  unit.x=from+(to-from)*ease;
-  if(phase==='jump')unit.stalkerAltitude=stalkerHoverHeight*(1-(1-travel)**2.5);
-  else if(phase==='land')unit.stalkerAltitude=altitude*(1-q**1.55);
+  const touchdown=phase==='land'||jump?.maneuver==='lateral-land';
+  if(phase==='jump'){
+    const rise=clamp((q-.12)/.33,0,1);
+    const stride=clamp((q-.45)/(touchdown ? .28 : .55),0,1);
+    const down=touchdown?clamp((q-.73)/.27,0,1):0;
+    unit.x=from+(to-from)*stride*stride*(3-2*stride);
+    const height=feet+(jump.peak-feet)*(1-(1-rise)**2.5)+(ground(to)-jump.peak)*down**1.55;
+    unit.stalkerAltitude=clamp(ground(unit.x)-height,0,stalkerHoverHeight);
+  }else if(phase==='land'){
+    unit.stalkerAltitude=(ground(unit.x)-feet)*(1-q**1.55);
+  }else{
+    unit.x=from+(to-from)*q*q*(3-2*q);
+  }
   if(q===1){
-    if(phase==='land'){
+    if(touchdown){
       delete unit.stalkerAltitude;
       stalkerVisual(unit).landing=mechVisualTick;
     }
@@ -276,11 +338,15 @@ function drawStalker(unit) {
   g.translate(unit.x,feet);g.scale(facing*stalkerScale,stalkerScale);g.translate(-365,-483);
   if(hovering){
     for(const [x,y] of [[320,246],[405,248]]){
-      const length=motion?.phase==='land'?32:65+(reduced?0:9*Math.sin(mechVisualTick*.45+x));
+      const landingJets=motion?.phase==='land'||(motion?.jump?.maneuver==='lateral-land'&&q>.73);
+      const requested=(landingJets?96:195)+(reduced?0:22*Math.sin(mechVisualTick*.45+x));
+      const length=Math.min(requested,(ground(unit.x)-feet)/stalkerScale+483-y-2);
       const flame=g.createLinearGradient(x,y,x-12,y+length);
-      flame.addColorStop(0,'#efffff');flame.addColorStop(.35,'#66dfff');flame.addColorStop(1,'#187dff00');
-      g.fillStyle=flame;g.beginPath();g.moveTo(x-7,y);
-      g.quadraticCurveTo(x-15,y+length*.5,x-12,y+length);g.quadraticCurveTo(x+9,y+length*.4,x+7,y);g.fill();
+      flame.addColorStop(0,'#ffffff');flame.addColorStop(.19,'#ebfbff');flame.addColorStop(.49,'#4bdcff');
+      flame.addColorStop(.82,'#227dff9a');flame.addColorStop(1,'#187dff00');
+      g.fillStyle=flame;g.beginPath();g.moveTo(x-21,y);
+      g.quadraticCurveTo(x-40,y+length*.42,x-12,y+length);
+      g.quadraticCurveTo(x+27,y+length*.42,x+21,y);g.fill();
     }
   }
   const layered=walking||hovering||crouch>0||limp;

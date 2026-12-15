@@ -46,7 +46,7 @@ assert.equal(opponent.x,walk);
 assert.equal(nextShots,1);
 
 combatRound=2;
-assert.ok(beginStalkerTurn(opponent));
+assert.ok(beginStalkerTurn(opponent,()=>.2));
 assert.equal(stalkerMotion.phase,'jump');
 while(stalkerMotion)tickStalkerMotion();
 assert.equal(nextShots,2);
@@ -79,6 +79,47 @@ while(stalkerMotion)tickStalkerMotion();
 assert.equal(stalkerBase(opponent),410);
 assert.equal(nextShots,3);
 
+assert.deepEqual([.399,.4,.799,.8].map(chooseStalkerManeuver),
+  ['vertical-hover','lateral-land','lateral-land','lateral-hover']);
+const outcomes={};
+for(const scenario of [['vertical-hover',.2],['lateral-land',.6],['lateral-hover',.9]]){
+  const [maneuver,roll]=scenario;
+  opponent.x=800;combatRound=5;
+  delete opponent.stalkerAltitude;delete opponent.stalkerNextJump;
+  turn=0;
+  assert.equal(beginStalkerTurn(opponent,()=>roll),false);
+  turn=1;busy=true;
+  assert.equal(beginStalkerTurn(opponent,()=>roll),false);
+  busy=false;
+  assert.ok(beginStalkerTurn(opponent,()=>roll));
+  assert.equal(stalkerMotion.jump.maneuver,maneuver);
+  const shotsBefore=nextShots;
+  let peak=0;
+  while(stalkerMotion){
+    tickStalkerMotion();
+    peak=Math.max(peak,opponent.stalkerAltitude??0);
+  }
+  assert.equal(nextShots,shotsBefore+1);
+  assert.equal(peak,93);
+  assert.equal(opponent.stalkerNextJump,8);
+  outcomes[maneuver]=[Math.abs(opponent.x-800),opponent.stalkerAltitude??0];
+}
+assert.deepEqual(outcomes,{'vertical-hover':[0,93],'lateral-land':[108,0],'lateral-hover':[108,93]});
+const legacyHover={...fixtureSave,units:[player,{...opponent,stalkerAltitude:31}]};
+assert.ok(validCheckpoint(legacyHover));
+assert.ok(!validCheckpoint({...legacyHover,units:[player,{...opponent,stalkerAltitude:94}]}));
+const scenery={x:685,y:315,width:42,height:96};
+opponent.x=800;delete opponent.stalkerAltitude;
+assert.equal(planStalkerJump(opponent,692,[scenery]),null);
+terrain.fill(410);
+terrain[746]=465;
+assert.equal(planStalkerJump(opponent,692,[]).peak,372,'the full cruise path respects the altitude cap');
+terrain.fill(210);
+const bounded=planStalkerJump(opponent,800,[]);
+assert.ok(bounded.peak>=158&&210-bounded.peak<93);
+terrain.fill(165);
+assert.equal(planStalkerJump(opponent,800,[]),null,'HUD headroom can prohibit a jump');
+terrain.fill(410);
 opponent.facing=1;opponent.hp=Math.floor(max*.24);
 applyComponentDamage(opponent,max,opponent.x+24,ground(opponent.x)-63,true);
 assert.ok(systemOffline(opponent,'starboard')&&stalkerArmLost(opponent));

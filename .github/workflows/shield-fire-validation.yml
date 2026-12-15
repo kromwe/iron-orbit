@@ -1,7 +1,7 @@
-name: Stalker and combined arms validation
+name: Stalker tactical jump validation
 on:
   push:
-    branches: [codex/v2.17.0-stalker]
+    branches: [codex/v2.17.0.1-stalker-tactics]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
