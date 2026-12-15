@@ -138,20 +138,66 @@ for(const mode of ['campaign','arcade','fortress']){
         assert.equal(units[seat],pilot);
         assert.equal(pilot.vehicleId,undefined);
       }
-      const id=groundVehicleIds[random?(mode==='fortress'?3:types-1):0];
-      assert.ok(units.slice(5).every(unit=>unit.vehicleId===id),'duplicate vehicles are allowed');
-      assert.equal(units.at(-1).hp,groundVehicleArmour(groundVehicles[id],'standard'));
+      const support=units.slice(5);
+      const eligible=groundVehicleIds.slice(0,mode==='fortress'?4:types);
+      assert.deepEqual(support.map(unit=>unit.vehicleId),random?eligible.reverse().slice(0,count):Array(count).fill('scouter'));
+      assert.ok(support.every(unit=>unit.hp===groundVehicleArmour(groundVehicle(unit),'standard')));
       assert.equal(combatHostile(units[1],units.at(-1)),false);
       if(mode==='fortress')continue;
       placeStandardDeployment(()=>.2,1);
-      for(let seat=1;seat<units.length;seat++){
-        const [left,right]=units.slice(seat-1,seat+1);
+      const ordered=units.toSorted((a,b)=>a.x-b.x);
+      for(let seat=1;seat<ordered.length;seat++){
+        const [left,right]=ordered.slice(seat-1,seat+1);
         assert.ok(right.x-left.x>=deploymentFooting(left)+deploymentFooting(right));
       }
       assert.ok(collisionBodies().every(body=>body.x>=0&&body.x<W));
     }
   }
 }
+const earlyPool=['scouter','rampart'];
+const already=new Set(['scouter']);
+let repeated=0;
+for(let trial=0;trial<100;trial++){
+  const rolls=[trial/100,.7];
+  if(selectGroundVehicle(earlyPool,already,()=>rolls.shift())==='scouter')repeated++;
+}
+assert.equal(repeated,10);
+assert.equal(selectGroundVehicle(earlyPool,new Set(earlyPool),()=>.9),'rampart');
+
+const scoringVehicle={vehicleId:'rampart'};
+const footingProfile=Array.from({length:W},(_,x)=>x<400?400:400+(x-400)*.24);
+assert.ok(vehicleFootingScore(footingProfile,[scoringVehicle],[250])<
+  vehicleFootingScore(footingProfile,[scoringVehicle],[650]),'the formation search prefers level ground and approaches');
+
+const layouts=new Set();
+for(let sample=1;sample<=8;sample++){
+  let seed=sample*193;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
+  units=pilots(4);
+  const p=random()*6,q=random()*6;
+  terrain=Array.from({length:W},(_,x)=>clamp(340+57*Math.sin(x/115+p)+35*Math.sin(x/52+q),205,445));
+  let roll=0;
+  setupGroundOpponents(sample%2?'campaign':'arcade',8,units,undefined,()=>roll++===0 ? .999 : random());
+  const roster=units.slice();
+  const result=placeStandardDeployment(random);
+  assert.deepEqual(units,roster,'spatial order does not change combat seats');
+  const enemySeats=units.slice(1).toSorted((a,b)=>a.x-b.x);
+  assert.equal(enemySeats.length,8);
+  assert.ok(!enemySeats[0].vehicleId&&!enemySeats.at(-1).vehicleId);
+  layouts.add(enemySeats.map(unit=>unit.vehicleId?'vehicle':'mech').join(','));
+  const bodies=collisionBodies(), top=Math.min(...terrain), player=units[0];
+  for(const [index,unit] of enemySeats.entries()){
+    assert.ok(unit.x-player.x>deploymentFooting(unit)+deploymentFooting(player));
+    assert.ok(deploymentCanEngage(unit,player,bodies,top),'incoming firing lane '+result+' seed '+sample);
+    assert.ok(deploymentCanEngage(player,unit,bodies,top),'outgoing firing lane '+result+' seed '+sample);
+    if(!unit.vehicleId)continue;
+    const next=enemySeats[index+1];
+    const origin=groundVehicleArrivalOrigin(unit,units);
+    assert.ok(origin>=unit.x&&origin+deploymentFooting(unit)<=next.x-deploymentFooting(next));
+    assert.equal(terrain[unit.x-deploymentFooting(unit)],terrain[unit.x+deploymentFooting(unit)]);
+  }
+}
+assert.ok(layouts.size>=2,'seeded layouts vary their interior vehicle gaps');
 const fortressMechScale=.70;
 units=pilots(1);
 units[0].x=175;

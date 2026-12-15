@@ -94,28 +94,68 @@ function placeFortressEscorts(player, escorts, platformStart) {
     deploymentFooting(unit,unit===player?fortressMechScale:1),platformStart);
 }
 
-function placeStandardDeployment(random = Math.random, attempts = deploymentAttempts) {
-  const original = terrain;
-  const [player,...enemies] = units;
-  const footprints=enemies.map(enemy=>deploymentFooting(enemy));
-  const margin=Math.max(deploymentMargin,...footprints.map(size=>size+deploymentShoulder));
-  const spacing=Math.max(deploymentSpacing,2*margin+4);
-  let first=player.x+deploymentSeparation(enemies.length);
-  let offsetsBySeat=enemies.map((_,index)=>index*spacing);
-  if(first+offsetsBySeat.at(-1)+margin>=W){
-    // Large combined formations reserve each hull's actual footing and approaches.
-    offsetsBySeat=[0];
-    for(let index=1;index<enemies.length;index++){
-      offsetsBySeat.push(offsetsBySeat.at(-1)+footprints[index-1]+footprints[index]+2*deploymentShoulder+4);
+function mixedDeploymentOrder(enemies,random) {
+  const mechs=enemies.filter(unit=>!unit.vehicleId);
+  const vehicles=enemies.filter(unit=>unit.vehicleId);
+  if(!mechs.length||!vehicles.length)return enemies;
+  const gaps=Array.from({length:Math.max(1,mechs.length-1)},()=>[]);
+  const choices=gaps.slice();
+  // Shuffle both the interior gaps and the vehicles, then spread vehicles evenly.
+  for(const list of [choices,vehicles]){
+    for(let i=list.length-1;i>0;i--){
+      const j=Math.floor(random()*(i+1));
+      [list[i],list[j]]=[list[j],list[i]];
     }
-    first=Math.min(first,W-1-margin-offsetsBySeat.at(-1));
   }
-  const slack=W-1-margin-first-offsetsBySeat.at(-1);
+  vehicles.forEach((unit,index)=>choices[index%choices.length].push(unit));
+  if(mechs.length===1)return [...vehicles,mechs[0]];
+  return mechs.flatMap((unit,index)=>[unit,...(gaps[index]??[])]);
+}
+
+function deploymentPositions(player,order,random,compact=false) {
+  const footprints=order.map(unit=>deploymentFooting(unit));
+  const margin=Math.max(deploymentMargin,...footprints.map(size=>size+deploymentShoulder));
+  const mixed=order.some(unit=>unit.vehicleId)&&order.some(unit=>!unit.vehicleId);
+  const spacing=Math.max(deploymentSpacing,2*margin+4);
+  let first=player.x+deploymentSeparation(order.length);
+  let offsets=order.map((_,index)=>index*spacing);
+  if(mixed||first+offsets.at(-1)+margin>=W){
+    offsets=[0];
+    for(let index=1;index<order.length;index++){
+      offsets.push(offsets.at(-1)+footprints[index-1]+footprints[index]+2*deploymentShoulder+4);
+    }
+    first=Math.min(first,W-1-margin-offsets.at(-1));
+  }
+  const slack=W-1-margin-first-offsets.at(-1);
   if(first<player.x+deploymentFooting(player)+footprints[0]+2*deploymentShoulder)
     throw new RangeError('Battlefield cannot fit the combined formation');
 
-  function place(offsets,surface) {
-    enemies.forEach((enemy,index)=>{enemy.x=first+offsetsBySeat[index]+offsets[index];});
+  const variation=compact?offsets.map(()=>0):
+    offsets.map(()=>Math.floor(random()*(slack+1))).sort((a,b)=>a-b);
+  return offsets.map((offset,index)=>first+offset+variation[index]);
+}
+
+function vehicleFootingScore(surface,order,positions) {
+  let grade=0;
+  for(const [index,unit] of order.entries()){
+    if(!unit.vehicleId)continue;
+    const x=positions[index], radius=deploymentFooting(unit);
+    const left=surface[x-radius], right=surface[x+radius];
+    grade+=Math.abs(left-right)+Math.abs(left+right-2*surface[x]);
+    // Favor a level approach from the rear of each individual seat.
+    const end=index===order.length-1?W-1:positions[index+1]-deploymentFooting(order[index+1])-2;
+    const approach=Math.min(64,end-x-radius);
+    grade+=Math.abs(surface[x+radius+Math.max(0,approach)]-right)*.5;
+  }
+  return grade;
+}
+
+function placeStandardDeployment(random = Math.random, attempts = deploymentAttempts) {
+  const original=terrain;
+  const [player,...enemies]=units;
+  const mixed=enemies.some(unit=>unit.vehicleId)&&enemies.some(unit=>!unit.vehicleId);
+  function place(order,positions,surface) {
+    order.forEach((enemy,index)=>{enemy.x=positions[index];});
     terrain=applyDeploymentPads(surface,units);
   }
 
@@ -131,23 +171,34 @@ function placeStandardDeployment(random = Math.random, attempts = deploymentAtte
       deploymentCanEngage(enemy,player,bodies,terrainTop));
   }
 
-  for(let attempt=0;attempt<attempts;attempt++){
-    const offsets=enemies.map(()=>Math.floor(random()*(slack+1))).sort((a,b)=>a-b);
-    place(offsets,original);
-    if(fairRange()) return 'random';
+  let fallbackOrder=enemies;
+  if(mixed){
+    const choices=Array.from({length:Math.max(1,attempts)},()=>{
+      const order=mixedDeploymentOrder(enemies,random);
+      const positions=deploymentPositions(player,order,random);
+      return {order,positions,score:vehicleFootingScore(original,order,positions)};
+    }).sort((a,b)=>a.score-b.score);
+    fallbackOrder=choices[0].order;
+    for(const {order,positions} of choices.slice(0,attempts)){
+      place(order,positions,original);
+      if(fairRange())return 'random';
+    }
+  }else{
+    for(let attempt=0;attempt<attempts;attempt++){
+      place(enemies,deploymentPositions(player,enemies,random),original);
+      if(fairRange())return 'random';
+    }
   }
 
-  // Preserve the terrain when the nearest deterministic formation can engage.
-  const compact = enemies.map(()=>0);
-  place(compact,original);
-  if(fairRange()) return 'compact';
+  // Preserve the least obstructed procedural layout before grading the terrain.
+  const compact=deploymentPositions(player,fallbackOrder,random,true);
+  place(fallbackOrder,compact,original);
+  if(fairRange())return 'compact';
 
-  // Keep the broad terrain shape if trimming its relief opens the firing lanes.
   const datum=original[player.x];
-  place(compact,original.map(y=>datum+(y-datum)*.5));
-  if(fairRange()) return 'graded';
+  place(fallbackOrder,compact,original.map(y=>datum+(y-datum)*.5));
+  if(fairRange())return 'graded';
 
-  // Only an obstructed procedural battle can use the level range.
-  place(compact,Array(W).fill(datum));
+  place(fallbackOrder,compact,Array(W).fill(datum));
   return 'level';
 }

@@ -704,16 +704,19 @@ async function exerciseStandardArcade(page) {
       advanceArcade();
     }finally{Math.random=random;}
     const roster=units.slice(1);
+    const spatial=roster.toSorted((a,b)=>a.x-b.x);
+    const ordered=[units[0],...spatial];
     return {
       scan:!!windWarning&&groundDeploymentPending(),
       mechs:roster.filter(unit=>!unit.vehicleId).length,
       vehicles:roster.filter(unit=>unit.vehicleId).length,
-      spaced:units.every((unit,index)=>!index||unit.x-units[index-1].x>=
-        deploymentFooting(unit)+deploymentFooting(units[index-1])),
+      mixed:!spatial.at(0).vehicleId&&!spatial.at(-1).vehicleId,
+      spaced:ordered.every((unit,index)=>!index||unit.x-ordered[index-1].x>=
+        deploymentFooting(unit)+deploymentFooting(ordered[index-1])),
       dev:localStorage.getItem(developmentPreferenceKey)
     };
   });
-  assert.deepEqual(deployment,{scan:true,mechs:3,vehicles:1,spaced:true,dev:'off'});
+  assert.deepEqual(deployment,{scan:true,mechs:3,vehicles:1,mixed:true,spaced:true,dev:'off'});
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
   const sent=await page.evaluate(()=>{
     const drawVehicle=drawGroundVehicle, drawAircraft=drawAircraftBody;
@@ -838,9 +841,10 @@ async function exerciseCombinedCampaign(page) {
   assert.deepEqual([deployment.noTalon,deployment.talon,deployment.viper,deployment.wraith,deployment.harbinger],
     [null,'talon','viper','wraith','harbinger']);
   assert.deepEqual(deployment.airless,['Lunar frontier',null]);
-  for(const [stage,[id,count]] of Object.entries({early:['barrage',3],middle:['barrage',3],
-    artillery:['thunderbolt',3],late:['thunderbolt',4],fortress:['thunderbolt',4]})){
-    const ground=Array(count).fill(id);
+  const earlyVehicles=['barrage','rampart','scouter'];
+  const fullVehicles=['thunderbolt',...earlyVehicles];
+  for(const [stage,ground] of Object.entries({early:earlyVehicles,middle:earlyVehicles,
+    artillery:fullVehicles.slice(0,3),late:fullVehicles,fortress:fullVehicles})){
     const entry=deployment[stage];
     assert.deepEqual(entry.ground,ground);
     assert.equal(entry.mechCount,entry.predictedMechCount);
@@ -870,7 +874,7 @@ async function exerciseCombinedCampaign(page) {
     const saved=saveCheckpoint(), loaded=restore();
     return {active,saved,loaded,chapter:round,escorts:units.slice(2).map(unit=>unit.vehicleId),pilotTurn:turn};
   });
-  assert.deepEqual(holdout,{active:true,saved:true,loaded:true,chapter:7,escorts:Array(4).fill('thunderbolt'),pilotTurn:2});
+  assert.deepEqual(holdout,{active:true,saved:true,loaded:true,chapter:7,escorts:fullVehicles,pilotTurn:2});
   const victory=await page.evaluate(()=>{
     cancelAI();turn=0;
     for(const escort of units.slice(2))applyMechHitPoints(escort,escort.hp);
@@ -906,12 +910,15 @@ async function exerciseMaximumFormation(page) {
     const layout=await page.evaluate(()=>{
       const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
       const box=$('c').getBoundingClientRect();
-      return {count:bodies.length,spaced:units.every((unit,index)=>index===0||
-        unit.x-units[index-1].x>=deploymentFooting(unit)+deploymentFooting(units[index-1])),
+      const spatial=units.toSorted((a,b)=>a.x-b.x);
+      return {count:bodies.length,mixed:!spatial[1].vehicleId&&!spatial.at(-1).vehicleId,
+        diverse:new Set(units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId)).size,
+        spaced:spatial.every((unit,index)=>index===0||
+          unit.x-spatial[index-1].x>=deploymentFooting(unit)+deploymentFooting(spatial[index-1])),
         inside:units.every(unit=>unit.x-deploymentFooting(unit)>=0&&unit.x+deploymentFooting(unit)<W),
         visible:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1};
     });
-    assert.deepEqual(layout,{count:9,spaced:true,inside:true,visible:true});
+    assert.deepEqual(layout,{count:9,mixed:true,diverse:4,spaced:true,inside:true,visible:true});
     const sent=await page.evaluate(index=>{
       combatRound=2+index;
       const rolls=[.1,.1];

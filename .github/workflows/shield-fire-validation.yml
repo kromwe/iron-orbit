@@ -1,7 +1,7 @@
-name: Orbital and air support validation
+name: Combined arms formation validation
 on:
   push:
-    branches: [codex/v2.16.4.2-orbital-air-support]
+    branches: [codex/v2.16.4.3-formation-diversity]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
