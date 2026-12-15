@@ -32,7 +32,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
-  if (mode === 'fortress-test' || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
+  if (mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
     const raw = JSON.stringify(checkpoint());
     localStorage.setItem(manualSaveKey, raw);
@@ -58,7 +58,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign', 'fortress', 'arcade'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress', 'arcade','ground-test'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -74,7 +74,12 @@ function validCheckpoint(state) {
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
 
-  return state.units.every(unit => unit &&
+  return state.units.every((unit,index) => unit &&
+    (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&
+      index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
+      unit.factionId==='crimson-dominion' && ['arcade','ground-test'].includes(state.mode))) &&
+    (unit.factionId===undefined || (index>0 && unit.ai===true && unit.factionId==='crimson-dominion' &&
+      ['arcade','ground-test'].includes(state.mode))) &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
     validAmmoUpgrades(unit) &&
@@ -141,7 +146,8 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  $('mode').value = mode === 'arcade' ? 'arcade' : 'campaign';
+  $('mode').value = mode === 'arcade' || mode === 'ground-test' ? mode : 'campaign';
+  if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   $('count').value = units.length;
   if (typeof localConfig === 'function') {
     localConfig(mode === 'local');
@@ -173,6 +179,7 @@ function applyCheckpoint({state, raw, error}) {
   }
   damageLabels = [];
   resetMechVisuals();
+  if(typeof prepareGroundVehicles==='function')prepareGroundVehicles(units,true);
   busy = false;
   acc = 0;
   last = performance.now();

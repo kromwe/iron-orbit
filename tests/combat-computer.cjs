@@ -8,7 +8,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], gameBuild:{version:'2.16'},
+  console, units:[unit], gameBuild:{version:'2.16.2'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);

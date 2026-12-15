@@ -91,7 +91,14 @@ assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),
   ['highlands','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
-assert.equal(checked.size, dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+const groundAssets=read('docs/design/phase-3/GROUND-SHA256SUMS').toString().trim().split('\n');
+assert.equal(groundAssets.length,50);
+for(const line of groundAssets){
+  const [sha,file]=line.trim().split(/\s+/);
+  assert.ok(checked.has('./'+file),file);
+  assert.equal(createHash('sha256').update(read(file)).digest('hex'),sha,file);
+}
+assert.equal(checked.size, groundAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

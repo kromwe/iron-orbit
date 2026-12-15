@@ -50,3 +50,7 @@ Linear mission progression; scenery matches narrative. Later galactic map, star 
 
 ### Standard deployment
 BUILD 0105 keeps the player at battlefield x=65 and varies enemy seats and elevations. Enemy centers are at least 50% of the battlefield width away for one enemy and 30% for multiple enemies. Chassis-width pads and tapered shoulders preserve terrain support and muzzle clearance. Live collision checks screen out layouts without a shot in each direction under the starting atmosphere. Authored encounters, fortress layouts, and local multiplayer retain their existing placement rules.
+
+### Ground vehicle trial
+
+Scouter, Rampart, Barrage and Thunderbolt use the supplied layered artwork with Crimson markings. DEV Settings selects a repeatable opponent. From Arcade battle two, regular encounters have a provisional 50% chance to replace one enemy seat with a uniformly selected vehicle. The existing enemy count and terrain separation are preserved. Vehicles use established chassis health and weapon tables provisionally; Barrage divides the existing six-rocket damage budget across twelve staggered pod launches. Terrain-aligned arrivals and stabilizers complete under the planetary briefing before firing unlocks. Aircraft and Campaign encounter changes require a later reviewed phase.

@@ -147,6 +147,7 @@ const fieldManualSections = [
     'Music Volume controls the soundtrack in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible. Lunar Frontier, Ruined City and Volcanic have their own battle tracks.',
     'In setup, use B or Escape to go back. On a touchscreen, tap the operation or chassis heading to return to the previous screen.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
+    'DEV Settings lets you select a ground opponent for Ground Vehicle Test. Arcade may mix ground vehicles into non-fortress formations from battle two.',
     'The setting is stored on this device. New Arcade runs and campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]
 ];
@@ -189,6 +190,7 @@ function bindFieldManual() {
 function bindDevMode() {
   const input = $('devMode');
   const update = () => {
+    if($('groundVehicleSetup'))$('groundVehicleSetup').hidden=!input.checked;
     $('devModeState').textContent = input.checked ? 'ON' : 'OFF';
     $('devModeDescription').textContent = input.checked ? 'Rapid combat testing' : 'Standard combat experience';
   };

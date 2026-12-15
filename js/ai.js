@@ -56,7 +56,7 @@ function aiDifficulty() {
 function attackUtility(attacker, target, damage, profile) {
   const actual = Math.min(damage, target.hp);
   if (!actual) return 0;
-  if (target === attacker) return -actual * 1.7 - (actual === target.hp ? 110 : 0);
+  if (target === attacker || (typeof combatHostile==='function'&&!combatHostile(attacker,target))) return -actual * 1.7 - (actual === target.hp ? 110 : 0);
   const opportunity = (1 - target.hp / target.max) * .25 +
     Math.min(.16, (target.failedSystems?.length || 0) * .055) +
     .12 * (1 - Math.abs(attacker.x - target.x) / W);
@@ -207,7 +207,7 @@ function takeAITurn(u, animate = false) {
   if (enemyAim) return;
   if (typeof missionState !== 'undefined' && missionState) return takeFortressTurn(u);
   const living = units.filter(unit => unit.hp > 0);
-  const enemies = living.filter(unit => unit !== u);
+  const enemies = living.filter(unit => typeof combatHostile==='function' ? combatHostile(u,unit) : unit!==u);
   if (!enemies.length) return;
   const strike = chooseOrbitalTarget(u, enemies);
   if (strike !== null && launchOrbital(strike)) return;

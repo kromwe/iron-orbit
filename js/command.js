@@ -19,10 +19,13 @@ function showCommandScreen(screen, focus) {
   panel.hidden = false;
   if (screen === 'commandMode') {
     const test = panel.querySelector('[data-command-mode="fortress-test"]');
+    const ground = panel.querySelector('[data-command-mode="ground-test"]');
+    if (ground) ground.hidden=menuCombatProfile()!=='development';
     test.hidden = menuCombatProfile() !== 'development';
-    if (test.hidden && $('mode').value === 'fortress-test') {
+    if (test.hidden && ['fortress-test','ground-test'].includes($('mode').value)) {
       $('mode').value = 'campaign';
       test.setAttribute('aria-pressed', 'false');
+      ground?.setAttribute('aria-pressed','false');
       panel.querySelector('[data-command-mode="campaign"]').setAttribute('aria-pressed', 'true');
     }
   }

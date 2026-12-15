@@ -1,0 +1,248 @@
+'use strict';
+
+// Coordinates are in the supplied ground preview's local drawing space.
+const groundVehicles = Object.freeze({
+  scouter:{seat:0, scale:.27, width:390, height:260, base:'chassis', hull:[-197.6,-180.12,.76],
+    pivot:[53.2,-152.76], tip:[84.36,0], turret:[-101.08,-179.36,169.48,74.48],
+    barrel:[-3.8,-12.92], wheels:[[77,202,24],[130,209,18],[178,210,18],[227,210,18],[277,209,18],[319,194,18]],
+    wreckWidth:395, deathTicks:75, stages:[0,30], extra:['turret','barrel','radar']},
+  rampart:{seat:2,scale:.25,width:465,height:242,base:'chassis',hull:[-221,-137.8,.65],
+    pivot:[112.45,-157.3],tip:[205.4,0],turret:[-159.25,-238.55,281.45,136.5],
+    barrel:[-13,-18.85,221,37.05],wheels:[120,173,225,277,335].map(x=>[x,175,19]),
+    wreckWidth:480,deathTicks:69,stages:[0,25,61],extra:['turret','barrel','mantlet']},
+  barrage:{seat:1,scale:.24,width:425,height:228,base:'barrage',hull:[-205,-156,.65,630,240],
+    pivot:[-107.5,-159],tip:[51,-16],barrel:[-43,-53,123,63],
+    wheels:[[103,175,58],[232,183,57],[373,183,59]],
+    legs:[[-175.75,-39,39], [97.25,-39,39]],
+    wreckWidth:410,deathTicks:89,stages:[0,19,49,83],extra:['mount','pod','wreck-hull','wreck-pod0','wreck-pod1']},
+  thunderbolt:{seat:5,scale:.25,width:460,height:250,base:'thunderbolt',hull:[-218,-157.45,.65,670,254],
+    pivot:[-29.5,-194.35],tip:[281.4,-53.6],barrel:[-147.4,-67,435.5,152.75],angleOffset:15,
+    wheels:[[93,168,24],[143,188,21],[198,188,20],[250,188,20],[312,188,21],[365,188,21],[419,168,24]],
+    wheelScale:670/650, legs:[[-175.75,-35,35],[6.25,-35,35]],
+    wreckWidth:490,deathTicks:93,stages:[0,33,75],extra:['mount','barrel']}
+});
+
+const groundVehicleIds = Object.keys(groundVehicles);
+const groundImages = new Map();
+const groundArrivalTravel = 135;
+const groundArrivalTicks = groundArrivalTravel + 38;
+let groundArrival = groundArrivalTicks;
+let groundVehicleRoster = [];
+let groundDeaths = new WeakMap();
+
+function groundVehicle(unit) {
+  return unit && Object.hasOwn(groundVehicles,unit.vehicleId) ? groundVehicles[unit.vehicleId] : null;
+}
+
+function combatUnitName(unit) {
+  return groundVehicle(unit) ? phase3Forces.enemyUnit(unit.vehicleId).name : types[unit.t][0];
+}
+
+function combatHostile(one,two) {
+  if(one===two)return false;
+  if(!one.factionId||!two.factionId)return true;
+  return phase3Forces.relationship(one.factionId,two.factionId)==='hostile';
+}
+
+function setupGroundOpponents(mode, round, roster, selection = 'scouter', random = Math.random) {
+  if(mode!=='ground-test'&&(mode!=='arcade'||round<2||random()>=.5))return false;
+  const enemy=mode==='ground-test'?roster[1]:roster[1+Math.floor(random()*(roster.length-1))];
+  const id=mode==='ground-test'?selection:groundVehicleIds[Math.floor(random()*groundVehicleIds.length)];
+  const data=groundVehicle({vehicleId:id});
+  if(!data||!enemy)return false;
+  // The artwork has Crimson markings baked in. Formation mechs use the same team.
+  for(const pilot of roster.slice(1))pilot.factionId='crimson-dominion';
+  enemy.vehicleId=id;
+  enemy.t=data.seat;
+  enemy.max=enemy.hp=chassisMaxHealth(enemy.t,battleProfile);
+  enemy.ammo=arsenal(enemy).map(weapon=>weapon[3]);
+  return true;
+}
+
+function groundVehicleBody(unit) {
+  const data=groundVehicle(unit), width=data.width*data.scale, height=data.height*data.scale;
+  const polygon=[[-width*.51,-height*.04],[-width*.5,-height*.47],[-width*.21,-height*.54],
+    [-width*.12,-height*.91],[width*.21,-height*.91],[width*.28,-height*.61],[width*.49,-height*.55],[width*.51,-height*.04]];
+  return {unit,x:unit.x,y:ground(unit.x),facing:aimFacing(unit,unit.angle),width,height,pieces:[polygon],scale:1};
+}
+
+function vehicleBarrelPose(unit,angle,facing,member) {
+  const data=groundVehicle(unit), elevation=facing>0?angle:180-angle;
+  const rotation=((data.angleOffset||0)-elevation)*Math.PI/180;
+  const x=data.pivot[0]+(unit.vehicleId==='barrage'&&member%2?91:0);
+  return {x,y:data.pivot[1],rotation};
+}
+
+function groundVehicleMuzzle(unit,angle,facing,member = 0) {
+  const data=groundVehicle(unit), pose=vehicleBarrelPose(unit,angle,facing,member);
+  const [tx,ty]=unit.vehicleId==='barrage'&&member>=0 ?
+    [37+(Math.floor(member/2)%3)*14,-33+Math.floor(member/6)*17] : data.tip;
+  const cos=Math.cos(pose.rotation),sin=Math.sin(pose.rotation);
+  const radians=angle*Math.PI/180;
+  return {x:unit.x+facing*data.scale*(pose.x+tx*cos-ty*sin),
+    y:ground(unit.x)+data.scale*(pose.y+tx*sin+ty*cos),
+    dx:angle===90?0:Math.cos(radians),dy:-Math.sin(radians)};
+}
+
+function loadGroundImage(id,part) {
+  const path=id+'/'+part;
+  if(!groundImages.has(path)){
+    const image=new Image();
+    image.src='./assets/images/ground/'+path+'.png?v='+gameBuild.version;
+    groundImages.set(path,image);
+  }
+  return groundImages.get(path);
+}
+
+function prepareGroundVehicles(roster, restored = false) {
+  groundDeaths=new WeakMap();
+  groundVehicleRoster=roster.filter(unit=>groundVehicle(unit));
+  groundArrival=!restored&&groundVehicleRoster.length ? 0 : groundArrivalTicks;
+  for(const unit of groundVehicleRoster){
+    const data=groundVehicle(unit);
+    const parts=[data.base,...data.extra,...data.wheels.map((_,i)=>'wheel'+i)];
+    if(unit.vehicleId!=='barrage')parts.push('wreck');
+    for(const part of parts)loadGroundImage(unit.vehicleId,part);
+    if(data.legs)loadGroundImage('shared','leg');
+    for(let i=0;i<8;i++)loadGroundImage('shared','debris-'+i);
+  }
+}
+
+function groundDeploymentPending() {
+  return groundArrival<groundArrivalTicks;
+}
+
+function tickGroundVehicles() {
+  if(groundDeploymentPending())groundArrival=windMotionReduced()?groundArrivalTicks:groundArrival+1;
+  for(const unit of groundVehicleRoster){
+    const data=groundVehicle(unit), state=groundDeaths.get(unit);
+    if(!data||!state)continue;
+    state.age++;
+    while(state.stage<data.stages.length&&state.age>=data.stages[state.stage]){
+      const part=state.stage++;
+      const muzzle=groundVehicleMuzzle(unit,unit.angle,aimFacing(unit,unit.angle),part%2);
+      const x=unit.vehicleId==='barrage'&&part>0?muzzle.x:unit.x+(part-1)*12;
+      const y=unit.vehicleId==='barrage'&&part>0?muzzle.y:ground(unit.x)-data.height*data.scale*.4;
+      effects.push({x,y,w:0,r:27+part*4,age:0,life:39,profile:weaponProfiles['Rail Mortar']});
+      if(part===0&&unit.vehicleId==='scouter'&&!windMotionReduced())state.parts.push({
+        part:'radar',x:unit.x-12,y:ground(unit.x)-data.height*data.scale*.91,vx:-1.1,vy:-3.1,spin:.09,rotation:0
+      });
+      if(!windMotionReduced())for(let i=0;i<7;i++){
+        const seed=(part*17+i*29)*2.399;
+        state.parts.push({part:'debris-'+i,x,y,vx:Math.cos(seed)*1.6,vy:-1.5-Math.abs(Math.sin(seed))*2.4,
+          spin:Math.sin(seed)*.13,rotation:seed});
+      }
+    }
+    for(const bit of state.parts){
+      if(bit.settled)continue;
+      bit.vy+=.1;bit.x+=bit.vx;bit.y+=bit.vy;bit.rotation+=bit.spin;
+      const floor=ground(bit.x)-2;
+      if(bit.y>=floor){bit.y=floor;if(bit.vy>.55){bit.vy*=-.22;bit.vx*=.45;bit.spin*=.45;}else bit.settled=true;}
+    }
+  }
+}
+
+function recordGroundVehicleLoss(unit) {
+  if(groundVehicle(unit))groundDeaths.set(unit,{age:0,stage:0,parts:[]});
+}
+
+function drawGroundVehicle(ctx,unit) {
+  const id=unit.vehicleId, data=groundVehicles[id], death=groundDeaths.get(unit);
+  const reduced=windMotionReduced();
+  const drive=reduced?1:clamp(groundArrival/groundArrivalTravel,0,1);
+  const ease=drive*drive*(3-2*drive);
+  // Launch from offset seats on the faction side. Combat positions remain fixed.
+  const offset=Math.min(96,W-62-unit.x), x=unit.x+offset*(1-ease);
+  let y=ground(x), slope=0;
+  if(drive<1){
+    const foot=data.width*data.scale*.35;
+    slope=(ground(x+foot)-ground(x-foot))/(foot*2);
+    for(const delta of [-foot,-foot*.5,0,foot*.5,foot])y=Math.min(y,ground(x+delta)-delta*slope);
+  }
+  const stabilizers=reduced?1:clamp((groundArrival-groundArrivalTravel)/38,0,1);
+  const facing=aimFacing(unit,unit.angle), scale=data.scale;
+  const image=(part)=>loadGroundImage(id,part);
+  const draw=(img,left,top,width,height)=>{
+    if(img.complete&&img.naturalWidth)ctx.drawImage(img,left,top,width??img.naturalWidth,height??img.naturalHeight);
+  };
+  ctx.save();
+  ctx.translate(x,y);
+  if(slope)ctx.rotate(Math.atan(slope));
+  ctx.scale(facing*scale,scale);
+  if(unit.hp<=0&&(!death||death.age>=data.deathTicks||reduced)){
+    const wreck=image(id==='barrage'?'wreck-hull':'wreck');
+    if(wreck.naturalWidth){
+      const height=data.wreckWidth*wreck.naturalHeight/wreck.naturalWidth;
+      const sink=id==='barrage'?height*(1-268/313):0;
+      draw(wreck,-data.wreckWidth/2,-height+sink,data.wreckWidth,height);
+    }
+    if(id==='barrage')for(let i=0;i<2;i++){
+      const pose=vehicleBarrelPose(unit,unit.angle,facing,i);
+      ctx.save();ctx.translate(pose.x+(i?42:-42),pose.y+30);ctx.rotate(i?.74:.32);
+      draw(image('wreck-pod'+i),...data.barrel);ctx.restore();
+    }
+  }else{
+    if(death){const age=death.age/60;ctx.rotate(Math.sin(age*36)*.025*Math.exp(-age));}
+    const [left,top,size,width,height]=data.hull;
+    const base=image(data.base);
+    if(base.complete&&!base.naturalWidth){
+      ctx.strokeStyle='#efba72';ctx.lineWidth=4;
+      ctx.strokeRect(-data.width/2,-data.height,data.width,data.height);
+    }
+    ctx.save();
+    ctx.translate(left,top);ctx.scale(size,size);
+    draw(base,0,0,width,height);
+    const factor=data.wheelScale||1;
+    data.wheels.forEach(([wx,wy,r],i)=>{
+      ctx.save();ctx.translate(wx*factor,wy*factor);
+      ctx.rotate(-facing*offset*ease/(r*factor*size*scale));
+      draw(image('wheel'+i),-r*factor,-r*factor,2*r*factor,2*r*factor);ctx.restore();
+    });
+    ctx.restore();
+    const lift=id==='rampart'&&death?Math.sin(Math.PI*clamp(death.age/data.deathTicks,0,1))*48:0;
+    const tilt=id==='rampart'&&death?clamp(death.age/data.deathTicks,0,1)*.25:0;
+    ctx.save();
+    if(lift||tilt){
+      const [tx,ty]=data.turret;
+      ctx.translate(tx+110,ty+95-lift);ctx.rotate(tilt);ctx.translate(-tx-110,-ty-95);
+    }
+    const aim=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
+    const progress=aim?clamp(aim.age/aim.duration,0,1):1;
+    const angle=aim?aim.from+(unit.angle-aim.from)*progress*progress*(3-2*progress):unit.angle;
+    const recoil=firingVisual?.unit===unit&&!reduced?17*Math.exp(-firingVisual.age*.2):0;
+    for(let pod=0;pod<(id==='barrage'?2:1);pod++){
+      const pose=vehicleBarrelPose(unit,angle,facing,pod);
+      if(id==='barrage')draw(image('mount'),pose.x-42,pose.y-17,100,34);
+      ctx.save();ctx.translate(pose.x,pose.y);
+      const detach=id==='barrage'&&death?clamp((death.age-(pod?49:19))/39,0,1):0;
+      if(detach)ctx.translate((pod?42:-42)*detach,-48*Math.sin(Math.PI*detach)+30*detach);
+      const slump=id==='thunderbolt'&&death?clamp(death.age/54,0,1)*.48:0;
+      ctx.rotate(pose.rotation*(1-detach)+detach*(pod?.32:-.10)+slump);
+      const [bx,by,bw,bh]=data.barrel;
+      draw(image(id==='barrage'?'pod':'barrel'),bx-recoil,by,bw,bh);
+      ctx.restore();
+
+      if(id==='thunderbolt')draw(image('mount'),pose.x-147.4,pose.y-67,435.5,152.75);
+    }
+    if(data.turret)draw(image('turret'),...data.turret);
+    if(id==='rampart')draw(image('mantlet'),data.pivot[0]-12.35,data.pivot[1]-18.2,31.2,36.4);
+    if(id==='scouter'&&!death){
+      ctx.save();ctx.translate(-49.4,-173.28);ctx.scale(reduced?1:.65+.35*Math.cos(hazardVisualTick*.047),1);
+      draw(image('radar'),-60.8,-95.76,121.6,103.36);ctx.restore();
+    }
+    ctx.restore();
+    data.legs?.forEach(([lx,ly,travel],i)=>{
+      ctx.save();ctx.translate(lx,ly+stabilizers*travel);ctx.scale(i?-1:1,1);
+      draw(loadGroundImage('shared','leg'),id==='barrage'?-25:-30,id==='barrage'?-65:-75,id==='barrage'?60:65,id==='barrage'?65:75);
+      ctx.restore();
+    });
+  }
+  ctx.restore();
+  if(unit.hp>0&&firingVisual?.unit===unit&&firingVisual.age<16)drawWeaponDischarge(firingVisual);
+  for(const bit of death?.parts??[]){
+    ctx.save();ctx.translate(bit.x,bit.y);ctx.rotate(bit.rotation);
+    if(bit.part==='radar')draw(image('radar'),-15,-12,30,24);
+    else draw(loadGroundImage('shared',bit.part),-4,-3,8,6);
+    ctx.restore();
+  }
+}

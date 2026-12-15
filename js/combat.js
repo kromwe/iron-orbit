@@ -50,15 +50,16 @@ function normalizeAimAngles() {
   for (const unit of units) if (unit.hp > 0 && !parkedAim(unit)) setAimAngle(unit, unit.angle);
 }
 
-function muzzleVector(u, angle, facing) {
+function muzzleVector(u, angle, facing, member = 0) {
+  if(typeof groundVehicle==='function'&&groundVehicle(u))return groundVehicleMuzzle(u,angle,facing,member);
   const m = mount(u, angle, facing);
   const dx = angle === 90 ? 0 : Math.cos(m.r);
   const dy = -Math.sin(m.r);
   return {x: m.x + dx * (m.len + 2), y: m.y + dy * (m.len + 2), dx, dy};
 }
 
-function launch(u, angle, power, slot, facing) {
-  const {x, y, dx, dy} = muzzleVector(u, angle, facing);
+function launch(u, angle, power, slot, facing, member=0) {
+  const {x, y, dx, dy} = muzzleVector(u, angle, facing,member);
   const speed = power * projectileTuning.speedPerPower;
   return {x, y, vx: dx * speed, vy: dy * speed, w: gun(u, slot)[4], slot, age: 0};
 }
@@ -75,7 +76,7 @@ function shotBlockedForMissionSeat() {
 function fireBlockReason(unit, slot) {
   if (paused) return 'paused';
   if (busy) return 'attack in progress';
-  if (windWarning) return 'atmospheric briefing';
+  if (windWarning || (typeof groundDeploymentPending === 'function' && groundDeploymentPending())) return 'atmospheric briefing';
   if (over) return 'battle over';
   if (orbitalAim) return 'orbital targeting';
   if (typeof equipmentInventoryOpen==='function' && (equipmentInventoryOpen() || equipmentSelected))return 'equipment inventory';
@@ -107,16 +108,17 @@ function fire(w = +$('weapon').value) {
   const [min, max] = range;
   const category = gun(u,w)[4];
   const swarm = category === missileSwarm.category;
-  const offsets = salvoOffsets(category);
+  const vehicleSalvo=swarm&&u.vehicleId==='barrage';
+  const offsets = vehicleSalvo ? Array.from({length:12},(_,i)=>missileSwarm.angleOffsets[i%6]) : salvoOffsets(category);
   const profile = weaponProfiles[gun(u, w)[0]];
   const power = Math.min(u.power, maxFiringPower(u));
   if (!u.ai) u.previousAim = {angle: u.angle, power};
   u.previousSalvo = [];
   shots = offsets.map((offset, member) => {
-    const missilePower = swarm ? clamp(power + missileSwarm.powerOffsets[member], minimumFiringPower, maxFiringPower(u)) : power;
-    const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing);
+    const missilePower = swarm ? clamp(power + missileSwarm.powerOffsets[member%missileSwarm.powerOffsets.length], minimumFiringPower, maxFiringPower(u)) : power;
+    const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing, member);
     // Queued missiles stay in shots so finish() waits for every launch and impact.
-    if (swarm && member) shot.launchDelay = member * missileSwarm.interval;
+    if (swarm && member) shot.launchDelay = Math.round(member * (vehicleSalvo ? 11.4 : missileSwarm.interval));
     shot.mechanic = arsenalMechanics[gun(u, w)[0]];
     shotVisuals.set(shot, {profile, member});
     const path = {points: [[Math.round(shot.x), Math.round(shot.y)]], impact: false};
@@ -243,12 +245,18 @@ function applyMechHitPoints(unit, damage) {
   const wasAlive = unit.hp > 0;
   unit.hp -= damage;
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
-  if (wasAlive && unit.hp <= 0) defeatedThisAttack.add(unit);
+  if (wasAlive && unit.hp <= 0){
+    defeatedThisAttack.add(unit);
+    if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
+  }
 }
 
 function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
-  const [name, damage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
+  const [name, shotDamage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
+  // Barrage's two pods distribute the legacy six-rocket damage budget across twelve launches.
+  const damage=attacker.vehicleId==='barrage'&&shot.w===missileSwarm.category?
+    Math.floor(shotDamage/2)+(shotVisuals.get(shot)?.member%2===0?shotDamage%2:0):shotDamage;
   const {x, y, w} = shot;
   const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
@@ -345,7 +353,14 @@ function step(s) {
   }
   if (s.w === missileSwarm.category && s.age === 0) {
     const visual = shotVisuals.get(s);
-    if (visual?.member) playWeaponSound(visual.profile, 'fire');
+    if (visual?.member) {
+      playWeaponSound(visual.profile, 'fire');
+      const unit=units[turn];
+      if(unit.vehicleId==='barrage'){
+        const speed=Math.hypot(s.vx,s.vy);
+        firingVisual={unit,age:0,muzzle:{x:s.x,y:s.y,dx:s.vx/speed,dy:s.vy/speed},profile:visual.profile,mechanic:s.mechanic};
+      }
+    }
   }
   if (s.burrowTicks) {
     s.x = clamp(s.x + s.vx, 0, W - 1);
@@ -437,7 +452,7 @@ function restoreEnemyOrbital(state) {
 }
 
 function enemyOrbitalAvailable(unit) {
-  return !unit.ai || (enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress' &&
+  return !unit.ai || (!unit.vehicleId && enemyOrbital.authorized && !enemyOrbital.used && mode !== 'fortress' &&
     !(typeof missionState !== 'undefined' && missionState));
 }
 
