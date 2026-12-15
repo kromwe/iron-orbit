@@ -36,6 +36,7 @@ const groundArrivalTravel = 135;
 const groundArrivalTicks = groundArrivalTravel + 38;
 let groundArrival = groundArrivalTicks;
 let groundVehicleRoster = [];
+let groundArrivalOrigins = new WeakMap();
 let groundDeaths = new WeakMap();
 let groundGunPoses = new WeakMap();
 
@@ -125,16 +126,16 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   return true;
 }
 
-function groundVehicleArrivalX(unit,progress) {
-  const direction=unit.x<units[0].x?-1:1;
+function groundVehicleArrivalOrigin(unit,roster) {
+  const direction=unit.x<roster[0].x?-1:1;
   let clearance=direction>0?(typeof missionState!=='undefined'&&missionState ?
     missionDefinition().layout.platformStart-2:W-1)-unit.x:unit.x;
-  for(const neighbor of units){
-    if((neighbor.x-unit.x)*direction<=0||(typeof missionState!=='undefined'&&missionState&&neighbor===units[1]))continue;
+  for(const neighbor of roster){
+    if((neighbor.x-unit.x)*direction<=0||(typeof missionState!=='undefined'&&missionState&&neighbor===roster[1]))continue;
     clearance=Math.min(clearance,Math.abs(neighbor.x-unit.x)-deploymentFooting(neighbor)-2);
   }
   const travel=Math.max(0,Math.min(96,clearance-deploymentFooting(unit)));
-  return unit.x+direction*travel*(1-progress);
+  return unit.x+direction*travel;
 }
 
 function groundVehicleBody(unit) {
@@ -176,8 +177,10 @@ function prepareGroundVehicles(roster, restored = false) {
   groundDeaths=new WeakMap();
   groundGunPoses=new WeakMap();
   groundVehicleRoster=roster.filter(unit=>groundVehicle(unit));
+  groundArrivalOrigins=new WeakMap();
   groundArrival=!restored&&groundVehicleRoster.length ? 0 : groundArrivalTicks;
   for(const unit of groundVehicleRoster){
+    groundArrivalOrigins.set(unit,restored?unit.x:groundVehicleArrivalOrigin(unit,roster));
     const data=groundVehicle(unit);
     const parts=[data.base,...data.extra,...data.wheels.map((_,i)=>'wheel'+i)];
     if(unit.vehicleId!=='barrage')parts.push('wreck');
@@ -263,7 +266,8 @@ function drawGroundVehicle(ctx,unit) {
   const reduced=windMotionReduced();
   const drive=reduced?1:clamp(groundArrival/groundArrivalTravel,0,1);
   const ease=drive*drive*(3-2*drive);
-  const x=drive<1?groundVehicleArrivalX(unit,ease):unit.x;
+  const origin=groundArrivalOrigins.get(unit)??unit.x;
+  const x=unit.x+(origin-unit.x)*(1-ease);
   let y=ground(x), slope=0;
   if(drive<1){
     const foot=data.width*data.scale*.50;
@@ -306,7 +310,7 @@ function drawGroundVehicle(ctx,unit) {
     const factor=data.wheelScale||1;
     data.wheels.forEach(([wx,wy,r],i)=>{
       ctx.save();ctx.translate(wx*factor,wy*factor);
-      ctx.rotate(-facing*offset*ease/(r*factor*size*scale));
+      ctx.rotate(facing*(x-origin)/(r*factor*size*scale));
       draw(image('wheel'+i),-r*factor,-r*factor,2*r*factor,2*r*factor);ctx.restore();
     });
     ctx.restore();
