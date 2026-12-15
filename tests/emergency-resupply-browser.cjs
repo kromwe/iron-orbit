@@ -891,6 +891,46 @@ async function exerciseCombinedCampaign(page) {
   await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length>=2);
 }
 
+async function exerciseStalkerManeuvers(page,modeName) {
+  for(const [index,{maneuver,roll,shift,altitude}] of [
+    {maneuver:'vertical-hover',roll:.2,shift:0,altitude:93},
+    {maneuver:'lateral-land',roll:.6,shift:108,altitude:0},
+    {maneuver:'lateral-hover',roll:.9,shift:108,altitude:93}
+  ].entries()){
+    const width=index===1?1112:1280,height=index===1?834:800;
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>turn===0&&!busy&&!windWarning&&!groundDeploymentPending());
+    await page.evaluate(roll=>{
+      terrain.fill(410);terrainRevision++;
+      combatRound=2;
+      const enemy=units.find(isStalker);
+      enemy.x=730;enemy.ammo.fill(0,1);
+      delete enemy.stalkerAltitude;delete enemy.stalkerNextJump;
+      units.filter(unit=>unit.ai&&unit!==enemy).forEach((unit,i)=>{unit.x=923+i*96;unit.ammo.fill(0,1);});
+      units[0].hp=units[0].max;units[0].x=65;
+      setAimAngle(units[0],8);units[0].power=5;sync(0);
+      window.originalStalkerTurn??=beginStalkerTurn;
+      beginStalkerTurn=unit=>window.originalStalkerTurn(unit,()=>roll);
+    },roll);
+    try{
+      await page.locator('#fire').click();
+      await page.waitForFunction(maneuver=>stalkerMotion?.jump?.maneuver===maneuver,maneuver);
+      await page.waitForFunction(()=>units.find(isStalker).stalkerAltitude>=85);
+      if(modeName==='stalker-test')await page.screenshot({path:path.join(output,'stalker-'+maneuver+'-'+width+'.png')});
+      await page.waitForFunction(()=>turn===0&&!busy,{},{timeout:45000});
+      const pose=await page.evaluate(()=>{
+        const unit=units.find(isStalker),body=collisionBodies().find(body=>body.unit===unit);
+        const muzzle=stalkerMuzzle(unit,unit.angle,aimFacing(unit,unit.angle));
+        return [Math.abs(unit.x-730),unit.stalkerAltitude||0,body.x===unit.x&&
+          body.y===stalkerBase(unit)&&muzzle.y<body.y,unit.stalkerNextJump];
+      });
+      assert.deepEqual(pose,[shift,altitude,true,5]);
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(()=>Math.abs(units.find(isStalker).x-730)),shift);
+    }finally{await page.evaluate(()=>{beginStalkerTurn=window.originalStalkerTurn;});}
+  }
+}
+
 async function exerciseStalker(page) {
   await page.locator('#newSetup').click();
   const option=page.locator('[data-command-mode="stalker-test"]');
@@ -905,19 +945,7 @@ async function exerciseStalker(page) {
     units[0].max===units[1].max,stalkerLayers.every(key=>stalkerImages.get(key).naturalWidth)
   ]),[false,4,'stalker',true,true]);
 
-  for(const [index,size] of [{width:1280,height:800},{width:1112,height:834}].entries()){
-    await page.setViewportSize(size);
-    await page.evaluate(()=>{
-      // Keep the live firing sequence reproducible with the standard weapon.
-      units[1].ammo.fill(0,1);
-      units[0].hp=units[0].max;
-      setAimAngle(units[0],8);units[0].power=5;sync(0);
-    });
-    await page.locator('#fire').click();
-    await page.waitForFunction(phase=>stalkerMotion?.phase===phase,index?'jump':'walk');
-    await page.screenshot({path:path.join(output,'stalker-movement-'+size.width+'x'+size.height+'.png')});
-    await page.waitForFunction(()=>turn===0&&!busy);
-  }
+  await exerciseStalkerManeuvers(page,'stalker-test');
   const airborne=await page.evaluate(()=>{
     const enemy=units[1], old=enemy.stalkerAltitude;
     return old===stalkerHoverHeight&&saveCheckpoint()&&restore()&&units[1].stalkerAltitude===old&&
@@ -939,7 +967,7 @@ async function exerciseStalker(page) {
       recovery:scavengerQueue.some(item=>item.route.some(stop=>stop.wreck===1)),
       resultPending:over&&battlePresentationActive()};
   });
-  assert.deepEqual(struck,{falling:31,defeated:true,recovery:true,resultPending:true});
+  assert.deepEqual(struck,{falling:93,defeated:true,recovery:true,resultPending:true});
   await page.locator('#result').waitFor({timeout:60000});
   await page.screenshot({path:path.join(output,'stalker-wreck.png')});
   await page.locator('#resultMenu').click();
@@ -962,6 +990,7 @@ async function exerciseStalker(page) {
     }finally{Math.random=random;}
   });
   assert.deepEqual(production,{campaignPhantom:true,campaignEnemies:['stalker'],arcadeEnemies:['stalker'],profile:'standard'});
+  await exerciseStalkerManeuvers(page,'arcade');
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
   await page.setViewportSize({width:1280,height:800});
 }
