@@ -700,7 +700,7 @@ async function exerciseStandardArcade(page) {
     const random=Math.random;Math.random=()=>.12;
     try{
       round=3;
-      arcade.recent=[];
+      arcade.recent=campaignBiomes.filter(name=>name!=='Highlands').slice(0,3);
       advanceArcade();
     }finally{Math.random=random;}
     const roster=units.slice(1);
