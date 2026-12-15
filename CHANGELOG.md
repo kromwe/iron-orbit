@@ -1,3 +1,8 @@
+## v2.16.4.1 · BUILD 0115
+
+- Arcade ground vehicles occupy extra enemy slots. Campaign and Arcade retain all of their original mechs.
+- Aircraft support can arrive from round two with a 35% chance per eligible round. Arcade and Campaign weight eligible aircraft toward the Viper, which joins the Talon at the first Campaign air-support tier. Atmospheric eligibility and the three-to-five-round cooldown still apply.
+
 ## v2.16.4 · BUILD 0114
 
 - Campaign adds reconnaissance vehicles, tanks, missile vehicles and artillery alongside the existing mech formations.

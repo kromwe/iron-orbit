@@ -513,7 +513,7 @@ async function exerciseGroundVehicles(page) {
       return units.map(unit=>unit.vehicleId??null);
     }finally{Math.random=random;}
   });
-  assert.equal(formation.length,4);
+  assert.equal(formation.length,5);
   assert.equal(formation.filter(Boolean).length,1);
   assert.equal(formation[0],null);
 }
@@ -688,26 +688,69 @@ async function exerciseCombatAircraft(page) {
     if(await confirm.isVisible())await confirm.click();
     await page.locator('#commandHome').waitFor();
   }
-  const mixed=await page.evaluate(()=>{
+}
+
+async function exerciseStandardArcade(page) {
+  await page.evaluate(()=>setMenuCombatProfile(false));
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="arcade"]').click();
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>mode==='arcade'&&round===1&&battleProfile==='standard');
+  const deployment=await page.evaluate(()=>{
     const random=Math.random;Math.random=()=>.12;
     try{
-      arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:[],wins:3,fortresses:0,enemies:4};
-      round=4;
-      deploy(true,'arcade');
-      biome='Highlands';
-      combatRound=3;turn=1;windWarning=0;
-      return {ground:units.some(unit=>unit.vehicleId),mech:units.slice(1).some(unit=>!unit.vehicleId),air:beginAircraftTurn(()=>.12)};
+      round=3;
+      arcade.recent=campaignBiomes.filter(name=>name!=='Highlands').slice(0,3);
+      advanceArcade();
     }finally{Math.random=random;}
+    const roster=units.slice(1);
+    return {
+      scan:!!windWarning&&groundDeploymentPending(),
+      mechs:roster.filter(unit=>!unit.vehicleId).length,
+      vehicles:roster.filter(unit=>unit.vehicleId).length,
+      spaced:units.every((unit,index)=>!index||unit.x-units[index-1].x>=
+        deploymentFooting(unit)+deploymentFooting(units[index-1])),
+      dev:localStorage.getItem(developmentPreferenceKey)
+    };
   });
-  assert.deepEqual(mixed,{ground:true,mech:true,air:true});
+  assert.deepEqual(deployment,{scan:true,mechs:3,vehicles:1,spaced:true,dev:'off'});
+  await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
+  const sent=await page.evaluate(()=>{
+    const drawVehicle=drawGroundVehicle, drawAircraft=drawAircraftBody;
+    window.standardCombinedFrames={ground:0,air:0};
+    drawGroundVehicle=(ctx,unit)=>{
+      drawVehicle(ctx,unit);
+      if(battleProfile==='standard'&&loadGroundImage(unit.vehicleId,groundVehicle(unit).base).naturalWidth)
+        window.standardCombinedFrames.ground++;
+    };
+    drawAircraftBody=(id,...args)=>{
+      drawAircraft(id,...args);
+      if(battleProfile==='standard'&&combatAircraftImage(id+'-body').naturalWidth)
+        window.standardCombinedFrames.air++;
+    };
+    turn=1;combatRound=2;
+    return beginAircraftTurn(()=>.30);
+  });
+  assert.equal(sent,true);
+  await page.waitForFunction(()=>standardCombinedFrames.ground>0&&standardCombinedFrames.air>0);
+  await page.waitForFunction(()=>!aircraftAction&&!busy&&turn===0);
+  const loaded=await page.evaluate(()=>{
+    const active=aircraftSupport.active?.aircraftId;
+    const saved=saveCheckpoint(),restored=restore();
+    return saved&&restored&&battleProfile==='standard'&&mode==='arcade'&&
+      units.length===5&&units[4].vehicleId&&aircraftSupport.active?.aircraftId===active&&combatRound>=2;
+  });
+  assert.equal(loaded,true);
+  await page.screenshot({path:path.join(output,'standard-arcade-combined-arms.png')});
 }
 
 async function exerciseCombinedCampaign(page) {
-  await page.evaluate(()=>leaveMatch());
+  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="campaign"]').click();
   await page.locator('#new').click();
   await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
+  assert.equal(await page.evaluate(()=>battleProfile),'standard');
   assert.deepEqual(await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech')),['mech','scouter']);
   const arrivalStart=await page.evaluate(()=>groundArrival);
   await page.waitForFunction(start=>groundArrival>start&&groundDeploymentPending()&&!!windWarning,arrivalStart);
@@ -732,16 +775,16 @@ async function exerciseCombinedCampaign(page) {
       const predictedMechCount=fortress?0:Math.min(5,2+Math.floor(chapter/2)+(campaign.choices[chapter-1]==='strike'?1:0))-1;
       return {ground,mechCount,predictedMechCount,fortress,pending,scan};
     };
-    const dispatch=(accept)=>{
+    const dispatch=(accept,selection=.99)=>{
       terrain.fill(408);terrainRevision++;
-      turn=1;combatRound=Math.max(3,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalTicks;
-      let call=0;
-      const sent=beginAircraftTurn(()=>call++===0?(accept ? .1 : .20):.99);
+      turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalTicks;
+      const rolls=[accept ? .30 : .35,selection];
+      const sent=beginAircraftTurn(()=>rolls.shift()??.99);
       return sent?aircraftSupport.active.aircraftId:null;
     };
     const early=next(3), noTalon=dispatch(false), talon=dispatch(true);
-    const middle=next(5), viper=dispatch(true);
-    const artillery=next(6), wraith=dispatch(true);
+    const middle=next(5), viper=dispatch(true,.1);
+    const artillery=next(6), wraith=dispatch(true,.95);
     campaign.route[5]='Lunar frontier';round=5;advanceCampaign();
     const airless=[biome,dispatch(true)];
     const late=next(8), harbinger=dispatch(true);
@@ -815,7 +858,7 @@ async function exerciseRandomizedDeployment(page) {
   assert.equal(result.liveOnlyLegacy,true);
   assert.equal(result.campaignLayout[0],65);
   assert.ok(result.campaignLayout.slice(1).every(x=>x-65>=result.width*.3));
-  assert.equal(result.formation.length,4);
+  assert.ok([4,5].includes(result.formation.length));
   assert.equal(result.formation[0],65);
   assert.ok(result.formation.slice(1).every(x=>x-65>=result.width*.3));
   await page.screenshot({path:path.join(output,'arcade-randomized-deployment.png')});
@@ -1110,8 +1153,9 @@ async function exerciseOfflineVoice(page, size) {
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
+        await exerciseStandardArcade(page);
         await exerciseCombinedCampaign(page);
-        console.log('Combined arms: all eight DEV picks, projectile attacks, air-only checkpoint and final Viper recovery passed.');
+        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed.');
         await page.close();
         break;
       }

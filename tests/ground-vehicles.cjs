@@ -124,14 +124,31 @@ for(const id of groundVehicleIds){
   assert.equal(groundDeploymentPending(),false);
   assert.equal(groundDeaths.get(unit),undefined,'restored wreck does not replay destruction');
 }
-units=pilots(3);
-assert.equal(setupGroundOpponents('arcade',1,units,undefined,()=>0),false);
-assert.equal(setupGroundOpponents('campaign',4,units,undefined,()=>0),false);
-assert.equal(setupGroundOpponents('arcade',4,units,undefined,()=>.2),true);
-assert.equal(units.filter(unit=>unit.vehicleId).length,1);
-assert.equal(units.length,4);
-assert.equal(combatHostile(units[1],units[2]),false);
-assert.ok(['random','compact','graded'].includes(placeStandardDeployment(()=>.2)));
+battleProfile='standard';
+for(let mechCount=1;mechCount<=4;mechCount++){
+  for(const [index,id] of groundVehicleIds.entries()){
+    units=pilots(mechCount);
+    const original=units.slice();
+    const rolls=[.49,(index+.5)/groundVehicleIds.length];
+    assert.equal(setupGroundOpponents('arcade',1,units,undefined,()=>0),false);
+    assert.equal(setupGroundOpponents('campaign',4,units,undefined,()=>0),false);
+    assert.equal(setupGroundOpponents('arcade',4,units,undefined,()=>.5),false);
+    assert.equal(setupGroundOpponents('arcade',4,units,undefined,()=>rolls.shift()),true);
+    assert.equal(units.length,mechCount+2);
+    for(const [seat,pilot] of original.entries()){
+      assert.equal(units[seat],pilot);
+      assert.equal(pilot.vehicleId,undefined);
+    }
+    assert.equal(units.at(-1).vehicleId,id);
+    assert.equal(units.at(-1).hp,groundVehicleArmour(groundVehicles[id],'standard'));
+    assert.equal(combatHostile(units[1],units.at(-1)),false);
+    placeStandardDeployment(()=>.2);
+    for(let seat=1;seat<units.length;seat++){
+      const [left,right]=units.slice(seat-1,seat+1);
+      assert.ok(right.x-left.x>=deploymentFooting(left)+deploymentFooting(right));
+    }
+  }
+}
 reduced=true;
 prepareGroundVehicles(units);
 tickGroundVehicles();
