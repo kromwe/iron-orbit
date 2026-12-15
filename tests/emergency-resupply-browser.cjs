@@ -351,15 +351,18 @@ async function exerciseAmmoUpgrade(page,size) {
 
 
 async function exerciseGroundVehicles(page) {
-  await page.evaluate(()=>{
-    setMenuCombatProfile(true);
-    showCommandScreen('commandSettings','devMode');
-    $('devMode').checked=true;
-    $('devMode').dispatchEvent(new Event('change'));
-  });
+  await page.evaluate(()=>leaveMatch());
+  await page.locator('#settingsSetup').click();
+  if (!(await page.locator('#devMode').isChecked())) await page.locator('#devMode').click();
   assert.ok(await page.locator('#groundVehicleSelect').isVisible());
+  await page.locator('#groundVehicleSelect').selectOption('scouter');
+  await page.keyboard.press('Escape');
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="ground-test"]').click();
+  await page.locator('#new').click();
   for(const id of ['scouter','rampart','barrage','thunderbolt']){
-    await page.evaluate(id=>{
+    if(id==='scouter') await page.waitForFunction(()=>inMatch&&units[1]?.vehicleId==='scouter');
+    else await page.evaluate(id=>{
       $('groundVehicleSelect').value=id;
       $('map').value='Highlands';
       deploy(false,'ground-test');

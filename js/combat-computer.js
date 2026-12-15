@@ -41,7 +41,9 @@ const combatComputer=(()=>{
     const {manifest,buffer}=library;
     const samples=buffer.getChannelData(0), rate=buffer.sampleRate;
     const pending=new Set(pendingKristinPhrases.map(combatVoiceKey));
-    const sentences=pending.has(combatVoiceKey(text))?[text]:text.match(/[^.!?]+[.!?]?/g);
+    const key=combatVoiceKey(text);
+    // Some announcements are recorded as a single clip across sentence boundaries.
+    const sentences=manifest.clips[key]||pending.has(key)?[text]:text.match(/[^.!?]+[.!?]?/g);
     const sequence=sentences?.flatMap(sentence=>{
       const parts=combatVoiceSequence(sentence);
       // Missing production fragments must never interrupt a recorded sentence or use a substitute voice.
