@@ -12,6 +12,7 @@ const combatAircraft = Object.freeze({
     rotor:[365,43],weapon:[99,371],crash:[123,69,.20,1],profile:'Thunder Missile'}
 });
 const combatAircraftIds = Object.keys(combatAircraft);
+const aircraftSupportWeights = Object.freeze({viper:50,talon:25,wraith:15,harbinger:10});
 const aircraftSupportRules = Object.freeze({firstRound:2,chance:.35,minimumCooldown:3,maximumCooldown:5});
 const aircraftCrashLimit = 4;
 let aircraftSupport = {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
@@ -211,6 +212,17 @@ function aircraftOnlyOpposition() {
   return activeAircraftThreat()&&!units.some(unit=>unit.ai&&unit.hp>0);
 }
 
+function selectAircraftSupport(pool, factionId, random) {
+  const eligible=Object.entries(aircraftSupportWeights).filter(([id])=>
+    pool.includes(id)&&phase3Forces.canField(factionId,id));
+  if(!eligible.length)return null;
+  let ticket=random()*eligible.reduce((total,[,weight])=>total+weight,0);
+  for(const [id,weight] of eligible){
+    ticket-=weight;
+    if(ticket<0)return id;
+  }
+}
+
 function beginAircraftTurn(random=Math.random, standalone=false) {
   if (aircraftAction || mode==='ground-test' || !hasAtmosphericWind(biome) ||
       aircraftSupport.checkedRound===combatRound) return false;
@@ -221,11 +233,12 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
     if(!units.some(pilot=>pilot.ai&&pilot.hp>0))return false;
     const pool=mode==='campaign'&&campaign?campaignCombinedArms(round,campaign.length,isFortressBattle()).aircraft:combatAircraftIds;
     if(test ? combatRound!==1 : !pool.length||combatRound<aircraftSupport.nextRound||random()>=aircraftSupportRules.chance) return false;
-    const selected=$('aircraftSelect').value;
-    const id=test&&Object.hasOwn(combatAircraft,selected) ? selected :
-      pool[Math.floor(random()*pool.length)];
     const factionId=units[turn]?.factionId ?? 'crimson-dominion';
-    if(!phase3Forces.canField(factionId,id))return false;
+    const selected=test ? $('aircraftSelect').value : null;
+    const weighted=mode==='campaign'||mode==='arcade';
+    const id=weighted ? selectAircraftSupport(pool,factionId,random) :
+      Object.hasOwn(combatAircraft,selected) ? selected : pool[Math.floor(random()*pool.length)];
+    if(!id||!phase3Forces.canField(factionId,id))return false;
     unit=spawnCombatAircraft(id,battleProfile,W,factionId);
     preloadCombatAircraft(id);
   }

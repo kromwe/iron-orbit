@@ -7,7 +7,7 @@ function campaignFortressChapter(length=8) {
 
 function campaignCombinedArms(chapter,length=8,fortress=false) {
   const late=Math.min(8,length-1);
-  const aircraft=chapter<3?[]:chapter<5?['talon']:chapter<6?['talon','viper']:
+  const aircraft=chapter<3?[]:chapter<6?['talon','viper']:
     chapter<late?['talon','viper','wraith']:['talon','viper','wraith','harbinger'];
   const vehicles=fortress?['rampart']:chapter>=late?['thunderbolt','barrage']:
     chapter>=6?['thunderbolt']:chapter>=5?['barrage']:chapter>=3?['rampart']:['scouter'];

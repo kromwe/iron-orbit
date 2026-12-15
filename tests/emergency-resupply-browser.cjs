@@ -775,16 +775,16 @@ async function exerciseCombinedCampaign(page) {
       const predictedMechCount=fortress?0:Math.min(5,2+Math.floor(chapter/2)+(campaign.choices[chapter-1]==='strike'?1:0))-1;
       return {ground,mechCount,predictedMechCount,fortress,pending,scan};
     };
-    const dispatch=(accept)=>{
+    const dispatch=(accept,selection=.99)=>{
       terrain.fill(408);terrainRevision++;
       turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalTicks;
-      let call=0;
-      const sent=beginAircraftTurn(()=>call++===0?(accept ? .30 : .35):.99);
+      const rolls=[accept ? .30 : .35,selection];
+      const sent=beginAircraftTurn(()=>rolls.shift()??.99);
       return sent?aircraftSupport.active.aircraftId:null;
     };
     const early=next(3), noTalon=dispatch(false), talon=dispatch(true);
-    const middle=next(5), viper=dispatch(true);
-    const artillery=next(6), wraith=dispatch(true);
+    const middle=next(5), viper=dispatch(true,.1);
+    const artillery=next(6), wraith=dispatch(true,.95);
     campaign.route[5]='Lunar frontier';round=5;advanceCampaign();
     const airless=[biome,dispatch(true)];
     const late=next(8), harbinger=dispatch(true);

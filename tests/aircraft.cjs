@@ -263,8 +263,19 @@ for (let fixture=1;fixture<=32;fixture++){
   }
 }
 assert.deepEqual(unsafe,[],'all four aircraft have safe routes through the first three turns over 32 seeded deployments');
+const crimson='crimson-dominion';
+for(const [roll,id] of [[0,'viper'],[.4999,'viper'],[.5,'talon'],[.7499,'talon'],
+  [.75,'wraith'],[.8999,'wraith'],[.9,'harbinger'],[.999,'harbinger']]){
+  assert.equal(selectAircraftSupport(combatAircraftIds,crimson,()=>roll),id);
+}
+const openingAir=campaignCombinedArms(3,8).aircraft;
+assert.equal(selectAircraftSupport(openingAir,crimson,()=>.66),'viper');
+assert.equal(selectAircraftSupport(openingAir,crimson,()=>.67),'talon');
+assert.equal(selectAircraftSupport(['wraith'],crimson,()=>.9),'wraith');
+assert.equal(selectAircraftSupport(combatAircraftIds,'missing-faction',()=>{throw Error('no eligible aircraft');}),null);
+assert.equal(selectAircraftSupport([],crimson,()=>{throw Error('no eligible aircraft');}),null);
 assert.deepEqual(campaignCombinedArms(1,8).vehicles,['scouter']);
-assert.deepEqual(campaignCombinedArms(3,8),{vehicles:['rampart'],aircraft:['talon']});
+assert.deepEqual(campaignCombinedArms(3,8),{vehicles:['rampart'],aircraft:['talon','viper']});
 assert.deepEqual(campaignCombinedArms(5,8),{vehicles:['barrage'],aircraft:['talon','viper']});
 assert.deepEqual(campaignCombinedArms(6,8),{vehicles:['thunderbolt'],aircraft:['talon','viper','wraith']});
 assert.deepEqual(campaignCombinedArms(7,8,true),{vehicles:['rampart'],aircraft:['talon','viper','wraith','harbinger']});
@@ -272,6 +283,16 @@ assert.deepEqual(campaignCombinedArms(8,8).vehicles,['thunderbolt','barrage']);
 for(let length=8;length<=12;length++)assert.ok(campaignFortressChapter(length)<length);
 console.log('Aircraft cruising, reachable height, bounded sorties, Viper directions, evasion, pause, collisions, wrecks and checkpoints passed.');
 `);
+
+const factionFixture=vm.createContext({
+  assert,phase3Forces:{canField:(faction,id)=>faction==='restricted'&&['talon','wraith'].includes(id)}
+});
+vm.runInContext(readFileSync(join(__dirname,'../js/aircraft.js'),'utf8'),factionFixture);
+vm.runInContext(`
+  assert.equal(selectAircraftSupport(combatAircraftIds,'restricted',()=>.6249),'talon');
+  assert.equal(selectAircraftSupport(combatAircraftIds,'restricted',()=>.625),'wraith');
+  assert.equal(selectAircraftSupport(['viper'],'restricted',()=>{throw Error('aircraft unavailable');}),null);
+`,factionFixture);
 
 const ui=readFileSync(join(__dirname,'../js/ui.js'),'utf8');
 const combatFinish=ui.slice(ui.indexOf('function finish('),ui.indexOf('\nfunction showMatch('));
