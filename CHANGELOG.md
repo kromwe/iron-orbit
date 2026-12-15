@@ -1,3 +1,8 @@
+## v2.16.4.3 · BUILD 0117
+
+- Vehicles deploy in gaps between enemy mechs. Procedural formations prefer level ground and clear approaches while preserving turn order and the original unit counts.
+- Ground support favors unused eligible vehicle types. A repeat has a 10% chance while unused types remain, and additional repeats are allowed after the pool is exhausted.
+
 ## v2.16.4.2 · BUILD 0116
 
 - Campaign and Arcade add randomized ground vehicles alongside the original mech roster, with up to four escorts in late battles and Fortress Assault.
