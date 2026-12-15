@@ -614,6 +614,8 @@ async function exerciseCombatAircraft(page) {
     await page.locator('#new').click();
     await page.waitForFunction(()=>inMatch&&mode==='aircraft-test'&&!windWarning);
     const before=await page.evaluate(()=>{
+      // This pass verifies unobstructed air artillery. The seeded regression covers both blocked ridges.
+      terrain.fill(408); terrainRevision++;
       setAimAngle(units[0],35);units[0].power=27;sync(0);
       return units[0].hp;
     });
@@ -658,22 +660,30 @@ async function exerciseCombatAircraft(page) {
     }
     if(id==='viper'){
       await exerciseViperRotors(page);
+      await page.evaluate(()=>{units[1].hp=0;finish();});
+      await page.waitForFunction(()=>aircraftSupport.active?.legs===4&&turn===0&&!busy&&!over);
       const save=await page.evaluate(()=>{
         const valid=saveCheckpoint(), loaded=restore();
-        return {valid,loaded,id:aircraftSupport.active.aircraftId,turn,legs:aircraftSupport.active.legs};
+        return {valid,loaded,id:aircraftSupport.active.aircraftId,turn,legs:aircraftSupport.active.legs,ground:units[1].hp};
       });
-      assert.deepEqual(save,{valid:true,loaded:true,id:'viper',turn:0,legs:3});
-      await page.evaluate(()=>{
-        // A resolved Rail Mortar contact on the real Viper hit polygon.
+      assert.deepEqual(save,{valid:true,loaded:true,id:'viper',turn:0,legs:4,ground:0});
+      const destruction=await page.evaluate(()=>{
         const plane=aircraftSupport.active;
         const hit=traceProjectile({x:plane.x+80,y:plane.y,age:10},plane.x-80,plane.y,units[0],collisionBodies());
         impact({...hit,w:0,slot:0},hit.unit);
+        finish();
+        return {over,recovering:battleEnding?.recovering,queued:scavengerQueue.length};
       });
-      await page.waitForFunction(()=>!aircraftSupport.active&&aircraftSupport.wrecks[0]?.ticks>=combatAircraft.viper.crash[0]);
-      await page.screenshot({path:path.join(output,'aircraft-viper-wreck.png')});
+      assert.deepEqual(destruction,{over:true,recovering:true,queued:0});
+      await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.some(stop=>stop.airWreck?.aircraftId==='viper')));
+      assert.equal(await page.locator('#result').isVisible(),false);
+      await page.screenshot({path:path.join(output,'aircraft-viper-wreck-recovery.png')});
+      await page.locator('#result').waitFor();
+      await page.locator('#resultMenu').click();
+    }else{
+      await page.locator('#menuBack').click();
+      await page.locator('#pauseMain').click();
     }
-    await page.locator('#menuBack').click();
-    await page.locator('#pauseMain').click();
     const confirm=page.locator('#confirmAccept');
     if(await confirm.isVisible())await confirm.click();
     await page.locator('#commandHome').waitFor();
@@ -1015,7 +1025,7 @@ async function exerciseOfflineVoice(page, size) {
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
-        console.log('Combined arms: all eight DEV picks, distant first-pass attacks and translucent briefing checks passed.');
+        console.log('Combined arms: all eight DEV picks, projectile attacks, air-only checkpoint and final Viper recovery passed.');
         await page.close();
         break;
       }

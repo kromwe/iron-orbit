@@ -20,19 +20,20 @@ const sync=()=>{};
 const preloadCombatAircraft=()=>{};
 const playWeaponSound=()=>{};
 const recordMechHit=()=>{};
-const finish=()=>{finishCalls++;};
+let finish=()=>{finishCalls++;};
 const takeAITurn=finish;
-const make=(x,ai=false)=>({x,ai,hp:110,max:110,angle:ai?135:35,t:0,credits:0});
+const isEmergencyResupplyBattle=()=>true;
+const make=(x,ai=false)=>({x,ai,hp:110,max:110,angle:ai?135:35,t:0,credits:0,ammo:[999,0,0,0,0]});
 const runAction=()=>{for(let i=0;aircraftAction&&i<420;i++)tickAircraftAction();assert.equal(aircraftAction,null);};
 for(const id of combatAircraftIds){
-  selected=id;resetAircraftSupport();units=[make(110),make(880,true)];combatRound=1;finishCalls=0;
+  selected=id;resetAircraftSupport();scavengerQueue.length=0;units=[make(110),make(880,true)];combatRound=1;finishCalls=0;
   const spec=combatAircraft[id];
   assert.equal(beginAircraftTurn(()=>.4),true);
   assert.equal(aircraftSupport.active.aircraftId,id);
   assert.ok(aircraftAction.to>W-135,'entry stops near the edge');
   units[1].factionId='crimson-dominion';
-  assert.ok(aircraftAction.to-units[0].x>850 && aircraftAction.target===units[0],
-    'select the distant hostile over the nearby ally on the entry turn');
+  assert.ok(aircraftAction.to-units[0].x>850,'the first pass covers a distant hostile');
+  assert.equal(aircraftTeamHostile(aircraftSupport.active,units[1]),false);
   assert.equal(aircraftSupport.active.hp,spec.health);
   const fixed=aircraftSupport.active.x;
   paused=true;tickAircraftAction();
@@ -57,7 +58,7 @@ for(const id of combatAircraftIds){
 
   if(id==='viper'){
     const pilot=units[0], hover={...aircraftSupport.active,x:W/2};
-    const [left,right]=[.28,.72].map(input=>nextAircraftAction(hover,spec,[pilot],()=>input).to);
+    const [left,right]=[.28,.72].map(input=>nextAircraftAction(hover,spec,()=>input).to);
     assert.ok(left<hover.x&&right>hover.x,'Viper can move in either direction');
     for(combatRound=2;combatRound<=9;combatRound++){
       assert.ok(beginAircraftTurn(()=>.20));
@@ -70,9 +71,6 @@ for(const id of combatAircraftIds){
     for(combatRound=2;aircraftSupport.active&&combatRound<=12;combatRound++){
       const current=aircraftSupport.active;
       const from=current.x;
-      const farTarget=nextAircraftAction(current,spec,[make(140)],()=>.5);
-      const nearTarget=nextAircraftAction(current,spec,[make(830)],()=>.5);
-      assert.equal(farTarget.to,nearTarget.to,'target coordinates do not choose the aircraft waypoint');
       assert.ok(beginAircraftTurn(()=>.50));
       const {to,duration,departing}=aircraftAction;
       assert.ok((from-Math.max(spec.width*.5+7,to))<=spec.stride[1]+1);
@@ -91,9 +89,21 @@ for(const id of combatAircraftIds){
   assert.equal(aircraftSupport.active,null);
   assert.equal(aircraftCollisionBody(),null);
   assert.equal(aircraftSupport.wrecks.length,1);
+  assert.equal(scavengerQueue.length,0,'crashing aircraft are not available to the Scavenger');
   while(aircraftSupport.wrecks[0].ticks<spec.crash[0])tickAircraftWrecks();
   const wreck=aircraftSupport.wrecks[0];
   assert.ok(wreck.x>=0&&wreck.x<W);
+  assert.equal(scavengerQueue.length,1);
+  const stop=scavengerQueue[0].route[0];
+  assert.deepEqual(stop.airWreck,{id:wreck.id,aircraftId:id,x:wreck.x});
+  assert.equal(wreck.salvagePilot,undefined);
+  tickAircraftWrecks();
+  assert.equal(scavengerQueue.length,1);
+  const smaller=planScavengerRecovery(units[0],wreck,()=>.7);
+  assert.equal(smaller.rounds,1);
+  restoreScavengerQueue({scavengers:JSON.parse(JSON.stringify([scavengerQueue[0],scavengerQueue[0]]))});
+  assert.equal(scavengerQueue.length,1,'checkpoint restores each air wreck only once');
+  assert.equal(scavengerWreck(scavengerQueue[0].route[0]).x,wreck.x);
   assert.ok(validAircraftSupport(JSON.parse(JSON.stringify(aircraftSupport)),biome,battleProfile,combatRound));
 }
 terrain=Array.from({length:W},(_,x)=>435-233*Math.max(0,1-Math.abs(x-560)/165));
@@ -172,6 +182,31 @@ const nextHit=traceProjectile({x:evasive.x+110,y:evasive.y,age:10},evasive.x-110
 assert.equal(nextHit.unit,evasive,'another projectile can still hit the moved hull');
 assert.ok(damageCombatAircraft(units[0],evasive.x+15,evasive.y,10,false,25,.5)>0,'a nearby explosion still damages an evading aircraft');
 
+// Real low trajectories stop on the first ridge, even when a target lies directly behind it.
+gravity=.23;wind=0;
+units=[make(820),make(900,true)];
+const gunship=spawnCombatAircraft('viper',battleProfile,W);
+Object.assign(gunship,{x:185,y:150,legs:1,facing:1});
+aircraftSupport.active=gunship;
+for(const height of [165,225]){
+  terrain=Array.from({length:W},(_,x)=>x>=420&&x<=510?height:408);
+  const low={x:220,y:215,vx:16,vy:0,age:0,aircraft:gunship};
+  while(step(low)){}
+  assert.ok(low.x>=419&&low.x<511);
+  assert.equal(units[0].hp,110);
+  const clear=aircraftAttackSolution(gunship);
+  assert.ok(clear,'the planner can choose a higher route over the ridge');
+  while(step(clear)){}
+  assert.equal(units[0].hp,102);
+  units[0].hp=110;
+}
+for(const vehicleId of groundVehicleIds){
+  const wreck={...make(420,true),hp:0,vehicleId};
+  units=[make(100),wreck];
+  const stop=planScavengerRecovery(units[0],wreck,()=>.6);
+  assert.equal(scavengerWreck(stop).x,420);
+  assert.equal(stop.rounds,1);
+}
 const unsafe=[];
 mode='aircraft-test';reduced=true;wind=0;gravity=biomeGravity('Highlands');
 for (let fixture=1;fixture<=32;fixture++){
@@ -190,4 +225,70 @@ for (let fixture=1;fixture<=32;fixture++){
 }
 assert.deepEqual(unsafe,[],'all four aircraft have safe routes through the first three turns over 32 seeded deployments');
 console.log('Aircraft cruising, reachable height, bounded sorties, Viper directions, evasion, pause, collisions, wrecks and checkpoints passed.');
+`);
+
+const ui=readFileSync(join(__dirname,'../js/ui.js'),'utf8');
+const combatFinish=ui.slice(ui.indexOf('function finish('),ui.indexOf('\nfunction showMatch('));
+run(`
+finish=(${combatFinish});
+let shots=[],windWarning=0,battleEnding=null,missionState=null;
+let scheduled=0;
+const isFortressBattle=()=>Boolean(missionState);
+const missionOutcome=()=>missionState?.outcome;
+const settleFortressAttack=()=>{};
+const startFortressVictory=()=>{};
+const recordArcadeOutcome=()=>{};
+const cancelEmergencyResupplyForBattleEnd=()=>{};
+const recoveryReportsPending=()=>false;
+const flushSystemsWarning=()=>{};
+const cinematicDefeatedMechs=()=>[];
+const resetAtmosphere=()=>{};
+const schedule=()=>{scheduled++;};
+const initializeTurn=()=>{};
+const completeWindRound=()=>{};
+const advanceEmergencyResupplyRound=()=>{};
+const $status={textContent:''};
+const reset=()=>{
+  mode='local';biome='Highlands';terrain=Array(W).fill(408);gravity=.23;wind=0;
+  units=[make(110),make(820,true)];turn=0;combatRound=3;over=false;busy=false;reduced=true;
+  battleEnding=null;missionState=null;resetAircraftSupport();scavengerQueue.length=0;
+};
+reset();
+units[1].vehicleId='scouter';
+finish();
+assert.equal(over,false);
+assert.equal(turn,1,'a surviving ground vehicle receives an ordinary turn');
+reset();
+units[1].hp=0;
+assert.equal(beginAircraftTurn(()=>0),false,'no new support once ground forces are gone');
+aircraftSupport.active=spawnCombatAircraft('talon',battleProfile,W);
+Object.assign(aircraftSupport.active,{x:105,y:150,legs:3});
+finish();
+assert.equal(over,false);
+assert.equal(aircraftAction.departing,true);
+runAction();
+assert.equal(aircraftSupport.active,null);
+assert.equal(over,true,'a fixed-wing exit ends a battle with no remaining enemies');
+assert.equal(scavengerQueue.length,0,'a departure produces no salvage');
+
+reset();
+units[1].hp=0;
+aircraftSupport.active=spawnCombatAircraft('viper',battleProfile,W);
+Object.assign(aircraftSupport.active,{x:540,y:190,legs:2});
+finish();
+assert.ok(aircraftAction.standalone);
+runAction();
+assert.equal(over,false);
+assert.equal(turn,0);
+assert.equal(busy,false,'the player can fire again against the surviving helicopter');
+const aircraft=aircraftSupport.active;
+damageCombatAircraft(units[0],aircraft.x,aircraft.y,aircraft.max,true,30,.5);
+finish();
+assert.equal(over,true);
+assert.ok(battleEnding.recovering,'results are gated while the aircraft is still crashing');
+assert.equal(scavengerQueue.length,0);
+tickAircraftWrecks();
+assert.equal(scavengerQueue.length,1);
+assert.ok(battleEnding.recovering);
+console.log('Turn resolution passed for a lone ground vehicle, fixed-wing departure, helicopter and pending crash recovery.');
 `);

@@ -123,6 +123,7 @@ function applyCheckpoint({state, raw, error}) {
       missionState.armorNoticeSeen = state.mission.armorNoticeSeen === true;
       restoreFoundationMarks(state.mission.marks);
       units = [units[0], fortressTurnSlot()];
+      if(state.aircraftSupport?.active&&missionState.health.command===0)units[1].hp=0;
       campaign = null;
     }
   }
