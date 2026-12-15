@@ -47,9 +47,11 @@ function start(advance = false, selectedMode = $('mode').value) {
   const isArcade = mode === 'arcade';
   battleProfile = isArcade ? arcade.combatProfile :
     mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
-  resetMission(isFortressBattle() ? 'fortress' : 'skirmish', null, true);
+  const campaignBattle=mode==='campaign'&&campaign;
+  const fortress=mode==='campaign'?Boolean(campaignBattle&&round===campaignFortressChapter(campaign.length)):isFortressBattle();
+  resetMission(fortress?'fortress':'skirmish',null,true);
   const forceTest = mode==='ground-test'||mode==='aircraft-test';
-  if (missionState || forceTest) campaign = null;
+  if ((missionState && !campaignBattle) || forceTest) campaign = null;
   if (forceTest) arcade=null;
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
   if(mode==='aircraft-test'&&!hasAtmosphericWind(biome))biome='Highlands';
@@ -80,11 +82,26 @@ function start(advance = false, selectedMode = $('mode').value) {
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
   }
-  const randomDeployment = forceTest || supportsRandomDeployment(mode, !!missionState || isEmergencyResupplyBattle());
-  if (!randomDeployment) for (const {x} of units) {
-    for (let j = Math.floor(x) - 24; j <= x + 24; j++) terrain[j] = terrain[Math.floor(x)];
-  }
   if (missionState) units.push(fortressTurnSlot());
+  if(campaignBattle){
+    const {vehicles}=campaignCombinedArms(round,campaign.length,fortress);
+    if(fortress)campaign.route[round-1]=biome;
+    for(const unit of units.slice(1))unit.factionId='crimson-dominion';
+    const spacing=(W-130)/Math.max(1,count-1);
+    vehicles.forEach((id,index)=>{
+      const x=fortress?Math.round(missionDefinition().layout.platformStart-75):
+        Math.round(65+spacing*(count-1-index-.5));
+      units.push(configureGroundOpponent({x,ai:true,angle:135,power:65,credits:100},id));
+    });
+  }
+  const randomDeployment = forceTest || supportsRandomDeployment(mode, !!missionState || isEmergencyResupplyBattle());
+  if(!randomDeployment){
+    const pilots=missionState?units.slice(2):units;
+    for(const unit of pilots){
+      const x=Math.floor(unit.x), footing=unit.vehicleId?deploymentFooting(unit):24;
+      for(let column=x-footing;column<=x+footing;column++)terrain[column]=terrain[x];
+    }
+  }
   turn = 0;
   restoreGroundHazards();
   shots = [];

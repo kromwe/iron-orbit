@@ -26,4 +26,4 @@ Next is v2.16.1 Enemy Mech Production Artwork and Integration. See the [approved
 
 ## Ground integration review candidate
 
-v2.16.3.3 BUILD 0113, cache v112, gives aircraft real ballistic shots and keeps battles active until remaining hostile aircraft are destroyed or fixed-wing craft depart. The Scavenger can recover from landed aircraft and ground vehicle wrecks. Ground and aircraft salvage keep the normal recovery roll, with ammunition capped at one round and fallback armour reduced by half.
+v2.16.4 BUILD 0114, cache v113, introduces ground vehicles and intermittent atmospheric air support to Campaign. The late siege includes a fortress escort. Aircraft fire downward through the shared swept-collision simulation.

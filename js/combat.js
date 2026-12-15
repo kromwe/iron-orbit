@@ -81,7 +81,7 @@ const salvoOffsets = category => category === missileSwarm.category ? missileSwa
   category === 2 ? spreadOffsets : singleOffset;
 
 function shotBlockedForMissionSeat() {
-  return typeof missionState !== 'undefined' && missionState && turn !== 0;
+  return typeof missionState !== 'undefined' && missionState && turn === 1;
 }
 
 function fireBlockReason(unit, slot) {
@@ -279,10 +279,10 @@ function impact(shot, directHit = null, structure = null) {
   const mechanic = vehicle ? undefined : arsenalMechanics[name];
   const arcTargets = [];
   const fortress = typeof missionState !== 'undefined' && missionState;
-  let total = fortress ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
+  let total = fortress && !vehicle ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
   if(typeof damageCombatAircraft==='function')
     total+=damageCombatAircraft(attacker,x,y,damage,Boolean(directHit?.aircraftId),radius,profile.splash);
-  for (const unit of fortress ? units.slice(0, 1) : units) {
+  for (const unit of fortress ? units.filter((_,index)=>index!==1) : units) {
     if (unit.hp <= 0) continue;
     const splash = ballisticImpactDamage(unit, x, y, damage, radius, profile.splash, unit === directHit, Boolean(vehicle));
     const fragment = shot.fragmentHits?.some(hit => hit.unit === unit) ? Math.round(damage * .55) : 0;
@@ -394,7 +394,7 @@ function step(s) {
     return false;
   }
   const fromX = s.x, fromY = s.y;
-  advanceProjectile(s);
+  advanceProjectile(s,wind,s.airGravity??gravity);
   if(s.aircraft){
     const hit=traceProjectile(s,fromX,fromY,s.aircraft,collisionBodies());
     if(!hit)return !projectileExpired(s);
@@ -586,7 +586,7 @@ function tickOrbital() {
     const attacker = units[turn];
     const fortress = typeof missionState !== 'undefined' && missionState;
     let total = fortress ? fortressOrbitalDamage(attacker, beam.x) : 0;
-    for (const unit of fortress ? units.slice(0, 1) : units) {
+    for (const unit of fortress ? units.filter((_,index)=>index!==1) : units) {
       const damage = shieldAdjustedDamage(unit, orbitalMechHit(unit, beam.x, attacker), beam.x, beam.y, attacker);
       if (damage <= 0) continue;
       const priorHP = unit.hp;
@@ -930,7 +930,8 @@ function restoreScavengerQueue(state) {
       const airId=airWreck?.id;
       const validAir=airWreck&&Number.isInteger(airId)&&airId>0&&typeof combatAircraft!=='undefined'&&
         Object.hasOwn(combatAircraft,airWreck.aircraftId)&&Number.isFinite(airWreck.x)&&airWreck.x>=0&&airWreck.x<W;
-      const validGround=Number.isInteger(wreck)&&units[wreck]?.hp<=0&&!state.mission&&state.mode!=='fortress';
+      const validGround=Number.isInteger(wreck)&&units[wreck]?.hp<=0&&
+        (state.mission?state.mode==='campaign'&&wreck>=2&&!!units[wreck].vehicleId:state.mode!=='fortress');
       const key=validAir?'air:'+airId:wreck;
       if (!(airWreck ? validAir : validGround) ||
           usedWrecks.has(key) || localWrecks.has(key) || typeof outcome !== 'string' ||

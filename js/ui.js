@@ -1,7 +1,8 @@
 'use strict';
 
 function isFortressBattle() {
-  return mode === 'fortress' || mode === 'fortress-test' || (mode === 'arcade' && arcadeCycle(round) === 5);
+  return mode === 'fortress' || mode === 'fortress-test' || (mode === 'arcade' && arcadeCycle(round) === 5) ||
+    (mode==='campaign'&&typeof missionState!=='undefined'&&missionState?.type==='fortress');
 }
 
 function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
@@ -245,10 +246,12 @@ function finish(resumeHazards = false) {
     alive = units.filter(unit => unit.hp > 0);
     outcome = isFortressBattle() ? missionOutcome() : null;
     const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
-    if(outcome==='victory'&&airThreat){
-      // The command objective is complete. Only the airborne opposition still takes a turn.
-      units[1].hp=0;
-      outcome='active';
+    if(outcome==='victory'){
+      const escort=units.slice(2).some(unit=>unit.hp>0);
+      if(airThreat||escort){
+        units[1].hp=0;
+        outcome='active';
+      }
     }
     if (outcome === 'victory' || outcome === 'defeat') {
       if (outcome === 'victory' && !over) startFortressVictory();
@@ -289,9 +292,10 @@ function finish(resumeHazards = false) {
   }
   if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
   const crashPending=alive.some(unit=>!unit.ai)&&typeof aircraftCrashesPending==='function'&&aircraftCrashesPending();
-  if(over&&(outcome!=='victory'||crashPending||scavengerQueue.length||recoveryReportsPending()))
-    battleEnding={age:0,defeated:outcome==='victory'?[]:cinematicDefeatedMechs(alive)};
+  const defeated=over&&outcome!=='victory'?cinematicDefeatedMechs(alive):[];
   resolveBattleSalvage(salvageOwner);
+  if(over&&(outcome!=='victory'||crashPending||scavengerQueue.length||recoveryReportsPending()))
+    battleEnding={age:0,defeated};
   flushSystemsWarning();
   if (over) {
     delete units[0].energyShield;
@@ -808,7 +812,7 @@ function syncOrbitalTacticalMap() {
   }
 
   const fortress = typeof missionState !== 'undefined' && missionState;
-  const mechs = (fortress ? units.slice(0,1) : units).filter(unit => unit.hp > 0);
+  const mechs = (fortress ? units.filter((_,index)=>index!==1) : units).filter(unit => unit.hp > 0);
   const structures = fortress ? fortressStructures() : [];
   const contactKey = JSON.stringify([
     mechs.map(unit => [unit.x,unit.t,unit === units[turn]]),

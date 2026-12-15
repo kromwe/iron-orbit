@@ -81,9 +81,9 @@ function validCheckpoint(state) {
   return state.units.every((unit,index) => unit &&
     (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&
       index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
-      unit.factionId==='crimson-dominion' && ['arcade','ground-test'].includes(state.mode))) &&
+      unit.factionId==='crimson-dominion' && ['arcade','ground-test','campaign'].includes(state.mode))) &&
     (unit.factionId===undefined || (index>0 && unit.ai===true && unit.factionId==='crimson-dominion' &&
-      ['arcade','ground-test'].includes(state.mode))) &&
+      ['arcade','ground-test','campaign'].includes(state.mode))) &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
     validAmmoUpgrades(unit) &&
@@ -122,9 +122,11 @@ function applyCheckpoint({state, raw, error}) {
       missionState.commandUnlocked = state.mission.commandUnlocked ?? commandThresholdReached();
       missionState.armorNoticeSeen = state.mission.armorNoticeSeen === true;
       restoreFoundationMarks(state.mission.marks);
-      units = [units[0], fortressTurnSlot()];
-      if(state.aircraftSupport?.active&&missionState.health.command===0)units[1].hp=0;
-      campaign = null;
+      const defense=fortressTurnSlot();
+      defense.factionId=units[1].factionId;
+      if(missionState.health.command===0&&units[1].hp===0)defense.hp=0;
+      units = [units[0],defense,...units.slice(2)];
+      if(mode!=='campaign')campaign=null;
     }
   }
   units[0].equipment = equipmentInventory(units[0].equipment);

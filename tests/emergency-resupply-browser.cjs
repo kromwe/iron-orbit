@@ -702,6 +702,89 @@ async function exerciseCombatAircraft(page) {
   assert.deepEqual(mixed,{ground:true,mech:true,air:true});
 }
 
+async function exerciseCombinedCampaign(page) {
+  await page.evaluate(()=>leaveMatch());
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="campaign"]').click();
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
+  assert.deepEqual(await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech')),['mech','scouter']);
+  await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
+
+  const deployment=await page.evaluate(()=>{
+    campaign.length=8;
+    $('mode').value='campaign';
+    const saved=saveCheckpoint();
+    const legacy=readCheckpoint();
+    legacy.state.units=legacy.state.units.filter(unit=>!unit.vehicleId);
+    for(const unit of legacy.state.units)delete unit.factionId;
+    const legacyLoaded=applyCheckpoint(legacy)&&units.length===2&&mode==='campaign';
+
+    const next=chapter=>{
+      round=chapter-1;
+      campaign.route[chapter-1]='Highlands';
+      advanceCampaign();
+      const ground=units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId);
+      const mechCount=units.filter((unit,index)=>index>0&&unit.ai&&!unit.vehicleId&&!missionState).length;
+      const fortress=Boolean(missionState), pending=groundDeploymentPending(), scan=!!windWarning;
+      const predictedMechCount=fortress?0:Math.min(5,2+Math.floor(chapter/2)+(campaign.choices[chapter-1]==='strike'?1:0))-1;
+      return {ground,mechCount,predictedMechCount,fortress,pending,scan};
+    };
+    const dispatch=(accept)=>{
+      terrain.fill(408);terrainRevision++;
+      turn=1;combatRound=Math.max(3,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalTicks;
+      let call=0;
+      const sent=beginAircraftTurn(()=>call++===0?(accept ? .1 : .20):.99);
+      return sent?aircraftSupport.active.aircraftId:null;
+    };
+    const early=next(3), noTalon=dispatch(false), talon=dispatch(true);
+    const middle=next(5), viper=dispatch(true);
+    const artillery=next(6), wraith=dispatch(true);
+    campaign.route[5]='Lunar frontier';round=5;advanceCampaign();
+    const airless=[biome,dispatch(true)];
+    const late=next(8), harbinger=dispatch(true);
+    const fortress=next(7);
+    return {saved,legacyLoaded,early,noTalon,talon,middle,viper,artillery,wraith,airless,late,harbinger,fortress};
+  });
+  assert.ok(deployment.saved&&deployment.legacyLoaded);
+  assert.deepEqual([deployment.noTalon,deployment.talon,deployment.viper,deployment.wraith,deployment.harbinger],
+    [null,'talon','viper','wraith','harbinger']);
+  assert.deepEqual(deployment.airless,['Lunar frontier',null]);
+  for(const [stage,ground] of Object.entries({early:['rampart'],middle:['barrage'],artillery:['thunderbolt'],
+    late:['thunderbolt','barrage'],fortress:['rampart']})){
+    const entry=deployment[stage];
+    assert.deepEqual(entry.ground,ground);
+    assert.equal(entry.mechCount,entry.predictedMechCount);
+    assert.ok(entry.pending&&entry.scan);
+  }
+  assert.ok(deployment.fortress.fortress);
+  await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
+  await page.screenshot({path:path.join(output,'campaign-fortress-with-rampart.png')});
+
+  const holdout=await page.evaluate(()=>{
+    missionState.health.command=0;
+    finish();
+    const active=!over&&units[1].hp===0&&units[2].hp>0;
+    const saved=saveCheckpoint(), loaded=restore();
+    return {active,saved,loaded,chapter:round,escort:units[2]?.vehicleId,pilotTurn:turn};
+  });
+  assert.deepEqual(holdout,{active:true,saved:true,loaded:true,chapter:7,escort:'rampart',pilotTurn:2});
+  const victory=await page.evaluate(()=>{
+    cancelAI();turn=0;
+    applyMechHitPoints(units[2],units[2].hp);
+    finish();
+    const active=scavengerQueue[0]?.route[0];
+    return {won:over,recovering:battleEnding?.recovering,groundSalvage:active?.wreck===2,fortress:missionOutcome()};
+  });
+  assert.deepEqual(victory,{won:true,recovering:true,groundSalvage:true,fortress:'victory'});
+  assert.equal(await page.locator('#result').isVisible(),false);
+  await page.locator('#result').waitFor();
+  const eligible=page.locator('#ammoUpgradeCards button:not(:disabled)').first();
+  if(await eligible.isVisible())await eligible.click();
+  await page.locator('#resultAction').click();
+  await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length===2);
+}
+
 async function exerciseRandomizedDeployment(page) {
   const result=await page.evaluate(()=>{
     $('chassis').value='0';
@@ -712,7 +795,7 @@ async function exerciseRandomizedDeployment(page) {
     const campaignLayout=units.map(unit=>unit.x);
     const legacyRoster=units.map(unit=>unit.t);
     const surface=JSON.stringify(terrain);
-    windWarning=0;
+    windWarning=0;groundArrival=groundArrivalTicks;
     const saved=saveCheckpoint();
     deploy(false,'campaign');
     const restored=restore();
@@ -725,11 +808,11 @@ async function exerciseRandomizedDeployment(page) {
     return {campaignLayout,saved,restored,identical,formation,width:W,legacyRoster,liveOnlyLegacy};
   });
   assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
-  assert.equal(result.campaignLayout.length,2);
+  assert.equal(result.campaignLayout.length,3);
   assert.ok(result.legacyRoster.every(slot=>Number.isInteger(slot)&&slot>=0&&slot<6));
   assert.equal(result.liveOnlyLegacy,true);
   assert.equal(result.campaignLayout[0],65);
-  assert.ok(result.campaignLayout[1]-65>=result.width*.5);
+  assert.ok(result.campaignLayout.slice(1).every(x=>x-65>=result.width*.3));
   assert.equal(result.formation.length,4);
   assert.equal(result.formation[0],65);
   assert.ok(result.formation.slice(1).every(x=>x-65>=result.width*.3));
@@ -1025,6 +1108,7 @@ async function exerciseOfflineVoice(page, size) {
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
+        await exerciseCombinedCampaign(page);
         console.log('Combined arms: all eight DEV picks, projectile attacks, air-only checkpoint and final Viper recovery passed.');
         await page.close();
         break;

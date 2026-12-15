@@ -581,7 +581,10 @@ function updateMissionStatus() {
   const progress = supportingFortressDamage();
   const destroyed = fortressHP('command') === 0;
   const exposed = missionState.commandUnlocked;
-  $('missionObjective').textContent = destroyed ? 'COMMAND CENTER DESTROYED' :
+  const holdout=destroyed&&!over&&(units.slice(2).some(unit=>unit.hp>0)||
+    (typeof activeAircraftThreat==='function'&&activeAircraftThreat()));
+  $('missionObjective').textContent = holdout ? 'COMMAND CENTER DESTROYED — ELIMINATE REMAINING HOSTILES' :
+    destroyed ? 'COMMAND CENTER DESTROYED' :
     exposed ? 'COMMAND CENTER VULNERABLE — DESTROY COMMAND CENTER' :
       'COMMAND CENTER PROTECTED — FORTRESS DAMAGE ' + Math.floor(progress) + '% / ' + threshold + '%';
   const meter = $('missionArmorProgress');
@@ -597,7 +600,10 @@ function updateMissionStatus() {
 }
 
 function validMissionCheckpoint(state) {
-  if (state.mode !== 'fortress' && !(state.mode === 'arcade' && arcadeCycle(state.round) === 5)) return state.mission == null;
+  const campaignFortress=state.mode==='campaign'&&state.mission?.type==='fortress'&&
+    state.campaign&&state.round===campaignFortressChapter(state.campaign.length);
+  if (state.mode !== 'fortress' && !(state.mode === 'arcade' && arcadeCycle(state.round) === 5) && !campaignFortress)
+    return state.mission == null;
   const definition = missionDefinitions.fortress;
   const order = state.mission?.layoutOrder;
   if (order != null && (!Array.isArray(order) || order.length !== definition.structures.length ||
@@ -609,7 +615,9 @@ function validMissionCheckpoint(state) {
   if (nextGun !== undefined && (!Number.isInteger(nextGun) || nextGun < 0 || nextGun >= 3)) return false;
   const healthMultiplier = definition.healthMultipliers[checkpointCombatProfile(state.combatProfile)];
   return state.biome === definition.biome && state.mission?.type === 'fortress' &&
-    state.units.length === 2 && state.units[0]?.ai === false && state.units[1]?.ai === true && state.units[1].hp === 1 &&
+    (campaignFortress?state.units.length===3&&state.units[2]?.vehicleId==='rampart':state.units.length===2) &&
+    state.units[0]?.ai === false && state.units[1]?.ai === true &&
+    (state.units[1].hp===1||(state.units[1].hp===0&&state.mission.health?.command===0)) &&
     (state.mission.commandUnlocked === undefined || typeof state.mission.commandUnlocked === 'boolean') &&
     (state.mission.armorNoticeSeen === undefined || typeof state.mission.armorNoticeSeen === 'boolean') &&
     definition.structures.every(part => {

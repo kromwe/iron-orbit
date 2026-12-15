@@ -187,8 +187,9 @@ function tickEnemyAim() {
 
 function takeAITurn(u, animate = false) {
   if (enemyAim) return;
-  if (typeof missionState !== 'undefined' && missionState) return takeFortressTurn(u);
-  const living = units.filter(unit => unit.hp > 0);
+  const fortress=typeof missionState!=='undefined'&&missionState;
+  if(fortress&&u===units[1])return takeFortressTurn(u);
+  const living=units.filter((unit,index)=>unit.hp>0&&(!fortress||index!==1));
   const enemies = living.filter(unit => typeof combatHostile==='function' ? combatHostile(u,unit) : unit!==u);
   if (!enemies.length) return;
 

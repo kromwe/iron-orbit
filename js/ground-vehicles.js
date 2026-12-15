@@ -90,6 +90,16 @@ function combatHostile(one,two) {
   return phase3Forces.relationship(one.factionId,two.factionId)==='hostile';
 }
 
+function configureGroundOpponent(unit,id) {
+  const spec=groundVehicles[id];
+  unit.vehicleId=id;
+  unit.factionId='crimson-dominion';
+  unit.t=spec.seat;
+  unit.max=unit.hp=groundVehicleArmour(spec,battleProfile);
+  restoreGroundVehicle(unit,battleProfile);
+  return unit;
+}
+
 function setupGroundOpponents(mode, round, roster, selection = 'scouter', random = Math.random) {
   if(mode!=='ground-test'&&(mode!=='arcade'||round<2||random()>=.5))return false;
   const enemy=mode==='ground-test'?roster[1]:roster[1+Math.floor(random()*(roster.length-1))];
@@ -98,10 +108,7 @@ function setupGroundOpponents(mode, round, roster, selection = 'scouter', random
   if(!data||!enemy)return false;
   // The artwork has Crimson markings baked in. Formation mechs use the same team.
   for(const pilot of roster.slice(1))pilot.factionId='crimson-dominion';
-  enemy.vehicleId=id;
-  enemy.t=data.seat;
-  enemy.max=enemy.hp=groundVehicleArmour(data,battleProfile);
-  restoreGroundVehicle(enemy,battleProfile);
+  configureGroundOpponent(enemy,id);
   return true;
 }
 
@@ -232,7 +239,8 @@ function drawGroundVehicle(ctx,unit) {
   const drive=reduced?1:clamp(groundArrival/groundArrivalTravel,0,1);
   const ease=drive*drive*(3-2*drive);
   // Launch from offset seats on the faction side. Combat positions remain fixed.
-  const offset=Math.min(96,W-data.width*data.scale/2-unit.x), x=unit.x+offset*(1-ease);
+  const edge=typeof missionState!=='undefined'&&missionState ? missionDefinition().layout.platformStart-8 : W;
+  const offset=Math.max(0,Math.min(96,edge-data.width*data.scale/2-unit.x)), x=unit.x+offset*(1-ease);
   let y=ground(x), slope=0;
   if(drive<1){
     const foot=data.width*data.scale*.50;
