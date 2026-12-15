@@ -709,6 +709,8 @@ async function exerciseCombinedCampaign(page) {
   await page.locator('#new').click();
   await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
   assert.deepEqual(await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech')),['mech','scouter']);
+  const arrivalStart=await page.evaluate(()=>groundArrival);
+  await page.waitForFunction(start=>groundArrival>start&&groundDeploymentPending()&&!!windWarning,arrivalStart);
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
 
   const deployment=await page.evaluate(()=>{
