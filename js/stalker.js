@@ -110,15 +110,21 @@ function planStalkerJump(unit,to,obstacles) {
   if(to<edge||to>W-edge)return null;
   const fromFeet=stalkerBase(unit), toGround=ground(to);
   const hud=typeof tacticalHUD==='undefined'?50:tacticalHUD.top+tacticalHUD.height;
-  const peak=Math.max(hud+stalkerHeight+8,Math.max(ground(unit.x),toGround)-stalkerHoverHeight);
+  const left=Math.floor(Math.min(unit.x,to)-edge),right=Math.ceil(Math.max(unit.x,to)+edge);
+  let highestTerrain=Infinity,lowestTerrain=-Infinity;
+  for(let column=left;column<=right;column++){
+    const floor=ground(column);
+    highestTerrain=Math.min(highestTerrain,floor);
+    lowestTerrain=Math.max(lowestTerrain,floor);
+  }
+  const peak=Math.max(hud+stalkerHeight+8,lowestTerrain-stalkerHoverHeight);
+  if(highestTerrain<peak+6)return null;
   if(Math.min(fromFeet,toGround)-peak<24)return null;
   const clear=(left,right,top,bottom)=>obstacles.every(box=>
     left>=box.x+box.width+3||right+3<=box.x||top>=box.y+box.height+3||bottom+3<=box.y);
   if(!clear(unit.x-edge,unit.x+edge,peak-stalkerHeight,fromFeet)||
      !clear(to-edge,to+edge,peak-stalkerHeight,toGround))return null;
   if(!clear(Math.min(unit.x,to)-edge,Math.max(unit.x,to)+edge,peak-stalkerHeight,peak))return null;
-  const left=Math.floor(Math.min(unit.x,to)-edge),right=Math.ceil(Math.max(unit.x,to)+edge);
-  for(let column=left;column<=right;column++)if(ground(column)<peak+6)return null;
   // A landing takes the local grade across the hull into account.
   if(to!==unit.x&&Math.max(...[ground(to-edge),toGround,ground(to+edge)])-
      Math.min(...[ground(to-edge),toGround,ground(to+edge)])>19)return null;

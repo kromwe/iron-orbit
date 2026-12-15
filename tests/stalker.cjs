@@ -111,6 +111,9 @@ assert.ok(!validCheckpoint({...legacyHover,units:[player,{...opponent,stalkerAlt
 const scenery={x:685,y:315,width:42,height:96};
 opponent.x=800;delete opponent.stalkerAltitude;
 assert.equal(planStalkerJump(opponent,692,[scenery]),null);
+terrain.fill(410);
+terrain[746]=465;
+assert.equal(planStalkerJump(opponent,692,[]).peak,372,'the full cruise path respects the altitude cap');
 terrain.fill(210);
 const bounded=planStalkerJump(opponent,800,[]);
 assert.ok(bounded.peak>=158&&210-bounded.peak<93);

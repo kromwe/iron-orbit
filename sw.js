@@ -113,7 +113,7 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.17.0.1';
 const CHECKED_FILES = {
-  './js/stalker.js': 'sha256-De0MihtEd5xVlX3SkGY0WhUy3BMayIGrHieN/y1bKdE=',
+  './js/stalker.js': 'sha256-xpfFLI6x3FmYbfhypt7fiway90y60ZW2Q+8XKncczHM=',
   './assets/images/stalker/cannon.png': 'sha256-ST5kd+gc/UjDn7Dqo72Gg85UomwWERbHeOBLqZ8Lk04=',
   './assets/images/stalker/chassis.png': 'sha256-p9zeIuhB/zuykLVRjzgxxFIQOWXwHxi14VIZTuYOwb8=',
   './assets/images/stalker/far-leg.png': 'sha256-AtTm6HnbIqBj6//zi77q3EbV35acVAQ6HrMqxXXbl9g=',
@@ -136,7 +136,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-CuqHRGwz/zrEhRsD5l3pIEqlHhTuUegWOyz93NHE8qI=',
   './assets/audio/kristin/announcements.wav': 'sha256-pbVODHaapJCObMuEbPdSHi1AOcFKM1Wn6QFLcnRV6L4=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-uVFZI0N+IAQTBTJxUZyrtRP50mL9cLqwBCcvbfobilo=',
+  './index.html': 'sha256-XpzoMb+yk6+288KQ/JzKcZd8/YKv7dmRDJreH0z3zpY=',
   './manifest.webmanifest': 'sha256-JBVwCL2zI6ReWmqsgUdz3d0q/YW0qNyND2VBKR4eLS8=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
