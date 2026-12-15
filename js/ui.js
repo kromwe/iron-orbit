@@ -231,6 +231,7 @@ function cinematicDefeatedMechs(alive) {
 function finish(resumeHazards = false) {
   if (over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
+      (typeof stalkerMotion!=='undefined'&&stalkerMotion) ||
       (typeof fortressAiming !== 'undefined' && fortressAiming) ||
       (typeof aircraftAction !== 'undefined' && aircraftAction)) return;
   busy = false;
@@ -261,7 +262,7 @@ function finish(resumeHazards = false) {
       over = true;
       const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
       notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
-    } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test' || mode === 'aircraft-test') && units[0].hp <= 0) {
+    } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test' || mode === 'aircraft-test' || mode === 'stalker-test') && units[0].hp <= 0) {
       over = true;
       notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
     }
@@ -679,7 +680,7 @@ function bindControls() {
     const selected = $('mode').value;
     if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
-    else if (['fortress-test','ground-test','aircraft-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
+    else if (['fortress-test','ground-test','aircraft-test','stalker-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
     else startCampaign();
   };
   $('resume').onclick = () => restore();

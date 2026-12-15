@@ -80,7 +80,7 @@ function restoreGroundVehicle(unit, profile) {
 }
 
 function combatUnitName(unit) {
-  const id=unit.vehicleId??unit.aircraftId;
+  const id=unit.vehicleId??unit.aircraftId??unit.enemyUnitId;
   return id ? phase3Forces.enemyUnit(id).name : types[unit.t][0];
 }
 

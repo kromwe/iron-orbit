@@ -33,6 +33,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if(typeof stalkerMotion!=='undefined'&&stalkerMotion)return false;
   if ((typeof aircraftAction!=='undefined' && (aircraftAction||aircraftEvasion)) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
     const raw = JSON.stringify(checkpoint());
@@ -59,7 +60,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -78,7 +79,14 @@ function validCheckpoint(state) {
   if (state.aircraftSupport!==undefined && (typeof validAircraftSupport!=='function' ||
       !validAircraftSupport(state.aircraftSupport,state.biome,checkpointCombatProfile(state.combatProfile),state.combatRound||1))) return false;
   if (state.mode==='aircraft-test' && (typeof combatAircraft==='undefined'||!Object.hasOwn(combatAircraft,state.testAircraft))) return false;
+  if(state.mode==='stalker-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='stalker'))return false;
   return state.units.every((unit,index) => unit &&
+    (unit.enemyUnitId===undefined ? unit.stalkerAltitude===undefined&&unit.stalkerNextJump===undefined&&unit.stalkerArmDetached===undefined :
+      index>0&&unit.ai===true&&unit.t===4&&unit.enemyUnitId==='stalker'&&!unit.vehicleId&&
+      ['campaign','arcade','stalker-test'].includes(state.mode)&&
+      (unit.stalkerAltitude===undefined||unit.hp>0&&typeof stalkerHoverHeight==='number'&&unit.stalkerAltitude===stalkerHoverHeight)&&
+      (unit.stalkerArmDetached===undefined||unit.stalkerArmDetached===true)&&
+      (unit.stalkerNextJump===undefined||Number.isSafeInteger(unit.stalkerNextJump)&&unit.stalkerNextJump>=2)) &&
     (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&
       index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
       unit.factionId==='crimson-dominion' && ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
@@ -154,7 +162,7 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  $('mode').value = ['arcade','ground-test','aircraft-test'].includes(mode) ? mode : 'campaign';
+  $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;
   $('count').value = Math.min(8,units.length);
@@ -188,6 +196,7 @@ function applyCheckpoint({state, raw, error}) {
   }
   damageLabels = [];
   resetMechVisuals();
+  if(typeof restoreStalkerVisuals==='function')restoreStalkerVisuals(units);
   if(typeof prepareGroundVehicles==='function')prepareGroundVehicles(units,true);
   busy = false;
   acc = 0;

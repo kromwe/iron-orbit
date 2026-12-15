@@ -891,6 +891,81 @@ async function exerciseCombinedCampaign(page) {
   await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length>=2);
 }
 
+async function exerciseStalker(page) {
+  await page.locator('#newSetup').click();
+  const option=page.locator('[data-command-mode="stalker-test"]');
+  assert.equal(await option.isVisible(),false);
+  await page.evaluate(()=>{setMenuCombatProfile(true);showCommandScreen('commandMode');});
+  await option.click();
+  await page.evaluate(()=>{$('chassis').value='4';refreshHangar();});
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>mode==='stalker-test'&&!windWarning&&turn===0);
+  assert.deepEqual(await page.evaluate(()=>[
+    isStalker(units[0]),units[0].t,units[1].enemyUnitId,
+    units[0].max===units[1].max,stalkerLayers.every(key=>stalkerImages.get(key).naturalWidth)
+  ]),[false,4,'stalker',true,true]);
+
+  for(const [index,size] of [{width:1280,height:800},{width:1112,height:834}].entries()){
+    await page.setViewportSize(size);
+    await page.evaluate(()=>{
+      // Keep the live firing sequence reproducible with the standard weapon.
+      units[1].ammo.fill(0,1);
+      units[0].hp=units[0].max;
+      setAimAngle(units[0],8);units[0].power=5;sync(0);
+    });
+    await page.locator('#fire').click();
+    await page.waitForFunction(phase=>stalkerMotion?.phase===phase,index?'jump':'walk');
+    await page.screenshot({path:path.join(output,'stalker-movement-'+size.width+'x'+size.height+'.png')});
+    await page.waitForFunction(()=>turn===0&&!busy);
+  }
+  const airborne=await page.evaluate(()=>{
+    const enemy=units[1], old=enemy.stalkerAltitude;
+    return old===stalkerHoverHeight&&saveCheckpoint()&&restore()&&units[1].stalkerAltitude===old&&
+      collisionBodies().some(body=>body.unit===units[1]&&body.y===ground(units[1].x)-old);
+  });
+  assert.equal(airborne,true);
+  await page.screenshot({path:path.join(output,'stalker-hover.png')});
+
+  const struck=await page.evaluate(()=>{
+    const unit=units[1];
+    // Set up a critical-stage impact and resolve it through the real attack lifecycle.
+    unit.hp=3;
+    applyComponentDamage(unit,unit.max,unit.x+30,stalkerBase(unit)-65,true);
+    const x=unit.x,y=stalkerBase(unit)-64;
+    impact({x,y,slot:0,w:0},unit);
+    const falling=stalkerVisual(unit).death;
+    finish();
+    return {falling:falling?.altitude,defeated:unit.hp===0,
+      recovery:scavengerQueue.some(item=>item.route.some(stop=>stop.wreck===1)),
+      resultPending:over&&battlePresentationActive()};
+  });
+  assert.deepEqual(struck,{falling:31,defeated:true,recovery:true,resultPending:true});
+  await page.locator('#result').waitFor({timeout:60000});
+  await page.screenshot({path:path.join(output,'stalker-wreck.png')});
+  await page.locator('#resultMenu').click();
+  await page.locator('#commandHome').waitFor();
+
+  const production=await page.evaluate(()=>{
+    const random=Math.random;
+    $('chassis').value='4';
+    setMenuCombatProfile(false);
+    try{
+      Math.random=()=>.75;
+      $('mode').value='campaign';startCampaign();
+      const campaignPhantom=units[0].t===4&&!isStalker(units[0]);
+      const campaignEnemies=units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId);
+      Math.random=()=>.999;
+      $('mode').value='arcade';startArcade();
+      return {campaignPhantom,campaignEnemies,
+        arcadeEnemies:units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId),
+        profile:battleProfile};
+    }finally{Math.random=random;}
+  });
+  assert.deepEqual(production,{campaignPhantom:true,campaignEnemies:['stalker'],arcadeEnemies:['stalker'],profile:'standard'});
+  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
+  await page.setViewportSize({width:1280,height:800});
+}
+
 async function exerciseMaximumFormation(page) {
   const place=await page.evaluate(()=>{
     $('mode').value='arcade';
@@ -986,7 +1061,7 @@ async function exerciseRandomizedDeployment(page) {
     round=4;
     deploy(true,'arcade');
     const formation=units.map(unit=>unit.x);
-    const liveOnlyLegacy=units.every(unit=>Number.isInteger(unit.t)&&!!types[unit.t]&&unit.enemyUnitId===undefined);
+    const liveOnlyLegacy=units.every(unit=>Number.isInteger(unit.t)&&!!types[unit.t]&&(unit.enemyUnitId===undefined||unit.t===4&&unit.ai&&isStalker(unit)));
     return {campaignLayout,saved,restored,identical,formation,width:W,legacyRoster,liveOnlyLegacy};
   });
   assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
@@ -1288,6 +1363,7 @@ async function exerciseOfflineVoice(page, size) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
+        await exerciseStalker(page);
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
         await exerciseStandardArcade(page);

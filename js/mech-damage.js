@@ -7,6 +7,7 @@ let mechReactions = new WeakMap();
 let tacticalReadouts = new WeakMap();
 
 function resetMechVisuals() {
+  if(typeof resetStalkerVisuals==='function')resetStalkerVisuals();
   mechVisualTick = 0;
   mechHitEffects = [];
   mechReactions = new WeakMap();
@@ -210,7 +211,8 @@ function recordMechHit(unit, impactX, damage) {
   if (mechHitEffects.length >= 24) mechHitEffects.shift();
   mechHitEffects.push({
     x: unit.x + (destroyed ? 0 : clamp(impactX - unit.x, -19 * mechScale(unit), 19 * mechScale(unit))),
-    y: ground(unit.x) - (destroyed ? 49 : 55) * mechScale(unit),
+    y: (destroyed && typeof isStalker==='function'&&isStalker(unit) ?
+      ground(unit.x)-(stalkerVisual(unit).death?.altitude||0):mechBaseY(unit)) - (destroyed ? 49 : 55) * mechScale(unit),
     start: mechVisualTick,
     duration: destroyed ? 38 : 12,
     destroyed, strength, direction,

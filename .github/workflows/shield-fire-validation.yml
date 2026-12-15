@@ -1,7 +1,7 @@
-name: Combined arms formation validation
+name: Stalker and combined arms validation
 on:
   push:
-    branches: [codex/v2.16.4.3-formation-diversity]
+    branches: [codex/v2.17.0-stalker]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
@@ -21,6 +21,7 @@ jobs:
           sha256sum -c docs/design/phase-3/GROUND-SHA256SUMS
           sha256sum -c docs/design/phase-3/AIRCRAFT-SHA256SUMS
           node tools/dev.cjs hashes
+          node tests/stalker.cjs
           node tests/aircraft.cjs
           node tests/ground-vehicles.cjs
           node tests/command-interface.cjs

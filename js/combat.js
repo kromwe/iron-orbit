@@ -62,6 +62,7 @@ function normalizeAimAngles() {
 
 function muzzleVector(u, angle, facing, member = 0) {
   if(typeof groundVehicle==='function'&&groundVehicle(u))return groundVehicleMuzzle(u,angle,facing,member);
+  if(typeof isStalker==='function'&&isStalker(u))return stalkerMuzzle(u,angle,facing);
   const m = mount(u, angle, facing);
   const dx = angle === 90 ? 0 : Math.cos(m.r);
   const dy = -Math.sin(m.r);
@@ -70,7 +71,8 @@ function muzzleVector(u, angle, facing, member = 0) {
 
 function launch(u, angle, power, slot, facing, member=0, barrelAngle=angle) {
   const {x, y, dx, dy} = u.vehicleId === 'barrage' ?
-    groundVehicleMuzzle(u,angle,facing,member,barrelAngle) : muzzleVector(u, angle, facing,member);
+    groundVehicleMuzzle(u,angle,facing,member,barrelAngle) :
+    typeof isStalker==='function'&&isStalker(u)?stalkerMuzzle(u,angle,facing,barrelAngle):muzzleVector(u,angle,facing,member);
   const speed = power * projectileTuning.speedPerPower;
   return {x, y, vx: dx * speed, vy: dy * speed, w: gun(u, slot)[4], slot, age: 0};
 }
@@ -148,9 +150,13 @@ function fire(w = +$('weapon').value) {
   if (!u.ai && typeof animateFireControl === 'function') animateFireControl();
 }
 
+function mechBaseY(unit) {
+  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):ground(unit.x);
+}
+
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
   if (direct) return damage;
-  const distance = Math.hypot(unit.x - x, ground(unit.x) - (unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
+  const distance = Math.hypot(unit.x - x, mechBaseY(unit) - (unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
   const reach = fractional ? splashReach(radius / groundVehicleBlastScale) * groundVehicleBlastScale : splashReach(radius);
   const falloff = distance >= reach ? 0 : damage * splash * (1 - distance / reach);
   return fractional ? roundVehicleDamage(falloff) : Math.round(falloff);
@@ -268,6 +274,7 @@ function applyMechHitPoints(unit, damage) {
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
+    if(typeof destroyStalker==='function')destroyStalker(unit);
     defeatedThisAttack.add(unit);
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
   }
@@ -463,6 +470,7 @@ function mechScale(unit) {
 
 function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   const r = a * Math.PI / 180;
+  if(typeof isStalker==='function'&&isStalker(u))return {...stalkerMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   const turret = [2,3,5].includes(u.t);
   const [dx, dy] = [[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][u.t];
   const scale = mechScale(u);
@@ -686,7 +694,7 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
     const available = [...electronicSystems, ...mountSystems].filter(id => !systemOffline(unit, id));
     if (!available.length) continue;
     const dx = (x - unit.x) * (unit.facing === -1 ? -1 : 1);
-    const height = ground(unit.x) - y;
+    const height = mechBaseY(unit) - y;
     const preferred = Math.abs(dx) >= 16 ? (dx < 0 ? 'port' : 'starboard') :
       height >= 67 ? 'targeting' : height <= 29 ? 'power' : 'comms';
     // A deterministic spatial sample varies splash failures without perturbing battle RNG.
@@ -698,6 +706,7 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
     if (!systemsFailures.has(unit)) systemsFailures.set(unit, []);
     systemsFailures.get(unit).push(componentName(unit, id));
   }
+  if(typeof updateStalkerDamage==='function')updateStalkerDamage(unit);
 }
 
 function repairElectronicSystems(unit, requested = electronicSystems) {
