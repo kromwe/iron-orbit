@@ -1,3 +1,8 @@
+## v2.16.3.1 · BUILD 0111
+
+- Doubled ground vehicle visuals and hulls from BUILD 0110. Turrets elevate and return to horizontal independently of ballistic aim. Barrage holds its aim through the final rocket.
+- Added slower, higher aircraft routes independent of target locations. Refined Viper’s counter-rotating rotors and added aircraft evasion on threatened player salvos.
+
 ## v2.16.3 · BUILD 0110
 
 - Added Talon, Wraith, Harbinger and Viper support in atmospheric battles, with an Aircraft Test picker in DEV. Enemy aircraft replace enemy Orbital Strike.

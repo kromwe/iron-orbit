@@ -26,4 +26,4 @@ Next is v2.16.1 Enemy Mech Production Artwork and Integration. See the [approved
 
 ## Ground integration review candidate
 
-v2.16.3 BUILD 0110, cache v109, integrates Talon, Wraith, Harbinger and Viper after ground integration in PR #115. Atmospheric battles, including Arcade, may receive enemy aircraft support in place of enemy Orbital Strike. The DEV Aircraft Test lets you select one aircraft before entering the hangar. Bespoke campaign encounters and enemy-mech production art remain separate work.
+v2.16.3.1 BUILD 0111, cache v110, refines ground vehicle scale and independent turret poses. Fixed-wing aircraft fly longer passes with bounded steps, and Viper has slower loitering maneuvers and two visible rotors. Cruising routes reserve HUD space, and a threatened aircraft can attempt one dodge per player salvo. DEV pickers still provide repeatable testing.

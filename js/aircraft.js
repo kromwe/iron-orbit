@@ -2,13 +2,13 @@
 
 // Layer registration and crash profiles come from the approved aircraft previews.
 const combatAircraft = Object.freeze({
-  talon:{width:108,source:[619,384],rounds:3,altitude:[82,120],health:30,damage:6,range:480,
+  talon:{evade:.25,width:108,source:[619,384],stride:[180,215],speed:[2.35,2.85],cruiseY:[132,156],health:30,damage:6,range:480,
     engines:[[407,131],[542,186]],weapon:[12,370],crash:[129,167,.42,1],profile:'Precision Shell'},
-  wraith:{width:125,source:[780,362],rounds:4,altitude:[86,129],health:38,damage:9,range:535,
+  wraith:{evade:.20,width:125,source:[780,362],stride:[155,190],speed:[2.10,2.60],cruiseY:[136,161],health:38,damage:9,range:535,
     engines:[[511,61],[605,92]],weapon:[25,345],crash:[159,147,.85,1.1],profile:'Thunder Missile'},
-  harbinger:{width:149,source:[886,355],rounds:5,altitude:[106,152],health:48,damage:12,range:340,
+  harbinger:{evade:.05,width:149,source:[886,355],stride:[132,157],speed:[1.85,2.30],cruiseY:[141,165],health:48,damage:12,range:340,
     engines:[[358,45],[453,71],[599,108],[699,144]],weapon:[165,325],crash:[213,105,.22,1.6],profile:'Rail Mortar'},
-  viper:{width:112,source:[732,425],rounds:Infinity,altitude:[64,96],health:34,damage:8,range:420,
+  viper:{evade:.15,width:112,source:[732,425],stride:[72,124],speed:[1.10,1.60],cruiseY:[180,211],health:34,damage:8,range:420,
     rotor:[365,43],weapon:[99,371],crash:[123,69,.20,1],profile:'Thunder Missile'}
 });
 const combatAircraftIds = Object.keys(combatAircraft);
@@ -16,9 +16,11 @@ const aircraftSupportRules = Object.freeze({firstRound:3,chance:.20,minimumCoold
 const aircraftCrashLimit = 4;
 let aircraftSupport = {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 let aircraftAction = null;
+let aircraftEvasion = null;
 
 function resetAircraftSupport(saved) {
   aircraftAction = null;
+  aircraftEvasion = null;
   aircraftSupport = saved ?? {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 }
 
@@ -34,9 +36,9 @@ function validAircraftSupport(saved, world, profile, round) {
   if (unit !== null) {
     const spec = Object.hasOwn(combatAircraft,unit?.aircraftId) && combatAircraft[unit.aircraftId];
     if (!spec || !hasAtmosphericWind(world) || !point(unit.x,unit.y) ||
-        ![-1,1].includes(unit.facing) || !phase3Forces.faction(unit.factionId) ||
+        ![-1,1].includes(unit.facing) || (unit.travelDirection!==undefined&&![-1,1].includes(unit.travelDirection)) || !phase3Forces.faction(unit.factionId) ||
         unit.ai !== true || !Number.isFinite(unit.pitch) || Math.abs(unit.pitch)>.5 ||
-        !integer(unit.legs) || unit.legs>=spec.rounds || unit.legs>round ||
+        !integer(unit.legs) || unit.legs>round ||
         unit.max !== spec.health*combatProfiles[profile].healthMultiplier ||
         !Number.isFinite(unit.hp) || unit.hp<=0 || unit.hp>unit.max) return false;
   }
@@ -84,20 +86,30 @@ function aircraftTeamHostile(unit, target) {
   return !target.ai;
 }
 
-function aircraftClearanceCeiling(x, spec, bodies, altitude) {
+function aircraftHudBottom() {
+  return typeof tacticalHUD==='undefined'?49:tacticalHUD.top+tacticalHUD.height;
+}
+
+function aircraftMinimumCenter(spec) {
+  // Allow the full sprite and banking margin below the fixed in-canvas HUD.
+  return aircraftHudBottom()+6+aircraftHeight(spec)*.51;
+}
+
+function aircraftClearanceCeiling(x, spec, bodies) {
   const half = spec.width*.5;
-  let ceiling = Math.min(ground(x-half),ground(x),ground(x+half))-altitude;
+  const clearance=aircraftHeight(spec)*.51+16;
+  let ceiling = Math.min(ground(x-half),ground(x),ground(x+half))-clearance;
   for (const body of bodies) {
     const scale=body.scale||1;
     const width=(body.width||mechSpriteWidths[body.type])*scale;
     if (Math.abs(body.x-x)>half+width/2+14) continue;
     const obstacle=body.y-(body.height||mechSpriteHeight)*scale;
-    ceiling=Math.min(ceiling,obstacle-aircraftHeight(spec)*.54-22);
+    ceiling=Math.min(ceiling,obstacle-aircraftHeight(spec)*.51-7);
   }
   return ceiling-4;
 }
 
-function planAircraftRoute(fromX, toX, fromY, spec, altitude, bodies) {
+function planAircraftRoute(fromX, toX, fromY, spec, cruiseY, bodies) {
   // Two passes make a slope-limited local envelope: ascend before obstacles and descend afterward.
   const segments=Math.max(1,Math.ceil(Math.abs(toX-fromX)/3));
   const step=(toX-fromX)/segments;
@@ -106,13 +118,13 @@ function planAircraftRoute(fromX, toX, fromY, spec, altitude, bodies) {
   const gradient=.48*Math.max(1,Math.abs(step));
   const points=Array.from({length:segments+1+2*lead},(_,i)=>{
     const x=fromX+(i-lead)*step;
-    return aircraftClearanceCeiling(x,spec,bodies,altitude);
+    return Math.min(cruiseY,aircraftClearanceCeiling(x,spec,bodies));
   });
   if (Number.isFinite(fromY)) points[lead]=Math.min(fromY,points[lead]);
   for(let i=1;i<points.length;i++)points[i]=Math.min(points[i],points[i-1]+gradient);
   for(let i=points.length-2;i>=0;i--)points[i]=Math.min(points[i],points[i+1]+gradient);
   const route=points.slice(lead,lead+segments+1);
-  return route.every(y=>y>=aircraftHeight(spec)*.55+12) ? route : null;
+  return route.every(y=>y>=aircraftMinimumCenter(spec)) ? route : null;
 }
 
 function aircraftRoutePose(action, progress) {
@@ -121,37 +133,74 @@ function aircraftRoutePose(action, progress) {
   const y=action.route[index]+(action.route[index+1]-action.route[index])*(position-index);
   const x=action.from+(action.to-action.from)*progress;
   const tangent=action.route[Math.min(action.route.length-1,index+4)]-action.route[Math.max(0,index-3)];
-  return {x,y,pitch:clamp(tangent*.021,-.24,.24)*Math.sign(action.to-action.from)};
+  const spec=combatAircraft[action.unit.aircraftId];
+  const limit=aircraftBankLimit(x,y,spec,action.bodies);
+  return {x,y,pitch:clamp(tangent*.021,-limit,limit)*Math.sign(action.to-action.from)};
 }
 
-function spawnCombatAircraft(id, profile, width, factionId='crimson-dominion') {
+function aircraftBankLimit(x,y,spec,bodies) {
+  const headroom=y-aircraftMinimumCenter(spec);
+  const groundRoom=aircraftClearanceCeiling(x,spec,bodies)-y;
+  return clamp(2*Math.min(headroom,groundRoom)/spec.width,0,.24);
+}
+
+function spawnCombatAircraft(id, profile, width, factionId='crimson-dominion', travelDirection=-1) {
   const spec=combatAircraft[id], max=spec.health*combatProfiles[profile].healthMultiplier;
-  return {aircraftId:id,hp:max,max,factionId,ai:true,facing:-1,
-    x:width+spec.width,y:85,pitch:0,legs:0};
+  return {aircraftId:id,hp:max,max,factionId,ai:true,facing:travelDirection,travelDirection,
+    x:travelDirection<0?width+spec.width*.55:-spec.width*.55,y:spec.cruiseY[0],pitch:0,legs:0};
 }
 
-function nextAircraftAction(unit, spec, hostiles, random, test) {
+function aircraftBetween([min,max], random) {
+  return min+random()*(max-min);
+}
+
+function reachableCruiseY(x, preferred) {
+  // Estimate the highest possible shot from the neutral left deployment lane.
+  // Only altitude is adjusted, independent of combatants or the flight destination.
+  const range=Math.max(0,clamp(x,0,W-25)-100);
+  const speed=100*projectileTuning.speedPerPower;
+  const startY=ground(65)-75;
+  let highest=Infinity;
+  for(let ticks=20;ticks<=150;ticks+=2){
+    const horizontal=range/ticks+Math.abs(wind)*(ticks+1)/2;
+    if(horizontal>=speed)continue;
+    const height=startY-Math.sqrt(speed**2-horizontal**2)*ticks+gravity*ticks*(ticks+1)/2;
+    highest=Math.min(highest,height);
+  }
+  return Number.isFinite(highest)?Math.max(preferred,highest+12):preferred;
+}
+
+function nextAircraftAction(unit, spec, hostiles, random) {
   const airborne=unit.legs>0;
   const viper=unit.aircraftId==='viper';
-  const departing=!viper&&unit.legs+1>=spec.rounds;
+  const direction=unit.travelDirection??-1;
+  const exit=direction<0?-spec.width*.55:W+spec.width*.55;
+  const distance=aircraftBetween(spec.stride,random);
+  const margin=spec.width*.5+7;
   let to;
-  if(!airborne) to=test ? clamp(hostiles[0].x+spec.range*.60,180,W-120) : W-(170+random()*115);
-  else if(departing) to=Math.max(56,Math.min(unit.x-30,hostiles[0].x+135));
-  else if(viper) {
-    const move=(105+random()*135)*(random()<.5?-1:1);
-    const destination=unit.x+move;
-    to=destination<92||destination>W-92 ? clamp(unit.x-move,92,W-92) : destination;
-  } else to=Math.max(100,unit.x-W/spec.rounds*(.68+random()*.44));
-  const altitude=spec.altitude[0]+random()*(spec.altitude[1]-spec.altitude[0]);
+  if(!airborne){
+    const inset=margin+aircraftBetween([15,32],random);
+    to=direction<0?W-inset:inset;
+  }
+  else if(viper){
+    // Choose a loiter position independently of combat contacts, then take one bounded step.
+    const waypoint=aircraftBetween([82,W-82],random);
+    to=clamp(waypoint,unit.x-distance,unit.x+distance);
+  }else {
+    to=unit.x+direction*distance;
+    // Finish crossing the screen at cruising speed, then clear the hull past the edge.
+    if(direction<0?to<=margin:to>=W-margin)to=exit;
+  }
+  const departing=!viper&&to===exit;
+  const cruiseY=reachableCruiseY(to,aircraftBetween(spec.cruiseY,random));
   const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
-  const route=planAircraftRoute(unit.x,to,airborne?unit.y:undefined,spec,altitude,bodies);
-  if (!route) return null;
-  const x=to;
-  const target=hostiles.filter(pilot=>Math.abs(pilot.x-x)<=spec.range)
-    .sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
-  return {unit,from:unit.x,to,route,target,departing,tick:0,
-    duration:Math.max(36,Math.min(104,Math.ceil(Math.abs(to-unit.x)/(3.1+random()*1.8)))),
-    phase:'flight'};
+  const route=planAircraftRoute(unit.x,to,airborne?unit.y:undefined,spec,cruiseY,bodies);
+  if(!route)return null;
+  // Select contacts only after the route is decided. A fighter can pass out of range.
+  const target=departing?null:hostiles.filter(pilot=>Math.abs(pilot.x-to)<=spec.range)
+    .sort((a,b)=>Math.abs(a.x-to)-Math.abs(b.x-to))[0];
+  const duration=Math.max(36,Math.ceil(Math.abs(to-unit.x)/aircraftBetween(spec.speed,random)));
+  return {unit,from:unit.x,to,route,bodies,target,departing,tick:0,duration,phase:'flight'};
 }
 
 function beginAircraftTurn(random=Math.random) {
@@ -173,12 +222,17 @@ function beginAircraftTurn(random=Math.random) {
   const spec=combatAircraft[unit.aircraftId];
   const hostiles=units.filter(pilot=>pilot.hp>0&&aircraftTeamHostile(unit,pilot));
   if (!hostiles.length) return false;
-  const action=nextAircraftAction(unit,spec,hostiles,random,test);
-  if (!action) return false;
+  let action=nextAircraftAction(unit,spec,hostiles,random);
+  if(!action&&!unit.legs){
+    // An obstructed arrival can use the other edge without crossing unsafe terrain.
+    unit=spawnCombatAircraft(unit.aircraftId,battleProfile,W,unit.factionId,1);
+    action=nextAircraftAction(unit,spec,hostiles,random);
+  }
+  if(!action)return false;
   aircraftSupport.active=unit;
   aircraftAction=action;
-  unit.facing=action.to>action.from ? 1 : -1;
-  if(unit.legs&&Math.abs(unit.y-action.route[0])>1){
+  if(action.to!==action.from)unit.facing=action.to>action.from?1:-1;
+  if(unit.legs&&Math.abs(unit.y-action.route[0])>1e-3){
     action.phase='climb';
     action.startY=unit.y;
     action.climbTicks=Math.ceil(Math.abs(unit.y-action.route[0])/1.6);
@@ -187,6 +241,82 @@ function beginAircraftTurn(random=Math.random) {
   notice=phase3Forces.enemyUnit(unit.aircraftId).name+' · Inbound';
   sync();
   return true;
+}
+
+function imminentAircraftContact(shooter, salvo, aircraft, bodies) {
+  const terrainTop=Math.min(...terrain);
+  let contact=null;
+  for(const shot of salvo){
+    const preview={...shot};
+    const delay=shot.launchDelay||0;
+    while(!projectileExpired(preview)){
+      const {x,y}=preview;
+      advanceProjectile(preview);
+      if(contact&&delay+preview.age>=contact.tick)break;
+      const hit=traceProjectile(preview,x,y,shooter,bodies,terrainTop);
+      if(!hit)continue;
+      if(hit.unit===aircraft)contact={tick:delay+preview.age,vx:preview.vx};
+      break;
+    }
+  }
+  return contact;
+}
+
+function safeAircraftEvasion(unit, spec, direction, bodies) {
+  const distance=unit.aircraftId==='harbinger'?36:unit.aircraftId==='viper'?46:57;
+  const margin=spec.width*.5+7;
+  const minimum=aircraftMinimumCenter(spec);
+  for(const turn of [direction,-direction]){
+    const x=clamp(unit.x+turn*distance,margin,W-margin);
+    if(Math.abs(x-unit.x)<18)continue;
+    for(const vertical of [-24,17,0]){
+      const y=Math.max(minimum,unit.y+vertical);
+      let safe=true;
+      for(let i=0;i<=16;i++){
+        const t=i/16;
+        const px=unit.x+(x-unit.x)*t, py=unit.y+(y-unit.y)*t;
+        if(py>aircraftClearanceCeiling(px,spec,bodies)){safe=false;break;}
+      }
+      if(safe)return {x,y};
+    }
+  }
+  return null;
+}
+
+function planAircraftEvasion(shooter, salvo, random=Math.random) {
+  const unit=aircraftSupport.active;
+  if(!unit||shooter.ai||aircraftEvasion||aircraftAction||over||unit.x<0||unit.x>=W)return false;
+  const spec=combatAircraft[unit.aircraftId], bodies=collisionBodies();
+  const contact=imminentAircraftContact(shooter,salvo,unit,bodies);
+  // One roll against the first predicted contact across the complete salvo.
+  if(!contact||random()>=spec.evade)return false;
+  const obstacles=bodies.filter(body=>body.unit!==unit);
+  const end=safeAircraftEvasion(unit,spec,contact.vx<0?1:-1,obstacles);
+  if(!end)return false;
+  aircraftEvasion={unit,x:unit.x,y:unit.y,end,obstacles,wait:Math.max(0,contact.tick-22),age:0,ticks:22};
+  return true;
+}
+
+function tickAircraftEvasion(projectilesPresent) {
+  const dodge=aircraftEvasion;
+  if(!dodge||paused)return;
+  const {unit,end}=dodge;
+  if(unit!==aircraftSupport.active||(!projectilesPresent&&!dodge.age)){
+    aircraftEvasion=null;
+    return;
+  }
+  if(dodge.wait>0){dodge.wait--;return;}
+  if(!dodge.age&&typeof queueTacticalInfo==='function'){
+    queueTacticalInfo('EVASIVE MANEUVER',phase3Forces.enemyUnit(unit.aircraftId).name,'#ffbc76','↷',
+      false,null,'enemy',null,{duration:105});
+  }
+  const t=windMotionReduced()?1:Math.min(1,++dodge.age/dodge.ticks);
+  const progress=t*t*(3-2*t);
+  unit.x=dodge.x+(end.x-dodge.x)*progress;
+  unit.y=dodge.y+(end.y-dodge.y)*progress;
+  const limit=aircraftBankLimit(unit.x,unit.y,combatAircraft[unit.aircraftId],dodge.obstacles);
+  unit.pitch=Math.sign(end.x-dodge.x)*Math.sin(t*Math.PI)*limit;
+  if(t===1)aircraftEvasion=null;
 }
 
 function cooldownAircraftSupport(random=Math.random) {
@@ -210,6 +340,7 @@ function damageCombatAircraft(attacker,x,y,amount,direct,radius,splash) {
       x:clamp(unit.x+unit.facing*spec.crash[1],spec.width*.5,W-1-spec.width*.5),facing:unit.facing,ticks:0});
     if(aircraftSupport.wrecks.length>aircraftCrashLimit)aircraftSupport.wrecks.shift();
     aircraftSupport.active=null;
+    aircraftEvasion=null;
     cooldownAircraftSupport();
   }
   return damage;
@@ -242,15 +373,6 @@ function tickAircraftWrecks() {
   }
 }
 
-function exitAircraft(action) {
-  const unit=action.unit, spec=combatAircraft[unit.aircraftId];
-  const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
-  const to=-spec.width;
-  const route=planAircraftRoute(unit.x,to,unit.y,spec,spec.altitude[0],bodies);
-  if(!route)return finishAircraftAction(action);
-  Object.assign(action,{phase:'exit',from:unit.x,to,route,tick:0,duration:65,startY:unit.y});
-}
-
 function finishAircraftAction(action) {
   aircraftAction=null;
   if(action.departing){
@@ -276,14 +398,13 @@ function tickAircraftAction() {
     if(t>=1){action.phase='flight';action.tick=0;}
     return;
   }
-  if(action.phase==='flight'||action.phase==='exit'){
+  if(action.phase==='flight'){
     const progress=reduced?1:Math.min(1,action.tick/action.duration);
     const p=progress**2*(3-2*progress);
     Object.assign(unit,aircraftRoutePose(action,p));
     if(progress<1) return;
     unit.pitch=0;
-    if(action.phase==='exit') return finishAircraftAction(action);
-    if (!target?.hp || !aircraftTeamHostile(unit,target)) return action.departing ? exitAircraft(action) : finishAircraftAction(action);
+    if(action.departing || !target?.hp || !aircraftTeamHostile(unit,target))return finishAircraftAction(action);
     action.phase='attack';
     action.tick=0;
     action.origin=aircraftMuzzle(unit);
@@ -310,8 +431,5 @@ function tickAircraftAction() {
     playWeaponSound(weaponProfiles[spec.profile],'impact');
     action.phase='impact';
     action.tick=0;
-  } else if(action.phase==='impact'&&(action.tick>=14||reduced)) {
-    if(action.departing)exitAircraft(action);
-    else finishAircraftAction(action);
-  }
+  } else if(action.phase==='impact'&&(action.tick>=14||reduced))finishAircraftAction(action);
 }

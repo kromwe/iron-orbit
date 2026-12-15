@@ -406,7 +406,18 @@ async function exerciseGroundVehicles(page) {
       await page.evaluate(()=>closePause());
     }
     await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
-    await page.screenshot({path:path.join(output,'ground-'+id+'-deployed.png')});
+    for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
+      await page.setViewportSize(viewport);
+      const visible=await page.evaluate(()=>{
+        const {x,y,width,height}=groundVehicleBody(units[1]), square=$('c').getBoundingClientRect();
+        const left=square.left+(x-width/2)*square.width/W, right=square.left+(x+width/2)*square.width/W;
+        const top=square.top+(y-height)*square.height/H, bottom=square.top+y*square.height/H;
+        return left>=0&&top>=0&&right<=innerWidth&&bottom<=innerHeight&&(right-left)>=56&&(bottom-top)>=28;
+      });
+      assert.ok(visible,id+' remains on-screen and legible at '+viewport.width+'×'+viewport.height);
+      await page.screenshot({path:path.join(output,'ground-'+id+'-deployed-'+viewport.width+'.png')});
+    }
+    await page.setViewportSize({width:1280,height:800});
     const firing=await page.evaluate(()=>{
       turn=1;
       const unit=units[1];
@@ -428,9 +439,17 @@ async function exerciseGroundVehicles(page) {
     });
     const stats=[[10,3.2],[25,6],[15,8],[20,10]][index];
     assert.deepEqual([firing.armour,firing.damage],stats);
+    assert.equal(firing.initial,180,'ground weapon starts level toward the player');
     assert.ok(firing.target!==firing.initial&&Math.abs(firing.target-firing.near)<Math.abs(firing.target-firing.initial));
     assert.deepEqual([firing.before,firing.stable,firing.aligned,firing.playerConsole,firing.count],[0,true,true,true,id==='barrage'?12:1]);
+    if(id==='barrage'){
+      await page.waitForFunction(()=>shots.length&&shots.every(shot=>!shot.launchDelay));
+      assert.equal(await page.evaluate(()=>groundVehicleGunAngle(units[1],false)),firing.target,
+        'Barrage stays elevated after the final rocket launches, while the salvo is still in flight');
+    }
     await page.waitForFunction(()=>turn===0&&!busy);
+    await page.waitForFunction(()=>groundVehicleGunAngle(units[1],false)===180);
+    assert.equal(await page.evaluate(()=>units[1].angle),firing.target,'returning to rest leaves the firing angle intact');
     if(id==='thunderbolt'){
       const saved=await page.evaluate(()=>{
         const position=units[1].x,hp=units[1].hp;
@@ -462,6 +481,57 @@ async function exerciseGroundVehicles(page) {
   assert.equal(formation.length,4);
   assert.equal(formation.filter(Boolean).length,1);
   assert.equal(formation[0],null);
+}
+
+async function exerciseViperRotors(page) {
+  await page.waitForFunction(()=>['viper-body','viper-rotor'].every(key=>combatAircraftImage(key).naturalWidth));
+  for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
+    await page.setViewportSize(viewport);
+    const probes=await page.evaluate(()=>{
+      const scale=$('c').getBoundingClientRect().width/W;
+      const demo=document.createElement('canvas');
+      demo.id='viperRotorEvidence';
+      demo.width=Math.ceil(504*scale);demo.height=Math.ceil(155*scale);
+      Object.assign(demo.style,{position:'fixed',left:'20px',top:'32px',zIndex:'1000'});
+      document.body.append(demo);
+      const measure=document.createElement('canvas');
+      measure.width=Math.ceil(252*scale);measure.height=demo.height;
+      const bodyContext=g,clock=hazardVisualTick;
+      const backgrounds=[[202,220,230],[13,24,38]];
+      const result=[];
+      try{
+        for(const [index,bg] of backgrounds.entries()){
+          g=measure.getContext('2d',{willReadFrequently:true});
+          const frame=phase=>{
+            g.setTransform(scale,0,0,scale,0,0);
+            g.fillStyle='rgb('+bg.join(',')+')';g.fillRect(0,0,252,155);
+            hazardVisualTick=phase;drawAircraftBody('viper',126,95,0,-1);
+            return g.getImageData(0,0,measure.width,measure.height).data;
+          };
+          const first=frame(0);
+          const second=frame(6);
+          frame(0);
+          demo.getContext('2d').drawImage(measure,index*Math.floor(demo.width/2),0);
+          let silhouette=0, motion=0;
+          for(let y=Math.floor(52*scale);y<94*scale;y++){
+            for(let x=0;x<measure.width;x++){
+              if(Math.abs(x/scale-126)<59)continue;
+              const p=(y*measure.width+x)*4;
+              if(bg.reduce((sum,color,k)=>sum+Math.abs(first[p+k]-color),0)>38)silhouette++;
+              if(bg.reduce((sum,_,k)=>sum+Math.abs(first[p+k]-second[p+k]),0)>38)motion++;
+            }
+          }
+          result.push({silhouette,motion});
+        }
+      }finally{g=bodyContext;hazardVisualTick=clock;}
+      return result;
+    });
+    assert.ok(probes.every(({silhouette,motion})=>silhouette>10&&motion>10),
+      'Both skies show animated rotor blades beyond the hull: '+JSON.stringify(probes));
+    await page.locator('#viperRotorEvidence').screenshot({path:path.join(output,'viper-rotors-bright-dark-'+viewport.width+'.png')});
+    await page.evaluate(()=>document.getElementById('viperRotorEvidence').remove());
+  }
+  await page.setViewportSize({width:1280,height:800});
 }
 
 async function exerciseCombatAircraft(page) {
@@ -505,6 +575,7 @@ async function exerciseCombatAircraft(page) {
     }else if(id==='wraith')await card.click();
     else await card.tap();
     if(index===0)await page.setViewportSize({width:1280,height:800});
+    await page.evaluate(()=>{$('map').value='Highlands';});
     await page.locator('#new').click();
     await page.waitForFunction(()=>inMatch&&mode==='aircraft-test'&&!windWarning);
     const before=await page.evaluate(()=>{
@@ -516,20 +587,41 @@ async function exerciseCombatAircraft(page) {
     const snapshot=await page.evaluate(()=>{
       const aircraft=aircraftSupport.active;
       const struck=traceProjectile({x:aircraft.x+100,y:aircraft.y,age:10},aircraft.x-100,aircraft.y,units[0],collisionBodies());
-      return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:combatAircraft[aircraft.aircraftId].damage,
+      const spec=combatAircraft[aircraft.aircraftId];
+      return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:spec.damage,
+        inRange:Math.abs(units[0].x-aircraft.x)<=spec.range, direction:aircraft.travelDirection,
         hit:struck?.unit===aircraft,busy};
     });
     assert.ok(snapshot.hit&&!snapshot.busy);
-    assert.equal(before-snapshot.armour,snapshot.damage);
+    assert.equal(before-snapshot.armour,snapshot.inRange?snapshot.damage:0);
+    assert.ok(snapshot.still[0]>950||snapshot.still[0]<150,'first leg ends near the entry edge');
+    assert.ok(id==='viper'?snapshot.still[1]>=180:snapshot.still[1]<=170);
     await page.screenshot({path:path.join(output,'aircraft-'+id+'-holding.png')});
     await page.waitForTimeout(100);
     assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),snapshot.still);
+    let prior=snapshot.still[0];
+    for(const legs of [2,3]){
+      await page.evaluate(()=>{setAimAngle(units[0],35);units[0].power=27;sync(0);});
+      await page.locator('#fire').click();
+      await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&turn===0&&!busy,legs);
+      const position=await page.evaluate(()=>{
+        const unit=aircraftSupport.active, spec=combatAircraft[unit.aircraftId];
+        const panel=tacticalLabelBounds.at(-1);
+        return {x:unit.x,y:unit.y,stride:spec.stride[1],
+          clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H};
+      });
+      assert.ok(position.clear);
+      assert.ok(Math.abs(position.x-prior)<=position.stride+.01);
+      if(id!=='viper')assert.ok(Math.sign(position.x-prior)===snapshot.direction&&position.y<=170);
+      prior=position.x;
+    }
     if(id==='viper'){
+      await exerciseViperRotors(page);
       const save=await page.evaluate(()=>{
         const valid=saveCheckpoint(), loaded=restore();
         return {valid,loaded,id:aircraftSupport.active.aircraftId,turn,legs:aircraftSupport.active.legs};
       });
-      assert.deepEqual(save,{valid:true,loaded:true,id:'viper',turn:0,legs:1});
+      assert.deepEqual(save,{valid:true,loaded:true,id:'viper',turn:0,legs:3});
       await page.evaluate(()=>{
         // A resolved Rail Mortar contact on the real Viper hit polygon.
         const plane=aircraftSupport.active;
@@ -785,10 +877,24 @@ async function exerciseOfflineVoice(page, size) {
   await slider.fill('42');
   assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
   const theme=await page.evaluate(()=>musicVolume);
-  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:60000});
+  await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
+  const release=new URL(page.url());
+  if(!await page.evaluate(()=>Boolean(navigator.serviceWorker.controller))){
+    // A new navigation uses the active worker even when Chromium bypasses it on reload.
+    const controlled=new URL(release);
+    controlled.searchParams.set('check','controlled');
+    await page.goto(controlled.href,{waitUntil:'load'});
+    const registration=await page.evaluate(async()=>{
+      const worker=await navigator.serviceWorker.getRegistration();
+      return {controller:navigator.serviceWorker.controller?.scriptURL??null,scope:worker?.scope,active:worker?.active?.state};
+    });
+    assert.ok(registration.controller,'Fresh navigation must use the active release worker: '+JSON.stringify(registration));
+  }
   await page.context().setOffline(true);
   try {
-    await page.reload({waitUntil:'load'});
+    release.searchParams.set('check','offline');
+    const shell=await page.goto(release.href,{waitUntil:'load'});
+    assert.equal(shell.status(),200,'The worker must serve the release shell offline');
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/aircraft/viper-rotor.png?v='+gameBuild.version)));
@@ -839,8 +945,10 @@ async function exerciseOfflineVoice(page, size) {
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ironOrbitCombatVoice'))),{enabled:false,volume:42});
   }finally{
     await page.context().setOffline(false);
-    await voice.check();
-    await page.evaluate(()=>showCommandScreen('commandHome','newSetup'));
+    if(await voice.isVisible()){
+      await voice.check();
+      await page.evaluate(()=>showCommandScreen('commandHome','newSetup'));
+    }
   }
 }
 
@@ -863,7 +971,8 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
-      if(size.width===1280&&size.height===800||size.width===1112)await exerciseOfflineVoice(page,size);
+      // Cache storage and audio decoding are viewport-independent. Run the offline case once.
+      if(size.width===1280&&size.height===800)await exerciseOfflineVoice(page,size);
       if (size.width===1280 && size.height===800) {
         const operation=page.locator('[data-command-mode="fortress-test"]');
         await page.locator('#newSetup').click();
@@ -991,6 +1100,7 @@ async function exerciseOfflineVoice(page, size) {
         await exerciseRandomizedDeployment(page);
         await exerciseGroundVehicles(page);
         await exerciseCombatAircraft(page);
+        console.log('All eight DEV picks, ground turret recovery, bounded sorties and Viper rotor contrast passed.');
         await exerciseHighHitHazards(page);
         await exerciseBallisticCalibration(page);
       }

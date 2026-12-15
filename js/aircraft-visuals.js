@@ -48,21 +48,43 @@ function drawAircraftBody(id,x,y,pitch,facing,ticks=-1) {
     g.restore();
   }
   paintAircraftLayer(combatAircraftImage(id+'-body'),0,0);
-  if(spec.rotor){
-    const speed=crash?Math.exp(-progress*2.8):1;
-    for(const [i,offset] of [0,40].entries()){
-      g.save();
-      g.translate(spec.rotor[0],spec.rotor[1]+offset);
-      g.fillStyle='rgba(183,204,214,'+(.12*speed)+')';
-      g.beginPath();g.ellipse(0,0,320,48,0,0,Math.PI*2);g.fill();
-      g.scale(1,.18);
-      g.rotate(phase*.58*speed*(i?-1:1));
-      g.globalAlpha=1-speed*.45;
-      paintAircraftLayer(combatAircraftImage('viper-rotor'),-320,-24);
-      g.restore();
-    }
-  }
+  if(spec.rotor)drawViperRotors(spec.rotor,phase,crash?Math.exp(-progress*2.8):1,reduced);
   g.restore();
+}
+
+function drawViperRotors([x,y], phase, speed, reduced) {
+  const rotor=combatAircraftImage('viper-rotor');
+  const radius=480, bladeHeight=66;
+  // Paint the lower assembly first. Offset the phases so both blade profiles stay readable.
+  for(const [index,offset] of [[1,55],[0,0]]){
+    const direction=index?-1:1;
+    const angle=index*.82+phase*.50*speed*direction;
+    g.save();
+    g.translate(x,y+offset);
+    g.scale(1,.20);
+    if(!reduced){
+      g.strokeStyle='rgba(192,221,231,.42)';
+      g.lineWidth=5;
+      g.beginPath();
+      g.arc(0,0,radius,angle-.65,angle+.04);
+      g.moveTo(-radius*Math.cos(angle-.65),-radius*Math.sin(angle-.65));
+      g.arc(0,0,radius,angle+Math.PI-.65,angle+Math.PI+.04);
+      g.stroke();
+      for(const [lag,alpha] of [[.30,.24],[.15,.41]]){
+        g.save();
+        g.rotate(angle-lag*direction);
+        g.globalAlpha=alpha*speed;
+        paintAircraftLayer(rotor,-radius,-bladeHeight/2,2*radius,bladeHeight);
+        g.restore();
+      }
+    }
+    g.rotate(angle);
+    g.globalAlpha=.97;
+    g.shadowColor='rgba(9,16,24,.95)';
+    g.shadowBlur=1.2;
+    paintAircraftLayer(rotor,-radius,-bladeHeight/2,2*radius,bladeHeight);
+    g.restore();
+  }
 }
 
 function aircraftVisualNoise(seed) {
@@ -164,6 +186,10 @@ function drawCombatAircraftStatus() {
   const unit=aircraftSupport.active;
   if(!unit||unit.x<0||unit.x>=W||aircraftAction) return;
   const spec=combatAircraft[unit.aircraftId];
-  drawTacticalLabel(unit,unit.x,unit.y-aircraftHeight(spec)*.52-5,
+  const hullTop=unit.y-aircraftHeight(spec)*.54;
+  const panelAbove=hullTop-7-mechLabelHeight>=aircraftHudBottom()+4;
+  const panelBottom=panelAbove?hullTop-7:unit.y+aircraftHeight(spec)*.54+8+mechLabelHeight;
+  tacticalMechBounds.push({x:unit.x-spec.width*.5,y:hullTop,width:spec.width,height:aircraftHeight(spec)*1.08});
+  drawTacticalLabel(unit,unit.x,panelBottom,
     phase3Forces.enemyUnit(unit.aircraftId).name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

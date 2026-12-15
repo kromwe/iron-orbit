@@ -20,7 +20,7 @@ let terrain,units,wind=0,gravity=biomeGravity('Highlands');
 let reduced=false;
 const windMotionReduced=()=>reduced;
 const effects=[],particles=[],damageLabels=[];
-let turn=1,notice;
+let turn=1,notice,enemyAim=null;
 const recordMechHit=()=>{},playWeaponSound=()=>{};
 
 function pilots(aiCount=1){
@@ -39,11 +39,12 @@ for(const id of groundVehicleIds){
     scouter:[.27,10,3.2],rampart:[.25,25,6],barrage:[.24,15,8],thunderbolt:[.25,20,10]
   }[id];
   const data = groundVehicle(unit);
-  assert.equal(data.scale,oldScale*.3125);
+  assert.equal(data.scale,oldScale*.625);
   assert.equal(unit.hp,armour);
   assert.equal(groundVehicleArmour(data,'standard'),armour*3);
   assert.equal(arsenal(unit).length,1);
   assert.equal(gun(unit,0)[1],damage);
+  assert.equal(gun(unit,0)[2],(id==='barrage'?24:48)*.3125,'blast damage footprint does not scale with art');
   assert.equal(weaponAvailable(unit,1),false);
   unit.orbitalCharge=100;
   assert.equal(orbitalReady(unit),false);
@@ -95,6 +96,24 @@ for(const id of groundVehicleIds){
   assert.ok(groundDeploymentPending());
   for(let i=0;i<groundArrivalTicks;i++)tickGroundVehicles();
   assert.equal(groundDeploymentPending(),false);
+  const initial=groundVehicleGunAngle(unit,false);
+  unit.angle=138;
+  enemyAim={unit,age:groundVehicleAimTicks/2,duration:groundVehicleAimTicks,from:initial};
+  assert.equal(initial,180);
+  assert.equal(groundVehicleGunAngle(unit,false),159);
+  enemyAim=null;
+  groundGunFired(unit);
+  assert.equal(groundVehicleGunAngle(unit,false),138);
+  if(id==='barrage'){
+    for(let tick=0;tick<200;tick++)tickGroundVehicles();
+    assert.equal(groundVehicleGunAngle(unit,false),138,'hold both banks across the missile salvo');
+    finishGroundGunSalvo(unit);
+  } else for(let tick=0;tick<groundVehicleRecoilTicks;tick++)tickGroundVehicles();
+  for(let tick=0;tick<groundVehicleReturnTicks/2;tick++)tickGroundVehicles();
+  assert.equal(groundVehicleGunAngle(unit,false),159);
+  for(let tick=0;tick<groundVehicleReturnTicks;tick++)tickGroundVehicles();
+  assert.equal(groundVehicleGunAngle(unit,false),180);
+  assert.equal(unit.angle,138,'visual return leaves the ballistic aim alone');
   unit.hp=0;
   recordGroundVehicleLoss(unit);
   assert.equal(collisionBodies().length,1,'wrecks never block projectiles');

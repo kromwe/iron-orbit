@@ -1,7 +1,7 @@
-name: Combined arms aircraft validation
+name: Combined arms movement validation
 on:
   push:
-    branches: [release/v2.16.3-aircraft]
+    branches: [release/v2.16.3.1-combined-arms-refinement]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
@@ -34,5 +34,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: aircraft-browser-evidence
+          name: combined-arms-browser-evidence
           path: ${{ runner.temp }}/iron-orbit-equipment-evidence/
