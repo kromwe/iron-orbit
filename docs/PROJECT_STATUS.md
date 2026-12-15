@@ -26,4 +26,4 @@ Next is v2.16.1 Enemy Mech Production Artwork and Integration. See the [approved
 
 ## Ground integration review candidate
 
-v2.16.2.1 BUILD 0109, cache v108, revises the ground vehicles introduced in PR #114. In DEV, choose New Game → Ground Vehicle Test, then choose an opponent before the hangar. Arcade still mixes vehicles into eligible regular formations from battle two. Vehicle armour is based on the M-06 Marauder and vehicle damage on the shared Rail Mortar. Campaign and aircraft integration remain pending.
+v2.16.3 BUILD 0110, cache v109, integrates Talon, Wraith, Harbinger and Viper after ground integration in PR #115. Atmospheric battles, including Arcade, may receive enemy aircraft support in place of enemy Orbital Strike. The DEV Aircraft Test lets you select one aircraft before entering the hangar. Bespoke campaign encounters and enemy-mech production art remain separate work.

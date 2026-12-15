@@ -26,7 +26,9 @@ function resumeAI() {
     if (pendingAI !== job || job.timer !== timer || paused) return;
     pendingAI = null;
     if (job.token !== token || over || busy || !units[turn].ai) return;
-    takeAITurn(units[turn], true);
+    if (typeof beginAircraftTurn==='function'&&beginAircraftTurn()) return;
+    if (mode==='aircraft-test') finish();
+    else takeAITurn(units[turn], true);
   }, job.remaining);
   job.timer = timer;
 }
@@ -59,30 +61,9 @@ function attackUtility(attacker, target, damage, profile) {
   if (target === attacker || (typeof combatHostile==='function'&&!combatHostile(attacker,target))) return -actual * 1.7 - (actual === target.hp ? 110 : 0);
   const opportunity = (1 - target.hp / target.max) * .25 +
     Math.min(.16, (target.failedSystems?.length || 0) * .055) +
-    .12 * (1 - Math.abs(attacker.x - target.x) / W);
+    .12 * (1 - Math.min(W,Math.abs(attacker.x - target.x)) / W);
   return actual * (1 + opportunity * profile.tactical) +
     (actual === target.hp ? 24 + 24 * profile.tactical : 0);
-}
-
-function chooseOrbitalTarget(u, enemies) {
-  if (!orbitalReady(u) || !enemyOrbitalAvailable(u)) return null;
-  const candidates = enemies.map(target => target.x);
-  for (const [i, target] of enemies.entries()) {
-    for (const other of enemies.slice(i + 1)) {
-      if (Math.abs(target.x - other.x) < orbital.radius * 2) candidates.push((target.x + other.x) / 2);
-    }
-  }
-  let best = null;
-  let score = 0;
-  for (const x of candidates) {
-    if (orbitalDamageAt(u, x) > 0) continue;
-    const damage = enemies.reduce((sum, target) => {
-      const hit = orbitalDamageAt(target, x, u);
-      return sum + Math.min(target.hp, hit) + (hit >= target.hp ? 35 : 0);
-    }, 0);
-    if (damage > score) { score = damage; best = x; }
-  }
-  return score >= Math.min(60, u.max * .34) ? best : null;
 }
 
 function predictAIContact(state, angle, power, offset = 0) {
@@ -103,6 +84,7 @@ function scoreAIContact(state, contact, slot) {
   const [name, damage, radius] = state.weapons[slot];
   const splash = weaponProfiles[name].splash;
   let score = 0;
+  if (contact.unit?.aircraftId) score += attackUtility(state.unit,contact.unit,damage,state.profile);
   for (const unit of state.living) {
     const amount = campaignEnemyDamage(state.unit, ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit, Boolean(state.unit.vehicleId)));
     score += attackUtility(state.unit, unit, amount, state.profile);
@@ -209,8 +191,6 @@ function takeAITurn(u, animate = false) {
   const living = units.filter(unit => unit.hp > 0);
   const enemies = living.filter(unit => typeof combatHostile==='function' ? combatHostile(u,unit) : unit!==u);
   if (!enemies.length) return;
-  const strike = chooseOrbitalTarget(u, enemies);
-  if (strike !== null && launchOrbital(strike)) return;
 
   const baseProfile = aiDifficulty();
   const relief = campaignOpeningRelief();

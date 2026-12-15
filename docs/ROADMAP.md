@@ -10,9 +10,10 @@ Approved reference baseline, transcribed from user-provided printed page (2026-1
 | 2 | v2.15.13 / merged | Randomized deployment: valid terrain and variable formations. Minimum separation from player: 50% battlefield width for one enemy; 30% for multiple enemies. |
 | 3 | v2.16 / merged | Founding faction, enemy unit and player identity catalogues. Includes mobility capability definitions. |
 | 3 | v2.16.1 | Enemy mech production artwork and integration. |
-| 3 | v2.16.2 / review candidate | Ground combat vehicles in DEV and Arcade. |
+| 3 | v2.16.2 / merged | Ground combat vehicles in DEV and Arcade. |
+| 3 | v2.16.3 / review candidate | Aircraft support in atmospheric combat, DEV Aircraft Test, and refined ground vehicle scale. |
 | 3 | v2.17 | Jump jets, tactical repositioning and hovering. |
-| 3 | v2.18 | Aircraft, attack runs and anti-air combat. |
+| 3 | v2.18 | Dedicated anti-air mechanics and expanded aircraft encounters. |
 | 3 | v2.18.1 | Advanced component damage and electronic warfare. |
 | 3 | v2.18.2 | Faction warfare, mixed formations and improved tactical AI. |
 | 4 | v2.19 | Galactic map, star systems, territories, faction control and mission progression. |
@@ -27,4 +28,4 @@ Approved reference baseline, transcribed from user-provided printed page (2026-1
 
 Next is v2.16.1. Prepare approved enemy mech body, weapon, mask and wreck assets with pivot and muzzle metadata. Start activation only after production assets, collision geometry, and first-pass balancing are ready.
 
-Ground vehicles were prioritized for the supplied combined-arms package. Review and test the ground PR before implementing aircraft. Integrate each approved combined-arms phase in Arcade, then review Campaign encounter design separately.
+The first two combined-arms phases add ground vehicles and atmospheric aircraft support to Arcade. Review authored Campaign encounter design separately.

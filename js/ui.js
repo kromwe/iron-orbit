@@ -141,10 +141,11 @@ function updateCombatStatus() {
     unit.ai ? 'ENEMY TURN' : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
   const text = over ? (battleEnding?.recovering ? 'RECOVERY IN PROGRESS' : notice) :
     paused ? 'PAUSED' : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
+    typeof aircraftAction!=='undefined'&&aircraftAction ? (aircraftAction.phase==='attack'?'AIR ATTACK':'AIRCRAFT MANEUVERING') :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN' :
     orbitalAim ? 'ORBITAL TARGETING' : !unit.ai && canFireWeapon(unit,+$('weapon').value) ? 'WEAPONS AUTHORIZED' : 'STANDBY';
   $('status').dataset.phase = over || windWarning || paused ? 'idle' :
-    shots.length || orbitalBeam ? 'attack' : unit.ai ? 'enemy' : 'player';
+    shots.length || orbitalBeam || (typeof aircraftAction!=='undefined'&&aircraftAction) ? 'attack' : unit.ai ? 'enemy' : 'player';
   if ($('status').textContent !== text) $('status').textContent = text;
   const pilot = orbitalDisplayPilot() || controlUnit();
   updateSystemsStatus(pilot);
@@ -227,7 +228,8 @@ function cinematicDefeatedMechs(alive) {
 function finish(resumeHazards = false) {
   if (over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
-      (typeof fortressAiming !== 'undefined' && fortressAiming)) return;
+      (typeof fortressAiming !== 'undefined' && fortressAiming) ||
+      (typeof aircraftAction !== 'undefined' && aircraftAction)) return;
   busy = false;
   const attacker = units[turn];
   if (!resumeHazards) settleEquipmentAttack();
@@ -245,7 +247,7 @@ function finish(resumeHazards = false) {
       over = true;
       const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
       notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
-    } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test') && units[0].hp <= 0) {
+    } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test' || mode === 'aircraft-test') && units[0].hp <= 0) {
       over = true;
       notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
     }
@@ -280,6 +282,7 @@ function finish(resumeHazards = false) {
     delete units[0].energyShield;
     if(typeof combatComputer!=='undefined')combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]),isFortressBattle());
     cancelEmergencyResupplyForBattleEnd();
+    if(typeof aircraftSupport!=='undefined')aircraftSupport.active=null;
     orbitalAim = null;
     resetAtmosphere(true);
     if (battleEnding) battleEnding.recovering = !!scavengerQueue.length || recoveryReportsPending();
@@ -322,6 +325,7 @@ function confirmBattleAction(title, message, button, accept) {
 
 function leaveMatch() {
   closeEquipmentInventory();
+  if(typeof resetAircraftSupport==='function')resetAircraftSupport();
   if(typeof combatComputer!=='undefined')combatComputer.clear();
   cancelAI();
   resetOrbital();
@@ -655,7 +659,7 @@ function bindControls() {
     const selected = $('mode').value;
     if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
-    else if (['fortress-test','ground-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
+    else if (['fortress-test','ground-test','aircraft-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
     else startCampaign();
   };
   $('resume').onclick = () => restore();

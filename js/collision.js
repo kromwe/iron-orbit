@@ -40,7 +40,10 @@ function collisionBodies() {
   const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index === 0)).map(unit => typeof groundVehicle==='function'&&groundVehicle(unit) ? groundVehicleBody(unit) : ({
     unit, x: unit.x, y: ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t, scale:mission ? fortressMechScale : 1,
   }));
-  return mission ? mechs.concat(structureBodies()) : mechs;
+  const bodies=mission ? mechs.concat(structureBodies()) : mechs;
+  const aircraft=typeof aircraftCollisionBody==='function'&&aircraftCollisionBody();
+  if(aircraft)bodies.push(aircraft);
+  return bodies;
 }
 
 function segmentBoxTime(x, y, dx, dy, left, top, right, bottom, limit) {

@@ -464,6 +464,101 @@ async function exerciseGroundVehicles(page) {
   assert.equal(formation[0],null);
 }
 
+async function exerciseCombatAircraft(page) {
+  await page.evaluate(()=>leaveMatch());
+  const ids=['talon','wraith','harbinger','viper'];
+  for(const [index,id] of ids.entries()){
+    await page.locator('#newSetup').click();
+    await page.locator('[data-command-mode="aircraft-test"]').click();
+    await page.locator('#commandAircraft').waitFor();
+    const choices=page.locator('#commandAircraft [data-combat-aircraft]');
+    assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(node=>node.dataset.combatAircraft)),ids);
+    if(index===0){
+      await page.setViewportSize({width:1112,height:834});
+      const bounds=await choices.evaluateAll(nodes=>nodes.map(node=>{
+        const rect=node.getBoundingClientRect();
+        return [rect.left,rect.top,rect.right,rect.bottom,innerWidth,innerHeight];
+      }));
+      assert.ok(bounds.every(([left,top,right,bottom,w,h])=>right>left&&left>=0&&top>=0&&right<=w&&bottom<=h),
+        'Aircraft picker fits iPad landscape: '+JSON.stringify(bounds));
+      await page.screenshot({path:path.join(output,'aircraft-picker-ipad.png')});
+    }
+    const card=page.locator('[data-combat-aircraft="'+id+'"]');
+    if(id==='viper'){
+      await page.evaluate(()=>{
+        window.airTestAxes=[0,0,0,0];
+        window.airTestButtons=Array.from({length:17},()=>({pressed:false,value:0}));
+        navigator.getGamepads=()=>[{id:'Aircraft regression pad',index:0,mapping:'standard',
+          connected:true,axes:airTestAxes,buttons:airTestButtons}];
+      });
+      await page.waitForFunction(()=>controllerOrdnanceMode);
+      await page.waitForTimeout(90);
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.combatAircraft),'harbinger');
+      await page.evaluate(()=>{airTestAxes[0]=.8;});
+      await page.waitForFunction(()=>document.activeElement.dataset.combatAircraft==='viper');
+      await page.evaluate(()=>{airTestAxes[0]=0;});
+      await page.waitForTimeout(90);
+      await page.evaluate(()=>{airTestButtons[0]={pressed:true,value:1};});
+      await page.locator('#commandChassis').waitFor();
+      await page.evaluate(()=>{delete navigator.getGamepads;});
+      await page.waitForFunction(()=>!controllerOrdnanceMode);
+    }else if(id==='wraith')await card.click();
+    else await card.tap();
+    if(index===0)await page.setViewportSize({width:1280,height:800});
+    await page.locator('#new').click();
+    await page.waitForFunction(()=>inMatch&&mode==='aircraft-test'&&!windWarning);
+    const before=await page.evaluate(()=>{
+      setAimAngle(units[0],35);units[0].power=27;sync(0);
+      return units[0].hp;
+    });
+    await page.locator('#fire').click();
+    await page.waitForFunction(id=>aircraftSupport.active?.aircraftId===id&&aircraftSupport.active.legs===1&&turn===0,id);
+    const snapshot=await page.evaluate(()=>{
+      const aircraft=aircraftSupport.active;
+      const struck=traceProjectile({x:aircraft.x+100,y:aircraft.y,age:10},aircraft.x-100,aircraft.y,units[0],collisionBodies());
+      return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:combatAircraft[aircraft.aircraftId].damage,
+        hit:struck?.unit===aircraft,busy};
+    });
+    assert.ok(snapshot.hit&&!snapshot.busy);
+    assert.equal(before-snapshot.armour,snapshot.damage);
+    await page.screenshot({path:path.join(output,'aircraft-'+id+'-holding.png')});
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),snapshot.still);
+    if(id==='viper'){
+      const save=await page.evaluate(()=>{
+        const valid=saveCheckpoint(), loaded=restore();
+        return {valid,loaded,id:aircraftSupport.active.aircraftId,turn,legs:aircraftSupport.active.legs};
+      });
+      assert.deepEqual(save,{valid:true,loaded:true,id:'viper',turn:0,legs:1});
+      await page.evaluate(()=>{
+        // A resolved Rail Mortar contact on the real Viper hit polygon.
+        const plane=aircraftSupport.active;
+        const hit=traceProjectile({x:plane.x+80,y:plane.y,age:10},plane.x-80,plane.y,units[0],collisionBodies());
+        impact({...hit,w:0,slot:0},hit.unit);
+      });
+      await page.waitForFunction(()=>!aircraftSupport.active&&aircraftSupport.wrecks[0]?.ticks>=combatAircraft.viper.crash[0]);
+      await page.screenshot({path:path.join(output,'aircraft-viper-wreck.png')});
+    }
+    await page.locator('#menuBack').click();
+    await page.locator('#pauseMain').click();
+    const confirm=page.locator('#confirmAccept');
+    if(await confirm.isVisible())await confirm.click();
+    await page.locator('#commandHome').waitFor();
+  }
+  const mixed=await page.evaluate(()=>{
+    const random=Math.random;Math.random=()=>.12;
+    try{
+      arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:[],wins:3,fortresses:0,enemies:4};
+      round=4;
+      deploy(true,'arcade');
+      biome='Highlands';
+      combatRound=3;turn=1;windWarning=0;
+      return {ground:units.some(unit=>unit.vehicleId),mech:units.slice(1).some(unit=>!unit.vehicleId),air:beginAircraftTurn(()=>.12)};
+    }finally{Math.random=random;}
+  });
+  assert.deepEqual(mixed,{ground:true,mech:true,air:true});
+}
+
 async function exerciseRandomizedDeployment(page) {
   const result=await page.evaluate(()=>{
     $('chassis').value='0';
@@ -696,6 +791,7 @@ async function exerciseOfflineVoice(page, size) {
     await page.reload({waitUntil:'load'});
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
+    assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/aircraft/viper-rotor.png?v='+gameBuild.version)));
     assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[4,18,6]);
     await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
     await page.locator('#titleStart').click();
@@ -894,6 +990,7 @@ async function exerciseOfflineVoice(page, size) {
       if(size.width===1280&&size.height===800){
         await exerciseRandomizedDeployment(page);
         await exerciseGroundVehicles(page);
+        await exerciseCombatAircraft(page);
         await exerciseHighHitHazards(page);
         await exerciseBallisticCalibration(page);
       }

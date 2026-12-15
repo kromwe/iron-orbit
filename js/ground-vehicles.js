@@ -1,6 +1,6 @@
 'use strict';
 
-const groundVehicleScale = .25;
+const groundVehicleScale = .25 * 1.25;
 const groundVehicleAimTicks = 26;
 const barrageRocketCount = 12;
 const mediumMechReference = 1; // M-06 Marauder
@@ -80,6 +80,8 @@ function combatUnitName(unit) {
 
 function combatHostile(one,two) {
   if(one===two)return false;
+  if(one.aircraftId)return aircraftTeamHostile(one,two);
+  if(two.aircraftId)return aircraftTeamHostile(two,one);
   if(!one.factionId||!two.factionId)return true;
   return phase3Forces.relationship(one.factionId,two.factionId)==='hostile';
 }

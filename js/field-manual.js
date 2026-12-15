@@ -148,6 +148,7 @@ const fieldManualSections = [
     'In setup, use B or Escape to go back. On a touchscreen, tap the operation or chassis heading to return to the previous screen.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
     'Enable DEV in Settings, then choose New Game → Ground Vehicle Test and select a ground opponent before entering the hangar. Arcade may mix ground vehicles into non-fortress formations from battle two.',
+    'Aircraft Test lets you select Talon, Wraith, Harbinger or Viper. Enemy aircraft can support atmospheric battles, including Arcade. Fixed-wing aircraft pass through the area over several rounds. Viper stays and repositions until destroyed or the battle ends. Fire at airborne targets between their attack runs. The ground objective still determines victory. Your Orbital Strike remains available.',
     'The setting is stored on this device. New Arcade runs and campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]
 ];

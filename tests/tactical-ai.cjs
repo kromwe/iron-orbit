@@ -27,13 +27,8 @@ mode='local';
 const actor=makeMech(100), near=makeMech(130), far=makeMech(600), grouped=makeMech(633);
 units=[actor,near,far,grouped];
 actor.orbitalCharge=100;
-assert.equal(chooseOrbitalTarget(actor,[near]),null);
-const site=chooseOrbitalTarget(actor,[near,far,grouped]);
-assert.ok(site>550&&site<675);
-assert.equal(orbitalDamageAt(actor, site),0);
-assert.ok(orbitalDamageAt(far,site)>0&&orbitalDamageAt(grouped,site)>0);
-actor.failedSystems=['comms'];
-assert.equal(chooseOrbitalTarget(actor,[near,far,grouped]),null);
+assert.equal(orbitalDamageAt(actor,near.x)>0,true);
+assert.ok(orbitalDamageAt(far,far.x)>0&&orbitalDamageAt(grouped,far.x)>0);
 actor.failedSystems=['targeting','power','port'];
 actor.orbitalCharge=0;
 units=[actor,far];
@@ -73,7 +68,7 @@ assert.equal(shots.length,1);
 assert.equal(wind,.013);
 assert.equal(gravity,biomeGravity('Volcanic'));
 `);
-console.log('Difficulty progression, unsafe orbital rejection, grouped orbital targeting, and AI restrictions, paused visual aim, exact muzzle launch and reduced motion passed.');
+console.log('Difficulty progression, orbital damage geometry and AI restrictions, paused visual aim, exact muzzle launch and reduced motion passed.');
 
 run(`
 let campaign = {startingDifficulty:'Medium', openingBalance:true};
