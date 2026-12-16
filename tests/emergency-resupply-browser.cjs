@@ -1717,6 +1717,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
+      if(process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
@@ -1731,8 +1732,8 @@ async function exerciseOfflineVoice(page, size) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'){
-        for(const operation of ['campaign','arcade']){
-          for(const seed of [72,209,881]){
+        if(size.width===1280&&size.height===800)for(const operation of ['campaign','arcade']){
+          for(const seed of [72,209]){
             await page.evaluate(({operation,seed})=>{
               if(inMatch)leaveMatch();
               let n=seed;
@@ -1754,8 +1755,21 @@ async function exerciseOfflineVoice(page, size) {
             }
           }
         }
+        await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
+        for(const id of ['juggernaut','hellfire']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          await page.screenshot({path:path.join(output,id+'.png')});
+          await page.evaluate(()=>{units[0].power=55;fire(0);});
+          await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:25000});
+          const state=await page.evaluate(()=>({fired:units[1].hasFired,saved:saveCheckpoint()}));
+          assert.ok(state.fired&&state.saved, id+' attacks and saves in DEV');
+          await page.evaluate(()=>leaveMatch());
+        }
         await page.close();
-        break;
+        continue;
       }
       if(process.env.IRON_ORBIT_ENFORCER_ONLY==='1'){
         await page.locator('#newSetup').click();

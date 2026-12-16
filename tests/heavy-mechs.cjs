@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../js/heavy-mechs.js'),'utf8');
+vm.runInNewContext(source+`
+  const hell={enemyUnitId:'hellfire',t:1,ai:true};
+  const jug={enemyUnitId:'juggernaut',t:5,ai:true};
+  const full=heavySalvo(hell,1);
+  assert.equal(full.length,16);
+  assert.equal(full.reduce((sum,round)=>sum+round.damage,0),80);
+  assert.ok(full.every((round,index)=>round.delay===index*7));
+  hell.heavyLost=1;
+  assert.ok(heavySalvo(hell,1).every(round=>round.mount===1));
+  assert.equal(heavySalvo(hell,1).length,8);
+  hell.heavyLost=3;
+  assert.equal(heavySalvo(hell,1).length,0);
+  assert.equal(heavySalvo(hell,0).length,2);
+  jug.heavyLost=2;
+  assert.equal(heavySalvo(jug,1).length,1);
+  assert.ok(validHeavyCheckpoint(hell,1,'arcade'));
+  assert.equal(validHeavyCheckpoint(hell,0,'arcade'),false);
+  assert.equal(validHeavyCheckpoint(jug,1,'local'),false);
+`,{assert});
+console.log('Heavy barrage limits, independent mounts and enemy-only checkpoints passed.');

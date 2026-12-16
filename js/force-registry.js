@@ -51,8 +51,8 @@ const enemyUnitDesigns = [
   ['enforcer','EF-04 Enforcer','mech','frontline assault',4],
   ['spectre','Spectre','mech','electronic warfare',5],
   ['scorpion','Scorpion','mech','artillery',6],
-  ['juggernaut','Juggernaut','mech','heavy siege',7],
-  ['hellfire','Hellfire','mech','heavy missile platform',8],
+  ['juggernaut','JG-07 Juggernaut','mech','heavy siege',7],
+  ['hellfire','HF-08 Hellfire','mech','heavy missile platform',8],
   ['revenant','Revenant','mech','elite assault',9],
   ['leviathan','Leviathan','mech','superheavy command and boss',10],
   ['scouter','R-01 Scouter','ground-vehicle','reconnaissance tank',1],
@@ -70,7 +70,7 @@ const enemyUnitDesigns = [
   if(id==='jackal')Object.assign(movement,{jumpDistance:133,jumpCooldownTurns:4});
   const folder = {mech:'mechs','ground-vehicle':'vehicles',aircraft:'aircraft'}[category];
   return {
-    id, name, category, role, weightClass, readiness:['stalker','jackal','enforcer'].includes(id)?'production':'concept',
+    id, name, category, role, weightClass, readiness:['stalker','jackal','enforcer','juggernaut','hellfire'].includes(id)?'production':'concept',
     conceptArt:phase3Artwork+folder+'/'+String(number).padStart(2,'0')+'-'+id+'.png',
     physical:{lengthMetres:id==='viper'?14.9:null,widthMetres:null,
       heightMetres:({stalker:7.6,jackal:8.4})[id]??null},

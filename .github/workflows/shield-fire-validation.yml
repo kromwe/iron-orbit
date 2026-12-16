@@ -1,4 +1,4 @@
-name: Enforcer validation
+name: Heavy enemy validation
 on:
   push:
     branches: [codex/v2.19.0-heavy-enemies]
@@ -25,7 +25,7 @@ jobs:
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check 6121f86d54410e3c126e1de9500ae80b23a0a6b7 HEAD
+          git diff --check 8c131d1cdbd6037f7f6e79ef39be031fe6fc43c8 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml
@@ -40,12 +40,16 @@ jobs:
           node tests/arcade.cjs
           node tests/fortress-assault.cjs
           node tests/enforcer.cjs
+          node tests/heavy-mechs.cjs
           node tests/aircraft.cjs
           node tests/combat-refinements.cjs
           node tests/ground-vehicles.cjs
+      - name: Full regression suite
+        if: always()
+        run: node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v5
         with:

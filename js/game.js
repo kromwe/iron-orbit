@@ -30,14 +30,15 @@ $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new 
 let combatRound=1;
 let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='campaign',biome='Highlands',token=0,notice='';
 
-function randomEnemyChassis(operation) {
-  const pool = operation === 'campaign' || operation === 'arcade' ? [4,3,2] : [0,1,2,3,4,5];
+function randomEnemyChassis(operation,level=1) {
+  const pool = operation === 'campaign' || operation === 'arcade' ? [4,3,2,...(level>=4?[5]:[]),...(level>=6?[1]:[])] : [0,1,2,3,4,5];
   return pool[Math.floor(rnd(0,pool.length))];
 }
 
 function start(advance = false, selectedMode = $('mode').value) {
   resetReserveDeployment();
   enforcerMotion=null;
+  heavyMotion=null;
   if ((selectedMode === 'campaign' || selectedMode === 'arcade') && advance && units[0]?.hp > 0) $('chassis').value = String(units[0].t);
   resetOrbital();
   resetAircraftSupport();
@@ -53,7 +54,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   const campaignBattle=mode==='campaign'&&campaign;
   const fortress=mode==='campaign'?Boolean(campaignBattle&&round===campaignFortressChapter(campaign.length)):isFortressBattle();
   resetMission(fortress?'fortress':'skirmish',null,true);
-  const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test';
+  const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test'||['juggernaut-test','hellfire-test'].includes(mode);
   if ((missionState && !campaignBattle) || forceTest) campaign = null;
   if (forceTest) arcade=null;
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
@@ -72,10 +73,12 @@ function start(advance = false, selectedMode = $('mode').value) {
   else if (missionState) count = 1;
   else if (mode === 'campaign' || isArcade) count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
   for (let i = 0; i < count; i++) {
-    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:randomEnemyChassis(mode);
+    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:randomEnemyChassis(mode,round);
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const enforcer=i>0&&t===2&&['campaign','arcade'].includes(mode);
-    const baseHealth = chassisMaxHealth(enforcer?0:t, battleProfile);
+    const heavy=i>0&&(t===5||t===1)&&['campaign','arcade','juggernaut-test','hellfire-test'].includes(mode)
+      ? (t===5?'juggernaut':'hellfire') : null;
+    const baseHealth = chassisMaxHealth(enforcer?0:heavy==='hellfire'?2:t, battleProfile);
     const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
@@ -84,6 +87,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(i===0 ? {equipment:equipmentInventory(advance ? old.equipment : null)} : {}),
       ammoUpgrades:advance && i===0 ? {...old.ammoUpgrades} : {},
       ...(ai&&t===4&&['campaign','arcade','stalker-test'].includes(mode)?{enemyUnitId:'stalker'}:{}),
+      ...(heavy?{enemyUnitId:heavy,ammo:heavyArsenal({enemyUnitId:heavy}).map(w=>w[3])}:{}),
       ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
       ...(ai&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
@@ -118,7 +122,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(typeof combatComputer!=='undefined')combatComputer.deploy();
   initializeTurn();
 }
-let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(enforcerMotion)tickEnforcerMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion&&!enforcerMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(enforcerMotion)tickEnforcerMotion();else if(heavyMotion)tickHeavyMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
@@ -142,6 +146,7 @@ Promise.all([
   ...preloadStalker(),
   ...preloadJackal(),
   preloadEnforcer(),
+  ...preloadHeavyMechs(),
 ]).then(() => {
   if (document.documentElement.hasAttribute('data-release-load-failed')) return;
   prepareCombatTextures();
