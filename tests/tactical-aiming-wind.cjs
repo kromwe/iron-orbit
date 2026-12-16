@@ -73,7 +73,7 @@ assert.equal($('windWarningValue').textContent,windConditions().speed+' km/h');
 assert.equal($('windSensorArrow').textContent,windConditions().arrow);
 assert.ok($('windWarningDetail').textContent.includes(windConditions().severity.toUpperCase()));
 assert.equal($('windWarningBars').dataset.level,windConditions().level);
-assert.equal($('gravityWarningValue').textContent,'1.00 g');
+assert.equal($('gravityWarningValue').textContent,'100% of Earth g');
 assert.equal($('gravityBriefing').hidden,false);
 const startingWind=wind, startingDuration=windDuration, startingRound=combatRound, startingSeed=seed;
 completeWindRound();
