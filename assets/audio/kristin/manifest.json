@@ -1075,8 +1075,28 @@
     "orbital power restored": [
       10417162,
       27915
+    ],
+    "unit lost": [
+      10445077,
+      20892
+    ],
+    "select a reserve": [
+      10465969,
+      27393
+    ],
+    "drop pod inbound": [
+      10493362,
+      26318
+    ],
+    "systems online": [
+      10519680,
+      28558
+    ],
+    "no reserves remaining mission lost": [
+      10548238,
+      55440
     ]
   },
-  "sha256": "a5b54e0c769aa4908e6ccb846cf7521e2d4039c14a3355a7e9014b727455e8be",
-  "bytes": 20890198
+  "sha256": "aa35948bec035beb2db70543b7f167065e051960c81cdfb50eefb503ff7c9c41",
+  "bytes": 21207400
 }
