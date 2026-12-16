@@ -65,7 +65,7 @@ function readCheckpoint() {
 
 function validCheckpoint(state) {
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
-      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test'].includes(state.mode) ||
+      !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
       !Array.isArray(state.terrain) || state.terrain.length !== W ||
       !state.terrain.every(Number.isFinite) ||
@@ -88,12 +88,14 @@ function validCheckpoint(state) {
   if(state.mode==='stalker-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='stalker'))return false;
   if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
   return state.units.every((unit,index) => unit &&
+    (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
+    (unit.spectreUntil===undefined||Number.isSafeInteger(unit.spectreUntil)&&unit.spectreUntil>=2) &&
     (typeof validHeavyCheckpoint!=='function'||validHeavyCheckpoint(unit,index,state.mode)) &&
     (typeof validEnforcerCheckpoint==='function' ? validEnforcerCheckpoint(unit,index,state.mode) : unit.enemyUnitId!=='enforcer') &&
     (unit.enemyUnitId==='jackal' ? index>0&&unit.ai===true&&unit.t===3&&!unit.vehicleId&&
       ['campaign','arcade','jackal-test'].includes(state.mode)&&validJackalCheckpoint(unit,state.units.length) :
       ['jackalAltitude','jackalNextJump','jackalArms','jackalCrash'].every(key=>unit[key]===undefined)) &&
-    (unit.enemyUnitId===undefined||unit.enemyUnitId==='jackal'||unit.enemyUnitId==='enforcer'||(typeof heavyMech==='function'&&heavyMech(unit)) ? unit.stalkerAltitude===undefined&&unit.stalkerNextJump===undefined&&unit.stalkerArmDetached===undefined :
+    (unit.enemyUnitId===undefined||unit.enemyUnitId==='jackal'||unit.enemyUnitId==='enforcer'||((typeof heavyMech==='function'&&heavyMech(unit))||(typeof quadMech==='function'&&quadMech(unit))) ? unit.stalkerAltitude===undefined&&unit.stalkerNextJump===undefined&&unit.stalkerArmDetached===undefined :
       index>0&&unit.ai===true&&unit.t===4&&unit.enemyUnitId==='stalker'&&!unit.vehicleId&&
       ['campaign','arcade','stalker-test'].includes(state.mode)&&
       (unit.stalkerAltitude===undefined||unit.hp>0&&Number.isFinite(unit.stalkerAltitude)&&unit.stalkerAltitude>=0&&
@@ -116,7 +118,7 @@ function validCheckpoint(state) {
     (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
     (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
-    (unit.enemyUnitId==='enforcer'||(typeof heavyMech==='function'&&heavyMech(unit)) ? unit.ammo.length === arsenal(unit).length :
+    (unit.enemyUnitId==='enforcer'||((typeof heavyMech==='function'&&heavyMech(unit))||(typeof quadMech==='function'&&quadMech(unit))) ? unit.ammo.length === arsenal(unit).length :
       (unit.vehicleId && unit.ammo.length === 1) || unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
 }
 
@@ -179,7 +181,7 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test'].includes(mode) ? mode : 'campaign';
+  $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;
   $('count').value = Math.min(8,units.length);

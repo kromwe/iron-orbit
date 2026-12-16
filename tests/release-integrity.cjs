@@ -113,7 +113,9 @@ const enforcerAssets=['rig.json','parts.png','damage.png','shield.png'].map(name
 for(const file of enforcerAssets)assert.ok(checked.has(file),file);
 const heavyAssets=['hellfire0','hellfire1','hellfire2','hellfire3','juggernaut-parts','juggernaut-damage'];
 for(const asset of heavyAssets)assert.ok(checked.has('./assets/images/heavy/'+asset+'.png'));
-assert.equal(checked.size,heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+const quadAssets=['rig.json','spectre.png','scorpion.png'];
+for(const asset of quadAssets)assert.ok(checked.has('./assets/images/quadrupeds/'+asset));
+assert.equal(checked.size,quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

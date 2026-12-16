@@ -110,7 +110,7 @@ for(const [profile,max] of [['development',110],['standard',330]]){
     assert.deepEqual(pilot.failedSystems,['port']);
     assert.deepEqual(pilot.ammo,arsenal(pilot).map(w=>w[3]));
     assert.equal(activeLogistics[0].title,expected?'SALVAGE RECOVERED':'SCAN COMPLETE');
-    if(expected)assert.equal(activeLogistics[0].detail,'ARMOUR REPAIR · +'+expected+' ARMOUR');
+    if(expected)assert.equal(activeLogistics[0].detail,'+'+expected+' ARMOUR');
   }
 }
 reset();
@@ -119,7 +119,7 @@ for(const enemy of units.slice(1))applyMechHitPoints(enemy,enemy.hp);
 resolveBattleSalvage(units[0],randomValues(.01,.1,0,0,0,.99,.01,.95,0,0,0));
 while(scavengerQueue.length)tickScavenger();
 assert.equal(units[0].hp,80);
-assert.deepEqual([...activeLogistics,...logisticsQueue].filter(info=>info.detail==='ARMOUR REPAIR · +15 ARMOUR').length,2);
+assert.deepEqual([...activeLogistics,...logisticsQueue].filter(info=>info.detail==='+15 ARMOUR').length,2);
 reset();
 units[0].hp=60;units[0].ammo[1]=0;
 applyMechHitPoints(units[1],300);
@@ -311,8 +311,8 @@ assert.equal(units[0].ammo[1],2);
 assert.deepEqual(units[0].failedSystems,[]);
 const discoveries=[...activeLogistics,...logisticsQueue].filter(info=>info.recipient===units[0]);
 assert.equal(discoveries.length,2,'only the two unscanned wrecks report after restoring');
-assert.ok(!discoveries.some(info=>info.detail.includes('TARGETING COMPUTER REPAIR')));
-assert.ok(discoveries.some(info=>info.detail.includes('COMMUNICATIONS REPAIR')));
+assert.ok(!discoveries.some(info=>info.detail.includes('Restores aiming guides on delivery.')));
+assert.ok(discoveries.some(info=>info.detail.includes('Restores Orbital Strike communications on delivery.')));
 reset();
 for(const chassis of types.keys())for(const reversed of [false,true]){
   reset();

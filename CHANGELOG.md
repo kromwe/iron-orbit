@@ -1,3 +1,7 @@
+## v2.19.1 · BUILD 0128
+
+- Added the grounded Spectre electronic warfare and Scorpion artillery enemies, with separate DEV encounters. Includes the level-two combat HUD correction from PR #133.
+
 ## v2.19.0 · BUILD 0127
 
 - Fixed a level-two freeze caused by the HUD reading unavailable enemy weapon slots. Added grounded Juggernaut and Hellfire enemies and separate DEV encounters. Articulated enemy weapons return to rest after their last launch. Player weapons retain their selected elevation.

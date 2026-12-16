@@ -72,7 +72,7 @@ for(let round=1;round<=8;round++){
     randomFraction=sample/120;
     pool.add(randomEnemyChassis('arcade',round));
   }
-  assert.deepEqual([...pool],[4,3,2,...(round>=4?[5]:[]),...(round>=6?[1]:[])]);
+  assert.deepEqual([...pool],[4,3,2,...(round>=4?[5]:[]),...(round>=6?[1]:[]),...(round>=3?[6]:[]),...(round>=5?[7]:[])]);
 }
 resetMission('fortress');
 for (const id of ['shield','power','radar','turretA','turretB','artillery']) {

@@ -115,6 +115,7 @@ function impactLabelDelay(unit) {
 }
 
 function arsenal(unit) {
+  if(typeof quadMech==='function'&&quadMech(unit))return quadArsenal(unit);
   if(typeof heavyMech==='function'&&heavyMech(unit))return heavyArsenal(unit);
   if(typeof isEnforcer==='function'&&isEnforcer(unit))return [railMortar,loadouts[3][0]];
   const vehicle = typeof groundVehicle === 'function' && groundVehicle(unit);
@@ -174,6 +175,7 @@ function normalizeAimAngles() {
 }
 
 function muzzleVector(u, angle, facing, member = 0) {
+  if(typeof quadMech==='function'&&quadMech(u))return quadMuzzle(u,angle,facing);
   if(typeof heavyMech==='function'&&heavyMech(u))return heavyMuzzle(u,angle,facing,
     heavyMounts(u,0)[member]??heavyMounts(u,1)[member]??0);
   if(typeof isEnforcer==='function'&&isEnforcer(u))return enforcerMuzzle(u,angle,facing);
@@ -434,6 +436,9 @@ function impact(shot, directHit = null, structure = null) {
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
+    // One direct EMP hit may temporarily take targeting offline. Firing remains possible.
+    if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0&&unit.spectreUntil===undefined)
+      unit.spectreUntil=combatRound+1;
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
@@ -804,7 +809,8 @@ function componentName(unit, id) {
 }
 
 function systemOffline(unit, id) {
-  return unit.failedSystems?.includes(id) ?? false;
+  return Boolean(unit.failedSystems?.includes(id)) ||
+    (id==='targeting'&&unit.spectreUntil!==undefined&&typeof combatRound==='number'&&combatRound<unit.spectreUntil);
 }
 
 function weaponMountOffline(unit, slot) {
@@ -813,6 +819,8 @@ function weaponMountOffline(unit, slot) {
 }
 
 function weaponAvailable(unit, slot) {
+  if(typeof quadMech==='function'&&quadMech(unit))
+    return slot===0&&(unit.enemyUnitId==='spectre'||!((unit.quadLost||0)&16));
   if (unit.vehicleId) return slot === 0;
   if(typeof heavyMech==='function'&&heavyMech(unit)&&!heavyMounts(unit,slot).length)return false;
   return slot === 0 || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
@@ -824,6 +832,7 @@ function maxFiringPower(unit) {
 
 function applyComponentDamage(unit, previousHP, x, y, direct) {
   if (unit.vehicleId || unit.hp <= 0 || unit.hp >= previousHP) return;
+  if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
   if(typeof heavyMech==='function'&&heavyMech(unit))damageHeavyMounts(unit,previousHP,x,y,direct);
   for (const [index, threshold] of systemThresholds.entries()) {
     const bit = 1 << index;

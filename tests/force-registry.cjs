@@ -28,7 +28,7 @@ for(const [index,player] of playerChassis.entries()){
 }
 for(const unit of forces.enemyUnits){
   assert.ok(assetExists(unit.conceptArt),unit.conceptArt);
-  assert.equal(unit.readiness,'concept');
+  assert.equal(unit.readiness, ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion'].includes(unit.id)?'production':'concept');
   assert.ok(Object.values(unit.assets).every(value=>value===null));
   assert.ok(Object.isFrozen(unit.capabilities.movement));
   if(unit.category==='mech'&&['heavy','superheavy'].includes(unit.weightClass)){
