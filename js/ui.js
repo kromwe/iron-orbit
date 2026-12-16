@@ -238,6 +238,7 @@ function cinematicDefeatedMechs(alive) {
 function finish(resumeHazards = false, settledAttack = null) {
   if ((typeof reserveDeployment !== 'undefined' && reserveDeployment) || over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
+      (typeof enforcerMotion!=='undefined'&&enforcerMotion) ||
       (typeof jackalMotion!=='undefined'&&jackalMotion) ||
       (typeof stalkerMotion!=='undefined'&&stalkerMotion) ||
       (typeof fortressAiming !== 'undefined' && fortressAiming) ||
@@ -363,6 +364,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof enforcerMotion!=='undefined')enforcerMotion=null;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment();
   closeEquipmentInventory();
   if(typeof resetAircraftSupport==='function')resetAircraftSupport();

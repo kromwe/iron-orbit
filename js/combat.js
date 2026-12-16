@@ -114,6 +114,7 @@ function impactLabelDelay(unit) {
 }
 
 function arsenal(unit) {
+  if(typeof isEnforcer==='function'&&isEnforcer(unit))return [railMortar,loadouts[3][0]];
   const vehicle = typeof groundVehicle === 'function' && groundVehicle(unit);
   return vehicle ? [groundVehicleWeapon(vehicle)] : [railMortar,...loadouts[unit.t]];
 }
@@ -171,6 +172,7 @@ function normalizeAimAngles() {
 }
 
 function muzzleVector(u, angle, facing, member = 0) {
+  if(typeof isEnforcer==='function'&&isEnforcer(u))return enforcerMuzzle(u,angle,facing);
   if(typeof groundVehicle==='function'&&groundVehicle(u))return groundVehicleMuzzle(u,angle,facing,member);
   if(typeof isJackal==='function'&&isJackal(u))return jackalMuzzle(u,angle,facing,member);
   if(typeof isStalker==='function'&&isStalker(u))return stalkerMuzzle(u,angle,facing);
@@ -183,6 +185,7 @@ function muzzleVector(u, angle, facing, member = 0) {
 function launch(u, angle, power, slot, facing, member=0, barrelAngle=angle) {
   const {x, y, dx, dy} = u.vehicleId === 'barrage' ?
     groundVehicleMuzzle(u,angle,facing,member,barrelAngle) :
+    typeof isEnforcer==='function'&&isEnforcer(u)?enforcerMuzzle(u,angle,facing,barrelAngle):
     typeof isJackal==='function'&&isJackal(u)?jackalMuzzle(u,angle,facing,member,barrelAngle):
     typeof isStalker==='function'&&isStalker(u)?stalkerMuzzle(u,angle,facing,barrelAngle):muzzleVector(u,angle,facing,member);
   const speed = power * projectileTuning.speedPerPower;
@@ -363,6 +366,7 @@ function advanceEnergyShield(unit) {
 }
 
 function shieldAdjustedDamage(unit, damage, x, y, attacker) {
+  if(typeof isEnforcer==='function'&&isEnforcer(unit))return enforcerShieldDamage(unit,damage,x,y);
   const absorption = damage > 0 ? shieldAbsorption(unit) : 0;
   if (!absorption) return damage;
   if(attacker && attacker!==unit)shieldHits.add(unit);

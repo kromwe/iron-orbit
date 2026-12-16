@@ -1,0 +1,201 @@
+{
+  "chassis": "EF-04 Enforcer",
+  "units": "atlas source pixels and articulated rig units; render relative to foot origin; sourceRect = [x,y,width,height]",
+  "atlases": {
+    "parts": {
+      "file": "assets/ef04-enforcer-parts.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "damage": {
+      "file": "assets/ef04-enforcer-damage.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "shield": {
+      "file": "assets/ef04-enforcer-shield.png",
+      "width": 2172,
+      "height": 724
+    }
+  },
+  "sprites": {
+    "core": {
+      "atlas": "parts",
+      "sourceRect": [
+        50,
+        3,
+        442,
+        490
+      ]
+    },
+    "cannon": {
+      "atlas": "parts",
+      "sourceRect": [
+        550,
+        69,
+        455,
+        388
+      ]
+    },
+    "near": {
+      "atlas": "parts",
+      "sourceRect": [
+        100,
+        513,
+        303,
+        492
+      ]
+    },
+    "far": {
+      "atlas": "parts",
+      "sourceRect": [
+        615,
+        514,
+        342,
+        486
+      ]
+    },
+    "minor": {
+      "atlas": "damage",
+      "sourceRect": [
+        141,
+        8,
+        486,
+        476
+      ]
+    },
+    "heavy": {
+      "atlas": "damage",
+      "sourceRect": [
+        880,
+        10,
+        505,
+        475
+      ]
+    },
+    "critical": {
+      "atlas": "damage",
+      "sourceRect": [
+        131,
+        512,
+        510,
+        493
+      ]
+    },
+    "wreck": {
+      "atlas": "damage",
+      "sourceRect": [
+        752,
+        540,
+        758,
+        479
+      ]
+    },
+    "arm": {
+      "atlas": "shield",
+      "sourceRect": [
+        194,
+        14,
+        386,
+        638
+      ]
+    },
+    "shield": {
+      "atlas": "shield",
+      "sourceRect": [
+        883,
+        48,
+        393,
+        614
+      ]
+    },
+    "broken": {
+      "atlas": "shield",
+      "sourceRect": [
+        1551,
+        48,
+        407,
+        614
+      ]
+    }
+  },
+  "defaultRig": {
+    "previewScale": 0.42,
+    "corePosition": [
+      -215,
+      -902
+    ],
+    "coreSize": [
+      442,
+      490
+    ],
+    "farLeg": {
+      "anchor": [
+        139,
+        -452
+      ],
+      "pivot": [
+        94,
+        50
+      ],
+      "scale": 1
+    },
+    "shieldArm": {
+      "anchor": [
+        153,
+        -683
+      ],
+      "pivot": [
+        84,
+        165
+      ],
+      "scale": 0.57
+    },
+    "shield": {
+      "anchor": [
+        214,
+        -511
+      ],
+      "pivot": [
+        42,
+        251
+      ],
+      "scale": 0.57
+    },
+    "nearLeg": {
+      "anchor": [
+        -48,
+        -452
+      ],
+      "pivot": [
+        203,
+        50
+      ],
+      "scale": 1
+    },
+    "cannon": {
+      "anchor": [
+        -150,
+        -663
+      ],
+      "pivot": [
+        190,
+        124
+      ],
+      "scale": 1
+    },
+    "drawOrder": [
+      "far",
+      "arm",
+      "shield or broken (if mounted)",
+      "core/minor/heavy/critical",
+      "near",
+      "cannon"
+    ]
+  },
+  "notes": [
+    "The parts atlas contains an obsolete combined shield arm. Do not render it. Use the arm and separate shield sprites from the shield atlas.",
+    "The full wreck includes the shield. Never render that full wreck if the shield was detached; use unshieldedWreck() from the approved preview.",
+    "The source coordinates and animation are the approved preview reference; use existing game units, collision, health and timing."
+  ]
+}

@@ -7,8 +7,8 @@ const game=read('game'),air=read('aircraft');
 const code=game.slice(game.indexOf('function randomEnemyChassis'),game.indexOf('function start('));
 const ctx=vm.createContext({assert,rnd:(a,b)=>a+(b-a)*.75});
 vm.runInContext(code+`
- assert.equal(randomEnemyChassis('campaign'),3);
- assert.equal(randomEnemyChassis('arcade'),3);
+ assert.equal(randomEnemyChassis('campaign'),2);
+ assert.equal(randomEnemyChassis('arcade'),2);
  assert.equal(randomEnemyChassis('local'),4);
 `,ctx);
 vm.runInContext(air.slice(air.indexOf('function startAircraftAttack'))+`
