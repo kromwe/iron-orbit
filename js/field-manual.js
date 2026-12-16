@@ -102,6 +102,7 @@ const fieldManualSections = [
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
   ['Campaign and Arcade', () => manualParagraphs([
+    'In Campaign, a destroyed chassis is lost for the rest of the run. Select a reserve with the left stick, D-pad, mouse or touch, then Deploy. The new unit arrives with full armour and a standard loadout while the battlefield and Orbital Strike charge carry on. The campaign ends when no reserves remain. Save through Pause after deployment to record the losses.',
     'Choose a chassis in Mission Control. New Game deploys directly into the first campaign battle. A new campaign visits all seven environments before repeating any. Victories unlock the next mission. NEXT MISSION deploys directly after the combat report. Losing your chassis ends the campaign. Opponents progress from Easy to Normal and Hard as the campaign advances. Save manually between shots.',
     'Arcade is an endless survival run. Deploy immediately and fight four mech battles on different planets drawn from all seven, then assault the fortress on Khepri IX. Every fifth battle is a fortress assault. Select NEXT MISSION after each victory. Defeat ends the run and shows battles won, fortresses destroyed and enemy mechs destroyed. Personal bests are stored separately for DEV and Standard. After defeat, Main Menu returns directly to Mission Control. Use a manual checkpoint to resume a run.'
   ])],

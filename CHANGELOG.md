@@ -1,3 +1,8 @@
+## v2.18.0 · BUILD 0122
+
+- Campaign chassis are permanently lost when destroyed. Choose a surviving reserve and deploy it by drop pod into the same battlefield. The roster is carried through campaign missions and manual checkpoints.
+- Reserve deployments start with full armour and standard ammunition and equipment. The destroyed chassis's capacity upgrades are lost, and the mission's Orbital Strike charge and usage state carry over.
+
 ## v2.17.1.1 · BUILD 0121
 
 - Ground vehicles approach at individually sampled speeds between 75% and 100% of the existing pace. Wheel rotation follows distance travelled, and the atmospheric briefing waits for all vehicles and stabilizers to finish.

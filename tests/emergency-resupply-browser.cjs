@@ -796,6 +796,140 @@ async function exerciseStandardArcade(page) {
 
 }
 
+async function exerciseCampaignReserves(page,size) {
+  console.log('Deploying campaign reserve fixture at '+size.width+'×'+size.height);
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="campaign"]').click();
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>inMatch&&mode==='campaign'&&!groundDeploymentPending()&&!windWarning);
+  const first = await page.evaluate(()=>{
+    const player=units[0];
+    player.orbitalCharge=64;
+    player.ammoUpgrades={1:2};
+    for(let i=-13;i<=13;i++)terrain[Math.round(player.x)+i]+=24-Math.abs(i);
+    terrainRevision++;
+    const snapshot=JSON.stringify({terrain,wind,combatRound,turn,enemies:units.slice(1),missionState});
+    window.reserveSnapshot=()=>JSON.stringify({terrain,wind,combatRound,turn,enemies:units.slice(1),missionState});
+    window.losePlayer=()=>{
+      cancelAI();
+      busy=true;
+      applyMechHitPoints(units[0],units[0].hp);
+      recordMechHit(units[0],units[0].x,units[0].max);
+      finish();
+    };
+    window.losePlayer();
+    return {snapshot,t:player.t,x:player.x};
+  });
+  assert.equal(await page.locator('#reserveOverlay').isVisible(),false);
+  const selection=page.locator('#reserveOverlay');
+  await selection.waitFor({state:'visible',timeout:14000});
+  console.log('Loss animation finished and reserve cards opened');
+  assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
+  assert.equal(await page.locator('#reserveCards button').count(),6);
+  assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
+  assert.match(await page.locator('#reserveCards button:disabled').innerText(),/DESTROYED/);
+  const deployButton=page.locator('#reserveDeploy');
+  const button=await deployButton.boundingBox();
+  assert.ok(button.y>=0&&button.y+button.height<=size.height&&Math.abs(button.x+button.width/2-size.width/2)<2);
+  assert.ok(await page.evaluate(()=>[...$('reserveCards').children].every(card=>{
+    const {top,right,bottom,left}=card.getBoundingClientRect();
+    return top>=0&&left>=0&&right<=innerWidth&&bottom<=innerHeight&&card.scrollHeight<=card.clientHeight+1;
+  })));
+  await page.screenshot({path:path.join(output,'reserve-selection-'+size.width+'.png')});
+  if(size.width===1280){
+    await page.evaluate(()=>{
+      window.reservePad={id:'Reserve validation pad',connected:true,index:0,mapping:'standard',
+        axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+      navigator.getGamepads=()=>[window.reservePad];
+    });
+    await page.waitForTimeout(120);
+    const selected = await page.evaluate(()=>reserveDeployment.selected);
+    await page.evaluate(()=>{window.reservePad.axes[0]=.85;});
+    await page.waitForFunction(t=>reserveDeployment.selected!==t,selected);
+    await page.evaluate(()=>{window.reservePad.axes[0]=0;});
+    await page.waitForTimeout(70);
+    await page.evaluate(()=>{window.reservePad.buttons[14]={pressed:true,value:1};});
+    await page.waitForFunction(t=>reserveDeployment.selected===t,selected);
+    await page.evaluate(()=>{window.reservePad.buttons[14]={pressed:false,value:0};});
+    await page.waitForTimeout(70);
+    await page.evaluate(()=>{window.reservePad.buttons[0]={pressed:true,value:1};});
+    await page.waitForFunction(()=>reserveDeployment?.phase==='drop');
+  }else{
+    await page.locator('#reserveCards button:not(:disabled)').last().tap();
+    await deployButton.tap();
+  }
+  await page.waitForFunction(()=>reserveDeployment?.age>=49);
+  assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
+  await page.screenshot({path:path.join(output,'reserve-pod-'+size.width+'.png')});
+  await page.waitForFunction(()=>!reserveDeployment);
+  console.log('Reserve landed and combat resumed');
+  const restored = await page.evaluate(old=>{
+    const u=units[0];
+    const fresh=u.hp===u.max&&u.x===old.x&&u.orbitalCharge===64&&
+      !Object.keys(u.ammoUpgrades).length&&arsenal(u).every((weapon,i)=>weapon[3]===u.ammo[i]);
+    cancelAI();turn=0;sync();
+    openPause();
+    saveManualCheckpoint();
+    closePause(false);
+    const read=readCheckpoint();
+    const saved=read.state?.campaign.lostChassis.includes(old.t)&&read.state.reserveWrecks.length===1;
+    const loaded=applyCheckpoint(read)&&campaign.lostChassis.includes(old.t)&&u.t===units[0].t;
+    return {fresh,saved,loaded};
+  },first);
+  assert.deepEqual(restored,{fresh:true,saved:true,loaded:true});
+  if(size.width!==1280)return;
+  await page.evaluate(()=>{
+    window.reservePad.connected=false;
+    window.completeReserveLoss=()=>{
+      for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
+      if(battleEnding)throw Error('Reserve loss cinematic did not complete');
+    };
+    window.completeReserveDrop=()=>{
+      for(let tick=0;reserveDeployment&&tick<180;tick++)tickCampaignReserve();
+      if(reserveDeployment)throw Error('Reserve drop did not complete');
+    };
+    window.defeatReserve=()=>{
+      cancelAI();turn=0;window.losePlayer();
+      if(reserveDeployment)window.completeReserveLoss();
+    };
+  });
+  for(let count=4;count>=1;count--){
+    await page.evaluate(()=>window.defeatReserve());
+    assert.equal(await page.locator('#reserveCards button:not(:disabled)').count(),count);
+    await deployButton.click();
+    await page.evaluate(()=>{window.completeReserveDrop();});
+    assert.equal(await page.evaluate(()=>over),false);
+  }
+  await page.evaluate(()=>{
+    window.defeatReserve();
+    window.completeReserveLoss();
+  });
+  assert.equal(await selection.isVisible(),false);
+  assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
+  assert.equal(await page.evaluate(()=>new Set(campaign.lostChassis).size),6);
+  const progression=await page.evaluate(()=>{
+    $('chassis').value='5';startCampaign();
+    groundArrival=groundArrivalEnd;windWarning=0;
+    const reset=remainingReserves().length===6;
+    turn=0;window.losePlayer();
+    window.completeReserveLoss();
+    authorizeReserve();
+    window.completeReserveDrop();
+    const chassis=units[0].t,lost=campaign.lostChassis[0];
+    advanceCampaign();
+    const continuing=units[0].t===chassis&&round===2&&campaign.lostChassis[0]===lost&&reserveWrecks.length===0;
+    leaveMatch();
+    $('count').value='2';localConfig(true);
+    $('localCh1').value='0';
+    $('localAI1').checked=false;
+    deploy(false,'local');
+    windWarning=0;
+    window.losePlayer();
+    return {reset,continuing,local:over&&!reserveDeployment&&units[1].hp>0};
+  });
+  assert.deepEqual(progression,{reset:true,continuing:true,local:true});
+}
+
 async function exerciseCombinedCampaign(page) {
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
   await page.locator('#newSetup').click();
@@ -1491,6 +1625,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
+      if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
@@ -1503,6 +1638,12 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_RESERVES_ONLY==='1'){
+        await exerciseCampaignReserves(page,size);
+        console.log('Campaign reserves passed '+size.width+'×'+size.height);
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
         await exerciseJackal(page);
         await exerciseStalker(page);
@@ -1651,6 +1792,6 @@ async function exerciseOfflineVoice(page, size) {
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

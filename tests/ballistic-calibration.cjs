@@ -118,11 +118,11 @@ if(!referenceOnly){
     let damageLabels=[],effects=[],particles=[];
     let simulatedShot,ticks;
     for(const name of ['tickAtmosphere','tickEnvironmentWeather','tickMechVisuals','tickScavenger',
-      'tickEmergencyResupply','syncBattleCanvas','draw','drawAtmosphere','drawCombatNotice','requestAnimationFrame']){
+      'tickEmergencyResupply','tickCampaignReserve','tickJackalWrecks','syncBattleCanvas','draw','drawAtmosphere','drawCombatNotice','requestAnimationFrame']){
       globalThis[name]=()=>{};
     }
     globalThis.tickHazardPresentation=()=>{advanceProjectile(simulatedShot,.007,.23);ticks++;};
-    let battleEnding=null;
+    let battleEnding=null,reserveDeployment=null;
     `+loop+`
     const playback=hz=>{
       last=0;acc=0;ticks=0;

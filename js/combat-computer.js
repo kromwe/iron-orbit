@@ -124,9 +124,10 @@ const combatComputer=(()=>{
     const existing=queue.findIndex(item=>item.key===key);
     if(replace&&existing>=0)queue.splice(existing,1);
     if(queue.length>=8){
-      const lowest=queue.reduce((index,item,i)=>item.priority<queue[index].priority?i:index,0);
-      if(queue[lowest].priority>priority)return;
-      queue.splice(lowest,1);
+      const lowest=queue.reduce((index,item,i)=>!item.key.startsWith('reserve-')&&
+        (index<0||item.priority<queue[index].priority)?i:index,-1);
+      if(lowest>=0&&queue[lowest].priority<=priority)queue.splice(lowest,1);
+      else if(!key.startsWith('reserve-'))return;
     }
     queue.push({key,text,priority});
     queue.sort((a,b)=>b.priority-a.priority);
@@ -258,6 +259,13 @@ const combatComputer=(()=>{
       const key='equipment:'+id;
       seen.delete(key);
       announce(key,line,5);
+    },
+    reserve:(stage,loss)=>{
+      if(stage==='exhausted'){
+        discard('player-shield-status');
+        for(let i=queue.length-1;i>=0;i--)if(queue[i].priority<3)queue.splice(i,1);
+      }
+      announce('reserve-'+loss+'-'+stage,reserveVoicePhrases[stage],5);
     },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{

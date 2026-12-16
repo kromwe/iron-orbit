@@ -237,7 +237,8 @@ function bindGamepad() {
     }
     describeInputPoll(!state.leftArmed || !state.rightArmed ? 'waiting for neutral stick' : 'polling',pad,state);
     const inHangar = scope === $('commandChassis');
-    if (inHangar && Math.abs(reticle) < .30) state.hangarDirection = 0;
+    const inReserve = context === 'reserve';
+    if ((inHangar || inReserve) && Math.abs(reticle) < .30) state.hangarDirection = 0;
     if (!reticle || context !== 'orbital') state.reticle = null;
     if (!active) {
       state.repeatKey = '';
@@ -252,13 +253,14 @@ function bindGamepad() {
       return;
     }
     if (inHangar && deploymentTimer !== null) return;
-    if (inHangar && (buttons[14] || buttons[15] || Math.abs(reticle) >= .55)) {
+    if ((inHangar || inReserve) && (buttons[14] || buttons[15] || Math.abs(reticle) >= .55)) {
       const direction = Math.abs(reticle) >= .55 ? Math.sign(reticle) : 0;
       const newStickDirection = state.hangarDirection ? 0 : direction;
       state.hangarDirection ||= direction;
-      if (pressed(14)) cycleCommandChassis(-1);
-      else if (pressed(15)) cycleCommandChassis(1);
-      else if (!buttons[14] && !buttons[15] && newStickDirection) cycleCommandChassis(newStickDirection);
+      const cycle = inReserve ? cycleReserveChassis : cycleCommandChassis;
+      if (pressed(14)) cycle(-1);
+      else if (pressed(15)) cycle(1);
+      else if (!buttons[14] && !buttons[15] && newStickDirection) cycle(newStickDirection);
       return;
     }
     const menuStick = controllerMenuStick(context, reticle, leftY, inHangar);
@@ -297,6 +299,7 @@ function bindGamepad() {
 }
 
 function controllerScope() {
+  if (typeof reserveDeployment !== 'undefined' && reserveDeployment?.phase === 'selection') return $('reserveOverlay');
   return (typeof equipmentInventoryOpen==='function' && equipmentInventoryOpen() ? $('equipmentInventory') : null) ||
     [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog?.open) ||
     (!$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
@@ -315,6 +318,7 @@ function combatInputLock() {
 }
 
 function controllerContext(scope) {
+  if (scope && scope === $('reserveOverlay')) return 'reserve';
   if (scope === $('result') && $('ammoUpgradePanel') && $('resultAction').disabled) return 'capacity-reward';
   if (scope !== $('combatConsole')) return 'menu';
   if (combatInputLock()) return 'locked';
@@ -391,6 +395,10 @@ function navigateController(scope,direction) {
 }
 
 function controllerButton(button,scope,context) {
+  if (context === 'reserve') {
+    if (button === 0) authorizeReserve();
+    return;
+  }
   if (scope === $('equipmentInventory')) {
     if(button===0)confirmEquipment();
     else if(button===1)closeEquipmentInventory(true);

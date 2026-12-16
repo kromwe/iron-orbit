@@ -12,6 +12,7 @@ function checkpoint() {
     ...(mode==='aircraft-test' ? {testAircraft:$('aircraftSelect').value} : {}),
     ...(canSavePendingSalvageUpgrade() ? {upgradeRecoveryAge:battleEnding.age} : {}),
     ...(scavengerQueue.length ? {scavengers:scavengerQueue.map(({pilot,age,route,flight,final})=>({pilot,age,flight,final,route:route.map(stop=>({...stop}))}))} : {}),
+    ...(typeof reserveWrecks !== 'undefined' && reserveWrecks.length ? {reserveWrecks} : {}),
     weapon: +$('weapon').value,
     ...(mode === 'arcade' ? {arcade} : {}),
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
@@ -33,6 +34,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if (typeof reserveDeployment !== 'undefined' && reserveDeployment) return false;
   if(typeof jackalMotion!=='undefined'&&jackalMotion)return false;
   if(typeof stalkerMotion!=='undefined'&&stalkerMotion)return false;
   if ((typeof aircraftAction!=='undefined' && (aircraftAction||aircraftEvasion)) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
@@ -74,6 +76,7 @@ function validCheckpoint(state) {
       (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state)) ||
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
+  if (typeof validReserveCheckpoint === 'function' && !validReserveCheckpoint(state)) return false;
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
 
@@ -126,6 +129,7 @@ function applyCheckpoint({state, raw, error}) {
   if(typeof combatComputer!=='undefined')combatComputer.clear();
   if (paused) closePause(false);
   token++;
+  if (typeof resetCampaignReserve === 'function') resetCampaignReserve(state.reserveWrecks);
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);
