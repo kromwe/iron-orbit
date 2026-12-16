@@ -3,62 +3,54 @@ on:
   push:
     branches: [codex/v2.18.0-campaign-reserves]
 concurrency:
-  group: aircraft-${{ github.ref }}
+  group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  record:
-    name: Produce approved Kristin reserve lines
-    if: "contains(github.event.head_commit.message, '[record reserve prompts]')"
+  automated:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - run: |
-          python -m pip install 'piper-tts==1.3.0'
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
-          source='https://huggingface.co/rhasspy/piper-voices/resolve/217ddc7/en/en_US/kristin/medium'
-          for file in en_US-kristin-medium.onnx en_US-kristin-medium.onnx.json; do
-            curl --fail --silent --show-error --location --retry 2 "$source/$file" --output "$file"
-          done
-          python tools/generate-kristin.py
-          node tools/dev.cjs hashes --write
-          node tests/combat-computer.cjs
-          node tools/dev.cjs integrity
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets/audio/kristin/manifest.json assets/audio/kristin/announcements.wav sw.js index.html
-          git commit -m 'Add five reserve recordings using the approved Kristin model'
-          git push origin HEAD:refs/heads/codex/v2.18.0-campaign-reserves
-  validate:
-    needs: record
-    if: "always() && (needs.record.result == 'success' || needs.record.result == 'skipped')"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: refs/heads/codex/v2.18.0-campaign-reserves
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: |
+      - name: Syntax, release integrity and workflow checks
+        run: |
           node tools/dev.cjs hashes
           node tools/dev.cjs integrity
-          git diff --check HEAD^ HEAD
+          git diff --check 10410247da4fe16f56bc6f4687e6914a2f69c0c0 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
-          node tools/dev.cjs test all
+          grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml
+      - name: Targeted reserve and combat regressions
+        run: |
+          node tests/campaign-reserves.cjs
+          node tests/mech-weapon-visuals.cjs
+          node tests/command-interface.cjs
+          node tests/combat-computer.cjs
+          node tests/arcade.cjs
+          node tests/battlefield-salvage.cjs
+          node tests/fortress-assault.cjs
+          node tests/aircraft.cjs
+          node tests/ground-vehicles.cjs
+      - name: Existing regression suite
+        if: always()
+        run: node tools/dev.cjs test all
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
       - run: |
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium

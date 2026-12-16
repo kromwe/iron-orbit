@@ -897,7 +897,7 @@ async function exerciseCampaignReserves(page,size) {
   assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
   assert.equal(await page.evaluate(()=>new Set(campaign.lostChassis).size),6);
   const progression=await page.evaluate(()=>{
-    startCampaign();
+    $('chassis').value='5';startCampaign();
     groundArrival=groundArrivalEnd;windWarning=0;
     const reset=remainingReserves().length===6;
     turn=0;window.losePlayer();
@@ -908,7 +908,7 @@ async function exerciseCampaignReserves(page,size) {
     advanceCampaign();
     const continuing=units[0].t===chassis&&round===2&&campaign.lostChassis[0]===lost&&reserveWrecks.length===0;
     leaveMatch();
-    $('count').value='2';
+    $('count').value='2';localConfig(true);
     $('localCh1').value='0';
     $('localAI1').checked=false;
     deploy(false,'local');

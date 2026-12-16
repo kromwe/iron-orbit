@@ -12,7 +12,7 @@ function validReserveCheckpoint(state) {
   if (lost !== undefined && (state.mode !== 'campaign' || !Array.isArray(lost) ||
       lost.length > types.length || new Set(lost).size !== lost.length ||
       lost.some(index => !Number.isInteger(index) || index < 0 || index >= types.length) ||
-      (!state.over && lost.includes(state.units[0].t)))) return false;
+      (!state.over && lost.includes(state.units[0]?.t)))) return false;
   const wrecks = state.reserveWrecks;
   return wrecks === undefined || (state.mode === 'campaign' && Array.isArray(wrecks) &&
     wrecks.length <= types.length - 1 && new Set(wrecks.map(wreck => wreck?.t)).size === wrecks.length &&
@@ -103,7 +103,8 @@ function reserveFooting(dead, t) {
   const x = clamp(dead.x,half,W-1-half);
   const width = 2*half+28*scale;
   const height = (mechSpriteHeight+24)*scale;
-  const y = Math.min(ground(x),ground(x-width*.45),ground(x+width*.45));
+  let y = ground(x);
+  for (let offset = -width*.45; offset <= width*.45; offset += 3) y = Math.min(y,ground(x+offset));
   return {x,y,width,height};
 }
 
@@ -119,6 +120,7 @@ function authorizeReserve() {
     orbitalCharge:dead.orbitalCharge ?? 0,orbitalUsed:dead.orbitalUsed === true};
   Object.assign(state,{phase:'drop',age:0,next,footing});
   notice = 'DROP POD INBOUND';
+  updateCombatStatus();
   $('reserveDeploy').disabled = true;
   $('reserveOverlay').classList.add('reserve-dismiss');
   reservePrompt('inbound',campaign.lostChassis.length);
@@ -163,6 +165,7 @@ function tickCampaignReserve() {
     units[0] = state.next;
     $('chassis').value = String(state.next.t);
     notice = 'SYSTEMS ONLINE';
+    updateCombatStatus();
   }
   if (age >= done) {
     resetCampaignReserve(reserveWrecks);
