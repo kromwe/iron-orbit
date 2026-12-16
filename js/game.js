@@ -74,7 +74,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   for (let i = 0; i < count; i++) {
     const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:randomEnemyChassis(mode);
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
-    const baseHealth = chassisMaxHealth(t, battleProfile);
+    const enforcer=i>0&&t===2&&['campaign','arcade'].includes(mode);
+    const baseHealth = chassisMaxHealth(enforcer?0:t, battleProfile);
     const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
@@ -83,7 +84,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(i===0 ? {equipment:equipmentInventory(advance ? old.equipment : null)} : {}),
       ammoUpgrades:advance && i===0 ? {...old.ammoUpgrades} : {},
       ...(ai&&t===4&&['campaign','arcade','stalker-test'].includes(mode)?{enemyUnitId:'stalker'}:{}),
-      ...(ai&&t===2&&['campaign','arcade'].includes(mode)?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
+      ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
       ...(ai&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });

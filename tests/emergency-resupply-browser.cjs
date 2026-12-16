@@ -1730,6 +1730,40 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_ENFORCER_ONLY==='1'){
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="campaign"]').click();
+        await page.locator('#new').click();
+        await page.waitForFunction(()=>inMatch&&!groundDeploymentPending()&&!windWarning);
+        const original=await page.evaluate(()=>{
+          const random=Math.random;
+          Math.random=()=>.89;
+          try{startCampaign();}finally{Math.random=random;}
+          return units.findIndex(isEnforcer);
+        });
+        assert.ok(original>0,'Enforcer deploys through normal Campaign setup');
+        await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
+        await page.evaluate(id=>{units[id].x=580;sync();draw();},original);
+        await page.screenshot({path:path.join(output,'enforcer-mounted-shield.png')});
+        const result=await page.evaluate(id=>{
+          const unit=units[id], side=aimFacing(unit,unit.angle);
+          const blocked=shieldAdjustedDamage(unit,24,unit.x+side*32,ground(unit.x)-54,units[0]);
+          const overflow=shieldAdjustedDamage(unit,24,unit.x+side*32,ground(unit.x)-54,units[0]);
+          applyMechHitPoints(unit,Math.round(unit.max*.6));
+          draw();
+          return {blocked,overflow,saved:saveCheckpoint(),shield:enforcerShield(unit)};
+        },original);
+        assert.deepEqual(result,{blocked:0,overflow:3,saved:true,shield:0});
+        await page.screenshot({path:path.join(output,'enforcer-exposed-arm.png')});
+        const restored=await page.evaluate(id=>{
+          const ok=applyCheckpoint(readCheckpoint())&&isEnforcer(units[id])&&enforcerShield(units[id])===0;
+          applyMechHitPoints(units[id],units[id].hp);draw();return ok;
+        },original);
+        assert.ok(restored,'detached shield persists across checkpoints');
+        await page.screenshot({path:path.join(output,'enforcer-wreck.png')});
+        await page.close();
+        break;
+      }
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1'){
         await exerciseReserves(page,size,'arcade');
         await page.evaluate(()=>{leaveMatch();});
@@ -1886,6 +1920,6 @@ async function exerciseOfflineVoice(page, size) {
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

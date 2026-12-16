@@ -58,8 +58,8 @@ const enforcerFalls=new WeakMap();
 function enforcerMuzzle(unit,angle,facing,barrelAngle=angle) {
   const r=(facing===1?barrelAngle:180-barrelAngle)*Math.PI/180;
   const ax=-150, ay=-663;
-  const x=unit.x+facing*enforcerScale*(ax+261*Math.cos(r)+73*Math.sin(r));
-  const y=ground(unit.x)+enforcerScale*(ay-261*Math.sin(r)+73*Math.cos(r));
+  const x=unit.x+facing*enforcerScale*(ax+275*Math.cos(r)+73*Math.sin(r));
+  const y=ground(unit.x)+enforcerScale*(ay-275*Math.sin(r)+73*Math.cos(r));
   const heading=angle*Math.PI/180;
   return {x,y,dx:Math.cos(heading),dy:-Math.sin(heading)};
 }
@@ -110,7 +110,7 @@ function drawEnforcer(unit) {
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const previous=aiming ? enemyAim.enforcerFacing : facing;
   const yaw=!reduced&&previous!==facing ? Math.cos(Math.PI*clamp(enemyAim.age/enemyAim.duration,0,1)) : -1;
-  g.scale(enforcerScale*(previous===facing?facing:previous*yaw),enforcerScale);
+  g.scale(enforcerScale*(previous===facing?facing:previous*Math.sign(yaw||1)*(.12+.88*Math.abs(yaw))),enforcerScale);
   if(unit.hp<=0){
     if(!debris)enforcerPart('wreck',-365,-470);
     else {

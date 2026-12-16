@@ -43,3 +43,27 @@ jobs:
           node tests/aircraft.cjs
           node tests/combat-refinements.cjs
           node tests/ground-vehicles.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify Enforcer rendering
+        env:
+          IRON_ORBIT_ENFORCER_ONLY: '1'
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: enforcer-browser-evidence
+          path: ${{ runner.temp }}/iron-orbit-evidence/
