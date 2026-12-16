@@ -1,7 +1,7 @@
 name: Enforcer validation
 on:
   push:
-    branches: [codex/v2.18.3-enforcer]
+    branches: [codex/v2.19.0-heavy-enemies]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -56,9 +56,9 @@ jobs:
       - run: |
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Verify Enforcer rendering
+      - name: Exercise real Campaign and Arcade turns
         env:
-          IRON_ORBIT_ENFORCER_ONLY: '1'
+          IRON_ORBIT_PROGRESSION_ONLY: '1'
           NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
         run: node tests/emergency-resupply-browser.cjs

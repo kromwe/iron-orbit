@@ -1730,6 +1730,33 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'){
+        for(const operation of ['campaign','arcade']){
+          for(const seed of [72,209,881]){
+            await page.evaluate(({operation,seed})=>{
+              if(inMatch)leaveMatch();
+              let n=seed;
+              Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/2**32);
+              $('mode').value=operation;
+              if(operation==='campaign')startCampaign();else startArcade();
+            },{operation,seed});
+            for(let level=1;level<=3;level++){
+              console.log('Progression',operation,seed,level);
+              await page.waitForFunction(level=>round===level&&!windWarning&&!groundDeploymentPending(),level);
+              await page.evaluate(()=>{units[0].power=55;fire(0);});
+              await page.waitForFunction(()=>turn===0&&!busy&&!windWarning||over,null,{timeout:25000}).catch(async error=>{
+                console.error(await page.evaluate(()=>({mode,round,turn,busy,shots:shots.length,enemyAim:!!enemyAim,aircraftAction:!!aircraftAction,windWarning,notice,hp:units.map(u=>u.hp)})));
+                throw error;
+              });
+              if(level===3)break;
+              await page.evaluate(()=>{for(const u of units.slice(1))u.hp=0;finish();});
+              await page.locator('#resultAction').click();
+            }
+          }
+        }
+        await page.close();
+        break;
+      }
       if(process.env.IRON_ORBIT_ENFORCER_ONLY==='1'){
         await page.locator('#newSetup').click();
         await page.locator('[data-command-mode="campaign"]').click();
