@@ -731,12 +731,22 @@ async function exerciseStandardArcade(page) {
       if(battleProfile==='standard'&&combatAircraftImage(id+'-body').naturalWidth)
         window.standardCombinedFrames.air++;
     };
+    // This fixture needs a complete enemy round before inspecting checkpoint and orbital state.
+    units[0].hp=units[0].max;
+    for(const unit of units.slice(1))unit.ammo.fill(0,1);
     turn=1;combatRound=2;
     return beginAircraftTurn(()=>.30);
   });
   assert.equal(sent,true);
   await page.waitForFunction(()=>standardCombinedFrames.ground>0&&standardCombinedFrames.air>0);
-  await page.waitForFunction(()=>!aircraftAction&&!busy&&turn===0);
+  try{
+    await page.waitForFunction(()=>over||(!aircraftAction&&!busy&&turn===0));
+  }catch(error){
+    const state=await page.evaluate(()=>({turn,busy,over,windWarning,shots:shots.length,
+      aircraft:aircraftAction?.phase,aiming:!!enemyAim,armour:units.map(unit=>unit.hp)}));
+    throw new Error('Standard Arcade did not complete the enemy round '+JSON.stringify(state),{cause:error});
+  }
+  assert.equal(await page.evaluate(()=>over),false,'the checkpoint fixture needs a surviving player');
   const loaded=await page.evaluate(()=>{
     const active=aircraftSupport.active?.aircraftId;
     const saved=saveCheckpoint(),restored=restore();
