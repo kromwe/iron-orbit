@@ -155,7 +155,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2182-ipad-v123');
+      assert.equal(name,'iron-orbit-21821-ipad-v124');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});

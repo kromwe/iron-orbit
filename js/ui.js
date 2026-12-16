@@ -922,7 +922,7 @@ function updateOrbitalIntelligence() {
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
   const name = ({unit}) => (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0]).toUpperCase();
-  const impact = contact => name(contact) + ' · ' + contact.damage + ' DMG';
+  const impact = contact => name(contact) + ' · ' + Math.round(contact.damage) + ' DMG';
   const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + impact(contact));
   for (const {part, blocked, damage} of analysis.structures) {
     const protection = part.id === 'command' ? blocked ? ' · PROTECTED' : ' · VULNERABLE' : '';
