@@ -637,6 +637,8 @@ function renderCards() {
   const weapons = arsenal(unit);
   container.replaceChildren();
   chassisWeaponSlots[unit.t].forEach((slot, position) => {
+    // Enemy-only loadouts may use fewer slots than their legacy chassis seat.
+    if (!weapons[slot]) return;
     const row = document.createElement('div');
     row.className = 'weaponChoice';
     const label = weaponSlotCategories[position];
