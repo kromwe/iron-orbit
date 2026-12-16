@@ -820,8 +820,9 @@ async function exerciseReserves(page,size,operation) {
     });
     assert.ok(legacy,'Arcade checkpoints without reserve data retain all six chassis');
   }
-  const first = await page.evaluate(()=>{
+  const first = await page.evaluate(review=>{
     const player=units[0];
+    if(review){player.x=220;sync();}
     player.orbitalCharge=64;
     player.ammoUpgrades={1:2};
     for(let i=-13;i<=13;i++)terrain[Math.round(player.x)+i]+=24-Math.abs(i);
@@ -838,7 +839,7 @@ async function exerciseReserves(page,size,operation) {
     };
     window.losePlayer();
     return {snapshot,t:player.t,x:player.x};
-  });
+  },process.env.IRON_ORBIT_POD_REVIEW==='1'&&operation==='arcade'&&size.width===1280);
   assert.equal(await page.locator('#reserveOverlay').isVisible(),false);
   const selection=page.locator('#reserveOverlay');
   await selection.waitFor({state:'visible',timeout:14000});

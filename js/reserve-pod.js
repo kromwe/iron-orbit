@@ -96,8 +96,8 @@ function reserveDustTexture() {
   bitmap.width = bitmap.height = 72;
   const ctx = bitmap.getContext('2d');
   const cloud = ctx.createRadialGradient(36,36,0,36,36,36);
-  cloud.addColorStop(0,'#ab967fc9');
-  cloud.addColorStop(.42,'#8d7b67a0');
+  cloud.addColorStop(0,'#bfa88ce5');
+  cloud.addColorStop(.42,'#a08f7ab2');
   cloud.addColorStop(1,'#6e5b4900');
   ctx.fillStyle = cloud;
   ctx.fillRect(0,0,72,72);
@@ -123,8 +123,9 @@ function drawPodGroundEffects(state,pose) {
       g.fillRect(cx,y-loft,1+hash(i+15)*2,1+hash(i+27));
     } else {
       const width = (45+hash(i+5)*45+time*.75)*atlasScale*3;
-      g.globalAlpha = pose.dust*(.22+hash(i+63)*.32);
-      g.drawImage(reserveDustTexture(),cx-width/2,y-width*.31,width,width*.44);
+      g.globalAlpha = pose.dust*(.35+hash(i+63)*.38);
+      const lift = Math.min(21,time*.35)*(0.35+hash(i+97));
+      g.drawImage(reserveDustTexture(),cx-width/2,y-width*.37-lift,width,width*.56);
     }
   }
   g.restore();
@@ -137,12 +138,38 @@ function drawReservePod() {
   const pose = reservePodPose(state);
   if (pose.shell>0) {
     const left = x-317.5*scale;
+    if (!state.reduced && pose.thrust>0) {
+      const right = left+635*scale;
+      g.save();
+      g.beginPath();
+      g.moveTo(left,0);
+      g.lineTo(right,0);
+      g.lineTo(right,ground(right));
+      for (let sample=right;sample>left;sample-=4) g.lineTo(sample,ground(sample));
+      g.lineTo(left,ground(left));
+      g.closePath();
+      g.clip();
+      g.translate(left,pose.top);
+      g.scale(scale,scale);
+      drawPodThrust(state.age,pose.thrust,!hasAtmosphericWind(biome));
+      g.restore();
+    }
     g.save();
     g.translate(left,pose.top);
     g.scale(scale,scale);
-    if (!state.reduced) drawPodThrust(state.age,pose.thrust,!hasAtmosphericWind(biome));
     g.globalAlpha = pose.shell*pose.split;
-    if (pose.split>0) drawPodSprite('openChamber');
+    if (pose.split>0) {
+      drawPodSprite('openChamber');
+      g.save();
+      clipPodAperture();
+      const interior = g.createRadialGradient(317,135,0,317,155,220);
+      interior.addColorStop(0,'#9aeaff4d');
+      interior.addColorStop(.4,'#68bbdf29');
+      interior.addColorStop(1,'#499ac900');
+      g.fillStyle = interior;
+      g.fillRect(145,104,350,335);
+      g.restore();
+    }
     if (reservePodOwnsMech(units[0])) {
       g.save();
       // Maintain an opaque mech while the pod fades and its footing settles.
@@ -155,12 +182,12 @@ function drawReservePod() {
       mech(units[0],0,true);
       g.restore();
     }
-    if (pose.split>0 && pose.slide<1) {
+    if (pose.split>0 && pose.doors>0) {
       g.save();
       clipPodAperture();
       g.globalAlpha = pose.doors;
-      drawPodSprite('leftDoor',144-186*pose.slide,91,178,509);
-      drawPodSprite('rightDoor',313+186*pose.slide,91,178,509);
+      drawPodSprite('leftDoor',144-161*pose.slide,91,178,509);
+      drawPodSprite('rightDoor',313+161*pose.slide,91,178,509);
       g.restore();
     }
     if (pose.split<1) {
