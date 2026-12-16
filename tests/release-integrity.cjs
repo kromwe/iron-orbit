@@ -106,7 +106,10 @@ for(const file of stalkerAssets)assert.ok(checked.has(file),file);
 const jackalAssets=['body','near','far','arm','wreck','bodyDamage1','bodyDamage2','bodyDamage3','armDamage','nearDamage']
   .map(name=>'./assets/images/jackal/'+name+'.png');
 for(const file of jackalAssets)assert.ok(checked.has(file),file);
-assert.equal(checked.size, groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+const podAssets=['drop-pod-atlas.png','sprite-map.json'].map(name=>'./assets/images/reserve-pod/'+name);
+for(const file of podAssets)assert.ok(checked.has(file),file);
+assert.ok([...checked.keys()].every(file=>!file.includes('approved-drop-pod-animation.gif')));
+assert.equal(checked.size, groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

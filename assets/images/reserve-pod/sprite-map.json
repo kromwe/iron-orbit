@@ -1,0 +1,16 @@
+{
+  "atlas": "drop-pod-atlas.png",
+  "atlasSize": [2172, 724],
+  "rectFormat": "[x, y, width, height] in atlas pixels",
+  "sprites": {
+    "closed": [36, 8, 635, 694],
+    "openChamber": [772, 8, 635, 694],
+    "leftDoor": [1559, 60, 238, 601],
+    "rightDoor": [1839, 60, 238, 601]
+  },
+  "notes": "Rects include transparent padding and avoid the other artwork. Closed and open frame have matching size and baseline. Use the closed image during descent. At unlock, match an interior/door assembly to the closed image and crossfade briefly if necessary. Door placement must be aligned by visual inspection; retract each door behind the frame to match the approved GIF, clipping to the chamber aperture rather than floating doors outside the shell.",
+  "approximateNozzleAnchors": {
+    "closed": [[48, 390], [585, 390]],
+    "coordinateSpace": "local atlas rectangle pixels, adjust after visual inspection to actual bottom-facing engine openings"
+  }
+}

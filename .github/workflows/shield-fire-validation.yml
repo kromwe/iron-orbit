@@ -1,7 +1,7 @@
-name: Arcade and Campaign reserve validation
+name: Cinematic reserve pod validation
 on:
   push:
-    branches: [codex/v2.18.1-arcade-reserves]
+    branches: [codex/v2.18.2-cinematic-reserve-pod]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -25,13 +25,14 @@ jobs:
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check 7b40603aec60ada5e33fe1e104ed9bfdbd94d2c8 HEAD
+          git diff --check 6d43fff850dab558c3e898579f63fb1ad4caebd9 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml
       - name: Targeted reserve and combat regressions
         run: |
           node tests/campaign-reserves.cjs
+          node tests/reserve-pod.cjs
           node tests/ballistic-calibration.cjs
           node tests/mech-weapon-visuals.cjs
           node tests/command-interface.cjs
@@ -59,11 +60,12 @@ jobs:
       - name: Isolated browser validation
         env:
           IRON_ORBIT_RESERVES_ONLY: '1'
+          IRON_ORBIT_POD_REVIEW: '1'
           NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-equipment-evidence
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: campaign-reserve-browser-evidence
+          name: cinematic-reserve-pod-evidence
           path: ${{ runner.temp }}/iron-orbit-equipment-evidence/
