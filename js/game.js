@@ -92,7 +92,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(quad?{enemyUnitId:quad,ammo:[999]}:{}),
       ...(heavy?{enemyUnitId:heavy,ammo:heavyArsenal({enemyUnitId:heavy}).map(w=>w[3])}:{}),
       ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
-      ...(ai&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
+      ...(ai&&!quad&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
   }

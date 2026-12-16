@@ -29,7 +29,10 @@ for(const [index,player] of playerChassis.entries()){
 for(const unit of forces.enemyUnits){
   assert.ok(assetExists(unit.conceptArt),unit.conceptArt);
   assert.equal(unit.readiness, ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion'].includes(unit.id)?'production':'concept');
-  assert.ok(Object.values(unit.assets).every(value=>value===null));
+  if(unit.readiness==='concept')assert.ok(Object.values(unit.assets).every(value=>value===null));
+  for(const value of Object.values(unit.assets).flat().filter(Boolean))
+    assert.ok(assetExists(value),value);
+  if(['spectre','scorpion'].includes(unit.id))assert.equal(unit.assets.body,'./assets/images/quadrupeds/'+unit.id+'.png');
   assert.ok(Object.isFrozen(unit.capabilities.movement));
   if(unit.category==='mech'&&['heavy','superheavy'].includes(unit.weightClass)){
     assert.equal(unit.capabilities.movement.jumpJets,false);
@@ -37,7 +40,7 @@ for(const unit of forces.enemyUnits){
   }
 }
 assert.ok(forces.factions.every(faction=>assetExists(faction.insignia.detailed.concept)));
-assert.deepEqual(forces.enemyUnits.filter(unit=>unit.capabilities.movement.jumpJets).map(unit=>unit.id),['jackal']);
+assert.deepEqual(forces.enemyUnits.filter(unit=>unit.capabilities.movement.jumpJets).map(unit=>unit.id),['stalker','jackal']);
 assert.equal(forces.canOperate('viper',{atmosphere:'air',relativeDensity:1}),false,'uncalibrated rotorcraft stays ineligible');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const factions=Array.from({length:500},(_,i)=>({...foundingFactions[0],name:'Faction '+i,id:'test-'+i}));

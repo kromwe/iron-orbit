@@ -41,6 +41,7 @@ jobs:
           node tests/fortress-assault.cjs
           node tests/enforcer.cjs
           node tests/heavy-mechs.cjs
+          node tests/quadrupeds.cjs
           node tests/aircraft.cjs
           node tests/combat-refinements.cjs
           node tests/ground-vehicles.cjs

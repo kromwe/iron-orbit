@@ -75,7 +75,7 @@ const enemyUnitDesigns = [
     physical:{lengthMetres:id==='viper'?14.9:null,widthMetres:null,
       heightMetres:({stalker:7.6,jackal:8.4})[id]??null},
     battlefield:{relativeScale:null,collisionGeometry:null,weaponPivots:null,muzzlePoints:null},
-    assets:{body:id==='enforcer'?'./assets/images/enforcer/ef04-enforcer-parts.png':id==='stalker'?'./assets/images/stalker/chassis.png':id==='jackal'?'./assets/images/jackal/body.png':null,
+    assets:{body:['spectre','scorpion'].includes(id)?'./assets/images/quadrupeds/'+id+'.png':id==='enforcer'?'./assets/images/enforcer/ef04-enforcer-parts.png':id==='stalker'?'./assets/images/stalker/chassis.png':id==='jackal'?'./assets/images/jackal/body.png':null,
       weapons:id==='stalker'?['./assets/images/stalker/upper-arm.png','./assets/images/stalker/cannon.png']:null,
       liveryMask:null,insigniaAnchors:null,damageOverlays:null,wreck:id==='stalker'?'./assets/images/stalker/wreck.png':id==='jackal'?'./assets/images/jackal/wreck.png':null,
       movementAnimation:null,attackAnimation:null},
