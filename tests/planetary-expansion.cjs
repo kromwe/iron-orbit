@@ -24,8 +24,10 @@ Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 for(let n=0;n<16;n++){
   newCampaign();
   const route=Array.from({length:campaign.length},(_,index)=>campaignMissionWorld(index+1));
-  assert.equal(new Set(route.slice(0,7)).size,7);
-  assert.ok(route.every((name,index)=>name!==route[index-1]));
+  assert.equal(route[campaignFortressChapter(campaign.length)-1],'Desert');
+  assert.equal(new Set(route.slice(0,8)).size,7);
+  assert.ok(route.every((name,index)=>name!==route[index-1]||
+    index===campaignFortressChapter(campaign.length)-1));
 }
 campaign.route=['Highlands','Desert','Highlands'];
 const legacy=campaign.route.slice();

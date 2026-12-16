@@ -92,8 +92,16 @@ check(!step(beforeSupply)&&supply.state==='active','Supply state cannot override
 supply=null;terrain.fill(400);
 target.hp=115;
 const spread=[shotAt(380,345,200,0),shotAt(380,345,200,0),shotAt(380,345,200,0)];
-damageLabels=[];
-check(spread.filter(step).length===0&&target.hp===0&&damageLabels.length===3,'Spread did not resolve exactly once each');
+resetDamageLabels();
+const remainingSpread=spread.filter(step);
+const track=damageLabelTracks.get(target);
+check(remainingSpread.length===0&&target.hp===0&&damageLabels.length===1&&track.pending.length===2,'Spread did not resolve exactly once each');
+const presented=new Set(damageLabels);
+for(let frame=0;frame<400;frame++){
+  tickDamageLabels();
+  for(const label of damageLabels)presented.add(label);
+}
+check(presented.size===3&&damageLabelTracks.size===0,'All three impacts must display one label each');
 
 units=[shooter,target];
 for(const environment of Object.keys(worlds))for(const center of [0,20,400,1099])for(const radius of [32,95]){

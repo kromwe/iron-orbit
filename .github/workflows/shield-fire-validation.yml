@@ -1,7 +1,7 @@
-name: Enforcer validation
+name: Quadruped enemy validation
 on:
   push:
-    branches: [codex/v2.18.3-enforcer]
+    branches: [codex/v2.19.1-quadruped-enemies]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 8
+          fetch-depth: 16
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
@@ -25,7 +25,7 @@ jobs:
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check 6121f86d54410e3c126e1de9500ae80b23a0a6b7 HEAD
+          git diff --check 8c131d1cdbd6037f7f6e79ef39be031fe6fc43c8 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml
@@ -40,12 +40,38 @@ jobs:
           node tests/arcade.cjs
           node tests/fortress-assault.cjs
           node tests/enforcer.cjs
+          node tests/heavy-mechs.cjs
+          node tests/quadrupeds.cjs
           node tests/aircraft.cjs
           node tests/combat-refinements.cjs
           node tests/ground-vehicles.cjs
-  browser:
+      - name: Full regression suite
+        if: always()
+        run: node tools/dev.cjs test all
+  baseline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 8c131d1cdbd6037f7f6e79ef39be031fe6fc43c8
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Reproduce PR 133 failures on main
+        run: |
+          for test in battlefield-salvage collision-terrain force-registry orbital-strike planetary-expansion; do
+            echo "::group::$test"
+            if node "tests/$test.cjs"; then echo "Baseline exit 0"; else echo "Baseline exit $?"; fi
+            echo "::endgroup::"
+          done
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [progression, quadrupeds]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v5
         with:
@@ -56,14 +82,15 @@ jobs:
       - run: |
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Verify Enforcer rendering
+      - name: Exercise real Campaign and Arcade turns
         env:
-          IRON_ORBIT_ENFORCER_ONLY: '1'
+          IRON_ORBIT_PROGRESSION_ONLY: ${{ matrix.scenario == 'progression' && '1' || '0' }}
+          IRON_ORBIT_QUADRUPEDS_ONLY: ${{ matrix.scenario == 'quadrupeds' && '1' || '0' }}
           NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: enforcer-browser-evidence
+          name: browser-evidence-${{ matrix.scenario }}
           path: ${{ runner.temp }}/iron-orbit-evidence/

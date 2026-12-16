@@ -145,8 +145,14 @@ fresh();units[0].ai=true;units[0].orbitalCharge=100;
 const seat=units[0];
 units=[seat,make(seat.x+40),make(seat.x+60)];
 const priorAnalysis=JSON.stringify({units,terrain,turn});
-assert.equal(analyzeOrbitalTarget(seat.x-orbital.radius).friendly.length,0);
-assert.equal(analyzeOrbitalTarget(seat.x+orbital.radius).friendly.length,0);
+const hull=collisionBodies().find(body=>body.unit===seat);
+const hullOffsets=mechHitPieces[hull.type].flat().map(([x])=>x*hull.facing);
+const leftEdge=seat.x+Math.min(...hullOffsets)-orbital.radius;
+const rightEdge=seat.x+Math.max(...hullOffsets)+orbital.radius;
+assert.equal(analyzeOrbitalTarget(leftEdge-1).friendly.length,0);
+assert.equal(analyzeOrbitalTarget(rightEdge+1).friendly.length,0);
+assert.equal(analyzeOrbitalTarget(leftEdge).friendly[0].damage,1);
+assert.equal(analyzeOrbitalTarget(rightEdge).friendly[0].damage,1);
 assert.equal(analyzeOrbitalTarget(seat.x+orbital.radius-1).friendly[0].damage,
   orbitalDamageAt(seat,seat.x+orbital.radius-1));
 assert.equal(analyzeOrbitalTarget(seat.x+40).hostile.length,2);

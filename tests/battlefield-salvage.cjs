@@ -33,7 +33,7 @@ function reset(){
   scavengerUpgradeRandom=()=>.99;
   resetOrbital();resetAtmosphere();resetMission();battleEnding=null;
   mode='local';terrain=Array(W).fill(400);units=[make(100),make(650),make(666),make(990)];
-  turn=0;shots=[];effects=[];damageLabels=[];particles=[];paused=false;busy=false;over=false;resetSupply();
+  turn=0;shots=[];effects=[];damageLabels=[];particles=[];paused=false;busy=false;over=false;resetDamageLabels();resetSupply();
 }
 function randomValues(...values){
   let calls=0;
@@ -110,7 +110,7 @@ for(const [profile,max] of [['development',110],['standard',330]]){
     assert.deepEqual(pilot.failedSystems,['port']);
     assert.deepEqual(pilot.ammo,arsenal(pilot).map(w=>w[3]));
     assert.equal(activeLogistics[0].title,expected?'SALVAGE RECOVERED':'SCAN COMPLETE');
-    if(expected)assert.equal(activeLogistics[0].detail,'ARMOUR REPAIR · +'+expected+' ARMOUR');
+    if(expected)assert.equal(activeLogistics[0].detail,'+'+expected+' ARMOUR');
   }
 }
 reset();
@@ -119,7 +119,7 @@ for(const enemy of units.slice(1))applyMechHitPoints(enemy,enemy.hp);
 resolveBattleSalvage(units[0],randomValues(.01,.1,0,0,0,.99,.01,.95,0,0,0));
 while(scavengerQueue.length)tickScavenger();
 assert.equal(units[0].hp,80);
-assert.deepEqual([...activeLogistics,...logisticsQueue].filter(info=>info.detail==='ARMOUR REPAIR · +15 ARMOUR').length,2);
+assert.deepEqual([...activeLogistics,...logisticsQueue].filter(info=>info.detail==='+15 ARMOUR').length,2);
 reset();
 units[0].hp=60;units[0].ammo[1]=0;
 applyMechHitPoints(units[1],300);
@@ -311,8 +311,8 @@ assert.equal(units[0].ammo[1],2);
 assert.deepEqual(units[0].failedSystems,[]);
 const discoveries=[...activeLogistics,...logisticsQueue].filter(info=>info.recipient===units[0]);
 assert.equal(discoveries.length,2,'only the two unscanned wrecks report after restoring');
-assert.ok(!discoveries.some(info=>info.detail.includes('TARGETING COMPUTER REPAIR')));
-assert.ok(discoveries.some(info=>info.detail.includes('COMMUNICATIONS REPAIR')));
+assert.ok(!discoveries.some(info=>info.detail.includes('Restores aiming guides on delivery.')));
+assert.ok(discoveries.some(info=>info.detail.includes('Restores Orbital Strike communications on delivery.')));
 reset();
 for(const chassis of types.keys())for(const reversed of [false,true]){
   reset();
@@ -702,6 +702,9 @@ run(`{
     turn=1;
     applyGroundHazards();
     assert.equal(target.hp,before-hazardProfiles[kind].damage);
+    const direct=damageLabels.at(-1);
+    assert.notEqual(direct.hit,hazardProfiles[kind].damage);
+    for(let frame=0;frame<102&&!damageLabels.some(label=>label.hit===hazardProfiles[kind].damage);frame++)tickDamageLabels();
     assert.equal(damageLabels.at(-1).hit,hazardProfiles[kind].damage);
     applyGroundHazards();
     assert.equal(target.hp,before-hazardProfiles[kind].damage);
@@ -717,7 +720,7 @@ run(`{
     const damage=hazardProfiles[kind].damage;
     victim.hp=damage;
     placeGroundHazard(name,victim.x,ground(victim.x));
-    damageLabels.push({unit:victim,life:100,hit:20});
+    showDamageLabel(victim,{unit:victim,y:ground(victim.x)-120,life:38,hit:20},true);
     finish();
     assert.equal(victim.hp,damage);
     assert.ok(busy&&hazardPresentationTicks>0);
@@ -727,12 +730,14 @@ run(`{
     assert.equal(hazardPresentationTicks,pending);
     for(let i=0;i<pending;i++){
       tickHazardPresentation();
-      damageLabels=damageLabels.filter(label=>label.life-->0);
+      tickDamageLabels();
     }
     assert.equal(victim.hp,0);
     assert.equal(turn,2);
     assert.ok(!damageLabels.some(label=>label.unit===victim));
+    for(let frame=0;frame<102&&!damageLabels.some(label=>label.hit===damage);frame++)tickDamageLabels();
     assert.equal(damageLabels.at(-1).hit,damage);
+    assert.ok(!damageLabels.some(label=>label.hit===20));
     assert.equal(scavengerQueue[0].route[0].wreck,1);
     applyGroundHazards();
     assert.ok(victim.hp===0);

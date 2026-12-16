@@ -122,7 +122,7 @@ if(!referenceOnly){
       globalThis[name]=()=>{};
     }
     globalThis.tickHazardPresentation=()=>{advanceProjectile(simulatedShot,.007,.23);ticks++;};
-    let enforcerMotion=null,battleEnding=null,reserveDeployment=null;
+    let heavyMotion=null,enforcerMotion=null,battleEnding=null,reserveDeployment=null;
     `+loop+`
     const playback=hz=>{
       last=0;acc=0;ticks=0;

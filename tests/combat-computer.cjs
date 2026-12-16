@@ -10,7 +10,7 @@ const unit={};
 const context=vm.createContext({
   console, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.18.3'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.1'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);

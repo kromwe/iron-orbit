@@ -28,8 +28,11 @@ for(const [index,player] of playerChassis.entries()){
 }
 for(const unit of forces.enemyUnits){
   assert.ok(assetExists(unit.conceptArt),unit.conceptArt);
-  assert.equal(unit.readiness,'concept');
-  assert.ok(Object.values(unit.assets).every(value=>value===null));
+  assert.equal(unit.readiness, ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion'].includes(unit.id)?'production':'concept');
+  if(unit.readiness==='concept')assert.ok(Object.values(unit.assets).every(value=>value===null));
+  for(const value of Object.values(unit.assets).flat().filter(Boolean))
+    assert.ok(assetExists(value),value);
+  if(['spectre','scorpion'].includes(unit.id))assert.equal(unit.assets.body,'./assets/images/quadrupeds/'+unit.id+'.png');
   assert.ok(Object.isFrozen(unit.capabilities.movement));
   if(unit.category==='mech'&&['heavy','superheavy'].includes(unit.weightClass)){
     assert.equal(unit.capabilities.movement.jumpJets,false);
@@ -37,7 +40,7 @@ for(const unit of forces.enemyUnits){
   }
 }
 assert.ok(forces.factions.every(faction=>assetExists(faction.insignia.detailed.concept)));
-assert.deepEqual(forces.enemyUnits.filter(unit=>unit.capabilities.movement.jumpJets).map(unit=>unit.id),['jackal']);
+assert.deepEqual(forces.enemyUnits.filter(unit=>unit.capabilities.movement.jumpJets).map(unit=>unit.id),['stalker','jackal']);
 assert.equal(forces.canOperate('viper',{atmosphere:'air',relativeDensity:1}),false,'uncalibrated rotorcraft stays ineligible');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const factions=Array.from({length:500},(_,i)=>({...foundingFactions[0],name:'Faction '+i,id:'test-'+i}));
@@ -86,9 +89,9 @@ rejects(/Invalid battlefield scale/,data=>data.units[0].battlefield.relativeScal
 rejects(/Invalid atmospheric restriction/,data=>data.units.find(u=>u.id==='viper').environment.minimumRelativeDensity=-1);
 rejects(/Jump jets require/,data=>data.units.find(u=>u.id==='juggernaut').capabilities.movement.jumpJets=true);
 rejects(/cannot hover/,data=>data.units.find(u=>u.id==='leviathan').capabilities.movement.hovering=true);
-rejects(/distance and cooldown/,data=>data.units[0].capabilities.movement.jumpDistance=2);
+rejects(/distance and cooldown/,data=>data.units.find(unit=>unit.id==='scorpion').capabilities.movement.jumpDistance=2);
 assert.throws(()=>validateMobility('mech','heavy',mobilityDefinition('mech',{jumpJets:true})),/Jump jets require/);
 assert.throws(()=>validateMobility('mech','superheavy',mobilityDefinition('mech',{hovering:true})),/cannot hover/);
 assert.doesNotThrow(()=>validateMobility('mech','medium',mobilityDefinition('mech',{jumpJets:true})));
-console.log('4 founding factions, 18 concepts, 6 legacy player seats, 500 synthetic factions, restrictions and invalid records passed.');
+console.log('4 founding factions, 18 enemy units, 6 legacy player seats, 500 synthetic factions, restrictions and invalid records passed.');
 `);

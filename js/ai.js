@@ -141,7 +141,7 @@ function chooseBallisticAttack(state) {
     const target = enemies.reduce((closest, enemy) => Math.abs(enemy.x - unit.x) < Math.abs(closest.x - unit.x) ? enemy : closest);
     return {angle: clamp(target.x > unit.x ? 45 : 135, min, max),
       power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * fallbackGravityEstimate) / projectileTuning.speedPerPower),
-      slot: 0, target};
+      slot:state.weapons.findIndex((_,slot)=>weaponAvailable(unit,slot)), target};
   }
   const available = state.weapons.map((_, slot) => slot).filter(slot => weaponAvailable(unit, slot));
   let best;
@@ -187,6 +187,9 @@ function tickEnemyAim() {
 
 function takeAITurn(u, animate = false, afterMovement = false) {
   if (enemyAim) return;
+  if(u.hp<=0){finish();return;}
+  if(!afterMovement&&typeof beginQuadTurn==='function'&&beginQuadTurn(u))return;
+  if(!afterMovement&&typeof beginHeavyTurn==='function'&&beginHeavyTurn(u))return;
   if(!afterMovement&&typeof beginEnforcerTurn==='function'&&beginEnforcerTurn(u))return;
   if(!afterMovement&&typeof beginJackalTurn==='function'&&beginJackalTurn(u))return;
   if(!afterMovement&&typeof beginStalkerTurn==='function'&&beginStalkerTurn(u))return;
@@ -194,7 +197,10 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   if(fortress&&u===units[1])return takeFortressTurn(u);
   const living=units.filter((unit,index)=>unit.hp>0&&(!fortress||index!==1));
   const enemies = living.filter(unit => typeof combatHostile==='function' ? combatHostile(u,unit) : unit!==u);
-  if (!enemies.length) return;
+  if (!enemies.length || !arsenal(u).some((_,slot)=>weaponAvailable(u,slot))) {
+    finish();
+    return;
+  }
 
   const baseProfile = aiDifficulty();
   const relief = campaignOpeningRelief();
@@ -215,7 +221,7 @@ function takeAITurn(u, animate = false, afterMovement = false) {
     // The shot uses the committed solution. Only the drawn barrel interpolates.
     const [lower, upper] = u.facing > 0 ? [0, 90] : [90, 180];
     const from=u.vehicleId||u.facing>0?previous:180-previous;
-    enemyAim = {unit:u,enforcerFacing, slot:attack.slot, from:clamp(from, lower, upper), age:0, duration:u.vehicleId ? groundVehicleAimTicks : Math.round(enemyAimTicks / correction)};
+    enemyAim = {unit:u,enforcerFacing, slot:attack.slot, from:clamp(from, lower, upper), age:0, duration:u.enemyUnitId==='scorpion' ? 42 : u.vehicleId ? groundVehicleAimTicks : Math.round(enemyAimTicks / correction)};
     busy = true;
     sync();
   } else fire(attack.slot);

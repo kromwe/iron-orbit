@@ -66,13 +66,13 @@ assert.equal(validEquipmentInventory({armour:4}),false);
 assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.01),'orbital');
 assert.equal(equipmentRecovery(player,()=>.10),null);
 
-for(let round=0;round<=4;round++){
+for(let round=1;round<=8;round++){
   const pool=new Set();
   for(let sample=0;sample<120;sample++){
     randomFraction=sample/120;
-    pool.add(randomEnemyChassis(round));
+    pool.add(randomEnemyChassis('arcade',round));
   }
-  assert.deepEqual([...pool],round>=1&&round<=3?[0,1,3,4]:[0,1,2,3,4,5]);
+  assert.deepEqual([...pool],[4,3,2,...(round>=4?[5]:[]),...(round>=6?[1]:[]),...(round>=3?[6]:[]),...(round>=5?[7]:[])]);
 }
 resetMission('fortress');
 for (const id of ['shield','power','radar','turretA','turretB','artillery']) {

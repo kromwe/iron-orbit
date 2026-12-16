@@ -1717,6 +1717,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
@@ -1730,6 +1731,125 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        for(const id of ['spectre','scorpion']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          const inspect=()=>page.evaluate(()=>{
+            const unit=units[1], previous=g;
+            const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+            try{
+              g=frame.getContext('2d');
+              drawQuadMech(unit);
+              return g.getImageData(0,0,W,H).data.some((value,index)=>index%4===3&&value>0);
+            }finally{g=previous;}
+          });
+          const capture=stage=>page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+          const coverage=await page.evaluate(()=>{
+            const unit=units[1], previous=g;
+            const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+            const damageFrames=[];
+            try{
+              g=frame.getContext('2d',{willReadFrequently:true});
+              for(const angle of [35,145]){
+                unit.angle=angle;
+                for(const ratio of [1,.68,.40,.18]){
+                  unit.hp=Math.ceil(unit.max*ratio);
+                  g.clearRect(0,0,W,H);
+                  drawQuadMech(unit);
+                  const rgba=g.getImageData(0,0,W,H).data;
+                  let count=0, hash=0;
+                  for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]){
+                    count++;
+                    hash=(Math.imul(hash,31)+rgba[i]+3*rgba[i+1]+7*rgba[i+2])>>>0;
+                  }
+                  damageFrames.push({count,hash});
+                }
+              }
+              quadDamageCache.clear();
+              const read=CanvasRenderingContext2D.prototype.getImageData;
+              try{
+                CanvasRenderingContext2D.prototype.getImageData=()=>{throw Error('test readback failure');};
+                g.clearRect(0,0,W,H);
+                drawQuadMech(unit);
+              }finally{CanvasRenderingContext2D.prototype.getImageData=read;quadDamageCache.clear();}
+              const fallback=g.getImageData(0,0,W,H).data.some((value,index)=>index%4===3&&value>0);
+              const hit=traceProjectile({x:unit.x,y:ground(unit.x),age:30},unit.x,ground(unit.x)-150,
+                units[0],collisionBodies(),-Infinity);
+              return {damageFrames,fallback,projectile:hit?.unit===unit,
+                orbital:orbitalUnitContacts(unit.x,units[0]).some(contact=>contact.unit===unit)};
+            }finally{g=previous;unit.hp=unit.max;unit.angle=145;}
+          });
+          assert.ok(coverage.damageFrames.every(({count})=>count>0),id+' draws all damage stages on both sides');
+          for(const index of [0,4])assert.equal(new Set(coverage.damageFrames.slice(index,index+4).map(frame=>frame.hash)).size,4);
+          assert.ok(coverage.fallback&&coverage.projectile&&coverage.orbital,id+' handles readback failure and collision');
+          assert.ok(await inspect(),id+' draws intact');
+          await capture('intact');
+          await page.evaluate(()=>{units[0].power=55;fire(0);});
+          await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:25000});
+          assert.ok(await page.evaluate(()=>units[1].hasFired),id+' returns control after its attack');
+          for(const angle of [35,145]){
+            await page.evaluate(angle=>{
+              const unit=units[1];unit.angle=angle;unit.facing=angle<90?1:-1;
+              unit.hp=Math.ceil(unit.max*.36);damageQuadComponent(unit,unit.max,unit.x+12,ground(unit.x)-20,true);
+            },angle);
+            assert.ok(await inspect(),id+' draws damaged at '+angle);
+            await capture('damage-'+angle);
+          }
+          assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
+          assert.ok(await inspect(),id+' draws after restore');
+          await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);});
+          await page.waitForTimeout(500);
+          assert.ok(await inspect(),id+' draws grounded wreck');
+          await capture('wreck');
+          await page.evaluate(()=>leaveMatch());
+        }
+        await page.close();
+        continue;
+      }
+      if(process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'){
+        if(size.width===1280&&size.height===800)for(const operation of ['campaign','arcade']){
+          for(const seed of [72,209]){
+            await page.evaluate(({operation,seed})=>{
+              if(inMatch)leaveMatch();
+              let n=seed;
+              Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/2**32);
+              $('mode').value=operation;
+              if(operation==='campaign')startCampaign();else startArcade();
+            },{operation,seed});
+            for(let level=1;level<=3;level++){
+              console.log('Progression',operation,seed,level);
+              await page.waitForFunction(level=>round===level&&!windWarning&&!groundDeploymentPending(),level);
+              await page.evaluate(()=>{units[0].power=55;fire(0);});
+              await page.waitForFunction(()=>turn===0&&!busy&&!windWarning||over,null,{timeout:25000}).catch(async error=>{
+                console.error(await page.evaluate(()=>({mode,round,turn,busy,shots:shots.length,enemyAim:!!enemyAim,aircraftAction:!!aircraftAction,windWarning,notice,hp:units.map(u=>u.hp)})));
+                throw error;
+              });
+              if(level===3)break;
+              await page.evaluate(()=>{for(const u of units.slice(1))u.hp=0;finish();});
+              await page.locator('#resultAction').click();
+            }
+          }
+        }
+        await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
+        for(const id of ['juggernaut','hellfire']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          await page.screenshot({path:path.join(output,id+'.png')});
+          await page.evaluate(()=>{units[0].power=55;fire(0);});
+          await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:25000});
+          const state=await page.evaluate(()=>({fired:units[1].hasFired,saved:saveCheckpoint()}));
+          assert.ok(state.fired&&state.saved, id+' attacks and saves in DEV');
+          await page.evaluate(()=>leaveMatch());
+        }
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_ENFORCER_ONLY==='1'){
         await page.locator('#newSetup').click();
         await page.locator('[data-command-mode="campaign"]').click();

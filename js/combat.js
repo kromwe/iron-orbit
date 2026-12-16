@@ -47,6 +47,7 @@ function aimMechWeapon(unit,from) {
 
 function beginMechWeaponSalvo(unit,delayed) {
   if(unit.vehicleId)return;
+  if(!unit.ai){mechWeaponPoses.delete(unit);return;}
   const elevation=unit.facing>0?unit.angle:180-unit.angle;
   mechWeaponPoses.set(unit,{kind:'salvo',from:elevation,to:0,delayed,
     start:delayed?Infinity:mechWeaponClock()+mechWeaponRecoilTicks});
@@ -114,6 +115,8 @@ function impactLabelDelay(unit) {
 }
 
 function arsenal(unit) {
+  if(typeof quadMech==='function'&&quadMech(unit))return quadArsenal(unit);
+  if(typeof heavyMech==='function'&&heavyMech(unit))return heavyArsenal(unit);
   if(typeof isEnforcer==='function'&&isEnforcer(unit))return [railMortar,loadouts[3][0]];
   const vehicle = typeof groundVehicle === 'function' && groundVehicle(unit);
   return vehicle ? [groundVehicleWeapon(vehicle)] : [railMortar,...loadouts[unit.t]];
@@ -172,6 +175,9 @@ function normalizeAimAngles() {
 }
 
 function muzzleVector(u, angle, facing, member = 0) {
+  if(typeof quadMech==='function'&&quadMech(u))return quadMuzzle(u,angle,facing);
+  if(typeof heavyMech==='function'&&heavyMech(u))return heavyMuzzle(u,angle,facing,
+    heavyMounts(u,0)[member]??heavyMounts(u,1)[member]??0);
   if(typeof isEnforcer==='function'&&isEnforcer(u))return enforcerMuzzle(u,angle,facing);
   if(typeof groundVehicle==='function'&&groundVehicle(u))return groundVehicleMuzzle(u,angle,facing,member);
   if(typeof isJackal==='function'&&isJackal(u))return jackalMuzzle(u,angle,facing,member);
@@ -238,7 +244,8 @@ function fire(w = +$('weapon').value) {
   const category = gun(u,w)[4];
   const swarm = category === missileSwarm.category;
   const vehicleSalvo=swarm&&u.vehicleId==='barrage';
-  const offsets = vehicleSalvo ? Array.from({length:barrageRocketCount},(_,i)=>missileSwarm.angleOffsets[i%6]) : salvoOffsets(category);
+  const heavyRounds=typeof heavyMech==='function'&&heavyMech(u)?heavySalvo(u,w):null;
+  const offsets = heavyRounds ? heavyRounds.map(round=>round.offset) : vehicleSalvo ? Array.from({length:barrageRocketCount},(_,i)=>missileSwarm.angleOffsets[i%6]) : salvoOffsets(category);
   const profile = weaponProfiles[gun(u, w)[0]];
   const power = Math.min(u.power, maxFiringPower(u));
   if (!u.ai) u.previousAim = {angle: u.angle, power};
@@ -246,8 +253,15 @@ function fire(w = +$('weapon').value) {
   shots = offsets.map((offset, member) => {
     const missilePower = swarm ? clamp(power + missileSwarm.powerOffsets[member%missileSwarm.powerOffsets.length], minimumFiringPower, maxFiringPower(u)) : power;
     const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing, member, u.angle);
+    const heavyRound=heavyRounds?.[member];
+    if(heavyRound){
+      const aim=heavyMuzzle(u,clamp(u.angle+offset,min,max),u.facing,heavyRound.mount,u.angle);
+      const speed=missilePower*projectileTuning.speedPerPower;
+      Object.assign(shot,{x:aim.x,y:aim.y,vx:aim.dx*speed,vy:aim.dy*speed,
+        heavyMount:heavyRound.mount,heavyDamage:heavyRound.damage,launchDelay:heavyRound.delay});
+    }
     // Queued missiles stay in shots so finish() waits for every launch and impact.
-    if (swarm && member) shot.launchDelay = Math.round(member * (vehicleSalvo ? 11.4 : missileSwarm.interval));
+    if (swarm && member && !heavyRounds) shot.launchDelay = Math.round(member * (vehicleSalvo ? 11.4 : missileSwarm.interval));
     shot.mechanic = u.vehicleId ? undefined : arsenalMechanics[gun(u, w)[0]];
     if (u.vehicleId) shot.visualScale = groundVehicleScale;
     shotVisuals.set(shot, {profile, member});
@@ -258,8 +272,8 @@ function fire(w = +$('weapon').value) {
   });
   beginMechWeaponSalvo(u,shots.filter(shot=>shot.launchDelay>0).length);
   if(typeof planAircraftEvasion==='function')planAircraftEvasion(u,shots);
-  const muzzle = vehicleSalvo ? {...muzzleVector(u, u.angle, u.facing),x:shots[0].x,y:shots[0].y} : muzzleVector(u, u.angle, u.facing);
-  firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0};
+  const muzzle = (vehicleSalvo||heavyRounds) ? {...muzzleVector(u, u.angle, u.facing),x:shots[0].x,y:shots[0].y} : muzzleVector(u, u.angle, u.facing);
+  firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0, heavyMount:shots[0].heavyMount};
   playWeaponSound(profile, 'fire');
   notice = 'Projectile away';
   sync();
@@ -403,7 +417,7 @@ function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
   const [name, shotDamage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
   const vehicle = attacker.vehicleId && groundVehicle(attacker);
-  const damage = attacker.vehicleId==='barrage' ? barrageRocketDamage(shotDamage, shotVisuals.get(shot)?.member ?? 0) : shotDamage;
+  const damage = shot.heavyDamage ?? (attacker.vehicleId==='barrage' ? barrageRocketDamage(shotDamage, shotVisuals.get(shot)?.member ?? 0) : shotDamage);
   const {x, y, w} = shot;
   const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
@@ -422,6 +436,9 @@ function impact(shot, directHit = null, structure = null) {
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
+    // One direct EMP hit may temporarily take targeting offline. Firing remains possible.
+    if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0&&unit.spectreUntil===undefined)
+      unit.spectreUntil=combatRound+2;
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
@@ -501,15 +518,19 @@ function step(s) {
     s.launchDelay--;
     return true;
   }
-  if (s.w === missileSwarm.category && s.age === 0) {
+  if(s.age===0&&s.heavyMount!==undefined&&((units[turn].heavyLost||0)&(1<<s.heavyMount))){
+    if(shotVisuals.get(s)?.member)noteMechWeaponLaunch(units[turn]);
+    return false;
+  }
+  if ((s.w === missileSwarm.category || s.heavyMount!==undefined) && s.age === 0) {
     const visual = shotVisuals.get(s);
     if (visual?.member) {
       playWeaponSound(visual.profile, 'fire');
       const unit=units[turn];
       noteMechWeaponLaunch(unit);
-      if(unit.vehicleId==='barrage'){
+      if(unit.vehicleId==='barrage'||s.heavyMount!==undefined){
         const speed=Math.hypot(s.vx,s.vy);
-        firingVisual={unit,age:0,muzzle:{x:s.x,y:s.y,dx:s.vx/speed,dy:s.vy/speed},profile:visual.profile,mechanic:s.mechanic,member:visual.member};
+        firingVisual={unit,age:0,muzzle:{x:s.x,y:s.y,dx:s.vx/speed,dy:s.vy/speed},profile:visual.profile,mechanic:s.mechanic,member:visual.member,heavyMount:s.heavyMount};
       }
     }
   }
@@ -788,7 +809,8 @@ function componentName(unit, id) {
 }
 
 function systemOffline(unit, id) {
-  return unit.failedSystems?.includes(id) ?? false;
+  return Boolean(unit.failedSystems?.includes(id)) ||
+    (id==='targeting'&&unit.spectreUntil!==undefined&&typeof combatRound==='number'&&combatRound<unit.spectreUntil);
 }
 
 function weaponMountOffline(unit, slot) {
@@ -797,7 +819,10 @@ function weaponMountOffline(unit, slot) {
 }
 
 function weaponAvailable(unit, slot) {
+  if(typeof quadMech==='function'&&quadMech(unit))
+    return slot===0&&(unit.enemyUnitId==='spectre'||!((unit.quadLost||0)&16));
   if (unit.vehicleId) return slot === 0;
+  if(typeof heavyMech==='function'&&heavyMech(unit)&&!heavyMounts(unit,slot).length)return false;
   return slot === 0 || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
 }
 
@@ -807,6 +832,8 @@ function maxFiringPower(unit) {
 
 function applyComponentDamage(unit, previousHP, x, y, direct) {
   if (unit.vehicleId || unit.hp <= 0 || unit.hp >= previousHP) return;
+  if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
+  if(typeof heavyMech==='function'&&heavyMech(unit))damageHeavyMounts(unit,previousHP,x,y,direct);
   for (const [index, threshold] of systemThresholds.entries()) {
     const bit = 1 << index;
     if (unit.hp / unit.max > threshold || previousHP / unit.max <= threshold ||

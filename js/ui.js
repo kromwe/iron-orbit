@@ -238,6 +238,7 @@ function cinematicDefeatedMechs(alive) {
 function finish(resumeHazards = false, settledAttack = null) {
   if ((typeof reserveDeployment !== 'undefined' && reserveDeployment) || over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
+      (typeof heavyMotion!=='undefined'&&heavyMotion) ||
       (typeof enforcerMotion!=='undefined'&&enforcerMotion) ||
       (typeof jackalMotion!=='undefined'&&jackalMotion) ||
       (typeof stalkerMotion!=='undefined'&&stalkerMotion) ||
@@ -364,6 +365,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof heavyMotion!=='undefined')heavyMotion=null;
   if(typeof enforcerMotion!=='undefined')enforcerMotion=null;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment();
   closeEquipmentInventory();
@@ -637,6 +639,8 @@ function renderCards() {
   const weapons = arsenal(unit);
   container.replaceChildren();
   chassisWeaponSlots[unit.t].forEach((slot, position) => {
+    // Enemy-only loadouts may use fewer slots than their legacy chassis seat.
+    if (!weapons[slot]) return;
     const row = document.createElement('div');
     row.className = 'weaponChoice';
     const label = weaponSlotCategories[position];
@@ -653,7 +657,9 @@ function renderCards() {
       ['available', slot ? unit.ammo[slot] + '/' + effectiveAmmoCapacity(unit,slot) : '∞'];
     card.dataset.availability = status[0];
     card.setAttribute('aria-disabled', String(busy || windWarning || over || units[turn].ai || !weaponAvailable(unit, slot)));
-    const damageText = damage + ' DMG' + (weaponProjectileCount(category) > 1 ? ' × ' + weaponProjectileCount(category) : '');
+    const salvo=typeof heavyMech==='function'&&heavyMech(unit)?heavySalvo(unit,slot):null;
+    const count=salvo?.length??weaponProjectileCount(category);
+    const damageText = (salvo?.[0]?.damage??damage) + ' DMG' + (count > 1 ? ' × ' + count : '');
     card.innerHTML = `<img alt="" src="${weaponArtURL(weaponProfiles[name].slug)}">
       <strong>${name}</strong>${weaponSlotEmblem(position)}
       <small>${damageText} · ${radius} px</small>
