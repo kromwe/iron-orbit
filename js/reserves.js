@@ -251,10 +251,12 @@ function drawReservePod() {
   g.restore();
 }
 
-$('reserveDeploy').onclick = authorizeReserve;
-$('reserveOverlay').addEventListener('keydown',event => {
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault();
-    cycleReserveChassis(event.key === 'ArrowLeft' ? -1 : 1);
-  }
-});
+function bindCampaignReserve() {
+  $('reserveDeploy').onclick = authorizeReserve;
+  $('reserveOverlay').addEventListener('keydown',event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      cycleReserveChassis(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+}

@@ -120,6 +120,7 @@ let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
 bindControls();
+bindCampaignReserve();
 bindCommandInterface();
 animateTitleBattles();
 bindGamepad();
