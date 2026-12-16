@@ -36,8 +36,8 @@ function randomEnemyChassis(arcadeBattle) {
 }
 
 function start(advance = false, selectedMode = $('mode').value) {
-  resetCampaignReserve();
-  if (selectedMode === 'campaign' && advance && units[0]?.hp > 0) $('chassis').value = String(units[0].t);
+  resetReserveDeployment();
+  if ((selectedMode === 'campaign' || selectedMode === 'arcade') && advance && units[0]?.hp > 0) $('chassis').value = String(units[0].t);
   resetOrbital();
   resetAircraftSupport();
   battleEnding = null;
@@ -115,12 +115,12 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(typeof combatComputer!=='undefined')combatComputer.deploy();
   initializeTurn();
 }
-let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickCampaignReserve();if(missionState)tickFortressVisuals();if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();
 bindControls();
-bindCampaignReserve();
+bindReserveDeployment();
 bindCommandInterface();
 animateTitleBattles();
 bindGamepad();

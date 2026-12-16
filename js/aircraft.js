@@ -513,8 +513,8 @@ function finishAircraftAction(action) {
   busy=false;
   if(action.standalone)return finish(true);
   // An air-support attack runs before the current ground unit's scheduled attack.
-  if (units[0].hp<=0 && units[turn]?.hp>0 && typeof beginCampaignReserve==='function' &&
-      beginCampaignReserve(() => takeAITurn(units[turn],true))) return;
+  if (units[0].hp<=0 && units[turn]?.hp>0 && typeof beginReserveDeployment==='function' &&
+      beginReserveDeployment(() => takeAITurn(units[turn],true))) return;
   if (units[0].hp<=0||mode==='aircraft-test'||!units[turn]?.hp) finish();
   else takeAITurn(units[turn],true);
 }

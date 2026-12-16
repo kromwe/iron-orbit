@@ -17,12 +17,15 @@ run(`
   const $=id=>nodes.has(id)?nodes.get(id):nodes.set(id,element()).get(id);
   const document={createElement:element,querySelector:()=>arena};
   const chassisArt=Array.from({length:6},()=>({body:'existing-art'}));
-  let campaign={lostChassis:[]},mode='campaign',units,turn,terrain,paused=false,over=false,busy=false,
+  let campaign={lostChassis:[]},arcade,mode='campaign',units,turn,terrain,paused=false,over=false,busy=false,
     shots=[],orbitalBeam=null,orbitalAim=null,windWarning=0,hazardPresentationTicks=0,combatRound,notice='',
     missionState=null,round=1;
   const particles=[],effects=[],events=[];
   const combatComputer={reserve:(stage,count)=>events.push([stage,count])};
   let hazard,settled,scheduled,initialized,airThreat;
+  const arcadeOutcomes=[];
+  const recordArcadeOutcome=(...outcome)=>arcadeOutcomes.push(outcome);
+  const arcadeCycle=battle=>(battle-1)%5+1;
   let defeatedThisAttack=new Set(),scavengerQueue=[];
   const windMotionReduced=()=>true,mechScale=()=>1;
   let biome="Highlands";
@@ -40,7 +43,7 @@ run(`
   const missionOutcome=()=>units[0].hp<=0?'defeat':'active';
   function applyGroundHazards() { if(hazard&&turn===0){hazard=false;units[0].hp=0;return units[1];} }
   function fixture(seat=0) {
-    resetCampaignReserve(); campaign={lostChassis:[]}; battleEnding=null;
+    resetReserveDeployment(); campaign={lostChassis:[]}; battleEnding=null;
     turn=seat;combatRound=2;over=false;busy=true;missionState=null;mode='campaign';
     terrain=Array(W).fill(350);terrain[200]=390;
     units=[{x:200,t:0,hp:100,max:100,angle:20,credits:200,orbitalCharge:48},
@@ -58,7 +61,7 @@ run(`
     battleEnding.age=battleEndingTicks-1;tickBattleEnding();
     assert.equal(reserveDeployment.phase,'selection');
     authorizeReserve();
-    while(reserveDeployment)tickCampaignReserve();
+    while(reserveDeployment)tickReserveDeployment();
   }
   fixture(1);
   units[0].hp=0;const originalTerrain=terrain, enemies=units.slice(1);
@@ -89,5 +92,22 @@ run(`
   fixture(); campaign.lostChassis=[1,2,3,4,5]; units[0].hp=0; finish();
   assert.equal(over,true);assert.equal(reserveDeployment,null);
   assert.deepEqual(events.map(event=>event[0]),['lost','exhausted']);
+
+  fixture(2); mode='arcade'; round=5; missionState={type:'fortress'};
+  arcade={wins:4,fortresses:0,enemies:8}; units[0].hp=0;
+  assert.equal(validReserveCheckpoint({mode,arcade,units,over}),true,'legacy Arcade roster');
+  finish();
+  deployReserve();
+  assert.deepEqual(arcade,{wins:4,fortresses:0,enemies:8,lostChassis:[0]});
+  assert.equal(arcadeOutcomes.length,0,'recoverable Arcade losses must not record an outcome');
+  assert.equal(validReserveCheckpoint({mode,arcade,units,over,reserveWrecks}),true);
+  assert.equal(validReserveCheckpoint({mode,arcade:{lostChassis:[0,8]},units,over}),false);
+  assert.equal(validReserveCheckpoint({mode:'local',units,over,reserveWrecks}),false);
+
+  arcade.lostChassis=remainingReserves().filter(t=>t!==units[0].t).concat(0);
+  units[0].hp=0; finish();
+  assert.deepEqual(arcadeOutcomes,[[false,true]],'exhausting the Arcade roster records one fortress defeat');
+  assert.equal(over,true);assert.equal(reserveDeployment,null);
+  assert.deepEqual(events.map(event=>event[0]),['lost','select','inbound','online','lost','exhausted']);
 `);
-console.log('Campaign reserves preserve attack settlement, hazard turns, fortress state, checkpoint rosters and final defeat.');
+console.log('Campaign and Arcade reserves preserve attack settlement, hazard turns, fortress state, checkpoint rosters and final defeat.');

@@ -1,7 +1,7 @@
-name: Campaign reserve validation
+name: Arcade and Campaign reserve validation
 on:
   push:
-    branches: [codex/v2.18.0-campaign-reserves]
+    branches: [codex/v2.18.1-arcade-reserves]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -22,8 +22,10 @@ jobs:
       - name: Syntax, release integrity and workflow checks
         run: |
           node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check 10410247da4fe16f56bc6f4687e6914a2f69c0c0 HEAD
+          git diff --check 7b40603aec60ada5e33fe1e104ed9bfdbd94d2c8 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml

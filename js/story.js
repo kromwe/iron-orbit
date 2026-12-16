@@ -37,7 +37,7 @@ const arcadeCycle = battle => (battle - 1) % 5 + 1;
 function startArcade() {
   $('diff').value = normalDifficulty;
   campaign = null;
-  arcade = {combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty, recent:[], wins:0, fortresses:0, enemies:0};
+  arcade = {combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty, recent:[], wins:0, fortresses:0, enemies:0, lostChassis:[]};
   deploy();
 }
 
