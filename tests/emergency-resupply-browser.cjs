@@ -900,8 +900,12 @@ async function exerciseReserves(page,size,operation) {
       if(reserveDeployment)throw Error('Reserve drop did not complete');
     };
     window.defeatReserve=()=>{
-      cancelAI();turn=0;window.losePlayer();
+      cancelAI();turn=0;
+      const before=JSON.parse(window.reserveSnapshot());
+      window.losePlayer();
       if(reserveDeployment)window.completeReserveLoss();
+      const after=JSON.parse(window.reserveSnapshot());
+      return Object.keys(before).filter(key=>JSON.stringify(before[key])!==JSON.stringify(after[key]));
     };
   });
   if(operation==='arcade'){
@@ -931,9 +935,8 @@ async function exerciseReserves(page,size,operation) {
     assert.equal(await page.evaluate(()=>round===5&&isFortressBattle()),true);
   }
   for(let count=4;count>=1;count--){
-    const before=await page.evaluate(()=>window.reserveSnapshot());
-    await page.evaluate(()=>window.defeatReserve());
-    assert.equal(await page.evaluate(()=>window.reserveSnapshot()),before);
+    const changed=await page.evaluate(()=>window.defeatReserve());
+    assert.deepEqual(changed,[],'the death cinematic must leave battlefield state and scoring intact');
     if(operation==='arcade'&&count===4){
       assert.equal(await page.evaluate(()=>missionState?.type==='fortress'),true);
       await page.screenshot({path:path.join(output,'arcade-reserve-fortress.png')});
