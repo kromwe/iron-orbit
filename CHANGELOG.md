@@ -1,3 +1,7 @@
+## v2.18.2.1 · BUILD 0125
+
+- Viper turns toward its chosen target before firing. Combat readouts use whole numbers, and new Campaign and Arcade deployments use dedicated Stalker and Jackal enemy mechs.
+
 ## v2.18.2 · BUILD 0124
 
 - Campaign and Arcade reserve deployments use the approved armored pod atlas in a 3.68-second sequence with retro braking, terrain-aware touchdown, retracting doors and the selected chassis revealed inside. Airless worlds use drifting ejecta instead of dust clouds.

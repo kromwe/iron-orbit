@@ -30,8 +30,8 @@ $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new 
 let combatRound=1;
 let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='campaign',biome='Highlands',token=0,notice='';
 
-function randomEnemyChassis(arcadeBattle) {
-  const pool = arcadeBattle >= 1 && arcadeBattle <= 3 ? [0,1,3,4] : [0,1,2,3,4,5];
+function randomEnemyChassis(operation) {
+  const pool = operation === 'campaign' || operation === 'arcade' ? [4,3] : [0,1,2,3,4,5];
   return pool[Math.floor(rnd(0,pool.length))];
 }
 
@@ -71,7 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   else if (missionState) count = 1;
   else if (mode === 'campaign' || isArcade) count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
   for (let i = 0; i < count; i++) {
-    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:randomEnemyChassis(isArcade ? round : 0);
+    const t = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:randomEnemyChassis(mode);
     const x = missionState ? missionDefinition().layout.player : 65 + i * (W - 130) / (count - 1);
     const baseHealth = chassisMaxHealth(t, battleProfile);
     const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));

@@ -5,7 +5,7 @@ function isFortressBattle() {
     (mode==='campaign'&&typeof missionState!=='undefined'&&missionState?.type==='fortress');
 }
 
-function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=w[1].toFixed(2)+' g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
+function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=Math.round(w[1]*100)+'% of Earth g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
 function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if (wasHidden !== el.hidden) {
   document.querySelector('#match .arena').inert = !el.hidden;
@@ -110,7 +110,7 @@ function renderAfterAction(winner) {
     ['Chassis', 'P' + (units.indexOf(unit)+1) + ' · ' + (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0])],
     ['Battlefield', worlds[biome][0] + ' / ' + biome],
     ['Full rounds before outcome', combatRound - 1],
-    ['Armour remaining', Math.max(0, Math.ceil(unit.hp)) + ' / ' + unit.max + ' ARMOUR'],
+    ['Armour remaining', Math.max(0, Math.round(unit.hp)) + ' / ' + unit.max + ' ARMOUR'],
     [isFortressBattle() ? 'Structures destroyed' : 'Other combatants destroyed', destroyed],
     ['Orbital Strike', unit.orbitalUsed ? 'Used' : 'Unused']
   ];
@@ -134,7 +134,7 @@ function sync(selected = +$('weapon').value){
   $('angle').max = max;
   updateOrbitalControl();
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.ceil(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
   if (units[turn].ai) sync();
   else sync(0);
@@ -922,11 +922,11 @@ function updateOrbitalIntelligence() {
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
   const name = ({unit}) => (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0]).toUpperCase();
-  const impact = contact => name(contact) + ' · ' + contact.damage + ' DMG';
+  const impact = contact => name(contact) + ' · ' + Math.round(contact.damage) + ' DMG';
   const contacts = analysis.hostile.map(contact => 'HOSTILE · ' + impact(contact));
   for (const {part, blocked, damage} of analysis.structures) {
     const protection = part.id === 'command' ? blocked ? ' · PROTECTED' : ' · VULNERABLE' : '';
-    contacts.push(part.name + protection + ' · ' + damage + ' DMG');
+    contacts.push(part.name + protection + ' · ' + Math.round(damage) + ' DMG');
   }
   const coordinate = value => String(Math.round(value)).padStart(4,'0');
   $('orbitalCoordinates').textContent = 'X-' + coordinate(x) + ' / Y-' + coordinate(ground(x));
@@ -945,7 +945,7 @@ function updateOrbitalIntelligence() {
   const friendly = $('orbitalFriendlyStatus');
   orbitalAim.friendlyRisk = analysis.friendly.length > 0;
   const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' +
-    analysis.friendly.reduce((total,contact) => total + contact.damage,0) + ' DMG' : 'FRIENDLY CLEAR';
+    Math.round(analysis.friendly.reduce((total,contact) => total + contact.damage,0)) + ' DMG' : 'FRIENDLY CLEAR';
   if ($('orbitalTargetStatus').textContent !== targets) $('orbitalTargetStatus').textContent = targets;
   if (friendly.textContent !== warning) friendly.textContent = warning;
   friendly.dataset.risk = String(orbitalAim.friendlyRisk);

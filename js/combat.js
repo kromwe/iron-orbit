@@ -429,7 +429,7 @@ function impact(shot, directHit = null, structure = null) {
     if (unit !== attacker) attacker.credits += actual;
   }
   normalizeAimAngles();
-  notice = (vehicle?.label || name) + ' · ' + (vehicle ? roundVehicleDamage(total) : total) + ' damage';
+  notice = (vehicle?.label || name) + ' · ' + Math.round(total) + ' damage';
   kickCombatShake([1,3,2,2,4,.7][w] * (vehicle ? groundVehicleScale : 1));
   if (!vehicle) placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
   const terrainType = weaponTerrainType[name];
@@ -750,7 +750,7 @@ function tickOrbital() {
     }
     normalizeAimAngles();
     beam.groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
-    notice = 'Orbital Strike · ' + total + ' damage';
+    notice = 'Orbital Strike · ' + Math.round(total) + ' damage';
     sync();
     effects.push({x:beam.x,y:beam.y,w:3,r:66,profile:orbitalEffect,age:0,life:64,groundImpact:beam.groundImpact});
     kickCombatShake(8);
@@ -970,7 +970,7 @@ function discoverScavengerCargo(expedition,index,announce=true) {
   const details=[];
   if(cargo.ammo)details.push('+'+cargo.ammo.rounds+' '+arsenal(unit)[cargo.ammo.slot][0]);
   if(cargo.system)details.push(systemRepairDetail(unit,cargo.system,true));
-  if(cargo.armour)details.push('+'+cargo.armour+' ARMOUR');
+  if(cargo.armour)details.push('+'+Math.round(cargo.armour)+' ARMOUR');
   if(cargo.upgradeSlot)details.push('CAPACITY UPGRADE · '+arsenal(unit)[cargo.upgradeSlot][0]+' +1');
   if(cargo.beacon)details.push('EMERGENCY REFIT BEACON');
   if(cargo.equipment)details.push('+1 '+equipmentConfig[cargo.equipment].name.toUpperCase());
