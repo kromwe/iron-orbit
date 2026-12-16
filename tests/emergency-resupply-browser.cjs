@@ -1748,6 +1748,44 @@ async function exerciseOfflineVoice(page, size) {
             }finally{g=previous;}
           });
           const capture=stage=>page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+          const coverage=await page.evaluate(()=>{
+            const unit=units[1], previous=g;
+            const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+            const damageFrames=[];
+            try{
+              g=frame.getContext('2d',{willReadFrequently:true});
+              for(const angle of [35,145]){
+                unit.angle=angle;
+                for(const ratio of [1,.68,.40,.18]){
+                  unit.hp=Math.ceil(unit.max*ratio);
+                  g.clearRect(0,0,W,H);
+                  drawQuadMech(unit);
+                  const rgba=g.getImageData(0,0,W,H).data;
+                  let count=0, hash=0;
+                  for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]){
+                    count++;
+                    hash=(Math.imul(hash,31)+rgba[i]+3*rgba[i+1]+7*rgba[i+2])>>>0;
+                  }
+                  damageFrames.push({count,hash});
+                }
+              }
+              quadDamageCache.clear();
+              const read=CanvasRenderingContext2D.prototype.getImageData;
+              try{
+                CanvasRenderingContext2D.prototype.getImageData=()=>{throw Error('test readback failure');};
+                g.clearRect(0,0,W,H);
+                drawQuadMech(unit);
+              }finally{CanvasRenderingContext2D.prototype.getImageData=read;quadDamageCache.clear();}
+              const fallback=g.getImageData(0,0,W,H).data.some((value,index)=>index%4===3&&value>0);
+              const hit=traceProjectile({x:unit.x,y:ground(unit.x),age:30},unit.x,ground(unit.x)-150,
+                units[0],collisionBodies(),-Infinity);
+              return {damageFrames,fallback,projectile:hit?.unit===unit,
+                orbital:orbitalUnitContacts(unit.x,units[0]).some(contact=>contact.unit===unit)};
+            }finally{g=previous;unit.hp=unit.max;unit.angle=145;}
+          });
+          assert.ok(coverage.damageFrames.every(({count})=>count>0),id+' draws all damage stages on both sides');
+          for(const index of [0,4])assert.equal(new Set(coverage.damageFrames.slice(index,index+4).map(frame=>frame.hash)).size,4);
+          assert.ok(coverage.fallback&&coverage.projectile&&coverage.orbital,id+' handles readback failure and collision');
           assert.ok(await inspect(),id+' draws intact');
           await capture('intact');
           await page.evaluate(()=>{units[0].power=55;fire(0);});

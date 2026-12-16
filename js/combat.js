@@ -438,7 +438,7 @@ function impact(shot, directHit = null, structure = null) {
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     // One direct EMP hit may temporarily take targeting offline. Firing remains possible.
     if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0&&unit.spectreUntil===undefined)
-      unit.spectreUntil=combatRound+1;
+      unit.spectreUntil=combatRound+2;
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
