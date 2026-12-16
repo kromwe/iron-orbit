@@ -54,11 +54,11 @@ function validAircraftSupport(saved, world, profile, round) {
 
 function aircraftHeight(spec) { return spec.width * spec.source[1] / spec.source[0]; }
 
-function aircraftMuzzle(unit) {
+function aircraftMuzzle(unit, facing = unit.facing) {
   const spec = combatAircraft[unit.aircraftId];
   const scale = spec.width / spec.source[0];
   // The supplied jet and rotor bodies point left at the source orientation.
-  const ux = (spec.weapon[0]-spec.source[0]/2)*scale*-unit.facing;
+  const ux = (spec.weapon[0]-spec.source[0]/2)*scale*-facing;
   const uy = (spec.weapon[1]-spec.source[1]/2)*scale;
   const cos = Math.cos(unit.pitch), sin = Math.sin(unit.pitch);
   return [unit.x+ux*cos-uy*sin,unit.y+ux*sin+uy*cos];
@@ -527,13 +527,15 @@ const aircraftProjectileProfiles = {
 };
 
 function aircraftAttackSolution(unit) {
-  const [x,y]=aircraftMuzzle(unit);
-  if(y>=ground(x))return null;
+
   const bodies=collisionBodies();
   const terrainTop=Math.min(...terrain);
   const targets=bodies.filter(({unit:pilot})=>pilot&&pilot.hp>0&&aircraftTeamHostile(unit,pilot))
     .sort((a,b)=>Math.abs(a.x-unit.x)-Math.abs(b.x-unit.x));
   for(const target of targets){
+    const facing=unit.aircraftId==='viper' ? Math.sign(target.x-unit.x)||unit.facing : unit.facing;
+    const [x,y]=aircraftMuzzle(unit,facing);
+    if(y>=ground(x))continue;
     const kind=unit.aircraftId==='harbinger'?'bomb':unit.aircraftId==='wraith'?'missile':
       unit.aircraftId==='viper'&&Math.abs(target.x-x)>360?'rocket':'gun';
     // Aircraft ordnance uses the shared integrator with its own drop rate.
@@ -549,7 +551,7 @@ function aircraftAttackSolution(unit) {
       const vx=(target.x-x)/ticks-wind*(ticks+1)/2;
       const vy=descent/ticks-airGravity*(ticks+1)/2;
       if(vy<0||Math.hypot(vx,vy)>speed)continue;
-      const shot={x,y,vx,vy,age:0,aircraft:unit,airGravity,kind};
+      const shot={x,y,vx,vy,age:0,aircraft:unit,airGravity,kind,facing};
       const preview={...shot};
       while(!projectileExpired(preview)){
         const {x:fromX,y:fromY}=preview;
@@ -587,6 +589,15 @@ function applyAircraftImpact(shot, contact) {
   playWeaponSound(profile,'impact');
 }
 
+function startAircraftAttack(action,spec) {
+  action.unit.facing=action.projectile.facing;
+  action.phase='attack';
+  action.tick=0;
+  notice=phase3Forces.enemyUnit(action.unit.aircraftId).name+' · Attack run';
+  if(typeof updateCombatStatus==='function')updateCombatStatus();
+  playWeaponSound(weaponProfiles[spec.profile],'fire');
+}
+
 function tickAircraftAction() {
   const action=aircraftAction;
   if (!action || paused) return;
@@ -607,12 +618,17 @@ function tickAircraftAction() {
     if(action.departing)return finishAircraftAction(action);
     const projectile=aircraftAttackSolution(unit);
     if(!projectile)return finishAircraftAction(action);
-    action.phase='attack';
-    action.tick=0;
     action.projectile=projectile;
-    notice=phase3Forces.enemyUnit(unit.aircraftId).name+' · Attack run';
-    if(typeof updateCombatStatus==='function')updateCombatStatus();
-    playWeaponSound(weaponProfiles[spec.profile],'fire');
+    if(unit.aircraftId==='viper' && projectile.facing!==unit.facing && !reduced){
+      action.phase='turn';
+      action.tick=0;
+      return;
+    }
+    startAircraftAttack(action,spec);
+    return;
+  }
+  if(action.phase==='turn'){
+    if(reduced||action.tick>=24)startAircraftAttack(action,spec);
     return;
   }
   if(action.phase==='attack'&&!step(action.projectile)){

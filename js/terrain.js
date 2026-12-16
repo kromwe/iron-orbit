@@ -557,7 +557,7 @@ function applyGroundHazards() {
     const profile = hazardProfiles[hazard.kind];
     const damage = Math.min(unit.hp,profile.damage);
     applyMechHitPoints(unit,damage);
-    notice = profile.label + ' terrain · ' + damage + ' damage';
+    notice = profile.label + ' terrain · ' + Math.round(damage) + ' damage';
     showDamageLabel(unit,{x:unit.x,y:Math.max(100,ground(unit.x)-120*mechScale(unit)),
       hit:damage,life:100,color:unit.ai?'#ffc780':playerDamageColor});
     recordMechHit(unit,hazard.x,damage);

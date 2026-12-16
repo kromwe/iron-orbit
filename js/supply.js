@@ -141,13 +141,13 @@ function deliverEmergencyResupply() {
   const systems=repairElectronicSystems(player);
   emergencyResupply={...emergencyResupply,state:'refit-complete',consumed:true,remainingRounds:0,
     transportTicks:90,recovered:{armour,ammunition,systems}};
-  const detail=[armour ? '+'+armour+' ARMOUR' : 'ARMOUR AT CAPACITY',
+  const detail=[armour ? '+'+Math.round(armour)+' ARMOUR' : 'ARMOUR AT CAPACITY',
     ...ammunition.map(item=>'+'+item.rounds+' '+item.weapon),
     ...electronicSystems.filter(id=>systems.includes(componentName(player,id))).map(id=>systemRepairDetail(player,id))].join(' · ');
   if(typeof combatComputer!=='undefined'){
     const number=combatVoiceNumber;
     const rounds=ammunition.reduce((sum,item)=>sum+item.rounds,0);
-    combatComputer.announce('refit','Refit complete. '+number(armour)+' armor restored. '+
+    combatComputer.announce('refit','Refit complete. '+number(Math.round(armour))+' armor restored. '+
       combatVoiceQuantity(rounds,'round recovered','rounds recovered')+' '+
       (systems.length?combatVoiceQuantity(systems.length,'system restored','systems restored'):''),3);
   }

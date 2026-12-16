@@ -23,7 +23,7 @@ function paintAircraftLayer(image,x,y,width=image.naturalWidth,height=image.natu
   if(image.complete&&image.naturalWidth)g.drawImage(image,x,y,width,height);
 }
 
-function drawAircraftBody(id,x,y,pitch,facing,ticks=-1) {
+function drawAircraftBody(id,x,y,pitch,facing,ticks=-1,turnYaw=1) {
   const spec=combatAircraft[id], [width,height]=spec.source;
   const scale=spec.width/width;
   const crash=ticks>=0;
@@ -34,7 +34,7 @@ function drawAircraftBody(id,x,y,pitch,facing,ticks=-1) {
   g.translate(x,y);
   g.rotate(pitch);
   // Viper’s original reference uses 2.5 yaw turns with horizontal foreshortening.
-  const yaw=id==='viper'&&crash ? Math.cos(5*Math.PI*(.35*progress+.65*progress**2)) : 1;
+  const yaw=id==='viper'&&crash ? Math.cos(5*Math.PI*(.35*progress+.65*progress**2)) : turnYaw;
   g.scale(-facing*scale*Math.sign(yaw||1)*(.12+.88*Math.abs(yaw)),scale);
   g.translate(-width/2,-height/2);
   for (const [index,[ex,ey]] of (spec.engines??[]).entries()) {
@@ -172,7 +172,11 @@ function drawAircraftAttack(action) {
 function drawCombatAircraft() {
   for(const wreck of aircraftSupport.wrecks)drawAircraftWreck(wreck);
   const unit=aircraftSupport.active;
-  if(unit)drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch,unit.facing);
+  if(unit){
+    const progress=aircraftAction?.phase==='turn' ? clamp(aircraftAction.tick/24,0,1) : 0;
+    const yaw=Math.cos(Math.PI*progress*progress*(3-2*progress));
+    drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw);
+  }
   drawAircraftAttack(aircraftAction);
 }
 
