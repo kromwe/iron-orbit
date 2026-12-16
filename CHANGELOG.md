@@ -1,3 +1,7 @@
+## v2.18.1 · BUILD 0123
+
+- Arcade now uses the Campaign reserve roster and drop-pod deployment. Chassis losses carry through regular battles, fortress assaults and manual checkpoints. The Arcade run ends when the final chassis is destroyed.
+
 ## v2.18.0 · BUILD 0122
 
 - Campaign chassis are permanently lost when destroyed. Choose a surviving reserve and deploy it by drop pod into the same battlefield. The roster is carried through campaign missions and manual checkpoints.

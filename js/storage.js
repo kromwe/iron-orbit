@@ -129,7 +129,7 @@ function applyCheckpoint({state, raw, error}) {
   if(typeof combatComputer!=='undefined')combatComputer.clear();
   if (paused) closePause(false);
   token++;
-  if (typeof resetCampaignReserve === 'function') resetCampaignReserve(state.reserveWrecks);
+  if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);

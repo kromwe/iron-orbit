@@ -13,7 +13,7 @@ function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||
   $('missionPanel').inert = !el.hidden;
   if (!el.hidden) $('resultDetails').scrollTop = 0;
 }
-if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):mode==='campaign'&&campaign?.lostChassis?.length===types.length?'No reserves remaining · mission lost':'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
+if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):(typeof reservesExhausted==='function'&&reservesExhausted())?'No reserves remaining · mission lost':'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if ($('ammoUpgradePanel')) renderAmmoUpgradeChoice(wasHidden);
 if (wasHidden && !$('resultAction').disabled && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
@@ -252,8 +252,8 @@ function finish(resumeHazards = false, settledAttack = null) {
   let salvageOwner = settledAttack ? settledAttack.salvageOwner : attacker;
   let alive, outcome;
   do {
-    if (typeof beginCampaignReserve === 'function' &&
-        beginCampaignReserve(() => finish(resumeHazards,{attacker,salvageOwner}))) return;
+    if (typeof beginReserveDeployment === 'function' &&
+        beginReserveDeployment(() => finish(resumeHazards,{attacker,salvageOwner}))) return;
     alive = units.filter(unit => unit.hp > 0);
     outcome = isFortressBattle() ? missionOutcome() : null;
     const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
@@ -296,7 +296,7 @@ function finish(resumeHazards = false, settledAttack = null) {
         beginAircraftTurn(Math.random,true))return;
     resumeHazards=false;
     salvageOwner = applyGroundHazards();
-    if (typeof beginCampaignReserve === 'function' && beginCampaignReserve(() => {
+    if (typeof beginReserveDeployment === 'function' && beginReserveDeployment(() => {
       resolveBattleSalvage(salvageOwner);
       flushSystemsWarning();
       initializeTurn();
@@ -318,8 +318,8 @@ function finish(resumeHazards = false, settledAttack = null) {
   flushSystemsWarning();
   if (over) {
     delete units[0].energyShield;
-    if(typeof combatComputer!=='undefined' && !(mode==='campaign' && units[0].hp<=0 &&
-        campaign?.lostChassis?.length===types.length))combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]),isFortressBattle());
+    if(typeof combatComputer!=='undefined' && !(typeof reservesExhausted==='function' && reservesExhausted()))
+      combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]),isFortressBattle());
     cancelEmergencyResupplyForBattleEnd();
     if(typeof aircraftSupport!=='undefined')aircraftSupport.active=null;
     orbitalAim = null;
@@ -363,7 +363,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
-  if (typeof resetCampaignReserve === 'function') resetCampaignReserve();
+  if (typeof resetReserveDeployment === 'function') resetReserveDeployment();
   closeEquipmentInventory();
   if(typeof resetAircraftSupport==='function')resetAircraftSupport();
   if(typeof combatComputer!=='undefined')combatComputer.clear();

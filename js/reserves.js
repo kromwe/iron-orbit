@@ -3,18 +3,29 @@
 let reserveDeployment = null;
 let reserveWrecks = [];
 
-function remainingReserves(run = campaign) {
+function reserveRun() {
+  if (mode === 'campaign') return campaign;
+  if (mode === 'arcade') return arcade;
+  return null;
+}
+
+function reservesExhausted() {
+  return reserveRun()?.lostChassis?.length === types.length;
+}
+
+function remainingReserves(run = reserveRun()) {
   return types.map((_, index) => index).filter(index => !run?.lostChassis?.includes(index));
 }
 
 function validReserveCheckpoint(state) {
-  const lost = state.campaign?.lostChassis;
-  if (lost !== undefined && (state.mode !== 'campaign' || !Array.isArray(lost) ||
+  const run = state.mode === 'campaign' ? state.campaign : state.mode === 'arcade' ? state.arcade : null;
+  const lost = run?.lostChassis;
+  if (lost !== undefined && (!Array.isArray(lost) ||
       lost.length > types.length || new Set(lost).size !== lost.length ||
       lost.some(index => !Number.isInteger(index) || index < 0 || index >= types.length) ||
       (!state.over && lost.includes(state.units[0]?.t)))) return false;
   const wrecks = state.reserveWrecks;
-  return wrecks === undefined || (state.mode === 'campaign' && Array.isArray(wrecks) &&
+  return wrecks === undefined || (Boolean(run) && Array.isArray(wrecks) &&
     wrecks.length <= types.length - 1 && new Set(wrecks.map(wreck => wreck?.t)).size === wrecks.length &&
     wrecks.every(wreck => wreck && lost?.includes(wreck.t) && Number.isFinite(wreck.x) &&
       wreck.x >= 0 && wreck.x < W && [1,-1].includes(wreck.facing)));
@@ -24,23 +35,25 @@ function reservePrompt(stage, loss) {
   if (typeof combatComputer !== 'undefined') combatComputer.reserve(stage, loss);
 }
 
-function beginCampaignReserve(resume) {
-  if (mode !== 'campaign' || !campaign || units[0].hp > 0) return false;
+function beginReserveDeployment(resume) {
+  const run = reserveRun();
+  if (!run || units[0].hp > 0) return false;
   const dead = units[0];
-  campaign.lostChassis ??= [];
-  if (!campaign.lostChassis.includes(dead.t)) {
-    campaign.lostChassis.push(dead.t);
-    reservePrompt('lost',campaign.lostChassis.length);
+  run.lostChassis ??= [];
+  if (!run.lostChassis.includes(dead.t)) {
+    run.lostChassis.push(dead.t);
+    reservePrompt('lost',run.lostChassis.length);
   }
-  const available = remainingReserves();
+  const available = remainingReserves(run);
+  const loss = run.lostChassis.length;
   if (!available.length) {
-    reservePrompt('exhausted',campaign.lostChassis.length);
+    reservePrompt('exhausted',loss);
     notice = 'NO RESERVES REMAINING';
     return false;
   }
   closeEquipmentInventory();
   cancelAI();
-  reserveDeployment = {phase:'loss',dead,available,selected:available[0],resume};
+  reserveDeployment = {phase:'loss',dead,available,selected:available[0],resume,loss};
   busy = true;
   notice = 'UNIT LOST';
   $('combatConsole').inert = true;
@@ -53,7 +66,8 @@ function beginCampaignReserve(resume) {
 function showReserveSelection() {
   const state = reserveDeployment;
   state.phase = 'selection';
-  reservePrompt('select',campaign.lostChassis.length);
+  $('reserveMode').textContent = mode.toUpperCase();
+  reservePrompt('select',state.loss);
   $('reserveCount').textContent = state.available.length + (state.available.length === 1 ? ' UNIT AVAILABLE' : ' UNITS AVAILABLE');
   $('reserveCards').replaceChildren(...types.map(([name],t) => {
     const card = document.createElement('button');
@@ -123,10 +137,10 @@ function authorizeReserve() {
   updateCombatStatus();
   $('reserveDeploy').disabled = true;
   $('reserveOverlay').classList.add('reserve-dismiss');
-  reservePrompt('inbound',campaign.lostChassis.length);
+  reservePrompt('inbound',state.loss);
 }
 
-function resetCampaignReserve(wrecks = []) {
+function resetReserveDeployment(wrecks = []) {
   if (reserveDeployment) {
     const overlay = $('reserveOverlay');
     overlay.hidden = true;
@@ -140,7 +154,7 @@ function resetCampaignReserve(wrecks = []) {
   reserveWrecks = wrecks;
 }
 
-function tickCampaignReserve() {
+function tickReserveDeployment() {
   const state = reserveDeployment;
   if (state?.phase !== 'drop') return;
   const age = ++state.age;
@@ -168,9 +182,9 @@ function tickCampaignReserve() {
     updateCombatStatus();
   }
   if (age >= done) {
-    resetCampaignReserve(reserveWrecks);
+    resetReserveDeployment(reserveWrecks);
     busy = false;
-    reservePrompt('online',campaign.lostChassis.length);
+    reservePrompt('online',state.loss);
     state.resume();
     focusCombatSurface();
   }
@@ -251,7 +265,7 @@ function drawReservePod() {
   g.restore();
 }
 
-function bindCampaignReserve() {
+function bindReserveDeployment() {
   $('reserveDeploy').onclick = authorizeReserve;
   $('reserveOverlay').addEventListener('keydown',event => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

@@ -796,20 +796,30 @@ async function exerciseStandardArcade(page) {
 
 }
 
-async function exerciseCampaignReserves(page,size) {
-  console.log('Deploying campaign reserve fixture at '+size.width+'×'+size.height);
+async function exerciseReserves(page,size,operation) {
+  console.log('Deploying '+operation+' reserve fixture at '+size.width+'×'+size.height);
   await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="campaign"]').click();
+  await page.locator('[data-command-mode="'+operation+'"]').click();
   await page.locator('#new').click();
-  await page.waitForFunction(()=>inMatch&&mode==='campaign'&&!groundDeploymentPending()&&!windWarning);
+  await page.waitForFunction(operation=>inMatch&&mode===operation&&!groundDeploymentPending()&&!windWarning,operation);
+  if(operation==='arcade'){
+    const legacy=await page.evaluate(()=>{
+      if(!saveCheckpoint())return false;
+      const saved=readCheckpoint();
+      delete saved.state.arcade.lostChassis;
+      return applyCheckpoint(saved)&&remainingReserves().length===6;
+    });
+    assert.ok(legacy,'Arcade checkpoints without reserve data retain all six chassis');
+  }
   const first = await page.evaluate(()=>{
     const player=units[0];
     player.orbitalCharge=64;
     player.ammoUpgrades={1:2};
     for(let i=-13;i<=13;i++)terrain[Math.round(player.x)+i]+=24-Math.abs(i);
     terrainRevision++;
-    const snapshot=JSON.stringify({terrain,wind,combatRound,turn,enemies:units.slice(1),missionState});
-    window.reserveSnapshot=()=>JSON.stringify({terrain,wind,combatRound,turn,enemies:units.slice(1),missionState});
+    window.reserveSnapshot=()=>JSON.stringify({terrain,wind,gravity,combatRound,turn,
+      enemies:units.slice(1),missionState,score:mode==='arcade'?[arcade.wins,arcade.fortresses,arcade.enemies]:null});
+    const snapshot=window.reserveSnapshot();
     window.losePlayer=()=>{
       cancelAI();
       busy=true;
@@ -825,6 +835,7 @@ async function exerciseCampaignReserves(page,size) {
   await selection.waitFor({state:'visible',timeout:14000});
   console.log('Loss animation finished and reserve cards opened');
   assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
+  assert.equal(await page.locator('#reserveMode').textContent(),operation.toUpperCase());
   assert.equal(await page.locator('#reserveCards button').count(),6);
   assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
   assert.match(await page.locator('#reserveCards button:disabled').innerText(),/DESTROYED/);
@@ -835,7 +846,7 @@ async function exerciseCampaignReserves(page,size) {
     const {top,right,bottom,left}=card.getBoundingClientRect();
     return top>=0&&left>=0&&right<=innerWidth&&bottom<=innerHeight&&card.scrollHeight<=card.clientHeight+1;
   })));
-  await page.screenshot({path:path.join(output,'reserve-selection-'+size.width+'.png')});
+  await page.screenshot({path:path.join(output,operation+'-reserve-selection-'+size.width+'.png')});
   if(size.width===1280){
     await page.evaluate(()=>{
       window.reservePad={id:'Reserve validation pad',connected:true,index:0,mapping:'standard',
@@ -860,7 +871,7 @@ async function exerciseCampaignReserves(page,size) {
   }
   await page.waitForFunction(()=>reserveDeployment?.age>=49);
   assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
-  await page.screenshot({path:path.join(output,'reserve-pod-'+size.width+'.png')});
+  await page.screenshot({path:path.join(output,operation+'-reserve-pod-'+size.width+'.png')});
   await page.waitForFunction(()=>!reserveDeployment);
   console.log('Reserve landed and combat resumed');
   const restored = await page.evaluate(old=>{
@@ -872,8 +883,8 @@ async function exerciseCampaignReserves(page,size) {
     saveManualCheckpoint();
     closePause(false);
     const read=readCheckpoint();
-    const saved=read.state?.campaign.lostChassis.includes(old.t)&&read.state.reserveWrecks.length===1;
-    const loaded=applyCheckpoint(read)&&campaign.lostChassis.includes(old.t)&&u.t===units[0].t;
+    const saved=read.state?.[mode].lostChassis.includes(old.t)&&read.state.reserveWrecks.length===1;
+    const loaded=applyCheckpoint(read)&&reserveRun().lostChassis.includes(old.t)&&u.t===units[0].t;
     return {fresh,saved,loaded};
   },first);
   assert.deepEqual(restored,{fresh:true,saved:true,loaded:true});
@@ -885,16 +896,51 @@ async function exerciseCampaignReserves(page,size) {
       if(battleEnding)throw Error('Reserve loss cinematic did not complete');
     };
     window.completeReserveDrop=()=>{
-      for(let tick=0;reserveDeployment&&tick<180;tick++)tickCampaignReserve();
+      for(let tick=0;reserveDeployment&&tick<180;tick++)tickReserveDeployment();
       if(reserveDeployment)throw Error('Reserve drop did not complete');
     };
     window.defeatReserve=()=>{
-      cancelAI();turn=0;window.losePlayer();
+      cancelAI();turn=0;
+      const before=JSON.parse(window.reserveSnapshot());
+      window.losePlayer();
       if(reserveDeployment)window.completeReserveLoss();
+      const after=JSON.parse(window.reserveSnapshot());
+      return Object.keys(before).filter(key=>JSON.stringify(before[key])!==JSON.stringify(after[key]));
     };
   });
+  if(operation==='arcade'){
+    const previous=await page.evaluate(()=>{
+      const loss=arcade.lostChassis[0], chassis=units[0].t, enemies=units.length-1;
+      // The reserve has already landed. Resolve a normal win without waiting for extra volleys.
+      for(const enemy of units.slice(1))enemy.hp=0;
+      finish();
+      window.completeReserveLoss();
+      return {loss,chassis,enemies,wins:arcade.wins,credited:arcade.enemies,best:arcadeRecord(0)};
+    });
+    assert.deepEqual([previous.wins,previous.credited,previous.best],[1,previous.enemies,1]);
+    await page.locator('#resultAction').click();
+    const next=await page.evaluate(({loss,chassis})=>
+      round===2&&units[0].t===chassis&&arcade.lostChassis[0]===loss&&reserveWrecks.length===0,previous);
+    assert.ok(next,'the next Arcade battle uses the surviving chassis and keeps the lost roster');
+    await page.evaluate(()=>{
+      round=4;
+      arcade.wins=4;
+      arcade.recent=campaignBiomes.slice(0,4);
+      arcadeRecord(arcade.wins);
+      advanceArcade();
+      groundArrival=groundArrivalEnd;
+      windWarning=0;
+      $('windWarning').hidden=true;
+    });
+    assert.equal(await page.evaluate(()=>round===5&&isFortressBattle()),true);
+  }
   for(let count=4;count>=1;count--){
-    await page.evaluate(()=>window.defeatReserve());
+    const changed=await page.evaluate(()=>window.defeatReserve());
+    assert.deepEqual(changed,[],'the death cinematic must leave battlefield state and scoring intact');
+    if(operation==='arcade'&&count===4){
+      assert.equal(await page.evaluate(()=>missionState?.type==='fortress'),true);
+      await page.screenshot({path:path.join(output,'arcade-reserve-fortress.png')});
+    }
     assert.equal(await page.locator('#reserveCards button:not(:disabled)').count(),count);
     await deployButton.click();
     await page.evaluate(()=>{window.completeReserveDrop();});
@@ -906,7 +952,15 @@ async function exerciseCampaignReserves(page,size) {
   });
   assert.equal(await selection.isVisible(),false);
   assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
-  assert.equal(await page.evaluate(()=>new Set(campaign.lostChassis).size),6);
+  assert.equal(await page.evaluate(()=>new Set(reserveRun().lostChassis).size),6);
+  if(operation==='arcade'){
+    assert.equal(await page.locator('#resultTitle').textContent(),'ARCADE RUN COMPLETE');
+    const final=await page.evaluate(()=>({wins:arcade.wins,fortresses:arcade.fortresses,best:arcadeRecord(0)}));
+    assert.deepEqual(final,{wins:4,fortresses:0,best:4});
+    await page.locator('#resultAction').click();
+    assert.equal(await page.evaluate(()=>round===1&&remainingReserves().length===6&&arcade.wins===0&&arcadeRecord(0)===4),true);
+    return;
+  }
   const progression=await page.evaluate(()=>{
     $('chassis').value='5';startCampaign();
     groundArrival=groundArrivalEnd;windWarning=0;
@@ -1639,8 +1693,10 @@ async function exerciseOfflineVoice(page, size) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1'){
-        await exerciseCampaignReserves(page,size);
-        console.log('Campaign reserves passed '+size.width+'×'+size.height);
+        await exerciseReserves(page,size,'arcade');
+        await page.evaluate(()=>{leaveMatch();});
+        await exerciseReserves(page,size,'campaign');
+        console.log('Arcade and Campaign reserves passed '+size.width+'×'+size.height);
         await page.close();
         continue;
       }
