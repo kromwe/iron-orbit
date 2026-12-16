@@ -5,11 +5,11 @@ let audio;
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.18.1',
-  highlands:'./assets/audio/highlands.wav?v=2.18.1',
-  lunar:'./assets/audio/lunar.wav?v=2.18.1',
-  urban:'./assets/audio/urban.wav?v=2.18.1',
-  volcanic:'./assets/audio/volcanic.wav?v=2.18.1',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.18.2',
+  highlands:'./assets/audio/highlands.wav?v=2.18.2',
+  lunar:'./assets/audio/lunar.wav?v=2.18.2',
+  urban:'./assets/audio/urban.wav?v=2.18.2',
+  volcanic:'./assets/audio/volcanic.wav?v=2.18.2',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {highlands:'highlands', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
@@ -312,3 +312,42 @@ function playOrbitalSound(beam) {
   }
 }
 
+
+// Reserve effects share the existing combat noise buffer and audio output.
+function playReservePodCue(cue, flightTime = 1) {
+  if (!audio || audio.state !== 'running') return;
+  const settings = cue === 'thrusters' ? [flightTime,.055,770,170,105,57] :
+    cue === 'touchdown' ? [.38,.085,920,95,92,35] : [.54,.041,2400,460,315,126];
+  const [length,level,startFilter,endFilter,startPitch,endPitch] = settings;
+  const start = audio.currentTime, end = start+length;
+  const noise = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const motor = audio.createOscillator();
+  const mix = audio.createGain();
+  noise.buffer = weaponNoise ??= makeWeaponNoise();
+  noise.loop = length > .49;
+  filter.type = cue === 'doors' ? 'bandpass' : 'lowpass';
+  filter.frequency.setValueAtTime(startFilter,start);
+  filter.frequency.exponentialRampToValueAtTime(endFilter,end);
+  motor.type = cue === 'doors' ? 'triangle' : 'sine';
+  motor.frequency.setValueAtTime(startPitch,start);
+  motor.frequency.exponentialRampToValueAtTime(endPitch,end);
+  mix.gain.setValueAtTime(.0001,start);
+  mix.gain.exponentialRampToValueAtTime(level,start+(cue==='thrusters'?.12:.012));
+  if (cue==='doors') {
+    mix.gain.exponentialRampToValueAtTime(.004,start+.075);
+    mix.gain.exponentialRampToValueAtTime(.030,start+.16);
+    mix.gain.exponentialRampToValueAtTime(.019,end-.07);
+  }
+  mix.gain.exponentialRampToValueAtTime(.0001,end);
+  noise.connect(filter);
+  filter.connect(mix);
+  motor.connect(mix);
+  mix.connect(audio.destination);
+  noise.start(start);
+  motor.start(start);
+  noise.stop(end);
+  motor.stop(end);
+  noise.onended = () => { noise.disconnect(); filter.disconnect(); };
+  motor.onended = () => { motor.disconnect(); mix.disconnect(); };
+}

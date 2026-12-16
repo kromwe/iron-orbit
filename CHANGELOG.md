@@ -1,3 +1,7 @@
+## v2.18.2 · BUILD 0124
+
+- Campaign and Arcade reserve deployments use the approved armored pod atlas in a 3.68-second sequence with retro braking, terrain-aware touchdown, retracting doors and the selected chassis revealed inside. Airless worlds use drifting ejecta instead of dust clouds.
+
 ## v2.18.1 · BUILD 0123
 
 - Arcade now uses the Campaign reserve roster and drop-pod deployment. Chassis losses carry through regular battles, fortress assaults and manual checkpoints. The Arcade run ends when the final chassis is destroyed.

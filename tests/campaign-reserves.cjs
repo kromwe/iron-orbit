@@ -20,7 +20,7 @@ run(`
   let campaign={lostChassis:[]},arcade,mode='campaign',units,turn,terrain,paused=false,over=false,busy=false,
     shots=[],orbitalBeam=null,orbitalAim=null,windWarning=0,hazardPresentationTicks=0,combatRound,notice='',
     missionState=null,round=1;
-  const particles=[],effects=[],events=[];
+  const particles=[],effects=[],events=[],cues=[];
   const combatComputer={reserve:(stage,count)=>events.push([stage,count])};
   let hazard,settled,scheduled,initialized,airThreat;
   const arcadeOutcomes=[];
@@ -34,7 +34,8 @@ run(`
   const equipmentInventory=()=>({armour:1});
   const settleEquipmentAttack=()=>settled++,settleFortressAttack=()=>{},cancelAI=()=>{};
   const flushSystemsWarning=()=>{};
-  const beep=()=>{},kickCombatShake=()=>{};
+  const playReservePodCue=cue=>cues.push([cue,reserveDeployment.age]);
+  const kickCombatShake=()=>{};
   const resolveBattleSalvage=()=>{},deferGroundHazardsForImpact=()=>false;
   const completeWindRound=()=>{},advanceEmergencyResupplyRound=()=>{};
   const activeAircraftThreat=()=>airThreat,recoveryReportsPending=()=>false;
@@ -51,7 +52,7 @@ run(`
     hazard=airThreat=false; settled=scheduled=initialized=0;events.length=0;
   }
 `);
-for(const name of ['config','reserves','ui']) {
+for(const name of ['config','reserve-pod','reserves','ui']) {
   run(fs.readFileSync(path.resolve(__dirname,'../js',name+'.js'),'utf8'));
 }
 run(`
@@ -74,6 +75,7 @@ run(`
   assert.equal(turn,2);assert.equal(combatRound,2);
   assert.equal(settled,1);assert.equal(scheduled,1);
   assert.deepEqual(events.map(event=>event[0]),['lost','select','inbound','online']);
+  assert.deepEqual(cues,[['thrusters',8],['touchdown',24],['doors',40]]);
   assert.equal(validReserveCheckpoint({mode,campaign,units,over,reserveWrecks}),true);
   assert.equal(validReserveCheckpoint({mode,campaign:{lostChassis:[0,0]},units,over}),false);
   assert.equal(validReserveCheckpoint({mode,campaign:{lostChassis:[1]},units,over}),false);
