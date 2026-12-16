@@ -114,7 +114,8 @@ function validCheckpoint(state) {
     (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
     (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
-    ((unit.vehicleId && unit.ammo.length === 1) || unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
+    (unit.enemyUnitId==='enforcer' ? unit.ammo.length === arsenal(unit).length :
+      (unit.vehicleId && unit.ammo.length === 1) || unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
 }
 
 function restore() {
