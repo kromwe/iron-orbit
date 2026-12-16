@@ -797,6 +797,7 @@ async function exerciseStandardArcade(page) {
 }
 
 async function exerciseCampaignReserves(page,size) {
+  console.log('Deploying campaign reserve fixture at '+size.width+'×'+size.height);
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="campaign"]').click();
   await page.locator('#new').click();
@@ -822,6 +823,7 @@ async function exerciseCampaignReserves(page,size) {
   assert.equal(await page.locator('#reserveOverlay').isVisible(),false);
   const selection=page.locator('#reserveOverlay');
   await selection.waitFor({state:'visible',timeout:14000});
+  console.log('Loss animation finished and reserve cards opened');
   assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
   assert.equal(await page.locator('#reserveCards button').count(),6);
   assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
@@ -860,6 +862,7 @@ async function exerciseCampaignReserves(page,size) {
   assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
   await page.screenshot({path:path.join(output,'reserve-pod-'+size.width+'.png')});
   await page.waitForFunction(()=>!reserveDeployment);
+  console.log('Reserve landed and combat resumed');
   const restored = await page.evaluate(old=>{
     const u=units[0];
     const fresh=u.hp===u.max&&u.x===old.x&&u.orbitalCharge===64&&
@@ -877,21 +880,29 @@ async function exerciseCampaignReserves(page,size) {
   if(size.width!==1280)return;
   await page.evaluate(()=>{
     window.reservePad.connected=false;
+    window.completeReserveLoss=()=>{
+      for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
+      if(battleEnding)throw Error('Reserve loss cinematic did not complete');
+    };
+    window.completeReserveDrop=()=>{
+      for(let tick=0;reserveDeployment&&tick<180;tick++)tickCampaignReserve();
+      if(reserveDeployment)throw Error('Reserve drop did not complete');
+    };
     window.defeatReserve=()=>{
       cancelAI();turn=0;window.losePlayer();
-      if(reserveDeployment)while(battleEnding)tickBattleEnding();
+      if(reserveDeployment)window.completeReserveLoss();
     };
   });
   for(let count=4;count>=1;count--){
     await page.evaluate(()=>window.defeatReserve());
     assert.equal(await page.locator('#reserveCards button:not(:disabled)').count(),count);
     await deployButton.click();
-    await page.evaluate(()=>{while(reserveDeployment)tickCampaignReserve();});
+    await page.evaluate(()=>{window.completeReserveDrop();});
     assert.equal(await page.evaluate(()=>over),false);
   }
   await page.evaluate(()=>{
     window.defeatReserve();
-    while(battleEnding)tickBattleEnding();
+    window.completeReserveLoss();
   });
   assert.equal(await selection.isVisible(),false);
   assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
@@ -901,9 +912,9 @@ async function exerciseCampaignReserves(page,size) {
     groundArrival=groundArrivalEnd;windWarning=0;
     const reset=remainingReserves().length===6;
     turn=0;window.losePlayer();
-    while(battleEnding)tickBattleEnding();
+    window.completeReserveLoss();
     authorizeReserve();
-    while(reserveDeployment)tickCampaignReserve();
+    window.completeReserveDrop();
     const chassis=units[0].t,lost=campaign.lostChassis[0];
     advanceCampaign();
     const continuing=units[0].t===chassis&&round===2&&campaign.lostChassis[0]===lost&&reserveWrecks.length===0;
@@ -1781,6 +1792,6 @@ async function exerciseOfflineVoice(page, size) {
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

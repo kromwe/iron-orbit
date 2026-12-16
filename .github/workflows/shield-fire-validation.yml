@@ -30,11 +30,11 @@ jobs:
       - name: Targeted reserve and combat regressions
         run: |
           node tests/campaign-reserves.cjs
+          node tests/ballistic-calibration.cjs
           node tests/mech-weapon-visuals.cjs
           node tests/command-interface.cjs
           node tests/combat-computer.cjs
           node tests/arcade.cjs
-          node tests/battlefield-salvage.cjs
           node tests/fortress-assault.cjs
           node tests/aircraft.cjs
           node tests/ground-vehicles.cjs

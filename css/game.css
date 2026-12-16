@@ -1146,7 +1146,7 @@ body:has(#match:not([hidden])) main{padding:0}
   place-items: center;
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: #02070db3;
+  background: #02070d76;
   transition: opacity 220ms ease;
 }
 #reserveOverlay[hidden] { display: none; }
@@ -1162,7 +1162,7 @@ body:has(#match:not([hidden])) main{padding:0}
   color: #d8eced;
   position: relative;
   isolation: isolate;
-  background: linear-gradient(165deg,#162a34ed,#07121cea);
+  background: linear-gradient(165deg,#162a34dc,#07121cda);
   box-shadow: inset 0 0 0 1px #bdd1cf65, inset 0 0 28px #5f999c22;
   clip-path: polygon(17px 0,100% 0,100% calc(100% - 17px),calc(100% - 17px) 100%,0 100%,0 17px);
 }
