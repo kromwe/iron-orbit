@@ -48,7 +48,7 @@ const enemyUnitDesigns = [
   ['stalker','ST-01 Stalker','mech','light reconnaissance',1],
   ['jackal','JK-02 Jackal','mech','light skirmisher',2],
   ['raptor','Raptor','mech','medium attack',3],
-  ['enforcer','Enforcer','mech','frontline assault',4],
+  ['enforcer','EF-04 Enforcer','mech','frontline assault',4],
   ['spectre','Spectre','mech','electronic warfare',5],
   ['scorpion','Scorpion','mech','artillery',6],
   ['juggernaut','Juggernaut','mech','heavy siege',7],
@@ -70,12 +70,12 @@ const enemyUnitDesigns = [
   if(id==='jackal')Object.assign(movement,{jumpDistance:133,jumpCooldownTurns:4});
   const folder = {mech:'mechs','ground-vehicle':'vehicles',aircraft:'aircraft'}[category];
   return {
-    id, name, category, role, weightClass, readiness:['stalker','jackal'].includes(id)?'production':'concept',
+    id, name, category, role, weightClass, readiness:['stalker','jackal','enforcer'].includes(id)?'production':'concept',
     conceptArt:phase3Artwork+folder+'/'+String(number).padStart(2,'0')+'-'+id+'.png',
     physical:{lengthMetres:id==='viper'?14.9:null,widthMetres:null,
       heightMetres:({stalker:7.6,jackal:8.4})[id]??null},
     battlefield:{relativeScale:null,collisionGeometry:null,weaponPivots:null,muzzlePoints:null},
-    assets:{body:id==='stalker'?'./assets/images/stalker/chassis.png':id==='jackal'?'./assets/images/jackal/body.png':null,
+    assets:{body:id==='enforcer'?'./assets/images/enforcer/ef04-enforcer-parts.png':id==='stalker'?'./assets/images/stalker/chassis.png':id==='jackal'?'./assets/images/jackal/body.png':null,
       weapons:id==='stalker'?['./assets/images/stalker/upper-arm.png','./assets/images/stalker/cannon.png']:null,
       liveryMask:null,insigniaAnchors:null,damageOverlays:null,wreck:id==='stalker'?'./assets/images/stalker/wreck.png':id==='jackal'?'./assets/images/jackal/wreck.png':null,
       movementAnimation:null,attackAnimation:null},

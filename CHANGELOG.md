@@ -1,3 +1,7 @@
+## v2.18.3 · BUILD 0126
+
+- Added the enemy-only EF-04 Enforcer to Campaign and Arcade. Its articulated heavy cannon uses the existing Precision Shell, and its independently mounted shield can break away without removing the arm.
+
 ## v2.18.2.1 · BUILD 0125
 
 - Viper turns toward its chosen target before firing. Combat readouts use whole numbers, and new Campaign and Arcade deployments use dedicated Stalker and Jackal enemy mechs.
