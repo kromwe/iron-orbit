@@ -51,11 +51,16 @@ function combatVoicePhrases() {
   // Deployment environments and wind readings are currently bounded, but keep a
   // composable fallback for supported values beyond the full-phrase set.
   phrases.push('Gravity','Wind','Kilometers per hour, moving left.','Kilometers per hour, moving right.');
-  return [...phrases,...pendingKristinPhrases];
+  return [...phrases,...pendingKristinPhrases,...Object.values(reserveVoicePhrases)];
 }
 
 const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');
+const reserveVoicePhrases = Object.freeze({
+  lost:'Unit lost.', select:'Select a reserve.', inbound:'Drop pod inbound.',
+  online:'Systems online.', exhausted:'No reserves remaining. Mission lost.'
+});
 const pendingKristinPhrases=[
+
   'Armor repair kit recovered.', 'Systems recovery kit recovered.',
   'Orbital power cell recovered.', 'Weapon capacity upgrade available. Select weapon.', 'Weapon capacity increased.',
   'One hostile unit detected.', 'Round recovered.', 'Rounds recovered.',

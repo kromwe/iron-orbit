@@ -259,6 +259,7 @@ const combatComputer=(()=>{
       seen.delete(key);
       announce(key,line,5);
     },
+    reserve:(stage,loss)=>announce('reserve-'+loss+'-'+stage,reserveVoicePhrases[stage],5),
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);

@@ -1,46 +1,75 @@
-name: Ground vehicle arrival validation
+name: Campaign reserve validation
 on:
   push:
-    branches: [codex/v2.17.1.1-vehicle-arrivals]
+    branches: [codex/v2.18.0-campaign-reserves]
 concurrency:
   group: aircraft-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  validate:
+  record:
+    name: Produce approved Kristin reserve lines
+    if: "contains(github.event.head_commit.message, '[record reserve prompts]')"
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - run: |
-          (cd docs/design/phase-3 && sha256sum -c SHA256SUMS)
-          sha256sum -c docs/design/phase-3/GROUND-SHA256SUMS
-          sha256sum -c docs/design/phase-3/AIRCRAFT-SHA256SUMS
-          node tools/dev.cjs hashes
-          node tests/mech-weapon-visuals.cjs
-          node tests/jackal.cjs
-          node tests/stalker.cjs
-          node tests/aircraft.cjs
-          node tests/ground-vehicles.cjs
-          node tests/command-interface.cjs
-          node tests/fortress-assault.cjs
+          python -m pip install 'piper-tts==1.3.0'
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          source='https://huggingface.co/rhasspy/piper-voices/resolve/217ddc7/en/en_US/kristin/medium'
+          for file in en_US-kristin-medium.onnx en_US-kristin-medium.onnx.json; do
+            curl --fail --silent --show-error --location --retry 2 "$source/$file" --output "$file"
+          done
+          python tools/generate-kristin.py
+          node tools/dev.cjs hashes --write
           node tests/combat-computer.cjs
           node tools/dev.cjs integrity
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/audio/kristin/manifest.json assets/audio/kristin/announcements.wav sw.js index.html
+          git commit -m 'Add five reserve recordings using the approved Kristin model'
+          git push origin HEAD:refs/heads/codex/v2.18.0-campaign-reserves
+  validate:
+    needs: record
+    if: "always() && (needs.record.result == 'success' || needs.record.result == 'skipped')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/heads/codex/v2.18.0-campaign-reserves
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node tools/dev.cjs hashes
+          node tools/dev.cjs integrity
+          git diff --check HEAD^ HEAD
+          for source in js/*.js sw.js; do node --check "$source"; done
+          bash -n steam-deck/build-linux.sh
+          node tools/dev.cjs test all
       - run: |
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Isolated browser validation
         env:
-          IRON_ORBIT_COMBINED_ARMS_ONLY: '1'
+          IRON_ORBIT_RESERVES_ONLY: '1'
           NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-equipment-evidence
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: combined-arms-browser-evidence
+          name: campaign-reserve-browser-evidence
           path: ${{ runner.temp }}/iron-orbit-equipment-evidence/

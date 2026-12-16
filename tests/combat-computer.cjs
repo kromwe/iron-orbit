@@ -10,7 +10,7 @@ const unit={};
 const context=vm.createContext({
   console, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.17.1.1'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.18.0'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -134,6 +134,19 @@ for(const file of ['voice-clips','combat-computer','missions'])
     assert.equal(sources.at(-1).buffer.duration,manifest.clips[fortress?'enemy fortress neutralized':'mission victory'][1]/22050);
   }
   const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
+  run("combatComputer.clear(); audio.currentTime=50;");
+  for(const stage of ['lost','select','inbound','online'])run("combatComputer.reserve('"+stage+"',1);");
+  const firstReserveClip=sources.length;
+  for(const [index,key] of ['unit lost','select a reserve','drop pod inbound','systems online'].entries()){
+    run('combatComputer.tick(); combatComputer.tick();');
+    assert.equal(sources.length,firstReserveClip+index+1,'reserve recordings must not overlap');
+    assert.equal(sources.at(-1).buffer.duration,manifest.clips[key][1]/22050);
+    sources.at(-1).onended();
+    run('audio.currentTime+=10;');
+  }
+  run("combatComputer.reserve('exhausted',6);combatComputer.tick();");
+  assert.equal(sources.at(-1).buffer.duration,manifest.clips['no reserves remaining mission lost'][1]/22050);
+
   assert.equal(slider.value,40);
   slider.value='42';slider.input();
   assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});
