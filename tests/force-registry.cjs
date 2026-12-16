@@ -89,9 +89,9 @@ rejects(/Invalid battlefield scale/,data=>data.units[0].battlefield.relativeScal
 rejects(/Invalid atmospheric restriction/,data=>data.units.find(u=>u.id==='viper').environment.minimumRelativeDensity=-1);
 rejects(/Jump jets require/,data=>data.units.find(u=>u.id==='juggernaut').capabilities.movement.jumpJets=true);
 rejects(/cannot hover/,data=>data.units.find(u=>u.id==='leviathan').capabilities.movement.hovering=true);
-rejects(/distance and cooldown/,data=>data.units[0].capabilities.movement.jumpDistance=2);
+rejects(/distance and cooldown/,data=>data.units.find(unit=>unit.id==='scorpion').capabilities.movement.jumpDistance=2);
 assert.throws(()=>validateMobility('mech','heavy',mobilityDefinition('mech',{jumpJets:true})),/Jump jets require/);
 assert.throws(()=>validateMobility('mech','superheavy',mobilityDefinition('mech',{hovering:true})),/cannot hover/);
 assert.doesNotThrow(()=>validateMobility('mech','medium',mobilityDefinition('mech',{jumpJets:true})));
-console.log('4 founding factions, 18 concepts, 6 legacy player seats, 500 synthetic factions, restrictions and invalid records passed.');
+console.log('4 founding factions, 18 enemy units, 6 legacy player seats, 500 synthetic factions, restrictions and invalid records passed.');
 `);
