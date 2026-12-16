@@ -3,6 +3,61 @@
 const shotVisuals = new WeakMap();
 let firingVisual = null;
 
+// The return uses the ground turret's 32-tick easing. Hold the committed
+// angle through the last emitted round and its recoil and flash window.
+const mechWeaponReturnTicks=32, mechWeaponAimTicks=12, mechWeaponRecoilTicks=20;
+let mechWeaponPoses=new WeakMap();
+
+function resetMechWeaponPoses() { mechWeaponPoses=new WeakMap(); }
+
+function mechWeaponClock() {
+  return typeof mechVisualTick==='number'?mechVisualTick:0;
+}
+
+function visualWeaponElevation(unit,facing) {
+  const pose=mechWeaponPoses.get(unit);
+  const selected=facing>0?unit.angle:180-unit.angle;
+  if(!pose)return selected;
+  const reduced=typeof windMotionReduced==='function'&&windMotionReduced();
+  const now=mechWeaponClock();
+  if(pose.kind==='salvo'&&now<=pose.start)return pose.from;
+  const duration=pose.kind==='aim'?mechWeaponAimTicks:mechWeaponReturnTicks;
+  const t=reduced?1:clamp((now-pose.start)/duration,0,1);
+  return pose.from+(pose.to-pose.from)*t*t*(3-2*t);
+}
+
+function mechWeaponVisualAngle(unit,facing=aimFacing(unit,unit.angle)) {
+  if(typeof enemyAim!=='undefined'&&enemyAim?.unit===unit){
+    const {from,age,duration}=enemyAim;
+    const t=clamp(age/duration,0,1);
+    return from+(unit.angle-from)*t*t*(3-2*t);
+  }
+  const elevation=visualWeaponElevation(unit,facing);
+  return facing>0?elevation:180-elevation;
+}
+
+function aimMechWeapon(unit,from) {
+  if(unit.vehicleId)return;
+  const facing=aimFacing(unit,unit.angle);
+  const target=facing>0?unit.angle:180-unit.angle;
+  const current=mechWeaponPoses.get(unit);
+  if(current?.kind==='aim'&&current.to===target)return;
+  mechWeaponPoses.set(unit,{kind:'aim',from,to:target,start:mechWeaponClock()});
+}
+
+function beginMechWeaponSalvo(unit,delayed) {
+  if(unit.vehicleId)return;
+  const elevation=unit.facing>0?unit.angle:180-unit.angle;
+  mechWeaponPoses.set(unit,{kind:'salvo',from:elevation,to:0,delayed,
+    start:delayed?Infinity:mechWeaponClock()+mechWeaponRecoilTicks});
+}
+
+function noteMechWeaponLaunch(unit) {
+  const pose=mechWeaponPoses.get(unit);
+  if(pose?.kind==='salvo'&&pose.delayed>0&&--pose.delayed===0)
+    pose.start=mechWeaponClock()+mechWeaponRecoilTicks;
+}
+
 const damageLabelTracks=new Map();
 const impactLabelUntil=new Map();
 const damageLabelStep=.45;
@@ -198,6 +253,7 @@ function fire(w = +$('weapon').value) {
     u.previousSalvo.push(path);
     return shot;
   });
+  beginMechWeaponSalvo(u,shots.filter(shot=>shot.launchDelay>0).length);
   if(typeof planAircraftEvasion==='function')planAircraftEvasion(u,shots);
   const muzzle = vehicleSalvo ? {...muzzleVector(u, u.angle, u.facing),x:shots[0].x,y:shots[0].y} : muzzleVector(u, u.angle, u.facing);
   firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0};
@@ -446,6 +502,7 @@ function step(s) {
     if (visual?.member) {
       playWeaponSound(visual.profile, 'fire');
       const unit=units[turn];
+      noteMechWeaponLaunch(unit);
       if(unit.vehicleId==='barrage'){
         const speed=Math.hypot(s.vx,s.vy);
         firingVisual={unit,age:0,muzzle:{x:s.x,y:s.y,dx:s.vx/speed,dy:s.vy/speed},profile:visual.profile,mechanic:s.mechanic,member:visual.member};

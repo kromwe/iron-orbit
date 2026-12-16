@@ -731,12 +731,22 @@ async function exerciseStandardArcade(page) {
       if(battleProfile==='standard'&&combatAircraftImage(id+'-body').naturalWidth)
         window.standardCombinedFrames.air++;
     };
+    // This fixture needs a complete enemy round before inspecting checkpoint and orbital state.
+    units[0].hp=units[0].max;
+    for(const unit of units.slice(1))unit.ammo.fill(0,1);
     turn=1;combatRound=2;
     return beginAircraftTurn(()=>.30);
   });
   assert.equal(sent,true);
   await page.waitForFunction(()=>standardCombinedFrames.ground>0&&standardCombinedFrames.air>0);
-  await page.waitForFunction(()=>!aircraftAction&&!busy&&turn===0);
+  try{
+    await page.waitForFunction(()=>over||(!aircraftAction&&!busy&&turn===0));
+  }catch(error){
+    const state=await page.evaluate(()=>({turn,busy,over,windWarning,shots:shots.length,
+      aircraft:aircraftAction?.phase,aiming:!!enemyAim,armour:units.map(unit=>unit.hp)}));
+    throw new Error('Standard Arcade did not complete the enemy round '+JSON.stringify(state),{cause:error});
+  }
+  assert.equal(await page.evaluate(()=>over),false,'the checkpoint fixture needs a surviving player');
   const loaded=await page.evaluate(()=>{
     const active=aircraftSupport.active?.aircraftId;
     const saved=saveCheckpoint(),restored=restore();
@@ -823,7 +833,7 @@ async function exerciseCombinedCampaign(page) {
     };
     const dispatch=(accept,selection=.99)=>{
       terrain.fill(408);terrainRevision++;
-      turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalTicks;
+      turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalEnd;
       const rolls=[accept ? .30 : .35,selection];
       const sent=beginAircraftTurn(()=>rolls.shift()??.99);
       return sent?aircraftSupport.active.aircraftId:null;
@@ -935,6 +945,10 @@ async function exerciseJackal(page) {
       if(index)await page.waitForFunction(()=>units[1].jackalAltitude>50);
       await page.screenshot({path:path.join(output,'jackal-movement-'+view.width+'.png')});
       await page.waitForFunction(()=>turn===0&&!busy);
+      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===0);
+      assert.equal(await page.evaluate(()=>units[0].angle),8);
+      await page.evaluate(()=>adjustAim('angle',18));
+      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===18);
     }finally{await page.evaluate(()=>{beginJackalTurn=window.originalJackalTurn;});}
   }
   const airborne=await page.evaluate(()=>{
@@ -1093,10 +1107,18 @@ async function exerciseMaximumFormation(page) {
     round=7;
     const random=Math.random;Math.random=()=>.999;
     try{advanceArcade();}finally{Math.random=random;}
+    const rolls=[1,0,.5,.75];
+    prepareGroundVehicles(units,false,()=>rolls.shift());
     return {size:units.length,vehicles:units.filter(unit=>unit.vehicleId).length,
       mechs:units.filter(unit=>unit.ai&&!unit.vehicleId).length,waiting:groundDeploymentPending()};
   });
   assert.deepEqual(place,{size:9,vehicles:4,mechs:4,waiting:true});
+  const staged=await page.waitForFunction(()=>{
+    const [fast,slow]=groundVehicleRoster.map(unit=>groundArrivals.get(unit));
+    if(groundArrival<fast.travel+groundStabilizerTicks||groundArrival>=slow.travel+groundStabilizerTicks)return false;
+    return [$('fire').disabled,groundDeploymentPending(),fireBlockReason(units[0],0)];
+  });
+  assert.deepEqual(await staged.jsonValue(),[true,true,'atmospheric briefing']);
   const viewports=[{width:1280,height:800},{width:1112,height:834}];
   for(const [index,size] of viewports.entries()){
     await page.setViewportSize(size);
@@ -1171,7 +1193,7 @@ async function exerciseRandomizedDeployment(page) {
     const campaignLayout=units.map(unit=>unit.x);
     const legacyRoster=units.map(unit=>unit.t);
     const surface=JSON.stringify(terrain);
-    windWarning=0;groundArrival=groundArrivalTicks;
+    windWarning=0;groundArrival=groundArrivalEnd;
     const saved=saveCheckpoint();
     deploy(false,'campaign');
     const restored=restore();

@@ -35,7 +35,7 @@ function jackalVisual(unit) {
 
 function jackalArmAngle(angle,facing,index) {
   const elevation=facing>0?angle:180-angle;
-  return -clamp(elevation+(index?7:0),0,90)*Math.PI/180;
+  return -clamp(elevation+(index?Math.min(7,elevation):0),0,90)*Math.PI/180;
 }
 
 function jackalArmIndex(unit,member=0) {
@@ -253,7 +253,7 @@ function drawJackal(unit) {
     g.quadraticCurveTo(x-20,410+length*.6,x-30,410);g.fill();
   }
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
-  const angle=aiming?aiming.from+(unit.angle-aiming.from)*(aiming.age/aiming.duration)**2:unit.angle;
+  const angle=mechWeaponVisualAngle(unit,facing);
   const firing=firingVisual?.unit===unit?firingVisual:null;
   const activeArm=jackalArmIndex(unit);
   const spread=firing?unit.previousSalvo?.length>1:aiming&&gun(unit,aiming.slot)[4]===2;
