@@ -3019,7 +3019,15 @@ async function exerciseFactionLiveries(page,size){
             assert.ok(await inspect(),id+' draws damaged at '+angle);
             await capture('damage-'+angle);
           }
-          assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
+          const restored=await page.evaluate(()=>{
+            if(!saveCheckpoint())return {error:'Save command was blocked'};
+            const checkpoint=readCheckpoint();
+            if(!checkpoint.state)return {error:checkpoint.error};
+            const factionId=checkpoint.state.units[1].factionId;
+            return {ok:applyCheckpoint(checkpoint),factionId};
+          });
+          assert.deepEqual(restored,{ok:true,factionId:'crimson-dominion'},id+' keeps its faction across checkpoint reload');
+
           assert.ok(await inspect(),id+' draws after restore');
           const debris=await page.evaluate(()=>JSON.stringify(units[1].quadDebris));
           const sparksRendered=await page.evaluate(id=>{

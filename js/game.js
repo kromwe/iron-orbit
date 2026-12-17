@@ -100,8 +100,9 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0;
   const factions=mode==='campaign'||isArcade?encounterFactions(round,count-1):[];
+  const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
-    const faction=i===0?undefined:forceTest?'crimson-dominion':factions[(i-1)%factions.length];
+    const faction=i===0?undefined:testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
     const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
     if(i>0&&budgeted){
