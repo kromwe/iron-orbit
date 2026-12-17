@@ -1857,6 +1857,32 @@ async function exerciseOrbitalUnitSymbols(page,size){
     assert.deepEqual(markers.filter(icon=>icon.name==='#orbitalMechMarker').map(icon=>icon.team),['friendly','hostile']);
     await page.locator('#orbitalMap').screenshot({quality:75,path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.jpg')});
   }
+  const coverage=await page.evaluate(()=>{
+    units[0].x=220;
+    units.find(unit=>unit.vehicleId).x=335;
+    const targets=[0,640,190,280];
+    const stroke=g.stroke;
+    return targets.map(x=>{
+      setOrbitalTarget(x);
+      const analysis=analyzeOrbitalTarget(x),canvasColors=[];
+      g.stroke=function(...args){canvasColors.push(this.strokeStyle);return stroke.apply(this,args);};
+      try{drawOrbital();}finally{g.stroke=stroke;}
+      return {
+        friendly:analysis.friendly.length>0,
+        hostile:!!(analysis.hostile.length||analysis.structures.length),
+        map:getComputedStyle($('orbitalMapReticle').querySelector('circle')).stroke,
+        canvas:canvasColors.at(-1),
+        warning:$('orbitalFriendlyStatus').dataset.risk
+      };
+    });
+  });
+  assert.deepEqual(coverage,[
+    {friendly:false,hostile:false,map:'rgb(165, 243, 255)',canvas:'#a5f3ff',warning:'false'},
+    {friendly:false,hostile:true,map:'rgb(255, 119, 126)',canvas:'#ff777e',warning:'false'},
+    {friendly:true,hostile:false,map:'rgb(255, 226, 117)',canvas:'#ffe275',warning:'true'},
+    {friendly:true,hostile:true,map:'rgb(255, 226, 117)',canvas:'#ffe275',warning:'true'}
+  ]);
+  console.log('Orbital crosshairs follow all four strike coverage states at '+size.width+'x'+size.height);
 }
 
 
