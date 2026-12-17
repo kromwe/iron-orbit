@@ -1517,12 +1517,15 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     if(chassis&&'letterSpacing' in g)g.letterSpacing='0.7px';
     const roleWidth=faction?g.measureText(role).width+11:originalRoleWidth;
     if('letterSpacing' in g)g.letterSpacing='0px';
-    const details=compactFaction?healthWidth+roleWidth+8:Math.max(healthWidth,originalRoleWidth);
-    g.font = chassis ? chassisLabelFont : tacticalLabelFont;
+    g.font=chassis?chassisLabelFont:tacticalLabelFont;
+    const headingWidth=g.measureText(heading).width;
+    const roleWithHeading=compactFaction&&headingWidth<healthWidth;
+    const details=compactFaction?Math.min(headingWidth,healthWidth)+roleWidth+8:Math.max(healthWidth,originalRoleWidth);
     state.heading = heading;
     state.health = health;
     state.role=role;state.faction=faction;state.healthWidth=healthWidth;state.roleWidth=roleWidth;
-    state.width = Math.ceil(Math.max(details, g.measureText(heading).width)) + 20;
+    state.roleWithHeading=roleWithHeading;state.headingWidth=headingWidth;
+    state.width = Math.ceil(Math.max(details,headingWidth,healthWidth)) + 20;
   }
   const height = identity ? mechLabelHeight : tacticalLabelHeight;
   const {x,y,width,opacity}=tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity,key);
@@ -1551,19 +1554,24 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     else g.fillText(role,center,y+10);
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   }
-  g.font = identity ? chassisLabelFont : tacticalLabelFont;
+  g.font=identity?chassisLabelFont:tacticalLabelFont;
+  const headingCenter=state.roleWithHeading?center-(state.roleWidth+8)/2:center;
   g.fillStyle=identity&&!faction?'#e8f9ff':'#fff';
   if(locked||vulnerable){
     const delimiter=heading.indexOf(' · ');
     const name=heading.slice(0,delimiter), status=heading.slice(delimiter);
-    const left=center-g.measureText(heading).width/2;
+    const left=headingCenter-state.headingWidth/2;
     g.textAlign='left';g.fillText(name,left,y+11);
     g.fillStyle=vulnerable?'#ffb2b9':'#ffe1ab';
     g.fillText(status,left+g.measureText(name).width,y+11);g.textAlign='center';
-  }else g.fillText(heading,center,y+(identity?23:11));
+  }else g.fillText(heading,headingCenter,y+(identity?23:11));
+  if(state.roleWithHeading){
+    g.font=roleFont;
+    drawFactionHudRole(g,faction,role,headingCenter+state.headingWidth/2+8,y+11,state.roleWidth);
+  }
   g.font = tacticalLabelFont;
   g.fillStyle = fault ? '#ffcb91' : '#d9e9f1';
-  if(compactFaction){
+  if(compactFaction&&!state.roleWithHeading){
     const left=center-(state.healthWidth+state.roleWidth+8)/2;
     g.textAlign='left';g.fillText(health,left,y+22);
     g.font=roleFont;

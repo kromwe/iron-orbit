@@ -45,4 +45,7 @@ jobs:
         if: always()
         with:
           name: faction-insignias-and-hud
-          path: ${{ runner.temp }}/faction-evidence
+          path: |
+            ${{ runner.temp }}/faction-evidence/livery-*.jpg
+            ${{ runner.temp }}/faction-evidence/livery-rivals-*.png
+            ${{ runner.temp }}/faction-evidence/faction-hud-*.png

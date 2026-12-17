@@ -2471,7 +2471,8 @@ async function exerciseFactionLiveries(page,size){
               stage*tileW+4,row*(tileH+19)+tileH+13);
           }
         }
-        const preview=makeCanvas(560,Math.ceil(sheet.height*560/sheet.width));
+        const previewWidth=group==='fortress'?960:group==='aircraft'||id==='scorpion'?820:680;
+        const preview=makeCanvas(previewWidth,Math.ceil(sheet.height*previewWidth/sheet.width));
         preview.getContext('2d').drawImage(sheet,0,0,preview.width,preview.height);
         output.push([id,sheet.toDataURL('image/jpeg',.84).split(',')[1],
           preview.toDataURL('image/jpeg',.6).split(',')[1]]);
@@ -2535,7 +2536,7 @@ async function exerciseFactionLiveries(page,size){
   assert.equal(panelChecks.length,4);
   const perf=await page.evaluate(()=>{
     $('map').value='Highlands';
-    deploy(false,'scorpion-test');cancelAI();
+    deploy(false,'scorpion-test');cancelAI();resetAtmosphere();
     const unit=units[1], player=units[0], faction=unit.factionId;
     terrain.fill(390);terrainRevision++;
     const render=(id,participant=unit)=>{
@@ -2561,6 +2562,35 @@ async function exerciseFactionLiveries(page,size){
     return {rawMs,paintedMs,cache};
   });
   await page.screenshot({path:path.join(output,'livery-rivals-'+size.width+'.png')});
+  const factions=await page.evaluate(()=>phase3Forces.factions.map(faction=>faction.id));
+  for(const faction of factions){
+    const preview=await page.evaluate(async faction=>{
+      deploy(false,'fortress-test');cancelAI();resetAtmosphere();
+      units[1].factionId=faction;
+      const part=fortressStructures().find(entry=>entry.id==='command');
+      units[0].x=110;
+      const aircraft=spawnCombatAircraft('viper',battleProfile,W,faction);
+      Object.assign(aircraft,{x:240,y:205,legs:1});
+      preloadCombatAircraft(aircraft.aircraftId);
+      await combatAircraftImage('viper-body').decode();
+      aircraftSupport.active=aircraft;
+      prepareTacticalLabels(units);
+      draw();
+      const outline=tacticalLabelBounds.find(box=>box.owner===part);
+      if(!outline||outline.y<0||outline.x<0||outline.x+outline.width>W||outline.height!==tacticalLabelHeight)
+        throw Error('Fortress command window clipped for '+faction);
+      const preview=document.createElement('canvas');
+      preview.width=1000;preview.height=Math.round(H*1000/W);
+      preview.getContext('2d').drawImage(C,0,0,preview.width,preview.height);
+      return preview.toDataURL('image/jpeg',.67).split(',')[1];
+    },faction);
+    if(process.env.CI==='true'){
+      console.log('LIVERY_START hud-'+faction);
+      for(let i=0;i<preview.length;i+=1000)console.log(preview.slice(i,i+1000));
+      console.log('LIVERY_END');
+    }
+    await page.screenshot({path:path.join(output,'faction-hud-'+faction+'.png')});
+  }
   console.log('LIVERY_BENCHMARK '+JSON.stringify({size,...perf}));
 }
 

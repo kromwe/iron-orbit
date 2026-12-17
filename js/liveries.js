@@ -202,8 +202,10 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(source,x,y,width,height,0,0,w,h);
   const pixels=ctx.getImageData(0,0,w,h),rgba=pixels.data;
-  const registrations=factionPaintSites[profile]?.[maskName];
-  const sites=insigniaSurface(registrations??(mask.anchor?[[...mask.anchor,.132,.14,0]]:[]),rgba,w,h);
+  const unitSites=factionPaintSites[profile];
+  const registrations=unitSites?.[maskName];
+  const generic=!unitSites||maskName==='wreck'&&unitSites.cloth===undefined;
+  const sites=insigniaSurface(registrations??(generic&&mask.anchor?[[...mask.anchor,.132,.14,0]]:[]),rgba,w,h);
   const repairs=registrations?.filter(site=>site[5])??[];
   const original=repairs.length?rgba.slice():rgba;
   let stamp;
@@ -236,14 +238,14 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
     const material=cloth?pigment&&coverage>0:(aircraft||originalMark)&&pigment;
     const stripe=!cloth&&paintPattern(faction.appearance.pattern,u,v);
     const paint=stripe?secondary:primary;
-    const ink=stamp?stamp[p+3]/255*.88*Math.max(.35,Math.min(1,(L-9)/72)):0;
+    const ink=stamp&&(!cloth||pigment)?stamp[p+3]/255*.95*Math.max(.61,Math.min(1,(L+13)/71)):0;
     const dye=material?.98:coverage*light*lamp*(stripe?.50:.79);
     const paintAlpha=Math.max(repair,dye);
     const total=ink+paintAlpha*(1-ink);
     for(let c=0;c<3;c++){
       const printed=cloth||aircraft&&pigment?L*.54+paint[c]*(.47+L/480):L*.59+paint[c]*(.18+L/420);
       const substrate=repair&&!dye?[r,g,b][c]:printed;
-      rgba[p+c]=total?(substrate*paintAlpha*(1-ink)+accent[c]*(.54+L/520)*ink)/total:0;
+      rgba[p+c]=total?(substrate*paintAlpha*(1-ink)+accent[c]*(.68+L/590)*ink)/total:0;
     }
     rgba[p+3]=255*alpha*total;
   }
