@@ -331,8 +331,8 @@ function damageFortress(attacker, x, y, amountFor) {
   const shieldLost = shielded && !fortressShielded();
   if (shieldLost) fortressShieldCollapse = mechVisualTime();
   recordFortressDestruction(destroyedIds,shieldLost);
-  if(destroyedIds.includes('command')&&typeof beginFortressAircraftWithdrawal==='function')
-    beginFortressAircraftWithdrawal();
+  if(destroyedIds.includes('command')&&typeof cancelFortressAircraftAttacks==='function')
+    cancelFortressAircraftAttacks();
   if (total > 0) updateMissionStatus();
   return total;
 }

@@ -19,11 +19,13 @@ let aircraftSupport = {active:null, wrecks:[], checkedRound:0, nextRound:aircraf
 let aircraftAction = null;
 let aircraftEvasion = null;
 let fortressAircraftWithdrawal = null;
+let fortressWithdrawalDirection = null;
 
 function resetAircraftSupport(saved) {
   aircraftAction = null;
   aircraftEvasion = null;
   fortressAircraftWithdrawal = null;
+  fortressWithdrawalDirection = null;
   aircraftSupport = saved ?? {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 }
 
@@ -282,12 +284,20 @@ function nextAircraftAction(unit, spec, random) {
   return null;
 }
 
+function cancelFortressAircraftAttacks(){
+  if(aircraftAction?.departing)
+    fortressWithdrawalDirection=Math.sign(aircraftAction.to-aircraftAction.unit.x)||aircraftAction.unit.facing;
+  aircraftAction=null;
+  aircraftEvasion=null;
+}
+
 function beginFortressAircraftWithdrawal(){
   const unit=aircraftSupport.active;
   if(unit){
     const spec=combatAircraft[unit.aircraftId];
-    const direction=aircraftAction?.departing?Math.sign(aircraftAction.to-unit.x)||unit.facing:
-      unit.aircraftId==='viper'?(unit.x<W/2?-1:1):(unit.travelDirection??unit.facing);
+    const nearest=unit.x<W/2?-1:1;
+    const direction=fortressWithdrawalDirection??(unit.aircraftId==='viper'||!unit.legs?nearest:
+      (unit.travelDirection??unit.facing));
     const edge=direction<0?-spec.width:W+spec.width;
     const distance=Math.max(0,direction*(edge-unit.x));
     if(unit.x>=-spec.width&&unit.x<=W+spec.width){
@@ -300,8 +310,7 @@ function beginFortressAircraftWithdrawal(){
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
   }
   aircraftSupport.active=null;
-  aircraftAction=null;
-  aircraftEvasion=null;
+  cancelFortressAircraftAttacks();
 }
 
 function tickFortressAircraftWithdrawal(){

@@ -236,8 +236,8 @@ function cinematicDefeatedMechs(alive) {
 }
 
 function finish(resumeHazards = false, settledAttack = null) {
-  if(isFortressBattle()&&missionOutcome()==='victory'&&typeof beginFortressAircraftWithdrawal==='function')
-    beginFortressAircraftWithdrawal();
+  const fortressWon=isFortressBattle()&&missionOutcome()==='victory';
+  if(fortressWon&&typeof cancelFortressAircraftAttacks==='function')cancelFortressAircraftAttacks();
   if ((typeof reserveDeployment !== 'undefined' && reserveDeployment) || over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
       (typeof heavyMotion!=='undefined'&&heavyMotion) ||
@@ -247,6 +247,7 @@ function finish(resumeHazards = false, settledAttack = null) {
       (typeof fortressAiming !== 'undefined' && fortressAiming) ||
       (typeof aircraftAction !== 'undefined' && aircraftAction)) return;
   busy = false;
+  if(fortressWon&&typeof beginFortressAircraftWithdrawal==='function')beginFortressAircraftWithdrawal();
   const attacker = settledAttack?.attacker ?? units[turn];
   if (!settledAttack && !resumeHazards) {
     settleEquipmentAttack();

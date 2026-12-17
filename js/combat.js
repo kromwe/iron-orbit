@@ -463,6 +463,8 @@ function impact(shot, directHit = null, structure = null) {
     if (mechanic === 'gravity' && !fortress && unit.hp > 0) pullTowardImpact(unit, x);
     if (unit !== attacker) attacker.credits += actual;
   }
+  if(fortress&&missionOutcome()==='victory'&&typeof beginFortressAircraftWithdrawal==='function')
+    beginFortressAircraftWithdrawal();
   normalizeAimAngles();
   notice = (vehicle?.label || name) + ' · ' + Math.round(total) + ' damage';
   kickCombatShake([1,3,2,2,4,.7][w] * (vehicle ? groundVehicleScale : 1));
@@ -793,6 +795,8 @@ function tickOrbital() {
       recordMechHit(unit, beam.x, damage);
       showDamageLabel(unit,{x: unit.x, y: Math.max(100, ground(unit.x) - 120 * mechScale(unit)), hit: damage, life: 100, color: unit.ai ? orbitalEffect.color : playerDamageColor});
     }
+    if(fortress&&missionOutcome()==='victory'&&typeof beginFortressAircraftWithdrawal==='function')
+      beginFortressAircraftWithdrawal();
     normalizeAimAngles();
     beam.groundImpact = excavateTerrain(beam.x, beam.y, 62, 4);
     notice = 'Orbital Strike · ' + Math.round(total) + ' damage';

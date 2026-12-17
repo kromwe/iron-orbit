@@ -2288,7 +2288,7 @@ async function exerciseDestructionContact(page){
       damageFortress(player,command.x,ground(command.x),part=>({
         amount:part.id==='command'?100:0,direct:true
       }));
-      if(missionOutcome()!=='victory'||aircraftAction||aircraftSupport.active)throw Error('Combat remained active: '+phase);
+      if(missionOutcome()!=='victory'||aircraftAction)throw Error('Combat remained active: '+phase);
       finish();
       if(!over||!fortressVictoryAnimating()||craft.x!==originalX||!fortressAircraftWithdrawal)
         throw Error('Withdrawal or fortress cinematic failed to start: '+phase);
@@ -2302,6 +2302,18 @@ async function exerciseDestructionContact(page){
         throw Error('Aircraft failed to depart harmlessly: '+phase);
       results.push(operation+' '+phase);
     }
+    leaveMatch();$('mode').value='arcade';startArcade();round=5;deploy(true,'arcade');
+    cancelAI();windWarning=0;
+    const pilot=units[0],command=fortressStructures().find(part=>part.id==='command');
+    missionState.commandUnlocked=true;missionState.health.command=1;
+    const bomber=spawnCombatAircraft('harbinger',battleProfile,W);
+    Object.assign(bomber,{x:command.x,y:135,hp:1,legs:1});
+    aircraftSupport.active=bomber;pilot.orbitalCharge=100;
+    if(!launchOrbital(command.x))throw Error('Could not authorize the fortress orbital fixture');
+    for(let tick=0;tick<orbital.impactVisual;tick++)tickOrbital();
+    if(missionOutcome()!=='victory'||fortressAircraftWithdrawal||
+       !aircraftSupport.wrecks.some(wreck=>wreck.aircraftId==='harbinger'&&wreck.salvagePilot===0))
+      throw Error('The fatal strike lost simultaneous aircraft destruction or salvage');
     return results;
   });
   assert.equal(victories.length,8);

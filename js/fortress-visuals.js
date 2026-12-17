@@ -96,7 +96,7 @@ function startFortressVictory() {
   missionEvents.clear();
   systemsFailures.clear();
   missionWarning = false;
-  resetAtmosphere();
+  resetAtmosphere(true);
   playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
 }
 
