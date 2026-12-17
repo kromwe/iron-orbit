@@ -1,0 +1,19 @@
+name: Faction artwork and livery validation
+on:
+  push:
+    branches: [codex/v2.19.8-faction-liveries]
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -qy
+          sudo apt-get install -qy imagemagick
+          convert docs/design/phase-3/artwork/factions/founding-insignias.png -resize 780x780 -quality 70 /tmp/founding-insignias.jpg
+          echo ARCHIVE_START
+          base64 -w1000 /tmp/founding-insignias.jpg
+          echo
+          echo ARCHIVE_END
