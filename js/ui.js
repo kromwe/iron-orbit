@@ -236,6 +236,8 @@ function cinematicDefeatedMechs(alive) {
 }
 
 function finish(resumeHazards = false, settledAttack = null) {
+  if(isFortressBattle()&&missionOutcome()==='victory'&&typeof beginFortressAircraftWithdrawal==='function')
+    beginFortressAircraftWithdrawal();
   if ((typeof reserveDeployment !== 'undefined' && reserveDeployment) || over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
       (typeof enemyAim !== 'undefined' && enemyAim) ||
       (typeof heavyMotion!=='undefined'&&heavyMotion) ||
@@ -259,13 +261,6 @@ function finish(resumeHazards = false, settledAttack = null) {
     alive = units.filter(unit => unit.hp > 0);
     outcome = isFortressBattle() ? missionOutcome() : null;
     const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
-    if(outcome==='victory'){
-      const escort=units.slice(2).some(unit=>unit.hp>0);
-      if(airThreat||escort){
-        units[1].hp=0;
-        outcome='active';
-      }
-    }
     if (outcome === 'victory' || outcome === 'defeat') {
       if (outcome === 'victory' && !over) startFortressVictory();
       over = true;

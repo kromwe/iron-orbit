@@ -366,7 +366,9 @@ let scheduled=0;
 const isFortressBattle=()=>Boolean(missionState);
 const missionOutcome=()=>missionState?.outcome;
 const settleFortressAttack=()=>{};
-const startFortressVictory=()=>{};
+let fortressCinematics=0,arcadeWins=0;
+const startFortressVictory=()=>{fortressCinematics++;};
+const recordArcadeOutcome=(won,fortress)=>{if(won&&fortress)arcadeWins++;};
 const cancelEmergencyResupplyForBattleEnd=()=>{};
 const recoveryReportsPending=()=>false;
 const flushSystemsWarning=()=>{};
@@ -503,6 +505,34 @@ assert.ok(scavengerQueue[0].route.some(stop=>stop.wreck===1));
 tickAircraftWrecks();
 assert.equal(aircraftSupport.wrecks[0].salvagePilot,undefined);
 assert.equal(scavengerQueue.length,2);
+for(const operation of ['campaign','arcade'])for(const phase of ['approach','hover','attack','departure']){
+  reset();mode=operation;reduced=false;
+  missionState={outcome:'victory'};
+  const craft=spawnCombatAircraft(phase==='hover'?'viper':'talon',battleProfile,W);
+  Object.assign(craft,{x:phase==='approach'?W+24:phase==='departure'?160:550,y:170});
+  aircraftSupport.active=craft;
+  const previousArmour=units[0].hp, beforeWrecks=aircraftSupport.wrecks;
+  aircraftAction=phase==='hover'?null:{unit:craft,phase:phase==='attack'?'attack':'flight',
+    from:craft.x,to:phase==='departure'?-130:500,departing:phase==='departure',tick:8,
+    projectile:phase==='attack'?{x:units[0].x,y:380,vx:0,vy:15}:null};
+  busy=!!aircraftAction;
+  const previousX=craft.x, previousCinematics=fortressCinematics;
+  finish();
+  assert.equal(over,true,operation+' '+phase+' cannot delay mission victory');
+  assert.equal(fortressCinematics,previousCinematics+1);
+  assert.equal(aircraftSupport.active,null);
+  assert.equal(aircraftAction,null);
+  assert.equal(aircraftSupport.wrecks,beforeWrecks);
+  assert.equal(beginAircraftTurn(()=>{throw Error('Unexpected post-victory dispatch');}),false);
+  assert.equal(craft.x,previousX,'withdrawal begins from the visible pose');
+  paused=true;tickFortressAircraftWithdrawal();assert.equal(craft.x,previousX);paused=false;
+  for(let frame=0;frame<260;frame++)tickFortressAircraftWithdrawal();
+  assert.equal(fortressAircraftWithdrawal,null);
+  assert.ok(craft.x<0||craft.x>W);
+  assert.equal(units[0].hp,previousArmour);
+  assert.equal(scavengerQueue.length,0);
+}
+assert.equal(arcadeWins,4);
 console.log('Orbital Strike hit all aircraft and vehicle types, including simultaneous and partial contacts, with warnings, crash recovery and completion priority preserved.');
 console.log('Turn resolution passed for a lone ground vehicle, fixed-wing departure, helicopter and pending crash recovery.');
 `);

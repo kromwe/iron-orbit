@@ -2154,7 +2154,7 @@ async function exerciseDestructionContact(page){
         gravity=biomeGravity(biome);wind=vacuum?0:.012;
         resetMechVisuals();
         shots=[];effects=[];damageLabels=[];particles=[];busy=false;over=false;
-        resetAircraftSupport();resetOrbital();cancelAI();defeatedThisAttack.clear();
+        resetAircraftSupport();resetOrbital();restoreGroundHazards();cancelAI();defeatedThisAttack.clear();
         terrain=Array.from({length:W},(_,column)=>{
           const dx=column-x;
           if(layout==='uphill'||layout==='downhill')return clamp(387+dx*(layout==='uphill'?-.36:.36),220,445);
@@ -2164,7 +2164,7 @@ async function exerciseDestructionContact(page){
         terrainRevision++;
         const target={t:player?index:seats[id],x,facing,angle:facing>0?30:150,power:40,
           hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id})};
-        const shooter={t:1,x:195,facing:1,angle:36,power:65,ai:false,hp:330,max:330,credits:0,ammo:[999,2,2,2,1]};
+        const shooter={t:5,x:195,facing:1,angle:36,power:65,ai:false,hp:330,max:330,credits:0,ammo:[999,2,2,2,1]};
         units=player?[target,shooter]:[shooter,target];
         turn=units.indexOf(shooter);
         if(mover&&layout==='wall')target[id+'Altitude']=72;
@@ -2180,7 +2180,9 @@ async function exerciseDestructionContact(page){
         const baseBefore=ground(x);
         const deathField=[];
         const render=(label)=>{
-          draw();
+          const aim=drawAimReference;
+          drawAimReference=()=>{};
+          try{draw();}finally{drawAimReference=aim;}
           if(!capture)return;
           ctx.clearRect(0,0,225,225);
           const sx=C.width/W,sy=C.height/H;
@@ -2195,16 +2197,18 @@ async function exerciseDestructionContact(page){
           recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
         };
         render('Before');
-        const detached=JSON.stringify([target.quadDebris,target.heavyDebris,target.stalkerArmDebris,target.jackalArms,target.enforcerDebris]);
-        // Place a real Inferno projectile just before its low-angle swept impact.
+        const debrisKeys=['quadDebris','heavyDebris','stalkerArmDebris','jackalArms','enforcerDebris'];
+        const detached=Object.fromEntries(debrisKeys.filter(key=>target[key]!==undefined)
+          .map(key=>[key,JSON.stringify(target[key])]));
+        // Place a real Earthshaker projectile just before its low-angle swept impact.
         // This isolates the terrain/contact test from variations in the aiming search.
         target.hp=1;
-        const shot=launch(shooter,40,75,3,1);
+        const shot=launch(shooter,40,75,1,1);
         const groundX=x+(facing>0?37:-37);
         Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,w:1,age:8});
         const revision=terrainRevision;
         if(mover&&layout==='wall'){
-          const air=launch(shooter,40,75,3,1);
+          const air=launch(shooter,40,75,1,1);
           Object.assign(air,{x,y:mechBaseY(target)-145,vx:0,vy:18,w:1,age:8});
           for(let tick=0;tick<20&&step(air);tick++){}
         }
@@ -2219,7 +2223,7 @@ async function exerciseDestructionContact(page){
           const label={22:'Mid-collapse',52:'Terrain impact',110:'Settled',165:'Persistent effects'}[tick];
           if(label||capture&&tick%7===0)render(label);
           if(layout==='later'&&tick===120){
-            const later=launch(shooter,40,75,3,1);
+            const later=launch(shooter,40,75,1,1);
             Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
             step(later);
           }
@@ -2243,7 +2247,7 @@ async function exerciseDestructionContact(page){
               medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length});
           }
         }
-        if(detached!==JSON.stringify([target.quadDebris,target.heavyDebris,target.stalkerArmDebris,target.jackalArms,target.enforcerDebris]))
+        if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
           throw Error('Detached component records changed '+id);
         result.push({layout,facing,vacuum,gravity:environmentDefinitions[biome].gravity,
           reduced:reducedWindMotion.matches,checks:deathField,crater:Math.round((ground(x)-baseBefore)*10)/10});
@@ -2262,6 +2266,46 @@ async function exerciseDestructionContact(page){
     }catch(error){console.error(id,error);failures.push(error);}
   }
   if(failures.length)throw new AggregateError(failures,'Destruction contact fixture failures');
+  const victories=await page.evaluate(()=>{
+    const results=[];
+    for(const operation of ['campaign','arcade'])for(const phase of ['approach','hover','attack','departure']){
+      leaveMatch();$('mode').value=operation;
+      if(operation==='campaign'){
+        startCampaign();round=campaignFortressChapter(campaign.length);
+        $('map').value=campaignMissionWorld(round);
+      }else{startArcade();round=5;}
+      deploy(true,operation);cancelAI();windWarning=0;
+      const player=units[0],craft=spawnCombatAircraft(phase==='hover'?'viper':'talon',battleProfile,W);
+      Object.assign(craft,{x:phase==='approach'?W+17:phase==='departure'?180:550,y:170});
+      const originalX=craft.x,hp=player.hp;
+      aircraftSupport.active=craft;
+      if(phase!=='hover')aircraftAction={unit:craft,phase:phase==='attack'?'attack':'flight',
+        to:phase==='departure'?-130:440,departing:phase==='departure',tick:5,
+        projectile:phase==='attack'?{x:player.x,y:ground(player.x)-60,vx:0,vy:14}:null};
+      busy=Boolean(aircraftAction);
+      missionState.commandUnlocked=true;missionState.health.command=1;
+      const command=fortressStructures().find(part=>part.id==='command');
+      damageFortress(player,command.x,ground(command.x),part=>({
+        amount:part.id==='command'?100:0,direct:true
+      }));
+      if(missionOutcome()!=='victory'||aircraftAction||aircraftSupport.active)throw Error('Combat remained active: '+phase);
+      finish();
+      if(!over||!fortressVictoryAnimating()||craft.x!==originalX||!fortressAircraftWithdrawal)
+        throw Error('Withdrawal or fortress cinematic failed to start: '+phase);
+      const paint=drawAircraftBody;
+      let rendered=0;
+      drawAircraftBody=(...args)=>{rendered++;return paint(...args);};
+      try{draw();}finally{drawAircraftBody=paint;}
+      if(!rendered)throw Error('Surviving aircraft disappeared: '+phase);
+      for(let tick=0;tick<260;tick++)tickFortressAircraftWithdrawal();
+      if(fortressAircraftWithdrawal||!(craft.x<0||craft.x>W)||player.hp!==hp||beginAircraftTurn(()=>0))
+        throw Error('Aircraft failed to depart harmlessly: '+phase);
+      results.push(operation+' '+phase);
+    }
+    return results;
+  });
+  assert.equal(victories.length,8);
+  console.log('Fortress cinematic and visible aircraft withdrawal passed for '+victories.join(', '));
 }
 
 

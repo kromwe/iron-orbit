@@ -45,7 +45,7 @@ jobs:
           for sheet in *-contact-sheet.jpg; do
             id=${sheet%-contact-sheet.jpg}
             echo "SHEET_START $id"
-            base64 -w1000 "$sheet"
+            ffmpeg -hide_banner -loglevel error -i "$sheet" -vf scale=450:-2 -q:v 6 -f image2pipe -c:v mjpeg - | base64 -w1000
             echo
             echo SHEET_END
             ffmpeg -hide_banner -loglevel error -framerate 9 -i "$id-frame-%03d.jpg" -vf scale=226:226,format=yuv420p "$id-collapse.mp4"

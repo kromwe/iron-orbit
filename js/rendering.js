@@ -854,16 +854,16 @@ const articulatedWreckOutlines=new Map();
 function articulatedWreckGround(x,key,paint,unit){
   let points=articulatedWreckOutlines.get(key);
   if(!points){
-    const canvas=document.createElement('canvas');canvas.width=240;canvas.height=200;
+    const canvas=document.createElement('canvas');canvas.width=320;canvas.height=280;
     const previous=g;
     g=canvas.getContext('2d');
-    try{g.translate(120,170);paint();}
+    try{g.translate(160,180);paint();}
     finally{g=previous;}
-    points=spriteSupportOutline(canvas,[0,0,240,200]);
+    points=spriteSupportOutline(canvas,[0,0,320,280]);
     articulatedWreckOutlines.set(key,points);
   }
-  return unit?wreckFooting(unit,x,points,240,200,.5,.85,1):
-    terrainSpriteSupport(ground,points,x,240,200,0,.5,.85);
+  return unit?wreckFooting(unit,x,points,320,280,.5,180/280,1):
+    terrainSpriteSupport(ground,points,x,320,280,0,.5,180/280);
 }
 
 function drawWreckCombustion(ctx,x,y,size){

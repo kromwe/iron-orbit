@@ -18,10 +18,12 @@ const aircraftCrashLimit = 4;
 let aircraftSupport = {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 let aircraftAction = null;
 let aircraftEvasion = null;
+let fortressAircraftWithdrawal = null;
 
 function resetAircraftSupport(saved) {
   aircraftAction = null;
   aircraftEvasion = null;
+  fortressAircraftWithdrawal = null;
   aircraftSupport = saved ?? {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 }
 
@@ -280,6 +282,48 @@ function nextAircraftAction(unit, spec, random) {
   return null;
 }
 
+function beginFortressAircraftWithdrawal(){
+  const unit=aircraftSupport.active;
+  if(unit){
+    const spec=combatAircraft[unit.aircraftId];
+    const direction=aircraftAction?.departing?Math.sign(aircraftAction.to-unit.x)||unit.facing:
+      unit.aircraftId==='viper'?(unit.x<W/2?-1:1):(unit.travelDirection??unit.facing);
+    const edge=direction<0?-spec.width:W+spec.width;
+    const distance=Math.max(0,direction*(edge-unit.x));
+    if(unit.x>=-spec.width&&unit.x<=W+spec.width){
+      const bodies=collisionBodies().filter(body=>body.unit!==unit);
+      const route=planAircraftRoute(unit.x,edge,unit.y,spec,Math.min(unit.y,130),bodies);
+      fortressAircraftWithdrawal={unit,from:unit.x,to:edge,y:unit.y,route,bodies,direction,age:0,
+        climb:route?Math.ceil(Math.max(0,unit.y-route[0])/2.6):26,
+        duration:clamp(Math.ceil(distance/8)+36,48,185),yaw:unit.facing===direction?0:1,pitch:unit.pitch};
+    }
+    if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
+  }
+  aircraftSupport.active=null;
+  aircraftAction=null;
+  aircraftEvasion=null;
+}
+
+function tickFortressAircraftWithdrawal(){
+  const retreat=fortressAircraftWithdrawal;
+  if(!retreat||paused)return;
+  retreat.age++;
+  const {unit}=retreat;
+  if(retreat.age<=retreat.climb){
+    const t=retreat.age/retreat.climb;
+    const ceiling=retreat.route?.[0]??Math.min(retreat.y,96);
+    unit.y=retreat.y+(ceiling-retreat.y)*t*t*(3-2*t);
+    return;
+  }
+  const progress=Math.min(1,(retreat.age-retreat.climb)/retreat.duration);
+  const ease=progress**1.35;
+  if(retreat.route)Object.assign(unit,aircraftRoutePose(retreat,ease));
+  else {unit.x=retreat.from+(retreat.to-retreat.from)*ease;unit.pitch=0;}
+  unit.pitch=windMotionReduced()?0:unit.pitch+retreat.pitch*(1-progress)*.25-
+    retreat.direction*Math.sin(Math.PI*progress)*.05;
+  if(progress===1)fortressAircraftWithdrawal=null;
+}
+
 function activeAircraftThreat() {
   const aircraft=aircraftSupport.active;
   return Boolean(aircraft&&units.some(unit=>unit.hp>0&&!unit.ai&&aircraftTeamHostile(aircraft,unit)));
@@ -308,7 +352,8 @@ function selectAircraftSupport(pool, factionId, random) {
 }
 
 function beginAircraftTurn(random=Math.random, standalone=false) {
-  if (aircraftAction || (mode==='ground-test'||mode==='stalker-test'||mode==='jackal-test') || !hasAtmosphericWind(biome) ||
+  if (over || (typeof missionOutcome==='function'&&typeof missionState!=='undefined'&&missionState&&missionOutcome()==='victory') ||
+      aircraftAction || (mode==='ground-test'||mode==='stalker-test'||mode==='jackal-test') || !hasAtmosphericWind(biome) ||
       aircraftSupport.checkedRound===combatRound) return false;
   aircraftSupport.checkedRound=combatRound;
   const test=mode==='aircraft-test';
