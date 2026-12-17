@@ -730,8 +730,7 @@ function drawPlayerShieldStatus(unit) {
   g.fillStyle=cyan;
   g.font='bold 10px monospace';
   g.textAlign='center';
-  const remaining=equipmentConfig.shield.absorption.length-unit.energyShield.step;
-  g.fillText((interferenceActive(unit,'shield')?'JAMMED ':'SHIELD ')+Math.round(absorption*100)+'% · '+remaining+' LEFT',x+61,y+12);
+  g.fillText('SHIELD '+Math.round(absorption*100)+'%',x+61,y+12);
   g.restore();
 }
 

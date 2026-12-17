@@ -195,7 +195,7 @@ function weaponFlightDescription(category) {
 
 const equipmentConfig = Object.freeze({
   shield: Object.freeze({name:'Energy Shield', start:1, capacity:3, 
-    absorption:Object.freeze([1,.75,.75,.50,.50,.25]),
+    absorption:Object.freeze([1,5/6,4/6,3/6,2/6,1/6]),
     description:'Absorbs damage for six hostile attacks that hit. A full salvo counts as one attack.'}),
   armour: {name:"Armor Repair Kit", start:1, capacity:3, description:"Restores 20% of maximum armour."},
   systems: {name:"Systems Recovery Kit", start:0, capacity:2, description:"Repairs one failed electronic system, prioritizing targeting, power, then communications."},

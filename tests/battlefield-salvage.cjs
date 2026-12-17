@@ -772,7 +772,7 @@ run(`{
   advanceEnergyShield(units[0],false);
   assert.ok(saveCheckpoint());assert.ok(restore());
   assert.equal(units[0].equipment.shield,0);
-  assert.equal(shieldAbsorption(units[0]),.75);
+  assert.equal(shieldAbsorption(units[0]),5/6);
   units[0].equipment={shield:0,armour:2,systems:1,orbital:2,targeting:2};
   units[0].targetingBoost=true;
   assert.ok(saveCheckpoint());assert.ok(restore());

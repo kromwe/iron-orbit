@@ -370,14 +370,12 @@ function settleEquipmentAttack() {
 
 function advanceEnergyShield(unit) {
   if (!unit?.energyShield) return;
-  const lines = {
-    .75:'Shield strength at seventy-five percent.',
-    .50:'Shield strength at fifty percent.',
-    .25:'Shield strength at twenty-five percent.'
-  };
+  const lines = [null,'Shield strength at eighty-three percent.',
+    'Shield strength at sixty-seven percent.','Shield strength at fifty percent.',
+    'Shield strength at thirty-three percent.','Shield strength at seventeen percent.'];
   const step=++unit.energyShield.step;
   if (step < equipmentConfig.shield.absorption.length) {
-    if(typeof combatComputer!=='undefined')combatComputer.shield(lines[equipmentConfig.shield.absorption[step]],false,step);
+    if(typeof combatComputer!=='undefined')combatComputer.shield(lines[step],false,step);
     return;
   }
   delete unit.energyShield;

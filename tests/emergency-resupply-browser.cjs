@@ -1622,7 +1622,7 @@ async function exerciseEquipment(page,size) {
   assert.ok(await card.isEnabled());
   await capture('energy-shield-active-hud');
   await page.evaluate(()=>{for(let i=0;i<5;i++)advanceEnergyShield(units[0]);});
-  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
+  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1/6);
   await capture('energy-shield-weakened-hud');
   await page.evaluate(()=>advanceEnergyShield(units[0]));
   if(press){
@@ -1782,7 +1782,8 @@ async function exerciseOfflineVoice(page, size) {
             const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
             const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
             const pcm=atlas.getChannelData(0);
-            const phrases=[...Object.values(electronicInterference).flat(),'Jump jets offline.','Mobility compromised.'];
+            const phrases=[...Object.values(electronicInterference).flat(),'Jump jets offline.','Mobility compromised.',
+              ...['eighty-three','sixty-seven','thirty-three','seventeen'].map(value=>'Shield strength at '+value+' percent.')];
             const original=audio.createBufferSource;
             let check;
             audio.createBufferSource=function(){
@@ -1824,7 +1825,7 @@ async function exerciseOfflineVoice(page, size) {
               return phrases;
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,10);
+          assert.equal(played.length,14);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();
@@ -2124,7 +2125,7 @@ async function exerciseOfflineVoice(page, size) {
           fire(0);
           return {before,legacy,absorbed,offline:!units[0].energyShield,shot:shots.length>0};
         });
-        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,.75,.75,.50,.50,.25],offline:true,shot:true});
+        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,5/6,4/6,3/6,2/6,1/6],offline:true,shot:true});
         await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
         await page.screenshot({path:path.join(output,'fortress-no-escorts-'+size.width+'.png')});
         await page.close();
