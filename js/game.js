@@ -99,13 +99,11 @@ function start(advance = false, selectedMode = $('mode').value) {
       ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
     });
   }
-  if(missionState)units.push(fortressTurnSlot());
+  if(missionState)units.push({...fortressTurnSlot(),factionId:'crimson-dominion'});
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
   const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState));
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
-  if(missionState&&supplemented){
-    placeFortressEscorts(units[0],units.slice(2),missionDefinition().layout.platformStart);
-  }else if(!randomDeployment&&!missionState){
+  if(!randomDeployment&&!missionState){
     for(const unit of units){
       const x=Math.floor(unit.x);
       for(let column=x-24;column<=x+24;column++)terrain[column]=terrain[x];

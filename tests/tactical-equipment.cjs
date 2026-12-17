@@ -28,7 +28,7 @@ assert.equal(shieldAbsorption(player),1,'miss causes no depletion');
 assert.equal(shieldAdjustedDamage(player,100,92,210,player),0);
 settleEquipmentAttack(player);
 assert.equal(shieldAbsorption(player),1,'self damage does not deplete shields');
-for(const [step,damage] of [0,25,50,75].entries()){
+for(const [step,damage] of [0,25,25,50,50,75].entries()){
   assert.equal(shieldAdjustedDamage(player,100,92,210,enemy),damage);
   assert.equal(shieldAdjustedDamage(player,100,98,205,enemy),damage);
   assert.equal(player.energyShield.step,step);
@@ -36,7 +36,11 @@ for(const [step,damage] of [0,25,50,75].entries()){
   settleEquipmentAttack(enemy);
 }
 assert.equal(shieldAbsorption(player),0);
-assert.equal(spoken.filter(([line])=>line==='Shield offline.').length,1);
+assert.deepEqual(spoken.slice(1).map(([line])=>line),[
+  'Shield strength at seventy-five percent.','Shield strength at seventy-five percent.',
+  'Shield strength at fifty percent.','Shield strength at fifty percent.',
+  'Shield strength at twenty-five percent.','Shield offline.'
+]);
 player.equipment=equipmentInventory({targeting:1,systems:2,orbital:1});
 assert.equal(activateEquipment(player,'armour'),false);
 player.hp=90;

@@ -134,13 +134,13 @@ for(const id of groundVehicleIds){
   assert.equal(groundDeaths.get(unit),undefined,'restored wreck does not replay destruction');
 }
 battleProfile='standard';
-for(const mode of ['campaign','arcade','fortress']){
+for(const mode of ['campaign','arcade']){
   for(const [battle,minimum,maximum,types] of [[1,1,2,2],[2,1,2,2],[3,1,3,3],[5,1,3,3],
     [6,2,3,4],[7,2,3,4],[8,2,4,4],[12,2,4,4]]){
     for(const random of [0,.999]){
       units=pilots(4);
       const original=units.slice();
-      const count=mode==='fortress'?(random?4:2):random?maximum:minimum;
+      const count=random?maximum:minimum;
       assert.ok(setupGroundOpponents(mode,battle,units,undefined,()=>random));
       assert.equal(units.length,5+count);
       for(const [seat,pilot] of original.entries()){
@@ -148,11 +148,10 @@ for(const mode of ['campaign','arcade','fortress']){
         assert.equal(pilot.vehicleId,undefined);
       }
       const support=units.slice(5);
-      const eligible=groundVehicleIds.slice(0,mode==='fortress'?4:types);
+      const eligible=groundVehicleIds.slice(0,types);
       assert.deepEqual(support.map(unit=>unit.vehicleId),random?eligible.reverse().slice(0,count):Array(count).fill('scouter'));
       assert.ok(support.every(unit=>unit.hp===groundVehicleArmour(groundVehicle(unit),'standard')));
       assert.equal(combatHostile(units[1],units.at(-1)),false);
-      if(mode==='fortress')continue;
       placeStandardDeployment(()=>.2,1);
       const ordered=units.toSorted((a,b)=>a.x-b.x);
       for(let seat=1;seat<ordered.length;seat++){
@@ -210,7 +209,14 @@ assert.ok(layouts.size>=2,'seeded layouts vary their interior vehicle gaps');
 const fortressMechScale=.70;
 units=pilots(1);
 units[0].x=175;
-assert.ok(setupGroundOpponents('fortress',1,units,undefined,()=>.999));
+for(const mode of ['campaign','arcade','fortress','fortress-test']){
+  const defense=units[1];
+  assert.equal(setupGroundOpponents(mode,8,units,undefined,()=>{throw Error('Unexpected support roll');},true),false);
+  assert.equal(units.length,2);
+  assert.equal(units[1],defense);
+}
+// Existing escort checkpoints still use the original placement and wreck paths.
+for(const id of groundVehicleIds)units.push(configureGroundOpponent({ai:true,angle:135,power:65,credits:100},id));
 placeFortressEscorts(units[0],units.slice(2),404);
 const sorted=[units[0],...units.slice(2)].sort((a,b)=>a.x-b.x);
 for(let i=1;i<sorted.length;i++){

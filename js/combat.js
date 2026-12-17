@@ -353,10 +353,10 @@ function activateEquipment(unit, id) {
     if(line && typeof combatComputer!=='undefined')combatComputer.equipment?.(id,line);
     return true;
   }
-  unit.energyShield = {step:0};
+  unit.energyShield = {step:0,version:2};
   shieldVisuals.set(unit,{ripples:[]});
   if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('activate');
-  if(typeof combatComputer!=='undefined')combatComputer.shield('Energy shield active.');
+  if(typeof combatComputer!=='undefined')combatComputer.shield('Energy shield active.',false,0);
   return true;
 }
 
@@ -369,23 +369,27 @@ function settleEquipmentAttack() {
 
 function advanceEnergyShield(unit) {
   if (!unit?.energyShield) return;
-  const lines = ['','Shield strength at seventy-five percent.','Shield strength at fifty percent.',
-    'Shield strength at twenty-five percent.'];
-  if (++unit.energyShield.step < equipmentConfig.shield.absorption.length) {
-    if(typeof combatComputer!=='undefined')combatComputer.shield(lines[unit.energyShield.step]);
+  const lines = {
+    .75:'Shield strength at seventy-five percent.',
+    .50:'Shield strength at fifty percent.',
+    .25:'Shield strength at twenty-five percent.'
+  };
+  const step=++unit.energyShield.step;
+  if (step < equipmentConfig.shield.absorption.length) {
+    if(typeof combatComputer!=='undefined')combatComputer.shield(lines[shieldAbsorption(unit)],false,step);
     return;
   }
   delete unit.energyShield;
   shieldVisuals.set(unit,{offline:hazardVisualTick,ripples:[]});
   if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline');
-  if(typeof combatComputer!=='undefined')combatComputer.shield('Shield offline.',true);
+  if(typeof combatComputer!=='undefined')combatComputer.shield('Shield offline.',true,step);
 }
 
 function shieldAdjustedDamage(unit, damage, x, y, attacker) {
   if(typeof isEnforcer==='function'&&isEnforcer(unit))return enforcerShieldDamage(unit,damage,x,y);
   const absorption = damage > 0 ? shieldAbsorption(unit) : 0;
   if (!absorption) return damage;
-  if(attacker && attacker!==unit)shieldHits.add(unit);
+  if(attacker&&attacker!==unit&&(typeof combatHostile!=='function'||combatHostile(attacker,unit)))shieldHits.add(unit);
   const state = shieldVisuals.get(unit) ?? {ripples:[]};
   if(state.ripples.at(-1)?.tick !== hazardVisualTick){
     state.ripples=state.ripples.filter(ripple=>hazardVisualTick-ripple.tick<30).slice(-3);
@@ -410,6 +414,7 @@ function applyMechHitPoints(unit, damage) {
   if (wasAlive && unit.hp <= 0){
     if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);
+    if(typeof startSpectreCollapse==='function'&&unit.enemyUnitId==='spectre')startSpectreCollapse(unit);
     defeatedThisAttack.add(unit);
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
   }
