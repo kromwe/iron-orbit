@@ -1717,7 +1717,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
@@ -1731,6 +1731,115 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_SIEGE_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        const images=[];
+        for(const id of ['executor','leviathan']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          const capture=async stage=>{
+            await page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+            if(size.width!==1280||!['intact','damaged','wreck'].includes(stage))return;
+            images.push(await page.evaluate(()=>{
+              const unit=units[1], tile=document.createElement('canvas');
+              tile.width=200;tile.height=165;
+              const x=Math.min(W-240,Math.max(0,unit.x-120)),y=Math.max(0,ground(unit.x)-176);
+              const sx=C.width/W,sy=C.height/H;
+              tile.getContext('2d').drawImage(C,x*sx,y*sy,240*sx,198*sy,0,0,200,165);
+              return tile.toDataURL('image/jpeg',.8);
+            }));
+          };
+          await capture('intact');
+          assert.ok(await page.evaluate(()=>{
+            const unit=units[1], spec=siegeMech(unit);
+            const label=tacticalLabelBounds.find(box=>box.owner===unit);
+            return label&&(label.y+label.height<=ground(unit.x)-spec.height||
+              label.x+label.width<unit.x-spec.width/2||label.x>unit.x+spec.width/2);
+          }),id+' health label clears the mech silhouette');
+          await page.evaluate(()=>{units[0].power=55;fire(0);});
+          await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:30000});
+          assert.ok(await page.evaluate(()=>units[1].hasFired),id+' completed a live enemy turn');
+          for(const angle of [35,145]){
+            const slots=id==='leviathan'?3:1;
+            for(let slot=0;slot<slots;slot++){
+              const positions=await page.evaluate(({angle,slot})=>{
+                const unit=units[1];
+                turn=1;cancelAI();unit.ammo[slot]=slot?effectiveAmmoCapacity(unit,slot):999;unit.power=50;
+                unit.x=W*.52;units[0].x=W*(angle<90?.84:.16);units[0].hp=units[0].max;
+                setAimAngle(unit,angle,[0,180]);
+                fire(slot);
+                return shots.map((shot,index)=>{
+                  const ports=heavySalvo(unit,slot);
+                  const p=siegeMuzzle(unit,angle,unit.facing,slot,angle,ports[index]?.port);
+                  return {dx:Math.abs(p.x-shot.x),dy:Math.abs(p.y-shot.y)};
+                });
+              },{angle,slot});
+              assert.equal(positions.length,slot===1?6:1);
+              assert.ok(positions.every(p=>p.dx<1e-6&&p.dy<1e-6),id+' shot uses the registered muzzle');
+              if(slot===0||slot===1)await capture('fire-'+angle+'-'+slot);
+              await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
+            }
+          }
+          const damage=await page.evaluate(()=>{
+            const unit=units[1], previous=g;
+            const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+            try{
+              g=frame.getContext('2d',{willReadFrequently:true});
+              const frames=[];
+              for(const angle of [35,145])for(const ratio of [1,.66,.46,.22]){
+                unit.angle=angle;unit.hp=Math.ceil(unit.max*ratio);g.clearRect(0,0,W,H);
+                drawSiegeMech(unit);
+                const pixels=g.getImageData(0,0,W,H).data;
+                frames.push(pixels.some((value,index)=>index%4===3&&value>0));
+              }
+              const hp=unit.max;unit.hp=Math.ceil(hp*.65);
+              damageHeavyMounts(unit,hp,unit.x,ground(unit.x)-80,true);
+              return frames;
+            } finally {g=previous;}
+          });
+          assert.ok(damage.every(Boolean),id+' draws across every damage stage and facing');
+          await capture('damaged');
+          assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
+          assert.ok(await page.evaluate(()=>{
+            const [player,enemy]=units;
+            player.ammo[1]=0;
+            salvageRandom=()=>.05;
+            const previous=enemy.hp;
+            enemy.hp=Math.ceil(enemy.max*.48);
+            damageHeavyMounts(enemy,previous,enemy.x+12,ground(enemy.x)-22,true);
+            if(enemy.hp!==0)return false;
+            resolveBattleSalvage(player);
+            return scavengerQueue.some(expedition=>expedition.route.some(stop=>stop.wreck===1));
+          }),id+' grounded wreck queues Scavenger recovery');
+          await page.waitForTimeout(300);
+          await capture('collapse');
+          await page.waitForTimeout(1050);
+          await capture('wreck');
+          console.log(id+' verified at '+size.width+'×'+size.height);
+          await page.evaluate(()=>leaveMatch());
+        }
+        if(size.width===1280&&process.env.CI==='true'){
+          // A small evidence preview can be reviewed from the CI log when
+          // the artifact ZIP is inaccessible to the local runner.
+          const preview=await browser.newPage();
+          const sheet=await preview.evaluate(async files=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=600;canvas.height=330;
+            const context=canvas.getContext('2d');
+            for(const [index,src] of files.entries()){
+              const image=new Image();image.src=src;await image.decode();
+              context.drawImage(image,index%3*200,Math.floor(index/3)*165,200,165);
+            }
+            return canvas.toDataURL('image/jpeg',.68).split(',')[1];
+          },images);
+          for(let offset=0;offset<sheet.length;offset+=4000)console.log('SIEGE PREVIEW '+sheet.slice(offset,offset+4000));
+          await preview.close();
+        }
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
         for(const id of ['spectre','scorpion']){
@@ -2040,6 +2149,6 @@ async function exerciseOfflineVoice(page, size) {
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_SIEGE_ONLY!=='1' && process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

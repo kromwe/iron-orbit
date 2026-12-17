@@ -22,7 +22,7 @@ const heavyHull=[
   [[-38,-50],[34,-50],[43,0],[-43,0]]
 ];
 
-function heavyMech(unit) { return heavyMechs[unit?.enemyUnitId]; }
+function heavyMech(unit) { return heavyMechs[unit?.enemyUnitId] ?? (typeof siegeMech==='function'?siegeMech(unit):undefined); }
 
 function preloadHeavyMechs() {
   return ['juggernaut-parts','juggernaut-damage','hellfire0','hellfire1','hellfire2','hellfire3'].map(key=>{
@@ -33,15 +33,19 @@ function preloadHeavyMechs() {
 }
 
 function heavyArsenal(unit) {
+  if(typeof siegeMech==='function'&&siegeMech(unit))return siegeArsenal(unit);
   return unit.enemyUnitId==='hellfire' ? [railMortar,loadouts[1][3]] : [railMortar,loadouts[2][0]];
 }
 
 function heavyMounts(unit,slot) {
+  const spec=typeof siegeMech==='function'&&siegeMech(unit);
+  if(spec)return spec.mounts[slot]&&!siegeLost(unit,spec.mounts[slot])?[slot]:[];
   const first=unit.enemyUnitId==='hellfire'&&slot===0?2:0;
   return [first,first+1].filter(index=>!((unit.heavyLost||0)&(1<<index)));
 }
 
 function heavySalvo(unit,slot) {
+  if(typeof siegeMech==='function'&&siegeMech(unit))return siegeSalvo(unit,slot);
   const mounts=heavyMounts(unit,slot);
   const barrage=unit.enemyUnitId==='hellfire'&&slot===1;
   return Array.from({length:mounts.length*(barrage?8:1)},(_,i)=>({
@@ -52,6 +56,7 @@ function heavySalvo(unit,slot) {
 }
 
 function damageHeavyMounts(unit,previous,x,y,direct) {
+  if(typeof siegeMech==='function'&&siegeMech(unit))return siegeImpactComponent(unit,previous,x,y,direct);
   if(unit.hp<=0||!direct)return;
   const side=(x-unit.x)*aimFacing(unit,unit.angle)>0?1:0;
   const top=ground(unit.x)-y>74;
@@ -71,21 +76,23 @@ function validHeavyCheckpoint(unit,index,operation) {
   const spec=heavyMech(unit);
   if(!spec)return unit.heavyLost===undefined&&unit.heavyDebris===undefined;
   const lost=unit.heavyLost??0;
+  const parts=spec.components?.length??(unit.enemyUnitId==='hellfire'?4:2);
   return index>0&&unit.ai===true&&!unit.vehicleId&&unit.t===spec.seat&&
     ['campaign','arcade',unit.enemyUnitId+'-test'].includes(operation)&&Number.isInteger(lost)&&
-    lost>=0&&lost<=(unit.enemyUnitId==='hellfire'?15:3)&&
-    (unit.heavyDebris===undefined||Array.isArray(unit.heavyDebris)&&unit.heavyDebris.length<=4&&
+    lost>=0&&lost<(1<<parts)&&
+    (unit.heavyDebris===undefined||Array.isArray(unit.heavyDebris)&&unit.heavyDebris.length<=parts&&
       new Set(unit.heavyDebris.map(part=>part?.index)).size===unit.heavyDebris.length&&
-      unit.heavyDebris.every(part=>part&&Number.isInteger(part.index)&&part.index>=0&&part.index<4&&
+      unit.heavyDebris.every(part=>part&&Number.isInteger(part.index)&&part.index>=0&&part.index<parts&&
         (lost&(1<<part.index))&&Number.isFinite(part.x)&&part.x>=0&&part.x<W&&[1,-1].includes(part.facing)));
 }
 
 function heavyCollisionBody(unit) {
   const {width,height}=heavyMech(unit);
-  return {unit,x:unit.x,y:ground(unit.x),width,height,facing:aimFacing(unit,unit.angle),pieces:heavyHull};
+  return {unit,x:unit.x,y:ground(unit.x),width,height,facing:aimFacing(unit,unit.angle),pieces:typeof siegeMech==='function'&&siegeMech(unit)?siegeHull(unit):heavyHull};
 }
 
-function heavyMuzzle(unit,angle,facing,mount,barrelAngle=angle) {
+function heavyMuzzle(unit,angle,facing,mount,barrelAngle=angle,port=0) {
+  if(typeof siegeMech==='function'&&siegeMech(unit))return siegeMuzzle(unit,angle,facing,mount,barrelAngle,port);
   const spec=heavyMech(unit), r=(facing===1?barrelAngle:180-barrelAngle)*Math.PI/180;
   const [px,py,dx,dy]=unit.enemyUnitId==='juggernaut' ?
     [jigMounts[mount][0],jigMounts[mount][1],jigMounts[mount][4],jigMounts[mount][5]] :
@@ -97,15 +104,18 @@ function heavyMuzzle(unit,angle,facing,mount,barrelAngle=angle) {
 
 function beginHeavyTurn(unit) {
   if(!heavyMech(unit)||unit.hp<=0||busy||paused||over||units[turn]!==unit)return false;
-  const to=stalkerDestination(unit,systemOffline(unit,'power')?8:17,heavyMech(unit).width);
+  const spec=heavyMech(unit);
+  if(spec.components?.slice(-2).some(key=>siegeLost(unit,key)))return false;
+  const stride=spec.stride??17;
+  const to=stalkerDestination(unit,systemOffline(unit,'power')?Math.floor(stride/2):stride,spec.width);
   if(to===unit.x)return false;
-  heavyMotion={unit,from:unit.x,to,tick:0};busy=true;sync();
+  heavyMotion={unit,from:unit.x,to,tick:0,duration:spec.walkTicks??35};busy=true;sync();
   return true;
 }
 
 function tickHeavyMotion() {
-  const {unit,from,to}=heavyMotion;
-  const t=windMotionReduced()?1:Math.min(1,++heavyMotion.tick/35);
+  const {unit,from,to,duration=35}=heavyMotion;
+  const t=windMotionReduced()?1:Math.min(1,++heavyMotion.tick/duration);
   unit.x=from+(to-from)*t*t*(3-2*t);
   if(t<1)return;
   heavyMotion=null;busy=false;takeAITurn(unit,true,true);
@@ -184,6 +194,7 @@ function drawHeavyDebris(unit,spec,reduced) {
 }
 
 function drawHeavyMech(unit) {
+  if(typeof siegeMech==='function'&&siegeMech(unit))return drawSiegeMech(unit);
   if(!heavyImages.size)return false;
   const spec=heavyMech(unit), reduced=windMotionReduced(), facing=aimFacing(unit,unit.angle);
   drawHeavyDebris(unit,spec,reduced);
