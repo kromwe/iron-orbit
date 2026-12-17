@@ -143,7 +143,7 @@ const factionPaintSites=Object.freeze({
     damaged:[[.902,.355,.119,.151,.12,.077,.125]],
     wreck:[[.705,.391,.078,.131,-.05,.054,.095]]},
   hellfire:{hull:[[.304,.282,.136,.072,.04,.083,.051]]},
-  spectre:{quadruped:[[.356,.393,.138,.129,-.10,.077,.090]]},
+  spectre:{quadruped:[[.356,.393,.138,.129,-.10,.083,.090]]},
   scorpion:{quadruped:[[.448,.666,.135,.20,-.06,.101,.144]]},
   executor:{hull:[[.759,.219,.117,.098,-.13]]},
   leviathan:{hull:[[.920,.381,.100,.112,.06,.066,.092]]},
@@ -249,7 +249,7 @@ function replacePrintedPigment(original,w,h,col,row,fabric){
 
 function armorPigment(r,g,b){
   const red=r-Math.max(g,b);
-  return red>=Math.max(7,r*.13) && g-b < red*.65+6;
+  return r>=31 && red>=Math.max(10,r*.26) && g-b<=red*.30+2;
 }
 
 function protectedArmorDetails(profile,mask,rect,u,v,r,g,b){
@@ -264,8 +264,8 @@ function protectedArmorDetails(profile,mask,rect,u,v,r,g,b){
     const x=rect[0]+u*rect[2],y=rect[1]+v*rect[3];
     return y<74&&((x>92&&x<161)||(x>539&&x<616));
   }
-  if(profile==='leviathan'&&r>155&&g<r*.52&&b<r*.52&&v<.19)return true;
-  if(profile==='juggernaut'&&r>178&&g<r*.37&&b<r*.34)return true;
+  if(profile==='leviathan'&&(mask==='hull'||mask==='wreck')&&u>.245&&u<.337&&v>.13&&v<.193)return true;
+  if(profile==='juggernaut'&&mask==='limb'&&r>210&&g>r*.34&&b<r*.35)return true;
   return false;
 }
 
@@ -321,7 +321,7 @@ function armorTexture(pixels,w,h,rect,maskName,faction,profile,repairs,stamp){
     if(!paint&&!ink)continue;
     // Keep source luminance and use the faction pigment's chroma. Deep panel
     // seams and baked specular highlights retain their original tonal range.
-    const chroma=Math.min(1.28,light/32,(255-light)/74);
+    const chroma=Math.min(1.04,light/40,(255-light)/89);
     for(let c=0;c<3;c++){
       const dyed=paint?light+(primary[c]-average)*chroma:[r,g,b][c];
       rgba[p+c]=dyed*(1-ink)+accent[c]*(.66+light/525)*ink;

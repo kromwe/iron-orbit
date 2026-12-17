@@ -45,7 +45,10 @@ vm.runInContext(`
   assert.equal(restored[3],.97,'even warm antialias pixels are reconstructed as the original fabric dye');
   assert.equal(onBannerFabric('foundation',.50,.44),true);
   assert.equal(onBannerFabric('foundation',.41,.44),false,'adjacent stone is excluded from banner dye');
-  const rgb=[157,37,45,255, 75,72,70,255, 224,137,14,255, 76,20,23,161];
+  assert.equal(armorPigment(122,97,72),false,'warm bare steel is not a red armour surface');
+  assert.equal(armorPigment(102,69,56),false,'a warm reflection is not red armour');
+  assert.equal(armorPigment(218,51,32),true,'the recorded Spectre leg plate is red armour');
+  const rgb=[157,37,45,255, 122,97,72,255, 224,137,14,255, 76,20,23,161];
   for(const faction of baseline){
     const data=Uint8ClampedArray.from(rgb);
     armorTexture({data},4,1,[0,0,4,1],'limb',faction,'hellfire',[],null);

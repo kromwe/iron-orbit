@@ -2420,7 +2420,7 @@ async function exerciseFactionLiveries(page,size){
           await Promise.all(images.map(image=>image.decode()));
         }
         const fortress=group==='fortress',tileW=fortress?750:178;
-        const tileH=fortress?190:group==='mechs'?247:group==='aircraft'?190:157;
+        const tileH=fortress?190:group==='mechs'?205:group==='aircraft'?146:109;
         const columns=fortress?3:6;
         const baseUnit=structuredClone(units[1]);
         if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
@@ -2483,7 +2483,7 @@ async function exerciseFactionLiveries(page,size){
             }
             drawWithoutLabels();
             const bottom=ground(x);
-            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-126:104:bottom-tileH+19;
+            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-93:104:bottom-tileH+19;
             const captionText=faction.appearance.code+' '+(fortress?'':facing===1?'R ':'L ')+['intact','damaged','wreck'][damage];
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
             caption(sheet,captionText,stage*tileW+4,row*(tileH+19)+tileH+13);
@@ -2535,7 +2535,7 @@ async function exerciseFactionLiveries(page,size){
       ctx.drawImage(image,...rect,0,0,w,h);
       const original=ctx.getImageData(0,0,w,h).data;
       const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
-      let selected=0,recoloured=0,alphaStable=true;
+      let selected=0,recoloured=0,bare=0,bareUnchanged=0,alphaStable=true;
       for(let p=0;p<pixels.length;p+=4){
         alphaStable&&=original[p+3]===pixels[p+3];
         const u=(p/4%w+.5)/w,v=(Math.floor(p/4/w)+.5)/h;
@@ -2543,14 +2543,19 @@ async function exerciseFactionLiveries(page,size){
         if(original[p+3]>225&&armorPigment(r,g,b)&&!protectedArmorDetails(profile,mask,rect,u,v,r,g,b)){
           selected++;
           if(pixels[p+2]>pixels[p])recoloured++;
+        }else if(original[p+3]===255&&r>40&&Math.max(r,g,b)-Math.min(r,g,b)<30){
+          bare++;
+          if(r===pixels[p]&&g===pixels[p+1]&&b===pixels[p+2])bareUnchanged++;
         }
       }
-      return {profile,mask,selected,recoloured,alphaStable};
+      return {profile,mask,selected,recoloured,bare,bareUnchanged,alphaStable};
     });
   });
   for(const sample of replacement){
     assert.ok(sample.alphaStable&&sample.selected>200&&sample.recoloured/sample.selected>.95,
       'Source armour replacement: '+JSON.stringify(sample));
+    assert.ok(sample.bare>100&&sample.bareUnchanged/sample.bare>.90,
+      'Base alloy and hardware remain visible: '+JSON.stringify(sample));
   }
   console.log('LIVERY_REPLACEMENT '+JSON.stringify(replacement));
   const panelChecks=await page.evaluate(()=>{
