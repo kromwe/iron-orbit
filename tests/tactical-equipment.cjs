@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const {join}=require('node:path');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
 const read=name=>fs.readFileSync(join(__dirname,'../js',name+'.js'),'utf8');
-for(const name of ['config','voice-clips','combat','collision','fortress-visuals','missions','storage'])
+for(const name of ['config','voice-clips','force-registry','ground-vehicles','aircraft','combat','collision','fortress-visuals','missions','storage'])
   vm.runInContext(read(name),context);
 const game=read('game');
 vm.runInContext(game.slice(game.indexOf('function randomEnemyChassis'),game.indexOf('function start(advance')),context);
@@ -15,7 +15,8 @@ Math.random=()=>randomFraction;
 const player={t:0,x:90,hp:100,max:100,ammo:[0,1,1,1,1],equipment:{shield:1}};
 const enemy={t:2,x:400,hp:0,max:100,ai:true};
 const units=[player,enemy];
-const spoken=[], invalidations=[];
+const spoken=[], invalidations=[], cues=[];
+const playEnergyShieldCue=cue=>cues.push(cue);
 const combatComputer={shield:(line,offline)=>spoken.push([line,offline===true]),
   equipment:(id,line)=>spoken.push([id,line]),
   tactical:(id,line)=>spoken.push([id,line]),discard:key=>invalidations.push(key)};
@@ -28,13 +29,42 @@ assert.equal(shieldAbsorption(player),1,'miss causes no depletion');
 assert.equal(shieldAdjustedDamage(player,100,92,210,player),0);
 settleEquipmentAttack(player);
 assert.equal(shieldAbsorption(player),1,'self damage does not deplete shields');
-for(const [step,damage] of [0,17,33,50,67,83].entries()){
-  assert.equal(shieldAdjustedDamage(player,100,92,210,enemy),damage);
-  assert.equal(shieldAdjustedDamage(player,100,98,205,enemy),damage);
-  assert.equal(player.energyShield.step,step);
-  settleEquipmentAttack(enemy);
-  settleEquipmentAttack(enemy);
+const hostile=(properties={})=>({ai:true,factionId:'crimson-dominion',...properties});
+const exempt=[...groundVehicleIds.map(vehicleId=>hostile({vehicleId})),hostile({aircraftId:'viper'})];
+const qualifying=[enemy,hostile({aircraftId:'talon'}),hostile({aircraftId:'wraith'}),
+  hostile({aircraftId:'harbinger'}),hostile(),hostile({factionId:'obsidian-syndicate'})];
+for(const [stage,selfDamage] of [0,17,33,50,67,83].entries()){
+  const [firstX,secondX]=[92,98];
+  const voiceCount=spoken.length;
+  for(const attacker of exempt){
+    hazardVisualTick++;
+    const soundCount=cues.length;
+    for(let projectile=0;projectile<(attacker.vehicleId==='barrage'?12:2);projectile++){
+      const x=projectile%2?firstX:secondX;
+      assert.equal(shieldAdjustedDamage(player,100,x,210,attacker),0);
+    }
+    assert.equal(shieldVisuals.get(player).ripples.filter(r=>r.tick===hazardVisualTick).length,2);
+    assert.equal(cues.length,soundCount+1,'one sound per tick, two visible contact points');
+    settleEquipmentAttack();
+    assert.equal(player.energyShield.step,stage);
+  }
+  assert.equal(spoken.length,voiceCount,'exempt impacts do not repeat strength announcements');
+  const attacker=qualifying[stage];
+  assert.equal(shieldAdjustedDamage(player,0,firstX,210,attacker),0);
+  settleEquipmentAttack();
+  assert.equal(player.energyShield.step,stage,'misses do not spend a charge');
+  assert.equal(shieldAdjustedDamage(player,100,firstX,210,player),selfDamage);
+  for(let projectile=0;projectile<6;projectile++)
+    assert.equal(shieldAdjustedDamage(player,100,firstX+projectile,205,attacker),0);
+  assert.equal(player.energyShield.step,stage);
+  settleEquipmentAttack();
+  settleEquipmentAttack();
+  assert.equal(spoken.length,voiceCount+1,'one charge and callout per salvo');
 }
+assert.ok(shieldVisuals.get(player).ripples.length,'the final impact survives into collapse');
+for(const attacker of [...exempt,...qualifying])
+  assert.equal(shieldAdjustedDamage(player,100,92,210,attacker),100,'offline shield has no protection');
+assert.equal(equipmentRecovery({equipment:{shield:0,armour:3,systems:2,orbital:2}},()=>0),'shield');
 assert.equal(shieldAbsorption(player),0);
 assert.deepEqual(spoken.slice(1).map(([line])=>line),[
   'Shield strength at eighty-three percent.','Shield strength at sixty-seven percent.',
@@ -73,7 +103,12 @@ player.energyShield={step:0,version:2};
 player.electronicJam={system:'shield',until:combatRound+1,recovered:false};
 advanceEnergyShield(player);
 assert.equal(shieldAbsorption(player),5/12);
-assert.equal(spoken.at(-1)[0],'Shield strength at eighty-three percent.');
+assert.equal(energyShieldStrength(player),5/6);
+assert.equal(shieldAdjustedDamage(player,100,92,210,enemy),0);
+settleEquipmentAttack();
+assert.equal(energyShieldStrength(player),4/6);
+assert.equal(spoken.at(-2)[0],'Shield strength at eighty-three percent.');
+assert.equal(spoken.at(-1)[0],'Shield strength at sixty-seven percent.');
 delete player.energyShield;
 delete player.electronicJam;
 combatComputer.tactical=originalTactical;

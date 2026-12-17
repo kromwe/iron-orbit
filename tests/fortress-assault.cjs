@@ -647,12 +647,12 @@ assert.equal(JSON.stringify(checkpoint()),fixed);
 run(`
 setBattle();
 reducedWindMotion={matches:false};
-let texts=[],fills=[],edges=[];
+let texts=[],fills=[],edges=[],textColor;
 g=new Proxy({}, {
   get:(_,key)=>key==='measureText'?text=>({width:text.length*6.6}):
-    key==='fillText'?(text,...point)=>texts.push({text,point}):
+    key==='fillText'?(text,...point)=>texts.push({text,point,color:textColor}):
     key==='fillRect'?(...args)=>fills.push(args):()=>{},
-  set:(_,key,value)=>{if(key==='strokeStyle')edges.push(value);return true}
+  set:(_,key,value)=>{if(key==='strokeStyle')edges.push(value);if(key==='fillStyle')textColor=value;return true}
 });
 for(const profile of ['standard','development']){
   battleProfile=profile;
@@ -688,11 +688,13 @@ assert.equal(tacticalHealthColor(.6),'#ffd16b');
 assert.equal(tacticalHealthColor(.8),'#75e5a8');
 setBattle();tacticalLabelBounds.length=0;texts=[];
 drawFortressStatus();
-assert.ok(texts.some(item=>item.text==='COMMAND · PROTECTED'));
+assert.ok(texts.some(item=>item.text==='COMMAND'&&item.color==='#fff'));
+assert.ok(texts.some(item=>item.text===' · PROTECTED'&&item.color==='#ffe1ab'));
 assert.equal(tacticalLabelBounds.length,fortressStructures().length);
 missionState.commandUnlocked=true;texts=[];
 drawFortressStatus();
-assert.ok(texts.some(item=>item.text==='COMMAND · VULNERABLE'));
+assert.ok(texts.some(item=>item.text==='COMMAND'&&item.color==='#fff'));
+assert.ok(texts.some(item=>item.text===' · VULNERABLE'&&item.color==='#ffb2b9'));
 console.log('Measured health panels fit all six chassis in both profiles, ease damage and repair, and preserve fortress status.');
 `);
 

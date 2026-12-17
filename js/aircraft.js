@@ -567,6 +567,7 @@ function tickAircraftWrecks() {
 }
 
 function finishAircraftAction(action) {
+  if(action.phase==='impact')settleEquipmentAttack();
   aircraftAction=null;
   if(action.departing){
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(action.unit);
@@ -652,7 +653,6 @@ function applyAircraftImpact(shot, contact) {
       if(typeof flushSystemsWarning==='function')flushSystemsWarning();
     }
   }
-  settleEquipmentAttack();
   effects.push({x,y,w:1,r:radius,age:0,life:34,profile});
   playWeaponSound(profile,'impact');
 }

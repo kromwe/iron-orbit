@@ -2395,7 +2395,14 @@ async function exerciseFactionLiveries(page,size){
         const ctx=canvas.getContext('2d');
         ctx.font='bold 12px monospace';ctx.fillStyle='#f2fafc';ctx.fillText(text,x,y);
       };
-      const environments=['Highlands','Ruined city','Desert','Frozen'];
+      const drawWithoutLabels=()=>{
+        const labels=[healthHUD,drawCombatAircraftStatus,drawFortressStatus];
+        try{
+          healthHUD=drawCombatAircraftStatus=drawFortressStatus=()=>{};
+          draw();
+        }finally{[healthHUD,drawCombatAircraftStatus,drawFortressStatus]=labels;}
+      };
+      const environments=['Highlands','Ruined city','Desert','Frozen','Lunar frontier'];
       for(const [index,id] of ids.entries()){
         $('map').value=environments[index%environments.length];
         deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
@@ -2412,13 +2419,21 @@ async function exerciseFactionLiveries(page,size){
           if(spec.legs)images.push(loadGroundImage('shared','leg'));
           await Promise.all(images.map(image=>image.decode()));
         }
-        const fortress=group==='fortress', tileW=fortress?750:178,tileH=fortress?170:150;
+        const fortress=group==='fortress',tileW=fortress?750:178;
+        const tileH=fortress?190:group==='mechs'?205:group==='aircraft'?146:109;
         const columns=fortress?3:6;
         const baseUnit=structuredClone(units[1]);
         if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
         if(fortress)draw();
         const sheet=makeCanvas(tileW*columns,(tileH+19)*4), out=sheet.getContext('2d');
         out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
+        const detailW=230,detailH=156;
+        const detailSheets=new Map(fortress?fortressStructures().map(part=>{
+          const sheet=makeCanvas(detailW*3,(detailH+19)*4);
+          const ctx=sheet.getContext('2d');
+          ctx.fillStyle='#0a1723';ctx.fillRect(0,0,sheet.width,sheet.height);
+          return [part,sheet];
+        }):[]);
         for(const [row,faction] of phase3Forces.factions.entries()){
           for(let stage=0;stage<columns;stage++){
             const facing=stage>=3?1:-1,damage=stage%3,x=690;
@@ -2453,7 +2468,9 @@ async function exerciseFactionLiveries(page,size){
               if(damage===1 && group==='mechs'){
                 if(id==='enforcer')enforcerShieldDamage(unit,60,x+facing*33,ground(x)-52);
                 unit.hp=Math.ceil(unit.max*.35);
-                applyComponentDamage(unit,unit.max,x+23,ground(x)-36,true);
+                const height=siegeMech(unit)?80:36;
+                applyComponentDamage(unit,unit.max,x+23,ground(x)-height,true);
+                if(unit.hp<=0)throw Error('Damaged fixture became a wreck: '+id);
               }
               if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
               if(damage===2){
@@ -2464,17 +2481,31 @@ async function exerciseFactionLiveries(page,size){
                 effects=[];particles=[];
               }
             }
-            draw();
-            const y=fortress?H-202:group==='aircraft'&&damage!==2?102:ground(x)-124;
+            drawWithoutLabels();
+            const bottom=ground(x);
+            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-93:104:bottom-tileH+19;
+            const captionText=faction.appearance.code+' '+(fortress?'':facing===1?'R ':'L ')+['intact','damaged','wreck'][damage];
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
-            caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
-              stage*tileW+4,row*(tileH+19)+tileH+13);
+            caption(sheet,captionText,stage*tileW+4,row*(tileH+19)+tileH+13);
+            for(const [part,detail] of detailSheets){
+              const art=fortressComponentArt(part,damage!==2);
+              const frame=fortressFrame(part,damage===2?art:null);
+              const left=clamp(frame.x+(frame.width-detailW)/2,0,W-detailW);
+              const top=clamp(frame.y+frame.height-detailH+19,0,H-detailH);
+              const dx=stage*detailW,dy=row*(detailH+19);
+              sample(detail,left,top,detailW,detailH,dx,dy);
+              caption(detail,captionText,dx+4,dy+detailH+13);
+            }
           }
         }
-        const preview=makeCanvas(560,Math.ceil(sheet.height*560/sheet.width));
-        preview.getContext('2d').drawImage(sheet,0,0,preview.width,preview.height);
-        output.push([id,sheet.toDataURL('image/jpeg',.84).split(',')[1],
-          preview.toDataURL('image/jpeg',.6).split(',')[1]]);
+        const addSheet=(name,frame,previewWidth)=>{
+          const preview=makeCanvas(previewWidth,Math.ceil(frame.height*previewWidth/frame.width));
+          preview.getContext('2d').drawImage(frame,0,0,preview.width,preview.height);
+          output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1],
+            preview.toDataURL('image/jpeg',.64).split(',')[1]]);
+        };
+        addSheet(id,sheet,group==='fortress'?1080:820);
+        for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
       }
       return output;
     },{group,ids});
@@ -2487,9 +2518,101 @@ async function exerciseFactionLiveries(page,size){
       }
     }
   }
+  const replacement=await page.evaluate(()=>{
+    const frames=[
+      ['hellfire','hull',heavyImages.get('hellfire0'),[638,425,319,425]],
+      ['hellfire','limb',heavyImages.get('hellfire3'),[0,425,319,425]],
+      ['spectre','quadruped',quadImages.get('spectre'),quadRig.spectre.body.slice(0,4)],
+      ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.body.slice(0,4)],
+      ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.bodyLeft.slice(0,4)]
+    ].filter(([, ,image,rect])=>image&&rect);
+    return frames.map(([profile,mask,image,rect])=>{
+      const faction=phase3Forces.faction('obsidian-syndicate');
+      const painted=liveryOverlay(image,rect,mask,faction,profile).canvas;
+      const {width:w,height:h}=painted;
+      const source=Object.assign(document.createElement('canvas'),{width:w,height:h});
+      const ctx=source.getContext('2d');
+      ctx.drawImage(image,...rect,0,0,w,h);
+      const original=ctx.getImageData(0,0,w,h).data;
+      const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
+      const imprints=armorInsigniaRegistration(profile,mask,rect)??[];
+      let selected=0,recoloured=0,bare=0,bareUnchanged=0,alphaStable=true;
+      for(let p=0;p<pixels.length;p+=4){
+        alphaStable&&=original[p+3]===pixels[p+3];
+        const u=(p/4%w+.5)/w,v=(Math.floor(p/4/w)+.5)/h;
+        const r=original[p],g=original[p+1],b=original[p+2];
+        if(original[p+3]>225&&armorPigment(r,g,b)&&!protectedArmorDetails(profile,mask,rect,u,v,r,g,b)){
+          selected++;
+          if(pixels[p+2]>pixels[p])recoloured++;
+        }else if(original[p+3]>=225&&r>40&&Math.max(r,g,b)-Math.min(r,g,b)<30&&
+          !imprints.some(([cx,cy,sw,sh,,rw,rh])=>Math.abs(u-cx)<Math.max(sw,rw??0)&&Math.abs(v-cy)<Math.max(sh,rh??0))){
+          bare++;
+          if(r===pixels[p]&&g===pixels[p+1]&&b===pixels[p+2])bareUnchanged++;
+        }
+      }
+      return {profile,mask,selected,recoloured,bare,bareUnchanged,alphaStable};
+    });
+  });
+  for(const sample of replacement){
+    assert.ok(sample.alphaStable&&sample.selected>200&&sample.recoloured/sample.selected>.95,
+      'Source armour replacement: '+JSON.stringify(sample));
+    assert.ok(sample.bare>100&&sample.bareUnchanged/sample.bare>.90,
+      'Base alloy and hardware remain visible: '+JSON.stringify(sample));
+  }
+  console.log('LIVERY_REPLACEMENT '+JSON.stringify(replacement));
+  const panelChecks=await page.evaluate(()=>{
+    terrain.fill(391);terrainRevision++;
+    const owner=units[0];
+    const validate=(identity,key,action)=>{
+      const strokes=[],texts=[];
+      const drawPoly=poly,fillText=g.fillText;
+      const labels=tacticalLabelBounds.slice();
+      try{
+        tacticalLabelBounds.length=0;
+        poly=(points,fill,stroke)=>{strokes.push({points,stroke});return drawPoly(points,fill,stroke);};
+        g.fillText=function(text,x,y,...args){
+          texts.push({text,color:this.fillStyle});
+          return fillText.call(this,text,x,y,...args);
+        };
+        action();
+        const record=tacticalLabelBounds.find(box=>box.owner===key);
+        if(!record)throw Error('Expected tactical label '+identity);
+        if(strokes[0]?.points.length!==11)throw Error('Missing complete contour and pointer '+identity);
+        return {stroke:strokes[0].stroke,texts,record:{width:record.width,height:record.height}};
+      }finally{
+        poly=drawPoly;g.fillText=fillText;
+        tacticalLabelBounds.splice(0,tacticalLabelBounds.length,...labels);
+      }
+    };
+    const results=[];
+    for(const faction of phase3Forces.factions){
+      const host={...owner,ai:true,factionId:faction.id,x:570};
+      const style=factionHudStyle(faction.id);
+      const mech=validate(faction.id,host,()=>healthHUD(host,1));
+      const compact=validate(faction.id,host,()=>drawTacticalLabel(host,570,255,'COMMAND · VULNERABLE',
+        13,100,false,false,false,'',true,faction.id));
+      for(const panel of [mech,compact]){
+        if(panel.stroke!==style.color)throw Error('Incorrect outline for '+faction.id);
+        if(!panel.texts.some(text=>text.text===style.code+' HOSTILE'&&text.color===style.color))
+          throw Error('Incorrect role colour for '+faction.id);
+      }
+      if(compact.record.height!==tacticalLabelHeight||mech.record.height!==mechLabelHeight||
+        !compact.texts.some(text=>text.text.includes('VULNERABLE')&&text.color==='#ffb2b9'))
+        throw Error('Changed layout or vulnerability warning');
+      results.push(faction.id);
+    }
+    const leviathan={...owner,ai:true,enemyUnitId:'leviathan',factionId:'crimson-dominion',x:560};
+    const boss=validate('leviathan',leviathan,()=>healthHUD(leviathan,1));
+    if(!boss.texts.some(text=>text.text==='LEVIATHAN'&&text.color==='#ffffff'))
+      throw Error('Missing white name for the unprefixed Leviathan chassis');
+    const player=validate('player',owner,()=>healthHUD(owner,0));
+    if(!['#ffd19a','#c09b60'].includes(player.stroke))throw Error('Changed player gold outline');
+    return results;
+  });
+  assert.equal(panelChecks.length,4);
   const perf=await page.evaluate(()=>{
     $('map').value='Highlands';
-    deploy(false,'scorpion-test');cancelAI();
+    deploy(false,'scorpion-test');cancelAI();resetAtmosphere();
     const unit=units[1], player=units[0], faction=unit.factionId;
     terrain.fill(390);terrainRevision++;
     const render=(id,participant=unit)=>{
@@ -2515,8 +2638,248 @@ async function exerciseFactionLiveries(page,size){
     return {rawMs,paintedMs,cache};
   });
   await page.screenshot({path:path.join(output,'livery-rivals-'+size.width+'.png')});
+  await page.evaluate(()=>{
+    biome='Lunar frontier';requestEnvironmentMaterials(biome);draw();
+  });
+  await page.waitForFunction(()=>landscapeImages[biome]?.naturalWidth>0);
+  await page.screenshot({path:path.join(output,'livery-rivals-dark-'+size.width+'.png')});
+
+  const factions=await page.evaluate(()=>phase3Forces.factions.map(faction=>faction.id));
+  for(const faction of factions){
+    const preview=await page.evaluate(async faction=>{
+      deploy(false,'fortress-test');cancelAI();resetAtmosphere();
+      units[1].factionId=faction;
+      const part=fortressStructures().find(entry=>entry.id==='command');
+      units[0].x=110;
+      const aircraft=spawnCombatAircraft('viper',battleProfile,W,faction);
+      Object.assign(aircraft,{x:240,y:205,legs:1});
+      preloadCombatAircraft(aircraft.aircraftId);
+      await combatAircraftImage('viper-body').decode();
+      aircraftSupport.active=aircraft;
+      prepareTacticalLabels(units);
+      draw();
+      const outline=tacticalLabelBounds.find(box=>box.owner===part);
+      if(!outline||outline.y<0||outline.x<0||outline.x+outline.width>W||outline.height!==tacticalLabelHeight)
+        throw Error('Fortress command window clipped for '+faction);
+      const labels=tacticalLabelBounds.filter(box=>fortressStructures().includes(box.owner));
+      for(const [index,a] of labels.entries())for(const b of labels.slice(index+1)){
+        if(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y)
+          throw Error('Fortress labels overlap for '+faction);
+      }
+      const preview=document.createElement('canvas');
+      preview.width=1000;preview.height=Math.round(H*1000/W);
+      preview.getContext('2d').drawImage(C,0,0,preview.width,preview.height);
+      const fabric=document.createElement('canvas');
+      fabric.width=400;fabric.height=160;
+      const cloth=fabric.getContext('2d');
+      const frame=fortressFrame(part),sx=C.width/W,sy=C.height/H;
+      cloth.drawImage(C,(frame.x+frame.width*.42)*sx,(frame.y+frame.height*.33)*sy,
+        frame.width*.18*sx,frame.height*.60*sy,8,6,180,148);
+      const layer=foundationCache.layer;
+      cloth.drawImage(layer,layer.width*.43,layer.height*.15,layer.width*.14,layer.height*.72,202,6,190,148);
+      return {hud:preview.toDataURL('image/jpeg',.67).split(',')[1],
+        banners:fabric.toDataURL('image/jpeg',.80).split(',')[1]};
+    },faction);
+    fs.writeFileSync(path.join(output,'livery-banners-'+faction+'.jpg'),Buffer.from(preview.banners,'base64'));
+    if(process.env.CI==='true')for(const [kind,frame] of Object.entries(preview)){
+      console.log('LIVERY_START '+kind+'-'+faction);
+      for(let i=0;i<frame.length;i+=1000)console.log(frame.slice(i,i+1000));
+      console.log('LIVERY_END');
+    }
+    await page.screenshot({path:path.join(output,'faction-hud-'+faction+'.png')});
+  }
   console.log('LIVERY_BENCHMARK '+JSON.stringify({size,...perf}));
 }
+
+async function exerciseShieldAttacks(page,size){
+  for(const operation of ['campaign','arcade','fortress']){
+    await page.evaluate(operation=>{
+      if(inMatch)leaveMatch();
+      $('mode').value=operation==='arcade'?'arcade':'campaign';
+      if(operation==='campaign')startCampaign();
+      else if(operation==='arcade')startArcade();
+      else deploy(false,'fortress');
+    },operation);
+    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+    const frames=await page.evaluate(operation=>{
+      const check=(condition,message)=>{if(!condition)throw Error(operation+': '+message);};
+      const shotFrames={};
+      const capture=name=>{
+        draw();
+        shotFrames[name]=C.toDataURL('image/png').split(',')[1];
+      };
+      const readHUD=()=>{
+        let label='';
+        const fillText=g.fillText;
+        g.fillText=function(text,...args){label=text;return fillText.call(this,text,...args);};
+        try{drawPlayerShieldStatus(units[0]);}finally{g.fillText=fillText;}
+        return label;
+      };
+      cancelAI();
+      combatComputer.clear();
+      const lines=[];
+      const announce=combatComputer.shield;
+      combatComputer.shield=(line,...args)=>{lines.push(line);announce(line,...args);};
+      try{
+        let player=units[0];
+        if(operation!=='fortress'){
+          // Keep the swept approach clear across random Arcade biomes and formations.
+          terrain.fill(420);
+          player.x=190;
+          units.slice(1).forEach((unit,index)=>{unit.x=380+index*110;});
+        }
+        player.equipment.shield=1;
+        check(activateEquipment(player,'shield')&&readHUD()==='SHIELD 100%','initial shield label');
+        const startHP=player.hp;
+        const strength=()=>energyShieldStrength(player);
+        const damageAreaY=()=>ground(player.x)-25*mechScale(player);
+        const directShot=shot=>{
+          const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
+          Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
+          const contact=traceProjectile({x:player.x-10,y,age:2},shot.x,shot.y,
+            shot.aircraft??units[turn],collisionBodies());
+          check(contact?.unit===player,'swept shot intersects the player hull');
+          check(!step(shot),'real projectile resolves on impact');
+        };
+        const groundShot=(actor,options={})=>{
+          turn=units.indexOf(actor);
+          const shot=options.defenseId?{w:0,slot:0,defenseId:options.defenseId}:
+            launch(actor,150,55,0,-1,options.member??0);
+          if(actor.vehicleId==='barrage')shotVisuals.set(shot,{member:options.member??0});
+          if(options.splash)impact({...shot,x:player.x+4,y:damageAreaY()});
+          else directShot(shot);
+        };
+        const airRun=actor=>{
+          const originalFinish=finish;
+          let completed=false;
+          // Leave the production projectile and aircraft impact state machine in control.
+          // Isolate the next scheduled ground turn from this set of independent attacks.
+          finish=()=>{completed=true;};
+          try{
+            const action={unit:actor,tick:0,standalone:true};
+            aircraftAction=action;
+            const shot={aircraft:actor,kind:actor.aircraftId==='viper'?'rocket':'gun',facing:-1};
+            const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
+            action.projectile=Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
+            if(actor.aircraftId==='viper'){
+              actor.facing=1;
+              action.phase='turn';
+              for(let frame=0;frame<24&&action.phase==='turn';frame++)tickAircraftAction();
+              check(actor.facing===shot.facing&&action.phase==='attack','Viper turns before firing');
+            }else startAircraftAttack(action,combatAircraft[actor.aircraftId]);
+            const before=strength();
+            tickAircraftAction();
+            check(action.phase==='impact'&&strength()===before,'aircraft does not spend a charge between impacts');
+            for(let frame=0;frame<14&&aircraftAction;frame++)tickAircraftAction();
+            check(completed&&!aircraftAction,'aircraft action completes');
+          }finally{finish=originalFinish;}
+        };
+
+        if(operation==='fortress'){
+          const turret=units[1];
+          const ids=fortressStructures().filter(part=>part.attack).map(part=>part.id);
+          check(ids.length===3,'three fortress weapons are present');
+          const attacks=[...ids,...ids];
+          for(const [index,id] of attacks.entries()){
+            groundShot(turret,{defenseId:id,splash:index===1});
+            settleEquipmentAttack();
+            check(player.hp===startHP&&(player.energyShield?.step??6)===index+1,id+' spends one charge');
+          }
+          for(const id of ids){
+            player.hp=startHP;
+            groundShot(turret,{defenseId:id});
+            check(player.hp<startHP,id+' damages armour after shield collapse');
+          }
+          return shotFrames;
+        }
+
+        // Verify a partly used shield through the real checkpoint API.
+        const enemy=units[1];
+        groundShot(enemy);
+        settleEquipmentAttack();
+        check(player.energyShield.step===1&&player.hp===startHP,'mech direct hit at full strength');
+        turn=0;
+        check(saveCheckpoint()&&applyCheckpoint(readCheckpoint()),'partial shield checkpoint round trip');
+        player=units[0];
+        check(readHUD()==='SHIELD 83%'&&lines.length===2,'reload retains stage without replaying it');
+        const restored=units.slice();
+        const mech=restored[1];
+        mech.factionId='obsidian-syndicate';
+        const vehicleIDs=groundVehicleIds;
+        const vehicles=vehicleIDs.map((id,index)=>{
+          const unit={...mech,x:Math.min(W-85,player.x+200+index*90)};
+          delete unit.enemyUnitId;
+          configureGroundOpponent(unit,id);
+          return unit;
+        });
+        units=[player,mech,...vehicles];
+        const viper=spawnCombatAircraft('viper',battleProfile,W,'crimson-dominion');
+        const verifyExempt=()=>{
+          const before=strength(),count=lines.length;
+          for(const vehicle of vehicles){
+            hazardVisualTick++;
+            const count=vehicle.vehicleId==='barrage'?12:1;
+            for(let member=0;member<count;member++)groundShot(vehicle,{member,splash:member===1});
+            settleEquipmentAttack();
+            check(shieldVisuals.get(player).ripples.at(-1).tick===hazardVisualTick,vehicle.vehicleId+' renders an impact');
+          }
+          hazardVisualTick++;
+          airRun(viper);
+          check(shieldVisuals.get(player).ripples.at(-1).tick===hazardVisualTick,'Viper renders an impact');
+          check(strength()===before&&lines.length===count&&player.hp===startHP,'exempt attacks preserve armour, shield stage and voice silence');
+        };
+        verifyExempt();
+        capture('shield-exempt-viper');
+        for(const [index,id] of ['talon','wraith','harbinger'].entries()){
+          airRun(spawnCombatAircraft(id,battleProfile,W,'crimson-dominion'));
+          check(player.energyShield.step===index+2&&player.hp===startHP,id+' spends one charge with no armour damage');
+        }
+        const changed=['SHIELD 100%','SHIELD 83%','SHIELD 67%','SHIELD 50%','SHIELD 33%','SHIELD 17%'];
+        check(readHUD()===changed[4],'HUD follows fractional strength');
+        groundShot(mech,{splash:true});
+        settleEquipmentAttack();
+        check(readHUD()===changed[5]&&player.hp===startHP,'mech splash at low strength');
+        verifyExempt();
+        hazardVisualTick++;
+        groundShot(mech);
+        groundShot(mech);
+        settleEquipmentAttack();
+        settleEquipmentAttack();
+        check(!player.energyShield&&readHUD()==='SHIELD DEPLETED','final salvo spends last charge once');
+        check(shieldVisuals.get(player).ripples.length>0&&player.hp===startHP,'last impact remains visible during collapse');
+        capture('shield-collapse');
+        const expected=['Energy shield active.','Shield strength at eighty-three percent.',
+          'Shield strength at sixty-seven percent.','Shield strength at fifty percent.',
+          'Shield strength at thirty-three percent.','Shield strength at seventeen percent.','Shield offline.'];
+        check(JSON.stringify(lines)===JSON.stringify(expected),'every strength change announces exactly once');
+
+        for(const actor of [mech,...vehicles]){
+          player.hp=startHP;
+          groundShot(actor);
+          settleEquipmentAttack();
+          check(player.hp<startHP,combatUnitName(actor)+' damages armour after shield collapse');
+        }
+        for(const id of combatAircraftIds){
+          player.hp=startHP;
+          airRun(spawnCombatAircraft(id,battleProfile,W));
+          check(player.hp<startHP,id+' damages armour after shield collapse');
+        }
+        player.hp=startHP;
+        units=restored;
+        turn=0;
+        const candidate=equipmentRecovery({equipment:{shield:0,armour:3,systems:2,orbital:2}},()=>0);
+        deliverScavengerRecovery({pilot:0,route:[{cargo:{equipment:candidate,armour:0}}]});
+        check(candidate==='shield'&&equipmentQuantity(player,'shield')===1,'scavenger docking delivers shield equipment');
+        check(activateEquipment(player,'shield')&&readHUD()===changed[0],'recovered shield activates at full strength');
+        return shotFrames;
+      }finally{combatComputer.shield=announce;}
+    },operation);
+    for(const [name,frame] of Object.entries(frames))
+      fs.writeFileSync(path.join(output,name+'-'+operation+'-'+size.width+'.png'),Buffer.from(frame,'base64'));
+    console.log('Player shield checked in '+operation+' at '+size.width+'×'+size.height);
+  }
+}
+
 
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -2526,6 +2889,7 @@ async function exerciseFactionLiveries(page,size){
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
       const page=audioContext?await audioContext.newPage():await browser.newPage(options);
@@ -2540,6 +2904,10 @@ async function exerciseFactionLiveries(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'){
+        await exerciseShieldAttacks(page,size);
+        await page.close();continue;
+      }
       if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){
         await exerciseFactionLiveries(page,size);
         await page.close();break;

@@ -69,9 +69,11 @@ function paintFoundation(stage, bounds) {
     foundationCache = {layer, ctx:layer.getContext('2d'), stage:-1, dirty:true};
   }
   const {layer, ctx} = foundationCache;
-  if (foundationCache.dirty || foundationCache.stage !== stage) {
+  const faction=fortressFactionId();
+  if (foundationCache.dirty || foundationCache.stage !== stage || foundationCache.faction !== faction) {
     ctx.clearRect(0, 0, layer.width, layer.height);
-    ctx.drawImage(fortressArt.get(foundationStages[stage]), 0, 0, layer.width, layer.height);
+    withFactionLivery(faction,()=>paintFactionLayer(ctx,fortressArt.get(foundationStages[stage]),
+      'cloth',0,0,layer.width,layer.height),'foundation');
     ctx.globalCompositeOperation = 'source-atop';
     const decal = fortressArt.get('foundation-impact');
     for (const [x,y,size] of missionState.marks) {
@@ -84,6 +86,7 @@ function paintFoundation(stage, bounds) {
     ctx.globalCompositeOperation = 'source-over';
     foundationCache.dirty = false;
     foundationCache.stage = stage;
+    foundationCache.faction = faction;
   }
   g.drawImage(layer, bounds.x, bounds.y);
 }
@@ -743,7 +746,7 @@ function drawFortressWeapon(part, frame, pose) {
   g.save();
   g.translate(frame.x * 2 + frame.width,0);
   g.scale(-1,1);
-  paintFactionLayer(g,pedestal,'vehicle',frame.x,frame.y,frame.width,frame.height);
+  paintFactionLayer(g,pedestal,'structure',frame.x,frame.y,frame.width,frame.height);
   g.restore();
 
   g.save();
@@ -778,7 +781,7 @@ function drawFortress() {
     g.save();
     if (age < 21) g.translate(Math.sin(age*1.8)*5*(1-age/21),Math.cos(age*2)*2*(1-age/21));
     if (pose) {
-      withFactionLivery(units[1]?.factionId??'crimson-dominion',()=>drawFortressWeapon(part,frame,pose));
+      withFactionLivery(fortressFactionId(),()=>drawFortressWeapon(part,frame,pose),part.id);
       g.restore();
       continue;
     }
@@ -787,8 +790,13 @@ function drawFortress() {
       g.translate(2 * frame.x + frame.width, 0);
       g.scale(-1, 1);
     }
-    withFactionLivery(units[1]?.factionId??'crimson-dominion',()=>
-      paintFactionLayer(g,image,intact?'hull':'wreck',frame.x,frame.y,frame.width,frame.height));
+    withFactionLivery(fortressFactionId(),()=>{
+      paintFactionLayer(g,image,intact?'structure':'wreck',frame.x,frame.y,frame.width,frame.height);
+    },part.id);
+    if(part.id==='command')withFactionLivery(fortressFactionId(),()=>{
+      const cloth=factionPaintedSprite(g,image,'cloth',[0,0,image.naturalWidth,image.naturalHeight]);
+      if(cloth)g.drawImage(cloth,frame.x,frame.y,frame.width,frame.height);
+    },intact?'command':'command-wreck');
     g.restore();
     g.restore();
     if(!intact&&part.attack&&(!burst||age>=21)&&typeof drawWreckCombustion==='function')

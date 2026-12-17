@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8 / BUILD 0140**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8.1 / BUILD 0141**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -13,7 +13,8 @@ Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8 
 | 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
 | 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
 | 3 | v2.19.7.1 | Cinematic destruction and terrain contact; fortress aircraft withdrawal | Merged (PR #148) |
-| 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Implemented (PR #149) |
+| 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Merged (PR #149) |
+| 3 | v2.19.8.1 | Faction windows, painted insignias, fortress banners and shield rules | Implemented (PR #150) |
 | 3 | v2.19.9 | Vanguard-only rechargeable tactical hover | Planned; before v2.20.0 |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
@@ -50,7 +51,7 @@ The [approved Phase 3 concept archive](design/phase-3/README.md) explicitly anti
 
 Give the player-controlled XR-01 Vanguard a unique rechargeable, hover-only jump-jet ability in Campaign and Arcade.
 
-- Add a Vanguard-only **HOVER** control in the penultimate position in the weapon bar (second from the end). Use the shape and dimensions of the existing weapon cards with a yellow, Fire-button-inspired treatment. Flash/pulse when charged and usable; show a readable cooldown state without flashing while unavailable. Respect reduced motion and maintain Steam Deck readability. Other chassis retain their existing weapon bars.
+- Add a Vanguard-only **JUMP** control in the penultimate position in the weapon bar (second from the end). Use the shape and dimensions of the existing weapon cards with a yellow, Fire-button-inspired treatment. Flash/pulse when charged and usable; show a readable cooldown state without flashing while unavailable. Respect reduced motion and maintain Steam Deck readability. Other chassis retain their existing weapon bars.
 - Activation lifts the Vanguard vertically at its current battlefield position, with no horizontal relocation. It is a tactical action, not a weapon shot: it does not consume the player's attack or end the turn. Preserve the selected weapon and aiming settings; allow firing normally from the elevated position after activation.
 - Hover lasts one round, including the intervening enemy actions. Land safely at the same horizontal position before the next player turn; keep collision, aiming origin, hitboxes and shield coverage aligned with the actual airborne position. Use existing cinematic jump exhaust and landing systems where possible. No invulnerability while hovering.
 - Proposed recharge rule: start a fresh battle charged; activating on player turn T makes the ability unavailable on turns T+1 and T+2, then ready again on T+3. Measure cooldown in player turns, not wall-clock time or individual enemy actions. Prevent repeated activation in the same turn and persist hover/recharge state through manual checkpoints and reserve deployments without granting extra charges through saving/loading.

@@ -324,7 +324,7 @@ function drawGroundVehicle(ctx,unit) {
     if(id==='barrage')for(let i=0;i<2;i++){
       const pose=vehicleBarrelPose(unit,unit.angle,facing,i);
       ctx.save();ctx.translate(pose.x+(i?42:-42),pose.y+30);ctx.rotate(i?.74:.32);
-      draw(image('wreck-pod'+i),...data.barrel,'limb');ctx.restore();
+      draw(image('wreck-pod'+i),...data.barrel,'plate');ctx.restore();
     }
   }else{
     if(death){const age=death.age/60;ctx.rotate(Math.sin(age*36)*.025*Math.exp(-age));}
@@ -363,10 +363,10 @@ function drawGroundVehicle(ctx,unit) {
       ctx.rotate(pose.rotation*(1-detach)+detach*(pod?.32:-.10)+slump);
       const [bx,by,bw,bh]=data.barrel;
       const travel=id==='barrage'&&firingVisual?.member%2!==pod?0:recoil;
-      draw(image(id==='barrage'?'pod':'barrel'),bx-travel,by,bw,bh,id==='barrage'?'plate':undefined);
+      draw(image(id==='barrage'?'pod':'barrel'),bx-travel,by,bw,bh,id==='barrage'?'plate':'limb');
       ctx.restore();
 
-      if(id==='thunderbolt')draw(image('mount'),pose.x-147.4,pose.y-67,435.5,152.75);
+      if(id==='thunderbolt')draw(image('mount'),pose.x-147.4,pose.y-67,435.5,152.75,'limb');
     }
     if(data.turret)draw(image('turret'),...data.turret,'plate');
     if(id==='rampart')draw(image('mantlet'),data.pivot[0]-12.35,data.pivot[1]-18.2,31.2,36.4);
