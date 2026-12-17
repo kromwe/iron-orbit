@@ -340,9 +340,9 @@ function drawStalkerWreck(unit,facing) {
     const part=(key,x,y,w,h,px,py,drift,angle,role,options)=>wreckLayer(stalkerImages.get(key),
       (x-365)*scale,(y-483)*scale,w*scale,h*scale,px,py,drift,angle,role,options);
     const pieces=[
-      part('far-leg',324,291,311.36,454.72,.334,.578,20,1.56,'limb'),
+      part('far-leg',324,291,311.36,454.72,.334,.578,20,1.56,'limb',{knee:.48}),
       part('torso',370,177,311.36,454.72,.482,.328,-12,-1.1,'hull',{delay:5}),
-      part('near-leg',393,301,311.36,454.72,.556,.60,-26,-1.17,'limb',{delay:3})
+      part('near-leg',393,301,311.36,454.72,.556,.60,-26,-1.17,'limb',{delay:3,knee:.57})
     ];
     if(!stalkerArmLost(unit)){
       const pose=stalkerAimPose(unit.angle,facing);

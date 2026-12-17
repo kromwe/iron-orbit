@@ -200,7 +200,7 @@ function drawJuggernautCollapse(unit,spec,facing){
     const part=(name,key,x,y,px,py,k,drift,angle,role,delay=0,dimensions=key)=>{
       const [sx,sy,w,h]=key, [,,dw,dh]=dimensions;
       return wreckLayer(heavyImages.get(name),x*spec.scale,y*spec.scale,dw*k*spec.scale,dh*k*spec.scale,
-        px/dw,py/dh,drift,angle,role,{rect:[sx/2,sy/2,w/2,h/2],delay});
+        px/dw,py/dh,drift,angle,role,{rect:[sx/2,sy/2,w/2,h/2],delay,knee:role==='limb'&&y>=-260?.58:undefined});
     };
     const pieces=[
       part('juggernaut-parts',jigParts.leg2,104,-252,101,28,1,19,-1.08,'limb'),
@@ -223,7 +223,7 @@ function drawHellfireWreck(unit,spec,facing){
       const [px,py]=hellPivots[index];
       return wreckLayer(image,(px-318)*spec.scale,(py-850)*spec.scale,637*spec.scale,850*spec.scale,
         px/637,py/850,[-30,33,-28,28,-26,27,10][index],[-.63,.83,-1.22,1.20,-1.41,1.28,-1.1][index],
-        index===6?'hull':'limb',{rect:[index%4*319,Math.floor(index/4)*425,319,425],delay:index===6?10:index*2});
+        index===6?'hull':'limb',{rect:[index%4*319,Math.floor(index/4)*425,319,425],delay:index===6?10:index*2,knee:index===4||index===5?.56:undefined});
     });
   });
 }

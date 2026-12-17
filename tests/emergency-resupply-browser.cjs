@@ -2146,6 +2146,7 @@ async function exerciseDestructionContact(page){
       const x=640;
       for(const layout of layouts)for(const facing of [-1,1]){
         const player=index<6;
+        const faction=player?null:phase3Forces.factions[(layouts.indexOf(layout)*2+(facing>0?1:0))%4];
         const mover=id==='stalker'||id==='jackal';
         const vacuum=facing<0;
         reducedWindMotion={matches:layout==='wall'&&vacuum};
@@ -2163,7 +2164,7 @@ async function exerciseDestructionContact(page){
         });
         terrainRevision++;
         const target={t:player?index:seats[id],x,facing,angle:facing>0?30:150,power:40,
-          hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id})};
+          hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id,factionId:faction.id})};
         const shooter={t:5,x:195,facing:1,angle:36,power:65,ai:false,hp:330,max:330,credits:0,ammo:[999,2,2,2,1]};
         units=player?[target,shooter]:[shooter,target];
         turn=units.indexOf(shooter);
@@ -2194,7 +2195,7 @@ async function exerciseDestructionContact(page){
             storyboard.fillStyle='#101922';storyboard.fillRect(xx,yy,225,247);
             storyboard.drawImage(clip,xx,yy);
             storyboard.fillStyle='#c7f6ff';storyboard.font='11px monospace';
-            storyboard.fillText(id+' · '+variant,xx+5,yy+236);
+            storyboard.fillText(id+' · '+variant+(faction?' · '+faction.appearance.code:''),xx+5,yy+236);
             storyboard.fillText(label,xx+5,yy+246);
           }
           recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
@@ -2221,14 +2222,25 @@ async function exerciseDestructionContact(page){
           throw Error('Wrong fatal projectile or terrain result '+id+' '+layout+' '+facing);
         if(mover&&layout==='wall'&&wreckOrigins.get(target)?.y>baseBefore-35)
           throw Error('Jump-capable target was not killed while airborne: '+id);
-        render('Fatal impact');
+        const tactical=drawTacticalLabel;
+        let drawnDeadLabel=false;
+        drawTacticalLabel=(unit,...args)=>{drawnDeadLabel||=unit===target;return tactical(unit,...args);};
+        try{render('Fatal impact');}finally{drawTacticalLabel=tactical;}
+        if(drawnDeadLabel)throw Error('Destroyed unit retained its tactical armour panel');
+
         for(let tick=1;tick<=210;tick++){
           tickMechVisuals();tickJackalWrecks();
           effects=effects.filter(effect=>++effect.age<effect.life);
           particles=particles.filter(part=>part.life-->0);
           for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;}
           const label={22:'Mid-collapse',52:'Terrain impact',110:'Settled',165:'Persistent effects'}[tick];
-          if(label||tick%8===0)render(label);
+          if(tick===165){
+            const combustion=drawWreckCombustion;
+            let hullFires=0;
+            drawWreckCombustion=(...args)=>{hullFires++;return combustion(...args);};
+            try{render(label);}finally{drawWreckCombustion=combustion;}
+            if(!hullFires)throw Error('Settled wreck has no persistent damage effects');
+          }else if(label||tick%8===0)render(label);
           if(layout==='later'&&tick===120){
             const later=launch(shooter,40,75,1,1);
             Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
@@ -2285,7 +2297,7 @@ async function exerciseDestructionContact(page){
         }
         if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
           throw Error('Detached component records changed '+id);
-        result.push({layout,facing,vacuum,gravity:environmentDefinitions[biome].gravity,
+        result.push({layout,facing,faction:faction?.id??null,vacuum,gravity:environmentDefinitions[biome].gravity,
           reduced:reducedWindMotion.matches,checks:deathField,crater:Math.round((ground(x)-baseBefore)*10)/10});
         evidence.push({variant,board:board.toDataURL('image/jpeg',.83).split(',')[1],recorded});
       }

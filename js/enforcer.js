@@ -107,7 +107,7 @@ function drawEnforcerCollapse(unit,facing){
     const part=(key,x,y,px,py,scale,drift,angle,role,from=0,delay=0)=>{
       const {atlas,sourceRect:rect}=enforcerRig.sprites[key], w=rect[2],h=rect[3],k=scale*enforcerScale;
       return wreckLayer(enforcerLayers.get(atlas),x*enforcerScale,y*enforcerScale,
-        w*k,h*k,px/w,py/h,drift,angle,role,{rect,from,delay});
+        w*k,h*k,px/w,py/h,drift,angle,role,{rect,from,delay,knee:key==='near'||key==='far'?.55:undefined});
     };
     const elevation=(facing===1?unit.angle:180-unit.angle)*Math.PI/180;
     const pieces=[

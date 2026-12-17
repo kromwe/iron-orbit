@@ -46,5 +46,17 @@ assert.ok(mirror.angle<0);
 assert.equal(mirror.y,slope.y);
 ground=x=>x===500?433:412;terrainRevision++;
 assert.ok(wreckFooting(key,500,hull,80,30,.5,1,1).y>slope.y,'revisions invalidate cached support');
+
+const originalPixels=Uint8ClampedArray.from([24,171,255,255,255,170,48,255,80,82,81,255]);
+let baked;
+globalThis.document={createElement:()=>({
+  getContext:()=>({drawImage(){},getImageData(){return {data:originalPixels.slice()};},
+    putImageData(frame){baked=frame.data;}})
+})};
+const lit={width:3,height:1};
+const wreckTexture=darkenedWreckLayer({image:lit,rect:[0,0,3,1]});
+assert.ok(baked[2]<128&&baked[4]<128,'operational blue and amber lighting is extinguished');
+assert.deepEqual([...baked.slice(8)],[80,82,81,255],'neutral armour texture and alpha remain intact');
+assert.equal(darkenedWreckLayer({image:lit,rect:[0,0,3,1]}),wreckTexture,'reuse the baked damage texture');
 `,{assert});
 console.log('Wreck contact follows terrain, gravity, facing and reduced-motion without double-stepping.');

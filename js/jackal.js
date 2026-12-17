@@ -221,7 +221,7 @@ function drawJackalCollapse(unit,facing,pose){
       const leg=jackalLegPose(pose,index),[w,h]=jackalLayers[index?'far':'near'];
       const px=index?.33:.70,py=.09;
       pieces.push(part(index?'far':'nearDamage',leg.x+w*px,leg.y+h*py*leg.scale,
-        px,py,index?23:-29,index?.99:-1.34,'limb',{from:leg.rotation,delay:index*3},leg.scale));
+        px,py,index?23:-29,index?.99:-1.34,'limb',{from:leg.rotation,delay:index*3,knee:index?.49:.54},leg.scale));
     }
     pieces.splice(1,0,part('bodyDamage3',428,252+pose.bend,428/790,252/465,15,.94,'hull',{delay:8}));
     for(const [index,{x,y}] of jackalAnchors.entries())if(!unit.jackalArms?.[index]){
