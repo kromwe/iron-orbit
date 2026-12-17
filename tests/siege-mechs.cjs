@@ -23,6 +23,7 @@ vm.runInNewContext(['config','siege-mechs','heavy-mechs'].map(name=>read('js/'+n
   const ground=()=>400;
   const aimFacing=(unit,angle)=>angle<90?1:-1;
   const mechVisualTick=1;
+  const applyMechHitPoints=(unit,damage)=>{unit.hp-=damage;};
   const e={enemyUnitId:'executor',ai:true,t:0,max:180,hp:180,x:550,angle:135};
   const l={enemyUnitId:'leviathan',ai:true,t:2,max:200,hp:200,x:550,angle:135};
   siegeRigs.set('executor',createExecutorRig(executor,{},siegeSpecs.executor.scale));
@@ -58,6 +59,36 @@ vm.runInNewContext(['config','siege-mechs','heavy-mechs'].map(name=>read('js/'+n
   e.hp=125;
   damageHeavyMounts(e,180,505,320,true);
   assert.equal(heavySalvo(e,0).length,0);
+  const drawOrder=[];
+  const gradient={addColorStop(){}};
+  const context=new Proxy({createRadialGradient:()=>gradient,drawImage:name=>drawOrder.push(name)},
+    {get:(target,key)=>target[key]??(()=>{})});
+  const imgs=Object.fromEntries(Object.keys(executor.parts).map(name=>[name+'-0',name]));
+  const rig=createExecutorRig(executor,imgs,siegeSpecs.executor.scale);
+  for(const face of [-1,1]){
+    drawOrder.length=0;
+    const frame={face,x:550,damage:0,blend:0,phase:0,lost:new Set(),aim:0,shot:-100,t:0,wreckAt:null};
+    rig.draw(context,400,ground,frame);
+    assert.deepEqual(drawOrder,face<0?
+      ['gunUpper','footL','shinL','thighL','freeUpper','core','head','footR','shinR','thighR','freeFore','cannon']:
+      ['freeUpper','freeFore','footR','shinR','thighR','gunUpper','core','head','footL','shinL','thighL','cannon']);
+    const feet=rig.fragments(400,ground,frame).filter(piece=>piece.name.startsWith('foot'));
+    const expected=(face<0?[-42,74]:[-74,42]).map(offset=>550+offset*siegeSpecs.executor.scale/.36);
+    for(const [index,piece] of feet.entries())assert.ok(Math.abs(piece.x-expected[index])<.01);
+    const uneven=x=>400+.09*(x-550);
+    for(const piece of rig.fragments(400,ground,frame)){
+      const pose=siegeFragmentPose(rig,siegeSpecs.executor,piece,1,uneven);
+      const clearance=Math.min(...siegeFragmentFootprint(rig,piece,pose.angle).map(([dx,dy])=>
+        uneven(pose.x+dx*siegeSpecs.executor.scale)-pose.y-dy*siegeSpecs.executor.scale));
+      assert.ok(Math.abs(clearance)<1e-8,'rotated rigid component is supported by terrain');
+    }
+  }
+  for(const unit of [e,l]){
+    unit.hp=28;
+    damageHeavyMounts(unit,60,unit.x+18,ground(unit.x)-24,true);
+    assert.equal(unit.hp,0,'support-leg loss destroys the chassis');
+  }
+
 `,{assert,executor:JSON.parse(read('assets/images/executor-v6/rig.json')),
   leviathan:JSON.parse(read('assets/images/leviathan-v4/rig.json'))});
 console.log('108 unique WebP assets, live muzzle geometry, individual weapons and checkpoint masks verified.');

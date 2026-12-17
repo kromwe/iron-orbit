@@ -837,6 +837,7 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
   if (unit.vehicleId || unit.hp <= 0 || unit.hp >= previousHP) return;
   if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
   if(typeof heavyMech==='function'&&heavyMech(unit))damageHeavyMounts(unit,previousHP,x,y,direct);
+  if(unit.hp<=0)return;
   for (const [index, threshold] of systemThresholds.entries()) {
     const bit = 1 << index;
     if (unit.hp / unit.max > threshold || previousHP / unit.max <= threshold ||

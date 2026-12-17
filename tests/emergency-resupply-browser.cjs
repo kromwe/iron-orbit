@@ -1806,11 +1806,16 @@ async function exerciseOfflineVoice(page, size) {
             const [player,enemy]=units;
             player.ammo[1]=0;
             salvageRandom=()=>.05;
-            applyMechHitPoints(enemy,enemy.hp);
+            const previous=enemy.hp;
+            enemy.hp=Math.ceil(enemy.max*.48);
+            damageHeavyMounts(enemy,previous,enemy.x+12,ground(enemy.x)-22,true);
+            if(enemy.hp!==0)return false;
             resolveBattleSalvage(player);
             return scavengerQueue.some(expedition=>expedition.route.some(stop=>stop.wreck===1));
           }),id+' grounded wreck queues Scavenger recovery');
-          await page.waitForTimeout(900);
+          await page.waitForTimeout(300);
+          await capture('collapse');
+          await page.waitForTimeout(1050);
           await capture('wreck');
           console.log(id+' verified at '+size.width+'×'+size.height);
           await page.evaluate(()=>leaveMatch());
