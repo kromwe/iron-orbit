@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.6.1 / BUILD 0136**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.6.2 / BUILD 0137**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -10,7 +10,7 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 | 3 | v2.19.5.1 | Kristin recordings, six-stage shield, jump exhaust and vehicle wreck effects | Merged |
 | 3 | v2.19.6 | Founding factions, rival formations, threat-based AI and freeze correction | Merged |
 | 3 | v2.19.6.1 | Chrome soundtrack recovery | Merged |
-| 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | In review (PR #144; not merged as of this snapshot) |
+| 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
 | 3 | v2.19.7 | Combat balancing and regression testing | Planned |
 | 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Proposed target; planned before the galactic campaign |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
@@ -30,7 +30,7 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 ## Phase 3 — Combat stabilization
 
 - v2.19.5–v2.19.6.1 have shipped: component failures, exactly one-round disruption with recovery announcements, terrain-aware long jumps and one-round hover, shield improvements, reserve deployment, rival-faction combat, threat-based targeting, initial power at 20%, local gravity readout and Chrome soundtrack recovery.
-- v2.19.6.2 (PR #144) is in review, not yet considered released: combined hostile count/faction briefing, cyan empty/red hostile-only/yellow friendly-risk orbital reticle, grounded Scorpion wreck and cinematic component damage effects. Keep original mech map symbols.
+- v2.19.6.2 (PR #144) has merged: combined hostile count/faction briefing, cyan empty/red hostile-only/yellow friendly-risk orbital reticle, grounded Scorpion wreck and cinematic component damage effects. Keep original mech map symbols.
 - v2.19.7: balance existing units, weapons, shields, aircraft and rival encounters using repeatable seeds; exercise complete Campaign and Arcade battles, terrain, hazards, orbital coverage, reserves, checkpoints, audio/visual feedback and controller navigation. Address stalls rather than hiding them with a turn-skipping timeout. Run the configured full regression suite and browser validation; record outstanding physical-device checks.
 
 ## Phase 3 — Scalable faction identity and liveries (proposed v2.19.8)
