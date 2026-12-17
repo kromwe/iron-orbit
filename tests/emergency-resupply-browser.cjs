@@ -1733,12 +1733,23 @@ async function exerciseOfflineVoice(page, size) {
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_SIEGE_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
+        const images=[];
         for(const id of ['executor','leviathan']){
           await page.locator('#newSetup').click();
           await page.locator('[data-command-mode="'+id+'-test"]').click();
           await page.locator('#new').click();
           await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
-          const capture=stage=>page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+          const capture=async stage=>{
+            await page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+            if(size.width!==1280||!['intact','damaged','wreck'].includes(stage))return;
+            images.push(await page.evaluate(()=>{
+              const unit=units[1], tile=document.createElement('canvas');
+              tile.width=200;tile.height=165;
+              const x=Math.min(W-240,Math.max(0,unit.x-120)),y=ground(unit.x)-160;
+              tile.getContext('2d').drawImage(C,x,y,240,198,0,0,200,165);
+              return tile.toDataURL('image/jpeg',.8);
+            }));
+          };
           await capture('intact');
           await page.evaluate(()=>{units[0].power=55;fire(0);});
           await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:30000});
@@ -1794,7 +1805,25 @@ async function exerciseOfflineVoice(page, size) {
           }),id+' grounded wreck queues Scavenger recovery');
           await page.waitForTimeout(900);
           await capture('wreck');
+          console.log(id+' verified at '+size.width+'×'+size.height);
           await page.evaluate(()=>leaveMatch());
+        }
+        if(size.width===1280&&process.env.CI==='true'){
+          // A small evidence preview can be reviewed from the CI log when
+          // the artifact ZIP is inaccessible to the local runner.
+          const preview=await browser.newPage();
+          const sheet=await preview.evaluate(async files=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=600;canvas.height=330;
+            const context=canvas.getContext('2d');
+            for(const [index,src] of files.entries()){
+              const image=new Image();image.src=src;await image.decode();
+              context.drawImage(image,index%3*200,Math.floor(index/3)*165,200,165);
+            }
+            return canvas.toDataURL('image/jpeg',.68).split(',')[1];
+          },images);
+          for(let offset=0;offset<sheet.length;offset+=4000)console.log('SIEGE PREVIEW '+sheet.slice(offset,offset+4000));
+          await preview.close();
         }
         await page.close();
         continue;
@@ -2108,6 +2137,6 @@ async function exerciseOfflineVoice(page, size) {
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_SIEGE_ONLY!=='1' && process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
