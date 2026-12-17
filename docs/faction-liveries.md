@@ -11,6 +11,6 @@ Livery generation is lazy. It retains the full-resolution source artwork, create
 
 ## Rendering cost
 
-In isolated Linux Chromium at 1280×800, 400 warmed draws of the same Scorpion averaged approximately 0.11 ms per draw on the original-art path and 0.25 ms with livery. This compares renderer submission time on the same fixture. It does not measure complete game frames or physical Steam Deck and iPad performance. After rendering all four factions across the production fixtures, the cache held 91 entries and approximately 11.85 MiB of overlay and badge pixels. Original sprite buffers and browser allocation overhead are outside that budget.
+In isolated Linux Chromium at 1280×800, 400 warmed draws of the same Scorpion averaged approximately 0.12 ms per draw on the original-art path and 0.29 ms with livery. This compares renderer submission time on the same fixture. It does not measure complete game frames or physical Steam Deck and iPad performance. After rendering all four factions across the production fixtures, the cache held 90 entries and approximately 11.90 MiB of overlay and badge pixels. Original sprite buffers and browser allocation overhead are outside that budget.
 
 Run the Playwright harness with `IRON_ORBIT_LIVERY_ONLY=1`. It captures actual game art in faction contact sheets and a shared battlefield, and logs the warmed-render timings and cache statistics.

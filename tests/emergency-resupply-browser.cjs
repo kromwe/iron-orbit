@@ -2351,8 +2351,11 @@ async function exerciseFactionLiveries(page,size){
         }
         if(group==='vehicles'){
           const spec=groundVehicles[id];
-          const parts=[spec.base,'barrel',...(spec.turret?['turret']:[])].filter(part=>id!=='barrage'||part!=='barrel');
-          await Promise.all(parts.map(part=>loadGroundImage(id,part).decode()));
+          const parts=[spec.base,...spec.extra,...spec.wheels.map((_,index)=>'wheel'+index)];
+          if(id!=='barrage')parts.push('wreck');
+          const images=parts.map(part=>loadGroundImage(id,part));
+          if(spec.legs)images.push(loadGroundImage('shared','leg'));
+          await Promise.all(images.map(image=>image.decode()));
         }
         const fortress=group==='fortress', tileW=fortress?750:178,tileH=fortress?170:150;
         const columns=fortress?3:6;
@@ -3251,6 +3254,7 @@ async function exerciseFactionLiveries(page,size){
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_SIEGE_ONLY!=='1' && process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_LIVERY_ONLY==='1')console.log('Faction contact sheets and renderer benchmark passed at 1280×800.');
+    else if(process.env.IRON_ORBIT_SIEGE_ONLY!=='1' && process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
