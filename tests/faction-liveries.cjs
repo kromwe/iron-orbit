@@ -37,6 +37,14 @@ vm.runInContext(`
   }
   assert.equal(factionHudStyle('unknown-faction'),null);
 
+  const banner=new Uint8ClampedArray(100*100*4);
+  for(let p=0;p<banner.length;p+=4)banner.set([143,37,43,255],p);
+  banner.set([224,183,172,255],(44*100+50)*4);
+  const restored=replacePrintedPigment(banner,100,100,50,44,'foundation');
+  assert.ok(originalRedPaint(...restored.slice(0,3)));
+  assert.equal(restored[3],.97,'even warm antialias pixels are reconstructed as the original fabric dye');
+  assert.equal(onBannerFabric('foundation',.50,.44),true);
+  assert.equal(onBannerFabric('foundation',.41,.44),false,'adjacent stone is excluded from banner dye');
   let draws=0, reflections=0, paths=0;
   const target={
     drawImage(){draws++},getTransform(){return {a:-1,d:1,b:0,c:0}},

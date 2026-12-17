@@ -133,8 +133,8 @@ const factionPaintSites=Object.freeze({
 });
 
 const fortressFabric=Object.freeze({
-  command:[[.446,.397],[.568,.397],[.564,.810],[.511,.846],[.449,.814]],
-  foundation:[[.456,.208],[.545,.211],[.543,.668],[.500,.802],[.455,.662]]
+  command:[[.442,.392],[.574,.392],[.570,.816],[.511,.849],[.446,.820]],
+  foundation:[[.453,.203],[.548,.208],[.547,.671],[.500,.806],[.452,.666]]
 });
 
 function onBannerFabric(profile,u,v){
@@ -191,7 +191,8 @@ function tracePaintedInsignias(ctx,faction,sites,w,h,reflected){
 function replacePrintedPigment(original,w,h,col,row,fabric){
   const p=(row*w+col)*4;
   const r=original[p],g=original[p+1],b=original[p+2],L=.213*r+.715*g+.072*b;
-  if(originalRedPaint(r,g,b)||L<64)return [r,g,b,0];
+  const fabricDye=(red,green,blue)=>originalRedPaint(red,green,blue)&&(!fabric||green<red*.59);
+  if(fabricDye(r,g,b)||L<(fabric?48:64))return [r,g,b,0];
   // Only sample the neighbouring red paint on the registered panel. Bright
   // scratches elsewhere, serial lettering and bare metal lie outside it.
   for(const distance of (fabric?[.025,.050,.082,.12,.16,.22]:[.025,.050,.082])){
@@ -200,7 +201,7 @@ function replacePrintedPigment(original,w,h,col,row,fabric){
       const x=col+ox,y=row+oy;
       if(x<0||x>=w||y<0||y>=h||fabric&&!onBannerFabric(fabric,(x+.5)/w,(y+.5)/h))continue;
       const q=(y*w+x)*4;
-      if(original[q+3]>210&&originalRedPaint(original[q],original[q+1],original[q+2])){
+      if(original[q+3]>210&&fabricDye(original[q],original[q+1],original[q+2])){
         const grain=(original[p+1]%11)-5;
         return [original[q]+grain,original[q+1]+grain,original[q+2]+grain,.97];
       }
@@ -246,7 +247,10 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
     const alpha=rgba[p+3]/255;
     if(!alpha)continue;
     const fabric=cloth&&onBannerFabric(profile,u,v);
-    const originalMark=(!cloth||fabric)&&repairs.some(([cx,cy,,,,rx,ry])=>((u-cx)/rx)**2+((v-cy)/ry)**2<1);
+    const originalMark=(!cloth||fabric)&&repairs.some(([cx,cy,,,,rx,ry])=>{
+      const dx=Math.abs(u-cx)/rx,dy=Math.abs(v-cy)/ry;
+      return cloth?Math.max(dx,dy)<1:dx*dx+dy*dy<1;
+    });
     const [r,g,b,repair]=originalMark?replacePrintedPigment(original,w,h,col,row,fabric?profile:null):
       [rgba[p],rgba[p+1],rgba[p+2],0];
     const L=.213*r+.715*g+.072*b;
