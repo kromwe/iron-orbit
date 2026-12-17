@@ -135,7 +135,13 @@ function ground(x) {
 }
 
 function aimRange(u) {
-  if (u.vehicleId) return units[0].x < u.x ? [90,180] : [0,90];
+  if(u.vehicleId&&!u.factionId)return units[0].x<u.x?[90,180]:[0,90];
+  if(u.vehicleId&&u.factionId){
+    const hostile=units.filter(target=>target.hp>0&&typeof combatHostile==='function'&&combatHostile(u,target));
+    if(hostile.length&&hostile.every(target=>target.x<u.x))return [90,180];
+    if(hostile.length&&hostile.every(target=>target.x>u.x))return [0,90];
+    return [0,180];
+  }
   let left = false, right = false;
   for (const opponent of units) {
     if (opponent.hp <= 0) continue;
@@ -441,6 +447,7 @@ function impact(shot, directHit = null, structure = null) {
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
+    if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,actual,priorHP);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0)
       applyElectronicInterference(unit);
@@ -772,6 +779,7 @@ function tickOrbital() {
       }
       const priorHP = unit.hp;
       applyMechHitPoints(unit, damage);
+      if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,damage,priorHP);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;

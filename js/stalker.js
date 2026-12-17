@@ -96,7 +96,9 @@ function stalkerCollisionBody(unit) {
 
 function stalkerDestination(unit, distance, width=stalkerWidth) {
   const clearance=collisionBodies().filter(body=>body.unit!==unit);
-  const direction=Math.sign(units[0].x-unit.x)||1;
+  const target=unit.tacticalTarget&&typeof tacticalUnitKey==='function'?
+    units.find(enemy=>enemy.hp>0&&combatHostile(unit,enemy)&&tacticalUnitKey(enemy)===unit.tacticalTarget):null;
+  const direction=Math.sign((target??units[0]).x-unit.x)||1;
   for(const side of [direction,-direction]){
     const end=unit.x+side*distance;
     if(end<width||end>W-width)continue;

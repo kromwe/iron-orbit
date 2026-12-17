@@ -1,0 +1,78 @@
+name: Kristin production and playback
+on:
+  push:
+    branches: [codex/v2.19.6-faction-formations]
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check whether the recordings are bundled
+        id: atlas
+        run: node -e "const m=require('./assets/audio/kristin/manifest.json');console.log('needed='+!m.clips['multiple hostile factions detected'])" >> "$GITHUB_OUTPUT"
+      - name: Generate the five faction briefing recordings
+        if: steps.atlas.outputs.needed == 'true'
+        run: |
+          sudo apt-get update -qy
+          sudo apt-get install -qy ffmpeg
+          python -m pip install 'piper-tts==1.3.0'
+          curl -fL --retry 2 https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/en_US-kristin-medium.onnx -o en_US-kristin-medium.onnx
+          cp assets/audio/kristin/model-config.json en_US-kristin-medium.onnx.json
+          python tools/generate-kristin.py
+          node tools/dev.cjs hashes --write
+          node tools/dev.cjs integrity
+      - name: Commit the generated atlas and release digests
+        if: steps.atlas.outputs.needed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/audio/kristin/announcements.wav assets/audio/kristin/manifest.json index.html sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'Bundle the five Kristin faction briefing recordings'
+            git push origin "HEAD:$GITHUB_REF"
+          fi
+      - name: Audio and electronic warfare regressions
+        run: |
+          node tools/dev.cjs integrity
+          node tests/combat-computer.cjs
+          node tests/tactical-equipment.cjs
+          node tests/faction-tactics.cjs
+          node tests/battlefield-salvage.cjs
+          node tests/command-interface.cjs
+          node --check js/combat.js
+          node --check js/voice-clips.js
+      - name: Isolated Chromium offline playback
+        env:
+          IRON_ORBIT_KRISTIN_ONLY: '1'
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
+        run: |
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          node tests/emergency-resupply-browser.cjs
+      - name: Live rival-faction battles in isolated Chromium
+        if: success() || failure()
+        env:
+          IRON_ORBIT_FACTIONS_ONLY: '1'
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: faction-gameplay-evidence
+          path: ${{ runner.temp }}/iron-orbit-evidence/
+      - name: Full configured regression suite
+        if: always()
+        run: node tools/dev.cjs test all

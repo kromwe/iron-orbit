@@ -1741,7 +1741,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -1757,6 +1757,39 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_FACTIONS_ONLY==='1'){
+        await page.evaluate(()=>{
+          $('mode').value='campaign';startCampaign();
+          round=3;$('map').value='Highlands';
+          const random=Math.random;Math.random=()=>.06;
+          try{deploy(true,'campaign');}finally{Math.random=random;}
+        });
+        await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending());
+        const state=await page.evaluate(()=>{
+          const ids=battleFactionIds(units);
+          const [attacker,target]=units.slice(1,3);
+          const enemies=units.length;
+          if(!saveCheckpoint()||!restore())return {saved:false};
+          terrain.fill(410);terrainRevision++;
+          units[0].x=80;
+          units[1].x=470;units[2].x=690;
+          for(const [index,unit] of units.slice(3).entries())unit.x=890+index*75;
+          turn=1;cancelAI();
+          const rival=units[2];
+          recordHostileThreat(units[1],rival,Math.ceil(units[1].max*.52),units[1].max);
+          takeAITurn(units[1],false,true);
+          return {saved:true,ids,restored:battleFactionIds(units),heads:units.length===enemies,
+            rivals:combatHostile(attacker,target),aimed:aiLastAim.get(units[1])?.target===rival,
+            rivalHealth:rival.hp,position:rival.x};
+        });
+        assert.ok(state.saved&&state.heads&&state.rivals&&state.aimed);
+        assert.equal(state.ids.length,2);
+        assert.deepEqual(state.restored,state.ids);
+        await page.waitForFunction(()=>!shots.length||units[2].hp<units[2].max,null,{timeout:20000});
+        assert.ok(await page.evaluate(state=>units[2].hp<state.rivalHealth,state),'live hostile-versus-hostile impact');
+        await page.screenshot({path:path.join(output,'rival-factions-'+size.width+'.png')});
+        await page.close();continue;
+      }
       if(process.env.IRON_ORBIT_VFX_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
         const capture=async (label,spec)=> {
@@ -1851,8 +1884,8 @@ async function exerciseOfflineVoice(page, size) {
             const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
             const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
             const pcm=atlas.getChannelData(0);
-            const phrases=[...Object.values(electronicInterference).flat(),'Jump jets offline.','Mobility compromised.',
-              ...['eighty-three','sixty-seven','thirty-three','seventeen'].map(value=>'Shield strength at '+value+' percent.')];
+            const phrases=['Crimson Dominion forces detected.','Obsidian Syndicate forces detected.',
+              'Iron Marauder forces detected.','Helix Coalition forces detected.','Multiple hostile factions detected.'];
             const original=audio.createBufferSource;
             let check;
             audio.createBufferSource=function(){
@@ -1894,7 +1927,7 @@ async function exerciseOfflineVoice(page, size) {
               return phrases;
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,14);
+          assert.equal(played.length,5);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();

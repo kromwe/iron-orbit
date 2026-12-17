@@ -153,7 +153,7 @@ for(const [roll,rounds] of [[0,3],[.5,4],[.999,5]]){
 battleProfile='development';
 assert.ok(aircraftSupport.active);
 assert.equal(aircraftTeamHostile(aircraftSupport.active,{ai:true,factionId:'crimson-dominion'}),false);
-assert.equal(aircraftTeamHostile(aircraftSupport.active,{ai:true,factionId:'iron-marauders'}),false);
+assert.equal(aircraftTeamHostile(aircraftSupport.active,{ai:true,factionId:'iron-marauders'}),true);
 assert.equal(validAircraftSupport(undefined,biome,battleProfile,combatRound),true);
 // Real launch and swept-hit logic can reach both cruising planes even in high gravity.
 terrain=Array(W).fill(408);wind=-.018;gravity=biomeGravity('Volcanic');

@@ -216,6 +216,11 @@ const combatComputer=(()=>{
     const hostileReport=isEmergencyResupplyBattle()?'': ' '+combatVoiceQuantity(units.slice(1).filter(unit=>unit.hp>0).length,'hostile unit detected','hostile units detected');
     announce('deployment','Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
       (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+hostileReport);
+    if(typeof battleFactionIds==='function'){
+      const factions=battleFactionIds(units);
+      if(factions.length)announce('deployment-factions',factions.length>1?'Multiple hostile factions detected.':
+        (factions[0]==='iron-marauders'?'Iron Marauder':phase3Forces.faction(factions[0]).name)+' forces detected.');
+    }
   }
 
   function hit(unit,previous) {

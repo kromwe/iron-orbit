@@ -15,7 +15,7 @@ Approved reference baseline, transcribed from user-provided printed page (2026-1
 | 3 | v2.17 | Jump jets, tactical repositioning and hovering. |
 | 3 | v2.18 | Dedicated anti-air mechanics and expanded aircraft encounters. |
 | 3 | v2.18.1 | Advanced component damage and electronic warfare. |
-| 3 | v2.18.2 | Faction warfare, mixed formations and improved tactical AI. |
+| 3 | v2.19.6 | Founding faction formations, rival encounters and threat-based tactical AI. |
 | 4 | v2.19 | Galactic map, star systems, territories, faction control and mission progression. |
 | 4 | v2.20 | Expanded storyline, planets, biomes, bosses, fortresses and original biome music. |
 | 4 | v2.21 | Arcade variety, randomized encounters, escalating difficulty and replayability. |

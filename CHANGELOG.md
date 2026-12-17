@@ -1,3 +1,7 @@
+## v2.19.6 · BUILD 0135
+
+- Added four enemy doctrines, rival formations, threat-based targeting and five Kristin faction briefings.
+
 ## v2.19.5.1 · BUILD 0134
 
 - Added ten Kristin electronic warfare and mobility recordings and four shield-strength callouts. The six shield stages now decrease in exact sixths, and the HUD shows the current absorption percentage.

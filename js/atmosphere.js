@@ -189,7 +189,9 @@ function showWindWarning() {
 
   const environment = environmentDefinitions[biome];
   $('planetBriefingValue').textContent = environment.sector;
-  $('planetBriefingClass').textContent = environment.classification ?? biome;
+  const factions=typeof battleFactionIds==='function'?battleFactionIds(units):[];
+  $('planetBriefingClass').textContent = factions.length ? factions.map(id=>
+    factionMark(id)+' '+phase3Forces.faction(id).name).join(' · ') : environment.classification ?? biome;
   $('planetBriefingGraphic').dataset.biome = biome;
   $('windWarningTitle').textContent = 'INITIAL ATMOSPHERIC CONDITIONS';
   $('gravityBriefing').hidden = false;
