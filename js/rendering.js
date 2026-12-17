@@ -840,10 +840,11 @@ function prepareTacticalLabels(visibleUnits) {
     if (unit.hp <= 0) continue;
     const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
     const scale=vehicle?.scale??mechScale(unit);
+    const siege=typeof siegeMech==='function'&&siegeMech(unit);
     const jackal=typeof isJackal==='function'&&isJackal(unit);
     const stalker=typeof isStalker==='function'&&isStalker(unit);
-    const width=(vehicle?.width??(stalker?stalkerWidth:jackal?jackalWidth:mechSpriteWidths[unit.t]))*scale;
-    const height=(vehicle?.height??(stalker?stalkerHeight:jackal?jackalHeight:mechSpriteHeight))*scale;
+    const width=siege?siege.width:(vehicle?.width??(stalker?stalkerWidth:jackal?jackalWidth:mechSpriteWidths[unit.t]))*scale;
+    const height=siege?siege.height:(vehicle?.height??(stalker?stalkerHeight:jackal?jackalHeight:mechSpriteHeight))*scale;
     tacticalMechBounds.push({x:unit.x-width/2,y:mechBaseY(unit)-height,width,height});
   }
 }
@@ -983,7 +984,10 @@ function healthHUD(unit, index) {
   if (unit.hp <= 0) return;
   const chassis = (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0]).split(' ').slice(1).join(' ').toUpperCase();
   const identity = unit.ai ? 'HOSTILE' : mode === 'local' ? 'PLAYER '+(index+1) : 'PLAYER';
-  drawTacticalLabel(unit,unit.x,mechBaseY(unit)-(typeof groundVehicle==='function'&&groundVehicle(unit)?groundVehicle(unit).height*groundVehicle(unit).scale+10:(mechSpriteHeight+10)*mechScale(unit)),
+  const siege=typeof siegeMech==='function'&&siegeMech(unit);
+  const vehicle=typeof groundVehicle==='function'&&groundVehicle(unit);
+  const offset=siege?siege.height+10:vehicle?vehicle.height*vehicle.scale+10:(mechSpriteHeight+10)*mechScale(unit);
+  drawTacticalLabel(unit,unit.x,mechBaseY(unit)-offset,
     chassis,unit.hp,unit.max,index===turn,false,!!unit.failedSystems?.length,identity);
 }
 function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff', level = null, severity = '') {

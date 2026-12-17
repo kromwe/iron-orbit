@@ -1745,12 +1745,19 @@ async function exerciseOfflineVoice(page, size) {
             images.push(await page.evaluate(()=>{
               const unit=units[1], tile=document.createElement('canvas');
               tile.width=200;tile.height=165;
-              const x=Math.min(W-240,Math.max(0,unit.x-120)),y=ground(unit.x)-160;
-              tile.getContext('2d').drawImage(C,x,y,240,198,0,0,200,165);
+              const x=Math.min(W-240,Math.max(0,unit.x-120)),y=Math.max(0,ground(unit.x)-176);
+              const sx=C.width/W,sy=C.height/H;
+              tile.getContext('2d').drawImage(C,x*sx,y*sy,240*sx,198*sy,0,0,200,165);
               return tile.toDataURL('image/jpeg',.8);
             }));
           };
           await capture('intact');
+          assert.ok(await page.evaluate(()=>{
+            const unit=units[1], spec=siegeMech(unit);
+            const label=tacticalLabelBounds.find(box=>box.owner===unit);
+            return label&&(label.y+label.height<=ground(unit.x)-spec.height||
+              label.x+label.width<unit.x-spec.width/2||label.x>unit.x+spec.width/2);
+          }),id+' health label clears the mech silhouette');
           await page.evaluate(()=>{units[0].power=55;fire(0);});
           await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:30000});
           assert.ok(await page.evaluate(()=>units[1].hasFired),id+' completed a live enemy turn');
