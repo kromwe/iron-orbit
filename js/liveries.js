@@ -132,6 +132,22 @@ const factionPaintSites=Object.freeze({
   artillery:{upper:[[.354,.310,.10,.13,-.18]]},
 });
 
+const fortressFabric=Object.freeze({
+  command:[[.446,.397],[.568,.397],[.564,.810],[.511,.846],[.449,.814]],
+  foundation:[[.456,.208],[.545,.211],[.543,.668],[.500,.802],[.455,.662]]
+});
+
+function onBannerFabric(profile,u,v){
+  const contour=fortressFabric[profile];
+  if(!contour)return false;
+  let inside=false;
+  for(const [i,[x,y]] of contour.entries()){
+    const [px,py]=contour[(i+contour.length-1)%contour.length];
+    if((v<y)!==(v<py)&&u<x+(v-y)*(px-x)/(py-y))inside=!inside;
+  }
+  return inside;
+}
+
 const factionInsigniaPaths=new Map();
 function drawFactionInsignia(ctx,faction,colour){
   const id=faction.insignia?.simplified;
@@ -172,17 +188,17 @@ function tracePaintedInsignias(ctx,faction,sites,w,h,reflected){
   }
 }
 
-function replacePrintedPigment(original,w,h,col,row,active){
+function replacePrintedPigment(original,w,h,col,row,fabric){
   const p=(row*w+col)*4;
   const r=original[p],g=original[p+1],b=original[p+2],L=.213*r+.715*g+.072*b;
-  if(!active||originalRedPaint(r,g,b)||L<64)return [r,g,b,0];
+  if(originalRedPaint(r,g,b)||L<64)return [r,g,b,0];
   // Only sample the neighbouring red paint on the registered panel. Bright
   // scratches elsewhere, serial lettering and bare metal lie outside it.
-  for(const distance of [.025,.050,.082]){
+  for(const distance of (fabric?[.025,.050,.082,.12,.16,.22]:[.025,.050,.082])){
     const dx=Math.max(1,Math.round(w*distance)),dy=Math.max(1,Math.round(h*distance));
     for(const [ox,oy] of [[-dx,0],[dx,0],[0,dy],[0,-dy],[-dx,dy],[dx,dy]]){
       const x=col+ox,y=row+oy;
-      if(x<0||x>=w||y<0||y>=h)continue;
+      if(x<0||x>=w||y<0||y>=h||fabric&&!onBannerFabric(fabric,(x+.5)/w,(y+.5)/h))continue;
       const q=(y*w+x)*4;
       if(original[q+3]>210&&originalRedPaint(original[q],original[q+1],original[q+2])){
         const grain=(original[p+1]%11)-5;
@@ -229,8 +245,9 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
     const p=(row*w+col)*4,u=(col+.5)/w,v=(row+.5)/h;
     const alpha=rgba[p+3]/255;
     if(!alpha)continue;
-    const originalMark=repairs.some(([cx,cy,,,,rx,ry])=>((u-cx)/rx)**2+((v-cy)/ry)**2<1);
-    const [r,g,b,repair]=originalMark?replacePrintedPigment(original,w,h,col,row,true):
+    const fabric=cloth&&onBannerFabric(profile,u,v);
+    const originalMark=(!cloth||fabric)&&repairs.some(([cx,cy,,,,rx,ry])=>((u-cx)/rx)**2+((v-cy)/ry)**2<1);
+    const [r,g,b,repair]=originalMark?replacePrintedPigment(original,w,h,col,row,fabric?profile:null):
       [rgba[p],rgba[p+1],rgba[p+2],0];
     const L=.213*r+.715*g+.072*b;
     let coverage=0;
@@ -242,10 +259,10 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
     const chroma=Math.max(r,g,b)-Math.min(r,g,b);
     const light=Math.max(0,Math.min(1,(L-27)/36,(244-L)/43));
     const lamp=Math.max(0,Math.min(1,(138-chroma)/49));
-    const material=cloth?pigment&&coverage>0:(pigmentSurface||originalMark)&&pigment;
+    const material=cloth?pigment&&fabric:(pigmentSurface||originalMark)&&pigment;
     const stripe=!cloth&&paintPattern(faction.appearance.pattern,u,v);
     const paint=stripe?secondary:primary;
-    const ink=stamp&&(!cloth||pigment)?stamp[p+3]/255*.95*Math.max(.61,Math.min(1,(L+13)/71)):0;
+    const ink=stamp&&(!cloth||pigment&&fabric)?stamp[p+3]/255*.95*Math.max(.61,Math.min(1,(L+13)/71)):0;
     const dye=material?.98:cloth?0:coverage*light*lamp*(stripe?.50:.79);
     const paintAlpha=Math.max(repair,dye);
     const total=ink+paintAlpha*(1-ink);

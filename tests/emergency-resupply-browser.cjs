@@ -2596,11 +2596,21 @@ async function exerciseFactionLiveries(page,size){
       const preview=document.createElement('canvas');
       preview.width=1000;preview.height=Math.round(H*1000/W);
       preview.getContext('2d').drawImage(C,0,0,preview.width,preview.height);
-      return preview.toDataURL('image/jpeg',.67).split(',')[1];
+      const fabric=document.createElement('canvas');
+      fabric.width=400;fabric.height=160;
+      const cloth=fabric.getContext('2d');
+      const frame=fortressFrame(part),sx=C.width/W,sy=C.height/H;
+      cloth.drawImage(C,(frame.x+frame.width*.42)*sx,(frame.y+frame.height*.33)*sy,
+        frame.width*.18*sx,frame.height*.60*sy,8,6,180,148);
+      const layer=foundationCache.layer;
+      cloth.drawImage(layer,layer.width*.43,layer.height*.15,layer.width*.14,layer.height*.72,202,6,190,148);
+      return {hud:preview.toDataURL('image/jpeg',.67).split(',')[1],
+        banners:fabric.toDataURL('image/jpeg',.80).split(',')[1]};
     },faction);
-    if(process.env.CI==='true'){
-      console.log('LIVERY_START hud-'+faction);
-      for(let i=0;i<preview.length;i+=1000)console.log(preview.slice(i,i+1000));
+    fs.writeFileSync(path.join(output,'livery-banners-'+faction+'.jpg'),Buffer.from(preview.banners,'base64'));
+    if(process.env.CI==='true')for(const [kind,frame] of Object.entries(preview)){
+      console.log('LIVERY_START '+kind+'-'+faction);
+      for(let i=0;i<frame.length;i+=1000)console.log(frame.slice(i,i+1000));
       console.log('LIVERY_END');
     }
     await page.screenshot({path:path.join(output,'faction-hud-'+faction+'.png')});
