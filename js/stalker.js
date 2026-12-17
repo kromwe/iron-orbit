@@ -136,9 +136,8 @@ function damageMobility(unit,previous,y){
   const stage=fraction<=.30&&prior>.30?2:fraction<=.65&&prior>.65?1:0;
   if(stage<=(unit[field]||0))return;
   unit[field]=stage;
-  if(field==='legDamage'||stage===2)
-    announceInterference(unit,'mobility-'+field+'-'+stage,
-      field==='jetDamage'?'Jump jets offline.':'Mobility compromised.');
+  if(field==='jetDamage'&&stage===2)
+    announceInterference(unit,'mobility-jetDamage-2','Jump jets offline.');
 }
 
 function tickGroundedJumpJets(){

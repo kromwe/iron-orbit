@@ -131,7 +131,36 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(typeof combatComputer!=='undefined')combatComputer.deploy();
   initializeTurn();
 }
-let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;tickMechVisuals();if(!reserveDeployment&&typeof tickGroundedJumpJets==='function')tickGroundedJumpJets();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(enforcerMotion)tickEnforcerMotion();else if(heavyMotion)tickHeavyMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+// Sample only unattended combat. This is diagnostic and never advances a turn.
+let stalledCombatSample, stalledCombatRepeats=0;
+function combatStallSnapshot(){
+  return {
+    battle:round, round:combatRound, turn, busy, over, scan:windWarning,
+    units:units.map(unit=>[unit.enemyUnitId??unit.vehicleId??unit.t,unit.hp,unit.x,unit.tacticalTarget]),
+    projectiles:shots.map(shot=>[shot.age,shot.x,shot.y]),
+    motion:[enemyAim,stalkerMotion,jackalMotion,enforcerMotion,heavyMotion,fortressAiming,
+      aircraftAction,orbitalBeam,reserveDeployment,battleEnding,scavengerQueue[0]].map(
+      state=>state?[state.phase,state.age??state.ticks,state.unit?.enemyUnitId]:null),
+    aircraft:aircraftSupport?.active?.aircraftId, pendingAI:pendingAI?.remaining??null,
+    hazards:hazardPresentationTicks, deployment:groundDeploymentPending()
+  };
+}
+function sampleCombatStall(){
+  if((!busy&&!units[turn]?.ai&&!over)||windWarning||paused){
+    stalledCombatSample=null;stalledCombatRepeats=0;
+    return;
+  }
+  const state=combatStallSnapshot(), serial=JSON.stringify([token,state]);
+  stalledCombatRepeats=serial===stalledCombatSample?stalledCombatRepeats+1:0;
+  stalledCombatSample=serial;
+  if(stalledCombatRepeats===6)console.warn('[Iron Orbit] Combat state unchanged for 12 seconds',state);
+}
+
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;if(hazardVisualTick%120===0&&(!over||battleEnding))sampleCombatStall();tickMechVisuals();if(!reserveDeployment&&typeof tickGroundedJumpJets==='function')tickGroundedJumpJets();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(enforcerMotion)tickEnforcerMotion();else if(heavyMotion)tickHeavyMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+
+window.addEventListener('error',event=>{
+  if(inMatch&&event.error)console.warn('[Iron Orbit] Combat interrupted',combatStallSnapshot());
+});
 
 // Start image requests and wire the controls in the original startup order.
 loadBattleArt();

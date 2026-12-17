@@ -1735,6 +1735,126 @@ async function exerciseOfflineVoice(page, size) {
 }
 
 
+async function exerciseSeededCampaign(page){
+  const results=[];
+  for(const [level,seed] of [[3,135031],[3,135032],[3,135033],[4,135041],[4,135042],[4,135043]]){
+    const result=await page.evaluate(async ({level,seed})=>{
+      const native={frame:requestAnimationFrame,set:setTimeout,clear:clearTimeout,random:Math.random,draw};
+      const timers=new Map();
+      const counts={shots:0,air:0,mobility:0,vehicle:0,recovery:0,reserve:0};
+      let now=performance.now(), timerId=0, rng=seed, idle=0;
+      const random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
+      const snapshot=()=>typeof combatStallSnapshot==='function'?combatStallSnapshot():{
+        round:combatRound,turn,busy,over,scan:windWarning,shots:shots.length,
+        air:aircraftAction?.phase,aim:!!enemyAim,timer:pendingAI?.remaining,
+        health:units.map(unit=>unit.hp)
+      };
+      // Wait for the animation callback already on the native queue to run.
+      window.requestAnimationFrame=()=>0;
+      await new Promise(resolve=>native.frame.call(window,resolve));
+      Math.random=random;
+      window.setTimeout=(callback,delay=0,...args)=>{
+        timers.set(--timerId,{due:now+delay,callback,args});
+        return timerId;
+      };
+      window.clearTimeout=id=>id<0?timers.delete(id):native.clear.call(window,id);
+      draw=()=>{};
+      try{
+        leaveMatch();
+        setMenuCombatProfile(false);
+        $('mode').value='campaign';
+        $('chassis').value=String(seed%6);
+        startCampaign();
+        round=level;
+        $('map').value=campaignMissionWorld(level);
+        deploy(true,'campaign');
+        let priorTurn=-1, priorRound=-1;
+        const frames=16000;
+        for(let frame=0;frame<frames;frame++){
+          now+=70;
+          for(const [id,entry] of [...timers]){
+            if(entry.due>now||!timers.delete(id))continue;
+            entry.callback(...entry.args);
+          }
+          loop(now);
+          if(frame%60===0)native.draw();
+          if(over&&!battleEnding&&!reserveDeployment)
+            return {level,seed,world:biome,rounds:combatRound,outcome:units[0].hp>0?'victory':'defeat',counts};
+          if(aircraftAction)counts.air++;
+          if(stalkerMotion||jackalMotion||enforcerMotion||heavyMotion)counts.mobility++;
+          if(units[turn]?.vehicleId&&(enemyAim||shots.length))counts.vehicle++;
+          if(scavengerQueue.length)counts.recovery++;
+          if(reserveDeployment?.phase==='selection'){authorizeReserve();counts.reserve++;}
+          if(turn!==priorTurn||combatRound!==priorRound){idle=0;priorTurn=turn;priorRound=combatRound;}
+          if(!over&&!reserveDeployment&&!busy&&!windWarning&&!units[turn].ai){
+            const player=units[turn], aircraft=aircraftCollisionBody()?.unit;
+            const living=units.filter(unit=>unit.hp>0);
+            const enemies=[...living.filter(unit=>unit!==player),...(aircraft?[aircraft]:[])];
+            if(enemies.length){
+              const [min,max]=aimRange(player),weapons=arsenal(player);
+              const aim=chooseBallisticAttack({unit:player,living,enemies,min,max,powerLimit:maxFiringPower(player),
+                profile:{...aiProfiles.Hard,error:0,thrift:0},weapons,bodies:collisionBodies(),terrainTop:Math.min(...terrain)});
+              if(aim){
+                setAimAngle(player,aim.angle,[min,max]);player.power=aim.power;
+                fire(aim.slot);counts.shots++;
+              }
+            }
+          }
+          // A watchdog fails the test with the state. It never changes game state or skips turns.
+          if(++idle>650&&!over)throw Error('Campaign battle stalled '+JSON.stringify({level,seed,counts,state:snapshot()}));
+        }
+        throw Error('Campaign battle did not reach a complete outcome '+JSON.stringify({level,seed,counts,state:snapshot()}));
+      }catch(error){
+        throw Error('Campaign simulation '+level+'/'+seed+' '+error.stack+' '+JSON.stringify(snapshot()));
+      }finally{
+        draw=native.draw;Math.random=native.random;
+        window.requestAnimationFrame=native.frame;window.setTimeout=native.set;window.clearTimeout=native.clear;
+        native.frame.call(window,loop);
+      }
+    },{level,seed});
+    console.log('Campaign complete '+JSON.stringify(result));
+    results.push(result);
+  }
+  assert.equal(results.length,6);
+}
+
+async function exerciseOrbitalUnitSymbols(page,size){
+  const paths=await page.evaluate(()=>{
+    $('mode').value='fortress-test';
+    setMenuCombatProfile(true);
+    deploy(false,'fortress-test');
+    return document.querySelector('#orbitalMechMarker path').getAttribute('d');
+  });
+  assert.equal(paths,'M6 1h4v4H6zM3 6h10l1 6H2zm-2 1h2m10 0h2M5 12l-2 6h3l2-6m3 0 2 6h-3l-2-6');
+  await page.waitForFunction(()=>inMatch&&!windWarning);
+  for(const [type,marker] of [['talon','Fighter'],['viper','Helicopter']]){
+    const markers=await page.evaluate(type=>{
+      if(orbitalAim)cancelOrbitalTargeting();
+      const player=units[0];
+      player.orbitalCharge=100;
+      if(!units.some(unit=>unit.vehicleId)){
+        units.push({...configureGroundOpponent({ai:true,angle:135,power:65,credits:100},'scouter'),x:430});
+        units.push({...units[0],ai:true,x:560});
+      }
+      const aircraft=spawnCombatAircraft(type,battleProfile,W);
+      Object.assign(aircraft,{x:640,y:160,legs:1});
+      aircraftSupport.active=aircraft;
+      $('orbitalControl').click();
+      setOrbitalTarget(260);
+      return [...$('orbitalMapContacts').querySelectorAll('use')].map(icon=>({
+        name:icon.getAttribute('href'),y:Number(icon.getAttribute('y')),team:icon.getAttribute('class')
+      }));
+    },type);
+    const air=markers.find(icon=>icon.name==='#orbital'+marker+'Marker');
+    const vehicle=markers.find(icon=>icon.name==='#orbitalVehicleMarker');
+    assert.ok(air?.team==='hostile'&&vehicle?.team==='hostile'&&air.y<vehicle.y);
+    assert.ok(markers.some(icon=>icon.name==='#orbitalTurretMarker'&&icon.team==='hostile'));
+    assert.deepEqual(markers.filter(icon=>icon.name==='#orbitalMechMarker').map(icon=>icon.team),['friendly','hostile']);
+    await page.locator('#orbitalMap').screenshot({path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.png')});
+  }
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -1757,6 +1877,14 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_CAMPAIGN_STALLS==='1'){
+        await exerciseSeededCampaign(page);
+        await page.close();break;
+      }
+      if(process.env.IRON_ORBIT_ORBITAL_SYMBOLS==='1'){
+        if(size.height===800||size.width===1112)await exerciseOrbitalUnitSymbols(page,size);
+        await page.close();continue;
+      }
       if(process.env.IRON_ORBIT_FACTIONS_ONLY==='1'){
         await page.evaluate(()=>{
           $('mode').value='campaign';startCampaign();

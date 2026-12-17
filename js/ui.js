@@ -847,7 +847,7 @@ function syncOrbitalTacticalMap() {
   if(aircraft)mechs.push(aircraft);
   const structures = fortress ? fortressStructures() : [];
   const contactKey = JSON.stringify([
-    mechs.map(unit => [unit.x,unit.y,unit.t,unit.aircraftId,orbitalFriendly(units[turn],unit)]),
+    mechs.map(unit => [unit.x,unit.y,unit.t,unit.aircraftId,unit.vehicleId,orbitalFriendly(units[turn],unit)]),
     structures.map(part => [part.id,fortressHP(part.id) > 0])
   ]);
   if (orbitalMapContacts !== contactKey) {
@@ -855,17 +855,30 @@ function syncOrbitalTacticalMap() {
     for (const unit of mechs) {
       const size = unit.aircraftId?13:13*mechScale(unit);
       const icon = document.createElementNS(orbitalMapSVG,'use');
-      icon.setAttribute('href','#orbitalMechMarker');
+      const marker=unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
+        unit.vehicleId?'Vehicle':'Mech';
+      icon.setAttribute('href','#orbital'+marker+'Marker');
       icon.setAttribute('class',orbitalFriendly(units[turn],unit) ? 'friendly' : 'hostile');
       icon.setAttribute('width',size);
       icon.setAttribute('height',size*19/16);
       icon.setAttribute('x',orbitalMapX(unit.x)-size/2);
-      icon.setAttribute('y',orbitalMapY(unit.aircraftId?unit.y:ground(unit.x))-size*19/16);
+      icon.setAttribute('y',orbitalMapY(unit.aircraftId?unit.y:ground(unit.x))-size*19/(unit.aircraftId?32:16));
       icons.push(icon);
     }
     for (const part of structures) {
       const frame = fortressFrame(part);
       const operational = fortressHP(part.id) > 0;
+      if(operational&&part.attack){
+        const icon=document.createElementNS(orbitalMapSVG,'use');
+        icon.setAttribute('href','#orbitalTurretMarker');
+        icon.setAttribute('class','hostile');
+        icon.setAttribute('width',13);
+        icon.setAttribute('height',13*19/16);
+        icon.setAttribute('x',orbitalMapX(frame.x+frame.width/2)-6.5);
+        icon.setAttribute('y',orbitalMapY(frame.y+frame.height)-13*19/16);
+        icons.push(icon);
+        continue;
+      }
       const icon = document.createElementNS(orbitalMapSVG,'rect');
       const left = orbitalMapX(frame.x), right = orbitalMapX(frame.x+frame.width);
       const top = orbitalMapY(frame.y), bottom = orbitalMapY(frame.y+frame.height);

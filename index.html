@@ -216,6 +216,10 @@
       <defs>
         <pattern id="orbitalFieldGrid" width="16" height="12" patternUnits="userSpaceOnUse"><path d="M0 12V0h16"/></pattern>
         <symbol id="orbitalMechMarker" viewBox="0 0 16 19"><path d="M6 1h4v4H6zM3 6h10l1 6H2zm-2 1h2m10 0h2M5 12l-2 6h3l2-6m3 0 2 6h-3l-2-6"/></symbol>
+        <symbol id="orbitalVehicleMarker" viewBox="0 0 16 19"><path d="M2 11h12l1 4-2 2H3l-2-2zM5 11V8h6v3m0-2h4M4 14h8"/></symbol>
+        <symbol id="orbitalTurretMarker" viewBox="0 0 16 19"><path d="M2 16h12v2H2zM5 16l1-5h4l1 5M4 11V8l3-2h3l2 2v3zm8-3 3-3"/></symbol>
+        <symbol id="orbitalFighterMarker" viewBox="0 0 16 19"><path d="M8 2l2 6 5 5v2l-5-2-1 4H7l-1-4-5 2v-2l5-5zM8 6v5"/></symbol>
+        <symbol id="orbitalHelicopterMarker" viewBox="0 0 16 19"><path d="M1 5h14M8 5v3M6 8h5l3 3v2H6l-2-2H2L1 8h3l2 2m1 3-1 3m6-3 1 3m-9 0h11"/></symbol>
       </defs>
       <rect width="480" height="155" fill="url(#orbitalFieldGrid)" stroke="none"/>
       <path class="tactical-frame" d="M8 20V7h19m426 0h19v13M8 135v13h19m426 0h19v-13"/>
@@ -328,7 +332,7 @@
 <script src="./js/mech-damage.js?v=2.19.6" integrity="sha256-jQGcBkxCcGittX1IkW7S6YnvMSjFm4X6DlylmCHqDks="></script>
 <script src="./js/rendering.js?v=2.19.6" integrity="sha256-hLB4Wq44ETb8Hrl/HrTdix4hV28JBGHuiiam1hZqo04="></script>
 <script src="./js/supply.js?v=2.19.6" integrity="sha256-FWgRVqrBRsp9zOAQLksVAMKRuRhe5ljsuH3GbYAG5tg="></script>
-<script src="./js/ui.js?v=2.19.6" integrity="sha256-EYHHpgTaWI8u2mgGKq4/Zm3jEIjyHRQSIFp2aKpy8zs="></script>
+<script src="./js/ui.js?v=2.19.6" integrity="sha256-+c+I7w5xddCPXWRWSfy2b1WTSvbnfxRfCYtmB8LvsNo="></script>
 <script src="./js/field-manual.js?v=2.19.6" integrity="sha256-t3ZTpr0zPamVnwZInFAR2DqRdKTn900CXF3Ue+e9xgc="></script>
 <script src="./js/fortress-visuals.js?v=2.19.6" integrity="sha256-4Fz7Cfg0oY/PfiBGDO3vLNtLlLCoTNqBh0SSn8CAS1o="></script>
 <script src="./js/missions.js?v=2.19.6" integrity="sha256-XsuOrPZDN+35R0SdIE/P1DCxnk2R2YwvCZpFzO7Vj/E="></script>
@@ -339,7 +343,7 @@
 <script src="./js/ground-vehicles.js?v=2.19.6" integrity="sha256-qmyDJ29gqx7MzIe/dNTrVTtzd2kh/a7JyqmYKxIX8uc="></script>
 <script src="./js/aircraft.js?v=2.19.6" integrity="sha256-HU5QgPd2TJORQIy9xxjWtrplJiuVL2QtCZdQ3jQcKl8="></script>
 <script src="./js/aircraft-visuals.js?v=2.19.6" integrity="sha256-DTxtcWKkxFjhRl/GTsKvA41tj5HVDyp6L7EVAZPSzUk="></script>
-<script src="./js/stalker.js?v=2.19.6" integrity="sha256-H/pKoR+hJqaAapcLJWJMGPvRvlVClWX2CudeN+SkgxY="></script>
+<script src="./js/stalker.js?v=2.19.6" integrity="sha256-v3ZzQT3VCZb5+8daFN1Vc06xH54fWqgDz9HkuLyZc/c="></script>
 <script src="./js/jackal.js?v=2.19.6" integrity="sha256-UqYr31t0299pkKeh4FawDFpvfNIO6M62VqQ3WEkcOwg="></script>
 <script src="./js/reserve-pod.js?v=2.19.6" integrity="sha256-tQ8t7jiNY8M3PhhiQDBNcs+L+VP8bGyHm2JJdCJproY="></script>
 <script src="./js/reserves.js?v=2.19.6" integrity="sha256-/uSscnYAfDEJz3VMqRgT24V1dSuHOH4jLmJd6AbtzVo="></script>
@@ -347,7 +351,7 @@
 <script src="./js/heavy-mechs.js?v=2.19.6" integrity="sha256-DpqYtauZnck2thPuspQ8ZKv624Fw7yqduk2CAN0naeo="></script>
 <script src="./js/siege-mechs.js?v=2.19.6" integrity="sha256-bTBOSCkslOCgOSWH/tYpAnrVP6HuGmhHA/Vfg2VXM+U="></script>
   <script src="./js/quadrupeds.js?v=2.19.6" integrity="sha256-cTtJ2a1Hww6KWQ8JTSTnXKjBnqCq9xgH8qmPgod2wmM="></script>
-<script src="./js/game.js?v=2.19.6" integrity="sha256-BW1NjRMELasToF9uJGBiSVoyHLHESXperF7HoxbRHjU="></script>
+<script src="./js/game.js?v=2.19.6" integrity="sha256-qRaUypqPKu0iI2cb0ITpuVM2TY2YMcPmoaIM3G+KyOA="></script>
 <script src="./js/audio.js?v=2.19.6" integrity="sha256-t5Q6u0UhJG4nXoSXqNMnHLNZ6mEqYUSjjIOJM0h31rU="></script>
 <script src="./js/voice-clips.js?v=2.19.6" integrity="sha256-xO26FNstzT16i7iLtfVPeGZA1P4TY1z0lksrGiRB79M="></script>
 <script src="./js/combat-computer.js?v=2.19.6" integrity="sha256-FTZ33xLPgYJNcCmbAgpLEw1MQy5qWoK+XtLYgRYua54="></script>
