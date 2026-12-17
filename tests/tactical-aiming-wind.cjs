@@ -235,6 +235,51 @@ combatRound=units[0].electronicJam.until+1;
 assert.doesNotThrow(()=>updateElectronicInterference(units[0]));
 assert.ok([...activeLogistics,...logisticsQueue].some(info=>info.detail==='Targeting system online.'));
 
+// Compare the shared simulation at different presentation rates and actual biome extremes.
+terrain.fill(410);
+const calibrate=(world,acceleration,fps,ai=false)=>{
+  biome=world; gravity=biomeGravity(world);wind=hasAtmosphericWind(world)?acceleration:0;
+  const pilot={...unit(60,0,40,78),ai};
+  const shot=launch(pilot,40,78,0,1);
+  let accumulator=0,apex=shot.y;
+  for(let frame=0;frame<2000;frame++){
+    accumulator+=1000/fps;
+    while(accumulator>=1000/60){
+      accumulator-=1000/60;
+      const {x,y}=shot;
+      advanceProjectile(shot);
+      apex=Math.min(apex,shot.y);
+      const hit=traceProjectile(shot,x,y,pilot,[],410);
+      if(hit||projectileExpired(shot))return {x:hit?.x??shot.x,apex,ticks:shot.age,kind:hit?.kind??'exit'};
+    }
+  }
+  assert.fail('Projectile never resolved');
+};
+const environmentalMatrix={};
+for(const world of campaignBiomes){
+  for(const wind of [-.018,0,.018]){
+    const expected=calibrate(world,wind,60);
+    assert.deepEqual(calibrate(world,wind,30),expected);
+    assert.deepEqual(calibrate(world,wind,120),expected);
+    assert.deepEqual(calibrate(world,wind,60,true),expected);
+    if(!hasAtmosphericWind(world))assert.deepEqual(expected,calibrate(world,0,60));
+    environmentalMatrix[world+' / '+wind]=expected;
+  }
+  const ratio=environmentDefinitions[world].gravity;
+  assert.equal(gravityReadout(),ratio.toFixed(2)+' g');
+  close(biomeGravity(world),projectileTuning.referenceGravity*ratio);
+  if(hasAtmosphericWind(world)){
+    assert.ok(environmentalMatrix[world+' / -0.018'].x < environmentalMatrix[world+' / 0.018'].x);
+  }
+}
+const standard=environmentalMatrix['Highlands / 0'];
+const low=environmentalMatrix['Lunar frontier / 0'];
+const high=environmentalMatrix['Volcanic / 0'];
+assert.ok(low.apex<standard.apex&&standard.apex<high.apex);
+assert.ok(low.x>standard.x&&standard.x>high.x);
+assert.ok(low.ticks>standard.ticks&&standard.ticks>high.ticks);
+console.log('ENVIRONMENT_MATRIX '+JSON.stringify(environmentalMatrix));
+
 `);
 console.log('504 reference trajectories, swept hill/crater contacts, all wind steps and durations, safe turn wrapping and legacy defaults passed.');
 

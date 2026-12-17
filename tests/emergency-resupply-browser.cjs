@@ -1752,6 +1752,30 @@ async function exerciseSeededCampaign(page){
       let playerAttempts=0, enemyAttempts=0, playerHits=0, enemyHits=0, playerDamage=0, enemyDamage=0;
       let roundEnemyAttacks=0,maxEnemyAttacks=0, prevFireRound=-1, equipmentUsed=0, supplyRequests=0;
       let startingArmour=0, startFrame=0;
+      const economy={expeditions:0,salvageArmour:0,salvageAmmo:0,refits:0,refitArmour:0,refitAmmo:0,jams:0,failures:0,shieldHits:0};
+      const delivery=deliverScavengerRecovery,refit=deliverEmergencyResupply,jam=applyElectronicInterference,component=applyComponentDamage;
+      const currentAmmo=pilot=>pilot?.ammo?.slice(1).reduce((total,count)=>total+count,0)??0;
+      deliverScavengerRecovery=function(expedition){
+        const pilot=units[expedition.pilot],before=pilot?.hp??0,ammo=currentAmmo(pilot);
+        const result=delivery(expedition);
+        economy.expeditions++;economy.salvageArmour+=(pilot?.hp??0)-before;economy.salvageAmmo+=currentAmmo(pilot)-ammo;
+        return result;
+      };
+      deliverEmergencyResupply=function(){
+        const result=refit();
+        if(result&&emergencyResupply.recovered){
+          economy.refits++;economy.refitArmour+=emergencyResupply.recovered.armour;
+          economy.refitAmmo+=emergencyResupply.recovered.ammunition.reduce((total,entry)=>total+entry.rounds,0);
+        }
+        return result;
+      };
+      applyElectronicInterference=function(...args){const result=jam(...args);if(result)economy.jams++;return result;};
+      applyComponentDamage=function(unit,...args){
+        const count=unit.failedSystems?.length??0;
+        const result=component(unit,...args);
+        economy.failures+=(unit.failedSystems?.length??0)-count;
+        return result;
+      };
       fire=function(slot){
         const unit=units[turn],accepted=!fireBlockReason(unit,slot);
         if(accepted){
@@ -1782,6 +1806,11 @@ async function exerciseSeededCampaign(page){
       window.requestAnimationFrame=()=>0;
       await new Promise(resolve=>native.frame.call(window,resolve));
       Math.random=random;
+      last=now;acc=0;
+      salvageSeed[0]=seed^0xb1240f;
+      scavengerFlightSeed[0]=seed^0x91b0af35;
+      ammoUpgradeSeed[0]=seed^0xa72639ef;
+      shieldSalvageSeed[0]=seed^0xb40c7431;
       window.setTimeout=(callback,delay=0,...args)=>{
         timers.set(--timerId,{due:now+delay,callback,args});
         return timerId;
@@ -1820,7 +1849,7 @@ async function exerciseSeededCampaign(page){
               startingArmour,armour:units[0].hp,ammo:units[0].ammo.slice(1),frames:frame-startFrame});
             if(!progression||!victory||round===(operation==='arcade'?5:campaign.length)){
               return {level,seed,operation,skill,progression,reports,counts,playerAttempts,enemyAttempts,playerHits,enemyHits,
-                playerDamage,enemyDamage,maxEnemyAttacks,equipmentUsed,supplyRequests,arsenalUse};
+                playerDamage,enemyDamage,maxEnemyAttacks,equipmentUsed,supplyRequests,economy,arsenalUse};
             }
             if(units[0].pendingAmmoUpgrade)$('ammoUpgradeCards').querySelector('button:not(:disabled)')?.click();
             $('resultAction').click();
@@ -1839,7 +1868,8 @@ async function exerciseSeededCampaign(page){
             const living=units.filter(unit=>unit.hp>0);
             const enemies=[...living.filter(unit=>unit!==player),...(aircraft?[aircraft]:[])];
             if(balance&&skill==='practiced'){
-              if(player.hp<=player.max*.58&&activateEquipment(player,'repair-kit'))equipmentUsed++;
+              if(player.hp<=player.max*.58&&activateEquipment(player,'armour'))equipmentUsed++;
+              if(enemies.length>=2&&activateEquipment(player,'shield'))equipmentUsed++;
               if(authorizeEmergencyResupply())supplyRequests++;
             }
             if(balance&&isFortressBattle()&&orbitalAvailable(player)){
@@ -1879,6 +1909,8 @@ async function exerciseSeededCampaign(page){
         throw Error('Campaign simulation '+level+'/'+seed+' '+error.stack+' '+JSON.stringify(snapshot()));
       }finally{
         draw=native.draw;Math.random=native.random;fire=native.fire;impact=native.impact;
+        deliverScavengerRecovery=delivery;deliverEmergencyResupply=refit;
+        applyElectronicInterference=jam;applyComponentDamage=component;
         window.requestAnimationFrame=native.frame;window.setTimeout=native.set;window.clearTimeout=native.clear;
         native.frame.call(window,loop);
       }
