@@ -1,63 +1,100 @@
 # Roadmap
 
-## v2.8 foundations
+Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.6.2 / BUILD 0137**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+
+The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
+
+## Current and remaining milestones
+
+| Phase | Target version | Milestone | Status |
+| --- | --- | --- | --- |
+| 3 | v2.19.5 | Advanced component damage, one-round electronic warfare and tactical jumps | Merged |
+| 3 | v2.19.5.1 | Kristin recordings, six-stage shield, jump exhaust and vehicle wreck effects | Merged |
+| 3 | v2.19.6 | Founding factions, rival formations, threat-based AI and freeze correction | Merged |
+| 3 | v2.19.6.1 | Chrome soundtrack recovery | Merged |
+| 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
+| 3 | v2.19.7 | Combat balancing and regression testing | Planned |
+| 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Proposed target; planned before the galactic campaign |
+| 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
+| 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
+| 4 | v2.22.0 | Expanded Arcade replayability | Planned |
+| 5 | v2.23.0 | Feature completion, polish, optimization and compatibility | Planned |
+| 5 | v3.0.0 | Steam release target | Planned |
+
+## Current design decisions
+
+- The galaxy must support at least 100 factions, without a hardcoded global cap. Each sector typically contains 2–3 factions; factions may operate across multiple sectors.
+- A single battlefield contains at most two hostile factions in addition to the player. A sector with three factions does not imply three hostile factions in every encounter.
+- Dedicated anti-aircraft weapons, dedicated air-defense equipment and new anti-air units are out of scope. Existing weapons and Orbital Strike can still engage aircraft.
+- Base and fortress stages have no supplemental ground vehicles; fixed defenses and aircraft remain eligible.
+- Preserve manual-only checkpoints, the reserve system, approved assets and human-composed audio. Physical-device acceptance and Steam Deck packaging remain separate; package only with explicit authorization.
+
+Faction liveries use reusable armor masks, palettes, patterns and insignias with the existing shared chassis. Start with the four founding factions and scale through data rather than creating separate art for every faction/unit combination. Refer to the master roadmap for details.
+
+---
+
+## Historical roadmap notes
+
+These entries are retained for historical context, not as current planned milestones.
+
+### v2.8 foundations
 
 - v2.8.1 audited the existing architecture and inline assets.
 - v2.8.2 extracted the images with offline precaching.
 - v2.8.3 separated HTML, CSS, and classic JavaScript.
 - v2.8.4 separates the existing JavaScript systems and documents their dependencies.
 
-## v2.9 Phase 1 implemented
+### v2.9 Phase 1 implemented
 
 Projectile tuning, shared player/AI integration and collision checks, and the dotted ideal-condition aiming reference are implemented.
 
-## v2.9 planned phases
+### v2.9 planned phases
 
 3. **Weapons.** Give weapons distinct mechanics.
 4. **Campaign.** Develop a primarily linear storyline with scenery that matches each level.
 
-## v2.9.1 Phase 1.1 implemented
+### v2.9.1 Phase 1.1 implemented
 
 In-battle pause and resume, a separate manual checkpoint, and position-based firing-angle limits are implemented.
 
 
-## v2.9.2 Phase 2 implemented
+### v2.9.2 Phase 2 implemented
 
 Progressive mech wear, hit feedback, destruction and persistent wreckage, and one Load Game action are implemented. Phase 3 weapon redesign remains planned.
 
-## v2.9.3 maintenance release
+### v2.9.3 maintenance release
 
 Manual-only checkpoints and verified offline updates are implemented. Phase 3 weapon redesign remains planned.
 
-## v2.9.4 collision and terrain
+### v2.9.4 collision and terrain
 
 Swept collision, chassis body geometry, curved craters, and terrain impact effects are implemented. Phase 3 weapon redesign remains planned.
 
-## v2.9.5 Vanguard visual prototype
+### v2.9.5 Vanguard visual prototype
 
 The XR-01 Vanguard prototype and the resupply notice timing update are implemented. The other five chassis retain their existing artwork. Further chassis redesigns and Phase 3 weapon mechanics remain outside this release.
 
-## v2.9.6 theme music
+### v2.9.6 theme music
 
 The owner's theme loop and persistent music volume controls are implemented. The follow-up release completes the animated fire and smoke upgrade. Weapon redesign remains outside this release.
 
-## v2.9.7 chassis visuals and damage
+### v2.9.7 chassis visuals and damage
 
 The remaining five chassis receive new bodies, separate weapon sprites, and wrecks. The Vanguard retains its established body and weapon with an updated wreck. All six share chassis-specific animated damage. Weapon redesign and the Unity port remain future work.
 
-## v2.9.8 weapon overhaul
+### v2.9.8 weapon overhaul
 
 Adds weapon artwork, differentiated splash and excavation, tactical intelligence and combat presentation. Physical iPad acceptance follows pull request review.
 
-## v2.9.9 tactical aiming and dynamic wind
+### v2.9.9 tactical aiming and dynamic wind
 
 Adds a standardized, zero-wind curved reference and terrain reticle, with periodic wind shifts and a cockpit warning. Actual shots continue to depend on planetary gravity and current wind.
 
-## v2.9.10 development mode, extended combat and Field Manual
+### v2.9.10 development mode, extended combat and Field Manual
 
 Adds the optional original-health development profile, standard extended battles and the offline guide. No environment redesign is included.
 
-## Planned releases
+### Earlier planned releases (superseded)
 
 - v2.10 — Environment and Terrain Overhaul
 - v2.11 — Campaign Storyline and Mission Design
@@ -68,10 +105,10 @@ Adds the optional original-health development profile, standard extended battles
 - Future Steam Deck support and Steam integration
 
 
-## v2.13
+### v2.13
 
 Holographic title, Mission Control, setup and settings are implemented in the development branch. Steam Deck and iPad hardware acceptance remains pending.
 
-## v2.19.6
+### v2.19.6
 
 - Founding factions, rival formations and damage-driven tactical targeting in Campaign and Arcade.
