@@ -17,11 +17,11 @@ const factionArmorMasks = Object.freeze({
 });
 
 const liveryInsignias=Object.freeze({
-  'crimson-dominion':'M3 4 12 1 21 4v10l-9 8-9-8z M2 6l8 4 2-4 2 4 8-4-3 7-4 1-3 5-3-5-4-1z',
-  'obsidian-syndicate':'M12 0l3 9 8 3-8 3-3 9-3-9-8-3 8-3z M12 5l1 6 6 1-6 1-1 6-1-6-6-1 6-1z',
-  'iron-marauders':'M3 5l4-2 2-2h6l2 2 4 2v9l-4 2-2 7-3-4-3 4-2-7-4-2z M6 9l5 2-1 3-4-2z M18 9l-5 2 1 3 4-2z',
-  'helix-coalition':'M12 1 22 7v10l-10 6L2 17V7z M7 17c-1-5 9-6 10-11m-10 12c0-4 9-5 10-11M9 9h6m-7 3h8m-7 3h6',
-  generic:'M12 2 21 7v10l-9 5-9-5V7z M7 12h10m-5-5v10'
+  'crimson-dominion':['M3 4 12 1 21 4v10l-9 8-9-8z M2 6l8 4 2-4 2 4 8-4-3 7-4 1-3 5-3-5-4-1z', 'evenodd'],
+  'obsidian-syndicate':['M12 0l3 9 8 3-8 3-3 9-3-9-8-3 8-3z M12 5l1 6 6 1-6 1-1 6-1-6-6-1 6-1z', 'evenodd'],
+  'iron-marauders':['M3 5l4-2 2-2h6l2 2 4 2v9l-4 2-2 7-3-4-3 4-2-7-4-2z M6 9l5 2-1 3-4-2z M18 9l-5 2 1 3 4-2z', 'evenodd'],
+  'helix-coalition':['M12 1 22 7v10l-10 6L2 17V7z M7 17c-1-5 9-6 10-11m-10 12c0-4 9-5 10-11M9 9h6m-7 3h8m-7 3h6'],
+  generic:['M12 2 21 7v10l-9 5-9-5V7z M7 12h10m-5-5v10', 'evenodd']
 });
 const liveryCache=new Map(),liveryImages=new WeakMap();
 const liveryMemoryLimit=12*1024*1024;
@@ -130,11 +130,12 @@ const factionInsigniaPaths=new Map();
 function drawFactionInsignia(ctx,faction,colour){
   const id=faction.insignia?.simplified;
   const key=Object.hasOwn(liveryInsignias,id)?id:'generic';
+  const [drawing,fillRule]=liveryInsignias[key];
   let path=factionInsigniaPaths.get(key);
-  if(!path){path=new Path2D(liveryInsignias[key]);factionInsigniaPaths.set(key,path);}
+  if(!path){path=new Path2D(drawing);factionInsigniaPaths.set(key,path);}
   ctx.fillStyle=ctx.strokeStyle=colour;
   ctx.lineWidth=1.16;ctx.lineJoin='round';
-  if(key!=='helix-coalition')ctx.fill(path,'evenodd');
+  if(fillRule)ctx.fill(path,fillRule);
   ctx.stroke(path);
 }
 

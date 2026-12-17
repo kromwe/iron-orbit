@@ -2395,7 +2395,7 @@ async function exerciseFactionLiveries(page,size){
         const ctx=canvas.getContext('2d');
         ctx.font='bold 12px monospace';ctx.fillStyle='#f2fafc';ctx.fillText(text,x,y);
       };
-      const environments=['Highlands','Ruined city','Desert','Frozen'];
+      const environments=['Highlands','Ruined city','Desert','Frozen','Lunar frontier'];
       for(const [index,id] of ids.entries()){
         $('map').value=environments[index%environments.length];
         deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
@@ -2412,7 +2412,8 @@ async function exerciseFactionLiveries(page,size){
           if(spec.legs)images.push(loadGroundImage('shared','leg'));
           await Promise.all(images.map(image=>image.decode()));
         }
-        const fortress=group==='fortress', tileW=fortress?750:178,tileH=fortress?170:150;
+        const fortress=group==='fortress',tileW=fortress?750:178;
+        const tileH=fortress?190:group==='mechs'?247:group==='aircraft'?190:157;
         const columns=fortress?3:6;
         const baseUnit=structuredClone(units[1]);
         if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
@@ -2465,7 +2466,9 @@ async function exerciseFactionLiveries(page,size){
               }
             }
             draw();
-            const y=fortress?H-220:group==='aircraft'&&damage!==2?82:ground(x)-132;
+            const bottom=ground(x);
+            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-126:62:
+              group==='mechs'?bottom-215:bottom-137;
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
             caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
               stage*tileW+4,row*(tileH+19)+tileH+13);
@@ -2562,6 +2565,12 @@ async function exerciseFactionLiveries(page,size){
     return {rawMs,paintedMs,cache};
   });
   await page.screenshot({path:path.join(output,'livery-rivals-'+size.width+'.png')});
+  await page.evaluate(()=>{
+    biome='Lunar frontier';requestEnvironmentMaterials(biome);draw();
+  });
+  await page.waitForFunction(()=>landscapeImages[biome]?.naturalWidth>0);
+  await page.screenshot({path:path.join(output,'livery-rivals-dark-'+size.width+'.png')});
+
   const factions=await page.evaluate(()=>phase3Forces.factions.map(faction=>faction.id));
   for(const faction of factions){
     const preview=await page.evaluate(async faction=>{
@@ -2579,6 +2588,11 @@ async function exerciseFactionLiveries(page,size){
       const outline=tacticalLabelBounds.find(box=>box.owner===part);
       if(!outline||outline.y<0||outline.x<0||outline.x+outline.width>W||outline.height!==tacticalLabelHeight)
         throw Error('Fortress command window clipped for '+faction);
+      const labels=tacticalLabelBounds.filter(box=>fortressStructures().includes(box.owner));
+      for(const [index,a] of labels.entries())for(const b of labels.slice(index+1)){
+        if(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y)
+          throw Error('Fortress labels overlap for '+faction);
+      }
       const preview=document.createElement('canvas');
       preview.width=1000;preview.height=Math.round(H*1000/W);
       preview.getContext('2d').drawImage(C,0,0,preview.width,preview.height);
