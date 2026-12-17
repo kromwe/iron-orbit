@@ -2664,7 +2664,7 @@ async function exerciseShieldAttacks(page,size){
         const directShot=shot=>{
           const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
           Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
-          const contact=traceProjectile({x:player.x-10,y},shot.x,shot.y,
+          const contact=traceProjectile({x:player.x-10,y,age:2},shot.x,shot.y,
             shot.aircraft??units[turn],collisionBodies());
           check(contact?.unit===player,'swept shot intersects the player hull');
           check(!step(shot),'real projectile resolves on impact');
@@ -2684,11 +2684,17 @@ async function exerciseShieldAttacks(page,size){
           // Isolate the next scheduled ground turn from this set of independent attacks.
           finish=()=>{completed=true;};
           try{
-            const action={unit:actor,phase:'attack',tick:0,standalone:true};
+            const action={unit:actor,tick:0,standalone:true};
             aircraftAction=action;
-            const shot={aircraft:actor,kind:actor.aircraftId==='viper'?'rocket':'gun'};
+            const shot={aircraft:actor,kind:actor.aircraftId==='viper'?'rocket':'gun',facing:-1};
             const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
             action.projectile=Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
+            if(actor.aircraftId==='viper'){
+              actor.facing=1;
+              action.phase='turn';
+              for(let frame=0;frame<24&&action.phase==='turn';frame++)tickAircraftAction();
+              check(actor.facing===shot.facing&&action.phase==='attack','Viper turns before firing');
+            }else startAircraftAttack(action,combatAircraft[actor.aircraftId]);
             const before=strength();
             tickAircraftAction();
             check(action.phase==='impact'&&strength()===before,'aircraft does not spend a charge between impacts');
@@ -2701,10 +2707,16 @@ async function exerciseShieldAttacks(page,size){
           const turret=units[1];
           const ids=fortressStructures().filter(part=>part.attack).map(part=>part.id);
           check(ids.length===3,'three fortress weapons are present');
-          for(const [index,id] of ids.entries()){
+          const attacks=[...ids,...ids];
+          for(const [index,id] of attacks.entries()){
             groundShot(turret,{defenseId:id,splash:index===1});
             settleEquipmentAttack();
-            check(player.hp===startHP&&player.energyShield.step===index+1,id+' spends one charge');
+            check(player.hp===startHP&&(player.energyShield?.step??6)===index+1,id+' spends one charge');
+          }
+          for(const id of ids){
+            player.hp=startHP;
+            groundShot(turret,{defenseId:id});
+            check(player.hp<startHP,id+' damages armour after shield collapse');
           }
           return shotFrames;
         }
