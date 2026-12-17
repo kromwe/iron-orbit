@@ -2656,6 +2656,12 @@ async function exerciseShieldAttacks(page,size){
       combatComputer.shield=(line,...args)=>{lines.push(line);announce(line,...args);};
       try{
         let player=units[0];
+        if(operation!=='fortress'){
+          // Keep the swept approach clear across random Arcade biomes and formations.
+          terrain.fill(420);
+          player.x=190;
+          units.slice(1).forEach((unit,index)=>{unit.x=380+index*110;});
+        }
         player.equipment.shield=1;
         check(activateEquipment(player,'shield')&&readHUD()==='SHIELD 100%','initial shield label');
         const startHP=player.hp;
