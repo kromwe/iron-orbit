@@ -1,3 +1,7 @@
+## v2.19.4.1 · BUILD 0132
+
+- Corrected the Field Manual’s fortress roster description and restored visible Spectre destruction sparks.
+
 ## v2.19.4 · BUILD 0131
 
 - Spectre now collapses into articulated, grounded wreckage. New fortress stages use fixed defenses and air support without supplemental vehicles. The player Energy Shield lasts six hostile attacks.

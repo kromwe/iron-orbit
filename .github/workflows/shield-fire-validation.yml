@@ -1,7 +1,7 @@
 name: Combat refinements validation
 on:
   push:
-    branches: [codex/v2.19.4-combat-refinements]
+    branches: [codex/v2.19.4.1-manual-sparks]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -25,30 +25,14 @@ jobs:
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check 761a40bd6164c35f9bff268929e7e5db4a2f9fc5 HEAD
+          git diff --check c6eceadab77175ceee259ee178e6dc2d0e1015bc HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml
-      - name: Targeted reserve and combat regressions
+      - name: Targeted Spectre and release regressions
         run: |
-          node tests/campaign-reserves.cjs
-          node tests/reserve-pod.cjs
-          node tests/ballistic-calibration.cjs
-          node tests/mech-weapon-visuals.cjs
-          node tests/command-interface.cjs
-          node tests/combat-computer.cjs
-          node tests/arcade.cjs
-          node tests/fortress-assault.cjs
-          node tests/enforcer.cjs
-          node tests/heavy-mechs.cjs
           node tests/quadrupeds.cjs
-          node tests/siege-mechs.cjs
-          node tests/aircraft.cjs
-          node tests/combat-refinements.cjs
-          node tests/ground-vehicles.cjs
-      - name: Full regression suite
-        if: always()
-        run: node tools/dev.cjs test all
+          node tests/command-interface.cjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 13

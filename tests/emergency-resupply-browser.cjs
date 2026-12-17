@@ -1949,7 +1949,22 @@ async function exerciseOfflineVoice(page, size) {
           assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
           assert.ok(await inspect(),id+' draws after restore');
           const debris=await page.evaluate(()=>JSON.stringify(units[1].quadDebris));
-          await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);});
+          const sparksRendered=await page.evaluate(id=>{
+            const originalParticles=particles, originalContext=g;
+            const start=particles.length;
+            applyMechHitPoints(units[1],units[1].hp);
+            if(id!=='spectre')return true;
+            const sparkLayer=document.createElement('canvas');
+            sparkLayer.width=W;sparkLayer.height=H;
+            try{
+              particles=particles.slice(start);
+              g=sparkLayer.getContext('2d',{willReadFrequently:true});
+              drawImpactSparks();
+              return particles.length===16&&particles.every(spark=>Number.isFinite(spark.size)&&spark.size>0)&&
+                g.getImageData(0,0,W,H).data.some((value,index)=>index%4===3&&value>0);
+            }finally{particles=originalParticles;g=originalContext;}
+          },id);
+          assert.ok(sparksRendered,'Spectre destruction sparks paint visible pixels');
           if(id==='spectre'){
             assert.ok(await page.evaluate(expected=>{
               const unit=units[1],collapse=spectreCollapses.get(unit);
