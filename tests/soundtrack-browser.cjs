@@ -53,7 +53,8 @@ async function audible(page,track,label){
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
-  const browser=await chromium.launch();
+  const browser=await chromium.launch({channel:process.env.IRON_ORBIT_BROWSER_CHANNEL||undefined});
+  console.log('Browser version',browser.version());
   try{
     const uncached=await browser.newContext({serviceWorkers:'block'});
     const fresh=await uncached.newPage();
@@ -93,10 +94,11 @@ async function audible(page,track,label){
     assert.ok(await returning.evaluate(()=>navigator.serviceWorker.controller));
     assert.equal(await returning.evaluate(()=>musicVolume),37);
     await audible(returning,'main-theme','returning/offline cached main theme');
-    await returning.evaluate(()=>setCombatMusicDuck(true));
+    await returning.evaluate(()=>combatComputer.tactical('soundtrack-test','Multiple hostile factions detected.',4));
+    await returning.waitForFunction(()=>combatMusicDucked);
     await returning.waitForFunction(()=>Math.abs(themeGain.gain.value-.222)<.004);
     await audible(returning,'main-theme','ducked but audible');
-    await returning.evaluate(()=>setCombatMusicDuck(false));
+    await returning.waitForFunction(()=>!combatMusicDucked);
     await returning.waitForFunction(()=>Math.abs(themeGain.gain.value-.37)<.005);
     await audible(returning,'main-theme','music restored after ducking');
     await returning.evaluate(()=>setMusicVolume(0));
@@ -110,7 +112,12 @@ async function audible(page,track,label){
     const page=await interrupted.newPage();
     let attempts=0, failFirst;
     await page.route('**/main-theme.wav?*',async route=>{
-      if(++attempts!==1){await route.continue();return;}
+      attempts++;
+      if(attempts===2){
+        await route.fulfill({status:200,contentType:'audio/wav',body:'incomplete WAV'});
+        return;
+      }
+      if(attempts!==1){await route.continue();return;}
       await new Promise(resolve=>{failFirst=resolve;});
       await route.abort('failed');
     });
@@ -118,7 +125,7 @@ async function audible(page,track,label){
     assert.equal(typeof failFirst,'function','startup request held through the initial gesture');
     failFirst();
     try{
-      await audible(page,'main-theme','first fetch failed after title gesture, then recovered');
+      await audible(page,'main-theme','fetch aborted after title gesture, second response failed decoding, then recovered');
     }catch(error){
       // Voice and effects can still use a running audio context while the soundtrack is silent.
       const state=await page.evaluate(async ()=>{
@@ -133,6 +140,7 @@ async function audible(page,track,label){
       console.error('Music startup failure',JSON.stringify({attempts,...state}));
       throw error;
     }
+    assert.equal(attempts,3,'retries recover within the bounded budget');
     await interrupted.close();
   }finally{
     await browser.close();
