@@ -191,12 +191,7 @@ function drawReserveWrecks() {
     const scale = missionState ? fortressMechScale : 1;
     const height = (50+chassisArt[wreck.t].intensity*8)*scale;
     const width = height*image.naturalWidth/image.naturalHeight;
-    g.save();
-    const outline=spriteSupportOutline(image,[0,0,image.naturalWidth,image.naturalHeight]);
-    g.translate(wreck.x,terrainSpriteSupport(ground,outline,wreck.x,width,height,0,.5,1,1,wreck.facing));
-    g.scale(wreck.facing,1);
-    g.drawImage(image,-width/2,-height,width,height);
-    g.restore();
+    drawSettlingWreck(wreck,image,[0,0,image.naturalWidth,image.naturalHeight],width,height,.5,1,wreck.facing);
   }
 }
 

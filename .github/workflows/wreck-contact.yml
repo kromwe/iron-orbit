@@ -5,9 +5,22 @@ on:
 permissions:
   contents: read
 jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -19,10 +32,31 @@ jobs:
           echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/wreck-evidence" >> "$GITHUB_ENV"
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Baseline fatal projectiles
-        run: IRON_ORBIT_WRECK_BASELINE=1 IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
+      - name: Destruction contact matrix
+        run: IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
+      - name: Contact sheets and recordings
+        if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          cd "$IRON_ORBIT_SCREENSHOT_DIR"
+          for sheet in *-contact-sheet.jpg; do
+            id=${sheet%-contact-sheet.jpg}
+            echo "SHEET_START $id"
+            base64 -w1000 "$sheet"
+            echo
+            echo SHEET_END
+            ffmpeg -hide_banner -loglevel error -framerate 9 -i "$id-frame-%03d.jpg" -vf scale=226:226,format=yuv420p "$id-collapse.mp4"
+          done
+      - name: Existing combined-rig and restore checks
+        if: success()
+        run: |
+          IRON_ORBIT_QUADRUPEDS_ONLY=1 node tests/emergency-resupply-browser.cjs
+          IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: baseline-wreck-evidence
-          path: ${{ runner.temp }}/wreck-evidence/
+          name: destruction-matrix-and-recordings
+          path: |
+            ${{ runner.temp }}/wreck-evidence/*-contact-sheet.jpg
+            ${{ runner.temp }}/wreck-evidence/*-collapse.mp4

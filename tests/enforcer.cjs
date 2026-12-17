@@ -17,7 +17,8 @@ vm.runInContext(fs.readFileSync(join(root,'js/enforcer.js'),'utf8')+`
   const aimFacing=u=>u.facing, windMotionReduced=()=>true;
   const mechVisualTick=30;
   const spriteSupportOutline=()=>[],terrainSpriteSupport=()=>400;
-  const articulatedWreckGround=()=>400,drawComponentCombustion=()=>{};
+  const articulatedWreckGround=()=>({y:400,angle:0}),drawComponentCombustion=()=>{},drawWreckCombustion=()=>{};
+  const wreckOrigins=new WeakMap(), wreckSettleY=(_key,y)=>y;
 
   const fired=[],firingVisual=null,mechWeaponVisualAngle=u=>u.angle;
   const g={save(){},restore(){},translate(){},scale(){},rotate(){},drawImage(image){fired.push(image)}};

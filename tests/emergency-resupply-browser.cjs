@@ -2231,7 +2231,9 @@ async function exerciseDestructionContact(page){
             }
             if(!gaps.length)throw Error('Empty wreck mask '+id);
             const gap=Math.min(...gaps);
-            deathField.push({tick,closestGap:Math.round(gap*10)/10,columns:gaps.length});
+            const sorted=gaps.toSorted((a,b)=>a-b);
+            deathField.push({tick,closestGap:Math.round(gap*10)/10,
+              medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length});
           }
         }
         if(detached!==JSON.stringify([target.quadDebris,target.heavyDebris,target.stalkerArmDebris,target.jackalArms,target.enforcerDebris]))

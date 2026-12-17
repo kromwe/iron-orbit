@@ -417,6 +417,7 @@ function applyMechHitPoints(unit, damage) {
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
+    if(typeof rememberMechDestruction==='function')rememberMechDestruction(unit);
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);

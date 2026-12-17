@@ -162,44 +162,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.19.7',
-    weapon: './assets/images/vanguard-weapon.png?v=2.19.7',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.19.7',
+    body: './assets/images/vanguard-body.png?v=2.19.7.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.19.7.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.19.7.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.19.7',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.19.7',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.19.7',
+    body: './assets/images/chassis/marauder-body.png?v=2.19.7.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.19.7.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.19.7.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.19.7',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.19.7',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.19.7',
+    body: './assets/images/chassis/titan-body.png?v=2.19.7.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.19.7.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.19.7.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.19.7',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.19.7',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.19.7',
+    body: './assets/images/chassis/longbow-body.png?v=2.19.7.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.19.7.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.19.7.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.19.7',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.19.7',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.19.7',
+    body: './assets/images/chassis/phantom-body.png?v=2.19.7.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.19.7.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.19.7.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.19.7',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.19.7',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.19.7',
+    body: './assets/images/chassis/behemoth-body.png?v=2.19.7.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.19.7.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.19.7.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -228,10 +228,10 @@ function drawChassisWeapon(image, m, frame) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.19.7', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.19.7', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.19.7', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.19.7', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.19.7.1', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.19.7.1', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.19.7.1', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.19.7.1', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -267,7 +267,31 @@ function mech(unit, index, battle = false, shieldPoints) {
   const moving = battle && !windMotionReduced();
   const reaction = moving ? mechReactions.get(unit) : undefined;
   const hitAge = reaction ? mechVisualTick - reaction.start : Infinity;
-  const collapse = level === 5 && hitAge < 18 ? hitAge / 18 : null;
+  if(level===5&&wreck.image.naturalWidth){
+    const facing=unit.facing??aimFacing(unit,unit.angle), scale=mechScale(unit);
+    const origin=wreckOrigins.get(unit), age=!moving||!origin?Infinity:mechVisualTick-origin.tick;
+    const {width,height}=wreckSpriteSize(unit,wreck.image);
+    const rect=[0,0,wreck.image.naturalWidth,wreck.image.naturalHeight];
+    const progress=clamp(age/36,0,1);
+    if(progress<1){
+      const bodyWidth=mechSpriteWidths[unit.t]*scale, bodyHeight=mechSpriteHeight*scale;
+      const damaged=battleSprite(unit.t,4,body.image), pitch=facing*.68*progress*progress;
+      // Rotate about the lower chassis, lowering its mass before the wreck is revealed.
+      const supported=terrainSpriteSupport(ground,spriteSupportOutline(damaged,[0,0,damaged.width,damaged.height]),
+        unit.x,bodyWidth,bodyHeight,pitch,art.bodyAnchor[0],art.bodyAnchor[1],1,facing);
+      const base=Math.min(supported,origin.y+gravity*.23*age*age);
+      g.save();g.translate(unit.x,base);g.scale(facing,1);g.rotate(pitch);
+      g.globalAlpha=1-clamp((progress-.55)/.45,0,1);
+      g.drawImage(damaged,-bodyWidth*art.bodyAnchor[0],-bodyHeight*art.bodyAnchor[1],bodyWidth,bodyHeight);
+      g.restore();
+    }
+    if(progress>.55){
+      g.save();g.globalAlpha=clamp((progress-.55)/.45,0,1);
+      drawSettlingWreck(unit,wreck.image,rect,width,height,.5,1,facing,scale*width/100);
+      g.restore();
+    }
+    return;
+  }
   const pose = moving && typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
   const visualFacing=aimFacing(unit,unit.angle);
   const angle=battle?mechWeaponVisualAngle(unit,visualFacing):unit.angle;
@@ -278,11 +302,7 @@ function mech(unit, index, battle = false, shieldPoints) {
   const facing = level === 5 ? (unit.facing ?? (unit.angle > 90 ? -1 : 1)) : mountPoint.dir;
   const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
   const left = -width * anchor[0], top = -height * anchor[1];
-  let y=ground(unit.x);
-  if(level===5&&wreck.image.naturalWidth){
-    const points=spriteSupportOutline(wreck.image,[0,0,wreck.image.naturalWidth,wreck.image.naturalHeight]);
-    y=terrainSpriteSupport(ground,points,unit.x,width,height,0,anchor[0],anchor[1],facing);
-  }
+  const y=ground(unit.x);
 
   const visual = level !== 5 && battle && firingVisual?.unit === unit ? firingVisual : null;
   const heavy = visual && ['siege', 'blast'].includes(visual.profile.style);
@@ -301,18 +321,7 @@ function mech(unit, index, battle = false, shieldPoints) {
   g.fill();
   g.translate(response - facing * recoil * .18, 0);
   g.scale(facing, 1);
-  if (collapse !== null) {
-    const bodyHeight = mechSpriteHeight * scale;
-    const bodyWidth = mechSpriteWidths[unit.t] * scale;
-    g.save();
-    g.rotate(facing * reaction.direction * collapse * .39);
-    g.scale(1, 1 - collapse * .32);
-    g.globalAlpha = 1 - collapse;
-    g.drawImage(battleSprite(unit.t, 4, body.image), -bodyWidth * art.bodyAnchor[0],
-      -bodyHeight * art.bodyAnchor[1], bodyWidth, bodyHeight);
-    g.restore();
-    g.globalAlpha = collapse;
-  } else if (idle) g.rotate(idle * .006);
+  if (idle) g.rotate(idle * .006);
   const image = level === 5 ? wreck.image : battleSprite(unit.t, level, body.image);
   g.drawImage(image, left, top, width, height);
   g.restore();
@@ -791,8 +800,58 @@ function terrainSpriteSupport(groundAt,points,x,w,h,angle,px,py,flip=1,facing=1)
   return support;
 }
 
+const wreckOrigins=new WeakMap(), wreckSettling=new WeakMap(), wreckFootings=new WeakMap();
+
+function rememberMechDestruction(unit) {
+  if(!unit.vehicleId&&typeof mechVisualTick==='number')
+    wreckOrigins.set(unit,{y:mechBaseY(unit),tick:mechVisualTick});
+}
+
+function wreckSettleY(key,support,start=support,mass=1){
+  const tick=mechVisualTick, prior=wreckSettling.get(key);
+  if(windMotionReduced()){
+    wreckSettling.set(key,{tick,y:support,speed:0});
+    return support;
+  }
+  const elapsed=Math.max(0,tick-(prior?.tick??wreckOrigins.get(key)?.tick??tick));
+  const acceleration=gravity*.52/Math.sqrt(mass);
+  const speed=(prior?.speed??0)+acceleration*elapsed;
+  const y=Math.min(support,(prior?.y??start)+((prior?.speed??0)+speed)*elapsed*.5);
+  wreckSettling.set(key,{tick,y,speed:y===support?0:speed});
+  return y;
+}
+
+function wreckFooting(key,x,points,w,h,px,py,facing){
+  const cached=wreckFootings.get(key);
+  if(cached?.revision===terrainRevision&&cached.x===x&&cached.facing===facing)return cached;
+  // Rest on the opaque geometry, allowing a heavy hull to roll into a crater
+  // instead of keeping a horizontal pose supported by one projecting corner.
+  const span=Math.max(6,w*.36);
+  const slope=clamp(Math.atan2(ground(x+span)-ground(x-span),span*2),-.5,.5);
+  let result;
+  for(const pitch of [slope,0,slope-.17,slope+.17,-.34,.34]){
+    const angle=facing*pitch;
+    const y=terrainSpriteSupport(ground,points,x,w,h,angle,px,py,1,facing);
+    const score=y-Math.abs(pitch-slope)*12;
+    if(!result||score>result.score)result={revision:terrainRevision,x,facing,angle,y,score};
+  }
+  wreckFootings.set(key,result);
+  return result;
+}
+
+function drawSettlingWreck(unit,image,rect,w,h,px,py,facing,mass=1){
+  const footing=wreckFooting(unit,unit.x,spriteSupportOutline(image,rect),w,h,px,py,facing);
+  const y=wreckSettleY(unit,footing.y,wreckOrigins.get(unit)?.y,mass);
+  g.save();g.translate(unit.x,y);g.scale(facing,1);g.rotate(footing.angle);
+  g.drawImage(image,...rect,-w*px,-h*py,w,h);
+  g.restore();
+  drawWreckCombustion(g,unit.x,y-h*.42,Math.min(18,w*.19));
+  drawComponentCombustion(g,unit.x+facing*w*.13,y-h*.32,6,Math.floor(unit.x));
+  return y;
+}
+
 const articulatedWreckOutlines=new Map();
-function articulatedWreckGround(x,key,paint){
+function articulatedWreckGround(x,key,paint,unit){
   let points=articulatedWreckOutlines.get(key);
   if(!points){
     const canvas=document.createElement('canvas');canvas.width=240;canvas.height=200;
@@ -803,7 +862,8 @@ function articulatedWreckGround(x,key,paint){
     points=spriteSupportOutline(canvas,[0,0,240,200]);
     articulatedWreckOutlines.set(key,points);
   }
-  return terrainSpriteSupport(ground,points,x,240,200,0,.5,.85);
+  return unit?wreckFooting(unit,x,points,240,200,.5,.85,1):
+    terrainSpriteSupport(ground,points,x,240,200,0,.5,.85);
 }
 
 function drawWreckCombustion(ctx,x,y,size){
@@ -821,7 +881,8 @@ function drawWreckCombustion(ctx,x,y,size){
   const flicker=reduced?1:1+.18*Math.sin(tick*.24+seed)+.09*Math.sin(tick*.59);
   const flame=size*(air?.47:.32)*flicker;
   ctx.globalAlpha=opacity*.83;
-  ctx.drawImage(victoryFireTexture(seed%4),x-flame*.55,y-flame*.96,flame*1.1,flame);
+  if(air)ctx.drawImage(victoryFireTexture(seed%4),x-flame*.55,y-flame*.96,flame*1.1,flame);
+  else ctx.drawImage(effectLight('#ff9e45'),x-flame,y-flame,flame*2,flame*2);
   if(air&&!reduced){
     const phase=((tick+seed)%43)/43;
     ctx.globalAlpha=opacity*(1-phase)*.72;ctx.fillStyle='#ffc271';

@@ -356,12 +356,13 @@ function siegeFragmentPose(rig,spec,piece,progress,heightfield){
 function drawSiegeDebris(rig,spec,pieces,age,detached=false){
   for(const [index,piece] of pieces.entries()){
     const pose=siegeFragmentPose(rig,spec,piece,clamp(age/piece.duration,0,1),ground);
-    g.save();g.translate(pose.x,pose.y);
+    const y=wreckSettleY(piece,pose.y,age===Infinity?pose.y:piece.y,1.8);
+    g.save();g.translate(pose.x,y);
     g.scale(spec.scale,spec.scale);
     rig.paintDebris(g,piece.name,pose.angle,piece.flip);
     g.restore();
     if((detached&&index===0)||piece.group==='core')
-      drawComponentCombustion(g,pose.x,pose.y,detached?7:12,index*17+piece.name.length);
+      drawComponentCombustion(g,pose.x,y,detached?7:12,index*17+piece.name.length);
   }
 }
 

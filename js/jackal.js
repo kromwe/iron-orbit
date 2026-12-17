@@ -219,7 +219,7 @@ function drawJackal(unit) {
     const outline=spriteSupportOutline(art,[0,0,art.naturalWidth,art.naturalHeight]);
     const floor=terrainSpriteSupport(ground,outline,x,450*scale,420*scale,angle,160/450,85/420,1,arm.facing);
     const start=arm.y??floor-arm.altitude-46;
-    const y=Math.min(floor,start+(floor-start)*age*age);
+    const y=wreckSettleY(arm,Math.min(floor,start+(floor-start)*age*age),age===1?floor:start);
     g.save();g.translate(x,y);g.scale(arm.facing*scale,scale);g.rotate(angle);
     paintJackal('armDamage',-160,-85);g.restore();
     drawComponentCombustion(g,x,y,6,+index*37+5);
@@ -231,19 +231,23 @@ function drawJackal(unit) {
   if(altitude>0&&unit.hp>0)drawJumpExhaust(unit,ground(unit.x)-altitude,facing,jackalScale,
     [[-65,-440],[115,-440]],jackalMotion?.unit===unit?jackalMotion:null);
   let feet=ground(unit.x)-altitude;
-  if(groundedWreck){
+  const origin=unit.hp<=0?wreckOrigins.get(unit):null;
+  const collapse=groundedWreck?clamp((reduced?Infinity:mechVisualTick-(visual.landing??origin?.tick??-Infinity))/40,0,1):0;
+  if(groundedWreck&&collapse>.60){
     const wreck=jackalImages.get('wreck');
-    feet=terrainSpriteSupport(ground,spriteSupportOutline(wreck,[0,0,wreck.naturalWidth,wreck.naturalHeight]),
-      unit.x,910*jackalScale,415*jackalScale,0,455/910,1,1,facing);
-  }
-  g.save();g.translate(unit.x,feet);g.scale(facing*jackalScale,jackalScale);
-  g.translate(-395,-850);
-  if(groundedWreck){
-    paintJackal('wreck',-60,435,910,415);
+    g.save();g.globalAlpha=clamp((collapse-.60)/.40,0,1);
+    drawSettlingWreck(unit,wreck,[0,0,wreck.naturalWidth,wreck.naturalHeight],
+      910*jackalScale,415*jackalScale,.5,1,facing);
     g.restore();
-    drawMechWear(unit,5,unit.x,feet,facing,108,50,-54,-50);
-    return true;
+    if(collapse===1)return true;
   }
+  if(unit.hp<=0&&origin)feet=Math.min(feet,origin.y+gravity*.25*(mechVisualTick-origin.tick)**2);
+  g.save();g.translate(unit.x,feet);g.scale(facing*jackalScale,jackalScale);
+  if(collapse){
+    g.rotate(.62*collapse*collapse);
+    g.globalAlpha=1-clamp((collapse-.60)/.40,0,1);
+  }
+  g.translate(-395,-850);
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
   const angle=mechWeaponVisualAngle(unit,facing);
   const firing=firingVisual?.unit===unit?firingVisual:null;
