@@ -2535,6 +2535,7 @@ async function exerciseFactionLiveries(page,size){
       ctx.drawImage(image,...rect,0,0,w,h);
       const original=ctx.getImageData(0,0,w,h).data;
       const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
+      const imprints=armorInsigniaRegistration(profile,mask,rect)??[];
       let selected=0,recoloured=0,bare=0,bareUnchanged=0,alphaStable=true;
       for(let p=0;p<pixels.length;p+=4){
         alphaStable&&=original[p+3]===pixels[p+3];
@@ -2543,7 +2544,8 @@ async function exerciseFactionLiveries(page,size){
         if(original[p+3]>225&&armorPigment(r,g,b)&&!protectedArmorDetails(profile,mask,rect,u,v,r,g,b)){
           selected++;
           if(pixels[p+2]>pixels[p])recoloured++;
-        }else if(original[p+3]===255&&r>40&&Math.max(r,g,b)-Math.min(r,g,b)<30){
+        }else if(original[p+3]>=225&&r>40&&Math.max(r,g,b)-Math.min(r,g,b)<30&&
+          !imprints.some(([cx,cy,sw,sh,,rw,rh])=>Math.abs(u-cx)<Math.max(sw,rw??0)&&Math.abs(v-cy)<Math.max(sh,rh??0))){
           bare++;
           if(r===pixels[p]&&g===pixels[p+1]&&b===pixels[p+2])bareUnchanged++;
         }
