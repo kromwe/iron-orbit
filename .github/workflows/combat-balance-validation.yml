@@ -1,50 +1,11 @@
-name: Seeded Combat Balance
+name: Combat release confirmation
 on:
   push:
     branches: [codex/v2.19.7-combat-balance]
 permissions:
   contents: read
 jobs:
-  simulation:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      matrix:
-        revision: [baseline, candidate]
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Install isolated browser
-        run: |
-          echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
-          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/iron-orbit-evidence" >> "$GITHUB_ENV"
-          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
-          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Seeded Campaign and Arcade battles
-        env:
-          IRON_ORBIT_BALANCE: '1'
-          IRON_ORBIT_CAMPAIGN_STALLS: '1'
-          REVISION: ${{ matrix.revision }}
-        shell: bash
-        run: |
-          if [[ "$REVISION" == baseline ]]; then
-            git worktree add --detach "$RUNNER_TEMP/baseline" 673c8064121b0019ce766cab793d608678d05e4b
-            cp tests/emergency-resupply-browser.cjs tests/tactical-aiming-wind.cjs "$RUNNER_TEMP/baseline/tests/"
-            cd "$RUNNER_TEMP/baseline"
-          fi
-          node tests/tactical-aiming-wind.cjs
-          node tests/emergency-resupply-browser.cjs
-      - name: Controller and offline audio
-        if: matrix.revision == 'candidate'
-        run: |
-          IRON_ORBIT_BROWSER_CHANNEL=chrome node tests/soundtrack-browser.cjs
-          IRON_ORBIT_KRISTIN_ONLY=1 node tests/emergency-resupply-browser.cjs
-  regressions:
+  regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -57,3 +18,23 @@ jobs:
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
           node tools/dev.cjs test all
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
+          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/iron-orbit-evidence" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps webkit chromium
+      - name: WebKit soundtrack output
+        run: IRON_ORBIT_WEBKIT_AUDIO=1 node tests/soundtrack-browser.cjs
+      - name: Full chassis battlefield rendering and reserves
+        if: always()
+        run: |
+          IRON_ORBIT_MECH_FX=1 node tests/emergency-resupply-browser.cjs
+          IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs

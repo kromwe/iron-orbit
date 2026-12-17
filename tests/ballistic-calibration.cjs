@@ -114,11 +114,11 @@ if(!referenceOnly){
   const loop = readFileSync(path.join(root,'js/game.js'),'utf8')
     .match(/function loop\(now=0\)\{[^\n]+/)[0];
   run(`
-    let last=0,acc=0,inMatch=true,paused=false,busy=false,missionState=null;
+    let last=0,acc=0,inMatch=true,paused=false,busy=false,over=false,missionState=null;
     let damageLabels=[],effects=[],particles=[];
     let simulatedShot,ticks;
     for(const name of ['tickAtmosphere','tickEnvironmentWeather','tickMechVisuals','tickScavenger',
-      'tickEmergencyResupply','tickReserveDeployment','tickJackalWrecks','syncBattleCanvas','draw','drawAtmosphere','drawCombatNotice','requestAnimationFrame']){
+      'tickEmergencyResupply','tickReserveDeployment','tickJackalWrecks','sampleCombatStall','syncBattleCanvas','draw','drawAtmosphere','drawCombatNotice','requestAnimationFrame']){
       globalThis[name]=()=>{};
     }
     globalThis.tickHazardPresentation=()=>{advanceProjectile(simulatedShot,.007,.23);ticks++;};

@@ -115,6 +115,22 @@ for(const operation of ['campaign','arcade'])for(let round=1;round<=8;round++){
   }
   assert.deepEqual([...pool],[4,3,2,...(round>=4?[5]:[]),...(round>=6?[1]:[]),...(round>=3?[6]:[]),...(round>=5?[7]:[]),...(round>=7?[8]:[])]);
 }
+assert.deepEqual(Array.from({length:12},(_,index)=>encounterMechCount('arcade',index+1)),
+  [1,1,2,2,2,3,3,3,3,4,4,4]);
+assert.equal(encounterMechCount('campaign',2,true),1);
+assert.equal(encounterMechCount('campaign',4,true),3);
+for(const operation of ['campaign','arcade'])for(let level=1;level<=12;level++){
+  const count=encounterMechCount(operation,level);
+  for(const roll of [0,.25,.5,.75,.999]){
+    randomFraction=roll;
+    let budget=encounterFormationBudget(operation,level,count);
+    for(let remaining=count-1;remaining>=0;remaining--){
+      const seat=randomEnemyChassis(operation,level,null,budget-remaining);
+      budget-=formationMechCost[seat];
+      assert.ok(budget>=remaining-1e-9,'retain budget for each remaining chassis');
+    }
+  }
+}
 resetMission('fortress');
 for (const id of ['shield','power','radar','turretA','turretB','artillery']) {
   missionState.health[id]=0;

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png',
   '.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
@@ -53,7 +53,8 @@ async function audible(page,track,label){
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
-  const browser=await chromium.launch({channel:process.env.IRON_ORBIT_BROWSER_CHANNEL||undefined});
+  const webkitOnly=process.env.IRON_ORBIT_WEBKIT_AUDIO==='1';
+  const browser=await (webkitOnly?webkit.launch():chromium.launch({channel:process.env.IRON_ORBIT_BROWSER_CHANNEL||undefined}));
   console.log('Browser version',browser.version());
   try{
     const uncached=await browser.newContext({serviceWorkers:'block'});
@@ -80,6 +81,7 @@ async function audible(page,track,label){
     await fresh.evaluate(()=>selectBattleSoundtrack());
     await audible(fresh,'main-theme','returning to main theme');
     await uncached.close();
+    if(webkitOnly)return;
 
     const cached=await browser.newContext();
     const installer=await cached.newPage();
