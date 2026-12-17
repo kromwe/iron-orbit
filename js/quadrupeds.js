@@ -170,7 +170,7 @@ function startSpectreCollapse(unit,live=true){
     for(let i=0;i<16;i++){
       const angle=i*2.399;
       particles.push({x:pose.x,y:pose.y-39,vx:Math.cos(angle)*(1+i%4),
-        vy:-1.4-i%6*.58,life:26+i%8,w:0});
+        vy:-1.4-i%6*.58,life:26+i%8,size:3+i%4,w:0});
     }
   }
   return pose;
