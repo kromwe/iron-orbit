@@ -1857,6 +1857,160 @@ async function exerciseOrbitalUnitSymbols(page,size){
     assert.deepEqual(markers.filter(icon=>icon.name==='#orbitalMechMarker').map(icon=>icon.team),['friendly','hostile']);
     await page.locator('#orbitalMap').screenshot({quality:75,path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.jpg')});
   }
+  const coverage=await page.evaluate(()=>{
+    units[0].x=220;
+    units.find(unit=>unit.vehicleId).x=335;
+    const targets=[0,640,190,280];
+    const stroke=g.stroke;
+    return targets.map(x=>{
+      setOrbitalTarget(x);
+      const analysis=analyzeOrbitalTarget(x),canvasColors=[];
+      g.stroke=function(...args){canvasColors.push(this.strokeStyle);return stroke.apply(this,args);};
+      try{drawOrbital();}finally{g.stroke=stroke;}
+      return {
+        friendly:analysis.friendly.length>0,
+        hostile:!!(analysis.hostile.length||analysis.structures.length),
+        map:getComputedStyle($('orbitalMapReticle').querySelector('circle')).stroke,
+        canvas:canvasColors.at(-1),
+        warning:$('orbitalFriendlyStatus').dataset.risk
+      };
+    });
+  });
+  assert.deepEqual(coverage,[
+    {friendly:false,hostile:false,map:'rgb(165, 243, 255)',canvas:'#a5f3ff',warning:'false'},
+    {friendly:false,hostile:true,map:'rgb(255, 119, 126)',canvas:'#ff777e',warning:'false'},
+    {friendly:true,hostile:false,map:'rgb(255, 226, 117)',canvas:'#ffe275',warning:'true'},
+    {friendly:true,hostile:true,map:'rgb(255, 226, 117)',canvas:'#ffe275',warning:'true'}
+  ]);
+  console.log('Orbital crosshairs follow all four strike coverage states at '+size.width+'x'+size.height);
+}
+
+async function exerciseGroundedMechWrecks(page){
+  await page.evaluate(()=>{
+    setMenuCombatProfile(true);
+    $('map').value='Highlands';
+    deploy(false,'scorpion-test');
+  });
+  await page.waitForFunction(()=>inMatch&&!windWarning);
+  for(const surface of ['flat','slope','crater']){
+    const frames=await page.evaluate(surface=>{
+      const unit=units[1], old=units[0], x=640;
+      cancelAI();
+      for(let column=0;column<W;column++){
+        const dx=column-x;
+        terrain[column]=surface==='flat'?393:surface==='slope'?clamp(393+dx*.28,225,454):
+          372+66*Math.max(0,1-dx*dx/(83*83));
+      }
+      terrainRevision++;
+      effects=[];particles=[];damageLabels=[];
+      units[1]={...unit,x,hp:unit.max,angle:surface==='slope'?35:145,quadLost:0,quadDebris:[]};
+      units[0]=old;
+      const mech=units[1], damageY=ground(x)-18;
+      const capture=()=>{
+        componentEffectsRemaining=40;
+        draw();
+        const tile=document.createElement('canvas');tile.width=258;tile.height=205;
+        const sx=C.width/W,sy=C.height/H;
+        tile.getContext('2d').drawImage(C,(x-126)*sx,(ground(x)-157)*sy,258*sx,205*sy,0,0,258,205);
+        return tile.toDataURL('image/jpeg',.78).split(',')[1];
+      };
+      const advanceVisuals=ticks=>{
+        mechVisualTick+=ticks;
+        effects=effects.filter(effect=>(effect.age+=ticks)<effect.life);
+        particles=particles.filter(part=>(part.life-=ticks)>0);
+      };
+      draw();
+      const max=mech.hp;
+      applyMechHitPoints(mech,Math.ceil(max*.38));
+      applyComponentDamage(mech,max,x-26,damageY,true);
+      const entry=mech.quadDebris[0];
+      if(!entry||entry.index===4)throw Error('Expected a detached Scorpion leg');
+      advanceVisuals(19);
+      const detach=capture(), frozen=JSON.stringify(entry);
+      applyMechHitPoints(mech,mech.hp);
+      const collapse=spectreCollapses.get(mech);
+      if(!collapse||collapse.parts.length!==12)throw Error('Previously detached leg was duplicated');
+      advanceVisuals(28);
+      const falling=capture();
+      advanceVisuals(68);
+      const settled=capture();
+      for(const part of collapse.parts){
+        const pose=spectreFragmentPose(collapse,part,96);
+        const [key,,,w,h,,px,py,flip]=part.sprite;
+        const outline=spriteSupportOutline(quadImages.get('scorpion'),quadRig.scorpion[key].slice(0,4));
+        const support=terrainSpriteSupport(ground,outline,pose.x,w*.25,h*.25,pose.angle,px,py,flip,collapse.facing);
+        if(Math.abs(support-pose.y)>1e-8)throw Error('Floating or buried Scorpion fragment '+key);
+      }
+      if(frozen!==JSON.stringify(entry))throw Error('Detached component moved with destruction');
+      return {detach,falling,settled};
+    },surface);
+    for(const [stage,frame] of Object.entries(frames)){
+      fs.writeFileSync(path.join(output,'scorpion-'+surface+'-'+stage+'.jpg'),Buffer.from(frame,'base64'));
+      for(let i=0;i<frame.length;i+=1000)console.log('WRECK_IMAGE '+surface+'-'+stage+' '+frame.slice(i,i+1000));
+    }
+  }
+  const audited=await page.evaluate(()=>{
+    const audited=[];
+    for(const id of ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']){
+      deploy(false,(id==='enforcer'?'scorpion':id)+'-test');cancelAI();
+      const unit=units[1];
+      // Enforcer is deployed through Campaign and Arcade, with no standalone DEV option.
+      if(id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
+      if(unit.enemyUnitId!==id)throw Error('Wrong mech fixture '+id);
+      terrain=terrain.map((_,x)=>clamp(385+(x-unit.x)*.22,230,450));
+      terrainRevision++;
+      draw();
+      const prior=unit.hp, base=ground(unit.x);
+      if(id==='enforcer'){
+        const face=aimFacing(unit,unit.angle);
+        enforcerShieldDamage(unit,60,unit.x+face*33,base-52);
+      }else{
+        unit.hp=Math.ceil(prior*.30);
+        applyComponentDamage(unit,prior,unit.x+23,base-(id==='jackal'||id==='stalker'?62:36),true);
+      }
+      mechVisualTick+=24;
+      draw();
+      if(unit.hp>0)applyMechHitPoints(unit,unit.hp);
+      draw();
+      mechVisualTick+=100;
+      draw();
+      audited.push(id);
+    }
+    leaveMatch();
+    deploy(false,'scorpion-test');
+    for(let t=0;t<6;t++){
+      const player=units[0];
+      Object.assign(player,{t,failedSystems:['port','power'],hp:100,max:100});
+      draw();
+      player.hp=0;
+      draw();
+      audited.push(types[t][0]);
+    }
+    return audited;
+  });
+  const atmosphericEffects=await page.evaluate(()=>{
+    const previous={biome,wind,reducedWindMotion,mechVisualTick};
+    const smoke=cinematicSmokeTexture(0), calls=[];
+    const ctx={globalAlpha:1,save(){},restore(){},drawImage(image,x){if(image===smoke)calls.push(x);},
+      beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+    try{
+      reducedWindMotion={matches:false};
+      mechVisualTick=38;biome='Highlands';componentEffectsRemaining=40;
+      wind=-.02;drawComponentCombustion(ctx,100,100,6,0);
+      wind=.02;drawComponentCombustion(ctx,100,100,6,0);
+      biome='Lunar frontier';drawComponentCombustion(ctx,100,100,6,0);
+      const atmospheric=calls.length===2&&calls[1]>calls[0];
+      calls.length=0;
+      reducedWindMotion={matches:true};biome='Highlands';
+      drawComponentCombustion(ctx,100,100,6,0);mechVisualTick+=13;
+      drawComponentCombustion(ctx,100,100,6,0);
+      return atmospheric&&calls.length===2&&calls[0]===calls[1];
+    }finally{({biome,wind,reducedWindMotion,mechVisualTick}=previous);}
+  });
+  assert.equal(atmosphericEffects,true,'component smoke follows wind, stops in vacuum and is static with reduced motion');
+  assert.equal(audited.length,15);
+  console.log('Slope wreck and component rendering audited across '+audited.join(', '));
+  console.log('Scorpion independently detached, collapsed and settled on flat, sloped and cratered terrain.');
 }
 
 
@@ -1882,6 +2036,10 @@ async function exerciseOrbitalUnitSymbols(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_MECH_FX==='1'){
+        await exerciseGroundedMechWrecks(page);
+        await page.close();break;
+      }
       if(process.env.IRON_ORBIT_CAMPAIGN_STALLS==='1'){
         await exerciseSeededCampaign(page);
         await page.close();break;
@@ -2041,15 +2199,20 @@ async function exerciseOrbitalUnitSymbols(page,size){
             const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
             const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
             const pcm=atlas.getChannelData(0);
-            const phrases=['Crimson Dominion forces detected.','Obsidian Syndicate forces detected.',
-              'Iron Marauder forces detected.','Helix Coalition forces detected.','Multiple hostile factions detected.'];
+            const cases=[
+              {ids:['crimson-dominion','crimson-dominion'],report:'Two hostile units detected. Crimson Dominion.'},
+              {ids:['obsidian-syndicate','crimson-dominion','crimson-dominion','obsidian-syndicate'],
+                report:'Four hostile units detected. Crimson Dominion and Obsidian Syndicate.'},
+              {ids:['iron-marauders'],report:'One hostile unit detected. Iron Marauders.'}
+            ];
             const original=audio.createBufferSource;
-            let check;
+            let check,starts=0;
             audio.createBufferSource=function(){
               const source=original.call(this);
               const start=source.start;
               source.start=function(...args){
                 const clip=source.buffer?.getChannelData(0);
+                if(clip&&!source.loop)starts++;
                 if(check&&clip?.length===check.expected.length&&clip.every((sample,i)=>sample===check.expected[i])){
                   const current=check,analyser=audio.createAnalyser(),mute=audio.createGain();
                   mute.gain.value=0;
@@ -2070,21 +2233,35 @@ async function exerciseOrbitalUnitSymbols(page,size){
               return source;
             };
             try{
-              for(const phrase of phrases){
-                const [start,length]=manifest.clips[combatVoiceKey(phrase)];
+              for(const {ids,report} of cases){
+                biome='Highlands';wind=0;mode='campaign';
+                units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
+                  {hp:0,ai:true,factionId:'helix-coalition'}];
+                const phrase='Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
                 const rate=atlas.sampleRate/manifest.sampleRate;
-                const expected=pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate));
+                const clips=phrase.match(/[^.!?]+[.!?]?/g).flatMap(combatVoiceSequence).map(({key,gap})=>{
+                  const [start,length]=manifest.clips[key];
+                  return {samples:pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate)),
+                    gap:Math.round(gap*atlas.sampleRate)};
+                });
+                const expected=new Float32Array(clips.reduce((sum,clip,i)=>
+                  sum+clip.samples.length+(i===clips.length-1?0:clip.gap),0));
+                let offset=0;
+                for(const clip of clips){expected.set(clip.samples,offset);offset+=clip.samples.length+clip.gap;}
+                const before=starts;
                 await new Promise((resolve,reject)=>{
-                  const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),8500);
+                  const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
                   check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
                     reject:error=>{clearTimeout(timeout);reject(error);}};
-                  combatComputer.tactical('exact-kristin-'+phrase,phrase,4);
+                  combatComputer.deploy();
                 });
+                await new Promise(resolve=>setTimeout(resolve,350));
+                if(starts-before!==1)throw Error('Unexpected separate announcement: '+report);
               }
-              return phrases;
+              return cases.map(({report})=>report);
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,5);
+          assert.equal(played.length,3);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();

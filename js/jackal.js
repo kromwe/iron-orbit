@@ -214,12 +214,15 @@ function drawJackal(unit) {
   for(const [index,arm] of Object.entries(unit.jackalArms??{})){
     const age=reduced||visual.fallen?.[index]===undefined?1:clamp((mechVisualTick-visual.fallen[index])/60,0,1);
     const x=arm.x+arm.facing*((+index?27:-13)-age*(+index?-16:22));
-    const floor=ground(x)-6;
+    const angle=jackalArmAngle(arm.angle,arm.facing,+index)*(1-age)+age*1.25;
+    const art=jackalImages.get('armDamage'), scale=jackalScale*.57;
+    const outline=spriteSupportOutline(art,[0,0,art.naturalWidth,art.naturalHeight]);
+    const floor=terrainSpriteSupport(ground,outline,x,450*scale,420*scale,angle,160/450,85/420,1,arm.facing);
     const start=arm.y??floor-arm.altitude-46;
     const y=Math.min(floor,start+(floor-start)*age*age);
-    g.save();g.translate(x,y);g.scale(arm.facing*jackalScale*.57,jackalScale*.57);
-    g.rotate(jackalArmAngle(arm.angle,arm.facing,+index)*(1-age)+age*1.25);
+    g.save();g.translate(x,y);g.scale(arm.facing*scale,scale);g.rotate(angle);
     paintJackal('armDamage',-160,-85);g.restore();
+    drawComponentCombustion(g,x,y,6,+index*37+5);
   }
   if(pose.landing<25&&!reduced&&hasAtmosphericWind(biome)){
     g.save();g.globalAlpha=(1-pose.landing/25)*.4;
@@ -227,12 +230,18 @@ function drawJackal(unit) {
   }
   if(altitude>0&&unit.hp>0)drawJumpExhaust(unit,ground(unit.x)-altitude,facing,jackalScale,
     [[-65,-440],[115,-440]],jackalMotion?.unit===unit?jackalMotion:null);
-  g.save();g.translate(unit.x,ground(unit.x)-altitude);g.scale(facing*jackalScale,jackalScale);
+  let feet=ground(unit.x)-altitude;
+  if(groundedWreck){
+    const wreck=jackalImages.get('wreck');
+    feet=terrainSpriteSupport(ground,spriteSupportOutline(wreck,[0,0,wreck.naturalWidth,wreck.naturalHeight]),
+      unit.x,910*jackalScale,415*jackalScale,0,455/910,1,1,facing);
+  }
+  g.save();g.translate(unit.x,feet);g.scale(facing*jackalScale,jackalScale);
   g.translate(-395,-850);
   if(groundedWreck){
     paintJackal('wreck',-60,435,910,415);
     g.restore();
-    drawMechWear(unit,5,unit.x,ground(unit.x),facing,108,50,-54,-50);
+    drawMechWear(unit,5,unit.x,feet,facing,108,50,-54,-50);
     return true;
   }
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
@@ -253,6 +262,9 @@ function drawJackal(unit) {
   paintJackal(stage?'bodyDamage'+stage:'body',0,0);
   drawJackalArm(unit,0,angle,facing,flash(0),aligned(0));
   g.restore();
+  for(const [index,socket] of jackalAnchors.entries())if(unit.jackalArms?.[index])
+    drawComponentCombustion(g,unit.x+facing*(socket.x-395)*jackalScale,
+      feet+(socket.y-850+pose.bend)*jackalScale,6,index*37+17);
   if(stage>=3)drawMechWear(unit,3,unit.x,ground(unit.x)-altitude,facing,96,105,-48,-105);
   if(firing&&activeArm<0&&firing.age<12)drawWeaponDischarge(firing);
   return true;

@@ -53,5 +53,21 @@ vm.runInNewContext(source+`
   assert.notDeepEqual(initial,fallen);
   assert.deepEqual(fallen,fresh.map(part=>spectreFragmentPose(collapse,part,150)));
   assert.ok(new Set(fallen.map(pose=>pose.angle)).size>=7);
-`,{assert});
+
+  quadRig=rig;
+  const scorpion=scorpionCollapseParts(0,-1,0,.4);
+  assert.equal(scorpion.length,15);
+  assert.equal(scorpion.filter(part=>part.sprite[0]==='bodyLeft').length,1);
+  assert.equal(scorpionCollapseParts(1|16,1,0,0).length,11);
+  const detached=scorpionCollapseParts(0,-1,0,.4,0);
+  assert.deepEqual(detached.map(part=>part.sprite[0]),['upper','lower','foot']);
+  const wreck={id:'scorpion',x:650,y:ground(650),facing:-1};
+  for(const part of scorpion){
+    const landed=spectreFragmentPose(wreck,part,90);
+    assert.deepEqual(landed,spectreFragmentPose(wreck,part,200));
+    const [, , ,w,h, ,px,py,flip]=part.sprite;
+    assert.equal(landed.y,quadFragmentGround(landed.x,w*.25,h*.25,landed.angle,px,py,flip,-1,
+      [[0,0],[1,0],[0,1],[1,1]]));
+  }
+`,{assert,rig});
 console.log('Quadruped PNG atlas bounds, mirrored muzzle, independent component damage and checkpoint validation passed.');

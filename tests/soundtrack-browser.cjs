@@ -94,7 +94,7 @@ async function audible(page,track,label){
     assert.ok(await returning.evaluate(()=>navigator.serviceWorker.controller));
     assert.equal(await returning.evaluate(()=>musicVolume),37);
     await audible(returning,'main-theme','returning/offline cached main theme');
-    await returning.evaluate(()=>combatComputer.tactical('soundtrack-test','Multiple hostile factions detected.',4));
+    await returning.evaluate(()=>combatComputer.tactical('soundtrack-test','Computer online.',4));
     await returning.waitForFunction(()=>combatMusicDucked);
     await returning.waitForFunction(()=>Math.abs(themeGain.gain.value-.222)<.004);
     await audible(returning,'main-theme','ducked but audible');

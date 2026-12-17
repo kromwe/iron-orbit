@@ -23,6 +23,13 @@ function combatVoiceNumber(value) {
   return words.join(' ');
 }
 
+const combatVoiceFactionNames = Object.freeze({
+  'crimson-dominion':'Crimson Dominion',
+  'obsidian-syndicate':'Obsidian Syndicate',
+  'iron-marauders':'Iron Marauders',
+  'helix-coalition':'Helix Coalition'
+});
+
 // Full recordings for common callouts; exact number segments fill the variable
 // recovery and measurement fragments shared by generation and playback.
 function combatVoicePhrases() {
@@ -50,7 +57,13 @@ function combatVoicePhrases() {
   for(const planet of ['Veridian four','Khepri nine','Nexus Prime','Selene seven','Borealis','Pyra','Vesper'])
     phrases.push('Planet '+planet+'.');
   for(const gravity of [.5,.82,1,1.15])phrases.push('Gravity '+combatVoiceNumber(gravity)+' gee.');
-  for(let count=0;count<=7;count++)phrases.push(combatVoiceNumber(count)+' hostile units detected.');
+  for(let count=0;count<=8;count++)phrases.push(combatVoiceNumber(count)+' hostile units detected.');
+  // Record each pair as a phrase so Kristin speaks the conjunction naturally.
+  const factions=Object.values(combatVoiceFactionNames);
+  for(const [index,name] of factions.entries()){
+    phrases.push(name+'.');
+    for(const partner of factions.slice(index+1))phrases.push(name+' and '+partner+'.');
+  }
   for(let hp=0;hp<=25;hp++)phrases.push('Critical armor. '+combatVoiceNumber(hp)+' percent.');
   for(let speed=1;speed<=30;speed++)for(const direction of ['left','right'])
     phrases.push('Wind '+combatVoiceNumber(speed)+' kilometers per hour, moving '+direction+'.');

@@ -420,7 +420,7 @@ function applyMechHitPoints(unit, damage) {
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);
-    if(typeof startSpectreCollapse==='function'&&unit.enemyUnitId==='spectre')startSpectreCollapse(unit);
+    if(typeof startQuadCollapse==='function'&&quadMech(unit))startQuadCollapse(unit);
     defeatedThisAttack.add(unit);
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
   }
@@ -759,6 +759,11 @@ function analyzeOrbitalTarget(x, attacker = units[turn]) {
   }
   const fortress=typeof missionState!=='undefined'&&missionState;
   return {friendly,hostile,structures:fortress ? fortressOrbitalContacts(x) : []};
+}
+
+function orbitalCrosshairColor({friendly,hostile,structures}) {
+  if (friendly.length) return '#ffe275';
+  return hostile.length || structures.length ? '#ff777e' : '#a5f3ff';
 }
 
 function tickOrbital() {

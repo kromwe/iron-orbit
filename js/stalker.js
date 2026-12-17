@@ -331,6 +331,13 @@ function stalkerArm(pose,recoil=0,damaged=false) {
   g.restore();
 }
 
+function stalkerWreckGround(x,facing){
+  const image=stalkerImages.get('wreck');
+  if(!image?.naturalWidth)return ground(x);
+  return terrainSpriteSupport(ground,spriteSupportOutline(image,[0,0,image.naturalWidth,image.naturalHeight]),
+    x,353*stalkerScale,316*stalkerScale,0,160/353,1,1,facing);
+}
+
 function drawStalkerWreck(unit,visual,facing) {
   const death=visual.death;
   const ticks=death&&!windMotionReduced()?mechVisualTick-death.tick:120;
@@ -349,7 +356,8 @@ function drawStalkerWreck(unit,visual,facing) {
   }
   if(collapse>.65){
     g.globalAlpha=clamp((collapse-.65)/.35,0,1);
-    paintStalker('wreck',-160,-316,353,316);
+    const offset=(stalkerWreckGround(unit.x,facing)-ground(unit.x))/stalkerScale;
+    paintStalker('wreck',-160,-316+offset,353,316);
     g.globalAlpha=1;
   }
   if(death&&ticks<fall+62&&!death.detached){
@@ -370,7 +378,7 @@ function drawStalkerWreck(unit,visual,facing) {
     }
   }
   g.restore();
-  if(collapse>.65)drawMechWear(unit,5,unit.x,ground(unit.x),facing,78,70,-39,-70);
+  if(collapse>.65)drawMechWear(unit,5,unit.x,stalkerWreckGround(unit.x,facing),facing,78,70,-39,-70);
 }
 
 function drawStalker(unit) {
@@ -381,9 +389,16 @@ function drawStalker(unit) {
     const part=unit.stalkerArmDebris??=stalkerArmRecord(unit);
     const falling=reduced||visual.arm===undefined?1:clamp((mechVisualTick-visual.arm)/49,0,1);
     const pose=stalkerArmDebrisPose(part,falling);
-    g.save();g.translate(pose.x,pose.y);
+    const support=Math.min(...[['upper-arm',-12,82,51],['cannon',40,160,50]].map(([key,left,w,h])=>{
+      const art=stalkerImages.get(key);
+      return terrainSpriteSupport(ground,spriteSupportOutline(art,[0,0,art.naturalWidth,art.naturalHeight]),
+        pose.x,w*stalkerScale,h*stalkerScale,pose.rotation,-left/w,25/h,1,part.facing);
+    }));
+    const y=Math.min(support,part.y+(support-part.y)*falling*falling);
+    g.save();g.translate(pose.x,y);
     g.scale(part.facing*stalkerScale,stalkerScale);g.rotate(pose.rotation);
     paintStalker('upper-arm',-12,-25,82,51);paintStalker('cannon',40,-25,160,50);g.restore();
+    drawComponentCombustion(g,pose.x,y,7,17);
   }
   if(unit.hp<=0){drawStalkerWreck(unit,visual,facing);return true;}
   const motion=stalkerMotion?.unit===unit?stalkerMotion:null;
@@ -431,6 +446,7 @@ function drawStalker(unit) {
   if(lost)stalkerScar(405,202,17,true);
   else stalkerArm(pose,recoil,systemOffline(unit,'starboard'));
   g.restore();
+  if(lost)drawComponentCombustion(g,unit.x+facing*40*stalkerScale,feet+(202-483+(layered?crouch:0))*stalkerScale,6,23);
   if(stage>=3)drawMechWear(unit,stage,unit.x,feet,facing,70,100,-35,-100);
   if(firingVisual?.unit===unit&&firingVisual.age<16)drawWeaponDischarge(firingVisual);
   return true;

@@ -61,6 +61,14 @@ for (const [x, angle, direction, edge] of [[320,45,1,false],[780,135,-1,false],[
   assert.equal(player.orbitalCharge,100);
 }
 fresh();
+for (const [enemyX,aimX,expected] of [
+  [700,400,'#a5f3ff'], [700,607,'#ff777e'], [700,170,'#ffe275'], [255,187,'#ffe275']
+]) {
+  units[1].x=enemyX;
+  assert.equal(orbitalCrosshairColor(analyzeOrbitalTarget(aimX)),expected);
+}
+assert.equal(orbitalCrosshairColor({friendly:[],hostile:[],structures:[{blocked:true,damage:0}]}),'#ff777e');
+fresh();
 assert.equal(gun(units[0],3)[0],'Titan Breaker');
 assert.deepEqual(gun(units[0],3).slice(1),[115,55,1,4]);
 assert.equal(weaponProfiles['Titan Breaker'].slug,'orbital-strike');

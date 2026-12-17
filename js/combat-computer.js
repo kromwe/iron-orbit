@@ -6,6 +6,13 @@ function combatVoiceQuantity(count,singular,plural) {
   return combatVoiceNumber(count)+' '+(count===1?singular:plural)+'.';
 }
 
+function combatVoiceHostileReport(hostiles,includeCount){
+  const factions=new Set(hostiles.map(unit=>unit.factionId));
+  const names=Object.entries(combatVoiceFactionNames).filter(([id])=>factions.has(id)).map(([,name])=>name);
+  const count=includeCount?combatVoiceQuantity(hostiles.length,'hostile unit detected','hostile units detected'):'';
+  return [count,names.length?names.join(' and ')+'.':''].filter(Boolean).join(' ');
+}
+
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
   const settings={enabled:true,volume:40};
@@ -213,14 +220,11 @@ const combatComputer=(()=>{
     clear();
     const environment=environmentDefinitions[biome];
     const sector=environment.sector.toLowerCase().replace(' iv',' four').replace(' ix',' nine').replace('-7',' seven');
-    const hostileReport=isEmergencyResupplyBattle()?'': ' '+combatVoiceQuantity(units.slice(1).filter(unit=>unit.hp>0).length,'hostile unit detected','hostile units detected');
-    announce('deployment','Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
-      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+hostileReport);
-    if(typeof battleFactionIds==='function'){
-      const factions=battleFactionIds(units);
-      if(factions.length)announce('deployment-factions',factions.length>1?'Multiple hostile factions detected.':
-        (factions[0]==='iron-marauders'?'Iron Marauder':phase3Forces.faction(factions[0]).name)+' forces detected.');
-    }
+    const hostiles=units.slice(1).filter(unit=>unit.hp>0&&
+      (typeof combatHostile!=='function'||combatHostile(units[0],unit)));
+    const hostileReport=combatVoiceHostileReport(hostiles,!isEmergencyResupplyBattle());
+    announce('deployment',('Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
+      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+hostileReport).trim());
   }
 
   function hit(unit,previous) {

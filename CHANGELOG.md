@@ -1,3 +1,8 @@
+## v2.19.6.2 · BUILD 0137
+
+- Kristin now reports the hostile unit count and each deployed hostile faction together.
+- Mech wrecks follow terrain contours. Scorpion collapses in rigid articulated pieces, with local damage effects on detached components and their mounts.
+
 ## v2.19.6.1 · BUILD 0136
 
 - Retry soundtrack downloads and decoding after transient failures so music can recover without another input. Existing recordings and volume preferences are preserved.
