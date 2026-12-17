@@ -102,15 +102,24 @@ function enforcerJoint(key,x,y,px,py,scale,angle=0) {
   enforcerPart(key,-px,-py);g.restore();
 }
 
-function drawEnforcerWreck(debris){
-  if(!debris)enforcerPart('wreck',-365,-470);
-  else {
-    enforcerJoint('far',105,-270,94,50,.87,-.98);
-    enforcerJoint('arm',165,-412,84,165,.57,.68);
-    g.save();g.translate(-35,-344);g.rotate(.29);enforcerPart('critical',-221,-245,442,490);g.restore();
-    enforcerJoint('near',-65,-265,203,50,.87,.88);
-    enforcerJoint('cannon',-125,-300,190,124,.95,.2);
-  }
+function drawEnforcerCollapse(unit,facing){
+  return drawMechanicalCollapse(unit,facing,1.38,()=>{
+    const part=(key,x,y,px,py,scale,drift,angle,role,from=0,delay=0)=>{
+      const {atlas,sourceRect:rect}=enforcerRig.sprites[key], w=rect[2],h=rect[3],k=scale*enforcerScale;
+      return wreckLayer(enforcerLayers.get(atlas),x*enforcerScale,y*enforcerScale,
+        w*k,h*k,px/w,py/h,drift,angle,role,{rect,from,delay});
+    };
+    const elevation=(facing===1?unit.angle:180-unit.angle)*Math.PI/180;
+    const pieces=[
+      part('far',139,-452,94,50,1,27,-1.12,'limb'),
+      part('arm',153,-683,84,165,.57,26,.87,'limb',0,7),
+      part('critical',6,-657,221,245,1,-11,.82,'hull',0,6),
+      part('near',-48,-452,203,50,1,-23,1.16,'limb',0,2),
+      part('cannon',-150,-663,190,124,1,-29,-.26,'limb',-elevation,11)
+    ];
+    if(!unit.enforcerDebris)pieces.push(part('broken',214,-511,42,251,.57,37,-.65,'plate',0,9));
+    return pieces;
+  });
 }
 
 function drawEnforcer(unit) {
@@ -131,37 +140,7 @@ function drawEnforcer(unit) {
     enforcerPart('broken',-190,-307);g.restore();
     drawComponentCombustion(g,x,y,7,29);
   }
-  if(unit.hp<=0){
-    const paint=()=>{
-      g.save();g.scale(facing*enforcerScale,enforcerScale);
-      drawEnforcerWreck(debris);g.restore();
-    };
-    const footing=articulatedWreckGround(unit.x,'enforcer/'+facing+'/'+!!debris,paint,unit);
-    const origin=wreckOrigins.get(unit);
-    const age=windMotionReduced()||!origin?Infinity:mechVisualTick-origin.tick;
-    const progress=clamp(age/39,0,1);
-    if(progress<1){
-      // The arm, turret and legs fold independently before the wreck pose takes over.
-      const start=Math.min(ground(unit.x),origin.y+gravity*.20*age*age);
-      g.save();g.translate(unit.x,start);g.scale(facing*enforcerScale,enforcerScale);
-      g.globalAlpha=1-clamp((progress-.60)/.40,0,1);
-      g.rotate(.23*progress*progress);g.translate(0,75*progress);
-      enforcerJoint('far',139,-452+96*progress,94,50,1,-.8*progress);
-      enforcerJoint('arm',153,-683,84,165,.57,.66*progress);
-      if(!debris)enforcerJoint('broken',214,-511,42,251,.57,-.4*progress);
-      enforcerPart('critical',-215,-902,442,490);
-      enforcerJoint('near',-48,-452+105*progress,203,50,1,.93*progress);
-      enforcerJoint('cannon',-150,-663,190,124,1,.22*progress);
-      g.restore();
-    }
-    if(progress>.60){
-      const y=wreckSettleY(unit,footing.y,origin?.y,1.25);
-      g.save();g.globalAlpha=clamp((progress-.60)/.40,0,1);
-      g.translate(unit.x,y);g.rotate(footing.angle);paint();g.restore();
-      drawWreckCombustion(g,unit.x,y-16,16);
-    }
-    return true;
-  }
+  if(unit.hp<=0)return drawEnforcerCollapse(unit,facing);
   g.save();g.translate(unit.x,ground(unit.x));
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const previous=aiming ? enemyAim.enforcerFacing : facing;

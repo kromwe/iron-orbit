@@ -430,8 +430,13 @@ function drawSiegeMech(unit){
       siegeWrecks.set(unit,{parts,tick:mechVisualTick});
     }
     const wreck=siegeWrecks.get(unit);
-    drawSiegeDebris(rig,spec,wreck.parts,reduced||!siegeFrames.has(unit)?Infinity:mechVisualTick-wreck.tick);
-    return true;
+    const base=ground(unit.x);
+    return drawMechanicalCollapse(unit,1,unit.enemyUnitId==='leviathan'?2.25:1.85,()=>wreck.parts.map((piece,index)=>{
+      const [image,w,h,left,top]=rig.debrisImage(piece.name,piece.flip);
+      return wreckLayer(image,piece.x-unit.x,piece.y-base,w*spec.scale,h*spec.scale,-left/w,-top/h,
+        piece.dx,piece.angle,piece.group==='core'?'hull':piece.group==='shield'?'plate':'limb',
+        {from:piece.from,flip:piece.flip,delay:piece.group==='core'?12:index%5*2});
+    }));
   }
   siegeFrames.set(unit,frame);
   rig.draw(g,groundY,ground,frame);

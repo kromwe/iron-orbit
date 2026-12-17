@@ -2142,7 +2142,7 @@ async function exerciseDestructionContact(page){
       const ctx=clip.getContext('2d',{willReadFrequently:true});
       const board=document.createElement('canvas');board.width=225*3;board.height=247*2;
       const storyboard=board.getContext('2d');
-      const recorded=[];
+      const evidence=[];
       const x=640;
       for(const layout of layouts)for(const facing of [-1,1]){
         const player=index<6;
@@ -2176,14 +2176,14 @@ async function exerciseDestructionContact(page){
           }
           if(target.hp<=0){target.hp=1; target.heavyLost=0; target.heavyDebris=[];}
         }
-        const capture=layout==='fatal'&&facing===1;
+        const recorded=[];
+        const variant=layout+'-'+(facing>0?'right':'left');
         const baseBefore=ground(x);
         const deathField=[];
         const render=(label)=>{
           const aim=drawAimReference;
           drawAimReference=()=>{};
           try{draw();}finally{drawAimReference=aim;}
-          if(!capture)return;
           ctx.clearRect(0,0,225,225);
           const sx=C.width/W,sy=C.height/H;
           ctx.drawImage(C,(x-112)*sx,(baseBefore-155)*sy,225*sx,225*sy,0,0,225,225);
@@ -2192,7 +2192,7 @@ async function exerciseDestructionContact(page){
             const cell=labels.indexOf(label), xx=cell%3*225,yy=Math.floor(cell/3)*247;
             storyboard.fillStyle='#101922';storyboard.fillRect(xx,yy,225,247);
             storyboard.drawImage(clip,xx,yy);
-            storyboard.fillStyle='#c7f6ff';storyboard.font='12px monospace';storyboard.fillText(id+' · '+label,xx+5,yy+241);
+            storyboard.fillStyle='#c7f6ff';storyboard.font='12px monospace';storyboard.fillText(id+' · '+variant+' · '+label,xx+5,yy+241);
           }
           recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
         };
@@ -2214,6 +2214,8 @@ async function exerciseDestructionContact(page){
         }
         step(shot);
         if(target.hp>0||terrainRevision===revision)throw Error('Fatal projectile did not kill and excavate '+id+' '+layout+' '+facing);
+        if(mover&&layout==='wall'&&wreckOrigins.get(target)?.y>baseBefore-35)
+          throw Error('Jump-capable target was not killed while airborne: '+id);
         render('Fatal impact');
         for(let tick=1;tick<=210;tick++){
           tickMechVisuals();tickJackalWrecks();
@@ -2221,13 +2223,13 @@ async function exerciseDestructionContact(page){
           particles=particles.filter(part=>part.life-->0);
           for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;}
           const label={22:'Mid-collapse',52:'Terrain impact',110:'Settled',165:'Persistent effects'}[tick];
-          if(label||capture&&tick%7===0)render(label);
+          if(label||tick%8===0)render(label);
           if(layout==='later'&&tick===120){
             const later=launch(shooter,40,75,1,1);
             Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
             step(later);
           }
-          if(tick===110||tick===210){
+          if(tick===150||tick===210){
             const mask=document.createElement('canvas');mask.width=W;mask.height=H;
             const before=g, wear=drawMechWear, combustion=drawWreckCombustion, component=drawComponentCombustion;
             g=mask.getContext('2d',{willReadFrequently:true});
@@ -2242,23 +2244,43 @@ async function exerciseDestructionContact(page){
             }
             if(!gaps.length)throw Error('Empty wreck mask '+id);
             const gap=Math.min(...gaps);
+            const collapse=mechanicalWrecks.get(target);
+            const core=collapse?.parts.find(part=>part.role==='hull');
+            if(!core?.rest)throw Error('No articulated hull pose '+id);
+            const y=wreckSettling.get(core)?.y;
+            const support=core.footprint(core.rest.angle);
+            const clearance=support.map(([dx,dy])=>ground(core.rest.x+dx)-y-dy);
+            const bearing=wreckBearing(ground,support,core.rest.x);
+            const top=Math.min(...support.map(([,dy])=>dy));
+            const torsoHeight=ground(core.rest.x)-y-top;
+            if(!Number.isFinite(y)||Math.min(...clearance)<-0.5||core.rest.y-y>6||bearing.contacts<2)
+              throw Error('Unsupported, airborne or buried torso '+JSON.stringify({id,variant,tick,y,rest:core.rest,bearing}));
+            if(torsoHeight>95||Math.abs(core.rest.angle-core.from)<.22)
+              throw Error('Torso stayed near its standing pose '+JSON.stringify({id,variant,tick,torsoHeight,heading:core.rest.angle}));
+            const detachedCount=collapse.parts.filter(part=>part.role!=='hull'&&part.rest&&wreckSettling.get(part)).length;
+            if(detachedCount<2)throw Error('Expected multiple independent collapsed components '+id);
             const sorted=gaps.toSorted((a,b)=>a-b);
             deathField.push({tick,closestGap:Math.round(gap*10)/10,
-              medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length});
+              medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length,
+              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount});
           }
         }
         if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
           throw Error('Detached component records changed '+id);
         result.push({layout,facing,vacuum,gravity:environmentDefinitions[biome].gravity,
           reduced:reducedWindMotion.matches,checks:deathField,crater:Math.round((ground(x)-baseBefore)*10)/10});
+        evidence.push({variant,board:board.toDataURL('image/jpeg',.83).split(',')[1],recorded});
       }
       reducedWindMotion=undefined;
-      return {result,board:board.toDataURL('image/jpeg',.86).split(',')[1],recorded};
+      return {result,evidence};
     },{id,index});
     console.log('WRECK_MATRIX '+JSON.stringify({id,cases:cases.result}));
-    fs.writeFileSync(path.join(output,id+'-contact-sheet.jpg'),Buffer.from(cases.board,'base64'));
-    for(let i=0;i<cases.recorded.length;i++)
-      fs.writeFileSync(path.join(output,id+'-frame-'+String(i).padStart(3,'0')+'.jpg'),Buffer.from(cases.recorded[i],'base64'));
+    for(const {variant,board,recorded} of cases.evidence){
+      const name=id+'-'+variant;
+      fs.writeFileSync(path.join(output,name+'-contact-sheet.jpg'),Buffer.from(board,'base64'));
+      for(const [index,frame] of recorded.entries())
+        fs.writeFileSync(path.join(output,name+'-frame-'+String(index).padStart(3,'0')+'.jpg'),Buffer.from(frame,'base64'));
+    }
     if(process.env.IRON_ORBIT_WRECK_BASELINE!=='1'){
       for(const scenario of cases.result)for(const check of scenario.checks)
         assert.ok(check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,...scenario,check}));

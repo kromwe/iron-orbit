@@ -274,33 +274,7 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const moving = battle && !windMotionReduced();
   const reaction = moving ? mechReactions.get(unit) : undefined;
   const hitAge = reaction ? mechVisualTick - reaction.start : Infinity;
-  if(level===5&&wreck.image.naturalWidth){
-    const facing=unit.facing??aimFacing(unit,unit.angle), scale=mechScale(unit);
-    const origin=wreckOrigins.get(unit), age=!moving||!origin?Infinity:mechVisualTick-origin.tick;
-    const {width,height}=wreckSpriteSize(unit,wreck.image);
-    const rect=[0,0,wreck.image.naturalWidth,wreck.image.naturalHeight];
-    const progress=clamp(age/36,0,1);
-    if(progress<1){
-      const bodyWidth=mechSpriteWidths[unit.t]*scale, bodyHeight=mechSpriteHeight*scale;
-      const damaged=battleSprite(unit.t,4,body.image), pitch=facing*.68*progress*progress;
-      // Rotate about the lower chassis, lowering its mass before the wreck is revealed.
-      const supported=terrainSpriteSupport(ground,spriteSupportOutline(damaged,[0,0,damaged.width,damaged.height]),
-        unit.x,bodyWidth,bodyHeight,pitch,art.bodyAnchor[0],art.bodyAnchor[1],1,facing);
-      const base=Math.min(supported,origin.y+gravity*.23*age*age);
-      g.save();g.translate(unit.x,base);g.scale(facing,1);g.rotate(pitch);
-      g.globalAlpha=1-clamp((progress-.55)/.45,0,1);
-      const bodyFrame=[-bodyWidth*art.bodyAnchor[0],-bodyHeight*art.bodyAnchor[1],bodyWidth,bodyHeight];
-      if(unit.ai&&unit.factionId&&typeof paintFactionLayer==='function')paintFactionLayer(g,damaged,'hull',...bodyFrame);
-      else g.drawImage(damaged,...bodyFrame);
-      g.restore();
-    }
-    if(progress>.55){
-      g.save();g.globalAlpha=clamp((progress-.55)/.45,0,1);
-      drawSettlingWreck(unit,wreck.image,rect,width,height,.5,1,facing,scale*width/100);
-      g.restore();
-    }
-    return;
-  }
+  if(level===5&&drawPlayerChassisWreck(unit))return;
   const pose = moving && typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
   const visualFacing=aimFacing(unit,unit.angle);
   const angle=battle?mechWeaponVisualAngle(unit,visualFacing):unit.angle;
@@ -850,6 +824,176 @@ function wreckFooting(key,x,points,w,h,px,py,facing){
   return result;
 }
 
+// Wreck contact uses the bearing surface of each rigid component. A long
+// cannon or a foot on a crater rim cannot prop up the rest of the chassis.
+function wreckBearing(terrainAt, footprint, x) {
+  const heights=footprint.map(([dx,dy])=>terrainAt(x+dx)-dy);
+  const y=Math.min(...heights);
+  const contacts=new Set();
+  let left=Infinity,right=-Infinity,min=Infinity,max=-Infinity;
+  for(let i=0;i<heights.length;i++){
+    const dx=footprint[i][0];
+    min=Math.min(min,dx);max=Math.max(max,dx);
+    if(heights[i]-y>3.5)continue;
+    contacts.add(Math.round(dx*.5));
+    left=Math.min(left,dx);right=Math.max(right,dx);
+  }
+  const center=(min+max)*.5,span=Math.max(1,max-min);
+  const balanced=left<=center+2&&right>=center-2;
+  const coverage=Math.min(1,(right-left)/span);
+  return {y,balanced,coverage,contacts:contacts.size};
+}
+
+function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0){
+  let best;
+  for(const offset of [0,-travel,travel,-travel*.5,travel*.5]){
+    const target=x+offset;
+    for(const delta of [0,-.24,.24,-.48,.48,-.74,.74]){
+      const angle=preferred+delta;
+      const support=wreckBearing(terrainAt,footprint(angle),target);
+      // Prefer broad, balanced contacts and nearby landings. A fallback
+      // still rests entirely above the terrain on very narrow crater rims.
+      const score=(support.balanced?6:0)+support.coverage*9+
+        Math.min(7,support.contacts)*.8-Math.abs(offset)*.10-Math.abs(delta)*3;
+      if(!best||score>best.score)best={...support,x:target,angle,score};
+    }
+    if(!travel)break;
+  }
+  return best;
+}
+
+function spriteWreckFootprint(points,w,h,px,py,facing,flip=1){
+  return angle=>{
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    return points.map(([u,v])=>{
+      const dx=(u-px)*w*flip,dy=(v-py)*h;
+      return [facing*(dx*cos-dy*sin),dx*sin+dy*cos];
+    });
+  };
+}
+
+const mechanicalWrecks=new WeakMap();
+function wreckLayer(image,x,y,w,h,px,py,drift,angle,role='limb',options={}){
+  if(!image?.naturalWidth&&!image?.width)return null;
+  const rect=options.rect??[0,0,image.naturalWidth||image.width,image.naturalHeight||image.height];
+  return {image,rect,x,y,w,h,px,py,drift,angle,role,from:options.from??0,
+    flip:options.flip??1,delay:options.delay??0,footprint:null};
+}
+
+function drawMechanicalCollapse(unit,facing,mass,build){
+  let wreck=mechanicalWrecks.get(unit);
+  const now=mechVisualTick,reduced=windMotionReduced();
+  if(!wreck){
+    const origin=wreckOrigins.get(unit);
+    const parts=build().filter(Boolean);
+    if(parts.length===0)return false;
+    wreck={parts,x:unit.x,y:origin?.y??ground(unit.x),tick:origin?.tick??now-200,facing};
+    mechanicalWrecks.set(unit,wreck);
+  }
+  const age=reduced?Infinity:Math.max(0,now-wreck.tick), face=wreck.facing;
+  for(const part of wreck.parts){
+    part.footprint??=spriteWreckFootprint(spriteSupportOutline(part.image,part.rect),
+      part.w,part.h,part.px,part.py,face,part.flip);
+    if(part.rest?.revision!==terrainRevision){
+      const x=clamp(wreck.x+face*(part.x+part.drift),6,W-7);
+      const slope=Math.atan2(ground(x+12)-ground(x-12),24);
+      const preferred=part.angle+face*clamp(slope,-.5,.5);
+      const bearing=chooseWreckBearing(ground,x,preferred,part.footprint,part.rest?0:Math.min(13,part.w*.14));
+      part.rest={...bearing,revision:terrainRevision};
+    }
+    const rest=part.rest, startX=wreck.x+face*part.x,startY=wreck.y+part.y;
+    const elapsed=Math.max(0,age-part.delay);
+    const drop=Math.max(0,rest.y-startY);
+    const acceleration=gravity*(part.role==='hull'?.37:.53)/Math.sqrt(mass);
+    const fallTicks=Math.max(18+mass*5,Math.sqrt(2*drop/Math.max(.001,acceleration)));
+    const progress=clamp(elapsed/fallTicks,0,1);
+    const movement=progress*progress*(3-2*progress);
+    const x=startX+(rest.x-startX)*movement,angle=part.from+(rest.angle-part.from)*movement;
+    let y;
+    if(progress===1){
+      const previous=wreckSettling.get(part);
+      if(!previous)wreckSettling.set(part,{tick:now,y:rest.y,speed:0});
+      y=wreckSettleY(part,rest.y,rest.y,mass);
+    }else{
+      const floor=wreckBearing(ground,part.footprint(angle),x).y;
+      y=Math.min(floor,startY+drop*progress*progress);
+    }
+    g.save();g.translate(x,y);g.scale(face,1);g.rotate(angle);g.scale(part.flip,1);
+    if(typeof paintFactionLayer==='function')paintFactionLayer(g,part.image,part.role,...part.rect,
+      -part.w*part.px,-part.h*part.py,part.w,part.h);
+    else g.drawImage(part.image,...part.rect,-part.w*part.px,-part.h*part.py,part.w,part.h);
+    g.restore();
+    if(part.role==='hull'){
+      drawWreckCombustion(g,x,y-4,13+mass*4);
+      if(!reduced&&progress<.34)drawWreckFlash(x,y,progress/.34,mass);
+      if(!reduced&&progress>.79&&elapsed<fallTicks+24)
+        drawWreckLanding(x,rest.y,clamp((elapsed-fallTicks*.79)/34,0,1),mass);
+    }else drawComponentCombustion(g,x,y,5,Math.floor(part.x+200));
+  }
+  return true;
+}
+
+function drawWreckFlash(x,y,phase,mass){
+  g.save();g.globalAlpha=(1-phase)*.77;
+  const size=(9+mass*5)*(.7+phase);
+  g.drawImage(victoryFireTexture(Math.round(mass)%4),x-size,y-size,size*2,size*2);
+  g.restore();
+}
+
+function drawWreckLanding(x,y,phase,mass){
+  const size=(9+mass*7)*(1+phase);
+  if(hasAtmosphericWind(biome)){
+    g.save();g.globalAlpha=(1-phase)*.6;
+    g.drawImage(terrainDustTexture(groundPal[biome][4]),x-size,y-size*.42,size*2,size*.65);
+    g.restore();
+  }
+  for(let i=0;i<Math.min(8,Math.ceil(3+mass*2));i++){
+    const dx=(i%2?1:-1)*phase*(6+i*4), rise=Math.sin(Math.PI*phase)*(3+i);
+    g.save();g.globalAlpha=(1-phase)*.8;g.fillStyle=groundPal[biome][2];
+    g.fillRect(x+dx,y-rise-1,2+mass*.5,2);g.restore();
+  }
+}
+
+const playerCollapseProfiles=[
+  {cut:.57,hips:[.35,.65],drift:16,roll:-.88,mass:1.0},
+  {cut:.53,hips:[.37,.68],drift:20,roll:.97,mass:.94},
+  {cut:.56,hips:[.36,.68],drift:14,roll:-1.13,mass:1.5},
+  {cut:.55,hips:[.37,.68],drift:22,roll:1.16,mass:.91},
+  {cut:.54,hips:[.40,.69],drift:24,roll:-1.22,mass:.82},
+  {cut:.57,hips:[.34,.67],drift:13,roll:.83,mass:1.72},
+];
+
+function drawPlayerChassisWreck(unit,scale=mechScale(unit)){
+  const [body,weapon]=chassisAssets[unit.t];
+  if(!body.image.naturalWidth)return false;
+  const {cut,hips,drift,roll,mass}=playerCollapseProfiles[unit.t],art=chassisArt[unit.t];
+  const w=mechSpriteWidths[unit.t]*scale,h=mechSpriteHeight*scale;
+  const facing=unit.facing??aimFacing(unit,unit.angle);
+  return drawMechanicalCollapse(unit,facing,mass,()=>{
+    const image=battleSprite(unit.t,4,body.image);
+    const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+    const waist=Math.round(ih*cut),split=Math.round(iw*.53);
+    const lower=ih-waist;
+    const pieces=hips.map((hip,index)=>{
+      const left=index?split:0, width=index?iw-split:split;
+      const side=index?1:-1;
+      return wreckLayer(image,w*(hip-art.bodyAnchor[0]),h*(cut-1),
+        w*width/iw,h*(1-cut),(hip*iw-left)/width,0,side*drift,side*(1.14+mass*.18),
+        'limb',{rect:[left,waist,width,lower],delay:index*3});
+    });
+    pieces.push(wreckLayer(image,0,h*(cut*.55-1),w,h*cut,.5,.55,roll*15,roll,
+      'hull',{rect:[0,0,iw,waist],delay:6}));
+    if(weapon.image.naturalWidth){
+      const angle=unit.angle??(facing>0?20:160),muzzle=mount(unit,angle,facing);
+      const frame=chassisWeaponFrame(weapon.image,art,muzzle);
+      pieces.splice(1,0,wreckLayer(weapon.image,(muzzle.x-unit.x)*facing,
+        muzzle.y-ground(unit.x),frame.width,frame.height,...art.pivot,drift+21,-roll*.23,
+        'limb',{from:-(facing>0?angle:180-angle)*Math.PI/180,delay:9}));
+    }
+    return pieces;
+  });
+}
+
 function drawSettlingWreck(unit,image,rect,w,h,px,py,facing,mass=1){
   const footing=wreckFooting(unit,unit.x,spriteSupportOutline(image,rect),w,h,px,py,facing);
   const y=wreckSettleY(unit,footing.y,wreckOrigins.get(unit)?.y,mass);
@@ -887,15 +1031,15 @@ function drawWreckCombustion(ctx,x,y,size){
   const tick=reduced?0:mechVisualTick;
   const seed=Math.floor(x);
   ctx.save();const opacity=ctx.globalAlpha;
-  if(air)for(let index=0;index<2;index++){
-    const phase=reduced?.43:((tick+seed+index*49)%98)/98;
-    const radius=size*(.52+phase*.60), drift=clamp(wind*900,-23,23)*phase;
-    ctx.globalAlpha=opacity*.55*Math.sin(Math.PI*phase);
+  if(air)for(let index=0;index<3;index++){
+    const phase=reduced?.24+index*.21:((tick+seed+index*39)%117)/117;
+    const radius=size*(.75+phase*.93),drift=clamp(wind*1180,-33,33)*phase;
+    ctx.globalAlpha=opacity*.77*Math.sin(Math.PI*phase);
     ctx.drawImage(cinematicSmokeTexture((seed+index)%4),x+drift-radius*.5,
-      y-radius*.65-size*phase*1.9,radius,radius);
+      y-radius*.64-size*phase*2.8,radius,radius);
   }
   const flicker=reduced?1:1+.18*Math.sin(tick*.24+seed)+.09*Math.sin(tick*.59);
-  const flame=size*(air?.47:.32)*flicker;
+  const flame=size*(air?.57:.32)*flicker;
   ctx.globalAlpha=opacity*.83;
   if(air)ctx.drawImage(victoryFireTexture(seed%4),x-flame*.55,y-flame*.96,flame*1.1,flame);
   else ctx.drawImage(effectLight('#ff9e45'),x-flame,y-flame,flame*2,flame*2);

@@ -12,22 +12,23 @@ for(const {atlas,sourceRect:[x,y,w,h]} of Object.values(rig.sprites)){
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[width,height,6]);
 }
 const ctx=vm.createContext({assert,rig});
-vm.runInContext(fs.readFileSync(join(root,'js/enforcer.js'),'utf8')+`
+const rendering=fs.readFileSync(join(root,'js/rendering.js'),'utf8');
+const supporting=rendering.slice(rendering.indexOf('function terrainSpriteSupport('),rendering.indexOf('function drawSettlingWreck('));
+vm.runInContext(supporting+fs.readFileSync(join(root,'js/enforcer.js'),'utf8')+`
   const W=1100, ground=()=>400, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const aimFacing=u=>u.facing, windMotionReduced=()=>true;
-  const mechVisualTick=30;
-  const spriteSupportOutline=()=>[],terrainSpriteSupport=()=>400;
-  const articulatedWreckGround=()=>({y:400,angle:0}),drawComponentCombustion=()=>{},drawWreckCombustion=()=>{};
-  const wreckOrigins=new WeakMap(), wreckSettleY=(_key,y)=>y;
+  const mechVisualTick=30, terrainRevision=0, gravity=.23;
+  const spriteSupportOutline=()=>[[0,0],[1,0],[0,1],[.5,1],[1,1]];
+  const drawComponentCombustion=()=>{},drawWreckCombustion=()=>{};
 
   const fired=[],firingVisual=null,mechWeaponVisualAngle=u=>u.angle;
   const g={save(){},restore(){},translate(){},scale(){},rotate(){},drawImage(image){fired.push(image)}};
   enforcerRig=rig;
   const spriteKeys=Object.keys(rig.sprites);
   // Identify individual source crops, even when layers share the atlas.
-  g.drawImage=(image,x,y)=>fired.push(spriteKeys.find(key=>rig.sprites[key].atlas===image&&
+  g.drawImage=(image,x,y)=>fired.push(spriteKeys.find(key=>rig.sprites[key].atlas===image.atlas&&
     rig.sprites[key].sourceRect[0]===x&&rig.sprites[key].sourceRect[1]===y));
-  for(const atlas of ['parts','damage','shield'])enforcerLayers.set(atlas,atlas);
+  for(const atlas of ['parts','damage','shield'])enforcerLayers.set(atlas,{atlas,width:rig.atlases[atlas].width,height:rig.atlases[atlas].height});
   const unit={enemyUnitId:'enforcer',ai:true,t:2,x:500,hp:150,max:150,facing:1,angle:5};
   assert.ok(validEnforcerCheckpoint(unit,1,'campaign'));
   assert.equal(validEnforcerCheckpoint(unit,0,'campaign'),false);
