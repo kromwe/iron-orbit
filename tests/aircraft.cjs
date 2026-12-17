@@ -368,7 +368,7 @@ const missionOutcome=()=>missionState?.outcome;
 const settleFortressAttack=()=>{};
 let fortressCinematics=0,arcadeWins=0;
 const startFortressVictory=()=>{fortressCinematics++;};
-const recordArcadeOutcome=(won,fortress)=>{if(won&&fortress)arcadeWins++;};
+recordArcadeOutcome=(won,fortress)=>{if(won&&fortress)arcadeWins++;};
 const cancelEmergencyResupplyForBattleEnd=()=>{};
 const recoveryReportsPending=()=>false;
 const flushSystemsWarning=()=>{};

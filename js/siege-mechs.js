@@ -362,9 +362,13 @@ function siegeFragmentPose(rig,spec,piece,progress,heightfield){
   return {x,y,angle};
 }
 
+const siegeRestingPoses=new WeakMap();
 function drawSiegeDebris(rig,spec,pieces,age,detached=false){
   for(const [index,piece] of pieces.entries()){
-    const pose=siegeFragmentPose(rig,spec,piece,clamp(age/piece.duration,0,1),ground);
+    const progress=clamp(age/piece.duration,0,1);
+    const cached=progress===1?siegeRestingPoses.get(piece):null;
+    const pose=cached?.revision===terrainRevision?cached.pose:siegeFragmentPose(rig,spec,piece,progress,ground);
+    if(progress===1&&cached?.revision!==terrainRevision)siegeRestingPoses.set(piece,{revision:terrainRevision,pose});
     const y=wreckSettleY(piece,pose.y,age===Infinity?pose.y:piece.y,1.8);
     g.save();g.translate(pose.x,y);
     g.scale(spec.scale,spec.scale);

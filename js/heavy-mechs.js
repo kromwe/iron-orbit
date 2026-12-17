@@ -214,8 +214,10 @@ function drawHellfireWreck(unit,spec,facing,reduced){
     const x=clamp(unit.x+facing*((px-318)*spec.scale+drift*ease),0,W-1);
     const angle=[-.79,.9,-1.3,1.34,-.71,.65,.94][index]*ease;
     const rect=[index%4*319,Math.floor(index/4)*425,319,425];
-    const support=terrainSpriteSupport(ground,spriteSupportOutline(image,rect),x,
-      637*spec.scale,850*spec.scale,angle,px/637,py/850,1,facing);
+    const support=fraction===1&&piece.revision===terrainRevision?piece.support:
+      terrainSpriteSupport(ground,spriteSupportOutline(image,rect),x,
+        637*spec.scale,850*spec.scale,angle,px/637,py/850,1,facing);
+    if(fraction===1){piece.revision=terrainRevision;piece.support=support;}
     const start=age===Infinity?support:(origin?.y??ground(unit.x))+(py-850)*spec.scale;
     const y=wreckSettleY(piece,support,start,1.8);
     g.save();g.translate(x,y);g.scale(facing*spec.scale,spec.scale);g.rotate(angle);
