@@ -1788,6 +1788,30 @@ async function exerciseOfflineVoice(page, size) {
         await page.waitForFunction(()=>!shots.length||units[2].hp<units[2].max,null,{timeout:20000});
         assert.ok(await page.evaluate(state=>units[2].hp<state.rivalHealth,state),'live hostile-versus-hostile impact');
         await page.screenshot({path:path.join(output,'rival-factions-'+size.width+'.png')});
+        for(const [chassis,name] of ['vanguard','marauder','titan','longbow','phantom','behemoth'].entries()){
+          for(const angle of [0,48,90,132,180]){
+            const coverage=await page.evaluate(({chassis,angle})=>{
+              cancelAI();turn=0;
+              const player=units[0];
+              player.t=chassis;player.x=260;
+              player.energyShield={step:0,version:2};
+              terrain.fill(410);terrainRevision++;
+              setAimAngle(player,angle,[0,180]);resetMechWeaponPoses();
+              const points=[];
+              mech(player,0,true,points);
+              const floor=ground(player.x)+2;
+              const [rx,ry]=playerShieldRadii(points,player.x,floor);
+              const covered=points.every(([x,y])=>
+                Math.hypot((Math.abs(x-player.x)+5)/rx,Math.max(0,floor-y+5)/ry)<=1+1e-9);
+              draw();
+              return {covered,count:points.length,angle:player.angle,shield:shieldAbsorption(player)};
+            },{chassis,angle});
+            assert.deepEqual(coverage,{covered:true,count:8,angle,shield:1},name+' at '+angle+' degrees');
+            if([0,90,132].includes(angle))
+              await page.screenshot({path:path.join(output,'player-shield-'+name+'-'+angle+'-'+size.width+'.png')});
+          }
+        }
+        console.log('All six player shields enclose both rendered sprites at five aim angles at '+size.width+'x'+size.height);
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_VFX_ONLY==='1'){
