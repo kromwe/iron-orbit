@@ -2041,15 +2041,20 @@ async function exerciseOrbitalUnitSymbols(page,size){
             const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
             const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
             const pcm=atlas.getChannelData(0);
-            const phrases=['Crimson Dominion forces detected.','Obsidian Syndicate forces detected.',
-              'Iron Marauder forces detected.','Helix Coalition forces detected.','Multiple hostile factions detected.'];
+            const cases=[
+              {ids:['crimson-dominion','crimson-dominion'],report:'Two hostile units detected. Crimson Dominion.'},
+              {ids:['obsidian-syndicate','crimson-dominion','crimson-dominion','obsidian-syndicate'],
+                report:'Four hostile units detected. Crimson Dominion and Obsidian Syndicate.'},
+              {ids:['iron-marauders'],report:'One hostile unit detected. Iron Marauders.'}
+            ];
             const original=audio.createBufferSource;
-            let check;
+            let check,starts=0;
             audio.createBufferSource=function(){
               const source=original.call(this);
               const start=source.start;
               source.start=function(...args){
                 const clip=source.buffer?.getChannelData(0);
+                if(clip&&!source.loop)starts++;
                 if(check&&clip?.length===check.expected.length&&clip.every((sample,i)=>sample===check.expected[i])){
                   const current=check,analyser=audio.createAnalyser(),mute=audio.createGain();
                   mute.gain.value=0;
@@ -2070,21 +2075,35 @@ async function exerciseOrbitalUnitSymbols(page,size){
               return source;
             };
             try{
-              for(const phrase of phrases){
-                const [start,length]=manifest.clips[combatVoiceKey(phrase)];
+              for(const {ids,report} of cases){
+                biome='Highlands';wind=0;mode='campaign';
+                units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
+                  {hp:0,ai:true,factionId:'helix-coalition'}];
+                const phrase='Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
                 const rate=atlas.sampleRate/manifest.sampleRate;
-                const expected=pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate));
+                const clips=phrase.match(/[^.!?]+[.!?]?/g).flatMap(combatVoiceSequence).map(({key,gap})=>{
+                  const [start,length]=manifest.clips[key];
+                  return {samples:pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate)),
+                    gap:Math.round(gap*atlas.sampleRate)};
+                });
+                const expected=new Float32Array(clips.reduce((sum,clip,i)=>
+                  sum+clip.samples.length+(i===clips.length-1?0:clip.gap),0));
+                let offset=0;
+                for(const clip of clips){expected.set(clip.samples,offset);offset+=clip.samples.length+clip.gap;}
+                const before=starts;
                 await new Promise((resolve,reject)=>{
-                  const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),8500);
+                  const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
                   check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
                     reject:error=>{clearTimeout(timeout);reject(error);}};
-                  combatComputer.tactical('exact-kristin-'+phrase,phrase,4);
+                  combatComputer.deploy();
                 });
+                await new Promise(resolve=>setTimeout(resolve,350));
+                if(starts-before!==1)throw Error('Unexpected separate announcement: '+report);
               }
-              return phrases;
+              return cases.map(({report})=>report);
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,5);
+          assert.equal(played.length,3);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();

@@ -1,0 +1,51 @@
+name: Kristin deployment intelligence
+on:
+  push:
+    branches: [codex/v2.19.6.2-deployment-intelligence]
+permissions:
+  contents: write
+jobs:
+  speech:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check whether the intelligence recordings are bundled
+        id: atlas
+        run: node -e "console.log('needed='+!require('./assets/audio/kristin/manifest.json').clips['crimson dominion and obsidian syndicate'])" >> "$GITHUB_OUTPUT"
+      - name: Generate and bundle the Kristin recordings
+        if: steps.atlas.outputs.needed == 'true'
+        run: |
+          sudo apt-get update -qy
+          sudo apt-get install -qy ffmpeg
+          python -m pip install 'piper-tts==1.3.0'
+          curl -fL --retry 2 https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/en_US-kristin-medium.onnx -o en_US-kristin-medium.onnx
+          cp assets/audio/kristin/model-config.json en_US-kristin-medium.onnx.json
+          python tools/generate-kristin.py
+          node tools/dev.cjs hashes --write
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/audio/kristin/announcements.wav assets/audio/kristin/manifest.json index.html sw.js
+          git commit -m 'Bundle Kristin deployment intelligence recordings'
+          git push origin "HEAD:$GITHUB_REF"
+      - name: Audio and release checks
+        run: |
+          node tests/combat-computer.cjs
+          node tests/adaptive-soundtrack.cjs
+          node tests/command-interface.cjs
+          node tools/dev.cjs integrity
+      - name: Verify actual offline deployment playback
+        env:
+          IRON_ORBIT_KRISTIN_ONLY: '1'
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
+        run: |
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          node tests/emergency-resupply-browser.cjs

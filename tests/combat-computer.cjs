@@ -10,7 +10,7 @@ const unit={};
 const context=vm.createContext({
   console, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.6.1'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.6.2'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -42,6 +42,14 @@ for(const file of ['voice-clips','combat-computer','missions'])
     assert.equal(line,(count===1?'one '+singular:'two '+plural)+'.');
   }
   assert.equal(run("combatVoiceSequence('Wind twenty six kilometers per hour, moving left.').length"),1);
+  const report = (factions,includeCount=true)=>run(
+    'combatVoiceHostileReport('+JSON.stringify(factions.map(factionId=>({factionId})))+','+includeCount+')');
+  assert.equal(report(['iron-marauders']),'one hostile unit detected. Iron Marauders.');
+  assert.equal(report(['crimson-dominion','crimson-dominion']),'two hostile units detected. Crimson Dominion.');
+  assert.equal(report(['obsidian-syndicate','crimson-dominion','obsidian-syndicate','crimson-dominion']),
+    'four hostile units detected. Crimson Dominion and Obsidian Syndicate.');
+  assert.equal(report(['helix-coalition'],false),'Helix Coalition.');
+  assert.equal(report(Array(8).fill('iron-marauders')),'eight hostile units detected. Iron Marauders.');
   const paths=run(`[
     'Computer online. Planet Khepri nine. Gravity zero point eight two gee. Atmosphere detected. Wind calm. Three hostile units detected.',
     'Planet Selene seven. Vacuum detected. Zero hostile units detected.',
