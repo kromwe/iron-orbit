@@ -790,6 +790,8 @@ function drawFortress() {
     g.drawImage(image, frame.x, frame.y, frame.width, frame.height);
     g.restore();
     g.restore();
+    if(!intact&&part.attack&&(!burst||age>=21)&&typeof drawWreckCombustion==='function')
+      drawWreckCombustion(g,frame.x+frame.width*.5,frame.y+frame.height*.68,Math.min(39,frame.width*.33));
   }
   paintFoundation(stage, bounds);
   drawFortressMounts(bounds);

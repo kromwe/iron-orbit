@@ -376,6 +376,12 @@ function drawGroundVehicle(ctx,unit) {
     });
   }
   ctx.restore();
+  if(unit.hp<=0&&(!death||death.age>=data.deathTicks||reduced)&&typeof drawWreckCombustion==='function'){
+    const width=data.wreckWidth*scale;
+    drawWreckCombustion(ctx,x,y-data.height*scale*.42,width*.52);
+    if(id==='rampart'||id==='barrage'||id==='thunderbolt')
+      drawWreckCombustion(ctx,x-facing*width*.20,y-data.height*scale*.62,width*.30);
+  }
   if(unit.hp>0&&firingVisual?.unit===unit&&firingVisual.age<16)drawWeaponDischarge(firingVisual);
   for(const bit of death?.parts??[]){
     ctx.save();ctx.translate(bit.x,bit.y);ctx.rotate(bit.rotation);

@@ -1622,7 +1622,7 @@ async function exerciseEquipment(page,size) {
   assert.ok(await card.isEnabled());
   await capture('energy-shield-active-hud');
   await page.evaluate(()=>{for(let i=0;i<5;i++)advanceEnergyShield(units[0]);});
-  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
+  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1/6);
   await capture('energy-shield-weakened-hud');
   await page.evaluate(()=>advanceEnergyShield(units[0]));
   if(press){
@@ -1741,9 +1741,11 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
-      const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
+      const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
+      const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
+      const page=audioContext?await audioContext.newPage():await browser.newPage(options);
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
@@ -1755,6 +1757,149 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_VFX_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        const capture=async (label,spec)=> {
+          const {full,crop}=await page.evaluate(({label,...spec})=>{
+            const unit=units[1];cancelAI();paused=false;
+            if(spec.jet){
+              if(spec.begin){
+                terrain.fill(410);terrainRevision++;
+                unit.x=730;units[0].x=68;turn=1;combatRound=5;
+                if(spec.jet==='stalker'){
+                  delete unit.stalkerAltitude;delete unit.stalkerNextJump;stalkerMotion=null;
+                  busy=false;beginStalkerTurn(unit,()=>spec.roll);
+                }else{
+                  delete unit.jackalAltitude;delete unit.jackalNextJump;jackalMotion=null;
+                  busy=false;let rolls=[.1,spec.roll];beginJackalTurn(unit,()=>rolls.shift()??.6);
+                }
+              }
+              const motion=spec.jet==='stalker'?stalkerMotion:jackalMotion;
+              if(!motion)throw Error('No jump motion for '+label);
+              const tick=spec.jet==='stalker'?tickStalkerMotion:tickJackalMotion;
+              for(let index=motion.ticks??motion.age;index<Math.ceil(motion.duration*spec.progress);index++)tick();
+              mechVisualTick+=9;
+            }else if(spec.vehicle){
+              applyMechHitPoints(unit,unit.hp);
+              for(let i=0;i<groundVehicle(unit).deathTicks+2;i++)tickGroundVehicles();
+              mechVisualTick+=69;
+            }else if(spec.turret){
+              const part=fortressStructures().find(part=>part.attack);
+              missionState.health[part.id]=0;unit.x=part.x;
+              mechVisualTick+=69;
+            }
+            draw();paused=true;
+            const tile=document.createElement('canvas');tile.width=270;tile.height=220;
+            const x=clamp(unit.x-135,0,W-270),y=clamp(ground(unit.x)-(spec.jet?205:110),0,H-220);
+            const sx=C.width/W,sy=C.height/H;
+            tile.getContext('2d').drawImage(C,x*sx,y*sy,270*sx,220*sy,0,0,270,220);
+            return {full:C.toDataURL('image/png').split(',')[1],crop:tile.toDataURL('image/jpeg',.69).split(',')[1]};
+          },{...spec,label});
+          fs.writeFileSync(path.join(output,label+'-'+size.width+'.png'),Buffer.from(full,'base64'));
+          if(size.width===1280&&process.env.CI==='true')
+            for(let i=0;i<crop.length;i+=4000)console.log('VFX '+label+' '+crop.slice(i,i+4000));
+        };
+        for(const id of ['stalker','jackal']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(()=>inMatch&&!windWarning);
+          await capture(id+'-takeoff',{jet:id,begin:true,roll:.6,progress:.38});
+          await capture(id+'-relocation',{jet:id,progress:.61});
+          await capture(id+'-landing',{jet:id,progress:.87});
+          await capture(id+'-hover',{jet:id,begin:true,roll:.2,progress:1});
+          await page.evaluate(()=>{paused=false;leaveMatch();});
+        }
+        for(const id of ['scouter','rampart','barrage','thunderbolt']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="ground-test"]').click();
+          await page.locator('[data-ground-vehicle="'+id+'"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending());
+          await capture(id+'-wreck',{vehicle:true});
+          await page.evaluate(()=>{paused=false;leaveMatch();});
+        }
+        await page.evaluate(()=>deploy(false,'fortress'));
+        await page.waitForFunction(()=>inMatch&&!windWarning);
+        await capture('fortress-turret-wreck',{turret:true});
+        await page.close();
+        continue;
+      }
+
+      if(process.env.IRON_ORBIT_KRISTIN_ONLY==='1'){
+        await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
+        const controlled=await page.context().newPage();
+        controlled.on('pageerror',error=>errors.push(error.message));
+        const url=new URL(page.url());
+        for(let attempt=0;attempt<3;attempt++){
+          url.searchParams.set('kristin',String(attempt));
+          await controlled.goto(url.href,{waitUntil:'load'});
+          if(await controlled.evaluate(()=>Boolean(navigator.serviceWorker.controller)))break;
+        }
+        assert.ok(await controlled.evaluate(()=>Boolean(navigator.serviceWorker.controller)),
+          'A fresh document must be controlled before disconnecting the network');
+        await controlled.bringToFront();
+        await controlled.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
+        await controlled.locator('#titleStart').click();
+        await controlled.waitForFunction(()=>audio?.state==='running');
+        await controlled.context().setOffline(true);
+        try{
+          const played=await controlled.evaluate(async()=>{
+            combatComputer.clear();
+            if(playingTheme)await selectBattleSoundtrack();
+            const root='./assets/audio/kristin/', version='?v='+gameBuild.version;
+            const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
+            const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
+            const pcm=atlas.getChannelData(0);
+            const phrases=[...Object.values(electronicInterference).flat(),'Jump jets offline.','Mobility compromised.',
+              ...['eighty-three','sixty-seven','thirty-three','seventeen'].map(value=>'Shield strength at '+value+' percent.')];
+            const original=audio.createBufferSource;
+            let check;
+            audio.createBufferSource=function(){
+              const source=original.call(this);
+              const start=source.start;
+              source.start=function(...args){
+                const clip=source.buffer?.getChannelData(0);
+                if(check&&clip?.length===check.expected.length&&clip.every((sample,i)=>sample===check.expected[i])){
+                  const current=check,analyser=audio.createAnalyser(),mute=audio.createGain();
+                  mute.gain.value=0;
+                  source.connect(analyser);analyser.connect(mute);mute.connect(audio.destination);
+                  const samples=new Float32Array(analyser.fftSize);
+                  let audible=false;
+                  const timer=setInterval(()=>{
+                    analyser.getFloatTimeDomainData(samples);
+                    audible ||= samples.some(value=>Math.abs(value)>.0001);
+                  },16);
+                  source.addEventListener('ended',()=>{
+                    clearInterval(timer);analyser.disconnect();mute.disconnect();
+                    if(audible)current.resolve();else current.reject(Error('Silent playback: '+current.phrase));
+                  },{once:true});
+                }
+                return start.apply(this,args);
+              };
+              return source;
+            };
+            try{
+              for(const phrase of phrases){
+                const [start,length]=manifest.clips[combatVoiceKey(phrase)];
+                const rate=atlas.sampleRate/manifest.sampleRate;
+                const expected=pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate));
+                await new Promise((resolve,reject)=>{
+                  const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),8500);
+                  check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
+                    reject:error=>{clearTimeout(timeout);reject(error);}};
+                  combatComputer.tactical('exact-kristin-'+phrase,phrase,4);
+                });
+              }
+              return phrases;
+            }finally{audio.createBufferSource=original;}
+          });
+          assert.equal(played.length,14);
+          console.log('Offline playback completed for: '+played.join(' '));
+        }finally{await controlled.context().setOffline(false);}
+        await audioContext.close();
+        break;
+      }
       if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
         await page.locator('#newSetup').click();
@@ -2049,7 +2194,7 @@ async function exerciseOfflineVoice(page, size) {
           fire(0);
           return {before,legacy,absorbed,offline:!units[0].energyShield,shot:shots.length>0};
         });
-        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,.75,.75,.50,.50,.25],offline:true,shot:true});
+        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,5/6,4/6,3/6,2/6,1/6],offline:true,shot:true});
         await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
         await page.screenshot({path:path.join(output,'fortress-no-escorts-'+size.width+'.png')});
         await page.close();

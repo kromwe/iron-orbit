@@ -370,14 +370,12 @@ function settleEquipmentAttack() {
 
 function advanceEnergyShield(unit) {
   if (!unit?.energyShield) return;
-  const lines = {
-    .75:'Shield strength at seventy-five percent.',
-    .50:'Shield strength at fifty percent.',
-    .25:'Shield strength at twenty-five percent.'
-  };
+  const lines = [null,'Shield strength at eighty-three percent.',
+    'Shield strength at sixty-seven percent.','Shield strength at fifty percent.',
+    'Shield strength at thirty-three percent.','Shield strength at seventeen percent.'];
   const step=++unit.energyShield.step;
   if (step < equipmentConfig.shield.absorption.length) {
-    if(typeof combatComputer!=='undefined')combatComputer.shield(lines[shieldAbsorption(unit)],false,step);
+    if(typeof combatComputer!=='undefined')combatComputer.shield(lines[step],false,step);
     return;
   }
   delete unit.energyShield;
@@ -822,15 +820,12 @@ const electronicInterference={
   shield:['Shield interference detected.','Shield strength restored.']
 };
 
-function announceInterference(unit,key,line,fallback){
+function announceInterference(unit,key,line){
   if(typeof queueTacticalInfo==='function')
     queueTacticalInfo(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE',line,'#65dfff','◇',false,
       unit.ai?null:unit,unit.ai?'enemy':'player',unit.ai?null:unit);
   if(typeof combatComputer==='undefined')return;
-  if(typeof combatVoiceSequence==='function'){
-    try{combatVoiceSequence(line);}catch{line=fallback;}
-  }
-  if(line)combatComputer.tactical(key,line,4);
+  combatComputer.tactical(key+'-'+units.indexOf(unit),line,4);
 }
 
 function interferenceActive(unit,id){
@@ -845,8 +840,7 @@ function applyElectronicInterference(unit,random=Math.random){
   const system=choices[Math.floor(random()*choices.length)];
   const until=combatRound+(units.indexOf(unit)<=turn?2:1);
   unit.electronicJam={system,until,recovered:false};
-  announceInterference(unit,'jam-'+until,electronicInterference[system][0],
-    {targeting:'Targeting offline.',comms:'Communications offline.'}[system]);
+  announceInterference(unit,'jam-'+until,electronicInterference[system][0]);
   return true;
 }
 
@@ -855,8 +849,7 @@ function updateElectronicInterference(unit){
   if(!jam||jam.recovered||combatRound<jam.until)return;
   jam.recovered=true;
   if(jam.system==='shield'?shieldAbsorption(unit)>0:!permanentSystemOffline(unit,jam.system))
-    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1],
-      jam.system==='shield'?'Energy shield active.':'Electronics restored.');
+    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1]);
 }
 
 function validElectronicInterference(jam,round){

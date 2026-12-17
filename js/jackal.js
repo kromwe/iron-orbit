@@ -225,6 +225,8 @@ function drawJackal(unit) {
     g.save();g.globalAlpha=(1-pose.landing/25)*.4;
     drawEffectLight('#b6a38c',unit.x,ground(unit.x)-3,22+pose.landing,8);g.restore();
   }
+  if(altitude>0&&unit.hp>0)drawJumpExhaust(unit,ground(unit.x)-altitude,facing,jackalScale,
+    [[-65,-440],[115,-440]],jackalMotion?.unit===unit?jackalMotion:null);
   g.save();g.translate(unit.x,ground(unit.x)-altitude);g.scale(facing*jackalScale,jackalScale);
   g.translate(-395,-850);
   if(groundedWreck){
@@ -232,15 +234,6 @@ function drawJackal(unit) {
     g.restore();
     drawMechWear(unit,5,unit.x,ground(unit.x),facing,108,50,-54,-50);
     return true;
-  }
-  if(altitude>0&&unit.hp>0)for(const x of [330,510]){
-    const length=240+(reduced?0:30*Math.sin(mechVisualTick*.43+x));
-    const color=g.createLinearGradient(x,410,x,410+length);
-    color.addColorStop(0,'#fff');color.addColorStop(.25,'#8deaff');
-    color.addColorStop(.65,'#297aff');color.addColorStop(1,'#297aff00');
-    g.fillStyle=color;g.beginPath();g.moveTo(x-30,410);g.lineTo(x+30,410);
-    g.quadraticCurveTo(x+20,410+length*.6,x,410+length);
-    g.quadraticCurveTo(x-20,410+length*.6,x-30,410);g.fill();
   }
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
   const angle=mechWeaponVisualAngle(unit,facing);

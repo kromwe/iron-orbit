@@ -1,3 +1,7 @@
+## v2.19.5.1 · BUILD 0134
+
+- Added ten Kristin electronic warfare and mobility recordings and four shield-strength callouts. The six shield stages now decrease in exact sixths, and the HUD shows the current absorption percentage.
+
 ## v2.19.5 · BUILD 0133
 
 - Added temporary single-system Spectre interference, mobility damage and longer tactical jumps for Stalker and Jackal.

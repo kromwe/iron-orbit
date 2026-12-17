@@ -28,7 +28,7 @@ assert.equal(shieldAbsorption(player),1,'miss causes no depletion');
 assert.equal(shieldAdjustedDamage(player,100,92,210,player),0);
 settleEquipmentAttack(player);
 assert.equal(shieldAbsorption(player),1,'self damage does not deplete shields');
-for(const [step,damage] of [0,25,25,50,50,75].entries()){
+for(const [step,damage] of [0,17,33,50,67,83].entries()){
   assert.equal(shieldAdjustedDamage(player,100,92,210,enemy),damage);
   assert.equal(shieldAdjustedDamage(player,100,98,205,enemy),damage);
   assert.equal(player.energyShield.step,step);
@@ -37,9 +37,9 @@ for(const [step,damage] of [0,25,25,50,50,75].entries()){
 }
 assert.equal(shieldAbsorption(player),0);
 assert.deepEqual(spoken.slice(1).map(([line])=>line),[
-  'Shield strength at seventy-five percent.','Shield strength at seventy-five percent.',
-  'Shield strength at fifty percent.','Shield strength at fifty percent.',
-  'Shield strength at twenty-five percent.','Shield offline.'
+  'Shield strength at eighty-three percent.','Shield strength at sixty-seven percent.',
+  'Shield strength at fifty percent.','Shield strength at thirty-three percent.',
+  'Shield strength at seventeen percent.','Shield offline.'
 ]);
 // Jam windows are measured at the affected pilot's turn boundary.
 combatRound=4;turn=1;
@@ -61,7 +61,7 @@ for(const [index,system] of ['targeting','comms','power','shield'].entries()){
 }
 delete player.electronicJam;
 delete player.energyShield;
-assert.ok(notifications.includes('Energy shield active.'));
+assert.ok(notifications.includes('Shield strength restored.'));
 combatRound=7;
 assert.ok(applyElectronicInterference(player,()=>0));
 player.failedSystems=['targeting'];
@@ -69,6 +69,12 @@ combatRound=9;updateElectronicInterference(player);
 assert.ok(systemOffline(player,'targeting'));
 assert.notEqual(notifications.at(-1),'Targeting system online.');
 delete player.failedSystems;
+player.energyShield={step:0,version:2};
+player.electronicJam={system:'shield',until:combatRound+1,recovered:false};
+advanceEnergyShield(player);
+assert.equal(shieldAbsorption(player),5/12);
+assert.equal(spoken.at(-1)[0],'Shield strength at eighty-three percent.');
+delete player.energyShield;
 delete player.electronicJam;
 combatComputer.tactical=originalTactical;
 turn=0;

@@ -162,44 +162,44 @@ let chassisAssets, landscapeAssets, landscapeImages;
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.19.5',
-    weapon: './assets/images/vanguard-weapon.png?v=2.19.5',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.19.5',
+    body: './assets/images/vanguard-body.png?v=2.19.5.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.19.5.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.19.5.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.19.5',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.19.5',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.19.5',
+    body: './assets/images/chassis/marauder-body.png?v=2.19.5.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.19.5.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.19.5.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.19.5',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.19.5',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.19.5',
+    body: './assets/images/chassis/titan-body.png?v=2.19.5.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.19.5.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.19.5.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.19.5',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.19.5',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.19.5',
+    body: './assets/images/chassis/longbow-body.png?v=2.19.5.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.19.5.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.19.5.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.19.5',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.19.5',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.19.5',
+    body: './assets/images/chassis/phantom-body.png?v=2.19.5.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.19.5.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.19.5.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.19.5',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.19.5',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.19.5',
+    body: './assets/images/chassis/behemoth-body.png?v=2.19.5.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.19.5.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.19.5.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -224,10 +224,10 @@ function drawChassisWeapon(image, art, m) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.19.5', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.19.5', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.19.5', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.19.5', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.19.5.1', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.19.5.1', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.19.5.1', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.19.5.1', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -634,6 +634,88 @@ function drawScavenger() {
   g.restore();
 }
 
+function jumpExhaustState(motion){
+  if(!motion||motion.phase==='walk')return {power:.65,drift:0};
+  const q=(motion.ticks??motion.age)/motion.duration;
+  if(motion.phase==='land'||(motion.jump?.maneuver==='lateral-land'&&q>=.73))
+    return {power:.50+.24*Math.sin(Math.PI*clamp(q,0,1)),drift:0};
+  if(q<.45)return {power:1.13,drift:0};
+  if(motion.to!==motion.from)return {power:.93,drift:Math.sign(motion.from-motion.to)};
+  return {power:.65,drift:0};
+}
+
+function drawJumpExhaust(unit,feet,facing,scale,nozzles,motion){
+  if(unit.hp<=0||unit.jetDamage===2||ground(unit.x)-feet<=.1)return;
+  const reduced=windMotionReduced(), air=hasAtmosphericWind(biome);
+  const tick=reduced?0:mechVisualTick;
+  const {power,drift}=jumpExhaustState(motion);
+  const damaged=unit.jetDamage===1;
+  for(const [index,[offset,height]] of nozzles.entries()){
+    const x=unit.x+offset*facing*scale,y=feet+height*scale;
+    const jitter=reduced?0:Math.sin(tick*.8+index*2);
+    const sputter=damaged&&!reduced&&((tick+index*9)%29)<6;
+    const strength=power*(sputter?.25:damaged?.72:1);
+    const width=(5.4+jitter*.55)*(.8+strength*.24);
+    const lateral=drift*(air?24:17)*strength;
+    let length=(air?68:51)*strength+jitter*2;
+    const direction=Math.sign(lateral)||1;
+    for(let i=0;i<=5;i++){
+      const pathX=x+lateral*i/5;
+      length=Math.min(length,ground(pathX+direction*width)-y-2,ground(pathX-direction*width)-y-2);
+    }
+    if(length<=0)continue;
+    g.save();
+    if(!reduced){
+      g.globalAlpha*=.55*strength;
+      drawEffectLight('#65dfff',x,y+6,width*2.2,12);
+      const gap=ground(x+lateral)-y;
+      if(gap<length+34)drawEffectLight('#65dfff',x+lateral,ground(x+lateral)-2,width*3,4);
+      g.globalAlpha/=.55*strength;
+    }
+    const halo=g.createLinearGradient(x,y,x+lateral,y+length);
+    halo.addColorStop(0,'#c8f9ffe0');halo.addColorStop(.37,'#4dbbffc9');
+    halo.addColorStop(.77,'#226eff68');halo.addColorStop(1,'#1c59f000');
+    g.fillStyle=halo;g.beginPath();g.moveTo(x-width,y);
+    g.bezierCurveTo(x-width*2+lateral*.3,y+length*.35,x+lateral-width*1.5-jitter,y+length*.7,x+lateral,y+length);
+    g.bezierCurveTo(x+lateral+width*1.4+jitter,y+length*.71,x+width*2+lateral*.3,y+length*.38,x+width,y);
+    g.fill();
+    const core=g.createLinearGradient(x,y,x+lateral*.52,y+length*.64);
+    core.addColorStop(0,'#ffffff');core.addColorStop(.36,'#e6fcff');core.addColorStop(1,'#79e4ff00');
+    g.fillStyle=core;g.beginPath();g.moveTo(x-width*.47,y);
+    g.quadraticCurveTo(x+lateral*.18-width*.76,y+length*.38,x+lateral*.53,y+length*.70);
+    g.quadraticCurveTo(x+lateral*.19+width*.66,y+length*.31,x+width*.47,y);g.fill();
+    if(sputter){
+      g.fillStyle='#ffdf9b';
+      for(let i=0;i<3;i++)g.fillRect(x+(i-1)*5+lateral*.23,y+length*(.45+i*.13),1.8,1.2);
+    }
+    g.restore();
+  }
+}
+
+function drawWreckCombustion(ctx,x,y,size){
+  const reduced=windMotionReduced(),air=hasAtmosphericWind(biome);
+  const tick=reduced?0:mechVisualTick;
+  const seed=Math.floor(x);
+  ctx.save();const opacity=ctx.globalAlpha;
+  if(air)for(let index=0;index<2;index++){
+    const phase=reduced?.43:((tick+seed+index*49)%98)/98;
+    const radius=size*(.52+phase*.60), drift=clamp(wind*900,-23,23)*phase;
+    ctx.globalAlpha=opacity*.55*Math.sin(Math.PI*phase);
+    ctx.drawImage(cinematicSmokeTexture((seed+index)%4),x+drift-radius*.5,
+      y-radius*.65-size*phase*1.9,radius,radius);
+  }
+  const flicker=reduced?1:1+.18*Math.sin(tick*.24+seed)+.09*Math.sin(tick*.59);
+  const flame=size*(air?.47:.32)*flicker;
+  ctx.globalAlpha=opacity*.83;
+  ctx.drawImage(victoryFireTexture(seed%4),x-flame*.55,y-flame*.96,flame*1.1,flame);
+  if(air&&!reduced){
+    const phase=((tick+seed)%43)/43;
+    ctx.globalAlpha=opacity*(1-phase)*.72;ctx.fillStyle='#ffc271';
+    ctx.fillRect(x+clamp(wind*620,-16,16)*phase+Math.sin(seed+phase*5)*size*.16,y-phase*size,1.5,1.5);
+  }
+  ctx.restore();
+}
+
 function drawImpactSparks() {
   if (windMotionReduced()) return;
   g.save();
@@ -730,8 +812,7 @@ function drawPlayerShieldStatus(unit) {
   g.fillStyle=cyan;
   g.font='bold 10px monospace';
   g.textAlign='center';
-  const remaining=equipmentConfig.shield.absorption.length-unit.energyShield.step;
-  g.fillText((interferenceActive(unit,'shield')?'JAMMED ':'SHIELD ')+Math.round(absorption*100)+'% · '+remaining+' LEFT',x+61,y+12);
+  g.fillText('SHIELD '+Math.round(absorption*100)+'%',x+61,y+12);
   g.restore();
 }
 
