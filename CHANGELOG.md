@@ -1,3 +1,8 @@
+## v2.19.8 · BUILD 0140
+
+- Added reusable armour liveries and battlefield insignias for the four founding factions across enemy mechs, ground vehicles, aircraft and fixed defenses.
+- Moved faction doctrine preferences into the force registry and added sector contrast validation and bounded rendering caches.
+
 ## v2.19.7.1 · BUILD 0139
 
 - Fatal impacts capture the mech pose before excavation. Wrecks and detached components settle against terrain under local visual gravity, including after subsequent impacts.

@@ -77,8 +77,9 @@ function quadPart(id,key,stage,x,y,w,h,angle=0,px=.5,py=.5,flip=1){
   const atlas=quadImages.get(id), rect=quadRig[id][key];
   const texture=quadDamageTexture(id,key,stage,atlas,rect);
   g.save();g.translate(x,y);g.rotate(angle);g.scale(flip,1);
-  if(texture)g.drawImage(texture,-w*px,-h*py,w,h);
-  else g.drawImage(atlas,...rect.slice(0,4),-w*px,-h*py,w,h);
+  const mask=key.startsWith('body')?'quadruped':key==='turret'?'upper':'limb';
+  if(texture)paintFactionLayer(g,texture,mask,-w*px,-h*py,w,h);
+  else paintFactionLayer(g,atlas,mask,...rect.slice(0,4),-w*px,-h*py,w,h);
   g.restore();
 }
 

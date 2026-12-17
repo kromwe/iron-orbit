@@ -89,7 +89,11 @@ function tickEnforcerMotion() {
 
 function enforcerPart(key,x,y,w,h) {
   const {atlas,sourceRect:[sx,sy,sw,sh]}=enforcerRig.sprites[key];
-  g.drawImage(enforcerLayers.get(atlas),sx,sy,sw,sh,x,y,w??sw,h??sh);
+  const image=enforcerLayers.get(atlas);
+  const mask=['core','minor','heavy','critical'].includes(key)?'hull':
+    key==='wreck'?'wreck':['shield','broken'].includes(key)?'plate':'limb';
+  if(typeof paintFactionLayer==='function')paintFactionLayer(g,image,mask,sx,sy,sw,sh,x,y,w??sw,h??sh);
+  else g.drawImage(image,sx,sy,sw,sh,x,y,w??sw,h??sh);
 }
 
 function enforcerJoint(key,x,y,px,py,scale,angle=0) {

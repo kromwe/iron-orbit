@@ -34,7 +34,8 @@ function randomEnemyChassis(operation,level=1,faction,budget=Infinity) {
   const pool = operation === 'campaign' || operation === 'arcade' ? [4,3,2,...(level>=4?[5]:[]),...(level>=6?[1]:[]),...(level>=3?[6]:[]),...(level>=5?[7]:[]),...(level>=7?[8]:[])] : [0,1,2,3,4,5];
   const affordable=pool.filter(seat=>formationMechCost[seat]<=budget);
   const options=affordable.length?affordable:pool;
-  const preferred=faction&&options.filter(seat=>combatFactionDoctrine[faction].seats.includes(seat));
+  const doctrine=faction?phase3Forces.faction(faction)?.doctrine:null;
+  const preferred=doctrine&&options.filter(seat=>doctrine.seats.includes(seat));
   const eligible=preferred?.length&&Math.random()<.67?preferred:options;
   return eligible[Math.floor(rnd(0,eligible.length))];
 }
@@ -98,9 +99,9 @@ function start(advance = false, selectedMode = $('mode').value) {
   let formationBudget=budgeted?encounterFormationBudget(mode,round,count-1):Infinity;
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0;
-  const factions=(mode==='campaign'||isArcade)&&typeof encounterFactions==='function'?encounterFactions(round,count-1):[];
+  const factions=mode==='campaign'||isArcade?encounterFactions(round,count-1):[];
   for (let i = 0; i < count; i++) {
-    const faction=i>0?factions[(i-1)%factions.length]:undefined;
+    const faction=i===0?undefined:forceTest?'crimson-dominion':factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
     const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
     if(i>0&&budgeted){

@@ -285,7 +285,10 @@ function destroyStalker(unit) {
 
 function paintStalker(layer,x,y,width,height) {
   const image=stalkerImages.get(layer);
-  if(image?.complete&&image.naturalWidth)g.drawImage(image,x,y,width,height);
+  if(!image?.complete||!image.naturalWidth)return;
+  const mask=['chassis','torso'].includes(layer)?'hull':layer==='wreck'?'wreck':'limb';
+  if(typeof paintFactionLayer==='function')paintFactionLayer(g,image,mask,x,y,width,height);
+  else g.drawImage(image,x,y,width,height);
 }
 
 function stalkerLeg(layer,phase,blend,crouch,limp) {

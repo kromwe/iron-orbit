@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.7 / BUILD 0138**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.6.2 / BUILD 0137**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -11,9 +11,8 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 | 3 | v2.19.6 | Founding factions, rival formations, threat-based AI and freeze correction | Merged |
 | 3 | v2.19.6.1 | Chrome soundtrack recovery | Merged |
 | 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
-| 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
-| 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Proposed target; planned before the galactic campaign |
-| 3 | v2.19.9 | Vanguard-only rechargeable tactical hover | Planned; before v2.20.0 |
+| 3 | v2.19.7 | Combat balancing and regression testing | Review candidate |
+| 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Implemented in BUILD 0140; pending review |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |
@@ -34,7 +33,7 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 - v2.19.6.2 (PR #144) has merged: combined hostile count/faction briefing, cyan empty/red hostile-only/yellow friendly-risk orbital reticle, grounded Scorpion wreck and cinematic component damage effects. Keep original mech map symbols.
 - v2.19.7: balance existing units, weapons, shields, aircraft and rival encounters using repeatable seeds; exercise complete Campaign and Arcade battles, terrain, hazards, orbital coverage, reserves, checkpoints, audio/visual feedback and controller navigation. Address stalls rather than hiding them with a turn-skipping timeout. Run the configured full regression suite and browser validation; record outstanding physical-device checks.
 
-## Phase 3 — Scalable faction identity and liveries (proposed v2.19.8)
+## Phase 3 — Scalable faction identity and liveries (v2.19.8)
 
 The [approved Phase 3 concept archive](design/phase-3/README.md) explicitly anticipates hundreds of factions with shared chassis, interchangeable liveries, optional exclusive units and sparse relationships. Reuse the existing [force registry](../js/force-registry.js), including stable faction IDs, three-color palettes, roster preferences, insignia metadata, doctrine and territory placeholders. The four founding factions are Crimson Dominion, Obsidian Syndicate, Iron Marauders and Helix Coalition.
 
@@ -44,17 +43,6 @@ The [approved Phase 3 concept archive](design/phase-3/README.md) explicitly anti
 - Cache recolored sprites and bound resource usage for handheld performance; do not create a full bespoke asset set per faction.
 - Implement and visually review all four founding liveries before expanding the catalogue. Validate a synthetic or representative registry of at least 100 faction records; remove assumptions limiting the runtime to four factions without creating 100 production identities prematurely.
 - Use sector-aware visual contrast, patterns and insignia so factions likely to share a battlefield remain distinguishable, including with color-vision differences. Persist IDs through checkpoints and maintain deterministic legacy migration without spawning extra combatants.
-
-## Phase 3 — Vanguard tactical hover (v2.19.9)
-
-Give the player-controlled XR-01 Vanguard a unique rechargeable, hover-only jump-jet ability in Campaign and Arcade.
-
-- Add a Vanguard-only **HOVER** control in the penultimate position in the weapon bar (second from the end). Use the shape and dimensions of the existing weapon cards with a yellow, Fire-button-inspired treatment. Flash/pulse when charged and usable; show a readable cooldown state without flashing while unavailable. Respect reduced motion and maintain Steam Deck readability. Other chassis retain their existing weapon bars.
-- Activation lifts the Vanguard vertically at its current battlefield position, with no horizontal relocation. It is a tactical action, not a weapon shot: it does not consume the player's attack or end the turn. Preserve the selected weapon and aiming settings; allow firing normally from the elevated position after activation.
-- Hover lasts one round, including the intervening enemy actions. Land safely at the same horizontal position before the next player turn; keep collision, aiming origin, hitboxes and shield coverage aligned with the actual airborne position. Use existing cinematic jump exhaust and landing systems where possible. No invulnerability while hovering.
-- Proposed recharge rule: start a fresh battle charged; activating on player turn T makes the ability unavailable on turns T+1 and T+2, then ready again on T+3. Measure cooldown in player turns, not wall-clock time or individual enemy actions. Prevent repeated activation in the same turn and persist hover/recharge state through manual checkpoints and reserve deployments without granting extra charges through saving/loading.
-- Support existing mouse, touch and controller weapon-bar navigation; activating hover must not accidentally fire a weapon or remove the player's opportunity to fire. Respect existing action locks, destroyed chassis and jump-jet damage/offline behavior.
-- Validate activation, firing while airborne, incoming damage, terrain contact, cooldown timing, checkpoint compatibility, non-Vanguard exclusion, responsive layout and controller behavior. Balance the ability in both modes; do not add horizontal jump movement to the player Vanguard or alter enemy jump rules.
 
 ## Phase 4 — Galactic campaign (v2.20.0 onward)
 

@@ -743,13 +743,13 @@ function drawFortressWeapon(part, frame, pose) {
   g.save();
   g.translate(frame.x * 2 + frame.width,0);
   g.scale(-1,1);
-  g.drawImage(pedestal,frame.x,frame.y,frame.width,frame.height);
+  paintFactionLayer(g,pedestal,'vehicle',frame.x,frame.y,frame.width,frame.height);
   g.restore();
 
   g.save();
   g.transform(transform.a,transform.b,transform.c,transform.d,
     transform.x-Math.cos(radians)*recoil,transform.y+Math.sin(radians)*recoil);
-  g.drawImage(upper,-px,-py);
+  paintFactionLayer(g,upper,'upper',-px,-py);
   g.restore();
   if (firing) {
     const muzzle = fortressMuzzle(part,pose.angle);
@@ -778,7 +778,7 @@ function drawFortress() {
     g.save();
     if (age < 21) g.translate(Math.sin(age*1.8)*5*(1-age/21),Math.cos(age*2)*2*(1-age/21));
     if (pose) {
-      drawFortressWeapon(part, frame, pose);
+      withFactionLivery(units[1]?.factionId??'crimson-dominion',()=>drawFortressWeapon(part,frame,pose));
       g.restore();
       continue;
     }
@@ -787,7 +787,8 @@ function drawFortress() {
       g.translate(2 * frame.x + frame.width, 0);
       g.scale(-1, 1);
     }
-    g.drawImage(image, frame.x, frame.y, frame.width, frame.height);
+    withFactionLivery(units[1]?.factionId??'crimson-dominion',()=>
+      paintFactionLayer(g,image,intact?'hull':'wreck',frame.x,frame.y,frame.width,frame.height));
     g.restore();
     g.restore();
     if(!intact&&part.attack&&(!burst||age>=21)&&typeof drawWreckCombustion==='function')

@@ -126,7 +126,9 @@ function tickHeavyMotion() {
 
 function jigPart(key,x,y,w,h) {
   const [sx,sy,sw,sh]=jigParts[key]??jigDamage[key];
-  g.drawImage(heavyImages.get(jigParts[key]?'juggernaut-parts':'juggernaut-damage'),sx/2,sy/2,sw/2,sh/2,x,y,w??sw,h??sh);
+  const image=heavyImages.get(jigParts[key]?'juggernaut-parts':'juggernaut-damage');
+  const mask=['core','minor','heavy','critical'].includes(key)?'hull':key==='wreck'?'wreck':'limb';
+  paintFactionLayer(g,image,mask,sx/2,sy/2,sw/2,sh/2,x,y,w??sw,h??sh);
 }
 function jigJoint(key,x,y,px,py,scale,angle=0) {
   g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale);
@@ -158,7 +160,7 @@ function drawHellfire(unit,stage,stride,angle,visual,fall) {
   const part=(index,twist=0,dx=0,dy=0)=>{
     const [x,y]=hellPivots[index];
     g.save();g.translate(dx+x,dy+y);g.rotate(twist);g.translate(-x,-y);
-    g.drawImage(art,index%4*319,Math.floor(index/4)*425,319,425,0,0,637,850);
+    paintFactionLayer(g,art,index===6?'hull':'limb',index%4*319,Math.floor(index/4)*425,319,425,0,0,637,850);
     g.restore();
   };
   part(5,-stride*.075-.74*fall,-stride*15,Math.min(0,stride)*18);
@@ -190,7 +192,7 @@ function drawHeavyDebris(unit,spec,reduced) {
     const y=wreckSettleY(unit.heavyDebris.find(part=>part.index===index),
       Math.min(floor,origin+(floor-origin)*t)-14*Math.sin(t*Math.PI),t===1?floor:origin,1.4);
     g.save();g.translate(x,y);g.scale(scale*facing,scale);
-    g.drawImage(art,...rect,-w/2,-h,w,h);
+    paintFactionLayer(g,art,'limb',...rect,-w/2,-h,w,h);
     g.restore();
     drawComponentCombustion(g,x,y-4,7,index*23);
   }
@@ -221,7 +223,7 @@ function drawHellfireWreck(unit,spec,facing,reduced){
     const start=age===Infinity?support:(origin?.y??ground(unit.x))+(py-850)*spec.scale;
     const y=wreckSettleY(piece,support,start,1.8);
     g.save();g.translate(x,y);g.scale(facing*spec.scale,spec.scale);g.rotate(angle);
-    g.drawImage(image,...rect,-px,-py,637,850);g.restore();
+    paintFactionLayer(g,image,index===6?'wreck':'limb',...rect,-px,-py,637,850);g.restore();
     if(index===6)drawWreckCombustion(g,x,y-7,18);
     else if(index===0||index===3)drawComponentCombustion(g,x,y,6,index+21);
   }

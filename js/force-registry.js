@@ -34,14 +34,15 @@ const playerChassis = Object.freeze(types.map(([name],saveSlot)=>{
 
 const phase3Artwork = 'docs/design/phase-3/artwork/';
 const foundingFactions = [
-  ['crimson-dominion','Crimson Dominion',['#982e39','#282e36','#b9b9bd'],'top-left'],
-  ['obsidian-syndicate','Obsidian Syndicate',['#763fc3','#20212b','#c5a5fb'],'top-right'],
-  ['iron-marauders','Iron Marauders',['#ae6132','#272321','#d9aa75'],'bottom-left'],
-  ['helix-coalition','Helix Coalition',['#647042','#262d22','#d5b354'],'bottom-right']
-].map(([id,name,[primary,secondary,accent],region]) => ({
+  ['crimson-dominion','Crimson Dominion',['#982e39','#282e36','#b9b9bd'],'top-left','CD','▰','chevron',[5,8,9],.70,1.05,{}],
+  ['obsidian-syndicate','Obsidian Syndicate',['#763fc3','#20212b','#c5a5fb'],'top-right','OS','◆','split',[6,7,3],.62,1.20,{ew:10}],
+  ['iron-marauders','Iron Marauders',['#ae6132','#272321','#d9aa75'],'bottom-left','IM','▲','bands',[4,1,2],.32,1.40,{close:10}],
+  ['helix-coalition','Helix Coalition',['#647042','#262d22','#d5b354'],'bottom-right','HC','✚','blocks',[2,3,4,6],.48,1.10,{coordinated:6}]
+].map(([id,name,[primary,secondary,accent],region,code,mark,pattern,seats,range,retaliation,traits]) => ({
   id, name, palette:{primary,secondary,accent},
-  insignia:{detailed:{concept:phase3Artwork+'factions/founding-insignias.png',region}, simplified:null},
-  preferredUnitIds:[], exclusiveUnitIds:[], doctrine:null, campaignIds:[], territoryIds:[]
+  insignia:{detailed:{concept:phase3Artwork+'factions/founding-insignias.png',region},simplified:id},
+  appearance:{code,mark,pattern}, doctrine:{seats,range,retaliation,...traits},
+  preferredUnitIds:[], exclusiveUnitIds:[], campaignIds:[], territoryIds:[]
 }));
 
 const enemyUnitDesigns = [
@@ -144,6 +145,9 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
     registryAssert(['primary','secondary','accent'].every(key=>
       typeof faction.palette?.[key]==='string'&&registryColour.test(faction.palette[key])),
       'Invalid faction palette: '+faction.id);
+    if(faction.appearance)registryAssert(/^[A-Z0-9]{1,5}$/.test(faction.appearance.code)&&
+      typeof faction.appearance.mark==='string'&&faction.appearance.mark.length<=4&&
+      ['chevron','split','bands','blocks'].includes(faction.appearance.pattern),'Invalid faction appearance: '+faction.id);
     for(const key of ['preferredUnitIds','exclusiveUnitIds']){
       const roster=faction[key] ?? [];
       registryAssert(Array.isArray(roster)&&new Set(roster).size===roster.length&&
@@ -192,18 +196,12 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
 // A catalogue for production and tooling. Active battles still use types/loadouts.
 const phase3Forces = createForceRegistry({factions:foundingFactions,units:enemyUnitDesigns,defaultRelationship:'hostile'});
 
-// Bias production chassis without changing level unlocks or reserving exclusivity.
-const combatFactionDoctrine={
-  'crimson-dominion':{mark:'▰',code:'CD',seats:[5,8,9],range:.70,retaliation:1.05},
-  'obsidian-syndicate':{mark:'◆',code:'OS',seats:[6,7,3],range:.62,retaliation:1.20},
-  'iron-marauders':{mark:'▲',code:'IM',seats:[4,1,2],range:.32,retaliation:1.40},
-  'helix-coalition':{mark:'✚',code:'HC',seats:[2,3,4,6],range:.52,retaliation:1.10}
-};
-
-function encounterFactions(level,count,random=Math.random){
-  const factions=Object.keys(combatFactionDoctrine);
+function encounterFactions(level,count,random=Math.random,registry=phase3Forces,eligibleIds=null){
+  const available=eligibleIds?.map(id=>registry.faction(id)).filter(Boolean)??registry.factions;
+  const factions=[...new Set(available.map(record=>record.id))];
+  if(!factions.length)return [];
   const first=factions.splice(Math.floor(random()*factions.length),1)[0];
-  if(level<3||count<2||random()>=.36)return [first];
+  if(!factions.length||level<3||count<2||random()>=.36)return [first];
   return [first,factions[Math.floor(random()*factions.length)]];
 }
 
@@ -212,8 +210,8 @@ function battleFactionIds(roster){
 }
 
 function factionMark(id){
-  const doctrine=combatFactionDoctrine[id];
-  return doctrine?doctrine.mark+' '+doctrine.code:'';
+  const appearance=phase3Forces.faction(id)?.appearance;
+  return appearance?appearance.mark+' '+appearance.code:'';
 }
 
 function tacticalUnitKey(unit){
@@ -246,15 +244,15 @@ function recordHostileThreat(victim,attacker,damage,previousHP){
 }
 
 function factionTargetScore(unit,target){
-  const doctrine=combatFactionDoctrine[unit.factionId];
+  const doctrine=phase3Forces.faction(unit.factionId)?.doctrine;
   const key=tacticalUnitKey(target),entry=unit.tacticalThreat?.[key];
   const retaliation=entry?entry.points*.68**Math.max(0,tacticalRound()-entry.round):0;
   const distance=Math.abs(target.x-unit.x)/W;
   const preferred=unit.tacticalTarget===key?13:0;
-  const impairment=doctrine?.code==='OS'&&target.electronicJam&&!target.electronicJam.recovered?10:0;
-  const aggression=doctrine?.code==='IM'?(1-distance)*10:0;
-  const coordinated=doctrine?.code==='HC'?Math.min(12,units.filter(ally=>
-    ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*6):0;
+  const impairment=target.electronicJam&&!target.electronicJam.recovered?(doctrine?.ew??0):0;
+  const aggression=(1-distance)*(doctrine?.close??0);
+  const coordinated=doctrine?.coordinated?Math.min(12,units.filter(ally=>
+    ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*doctrine.coordinated):0;
   return retaliation*(doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
     Math.max(0,1-target.hp/target.max)*8-12*Math.abs(distance-(doctrine?.range??.45));
 }

@@ -47,7 +47,8 @@ function drawAircraftBody(id,x,y,pitch,facing,ticks=-1,turnYaw=1) {
     paintAircraftLayer(combatAircraftImage('engine-exhaust'),-191,-40);
     g.restore();
   }
-  paintAircraftLayer(combatAircraftImage(id+'-body'),0,0);
+  const body=combatAircraftImage(id+'-body');
+  if(body.complete&&body.naturalWidth)paintFactionLayer(g,body,id==='viper'?'helicopter':'wing',0,0);
   if(spec.rotor)drawViperRotors(spec.rotor,phase,crash?Math.exp(-progress*2.8):1,reduced);
   g.restore();
 }
@@ -121,7 +122,7 @@ function drawAircraftWreck(wreck) {
   g.save();
   g.translate(wreck.x,floor);
   g.scale(wreck.aircraftId==='viper'?-wreck.facing:wreck.facing,1);
-  paintAircraftLayer(picture,-spec.width/2,-height,spec.width,height);
+  if(picture.complete&&picture.naturalWidth)paintFactionLayer(g,picture,'wreck',-spec.width/2,-height,spec.width,height);
   g.restore();
 
   const age=Math.max(0,wreck.ticks-duration)/60;
@@ -170,12 +171,13 @@ function drawAircraftAttack(action) {
 }
 
 function drawCombatAircraft() {
-  for(const wreck of aircraftSupport.wrecks)drawAircraftWreck(wreck);
+  for(const wreck of aircraftSupport.wrecks)
+    withFactionLivery(wreck.factionId??'crimson-dominion',()=>drawAircraftWreck(wreck));
   const unit=aircraftSupport.active;
   if(unit){
     const progress=aircraftAction?.phase==='turn' ? clamp(aircraftAction.tick/24,0,1) : 0;
     const yaw=Math.cos(Math.PI*progress*progress*(3-2*progress));
-    drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw);
+    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw));
   }
   const retreat=fortressAircraftWithdrawal;
   if(retreat){
@@ -183,7 +185,7 @@ function drawCombatAircraft() {
     const turn=windMotionReduced()?1:clamp(retreat.age/22,0,1);
     const yaw=retreat.yaw?Math.cos(Math.PI*turn):1;
     const facing=retreat.yaw?-retreat.direction:retreat.direction;
-    drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch,facing,-1,yaw);
+    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch,facing,-1,yaw));
   }
   drawAircraftAttack(aircraftAction);
 }

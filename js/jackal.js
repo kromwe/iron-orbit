@@ -186,7 +186,10 @@ function tickJackalWrecks() {
 
 function paintJackal(layer,x,y,width=jackalLayers[layer][0],height=jackalLayers[layer][1]) {
   const image=jackalImages.get(layer);
-  if(image?.complete&&image.naturalWidth)g.drawImage(image,x,y,width,height);
+  if(!image?.complete||!image.naturalWidth)return;
+  const mask=layer.startsWith('body')?'hull':layer==='wreck'?'wreck':'limb';
+  if(typeof paintFactionLayer==='function')paintFactionLayer(g,image,mask,x,y,width,height);
+  else g.drawImage(image,x,y,width,height);
 }
 
 function drawJackalArm(unit,index,angle,facing,firing,aligned) {
