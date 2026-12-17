@@ -2122,6 +2122,138 @@ async function exerciseGroundedMechWrecks(page){
 }
 
 
+async function exerciseDestructionContact(page){
+  await page.evaluate(()=>{
+    setMenuCombatProfile(true);
+    $('map').value='Highlands';
+    deploy(false,'scorpion-test');
+  });
+  await page.waitForFunction(()=>inMatch&&!windWarning);
+  for(const [index,id] of ['vanguard','marauder','titan','longbow','phantom','behemoth',
+    'stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].entries()){
+    if(process.env.IRON_ORBIT_WRECK_BASELINE==='1'&&id!=='behemoth')continue;
+    const cases=await page.evaluate(({id,index})=>{
+      const layouts=['flat','uphill','downhill','bottom','wall','fatal','later'];
+      const seats={stalker:4,jackal:3,enforcer:2,juggernaut:5,hellfire:1,spectre:0,scorpion:3,executor:5,leviathan:5};
+      const result=[];
+      const clip=document.createElement('canvas');clip.width=225;clip.height=225;
+      const ctx=clip.getContext('2d',{willReadFrequently:true});
+      const board=document.createElement('canvas');board.width=225*3;board.height=247*2;
+      const storyboard=board.getContext('2d');
+      const recorded=[];
+      const x=640;
+      for(const layout of layouts)for(const facing of [-1,1]){
+        const player=index<6;
+        const mover=id==='stalker'||id==='jackal';
+        const vacuum=facing<0;
+        reducedWindMotion={matches:layout==='wall'&&vacuum};
+        mode='local';missionState=null;
+        biome=vacuum?'Lunar frontier':(layout==='uphill'?'Volcanic':'Highlands');
+        gravity=biomeGravity(biome);wind=vacuum?0:.012;
+        resetMechVisuals();
+        shots=[];effects=[];damageLabels=[];particles=[];busy=false;over=false;
+        resetAircraftSupport();resetOrbital();cancelAI();defeatedThisAttack.clear();
+        terrain=Array.from({length:W},(_,column)=>{
+          const dx=column-x;
+          if(layout==='uphill'||layout==='downhill')return clamp(387+dx*(layout==='uphill'?-.36:.36),220,445);
+          if(layout==='bottom'||layout==='wall')return 363+66*Math.max(0,1-((dx-(layout==='wall'?54:0))/87)**2);
+          return 391;
+        });
+        terrainRevision++;
+        const target={t:player?index:seats[id],x,facing,angle:facing>0?30:150,power:40,
+          hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id})};
+        const shooter={t:1,x:195,facing:1,angle:36,power:65,ai:false,hp:330,max:330,credits:0,ammo:[999,2,2,2,1]};
+        units=player?[target,shooter]:[shooter,target];
+        turn=units.indexOf(shooter);
+        if(mover&&layout==='wall')target[id+'Altitude']=72;
+        if(!reducedWindMotion.matches&&facing<0){
+          if(id==='enforcer')enforcerShieldDamage(target,60,x-31,ground(x)-48);
+          else{
+            target.hp=24;target.failedSystems=['starboard'];
+            applyComponentDamage(target,100,x+24,mechBaseY(target)-22,true);
+          }
+          if(target.hp<=0){target.hp=1; target.heavyLost=0; target.heavyDebris=[];}
+        }
+        const capture=layout==='fatal'&&facing===1;
+        const baseBefore=ground(x);
+        const deathField=[];
+        const render=(label)=>{
+          draw();
+          if(!capture)return;
+          ctx.clearRect(0,0,225,225);
+          const sx=C.width/W,sy=C.height/H;
+          ctx.drawImage(C,(x-112)*sx,(baseBefore-155)*sy,225*sx,225*sy,0,0,225,225);
+          if(label){
+            const labels=['Before','Fatal impact','Mid-collapse','Terrain impact','Settled','Persistent effects'];
+            const cell=labels.indexOf(label), xx=cell%3*225,yy=Math.floor(cell/3)*247;
+            storyboard.fillStyle='#101922';storyboard.fillRect(xx,yy,225,247);
+            storyboard.drawImage(clip,xx,yy);
+            storyboard.fillStyle='#c7f6ff';storyboard.font='12px monospace';storyboard.fillText(id+' · '+label,xx+5,yy+241);
+          }
+          recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
+        };
+        render('Before');
+        const detached=JSON.stringify([target.quadDebris,target.heavyDebris,target.stalkerArmDebris,target.jackalArms,target.enforcerDebris]);
+        // Place a real Inferno projectile just before its low-angle swept impact.
+        // This isolates the terrain/contact test from variations in the aiming search.
+        target.hp=1;
+        const shot=launch(shooter,40,75,3,1);
+        const groundX=x+(facing>0?37:-37);
+        Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,w:1,age:8});
+        const revision=terrainRevision;
+        step(shot);
+        if(target.hp>0||terrainRevision===revision)throw Error('Fatal projectile did not kill and excavate '+id+' '+layout+' '+facing);
+        render('Fatal impact');
+        for(let tick=1;tick<=210;tick++){
+          tickMechVisuals();tickJackalWrecks();
+          effects=effects.filter(effect=>++effect.age<effect.life);
+          particles=particles.filter(part=>part.life-->0);
+          for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;}
+          const label={22:'Mid-collapse',52:'Terrain impact',110:'Settled',165:'Persistent effects'}[tick];
+          if(label||capture&&tick%7===0)render(label);
+          if(layout==='later'&&tick===120){
+            const later=launch(shooter,40,75,3,1);
+            Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
+            step(later);
+          }
+          if(tick===110||tick===210){
+            const mask=document.createElement('canvas');mask.width=W;mask.height=H;
+            const before=g, wear=drawMechWear, combustion=drawWreckCombustion, component=drawComponentCombustion;
+            g=mask.getContext('2d',{willReadFrequently:true});
+            drawMechWear=drawWreckCombustion=drawComponentCombustion=()=>{};
+            try{mech(target,units.indexOf(target),true);}
+            finally{g=before;drawMechWear=wear;drawWreckCombustion=combustion;drawComponentCombustion=component;}
+            const left=x-130,width=260,data=mask.getContext('2d').getImageData(left,0,width,H).data;
+            const gaps=[];
+            for(let xx=0;xx<width;xx++)for(let yy=H-1;yy>=0;yy--){
+              if(data[(yy*width+xx)*4+3]<64)continue;
+              gaps.push(ground(left+xx)-yy);break;
+            }
+            if(!gaps.length)throw Error('Empty wreck mask '+id);
+            const gap=Math.min(...gaps);
+            deathField.push({tick,closestGap:Math.round(gap*10)/10,columns:gaps.length});
+          }
+        }
+        if(detached!==JSON.stringify([target.quadDebris,target.heavyDebris,target.stalkerArmDebris,target.jackalArms,target.enforcerDebris]))
+          throw Error('Detached component records changed '+id);
+        result.push({layout,facing,vacuum,gravity:environmentDefinitions[biome].gravity,
+          reduced:reducedWindMotion.matches,checks:deathField,crater:Math.round((ground(x)-baseBefore)*10)/10});
+      }
+      reducedWindMotion=undefined;
+      return {result,board:board.toDataURL('image/jpeg',.86).split(',')[1],recorded};
+    },{id,index});
+    console.log('WRECK_MATRIX '+JSON.stringify({id,cases:cases.result}));
+    fs.writeFileSync(path.join(output,id+'-contact-sheet.jpg'),Buffer.from(cases.board,'base64'));
+    for(let i=0;i<cases.recorded.length;i++)
+      fs.writeFileSync(path.join(output,id+'-frame-'+String(i).padStart(3,'0')+'.jpg'),Buffer.from(cases.recorded[i],'base64'));
+    if(process.env.IRON_ORBIT_WRECK_BASELINE!=='1'){
+      for(const scenario of cases.result)for(const check of scenario.checks)
+        assert.ok(check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,...scenario,check}));
+    }
+  }
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -2144,6 +2276,10 @@ async function exerciseGroundedMechWrecks(page){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_WRECK_CONTACT==='1'){
+        await exerciseDestructionContact(page);
+        await page.close();break;
+      }
       if(process.env.IRON_ORBIT_MECH_FX==='1'){
         await exerciseGroundedMechWrecks(page);
         await page.close();break;
