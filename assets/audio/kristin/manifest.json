@@ -84,1059 +84,1075 @@
       608061,
       37028
     ],
-    "energy shield active": [
+    "shield strength at eighty three percent": [
       645089,
+      53285
+    ],
+    "shield strength at sixty seven percent": [
+      698374,
+      56148
+    ],
+    "shield strength at thirty three percent": [
+      754522,
+      56808
+    ],
+    "shield strength at seventeen percent": [
+      811330,
+      59486
+    ],
+    "energy shield active": [
+      870816,
       38003
     ],
     "shield strength at seventy five percent": [
-      683092,
+      908819,
       54717
     ],
     "shield strength at fifty percent": [
-      737809,
+      963536,
       51253
     ],
     "shield strength at twenty five percent": [
-      789062,
+      1014789,
       48786
     ],
     "shield offline": [
-      837848,
+      1063575,
       30807
     ],
     "energy shield recovered": [
-      868655,
+      1094382,
       33107
     ],
     "targeting system jammed": [
-      901762,
+      1127489,
       33605
     ],
     "targeting system online": [
-      935367,
+      1161094,
       42842
     ],
     "communications jammed": [
-      978209,
+      1203936,
       33693
     ],
     "communications online": [
-      1011902,
+      1237629,
       39192
     ],
     "power fluctuation detected": [
-      1051094,
+      1276821,
       39823
     ],
     "full power restored": [
-      1090917,
+      1316644,
       29008
     ],
     "shield interference detected": [
-      1119925,
+      1345652,
       41522
     ],
     "shield strength restored": [
-      1161447,
+      1387174,
       37403
     ],
     "jump jets offline": [
-      1198850,
+      1424577,
       29323
     ],
     "mobility compromised": [
-      1228173,
+      1453900,
       35734
     ],
     "enemy shields offline": [
-      1263907,
+      1489634,
       37282
     ],
     "enemy firepower reduced": [
-      1301189,
+      1526916,
       41435
     ],
     "enemy targeting accuracy reduced": [
-      1342624,
+      1568351,
       47940
     ],
     "enemy firepower weakened": [
-      1390564,
+      1616291,
       37356
     ],
     "enemy weapons offline": [
-      1427920,
+      1653647,
       35375
     ],
     "command center protected neutralize enemy defenses first": [
-      1463295,
+      1689022,
       80285
     ],
     "enemy command center vulnerable": [
-      1543580,
+      1769307,
       48004
     ],
     "enemy fortress neutralized": [
-      1591584,
+      1817311,
       41390
     ],
     "no useful salvage recovered": [
-      1632974,
+      1858701,
       41254
     ],
     "mission victory": [
-      1674228,
+      1899955,
       24344
     ],
     "mission defeat": [
-      1698572,
+      1924299,
       24410
     ],
     "percent": [
-      1722982,
+      1948709,
       16153
     ],
     "gee": [
-      1739135,
+      1964862,
       11860
     ],
     "point": [
-      1750995,
+      1976722,
       12954
     ],
     "hundred": [
-      1763949,
+      1989676,
       15752
     ],
     "planet veridian four": [
-      1779701,
+      2005428,
       36765
     ],
     "planet khepri nine": [
-      1816466,
+      2042193,
       30064
     ],
     "planet nexus prime": [
-      1846530,
+      2072257,
       33612
     ],
     "planet selene seven": [
-      1880142,
+      2105869,
       33876
     ],
     "planet borealis": [
-      1914018,
+      2139745,
       36312
     ],
     "planet pyra": [
-      1950330,
+      2176057,
       23981
     ],
     "planet vesper": [
-      1974311,
+      2200038,
       23884
     ],
     "gravity zero point five gee": [
-      1998195,
+      2223922,
       51055
     ],
     "gravity zero point eight two gee": [
-      2049250,
+      2274977,
       48783
     ],
     "gravity one gee": [
-      2098033,
+      2323760,
       30647
     ],
     "gravity one point one five gee": [
-      2128680,
+      2354407,
       56063
     ],
     "zero hostile units detected": [
-      2184743,
+      2410470,
       46518
     ],
     "one hostile units detected": [
-      2231261,
+      2456988,
       39448
     ],
     "two hostile units detected": [
-      2270709,
+      2496436,
       38491
     ],
     "three hostile units detected": [
-      2309200,
+      2534927,
       38393
     ],
     "four hostile units detected": [
-      2347593,
+      2573320,
       41518
     ],
     "five hostile units detected": [
-      2389111,
+      2614838,
       44000
     ],
     "six hostile units detected": [
-      2433111,
+      2658838,
       43535
     ],
     "seven hostile units detected": [
-      2476646,
+      2702373,
       43698
     ],
     "critical armor zero percent": [
-      2520344,
+      2746071,
       43869
     ],
     "critical armor one percent": [
-      2564213,
+      2789940,
       42828
     ],
     "critical armor two percent": [
-      2607041,
+      2832768,
       38135
     ],
     "critical armor three percent": [
-      2645176,
+      2870903,
       41261
     ],
     "critical armor four percent": [
-      2686437,
+      2912164,
       41528
     ],
     "critical armor five percent": [
-      2727965,
+      2953692,
       43032
     ],
     "critical armor six percent": [
-      2770997,
+      2996724,
       36424
     ],
     "critical armor seven percent": [
-      2807421,
+      3033148,
       40605
     ],
     "critical armor eight percent": [
-      2848026,
+      3073753,
       36172
     ],
     "critical armor nine percent": [
-      2884198,
+      3109925,
       40433
     ],
     "critical armor ten percent": [
-      2924631,
+      3150358,
       35904
     ],
     "critical armor eleven percent": [
-      2960535,
+      3186262,
       44543
     ],
     "critical armor twelve percent": [
-      3005078,
+      3230805,
       37254
     ],
     "critical armor thirteen percent": [
-      3042332,
+      3268059,
       45680
     ],
     "critical armor fourteen percent": [
-      3088012,
+      3313739,
       45612
     ],
     "critical armor fifteen percent": [
-      3133624,
+      3359351,
       45650
     ],
     "critical armor sixteen percent": [
-      3179274,
+      3405001,
       47376
     ],
     "critical armor seventeen percent": [
-      3226650,
+      3452377,
       45465
     ],
     "critical armor eighteen percent": [
-      3272115,
+      3497842,
       46098
     ],
     "critical armor nineteen percent": [
-      3318213,
+      3543940,
       46666
     ],
     "critical armor twenty percent": [
-      3364879,
+      3590606,
       34939
     ],
     "critical armor twenty one percent": [
-      3399818,
+      3625545,
       45255
     ],
     "critical armor twenty two percent": [
-      3445073,
+      3670800,
       41846
     ],
     "critical armor twenty three percent": [
-      3486919,
+      3712646,
       44648
     ],
     "critical armor twenty four percent": [
-      3531567,
+      3757294,
       43493
     ],
     "critical armor twenty five percent": [
-      3575060,
+      3800787,
       48044
     ],
     "wind one kilometers per hour moving left": [
-      3623104,
+      3848831,
       69858
     ],
     "wind one kilometers per hour moving right": [
-      3692962,
+      3918689,
       67370
     ],
     "wind two kilometers per hour moving left": [
-      3760332,
+      3986059,
       59368
     ],
     "wind two kilometers per hour moving right": [
-      3819700,
+      4045427,
       61821
     ],
     "wind three kilometers per hour moving left": [
-      3881521,
+      4107248,
       68264
     ],
     "wind three kilometers per hour moving right": [
-      3949785,
+      4175512,
       65782
     ],
     "wind four kilometers per hour moving left": [
-      4015567,
+      4241294,
       59345
     ],
     "wind four kilometers per hour moving right": [
-      4074912,
+      4300639,
       63215
     ],
     "wind five kilometers per hour moving left": [
-      4138127,
+      4363854,
       61930
     ],
     "wind five kilometers per hour moving right": [
-      4200057,
+      4425784,
       58881
     ],
     "wind six kilometers per hour moving left": [
-      4258938,
+      4484665,
       70178
     ],
     "wind six kilometers per hour moving right": [
-      4329116,
+      4554843,
       68533
     ],
     "wind seven kilometers per hour moving left": [
-      4397649,
+      4623376,
       65739
     ],
     "wind seven kilometers per hour moving right": [
-      4463388,
+      4689115,
       64387
     ],
     "wind eight kilometers per hour moving left": [
-      4527775,
+      4753502,
       64360
     ],
     "wind eight kilometers per hour moving right": [
-      4592135,
+      4817862,
       64661
     ],
     "wind nine kilometers per hour moving left": [
-      4656796,
+      4882523,
       68083
     ],
     "wind nine kilometers per hour moving right": [
-      4724879,
+      4950606,
       69033
     ],
     "wind ten kilometers per hour moving left": [
-      4793912,
+      5019639,
       60404
     ],
     "wind ten kilometers per hour moving right": [
-      4854316,
+      5080043,
       70094
     ],
     "wind eleven kilometers per hour moving left": [
-      4924410,
+      5150137,
       64631
     ],
     "wind eleven kilometers per hour moving right": [
-      4989041,
+      5214768,
       67200
     ],
     "wind twelve kilometers per hour moving left": [
-      5056241,
+      5281968,
       65742
     ],
     "wind twelve kilometers per hour moving right": [
-      5121983,
+      5347710,
       66290
     ],
     "wind thirteen kilometers per hour moving left": [
-      5188273,
+      5414000,
       79362
     ],
     "wind thirteen kilometers per hour moving right": [
-      5267635,
+      5493362,
       82669
     ],
     "wind fourteen kilometers per hour moving left": [
-      5350304,
+      5576031,
       71118
     ],
     "wind fourteen kilometers per hour moving right": [
-      5421422,
+      5647149,
       68271
     ],
     "wind fifteen kilometers per hour moving left": [
-      5489693,
+      5715420,
       70202
     ],
     "wind fifteen kilometers per hour moving right": [
-      5559895,
+      5785622,
       64162
     ],
     "wind sixteen kilometers per hour moving left": [
-      5624057,
+      5849784,
       76218
     ],
     "wind sixteen kilometers per hour moving right": [
-      5700275,
+      5926002,
       71987
     ],
     "wind seventeen kilometers per hour moving left": [
-      5772262,
+      5997989,
       73751
     ],
     "wind seventeen kilometers per hour moving right": [
-      5846013,
+      6071740,
       75450
     ],
     "wind eighteen kilometers per hour moving left": [
-      5921463,
+      6147190,
       71943
     ],
     "wind eighteen kilometers per hour moving right": [
-      5993406,
+      6219133,
       78134
     ],
     "wind nineteen kilometers per hour moving left": [
-      6071540,
+      6297267,
       67218
     ],
     "wind nineteen kilometers per hour moving right": [
-      6138758,
+      6364485,
       76023
     ],
     "wind twenty kilometers per hour moving left": [
-      6214781,
+      6440508,
       63473
     ],
     "wind twenty kilometers per hour moving right": [
-      6278254,
+      6503981,
       72363
     ],
     "wind twenty one kilometers per hour moving left": [
-      6350617,
+      6576344,
       78240
     ],
     "wind twenty one kilometers per hour moving right": [
-      6428857,
+      6654584,
       77170
     ],
     "wind twenty two kilometers per hour moving left": [
-      6506027,
+      6731754,
       64668
     ],
     "wind twenty two kilometers per hour moving right": [
-      6570695,
+      6796422,
       68154
     ],
     "wind twenty three kilometers per hour moving left": [
-      6638849,
+      6864576,
       79352
     ],
     "wind twenty three kilometers per hour moving right": [
-      6718201,
+      6943928,
       68643
     ],
     "wind twenty four kilometers per hour moving left": [
-      6786844,
+      7012571,
       70636
     ],
     "wind twenty four kilometers per hour moving right": [
-      6857480,
+      7083207,
       70391
     ],
     "wind twenty five kilometers per hour moving left": [
-      6927871,
+      7153598,
       71100
     ],
     "wind twenty five kilometers per hour moving right": [
-      6998971,
+      7224698,
       73963
     ],
     "wind twenty six kilometers per hour moving left": [
-      7072934,
+      7298661,
       78655
     ],
     "wind twenty six kilometers per hour moving right": [
-      7151589,
+      7377316,
       76123
     ],
     "wind twenty seven kilometers per hour moving left": [
-      7227712,
+      7453439,
       77782
     ],
     "wind twenty seven kilometers per hour moving right": [
-      7305494,
+      7531221,
       77110
     ],
     "wind twenty eight kilometers per hour moving left": [
-      7382604,
+      7608331,
       66212
     ],
     "wind twenty eight kilometers per hour moving right": [
-      7448816,
+      7674543,
       74843
     ],
     "wind twenty nine kilometers per hour moving left": [
-      7523659,
+      7749386,
       71334
     ],
     "wind twenty nine kilometers per hour moving right": [
-      7594993,
+      7820720,
       75688
     ],
     "wind thirty kilometers per hour moving left": [
-      7670681,
+      7896408,
       71173
     ],
     "wind thirty kilometers per hour moving right": [
-      7741854,
+      7967581,
       67989
     ],
     "zero": [
-      7809843,
+      8035570,
       16094
     ],
     "one": [
-      7825937,
+      8051664,
       10251
     ],
     "two": [
-      7836188,
+      8061915,
       11657
     ],
     "three": [
-      7847845,
+      8073572,
       16860
     ],
     "four": [
-      7864705,
+      8090432,
       11950
     ],
     "five": [
-      7876655,
+      8102382,
       28554
     ],
     "six": [
-      7905209,
+      8130936,
       14685
     ],
     "seven": [
-      7919894,
+      8145621,
       36476
     ],
     "eight": [
-      7956370,
+      8182097,
       10819
     ],
     "nine": [
-      7967189,
+      8192916,
       13090
     ],
     "ten": [
-      7980279,
+      8206006,
       13323
     ],
     "eleven": [
-      7993602,
+      8219329,
       15570
     ],
     "twelve": [
-      8009172,
+      8234899,
       54145
     ],
     "thirteen": [
-      8063317,
+      8289044,
       17889
     ],
     "fourteen": [
-      8081206,
+      8306933,
       18515
     ],
     "fifteen": [
-      8099721,
+      8325448,
       25748
     ],
     "sixteen": [
-      8125469,
+      8351196,
       20442
     ],
     "seventeen": [
-      8145911,
+      8371638,
       23653
     ],
     "eighteen": [
-      8169564,
+      8395291,
       17284
     ],
     "nineteen": [
-      8186848,
+      8412575,
       21800
     ],
     "twenty": [
-      8208648,
+      8434375,
       16084
     ],
     "twenty one": [
-      8224732,
+      8450459,
       18274
     ],
     "twenty two": [
-      8243006,
+      8468733,
       22399
     ],
     "twenty three": [
-      8265405,
+      8491132,
       22318
     ],
     "twenty four": [
-      8287723,
+      8513450,
       19873
     ],
     "twenty five": [
-      8307596,
+      8533323,
       20302
     ],
     "twenty six": [
-      8327898,
+      8553625,
       21429
     ],
     "twenty seven": [
-      8349327,
+      8575054,
       21330
     ],
     "twenty eight": [
-      8370657,
+      8596384,
       17810
     ],
     "twenty nine": [
-      8388467,
+      8614194,
       21046
     ],
     "thirty": [
-      8409513,
+      8635240,
       24650
     ],
     "thirty one": [
-      8434163,
+      8659890,
       23138
     ],
     "thirty two": [
-      8457301,
+      8683028,
       26806
     ],
     "thirty three": [
-      8484107,
+      8709834,
       33949
     ],
     "thirty four": [
-      8518056,
+      8743783,
       20426
     ],
     "thirty five": [
-      8538482,
+      8764209,
       57193
     ],
     "thirty six": [
-      8595675,
+      8821402,
       24398
     ],
     "thirty seven": [
-      8620073,
+      8845800,
       23189
     ],
     "thirty eight": [
-      8643262,
+      8868989,
       19952
     ],
     "thirty nine": [
-      8663214,
+      8888941,
       21321
     ],
     "forty": [
-      8684535,
+      8910262,
       13914
     ],
     "forty one": [
-      8698449,
+      8924176,
       20075
     ],
     "forty two": [
-      8718524,
+      8944251,
       22238
     ],
     "forty three": [
-      8740762,
+      8966489,
       22461
     ],
     "forty four": [
-      8763223,
+      8988950,
       20844
     ],
     "forty five": [
-      8784067,
+      9009794,
       22766
     ],
     "forty six": [
-      8806833,
+      9032560,
       24274
     ],
     "forty seven": [
-      8831107,
+      9056834,
       22706
     ],
     "forty eight": [
-      8853813,
+      9079540,
       20842
     ],
     "forty nine": [
-      8874655,
+      9100382,
       20747
     ],
     "fifty": [
-      8895402,
+      9121129,
       47659
     ],
     "fifty one": [
-      8943061,
+      9168788,
       20951
     ],
     "fifty two": [
-      8964012,
+      9189739,
       24061
     ],
     "fifty three": [
-      8988073,
+      9213800,
       22840
     ],
     "fifty four": [
-      9010913,
+      9236640,
       22147
     ],
     "fifty five": [
-      9033060,
+      9258787,
       27208
     ],
     "fifty six": [
-      9060268,
+      9285995,
       25149
     ],
     "fifty seven": [
-      9085417,
+      9311144,
       23380
     ],
     "fifty eight": [
-      9108797,
+      9334524,
       22471
     ],
     "fifty nine": [
-      9131268,
+      9356995,
       22146
     ],
     "sixty": [
-      9153414,
+      9379141,
       17203
     ],
     "sixty one": [
-      9170617,
+      9396344,
       21064
     ],
     "sixty two": [
-      9191681,
+      9417408,
       25231
     ],
     "sixty three": [
-      9216912,
+      9442639,
       24807
     ],
     "sixty four": [
-      9241719,
+      9467446,
       23309
     ],
     "sixty five": [
-      9265028,
+      9490755,
       31735
     ],
     "sixty six": [
-      9296763,
+      9522490,
       25627
     ],
     "sixty seven": [
-      9322390,
+      9548117,
       24947
     ],
     "sixty eight": [
-      9347337,
+      9573064,
       22070
     ],
     "sixty nine": [
-      9369407,
+      9595134,
       25213
     ],
     "seventy": [
-      9394620,
+      9620347,
       18637
     ],
     "seventy one": [
-      9413257,
+      9638984,
       22630
     ],
     "seventy two": [
-      9435887,
+      9661614,
       22521
     ],
     "seventy three": [
-      9458408,
+      9684135,
       26290
     ],
     "seventy four": [
-      9484698,
+      9710425,
       23124
     ],
     "seventy five": [
-      9507822,
+      9733549,
       27285
     ],
     "seventy six": [
-      9535107,
+      9760834,
       25097
     ],
     "seventy seven": [
-      9560204,
+      9785931,
       24904
     ],
     "seventy eight": [
-      9585108,
+      9810835,
       23102
     ],
     "seventy nine": [
-      9608210,
+      9833937,
       22599
     ],
     "eighty": [
-      9630809,
+      9856536,
       13687
     ],
     "eighty one": [
-      9644496,
+      9870223,
       20092
     ],
     "eighty two": [
-      9664588,
+      9890315,
       17138
     ],
     "eighty three": [
-      9681726,
+      9907453,
       26062
     ],
     "eighty four": [
-      9707788,
+      9933515,
       17959
     ],
     "eighty five": [
-      9725747,
+      9951474,
       23742
     ],
     "eighty six": [
-      9749489,
+      9975216,
       18845
     ],
     "eighty seven": [
-      9768334,
+      9994061,
       18970
     ],
     "eighty eight": [
-      9787304,
+      10013031,
       18912
     ],
     "eighty nine": [
-      9806216,
+      10031943,
       20282
     ],
     "ninety": [
-      9826498,
+      10052225,
       16116
     ],
     "ninety one": [
-      9842614,
+      10068341,
       18860
     ],
     "ninety two": [
-      9861474,
+      10087201,
       21537
     ],
     "ninety three": [
-      9883011,
+      10108738,
       26012
     ],
     "ninety four": [
-      9909023,
+      10134750,
       19833
     ],
     "ninety five": [
-      9928856,
+      10154583,
       24587
     ],
     "ninety six": [
-      9953443,
+      10179170,
       22984
     ],
     "ninety seven": [
-      9976427,
+      10202154,
       22371
     ],
     "ninety eight": [
-      9998798,
+      10224525,
       20157
     ],
     "ninety nine": [
-      10018955,
+      10244682,
       22421
     ],
     "one hundred": [
-      10041376,
+      10267103,
       18675
     ],
     "gravity": [
-      10060051,
+      10285778,
       17699
     ],
     "wind": [
-      10077750,
+      10303477,
       12808
     ],
     "kilometers per hour moving left": [
-      10090558,
+      10316285,
       47118
     ],
     "kilometers per hour moving right": [
-      10137676,
+      10363403,
       45748
     ],
     "armor repair kit recovered": [
-      10183424,
+      10409151,
       38643
     ],
     "systems recovery kit recovered": [
-      10222067,
+      10447794,
       45560
     ],
     "orbital power cell recovered": [
-      10267627,
+      10493354,
       41007
     ],
     "weapon capacity upgrade available select weapon": [
-      10308634,
+      10534361,
       71891
     ],
     "weapon capacity increased": [
-      10380525,
+      10606252,
       40904
     ],
     "one hostile unit detected": [
-      10421429,
+      10647156,
       39846
     ],
     "round recovered": [
-      10461275,
+      10687002,
       21525
     ],
     "rounds recovered": [
-      10482800,
+      10708527,
       21817
     ],
     "system recovered": [
-      10504617,
+      10730344,
       30510
     ],
     "systems recovered": [
-      10535127,
+      10760854,
       29893
     ],
     "system restored": [
-      10565020,
+      10790747,
       26860
     ],
     "systems restored": [
-      10591880,
+      10817607,
       28891
     ],
     "percent armor restored": [
-      10620771,
+      10846498,
       34554
     ],
     "targeting system repaired": [
-      10655325,
+      10881052,
       40194
     ],
     "power system repaired": [
-      10695519,
+      10921246,
       39268
     ],
     "communications system repaired": [
-      10734787,
+      10960514,
       44520
     ],
     "orbital power restored": [
-      10779307,
+      11005034,
       27915
     ],
     "unit lost": [
-      10807222,
+      11032949,
       20892
     ],
     "select a reserve": [
-      10828114,
+      11053841,
       27393
     ],
     "drop pod inbound": [
-      10855507,
+      11081234,
       26318
     ],
     "systems online": [
-      10881825,
+      11107552,
       28558
     ],
     "no reserves remaining mission lost": [
-      10910383,
+      11136110,
       55440
     ]
   },
-  "sha256": "77c2d1cdc39bafa98352ba2b9fab4f86aac516b5ccb3c89131b1c2416b6e72aa",
-  "bytes": 21931690
+  "sha256": "f7b655aeeaa5587c16eae87071afc69b2de426ab951860a1c2b9f462d3dc71bc",
+  "bytes": 22383144
 }
