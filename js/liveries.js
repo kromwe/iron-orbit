@@ -61,7 +61,13 @@ function drawFactionHudRole(ctx,style,label,x,y,width){
   ctx.save();ctx.translate(x,y-8);ctx.scale(8/24,8/24);
   drawFactionInsignia(ctx,style.faction,style.color);
   ctx.restore();
-  ctx.fillText(label,x+11,y,width-11);
+  const critical=label.endsWith(' · CRITICAL');
+  const role=critical?label.slice(0,-11):label;
+  ctx.fillText(role,x+11,y,width-11);
+  if(critical){
+    ctx.fillStyle='#ffcb91';
+    ctx.fillText(' · CRITICAL',x+11+ctx.measureText(role).width,y);
+  }
   ctx.textAlign='center';
 }
 
@@ -105,19 +111,19 @@ const factionPaintSites=Object.freeze({
   juggernaut:{hull:[[.49,.40,.17,.15,.13]]},
   hellfire:{hull:[[.48,.42,.16,.13,-.11]]},
   spectre:{quadruped:[[.48,.61,.14,.19,.01]]},
-  scorpion:{quadruped:[[.448,.666,.135,.20,-.06,.088,.135]]},
+  scorpion:{quadruped:[[.448,.666,.135,.20,-.06,.101,.144]]},
   executor:{hull:[[.46,.41,.18,.16,-.09]]},
   leviathan:{hull:[[.46,.39,.16,.14,.05]],plate:[[.49,.46,.20,.18,-.07]]},
   scouter:{vehicle:[[.56,.41,.16,.19,-.11]]},
   rampart:{vehicle:[[.51,.43,.15,.17,-.08]]},
   barrage:{vehicle:[[.53,.45,.15,.18,-.05]]},
   thunderbolt:{vehicle:[[.48,.42,.15,.18,.07]]},
-  talon:{wing:[[.675,.697,.125,.112,.26,.075,.098],[.77,.356,0,0,0,.052,.079]]},
-  wraith:{wing:[[.668,.531,.124,.105,.16,.064,.079]]},
+  talon:{wing:[[.708,.694,.144,.112,.26,.106,.105],[.77,.356,0,0,0,.052,.079]]},
+  wraith:{wing:[[.668,.521,.124,.105,.16,.071,.084]]},
   harbinger:{wing:[[.413,.452,.087,.092,.18,.052,.070]]},
   viper:{helicopter:[[.66,.514,.067,.099,-.16,.045,.075],[.909,.446,0,0,0,.028,.057]]},
   command:{cloth:[[.509,.533,.082,.181,-.018,.060,.121]]},
-  foundation:{cloth:[[.500,.434,.052,.267,0,.035,.217]]},
+  foundation:{cloth:[[.500,.434,.056,.277,0,.046,.238]]},
   radar:{structure:[[.57,.705,.19,.16,-.09]]},
   power:{structure:[[.44,.445,.16,.15,-.035]]},
   shield:{structure:[[.50,.819,.12,.13,.01]]},
@@ -169,7 +175,7 @@ function tracePaintedInsignias(ctx,faction,sites,w,h,reflected){
 function replacePrintedPigment(original,w,h,col,row,active){
   const p=(row*w+col)*4;
   const r=original[p],g=original[p+1],b=original[p+2],L=.213*r+.715*g+.072*b;
-  if(!active||originalRedPaint(r,g,b)||L<84)return [r,g,b,0];
+  if(!active||originalRedPaint(r,g,b)||L<64)return [r,g,b,0];
   // Only sample the neighbouring red paint on the registered panel. Bright
   // scratches elsewhere, serial lettering and bare metal lie outside it.
   for(const distance of [.025,.050,.082]){
@@ -217,7 +223,7 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
   }
   const primary=factionRGB(faction.palette.primary),secondary=factionRGB(faction.palette.secondary);
   const accent=factionRGB(faction.palette.accent).map(c=>Math.round(221+c*.11));
-  const aircraft=maskName==='wing'||maskName==='helicopter';
+  const pigmentSurface=maskName==='wing'||maskName==='helicopter'||profile==='scorpion'&&maskName==='quadruped';
   const cloth=maskName==='cloth';
   for(let row=0;row<h;row++)for(let col=0;col<w;col++){
     const p=(row*w+col)*4,u=(col+.5)/w,v=(row+.5)/h;
@@ -236,15 +242,15 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
     const chroma=Math.max(r,g,b)-Math.min(r,g,b);
     const light=Math.max(0,Math.min(1,(L-27)/36,(244-L)/43));
     const lamp=Math.max(0,Math.min(1,(138-chroma)/49));
-    const material=cloth?pigment&&coverage>0:(aircraft||originalMark)&&pigment;
+    const material=cloth?pigment&&coverage>0:(pigmentSurface||originalMark)&&pigment;
     const stripe=!cloth&&paintPattern(faction.appearance.pattern,u,v);
     const paint=stripe?secondary:primary;
     const ink=stamp&&(!cloth||pigment)?stamp[p+3]/255*.95*Math.max(.61,Math.min(1,(L+13)/71)):0;
-    const dye=material?.98:coverage*light*lamp*(stripe?.50:.79);
+    const dye=material?.98:cloth?0:coverage*light*lamp*(stripe?.50:.79);
     const paintAlpha=Math.max(repair,dye);
     const total=ink+paintAlpha*(1-ink);
     for(let c=0;c<3;c++){
-      const printed=cloth||aircraft&&pigment?L*.54+paint[c]*(.47+L/480):L*.59+paint[c]*(.18+L/420);
+      const printed=cloth||pigmentSurface&&pigment?L*.54+paint[c]*(.47+L/480):L*.59+paint[c]*(.18+L/420);
       const substrate=repair&&!dye?[r,g,b][c]:printed;
       rgba[p+c]=total?(substrate*paintAlpha*(1-ink)+accent[c]*(.68+L/590)*ink)/total:0;
     }
