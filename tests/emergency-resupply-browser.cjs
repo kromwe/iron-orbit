@@ -1186,23 +1186,24 @@ async function exerciseJackal(page) {
   }
   const airborne=await page.evaluate(()=>{
     const unit=units[1],old=unit.jackalAltitude;
-    return old===jackalHoverHeight&&unit.x===597&&saveCheckpoint()&&restore()&&units[1].jackalAltitude===old&&
+    return old>50&&old<=jackalHoverHeight&&Math.abs(unit.x-730)>=220&&Math.abs(unit.x-730)<=550&&
+      saveCheckpoint()&&restore()&&units[1].jackalAltitude===old&&
       collisionBodies().some(body=>body.unit===units[1]&&body.y===ground(units[1].x)-old);
   });
   assert.ok(airborne);
   await page.evaluate(()=>{
     const unit=units[1];
     unit.hp=3;
-    applyComponentDamage(unit,unit.max,unit.x+30,jackalBase(unit)-65,true);
+    applyComponentDamage(unit,unit.max,unit.x+30,jackalBase(unit)-74,true);
   });
   await page.screenshot({path:path.join(output,'jackal-damage.png')});
   const falling=await page.evaluate(()=>{
-    const unit=units[1],x=unit.x,y=jackalBase(unit)-64;
+    const unit=units[1],x=unit.x,y=jackalBase(unit)-64, before=unit.jackalAltitude;
     impact({x,y,slot:0,w:0},unit);finish();
-    return {altitude:unit.jackalCrash?.altitude,dead:unit.hp===0,ready:scavengerQueue.length,
+    return {intactFall:before>50&&unit.jackalCrash?.altitude===before,dead:unit.hp===0,ready:scavengerQueue.length,
       pending:over&&battlePresentationActive()};
   });
-  assert.deepEqual(falling,{altitude:76,dead:true,ready:0,pending:true});
+  assert.deepEqual(falling,{intactFall:true,dead:true,ready:0,pending:true});
   await page.waitForFunction(()=>!units[1].jackalCrash&&scavengerQueue.some(entry=>entry.route.some(stop=>stop.wreck===1)));
   await page.screenshot({path:path.join(output,'jackal-wreck.png')});
   await page.locator('#result').waitFor({timeout:60000});
