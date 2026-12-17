@@ -2154,7 +2154,7 @@ async function exerciseDestructionContact(page){
         biome=vacuum?'Lunar frontier':(layout==='uphill'?'Volcanic':'Highlands');
         gravity=biomeGravity(biome);wind=vacuum?0:.012;
         resetMechVisuals();
-        shots=[];effects=[];damageLabels=[];particles=[];busy=false;over=false;
+        shots=[];effects=[];resetDamageLabels();particles=[];busy=false;over=false;
         resetAircraftSupport();resetOrbital();restoreGroundHazards();cancelAI();defeatedThisAttack.clear();
         terrain=Array.from({length:W},(_,column)=>{
           const dx=column-x;
@@ -2229,7 +2229,7 @@ async function exerciseDestructionContact(page){
         if(drawnDeadLabel)throw Error('Destroyed unit retained its tactical armour panel');
 
         for(let tick=1;tick<=210;tick++){
-          tickMechVisuals();tickJackalWrecks();
+          tickMechVisuals();tickJackalWrecks();tickDamageLabels();
           effects=effects.filter(effect=>++effect.age<effect.life);
           particles=particles.filter(part=>part.life-->0);
           for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;}
@@ -2240,6 +2240,7 @@ async function exerciseDestructionContact(page){
             drawWreckCombustion=(...args)=>{hullFires++;return combustion(...args);};
             try{render(label);}finally{drawWreckCombustion=combustion;}
             if(!hullFires)throw Error('Settled wreck has no persistent damage effects');
+            if(damageLabels.some(label=>label.unit===target))throw Error('Damage label outlived its display window');
           }else if(label||tick%8===0)render(label);
           if(layout==='later'&&tick===120){
             const later=launch(shooter,40,75,1,1);
@@ -2305,6 +2306,7 @@ async function exerciseDestructionContact(page){
       reducedWindMotion=undefined;
       return {result,evidence};
     },{id,index});
+    assert.equal(new Set(cases.result.map(scenario=>scenario.faction)).size,index<6?1:4);
     console.log('WRECK_MATRIX '+JSON.stringify({id,cases:cases.result}));
     for(const {variant,board,recorded} of cases.evidence){
       const name=id+'-'+variant;

@@ -1,5 +1,6 @@
 name: Projectile destruction and terrain contact
 on:
+  workflow_dispatch:
   push:
     branches: [codex/v2.19.7.1-wreck-contact, codex/v2.19.8-faction-liveries]
 permissions:
@@ -46,7 +47,7 @@ jobs:
           cd "$IRON_ORBIT_SCREENSHOT_DIR"
           for sheet in *-contact-sheet.jpg; do
             id=${sheet%-contact-sheet.jpg}
-            if [[ "$id" == *-fatal-right ]]; then
+            if [[ "$id" == *-fatal-right || "$id" == spectre-wall-* || "$id" == scorpion-wall-* || "$id" == stalker-wall-right || "$id" == jackal-wall-right ]]; then
               echo "SHEET_START $id"
               ffmpeg -hide_banner -loglevel error -i "$sheet" -vf scale=450:-2 -q:v 6 -f image2pipe -c:v mjpeg - | base64 -w1000
               echo

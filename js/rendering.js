@@ -845,27 +845,44 @@ function wreckBearing(terrainAt, footprint, x) {
 }
 
 function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0,lowHull=false,range=[-Infinity,Infinity]){
-  const poses=[0,-.24,.24,-.48,.48,-.74,.74,-1.02,1.02,-1.30,1.30,-1.55,1.55].map(delta=>{
+  const pose=delta=>{
     const angle=preferred+delta,points=footprint(angle);
     const ys=points.map(([,y])=>y);
     const low=Math.min(...ys),high=Math.max(...ys);
     return {angle,delta,points,height:high-low,centerY:(low+high)*.5};
-  });
-  let best;
+  };
   const originGround=terrainAt(x);
-  for(const offset of new Set([0,-travel,travel,-travel*.5,travel*.5,-travel*.25,travel*.25])){
-    const target=clamp(x+offset,...range);
-    for(const {angle,delta,points,height,centerY} of poses){
-      const support=wreckBearing(terrainAt,points,target);
-      // Spread contact and lower the centre of mass. This prevents a long
-      // limb from scoring well simply because its end can sit on a ledge.
-      const score=(support.balanced?7:0)+support.coverage*9+Math.min(7,support.contacts)*.8-
-        Math.abs(target-x)*.10-Math.abs(delta)*2.5-height*(lowHull?.46:.27)+
-        (lowHull?clamp(support.y+centerY-originGround,-95,30)*.32:0);
-      if(!best||score>best.score)best={...support,x:target,angle,score};
+  const scorePose=({angle,delta,points,height,centerY},target)=>{
+    const support=wreckBearing(terrainAt,points,target);
+    // Prefer distributed contacts and a lowered centre of mass.
+    const score=(support.balanced?7:0)+support.coverage*9+Math.min(7,support.contacts)*.8-
+      Math.abs(target-x)*.10-Math.abs(delta)*2.5-height*(lowHull?.46:.27)+
+      (lowHull?clamp(support.y+centerY-originGround,-95,30)*.32:0);
+    return {...support,x:target,angle,score,height};
+  };
+  const poses=[0,-.24,.24,-.48,.48,-.74,.74,-1.02,1.02,-1.30,1.30,-1.55,1.55].map(pose);
+  const positions=new Set([0,-travel,travel,-travel*.5,travel*.5,-travel*.25,travel*.25]
+    .map(offset=>clamp(x+offset,...range)));
+  let best;
+  for(const target of positions)for(const candidate of poses){
+    const fit=scorePose(candidate,target);
+    if(!best||fit.score>best.score)best=fit;
+  }
+  if(!lowHull||best.balanced||best.coverage>=.16)return best;
+  // A thin edge contact on a crater wall needs a finer search before
+  // the hull can come to rest. Detached limbs keep their own positions.
+  const refined=Array.from({length:41},(_,index)=>pose((index-20)*.078));
+  const lowerBearing=range.filter(Number.isFinite).reduce((deeper,point)=>
+    terrainAt(point)>terrainAt(deeper)?point:deeper,best.x);
+  let stable;
+  for(const target of new Set([...positions,best.x-4,best.x+4,lowerBearing].map(point=>clamp(point,...range)))){
+    for(const candidate of refined){
+      const fit=scorePose(candidate,target);
+      if(fit.contacts>=2&&(fit.balanced||fit.coverage>=.16)&&fit.height<=best.height+13&&
+          (!stable||fit.score>stable.score))stable=fit;
     }
   }
-  return best;
+  return stable??best;
 }
 
 function spriteWreckFootprint(points,w,h,px,py,facing,flip=1){
