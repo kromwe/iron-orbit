@@ -109,7 +109,7 @@ function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))retu
   }
   return {baseX,baseY,point,fragments,parts:MANIFEST.parts,
     draw(ctx,floor,heightfield,frame){g=ctx;ground=floor;battleGround=heightfield;draw(frame);},
-    debrisImage:(name)=>[imgs[name+'-3'],...MANIFEST.parts[name].size],
+    debrisImage:(name)=>[imgs[name+'-3'],...MANIFEST.parts[name].size,...MANIFEST.parts[name].origin],
     paintDebris(ctx,name,angle,flip){g=ctx;state={damage:3};part(name,0,0,angle,.68,3,flip);}
   };
 }
@@ -227,7 +227,8 @@ g.restore();}
     draw(ctx,floor,heightfield,frame){g=ctx;ground=floor;battleGround=heightfield;draw(frame);},
     debrisImage(name,flip){
       const image=imgs[(name==='core'&&flip<0?'core-left':name)+'-3'];
-      return [image,image?.naturalWidth,image?.naturalHeight];
+      const part=MANIFEST.parts[name];
+      return [image,image?.naturalWidth,image?.naturalHeight,part.origin[0]-part.pivot[0],part.origin[1]-part.pivot[1]];
     },
     paintDebris(ctx,name,angle,flip){
       const p=MANIFEST.parts[name], image=imgs[(name==='core'&&flip<0?'core-left':name)+'-3'];
@@ -344,7 +345,7 @@ function siegeFragmentFootprint(rig,piece,angle){
   const [width,height]=part.size;
   const art=typeof spriteSupportOutline==='function'?rig.debrisImage?.(piece.name,piece.flip):null;
   const hull=art?.[0]?.naturalWidth?spriteSupportOutline(art[0],[0,0,art[0].naturalWidth,art[0].naturalHeight])
-    .map(([x,y])=>[left+x*art[1],top+y*art[2]]):
+    .map(([x,y])=>[art[3]+x*art[1],art[4]+y*art[2]]):
     part.hull??[[left,top],[left+width,top],[left,top+height],[left+width,top+height]];
   const cos=Math.cos(angle),sin=Math.sin(angle);
   return hull.map(([x,y])=>[piece.flip*x*cos-y*sin,piece.flip*x*sin+y*cos]);

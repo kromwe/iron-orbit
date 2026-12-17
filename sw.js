@@ -133,7 +133,7 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.19.7.1';
 const CHECKED_FILES = {
-  './js/siege-mechs.js': 'sha256-k4nsJDiyzHrmke7qt9l0PQZjYVbdgxoclDkVIfQIop4=',
+  './js/siege-mechs.js': 'sha256-ehXfQgXGy5LIjs5XC8sp+f0c4sR7Jz7B6PMYv90VJ9E=',
   './assets/images/executor-v6/cannon-1.webp': 'sha256-HvMpGpePSDeRzxROIZuD0OUnwE32y+HrBQfx+GYnQ3w=',
   './assets/images/executor-v6/cannon-2.webp': 'sha256-qbwCPWoFfA5MZwBDdDNUmSflcXmQ2v4UYnY8MtUP7sY=',
   './assets/images/executor-v6/cannon-3.webp': 'sha256-R2WPGwqZFsmJM4IXqCj4c+lsS0VE9iBCkKo1+zpgTXM=',
@@ -248,7 +248,7 @@ const CHECKED_FILES = {
   './assets/images/quadrupeds/rig.json': 'sha256-jwPW6In6qFptENvNnTKAQncJdXuDHIECzFh2u51+kPo=',
   './assets/images/quadrupeds/spectre.png': 'sha256-6hdUkVGUhl3xV3eZuHXdyJoUuFEkz+fxCHnUk+Pfue4=',
   './assets/images/quadrupeds/scorpion.png': 'sha256-a8WRFd+Km/GOvTQw4frTkazHmQIVfPjnU0jRxu0L1CU=',
-  './js/heavy-mechs.js': 'sha256-PFRuSrwCH2yLB/VtGANc4uc6mij39pEjFg+mAE/gQjk=',
+  './js/heavy-mechs.js': 'sha256-rAwZ3VIQgw8joIkRxRNOqPjKz6PMR/NamW2/WT5yVyo=',
   './assets/images/heavy/hellfire0.png': 'sha256-4SGVA+MY2mUUw+JyvflaLDkUQIpEBHNx2XbMczxVXpM=',
   './assets/images/heavy/hellfire1.png': 'sha256-nSF8dw2vX21q5yQ4wqxF6XKgw1s1P7VU7E/d5NGXJPg=',
   './assets/images/heavy/hellfire2.png': 'sha256-y19wajUgD6lgT7mTtJngex1hYfMYyLNAie2ayaOQWiU=',
@@ -298,7 +298,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-j1IIGmwp6ODk/pRjD7L2LImxl3unoNwlkPdQk6dXLcU=',
   './assets/audio/kristin/announcements.wav': 'sha256-dTjCGIDFrCdCqFAaPkVU9JJHXPoZJpJJwFcTBU6A1I4=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-O5kZg+Js/wLRNRsu9ACjqaX9HmxVlbS4RXI4bIyOb4Y=',
+  './index.html': 'sha256-E8fVFjlMuOR69y2qWWKPydJC3vxlbQwtlSIjy+oFd6s=',
   './manifest.webmanifest': 'sha256-Ft7WsqcPKBpJcY6cTQZnjpDZMdk+/xoAB+DyKK+Rkjw=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',

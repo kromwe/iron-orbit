@@ -196,11 +196,41 @@ function drawHeavyDebris(unit,spec,reduced) {
   }
 }
 
+const hellfireWreckParts=new WeakMap();
+function drawHellfireWreck(unit,spec,facing,reduced){
+  const origin=wreckOrigins.get(unit), age=reduced||!origin?Infinity:mechVisualTick-origin.tick;
+  let pieces=hellfireWreckParts.get(unit);
+  if(!pieces){
+    pieces=[5,1,3,6,4,0,2].filter(index=>!((unit.heavyLost??0)&(1<<index)))
+      .map(index=>({index}));
+    hellfireWreckParts.set(unit,pieces);
+  }
+  const image=heavyImages.get('hellfire3');
+  for(const piece of pieces){
+    const {index}=piece, [px,py]=hellPivots[index];
+    const fraction=clamp((age-index*2)/62,0,1);
+    const ease=fraction*fraction*(3-2*fraction);
+    const drift=[-26,27,-27,22,-18,17,3][index];
+    const x=clamp(unit.x+facing*((px-318)*spec.scale+drift*ease),0,W-1);
+    const angle=[-.79,.9,-1.3,1.34,-.71,.65,.94][index]*ease;
+    const rect=[index%4*319,Math.floor(index/4)*425,319,425];
+    const support=terrainSpriteSupport(ground,spriteSupportOutline(image,rect),x,
+      637*spec.scale,850*spec.scale,angle,px/637,py/850,1,facing);
+    const start=age===Infinity?support:(origin?.y??ground(unit.x))+(py-850)*spec.scale;
+    const y=wreckSettleY(piece,support,start,1.8);
+    g.save();g.translate(x,y);g.scale(facing*spec.scale,spec.scale);g.rotate(angle);
+    g.drawImage(image,...rect,-px,-py,637,850);g.restore();
+    if(index===6)drawWreckCombustion(g,x,y-7,18);
+    else if(index===0||index===3)drawComponentCombustion(g,x,y,6,index+21);
+  }
+}
+
 function drawHeavyMech(unit) {
   if(typeof siegeMech==='function'&&siegeMech(unit))return drawSiegeMech(unit);
   if(!heavyImages.size)return false;
   const spec=heavyMech(unit), reduced=windMotionReduced(), facing=aimFacing(unit,unit.angle);
   drawHeavyDebris(unit,spec,reduced);
+  if(unit.hp<=0&&unit.enemyUnitId==='hellfire'){drawHellfireWreck(unit,spec,facing,reduced);return true;}
   if(unit.hp<=0&&!heavyFalls.has(unit))heavyFalls.set(unit,wreckOrigins.get(unit)?.tick??mechVisualTick-56);
   const fall=unit.hp<=0?(reduced?1:clamp((mechVisualTick-heavyFalls.get(unit))/56,0,1)):0;
   const ratio=unit.hp/unit.max, stage=ratio>.75?0:ratio>.5?1:ratio>.25?2:3;
