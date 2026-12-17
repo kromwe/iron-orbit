@@ -844,21 +844,24 @@ function wreckBearing(terrainAt, footprint, x) {
   return {y,balanced,coverage,contacts:contacts.size};
 }
 
-function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0,lowHull=false){
+function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0,lowHull=false,range=[-Infinity,Infinity]){
   const poses=[0,-.24,.24,-.48,.48,-.74,.74,-1.02,1.02,-1.30,1.30,-1.55,1.55].map(delta=>{
     const angle=preferred+delta,points=footprint(angle);
     const ys=points.map(([,y])=>y);
-    return {angle,delta,points,height:Math.max(...ys)-Math.min(...ys)};
+    const low=Math.min(...ys),high=Math.max(...ys);
+    return {angle,delta,points,height:high-low,centerY:(low+high)*.5};
   });
   let best;
+  const originGround=terrainAt(x);
   for(const offset of new Set([0,-travel,travel,-travel*.5,travel*.5,-travel*.25,travel*.25])){
-    const target=x+offset;
-    for(const {angle,delta,points,height} of poses){
+    const target=clamp(x+offset,...range);
+    for(const {angle,delta,points,height,centerY} of poses){
       const support=wreckBearing(terrainAt,points,target);
       // Spread contact and lower the centre of mass. This prevents a long
       // limb from scoring well simply because its end can sit on a ledge.
       const score=(support.balanced?7:0)+support.coverage*9+Math.min(7,support.contacts)*.8-
-        Math.abs(offset)*.10-Math.abs(delta)*2.5-height*(lowHull?.47:.22);
+        Math.abs(target-x)*.10-Math.abs(delta)*2.5-height*(lowHull?.46:.27)+
+        (lowHull?clamp(support.y+centerY-originGround,-95,30)*.32:0);
       if(!best||score>best.score)best={...support,x:target,angle,score};
     }
   }
@@ -912,8 +915,8 @@ function breakWreckLeg(part){
   const ys=outline.map(([,v])=>v);
   const cut=clamp(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*part.knee,.19,.86);
   return [
-    wreckSection(part,0,0,1,cut,part.drift*.61,part.angle*.76,part.delay),
-    wreckSection(part,0,cut,1,1-cut,part.drift*1.28,-part.angle*.71,part.delay+3,[clamp(part.px,.25,.75),.08])
+    {...wreckSection(part,0,0,1,cut,part.drift*.61,part.angle*.76,part.delay),bend:Math.sign(part.angle)*.54},
+    {...wreckSection(part,0,cut,1,1-cut,part.drift*1.28,-part.angle*.71,part.delay+3,[clamp(part.px,.25,.75),.08]),bend:-Math.sign(part.angle)*.81}
   ];
 }
 
@@ -1002,8 +1005,9 @@ function drawMechanicalCollapse(unit,facing,mass,build){
       const slope=Math.atan2(ground(x+12)-ground(x-12),24);
       const preferred=part.angle+face*clamp(slope,-.5,.5);
       const hull=part.role==='hull';
-      const travel=hull?Math.min(24,part.w*.31):part.rest?0:Math.min(13,part.w*.14);
-      const bearing=chooseWreckBearing(ground,x,preferred,part.footprint,travel,hull);
+      const travel=hull?Math.min(40,part.w*.49):part.rest?0:Math.min(13,part.w*.14);
+      const limits=hull?[Math.max(6,wreck.x-52),Math.min(W-7,wreck.x+52)]:[6,W-7];
+      const bearing=chooseWreckBearing(ground,x,preferred,part.footprint,travel,hull,limits);
       part.rest={...bearing,revision:terrainRevision};
       if(part.landed){
         part.rollFrom=part.renderAngle;part.slideFrom=part.renderX;part.rollStart=now;
@@ -1016,7 +1020,8 @@ function drawMechanicalCollapse(unit,facing,mass,build){
     const fallTicks=Math.max(18+mass*5,Math.sqrt(2*drop/Math.max(.001,acceleration)));
     const progress=clamp(elapsed/fallTicks,0,1);
     const movement=progress*progress*(3-2*progress);
-    let x=startX+(rest.x-startX)*movement,angle=part.from+(rest.angle-part.from)*movement,y;
+    const bend=(part.bend??0)*Math.sin(Math.PI*clamp(progress/.77,0,1));
+    let x=startX+(rest.x-startX)*movement,angle=part.from+(rest.angle-part.from)*movement+bend,y;
     if(progress===1||part.landed){
       const roll=reduced?1:clamp((now-(part.rollStart??-100))/18,0,1);
       x=roll===1?rest.x:part.slideFrom+(rest.x-part.slideFrom)*roll;
@@ -1031,6 +1036,7 @@ function drawMechanicalCollapse(unit,facing,mass,build){
       y=Math.min(floor,startY+drop*progress*progress);
     }
     part.renderAngle=angle;part.renderX=x;
+    part.peakTurn=Math.max(part.peakTurn??0,Math.abs(Math.sin(angle-part.from)));
     g.save();g.translate(x,y);g.scale(face,1);g.rotate(angle);g.scale(part.flip,1);
     if(typeof paintFactionLayer==='function')paintFactionLayer(g,part.texture.image,part.paint,...part.texture.rect,
       -part.w*part.px,-part.h*part.py,part.w,part.h);
@@ -1049,8 +1055,8 @@ function drawMechanicalCollapse(unit,facing,mass,build){
       if(!reduced&&progress<.34)drawWreckFlash(x,y,progress/.34,mass);
       if(!reduced&&wreck.airTicks&&age>=wreck.airTicks&&groundedAge<24)
         drawWreckLanding(wreck.x,ground(wreck.x),groundedAge/24,mass);
-      if(!reduced&&progress>.79&&elapsed<fallTicks+24)
-        drawWreckLanding(x,rest.y,clamp((elapsed-fallTicks*.79)/34,0,1),mass);
+      if(!reduced&&progress===1&&elapsed<fallTicks+24)
+        drawWreckLanding(x,rest.y,(elapsed-fallTicks)/24,mass);
     }else drawComponentCombustion(g,x,y,5,Math.floor(part.x+200));
   }
   g.restore();

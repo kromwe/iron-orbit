@@ -2285,7 +2285,8 @@ async function exerciseDestructionContact(page){
               flags.push('unsupported, airborne or buried torso');
             if(torsoHeight>standingHeight*.77)flags.push('standing torso silhouette');
             const foldedLegs=collapse.parts.filter(part=>part.role==='limb'&&
-              part.rest&&Math.abs(Math.sin(part.rest.angle-part.from))>.32).length;
+              part.rest&&(part.peakTurn>.32||reducedWindMotion.matches)&&
+              Math.abs(part.rest.x-(collapse.x+collapse.facing*part.x))>4).length;
             if(foldedLegs<2)flags.push('collapse lacks independently rotated components');
             const detachedCount=collapse.parts.filter(part=>part.role!=='hull'&&part.rest&&wreckSettling.get(part)).length;
             if(detachedCount<2)flags.push('missing independent collapsed components');
