@@ -2,7 +2,7 @@
 
 The prior terrain test recorded the nearest rendered pixel to the terrain. An isolated foot or barrel could meet that criterion while holding the rest of the original composite sprite above a crater. Several renderers also alternated between a rotated standing pose and an unrelated final silhouette. The older articulated paths used the first collision point on each piece without checking how much of its weight was supported.
 
-A wreck now uses the bearing area and orientation of each independent rigid part. Hulls and limbs prefer a pose with support across their width. An already-landed part keeps its horizontal position when the terrain is excavated again and rolls toward its new rest angle. Reused components retain their original artwork and faction masks. The extra dust, fire, smoke and sparks are cosmetic.
+A wreck now uses the bearing area and orientation of each independent rigid part. Hulls and limbs prefer a pose with support across their width. An already-landed part keeps its horizontal position when the terrain is excavated again and rolls toward its new rest angle. Terrain also occludes the lower fringe of rotated sprites where they meet slopes or crater lips. Reused components retain their original artwork and faction masks. The extra dust, fire, smoke and sparks are cosmetic.
 
 | Chassis | Collapse registration |
 | --- | --- |

@@ -2239,10 +2239,12 @@ async function exerciseDestructionContact(page){
           if(tick===150||tick===210){
             const mask=document.createElement('canvas');mask.width=W;mask.height=H;
             const before=g, wear=drawMechWear, combustion=drawWreckCombustion, component=drawComponentCombustion;
+            const flash=drawWreckFlash,dust=drawWreckLanding;
             g=mask.getContext('2d',{willReadFrequently:true});
-            drawMechWear=drawWreckCombustion=drawComponentCombustion=()=>{};
+            drawMechWear=drawWreckCombustion=drawComponentCombustion=drawWreckFlash=drawWreckLanding=()=>{};
             try{mech(target,units.indexOf(target),true);}
-            finally{g=before;drawMechWear=wear;drawWreckCombustion=combustion;drawComponentCombustion=component;}
+            finally{g=before;drawMechWear=wear;drawWreckCombustion=combustion;drawComponentCombustion=component;
+              drawWreckFlash=flash;drawWreckLanding=dust;}
             const left=x-130,width=260,data=mask.getContext('2d').getImageData(left,0,width,H).data;
             const gaps=[];
             for(let xx=0;xx<width;xx++)for(let yy=H-1;yy>=0;yy--){

@@ -876,6 +876,20 @@ function spriteWreckFootprint(points,w,h,px,py,facing,flip=1){
 }
 
 const mechanicalWrecks=new WeakMap();
+let wreckTerrainClip,wreckTerrainProfile,wreckTerrainRevision=-1;
+
+function clipWreckToTerrain(){
+  if(typeof Path2D!=='function')return;
+  if(wreckTerrainProfile!==terrain||wreckTerrainRevision!==terrainRevision){
+    const path=new Path2D();
+    path.moveTo(0,0);path.lineTo(W,0);path.lineTo(W,ground(W-1));
+    for(let x=W-1;x>=0;x--)path.lineTo(x,ground(x));
+    path.closePath();
+    wreckTerrainClip=path;wreckTerrainProfile=terrain;wreckTerrainRevision=terrainRevision;
+  }
+  g.clip(wreckTerrainClip);
+}
+
 function wreckLayer(image,x,y,w,h,px,py,drift,angle,role='limb',options={}){
   if(!image?.naturalWidth&&!image?.width)return null;
   const rect=options.rect??[0,0,image.naturalWidth||image.width,image.naturalHeight||image.height];
@@ -894,6 +908,7 @@ function drawMechanicalCollapse(unit,facing,mass,build){
     mechanicalWrecks.set(unit,wreck);
   }
   const age=reduced?Infinity:Math.max(0,now-wreck.tick), face=wreck.facing;
+  g.save();clipWreckToTerrain();
   for(const part of wreck.parts){
     part.footprint??=spriteWreckFootprint(spriteSupportOutline(part.image,part.rect),
       part.w,part.h,part.px,part.py,face,part.flip);
@@ -933,7 +948,7 @@ function drawMechanicalCollapse(unit,facing,mass,build){
     else g.drawImage(part.image,...part.rect,-part.w*part.px,-part.h*part.py,part.w,part.h);
     g.restore();
     if(part.role==='hull'){
-      drawWreckCombustion(g,x,y-4,14+mass*4.5);
+      drawWreckCombustion(g,x,y-4,14+mass*4.5,true);
       drawComponentCombustion(g,x+face*part.w*.14*Math.cos(angle),
         y+part.w*.14*Math.sin(angle)-2,7,Math.floor(x));
       if(!reduced&&elapsed>fallTicks&&elapsed<fallTicks+165){
@@ -945,6 +960,7 @@ function drawMechanicalCollapse(unit,facing,mass,build){
         drawWreckLanding(x,rest.y,clamp((elapsed-fallTicks*.79)/34,0,1),mass);
     }else drawComponentCombustion(g,x,y,5,Math.floor(part.x+200));
   }
+  g.restore();
   return true;
 }
 
@@ -1021,40 +1037,22 @@ function drawSettlingWreck(unit,image,rect,w,h,px,py,facing,mass=1){
   return y;
 }
 
-const articulatedWreckOutlines=new Map();
-function articulatedWreckGround(x,key,paint,unit){
-  let points=articulatedWreckOutlines.get(key);
-  if(!points){
-    const canvas=document.createElement('canvas');canvas.width=320;canvas.height=280;
-    const previous=g;
-    g=canvas.getContext('2d');
-    try{
-      g.translate(160,180);
-      if(typeof withFactionLivery==='function')withFactionLivery(null,paint);
-      else paint();
-    }
-    finally{g=previous;}
-    points=spriteSupportOutline(canvas,[0,0,320,280]);
-    articulatedWreckOutlines.set(key,points);
-  }
-  return unit?wreckFooting(unit,x,points,320,280,.5,180/280,1):
-    terrainSpriteSupport(ground,points,x,320,280,0,.5,180/280);
-}
-
-function drawWreckCombustion(ctx,x,y,size){
+function drawWreckCombustion(ctx,x,y,size,mechanical=false){
   const reduced=windMotionReduced(),air=hasAtmosphericWind(biome);
   const tick=reduced?0:mechVisualTick;
   const seed=Math.floor(x);
   ctx.save();const opacity=ctx.globalAlpha;
-  if(air)for(let index=0;index<3;index++){
-    const phase=reduced?.24+index*.21:((tick+seed+index*39)%117)/117;
-    const radius=size*(.75+phase*.93),drift=clamp(wind*1180,-33,33)*phase;
-    ctx.globalAlpha=opacity*.77*Math.sin(Math.PI*phase);
+  if(air)for(let index=0;index<(mechanical?3:2);index++){
+    const cycle=mechanical?117:98;
+    const phase=reduced?(mechanical?.24+index*.21:.43):((tick+seed+index*(mechanical?39:49))%cycle)/cycle;
+    const radius=size*(mechanical?.75+phase*.93:.52+phase*.60);
+    const drift=clamp(wind*(mechanical?1180:900),mechanical?-33:-23,mechanical?33:23)*phase;
+    ctx.globalAlpha=opacity*(mechanical?.77:.55)*Math.sin(Math.PI*phase);
     ctx.drawImage(cinematicSmokeTexture((seed+index)%4),x+drift-radius*.5,
-      y-radius*.64-size*phase*2.8,radius,radius);
+      y-radius*.65-size*phase*(mechanical?2.8:1.9),radius,radius);
   }
   const flicker=reduced?1:1+.18*Math.sin(tick*.24+seed)+.09*Math.sin(tick*.59);
-  const flame=size*(air?.57:.32)*flicker;
+  const flame=size*(air?(mechanical?.57:.47):.32)*flicker;
   ctx.globalAlpha=opacity*.83;
   if(air)ctx.drawImage(victoryFireTexture(seed%4),x-flame*.55,y-flame*.96,flame*1.1,flame);
   else ctx.drawImage(effectLight('#ff9e45'),x-flame,y-flame,flame*2,flame*2);
