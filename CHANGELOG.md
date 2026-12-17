@@ -1,3 +1,7 @@
+## v2.19.4 · BUILD 0131
+
+- Spectre now collapses into articulated, grounded wreckage. New fortress stages use fixed defenses and air support without supplemental vehicles. The player Energy Shield lasts six hostile attacks.
+
 ## v2.19.3 · BUILD 0130
 
 - Detached mech components keep their world position and orientation through movement, wrecking and manual checkpoints.

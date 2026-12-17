@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.19.3',
-  build: '0130',
-  commit: '4cd8f991d4bd79203f0f72f09f365635fe430060',
-  cache: 'v129',
+  version: '2.19.4',
+  build: '0131',
+  commit: '761a40bd6164c35f9bff268929e7e5db4a2f9fc5',
+  cache: 'v130',
 });
 
 const missileSwarm = Object.freeze({
@@ -47,7 +47,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.19.3';
+const environmentAssetVersion = '2.19.4';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.19.3';
+  return './assets/images/weapons/' + slug + '.png?v=2.19.4';
 }
 
 
@@ -195,8 +195,8 @@ function weaponFlightDescription(category) {
 
 const equipmentConfig = Object.freeze({
   shield: Object.freeze({name:'Energy Shield', start:1, capacity:3, 
-    absorption:Object.freeze([1,.75,.50,.25]),
-    description:'Absorbs incoming damage. Weakens after each hostile attack that hits.'}),
+    absorption:Object.freeze([1,.75,.75,.50,.50,.25]),
+    description:'Absorbs damage for six hostile attacks that hit. A full salvo counts as one attack.'}),
   armour: {name:"Armor Repair Kit", start:1, capacity:3, description:"Restores 20% of maximum armour."},
   systems: {name:"Systems Recovery Kit", start:0, capacity:2, description:"Repairs one failed electronic system, prioritizing targeting, power, then communications."},
   orbital: {name:"Orbital Power Cell", start:0, capacity:2, description:"Adds 25 percentage points of orbital charge, up to 100%."}

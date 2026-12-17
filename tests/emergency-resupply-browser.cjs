@@ -1080,13 +1080,20 @@ async function exerciseCombinedCampaign(page) {
   const earlyVehicles=['barrage','rampart','scouter'];
   const fullVehicles=['thunderbolt',...earlyVehicles];
   for(const [stage,ground] of Object.entries({early:earlyVehicles,middle:earlyVehicles,
-    artillery:fullVehicles.slice(0,3),late:fullVehicles,fortress:fullVehicles})){
+    artillery:fullVehicles.slice(0,3),late:fullVehicles})){
     const entry=deployment[stage];
     assert.deepEqual(entry.ground,ground);
     assert.equal(entry.mechCount,entry.predictedMechCount);
     assert.ok(entry.pending&&entry.scan);
   }
   assert.ok(deployment.fortress.fortress);
+  assert.deepEqual(deployment.fortress.ground,[]);
+  assert.equal(deployment.fortress.pending,false);
+  // Exercise older saved fortresses that already had escorts.
+  await page.evaluate(ids=>{
+    for(const id of ids)units.push(configureGroundOpponent({ai:true,angle:135,power:65,credits:100},id));
+    placeFortressEscorts(units[0],units.slice(2),missionDefinition().layout.platformStart);
+  },fullVehicles);
   await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
   for(const size of [{width:1280,height:800},{width:1112,height:834}]){
     await page.setViewportSize(size);
@@ -1597,7 +1604,7 @@ async function exerciseEquipment(page,size) {
   await page.evaluate(()=>{units[0].equipment.armour=1;sync();});
   assert.ok(await card.isEnabled());
   await capture('energy-shield-active-hud');
-  await page.evaluate(()=>{advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);advanceEnergyShield(units[0],false);});
+  await page.evaluate(()=>{for(let i=0;i<5;i++)advanceEnergyShield(units[0]);});
   assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),.25);
   await capture('energy-shield-weakened-hud');
   await page.evaluate(()=>advanceEnergyShield(units[0]));
@@ -1942,11 +1949,43 @@ async function exerciseOfflineVoice(page, size) {
           assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
           assert.ok(await inspect(),id+' draws after restore');
           await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);});
-          await page.waitForTimeout(500);
+          if(id==='spectre'){
+            assert.ok(await page.evaluate(()=>{
+              const unit=units[1],collapse=spectreCollapses.get(unit);
+              const detached=unit.quadDebris.length;
+              return detached===2&&collapse?.parts.length===12-detached*2&&effects.length>0;
+            }), 'Spectre collapse retains its detached leg and starts separate effects');
+            await capture('collapse');
+          }
+          await page.waitForTimeout(1100);
           assert.ok(await inspect(),id+' draws grounded wreck');
           await capture('wreck');
           await page.evaluate(()=>leaveMatch());
         }
+        await page.evaluate(()=>deploy(false,'fortress'));
+        await page.waitForFunction(()=>inMatch&&!windWarning&&!busy&&turn===0);
+        const fortress=await page.evaluate(()=>{
+          const [pilot]=units;
+          const before=units.length===2&&isFortressBattle()&&fortressStructures().length>0;
+          pilot.energyShield={step:2};
+          const legacy=saveCheckpoint()&&applyCheckpoint(readCheckpoint())&&
+            shieldAbsorption(units[0])===.50&&units[0].energyShield.version===2;
+          units[0].energyShield={step:0,version:2};
+          const absorbed=[];
+          for(let hit=0;hit<6;hit++){
+            absorbed.push(shieldAbsorption(units[0]));
+            const victim=units[0],attacker=units[1];
+            shieldAdjustedDamage(victim,10,victim.x,ground(victim.x)-30,attacker);
+            shieldAdjustedDamage(victim,10,victim.x,ground(victim.x)-25,attacker);
+            settleEquipmentAttack();
+          }
+          units[0].power=52;
+          fire(0);
+          return {before,legacy,absorbed,offline:!units[0].energyShield,shot:shots.length>0};
+        });
+        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,.75,.75,.50,.50,.25],offline:true,shot:true});
+        await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
+        await page.screenshot({path:path.join(output,'fortress-no-escorts-'+size.width+'.png')});
         await page.close();
         continue;
       }

@@ -126,18 +126,90 @@ function validQuadCheckpoint(unit,index,operation){
       Number.isFinite(d.x)&&d.x>=0&&d.x<W&&[1,-1].includes(d.facing));
 }
 
+function spectreLegParts(index,bob,stride=0,lift=0){
+  const side=index<2?-1:1,far=index%2===0;
+  const x=side*(far?92:137),y=-200+bob+(far?-15:12);
+  const kx=x+side*48+stride*18,ky=y+72-lift*11;
+  const fx=x+side*83+stride*40,fy=-(far?33:0)-lift*25;
+  return [
+    ['upper',x,y,104,132,Math.atan2(ky-y,kx-x)-Math.atan2(130,side*65),.72,.23,-side],
+    ['lower',kx,ky,101,150,Math.atan2(fy-ky,fx-kx)-Math.atan2(245,side*125),.84,.13,-side]
+  ];
+}
+
+const spectreCollapses=new WeakMap();
+
+function spectreCollapseParts(mask){
+  const parts=[];
+  for(const index of [0,2,1,3]){
+    if(mask&(1<<index))continue;
+    const side=index<2?-1:1;
+    const [upper,lower]=spectreLegParts(index,0);
+    parts.push({sprite:upper,dx:side*(44+index*14),angle:side*.96,delay:index*3,duration:45});
+    parts.push({sprite:lower,dx:side*(66+index*11),angle:-side*.72,delay:index*3+2,duration:41});
+  }
+  parts.push({sprite:['body',0,-235,420,200,0,.5,.5,1],dx:14,angle:.38,delay:8,duration:55});
+  if(!(mask&16))parts.push({sprite:['dish',-30,-316,145,130,0,.5,.95,1],dx:-126,angle:-1.40,delay:6,duration:45});
+  parts.push(
+    {sprite:['antenna',-120,-290,19,105,0,.5,1,1],dx:-74,angle:-1.48,delay:11,duration:40},
+    {sprite:['antenna',-90,-300,17,88,0,.5,1,1],dx:106,angle:1.48,delay:15,duration:39}
+  );
+  return parts;
+}
+
+function startSpectreCollapse(unit,live=true){
+  if(spectreCollapses.has(unit))return spectreCollapses.get(unit);
+  const pose={x:unit.x,y:ground(unit.x),facing:aimFacing(unit,unit.angle),
+    tick:live?mechVisualTick:mechVisualTick-75,parts:spectreCollapseParts(unit.quadLost||0)};
+  spectreCollapses.set(unit,pose);
+  if(live){
+    for(const [offset,height,radius] of [[-19,50,22],[20,30,31]]){
+      effects.push({x:pose.x+offset,y:pose.y-height,w:0,profile:weaponProfiles['Rail Mortar'],
+        r:radius,age:0,life:45,groundImpact:false});
+    }
+    for(let i=0;i<16;i++){
+      const angle=i*2.399;
+      particles.push({x:pose.x,y:pose.y-39,vx:Math.cos(angle)*(1+i%4),
+        vy:-1.4-i%6*.58,life:26+i%8,w:0});
+    }
+  }
+  return pose;
+}
+
+function spectreFragmentPose(collapse,part,age){
+  const [,lx,ly,w,h,initial,px,py,flip]=part.sprite;
+  const scale=quadModels.spectre.scale,face=collapse.facing;
+  const progress=clamp((age-part.delay)/part.duration,0,1),ease=progress*progress*(3-2*progress);
+  const x=clamp(collapse.x+face*scale*(lx+part.dx*ease),0,W-1);
+  const angle=initial+(part.angle-initial)*ease;
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const left=-w*px,right=left+w,top=-h*py,bottom=top+h;
+  const support=Math.min(...[[left,top],[left,bottom],[right,top],[right,bottom]].map(([dx,dy])=>
+    ground(x+face*scale*(dx*flip*c-dy*s))-scale*(dx*flip*s+dy*c)));
+  const from=collapse.y+ly*scale;
+  return {x,y:Math.min(support,from+(support-from)*progress*progress),angle};
+}
+
+function drawSpectreWreck(unit,reduced,tick){
+  const collapse=startSpectreCollapse(unit,false);
+  for(const part of collapse.parts){
+    const [key,,,w,h,,px,py,flip]=part.sprite;
+    const pose=spectreFragmentPose(collapse,part,reduced?Infinity:tick-collapse.tick);
+    g.save();g.translate(pose.x,pose.y);
+    const scale=quadModels.spectre.scale;
+    g.scale(collapse.facing*scale,scale);
+    quadPart('spectre',key,3,0,0,w,h,pose.angle,px,py,flip);
+    g.restore();
+  }
+}
+
 function drawQuadLeg(id,unit,index,bob,phase,walking,stage){
   if((unit.quadLost||0)&(1<<index))return;
   const step=phase+(index===0||index===3?0:Math.PI);
   const stride=walking?Math.sin(step):0,lift=walking?Math.max(0,Math.cos(step)):0;
   const draw=(key,...args)=>quadPart(id,key,stage,...args);
   if(id==='spectre'){
-    const side=index<2?-1:1,far=index%2===0;
-    const x=side*(far?92:137), y=-200+bob+(far?-15:12);
-    const kx=x+side*48+stride*18,ky=y+72-lift*11;
-    const fx=x+side*83+stride*40,fy=-(far?33:0)-lift*25;
-    draw('upper',x,y,104,132,Math.atan2(ky-y,kx-x)-Math.atan2(130,side*65),.72,.23,-side);
-    draw('lower',kx,ky,101,150,Math.atan2(fy-ky,fx-kx)-Math.atan2(245,side*125),.84,.13,-side);
+    for(const part of spectreLegParts(index,bob,stride,lift))draw(...part);
     return;
   }
   const scale=index%2?.49:.43;
@@ -172,6 +244,7 @@ function drawQuadMech(unit){
     const key=debris.index===4?(id==='spectre'?'dish':'gun'):'lower';
     quadPart(id,key,3,debris.x,ground(debris.x)-4,key==='gun'?54:22,12,.18,.5,.72,debris.facing);
   }
+  if(id==='spectre'&&unit.hp<=0){drawSpectreWreck(unit,reduced,tick);return true;}
   if(unit.hp<=0&&!quadWreckClock.has(unit))quadWreckClock.set(unit,tick);
   const fall=unit.hp>0?0:reduced?1:clamp((tick-quadWreckClock.get(unit))/42,0,1);
   g.save();g.translate(unit.x,ground(unit.x));g.scale(direction*k*(.12+.88*Math.abs(yaw)),k);

@@ -117,7 +117,8 @@ function validCheckpoint(state) {
     (unit.targetingBoost===undefined || (unit===state.units[0] && typeof unit.targetingBoost==='boolean')) &&
     (unit.energyShield===undefined || (unit===state.units[0] && !unit.ai && unit.hp>0 && unit.equipment &&
       Number.isInteger(unit.energyShield?.step) && unit.energyShield.step>=0 &&
-      unit.energyShield.step<equipmentConfig.shield.absorption.length)) &&
+      (unit.energyShield.version===undefined&&unit.energyShield.step<4||
+        unit.energyShield.version===2&&unit.energyShield.step<equipmentConfig.shield.absorption.length))) &&
     (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
     (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
@@ -161,6 +162,8 @@ function applyCheckpoint({state, raw, error}) {
   }
   units[0].equipment = equipmentInventory(units[0].equipment);
   delete units[0].targetingBoost;
+  const shield=units[0].energyShield;
+  if(shield&&shield.version===undefined)units[0].energyShield={step:[0,1,3,5][shield.step],version:2};
   if (campaign) campaign.combatProfile = battleProfile;
   // Older checkpoints may lack the fifth slot. Use its current starting capacity.
   for (const unit of units) {

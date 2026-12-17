@@ -15,7 +15,7 @@ for(const [id,parts] of Object.entries(rig)){
   }
 }
 vm.runInNewContext(source+`
-  const W=1100, ground=()=>400, clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
+  const W=1100, ground=x=>x<650?400:400+(x-650)*.05, clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
   const aimFacing=(unit,angle)=>angle>90?-1:1;
   for(const [id,model] of Object.entries(quadModels)){
     const unit={enemyUnitId:id,t:model.seat,ai:true,x:500,angle:145,hp:65,max:100};
@@ -25,7 +25,7 @@ vm.runInNewContext(source+`
     assert.ok(!validQuadCheckpoint(unit,1,'local'));
     const body=quadCollisionBody(unit);
     assert.equal(body.facing,-1);
-    assert.equal(body.y,400);
+    assert.equal(body.y,ground(unit.x));
     assert.equal(body.unit,unit);
     const left=quadMuzzle(unit,145,-1);
     const right=quadMuzzle(unit,35,1);
@@ -43,5 +43,15 @@ vm.runInNewContext(source+`
     unit.quadDebris.push(unit.quadDebris[0]);
     assert.ok(!validQuadCheckpoint(unit,1,'campaign'));
   }
+  const fresh=spectreCollapseParts(0), prior=spectreCollapseParts(1|16);
+  assert.equal(fresh.length,12);
+  assert.equal(prior.length,9);
+  assert.ok(!prior.some(part=>part.sprite[0]==='dish'));
+  const collapse={x:650,y:ground(650),facing:-1};
+  const initial=fresh.map(part=>spectreFragmentPose(collapse,part,0));
+  const fallen=fresh.map(part=>spectreFragmentPose(collapse,part,75));
+  assert.notDeepEqual(initial,fallen);
+  assert.deepEqual(fallen,fresh.map(part=>spectreFragmentPose(collapse,part,150)));
+  assert.ok(new Set(fallen.map(pose=>pose.angle)).size>=7);
 `,{assert});
 console.log('Quadruped PNG atlas bounds, mirrored muzzle, independent component damage and checkpoint validation passed.');
