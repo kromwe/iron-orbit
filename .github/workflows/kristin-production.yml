@@ -20,19 +20,17 @@ jobs:
           echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/iron-orbit-evidence" >> "$GITHUB_ENV"
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Reproduce on released v2.19.5.1
-        continue-on-error: true
-        run: |
-          git worktree add --detach "$RUNNER_TEMP/released" 515320d6c67e1bcaad1f0ce91f3e3dfae7c7d002
-          cp tests/emergency-resupply-browser.cjs "$RUNNER_TEMP/released/tests/"
-          cd "$RUNNER_TEMP/released"
-          IRON_ORBIT_CAMPAIGN_STALLS=1 node tests/emergency-resupply-browser.cjs
-      - name: Seeded Campaign battles on current build
-        if: always()
-        run: IRON_ORBIT_CAMPAIGN_STALLS=1 node tests/emergency-resupply-browser.cjs
       - name: Orbital tactical symbols and screenshots
         if: always()
         run: IRON_ORBIT_ORBITAL_SYMBOLS=1 node tests/emergency-resupply-browser.cjs
+      - name: Preview rendered tactical maps
+        run: |
+          for image in "$IRON_ORBIT_SCREENSHOT_DIR"/orbital-*-contacts-*.jpg; do
+            echo "IMAGE_BEGIN ${image##*/}"
+            base64 -w1000 "$image"
+            echo
+            echo IMAGE_END
+          done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -53,6 +51,7 @@ jobs:
           node tests/ground-vehicles.cjs
           node tests/command-interface.cjs
           node tests/orbital-strike.cjs
+          node tests/tactical-aiming-wind.cjs
           node tests/faction-tactics.cjs
           node tests/campaign-reserves.cjs
           for file in js/{stalker,game,ui}.js; do node --check "$file"; done

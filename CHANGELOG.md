@@ -1,6 +1,8 @@
 ## v2.19.6 · BUILD 0135
 
 - Added four enemy doctrines, rival formations, threat-based targeting and five Kristin faction briefings.
+- Fixed a Campaign lockup caused by player system notices using an unregistered animation category. Removed the leg-damage callout and retained the jump-jet offline warning. Added non-recovery stall diagnostics.
+- Added distinct ground vehicle, turret, fixed-wing and helicopter icons to the Orbital Strike targeting map.
 
 ## v2.19.5.1 · BUILD 0134
 

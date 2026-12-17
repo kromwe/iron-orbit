@@ -1855,7 +1855,7 @@ async function exerciseOrbitalUnitSymbols(page,size){
     assert.ok(air?.team==='hostile'&&vehicle?.team==='hostile'&&air.y<vehicle.y,JSON.stringify(markers));
     assert.ok(markers.some(icon=>icon.name==='#orbitalTurretMarker'&&icon.team==='hostile'));
     assert.deepEqual(markers.filter(icon=>icon.name==='#orbitalMechMarker').map(icon=>icon.team),['friendly','hostile']);
-    await page.locator('#orbitalMap').screenshot({path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.png')});
+    await page.locator('#orbitalMap').screenshot({quality:75,path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.jpg')});
   }
 }
 

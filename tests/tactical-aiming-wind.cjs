@@ -223,6 +223,7 @@ assert.equal(windDuration,8); assert.equal(windRounds,6);
 restoreWindDuration({});
 assert.equal(windDuration,5); assert.equal(windRounds,0);
 // A player systems notice must have a registered timing kind and no orbital readiness gate.
+reducedWindMotion={matches:false};
 clearCombatNotices();
 paused=false;over=false;turn=0;combatRound=2;
 units=[{...unit(90,0,35,40),ai:false,max:100,orbitalCharge:0}];
