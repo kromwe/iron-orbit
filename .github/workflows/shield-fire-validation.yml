@@ -1,7 +1,7 @@
 name: Final enemy mech validation
 on:
   push:
-    branches: [codex/v2.19.2-final-enemy-mechs]
+    branches: [codex/v2.19.3-detached-components]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -25,7 +25,7 @@ jobs:
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check b3578ac03478c292162c93cde22134e83f3a8bb1 HEAD
+          git diff --check 4cd8f991d4bd79203f0f72f09f365635fe430060 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml

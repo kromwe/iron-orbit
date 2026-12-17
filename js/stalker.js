@@ -37,14 +37,38 @@ function stalkerArmLost(unit) {
   return unit.stalkerArmDetached===true;
 }
 
+function stalkerArmRecord(unit) {
+  const facing=aimFacing(unit,unit.angle);
+  return {x:unit.x,facing,rotation:stalkerAimPose(mechWeaponVisualAngle(unit,facing),facing).barrel,
+    y:ground(unit.x)-62-(unit.stalkerAltitude||0)};
+}
+
 function updateStalkerDamage(unit) {
-  if(isStalker(unit)&&unit.hp<=unit.max*.25&&systemOffline(unit,'starboard'))
-    unit.stalkerArmDetached=true;
+  if(!isStalker(unit)||stalkerArmLost(unit)||unit.hp<=0||unit.hp>unit.max*.25||!systemOffline(unit,'starboard'))return;
+  unit.stalkerArmDebris=stalkerArmRecord(unit);
+  unit.stalkerArmDetached=true;
+  stalkerVisual(unit).arm=mechVisualTick;
 }
 
 function restoreStalkerVisuals(roster) {
-  for(const unit of roster)
-    if(isStalker(unit)&&stalkerArmLost(unit))stalkerVisual(unit).arm={tick:-49,altitude:0};
+  for(const unit of roster)if(isStalker(unit)&&stalkerArmLost(unit)){
+    unit.stalkerArmDebris??=stalkerArmRecord(unit);
+    delete stalkerVisual(unit).arm;
+  }
+}
+
+function validStalkerArmDebris(unit) {
+  const part=unit.stalkerArmDebris;
+  return part===undefined||isStalker(unit)&&stalkerArmLost(unit)&&part&&
+    Number.isFinite(part.x)&&part.x>=0&&part.x<W&&[1,-1].includes(part.facing)&&
+    Number.isFinite(part.y)&&Math.abs(part.y)<H*3&&Number.isFinite(part.rotation)&&Math.abs(part.rotation)<=Math.PI;
+}
+
+function stalkerArmDebrisPose(part,t) {
+  const x=clamp(part.x+part.facing*(9+11*t),0,W-1);
+  const floor=ground(x)-8;
+  return {x,y:Math.min(floor,part.y+(floor-part.y)*t*t),
+    rotation:part.rotation+(1.1-part.rotation)*t};
 }
 
 function stalkerMuzzle(unit,angle,facing,barrelAngle=angle) {
@@ -306,6 +330,14 @@ function drawStalker(unit) {
   if(!stalkerImages.get('chassis')?.naturalWidth)return false;
   const visual=stalkerVisual(unit), reduced=windMotionReduced();
   const facing=aimFacing(unit,unit.angle);
+  if(stalkerArmLost(unit)){
+    const part=unit.stalkerArmDebris??=stalkerArmRecord(unit);
+    const falling=reduced||visual.arm===undefined?1:clamp((mechVisualTick-visual.arm)/49,0,1);
+    const pose=stalkerArmDebrisPose(part,falling);
+    g.save();g.translate(pose.x,pose.y);
+    g.scale(part.facing*stalkerScale,stalkerScale);g.rotate(pose.rotation);
+    paintStalker('upper-arm',-12,-25,82,51);paintStalker('cannon',40,-25,160,50);g.restore();
+  }
   if(unit.hp<=0){drawStalkerWreck(unit,visual,facing);return true;}
   const motion=stalkerMotion?.unit===unit?stalkerMotion:null;
   const q=motion?clamp(motion.ticks/motion.duration,0,1):1;
@@ -313,7 +345,6 @@ function drawStalker(unit) {
   const hovering=(unit.stalkerAltitude||0)>.1;
   const limp=systemOffline(unit,'power');
   const lost=stalkerArmLost(unit);
-  if(lost&&visual.arm===undefined)visual.arm={tick:mechVisualTick,altitude:unit.stalkerAltitude||0};
   const recoil=firingVisual?.unit===unit&&!reduced?8*Math.sin(Math.PI*clamp(firingVisual.age/14,0,1)):0;
   const angle=mechWeaponVisualAngle(unit,facing);
   const pose=stalkerAimPose(angle,facing);
@@ -322,12 +353,7 @@ function drawStalker(unit) {
     landing<26?19*Math.sin(Math.PI*landing/26)*(1-landing/28):0;
   const stage=damageLevel(unit);
   const feet=stalkerBase(unit);
-  if(visual.arm){
-    const falling=reduced?1:clamp((mechVisualTick-visual.arm.tick)/49,0,1);
-    g.save();g.translate(unit.x+facing*(9+falling*11),ground(unit.x)-8-(54+visual.arm.altitude)*(1-falling**2));
-    g.scale(facing*stalkerScale,stalkerScale);g.rotate(1.1*falling);
-    paintStalker('upper-arm',-12,-25,82,51);paintStalker('cannon',40,-25,160,50);g.restore();
-  }
+
   if(landing<24&&!reduced&&hasAtmosphericWind(biome)){
     g.save();g.globalAlpha=(1-landing/24)*.35;
     drawEffectLight('#b8a48b',unit.x,ground(unit.x)-4,24+landing,8);

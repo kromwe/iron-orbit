@@ -67,7 +67,7 @@ function damageHeavyMounts(unit,previous,x,y,direct) {
   unit.heavyLost=(unit.heavyLost||0)|bit;
   const index=Math.log2(bit), facing=aimFacing(unit,unit.angle);
   const x0=clamp(unit.x+facing*(side?47:-47),0,W-1);
-  (unit.heavyDebris??=[]).push({index,x:x0,facing});
+  (unit.heavyDebris??=[]).push({index,x:x0,facing,y:ground(x0)-61});
   if(!heavyDetachTimes.has(unit))heavyDetachTimes.set(unit,new Map());
   heavyDetachTimes.get(unit).set(index,mechVisualTick);
 }
@@ -83,7 +83,9 @@ function validHeavyCheckpoint(unit,index,operation) {
     (unit.heavyDebris===undefined||Array.isArray(unit.heavyDebris)&&unit.heavyDebris.length<=parts&&
       new Set(unit.heavyDebris.map(part=>part?.index)).size===unit.heavyDebris.length&&
       unit.heavyDebris.every(part=>part&&Number.isInteger(part.index)&&part.index>=0&&part.index<parts&&
-        (lost&(1<<part.index))&&Number.isFinite(part.x)&&part.x>=0&&part.x<W&&[1,-1].includes(part.facing)));
+        (lost&(1<<part.index))&&Number.isFinite(part.x)&&part.x>=0&&part.x<W&&[1,-1].includes(part.facing)&&
+        (part.y===undefined||Number.isFinite(part.y))&&
+        (part.pieces===undefined||typeof validSiegeDebris==='function'&&validSiegeDebris(unit,part))));
 }
 
 function heavyCollisionBody(unit) {
@@ -173,10 +175,12 @@ function drawHellfire(unit,stage,stride,angle,visual,fall) {
 }
 
 function drawHeavyDebris(unit,spec,reduced) {
-  for(const {index,x,facing} of unit.heavyDebris??[]){
+  for(const {index,x,facing,y:start} of unit.heavyDebris??[]){
     const since=heavyDetachTimes.get(unit)?.get(index);
     const t=reduced||since===undefined?1:clamp((mechVisualTick-since)/40,0,1);
-    const y=ground(x)-61*(1-t)-14*Math.sin(t*Math.PI);
+    const floor=ground(x);
+    const origin=start??floor-61;
+    const y=Math.min(floor,origin+(floor-origin)*t)-14*Math.sin(t*Math.PI);
     g.save();g.translate(x,y);
     if(unit.enemyUnitId==='juggernaut'){
       g.scale(spec.scale*facing,spec.scale);
