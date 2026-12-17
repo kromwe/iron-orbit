@@ -291,8 +291,8 @@ const CHECKED_FILES = {
   './assets/images/aircraft/wraith-wreck.png': 'sha256-dZwBEdvFB7sl0Zz3YhPm35btOxmkbVe0UQe+Ad9vV9k=',
   './js/aircraft.js': 'sha256-PfhmtFi1mg7tR62clew6SXlj4whx5VOijBvnR9/TnAc=',
   './js/aircraft-visuals.js': 'sha256-DTxtcWKkxFjhRl/GTsKvA41tj5HVDyp6L7EVAZPSzUk=',
-  './assets/audio/kristin/manifest.json': 'sha256-gxuxs/vJDxEe6hQH2mtovSgCDZZqYFr4XYbxAupDJOU=',
-  './assets/audio/kristin/announcements.wav': 'sha256-97ZVruqlWHwW6uhwca/Gmy3kJquVGGChwrn0YtPccbw=',
+  './assets/audio/kristin/manifest.json': 'sha256-FWBYCwgPoIfuGf9UMciUVQGIbDnQFS1u/QOA1+47mM8=',
+  './assets/audio/kristin/announcements.wav': 'sha256-GCHt9cHyrAbch+vqu9Ix3n6IrMyIPATzX42zKFRVaw4=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
   './index.html': 'sha256-HJv+NpS8tJ4YLVTfWaWN6+xUQrQdW5OSyZtXZlU5b2Y=',
   './manifest.webmanifest': 'sha256-Qt9K2wppe85gmLa89eSNQIKH0ywopi7vzXFapfO4JWU=',
