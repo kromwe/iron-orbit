@@ -1,0 +1,22 @@
+name: Faction HUD and insignia validation
+on:
+  push:
+    branches: [codex/v2.19.8.1-faction-hud]
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Approved sprite reference
+        run: |
+          sudo apt-get update -qy
+          sudo apt-get install -qy imagemagick
+          for asset in assets/images/fortress/*-intact.png assets/images/fortress/foundation.png assets/images/fortress/khepri-assault-background.webp assets/images/aircraft/*-body.png; do
+            echo "ART_START $(basename "$asset")"
+            convert "$asset" -background '#242c33' -alpha remove -resize 640x370 -quality 72 /tmp/reference.jpg
+            base64 -w1000 /tmp/reference.jpg
+            echo
+            echo ART_END
+          done
