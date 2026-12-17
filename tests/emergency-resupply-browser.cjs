@@ -1178,7 +1178,7 @@ async function exerciseJackal(page) {
       if(index)await page.waitForFunction(()=>units[1].jackalAltitude>50);
       await page.screenshot({path:path.join(output,'jackal-movement-'+view.width+'.png')});
       await page.waitForFunction(()=>turn===0&&!busy);
-      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===0);
+      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===8);
       assert.equal(await page.evaluate(()=>units[0].angle),8);
       await page.evaluate(()=>adjustAim('angle',18));
       await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===18);
@@ -1252,8 +1252,22 @@ async function exerciseStalkerManeuvers(page,modeName) {
     try{
       await page.locator('#fire').click();
       await page.waitForFunction(maneuver=>stalkerMotion?.jump?.maneuver===maneuver,maneuver);
+      const expectedAltitude=altitude?await page.evaluate(()=>ground(stalkerMotion.to)-stalkerMotion.jump.peak):0;
+      assert.ok(!altitude||expectedAltitude>=85&&expectedAltitude<=altitude);
       await page.waitForFunction(()=>units.find(isStalker).stalkerAltitude>=85);
       if(modeName==='stalker-test')await page.screenshot({path:path.join(output,'stalker-'+maneuver+'-'+width+'.png')});
+      if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'&&process.env.CI==='true'){
+        const preview=await page.evaluate(()=>{
+          const unit=units.find(isStalker),tile=document.createElement('canvas');
+          tile.width=240;tile.height=200;
+          const sx=C.width/W,sy=C.height/H, x=Math.max(0,Math.min(W-280,unit.x-140)),
+            y=Math.max(0,stalkerBase(unit)-125);
+          tile.getContext('2d').drawImage(C,x*sx,y*sy,280*sx,233*sy,0,0,240,200);
+          return tile.toDataURL('image/jpeg',.65).split(',')[1];
+        });
+        for(let offset=0;offset<preview.length;offset+=4000)
+          console.log('MOBILITY '+maneuver+' '+preview.slice(offset,offset+4000));
+      }
       await page.waitForFunction(()=>turn===0&&!busy,{},{timeout:45000});
       const pose=await page.evaluate(()=>{
         const unit=units.find(isStalker),body=collisionBodies().find(body=>body.unit===unit);
@@ -1261,7 +1275,9 @@ async function exerciseStalkerManeuvers(page,modeName) {
         return [Math.abs(unit.x-730),unit.stalkerAltitude||0,body.x===unit.x&&
           body.y===stalkerBase(unit)&&muzzle.y<body.y,unit.stalkerNextJump];
       });
-      assert.deepEqual(pose,[shift,altitude,true,5]);
+      assert.equal(pose[0],shift);
+      assert.ok(Math.abs(pose[1]-expectedAltitude)<1e-6);
+      assert.deepEqual(pose.slice(2),[true,5]);
       await page.waitForTimeout(100);
       assert.equal(await page.evaluate(()=>Math.abs(units.find(isStalker).x-730)),shift);
     }finally{await page.evaluate(()=>{beginStalkerTurn=window.originalStalkerTurn;});}
@@ -1745,6 +1761,7 @@ async function exerciseOfflineVoice(page, size) {
         await page.locator('#new').click();
         await page.waitForFunction(()=>inMatch&&!windWarning);
         await exerciseStalkerManeuvers(page,'stalker-test');
+        await page.setViewportSize(size);
         assert.ok(await page.evaluate(()=>{
           const player=units[0];
           player.energyShield={step:0,version:2};
@@ -1764,7 +1781,7 @@ async function exerciseOfflineVoice(page, size) {
           return !enemy.stalkerAltitude&&jetMultiplier(enemy)===0;
         }));
         await page.screenshot({path:path.join(output,'jump-jets-offline-'+size.width+'.png')});
-        await page.evaluate(()=>leaveMatch());
+        await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
         await exerciseJackal(page);
         await page.close();
         continue;

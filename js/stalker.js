@@ -188,7 +188,7 @@ function stalkerJumpObstacles(unit) {
 
 function planStalkerJump(unit,to,obstacles,{width=stalkerWidth,height=stalkerHeight,altitude=stalkerHoverHeight}={}) {
   const edge=width/2+5;
-  if(to<edge||to>W-edge)return null;
+  if(!Number.isFinite(to)||to<edge||to>W-edge)return null;
   const fromFeet=stalkerBase(unit), toGround=ground(to);
   const hud=typeof tacticalHUD==='undefined'?50:tacticalHUD.top+tacticalHUD.height;
   const left=Math.floor(Math.min(unit.x,to)-edge),right=Math.ceil(Math.max(unit.x,to)+edge);
