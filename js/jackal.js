@@ -1,7 +1,7 @@
 'use strict';
 
 const jackalScale=.119;
-const jackalWidth=96, jackalHeight=105, jackalHoverHeight=76;
+const jackalWidth=96, jackalHeight=105, jackalHoverHeight=145;
 const jackalAnchors=[{x:295,y:175,mount:'port'},{x:555,y:165,mount:'starboard'}];
 const jackalLayers={
   body:[790,465],near:[445,550],far:[350,525],arm:[450,420],wreck:[910,435],
@@ -103,31 +103,19 @@ function jackalCollisionBody(unit) {
 }
 
 function jackalJump(unit,random) {
-  const roll=random();
-  const hover=roll>=.85, lateral=roll<.60||hover;
-  const obstacles=stalkerJumpObstacles(unit);
-  const shape={width:jackalWidth,height:jackalHeight,altitude:jackalHoverHeight};
-  const towards=Math.sign(units[0].x-unit.x)||1;
-  const distance=phase3Forces.enemyUnit('jackal').capabilities.movement.jumpDistance;
-  if(lateral)for(const stride of [distance, distance*.76,distance*.55]){
-    for(const direction of [towards,-towards]){
-      const route=planStalkerJump(unit,unit.x+direction*stride,obstacles,shape);
-      if(route)return {...route,hover};
-    }
-  }
-  const route=planStalkerJump(unit,unit.x,obstacles,shape);
-  return route?{...route,hover}:null;
+  return planTacticalJump(unit,random,{width:jackalWidth,height:jackalHeight,
+    altitude:jackalHoverHeight*jetMultiplier(unit)},chooseStalkerManeuver(random()));
 }
 
 function beginJackalTurn(unit,random=Math.random) {
   if(!isJackal(unit)||unit.hp<=0||jackalMotion||paused||busy||over||units[turn]!==unit)return false;
   const airborne=!!unit.jackalAltitude, limp=systemOffline(unit,'power');
   const capabilities=phase3Forces.enemyUnit('jackal').capabilities.movement;
-  const eligible=capabilities.jumpJets&&!airborne&&!limp&&combatRound>=(unit.jackalNextJump??3);
+  const eligible=capabilities.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!airborne&&!limp&&combatRound>=(unit.jackalNextJump??3);
   const jump=eligible&&random()<.55?jackalJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
-  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,limp?14:32,jackalWidth);
-  if(phase==='walk'&&to===unit.x)return false;
+  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?14:32)*mobilityMultiplier(unit),jackalWidth);
+  if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;
   if(jump)unit.jackalNextJump=combatRound+capabilities.jumpCooldownTurns;
   jackalMotion={unit,phase,jump,from:unit.x,to,feet:jackalBase(unit),age:0,
     duration:airborne?46:jump?.hover?79:jump?100:limp?46:39};

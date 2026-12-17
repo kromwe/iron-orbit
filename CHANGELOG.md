@@ -1,3 +1,7 @@
+## v2.19.5 · BUILD 0133
+
+- Added temporary single-system Spectre interference, mobility damage and longer tactical jumps for Stalker and Jackal.
+
 ## v2.19.4.1 · BUILD 0132
 
 - Corrected the Field Manual’s fortress roster description and restored visible Spectre destruction sparks.

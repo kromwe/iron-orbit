@@ -108,7 +108,8 @@ function beginHeavyTurn(unit) {
   if(!heavyMech(unit)||unit.hp<=0||busy||paused||over||units[turn]!==unit)return false;
   const spec=heavyMech(unit);
   if(spec.components?.slice(-2).some(key=>siegeLost(unit,key)))return false;
-  const stride=spec.stride??17;
+  const stride=(spec.stride??17)*(typeof mobilityMultiplier==='function'?mobilityMultiplier(unit):1);
+  if(!stride)return false;
   const to=stalkerDestination(unit,systemOffline(unit,'power')?Math.floor(stride/2):stride,spec.width);
   if(to===unit.x)return false;
   heavyMotion={unit,from:unit.x,to,tick:0,duration:spec.walkTicks??35};busy=true;sync();

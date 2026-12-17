@@ -199,8 +199,8 @@ function readouts() {
   output.style.setProperty('--power', power.value);
   output.style.setProperty('--power-limit', power.max);
   const offline = systemOffline(unit,'targeting');
-  $('angleInstrumentStatus').textContent = offline ? 'MANUAL AIM · TARGETING OFFLINE' : 'TARGETING ONLINE';
-  $('powerInstrumentStatus').textContent = +power.max < 100 ? 'OUTPUT LIMITED · ' + power.max + '%' : 'FULL OUTPUT';
+  $('angleInstrumentStatus').textContent = offline ? interferenceActive(unit,'targeting')?'MANUAL AIM · TARGETING JAMMED':'MANUAL AIM · TARGETING OFFLINE' : 'TARGETING ONLINE';
+  $('powerInstrumentStatus').textContent = +power.max < 100 ? (interferenceActive(unit,'power')?'POWER DISRUPTED · ':'OUTPUT LIMITED · ') + power.max + '%' : 'FULL OUTPUT';
   elevation.dataset.fault = String(offline);
   output.dataset.fault = String(+power.max < 100);
 }
@@ -288,6 +288,7 @@ function finish(resumeHazards = false, settledAttack = null) {
         completeWindRound();
         advanceEmergencyResupplyRound();
       }
+      if(typeof updateElectronicInterference==='function')updateElectronicInterference(units[turn]);
       if (deferGroundHazardsForImpact()) {
         busy=true;
         sync();
@@ -788,7 +789,7 @@ function updateOrbitalControl() {
   const available = !!unit && units[turn] === unit && orbitalAvailable(unit);
   const state = !unit || unit.hp <= 0 ? 'unavailable' : unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
     available ? 'ready' : units[turn] !== unit || orbitalReady(unit) ? 'standby' : 'charging';
-  const label = state === 'offline' ? 'COMMS OFFLINE' : state === 'ready' ? 'STRIKE READY' : state.toUpperCase();
+  const label = state === 'offline' ? (interferenceActive(unit,'comms')?'COMMS JAMMED':'COMMS OFFLINE') : state === 'ready' ? 'STRIKE READY' : state.toUpperCase();
   const meter = $('orbitalMeter');
   if (orbitalMeterUnit !== unit || charge !== orbitalMeterCharge) {
     const animate = orbitalMeterUnit === unit && charge > orbitalMeterCharge;

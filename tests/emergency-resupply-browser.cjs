@@ -1178,7 +1178,7 @@ async function exerciseJackal(page) {
       if(index)await page.waitForFunction(()=>units[1].jackalAltitude>50);
       await page.screenshot({path:path.join(output,'jackal-movement-'+view.width+'.png')});
       await page.waitForFunction(()=>turn===0&&!busy);
-      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===0);
+      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===8);
       assert.equal(await page.evaluate(()=>units[0].angle),8);
       await page.evaluate(()=>adjustAim('angle',18));
       await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===18);
@@ -1186,23 +1186,24 @@ async function exerciseJackal(page) {
   }
   const airborne=await page.evaluate(()=>{
     const unit=units[1],old=unit.jackalAltitude;
-    return old===jackalHoverHeight&&unit.x===597&&saveCheckpoint()&&restore()&&units[1].jackalAltitude===old&&
+    return old>50&&old<=jackalHoverHeight&&Math.abs(unit.x-730)>=220&&Math.abs(unit.x-730)<=550&&
+      saveCheckpoint()&&restore()&&units[1].jackalAltitude===old&&
       collisionBodies().some(body=>body.unit===units[1]&&body.y===ground(units[1].x)-old);
   });
   assert.ok(airborne);
   await page.evaluate(()=>{
     const unit=units[1];
     unit.hp=3;
-    applyComponentDamage(unit,unit.max,unit.x+30,jackalBase(unit)-65,true);
+    applyComponentDamage(unit,unit.max,unit.x+30,jackalBase(unit)-74,true);
   });
   await page.screenshot({path:path.join(output,'jackal-damage.png')});
   const falling=await page.evaluate(()=>{
-    const unit=units[1],x=unit.x,y=jackalBase(unit)-64;
+    const unit=units[1],x=unit.x,y=jackalBase(unit)-64, before=unit.jackalAltitude;
     impact({x,y,slot:0,w:0},unit);finish();
-    return {altitude:unit.jackalCrash?.altitude,dead:unit.hp===0,ready:scavengerQueue.length,
+    return {intactFall:before>50&&unit.jackalCrash?.altitude===before,dead:unit.hp===0,ready:scavengerQueue.length,
       pending:over&&battlePresentationActive()};
   });
-  assert.deepEqual(falling,{altitude:76,dead:true,ready:0,pending:true});
+  assert.deepEqual(falling,{intactFall:true,dead:true,ready:0,pending:true});
   await page.waitForFunction(()=>!units[1].jackalCrash&&scavengerQueue.some(entry=>entry.route.some(stop=>stop.wreck===1)));
   await page.screenshot({path:path.join(output,'jackal-wreck.png')});
   await page.locator('#result').waitFor({timeout:60000});
@@ -1230,9 +1231,9 @@ async function exerciseJackal(page) {
 
 async function exerciseStalkerManeuvers(page,modeName) {
   for(const [index,{maneuver,roll,shift,altitude}] of [
-    {maneuver:'vertical-hover',roll:.2,shift:0,altitude:93},
-    {maneuver:'lateral-land',roll:.6,shift:108,altitude:0},
-    {maneuver:'lateral-hover',roll:.9,shift:108,altitude:93}
+    {maneuver:'vertical-hover',roll:.2,shift:0,altitude:155},
+    {maneuver:'lateral-land',roll:.6,shift:418,altitude:0},
+    {maneuver:'lateral-hover',roll:.9,shift:517,altitude:155}
   ].entries()){
     const width=index===1?1112:1280,height=index===1?834:800;
     await page.setViewportSize({width,height});
@@ -1252,8 +1253,22 @@ async function exerciseStalkerManeuvers(page,modeName) {
     try{
       await page.locator('#fire').click();
       await page.waitForFunction(maneuver=>stalkerMotion?.jump?.maneuver===maneuver,maneuver);
+      const expectedAltitude=altitude?await page.evaluate(()=>ground(stalkerMotion.to)-stalkerMotion.jump.peak):0;
+      assert.ok(!altitude||expectedAltitude>=85&&expectedAltitude<=altitude);
       await page.waitForFunction(()=>units.find(isStalker).stalkerAltitude>=85);
       if(modeName==='stalker-test')await page.screenshot({path:path.join(output,'stalker-'+maneuver+'-'+width+'.png')});
+      if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'&&process.env.CI==='true'){
+        const preview=await page.evaluate(()=>{
+          const unit=units.find(isStalker),tile=document.createElement('canvas');
+          tile.width=240;tile.height=200;
+          const sx=C.width/W,sy=C.height/H, x=Math.max(0,Math.min(W-280,unit.x-140)),
+            y=Math.max(0,stalkerBase(unit)-125);
+          tile.getContext('2d').drawImage(C,x*sx,y*sy,280*sx,233*sy,0,0,240,200);
+          return tile.toDataURL('image/jpeg',.65).split(',')[1];
+        });
+        for(let offset=0;offset<preview.length;offset+=4000)
+          console.log('MOBILITY '+maneuver+' '+preview.slice(offset,offset+4000));
+      }
       await page.waitForFunction(()=>turn===0&&!busy,{},{timeout:45000});
       const pose=await page.evaluate(()=>{
         const unit=units.find(isStalker),body=collisionBodies().find(body=>body.unit===unit);
@@ -1261,7 +1276,9 @@ async function exerciseStalkerManeuvers(page,modeName) {
         return [Math.abs(unit.x-730),unit.stalkerAltitude||0,body.x===unit.x&&
           body.y===stalkerBase(unit)&&muzzle.y<body.y,unit.stalkerNextJump];
       });
-      assert.deepEqual(pose,[shift,altitude,true,5]);
+      assert.equal(pose[0],shift);
+      assert.ok(Math.abs(pose[1]-expectedAltitude)<1e-6);
+      assert.deepEqual(pose.slice(2),[true,5]);
       await page.waitForTimeout(100);
       assert.equal(await page.evaluate(()=>Math.abs(units.find(isStalker).x-730)),shift);
     }finally{await page.evaluate(()=>{beginStalkerTurn=window.originalStalkerTurn;});}
@@ -1724,7 +1741,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
@@ -1738,6 +1755,38 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="stalker-test"]').click();
+        await page.locator('#new').click();
+        await page.waitForFunction(()=>inMatch&&!windWarning);
+        await exerciseStalkerManeuvers(page,'stalker-test');
+        await page.setViewportSize(size);
+        assert.ok(await page.evaluate(()=>{
+          const player=units[0];
+          player.energyShield={step:0,version:2};
+          turn=1;combatRound=4;
+          if(!applyElectronicInterference(player,()=>0))return false;
+          turn=0;
+          if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))return false;
+          return systemOffline(units[0],'targeting');
+        }));
+        await page.screenshot({path:path.join(output,'targeting-disruption-'+size.width+'.png')});
+        assert.ok(await page.evaluate(()=>{
+          const enemy=units[1];
+          enemy.x=730;enemy.stalkerAltitude=80;enemy.hp=Math.floor(enemy.max*.29);
+          damageMobility(enemy,enemy.max,stalkerBase(enemy)-55);
+          if(enemy.jetDamage!==2)return false;
+          for(let tick=0;tick<24;tick++)tickGroundedJumpJets();
+          return !enemy.stalkerAltitude&&jetMultiplier(enemy)===0;
+        }));
+        await page.screenshot({path:path.join(output,'jump-jets-offline-'+size.width+'.png')});
+        await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
+        await exerciseJackal(page);
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_SIEGE_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
         const images=[];
