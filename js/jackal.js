@@ -236,7 +236,26 @@ function drawJackal(unit) {
   if(groundedWreck&&collapse>.60){
     const wreck=jackalImages.get('wreck');
     g.save();g.globalAlpha=clamp((collapse-.60)/.40,0,1);
-    drawSettlingWreck(unit,wreck,[0,0,wreck.naturalWidth,wreck.naturalHeight],
+    const lost=(unit.jackalArms?.[0]?1:0)|(unit.jackalArms?.[1]?2:0);
+    if(lost){
+      // The composed wreck uses the approved layers without bringing back a lost arm.
+      const paint=()=>{
+        g.save();g.scale(facing*jackalScale,jackalScale);g.rotate(.91);g.translate(-395,-720);
+        drawJackalArm(unit,1,facing>0?20:160,facing,null,false);
+        paintJackal('bodyDamage3',0,0);
+        for(const index of [1,0]){
+          const leg=jackalLegPose({stride:0,bend:70,tuck:0,limp:true},index);
+          g.save();g.translate(leg.x,leg.y);g.rotate(index?.9:-.7);
+          paintJackal(index?'far':'nearDamage',0,0);g.restore();
+        }
+        drawJackalArm(unit,0,facing>0?20:160,facing,null,false);
+        g.restore();
+      };
+      const footing=articulatedWreckGround(unit.x,'jackal/'+facing+'/'+lost,paint,unit);
+      const y=wreckSettleY(unit,footing.y,origin?.y);
+      g.save();g.translate(unit.x,y);g.rotate(footing.angle);paint();g.restore();
+      drawWreckCombustion(g,unit.x,y-18,16);
+    }else drawSettlingWreck(unit,wreck,[0,0,wreck.naturalWidth,wreck.naturalHeight],
       910*jackalScale,415*jackalScale,.5,1,facing);
     g.restore();
     if(collapse===1)return true;

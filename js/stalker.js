@@ -370,7 +370,18 @@ function drawStalkerWreck(unit,visual,facing) {
   if(collapse>.65){
     const image=stalkerImages.get('wreck');
     g.save();g.globalAlpha=clamp((collapse-.65)/.35,0,1);
-    drawSettlingWreck(unit,image,[0,0,image.naturalWidth,image.naturalHeight],
+    if(stalkerArmLost(unit)){
+      const paint=()=>{
+        g.save();g.scale(facing*stalkerScale,stalkerScale);g.rotate(-1.08);g.translate(-365,-431);
+        paintStalker('chassis',220,28,311.36,454.72);
+        stalkerScar(405,202,17,true);stalkerScar(330,151,29,true);
+        g.restore();
+      };
+      const footing=articulatedWreckGround(unit.x,'stalker/'+facing,paint,unit);
+      const y=wreckSettleY(unit,footing.y,origin?.y);
+      g.save();g.translate(unit.x,y);g.rotate(footing.angle);paint();g.restore();
+      drawWreckCombustion(g,unit.x,y-17,15);
+    }else drawSettlingWreck(unit,image,[0,0,image.naturalWidth,image.naturalHeight],
       353*stalkerScale,316*stalkerScale,160/353,1,facing);
     g.restore();
   }

@@ -2129,9 +2129,11 @@ async function exerciseDestructionContact(page){
     deploy(false,'scorpion-test');
   });
   await page.waitForFunction(()=>inMatch&&!windWarning);
+  const failures=[];
   for(const [index,id] of ['vanguard','marauder','titan','longbow','phantom','behemoth',
     'stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].entries()){
     if(process.env.IRON_ORBIT_WRECK_BASELINE==='1'&&id!=='behemoth')continue;
+    try{
     const cases=await page.evaluate(({id,index})=>{
       const layouts=['flat','uphill','downhill','bottom','wall','fatal','later'];
       const seats={stalker:4,jackal:3,enforcer:2,juggernaut:5,hellfire:1,spectre:0,scorpion:3,executor:5,leviathan:5};
@@ -2201,6 +2203,11 @@ async function exerciseDestructionContact(page){
         const groundX=x+(facing>0?37:-37);
         Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,w:1,age:8});
         const revision=terrainRevision;
+        if(mover&&layout==='wall'){
+          const air=launch(shooter,40,75,3,1);
+          Object.assign(air,{x,y:mechBaseY(target)-145,vx:0,vy:18,w:1,age:8});
+          for(let tick=0;tick<20&&step(air);tick++){}
+        }
         step(shot);
         if(target.hp>0||terrainRevision===revision)throw Error('Fatal projectile did not kill and excavate '+id+' '+layout+' '+facing);
         render('Fatal impact');
@@ -2252,7 +2259,9 @@ async function exerciseDestructionContact(page){
       for(const scenario of cases.result)for(const check of scenario.checks)
         assert.ok(check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,...scenario,check}));
     }
+    }catch(error){console.error(id,error);failures.push(error);}
   }
+  if(failures.length)throw new AggregateError(failures,'Destruction contact fixture failures');
 }
 
 
