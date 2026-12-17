@@ -43,20 +43,10 @@ jobs:
         env:
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/wreck-evidence
         run: IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
-      - name: Contact sheet review previews
-        if: always()
-        run: |
-          cd "$IRON_ORBIT_SCREENSHOT_DIR"
-          for sheet in livery-*.jpg; do
-            test -f "$sheet" || continue
-            echo "LIVERY_START $sheet"
-            convert "$sheet" -resize 730x730 -quality 68 /tmp/faction-sheet.jpg
-            base64 -w1000 /tmp/faction-sheet.jpg
-            echo
-            echo LIVERY_END
-          done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: faction-contact-sheets
-          path: ${{ runner.temp }}/faction-evidence
+          path: |
+            ${{ runner.temp }}/faction-evidence/livery-*.jpg
+            ${{ runner.temp }}/faction-evidence/livery-rivals-*.png

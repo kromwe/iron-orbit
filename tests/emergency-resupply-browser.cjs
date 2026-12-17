@@ -2402,11 +2402,21 @@ async function exerciseFactionLiveries(page,size){
               stage*tileW+4,row*(tileH+19)+tileH+13);
           }
         }
-        output.push([id,sheet.toDataURL('image/jpeg',.84).split(',')[1]]);
+        const preview=makeCanvas(560,Math.ceil(sheet.height*560/sheet.width));
+        preview.getContext('2d').drawImage(sheet,0,0,preview.width,preview.height);
+        output.push([id,sheet.toDataURL('image/jpeg',.84).split(',')[1],
+          preview.toDataURL('image/jpeg',.6).split(',')[1]]);
       }
       return output;
     },{group,ids});
-    for(const [id,frame] of frames)fs.writeFileSync(path.join(output,'livery-'+id+'.jpg'),Buffer.from(frame,'base64'));
+    for(const [id,frame,preview] of frames){
+      fs.writeFileSync(path.join(output,'livery-'+id+'.jpg'),Buffer.from(frame,'base64'));
+      if(process.env.CI==='true'){
+        console.log('LIVERY_START '+id);
+        for(let i=0;i<preview.length;i+=1000)console.log(preview.slice(i,i+1000));
+        console.log('LIVERY_END');
+      }
+    }
   }
   const perf=await page.evaluate(()=>{
     $('map').value='Highlands';
