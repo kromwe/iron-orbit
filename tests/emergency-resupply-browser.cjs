@@ -1743,7 +1743,9 @@ async function exerciseOfflineVoice(page, size) {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
-      const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
+      const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
+      const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
+      const page=audioContext?await audioContext.newPage():await browser.newPage(options);
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
@@ -1825,8 +1827,7 @@ async function exerciseOfflineVoice(page, size) {
           assert.equal(played.length,10);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
-        await controlled.close();
-        await page.close();
+        await audioContext.close();
         break;
       }
       if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'){
