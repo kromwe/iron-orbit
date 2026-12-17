@@ -61,7 +61,7 @@ for(const [index,system] of ['targeting','comms','power','shield'].entries()){
 }
 delete player.electronicJam;
 delete player.energyShield;
-assert.ok(notifications.includes('Energy shield active.'));
+assert.ok(notifications.includes('Shield strength restored.'));
 combatRound=7;
 assert.ok(applyElectronicInterference(player,()=>0));
 player.failedSystems=['targeting'];
@@ -69,6 +69,12 @@ combatRound=9;updateElectronicInterference(player);
 assert.ok(systemOffline(player,'targeting'));
 assert.notEqual(notifications.at(-1),'Targeting system online.');
 delete player.failedSystems;
+player.energyShield={step:0,version:2};
+player.electronicJam={system:'shield',until:combatRound+1,recovered:false};
+advanceEnergyShield(player);
+assert.equal(shieldAbsorption(player),.375);
+assert.equal(spoken.at(-1)[0],'Shield strength at seventy-five percent.');
+delete player.energyShield;
 delete player.electronicJam;
 combatComputer.tactical=originalTactical;
 turn=0;

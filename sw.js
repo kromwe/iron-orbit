@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-2195-ipad-v132';
+const CACHE = 'iron-orbit-21951-ipad-v133';
 const PREVIOUS_CACHES = [
+  'iron-orbit-2195-ipad-v132',
   'iron-orbit-21941-ipad-v131',
   'iron-orbit-2194-ipad-v130',
   'iron-orbit-2193-ipad-v129',
@@ -125,7 +126,7 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.19.5';
+const RELEASE = '2.19.5.1';
 const CHECKED_FILES = {
   './js/siege-mechs.js': 'sha256-bTBOSCkslOCgOSWH/tYpAnrVP6HuGmhHA/Vfg2VXM+U=',
   './assets/images/executor-v6/cannon-1.webp': 'sha256-HvMpGpePSDeRzxROIZuD0OUnwE32y+HrBQfx+GYnQ3w=',
@@ -292,8 +293,8 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-QYt6/AWHwrwX3tUq/PfwKP9Jwo6lNUNBcKCK8095nLE=',
   './assets/audio/kristin/announcements.wav': 'sha256-qjWUi+wDW+sttwVDt/FnBl4FGWDIHN+1Du+1A/98nEE=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-Wm8QlImrt4FsjtvAB4P+V5cSrXYi6j9Jz46uYQWJBDI=',
-  './manifest.webmanifest': 'sha256-GWvSBsD/3Cnkm8LlStIL4yQZPf8YyUlM3BXvMhOk4lQ=',
+  './index.html': 'sha256-Fj0WnrVilPpbr1BB/EkEr+Tn8DGu7p4kfMJB0yWSNzo=',
+  './manifest.webmanifest': 'sha256-9TijPjoA1tIYMZgvAxU8aAlr/6jG5OwywKyJ2YxrVJg=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -422,17 +423,17 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-V7wZcdZJXeinbGxySlYU+mfDaXDzAug58WeQ3cJQOVA=',
-  './css/command.css': 'sha256-fHwSODTLgjweoUj0ZsgyDS+E+0OTi4eiwGcF5Hln5QU=',
-  './js/config.js': 'sha256-GkiZMgm3fsiEveZtHdl+xPdbYp9Ljg8a+ueGRxTFPas=',
+  './css/command.css': 'sha256-y7EA6fphscx8PNghbntpbAPsuqYBKVhgfNT2HYpVsWc=',
+  './js/config.js': 'sha256-KCB8MZ0sHRljUbEAMb7iPnJjXVUisYv+jbv9h1DhGeA=',
   './js/story.js': 'sha256-SZVGMTY8j/vwGZl53ekfzIOWHuYw2yKq2eRNoIYVWKU=',
   './js/storage.js': 'sha256-VYGRDI4t1Tzwfp9p961iE216ykPtsl7dSOFBVcZ76hQ=',
   './js/collision.js': 'sha256-t23urCyPDOZZyTqs/Yt25/sm7NfP9/284VDEcU45zxQ=',
   './js/atmosphere.js': 'sha256-pVKDROjfuTYVTFJGar6FBoQAAAQpttzh6Px1Jdq8UfQ=',
   './js/terrain.js': 'sha256-pfBIKarpmbXFVIKlSmzKoI17wn9ROk+ys9Ui95NyFec=',
-  './js/combat.js': 'sha256-zcmL+cGN68Zw6NApPEDRrQURnx1dIlHdK9jirm7F4Qo=',
+  './js/combat.js': 'sha256-NsiR/lhkUKcPCtrA3kGizAGnfyd0CIczQg6A1S/pdpc=',
   './js/ai.js': 'sha256-v/i7i2vlryyDFtjEgqnydSrm0lOs+hngHPygf0O9nkw=',
   './js/mech-damage.js': 'sha256-jQGcBkxCcGittX1IkW7S6YnvMSjFm4X6DlylmCHqDks=',
-  './js/rendering.js': 'sha256-I8qry0k7Uoqa0DZPzgOo/Erj0pCU1Cys4t5IIgYTvVI=',
+  './js/rendering.js': 'sha256-lyDigQrAfz8dRjmtDa3r+J5LCe7YJFQepy/dPriRyrk=',
   './js/supply.js': 'sha256-FWgRVqrBRsp9zOAQLksVAMKRuRhe5ljsuH3GbYAG5tg=',
   './js/ui.js': 'sha256-tIUt22QiqVtjCdUKuVxfTJAQWC0w5UMWlHtUCBtZRV4=',
   './js/field-manual.js': 'sha256-d8HePJJUvRwrcZrRuSYJjZYz8OdmTAJCkD3nFTflqm8=',
@@ -494,9 +495,9 @@ const CHECKED_FILES = {
   './assets/images/ground/thunderbolt/wreck.png': 'sha256-6yd8Z+8+PX2b8VEmo/4Sfv92Dby4W1C3dAwUTl4AbsY=',
   './js/ground-vehicles.js': 'sha256-in5tkmeJqzUcLqxe1uJHW14NyoFeWNokeQkZlBExt5k=',
   './js/game.js': 'sha256-t6St6WaCzHYnaEeEd+qT/v6iNL9lWpfgrDOXRI7Gquo=',
-  './js/voice-clips.js': 'sha256-8Gg+5zX3q8YfpYdIdb92CYEwpvqrnFejkR5jCbFniCQ=',
+  './js/voice-clips.js': 'sha256-CxKB65q8Mnt16hyuIxa/xqQaQvgNeRd39Z01mE1rX08=',
   './js/combat-computer.js': 'sha256-mRlLwK8Wl5uWE1DeYMMazCHc1qsk+KBNCfBEkEb0hSQ=',
-  './js/audio.js': 'sha256-dt9+5VTJwHwxHAeqKsw9CcWAp6J1f5PdXLisxGmRCoI=',
+  './js/audio.js': 'sha256-8muHXFR1K6gKUUlwqKK5pfgTr0e8VN+JppbcAGbUTmA=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
 const STATIC_ASSETS = [

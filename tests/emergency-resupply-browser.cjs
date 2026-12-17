@@ -1257,6 +1257,65 @@ async function exerciseStalkerManeuvers(page,modeName) {
       assert.ok(!altitude||expectedAltitude>=85&&expectedAltitude<=altitude);
       await page.waitForFunction(()=>units.find(isStalker).stalkerAltitude>=85);
       if(modeName==='stalker-test')await page.screenshot({path:path.join(output,'stalker-'+maneuver+'-'+width+'.png')});
+      if(process.env.IRON_ORBIT_KRISTIN_ONLY==='1'){
+        await exerciseOfflineVoice(page,size);
+        await page.context().setOffline(true);
+        try{
+          const played=await page.evaluate(async()=>{
+            combatComputer.clear();
+            if(playingTheme)await selectBattleSoundtrack();
+            const root='./assets/audio/kristin/', version='?v='+gameBuild.version;
+            const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
+            const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
+            const pcm=atlas.getChannelData(0);
+            const phrases=[...Object.values(electronicInterference).flat(),'Jump jets offline.','Mobility compromised.'];
+            const original=audio.createBufferSource;
+            let check;
+            audio.createBufferSource=function(){
+              const source=original.call(this);
+              const start=source.start;
+              source.start=function(...args){
+                const clip=source.buffer?.getChannelData(0);
+                if(check&&clip?.length===check.expected.length&&clip.every((sample,i)=>sample===check.expected[i])){
+                  const current=check,analyser=audio.createAnalyser(),mute=audio.createGain();
+                  mute.gain.value=0;
+                  source.connect(analyser);analyser.connect(mute);mute.connect(audio.destination);
+                  const samples=new Float32Array(analyser.fftSize);
+                  let audible=false;
+                  const timer=setInterval(()=>{
+                    analyser.getFloatTimeDomainData(samples);
+                    audible ||= samples.some(value=>Math.abs(value)>.0001);
+                  },16);
+                  source.addEventListener('ended',()=>{
+                    clearInterval(timer);analyser.disconnect();mute.disconnect();
+                    if(audible)current.resolve();else current.reject(Error('Silent playback: '+current.phrase));
+                  },{once:true});
+                }
+                return start.apply(this,args);
+              };
+              return source;
+            };
+            try{
+              for(const phrase of phrases){
+                const [start,length]=manifest.clips[combatVoiceKey(phrase)];
+                const rate=atlas.sampleRate/manifest.sampleRate;
+                const expected=pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate));
+                await new Promise((resolve,reject)=>{
+                  const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),8500);
+                  check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
+                    reject:error=>{clearTimeout(timeout);reject(error);}};
+                  combatComputer.tactical('exact-kristin-'+phrase,phrase,4);
+                });
+              }
+              return phrases;
+            }finally{audio.createBufferSource=original;}
+          });
+          assert.equal(played.length,10);
+          console.log('Offline playback completed for: '+played.join(' '));
+        }finally{await page.context().setOffline(false);}
+        await page.close();
+        break;
+      }
       if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'&&process.env.CI==='true'){
         const preview=await page.evaluate(()=>{
           const unit=units.find(isStalker),tile=document.createElement('canvas');

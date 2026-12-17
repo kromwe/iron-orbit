@@ -1,3 +1,7 @@
+## v2.19.5.1 · BUILD 0134
+
+- Added ten Kristin electronic warfare and mobility recordings and corrected shield-strength callouts during interference.
+
 ## v2.19.5 · BUILD 0133
 
 - Added temporary single-system Spectre interference, mobility damage and longer tactical jumps for Stalker and Jackal.
