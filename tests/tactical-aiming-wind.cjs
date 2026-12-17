@@ -278,8 +278,10 @@ const high=environmentalMatrix['Volcanic / 0'];
 assert.ok(low.apex<standard.apex&&standard.apex<high.apex);
 assert.ok(low.x>standard.x&&standard.x>high.x);
 assert.ok(low.ticks>standard.ticks&&standard.ticks>high.ticks);
-console.log('ENVIRONMENT_MATRIX '+JSON.stringify(environmentalMatrix));
+globalThis.environmentalMatrix=environmentalMatrix;
 
 `);
 console.log('504 reference trajectories, swept hill/crater contacts, all wind steps and durations, safe turn wrapping and legacy defaults passed.');
 
+
+if(process.env.IRON_ORBIT_BALANCE==='1')console.log('ENVIRONMENT_MATRIX '+JSON.stringify(context.environmentalMatrix));

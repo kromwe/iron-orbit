@@ -1750,9 +1750,9 @@ async function exerciseSeededCampaign(page){
       const native={frame:requestAnimationFrame,set:setTimeout,clear:clearTimeout,random:Math.random,draw,fire,impact};
       const reports=[], arsenalUse={};
       let playerAttempts=0, enemyAttempts=0, playerHits=0, enemyHits=0, playerDamage=0, enemyDamage=0;
-      let roundEnemyAttacks=0,maxEnemyAttacks=0, prevFireRound=-1, equipmentUsed=0, supplyRequests=0;
+      let roundEnemyAttacks=0,maxEnemyAttacks=0,equipmentUsed=0, supplyRequests=0;
       let startingArmour=0, startFrame=0;
-      const economy={expeditions:0,salvageArmour:0,salvageAmmo:0,refits:0,refitArmour:0,refitAmmo:0,jams:0,failures:0,shieldHits:0};
+      const economy={expeditions:0,salvageArmour:0,salvageAmmo:0,refits:0,refitArmour:0,refitAmmo:0,jams:0,failures:0};
       const delivery=deliverScavengerRecovery,refit=deliverEmergencyResupply,jam=applyElectronicInterference,component=applyComponentDamage;
       const currentAmmo=pilot=>pilot?.ammo?.slice(1).reduce((total,count)=>total+count,0)??0;
       deliverScavengerRecovery=function(expedition){
@@ -1883,7 +1883,13 @@ async function exerciseSeededCampaign(page){
               for(let angle=min;angle<=max;angle+=skill==='learning'?6:3){
                 for(let power=20;power<=maxFiringPower(player);power+=5){
                   const hit=predictAIContact({unit:player,min,max,bodies,terrainTop},angle,power);
-                  const score=fortressOrbitalContacts(hit.x).reduce((sum,part)=>sum+part.damage,0);
+                  const score=fortressStructures().reduce((sum,part)=>{
+                    if(fortressHP(part.id)<=0||fortressPartProtected(part))return sum;
+                    const center=fortressDamageCenter(part);
+                    const distance=Math.hypot(center.x-hit.x,center.y-hit.y);
+                    const amount=hit.structure===part?railMortar[1]:railMortar[1]*Math.max(0,1-distance/splashReach(railMortar[2]));
+                    return sum+fortressAdjustedDamage(part,amount,fortressShielded())*(part.id==='shield'?1.45:1);
+                  },0);
                   if(hit.kind!=='exit'&&(!best||score>best.score))best={angle,power,score};
                 }
               }

@@ -119,7 +119,7 @@ function selectGroundVehicle(eligible,selected,random) {
   return pool[Math.floor(random()*pool.length)];
 }
 
-function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.random,fortress=false) {
+function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.random,fortress=false,supportMaximum=Infinity) {
   if(mode==='ground-test'){
     if(!groundVehicle({vehicleId:selection})||!roster[1])return false;
     configureGroundOpponent(roster[1],selection);
@@ -127,7 +127,8 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   }
   if(fortress||(mode!=='campaign'&&mode!=='arcade'))return false;
   const {minimum,maximum,types}=groundSupportTier(round);
-  const count=minimum+Math.floor(random()*(maximum-minimum+1));
+  const limit=Math.max(minimum,Math.min(maximum,supportMaximum));
+  const count=minimum+Math.floor(random()*(limit-minimum+1));
   for(const pilot of roster.slice(1))pilot.factionId??='crimson-dominion';
   const factions=[...new Set(roster.slice(1).map(unit=>unit.factionId))];
   const eligible=groundVehicleIds.slice(0,types), selected=new Set();

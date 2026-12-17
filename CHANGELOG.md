@@ -1,3 +1,7 @@
+## v2.19.7 · BUILD 0138
+
+- Rebalanced Campaign and Arcade formation pressure without changing weapon statistics or planetary physics. Added seeded Campaign and Arcade comparisons and environmental regressions.
+
 ## v2.19.6.2 · BUILD 0137
 
 - Kristin now reports the hostile unit count and each deployed hostile faction together.
