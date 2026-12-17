@@ -5,7 +5,7 @@ function isFortressBattle() {
     (mode==='campaign'&&typeof missionState!=='undefined'&&missionState?.type==='fortress');
 }
 
-function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=Math.round(w[1]*100)+'% of Earth g';updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
+function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=gravityReadout();updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
 function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if (wasHidden !== el.hidden) {
   document.querySelector('#match .arena').inert = !el.hidden;

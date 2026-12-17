@@ -460,6 +460,7 @@ function applyAircraftDamage(attacker,unit,amount,direct) {
   if(!attacker.ai)attacker.credits+=damage;
   showDamageLabel(unit,{x:unit.x,y:Math.max(90,unit.y),hit:damage,life:75,color:playerDamageColor});
   if(!unit.hp){
+    if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     const spec=combatAircraft[unit.aircraftId];
     const pilot=units.indexOf(attacker);
     const id=(aircraftSupport.wrecks.at(-1)?.id??0)+1;
@@ -513,6 +514,7 @@ function tickAircraftWrecks() {
 function finishAircraftAction(action) {
   aircraftAction=null;
   if(action.departing){
+    if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(action.unit);
     aircraftSupport.active=null;
     cooldownAircraftSupport();
   } else {

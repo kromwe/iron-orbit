@@ -227,7 +227,7 @@ function tacticalRound(){
 }
 
 function recordHostileThreat(victim,attacker,damage,previousHP){
-  if(!victim?.ai||!attacker||!combatHostile(victim,attacker)||damage<=0)return;
+  if(!victim?.ai||!victim.factionId||!attacker||!combatHostile(victim,attacker)||damage<=0)return;
   const key=tacticalUnitKey(attacker);
   if(!key)return;
   const round=tacticalRound(), gain=damage/Math.max(1,victim.max)*100;
@@ -253,7 +253,9 @@ function factionTargetScore(unit,target){
   const preferred=unit.tacticalTarget===key?13:0;
   const impairment=doctrine?.code==='OS'&&target.electronicJam&&!target.electronicJam.recovered?10:0;
   const aggression=doctrine?.code==='IM'?(1-distance)*10:0;
-  return retaliation*(doctrine?.retaliation??1)+preferred+impairment+aggression+
+  const coordinated=doctrine?.code==='HC'?Math.min(12,units.filter(ally=>
+    ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*6):0;
+  return retaliation*(doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
     Math.max(0,1-target.hp/target.max)*8-12*Math.abs(distance-(doctrine?.range??.45));
 }
 
@@ -262,6 +264,16 @@ function chooseFactionTarget(unit,targets,random=Math.random){
   const ranked=targets.map(target=>({target,score:factionTargetScore(unit,target)+random()*3}))
     .sort((a,b)=>b.score-a.score);
   return ranked[0].target;
+}
+
+function invalidateTacticalTarget(target){
+  const key=tacticalUnitKey(target);
+  if(!key)return;
+  const air=typeof aircraftSupport!=='undefined'&&aircraftSupport.active;
+  for(const actor of air?[...units,air]:units){
+    if(actor.tacticalTarget===key)delete actor.tacticalTarget;
+    if(actor.tacticalThreat)delete actor.tacticalThreat[key];
+  }
 }
 
 function validTacticalThreat(unit,count,round){

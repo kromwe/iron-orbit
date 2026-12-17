@@ -48,7 +48,7 @@ function hudCellCenter(name, canvas) {
 }
 
 function gravityReadout() {
-  return Math.round(worlds[biome][1]*100) + '% of Earth g';
+  return worlds[biome][1].toFixed(2) + ' g';
 }
 
 function updateWindIndicator() {

@@ -101,7 +101,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
       ...(ai&&!quad&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ...(faction?{factionId:faction}:{}),
-      ai, angle:ai ? 135 : 5, power:ai ? 65 : 5
+      ai, angle:ai ? 135 : 5, power:ai ? 65 : 20
     });
   }
   if(missionState)units.push({...fortressTurnSlot(),factionId:'crimson-dominion'});

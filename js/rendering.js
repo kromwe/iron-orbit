@@ -1107,7 +1107,7 @@ function battleHUD() {
   g.save();
   const conditions = battleWindConditions();
   drawTacticalHUDCell(tacticalHUD.sector, 'PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 14);
-  drawTacticalHUDCell(tacticalHUD.gravity, 'GRAVITY', gravityReadout());
+  drawTacticalHUDCell(tacticalHUD.gravity, 'LOCAL GRAVITY', gravityReadout());
   drawTacticalHUDCell(tacticalHUD.wind, 'WIND', conditions.vacuum ? conditions.text : `${conditions.arrow} ${conditions.speed} km/h`, 18, conditions.color, conditions.vacuum ? null : conditions.level, conditions.severity);
   if (windHighlight) {
     const {x, width} = tacticalHUD.wind;
