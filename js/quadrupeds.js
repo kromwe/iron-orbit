@@ -77,8 +77,9 @@ function quadPart(id,key,stage,x,y,w,h,angle=0,px=.5,py=.5,flip=1){
   const atlas=quadImages.get(id), rect=quadRig[id][key];
   const texture=quadDamageTexture(id,key,stage,atlas,rect);
   g.save();g.translate(x,y);g.rotate(angle);g.scale(flip,1);
-  if(texture)g.drawImage(texture,-w*px,-h*py,w,h);
-  else g.drawImage(atlas,...rect.slice(0,4),-w*px,-h*py,w,h);
+  const mask=key.startsWith('body')?'quadruped':key==='turret'?'upper':'limb';
+  if(texture)paintFactionLayer(g,texture,mask,-w*px,-h*py,w,h);
+  else paintFactionLayer(g,atlas,mask,...rect.slice(0,4),-w*px,-h*py,w,h);
   g.restore();
 }
 
@@ -230,19 +231,18 @@ function drawQuadFragment(collapse,part,age){
   return {...pose,y};
 }
 
-function drawQuadWreck(unit,reduced,tick){
-  const collapse=startQuadCollapse(unit,false);
-  const age=reduced?Infinity:tick-collapse.tick;
-  const placements=collapse.parts.map(part=>[part,drawQuadFragment(collapse,part,age)]);
-  for(const [part,pose] of placements){
-    const key=part.sprite[0];
-    if(key.startsWith('body')){
-      drawWreckCombustion(g,pose.x,pose.y-6,19);
-      drawComponentCombustion(g,pose.x+10*collapse.facing,pose.y-8,8,23);
-    }
-    if(key==='turret'||key==='upper')
-      drawComponentCombustion(g,pose.x,pose.y,key==='turret'?8:5,part.delay*17);
-  }
+function drawQuadWreck(unit){
+  const collapse=startQuadCollapse(unit,false),id=collapse.id,scale=quadModels[id].scale;
+  const artillery=id==='scorpion';
+  return drawMechanicalCollapse(unit,collapse.facing,artillery?1.7:1.08,()=>collapse.parts.map(part=>{
+    const [key,x,y,w,h,angle,px,py,flip]=part.sprite;
+    const rect=quadRig[id][key].slice(0,4);
+    const atlas=quadDamageTexture(id,key,3,quadImages.get(id),rect);
+    const core=key.startsWith('body');
+    return wreckLayer(atlas??quadImages.get(id),x*scale,y*scale,w*scale,h*scale,px,py,
+      part.dx*scale,core?(artillery?.69:-.58):part.angle,core?'hull':'limb',
+      {rect:atlas?[0,0,atlas.width,atlas.height]:rect,from:angle,flip,delay:part.delay,paint:core?'quadruped':key==='turret'?'upper':'limb'});
+  }));
 }
 
 function scorpionLegParts(index,bob,stride=0,lift=0){
@@ -313,7 +313,7 @@ function drawQuadMech(unit){
       if(index===0)drawComponentCombustion(g,pose.x,pose.y,6,debris.index*37);
     }
   }
-  if(unit.hp<=0){drawQuadWreck(unit,reduced,tick);return true;}
+  if(unit.hp<=0){drawQuadWreck(unit);return true;}
   const aim=mechWeaponVisualAngle(unit,facing);
   const elevation=(facing>0?aim:180-aim)*Math.PI/180;
   quadLiveFrames.set(unit,{direction,bob,aim:elevation});

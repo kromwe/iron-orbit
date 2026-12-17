@@ -186,7 +186,10 @@ function tickJackalWrecks() {
 
 function paintJackal(layer,x,y,width=jackalLayers[layer][0],height=jackalLayers[layer][1]) {
   const image=jackalImages.get(layer);
-  if(image?.complete&&image.naturalWidth)g.drawImage(image,x,y,width,height);
+  if(!image?.complete||!image.naturalWidth)return;
+  const mask=layer.startsWith('body')?'hull':layer==='wreck'?'wreck':'limb';
+  if(typeof paintFactionLayer==='function')paintFactionLayer(g,image,mask,x,y,width,height);
+  else g.drawImage(image,x,y,width,height);
 }
 
 function drawJackalArm(unit,index,angle,facing,firing,aligned) {
@@ -205,10 +208,34 @@ function drawJackalArm(unit,index,angle,facing,firing,aligned) {
   g.restore();
 }
 
+function drawJackalCollapse(unit,facing,pose){
+  const scale=jackalScale;
+  return drawMechanicalCollapse(unit,facing,1.08,()=>{
+    const part=(key,x,y,px,py,drift,angle,role,options={},stretch=1)=>{
+      const [w,h]=jackalLayers[key];
+      return wreckLayer(jackalImages.get(key),(x-395)*scale,(y-850)*scale,
+        w*scale,h*scale*stretch,px,py,drift,angle,role,options);
+    };
+    const pieces=[];
+    for(const index of [1,0]){
+      const leg=jackalLegPose(pose,index),[w,h]=jackalLayers[index?'far':'near'];
+      const px=index?.33:.70,py=.09;
+      pieces.push(part(index?'far':'nearDamage',leg.x+w*px,leg.y+h*py*leg.scale,
+        px,py,index?23:-29,index?.99:-1.34,'limb',{from:leg.rotation,delay:index*3,knee:index?.49:.54},leg.scale));
+    }
+    pieces.splice(1,0,part('bodyDamage3',428,252+pose.bend,428/790,252/465,15,.94,'hull',{delay:8}));
+    for(const [index,{x,y}] of jackalAnchors.entries())if(!unit.jackalArms?.[index]){
+      pieces.push(part('armDamage',x,y+pose.bend,160/450,85/420,index?39:-32,index?.31:-.55,
+        'limb',{from:jackalArmAngle(unit.angle,facing,index),delay:8+index*5}));
+    }
+    return pieces;
+  });
+}
+
 function drawJackal(unit) {
   if(!jackalImages.get('body')?.naturalWidth)return false;
   const visual=jackalVisual(unit), facing=aimFacing(unit,unit.angle);
-  const reduced=windMotionReduced(), groundedWreck=unit.hp<=0&&!unit.jackalCrash;
+  const reduced=windMotionReduced();
   const altitude=unit.jackalCrash?jackalFallHeight(unit.jackalCrash):unit.jackalAltitude||0;
   const pose=jackalPose(unit);
   for(const [index,arm] of Object.entries(unit.jackalArms??{})){
@@ -230,42 +257,9 @@ function drawJackal(unit) {
   }
   if(altitude>0&&unit.hp>0)drawJumpExhaust(unit,ground(unit.x)-altitude,facing,jackalScale,
     [[-65,-440],[115,-440]],jackalMotion?.unit===unit?jackalMotion:null);
-  let feet=ground(unit.x)-altitude;
-  const origin=unit.hp<=0?wreckOrigins.get(unit):null;
-  const collapse=groundedWreck?clamp((reduced?Infinity:mechVisualTick-(visual.landing??origin?.tick??-Infinity))/40,0,1):0;
-  if(groundedWreck&&collapse>.60){
-    const wreck=jackalImages.get('wreck');
-    g.save();g.globalAlpha=clamp((collapse-.60)/.40,0,1);
-    const lost=(unit.jackalArms?.[0]?1:0)|(unit.jackalArms?.[1]?2:0);
-    if(lost){
-      // The composed wreck uses the approved layers without bringing back a lost arm.
-      const paint=()=>{
-        g.save();g.scale(facing*jackalScale,jackalScale);g.rotate(.91);g.translate(-395,-720);
-        drawJackalArm(unit,1,facing>0?20:160,facing,null,false);
-        paintJackal('bodyDamage3',0,0);
-        for(const index of [1,0]){
-          const leg=jackalLegPose({stride:0,bend:70,tuck:0,limp:true},index);
-          g.save();g.translate(leg.x,leg.y);g.rotate(index?.9:-.7);
-          paintJackal(index?'far':'nearDamage',0,0);g.restore();
-        }
-        drawJackalArm(unit,0,facing>0?20:160,facing,null,false);
-        g.restore();
-      };
-      const footing=articulatedWreckGround(unit.x,'jackal/'+facing+'/'+lost,paint,unit);
-      const y=wreckSettleY(unit,footing.y,origin?.y);
-      g.save();g.translate(unit.x,y);g.rotate(footing.angle);paint();g.restore();
-      drawWreckCombustion(g,unit.x,y-18,16);
-    }else drawSettlingWreck(unit,wreck,[0,0,wreck.naturalWidth,wreck.naturalHeight],
-      910*jackalScale,415*jackalScale,.5,1,facing);
-    g.restore();
-    if(collapse===1)return true;
-  }
-  if(unit.hp<=0&&origin)feet=Math.min(feet,origin.y+gravity*.25*(mechVisualTick-origin.tick)**2);
+  if(unit.hp<=0)return drawJackalCollapse(unit,facing,pose);
+  const feet=ground(unit.x)-altitude;
   g.save();g.translate(unit.x,feet);g.scale(facing*jackalScale,jackalScale);
-  if(collapse){
-    g.rotate(.62*collapse*collapse);
-    g.globalAlpha=1-clamp((collapse-.60)/.40,0,1);
-  }
   g.translate(-395,-850);
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
   const angle=mechWeaponVisualAngle(unit,facing);

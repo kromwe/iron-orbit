@@ -115,7 +115,8 @@ function validCheckpoint(state) {
       index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
       typeof phase3Forces!=='undefined'&&!!phase3Forces.faction(unit.factionId) && ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
     (unit.factionId===undefined || (index>0 && unit.ai===true && typeof phase3Forces!=='undefined'&&!!phase3Forces.faction(unit.factionId) &&
-      ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
+      (['arcade','ground-test','campaign','fortress'].includes(state.mode) ||
+        (typeof unit.enemyUnitId==='string'&&state.mode===unit.enemyUnitId+'-test')))) &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
     validAmmoUpgrades(unit) &&

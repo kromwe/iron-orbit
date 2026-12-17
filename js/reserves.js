@@ -168,7 +168,10 @@ function tickReserveDeployment() {
   }
   if (age === unlock) {
     if (typeof playReservePodCue === 'function') playReservePodCue('doors');
-    reserveWrecks.push({t:state.dead.t,x:state.dead.x,facing:aimFacing(state.dead,state.dead.angle)});
+    const wreck={t:state.dead.t,x:state.dead.x,facing:aimFacing(state.dead,state.dead.angle)};
+    const collapse=typeof mechanicalWrecks!=='undefined'&&mechanicalWrecks.get(state.dead);
+    if(collapse)mechanicalWrecks.set(wreck,collapse);
+    reserveWrecks.push(wreck);
     units[0] = state.next;
     $('chassis').value = String(state.next.t);
     notice = 'RESERVE DEPLOYING';
@@ -186,9 +189,10 @@ function tickReserveDeployment() {
 
 function drawReserveWrecks() {
   for (const wreck of reserveWrecks) {
+    const scale=missionState?fortressMechScale:1;
+    if(typeof drawPlayerChassisWreck==='function'&&drawPlayerChassisWreck(wreck,scale))continue;
     const image = chassisAssets[wreck.t][2].image;
     if (!image.complete || !image.naturalWidth) continue;
-    const scale = missionState ? fortressMechScale : 1;
     const height = (50+chassisArt[wreck.t].intensity*8)*scale;
     const width = height*image.naturalWidth/image.naturalHeight;
     drawSettlingWreck(wreck,image,[0,0,image.naturalWidth,image.naturalHeight],width,height,.5,1,wreck.facing);

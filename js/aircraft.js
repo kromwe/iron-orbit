@@ -52,6 +52,7 @@ function validAircraftSupport(saved, world, profile, round) {
   return saved.wrecks.every(wreck => {
     const spec = Object.hasOwn(combatAircraft,wreck?.aircraftId) && combatAircraft[wreck.aircraftId];
     return spec && point(wreck.fromX,wreck.fromY) && Number.isFinite(wreck.x) && wreck.x>=0 && wreck.x<W &&
+      (wreck.factionId===undefined || Boolean(phase3Forces.faction(wreck.factionId))) &&
       [1,-1].includes(wreck.facing) && integer(wreck.ticks) && wreck.ticks<=spec.crash[0]+240 &&
       (wreck.id===undefined || (integer(wreck.id)&&wreck.id>0)) &&
       (wreck.salvagePilot===undefined || (integer(wreck.salvagePilot)&&wreck.salvagePilot<8&&integer(wreck.id)));
@@ -518,7 +519,7 @@ function applyAircraftDamage(attacker,unit,amount,direct) {
     const spec=combatAircraft[unit.aircraftId];
     const pilot=units.indexOf(attacker);
     const id=(aircraftSupport.wrecks.at(-1)?.id??0)+1;
-    aircraftSupport.wrecks.push({id,aircraftId:unit.aircraftId,fromX:unit.x,fromY:unit.y,
+    aircraftSupport.wrecks.push({id,aircraftId:unit.aircraftId,factionId:unit.factionId,fromX:unit.x,fromY:unit.y,
       x:clamp(unit.x+unit.facing*spec.crash[1],spec.width*.5,W-1-spec.width*.5),facing:unit.facing,ticks:0,
       ...(!attacker.ai&&pilot>=0&&aircraftTeamHostile(unit,attacker)?{salvagePilot:pilot}:{})});
     if(aircraftSupport.wrecks.length>aircraftCrashLimit)aircraftSupport.wrecks.shift();

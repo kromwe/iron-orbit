@@ -2142,10 +2142,11 @@ async function exerciseDestructionContact(page){
       const ctx=clip.getContext('2d',{willReadFrequently:true});
       const board=document.createElement('canvas');board.width=225*3;board.height=247*2;
       const storyboard=board.getContext('2d');
-      const recorded=[];
+      const evidence=[];
       const x=640;
       for(const layout of layouts)for(const facing of [-1,1]){
         const player=index<6;
+        const faction=player?null:phase3Forces.factions[(layouts.indexOf(layout)*2+(facing>0?1:0))%4];
         const mover=id==='stalker'||id==='jackal';
         const vacuum=facing<0;
         reducedWindMotion={matches:layout==='wall'&&vacuum};
@@ -2153,7 +2154,7 @@ async function exerciseDestructionContact(page){
         biome=vacuum?'Lunar frontier':(layout==='uphill'?'Volcanic':'Highlands');
         gravity=biomeGravity(biome);wind=vacuum?0:.012;
         resetMechVisuals();
-        shots=[];effects=[];damageLabels=[];particles=[];busy=false;over=false;
+        shots=[];effects=[];resetDamageLabels();particles=[];busy=false;over=false;
         resetAircraftSupport();resetOrbital();restoreGroundHazards();cancelAI();defeatedThisAttack.clear();
         terrain=Array.from({length:W},(_,column)=>{
           const dx=column-x;
@@ -2163,7 +2164,7 @@ async function exerciseDestructionContact(page){
         });
         terrainRevision++;
         const target={t:player?index:seats[id],x,facing,angle:facing>0?30:150,power:40,
-          hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id})};
+          hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id,factionId:faction.id})};
         const shooter={t:5,x:195,facing:1,angle:36,power:65,ai:false,hp:330,max:330,credits:0,ammo:[999,2,2,2,1]};
         units=player?[target,shooter]:[shooter,target];
         turn=units.indexOf(shooter);
@@ -2176,23 +2177,26 @@ async function exerciseDestructionContact(page){
           }
           if(target.hp<=0){target.hp=1; target.heavyLost=0; target.heavyDebris=[];}
         }
-        const capture=layout==='fatal'&&facing===1;
+        const recorded=[];
+        const variant=layout+'-'+(facing>0?'right':'left');
         const baseBefore=ground(x);
         const deathField=[];
         const render=(label)=>{
           const aim=drawAimReference;
           drawAimReference=()=>{};
           try{draw();}finally{drawAimReference=aim;}
-          if(!capture)return;
           ctx.clearRect(0,0,225,225);
           const sx=C.width/W,sy=C.height/H;
-          ctx.drawImage(C,(x-112)*sx,(baseBefore-155)*sy,225*sx,225*sy,0,0,225,225);
+          const span=mover&&layout==='wall'?273:225;
+          ctx.drawImage(C,(x-112)*sx,(baseBefore-span+70)*sy,225*sx,span*sy,0,0,225,225);
           if(label){
             const labels=['Before','Fatal impact','Mid-collapse','Terrain impact','Settled','Persistent effects'];
             const cell=labels.indexOf(label), xx=cell%3*225,yy=Math.floor(cell/3)*247;
             storyboard.fillStyle='#101922';storyboard.fillRect(xx,yy,225,247);
             storyboard.drawImage(clip,xx,yy);
-            storyboard.fillStyle='#c7f6ff';storyboard.font='12px monospace';storyboard.fillText(id+' · '+label,xx+5,yy+241);
+            storyboard.fillStyle='#c7f6ff';storyboard.font='11px monospace';
+            storyboard.fillText(id+' · '+variant+(faction?' · '+faction.appearance.code:''),xx+5,yy+236);
+            storyboard.fillText(label,xx+5,yy+246);
           }
           recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
         };
@@ -2200,40 +2204,60 @@ async function exerciseDestructionContact(page){
         const debrisKeys=['quadDebris','heavyDebris','stalkerArmDebris','jackalArms','enforcerDebris'];
         const detached=Object.fromEntries(debrisKeys.filter(key=>target[key]!==undefined)
           .map(key=>[key,JSON.stringify(target[key])]));
-        // Place a real Earthshaker projectile just before its low-angle swept impact.
-        // This isolates the terrain/contact test from variations in the aiming search.
+        // The late deformation case starts with an intact surface. Only the
+        // fatal-crater case uses a low-angle explosive impact on the ground.
         target.hp=1;
-        const shot=launch(shooter,40,75,1,1);
-        const groundX=x+(facing>0?37:-37);
-        Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,w:1,age:8});
         const revision=terrainRevision;
-        if(mover&&layout==='wall'){
-          const air=launch(shooter,40,75,1,1);
-          Object.assign(air,{x,y:mechBaseY(target)-145,vx:0,vy:18,w:1,age:8});
-          for(let tick=0;tick<20&&step(air);tick++){}
+        if(layout==='fatal'){
+          const shot=launch(shooter,40,75,1,1);
+          const groundX=x+(facing>0?37:-37);
+          Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,age:8});
+          step(shot);
+        }else{
+          const shot=launch(shooter,40,75,0,1);
+          Object.assign(shot,{x,y:mechBaseY(target)-160,vx:0,vy:12,age:8});
+          for(let tick=0;tick<20&&step(shot);tick++){}
         }
-        step(shot);
-        if(target.hp>0||terrainRevision===revision)throw Error('Fatal projectile did not kill and excavate '+id+' '+layout+' '+facing);
-        render('Fatal impact');
+        if(target.hp>0||(terrainRevision!==revision)!==(layout==='fatal'))
+          throw Error('Wrong fatal projectile or terrain result '+id+' '+layout+' '+facing);
+        if(mover&&layout==='wall'&&wreckOrigins.get(target)?.y>baseBefore-35)
+          throw Error('Jump-capable target was not killed while airborne: '+id);
+        const tactical=drawTacticalLabel;
+        let drawnDeadLabel=false;
+        drawTacticalLabel=(unit,...args)=>{drawnDeadLabel||=unit===target;return tactical(unit,...args);};
+        try{render('Fatal impact');}finally{drawTacticalLabel=tactical;}
+        if(drawnDeadLabel)throw Error('Destroyed unit retained its tactical armour panel');
+
         for(let tick=1;tick<=210;tick++){
-          tickMechVisuals();tickJackalWrecks();
+          tickMechVisuals();tickJackalWrecks();tickDamageLabels();
           effects=effects.filter(effect=>++effect.age<effect.life);
           particles=particles.filter(part=>part.life-->0);
           for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;}
           const label={22:'Mid-collapse',52:'Terrain impact',110:'Settled',165:'Persistent effects'}[tick];
-          if(label||capture&&tick%7===0)render(label);
+          if(tick===165){
+            const combustion=drawWreckCombustion;
+            let hullFires=0;
+            drawWreckCombustion=(...args)=>{hullFires++;return combustion(...args);};
+            try{render(label);}finally{drawWreckCombustion=combustion;}
+            if(!hullFires)throw Error('Settled wreck has no persistent damage effects');
+            if(damageLabels.some(label=>label.unit===target))throw Error('Damage label outlived its display window');
+          }else if(label||tick%8===0)render(label);
           if(layout==='later'&&tick===120){
             const later=launch(shooter,40,75,1,1);
             Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
+            const settledRevision=terrainRevision;
             step(later);
+            if(terrainRevision===settledRevision)throw Error('Second projectile did not excavate the settled wreck area');
           }
-          if(tick===110||tick===210){
+          if(tick===150||tick===210){
             const mask=document.createElement('canvas');mask.width=W;mask.height=H;
             const before=g, wear=drawMechWear, combustion=drawWreckCombustion, component=drawComponentCombustion;
+            const flash=drawWreckFlash,dust=drawWreckLanding;
             g=mask.getContext('2d',{willReadFrequently:true});
-            drawMechWear=drawWreckCombustion=drawComponentCombustion=()=>{};
+            drawMechWear=drawWreckCombustion=drawComponentCombustion=drawWreckFlash=drawWreckLanding=()=>{};
             try{mech(target,units.indexOf(target),true);}
-            finally{g=before;drawMechWear=wear;drawWreckCombustion=combustion;drawComponentCombustion=component;}
+            finally{g=before;drawMechWear=wear;drawWreckCombustion=combustion;drawComponentCombustion=component;
+              drawWreckFlash=flash;drawWreckLanding=dust;}
             const left=x-130,width=260,data=mask.getContext('2d').getImageData(left,0,width,H).data;
             const gaps=[];
             for(let xx=0;xx<width;xx++)for(let yy=H-1;yy>=0;yy--){
@@ -2242,26 +2266,57 @@ async function exerciseDestructionContact(page){
             }
             if(!gaps.length)throw Error('Empty wreck mask '+id);
             const gap=Math.min(...gaps);
+            const collapse=mechanicalWrecks.get(target);
+            const core=collapse?.parts.find(part=>part.role==='hull');
+            if(!core?.rest)throw Error('No articulated hull pose '+id);
+            const y=wreckSettling.get(core)?.y;
+            const support=core.footprint(core.rest.angle);
+            const clearance=support.map(([dx,dy])=>ground(core.rest.x+dx)-y-dy);
+            const bearing=wreckBearing(ground,support,core.rest.x);
+            const vertical=support.map(([,dy])=>dy);
+            const torsoHeight=Math.max(...vertical)-Math.min(...vertical);
+            const standingHeight=player?mechSpriteHeight:(id==='stalker'?stalkerHeight:
+              id==='jackal'?jackalHeight:siegeSpecs[id]?.height??heavyMechs[id]?.height??110);
+            const pivotGap=core.rest.y-y;
+            const movingAfterCrater=layout==='later'&&tick<210;
+
+            const flags=[];
+            if(!Number.isFinite(y)||(!movingAfterCrater&&
+                (Math.min(...clearance)<-0.5||pivotGap>6||bearing.contacts<2||!bearing.balanced&&bearing.coverage<.14)))
+              flags.push('unsupported, airborne or buried torso');
+            if(torsoHeight>standingHeight*.77)flags.push('standing torso silhouette');
+            const foldedLegs=collapse.parts.filter(part=>part.role==='limb'&&
+              part.rest&&(part.peakTurn>.32||reducedWindMotion.matches)&&
+              Math.abs(part.rest.x-(collapse.x+collapse.facing*part.x))>4).length;
+            if(foldedLegs<2)flags.push('collapse lacks independently rotated components');
+            const detachedCount=collapse.parts.filter(part=>part.role!=='hull'&&part.rest&&wreckSettling.get(part)).length;
+            if(detachedCount<2)flags.push('missing independent collapsed components');
             const sorted=gaps.toSorted((a,b)=>a-b);
             deathField.push({tick,closestGap:Math.round(gap*10)/10,
-              medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length});
+              medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length,
+              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount,foldedLegs,flags});
           }
         }
         if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
           throw Error('Detached component records changed '+id);
-        result.push({layout,facing,vacuum,gravity:environmentDefinitions[biome].gravity,
+        result.push({layout,facing,faction:faction?.id??null,vacuum,gravity:environmentDefinitions[biome].gravity,
           reduced:reducedWindMotion.matches,checks:deathField,crater:Math.round((ground(x)-baseBefore)*10)/10});
+        evidence.push({variant,board:board.toDataURL('image/jpeg',.83).split(',')[1],recorded});
       }
       reducedWindMotion=undefined;
-      return {result,board:board.toDataURL('image/jpeg',.86).split(',')[1],recorded};
+      return {result,evidence};
     },{id,index});
+    assert.equal(new Set(cases.result.map(scenario=>scenario.faction)).size,index<6?1:4);
     console.log('WRECK_MATRIX '+JSON.stringify({id,cases:cases.result}));
-    fs.writeFileSync(path.join(output,id+'-contact-sheet.jpg'),Buffer.from(cases.board,'base64'));
-    for(let i=0;i<cases.recorded.length;i++)
-      fs.writeFileSync(path.join(output,id+'-frame-'+String(i).padStart(3,'0')+'.jpg'),Buffer.from(cases.recorded[i],'base64'));
+    for(const {variant,board,recorded} of cases.evidence){
+      const name=id+'-'+variant;
+      fs.writeFileSync(path.join(output,name+'-contact-sheet.jpg'),Buffer.from(board,'base64'));
+      for(const [index,frame] of recorded.entries())
+        fs.writeFileSync(path.join(output,name+'-frame-'+String(index).padStart(3,'0')+'.jpg'),Buffer.from(frame,'base64'));
+    }
     if(process.env.IRON_ORBIT_WRECK_BASELINE!=='1'){
       for(const scenario of cases.result)for(const check of scenario.checks)
-        assert.ok(check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,...scenario,check}));
+        assert.ok(check.flags.length===0&&check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,layout:scenario.layout,facing:scenario.facing,check}));
     }
     }catch(error){console.error(id,error);failures.push(error);}
   }
@@ -2321,6 +2376,148 @@ async function exerciseDestructionContact(page){
 }
 
 
+async function exerciseFactionLiveries(page,size){
+  const fixtures=[
+    ['mechs',['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']],
+    ['vehicles',['scouter','rampart','barrage','thunderbolt']],
+    ['aircraft',['talon','wraith','harbinger','viper']],
+    ['fortress',['fortress-test']]
+  ];
+  for(const [group,ids] of fixtures){
+    const frames=await page.evaluate(async ({group,ids})=>{
+      const output=[];
+      const makeCanvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+      const sample=(canvas,x,y,w,h,xDest,yDest)=>{
+        const scaleX=C.width/W,scaleY=C.height/H;
+        canvas.getContext('2d').drawImage(C,x*scaleX,y*scaleY,w*scaleX,h*scaleY,xDest,yDest,w,h);
+      };
+      const caption=(canvas,text,x,y)=>{
+        const ctx=canvas.getContext('2d');
+        ctx.font='bold 12px monospace';ctx.fillStyle='#f2fafc';ctx.fillText(text,x,y);
+      };
+      const environments=['Highlands','Ruined city','Desert','Frozen'];
+      for(const [index,id] of ids.entries()){
+        $('map').value=environments[index%environments.length];
+        deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
+        cancelAI();
+        if(group==='aircraft'){
+          preloadCombatAircraft(id);
+          await Promise.all([combatAircraftImage(id+'-body').decode(),combatAircraftImage(id+'-wreck').decode()]);
+        }
+        if(group==='vehicles'){
+          const spec=groundVehicles[id];
+          const parts=[spec.base,...spec.extra,...spec.wheels.map((_,index)=>'wheel'+index)];
+          if(id!=='barrage')parts.push('wreck');
+          const images=parts.map(part=>loadGroundImage(id,part));
+          if(spec.legs)images.push(loadGroundImage('shared','leg'));
+          await Promise.all(images.map(image=>image.decode()));
+        }
+        const fortress=group==='fortress', tileW=fortress?750:178,tileH=fortress?170:150;
+        const columns=fortress?3:6;
+        const baseUnit=structuredClone(units[1]);
+        if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
+        if(fortress)draw();
+        const sheet=makeCanvas(tileW*columns,(tileH+19)*4), out=sheet.getContext('2d');
+        out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
+        for(const [row,faction] of phase3Forces.factions.entries()){
+          for(let stage=0;stage<columns;stage++){
+            const facing=stage>=3?1:-1,damage=stage%3,x=690;
+            let unit;
+            if(group==='aircraft'){
+              unit=spawnCombatAircraft(id,battleProfile,W,faction.id,facing);
+              Object.assign(unit,{x,y:186,legs:1});
+              aircraftSupport.active=damage===2?null:unit;
+              if(damage===1)unit.hp=Math.ceil(unit.max*.35);
+              aircraftSupport.wrecks=damage===2?[{aircraftId:id,factionId:faction.id,
+                fromX:x,fromY:186,x,facing,ticks:combatAircraft[id].crash[0]+20}]:[];
+            }else if(fortress){
+              units[1].factionId=faction.id;
+              for(const part of fortressStructures()){
+                const max=fortressMaxHealth(part);
+                missionState.health[part.id]=damage===0?max:damage===1?Math.ceil(max*.40):0;
+              }
+            }else{
+              unit=Object.assign(structuredClone(baseUnit),{x,angle:facing===1?20:160,facing,factionId:faction.id,ai:true});
+              if(group==='mechs'&&id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
+              if(group==='vehicles'){
+                configureGroundOpponent(unit,id);
+                unit.factionId=faction.id;
+                prepareGroundVehicles([unit],true);
+              }
+              unit.hp=unit.max;
+              units=[units[0],unit];
+              terrain.fill(393);terrainRevision++;
+              effects=[];particles=[];damageLabels=[];
+              mechVisualTick+=120;
+              draw();
+              if(damage===1 && group==='mechs'){
+                if(id==='enforcer')enforcerShieldDamage(unit,60,x+facing*33,ground(x)-52);
+                unit.hp=Math.ceil(unit.max*.35);
+                applyComponentDamage(unit,unit.max,x+23,ground(x)-36,true);
+              }
+              if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
+              if(damage===2){
+                applyMechHitPoints(unit,unit.hp);
+                draw();
+                if(group==='vehicles')for(let age=0;age<groundVehicles[id].deathTicks+1;age++)tickGroundVehicles();
+                for(let age=0;age<5;age++){mechVisualTick+=30;draw();}
+                effects=[];particles=[];
+              }
+            }
+            draw();
+            const y=fortress?H-202:group==='aircraft'&&damage!==2?102:ground(x)-124;
+            sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
+            caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
+              stage*tileW+4,row*(tileH+19)+tileH+13);
+          }
+        }
+        const preview=makeCanvas(560,Math.ceil(sheet.height*560/sheet.width));
+        preview.getContext('2d').drawImage(sheet,0,0,preview.width,preview.height);
+        output.push([id,sheet.toDataURL('image/jpeg',.84).split(',')[1],
+          preview.toDataURL('image/jpeg',.6).split(',')[1]]);
+      }
+      return output;
+    },{group,ids});
+    for(const [id,frame,preview] of frames){
+      fs.writeFileSync(path.join(output,'livery-'+id+'.jpg'),Buffer.from(frame,'base64'));
+      if(process.env.CI==='true'){
+        console.log('LIVERY_START '+id);
+        for(let i=0;i<preview.length;i+=1000)console.log(preview.slice(i,i+1000));
+        console.log('LIVERY_END');
+      }
+    }
+  }
+  const perf=await page.evaluate(()=>{
+    $('map').value='Highlands';
+    deploy(false,'scorpion-test');cancelAI();
+    const unit=units[1], player=units[0], faction=unit.factionId;
+    terrain.fill(390);terrainRevision++;
+    const render=(id,participant=unit)=>{
+      participant.factionId=id;
+      mech(participant,1,true);
+    };
+    const measure=id=>{
+      const start=performance.now();
+      for(let i=0;i<400;i++)render(id);
+      return (performance.now()-start)/400;
+    };
+    render(faction);
+    const before=liveryCacheStats();
+    render(faction,player);
+    delete player.factionId;
+    if(liveryCacheStats().builds!==before.builds)throw Error('Player artwork received a faction overlay');
+    const rawMs=measure(null),paintedMs=measure(faction),cache=liveryCacheStats();
+    if(cache.bytes>cache.limit||cache.builds<=0||cache.builds!==before.builds)throw Error('Livery cache failed reuse or memory bounds');
+    units[1].factionId='helix-coalition';
+    units[1].x=720;
+    units.push({...unit,x:470,factionId:'crimson-dominion',angle:155});
+    draw();
+    return {rawMs,paintedMs,cache};
+  });
+  await page.screenshot({path:path.join(output,'livery-rivals-'+size.width+'.png')});
+  console.log('LIVERY_BENCHMARK '+JSON.stringify({size,...perf}));
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -2343,6 +2540,10 @@ async function exerciseDestructionContact(page){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){
+        await exerciseFactionLiveries(page,size);
+        await page.close();break;
+      }
       if(process.env.IRON_ORBIT_WRECK_CONTACT==='1'){
         await exerciseDestructionContact(page);
         await page.close();break;
@@ -2818,7 +3019,15 @@ async function exerciseDestructionContact(page){
             assert.ok(await inspect(),id+' draws damaged at '+angle);
             await capture('damage-'+angle);
           }
-          assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
+          const restored=await page.evaluate(()=>{
+            if(!saveCheckpoint())return {error:'Save command was blocked'};
+            const checkpoint=readCheckpoint();
+            if(!checkpoint.state)return {error:checkpoint.error};
+            const factionId=checkpoint.state.units[1].factionId;
+            return {ok:applyCheckpoint(checkpoint),factionId};
+          });
+          assert.deepEqual(restored,{ok:true,factionId:'crimson-dominion'},id+' keeps its faction across checkpoint reload');
+
           assert.ok(await inspect(),id+' draws after restore');
           const debris=await page.evaluate(()=>JSON.stringify(units[1].quadDebris));
           const sparksRendered=await page.evaluate(id=>{
@@ -3108,6 +3317,7 @@ async function exerciseDestructionContact(page){
       await page.close();
     }
     assert.deepEqual(errors,[],'isolated Chromium reported page or resource errors');
-    if(process.env.IRON_ORBIT_SIEGE_ONLY!=='1' && process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
+    if(process.env.IRON_ORBIT_LIVERY_ONLY==='1')console.log('Faction contact sheets and renderer benchmark passed at 1280×800.');
+    else if(process.env.IRON_ORBIT_SIEGE_ONLY!=='1' && process.env.IRON_ORBIT_ENFORCER_ONLY!=='1' && process.env.IRON_ORBIT_COMBINED_ARMS_ONLY!=='1' && process.env.IRON_ORBIT_RESERVES_ONLY!=='1')console.log('ER-81 stages and console validated at five viewports; captured console and craft stages, title impacts and an adaptive fortress dome.');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

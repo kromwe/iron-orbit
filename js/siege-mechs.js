@@ -10,7 +10,7 @@ const muzzleV=[-656,13];
 // account for the large forward-pointing toe armor.
 function stanceOffsets(face){const left=[-42,74];return face<0?left:[-left[1],-left[0]];}
 const previewScale=.36;
-function part(name,x,y,a=0,shade=1,stage=state.damage,flip=1){let p=MANIFEST.parts[name],i=imgs[name+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(a);g.scale(flip,1);if(shade!==1)g.filter='brightness('+shade+')';g.drawImage(i,...p.origin,...p.size);g.restore();}
+function part(name,x,y,a=0,shade=1,stage=state.damage,flip=1){let p=MANIFEST.parts[name],i=imgs[name+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(a);g.scale(flip,1);if(shade!==1)g.filter='brightness('+shade+')';paintFactionLayer(g,i,name==='core'?'hull':name==='head'?'upper':'limb',...p.origin,...p.size);g.restore();}
 function joint(x,y,r,shade=1){g.save();g.translate(x,y);let gr=g.createRadialGradient(-r*.2,-r*.2,1,0,0,r);gr.addColorStop(0,'#8a8175');gr.addColorStop(.54,'#42403c');gr.addColorStop(.86,'#14181a');gr.addColorStop(1,'#6e6358');g.fillStyle=gr;g.strokeStyle='#141718';g.lineWidth=3;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();g.restore();}
 function solve(h,a,v1,v2,side){let L1=dist(v1),L2=dist(v2),v=sub(a,h),len=dist(v)||.001,d=clamp(len,Math.abs(L1-L2)+.01,L1+L2-.01),ux=v[0]/len,uy=v[1]/len,along=(L1*L1-L2*L2+d*d)/(2*d),height=Math.sqrt(Math.max(0,L1*L1-along*along));let target=[h[0]+ux*d,h[1]+uy*d],k=[h[0]+ux*along-uy*height*side,h[1]+uy*along+ux*height*side];return {h,k,a:target,r1:angle(sub(k,h))-angle(v1),r2:angle(sub(target,k))-angle(v2)};}
 // Each screen-side leg keeps its anatomical identity. Both complete limb
@@ -120,7 +120,7 @@ function createLeviathanRig(MANIFEST,imgs,scale){
 const wp=['siege','missile','auto'], muzzle={siege:[697,58],missile:[333,115],auto:[697,163]},restAngle={siege:-.40,missile:-.05,auto:-.15};
 const ports=[[283,97],[302,101],[323,105],[283,118],[302,122],[323,126]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t), lerp=(a,b,t)=>a+(b-a)*t;
-function part(name,x,y,angle=0,shade=1,stage=state.damage){const p=MANIFEST.parts[name],i=imgs[(name==='core'&&state.face<0?'core-left':name)+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(angle);if(shade!==1)g.filter='brightness('+shade+')';g.drawImage(i,p.origin[0]-p.pivot[0],p.origin[1]-p.pivot[1]);g.restore();}
+function part(name,x,y,angle=0,shade=1,stage=state.damage){const p=MANIFEST.parts[name],i=imgs[(name==='core'&&state.face<0?'core-left':name)+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(angle);if(shade!==1)g.filter='brightness('+shade+')';paintFactionLayer(g,i,name==='core'?'hull':name==='shield'?'plate':'limb',p.origin[0]-p.pivot[0],p.origin[1]-p.pivot[1]);g.restore();}
 function joint(x,y,r){g.save();g.translate(x,y);let grad=g.createRadialGradient(-r*.25,-r*.3,1,0,0,r);grad.addColorStop(0,'#827c72');grad.addColorStop(.52,'#3e3c38');grad.addColorStop(.82,'#181d21');grad.addColorStop(1,'#686259');g.fillStyle=grad;g.strokeStyle='#16191c';g.lineWidth=2;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();g.stroke();g.strokeStyle='#9a8262';g.lineWidth=1.5;g.beginPath();g.arc(0,0,r*.67,0,Math.PI*2);g.stroke();g.restore();}
 function bone(h,k,a,baseH,baseK,baseA){return [Math.atan2(k[1]-h[1],k[0]-h[0])-Math.atan2(baseK[1]-baseH[1],baseK[0]-baseH[0]),Math.atan2(a[1]-k[1],a[0]-k[0])-Math.atan2(baseA[1]-baseK[1],baseA[0]-baseK[0])]}
 function solve(h,a,k0,baseH,baseA){let L1=Math.hypot(k0[0]-baseH[0],k0[1]-baseH[1]),L2=Math.hypot(baseA[0]-k0[0],baseA[1]-k0[1]);let dx=a[0]-h[0],dy=a[1]-h[1],d=clamp(Math.hypot(dx,dy),Math.abs(L1-L2)+.01,L1+L2-.01),ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy),along=(L1*L1-L2*L2+d*d)/(2*d),side=Math.sqrt(Math.max(0,L1*L1-along*along));let sign=Math.sign((baseA[0]-baseH[0])*(k0[1]-baseH[1])-(baseA[1]-baseH[1])*(k0[0]-baseH[0]));return [h[0]+ux*along-uy*side*sign,h[1]+uy*along+ux*side*sign];}
@@ -234,7 +234,7 @@ g.restore();}
       const p=MANIFEST.parts[name], image=imgs[(name==='core'&&flip<0?'core-left':name)+'-3'];
       ctx.transform(flip*Math.cos(angle),flip*Math.sin(angle),-Math.sin(angle),Math.cos(angle),0,0);
       ctx.filter=name==='core'?'brightness(.82)':'brightness(.68)';
-      ctx.drawImage(image,p.origin[0]-p.pivot[0],p.origin[1]-p.pivot[1]);
+      paintFactionLayer(ctx,image,name==='core'?'wreck':name==='shield'?'plate':'limb',p.origin[0]-p.pivot[0],p.origin[1]-p.pivot[1]);
     }
   };
 }
@@ -430,8 +430,13 @@ function drawSiegeMech(unit){
       siegeWrecks.set(unit,{parts,tick:mechVisualTick});
     }
     const wreck=siegeWrecks.get(unit);
-    drawSiegeDebris(rig,spec,wreck.parts,reduced||!siegeFrames.has(unit)?Infinity:mechVisualTick-wreck.tick);
-    return true;
+    const base=ground(unit.x);
+    return drawMechanicalCollapse(unit,1,unit.enemyUnitId==='leviathan'?2.25:1.85,()=>wreck.parts.map((piece,index)=>{
+      const [image,w,h,left,top]=rig.debrisImage(piece.name,piece.flip);
+      return wreckLayer(image,piece.x-unit.x,piece.y-base,w*spec.scale,h*spec.scale,-left/w,-top/h,
+        piece.dx,piece.angle,piece.group==='core'?'hull':piece.group==='shield'?'plate':'limb',
+        {from:piece.from,flip:piece.flip,delay:piece.group==='core'?12:index%5*2,paint:piece.group==='core'?'wreck':undefined});
+    }));
   }
   siegeFrames.set(unit,frame);
   rig.draw(g,groundY,ground,frame);

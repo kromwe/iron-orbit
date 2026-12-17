@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.7 / BUILD 0138**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8 / BUILD 0140**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -12,7 +12,8 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 | 3 | v2.19.6.1 | Chrome soundtrack recovery | Merged |
 | 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
 | 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
-| 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Proposed target; planned before the galactic campaign |
+| 3 | v2.19.7.1 | Cinematic destruction and terrain contact; fortress aircraft withdrawal | Merged (PR #148) |
+| 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Implemented (PR #149) |
 | 3 | v2.19.9 | Vanguard-only rechargeable tactical hover | Planned; before v2.20.0 |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
@@ -34,7 +35,7 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 - v2.19.6.2 (PR #144) has merged: combined hostile count/faction briefing, cyan empty/red hostile-only/yellow friendly-risk orbital reticle, grounded Scorpion wreck and cinematic component damage effects. Keep original mech map symbols.
 - v2.19.7: balance existing units, weapons, shields, aircraft and rival encounters using repeatable seeds; exercise complete Campaign and Arcade battles, terrain, hazards, orbital coverage, reserves, checkpoints, audio/visual feedback and controller navigation. Address stalls rather than hiding them with a turn-skipping timeout. Run the configured full regression suite and browser validation; record outstanding physical-device checks.
 
-## Phase 3 — Scalable faction identity and liveries (proposed v2.19.8)
+## Phase 3 — Scalable faction identity and liveries (v2.19.8)
 
 The [approved Phase 3 concept archive](design/phase-3/README.md) explicitly anticipates hundreds of factions with shared chassis, interchangeable liveries, optional exclusive units and sparse relationships. Reuse the existing [force registry](../js/force-registry.js), including stable faction IDs, three-color palettes, roster preferences, insignia metadata, doctrine and territory placeholders. The four founding factions are Crimson Dominion, Obsidian Syndicate, Iron Marauders and Helix Coalition.
 

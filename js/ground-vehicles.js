@@ -305,8 +305,10 @@ function drawGroundVehicle(ctx,unit) {
   const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
   const facing=aimFacing(unit,unit.angle), scale=data.scale;
   const image=(part)=>loadGroundImage(id,part);
-  const draw=(img,left,top,width,height)=>{
-    if(img.complete&&img.naturalWidth)ctx.drawImage(img,left,top,width??img.naturalWidth,height??img.naturalHeight);
+  const draw=(img,left,top,width,height,mask)=>{
+    if(!img.complete||!img.naturalWidth)return;
+    if(typeof paintFactionLayer==='function')paintFactionLayer(ctx,img,mask,left,top,width??img.naturalWidth,height??img.naturalHeight);
+    else ctx.drawImage(img,left,top,width??img.naturalWidth,height??img.naturalHeight);
   };
   ctx.save();
   ctx.translate(x,y);
@@ -317,12 +319,12 @@ function drawGroundVehicle(ctx,unit) {
     if(wreck.naturalWidth){
       const height=data.wreckWidth*wreck.naturalHeight/wreck.naturalWidth;
       const sink=id==='barrage'?height*(1-268/313):0;
-      draw(wreck,-data.wreckWidth/2,-height+sink,data.wreckWidth,height);
+      draw(wreck,-data.wreckWidth/2,-height+sink,data.wreckWidth,height,'wreck');
     }
     if(id==='barrage')for(let i=0;i<2;i++){
       const pose=vehicleBarrelPose(unit,unit.angle,facing,i);
       ctx.save();ctx.translate(pose.x+(i?42:-42),pose.y+30);ctx.rotate(i?.74:.32);
-      draw(image('wreck-pod'+i),...data.barrel);ctx.restore();
+      draw(image('wreck-pod'+i),...data.barrel,'limb');ctx.restore();
     }
   }else{
     if(death){const age=death.age/60;ctx.rotate(Math.sin(age*36)*.025*Math.exp(-age));}
@@ -334,7 +336,7 @@ function drawGroundVehicle(ctx,unit) {
     }
     ctx.save();
     ctx.translate(left,top);ctx.scale(size,size);
-    draw(base,0,0,width,height);
+    draw(base,0,0,width,height,'vehicle');
     const factor=data.wheelScale||1;
     data.wheels.forEach(([wx,wy,r],i)=>{
       ctx.save();ctx.translate(wx*factor,wy*factor);
@@ -353,7 +355,7 @@ function drawGroundVehicle(ctx,unit) {
     const recoil=firingVisual?.unit===unit&&!reduced?17*Math.exp(-firingVisual.age*.2):0;
     for(let pod=0;pod<(id==='barrage'?2:1);pod++){
       const pose=vehicleBarrelPose(unit,angle,facing,pod);
-      if(id==='barrage')draw(image('mount'),pose.x-42,pose.y-17,100,34);
+      if(id==='barrage')draw(image('mount'),pose.x-42,pose.y-17,100,34,'limb');
       ctx.save();ctx.translate(pose.x,pose.y);
       const detach=id==='barrage'&&death?clamp((death.age-(pod?49:19))/39,0,1):0;
       if(detach)ctx.translate((pod?42:-42)*detach,-48*Math.sin(Math.PI*detach)+30*detach);
@@ -361,12 +363,12 @@ function drawGroundVehicle(ctx,unit) {
       ctx.rotate(pose.rotation*(1-detach)+detach*(pod?.32:-.10)+slump);
       const [bx,by,bw,bh]=data.barrel;
       const travel=id==='barrage'&&firingVisual?.member%2!==pod?0:recoil;
-      draw(image(id==='barrage'?'pod':'barrel'),bx-travel,by,bw,bh);
+      draw(image(id==='barrage'?'pod':'barrel'),bx-travel,by,bw,bh,id==='barrage'?'plate':undefined);
       ctx.restore();
 
       if(id==='thunderbolt')draw(image('mount'),pose.x-147.4,pose.y-67,435.5,152.75);
     }
-    if(data.turret)draw(image('turret'),...data.turret);
+    if(data.turret)draw(image('turret'),...data.turret,'plate');
     if(id==='rampart')draw(image('mantlet'),data.pivot[0]-12.35,data.pivot[1]-18.2,31.2,36.4);
     if(id==='scouter'&&!death){
       ctx.save();ctx.translate(-49.4,-173.28);ctx.scale(reduced?1:.65+.35*Math.cos(hazardVisualTick*.047),1);
