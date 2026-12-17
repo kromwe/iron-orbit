@@ -18,7 +18,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Check whether the recordings are bundled
+        id: atlas
+        run: node -e "const m=require('./assets/audio/kristin/manifest.json');console.log('needed='+!m.clips['mobility compromised'])" >> "$GITHUB_OUTPUT"
       - name: Generate the ten approved Kristin recordings
+        if: steps.atlas.outputs.needed == 'true'
         run: |
           sudo apt-get update -qy
           sudo apt-get install -qy ffmpeg
@@ -29,6 +33,7 @@ jobs:
           node tools/dev.cjs hashes --write
           node tools/dev.cjs integrity
       - name: Commit the generated atlas and release digests
+        if: steps.atlas.outputs.needed == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -39,6 +44,7 @@ jobs:
           fi
       - name: Audio and electronic warfare regressions
         run: |
+          node tools/dev.cjs integrity
           node tests/combat-computer.cjs
           node tests/tactical-equipment.cjs
           node tests/command-interface.cjs

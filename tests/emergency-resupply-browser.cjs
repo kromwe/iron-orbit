@@ -1258,10 +1258,24 @@ async function exerciseStalkerManeuvers(page,modeName) {
       await page.waitForFunction(()=>units.find(isStalker).stalkerAltitude>=85);
       if(modeName==='stalker-test')await page.screenshot({path:path.join(output,'stalker-'+maneuver+'-'+width+'.png')});
       if(process.env.IRON_ORBIT_KRISTIN_ONLY==='1'){
-        await exerciseOfflineVoice(page,size);
-        await page.context().setOffline(true);
+        await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
+        const controlled=await page.context().newPage();
+        controlled.on('pageerror',error=>errors.push(error.message));
+        const url=new URL(page.url());
+        for(let attempt=0;attempt<3;attempt++){
+          url.searchParams.set('kristin',String(attempt));
+          await controlled.goto(url.href,{waitUntil:'load'});
+          if(await controlled.evaluate(()=>Boolean(navigator.serviceWorker.controller)))break;
+        }
+        assert.ok(await controlled.evaluate(()=>Boolean(navigator.serviceWorker.controller)),
+          'A fresh document must be controlled before disconnecting the network');
+        await controlled.bringToFront();
+        await controlled.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
+        await controlled.locator('#titleStart').click();
+        await controlled.waitForFunction(()=>audio?.state==='running');
+        await controlled.context().setOffline(true);
         try{
-          const played=await page.evaluate(async()=>{
+          const played=await controlled.evaluate(async()=>{
             combatComputer.clear();
             if(playingTheme)await selectBattleSoundtrack();
             const root='./assets/audio/kristin/', version='?v='+gameBuild.version;
@@ -1312,7 +1326,8 @@ async function exerciseStalkerManeuvers(page,modeName) {
           });
           assert.equal(played.length,10);
           console.log('Offline playback completed for: '+played.join(' '));
-        }finally{await page.context().setOffline(false);}
+        }finally{await controlled.context().setOffline(false);}
+        await controlled.close();
         await page.close();
         break;
       }
