@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.6.2 / BUILD 0137**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.7 / BUILD 0138**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -11,7 +11,7 @@ Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: 
 | 3 | v2.19.6 | Founding factions, rival formations, threat-based AI and freeze correction | Merged |
 | 3 | v2.19.6.1 | Chrome soundtrack recovery | Merged |
 | 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
-| 3 | v2.19.7 | Combat balancing and regression testing | Planned |
+| 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
 | 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Proposed target; planned before the galactic campaign |
 | 3 | v2.19.9 | Vanguard-only rechargeable tactical hover | Planned; before v2.20.0 |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
@@ -87,3 +87,8 @@ The original printed roadmap identified these foundations. See the changelog for
 | 3 | v2.16.3 / historical | Aircraft support in atmospheric combat, DEV Aircraft Test, and refined ground vehicle scale. |
 
 The original dedicated anti-aircraft milestone is canceled, not deferred. The historical numbering in this section does not override the current roadmap.
+
+
+### v2.19.7 review
+
+- See the [combat balance and validation report](combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.

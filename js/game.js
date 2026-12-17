@@ -30,11 +30,30 @@ $('map').replaceChildren(...Object.keys(environmentDefinitions).map(name => new 
 let combatRound=1;
 let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[],particles=[],effects=[],damageLabels=[],busy=false,over=false,round=1,mode='campaign',biome='Highlands',token=0,notice='';
 
-function randomEnemyChassis(operation,level=1,faction) {
+function randomEnemyChassis(operation,level=1,faction,budget=Infinity) {
   const pool = operation === 'campaign' || operation === 'arcade' ? [4,3,2,...(level>=4?[5]:[]),...(level>=6?[1]:[]),...(level>=3?[6]:[]),...(level>=5?[7]:[]),...(level>=7?[8]:[])] : [0,1,2,3,4,5];
-  const preferred=faction&&pool.filter(seat=>combatFactionDoctrine[faction].seats.includes(seat));
-  const eligible=preferred?.length&&Math.random()<.67?preferred:pool;
+  const affordable=pool.filter(seat=>formationMechCost[seat]<=budget);
+  const options=affordable.length?affordable:pool;
+  const preferred=faction&&options.filter(seat=>combatFactionDoctrine[faction].seats.includes(seat));
+  const eligible=preferred?.length&&Math.random()<.67?preferred:options;
   return eligible[Math.floor(rnd(0,eligible.length))];
+}
+
+// A light scout costs one point. Extra points represent stronger armour,
+// multiple mounts, electronic warfare or higher sustained attack pressure.
+const formationMechCost=[1,1.6,1.35,1.1,1,1.7,1.25,1.5,1.9,2.2];
+
+function encounterMechCount(operation,level,strike=false){
+  const early=level<=2?1:level<=5?2:level<=9?3:4;
+  if(operation==='arcade')return early;
+  return Math.min(4,early+(strike&&level>=3?1:0));
+}
+
+function encounterFormationBudget(operation,level,mechs){
+  if(level<=2)return 2;
+  if(level<=5)return mechs+1.15;
+  if(level<=9)return mechs+1.95;
+  return operation==='arcade'?mechs+2.55:Infinity;
 }
 
 function start(advance = false, selectedMode = $('mode').value) {
@@ -73,12 +92,21 @@ function start(advance = false, selectedMode = $('mode').value) {
   let count = +$('count').value;
   if (forceTest) count=2;
   else if (missionState) count = 1;
-  else if (mode === 'campaign' || isArcade) count = Math.min(5, 2 + Math.floor(round / 2) + (campaign?.choices[round - 1] === 'strike' ? 1 : 0));
+  else if (mode === 'campaign' || isArcade) count = 1+encounterMechCount(mode,round,campaign?.choices[round-1]==='strike');
+  const budgeted=mode==='campaign'||isArcade;
+  const boss=mode==='campaign'&&round===campaign?.length||isArcade&&round>=9&&round%5===4;
+  let formationBudget=budgeted?encounterFormationBudget(mode,round,count-1):Infinity;
+  if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
+  let formationCost=0;
   const factions=(mode==='campaign'||isArcade)&&typeof encounterFactions==='function'?encounterFactions(round,count-1):[];
   for (let i = 0; i < count; i++) {
     const faction=i>0?factions[(i-1)%factions.length]:undefined;
-    const leviathanBoss=i===1&&(mode==='campaign'&&round===campaign?.length||isArcade&&round>=9&&round%5===4);
-    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:randomEnemyChassis(mode,round,faction);
+    const leviathanBoss=i===1&&boss;
+    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
+    if(i>0&&budgeted){
+      formationBudget-=formationMechCost[chassis];
+      formationCost+=formationMechCost[chassis];
+    }
     const quad=chassis===6?'spectre':chassis===7?'scorpion':null;
     const siege=chassis===8?'executor':chassis===9?'leviathan':null;
     const t=siege?siegeSpecs[siege].seat:quad?quadModels[quad].seat:chassis;
@@ -106,7 +134,9 @@ function start(advance = false, selectedMode = $('mode').value) {
   }
   if(missionState)units.push({...fortressTurnSlot(),factionId:'crimson-dominion'});
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
-  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState));
+  const supportMaximum=!budgeted?Infinity:round<=2?1:
+    round<=5||formationCost>=4.5?2:3;
+  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),supportMaximum);
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
   if(!randomDeployment&&!missionState){
     for(const unit of units){
