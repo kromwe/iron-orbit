@@ -35,7 +35,7 @@ function randomEnemyChassis(operation,level=1,faction,budget=Infinity) {
   const affordable=pool.filter(seat=>formationMechCost[seat]<=budget);
   const options=affordable.length?affordable:pool;
   const doctrine=faction?phase3Forces.faction(faction)?.doctrine:null;
-  const preferred=doctrine&&options.filter(seat=>doctrine.seats.includes(seat));
+  const preferred=doctrine?.seats&&options.filter(seat=>doctrine.seats.includes(seat));
   const eligible=preferred?.length&&Math.random()<.67?preferred:options;
   return eligible[Math.floor(rnd(0,eligible.length))];
 }

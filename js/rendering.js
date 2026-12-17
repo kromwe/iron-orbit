@@ -289,7 +289,9 @@ function drawMechArt(unit, index, battle, shieldPoints) {
       const base=Math.min(supported,origin.y+gravity*.23*age*age);
       g.save();g.translate(unit.x,base);g.scale(facing,1);g.rotate(pitch);
       g.globalAlpha=1-clamp((progress-.55)/.45,0,1);
-      g.drawImage(damaged,-bodyWidth*art.bodyAnchor[0],-bodyHeight*art.bodyAnchor[1],bodyWidth,bodyHeight);
+      const bodyFrame=[-bodyWidth*art.bodyAnchor[0],-bodyHeight*art.bodyAnchor[1],bodyWidth,bodyHeight];
+      if(unit.ai&&unit.factionId&&typeof paintFactionLayer==='function')paintFactionLayer(g,damaged,'hull',...bodyFrame);
+      else g.drawImage(damaged,...bodyFrame);
       g.restore();
     }
     if(progress>.55){
@@ -330,7 +332,9 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   g.scale(facing, 1);
   if (idle) g.rotate(idle * .006);
   const image = level === 5 ? wreck.image : battleSprite(unit.t, level, body.image);
-  g.drawImage(image, left, top, width, height);
+  if(battle&&unit.ai&&unit.factionId&&typeof paintFactionLayer==='function')
+    paintFactionLayer(g,image,level===5?'wreck':'hull',left,top,width,height);
+  else g.drawImage(image,left,top,width,height);
   g.restore();
 
   if (level !== 5) {

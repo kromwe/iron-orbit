@@ -38,6 +38,11 @@ jobs:
         run: |
           IRON_ORBIT_FACTIONS_ONLY=1 node tests/emergency-resupply-browser.cjs
           IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Fatal impacts, grounded wreckage and fortress victory
+        if: always()
+        env:
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/wreck-evidence
+        run: IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
       - name: Contact sheet review previews
         if: always()
         run: |

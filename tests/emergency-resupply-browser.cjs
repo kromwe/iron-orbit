@@ -2354,7 +2354,7 @@ async function exerciseFactionLiveries(page,size){
           const parts=[spec.base,'barrel',...(spec.turret?['turret']:[])].filter(part=>id!=='barrage'||part!=='barrel');
           await Promise.all(parts.map(part=>loadGroundImage(id,part).decode()));
         }
-        const fortress=group==='fortress', tileW=fortress?365:178,tileH=fortress?170:150;
+        const fortress=group==='fortress', tileW=fortress?750:178,tileH=fortress?170:150;
         const sheet=makeCanvas(tileW*6,(tileH+19)*4), out=sheet.getContext('2d');
         out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
         for(const [row,faction] of phase3Forces.factions.entries()){
@@ -2397,7 +2397,7 @@ async function exerciseFactionLiveries(page,size){
             }
             draw();
             const y=fortress?H-202:group==='aircraft'&&damage!==2?102:ground(x)-124;
-            sample(sheet,fortress?W-tileW-49:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
+            sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
             caption(sheet,faction.appearance.code+' '+(facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
               stage*tileW+4,row*(tileH+19)+tileH+13);
           }
