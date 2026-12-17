@@ -844,7 +844,7 @@ function wreckBearing(terrainAt, footprint, x) {
   return {y,balanced,coverage,contacts:contacts.size};
 }
 
-function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0,lowHull=false,range=[-Infinity,Infinity]){
+function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0,lowHull=false,range=[-Infinity,Infinity],maxHeight=Infinity){
   const pose=delta=>{
     const angle=preferred+delta,points=footprint(angle);
     const ys=points.map(([,y])=>y);
@@ -868,17 +868,16 @@ function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0,lowHull=fal
     const fit=scorePose(candidate,target);
     if(!best||fit.score>best.score)best=fit;
   }
-  if(!lowHull||best.balanced||best.coverage>=.16)return best;
+  if(!lowHull||best.height<=maxHeight&&(best.balanced||best.coverage>=.16))return best;
   // A thin edge contact on a crater wall needs a finer search before
   // the hull can come to rest. Detached limbs keep their own positions.
   const refined=Array.from({length:41},(_,index)=>pose((index-20)*.078));
-  const lowerBearing=range.filter(Number.isFinite).reduce((deeper,point)=>
-    terrainAt(point)>terrainAt(deeper)?point:deeper,best.x);
+  const edges=range.filter(Number.isFinite);
   let stable;
-  for(const target of new Set([...positions,best.x-4,best.x+4,lowerBearing].map(point=>clamp(point,...range)))){
+  for(const target of new Set([...positions,best.x-4,best.x+4,...edges].map(point=>clamp(point,...range)))){
     for(const candidate of refined){
       const fit=scorePose(candidate,target);
-      if(fit.contacts>=2&&(fit.balanced||fit.coverage>=.16)&&fit.height<=best.height+13&&
+      if(fit.contacts>=2&&(fit.balanced||fit.coverage>=.16)&&fit.height<=Math.min(maxHeight,best.height+13)&&
           (!stable||fit.score>stable.score))stable=fit;
     }
   }
@@ -914,7 +913,7 @@ function wreckLayer(image,x,y,w,h,px,py,drift,angle,role='limb',options={}){
   if(!image?.naturalWidth&&!image?.width)return null;
   const rect=options.rect??[0,0,image.naturalWidth||image.width,image.naturalHeight||image.height];
   return {image,rect,x,y,w,h,px,py,drift,angle,role,from:options.from??0,
-    flip:options.flip??1,delay:options.delay??0,paint:options.paint??role,knee:options.knee,footprint:null};
+    flip:options.flip??1,delay:options.delay??0,paint:options.paint??role,knee:options.knee,maxHeight:options.maxHeight,footprint:null};
 }
 
 function wreckSection(part,left,top,width,height,drift,angle,delay,pivot){
@@ -995,6 +994,15 @@ function darkenedWreckLayer(part){
   }
 }
 
+function wreckTerrainPatch(part,x){
+  if(typeof terrain==='undefined')return null;
+  const width=part.w*Math.max(Math.abs(part.px),Math.abs(1-part.px));
+  const height=part.h*Math.max(Math.abs(part.py),Math.abs(1-part.py));
+  const reach=Math.ceil(Math.hypot(width,height))+56;
+  const left=Math.max(0,Math.floor(x)-reach),right=Math.min(W,Math.ceil(x)+reach+1);
+  return {left,samples:terrain.slice(left,right)};
+}
+
 function drawMechanicalCollapse(unit,facing,mass,build){
   let wreck=mechanicalWrecks.get(unit);
   const now=mechVisualTick,reduced=windMotionReduced();
@@ -1019,15 +1027,22 @@ function drawMechanicalCollapse(unit,facing,mass,build){
       part.w,part.h,part.px,part.py,face,part.flip);
     if(part.rest?.revision!==terrainRevision){
       const x=part.rest?.x??clamp(wreck.x+face*(part.x+part.drift),6,W-7);
-      const slope=Math.atan2(ground(x+12)-ground(x-12),24);
-      const preferred=part.angle+face*clamp(slope,-.5,.5);
-      const hull=part.role==='hull';
-      const travel=hull?Math.min(40,part.w*.49):part.rest?0:Math.min(13,part.w*.14);
-      const limits=hull?[Math.max(6,wreck.x-52),Math.min(W-7,wreck.x+52)]:[6,W-7];
-      const bearing=chooseWreckBearing(ground,x,preferred,part.footprint,travel,hull,limits);
-      part.rest={...bearing,revision:terrainRevision};
-      if(part.landed){
-        part.rollFrom=part.renderAngle;part.slideFrom=part.renderX;part.rollStart=now;
+      const patch=wreckTerrainPatch(part,x);
+      const prior=part.rest?.patch;
+      const unchanged=patch&&prior?.left===patch.left&&prior.samples.length===patch.samples.length&&
+        patch.samples.every((height,index)=>height===prior.samples[index]);
+      if(unchanged)part.rest.revision=terrainRevision;
+      else{
+        const slope=Math.atan2(ground(x+12)-ground(x-12),24);
+        const preferred=part.angle+face*clamp(slope,-.5,.5);
+        const hull=part.role==='hull';
+        const travel=hull?Math.min(40,part.w*.49):part.rest?0:Math.min(13,part.w*.14);
+        const limits=hull?[Math.max(6,wreck.x-52),Math.min(W-7,wreck.x+52)]:[6,W-7];
+        const bearing=chooseWreckBearing(ground,x,preferred,part.footprint,travel,hull,limits,part.maxHeight);
+        part.rest={...bearing,revision:terrainRevision,patch:wreckTerrainPatch(part,bearing.x)};
+        if(part.landed){
+          part.rollFrom=part.renderAngle;part.slideFrom=part.renderX;part.rollStart=now;
+        }
       }
     }
     const rest=part.rest,startX=wreck.x+face*part.x,startY=wreck.y+part.y+wreck.airDrop*descent*descent;
@@ -1129,7 +1144,7 @@ function drawPlayerChassisWreck(unit,scale=mechScale(unit)){
         'limb',{rect:[left,waist,width,lower],delay:index*3,knee:.46+index*.07});
     });
     pieces.push(wreckLayer(image,0,h*(cut*.55-1),w,h*cut,.5,.55,roll*15,roll,
-      'hull',{rect:[0,0,iw,waist],delay:6}));
+      'hull',{rect:[0,0,iw,waist],delay:6,maxHeight:h*.75}));
     if(weapon.image.naturalWidth){
       const angle=unit.angle??(facing>0?20:160),muzzle=mount(unit,angle,facing);
       const frame=chassisWeaponFrame(weapon.image,art,muzzle);
