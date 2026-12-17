@@ -58,12 +58,14 @@ function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))retu
     state=frame;
     const neutral=stanceOffsets(state.face);
     state.feet=neutral.map((offset,index)=>{
-      const active=state.phase<.5?0:1;
-      const p=(state.phase*2)%1;
-      const swing=state.blend*(index===active?Math.sin(2*Math.PI*p):0);
-      const foot=state.x+(offset+swing*40)*scale;
+      const first=state.face>0?1:0;
+      const start=index===first?0:.5;
+      const phase=clamp((state.phase-start)*2,0,1);
+      const motion=state.motion;
+      const anchor=motion?motion.from+(motion.to-motion.from)*smooth(phase):state.x;
+      const foot=anchor+offset*scale;
       return {x:foot,lift:ground-battleGround(foot)+
-        (index===active?Math.sin(Math.PI*p)*state.blend*48*scale:0)};
+        (motion?Math.sin(Math.PI*phase)*48*scale:0)};
     });
     const bob=11+state.blend*8*Math.sin(state.phase*Math.PI*4);
     const near=legPose(true,bob),far=legPose(false,bob),weapon=armPose(true,bob),free=armPose(false,bob);
@@ -159,7 +161,7 @@ function drawMissilePod(bob,shade){
 }
 function weapon(name,bob,shade){let p=MANIFEST.parts[name].pivot;if(name==='missile')missileCradle(bob);if(state.lost.has(name)){joint(p[0],p[1]+bob,17);return;}let w=weaponTransform(name,bob);
  if(name==='missile'){drawMissilePod(bob,shade);}else{joint(p[0],p[1]+bob,19);part(name,...w.p,w.r,shade);}
- if(w.age<.16){const ports=name==='missile'?[[283,97],[302,101],[323,105],[283,118],[302,122],[323,126]]:[muzzle[name]];for(const m of ports){let dx=m[0]-p[0],dy=m[1]-p[1];g.save();
+ if(w.age<.16){const livePorts=name==='missile'?[ports[state.port??0]]:[muzzle[name]];for(const m of livePorts){let dx=m[0]-p[0],dy=m[1]-p[1];g.save();
  if(name==='missile'){g.translate(...missilePoint(m[0],m[1],bob));g.rotate(-state.aim.missile*Math.PI/180);}else{g.translate(...w.p);g.rotate(w.r);g.translate(dx,dy);g.rotate(restAngle[name]);}
  let a=1-w.age/.16,k=name==='missile'?.43:1;g.scale(k,k);g.globalAlpha=a;g.fillStyle='#ffc66d';g.beginPath();g.moveTo(-4,-8);g.lineTo(32+30*a,0);g.lineTo(-4,8);g.closePath();g.fill();g.fillStyle='#fff5ca';g.fillRect(-4,-3,23,6);g.restore();}}}
 
@@ -203,7 +205,7 @@ const siegeSpecs={
     components:['siege','missile','auto','shield','radar','thighNear','thighFar'],mounts:['siege','missile','auto']}
 };
 const siegeRigs=new Map();
-const siegeCollapse=new WeakMap();
+const siegeCollapse=new WeakMap(), siegeWrecks=new WeakMap(), siegeLastMount=new WeakMap();
 const siegeDetach=new WeakMap();
 function siegeMech(unit){return Object.hasOwn(siegeSpecs,unit?.enemyUnitId)?siegeSpecs[unit.enemyUnitId]:undefined;}
 
@@ -226,8 +228,12 @@ async function preloadSiegeMechs(){
   }));
 }
 
+const executorWeapons=[loadouts[3][0]];
+const leviathanWeapons=[[loadouts[3][0][0],90,...loadouts[3][0].slice(2)],
+  [loadouts[1][3][0],11,...loadouts[1][3].slice(2)],
+  [loadouts[0][0][0],42,...loadouts[0][0].slice(2)]];
 function siegeArsenal(unit){
-  return unit.enemyUnitId==='executor'?[loadouts[3][0]]:[loadouts[3][0],loadouts[1][3],loadouts[0][0]];
+  return unit.enemyUnitId==='executor'?executorWeapons:leviathanWeapons;
 }
 function siegeLost(unit,key){
   const index=siegeMech(unit)?.components.indexOf(key)??-1;
@@ -235,9 +241,9 @@ function siegeLost(unit,key){
 }
 function siegeSalvo(unit,slot){
   if(!heavyMounts(unit,slot).length)return [];
-  if(unit.enemyUnitId==='executor')return [{mount:0,delay:0,offset:0,damage:78}];
-  if(slot!==1)return [{mount:slot,delay:0,offset:0,damage:slot===0?90:42}];
-  return [-5,-3,-1,1,3,5].map((offset,port)=>({mount:slot,port,offset,delay:7*port,damage:11}));
+  const damage=siegeArsenal(unit)[slot][1];
+  if(slot!==1)return [{mount:slot,delay:0,offset:0,damage}];
+  return [-5,-3,-1,1,3,5].map((offset,port)=>({mount:slot,port,offset,delay:7*port,damage}));
 }
 
 function siegeMuzzle(unit,angle,facing,slot,barrelAngle=angle,port=0){
@@ -293,10 +299,12 @@ function drawSiegeMech(unit){
   if((disabled||unit.hp<=0)&&!siegeCollapse.has(unit))siegeCollapse.set(unit,mechVisualTick);
   const age=reduced?50:mechVisualTick-(siegeCollapse.get(unit)??mechVisualTick);
   if(unit.hp<=0){
+    if(!siegeWrecks.has(unit))siegeWrecks.set(unit,mechVisualTick);
+    const wreckAge=reduced?50:mechVisualTick-siegeWrecks.get(unit);
     const groups=unit.enemyUnitId==='executor'?
       ['core','free','weapon','near','far','head']:['core','back','antennae',...spec.components];
     groups.filter(key=>!lost.has(key)).forEach((key,index)=>{
-      drawSiegeDebris(rig,spec,key,clamp(unit.x+(index%2?1:-1)*index*6,0,W-1),facing,age);
+      drawSiegeDebris(rig,spec,key,clamp(unit.x+(index%2?1:-1)*index*6,0,W-1),facing,wreckAge);
     });
     return true;
   }
@@ -305,15 +313,27 @@ function drawSiegeMech(unit){
   const blend=movement?Math.sin(Math.PI*phase):0;
   const visual=firingVisual?.unit===unit?firingVisual:null;
   const angle=mechWeaponVisualAngle(unit,facing);
-  const elevation=facing===1?angle:180-angle;
-  const mount=visual?.heavyMount??enemyAim?.slot??0;
+  let elevation=facing===1?angle:180-angle;
+  const aiming=enemyAim?.unit===unit;
+  const liveMount=visual?.heavyMount??(aiming?enemyAim.slot:undefined);
+  if(liveMount!==undefined)siegeLastMount.set(unit,liveMount);
+  const mount=siegeLastMount.get(unit)??0;
   const damage=unit.hp/unit.max>.75?0:unit.hp/unit.max>.50?1:unit.hp/unit.max>.25?2:3;
   const t=(visual?.age??1000)/60;
   const frame={t,x:unit.x,face:facing,damage,phase,blend,lost,wreckAt:null,
-    aim:elevation,shot:visual?0:-100};
+    motion:movement,aim:elevation,shot:visual?0:-100};
   if(unit.enemyUnitId==='leviathan'){
     const name=spec.mounts[mount];
-    frame.aim={siege:23,missile:3,auto:9,[name]:elevation};
+    const rest={siege:23,missile:3,auto:9};
+    const pose=mechWeaponPoses.get(unit);
+    if(!aiming){
+      if(pose?.kind==='salvo'){
+        const time=reduced?1:clamp((mechWeaponClock()-pose.start)/mechWeaponReturnTicks,0,1);
+        elevation+=rest[name]*time*time*(3-2*time);
+      }else if(!visual)elevation=rest[name];
+    }
+    frame.aim={...rest,[name]:elevation};
+    frame.port=visual?.member??0;
     frame.shots=visual?{[name]:0}:{};
   }
   const groundY=ground(unit.x);

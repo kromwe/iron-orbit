@@ -1784,7 +1784,14 @@ async function exerciseOfflineVoice(page, size) {
           assert.ok(damage.every(Boolean),id+' draws across every damage stage and facing');
           await capture('damaged');
           assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
-          await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);});
+          assert.ok(await page.evaluate(()=>{
+            const [player,enemy]=units;
+            player.ammo[1]=0;
+            salvageRandom=()=>.05;
+            applyMechHitPoints(enemy,enemy.hp);
+            resolveBattleSalvage(player);
+            return scavengerQueue.some(expedition=>expedition.route.some(stop=>stop.wreck===1));
+          }),id+' grounded wreck queues Scavenger recovery');
           await page.waitForTimeout(900);
           await capture('wreck');
           await page.evaluate(()=>leaveMatch());
