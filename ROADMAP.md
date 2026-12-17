@@ -1,6 +1,6 @@
 # Roadmap
 
-Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.6.2 / BUILD 0137**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 17, 2026. Latest merged game on main at review time: **v2.19.7 / BUILD 0138**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -13,7 +13,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 3 | v2.19.6 | Founding factions, rival formations, threat-based AI and freeze correction | Merged |
 | 3 | v2.19.6.1 | Chrome soundtrack recovery | Merged |
 | 3 | v2.19.6.2 | Combined deployment intelligence, orbital reticle colors and cinematic mech damage | Merged (PR #144) |
-| 3 | v2.19.7 | Combat balancing and regression testing | Review candidate |
+| 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
 | 3 | v2.19.8 | Reusable faction liveries and scalable faction identity | Proposed target; planned before the galactic campaign |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
