@@ -845,19 +845,22 @@ function wreckBearing(terrainAt, footprint, x) {
 }
 
 function chooseWreckBearing(terrainAt,x,preferred,footprint,travel=0){
+  const poses=[0,-.24,.24,-.48,.48,-.74,.74,-1.02,1.02,-1.30,1.30].map(delta=>{
+    const angle=preferred+delta,points=footprint(angle);
+    const ys=points.map(([,y])=>y);
+    return {angle,delta,points,height:Math.max(...ys)-Math.min(...ys)};
+  });
   let best;
-  for(const offset of [0,-travel,travel,-travel*.5,travel*.5]){
+  for(const offset of new Set([0,-travel,travel,-travel*.5,travel*.5])){
     const target=x+offset;
-    for(const delta of [0,-.24,.24,-.48,.48,-.74,.74]){
-      const angle=preferred+delta;
-      const support=wreckBearing(terrainAt,footprint(angle),target);
-      // Prefer broad, balanced contacts and nearby landings. A fallback
-      // still rests entirely above the terrain on very narrow crater rims.
-      const score=(support.balanced?6:0)+support.coverage*9+
-        Math.min(7,support.contacts)*.8-Math.abs(offset)*.10-Math.abs(delta)*3;
+    for(const {angle,delta,points,height} of poses){
+      const support=wreckBearing(terrainAt,points,target);
+      // Spread contact and lower the centre of mass. This prevents a long
+      // limb from scoring well simply because its end can sit on a ledge.
+      const score=(support.balanced?7:0)+support.coverage*9+Math.min(7,support.contacts)*.8-
+        Math.abs(offset)*.10-Math.abs(delta)*2.5-height*.22;
       if(!best||score>best.score)best={...support,x:target,angle,score};
     }
-    if(!travel)break;
   }
   return best;
 }
@@ -930,7 +933,13 @@ function drawMechanicalCollapse(unit,facing,mass,build){
     else g.drawImage(part.image,...part.rect,-part.w*part.px,-part.h*part.py,part.w,part.h);
     g.restore();
     if(part.role==='hull'){
-      drawWreckCombustion(g,x,y-4,13+mass*4);
+      drawWreckCombustion(g,x,y-4,14+mass*4.5);
+      drawComponentCombustion(g,x+face*part.w*.14*Math.cos(angle),
+        y+part.w*.14*Math.sin(angle)-2,7,Math.floor(x));
+      if(!reduced&&elapsed>fallTicks&&elapsed<fallTicks+165){
+        const secondary=(elapsed-fallTicks+Math.floor(x)%41)%89;
+        if(secondary<9)drawWreckFlash(x+face*part.w*.11,y-5,secondary/9,mass*.38);
+      }
       if(!reduced&&progress<.34)drawWreckFlash(x,y,progress/.34,mass);
       if(!reduced&&progress>.79&&elapsed<fallTicks+24)
         drawWreckLanding(x,rest.y,clamp((elapsed-fallTicks*.79)/34,0,1),mass);

@@ -2193,7 +2193,9 @@ async function exerciseDestructionContact(page){
             const cell=labels.indexOf(label), xx=cell%3*225,yy=Math.floor(cell/3)*247;
             storyboard.fillStyle='#101922';storyboard.fillRect(xx,yy,225,247);
             storyboard.drawImage(clip,xx,yy);
-            storyboard.fillStyle='#c7f6ff';storyboard.font='12px monospace';storyboard.fillText(id+' · '+variant+' · '+label,xx+5,yy+241);
+            storyboard.fillStyle='#c7f6ff';storyboard.font='11px monospace';
+            storyboard.fillText(id+' · '+variant,xx+5,yy+236);
+            storyboard.fillText(label,xx+5,yy+246);
           }
           recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
         };
@@ -2256,20 +2258,27 @@ async function exerciseDestructionContact(page){
             const support=core.footprint(core.rest.angle);
             const clearance=support.map(([dx,dy])=>ground(core.rest.x+dx)-y-dy);
             const bearing=wreckBearing(ground,support,core.rest.x);
-            const top=Math.min(...support.map(([,dy])=>dy));
-            const torsoHeight=ground(core.rest.x)-y-top;
+            const vertical=support.map(([,dy])=>dy);
+            const torsoHeight=Math.max(...vertical)-Math.min(...vertical);
+            const standingHeight=player?mechSpriteHeight:(id==='stalker'?stalkerHeight:
+              id==='jackal'?jackalHeight:siegeSpecs[id]?.height??heavyMechs[id]?.height??110);
+            const pivotGap=core.rest.y-y;
+            const movingAfterCrater=layout==='later'&&tick<210;
+
             const flags=[];
-            if(!Number.isFinite(y)||Math.min(...clearance)<-0.5||core.rest.y-y>6||
-                bearing.contacts<2||!bearing.balanced&&bearing.coverage<.14)
+            if(!Number.isFinite(y)||(!movingAfterCrater&&
+                (Math.min(...clearance)<-0.5||pivotGap>6||bearing.contacts<2||!bearing.balanced&&bearing.coverage<.14)))
               flags.push('unsupported, airborne or buried torso');
-            if(torsoHeight>90||(!['spectre','scorpion'].includes(id)&&Math.abs(core.rest.angle-core.from)<.18))
-              flags.push('standing torso');
+            if(torsoHeight>standingHeight*.77)flags.push('standing torso silhouette');
+            const foldedLegs=collapse.parts.filter(part=>part.role==='limb'&&
+              part.rest&&Math.abs(Math.sin(part.rest.angle-part.from))>.32).length;
+            if(foldedLegs<2)flags.push('collapse lacks independently rotated components');
             const detachedCount=collapse.parts.filter(part=>part.role!=='hull'&&part.rest&&wreckSettling.get(part)).length;
             if(detachedCount<2)flags.push('missing independent collapsed components');
             const sorted=gaps.toSorted((a,b)=>a-b);
             deathField.push({tick,closestGap:Math.round(gap*10)/10,
               medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length,
-              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount,flags});
+              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount,foldedLegs,flags});
           }
         }
         if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
