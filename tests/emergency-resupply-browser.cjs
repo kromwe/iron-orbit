@@ -1902,6 +1902,7 @@ async function exerciseGroundedMechWrecks(page){
           372+66*Math.max(0,1-dx*dx/(83*83));
       }
       terrainRevision++;
+      effects=[];particles=[];damageLabels=[];
       units[1]={...unit,x,hp:unit.max,angle:surface==='slope'?35:145,quadLost:0,quadDebris:[]};
       units[0]=old;
       const mech=units[1], damageY=ground(x)-18;
@@ -1913,20 +1914,25 @@ async function exerciseGroundedMechWrecks(page){
         tile.getContext('2d').drawImage(C,(x-126)*sx,(ground(x)-157)*sy,258*sx,205*sy,0,0,258,205);
         return tile.toDataURL('image/jpeg',.78).split(',')[1];
       };
+      const advanceVisuals=ticks=>{
+        mechVisualTick+=ticks;
+        effects=effects.filter(effect=>(effect.age+=ticks)<effect.life);
+        particles=particles.filter(part=>(part.life-=ticks)>0);
+      };
       draw();
       const max=mech.hp;
       applyMechHitPoints(mech,Math.ceil(max*.38));
       applyComponentDamage(mech,max,x-26,damageY,true);
       const entry=mech.quadDebris[0];
       if(!entry||entry.index===4)throw Error('Expected a detached Scorpion leg');
-      mechVisualTick+=19;
+      advanceVisuals(19);
       const detach=capture(), frozen=JSON.stringify(entry);
       applyMechHitPoints(mech,mech.hp);
       const collapse=spectreCollapses.get(mech);
       if(!collapse||collapse.parts.length!==12)throw Error('Previously detached leg was duplicated');
-      mechVisualTick+=28;
+      advanceVisuals(28);
       const falling=capture();
-      mechVisualTick+=68;
+      advanceVisuals(68);
       const settled=capture();
       for(const part of collapse.parts){
         const pose=spectreFragmentPose(collapse,part,96);
@@ -1940,10 +1946,68 @@ async function exerciseGroundedMechWrecks(page){
     },surface);
     for(const [stage,frame] of Object.entries(frames)){
       fs.writeFileSync(path.join(output,'scorpion-'+surface+'-'+stage+'.jpg'),Buffer.from(frame,'base64'));
-      if(stage!=='falling'||surface==='crater')
-        for(let i=0;i<frame.length;i+=1000)console.log('WRECK_IMAGE '+surface+'-'+stage+' '+frame.slice(i,i+1000));
+      for(let i=0;i<frame.length;i+=1000)console.log('WRECK_IMAGE '+surface+'-'+stage+' '+frame.slice(i,i+1000));
     }
   }
+  const audited=await page.evaluate(()=>{
+    const audited=[];
+    for(const id of ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']){
+      deploy(false,id+'-test');cancelAI();
+      const unit=units[1];
+      if(unit.enemyUnitId!==id)throw Error('Wrong DEV fixture '+id);
+      terrain=terrain.map((_,x)=>clamp(385+(x-unit.x)*.22,230,450));
+      terrainRevision++;
+      draw();
+      const prior=unit.hp, base=ground(unit.x);
+      if(id==='enforcer'){
+        const face=aimFacing(unit,unit.angle);
+        enforcerShieldDamage(unit,60,unit.x+face*33,base-52);
+      }else{
+        unit.hp=Math.ceil(prior*.30);
+        applyComponentDamage(unit,prior,unit.x+23,base-(id==='jackal'||id==='stalker'?62:36),true);
+      }
+      mechVisualTick+=24;
+      draw();
+      if(unit.hp>0)applyMechHitPoints(unit,unit.hp);
+      draw();
+      mechVisualTick+=100;
+      draw();
+      audited.push(id);
+    }
+    leaveMatch();
+    deploy(false,'scorpion-test');
+    for(let t=0;t<6;t++){
+      const player=units[0];
+      Object.assign(player,{t,failedSystems:['port','power'],hp:100,max:100});
+      draw();
+      player.hp=0;
+      draw();
+      audited.push(types[t][0]);
+    }
+    return audited;
+  });
+  const atmosphericEffects=await page.evaluate(()=>{
+    const previous={biome,wind,reducedWindMotion};
+    const smoke=cinematicSmokeTexture(0), calls=[];
+    const ctx={globalAlpha:1,save(){},restore(){},drawImage(image,x){if(image===smoke)calls.push(x);},
+      beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+    try{
+      reducedWindMotion={matches:false};
+      biome='Highlands';componentEffectsRemaining=40;
+      wind=-.02;drawComponentCombustion(ctx,100,100,6,0);
+      wind=.02;drawComponentCombustion(ctx,100,100,6,0);
+      biome='Lunar frontier';drawComponentCombustion(ctx,100,100,6,0);
+      const atmospheric=calls.length===2&&calls[1]>calls[0];
+      calls.length=0;
+      reducedWindMotion={matches:true};biome='Highlands';
+      drawComponentCombustion(ctx,100,100,6,0);mechVisualTick+=13;
+      drawComponentCombustion(ctx,100,100,6,0);
+      return atmospheric&&calls.length===2&&calls[0]===calls[1];
+    }finally{({biome,wind,reducedWindMotion}=previous);}
+  });
+  assert.equal(atmosphericEffects,true,'component smoke follows wind, stops in vacuum and is static with reduced motion');
+  assert.equal(audited.length,15);
+  console.log('Slope wreck and component rendering audited across '+audited.join(', '));
   console.log('Scorpion independently detached, collapsed and settled on flat, sloped and cratered terrain.');
 }
 

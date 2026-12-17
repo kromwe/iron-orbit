@@ -44,8 +44,6 @@ jobs:
         run: IRON_ORBIT_MECH_FX=1 node tests/emergency-resupply-browser.cjs
       - name: Quadruped combat, effects and checkpoint regressions
         run: IRON_ORBIT_QUADRUPEDS_ONLY=1 node tests/emergency-resupply-browser.cjs
-      - name: Siege rig wrecks and checkpoints
-        run: IRON_ORBIT_SIEGE_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

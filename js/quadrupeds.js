@@ -193,7 +193,13 @@ function spectreFragmentPose(collapse,part,age){
   const id=collapse.id??'spectre', scale=quadModels[id].scale,face=collapse.facing;
   const progress=clamp((age-part.delay)/part.duration,0,1),ease=progress*progress*(3-2*progress);
   const x=clamp(collapse.x+face*scale*(lx+part.dx*ease),0,W-1);
-  const angle=initial+(part.angle-initial)*ease;
+  let rest=part.angle;
+  if(id==='scorpion'){
+    const reach=Math.max(6,w*scale*.42);
+    const slope=face*Math.atan2(ground(x+reach)-ground(x-reach),2*reach);
+    rest=part.sprite[0]==='gun'?slope+.07:rest*.75+slope*.7;
+  }
+  const angle=initial+(rest-initial)*ease;
   const outline=quadRig&&typeof spriteSupportOutline==='function'?
     spriteSupportOutline(quadImages.get(id),quadRig[id][part.sprite[0]].slice(0,4)):
     [[0,0],[1,0],[0,1],[1,1]];
