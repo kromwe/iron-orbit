@@ -232,11 +232,15 @@ function drawQuadFragment(collapse,part,age){
 function drawQuadWreck(unit,reduced,tick){
   const collapse=startQuadCollapse(unit,false);
   const age=reduced?Infinity:tick-collapse.tick;
-  for(const part of collapse.parts){
-    const pose=drawQuadFragment(collapse,part,age);
-    if(part.sprite[0].startsWith('body'))drawWreckCombustion(g,pose.x,pose.y,19);
-    if(['turret','upper'].includes(part.sprite[0]))
-      drawComponentCombustion(g,pose.x,pose.y,part.sprite[0]==='turret'?8:5,part.delay*17);
+  const placements=collapse.parts.map(part=>[part,drawQuadFragment(collapse,part,age)]);
+  for(const [part,pose] of placements){
+    const key=part.sprite[0];
+    if(key.startsWith('body')){
+      drawWreckCombustion(g,pose.x,pose.y-6,19);
+      drawComponentCombustion(g,pose.x+10*collapse.facing,pose.y-8,8,23);
+    }
+    if(key==='turret'||key==='upper')
+      drawComponentCombustion(g,pose.x,pose.y,key==='turret'?8:5,part.delay*17);
   }
 }
 

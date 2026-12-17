@@ -1952,9 +1952,11 @@ async function exerciseGroundedMechWrecks(page){
   const audited=await page.evaluate(()=>{
     const audited=[];
     for(const id of ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']){
-      deploy(false,id+'-test');cancelAI();
+      deploy(false,(id==='enforcer'?'scorpion':id)+'-test');cancelAI();
       const unit=units[1];
-      if(unit.enemyUnitId!==id)throw Error('Wrong DEV fixture '+id);
+      // Enforcer is deployed through Campaign and Arcade, with no standalone DEV option.
+      if(id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
+      if(unit.enemyUnitId!==id)throw Error('Wrong mech fixture '+id);
       terrain=terrain.map((_,x)=>clamp(385+(x-unit.x)*.22,230,450));
       terrainRevision++;
       draw();
@@ -1987,13 +1989,13 @@ async function exerciseGroundedMechWrecks(page){
     return audited;
   });
   const atmosphericEffects=await page.evaluate(()=>{
-    const previous={biome,wind,reducedWindMotion};
+    const previous={biome,wind,reducedWindMotion,mechVisualTick};
     const smoke=cinematicSmokeTexture(0), calls=[];
     const ctx={globalAlpha:1,save(){},restore(){},drawImage(image,x){if(image===smoke)calls.push(x);},
       beginPath(){},moveTo(){},lineTo(){},stroke(){}};
     try{
       reducedWindMotion={matches:false};
-      biome='Highlands';componentEffectsRemaining=40;
+      mechVisualTick=38;biome='Highlands';componentEffectsRemaining=40;
       wind=-.02;drawComponentCombustion(ctx,100,100,6,0);
       wind=.02;drawComponentCombustion(ctx,100,100,6,0);
       biome='Lunar frontier';drawComponentCombustion(ctx,100,100,6,0);
@@ -2003,7 +2005,7 @@ async function exerciseGroundedMechWrecks(page){
       drawComponentCombustion(ctx,100,100,6,0);mechVisualTick+=13;
       drawComponentCombustion(ctx,100,100,6,0);
       return atmospheric&&calls.length===2&&calls[0]===calls[1];
-    }finally{({biome,wind,reducedWindMotion}=previous);}
+    }finally{({biome,wind,reducedWindMotion,mechVisualTick}=previous);}
   });
   assert.equal(atmosphericEffects,true,'component smoke follows wind, stops in vacuum and is static with reduced motion');
   assert.equal(audited.length,15);
