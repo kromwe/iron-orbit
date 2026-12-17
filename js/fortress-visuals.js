@@ -791,9 +791,12 @@ function drawFortress() {
       g.scale(-1, 1);
     }
     withFactionLivery(fortressFactionId(),()=>{
-      paintFactionLayer(g,image,intact?(part.id==='command'?'cloth':'structure'):'wreck',
-        frame.x,frame.y,frame.width,frame.height);
+      paintFactionLayer(g,image,intact?'structure':'wreck',frame.x,frame.y,frame.width,frame.height);
     },part.id);
+    if(part.id==='command')withFactionLivery(fortressFactionId(),()=>{
+      const cloth=factionPaintedSprite(g,image,'cloth',[0,0,image.naturalWidth,image.naturalHeight]);
+      if(cloth)g.drawImage(cloth,frame.x,frame.y,frame.width,frame.height);
+    },intact?'command':'command-wreck');
     g.restore();
     g.restore();
     if(!intact&&part.attack&&(!burst||age>=21)&&typeof drawWreckCombustion==='function')

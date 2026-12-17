@@ -1,19 +1,48 @@
 'use strict';
 
-// Each mask registers paintable plates in local sprite coordinates. Mask
-// ellipses are softly feathered and also constrained by source opacity.
-const factionArmorMasks = Object.freeze({
-  hull:{plates:[[.45,.38,.32,.21],[.70,.63,.19,.16]],anchor:[.49,.43]},
-  quadruped:{plates:[[.39,.40,.25,.22],[.70,.49,.23,.20]],anchor:[.47,.46]},
-  upper:{plates:[[.51,.38,.32,.22],[.31,.58,.14,.19]],anchor:[.51,.42]},
-  wing:{plates:[[.42,.48,.29,.18],[.68,.65,.20,.15]],anchor:[.53,.53]},
-  helicopter:{plates:[[.52,.53,.30,.20],[.75,.54,.18,.11]],anchor:[.50,.53]},
-  vehicle:{plates:[[.48,.40,.36,.18],[.71,.58,.19,.14]],anchor:[.49,.43]},
-  plate:{plates:[[.48,.43,.30,.28]],anchor:[.48,.43]},
-  limb:{plates:[[.49,.46,.25,.26]],anchor:null},
-  structure:{plates:[[.49,.70,.36,.20]],anchor:null},
-  cloth:{plates:[[.50,.58,.155,.50]],anchor:null},
-  wreck:{plates:[[.45,.56,.31,.23],[.68,.47,.21,.21]],anchor:[.48,.55]},
+// These faces are bare or low-chroma in the source. Coloured armour on all
+// articulated layers is selected by its source pigment instead of a tint radius.
+const armorPanels=Object.freeze({
+  stalker:{hull:[
+    [[.214,.183],[.35,.198],[.46,.265],[.44,.334],[.255,.314],[.168,.255]],
+    [[.53,.175],[.72,.191],[.847,.227],[.76,.265],[.604,.245]]
+  ]},
+  executor:{hull:[
+    [[.03,.34],[.15,.206],[.319,.167],[.311,.234],[.205,.25],[.122,.385]],
+    [[.628,.138],[.715,.099],[.886,.143],[.976,.257],[.832,.229],[.728,.36],[.635,.344]],
+    [[.378,.325],[.496,.269],[.563,.312],[.511,.455],[.423,.439]]
+  ],upper:[[[.21,.20],[.75,.14],[.87,.43],[.60,.62],[.23,.49]]]},
+  command:{structure:[
+    [[.135,.516],[.414,.433],[.409,.90],[.085,.913]],
+    [[.586,.433],[.867,.516],[.919,.913],[.591,.90]]
+  ],wreck:[
+    [[.099,.634],[.377,.344],[.376,.788],[.107,.824]],
+    [[.508,.350],[.822,.631],[.854,.842],[.531,.793]]
+  ]},
+  power:{structure:[
+    [[.338,.167],[.558,.167],[.555,.698],[.342,.698]],
+    [[.613,.303],[.768,.303],[.770,.707],[.612,.705]]
+  ],wreck:[
+    [[.316,.421],[.516,.404],[.535,.698],[.332,.725]],
+    [[.642,.217],[.823,.219],[.822,.737],[.645,.722]]
+  ]},
+  radar:{structure:[
+    [[.241,.539],[.674,.545],[.828,.936],[.126,.943]]
+  ],wreck:[[[.257,.479],[.52,.543],[.643,.814],[.144,.82]]]},
+  shield:{structure:[
+    [[.158,.70],[.351,.61],[.38,.913],[.112,.926]],
+    [[.428,.625],[.582,.625],[.652,.945],[.356,.945]],
+    [[.652,.61],[.835,.703],[.887,.922],[.625,.916]]
+  ],wreck:[[[.15,.596],[.815,.555],[.867,.807],[.105,.825]]]},
+  turretA:{upper:[[[.127,.17],[.39,.08],[.58,.10],[.574,.33],[.429,.55],[.116,.60]]],
+    structure:[[[.207,.54],[.72,.54],[.83,.943],[.126,.943]]],
+    wreck:[[[.137,.235],[.36,.066],[.545,.086],[.516,.666],[.188,.670]]]},
+  turretB:{upper:[[[.127,.17],[.39,.08],[.58,.10],[.574,.33],[.429,.55],[.116,.60]]],
+    structure:[[[.207,.54],[.72,.54],[.83,.943],[.126,.943]]],
+    wreck:[[[.164,.197],[.377,.058],[.584,.11],[.569,.64],[.181,.665]]]},
+  artillery:{upper:[[[.146,.206],[.422,.10],[.552,.13],[.548,.375],[.374,.60],[.124,.59]]],
+    structure:[[[.175,.539],[.726,.513],[.859,.946],[.113,.946]]],
+    wreck:[[[.256,.416],[.464,.256],[.64,.294],[.689,.696],[.323,.762]]]}
 });
 
 const liveryInsignias=Object.freeze({
@@ -105,28 +134,38 @@ function liveryCacheStats(){
 // on a single painted surface. The second aircraft marking is overpainted
 // using its original panel colour rather than adding a second new emblem.
 const factionPaintSites=Object.freeze({
-  stalker:{hull:[[.53,.36,.145,.086,-.13]]},
-  jackal:{hull:[[.55,.32,.16,.145,.09]]},
-  enforcer:{hull:[[.51,.36,.15,.12,-.06]],plate:[[.50,.48,.21,.18,0]]},
-  juggernaut:{hull:[[.49,.40,.17,.15,.13]]},
-  hellfire:{hull:[[.48,.42,.16,.13,-.11]]},
-  spectre:{quadruped:[[.48,.61,.14,.19,.01]]},
+  stalker:{hull:[[.676,.219,.112,.057,-.20]]},
+  jackal:{hull:[[.287,.303,.076,.12,.15]]},
+  enforcer:{hull:[[.344,.428,.116,.114,.07,.072,.073]],
+    plate:[[.658,.462,.31,.24,0,.247,.171]],
+    limb:[[.586,.239,.131,.089,.06,.085,.067,true]]},
+  juggernaut:{hull:[[.490,.383,.132,.124,.04]],
+    damaged:[[.902,.355,.119,.151,.12,.077,.125]],
+    wreck:[[.705,.391,.078,.131,-.05,.054,.095]]},
+  hellfire:{hull:[[.304,.282,.136,.072,.04,.083,.051]]},
+  spectre:{quadruped:[[.356,.393,.138,.129,-.10,.077,.090]]},
   scorpion:{quadruped:[[.448,.666,.135,.20,-.06,.101,.144]]},
-  executor:{hull:[[.46,.41,.18,.16,-.09]]},
-  leviathan:{hull:[[.46,.39,.16,.14,.05]],plate:[[.49,.46,.20,.18,-.07]]},
-  scouter:{vehicle:[[.56,.41,.16,.19,-.11]]},
-  rampart:{vehicle:[[.51,.43,.15,.17,-.08]]},
-  barrage:{vehicle:[[.53,.45,.15,.18,-.05]]},
-  thunderbolt:{vehicle:[[.48,.42,.15,.18,.07]]},
-  talon:{wing:[[.708,.694,.144,.112,.26,.106,.105],[.77,.356,0,0,0,.052,.079]]},
-  wraith:{wing:[[.668,.521,.124,.105,.16,.071,.084]]},
-  harbinger:{wing:[[.413,.452,.087,.092,.18,.052,.070]]},
-  viper:{helicopter:[[.66,.514,.067,.099,-.16,.045,.075],[.909,.446,0,0,0,.028,.057]]},
+  executor:{hull:[[.759,.219,.117,.098,-.13]]},
+  leviathan:{hull:[[.920,.381,.100,.112,.06,.066,.092]]},
+  scouter:{vehicle:[[.331,.550,.119,.114,-.10,.078,.091]],
+    wreck:[[.513,.715,.074,.061,.03,.050,.042]]},
+  rampart:{vehicle:[[.266,.482,.103,.134,.04,.069,.105]],
+    plate:[[.529,.603,.132,.148,.04,.104,.114]],
+    wreck:[[.388,.382,.075,.078,.23,.056,.064]]},
+  barrage:{vehicle:[[.404,.339,.115,.112,.03,.078,.096]],
+    wreck:[[.412,.233,.099,.107,.02,.062,.079],[.721,.343,0,0,0,.032,.047]]},
+  thunderbolt:{vehicle:[[.311,.451,.111,.128,.03,.071,.098]],
+    wreck:[[.511,.563,.091,.083,.03,.063,.061]]},
+  talon:{wing:[[.727,.694,.122,.111,.26,.092,.093],[.776,.364,0,0,0,.046,.073]]},
+  wraith:{wing:[[.675,.523,.110,.100,.16,.073,.075]]},
+  harbinger:{wing:[[.413,.450,.078,.074,.18,.048,.062]]},
+  viper:{helicopter:[[.660,.513,.056,.083,-.16,.041,.054],[.910,.443,0,0,0,.027,.043]]},
   command:{cloth:[[.509,.533,.082,.181,-.018,.060,.121]]},
+  'command-wreck':{cloth:[[.439,.449,.059,.179,0,.037,.136]]},
   foundation:{cloth:[[.500,.434,.056,.277,0,.046,.238]]},
-  radar:{structure:[[.57,.705,.19,.16,-.09]]},
+  radar:{structure:[[.52,.72,.22,.18,-.09]]},
   power:{structure:[[.44,.445,.16,.15,-.035]]},
-  shield:{structure:[[.50,.819,.12,.13,.01]]},
+  shield:{structure:[[.50,.824,.12,.13,.01]]},
   turretA:{upper:[[.322,.251,.105,.16,-.05]]},
   turretB:{upper:[[.323,.263,.103,.16,-.04]]},
   artillery:{upper:[[.354,.310,.10,.13,-.18]]},
@@ -134,18 +173,23 @@ const factionPaintSites=Object.freeze({
 
 const fortressFabric=Object.freeze({
   command:[[.442,.392],[.574,.392],[.570,.816],[.511,.849],[.446,.820]],
+  'command-wreck':[[.397,.247],[.488,.269],[.474,.772],[.431,.819],[.397,.742]],
   foundation:[[.453,.203],[.548,.208],[.547,.671],[.500,.806],[.452,.666]]
 });
+
+function insideArmorPolygon(contour,u,v){
+  let inside=false;
+  for(let i=0,j=contour.length-1;i<contour.length;j=i++){
+    const [x,y]=contour[i],[px,py]=contour[j];
+    if((v<y)!==(v<py)&&u<x+(v-y)*(px-x)/(py-y))inside=!inside;
+  }
+  return inside;
+}
 
 function onBannerFabric(profile,u,v){
   const contour=fortressFabric[profile];
   if(!contour)return false;
-  let inside=false;
-  for(const [i,[x,y]] of contour.entries()){
-    const [px,py]=contour[(i+contour.length-1)%contour.length];
-    if((v<y)!==(v<py)&&u<x+(v-y)*(px-x)/(py-y))inside=!inside;
-  }
-  return inside;
+  return insideArmorPolygon(contour,u,v);
 }
 
 const factionInsigniaPaths=new Map();
@@ -159,13 +203,6 @@ function drawFactionInsignia(ctx,faction,colour){
   ctx.lineWidth=1.16;ctx.lineJoin='round';
   if(fillRule)ctx.fill(path,fillRule);
   ctx.stroke(path);
-}
-
-function paintPattern(pattern,u,v){
-  if(pattern==='chevron')return Math.abs(u-.50)<.10+v*.13;
-  if(pattern==='split')return u+.55*v>.67;
-  if(pattern==='bands')return ((u+.28*v)*6)%1>.73;
-  return (u>.55&&v<.56)||(u<.43&&v>.56);
 }
 
 function originalRedPaint(r,g,b){
@@ -210,6 +247,122 @@ function replacePrintedPigment(original,w,h,col,row,fabric){
   return [r,g,b,0];
 }
 
+function armorPigment(r,g,b){
+  const red=r-Math.max(g,b);
+  return red>=Math.max(7,r*.13) && g-b < red*.65+6;
+}
+
+function protectedArmorDetails(profile,mask,rect,u,v,r,g,b){
+  // Yellow lamps and safety paint are materials of their own. The atlas
+  // registrations below also retain red optics and exposed missile noses.
+  if(r>62&&r-g>7&&g-b>(r-g)*.83+10)return true;
+  if(profile==='stalker'&&mask==='hull'&&u>.712&&v>.275&&v<.366)return true;
+  if(profile==='barrage'&&mask==='plate'&&u>.565&&v<.77)return true;
+  if((profile==='turretA'||profile==='turretB')&&mask==='upper'&&u<.285&&v>.185&&v<.35)return true;
+  if(profile==='artillery'&&mask==='upper'&&u<.277&&v>.278&&v<.45)return true;
+  if(profile==='hellfire'){
+    const x=rect[0]+u*rect[2],y=rect[1]+v*rect[3];
+    return y<74&&((x>92&&x<161)||(x>539&&x<616));
+  }
+  if(profile==='leviathan'&&r>155&&g<r*.52&&b<r*.52&&v<.19)return true;
+  if(profile==='juggernaut'&&r>178&&g<r*.37&&b<r*.34)return true;
+  return false;
+}
+
+function repairArmorInsignia(original,w,h,col,row,[cx,cy,,,,rx,ry,darkInk]){
+  const p=(row*w+col)*4;
+  const u=(col+.5)/w-cx,v=(row+.5)/h-cy;
+  if(Math.abs(u)>rx||Math.abs(v)>ry)return null;
+  const r=original[p],g=original[p+1],b=original[p+2];
+  // Dark scrapes and exposed fasteners belong to the plate. Reconstruct the
+  // printed paint from neighbouring texture only where the old ink is visible.
+  if(armorPigment(r,g,b)||Math.min(r,g,b)<(darkInk?25:52)||Math.max(r,g,b)-Math.min(r,g,b)>97)return null;
+  const samples=[];
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]){
+    for(const reach of [.25,.45,.67,.90,1.15]){
+      const x=col+Math.round(dx*rx*w*reach),y=row+Math.round(dy*ry*h*reach);
+      if(x<0||x>=w||y<0||y>=h)continue;
+      const q=(y*w+x)*4;
+      if(original[q+3]>215&&armorPigment(original[q],original[q+1],original[q+2])){
+        samples.push([original[q],original[q+1],original[q+2]]);
+        break;
+      }
+    }
+  }
+  if(!samples.length)return null;
+  samples.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);
+  const grain=(g%13)-6;
+  return samples[Math.floor(samples.length/2)].map(channel=>channel+grain);
+}
+
+function armorTexture(pixels,w,h,rect,maskName,faction,profile,repairs,stamp){
+  const rgba=pixels.data,original=repairs.length?rgba.slice():rgba;
+  const panels=armorPanels[profile]?.[maskName];
+  const primary=factionRGB(faction.palette.primary);
+  const average=.213*primary[0]+.715*primary[1]+.072*primary[2];
+  const accent=factionRGB(faction.palette.accent).map(channel=>Math.round(195+channel*.21));
+  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
+    const p=(row*w+col)*4;
+    if(!rgba[p+3])continue;
+    const u=(col+.5)/w,v=(row+.5)/h;
+    let r=original[p],g=original[p+1],b=original[p+2];
+    if(profile==='command'&&onBannerFabric(maskName==='wreck'?'command-wreck':'command',u,v)||
+        protectedArmorDetails(profile,maskName,rect,u,v,r,g,b))continue;
+    let repair=null;
+    for(const site of repairs){
+      repair=repairArmorInsignia(original,w,h,col,row,site);
+      if(repair)break;
+    }
+    if(repair)[r,g,b]=repair;
+    const light=.213*r+.715*g+.072*b;
+    const neutral=Math.max(r,g,b)-Math.min(r,g,b)<52;
+    const paint=armorPigment(r,g,b)||neutral&&light>30&&panels?.some(contour=>insideArmorPolygon(contour,u,v));
+    const ink=stamp?stamp[p+3]/255*.91*Math.min(1,light/47):0;
+    if(!paint&&!ink)continue;
+    // Keep source luminance and use the faction pigment's chroma. Deep panel
+    // seams and baked specular highlights retain their original tonal range.
+    const chroma=Math.min(1.28,light/32,(255-light)/74);
+    for(let c=0;c<3;c++){
+      const dyed=paint?light+(primary[c]-average)*chroma:[r,g,b][c];
+      rgba[p+c]=dyed*(1-ink)+accent[c]*(.66+light/525)*ink;
+    }
+  }
+}
+
+function bannerTexture(pixels,w,h,faction,profile,repairs,stamp){
+  const rgba=pixels.data,original=repairs.length?rgba.slice():rgba;
+  const primary=factionRGB(faction.palette.primary);
+  const accent=factionRGB(faction.palette.accent).map(c=>Math.round(221+c*.11));
+  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
+    const p=(row*w+col)*4,u=(col+.5)/w,v=(row+.5)/h;
+    const alpha=rgba[p+3]/255;
+    if(!alpha)continue;
+    const fabric=onBannerFabric(profile,u,v);
+    const originalMark=fabric&&repairs.some(([cx,cy,,,,rx,ry])=>
+      Math.max(Math.abs(u-cx)/rx,Math.abs(v-cy)/ry)<1);
+    const [r,g,b,repair]=originalMark?replacePrintedPigment(original,w,h,col,row,profile):
+      [rgba[p],rgba[p+1],rgba[p+2],0];
+    const light=.213*r+.715*g+.072*b;
+    const pigment=originalRedPaint(r,g,b)&&fabric;
+    const ink=stamp&&pigment?stamp[p+3]/255*.95*Math.max(.61,Math.min(1,(light+13)/71)):0;
+    const dye=pigment?.98:0,paintAlpha=Math.max(repair,dye);
+    const total=ink+paintAlpha*(1-ink);
+    for(let c=0;c<3;c++){
+      const printed=light*.54+primary[c]*(.47+light/480);
+      const substrate=repair&&!dye?[r,g,b][c]:printed;
+      rgba[p+c]=total?(substrate*paintAlpha*(1-ink)+accent[c]*(.68+light/590)*ink)/total:0;
+    }
+    rgba[p+3]=255*alpha*total;
+  }
+}
+
+function armorInsigniaRegistration(profile,maskName,rect){
+  const sites=factionPaintSites[profile];
+  if(profile==='juggernaut'&&maskName==='hull'&&rect[2]>190)return sites.damaged;
+  if(profile==='enforcer'&&maskName==='limb'&&rect[0]!==194)return null;
+  return sites?.[maskName];
+}
+
 function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflected=false){
   let id=liveryImages.get(source);
   if(id===undefined){id=++liveryImageId;liveryImages.set(source,id);}
@@ -218,65 +371,25 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
     const cached=liveryCache.get(key);liveryCache.delete(key);liveryCache.set(key,cached);
     return cached;
   }
-  const mask=factionArmorMasks[maskName];
-  const [x,y,width,height]=rect,ratio=Math.min(1,384/Math.max(width,height));
+  const [x,y,width,height]=rect,ratio=Math.min(1,(maskName==='limb'?224:384)/Math.max(width,height));
   const canvas=document.createElement('canvas');
   const w=canvas.width=Math.max(1,Math.round(width*ratio));
   const h=canvas.height=Math.max(1,Math.round(height*ratio));
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(source,x,y,width,height,0,0,w,h);
   const pixels=ctx.getImageData(0,0,w,h),rgba=pixels.data;
-  const unitSites=factionPaintSites[profile];
-  const registrations=unitSites?.[maskName];
-  const generic=!unitSites||maskName==='wreck'&&unitSites.cloth===undefined;
-  const sites=insigniaSurface(registrations??(generic&&mask.anchor?[[...mask.anchor,.132,.14,0]]:[]),rgba,w,h);
+  const registrations=armorInsigniaRegistration(profile,maskName,rect);
+  const cloth=maskName==='cloth';
+  const sites=insigniaSurface(registrations??[],rgba,w,h);
   const repairs=registrations?.filter(site=>site[5])??[];
-  const original=repairs.length?rgba.slice():rgba;
   let stamp;
   if(sites.some(site=>site[2])){
     ctx.clearRect(0,0,w,h);
     tracePaintedInsignias(ctx,faction,sites,w,h,reflected);
     stamp=ctx.getImageData(0,0,w,h).data;
   }
-  const primary=factionRGB(faction.palette.primary),secondary=factionRGB(faction.palette.secondary);
-  const accent=factionRGB(faction.palette.accent).map(c=>Math.round(221+c*.11));
-  const pigmentSurface=maskName==='wing'||maskName==='helicopter'||profile==='scorpion'&&maskName==='quadruped';
-  const cloth=maskName==='cloth';
-  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
-    const p=(row*w+col)*4,u=(col+.5)/w,v=(row+.5)/h;
-    const alpha=rgba[p+3]/255;
-    if(!alpha)continue;
-    const fabric=cloth&&onBannerFabric(profile,u,v);
-    const originalMark=(!cloth||fabric)&&repairs.some(([cx,cy,,,,rx,ry])=>{
-      const dx=Math.abs(u-cx)/rx,dy=Math.abs(v-cy)/ry;
-      return cloth?Math.max(dx,dy)<1:dx*dx+dy*dy<1;
-    });
-    const [r,g,b,repair]=originalMark?replacePrintedPigment(original,w,h,col,row,fabric?profile:null):
-      [rgba[p],rgba[p+1],rgba[p+2],0];
-    const L=.213*r+.715*g+.072*b;
-    let coverage=0;
-    for(const [cx,cy,rx,ry] of mask.plates){
-      const radius=((u-cx)/rx)**2+((v-cy)/ry)**2;
-      coverage=Math.max(coverage,Math.min(1,(1-radius)*2.6));
-    }
-    const pigment=originalRedPaint(r,g,b);
-    const chroma=Math.max(r,g,b)-Math.min(r,g,b);
-    const light=Math.max(0,Math.min(1,(L-27)/36,(244-L)/43));
-    const lamp=Math.max(0,Math.min(1,(138-chroma)/49));
-    const material=cloth?pigment&&fabric:(pigmentSurface||originalMark)&&pigment;
-    const stripe=!cloth&&paintPattern(faction.appearance.pattern,u,v);
-    const paint=stripe?secondary:primary;
-    const ink=stamp&&(!cloth||pigment&&fabric)?stamp[p+3]/255*.95*Math.max(.61,Math.min(1,(L+13)/71)):0;
-    const dye=material?.98:cloth?0:coverage*light*lamp*(stripe?.50:.79);
-    const paintAlpha=Math.max(repair,dye);
-    const total=ink+paintAlpha*(1-ink);
-    for(let c=0;c<3;c++){
-      const printed=cloth||pigmentSurface&&pigment?L*.54+paint[c]*(.47+L/480):L*.59+paint[c]*(.18+L/420);
-      const substrate=repair&&!dye?[r,g,b][c]:printed;
-      rgba[p+c]=total?(substrate*paintAlpha*(1-ink)+accent[c]*(.68+L/590)*ink)/total:0;
-    }
-    rgba[p+3]=255*alpha*total;
-  }
+  if(!cloth)armorTexture(pixels,w,h,rect,maskName,faction,profile,repairs,stamp);
+  else bannerTexture(pixels,w,h,faction,profile,repairs,stamp);
   ctx.putImageData(pixels,0,0);
   const bytes=w*h*4;
   while(liveryMemory+bytes>liveryMemoryLimit&&liveryCache.size){
@@ -288,18 +401,21 @@ function liveryOverlay(source,rect,maskName,faction,profile=liveryProfile,reflec
   return entry;
 }
 
-function paintFactionLayer(ctx,source,mask,...args){
-  ctx.drawImage(source,...args);
+function factionPaintedSprite(ctx,source,mask,rect){
   const faction=liveryIdentity;
-  if(!mask||!faction?.appearance)return;
-  const nativeWidth=source.naturalWidth||source.width,nativeHeight=source.naturalHeight||source.height;
-  const cropped=args.length===8;
-  const rect=cropped?args.slice(0,4):[0,0,nativeWidth,nativeHeight];
-  const [x,y,w=nativeWidth,h=nativeHeight]=cropped?args.slice(4):args;
-  let painted;
+  if(!mask||!faction?.appearance)return null;
   try{
     const {a,b,c,d}=ctx.getTransform();
-    painted=liveryOverlay(source,rect,mask,faction,liveryProfile,a*d-b*c<0);
-  }catch{return;}
-  ctx.drawImage(painted.canvas,x,y,w,h);
+    return liveryOverlay(source,rect,mask,faction,liveryProfile,a*d-b*c<0).canvas;
+  }catch{return null;}
+}
+
+function paintFactionLayer(ctx,source,mask,...args){
+  const width=source.naturalWidth||source.width,height=source.naturalHeight||source.height;
+  const cropped=args.length===8;
+  const rect=cropped?args.slice(0,4):[0,0,width,height];
+  const [x,y,w=width,h=height]=cropped?args.slice(4):args;
+  const painted=factionPaintedSprite(ctx,source,mask,rect);
+  if(!painted||mask==='cloth')ctx.drawImage(source,...args);
+  if(painted)ctx.drawImage(painted,x,y,w,h);
 }

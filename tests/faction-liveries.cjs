@@ -45,6 +45,22 @@ vm.runInContext(`
   assert.equal(restored[3],.97,'even warm antialias pixels are reconstructed as the original fabric dye');
   assert.equal(onBannerFabric('foundation',.50,.44),true);
   assert.equal(onBannerFabric('foundation',.41,.44),false,'adjacent stone is excluded from banner dye');
+  const rgb=[157,37,45,255, 75,72,70,255, 224,137,14,255, 76,20,23,161];
+  for(const faction of baseline){
+    const data=Uint8ClampedArray.from(rgb);
+    armorTexture({data},4,1,[0,0,4,1],'limb',faction,'hellfire',[],null);
+    assert.deepEqual([...data.slice(4,12)],rgb.slice(4,12),'alloy and amber lamps retain their original pixels');
+    assert.equal(data[15],161,'partially transparent material keeps source alpha');
+    if(faction.id==='obsidian-syndicate')assert.ok(data[2]>data[0]&&data[14]>data[12]);
+    if(faction.id==='helix-coalition')assert.ok(data[1]>data[0]&&data[13]>data[12]);
+  }
+  assert.equal(armorInsigniaRegistration('hellfire','hull',[638,425,319,425])[0][0],.304);
+  assert.equal(armorInsigniaRegistration('juggernaut','hull',[65,260,263,237])[0][0],.902);
+  const pigment=new Uint8ClampedArray(24*24*4);
+  for(let p=0;p<pigment.length;p+=4)pigment.set([140,32,39,255],p);
+  pigment.set([214,210,208,255],(12*24+12)*4);
+  assert.ok(armorPigment(...repairArmorInsignia(pigment,24,24,12,12,[.52,.52,0,0,0,.15,.15])),
+    'old insignia ink is reconstructed as armor pigment before the new stencil is applied');
   let draws=0, reflections=0, paths=0;
   const target={
     drawImage(){draws++},getTransform(){return {a:-1,d:1,b:0,c:0}},
@@ -68,7 +84,8 @@ vm.runInContext(`
   withFactionLivery(baseline[0].id,()=>{
     paintFactionLayer(target,source,'hull',0,0);
     paintFactionLayer(target,source,'hull',10,20);
-  });
+  },'stalker');
+  assert.equal(draws,3,'painted sprites replace the original draw');
   assert.equal(reflections,1);
   assert.equal(paths,1,'mirrored draws reuse a cached stencil');
   assert.equal(liveryCacheStats().builds,1);

@@ -298,11 +298,14 @@ function stalkerLeg(layer,phase,blend,crouch,limp) {
   const stride=-Math.cos(phase)*24*blend*knee;
   const lift=Math.max(0,Math.sin(phase))*16*blend*(limp ? .12 : 1);
   // Sample the supplied full-canvas layer in bands, like the approved articulated gait.
+  const rect=[0,0,image.naturalWidth,image.naturalHeight];
+  const sprite=typeof factionPaintedSprite==='function'&&factionPaintedSprite(g,image,'limb',rect)||image;
+  const width=sprite.naturalWidth||sprite.width,height=sprite.naturalHeight||sprite.height;
   const bands=26;
   for(let i=0;i<bands;i++){
-    const top=i*image.naturalHeight/bands,end=(i+1)*image.naturalHeight/bands;
+    const top=i*height/bands,end=(i+1)*height/bands;
     const bend=clamp((i/bands-.39)/.58,0,1);
-    g.drawImage(image,0,top,image.naturalWidth,end-top,
+    g.drawImage(sprite,0,top,width,end-top,
       220+stride*bend+Math.sin(phase)*9*Math.sin(bend*Math.PI)*blend*knee,
       28+i*454.72/bands-lift*bend+crouch*(1-bend),311.36,454.72/bands+.34);
   }

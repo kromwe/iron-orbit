@@ -2395,6 +2395,13 @@ async function exerciseFactionLiveries(page,size){
         const ctx=canvas.getContext('2d');
         ctx.font='bold 12px monospace';ctx.fillStyle='#f2fafc';ctx.fillText(text,x,y);
       };
+      const drawWithoutLabels=()=>{
+        const labels=[healthHUD,drawCombatAircraftStatus,drawFortressStatus];
+        try{
+          healthHUD=drawCombatAircraftStatus=drawFortressStatus=()=>{};
+          draw();
+        }finally{[healthHUD,drawCombatAircraftStatus,drawFortressStatus]=labels;}
+      };
       const environments=['Highlands','Ruined city','Desert','Frozen','Lunar frontier'];
       for(const [index,id] of ids.entries()){
         $('map').value=environments[index%environments.length];
@@ -2420,6 +2427,13 @@ async function exerciseFactionLiveries(page,size){
         if(fortress)draw();
         const sheet=makeCanvas(tileW*columns,(tileH+19)*4), out=sheet.getContext('2d');
         out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
+        const detailW=230,detailH=156;
+        const detailSheets=new Map(fortress?fortressStructures().map(part=>{
+          const sheet=makeCanvas(detailW*3,(detailH+19)*4);
+          const ctx=sheet.getContext('2d');
+          ctx.fillStyle='#0a1723';ctx.fillRect(0,0,sheet.width,sheet.height);
+          return [part,sheet];
+        }):[]);
         for(const [row,faction] of phase3Forces.factions.entries()){
           for(let stage=0;stage<columns;stage++){
             const facing=stage>=3?1:-1,damage=stage%3,x=690;
@@ -2467,21 +2481,31 @@ async function exerciseFactionLiveries(page,size){
                 effects=[];particles=[];
               }
             }
-            draw();
+            drawWithoutLabels();
             const bottom=ground(x);
-            const label=tacticalLabelBounds.find(box=>box.owner===unit);
-            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-126:Math.min(62,(label?.y??62)-6):
-              group==='mechs'?bottom-215:bottom-137;
+            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-126:104:bottom-tileH+19;
+            const captionText=faction.appearance.code+' '+(fortress?'':facing===1?'R ':'L ')+['intact','damaged','wreck'][damage];
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
-            caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
-              stage*tileW+4,row*(tileH+19)+tileH+13);
+            caption(sheet,captionText,stage*tileW+4,row*(tileH+19)+tileH+13);
+            for(const [part,detail] of detailSheets){
+              const art=fortressComponentArt(part,damage!==2);
+              const frame=fortressFrame(part,damage===2?art:null);
+              const left=clamp(frame.x+(frame.width-detailW)/2,0,W-detailW);
+              const top=clamp(frame.y+frame.height-detailH+19,0,H-detailH);
+              const dx=stage*detailW,dy=row*(detailH+19);
+              sample(detail,left,top,detailW,detailH,dx,dy);
+              caption(detail,captionText,dx+4,dy+detailH+13);
+            }
           }
         }
-        const previewWidth=group==='fortress'?960:group==='aircraft'||id==='scorpion'?820:680;
-        const preview=makeCanvas(previewWidth,Math.ceil(sheet.height*previewWidth/sheet.width));
-        preview.getContext('2d').drawImage(sheet,0,0,preview.width,preview.height);
-        output.push([id,sheet.toDataURL('image/jpeg',.84).split(',')[1],
-          preview.toDataURL('image/jpeg',.6).split(',')[1]]);
+        const addSheet=(name,frame,previewWidth)=>{
+          const preview=makeCanvas(previewWidth,Math.ceil(frame.height*previewWidth/frame.width));
+          preview.getContext('2d').drawImage(frame,0,0,preview.width,preview.height);
+          output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1],
+            preview.toDataURL('image/jpeg',.64).split(',')[1]]);
+        };
+        addSheet(id,sheet,group==='fortress'?1080:820);
+        for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
       }
       return output;
     },{group,ids});
@@ -2494,6 +2518,41 @@ async function exerciseFactionLiveries(page,size){
       }
     }
   }
+  const replacement=await page.evaluate(()=>{
+    const frames=[
+      ['hellfire','hull',heavyImages.get('hellfire0'),[638,425,319,425]],
+      ['hellfire','limb',heavyImages.get('hellfire3'),[0,425,319,425]],
+      ['spectre','quadruped',quadImages.get('spectre'),quadRig.spectre.body.slice(0,4)],
+      ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.body.slice(0,4)],
+      ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.bodyLeft.slice(0,4)]
+    ].filter(([, ,image,rect])=>image&&rect);
+    return frames.map(([profile,mask,image,rect])=>{
+      const faction=phase3Forces.faction('obsidian-syndicate');
+      const painted=liveryOverlay(image,rect,mask,faction,profile).canvas;
+      const {width:w,height:h}=painted;
+      const source=Object.assign(document.createElement('canvas'),{width:w,height:h});
+      const ctx=source.getContext('2d');
+      ctx.drawImage(image,...rect,0,0,w,h);
+      const original=ctx.getImageData(0,0,w,h).data;
+      const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
+      let selected=0,recoloured=0,alphaStable=true;
+      for(let p=0;p<pixels.length;p+=4){
+        alphaStable&&=original[p+3]===pixels[p+3];
+        const u=(p/4%w+.5)/w,v=(Math.floor(p/4/w)+.5)/h;
+        const r=original[p],g=original[p+1],b=original[p+2];
+        if(original[p+3]>225&&armorPigment(r,g,b)&&!protectedArmorDetails(profile,mask,rect,u,v,r,g,b)){
+          selected++;
+          if(pixels[p+2]>pixels[p])recoloured++;
+        }
+      }
+      return {profile,mask,selected,recoloured,alphaStable};
+    });
+  });
+  for(const sample of replacement){
+    assert.ok(sample.alphaStable&&sample.selected>200&&sample.recoloured/sample.selected>.95,
+      'Source armour replacement: '+JSON.stringify(sample));
+  }
+  console.log('LIVERY_REPLACEMENT '+JSON.stringify(replacement));
   const panelChecks=await page.evaluate(()=>{
     terrain.fill(391);terrainRevision++;
     const owner=units[0];
