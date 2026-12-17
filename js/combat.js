@@ -356,7 +356,7 @@ function activateEquipment(unit, id) {
   unit.energyShield = {step:0,version:2};
   shieldVisuals.set(unit,{ripples:[]});
   if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('activate');
-  if(typeof combatComputer!=='undefined')combatComputer.shield('Energy shield active.');
+  if(typeof combatComputer!=='undefined')combatComputer.shield('Energy shield active.',false,0);
   return true;
 }
 
@@ -389,7 +389,7 @@ function shieldAdjustedDamage(unit, damage, x, y, attacker) {
   if(typeof isEnforcer==='function'&&isEnforcer(unit))return enforcerShieldDamage(unit,damage,x,y);
   const absorption = damage > 0 ? shieldAbsorption(unit) : 0;
   if (!absorption) return damage;
-  if(attacker && attacker!==unit)shieldHits.add(unit);
+  if(attacker&&attacker!==unit&&(typeof combatHostile!=='function'||combatHostile(attacker,unit)))shieldHits.add(unit);
   const state = shieldVisuals.get(unit) ?? {ripples:[]};
   if(state.ripples.at(-1)?.tick !== hazardVisualTick){
     state.ripples=state.ripples.filter(ripple=>hazardVisualTick-ripple.tick<30).slice(-3);

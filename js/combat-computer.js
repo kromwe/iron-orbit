@@ -144,7 +144,7 @@ const combatComputer=(()=>{
 
   function shield(text,offline=false,step) {
     if(Number.isInteger(step)){
-      const key='player-shield-status:'+step;
+      const key=offline?'player-shield-offline':'player-shield-status:'+step;
       seen.delete(key);
       announce(key,text,3);
       return;

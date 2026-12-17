@@ -1948,13 +1948,15 @@ async function exerciseOfflineVoice(page, size) {
           }
           assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
           assert.ok(await inspect(),id+' draws after restore');
+          const debris=await page.evaluate(()=>JSON.stringify(units[1].quadDebris));
           await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);});
           if(id==='spectre'){
-            assert.ok(await page.evaluate(()=>{
+            assert.ok(await page.evaluate(expected=>{
               const unit=units[1],collapse=spectreCollapses.get(unit);
-              const detached=unit.quadDebris.length;
-              return detached===2&&collapse?.parts.length===12-detached*2&&effects.length>0;
-            }), 'Spectre collapse retains its detached leg and starts separate effects');
+              const missing=unit.quadDebris.reduce((count,part)=>count+(part.index===4?1:2),0);
+              return missing>0&&JSON.stringify(unit.quadDebris)===expected&&
+                collapse?.parts.length===12-missing&&effects.length>0;
+            },debris), 'Spectre collapse retains its detached leg and starts separate effects');
             await capture('collapse');
           }
           await page.waitForTimeout(1100);

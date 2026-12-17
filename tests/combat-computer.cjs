@@ -89,7 +89,7 @@ for(const file of ['voice-clips','combat-computer','missions'])
     combatComputer.shield('Shield strength at seventy-five percent.',false,2);
     combatComputer.shield('Shield offline.',true,6);
     combatComputer.tick();`);
-  const stagedRecording=manifest.clips['shield strength at seventy-five percent'][1]/22050;
+  const stagedRecording=manifest.clips['shield strength at seventy five percent'][1]/22050;
   for(const expected of [stagedRecording,stagedRecording,manifest.clips['shield offline'][1]/22050]){
     assert.equal(sources.at(-1).buffer.duration,expected);
     sources.at(-1).onended();
