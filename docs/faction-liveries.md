@@ -8,3 +8,9 @@ Faction IDs, relationships, rosters, doctrine and appearance live in the existin
 - Pass the faction registry and a sector-to-faction-ID map to `factionContrastIssues`. Review flagged neighbours at actual battlefield scale. Factions that never share a sector can reuse similar primary colours.
 
 Livery generation is lazy. It retains the full-resolution source artwork, creates an overlay of at most 384 pixels on its longest side, and counts overlay and badge pixel buffers against a 12 MiB least-recently-used budget. The cache and palette have no effect on hitboxes, terrain contact or saved data.
+
+## Rendering cost
+
+In isolated Linux Chromium at 1280×800, 400 warmed draws of the same Scorpion averaged approximately 0.11 ms per draw on the original-art path and 0.25 ms with livery. This compares renderer submission time on the same fixture. It does not measure complete game frames or physical Steam Deck and iPad performance. After rendering all four factions across the production fixtures, the cache held 91 entries and approximately 11.85 MiB of overlay and badge pixels. Original sprite buffers and browser allocation overhead are outside that budget.
+
+Run the Playwright harness with `IRON_ORBIT_LIVERY_ONLY=1`. It captures actual game art in faction contact sheets and a shared battlefield, and logs the warmed-render timings and cache statistics.

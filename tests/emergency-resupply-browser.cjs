@@ -2355,10 +2355,14 @@ async function exerciseFactionLiveries(page,size){
           await Promise.all(parts.map(part=>loadGroundImage(id,part).decode()));
         }
         const fortress=group==='fortress', tileW=fortress?750:178,tileH=fortress?170:150;
-        const sheet=makeCanvas(tileW*6,(tileH+19)*4), out=sheet.getContext('2d');
+        const columns=fortress?3:6;
+        const baseUnit=structuredClone(units[1]);
+        if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
+        if(fortress)draw();
+        const sheet=makeCanvas(tileW*columns,(tileH+19)*4), out=sheet.getContext('2d');
         out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
         for(const [row,faction] of phase3Forces.factions.entries()){
-          for(let stage=0;stage<6;stage++){
+          for(let stage=0;stage<columns;stage++){
             const facing=stage>=3?1:-1,damage=stage%3,x=690;
             let unit;
             if(group==='aircraft'){
@@ -2375,11 +2379,12 @@ async function exerciseFactionLiveries(page,size){
                 missionState.health[part.id]=damage===0?max:damage===1?Math.ceil(max*.40):0;
               }
             }else{
-              unit={...units[1],x,angle:facing===1?20:160,facing,factionId:faction.id,ai:true};
+              unit=Object.assign(structuredClone(baseUnit),{x,angle:facing===1?20:160,facing,factionId:faction.id,ai:true});
               if(group==='mechs'&&id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
               if(group==='vehicles'){
                 configureGroundOpponent(unit,id);
                 unit.factionId=faction.id;
+                prepareGroundVehicles([unit],true);
               }
               unit.hp=unit.max;
               units=[units[0],unit];
@@ -2393,12 +2398,18 @@ async function exerciseFactionLiveries(page,size){
                 applyComponentDamage(unit,unit.max,x+23,ground(x)-36,true);
               }
               if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
-              if(damage===2){applyMechHitPoints(unit,unit.hp);mechVisualTick+=130;}
+              if(damage===2){
+                applyMechHitPoints(unit,unit.hp);
+                draw();
+                if(group==='vehicles')for(let age=0;age<groundVehicles[id].deathTicks+1;age++)tickGroundVehicles();
+                for(let age=0;age<5;age++){mechVisualTick+=30;draw();}
+                effects=[];particles=[];
+              }
             }
             draw();
             const y=fortress?H-202:group==='aircraft'&&damage!==2?102:ground(x)-124;
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
-            caption(sheet,faction.appearance.code+' '+(facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
+            caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
               stage*tileW+4,row*(tileH+19)+tileH+13);
           }
         }

@@ -94,9 +94,11 @@ function liveryOverlay(source,rect,maskName,faction){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(source,x,y,width,height,0,0,canvas.width,canvas.height);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height), rgba=pixels.data;
-  const badgeOK=mask.anchor&&[-.09,0,.09].every(du=>[-.038,0,.038].every(dv=>
-    rgba[(Math.floor((mask.anchor[1]+dv)*canvas.height)*canvas.width+
-      Math.floor((mask.anchor[0]+du)*canvas.width))*4+3]>=225));
+  const anchor=mask.anchor&&[[0,0],[-.10,0],[.10,0],[0,.085],[0,-.085]]
+    .map(([du,dv])=>[mask.anchor[0]+du,mask.anchor[1]+dv])
+    .find(([u,v])=>[-.09,0,.09].every(du=>[-.038,0,.038].every(dv=>
+      rgba[(Math.floor((v+dv)*canvas.height)*canvas.width+
+        Math.floor((u+du)*canvas.width))*4+3]>=225)));
   const primary=factionRGB(faction.palette.primary),secondary=factionRGB(faction.palette.secondary);
   for(let row=0;row<canvas.height;row++)for(let col=0;col<canvas.width;col++){
     const p=(row*canvas.width+col)*4, u=(col+.5)/canvas.width,v=(row+.5)/canvas.height;
@@ -116,13 +118,13 @@ function liveryOverlay(source,rect,maskName,faction){
     rgba[p+3]=rgba[p+3]*opacity*light*lamp*(stripe?.50:.79);
   }
   ctx.putImageData(pixels,0,0);
-  const badge=badgeOK?liveryBadge(faction):null;
+  const badge=anchor?liveryBadge(faction):null;
   const bytes=(canvas.width*canvas.height+(badge?badge.width*badge.height:0))*4;
   while(liveryMemory+bytes>liveryMemoryLimit&&liveryCache.size){
     const first=liveryCache.keys().next().value;
     liveryMemory-=liveryCache.get(first).bytes;liveryCache.delete(first);
   }
-  const entry={canvas,badge,anchor:mask.anchor,bytes};
+  const entry={canvas,badge,anchor,bytes};
   liveryCache.set(key,entry);liveryMemory+=bytes;liveryBuilds++;
   return entry;
 }

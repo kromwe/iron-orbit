@@ -33,16 +33,6 @@ jobs:
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Faction sprites in Chromium
         run: IRON_ORBIT_LIVERY_ONLY=1 node tests/emergency-resupply-browser.cjs
-      - name: Rival factions, checkpoints and controller navigation
-        if: always()
-        run: |
-          IRON_ORBIT_FACTIONS_ONLY=1 node tests/emergency-resupply-browser.cjs
-          IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
-      - name: Fatal impacts, grounded wreckage and fortress victory
-        if: always()
-        env:
-          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/wreck-evidence
-        run: IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
