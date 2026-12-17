@@ -832,7 +832,7 @@ const electronicInterference={
 function announceInterference(unit,key,line){
   if(typeof queueTacticalInfo==='function')
     queueTacticalInfo(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE',line,'#65dfff','◇',false,
-      unit.ai?null:unit,unit.ai?'enemy':'player',unit.ai?null:unit);
+      null,unit.ai?'enemy':'info',unit.ai?null:unit);
   if(typeof combatComputer==='undefined')return;
   combatComputer.tactical(key+'-'+units.indexOf(unit),line,4);
 }

@@ -294,7 +294,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-FWBYCwgPoIfuGf9UMciUVQGIbDnQFS1u/QOA1+47mM8=',
   './assets/audio/kristin/announcements.wav': 'sha256-GCHt9cHyrAbch+vqu9Ix3n6IrMyIPATzX42zKFRVaw4=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-kZZCAWy0fm2nFRFwUujtQv1UIIwVgPwxBvQqQ2rse3k=',
+  './index.html': 'sha256-vkYmj2tAgNaEaMFnvgqv5hJjh2ftLIRxLE/pD1oYnDw=',
   './manifest.webmanifest': 'sha256-Qt9K2wppe85gmLa89eSNQIKH0ywopi7vzXFapfO4JWU=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
@@ -431,7 +431,7 @@ const CHECKED_FILES = {
   './js/collision.js': 'sha256-t23urCyPDOZZyTqs/Yt25/sm7NfP9/284VDEcU45zxQ=',
   './js/atmosphere.js': 'sha256-xfNWxrtrofptkFDWsjgUV+4fJsBjToSOaOvSPgX2fOE=',
   './js/terrain.js': 'sha256-pfBIKarpmbXFVIKlSmzKoI17wn9ROk+ys9Ui95NyFec=',
-  './js/combat.js': 'sha256-OzxMfT00sD728yRA7QJx/WJC+EWqa7iBBC7CN7xpcCQ=',
+  './js/combat.js': 'sha256-PUr7JXNoUXQ5fjwsrFbvrC1eFySSzcpFx/LS+ZlG86k=',
   './js/ai.js': 'sha256-7Yd7e2gQyWiqVB9lAQwLsQw7RolkIFhmhIYRG3VjswI=',
   './js/mech-damage.js': 'sha256-jQGcBkxCcGittX1IkW7S6YnvMSjFm4X6DlylmCHqDks=',
   './js/rendering.js': 'sha256-hLB4Wq44ETb8Hrl/HrTdix4hV28JBGHuiiam1hZqo04=',

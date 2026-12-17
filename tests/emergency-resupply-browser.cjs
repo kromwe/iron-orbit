@@ -1736,8 +1736,9 @@ async function exerciseOfflineVoice(page, size) {
 
 
 async function exerciseSeededCampaign(page){
-  const results=[];
+  const results=[],failures=[];
   for(const [level,seed] of [[3,135031],[3,135032],[3,135033],[4,135041],[4,135042],[4,135043]]){
+    try{
     const result=await page.evaluate(async ({level,seed})=>{
       const native={frame:requestAnimationFrame,set:setTimeout,clear:clearTimeout,random:Math.random,draw};
       const timers=new Map();
@@ -1814,8 +1815,11 @@ async function exerciseSeededCampaign(page){
     },{level,seed});
     console.log('Campaign complete '+JSON.stringify(result));
     results.push(result);
+    }catch(error){
+      console.error(error);failures.push(error);
+    }
   }
-  assert.equal(results.length,6);
+  if(failures.length)throw new AggregateError(failures,results.length+' of six seeded battles completed');
 }
 
 async function exerciseOrbitalUnitSymbols(page,size){
@@ -1839,6 +1843,7 @@ async function exerciseOrbitalUnitSymbols(page,size){
       const aircraft=spawnCombatAircraft(type,battleProfile,W);
       Object.assign(aircraft,{x:640,y:160,legs:1});
       aircraftSupport.active=aircraft;
+      sync();
       $('orbitalControl').click();
       setOrbitalTarget(260);
       return [...$('orbitalMapContacts').querySelectorAll('use')].map(icon=>({
@@ -1847,7 +1852,7 @@ async function exerciseOrbitalUnitSymbols(page,size){
     },type);
     const air=markers.find(icon=>icon.name==='#orbital'+marker+'Marker');
     const vehicle=markers.find(icon=>icon.name==='#orbitalVehicleMarker');
-    assert.ok(air?.team==='hostile'&&vehicle?.team==='hostile'&&air.y<vehicle.y);
+    assert.ok(air?.team==='hostile'&&vehicle?.team==='hostile'&&air.y<vehicle.y,JSON.stringify(markers));
     assert.ok(markers.some(icon=>icon.name==='#orbitalTurretMarker'&&icon.team==='hostile'));
     assert.deepEqual(markers.filter(icon=>icon.name==='#orbitalMechMarker').map(icon=>icon.team),['friendly','hostile']);
     await page.locator('#orbitalMap').screenshot({path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.png')});
