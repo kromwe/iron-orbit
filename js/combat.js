@@ -761,6 +761,11 @@ function analyzeOrbitalTarget(x, attacker = units[turn]) {
   return {friendly,hostile,structures:fortress ? fortressOrbitalContacts(x) : []};
 }
 
+function orbitalCrosshairColor({friendly,hostile,structures}) {
+  if (friendly.length) return '#ffe275';
+  return hostile.length || structures.length ? '#ff777e' : '#a5f3ff';
+}
+
 function tickOrbital() {
   const beam = orbitalBeam;
   if (!beam || paused) return;

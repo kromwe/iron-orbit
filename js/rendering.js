@@ -1850,7 +1850,7 @@ function drawOrbital() {
   const phase = reduced ? 0 : mechVisualTick;
   g.save();
   if (!beam || age < orbital.authorization) {
-    const color = orbitalAim?.friendlyRisk ? '#ff777e' : '#a5f3ff';
+    const color = orbitalAim?.color ?? '#a5f3ff';
     const locked = !!beam || !!orbitalAim?.acquired;
     const inner = 16;
     const outer = 29;

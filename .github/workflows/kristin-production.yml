@@ -1,0 +1,30 @@
+name: Orbital crosshair validation
+on:
+  push:
+    branches: [codex/v2.19.6.2-deployment-intelligence]
+permissions:
+  contents: read
+jobs:
+  orbital:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node --check js/ui.js
+          node --check js/rendering.js
+          node tests/orbital-strike.cjs
+          node tests/aircraft.cjs
+          node tools/dev.cjs integrity
+      - name: Verify rendered crosshairs in Chromium
+        env:
+          IRON_ORBIT_ORBITAL_SYMBOLS: '1'
+          NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
+        run: |
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          node tests/emergency-resupply-browser.cjs

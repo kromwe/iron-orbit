@@ -958,6 +958,8 @@ function updateOrbitalIntelligence() {
   console.dataset.acquired = String(!!acquired);
   console.dataset.risk = analysis.friendly.length ? 'friendly' : 'clear';
   $('orbitalCommandCharge').textContent = 'CHARGE ' + units[turn].orbitalCharge + '%';
+  orbitalAim.color = orbitalCrosshairColor(analysis);
+  $('orbitalMapReticle').style.stroke = orbitalAim.color;
   syncOrbitalTacticalMap();
   orbitalContactDetails = [...contacts,...analysis.friendly.map(contact => 'FRIENDLY DAMAGE · ' + impact(contact))];
   const details = $('orbitalContacts');
