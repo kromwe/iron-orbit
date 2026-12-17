@@ -40,6 +40,8 @@ function validAircraftSupport(saved, world, profile, round) {
         ![-1,1].includes(unit.facing) || (unit.travelDirection!==undefined&&![-1,1].includes(unit.travelDirection)) || !phase3Forces.faction(unit.factionId) ||
         unit.ai !== true || !Number.isFinite(unit.pitch) || Math.abs(unit.pitch)>.5 ||
         !integer(unit.legs) || unit.legs>round ||
+        (unit.sortieRound!==undefined&&(!integer(unit.sortieRound)||unit.sortieRound>round)) ||
+        (typeof validTacticalThreat==='function'&&!validTacticalThreat(unit,9,round)) ||
         unit.max !== spec.health*combatProfiles[profile].healthMultiplier ||
         !Number.isFinite(unit.hp) || unit.hp<=0 || unit.hp>unit.max) return false;
   }
@@ -323,6 +325,7 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
       Object.hasOwn(combatAircraft,selected) ? selected : pool[Math.floor(random()*pool.length)];
     if(!id||!phase3Forces.canField(factionId,id))return false;
     unit=spawnCombatAircraft(id,battleProfile,W,factionId);
+    unit.sortieRound=combatRound;
     preloadCombatAircraft(id);
   }
   const spec=combatAircraft[unit.aircraftId];
@@ -331,7 +334,11 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   let action=nextAircraftAction(unit,spec,random);
   if(!action&&!unit.legs){
     // An obstructed arrival can use the other edge without crossing unsafe terrain.
+    const previous=unit;
     unit=spawnCombatAircraft(unit.aircraftId,battleProfile,W,unit.factionId,-unit.travelDirection);
+    unit.sortieRound=previous.sortieRound??combatRound;
+    unit.tacticalThreat=previous.tacticalThreat;
+    unit.tacticalTarget=previous.tacticalTarget;
     action=nextAircraftAction(unit,spec,random);
   }
   if(!action)return false;
@@ -446,11 +453,14 @@ function damageCombatAircraft(attacker,x,y,amount,direct,radius,splash) {
 function applyAircraftDamage(attacker,unit,amount,direct) {
   const damage=Math.min(unit.hp,amount);
   if (damage<=0) return 0;
+  const prior=unit.hp;
   unit.hp=Math.max(0,Math.round((unit.hp-damage)*100)/100);
+  if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,damage,prior);
   chargeOrbital(attacker,unit,direct,damage);
   if(!attacker.ai)attacker.credits+=damage;
   showDamageLabel(unit,{x:unit.x,y:Math.max(90,unit.y),hit:damage,life:75,color:playerDamageColor});
   if(!unit.hp){
+    if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     const spec=combatAircraft[unit.aircraftId];
     const pilot=units.indexOf(attacker);
     const id=(aircraftSupport.wrecks.at(-1)?.id??0)+1;
@@ -504,6 +514,7 @@ function tickAircraftWrecks() {
 function finishAircraftAction(action) {
   aircraftAction=null;
   if(action.departing){
+    if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(action.unit);
     aircraftSupport.active=null;
     cooldownAircraftSupport();
   } else {
@@ -531,7 +542,8 @@ function aircraftAttackSolution(unit) {
   const bodies=collisionBodies();
   const terrainTop=Math.min(...terrain);
   const targets=bodies.filter(({unit:pilot})=>pilot&&pilot.hp>0&&aircraftTeamHostile(unit,pilot))
-    .sort((a,b)=>Math.abs(a.x-unit.x)-Math.abs(b.x-unit.x));
+    .sort((a,b)=>typeof factionTargetScore==='function'&&unit.factionId?
+      factionTargetScore(unit,b.unit)-factionTargetScore(unit,a.unit):Math.abs(a.x-unit.x)-Math.abs(b.x-unit.x));
   for(const target of targets){
     const facing=unit.aircraftId==='viper' ? Math.sign(target.x-unit.x)||unit.facing : unit.facing;
     const [x,y]=aircraftMuzzle(unit,facing);
@@ -558,7 +570,7 @@ function aircraftAttackSolution(unit) {
         advanceProjectile(preview,wind,airGravity);
         const hit=traceProjectile(preview,fromX,fromY,unit,bodies,terrainTop);
         if(hit){
-          if(hit.unit===target.unit)return shot;
+          if(hit.unit===target.unit)return {...shot,targetKey:typeof tacticalUnitKey==='function'?tacticalUnitKey(target.unit):undefined};
           break;
         }
       }
@@ -578,6 +590,7 @@ function applyAircraftImpact(shot, contact) {
     if(actual>0){
       const prior=direct.hp;
       applyMechHitPoints(direct,actual);
+      if(typeof recordHostileThreat==='function')recordHostileThreat(direct,unit,actual,prior);
       applyComponentDamage(direct,prior,x,y,true);
       recordMechHit(direct,x,actual);
       showDamageLabel(direct,{unit:direct,x,y,hit:actual,life:80,color:playerDamageColor},true);
@@ -591,6 +604,7 @@ function applyAircraftImpact(shot, contact) {
 
 function startAircraftAttack(action,spec) {
   action.unit.facing=action.projectile.facing;
+  if(action.projectile.targetKey)action.unit.tacticalTarget=action.projectile.targetKey;
   action.phase='attack';
   action.tick=0;
   notice=phase3Forces.enemyUnit(action.unit.aircraftId).name+' · Attack run';

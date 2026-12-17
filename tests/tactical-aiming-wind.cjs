@@ -73,7 +73,7 @@ assert.equal($('windWarningValue').textContent,windConditions().speed+' km/h');
 assert.equal($('windSensorArrow').textContent,windConditions().arrow);
 assert.ok($('windWarningDetail').textContent.includes(windConditions().severity.toUpperCase()));
 assert.equal($('windWarningBars').dataset.level,windConditions().level);
-assert.equal($('gravityWarningValue').textContent,'100% of Earth g');
+assert.equal($('gravityWarningValue').textContent,'1.00 g');
 assert.equal($('gravityBriefing').hidden,false);
 const startingWind=wind, startingDuration=windDuration, startingRound=combatRound, startingSeed=seed;
 completeWindRound();
@@ -222,6 +222,19 @@ restoreWindDuration({windDuration:8,windRounds:6});
 assert.equal(windDuration,8); assert.equal(windRounds,6);
 restoreWindDuration({});
 assert.equal(windDuration,5); assert.equal(windRounds,0);
+// A player systems notice must have a registered timing kind and no orbital readiness gate.
+reducedWindMotion={matches:false};
+clearCombatNotices();
+paused=false;over=false;turn=0;combatRound=2;
+units=[{...unit(90,0,35,40),ai:false,max:100,orbitalCharge:0}];
+assert.equal(applyElectronicInterference(units[0],()=>0),true);
+assert.equal(activeLogistics[0].detail,'Targeting system jammed.');
+assert.equal(activeLogistics[0].entrance,combatNoticeMotion.info[0]);
+assert.equal(activeLogistics[0].recipient,units[0]);
+combatRound=units[0].electronicJam.until+1;
+assert.doesNotThrow(()=>updateElectronicInterference(units[0]));
+assert.ok([...activeLogistics,...logisticsQueue].some(info=>info.detail==='Targeting system online.'));
+
 `);
 console.log('504 reference trajectories, swept hill/crater contacts, all wind steps and durations, safe turn wrapping and legacy defaults passed.');
 

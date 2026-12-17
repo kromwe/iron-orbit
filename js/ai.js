@@ -79,15 +79,20 @@ function predictAIContact(state, angle, power, offset = 0) {
   return {kind: 'exit', x: shot.x, y: shot.y};
 }
 
+function preferredAttackUtility(state,target,amount){
+  const score=attackUtility(state.unit,target,amount,state.profile);
+  return target===state.preferred&&score>0?score*1.45:score;
+}
+
 function scoreAIContact(state, contact, slot) {
   if (contact.kind === 'exit') return 0;
   const [name, damage, radius] = state.weapons[slot];
   const splash = weaponProfiles[name].splash;
   let score = 0;
-  if (contact.unit?.aircraftId) score += attackUtility(state.unit,contact.unit,damage,state.profile);
+  if (contact.unit?.aircraftId) score += preferredAttackUtility(state,contact.unit,damage);
   for (const unit of state.living) {
     const amount = campaignEnemyDamage(state.unit, ballisticImpactDamage(unit, contact.x, contact.y, damage, radius, splash, contact.unit === unit, Boolean(state.unit.vehicleId)));
-    score += attackUtility(state.unit, unit, amount, state.profile);
+    score += preferredAttackUtility(state,unit,amount);
   }
   return score;
 }
@@ -138,7 +143,7 @@ function chooseBallisticAttack(state) {
   if (systemOffline(unit, 'targeting')) {
     // Retain the damaged computer’s old fixed estimate and inherent aiming error.
     const fallbackGravityEstimate = .25;
-    const target = enemies.reduce((closest, enemy) => Math.abs(enemy.x - unit.x) < Math.abs(closest.x - unit.x) ? enemy : closest);
+    const target = state.preferred??enemies.reduce((closest, enemy) => Math.abs(enemy.x - unit.x) < Math.abs(closest.x - unit.x) ? enemy : closest);
     return {angle: clamp(target.x > unit.x ? 45 : 135, min, max),
       power: Math.min(powerLimit, Math.sqrt(Math.abs(target.x - unit.x) * fallbackGravityEstimate) / projectileTuning.speedPerPower),
       slot:state.weapons.findIndex((_,slot)=>weaponAvailable(unit,slot)), target};
@@ -188,6 +193,14 @@ function tickEnemyAim() {
 function takeAITurn(u, animate = false, afterMovement = false) {
   if (enemyAim) return;
   if(u.hp<=0){finish();return;}
+  const liveAircraft=typeof aircraftSupport!=='undefined'&&aircraftSupport.active;
+  const contactUnits=liveAircraft?[...units,liveAircraft]:units;
+  const threatTargets=contactUnits.filter(target=>target.hp>0&&target!==u&&
+    (typeof combatHostile!=='function'||combatHostile(u,target)));
+  if(!afterMovement&&u.factionId&&typeof chooseFactionTarget==='function'){
+    const preferred=chooseFactionTarget(u,threatTargets);
+    if(preferred)u.tacticalTarget=tacticalUnitKey(preferred);
+  }
   if(!afterMovement&&typeof beginQuadTurn==='function'&&beginQuadTurn(u))return;
   if(!afterMovement&&typeof beginHeavyTurn==='function'&&beginHeavyTurn(u))return;
   if(!afterMovement&&typeof beginEnforcerTurn==='function'&&beginEnforcerTurn(u))return;
@@ -196,7 +209,10 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   const fortress=typeof missionState!=='undefined'&&missionState;
   if(fortress&&u===units[1])return takeFortressTurn(u);
   const living=units.filter((unit,index)=>unit.hp>0&&(!fortress||index!==1));
-  const enemies = living.filter(unit => typeof combatHostile==='function' ? combatHostile(u,unit) : unit!==u);
+  const enemies = (liveAircraft?[...living,liveAircraft]:living).filter(unit =>
+    typeof combatHostile==='function'?combatHostile(u,unit):unit!==u);
+  const preferred=u.factionId&&typeof tacticalUnitKey==='function'?
+    enemies.find(target=>tacticalUnitKey(target)===u.tacticalTarget):null;
   if (!enemies.length || !arsenal(u).some((_,slot)=>weaponAvailable(u,slot))) {
     finish();
     return;
@@ -208,14 +224,28 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   const profile = relief ? {...baseProfile, error:baseProfile.error / correction, correction} : baseProfile;
   const [min, max] = aimRange(u);
   const powerLimit = maxFiringPower(u);
-  const attack = chooseBallisticAttack({unit:u, living, enemies, profile, min, max, powerLimit,
+  const attack = chooseBallisticAttack({unit:u, living, enemies, preferred, profile, min, max, powerLimit,
     weapons:arsenal(u), bodies:collisionBodies(), terrainTop:Math.min(...terrain)});
   const error = profile.error * (systemOffline(u, 'targeting') ? 1.35 : 1);
   const enforcerFacing=aimFacing(u,u.angle);
   const previous = u.vehicleId ? groundVehicleGunAngle(u,windMotionReduced()) :
     visualWeaponElevation(u,aimFacing(u,u.angle));
-  setAimAngle(u, attack.angle + rnd(-error, error), [min, max]);
-  u.power = clamp(attack.power + rnd(-error, error), 5, powerLimit);
+  let angle=clamp(attack.angle+rnd(-error,error),min,max);
+  let power=clamp(attack.power+rnd(-error,error),5,powerLimit);
+  if(u.factionId&&typeof combatHostile==='function'){
+    const bodies=collisionBodies();
+    const check=(a,p)=>predictAIContact({unit:u,min,max,bodies,terrainTop:Math.min(...terrain),
+      launch:(heading,speed)=>launch(u,heading,speed,attack.slot,aimFacing(u,heading))},a,p).unit;
+    const intercept=check(angle,power);
+    if(intercept&&intercept!==u&&!combatHostile(u,intercept)){
+      angle=attack.angle;power=attack.power;
+      const planned=check(angle,power);
+      if(planned&&planned!==u&&!combatHostile(u,planned)){finish();return;}
+    }
+  }
+  setAimAngle(u,angle,[min,max]);
+  u.power=power;
+  if(u.factionId&&attack.target&&enemies.includes(attack.target)&&typeof tacticalUnitKey==='function')u.tacticalTarget=tacticalUnitKey(attack.target);
   aiLastAim.set(u, {target: attack.target, angle: u.angle, power: u.power, wind});
   if (animate && !windMotionReduced()) {
     // The shot uses the committed solution. Only the drawn barrel interpolates.

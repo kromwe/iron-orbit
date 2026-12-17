@@ -96,7 +96,9 @@ function stalkerCollisionBody(unit) {
 
 function stalkerDestination(unit, distance, width=stalkerWidth) {
   const clearance=collisionBodies().filter(body=>body.unit!==unit);
-  const direction=Math.sign(units[0].x-unit.x)||1;
+  const target=unit.tacticalTarget&&typeof tacticalUnitKey==='function'?
+    units.find(enemy=>enemy.hp>0&&combatHostile(unit,enemy)&&tacticalUnitKey(enemy)===unit.tacticalTarget):null;
+  const direction=Math.sign((target??units[0]).x-unit.x)||1;
   for(const side of [direction,-direction]){
     const end=unit.x+side*distance;
     if(end<width||end>W-width)continue;
@@ -134,9 +136,8 @@ function damageMobility(unit,previous,y){
   const stage=fraction<=.30&&prior>.30?2:fraction<=.65&&prior>.65?1:0;
   if(stage<=(unit[field]||0))return;
   unit[field]=stage;
-  if(field==='legDamage'||stage===2)
-    announceInterference(unit,'mobility-'+field+'-'+stage,
-      field==='jetDamage'?'Jump jets offline.':'Mobility compromised.');
+  if(field==='jetDamage'&&stage===2)
+    announceInterference(unit,'mobility-jetDamage-2','Jump jets offline.');
 }
 
 function tickGroundedJumpJets(){

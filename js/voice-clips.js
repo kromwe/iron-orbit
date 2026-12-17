@@ -39,6 +39,8 @@ function combatVoicePhrases() {
     'Targeting system jammed.', 'Targeting system online.', 'Communications jammed.', 'Communications online.',
     'Power fluctuation detected.', 'Full power restored.', 'Shield interference detected.', 'Shield strength restored.',
     'Jump jets offline.', 'Mobility compromised.',
+    'Crimson Dominion forces detected.', 'Obsidian Syndicate forces detected.', 'Iron Marauder forces detected.',
+    'Helix Coalition forces detected.', 'Multiple hostile factions detected.',
     'Enemy shields offline.', 'Enemy firepower reduced.', 'Enemy targeting accuracy reduced.',
     'Enemy firepower weakened.', 'Enemy weapons offline.',
     'Command center protected. Neutralize enemy defenses first.', 'Enemy command center vulnerable.',

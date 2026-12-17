@@ -190,4 +190,99 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
 }
 
 // A catalogue for production and tooling. Active battles still use types/loadouts.
-const phase3Forces = createForceRegistry({factions:foundingFactions,units:enemyUnitDesigns});
+const phase3Forces = createForceRegistry({factions:foundingFactions,units:enemyUnitDesigns,defaultRelationship:'hostile'});
+
+// Bias production chassis without changing level unlocks or reserving exclusivity.
+const combatFactionDoctrine={
+  'crimson-dominion':{mark:'▰',code:'CD',seats:[5,8,9],range:.70,retaliation:1.05},
+  'obsidian-syndicate':{mark:'◆',code:'OS',seats:[6,7,3],range:.62,retaliation:1.20},
+  'iron-marauders':{mark:'▲',code:'IM',seats:[4,1,2],range:.32,retaliation:1.40},
+  'helix-coalition':{mark:'✚',code:'HC',seats:[2,3,4,6],range:.52,retaliation:1.10}
+};
+
+function encounterFactions(level,count,random=Math.random){
+  const factions=Object.keys(combatFactionDoctrine);
+  const first=factions.splice(Math.floor(random()*factions.length),1)[0];
+  if(level<3||count<2||random()>=.36)return [first];
+  return [first,factions[Math.floor(random()*factions.length)]];
+}
+
+function battleFactionIds(roster){
+  return [...new Set(roster.filter(unit=>unit?.ai&&unit.factionId).map(unit=>unit.factionId))];
+}
+
+function factionMark(id){
+  const doctrine=combatFactionDoctrine[id];
+  return doctrine?doctrine.mark+' '+doctrine.code:'';
+}
+
+function tacticalUnitKey(unit){
+  if(unit.aircraftId)return 'air:'+unit.aircraftId+':'+(unit.sortieRound??0);
+  const seat=units.indexOf(unit);
+  return seat<0?null:'seat:'+seat;
+}
+
+function tacticalRound(){
+  return typeof combatRound==='number'?combatRound:1;
+}
+
+function recordHostileThreat(victim,attacker,damage,previousHP){
+  if(!victim?.ai||!victim.factionId||!attacker||!combatHostile(victim,attacker)||damage<=0)return;
+  const key=tacticalUnitKey(attacker);
+  if(!key)return;
+  const round=tacticalRound(), gain=damage/Math.max(1,victim.max)*100;
+  const entries=victim.tacticalThreat??={};
+  const prior=entries[key];
+  const carried=prior?prior.points*.68**Math.max(0,round-prior.round):0;
+  entries[key]={round,points:Math.min(240,carried+gain*(gain>=22?2.25:1.2))};
+  const oldest=Object.entries(entries).sort((a,b)=>a[1].round-b[1].round);
+  for(const [id] of oldest.slice(0,Math.max(0,oldest.length-12)))delete entries[id];
+  if(victim.hp>0||previousHP<=0||!victim.factionId)return;
+  for(const ally of units){
+    if(ally===victim||ally.hp<=0||ally.factionId!==victim.factionId)continue;
+    const threat=ally.tacticalThreat??={},old=threat[key];
+    threat[key]={round,points:Math.min(240,20+(old?old.points*.68**Math.max(0,round-old.round):0))};
+  }
+}
+
+function factionTargetScore(unit,target){
+  const doctrine=combatFactionDoctrine[unit.factionId];
+  const key=tacticalUnitKey(target),entry=unit.tacticalThreat?.[key];
+  const retaliation=entry?entry.points*.68**Math.max(0,tacticalRound()-entry.round):0;
+  const distance=Math.abs(target.x-unit.x)/W;
+  const preferred=unit.tacticalTarget===key?13:0;
+  const impairment=doctrine?.code==='OS'&&target.electronicJam&&!target.electronicJam.recovered?10:0;
+  const aggression=doctrine?.code==='IM'?(1-distance)*10:0;
+  const coordinated=doctrine?.code==='HC'?Math.min(12,units.filter(ally=>
+    ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*6):0;
+  return retaliation*(doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
+    Math.max(0,1-target.hp/target.max)*8-12*Math.abs(distance-(doctrine?.range??.45));
+}
+
+function chooseFactionTarget(unit,targets,random=Math.random){
+  if(!targets.length){delete unit.tacticalTarget;return null;}
+  const ranked=targets.map(target=>({target,score:factionTargetScore(unit,target)+random()*3}))
+    .sort((a,b)=>b.score-a.score);
+  return ranked[0].target;
+}
+
+function invalidateTacticalTarget(target){
+  const key=tacticalUnitKey(target);
+  if(!key)return;
+  const air=typeof aircraftSupport!=='undefined'&&aircraftSupport.active;
+  for(const actor of air?[...units,air]:units){
+    if(actor.tacticalTarget===key)delete actor.tacticalTarget;
+    if(actor.tacticalThreat)delete actor.tacticalThreat[key];
+  }
+}
+
+function validTacticalThreat(unit,count,round){
+  const key=k=>typeof k==='string'&&(/^seat:[0-8]$/.test(k)&&Number(k.slice(5))<count||
+    /^air:(talon|wraith|harbinger|viper):[0-9]{1,8}$/.test(k));
+  const entries=unit.tacticalThreat;
+  if(unit.tacticalTarget!==undefined&&!key(unit.tacticalTarget))return false;
+  return entries===undefined||entries&&typeof entries==='object'&&!Array.isArray(entries)&&
+    Object.keys(entries).length<=20&&Object.entries(entries).every(([id,item])=>key(id)&&item&&
+      Number.isFinite(item.points)&&item.points>=0&&item.points<=240&&
+      Number.isSafeInteger(item.round)&&item.round>=1&&item.round<=round);
+}

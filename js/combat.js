@@ -135,7 +135,13 @@ function ground(x) {
 }
 
 function aimRange(u) {
-  if (u.vehicleId) return units[0].x < u.x ? [90,180] : [0,90];
+  if(u.vehicleId&&!u.factionId)return units[0].x<u.x?[90,180]:[0,90];
+  if(u.vehicleId&&u.factionId){
+    const hostile=units.filter(target=>target.hp>0&&typeof combatHostile==='function'&&combatHostile(u,target));
+    if(hostile.length&&hostile.every(target=>target.x<u.x))return [90,180];
+    if(hostile.length&&hostile.every(target=>target.x>u.x))return [0,90];
+    return [0,180];
+  }
   let left = false, right = false;
   for (const opponent of units) {
     if (opponent.hp <= 0) continue;
@@ -411,6 +417,7 @@ function applyMechHitPoints(unit, damage) {
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
+    if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);
     if(typeof startSpectreCollapse==='function'&&unit.enemyUnitId==='spectre')startSpectreCollapse(unit);
@@ -441,6 +448,7 @@ function impact(shot, directHit = null, structure = null) {
     if (actual <= 0) continue;
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
+    if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,actual,priorHP);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
     if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0)
       applyElectronicInterference(unit);
@@ -772,6 +780,7 @@ function tickOrbital() {
       }
       const priorHP = unit.hp;
       applyMechHitPoints(unit, damage);
+      if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,damage,priorHP);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
       if (unit !== attacker) attacker.credits += damage;
@@ -823,7 +832,7 @@ const electronicInterference={
 function announceInterference(unit,key,line){
   if(typeof queueTacticalInfo==='function')
     queueTacticalInfo(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE',line,'#65dfff','◇',false,
-      unit.ai?null:unit,unit.ai?'enemy':'player',unit.ai?null:unit);
+      null,unit.ai?'enemy':'info',unit.ai?null:unit);
   if(typeof combatComputer==='undefined')return;
   combatComputer.tactical(key+'-'+units.indexOf(unit),line,4);
 }

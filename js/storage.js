@@ -89,7 +89,11 @@ function validCheckpoint(state) {
   if(['executor-test','leviathan-test'].includes(state.mode)&&
     (state.units.length!==2||state.units[1]?.enemyUnitId!==state.mode.slice(0,-5)))return false;
   if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
+  const factions=new Set(state.units.map(unit=>unit?.factionId).filter(Boolean));
+  if(state.aircraftSupport?.active?.factionId)factions.add(state.aircraftSupport.active.factionId);
+  if(factions.size>2)return false;
   return state.units.every((unit,index) => unit &&
+    (typeof validTacticalThreat!=='function'||validTacticalThreat(unit,state.units.length,state.combatRound||1)) &&
     (typeof validStalkerArmDebris!=='function'||validStalkerArmDebris(unit)) &&
     (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
     (typeof validElectronicInterference!=='function'||validElectronicInterference(unit.electronicJam,state.combatRound??1)) &&
@@ -109,8 +113,8 @@ function validCheckpoint(state) {
       (unit.stalkerNextJump===undefined||Number.isSafeInteger(unit.stalkerNextJump)&&unit.stalkerNextJump>=2)) &&
     (unit.vehicleId===undefined || (typeof groundVehicle==='function' &&
       index>0 && unit.ai===true && groundVehicle(unit)?.seat===unit.t &&
-      unit.factionId==='crimson-dominion' && ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
-    (unit.factionId===undefined || (index>0 && unit.ai===true && unit.factionId==='crimson-dominion' &&
+      typeof phase3Forces!=='undefined'&&!!phase3Forces.faction(unit.factionId) && ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
+    (unit.factionId===undefined || (index>0 && unit.ai===true && typeof phase3Forces!=='undefined'&&!!phase3Forces.faction(unit.factionId) &&
       ['arcade','ground-test','campaign','fortress'].includes(state.mode))) &&
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
@@ -161,6 +165,10 @@ function applyCheckpoint({state, raw, error}) {
       units = [units[0],defense,...units.slice(2)];
       if(mode!=='campaign')campaign=null;
     }
+  }
+  if(typeof phase3Forces!=='undefined'&&['campaign','arcade','fortress'].includes(mode)){
+    const inherited=units.find(unit=>unit.factionId)?.factionId??'crimson-dominion';
+    for(const unit of units)if(unit.ai)unit.factionId??=inherited;
   }
   units[0].equipment = equipmentInventory(units[0].equipment);
   delete units[0].targetingBoost;

@@ -71,3 +71,7 @@ Adds the optional original-health development profile, standard extended battles
 ## v2.13
 
 Holographic title, Mission Control, setup and settings are implemented in the development branch. Steam Deck and iPad hardware acceptance remains pending.
+
+## v2.19.6
+
+- Founding factions, rival formations and damage-driven tactical targeting in Campaign and Arcade.
