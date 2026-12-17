@@ -19,4 +19,6 @@ The command centre and foundation banners reuse their original fabric surfaces. 
 
 The BUILD 0140 reference measured 400 warmed draws in isolated Linux Chromium at 1280×800. These draws of the same Scorpion averaged approximately 0.14 ms per draw on the original-art path and 0.24 ms with livery. This compares renderer submission time on the same fixture. It does not measure complete game frames or physical Steam Deck and iPad performance. After rendering all four factions across the production fixtures, the cache held 90 entries and approximately 11.90 MiB of overlay and badge pixels. Original sprite buffers and browser allocation overhead are outside that budget.
 
+BUILD 0141 used the same 400-draw fixture at 1280×800. The original-art path averaged 0.11 ms per draw and the painted path averaged 0.27 ms. The end-to-end gallery left 97 entries using 11.72 MiB of the 12 MiB overlay budget.
+
 Run the Playwright harness with `IRON_ORBIT_LIVERY_ONLY=1`. It captures actual game art in faction contact sheets and a shared battlefield, and logs the warmed-render timings and cache statistics.
