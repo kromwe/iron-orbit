@@ -1741,7 +1741,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -1757,6 +1757,75 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_VFX_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        const capture=async (label,spec)=> {
+          const {full,crop}=await page.evaluate(({label,...spec})=>{
+            const unit=units[1];cancelAI();paused=false;
+            if(spec.jet){
+              if(spec.begin){
+                terrain.fill(410);terrainRevision++;
+                unit.x=730;units[0].x=68;turn=1;combatRound=5;
+                if(spec.jet==='stalker'){
+                  delete unit.stalkerAltitude;delete unit.stalkerNextJump;stalkerMotion=null;
+                  busy=false;beginStalkerTurn(unit,()=>spec.roll);
+                }else{
+                  delete unit.jackalAltitude;delete unit.jackalNextJump;jackalMotion=null;
+                  busy=false;let rolls=[.1,spec.roll];beginJackalTurn(unit,()=>rolls.shift()??.6);
+                }
+              }
+              const motion=spec.jet==='stalker'?stalkerMotion:jackalMotion;
+              if(!motion)throw Error('No jump motion for '+label);
+              const tick=spec.jet==='stalker'?tickStalkerMotion:tickJackalMotion;
+              for(let index=motion.ticks??motion.age;index<Math.ceil(motion.duration*spec.progress);index++)tick();
+              mechVisualTick+=9;
+            }else if(spec.vehicle){
+              applyMechHitPoints(unit,unit.hp);
+              for(let i=0;i<groundVehicle(unit).deathTicks+2;i++)tickGroundVehicles();
+              mechVisualTick+=69;
+            }else if(spec.turret){
+              const part=fortressStructures().find(part=>part.attack);
+              missionState.health[part.id]=0;unit.x=part.x;
+              mechVisualTick+=69;
+            }
+            draw();paused=true;
+            const tile=document.createElement('canvas');tile.width=270;tile.height=220;
+            const x=clamp(unit.x-135,0,W-270),y=clamp(ground(unit.x)-(spec.jet?205:110),0,H-220);
+            const sx=C.width/W,sy=C.height/H;
+            tile.getContext('2d').drawImage(C,x*sx,y*sy,270*sx,220*sy,0,0,270,220);
+            return {full:C.toDataURL('image/png').split(',')[1],crop:tile.toDataURL('image/jpeg',.69).split(',')[1]};
+          },{...spec,label});
+          fs.writeFileSync(path.join(output,label+'-'+size.width+'.png'),Buffer.from(full,'base64'));
+          if(size.width===1280&&process.env.CI==='true')
+            for(let i=0;i<crop.length;i+=4000)console.log('VFX '+label+' '+crop.slice(i,i+4000));
+        };
+        for(const id of ['stalker','jackal']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(()=>inMatch&&!windWarning);
+          await capture(id+'-takeoff',{jet:id,begin:true,roll:.6,progress:.38});
+          await capture(id+'-relocation',{jet:id,progress:.61});
+          await capture(id+'-landing',{jet:id,progress:.87});
+          await capture(id+'-hover',{jet:id,begin:true,roll:.2,progress:1});
+          await page.evaluate(()=>{paused=false;leaveMatch();});
+        }
+        for(const id of ['scouter','rampart','barrage','thunderbolt']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="ground-test"]').click();
+          await page.locator('[data-ground-vehicle="'+id+'"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending());
+          await capture(id+'-wreck',{vehicle:true});
+          await page.evaluate(()=>{paused=false;leaveMatch();});
+        }
+        await page.evaluate(()=>deploy(false,'fortress'));
+        await page.waitForFunction(()=>inMatch&&!windWarning);
+        await capture('fortress-turret-wreck',{turret:true});
+        await page.close();
+        continue;
+      }
+
       if(process.env.IRON_ORBIT_KRISTIN_ONLY==='1'){
         await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
         const controlled=await page.context().newPage();

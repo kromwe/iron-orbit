@@ -405,21 +405,9 @@ function drawStalker(unit) {
     drawEffectLight('#b8a48b',unit.x,ground(unit.x)-4,24+landing,8);
     g.restore();
   }
+  if(hovering)drawJumpExhaust(unit,feet,facing,stalkerScale,[[-45,-237],[40,-235]],motion);
   g.save();
   g.translate(unit.x,feet);g.scale(facing*stalkerScale,stalkerScale);g.translate(-365,-483);
-  if(hovering){
-    for(const [x,y] of [[320,246],[405,248]]){
-      const landingJets=motion?.phase==='land'||(motion?.jump?.maneuver==='lateral-land'&&q>.73);
-      const requested=(landingJets?96:195)+(reduced?0:22*Math.sin(mechVisualTick*.45+x));
-      const length=Math.min(requested,(ground(unit.x)-feet)/stalkerScale+483-y-2);
-      const flame=g.createLinearGradient(x,y,x-12,y+length);
-      flame.addColorStop(0,'#ffffff');flame.addColorStop(.19,'#ebfbff');flame.addColorStop(.49,'#4bdcff');
-      flame.addColorStop(.82,'#227dff9a');flame.addColorStop(1,'#187dff00');
-      g.fillStyle=flame;g.beginPath();g.moveTo(x-21,y);
-      g.quadraticCurveTo(x-40,y+length*.42,x-12,y+length);
-      g.quadraticCurveTo(x+27,y+length*.42,x+21,y);g.fill();
-    }
-  }
   const layered=walking||hovering||crouch>0||limp;
   if(layered&&['torso','near-leg','far-leg'].every(key=>stalkerImages.get(key)?.naturalWidth)){
     const gait=motion?motion.ticks*(limp ? .30 : .48):0;
