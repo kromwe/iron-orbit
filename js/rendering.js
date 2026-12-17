@@ -1594,7 +1594,8 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
 
 function healthHUD(unit, index) {
   if (unit.hp <= 0) return;
-  const chassis = (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0]).split(' ').slice(1).join(' ').toUpperCase();
+  const name=typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0];
+  const chassis=name.replace(/^[A-Z]+-\d+\s+/,'').toUpperCase();
   const identity = unit.ai ? 'HOSTILE' : mode === 'local' ? 'PLAYER '+(index+1) : 'PLAYER';
   const siege=typeof siegeMech==='function'&&siegeMech(unit);
   const vehicle=typeof groundVehicle==='function'&&groundVehicle(unit);

@@ -2454,7 +2454,9 @@ async function exerciseFactionLiveries(page,size){
               if(damage===1 && group==='mechs'){
                 if(id==='enforcer')enforcerShieldDamage(unit,60,x+facing*33,ground(x)-52);
                 unit.hp=Math.ceil(unit.max*.35);
-                applyComponentDamage(unit,unit.max,x+23,ground(x)-36,true);
+                const height=siegeMech(unit)?80:36;
+                applyComponentDamage(unit,unit.max,x+23,ground(x)-height,true);
+                if(unit.hp<=0)throw Error('Damaged fixture became a wreck: '+id);
               }
               if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
               if(damage===2){
@@ -2467,7 +2469,8 @@ async function exerciseFactionLiveries(page,size){
             }
             draw();
             const bottom=ground(x);
-            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-126:62:
+            const label=tacticalLabelBounds.find(box=>box.owner===unit);
+            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-126:Math.min(62,(label?.y??62)-6):
               group==='mechs'?bottom-215:bottom-137;
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
             caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
@@ -2532,6 +2535,10 @@ async function exerciseFactionLiveries(page,size){
         throw Error('Changed layout or vulnerability warning');
       results.push(faction.id);
     }
+    const leviathan={...owner,ai:true,enemyUnitId:'leviathan',factionId:'crimson-dominion',x:560};
+    const boss=validate('leviathan',leviathan,()=>healthHUD(leviathan,1));
+    if(!boss.texts.some(text=>text.text==='LEVIATHAN'&&text.color==='#ffffff'))
+      throw Error('Missing white name for the unprefixed Leviathan chassis');
     const player=validate('player',owner,()=>healthHUD(owner,0));
     if(!['#ffd19a','#c09b60'].includes(player.stroke))throw Error('Changed player gold outline');
     return results;
