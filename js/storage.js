@@ -92,6 +92,8 @@ function validCheckpoint(state) {
   return state.units.every((unit,index) => unit &&
     (typeof validStalkerArmDebris!=='function'||validStalkerArmDebris(unit)) &&
     (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
+    (typeof validElectronicInterference!=='function'||validElectronicInterference(unit.electronicJam,state.combatRound??1)) &&
+    (typeof validMobilityDamage!=='function'||validMobilityDamage(unit)) &&
     (unit.spectreUntil===undefined||Number.isSafeInteger(unit.spectreUntil)&&unit.spectreUntil>=2) &&
     (typeof validHeavyCheckpoint!=='function'||validHeavyCheckpoint(unit,index,state.mode)) &&
     (typeof validEnforcerCheckpoint==='function' ? validEnforcerCheckpoint(unit,index,state.mode) : unit.enemyUnitId!=='enforcer') &&

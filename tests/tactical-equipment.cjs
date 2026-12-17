@@ -41,6 +41,37 @@ assert.deepEqual(spoken.slice(1).map(([line])=>line),[
   'Shield strength at fifty percent.','Shield strength at fifty percent.',
   'Shield strength at twenty-five percent.','Shield offline.'
 ]);
+// Jam windows are measured at the affected pilot's turn boundary.
+combatRound=4;turn=1;
+const notifications=[], originalTactical=combatComputer.tactical;
+combatComputer.tactical=(key,line)=>notifications.push(line);
+for(const [index,system] of ['targeting','comms','power','shield'].entries()){
+  delete player.electronicJam;
+  player.energyShield={step:0,version:2};
+  combatRound=4;
+  assert.ok(applyElectronicInterference(player,()=>(index+.25)/4));
+  assert.equal(player.electronicJam.system,system);
+  const blocked=()=>system==='shield'?shieldAbsorption(player)===.5:systemOffline(player,system);
+  assert.ok(blocked());
+  if(system==='power')assert.equal(maxFiringPower(player),75);
+  if(system==='shield')assert.equal(player.energyShield.step,0);
+  combatRound=5;updateElectronicInterference(player);assert.ok(blocked());
+  combatRound=6;updateElectronicInterference(player);assert.equal(blocked(),false);
+  assert.equal(applyElectronicInterference(player,()=>0),false,'cannot immediately re-jam');
+}
+delete player.electronicJam;
+delete player.energyShield;
+assert.ok(notifications.includes('Energy shield active.'));
+combatRound=7;
+assert.ok(applyElectronicInterference(player,()=>0));
+player.failedSystems=['targeting'];
+combatRound=9;updateElectronicInterference(player);
+assert.ok(systemOffline(player,'targeting'));
+assert.notEqual(notifications.at(-1),'Targeting system online.');
+delete player.failedSystems;
+delete player.electronicJam;
+combatComputer.tactical=originalTactical;
+turn=0;
 player.equipment=equipmentInventory({targeting:1,systems:2,orbital:1});
 assert.equal(activateEquipment(player,'armour'),false);
 player.hp=90;

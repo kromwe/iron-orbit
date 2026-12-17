@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.19.4.1 | BUILD 0132');
+assert.equal($('titleBuild').textContent,'v2.19.5 | BUILD 0133');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v131');
+assert.equal($('settingsCache').textContent,'v132');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -155,13 +155,13 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-21941-ipad-v131');
+      assert.equal(name,'iron-orbit-2195-ipad-v132');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/highlands.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js','js/deployment.js','js/force-registry.js','js/ground-vehicles.js','assets/images/ground/scouter/chassis.png']) {
-    const url = scope+path+'?v=2.19.4.1';
+    const url = scope+path+'?v=2.19.5';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
@@ -177,6 +177,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.ok(deleted.includes('iron-orbit-2192-ipad-v128'));
   assert.ok(deleted.includes('iron-orbit-2193-ipad-v129'));
   assert.ok(deleted.includes('iron-orbit-2194-ipad-v130'));
+  assert.ok(deleted.includes('iron-orbit-21941-ipad-v131'));
   assert.ok(deleted.includes('iron-orbit-2190-ipad-v126'));
   assert.ok(deleted.includes('iron-orbit-2183-ipad-v125'));
   assert.ok(deleted.includes('iron-orbit-21821-ipad-v124'));

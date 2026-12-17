@@ -1,7 +1,7 @@
 name: Combat refinements validation
 on:
   push:
-    branches: [codex/v2.19.4.1-manual-sparks]
+    branches: [codex/v2.19.5-electronic-mobility]
 concurrency:
   group: campaign-reserves-${{ github.ref }}
   cancel-in-progress: true
@@ -25,7 +25,7 @@ jobs:
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
-          git diff --check c6eceadab77175ceee259ee178e6dc2d0e1015bc HEAD
+          git diff --check 2fba0a93e937aea6b5215e757511b4fe00c0a4d9 HEAD
           for source in js/*.js sw.js; do node --check "$source"; done
           bash -n steam-deck/build-linux.sh
           grep -q '^  workflow_dispatch:' .github/workflows/steam-deck-edition.yml
@@ -33,6 +33,10 @@ jobs:
         run: |
           node tests/quadrupeds.cjs
           node tests/command-interface.cjs
+          node tests/tactical-equipment.cjs
+      - name: Full regression suite
+        if: always()
+        run: node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 13
@@ -48,12 +52,12 @@ jobs:
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Exercise real Campaign and Arcade turns
         env:
-          IRON_ORBIT_QUADRUPEDS_ONLY: '1'
+          IRON_ORBIT_MOBILITY_ONLY: '1'
           NODE_PATH: ${{ runner.temp }}/iron-orbit-playwright/node_modules
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/iron-orbit-evidence
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: combat-refinements-browser-evidence
+          name: electronic-mobility-browser-evidence
           path: ${{ runner.temp }}/iron-orbit-evidence/

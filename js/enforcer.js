@@ -67,7 +67,9 @@ function enforcerMuzzle(unit,angle,facing,barrelAngle=angle) {
 
 function beginEnforcerTurn(unit) {
   if(!isEnforcer(unit)||unit.hp<=0||busy||paused||over||units[turn]!==unit)return false;
-  const to=stalkerDestination(unit,systemOffline(unit,'power')?8:19,enforcerWidth);
+  const stride=(systemOffline(unit,'power')?8:19)*(typeof mobilityMultiplier==='function'?mobilityMultiplier(unit):1);
+  if(!stride)return false;
+  const to=stalkerDestination(unit,stride,enforcerWidth);
   if(to===unit.x)return false;
   enforcerMotion={unit,from:unit.x,to,age:0};
   busy=true;

@@ -1230,9 +1230,9 @@ async function exerciseJackal(page) {
 
 async function exerciseStalkerManeuvers(page,modeName) {
   for(const [index,{maneuver,roll,shift,altitude}] of [
-    {maneuver:'vertical-hover',roll:.2,shift:0,altitude:93},
-    {maneuver:'lateral-land',roll:.6,shift:108,altitude:0},
-    {maneuver:'lateral-hover',roll:.9,shift:108,altitude:93}
+    {maneuver:'vertical-hover',roll:.2,shift:0,altitude:155},
+    {maneuver:'lateral-land',roll:.6,shift:418,altitude:0},
+    {maneuver:'lateral-hover',roll:.9,shift:517,altitude:155}
   ].entries()){
     const width=index===1?1112:1280,height=index===1?834:800;
     await page.setViewportSize({width,height});
@@ -1724,7 +1724,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
@@ -1738,6 +1738,37 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="stalker-test"]').click();
+        await page.locator('#new').click();
+        await page.waitForFunction(()=>inMatch&&!windWarning);
+        await exerciseStalkerManeuvers(page,'stalker-test');
+        assert.ok(await page.evaluate(()=>{
+          const player=units[0];
+          player.energyShield={step:0,version:2};
+          turn=1;combatRound=4;
+          if(!applyElectronicInterference(player,()=>0))return false;
+          turn=0;
+          if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))return false;
+          return systemOffline(units[0],'targeting');
+        }));
+        await page.screenshot({path:path.join(output,'targeting-disruption-'+size.width+'.png')});
+        assert.ok(await page.evaluate(()=>{
+          const enemy=units[1];
+          enemy.x=730;enemy.stalkerAltitude=80;enemy.hp=Math.floor(enemy.max*.29);
+          damageMobility(enemy,enemy.max,stalkerBase(enemy)-55);
+          if(enemy.jetDamage!==2)return false;
+          for(let tick=0;tick<24;tick++)tickGroundedJumpJets();
+          return !enemy.stalkerAltitude&&jetMultiplier(enemy)===0;
+        }));
+        await page.screenshot({path:path.join(output,'jump-jets-offline-'+size.width+'.png')});
+        await page.evaluate(()=>leaveMatch());
+        await exerciseJackal(page);
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_SIEGE_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
         const images=[];

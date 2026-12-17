@@ -98,7 +98,8 @@ function quadMuzzle(unit,angle,facing){
 function beginQuadTurn(unit){
   if(!quadMech(unit)||unit.hp<=0||busy||paused||over)return false;
   const damage=unit.quadLost||0;
-  const stride=damage&15?8:unit.enemyUnitId==='scorpion'?15:23;
+  const mobility=typeof mobilityMultiplier==='function'?mobilityMultiplier(unit):1;
+  const stride=(damage&15?8:unit.enemyUnitId==='scorpion'?15:23)*Math.max(.35,mobility);
   const to=stalkerDestination(unit,stride,quadMech(unit).width);
   if(to===unit.x)return false;
   enforcerMotion={unit,from:unit.x,to,age:0};busy=true;sync();return true;

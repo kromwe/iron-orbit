@@ -1,7 +1,7 @@
 'use strict';
 
 const stalkerScale=.22; // World pixels per pixel of the approved V7 stage.
-const stalkerWidth=70, stalkerHeight=100, stalkerHoverHeight=93;
+const stalkerWidth=70, stalkerHeight=100, stalkerHoverHeight=155;
 const stalkerImages=new Map();
 const stalkerLayers=['chassis','upper-arm','cannon','torso','near-leg','far-leg','wreck'];
 let stalkerMotion=null, stalkerVisuals=new WeakMap();
@@ -111,6 +111,63 @@ function stalkerDestination(unit, distance, width=stalkerWidth) {
   return unit.x;
 }
 
+function mobilityMultiplier(unit){
+  return unit.legDamage===2?0:unit.legDamage===1?.55:1;
+}
+
+function jetMultiplier(unit){
+  return unit.jetDamage===2?0:unit.jetDamage===1?.65:1;
+}
+
+function validMobilityDamage(unit){
+  const damage=value=>value===undefined||value===1||value===2;
+  return damage(unit.legDamage)&&(!unit.vehicleId||unit.legDamage===undefined)&&
+    damage(unit.jetDamage)&&(unit.jetDamage===undefined||['stalker','jackal'].includes(unit.enemyUnitId));
+}
+
+function damageMobility(unit,previous,y){
+  const base=mechBaseY(unit),height=base-y;
+  const jets=['stalker','jackal'].includes(unit.enemyUnitId);
+  const field=height<=32?'legDamage':jets&&height>=47&&height<=69?'jetDamage':null;
+  if(!field)return;
+  const fraction=unit.hp/unit.max,prior=previous/unit.max;
+  const stage=fraction<=.30&&prior>.30?2:fraction<=.65&&prior>.65?1:0;
+  if(stage<=(unit[field]||0))return;
+  unit[field]=stage;
+  if(field==='legDamage'||stage===2)
+    announceInterference(unit,'mobility-'+field+'-'+stage,
+      field==='jetDamage'?'Jump jets offline.':'Mobility compromised.');
+}
+
+function tickGroundedJumpJets(){
+  for(const unit of units){
+    if(unit.hp<=0||unit.jetDamage!==2)continue;
+    const key=unit.enemyUnitId==='jackal'?'jackalAltitude':'stalkerAltitude';
+    if(!unit[key])continue;
+    unit[key]=Math.max(0,unit[key]-(windMotionReduced()?unit[key]:4));
+    if(!unit[key])delete unit[key];
+  }
+}
+
+function planTacticalJump(unit,random,shape,maneuver){
+  const obstacles=stalkerJumpObstacles(unit);
+  const capabilities=phase3Forces.enemyUnit(unit.enemyUnitId);
+  const range=capabilities.weightClass==='medium'?[165,385]:[220,550];
+  const scale=W/1100*jetMultiplier(unit);
+  if(maneuver!=='vertical-hover'){
+    const side=random()<.5?-1:1;
+    const distance=range[0]+(range[1]-range[0])*random();
+    for(const stride of [distance,range[1],(range[0]+range[1])/2,range[0]]){
+      for(const direction of [side,-side]){
+        const plan=planStalkerJump(unit,unit.x+stride*scale*direction,obstacles,shape);
+        if(plan)return {...plan,maneuver,hover:maneuver==='lateral-hover'};
+      }
+    }
+  }
+  const plan=planStalkerJump(unit,unit.x,obstacles,shape);
+  return plan?{...plan,maneuver:'vertical-hover',hover:true}:null;
+}
+
 function chooseStalkerManeuver(roll) {
   if(roll<.4)return 'vertical-hover';
   return roll<.8?'lateral-land':'lateral-hover';
@@ -157,19 +214,8 @@ function planStalkerJump(unit,to,obstacles,{width=stalkerWidth,height=stalkerHei
 
 function selectStalkerJump(unit,random) {
   const maneuver=chooseStalkerManeuver(random());
-  const obstacles=stalkerJumpObstacles(unit);
-  if(maneuver!=='vertical-hover'){
-    const side=random()<.5?-1:1;
-    const distance=phase3Forces.enemyUnit('stalker').capabilities.movement.jumpDistance;
-    for(const stride of [distance,distance*.77,distance*.58]){
-      for(const direction of [side,-side]){
-        const plan=planStalkerJump(unit,unit.x+stride*direction,obstacles);
-        if(plan)return {...plan,maneuver};
-      }
-    }
-  }
-  const plan=planStalkerJump(unit,unit.x,obstacles);
-  return plan?{...plan,maneuver:'vertical-hover'}:null;
+  return planTacticalJump(unit,random,{width:stalkerWidth,height:stalkerHeight,
+    altitude:stalkerHoverHeight*jetMultiplier(unit)},maneuver);
 }
 
 function beginStalkerTurn(unit,random=Math.random) {
@@ -177,11 +223,11 @@ function beginStalkerTurn(unit,random=Math.random) {
   const mobility=phase3Forces.enemyUnit('stalker').capabilities.movement;
   const limp=systemOffline(unit,'power');
   const airborne=!!unit.stalkerAltitude;
-  const ready=mobility.jumpJets&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
+  const ready=mobility.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
   const jump=ready?selectStalkerJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
-  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,limp?9:19);
-  if(phase==='walk'&&to===unit.x)return false;
+  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?9:19)*mobilityMultiplier(unit));
+  if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;
   if(jump)unit.stalkerNextJump=combatRound+mobility.jumpCooldownTurns;
   stalkerMotion={unit,phase,from:unit.x,to,feet:stalkerBase(unit),jump,ticks:0,
     duration:airborne?46:jump?.maneuver==='lateral-land'?96:jump?68:limp?44:34};

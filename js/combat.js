@@ -300,7 +300,8 @@ const shieldVisuals = new WeakMap();
 
 function shieldAbsorption(unit) {
   if(unit?.enemyUnitId==='leviathan'&&typeof siegeLost==='function')return siegeLost(unit,'shield')?0:.20;
-  return unit?.energyShield == null ? 0 : equipmentConfig.shield.absorption[unit.energyShield.step] || 0;
+  const absorption=unit?.energyShield == null ? 0 : equipmentConfig.shield.absorption[unit.energyShield.step] || 0;
+  return interferenceActive(unit,'shield')?absorption*.5:absorption;
 }
 
 function equipmentQuantity(unit, id) {
@@ -319,7 +320,7 @@ function equipmentInventory(previous) {
 }
 
 function nextElectronicRepair(unit) {
-  return electronicSystems.find(id=>systemOffline(unit,id));
+  return electronicSystems.find(id=>permanentSystemOffline(unit,id));
 }
 
 function validEquipmentInventory(inventory) {
@@ -443,9 +444,8 @@ function impact(shot, directHit = null, structure = null) {
     const priorHP = unit.hp;
     applyMechHitPoints(unit, actual);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
-    // One direct EMP hit may temporarily take targeting offline. Firing remains possible.
-    if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0&&unit.spectreUntil===undefined)
-      unit.spectreUntil=combatRound+2;
+    if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0)
+      applyElectronicInterference(unit);
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
@@ -815,9 +815,63 @@ function componentName(unit, id) {
   return componentNames[id] ?? chassisMounts[unit.t][mountSystems.indexOf(id)][0];
 }
 
-function systemOffline(unit, id) {
+const electronicInterference={
+  targeting:['Targeting system jammed.','Targeting system online.'],
+  comms:['Communications jammed.','Communications online.'],
+  power:['Power fluctuation detected.','Full power restored.'],
+  shield:['Shield interference detected.','Shield strength restored.']
+};
+
+function announceInterference(unit,key,line,fallback){
+  if(typeof queueTacticalInfo==='function')
+    queueTacticalInfo(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE',line,'#65dfff','◇',false,
+      unit.ai?null:unit,unit.ai?'enemy':'player',unit.ai?null:unit);
+  if(typeof combatComputer==='undefined')return;
+  if(typeof combatVoiceSequence==='function'){
+    try{combatVoiceSequence(line);}catch{line=fallback;}
+  }
+  if(line)combatComputer.tactical(key,line,4);
+}
+
+function interferenceActive(unit,id){
+  return unit?.electronicJam?.system===id&&!unit.electronicJam.recovered;
+}
+
+function applyElectronicInterference(unit,random=Math.random){
+  if(unit.electronicJam&&( !unit.electronicJam.recovered||combatRound<=unit.electronicJam.until))return false;
+  const choices=Object.keys(electronicInterference).filter(id=>id==='shield'?
+    shieldAbsorption(unit)>0:!permanentSystemOffline(unit,id));
+  if(!choices.length)return false;
+  const system=choices[Math.floor(random()*choices.length)];
+  const until=combatRound+(units.indexOf(unit)<=turn?2:1);
+  unit.electronicJam={system,until,recovered:false};
+  announceInterference(unit,'jam-'+until,electronicInterference[system][0],
+    {targeting:'Targeting offline.',comms:'Communications offline.'}[system]);
+  return true;
+}
+
+function updateElectronicInterference(unit){
+  const jam=unit.electronicJam;
+  if(!jam||jam.recovered||combatRound<jam.until)return;
+  jam.recovered=true;
+  if(jam.system==='shield'?shieldAbsorption(unit)>0:!permanentSystemOffline(unit,jam.system))
+    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1],
+      jam.system==='shield'?'Energy shield active.':'Electronics restored.');
+}
+
+function validElectronicInterference(jam,round){
+  return jam===undefined||Boolean(jam&&Object.hasOwn(electronicInterference,jam.system)&&
+    Number.isSafeInteger(jam.until)&&jam.until>=2&&jam.until<=round+2&&typeof jam.recovered==='boolean'&&
+    (!jam.recovered||jam.until<=round));
+}
+
+function permanentSystemOffline(unit,id){
   if(id==='targeting'&&unit.enemyUnitId==='leviathan'&&typeof siegeLost==='function'&&siegeLost(unit,'radar'))return true;
-  return Boolean(unit.failedSystems?.includes(id)) ||
+  return Boolean(unit.failedSystems?.includes(id));
+}
+
+function systemOffline(unit,id){
+  return permanentSystemOffline(unit,id)||interferenceActive(unit,id)||
     (id==='targeting'&&unit.spectreUntil!==undefined&&typeof combatRound==='number'&&combatRound<unit.spectreUntil);
 }
 
@@ -830,6 +884,8 @@ function weaponAvailable(unit, slot) {
   if(typeof quadMech==='function'&&quadMech(unit))
     return slot===0&&(unit.enemyUnitId==='spectre'||!((unit.quadLost||0)&16));
   if (unit.vehicleId) return slot === 0;
+  if(slot>0&&(unit.enemyUnitId==='stalker'&&unit.stalkerArmDetached||
+    unit.enemyUnitId==='jackal'&&unit.jackalArms?.[0]&&unit.jackalArms?.[1]))return false;
   if(typeof heavyMech==='function'&&heavyMech(unit)&&!heavyMounts(unit,slot).length)return false;
   return slot === 0 || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
 }
@@ -843,12 +899,13 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
   if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
   if(typeof heavyMech==='function'&&heavyMech(unit))damageHeavyMounts(unit,previousHP,x,y,direct);
   if(unit.hp<=0)return;
+  if(direct&&typeof damageMobility==='function')damageMobility(unit,previousHP,y);
   for (const [index, threshold] of systemThresholds.entries()) {
     const bit = 1 << index;
     if (unit.hp / unit.max > threshold || previousHP / unit.max <= threshold ||
         ((unit.systemBands || 0) & bit)) continue;
     unit.systemBands = (unit.systemBands || 0) | bit;
-    const available = [...electronicSystems, ...mountSystems].filter(id => !systemOffline(unit, id));
+    const available = [...electronicSystems, ...mountSystems].filter(id => !permanentSystemOffline(unit, id));
     if (!available.length) continue;
     const dx = (x - unit.x) * (unit.facing === -1 ? -1 : 1);
     const height = mechBaseY(unit) - y;
@@ -933,7 +990,7 @@ function selectSalvageAmmo(unit, {weaponRoll, rounds}) {
 }
 
 function selectSalvageSystem(unit, {systemRoll}) {
-  const failed=electronicSystems.filter(id=>systemOffline(unit,id));
+  const failed=electronicSystems.filter(id=>permanentSystemOffline(unit,id));
   return failed[Math.floor(systemRoll*failed.length)] ?? null;
 }
 
