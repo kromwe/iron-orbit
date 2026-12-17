@@ -1,3 +1,9 @@
+## v2.19.7.1 · BUILD 0139
+
+- Fatal impacts capture the mech pose before excavation. Wrecks and detached components settle against terrain under local visual gravity, including after subsequent impacts.
+- Refined the collapse and persistent atmospheric or vacuum effects on the existing chassis artwork.
+- Command Center destruction ends fortress combat and sends surviving aircraft into a cosmetic withdrawal.
+
 ## v2.19.7 · BUILD 0138
 
 - Rebalanced Campaign and Arcade formation pressure without changing weapon statistics or planetary physics. Added seeded Campaign and Arcade comparisons and environmental regressions.

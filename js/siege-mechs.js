@@ -109,6 +109,7 @@ function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))retu
   }
   return {baseX,baseY,point,fragments,parts:MANIFEST.parts,
     draw(ctx,floor,heightfield,frame){g=ctx;ground=floor;battleGround=heightfield;draw(frame);},
+    debrisImage:(name)=>[imgs[name+'-3'],...MANIFEST.parts[name].size,...MANIFEST.parts[name].origin],
     paintDebris(ctx,name,angle,flip){g=ctx;state={damage:3};part(name,0,0,angle,.68,3,flip);}
   };
 }
@@ -224,6 +225,11 @@ g.restore();}
   }
   return {baseX,baseY,point,fragments,parts:MANIFEST.parts,
     draw(ctx,floor,heightfield,frame){g=ctx;ground=floor;battleGround=heightfield;draw(frame);},
+    debrisImage(name,flip){
+      const image=imgs[(name==='core'&&flip<0?'core-left':name)+'-3'];
+      const part=MANIFEST.parts[name];
+      return [image,image?.naturalWidth,image?.naturalHeight,part.origin[0]-part.pivot[0],part.origin[1]-part.pivot[1]];
+    },
     paintDebris(ctx,name,angle,flip){
       const p=MANIFEST.parts[name], image=imgs[(name==='core'&&flip<0?'core-left':name)+'-3'];
       ctx.transform(flip*Math.cos(angle),flip*Math.sin(angle),-Math.sin(angle),Math.cos(angle),0,0);
@@ -337,7 +343,10 @@ function siegeFragmentFootprint(rig,piece,angle){
   const part=rig.parts[piece.name];
   const left=part.origin[0]-part.pivot[0],top=part.origin[1]-part.pivot[1];
   const [width,height]=part.size;
-  const hull=part.hull??[[left,top],[left+width,top],[left,top+height],[left+width,top+height]];
+  const art=typeof spriteSupportOutline==='function'?rig.debrisImage?.(piece.name,piece.flip):null;
+  const hull=art?.[0]?.naturalWidth?spriteSupportOutline(art[0],[0,0,art[0].naturalWidth,art[0].naturalHeight])
+    .map(([x,y])=>[art[3]+x*art[1],art[4]+y*art[2]]):
+    part.hull??[[left,top],[left+width,top],[left,top+height],[left+width,top+height]];
   const cos=Math.cos(angle),sin=Math.sin(angle);
   return hull.map(([x,y])=>[piece.flip*x*cos-y*sin,piece.flip*x*sin+y*cos]);
 }
@@ -353,15 +362,20 @@ function siegeFragmentPose(rig,spec,piece,progress,heightfield){
   return {x,y,angle};
 }
 
+const siegeRestingPoses=new WeakMap();
 function drawSiegeDebris(rig,spec,pieces,age,detached=false){
   for(const [index,piece] of pieces.entries()){
-    const pose=siegeFragmentPose(rig,spec,piece,clamp(age/piece.duration,0,1),ground);
-    g.save();g.translate(pose.x,pose.y);
+    const progress=clamp(age/piece.duration,0,1);
+    const cached=progress===1?siegeRestingPoses.get(piece):null;
+    const pose=cached?.revision===terrainRevision?cached.pose:siegeFragmentPose(rig,spec,piece,progress,ground);
+    if(progress===1&&cached?.revision!==terrainRevision)siegeRestingPoses.set(piece,{revision:terrainRevision,pose});
+    const y=wreckSettleY(piece,pose.y,age===Infinity?pose.y:piece.y,1.8);
+    g.save();g.translate(pose.x,y);
     g.scale(spec.scale,spec.scale);
     rig.paintDebris(g,piece.name,pose.angle,piece.flip);
     g.restore();
     if((detached&&index===0)||piece.group==='core')
-      drawComponentCombustion(g,pose.x,pose.y,detached?7:12,index*17+piece.name.length);
+      drawComponentCombustion(g,pose.x,y,detached?7:12,index*17+piece.name.length);
   }
 }
 

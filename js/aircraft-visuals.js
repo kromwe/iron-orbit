@@ -177,6 +177,14 @@ function drawCombatAircraft() {
     const yaw=Math.cos(Math.PI*progress*progress*(3-2*progress));
     drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw);
   }
+  const retreat=fortressAircraftWithdrawal;
+  if(retreat){
+    const {unit}=retreat;
+    const turn=windMotionReduced()?1:clamp(retreat.age/22,0,1);
+    const yaw=retreat.yaw?Math.cos(Math.PI*turn):1;
+    const facing=retreat.yaw?-retreat.direction:retreat.direction;
+    drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch,facing,-1,yaw);
+  }
   drawAircraftAttack(aircraftAction);
 }
 

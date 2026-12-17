@@ -223,10 +223,11 @@ function drawQuadFragment(collapse,part,age){
   const pose=cached?.revision===terrainRevision?cached.pose:spectreFragmentPose(collapse,part,age);
   if(resting&&cached?.revision!==terrainRevision)quadGroundedParts.set(part,{revision:terrainRevision,pose});
   const scale=quadModels[collapse.id].scale;
-  g.save();g.translate(pose.x,pose.y);g.scale(collapse.facing*scale,scale);
+  const y=wreckSettleY(part,pose.y,age===Infinity?pose.y:collapse.y+part.sprite[2]*scale);
+  g.save();g.translate(pose.x,y);g.scale(collapse.facing*scale,scale);
   quadPart(collapse.id,key,3,0,0,w,h,pose.angle,px,py,flip);
   g.restore();
-  return pose;
+  return {...pose,y};
 }
 
 function drawQuadWreck(unit,reduced,tick){

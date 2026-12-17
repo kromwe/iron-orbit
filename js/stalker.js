@@ -331,34 +331,23 @@ function stalkerArm(pose,recoil=0,damaged=false) {
   g.restore();
 }
 
-function stalkerWreckGround(x,facing){
-  const image=stalkerImages.get('wreck');
-  if(!image?.naturalWidth)return ground(x);
-  return terrainSpriteSupport(ground,spriteSupportOutline(image,[0,0,image.naturalWidth,image.naturalHeight]),
-    x,353*stalkerScale,316*stalkerScale,0,160/353,1,1,facing);
-}
-
 function drawStalkerWreck(unit,visual,facing) {
   const death=visual.death;
-  const ticks=death&&!windMotionReduced()?mechVisualTick-death.tick:120;
-  const fall=death?Math.ceil(Math.sqrt(death.altitude/.038)):0;
+  const ticks=death&&!windMotionReduced()?mechVisualTick-death.tick:Infinity;
+  const drop=gravity*.19;
+  const fall=death?Math.ceil(Math.sqrt(death.altitude/Math.max(.001,drop))):0;
   const collapse=clamp((ticks-fall)/52,0,1);
-  const altitude=Math.max(0,(death?.altitude||0)-ticks*ticks*.038);
   g.save();
-  g.translate(unit.x,ground(unit.x));
+  const origin=wreckOrigins.get(unit);
+  const base=Math.min(ground(unit.x),(origin?.y??ground(unit.x))+ticks*ticks*drop);
+  g.translate(unit.x,base);
   g.scale(facing*stalkerScale,stalkerScale);
   if(collapse<1){
-    g.save();g.translate(0,-altitude/stalkerScale);g.rotate(-.98*collapse*collapse);
+    g.save();g.rotate(-.98*collapse*collapse);
     g.translate(-365,-483);
     paintStalker('chassis',220,28,311.36,454.72);
     stalkerScar(330,151,29,true);stalkerScar(397,177,19,true);
     g.restore();
-  }
-  if(collapse>.65){
-    g.globalAlpha=clamp((collapse-.65)/.35,0,1);
-    const offset=(stalkerWreckGround(unit.x,facing)-ground(unit.x))/stalkerScale;
-    paintStalker('wreck',-160,-316+offset,353,316);
-    g.globalAlpha=1;
   }
   if(death&&ticks<fall+62&&!death.detached){
     const q=clamp(ticks/(fall+52),0,1);
@@ -378,7 +367,24 @@ function drawStalkerWreck(unit,visual,facing) {
     }
   }
   g.restore();
-  if(collapse>.65)drawMechWear(unit,5,unit.x,stalkerWreckGround(unit.x,facing),facing,78,70,-39,-70);
+  if(collapse>.65){
+    const image=stalkerImages.get('wreck');
+    g.save();g.globalAlpha=clamp((collapse-.65)/.35,0,1);
+    if(stalkerArmLost(unit)){
+      const paint=()=>{
+        g.save();g.scale(facing*stalkerScale,stalkerScale);g.rotate(-1.08);g.translate(-365,-431);
+        paintStalker('chassis',220,28,311.36,454.72);
+        stalkerScar(405,202,17,true);stalkerScar(330,151,29,true);
+        g.restore();
+      };
+      const footing=articulatedWreckGround(unit.x,'stalker/'+facing,paint,unit);
+      const y=wreckSettleY(unit,footing.y,origin?.y);
+      g.save();g.translate(unit.x,y);g.rotate(footing.angle);paint();g.restore();
+      drawWreckCombustion(g,unit.x,y-17,15);
+    }else drawSettlingWreck(unit,image,[0,0,image.naturalWidth,image.naturalHeight],
+      353*stalkerScale,316*stalkerScale,160/353,1,facing);
+    g.restore();
+  }
 }
 
 function drawStalker(unit) {
@@ -394,7 +400,7 @@ function drawStalker(unit) {
       return terrainSpriteSupport(ground,spriteSupportOutline(art,[0,0,art.naturalWidth,art.naturalHeight]),
         pose.x,w*stalkerScale,h*stalkerScale,pose.rotation,-left/w,25/h,1,part.facing);
     }));
-    const y=Math.min(support,part.y+(support-part.y)*falling*falling);
+    const y=wreckSettleY(part,Math.min(support,part.y+(support-part.y)*falling*falling),falling===1?support:part.y);
     g.save();g.translate(pose.x,y);
     g.scale(part.facing*stalkerScale,stalkerScale);g.rotate(pose.rotation);
     paintStalker('upper-arm',-12,-25,82,51);paintStalker('cannon',40,-25,160,50);g.restore();

@@ -122,7 +122,7 @@ function drawEnforcer(unit) {
     const outline=spriteSupportOutline(enforcerLayers.get(atlas),sourceRect);
     const floor=terrainSpriteSupport(ground,outline,x,width*scale,height*scale,angle,190/width,307/height,debris.dir);
     const start=debris.y??floor-55;
-    const y=Math.min(floor,start+(floor-start)*t-12*Math.sin(t*Math.PI));
+    const y=wreckSettleY(debris,Math.min(floor,start+(floor-start)*t-12*Math.sin(t*Math.PI)),t===1?floor:start);
     g.save();g.translate(x,y);g.rotate(angle);g.scale(debris.dir*scale,scale);
     enforcerPart('broken',-190,-307);g.restore();
     drawComponentCombustion(g,x,y,7,29);
@@ -132,8 +132,30 @@ function drawEnforcer(unit) {
       g.save();g.scale(facing*enforcerScale,enforcerScale);
       drawEnforcerWreck(debris);g.restore();
     };
-    const y=articulatedWreckGround(unit.x,'enforcer/'+facing+'/'+!!debris,paint);
-    g.save();g.translate(unit.x,y);paint();g.restore();
+    const footing=articulatedWreckGround(unit.x,'enforcer/'+facing+'/'+!!debris,paint,unit);
+    const origin=wreckOrigins.get(unit);
+    const age=windMotionReduced()||!origin?Infinity:mechVisualTick-origin.tick;
+    const progress=clamp(age/39,0,1);
+    if(progress<1){
+      // The arm, turret and legs fold independently before the wreck pose takes over.
+      const start=Math.min(ground(unit.x),origin.y+gravity*.20*age*age);
+      g.save();g.translate(unit.x,start);g.scale(facing*enforcerScale,enforcerScale);
+      g.globalAlpha=1-clamp((progress-.60)/.40,0,1);
+      g.rotate(.23*progress*progress);g.translate(0,75*progress);
+      enforcerJoint('far',139,-452+96*progress,94,50,1,-.8*progress);
+      enforcerJoint('arm',153,-683,84,165,.57,.66*progress);
+      if(!debris)enforcerJoint('broken',214,-511,42,251,.57,-.4*progress);
+      enforcerPart('critical',-215,-902,442,490);
+      enforcerJoint('near',-48,-452+105*progress,203,50,1,.93*progress);
+      enforcerJoint('cannon',-150,-663,190,124,1,.22*progress);
+      g.restore();
+    }
+    if(progress>.60){
+      const y=wreckSettleY(unit,footing.y,origin?.y,1.25);
+      g.save();g.globalAlpha=clamp((progress-.60)/.40,0,1);
+      g.translate(unit.x,y);g.rotate(footing.angle);paint();g.restore();
+      drawWreckCombustion(g,unit.x,y-16,16);
+    }
     return true;
   }
   g.save();g.translate(unit.x,ground(unit.x));

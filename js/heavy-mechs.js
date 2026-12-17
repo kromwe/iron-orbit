@@ -141,19 +141,19 @@ function drawJuggernaut(unit,stage,stride,angle,visual,fall) {
     jigPart('cannon'+(index+1),-px,-py);g.restore();
   };
   if(fall===1&&!unit.heavyLost){jigPart('wreck',-210,-216,420,216);return;}
-  if(fall){g.translate(-32*fall,0);g.rotate(.15*fall);g.scale(1,1-.52*fall);}
-  jigJoint('leg2',104+stride*14,-252,101,28,1,-.07*stride);
+  if(fall){g.translate(-18*fall,120*fall*fall);g.rotate(.48*fall*fall);}
+  jigJoint('leg2',104+stride*14,-252+28*fall,101,28,1,-.07*stride-.65*fall);
   jigJoint('arm2',125,-434,39,87,.87,-stride*.045);
   cannon(1);
   jigPart(['core','minor','heavy','critical'][stage],stage?-193:-165,-555,stage?375:319,317);
-  jigJoint('leg1',-46-stride*14,-258,140,26,1,.07*stride);
+  jigJoint('leg1',-46-stride*14,-258+32*fall,140,26,1,.07*stride+.70*fall);
   jigJoint('arm1',-108,-434,103,59,.87,stride*.045);
   cannon(0);
 }
 
 function drawHellfire(unit,stage,stride,angle,visual,fall) {
   const art=heavyImages.get('hellfire'+stage);
-  if(fall){g.translate(-30*fall,0);g.rotate(.07*fall);g.scale(1,1-.58*fall);}
+  if(fall){g.translate(-20*fall,185*fall*fall);g.rotate(.43*fall*fall);}
   g.translate(-318,-850);
   const part=(index,twist=0,dx=0,dy=0)=>{
     const [x,y]=hellPivots[index];
@@ -161,8 +161,8 @@ function drawHellfire(unit,stage,stride,angle,visual,fall) {
     g.drawImage(art,index%4*319,Math.floor(index/4)*425,319,425,0,0,637,850);
     g.restore();
   };
-  part(5,-stride*.075,-stride*15,Math.min(0,stride)*18);
-  part(4,stride*.075,stride*15,-Math.max(0,stride)*18);
+  part(5,-stride*.075-.74*fall,-stride*15,Math.min(0,stride)*18);
+  part(4,stride*.075+.75*fall,stride*15,-Math.max(0,stride)*18);
   // The banks and brackets sit behind the upper chassis.
   for(const index of [0,1])if(!((unit.heavyLost||0)&(1<<index))){
     const [x,y]=hellPivots[index];
@@ -187,11 +187,43 @@ function drawHeavyDebris(unit,spec,reduced) {
       Math.floor(index/4)*425+Math.round(b/2),Math.floor(w/2),Math.floor(h/2)];
     const floor=terrainSpriteSupport(ground,spriteSupportOutline(art,rect),x,w*scale,h*scale,0,.5,1,1,facing);
     const origin=start??floor-61;
-    const y=Math.min(floor,origin+(floor-origin)*t)-14*Math.sin(t*Math.PI);
+    const y=wreckSettleY(unit.heavyDebris.find(part=>part.index===index),
+      Math.min(floor,origin+(floor-origin)*t)-14*Math.sin(t*Math.PI),t===1?floor:origin,1.4);
     g.save();g.translate(x,y);g.scale(scale*facing,scale);
     g.drawImage(art,...rect,-w/2,-h,w,h);
     g.restore();
     drawComponentCombustion(g,x,y-4,7,index*23);
+  }
+}
+
+const hellfireWreckParts=new WeakMap();
+function drawHellfireWreck(unit,spec,facing,reduced){
+  const origin=wreckOrigins.get(unit), age=reduced||!origin?Infinity:mechVisualTick-origin.tick;
+  let pieces=hellfireWreckParts.get(unit);
+  if(!pieces){
+    pieces=[5,1,3,6,4,0,2].filter(index=>!((unit.heavyLost??0)&(1<<index)))
+      .map(index=>({index}));
+    hellfireWreckParts.set(unit,pieces);
+  }
+  const image=heavyImages.get('hellfire3');
+  for(const piece of pieces){
+    const {index}=piece, [px,py]=hellPivots[index];
+    const fraction=clamp((age-index*2)/62,0,1);
+    const ease=fraction*fraction*(3-2*fraction);
+    const drift=[-26,27,-27,22,-18,17,3][index];
+    const x=clamp(unit.x+facing*((px-318)*spec.scale+drift*ease),0,W-1);
+    const angle=[-.79,.9,-1.3,1.34,-.71,.65,.94][index]*ease;
+    const rect=[index%4*319,Math.floor(index/4)*425,319,425];
+    const support=fraction===1&&piece.revision===terrainRevision?piece.support:
+      terrainSpriteSupport(ground,spriteSupportOutline(image,rect),x,
+        637*spec.scale,850*spec.scale,angle,px/637,py/850,1,facing);
+    if(fraction===1){piece.revision=terrainRevision;piece.support=support;}
+    const start=age===Infinity?support:(origin?.y??ground(unit.x))+(py-850)*spec.scale;
+    const y=wreckSettleY(piece,support,start,1.8);
+    g.save();g.translate(x,y);g.scale(facing*spec.scale,spec.scale);g.rotate(angle);
+    g.drawImage(image,...rect,-px,-py,637,850);g.restore();
+    if(index===6)drawWreckCombustion(g,x,y-7,18);
+    else if(index===0||index===3)drawComponentCombustion(g,x,y,6,index+21);
   }
 }
 
@@ -200,8 +232,9 @@ function drawHeavyMech(unit) {
   if(!heavyImages.size)return false;
   const spec=heavyMech(unit), reduced=windMotionReduced(), facing=aimFacing(unit,unit.angle);
   drawHeavyDebris(unit,spec,reduced);
-  if(unit.hp<=0&&!heavyFalls.has(unit))heavyFalls.set(unit,mechVisualTick);
-  const fall=unit.hp<=0?(reduced?1:clamp((mechVisualTick-heavyFalls.get(unit))/42,0,1)):0;
+  if(unit.hp<=0&&unit.enemyUnitId==='hellfire'){drawHellfireWreck(unit,spec,facing,reduced);return true;}
+  if(unit.hp<=0&&!heavyFalls.has(unit))heavyFalls.set(unit,wreckOrigins.get(unit)?.tick??mechVisualTick-56);
+  const fall=unit.hp<=0?(reduced?1:clamp((mechVisualTick-heavyFalls.get(unit))/56,0,1)):0;
   const ratio=unit.hp/unit.max, stage=ratio>.75?0:ratio>.5?1:ratio>.25?2:3;
   const stride=!reduced&&heavyMotion?.unit===unit?Math.sin(heavyMotion.tick/35*2*Math.PI):0;
   const visual=firingVisual?.unit===unit?firingVisual:null;
@@ -220,11 +253,25 @@ function drawHeavyMech(unit) {
     g.restore();
   };
   const floor=ground(unit.x);
-  const settled=fall?articulatedWreckGround(unit.x,unit.enemyUnitId+'/'+facing+'/'+(unit.heavyLost??0),
-    ()=>paint(false,0)):floor;
-  g.save();g.translate(unit.x,floor);
-  paint(fall<1,(settled-floor)*fall*fall);
-  g.restore();
+  if(fall){
+    const footing=articulatedWreckGround(unit.x,unit.enemyUnitId+'/'+facing+'/'+(unit.heavyLost??0),
+      ()=>paint(false,0),unit);
+    const origin=wreckOrigins.get(unit);
+    const fading=unit.enemyUnitId==='juggernaut'&&!unit.heavyLost;
+    const blend=fading?clamp((fall-.72)/.28,0,1):fall===1?1:0;
+    if(fall<1){
+      g.save();g.globalAlpha=1-blend;g.translate(unit.x,Math.min(floor,origin?.y??floor));
+      paint(true,0);g.restore();
+    }
+    if(blend){
+      const y=wreckSettleY(unit,footing.y,origin?.y,1.9);
+      g.save();g.globalAlpha=blend;g.translate(unit.x,y);g.rotate(footing.angle);
+      paint(false,0);g.restore();
+      drawWreckCombustion(g,unit.x,y-25,18);
+    }
+  }else{
+    g.save();g.translate(unit.x,floor);paint(true,0);g.restore();
+  }
   if(!fall){
     const sockets=unit.enemyUnitId==='juggernaut'?jigMounts:hellPivots.slice(0,4).map(([x,y])=>[x-318,y-850]);
     for(const [index,[x,y]] of sockets.entries())if((unit.heavyLost??0)&(1<<index))
