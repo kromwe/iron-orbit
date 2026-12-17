@@ -1,3 +1,7 @@
+## v2.19.6.1 · BUILD 0136
+
+- Retry soundtrack downloads and decoding after transient failures so music can recover without another input. Existing recordings and volume preferences are preserved.
+
 ## v2.19.6 · BUILD 0135
 
 - Added four enemy doctrines, rival formations, threat-based targeting and five Kristin faction briefings.
