@@ -565,6 +565,10 @@ function launchFortressAttack() {
   $('log').textContent = notice;
 }
 
+function fortressFactionId(){
+  return units[1]?.factionId??'crimson-dominion';
+}
+
 function drawFortressStatus() {
   if (!missionState || fortressSceneryWrecked()) return;
   for (const part of fortressStructures()) {
@@ -573,7 +577,7 @@ function drawFortressStatus() {
     const command = part.id === 'command';
     const locked = command && !missionState.commandUnlocked;
     const label = command ? 'COMMAND · ' + (locked ? 'PROTECTED' : 'VULNERABLE') : part.name.toUpperCase();
-    drawTacticalLabel(part, part.x, fortressFrame(part).y - 5, label, hp, fortressMaxHealth(part), false, locked, false, '', command && !locked);
+    drawTacticalLabel(part, part.x, fortressFrame(part).y - 5, label, hp, fortressMaxHealth(part), false, locked, false, '', command && !locked, fortressFactionId());
   }
 }
 

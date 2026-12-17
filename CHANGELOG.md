@@ -1,3 +1,8 @@
+## v2.19.8.1 · BUILD 0141
+
+- Added faction-coloured tactical windows and replaced rectangular hardware badges with painted insignias.
+- Recoloured the original command centre and foundation banners using the owning faction palette and emblem.
+
 ## v2.19.8 · BUILD 0140
 
 - Added reusable armour liveries and battlefield insignias for the four founding factions across enemy mechs, ground vehicles, aircraft and fixed defenses.

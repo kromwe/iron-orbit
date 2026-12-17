@@ -2465,7 +2465,7 @@ async function exerciseFactionLiveries(page,size){
               }
             }
             draw();
-            const y=fortress?H-202:group==='aircraft'&&damage!==2?102:ground(x)-124;
+            const y=fortress?H-220:group==='aircraft'&&damage!==2?82:ground(x)-132;
             sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
             caption(sheet,faction.appearance.code+' '+(fortress?'fixed':facing===1?'R':'L')+' '+['intact','damaged','wreck'][damage],
               stage*tileW+4,row*(tileH+19)+tileH+13);
@@ -2487,6 +2487,52 @@ async function exerciseFactionLiveries(page,size){
       }
     }
   }
+  const panelChecks=await page.evaluate(()=>{
+    terrain.fill(391);terrainRevision++;
+    const owner=units[0];
+    const validate=(identity,key,action)=>{
+      const strokes=[],texts=[];
+      const drawPoly=poly,fillText=g.fillText;
+      const labels=tacticalLabelBounds.slice();
+      try{
+        tacticalLabelBounds.length=0;
+        poly=(points,fill,stroke)=>{strokes.push({points,stroke});return drawPoly(points,fill,stroke);};
+        g.fillText=function(text,x,y,...args){
+          texts.push({text,color:this.fillStyle});
+          return fillText.call(this,text,x,y,...args);
+        };
+        action();
+        const record=tacticalLabelBounds.find(box=>box.owner===key);
+        if(!record)throw Error('Expected tactical label '+identity);
+        if(strokes[0]?.points.length!==11)throw Error('Missing complete contour and pointer '+identity);
+        return {stroke:strokes[0].stroke,texts,record:{width:record.width,height:record.height}};
+      }finally{
+        poly=drawPoly;g.fillText=fillText;
+        tacticalLabelBounds.splice(0,tacticalLabelBounds.length,...labels);
+      }
+    };
+    const results=[];
+    for(const faction of phase3Forces.factions){
+      const host={...owner,ai:true,factionId:faction.id,x:570};
+      const style=factionHudStyle(faction.id);
+      const mech=validate(faction.id,host,()=>healthHUD(host,1));
+      const compact=validate(faction.id,host,()=>drawTacticalLabel(host,570,255,'COMMAND · VULNERABLE',
+        13,100,false,false,false,'',true,faction.id));
+      for(const panel of [mech,compact]){
+        if(panel.stroke!==style.color)throw Error('Incorrect outline for '+faction.id);
+        if(!panel.texts.some(text=>text.text===style.code+' HOSTILE'&&text.color===style.color))
+          throw Error('Incorrect role colour for '+faction.id);
+      }
+      if(compact.record.height!==tacticalLabelHeight||mech.record.height!==mechLabelHeight||
+        !compact.texts.some(text=>text.text.includes('VULNERABLE')&&text.color==='#ffb2b9'))
+        throw Error('Changed layout or vulnerability warning');
+      results.push(faction.id);
+    }
+    const player=validate('player',owner,()=>healthHUD(owner,0));
+    if(!['#ffd19a','#c09b60'].includes(player.stroke))throw Error('Changed player gold outline');
+    return results;
+  });
+  assert.equal(panelChecks.length,4);
   const perf=await page.evaluate(()=>{
     $('map').value='Highlands';
     deploy(false,'scorpion-test');cancelAI();

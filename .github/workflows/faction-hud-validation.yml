@@ -5,18 +5,44 @@ on:
 permissions:
   contents: read
 jobs:
-  reference:
+  regression:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Approved sprite reference
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tools/dev.cjs test all
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Isolated Chromium
         run: |
-          sudo apt-get update -qy
-          sudo apt-get install -qy imagemagick
-          for asset in assets/images/fortress/*-intact.png assets/images/fortress/foundation.png assets/images/fortress/khepri-assault-background.webp assets/images/aircraft/*-body.png; do
-            echo "ART_START $(basename "$asset")"
-            convert "$asset" -background '#242c33' -alpha remove -resize 640x370 -quality 72 /tmp/reference.jpg
-            base64 -w1000 /tmp/reference.jpg
-            echo
-            echo ART_END
-          done
+          echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
+          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/faction-evidence" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Faction contact sheets and HUD
+        run: IRON_ORBIT_LIVERY_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Rival factions and checkpoint regression
+        if: always()
+        run: IRON_ORBIT_FACTIONS_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Destruction and fortress gameplay
+        if: always()
+        env:
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/destruction-evidence
+        run: IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: faction-insignias-and-hud
+          path: ${{ runner.temp }}/faction-evidence

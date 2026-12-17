@@ -172,12 +172,12 @@ function drawAircraftAttack(action) {
 
 function drawCombatAircraft() {
   for(const wreck of aircraftSupport.wrecks)
-    withFactionLivery(wreck.factionId??'crimson-dominion',()=>drawAircraftWreck(wreck));
+    withFactionLivery(wreck.factionId??'crimson-dominion',()=>drawAircraftWreck(wreck),wreck.aircraftId);
   const unit=aircraftSupport.active;
   if(unit){
     const progress=aircraftAction?.phase==='turn' ? clamp(aircraftAction.tick/24,0,1) : 0;
     const yaw=Math.cos(Math.PI*progress*progress*(3-2*progress));
-    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw));
+    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw),unit.aircraftId);
   }
   const retreat=fortressAircraftWithdrawal;
   if(retreat){
@@ -185,7 +185,7 @@ function drawCombatAircraft() {
     const turn=windMotionReduced()?1:clamp(retreat.age/22,0,1);
     const yaw=retreat.yaw?Math.cos(Math.PI*turn):1;
     const facing=retreat.yaw?-retreat.direction:retreat.direction;
-    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch,facing,-1,yaw));
+    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch,facing,-1,yaw),unit.aircraftId);
   }
   drawAircraftAttack(aircraftAction);
 }
