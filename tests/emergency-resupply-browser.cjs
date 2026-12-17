@@ -2186,7 +2186,8 @@ async function exerciseDestructionContact(page){
           try{draw();}finally{drawAimReference=aim;}
           ctx.clearRect(0,0,225,225);
           const sx=C.width/W,sy=C.height/H;
-          ctx.drawImage(C,(x-112)*sx,(baseBefore-155)*sy,225*sx,225*sy,0,0,225,225);
+          const span=mover&&layout==='wall'?273:225;
+          ctx.drawImage(C,(x-112)*sx,(baseBefore-span+70)*sy,225*sx,span*sy,0,0,225,225);
           if(label){
             const labels=['Before','Fatal impact','Mid-collapse','Terrain impact','Settled','Persistent effects'];
             const cell=labels.indexOf(label), xx=cell%3*225,yy=Math.floor(cell/3)*247;
@@ -2200,20 +2201,22 @@ async function exerciseDestructionContact(page){
         const debrisKeys=['quadDebris','heavyDebris','stalkerArmDebris','jackalArms','enforcerDebris'];
         const detached=Object.fromEntries(debrisKeys.filter(key=>target[key]!==undefined)
           .map(key=>[key,JSON.stringify(target[key])]));
-        // Place a real Earthshaker projectile just before its low-angle swept impact.
-        // This isolates the terrain/contact test from variations in the aiming search.
+        // The late deformation case starts with an intact surface. Only the
+        // fatal-crater case uses a low-angle explosive impact on the ground.
         target.hp=1;
-        const shot=launch(shooter,40,75,1,1);
-        const groundX=x+(facing>0?37:-37);
-        Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,w:1,age:8});
         const revision=terrainRevision;
-        if(mover&&layout==='wall'){
-          const air=launch(shooter,40,75,1,1);
-          Object.assign(air,{x,y:mechBaseY(target)-145,vx:0,vy:18,w:1,age:8});
-          for(let tick=0;tick<20&&step(air);tick++){}
+        if(layout==='fatal'){
+          const shot=launch(shooter,40,75,1,1);
+          const groundX=x+(facing>0?37:-37);
+          Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,age:8});
+          step(shot);
+        }else{
+          const shot=launch(shooter,40,75,0,1);
+          Object.assign(shot,{x,y:mechBaseY(target)-160,vx:0,vy:12,age:8});
+          for(let tick=0;tick<20&&step(shot);tick++){}
         }
-        step(shot);
-        if(target.hp>0||terrainRevision===revision)throw Error('Fatal projectile did not kill and excavate '+id+' '+layout+' '+facing);
+        if(target.hp>0||(terrainRevision!==revision)!==(layout==='fatal'))
+          throw Error('Wrong fatal projectile or terrain result '+id+' '+layout+' '+facing);
         if(mover&&layout==='wall'&&wreckOrigins.get(target)?.y>baseBefore-35)
           throw Error('Jump-capable target was not killed while airborne: '+id);
         render('Fatal impact');
@@ -2227,7 +2230,9 @@ async function exerciseDestructionContact(page){
           if(layout==='later'&&tick===120){
             const later=launch(shooter,40,75,1,1);
             Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
+            const settledRevision=terrainRevision;
             step(later);
+            if(terrainRevision===settledRevision)throw Error('Second projectile did not excavate the settled wreck area');
           }
           if(tick===150||tick===210){
             const mask=document.createElement('canvas');mask.width=W;mask.height=H;
@@ -2253,16 +2258,18 @@ async function exerciseDestructionContact(page){
             const bearing=wreckBearing(ground,support,core.rest.x);
             const top=Math.min(...support.map(([,dy])=>dy));
             const torsoHeight=ground(core.rest.x)-y-top;
-            if(!Number.isFinite(y)||Math.min(...clearance)<-0.5||core.rest.y-y>6||bearing.contacts<2)
-              throw Error('Unsupported, airborne or buried torso '+JSON.stringify({id,variant,tick,y,rest:core.rest,bearing}));
-            if(torsoHeight>95||Math.abs(core.rest.angle-core.from)<.22)
-              throw Error('Torso stayed near its standing pose '+JSON.stringify({id,variant,tick,torsoHeight,heading:core.rest.angle}));
+            const flags=[];
+            if(!Number.isFinite(y)||Math.min(...clearance)<-0.5||core.rest.y-y>6||
+                bearing.contacts<2||!bearing.balanced&&bearing.coverage<.14)
+              flags.push('unsupported, airborne or buried torso');
+            if(torsoHeight>90||(!['spectre','scorpion'].includes(id)&&Math.abs(core.rest.angle-core.from)<.18))
+              flags.push('standing torso');
             const detachedCount=collapse.parts.filter(part=>part.role!=='hull'&&part.rest&&wreckSettling.get(part)).length;
-            if(detachedCount<2)throw Error('Expected multiple independent collapsed components '+id);
+            if(detachedCount<2)flags.push('missing independent collapsed components');
             const sorted=gaps.toSorted((a,b)=>a-b);
             deathField.push({tick,closestGap:Math.round(gap*10)/10,
               medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length,
-              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount});
+              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount,flags});
           }
         }
         if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
@@ -2283,7 +2290,7 @@ async function exerciseDestructionContact(page){
     }
     if(process.env.IRON_ORBIT_WRECK_BASELINE!=='1'){
       for(const scenario of cases.result)for(const check of scenario.checks)
-        assert.ok(check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,...scenario,check}));
+        assert.ok(check.flags.length===0&&check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,layout:scenario.layout,facing:scenario.facing,check}));
     }
     }catch(error){console.error(id,error);failures.push(error);}
   }

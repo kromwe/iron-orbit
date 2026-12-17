@@ -34,6 +34,8 @@ jobs:
           sudo apt-get install -qy ffmpeg
           npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Faction visual regression
+        run: IRON_ORBIT_LIVERY_ONLY=1 node tests/emergency-resupply-browser.cjs
       - name: Destruction contact matrix
         run: IRON_ORBIT_WRECK_CONTACT=1 node tests/emergency-resupply-browser.cjs
       - name: Contact sheets and recordings
@@ -64,3 +66,4 @@ jobs:
           path: |
             ${{ runner.temp }}/wreck-evidence/*-contact-sheet.jpg
             ${{ runner.temp }}/wreck-evidence/*-collapse.mp4
+            ${{ runner.temp }}/wreck-evidence/livery-*.jpg

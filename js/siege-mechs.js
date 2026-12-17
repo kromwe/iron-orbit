@@ -435,7 +435,7 @@ function drawSiegeMech(unit){
       const [image,w,h,left,top]=rig.debrisImage(piece.name,piece.flip);
       return wreckLayer(image,piece.x-unit.x,piece.y-base,w*spec.scale,h*spec.scale,-left/w,-top/h,
         piece.dx,piece.angle,piece.group==='core'?'hull':piece.group==='shield'?'plate':'limb',
-        {from:piece.from,flip:piece.flip,delay:piece.group==='core'?12:index%5*2});
+        {from:piece.from,flip:piece.flip,delay:piece.group==='core'?12:index%5*2,paint:piece.group==='core'?'wreck':undefined});
     }));
   }
   siegeFrames.set(unit,frame);

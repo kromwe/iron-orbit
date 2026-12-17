@@ -241,7 +241,7 @@ function drawQuadWreck(unit){
     const core=key.startsWith('body');
     return wreckLayer(atlas??quadImages.get(id),x*scale,y*scale,w*scale,h*scale,px,py,
       part.dx*scale,core?(artillery?.69:-.58):part.angle,core?'hull':'limb',
-      {rect:atlas?[0,0,atlas.width,atlas.height]:rect,from:angle,flip,delay:part.delay});
+      {rect:atlas?[0,0,atlas.width,atlas.height]:rect,from:angle,flip,delay:part.delay,paint:core?'quadruped':key==='turret'?'upper':'limb'});
   }));
 }
 

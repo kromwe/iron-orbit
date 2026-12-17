@@ -877,7 +877,7 @@ function wreckLayer(image,x,y,w,h,px,py,drift,angle,role='limb',options={}){
   if(!image?.naturalWidth&&!image?.width)return null;
   const rect=options.rect??[0,0,image.naturalWidth||image.width,image.naturalHeight||image.height];
   return {image,rect,x,y,w,h,px,py,drift,angle,role,from:options.from??0,
-    flip:options.flip??1,delay:options.delay??0,footprint:null};
+    flip:options.flip??1,delay:options.delay??0,paint:options.paint??role,footprint:null};
 }
 
 function drawMechanicalCollapse(unit,facing,mass,build){
@@ -895,11 +895,12 @@ function drawMechanicalCollapse(unit,facing,mass,build){
     part.footprint??=spriteWreckFootprint(spriteSupportOutline(part.image,part.rect),
       part.w,part.h,part.px,part.py,face,part.flip);
     if(part.rest?.revision!==terrainRevision){
-      const x=clamp(wreck.x+face*(part.x+part.drift),6,W-7);
+      const x=part.rest?.x??clamp(wreck.x+face*(part.x+part.drift),6,W-7);
       const slope=Math.atan2(ground(x+12)-ground(x-12),24);
       const preferred=part.angle+face*clamp(slope,-.5,.5);
       const bearing=chooseWreckBearing(ground,x,preferred,part.footprint,part.rest?0:Math.min(13,part.w*.14));
       part.rest={...bearing,revision:terrainRevision};
+      if(part.landed){part.rollFrom=part.renderAngle;part.rollStart=now;}
     }
     const rest=part.rest, startX=wreck.x+face*part.x,startY=wreck.y+part.y;
     const elapsed=Math.max(0,age-part.delay);
@@ -908,18 +909,23 @@ function drawMechanicalCollapse(unit,facing,mass,build){
     const fallTicks=Math.max(18+mass*5,Math.sqrt(2*drop/Math.max(.001,acceleration)));
     const progress=clamp(elapsed/fallTicks,0,1);
     const movement=progress*progress*(3-2*progress);
-    const x=startX+(rest.x-startX)*movement,angle=part.from+(rest.angle-part.from)*movement;
-    let y;
-    if(progress===1){
+    let x=startX+(rest.x-startX)*movement,angle=part.from+(rest.angle-part.from)*movement,y;
+    if(progress===1||part.landed){
+      x=rest.x;
+      const roll=reduced?1:clamp((now-(part.rollStart??-100))/18,0,1);
+      angle=roll===1?rest.angle:part.rollFrom+(rest.angle-part.rollFrom)*roll;
+      const floor=roll===1?rest.y:wreckBearing(ground,part.footprint(angle),x).y;
+      part.landed=true;
       const previous=wreckSettling.get(part);
-      if(!previous)wreckSettling.set(part,{tick:now,y:rest.y,speed:0});
-      y=wreckSettleY(part,rest.y,rest.y,mass);
+      if(!previous)wreckSettling.set(part,{tick:now,y:floor,speed:0});
+      y=wreckSettleY(part,floor,floor,mass);
     }else{
       const floor=wreckBearing(ground,part.footprint(angle),x).y;
       y=Math.min(floor,startY+drop*progress*progress);
     }
+    part.renderAngle=angle;
     g.save();g.translate(x,y);g.scale(face,1);g.rotate(angle);g.scale(part.flip,1);
-    if(typeof paintFactionLayer==='function')paintFactionLayer(g,part.image,part.role,...part.rect,
+    if(typeof paintFactionLayer==='function')paintFactionLayer(g,part.image,part.paint,...part.rect,
       -part.w*part.px,-part.h*part.py,part.w,part.h);
     else g.drawImage(part.image,...part.rect,-part.w*part.px,-part.h*part.py,part.w,part.h);
     g.restore();
