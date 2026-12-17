@@ -304,10 +304,19 @@ const defeatedThisAttack = new Set();
 
 const shieldVisuals = new WeakMap();
 
+function energyShieldStrength(unit) {
+  return equipmentConfig.shield.absorption[unit?.energyShield?.step] ?? 0;
+}
+
 function shieldAbsorption(unit) {
   if(unit?.enemyUnitId==='leviathan'&&typeof siegeLost==='function')return siegeLost(unit,'shield')?0:.20;
-  const absorption=unit?.energyShield == null ? 0 : equipmentConfig.shield.absorption[unit.energyShield.step] || 0;
-  return interferenceActive(unit,'shield')?absorption*.5:absorption;
+  const strength=energyShieldStrength(unit);
+  return interferenceActive(unit,'shield')?strength*.5:strength;
+}
+
+function playerShieldBlocks(unit, attacker) {
+  return unit===units[0] && !unit.ai && energyShieldStrength(unit)>0 && attacker &&
+    attacker!==unit && (typeof combatHostile!=='function' || combatHostile(attacker,unit));
 }
 
 function equipmentQuantity(unit, id) {
@@ -385,7 +394,7 @@ function advanceEnergyShield(unit) {
     return;
   }
   delete unit.energyShield;
-  shieldVisuals.set(unit,{offline:hazardVisualTick,ripples:[]});
+  shieldVisuals.set(unit,{offline:hazardVisualTick,ripples:shieldVisuals.get(unit)?.ripples ?? []});
   if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline');
   if(typeof combatComputer!=='undefined')combatComputer.shield('Shield offline.',true,step);
 }
@@ -394,15 +403,17 @@ function shieldAdjustedDamage(unit, damage, x, y, attacker) {
   if(typeof isEnforcer==='function'&&isEnforcer(unit))return enforcerShieldDamage(unit,damage,x,y);
   const absorption = damage > 0 ? shieldAbsorption(unit) : 0;
   if (!absorption) return damage;
-  if(attacker&&attacker!==unit&&(typeof combatHostile!=='function'||combatHostile(attacker,unit)))shieldHits.add(unit);
-  const state = shieldVisuals.get(unit) ?? {ripples:[]};
-  if(state.ripples.at(-1)?.tick !== hazardVisualTick){
+  const blocked=playerShieldBlocks(unit,attacker);
+  if(blocked && !attacker.vehicleId && attacker.aircraftId!=='viper')shieldHits.add(unit);
+  const state=shieldVisuals.get(unit) ?? {ripples:[]};
+  if(!state.ripples.some(ripple=>ripple.tick===hazardVisualTick&&ripple.x===x&&ripple.y===y)){
+    const newTick=state.ripples.at(-1)?.tick!==hazardVisualTick;
     state.ripples=state.ripples.filter(ripple=>hazardVisualTick-ripple.tick<30).slice(-3);
     state.ripples.push({x,y,tick:hazardVisualTick});
-    if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
+    if(newTick&&typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
   }
   shieldVisuals.set(unit,state);
-  return damageAfterShield(damage,absorption,attacker);
+  return blocked?0:damageAfterShield(damage,absorption,attacker);
 }
 
 function damageAfterShield(damage,absorption,attacker) {
@@ -751,7 +762,8 @@ function orbitalUnitContacts(x,attacker) {
     const {unit}=body;
     if(!unit||!orbitalBodyIntersects(body,x))return [];
     const raw=orbitalDamageAt(unit,x,attacker);
-    return [{unit,raw,damage:damageAfterShield(raw,shieldAbsorption(unit),attacker)}];
+    const damage=playerShieldBlocks(unit,attacker)?0:damageAfterShield(raw,shieldAbsorption(unit),attacker);
+    return [{unit,raw,damage}];
   });
 }
 

@@ -2625,6 +2625,178 @@ async function exerciseFactionLiveries(page,size){
   console.log('LIVERY_BENCHMARK '+JSON.stringify({size,...perf}));
 }
 
+async function exerciseShieldAttacks(page,size){
+  for(const operation of ['campaign','arcade','fortress']){
+    await page.evaluate(operation=>{
+      if(inMatch)leaveMatch();
+      $('mode').value=operation==='arcade'?'arcade':'campaign';
+      if(operation==='campaign')startCampaign();
+      else if(operation==='arcade')startArcade();
+      else deploy(false,'fortress');
+    },operation);
+    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+    const frames=await page.evaluate(operation=>{
+      const check=(condition,message)=>{if(!condition)throw Error(operation+': '+message);};
+      const shotFrames={};
+      const capture=name=>{
+        draw();
+        shotFrames[name]=C.toDataURL('image/png').split(',')[1];
+      };
+      const readHUD=()=>{
+        let label='';
+        const fillText=g.fillText;
+        g.fillText=function(text,...args){label=text;return fillText.call(this,text,...args);};
+        try{drawPlayerShieldStatus(units[0]);}finally{g.fillText=fillText;}
+        return label;
+      };
+      cancelAI();
+      combatComputer.clear();
+      const lines=[];
+      const announce=combatComputer.shield;
+      combatComputer.shield=(line,...args)=>{lines.push(line);announce(line,...args);};
+      try{
+        let player=units[0];
+        player.equipment.shield=1;
+        check(activateEquipment(player,'shield')&&readHUD()==='SHIELD 100%','initial shield label');
+        const startHP=player.hp;
+        const strength=()=>energyShieldStrength(player);
+        const damageAreaY=()=>ground(player.x)-25*mechScale(player);
+        const directShot=shot=>{
+          const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
+          Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
+          const contact=traceProjectile({x:player.x-10,y},shot.x,shot.y,
+            shot.aircraft??units[turn],collisionBodies());
+          check(contact?.unit===player,'swept shot intersects the player hull');
+          check(!step(shot),'real projectile resolves on impact');
+        };
+        const groundShot=(actor,options={})=>{
+          turn=units.indexOf(actor);
+          const shot=options.defenseId?{w:0,slot:0,defenseId:options.defenseId}:
+            launch(actor,150,55,0,-1,options.member??0);
+          if(actor.vehicleId==='barrage')shotVisuals.set(shot,{member:options.member??0});
+          if(options.splash)impact({...shot,x:player.x+4,y:damageAreaY()});
+          else directShot(shot);
+        };
+        const airRun=actor=>{
+          const originalFinish=finish;
+          let completed=false;
+          // Leave the production projectile and aircraft impact state machine in control.
+          // Isolate the next scheduled ground turn from this set of independent attacks.
+          finish=()=>{completed=true;};
+          try{
+            const action={unit:actor,phase:'attack',tick:0,standalone:true};
+            aircraftAction=action;
+            const shot={aircraft:actor,kind:actor.aircraftId==='viper'?'rocket':'gun'};
+            const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
+            action.projectile=Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
+            const before=strength();
+            tickAircraftAction();
+            check(action.phase==='impact'&&strength()===before,'aircraft does not spend a charge between impacts');
+            for(let frame=0;frame<14&&aircraftAction;frame++)tickAircraftAction();
+            check(completed&&!aircraftAction,'aircraft action completes');
+          }finally{finish=originalFinish;}
+        };
+
+        if(operation==='fortress'){
+          const turret=units[1];
+          const ids=fortressStructures().filter(part=>part.attack).map(part=>part.id);
+          check(ids.length===3,'three fortress weapons are present');
+          for(const [index,id] of ids.entries()){
+            groundShot(turret,{defenseId:id,splash:index===1});
+            settleEquipmentAttack();
+            check(player.hp===startHP&&player.energyShield.step===index+1,id+' spends one charge');
+          }
+          return shotFrames;
+        }
+
+        // Verify a partly used shield through the real checkpoint API.
+        const enemy=units[1];
+        groundShot(enemy);
+        settleEquipmentAttack();
+        check(player.energyShield.step===1&&player.hp===startHP,'mech direct hit at full strength');
+        turn=0;
+        check(saveCheckpoint()&&applyCheckpoint(readCheckpoint()),'partial shield checkpoint round trip');
+        player=units[0];
+        check(readHUD()==='SHIELD 83%'&&lines.length===2,'reload retains stage without replaying it');
+        const restored=units.slice();
+        const mech=restored[1];
+        mech.factionId='obsidian-syndicate';
+        const vehicleIDs=groundVehicleIds;
+        const vehicles=vehicleIDs.map((id,index)=>{
+          const unit={...mech,x:Math.min(W-85,player.x+200+index*90)};
+          delete unit.enemyUnitId;
+          configureGroundOpponent(unit,id);
+          return unit;
+        });
+        units=[player,mech,...vehicles];
+        const viper=spawnCombatAircraft('viper',battleProfile,W,'crimson-dominion');
+        const verifyExempt=()=>{
+          const before=strength(),count=lines.length;
+          for(const vehicle of vehicles){
+            hazardVisualTick++;
+            const count=vehicle.vehicleId==='barrage'?12:1;
+            for(let member=0;member<count;member++)groundShot(vehicle,{member,splash:member===1});
+            settleEquipmentAttack();
+            check(shieldVisuals.get(player).ripples.at(-1).tick===hazardVisualTick,vehicle.vehicleId+' renders an impact');
+          }
+          hazardVisualTick++;
+          airRun(viper);
+          check(shieldVisuals.get(player).ripples.at(-1).tick===hazardVisualTick,'Viper renders an impact');
+          check(strength()===before&&lines.length===count&&player.hp===startHP,'exempt attacks preserve armour, shield stage and voice silence');
+        };
+        verifyExempt();
+        capture('shield-exempt-viper');
+        for(const [index,id] of ['talon','wraith','harbinger'].entries()){
+          airRun(spawnCombatAircraft(id,battleProfile,W,'crimson-dominion'));
+          check(player.energyShield.step===index+2&&player.hp===startHP,id+' spends one charge with no armour damage');
+        }
+        const changed=['SHIELD 100%','SHIELD 83%','SHIELD 67%','SHIELD 50%','SHIELD 33%','SHIELD 17%'];
+        check(readHUD()===changed[4],'HUD follows fractional strength');
+        groundShot(mech,{splash:true});
+        settleEquipmentAttack();
+        check(readHUD()===changed[5]&&player.hp===startHP,'mech splash at low strength');
+        verifyExempt();
+        hazardVisualTick++;
+        groundShot(mech);
+        groundShot(mech);
+        settleEquipmentAttack();
+        settleEquipmentAttack();
+        check(!player.energyShield&&readHUD()==='SHIELD DEPLETED','final salvo spends last charge once');
+        check(shieldVisuals.get(player).ripples.length>0&&player.hp===startHP,'last impact remains visible during collapse');
+        capture('shield-collapse');
+        const expected=['Energy shield active.','Shield strength at eighty-three percent.',
+          'Shield strength at sixty-seven percent.','Shield strength at fifty percent.',
+          'Shield strength at thirty-three percent.','Shield strength at seventeen percent.','Shield offline.'];
+        check(JSON.stringify(lines)===JSON.stringify(expected),'every strength change announces exactly once');
+
+        for(const actor of [mech,...vehicles]){
+          player.hp=startHP;
+          groundShot(actor);
+          settleEquipmentAttack();
+          check(player.hp<startHP,combatUnitName(actor)+' damages armour after shield collapse');
+        }
+        for(const id of combatAircraftIds){
+          player.hp=startHP;
+          airRun(spawnCombatAircraft(id,battleProfile,W));
+          check(player.hp<startHP,id+' damages armour after shield collapse');
+        }
+        player.hp=startHP;
+        units=restored;
+        turn=0;
+        const candidate=equipmentRecovery({equipment:{shield:0,armour:3,systems:2,orbital:2}},()=>0);
+        deliverScavengerRecovery({pilot:0,route:[{cargo:{equipment:candidate,armour:0}}]});
+        check(candidate==='shield'&&equipmentQuantity(player,'shield')===1,'scavenger docking delivers shield equipment');
+        check(activateEquipment(player,'shield')&&readHUD()===changed[0],'recovered shield activates at full strength');
+        return shotFrames;
+      }finally{combatComputer.shield=announce;}
+    },operation);
+    for(const [name,frame] of Object.entries(frames))
+      fs.writeFileSync(path.join(output,name+'-'+operation+'-'+size.width+'.png'),Buffer.from(frame,'base64'));
+    console.log('Player shield checked in '+operation+' at '+size.width+'×'+size.height);
+  }
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -2633,6 +2805,7 @@ async function exerciseFactionLiveries(page,size){
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
       const page=audioContext?await audioContext.newPage():await browser.newPage(options);
@@ -2647,6 +2820,10 @@ async function exerciseFactionLiveries(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'){
+        await exerciseShieldAttacks(page,size);
+        await page.close();continue;
+      }
       if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){
         await exerciseFactionLiveries(page,size);
         await page.close();break;

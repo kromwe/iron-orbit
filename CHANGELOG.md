@@ -1,5 +1,6 @@
 ## v2.19.8.1 · BUILD 0141
 
+- Active player shields block hostile impacts. Ground vehicles and helicopters leave strength unchanged, while other attackers drain one stage per successful salvo. The HUD and Kristin share the six displayed stages.
 - Added faction-coloured tactical windows and replaced rectangular hardware badges with painted insignias.
 - Recoloured the original command centre and foundation banners using the owning faction palette and emblem.
 

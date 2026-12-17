@@ -1280,6 +1280,12 @@ function drawPlayerEnergyShield(unit,points) {
     const bearing=Math.atan2((ripple.y-floor)/radiusY,(ripple.x-unit.x)/radiusX);
     const x=Math.cos(bearing)*radiusX*.93,y=Math.min(-2,Math.sin(bearing)*radiusY*.93);
     const width=reduced?17:5+elapsed*1.45;
+    if(elapsed<10){
+      g.save();
+      g.globalAlpha=(1-elapsed/10)*.8;
+      g.drawImage(effectLight('#8cecff'),x-21,y-21,42,42);
+      g.restore();
+    }
     g.beginPath();
     g.ellipse(x,y,width,width*.55,.5*Math.cos(bearing),0,Math.PI*2);
     g.strokeStyle='rgba(195,244,255,'+(1-elapsed/30)+')';
@@ -1297,17 +1303,18 @@ function drawPlayerEnergyShield(unit,points) {
 }
 
 function drawPlayerShieldStatus(unit) {
-  const absorption=shieldAbsorption(unit);
-  if(!absorption||unit.hp<=0)return;
+  const strength=energyShieldStrength(unit);
+  const recentlyDepleted=hazardVisualTick-(shieldVisuals.get(unit)?.offline??-Infinity)<90;
+  if(!unit||unit.hp<=0||(!strength&&!recentlyDepleted))return;
   const {x,y,opacity}=tacticalLabelPosition(unit.x,ground(unit.x)-116*mechScale(unit),122,18,true);
-  const cyan=absorption>.5?'#8cecff':absorption>.25?'#6dcaff':'#8baaf5';
+  const cyan=strength>.5?'#8cecff':strength>.25?'#6dcaff':'#8baaf5';
   g.save();
   g.globalAlpha*=opacity;
   poly([[x,y+5],[x+5,y],[x+122,y],[x+122,y+13],[x+117,y+18],[x,y+18]],'#091928e8',cyan);
   g.fillStyle=cyan;
   g.font='bold 10px monospace';
   g.textAlign='center';
-  g.fillText('SHIELD '+Math.round(absorption*100)+'%',x+61,y+12);
+  g.fillText(strength?'SHIELD '+Math.round(strength*100)+'%':'SHIELD DEPLETED',x+61,y+12);
   g.restore();
 }
 
