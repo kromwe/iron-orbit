@@ -75,3 +75,8 @@ The original printed roadmap identified these foundations. See the changelog for
 | 3 | v2.16.3 / historical | Aircraft support in atmospheric combat, DEV Aircraft Test, and refined ground vehicle scale. |
 
 The original dedicated anti-aircraft milestone is canceled, not deferred. The historical numbering in this section does not override the current roadmap.
+
+
+### v2.19.7 review
+
+- See the [combat balance and validation report](combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.

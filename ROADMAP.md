@@ -112,3 +112,8 @@ Holographic title, Mission Control, setup and settings are implemented in the de
 ### v2.19.6
 
 - Founding factions, rival formations and damage-driven tactical targeting in Campaign and Arcade.
+
+
+### v2.19.7 review
+
+- See the [combat balance and validation report](docs/combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.
