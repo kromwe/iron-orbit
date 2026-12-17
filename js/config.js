@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.19.1',
-  build: '0128',
-  commit: '31c524fbc8bab6157f4f9d81155026f8edd84c06',
-  cache: 'v127',
+  version: '2.19.2',
+  build: '0129',
+  commit: 'b3578ac03478c292162c93cde22134e83f3a8bb1',
+  cache: 'v128',
 });
 
 const missileSwarm = Object.freeze({
@@ -47,7 +47,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.19.1';
+const environmentAssetVersion = '2.19.2';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -146,7 +146,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.19.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.19.2';
 }
 
 
@@ -219,6 +219,7 @@ const maxAmmoUpgrade = 3;
 
 function effectiveAmmoCapacity(unit, slot) {
   if (slot===0) return Infinity;
+  if(typeof siegeMech==="function"&&siegeMech(unit))return siegeArsenal(unit)[slot]?.[3]??0;
   return loadouts[unit.t][slot-1][3]+(unit.ammoUpgrades?.[slot]??0);
 }
 

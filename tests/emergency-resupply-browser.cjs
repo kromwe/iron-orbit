@@ -1717,7 +1717,7 @@ async function exerciseOfflineVoice(page, size) {
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
-      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
+      if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
@@ -1731,6 +1731,67 @@ async function exerciseOfflineVoice(page, size) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_SIEGE_ONLY==='1'){
+        await page.evaluate(()=>setMenuCombatProfile(true));
+        for(const id of ['executor','leviathan']){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="'+id+'-test"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          const capture=stage=>page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+          await capture('intact');
+          await page.evaluate(()=>{units[0].power=55;fire(0);});
+          await page.waitForFunction(()=>turn===0&&!busy||over,null,{timeout:30000});
+          assert.ok(await page.evaluate(()=>units[1].hasFired),id+' completed a live enemy turn');
+          for(const angle of [35,145]){
+            const slots=id==='leviathan'?3:1;
+            for(let slot=0;slot<slots;slot++){
+              const positions=await page.evaluate(({angle,slot})=>{
+                const unit=units[1];
+                turn=1;cancelAI();unit.ammo[slot]=slot?effectiveAmmoCapacity(unit,slot):999;unit.power=50;
+                unit.x=W*.52;units[0].x=W*(angle<90?.84:.16);units[0].hp=units[0].max;
+                setAimAngle(unit,angle,[0,180]);
+                fire(slot);
+                return shots.map((shot,index)=>{
+                  const ports=heavySalvo(unit,slot);
+                  const p=siegeMuzzle(unit,angle,unit.facing,slot,angle,ports[index]?.port);
+                  return {dx:Math.abs(p.x-shot.x),dy:Math.abs(p.y-shot.y)};
+                });
+              },{angle,slot});
+              assert.equal(positions.length,slot===1?6:1);
+              assert.ok(positions.every(p=>p.dx<1e-6&&p.dy<1e-6),id+' shot uses the registered muzzle');
+              if(slot===0||slot===1)await capture('fire-'+angle+'-'+slot);
+              await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
+            }
+          }
+          const damage=await page.evaluate(()=>{
+            const unit=units[1], previous=g;
+            const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+            try{
+              g=frame.getContext('2d',{willReadFrequently:true});
+              const frames=[];
+              for(const angle of [35,145])for(const ratio of [1,.66,.46,.22]){
+                unit.angle=angle;unit.hp=Math.ceil(unit.max*ratio);g.clearRect(0,0,W,H);
+                drawSiegeMech(unit);
+                const pixels=g.getImageData(0,0,W,H).data;
+                frames.push(pixels.some((value,index)=>index%4===3&&value>0));
+              }
+              const hp=unit.max;unit.hp=Math.ceil(hp*.65);
+              damageHeavyMounts(unit,hp,unit.x,ground(unit.x)-80,true);
+              return frames;
+            } finally {g=previous;}
+          });
+          assert.ok(damage.every(Boolean),id+' draws across every damage stage and facing');
+          await capture('damaged');
+          assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
+          await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);});
+          await page.waitForTimeout(900);
+          await capture('wreck');
+          await page.evaluate(()=>leaveMatch());
+        }
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'){
         await page.evaluate(()=>setMenuCombatProfile(true));
         for(const id of ['spectre','scorpion']){

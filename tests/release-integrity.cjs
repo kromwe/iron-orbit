@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
-const {readFileSync} = require('node:fs');
+const {readFileSync,readdirSync} = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
@@ -115,7 +115,11 @@ const heavyAssets=['hellfire0','hellfire1','hellfire2','hellfire3','juggernaut-p
 for(const asset of heavyAssets)assert.ok(checked.has('./assets/images/heavy/'+asset+'.png'));
 const quadAssets=['rig.json','spectre.png','scorpion.png'];
 for(const asset of quadAssets)assert.ok(checked.has('./assets/images/quadrupeds/'+asset));
-assert.equal(checked.size,quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+const siegeAssets=[...['executor-v6','leviathan-v4'].flatMap(folder=>
+  readdirSync(path.join(root,'assets/images',folder)).map(file=>'./assets/images/'+folder+'/'+file))];
+assert.equal(siegeAssets.length,110);
+for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
+assert.equal(checked.size,siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

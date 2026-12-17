@@ -53,7 +53,7 @@ const enemyUnitDesigns = [
   ['scorpion','SC-06 Scorpion','mech','artillery',6],
   ['juggernaut','JG-07 Juggernaut','mech','heavy siege',7],
   ['hellfire','HF-08 Hellfire','mech','heavy missile platform',8],
-  ['revenant','Revenant','mech','elite assault',9],
+  ['executor','EX-09 Executor','mech','elite assault',9],
   ['leviathan','Leviathan','mech','superheavy command and boss',10],
   ['scouter','R-01 Scouter','ground-vehicle','reconnaissance tank',1],
   ['rampart','A-02 Rampart','ground-vehicle','assault tank',2],
@@ -70,12 +70,12 @@ const enemyUnitDesigns = [
   if(id==='jackal')Object.assign(movement,{jumpDistance:133,jumpCooldownTurns:4});
   const folder = {mech:'mechs','ground-vehicle':'vehicles',aircraft:'aircraft'}[category];
   return {
-    id, name, category, role, weightClass, readiness:['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion'].includes(id)?'production':'concept',
-    conceptArt:phase3Artwork+folder+'/'+String(number).padStart(2,'0')+'-'+id+'.png',
+    id, name, category, role, weightClass, readiness:['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].includes(id)?'production':'concept',
+    conceptArt:id==='executor'?'assets/images/executor-v6/core.webp':phase3Artwork+folder+'/'+String(number).padStart(2,'0')+'-'+id+'.png',
     physical:{lengthMetres:id==='viper'?14.9:null,widthMetres:null,
-      heightMetres:({stalker:7.6,jackal:8.4})[id]??null},
+      heightMetres:({stalker:7.6,jackal:8.4,executor:14.6,leviathan:18.9})[id]??null},
     battlefield:{relativeScale:null,collisionGeometry:null,weaponPivots:null,muzzlePoints:null},
-    assets:{body:['spectre','scorpion'].includes(id)?'./assets/images/quadrupeds/'+id+'.png':id==='enforcer'?'./assets/images/enforcer/ef04-enforcer-parts.png':id==='stalker'?'./assets/images/stalker/chassis.png':id==='jackal'?'./assets/images/jackal/body.png':null,
+    assets:{body:id==='executor'?'./assets/images/executor-v6/core.webp':id==='leviathan'?'./assets/images/leviathan-v4/core.webp':['spectre','scorpion'].includes(id)?'./assets/images/quadrupeds/'+id+'.png':id==='enforcer'?'./assets/images/enforcer/ef04-enforcer-parts.png':id==='stalker'?'./assets/images/stalker/chassis.png':id==='jackal'?'./assets/images/jackal/body.png':null,
       weapons:id==='stalker'?['./assets/images/stalker/upper-arm.png','./assets/images/stalker/cannon.png']:null,
       liveryMask:null,insigniaAnchors:null,damageOverlays:null,wreck:id==='stalker'?'./assets/images/stalker/wreck.png':id==='jackal'?'./assets/images/jackal/wreck.png':null,
       movementAnimation:null,attackAnimation:null},

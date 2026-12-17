@@ -1,3 +1,7 @@
+## v2.19.2 · BUILD 0129
+
+- Added Executor and Leviathan to the enemy roster, with separate DEV encounters, destructible assemblies and approved layered artwork. Executor occupies the former Revenant concept slot.
+
 ## v2.19.1 · BUILD 0128
 
 - Added the grounded Spectre electronic warfare and Scorpion artillery enemies, with separate DEV encounters. Includes the level-two combat HUD correction from PR #133.

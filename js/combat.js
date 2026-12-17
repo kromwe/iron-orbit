@@ -189,7 +189,8 @@ function muzzleVector(u, angle, facing, member = 0) {
 }
 
 function launch(u, angle, power, slot, facing, member=0, barrelAngle=angle) {
-  const {x, y, dx, dy} = u.vehicleId === 'barrage' ?
+  const {x, y, dx, dy} = typeof siegeMech==='function'&&siegeMech(u)?
+    siegeMuzzle(u,angle,facing,slot,barrelAngle,member):u.vehicleId === 'barrage' ?
     groundVehicleMuzzle(u,angle,facing,member,barrelAngle) :
     typeof isEnforcer==='function'&&isEnforcer(u)?enforcerMuzzle(u,angle,facing,barrelAngle):
     typeof isJackal==='function'&&isJackal(u)?jackalMuzzle(u,angle,facing,member,barrelAngle):
@@ -255,7 +256,7 @@ function fire(w = +$('weapon').value) {
     const shot = launch(u, clamp(u.angle + offset, min, max), missilePower, w, u.facing, member, u.angle);
     const heavyRound=heavyRounds?.[member];
     if(heavyRound){
-      const aim=heavyMuzzle(u,clamp(u.angle+offset,min,max),u.facing,heavyRound.mount,u.angle);
+      const aim=heavyMuzzle(u,clamp(u.angle+offset,min,max),u.facing,heavyRound.mount,u.angle,heavyRound.port);
       const speed=missilePower*projectileTuning.speedPerPower;
       Object.assign(shot,{x:aim.x,y:aim.y,vx:aim.dx*speed,vy:aim.dy*speed,
         heavyMount:heavyRound.mount,heavyDamage:heavyRound.damage,launchDelay:heavyRound.delay});
@@ -298,6 +299,7 @@ const defeatedThisAttack = new Set();
 const shieldVisuals = new WeakMap();
 
 function shieldAbsorption(unit) {
+  if(unit?.enemyUnitId==='leviathan'&&typeof siegeLost==='function')return siegeLost(unit,'shield')?0:.20;
   return unit?.energyShield == null ? 0 : equipmentConfig.shield.absorption[unit.energyShield.step] || 0;
 }
 
@@ -809,6 +811,7 @@ function componentName(unit, id) {
 }
 
 function systemOffline(unit, id) {
+  if(id==='targeting'&&unit.enemyUnitId==='leviathan'&&typeof siegeLost==='function'&&siegeLost(unit,'radar'))return true;
   return Boolean(unit.failedSystems?.includes(id)) ||
     (id==='targeting'&&unit.spectreUntil!==undefined&&typeof combatRound==='number'&&combatRound<unit.spectreUntil);
 }

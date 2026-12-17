@@ -1,0 +1,336 @@
+'use strict';
+
+// Executor V6 approved preview registration and articulation.
+function createExecutorRig(MANIFEST,imgs,scale){
+  const baseX=850,baseY=1184;
+  let state,g,ground,battleGround;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t,rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],angle=v=>Math.atan2(v[1],v[0]),dist=v=>Math.hypot(...v),sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const muzzleV=[-656,13];
+// Reflected stance centering: feet sit slightly behind their old anchors to
+// account for the large forward-pointing toe armor.
+function stanceOffsets(face){const left=[-42,74];return face<0?left:[-left[1],-left[0]];}
+function stanceFeet(face,x){return stanceOffsets(face).map(dx=>({x:x+dx,lift:0}));}
+function part(name,x,y,a=0,shade=1,stage=state.damage,flip=1){let p=MANIFEST.parts[name],i=imgs[name+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(a);g.scale(flip,1);if(shade!==1)g.filter='brightness('+shade+')';g.drawImage(i,...p.origin,...p.size);g.restore();}
+function joint(x,y,r,shade=1){g.save();g.translate(x,y);let gr=g.createRadialGradient(-r*.2,-r*.2,1,0,0,r);gr.addColorStop(0,'#8a8175');gr.addColorStop(.54,'#42403c');gr.addColorStop(.86,'#14181a');gr.addColorStop(1,'#6e6358');g.fillStyle=gr;g.strokeStyle='#141718';g.lineWidth=3;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();g.restore();}
+function solve(h,a,v1,v2,side){let L1=dist(v1),L2=dist(v2),v=sub(a,h),len=dist(v)||.001,d=clamp(len,Math.abs(L1-L2)+.01,L1+L2-.01),ux=v[0]/len,uy=v[1]/len,along=(L1*L1-L2*L2+d*d)/(2*d),height=Math.sqrt(Math.max(0,L1*L1-along*along));let target=[h[0]+ux*d,h[1]+uy*d],k=[h[0]+ux*along-uy*height*side,h[1]+uy*along+ux*height*side];return {h,k,a:target,r1:angle(sub(k,h))-angle(v1),r2:angle(sub(target,k))-angle(v2)};}
+// Each screen-side leg keeps its anatomical identity. Both complete limb
+// chains have a coherent directional projection (thigh, shin, foot, and IK).
+function legPose(near,bob){
+ const side=near?'L':'R',h0=MANIFEST.parts['thigh'+side].pivot,k0=MANIFEST.parts['shin'+side].pivot,a0=MANIFEST.parts['foot'+side].pivot;
+ const facing=state.face,flip=near?-facing:facing,mirror=v=>[v[0]*flip,v[1]];
+ const opposite=MANIFEST.parts['thigh'+(near?'R':'L')].pivot;
+ const f=state.feet[near?0:1],h=[facing<0?h0[0]:2*baseX-opposite[0],(facing<0?h0[1]:opposite[1])+bob];
+ const floor=baseY-MANIFEST.parts['foot'+side].hull.reduce((m,v)=>Math.max(m,v[1]),-Infinity);
+ const ank=[baseX+(f.x-state.x)/scale,floor-f.lift/scale];
+ const p=solve(h,ank,mirror(sub(k0,h0)),mirror(sub(a0,k0)),-facing);
+ return {...p,flip,side,pole:-facing};
+}
+function paintLeg(p,near){
+ if(state.lost.has(near?'near':'far'))return;
+ const side=p.side,shade=1;
+ joint(...p.k,34);joint(...p.a,30);
+ part('foot'+side,...p.a,0,shade,state.damage,p.flip);
+ part('shin'+side,...p.k,p.r2,shade,state.damage,p.flip);
+ part('thigh'+side,...p.h,p.r1,shade,state.damage,p.flip);
+}
+function armPose(weapon,bob){
+ const facing=state.face,flip=-facing;
+ if(weapon){
+ let ang=state.aim*Math.PI/180+Math.atan2(13,656),r=-facing*ang,age=state.t-state.shot,recoil=age<.38?18*Math.sin(Math.PI*clamp(age/.38,0,1)):0;
+ // Anatomical weapon arm always viewer-left. Right view uses the near
+ // shoulder of the turned torso, not the mirrored weapon attachment.
+ let h=[facing<0?722:2*baseX-1122,(facing<0?218:214)+bob],k=[h[0]+48*facing,h[1]+117];
+ return {h,k,p:[k[0]-facing*recoil*Math.cos(ang),k[1]+recoil*Math.sin(ang)],r,age,flip,anatomy:'weapon-right-arm'};
+ }
+ let h=[facing<0?1122:2*baseX-722,(facing<0?214:218)+bob],r1=(facing>0?.25:0)+.09*state.blend*Math.sin(state.phase*Math.PI*2),v=rot([71,98],r1),k=add(h,v),r2=-r1*.4;
+ return {h,k,r1,r2,flip:1,anatomy:'free-left-arm'};
+}
+function muzzle(p){return add(p.p,rot([muzzleV[0]*p.flip,muzzleV[1]],p.r));}
+function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))return;
+ if(weapon){if(layer==='upper'){part('gunUpper',...p.h,0,1,state.damage,p.flip);return;}joint(...p.k,39);part('cannon',...p.p,p.r,1,state.damage,p.flip);if(p.age<.13){const m=muzzle(p);g.save();g.translate(...m);g.rotate(p.r);g.scale(p.flip,1);let a=1-p.age/.13;g.globalAlpha=a;g.fillStyle='#ffb04e';g.beginPath();g.moveTo(5,-16);g.lineTo(-60-45*a,0);g.lineTo(5,16);g.closePath();g.fill();g.fillStyle='#fff5d0';g.fillRect(-26,-5,31,10);g.restore();}}
+ else {if(layer==='upper'){part('freeUpper',...p.h,p.r1,1,state.damage,p.flip);return;}joint(...p.k,31);part('freeFore',...p.k,p.r2,1,state.damage,p.flip);}}
+
+  function point(aim,facing){
+    state={face:facing,aim,t:0,shot:-100};
+    return muzzle(armPose(true,11));
+  }
+  function draw(frame){
+    state=frame;
+    const neutral=stanceOffsets(state.face);
+    state.feet=neutral.map((offset,index)=>{
+      const active=state.phase<.5?0:1;
+      const p=(state.phase*2)%1;
+      const swing=state.blend*(index===active?Math.sin(2*Math.PI*p):0);
+      const foot=state.x+(offset+swing*40)*scale;
+      return {x:foot,lift:ground-battleGround(foot)+
+        (index===active?Math.sin(Math.PI*p)*state.blend*48*scale:0)};
+    });
+    const bob=11+state.blend*8*Math.sin(state.phase*Math.PI*4);
+    const near=legPose(true,bob),far=legPose(false,bob),weapon=armPose(true,bob),free=armPose(false,bob);
+    if(state.wreckAt===null){g.save();g.translate(state.x,ground);g.scale(scale,scale);g.translate(-baseX,-baseY);if(state.face<0){
+   // Screen-left is the far leg and weapon shoulder; screen-right is near.
+   paintArm(weapon,true,'upper');
+   paintArm(free,false,'upper');
+   part('core',850,450+bob,0,1,state.damage,1);part('head',914,118+bob);
+   paintLeg(far,false);paintArm(free,false,'lower');paintLeg(near,true);paintArm(weapon,true,'lower');
+ }else{
+   // The free arm is the deepest object, not over the far thigh.
+   paintArm(free,false,'upper');paintArm(free,false,'lower');paintLeg(far,false);
+   paintArm(weapon,true,'upper');
+   part('core',850,450+bob,0,1,state.damage,-1);part('head',786,118+bob,0,1,state.damage,-1);
+   paintLeg(near,true);paintArm(weapon,true,'lower');
+ }g.restore();}
+  }
+  function debris(key,facing){
+    const group={weapon:['gunUpper','cannon'],free:['freeUpper','freeFore'],
+      near:['thighL','shinL','footL'],far:['thighR','shinR','footR']};
+    return (group[key]??[key]).map(name=>[name,name==='core'||name==='head'?-facing:
+      name.endsWith('L')||name==='cannon'||name==='gunUpper'?-facing:name.endsWith('R')?facing:1]);
+  }
+  return {baseX,baseY,point,parts:MANIFEST.parts,debris,
+    draw(ctx,floor,heightfield,frame){g=ctx;ground=floor;battleGround=heightfield;draw(frame);},
+    paintDebris(ctx,name,x,y,angle,flip){
+      g=ctx;g.save();g.translate(x,y);g.rotate(angle);g.scale(1,1);
+      g.drawImage(imgs[(name==='core'&&flip<0&&imgs['core-left-3']?'core-left':name)+'-3'],
+        -MANIFEST.parts[name].size[0]/2,-MANIFEST.parts[name].size[1]);
+      g.restore();
+    }
+  };
+}
+// Leviathan V4 approved preview registration and articulation.
+function createLeviathanRig(MANIFEST,imgs,scale){
+  const baseX=430,baseY=632;
+  let state,g,ground,battleGround;
+const wp=['siege','missile','auto'], muzzle={siege:[697,58],missile:[333,115],auto:[697,163]},restAngle={siege:-.40,missile:-.05,auto:-.15};
+const ports=[[283,97],[302,101],[323,105],[283,118],[302,122],[323,126]];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t), lerp=(a,b,t)=>a+(b-a)*t;
+function part(name,x,y,angle=0,shade=1,stage=state.damage){const p=MANIFEST.parts[name],i=imgs[(name==='core'&&state.face<0?'core-left':name)+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(angle);if(shade!==1)g.filter='brightness('+shade+')';g.drawImage(i,p.origin[0]-p.pivot[0],p.origin[1]-p.pivot[1]);g.restore();}
+function joint(x,y,r){g.save();g.translate(x,y);let grad=g.createRadialGradient(-r*.25,-r*.3,1,0,0,r);grad.addColorStop(0,'#827c72');grad.addColorStop(.52,'#3e3c38');grad.addColorStop(.82,'#181d21');grad.addColorStop(1,'#686259');g.fillStyle=grad;g.strokeStyle='#16191c';g.lineWidth=2;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();g.stroke();g.strokeStyle='#9a8262';g.lineWidth=1.5;g.beginPath();g.arc(0,0,r*.67,0,Math.PI*2);g.stroke();g.restore();}
+function bone(h,k,a,baseH,baseK,baseA){return [Math.atan2(k[1]-h[1],k[0]-h[0])-Math.atan2(baseK[1]-baseH[1],baseK[0]-baseH[0]),Math.atan2(a[1]-k[1],a[0]-k[0])-Math.atan2(baseA[1]-baseK[1],baseA[0]-baseK[0])]}
+function solve(h,a,k0,baseH,baseA){let L1=Math.hypot(k0[0]-baseH[0],k0[1]-baseH[1]),L2=Math.hypot(baseA[0]-k0[0],baseA[1]-k0[1]);let dx=a[0]-h[0],dy=a[1]-h[1],d=clamp(Math.hypot(dx,dy),Math.abs(L1-L2)+.01,L1+L2-.01),ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy),along=(L1*L1-L2*L2+d*d)/(2*d),side=Math.sqrt(Math.max(0,L1*L1-along*along));let sign=Math.sign((baseA[0]-baseH[0])*(k0[1]-baseH[1])-(baseA[1]-baseH[1])*(k0[0]-baseH[0]));return [h[0]+ux*along-uy*side*sign,h[1]+uy*along+ux*side*sign];}
+function legPose(which,bob){let near=which==='Near',h0=MANIFEST.parts['thigh'+which].pivot,k0=MANIFEST.parts['shin'+which].pivot,a0=MANIFEST.parts['foot'+which].pivot;let f=(state.phase+(near?0:.5))%1;let offset=f<.72?23-46*f/.72:-23+46*smooth((f-.72)/.28),lift=f<.72?0:18*Math.sin(Math.PI*(f-.72)/.28);offset*=state.blend;lift*=state.blend;let h=[h0[0],h0[1]+bob],a=[a0[0]+offset,a0[1]-lift+(near?0:4)];let k=solve(h,a,k0,h0,a0),angles=bone(h,k,a,h0,k0,a0);return {h,k,a,angles};}
+function leg(which,p,shade){if(state.lost.has('thigh'+which)){joint(...p.h,20);return;}joint(...p.k,18);part('foot'+which,...p.a,0,shade);part('shin'+which,...p.k,p.angles[1],shade);joint(...p.h,23);part('thigh'+which,...p.h,p.angles[0],shade);}
+function weaponTransform(name,bob){let p=MANIFEST.parts[name].pivot, r=-state.aim[name]*Math.PI/180-restAngle[name], age=state.t-(state.shots[name]??-100), recoil=age<.65?Math.exp(-age*7)*Math.sin(Math.min(1,age/.07)*Math.PI/2)*(name==='siege'?20:name==='auto'?7:0):0;return {p:[p[0]-recoil*Math.cos(r+restAngle[name]),p[1]+bob-recoil*Math.sin(r+restAngle[name])],r,age};}
+// A box launcher pitches in depth. Its transverse (port-row) axis stays fixed;
+// the face shortens as the muzzle plane points upward. Three continuous affine
+// surface strips approximate the original concept's visible rear, side and face.
+function missileProjection(x,y,angle=state.aim.missile){
+ const theta=(angle-3)*Math.PI/180, sn=Math.sin(theta), cs=Math.cos(theta);
+ const depth=clamp((x-18)/20,0,1);
+ const base=x<=38?59-(x-18)*.1:57+(x-38)*.17;
+ const h=base-y;
+ return [x+33*(cs-1)*depth-.36*sn*h,y-43*sn*depth+(1-cs)*h+9*sn*h/53];
+}
+function missilePoint(x,y,bob){const o=MANIFEST.parts.missile.origin;const q=missileProjection(x-o[0],y-o[1]);return [o[0]+q[0],o[1]+q[1]+bob];}
+function missileCradle(bob){
+ g.save();g.translate(0,bob);
+ // Short, angular recessed bearing integrated into the shoulder's armor.
+ g.fillStyle='#242526';g.strokeStyle='#100f10';g.lineWidth=2;
+ g.beginPath();g.moveTo(244,128);g.lineTo(264,125);g.lineTo(283,138);g.lineTo(305,143);g.lineTo(300,161);g.lineTo(272,158);g.lineTo(246,148);g.closePath();g.fill();g.stroke();
+ g.fillStyle='#51483a';g.beginPath();g.moveTo(250,131);g.lineTo(264,129);g.lineTo(281,143);g.lineTo(298,146);g.lineTo(295,151);g.lineTo(270,146);g.closePath();g.fill();
+ joint(250,133,10);g.restore();
+}
+function drawMissilePod(bob,shade){
+ const p=MANIFEST.parts.missile,i=imgs['missile-'+state.damage];if(!i)return;
+ const o=p.origin,H=p.size[1],W=p.size[0];
+ g.save();g.translate(o[0],o[1]+bob);if(shade!==1)g.filter='brightness('+shade+')';
+ // At neutral elevation use the untouched approved image directly.
+ if(Math.abs(state.aim.missile-3)<.0001){g.drawImage(i,0,0);g.restore();return;}
+ // As the front is foreshortened, reveal the launcher casing underneath it.
+ // Use the original artwork's dark armored underside as its surface texture.
+ const theta=(state.aim.missile-3)*Math.PI/180;
+ if(theta>0){
+  const A=missileProjection(38,57),B=missileProjection(108,69),depth=[-22*Math.cos(theta),46*Math.sin(theta)],C=[A[0]+depth[0],A[1]+depth[1]],D=[B[0]+depth[0],B[1]+depth[1]];
+  g.save();g.fillStyle='#242120';g.strokeStyle='#171618';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...D);g.lineTo(...C);g.closePath();g.fill();g.stroke();g.clip();
+  g.transform((B[0]-A[0])/60,(B[1]-A[1])/60,depth[0]/12,depth[1]/12,A[0],A[1]);
+  g.drawImage(i,41,66,60,12,0,0,60,12);
+  g.restore();
+ }
+ for(const [lo,hi] of [[0,18],[18,38],[38,W]]){
+  const A=missileProjection(lo,0),B=missileProjection(hi,0),C=missileProjection(lo,H);
+  const a=(B[0]-A[0])/(hi-lo),b=(B[1]-A[1])/(hi-lo),c=(C[0]-A[0])/H,d=(C[1]-A[1])/H;
+  g.save();g.transform(a,b,c,d,A[0]-a*lo,A[1]-b*lo);
+  // Tiny overlap avoids rasterization seams between adjacent surface strips.
+  const x0=Math.max(0,lo-.35),x1=Math.min(W,hi+.35);
+  g.drawImage(i,x0,0,x1-x0,H,x0,0,x1-x0,H);g.restore();
+ }
+ g.restore();
+}
+function weapon(name,bob,shade){let p=MANIFEST.parts[name].pivot;if(name==='missile')missileCradle(bob);if(state.lost.has(name)){joint(p[0],p[1]+bob,17);return;}let w=weaponTransform(name,bob);
+ if(name==='missile'){drawMissilePod(bob,shade);}else{joint(p[0],p[1]+bob,19);part(name,...w.p,w.r,shade);}
+ if(w.age<.16){const ports=name==='missile'?[[283,97],[302,101],[323,105],[283,118],[302,122],[323,126]]:[muzzle[name]];for(const m of ports){let dx=m[0]-p[0],dy=m[1]-p[1];g.save();
+ if(name==='missile'){g.translate(...missilePoint(m[0],m[1],bob));g.rotate(-state.aim.missile*Math.PI/180);}else{g.translate(...w.p);g.rotate(w.r);g.translate(dx,dy);g.rotate(restAngle[name]);}
+ let a=1-w.age/.16,k=name==='missile'?.43:1;g.scale(k,k);g.globalAlpha=a;g.fillStyle='#ffc66d';g.beginPath();g.moveTo(-4,-8);g.lineTo(32+30*a,0);g.lineTo(-4,8);g.closePath();g.fill();g.fillStyle='#fff5ca';g.fillRect(-4,-3,23,6);g.restore();}}}
+
+  function point(aim,facing,slot,member){
+    const name=wp[slot];
+    state={face:facing,aim:{[name]:aim},shots:{},t:0};
+    if(name==='missile')return missilePoint(...ports[member%ports.length],0);
+    const w=weaponTransform(name,0), pivot=MANIFEST.parts[name].pivot;
+    const [dx,dy]=muzzle[name].map((value,index)=>value-pivot[index]);
+    return [w.p[0]+dx*Math.cos(w.r)-dy*Math.sin(w.r),w.p[1]+dx*Math.sin(w.r)+dy*Math.cos(w.r)];
+  }
+  function draw(frame){
+    state=frame;
+    const bob=state.blend*(3+3*Math.cos(state.phase*Math.PI*4));
+    const pn=legPose('Near',bob),pf=legPose('Far',bob);
+    if(state.wreckAt===null){g.save();g.translate(state.x,ground);g.scale(state.face*scale,scale);g.translate(-baseX,-baseY);
+leg('Far',pf,.78);part('back',610,187+bob,0,.83);weapon('auto',bob,.84);weapon('siege',bob,1);if(!state.lost.has('radar'))part('radar',389,110+bob,0,1);else joint(389,110+bob,12);part('antennae',460,116+bob);
+part('core',430,284+bob);leg('Near',pn,1);weapon('missile',bob,1);if(!state.lost.has('shield')){joint(278,188+bob,18);part('shield',278,188+bob,Math.sin(state.phase*2*Math.PI)*.018*state.blend);}else joint(278,188+bob,19);
+g.restore();}
+  }
+  function debris(key,facing){
+    const suffix=key.startsWith('thigh')?key.slice(5):null;
+    return (suffix?['thigh','shin','foot'].map(name=>name+suffix):[key]).map(name=>[name,facing]);
+  }
+  return {baseX,baseY,point,parts:MANIFEST.parts,debris,
+    draw(ctx,floor,heightfield,frame){g=ctx;ground=floor;battleGround=heightfield;draw(frame);},
+    paintDebris(ctx,name,x,y,angle,flip){
+      g=ctx;g.save();g.translate(x,y);g.rotate(angle);g.scale(flip,1);
+      g.drawImage(imgs[(name==='core'&&flip<0&&imgs['core-left-3']?'core-left':name)+'-3'],
+        -MANIFEST.parts[name].size[0]/2,-MANIFEST.parts[name].size[1]);
+      g.restore();
+    }
+  };
+}
+
+const siegeSpecs={
+  executor:{seat:0,directory:'executor-v6',scale:.105,width:154,height:129,
+    armourMultiplier:1.08,stride:16,walkTicks:58,components:['weapon','free','near','far'],mounts:['weapon']},
+  leviathan:{seat:2,directory:'leviathan-v4',scale:.255,width:184,height:153,
+    armourMultiplier:1.25,stride:9,walkTicks:78,
+    components:['siege','missile','auto','shield','radar','thighNear','thighFar'],mounts:['siege','missile','auto']}
+};
+const siegeRigs=new Map();
+const siegeCollapse=new WeakMap();
+const siegeDetach=new WeakMap();
+function siegeMech(unit){return Object.hasOwn(siegeSpecs,unit?.enemyUnitId)?siegeSpecs[unit.enemyUnitId]:undefined;}
+
+async function preloadSiegeMechs(){
+  await Promise.all(Object.entries(siegeSpecs).map(async ([id,spec])=>{
+    const root='./assets/images/'+spec.directory+'/',version='?v='+gameBuild.version;
+    const response=await fetch(root+'rig.json'+version);
+    if(!response.ok)throw Error('Missing sprite registration for '+id);
+    const rig=await response.json(), images={};
+    const names=Object.keys(rig.parts);
+    if(id==='leviathan')names.push('core-left');
+    await Promise.all(names.flatMap(name=>Array.from({length:4},async (_,stage)=>{
+      const suffix=stage?'-'+stage:'';
+      const asset=loadImage(root+name+suffix+'.webp'+version);
+      await asset.ready;
+      if(asset.image.decode)await asset.image.decode();
+      images[name+'-'+stage]=asset.image;
+    })));
+    siegeRigs.set(id,(id==='executor'?createExecutorRig:createLeviathanRig)(rig,images,spec.scale));
+  }));
+}
+
+function siegeArsenal(unit){
+  return unit.enemyUnitId==='executor'?[loadouts[3][0]]:[loadouts[3][0],loadouts[1][3],loadouts[0][0]];
+}
+function siegeLost(unit,key){
+  const index=siegeMech(unit)?.components.indexOf(key)??-1;
+  return index>=0&&Boolean((unit.heavyLost||0)&(1<<index));
+}
+function siegeSalvo(unit,slot){
+  if(!heavyMounts(unit,slot).length)return [];
+  if(unit.enemyUnitId==='executor')return [{mount:0,delay:0,offset:0,damage:78}];
+  if(slot!==1)return [{mount:slot,delay:0,offset:0,damage:slot===0?90:42}];
+  return [-5,-3,-1,1,3,5].map((offset,port)=>({mount:slot,port,offset,delay:7*port,damage:11}));
+}
+
+function siegeMuzzle(unit,angle,facing,slot,barrelAngle=angle,port=0){
+  const spec=siegeMech(unit), rig=siegeRigs.get(unit.enemyUnitId);
+  const radians=angle*Math.PI/180;
+  const elevation=facing===1?barrelAngle:180-barrelAngle;
+  const [x,y]=rig?rig.point(elevation,facing,slot,port):[unit.x+facing*40,ground(unit.x)-90];
+  return {x:rig?unit.x+(x-rig.baseX)*spec.scale*(unit.enemyUnitId==='leviathan'?facing:1):x,
+    y:rig?ground(unit.x)+(y-rig.baseY)*spec.scale:y,dx:Math.cos(radians),dy:-Math.sin(radians)};
+}
+
+function siegeImpactComponent(unit,previous,x,y,direct){
+  const spec=siegeMech(unit);
+  if(!direct||unit.hp<=0)return;
+  const prior=previous/unit.max, left=unit.hp/unit.max;
+  if(![.72,.53,.34,.16].some(threshold=>prior>threshold&&left<=threshold))return;
+  const side=(x-unit.x)*aimFacing(unit,unit.angle), altitude=ground(unit.x)-y;
+  const choices=unit.enemyUnitId==='executor'?
+    (altitude<49?[side>0?'near':'far']:side>0?['weapon','free']:['free','weapon']):
+    (altitude<54?[side>0?'thighNear':'thighFar']:side<-27?['shield','missile','radar']:side>27?
+      ['auto','siege','radar']:altitude>121?['radar','siege']:['siege','missile','shield']);
+  const key=choices.find(name=>!siegeLost(unit,name));
+  if(!key)return;
+  const index=spec.components.indexOf(key), facing=aimFacing(unit,unit.angle);
+  unit.heavyLost=(unit.heavyLost||0)|(1<<index);
+  (unit.heavyDebris??=[]).push({index,x:clamp(x,0,W-1),facing});
+  if(!siegeDetach.has(unit))siegeDetach.set(unit,new Map());
+  siegeDetach.get(unit).set(index,mechVisualTick);
+}
+
+function drawSiegeDebris(rig,spec,key,x,facing,age){
+  const progress=clamp(age/50,0,1);
+  for(const [index,[name,flip]] of rig.debris(key,facing).entries()){
+    if(!rig.parts[name])continue;
+    const landing=clamp(x+facing*(index*15-12)*progress,0,W-1);
+    g.save();g.translate(landing,ground(landing)-50*(1-progress)-10*Math.sin(progress*Math.PI));
+    g.scale(spec.scale,spec.scale);
+    rig.paintDebris(g,name,0,0,(index%2?-.35:.22)*progress,flip);
+    g.restore();
+  }
+}
+
+function drawSiegeMech(unit){
+  const spec=siegeMech(unit),rig=siegeRigs.get(unit.enemyUnitId);
+  if(!rig)return false;
+  const facing=aimFacing(unit,unit.angle), reduced=windMotionReduced();
+  const lost=new Set(spec.components.filter(key=>siegeLost(unit,key)));
+  for(const {index,x,facing:direction} of unit.heavyDebris??[]){
+    const when=siegeDetach.get(unit)?.get(index);
+    drawSiegeDebris(rig,spec,spec.components[index],x,direction,reduced||when===undefined?50:mechVisualTick-when);
+  }
+  const disabled=lost.has('near')||lost.has('far')||lost.has('thighNear')||lost.has('thighFar');
+  if((disabled||unit.hp<=0)&&!siegeCollapse.has(unit))siegeCollapse.set(unit,mechVisualTick);
+  const age=reduced?50:mechVisualTick-(siegeCollapse.get(unit)??mechVisualTick);
+  if(unit.hp<=0){
+    const groups=unit.enemyUnitId==='executor'?
+      ['core','free','weapon','near','far','head']:['core','back','antennae',...spec.components];
+    groups.filter(key=>!lost.has(key)).forEach((key,index)=>{
+      drawSiegeDebris(rig,spec,key,clamp(unit.x+(index%2?1:-1)*index*6,0,W-1),facing,age);
+    });
+    return true;
+  }
+  const movement=!reduced&&heavyMotion?.unit===unit?heavyMotion:null;
+  const phase=movement?Math.min(1,movement.tick/(movement.duration||35)):0;
+  const blend=movement?Math.sin(Math.PI*phase):0;
+  const visual=firingVisual?.unit===unit?firingVisual:null;
+  const angle=mechWeaponVisualAngle(unit,facing);
+  const elevation=facing===1?angle:180-angle;
+  const mount=visual?.heavyMount??enemyAim?.slot??0;
+  const damage=unit.hp/unit.max>.75?0:unit.hp/unit.max>.50?1:unit.hp/unit.max>.25?2:3;
+  const t=(visual?.age??1000)/60;
+  const frame={t,x:unit.x,face:facing,damage,phase,blend,lost,wreckAt:null,
+    aim:elevation,shot:visual?0:-100};
+  if(unit.enemyUnitId==='leviathan'){
+    const name=spec.mounts[mount];
+    frame.aim={siege:23,missile:3,auto:9,[name]:elevation};
+    frame.shots=visual?{[name]:0}:{};
+  }
+  const groundY=ground(unit.x);
+  if(disabled){
+    g.save();g.translate(unit.x,groundY);g.scale(1,1-.44*clamp(age/42,0,1));g.translate(-unit.x,-groundY);
+  }
+  rig.draw(g,groundY,ground,frame);
+  if(disabled)g.restore();
+  return true;
+}
+
+function siegeHull(unit){
+  const spec=siegeMech(unit), half=spec.width/2, high=spec.height;
+  if(unit.heavyLost&&spec.components.slice(-2).some(key=>siegeLost(unit,key)))
+    return [[[-half*.72,-high*.52],[half*.65,-high*.52],[half*.68,0],[-half*.76,0]]];
+  return [
+    [[-half*.62,-high*.91],[half*.53,-high*.91],[half*.82,-high*.39],[-half*.73,-high*.37]],
+    [[-half*.52,-high*.44],[half*.50,-high*.44],[half*.65,0],[-half*.66,0]]
+  ];
+}

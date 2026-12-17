@@ -16,7 +16,7 @@ assert.deepEqual(forces.factions.map(faction=>faction.name),[
   'Crimson Dominion','Obsidian Syndicate','Iron Marauders','Helix Coalition'
 ]);
 assert.deepEqual(forces.enemyUnits.map(unit=>unit.id),[
-  'stalker','jackal','raptor','enforcer','spectre','scorpion','juggernaut','hellfire','revenant','leviathan',
+  'stalker','jackal','raptor','enforcer','spectre','scorpion','juggernaut','hellfire','executor','leviathan',
   'scouter','rampart','barrage','thunderbolt','talon','wraith','harbinger','viper'
 ]);
 assert.deepEqual(playerChassis.map(chassis=>chassis.id),['vanguard','marauder','titan','longbow','phantom','behemoth']);
@@ -28,7 +28,7 @@ for(const [index,player] of playerChassis.entries()){
 }
 for(const unit of forces.enemyUnits){
   assert.ok(assetExists(unit.conceptArt),unit.conceptArt);
-  assert.equal(unit.readiness, ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion'].includes(unit.id)?'production':'concept');
+  assert.equal(unit.readiness, ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].includes(unit.id)?'production':'concept');
   if(unit.readiness==='concept')assert.ok(Object.values(unit.assets).every(value=>value===null));
   for(const value of Object.values(unit.assets).flat().filter(Boolean))
     assert.ok(assetExists(value),value);
