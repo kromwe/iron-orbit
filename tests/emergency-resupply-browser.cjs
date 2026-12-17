@@ -1801,7 +1801,16 @@ async function exerciseOfflineVoice(page, size) {
           });
           assert.ok(damage.every(Boolean),id+' draws across every damage stage and facing');
           await capture('damaged');
-          assert.ok(await page.evaluate(()=>saveCheckpoint()&&applyCheckpoint(readCheckpoint())));
+          await page.waitForTimeout(1300);
+          assert.ok(await page.evaluate(()=>{
+            const unit=units[1],spec=siegeMech(unit),rig=siegeRigs.get(unit.enemyUnitId);
+            const settled=u=>JSON.stringify(u.heavyDebris.flatMap(entry=>entry.pieces.map(piece=>
+              siegeFragmentPose(rig,spec,piece,1,ground))));
+            const before=settled(unit);
+            unit.x+=60;unit.angle=35;unit.facing=1;
+            if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))return false;
+            return before===settled(units[1]);
+          }),id+' retains settled debris through movement, facing change and checkpoint reload');
           assert.ok(await page.evaluate(()=>{
             const [player,enemy]=units;
             player.ammo[1]=0;
@@ -1820,6 +1829,28 @@ async function exerciseOfflineVoice(page, size) {
           console.log(id+' verified at '+size.width+'×'+size.height);
           await page.evaluate(()=>leaveMatch());
         }
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="stalker-test"]').click();
+        await page.locator('#new').click();
+        await page.waitForFunction(()=>inMatch&&units[1]?.enemyUnitId==='stalker'&&!windWarning);
+        await page.evaluate(()=>{
+          const unit=units[1];
+          unit.hp=Math.floor(unit.max*.24);
+          unit.failedSystems=['starboard'];
+          updateStalkerDamage(unit);
+        });
+        await page.waitForTimeout(900);
+        assert.ok(await page.evaluate(()=>{
+          const unit=units[1], record=unit.stalkerArmDebris;
+          if(!record)return false;
+          const before=JSON.stringify(stalkerArmDebrisPose(record,1));
+          unit.x+=45;unit.angle=35;unit.facing=1;unit.stalkerAltitude=15;
+          if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))return false;
+          const restored=units[1];
+          if(before!==JSON.stringify(stalkerArmDebrisPose(restored.stalkerArmDebris,1)))return false;
+          applyMechHitPoints(restored,restored.hp);
+          return before===JSON.stringify(stalkerArmDebrisPose(restored.stalkerArmDebris,1));
+        }),'Stalker debris survives movement, turning, jumping, checkpoint reload and destruction');
         if(size.width===1280&&process.env.CI==='true'){
           // A small evidence preview can be reviewed from the CI log when
           // the artifact ZIP is inaccessible to the local runner.

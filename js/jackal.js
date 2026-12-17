@@ -168,7 +168,7 @@ function updateJackalDamage(unit) {
     if(!systemOffline(unit,arm.mount)||unit.jackalArms?.[index])continue;
     const facing=aimFacing(unit,unit.angle);
     const detached=unit.jackalArms??={};
-    detached[index]={x:unit.x,facing,angle:unit.angle,altitude:unit.jackalAltitude||0};
+    detached[index]={x:unit.x,facing,angle:unit.angle,altitude:unit.jackalAltitude||0,y:ground(unit.x+facing*(index?27:-13))-52-(unit.jackalAltitude||0)};
     const fallen=jackalVisual(unit).fallen??={};
     fallen[index]=mechVisualTick;
   }
@@ -226,7 +226,9 @@ function drawJackal(unit) {
   for(const [index,arm] of Object.entries(unit.jackalArms??{})){
     const age=reduced||visual.fallen?.[index]===undefined?1:clamp((mechVisualTick-visual.fallen[index])/60,0,1);
     const x=arm.x+arm.facing*((+index?27:-13)-age*(+index?-16:22));
-    const y=ground(x)-6-(arm.altitude+46)*(1-age*age);
+    const floor=ground(x)-6;
+    const start=arm.y??floor-arm.altitude-46;
+    const y=Math.min(floor,start+(floor-start)*age*age);
     g.save();g.translate(x,y);g.scale(arm.facing*jackalScale*.57,jackalScale*.57);
     g.rotate(jackalArmAngle(arm.angle,arm.facing,+index)*(1-age)+age*1.25);
     paintJackal('armDamage',-160,-85);g.restore();
@@ -289,5 +291,6 @@ function validJackalCheckpoint(unit,rosterLength) {
   if(!unit.jackalArms||typeof unit.jackalArms!=='object'||Array.isArray(unit.jackalArms))return false;
   return Object.entries(unit.jackalArms).every(([index,arm])=>
     ['0','1'].includes(index)&&arm&&Number.isFinite(arm.x)&&arm.x>=0&&arm.x<W&&
-    [-1,1].includes(arm.facing)&&Number.isFinite(arm.angle)&&altitude(arm.altitude));
+    [-1,1].includes(arm.facing)&&Number.isFinite(arm.angle)&&altitude(arm.altitude)&&
+    (arm.y===undefined||Number.isFinite(arm.y)));
 }

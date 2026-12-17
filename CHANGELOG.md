@@ -1,3 +1,7 @@
+## v2.19.3 · BUILD 0130
+
+- Detached mech components keep their world position and orientation through movement, wrecking and manual checkpoints.
+
 ## v2.19.2 · BUILD 0129
 
 - Added Executor and Leviathan to the enemy roster, with separate DEV encounters, destructible assemblies and approved layered artwork. Executor occupies the former Revenant concept slot.

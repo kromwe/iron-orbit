@@ -305,10 +305,32 @@ function siegeImpactComponent(unit,previous,x,y,direct){
   if(!key)return;
   const index=spec.components.indexOf(key), facing=aimFacing(unit,unit.angle);
   unit.heavyLost=(unit.heavyLost||0)|(1<<index);
-  (unit.heavyDebris??=[]).push({index,x:clamp(x,0,W-1),facing});
+  const entry={index,x:clamp(x,0,W-1),facing};
+  const rig=siegeRigs.get(unit.enemyUnitId);
+  const frame=siegeFrames.get(unit)??siegeNeutralFrame(unit,unit.x,facing);
+  if(rig)entry.pieces=rig.fragments(ground(frame.x),ground,frame).filter(piece=>piece.group===key);
+  (unit.heavyDebris??=[]).push(entry);
   if(!siegeDetach.has(unit))siegeDetach.set(unit,new Map());
-  siegeDetach.get(unit).set(index,{tick:mechVisualTick,frame:siegeFrames.get(unit)});
+  siegeDetach.get(unit).set(index,mechVisualTick);
   if(spec.components.slice(-2).includes(key))applyMechHitPoints(unit,unit.hp);
+}
+
+function siegeNeutralFrame(unit,x,face){
+  return {x,face,t:0,shot:-100,phase:0,blend:0,motion:null,
+    aim:unit.enemyUnitId==='executor'?0:{siege:23,missile:3,auto:9},shots:{}};
+}
+
+function validSiegeDebris(unit,part){
+  if(part.pieces===undefined)return true;
+  const rig=siegeRigs.get(unit.enemyUnitId),group=siegeMech(unit)?.components[part.index];
+  if(!rig||!group||!Array.isArray(part.pieces)||part.pieces.length<1||part.pieces.length>3)return false;
+  const names=rig.fragments(0,()=>0,siegeNeutralFrame(unit,0,1))
+    .filter(piece=>piece.group===group).map(piece=>piece.name);
+  return part.pieces.length===names.length&&part.pieces.every((piece,index)=>piece&&piece.group===group&&
+    piece.name===names[index]&&[1,-1].includes(piece.flip)&&
+    ['x','y','from','dx','angle','duration'].every(key=>Number.isFinite(piece[key]))&&
+    Math.abs(piece.x)<=W+256&&Math.abs(piece.y)<=H*3&&Math.abs(piece.dx)<=256&&
+    Math.abs(piece.angle)<=Math.PI&&Math.abs(piece.from)<=Math.PI*2&&piece.duration>0&&piece.duration<=120);
 }
 
 function siegeFragmentFootprint(rig,piece,angle){
@@ -375,11 +397,15 @@ function drawSiegeMech(unit){
     frame.shots=visual?{[name]:0}:{};
   }
   const groundY=ground(unit.x);
-  for(const {index,x,facing:direction} of unit.heavyDebris??[]){
-    const detached=siegeDetach.get(unit)?.get(index);
-    const source=detached?.frame??{...frame,x,face:direction};
-    const parts=rig.fragments(ground(source.x),ground,source).filter(piece=>piece.group===spec.components[index]);
-    drawSiegeDebris(rig,spec,parts,reduced||!detached?Infinity:mechVisualTick-detached.tick);
+  for(const part of unit.heavyDebris??[]){
+    const {index,x,facing:direction}=part;
+    const tick=siegeDetach.get(unit)?.get(index);
+    // Old checkpoints only recorded group and impact location. Reconstruct a
+    // neutral pose once from that location, independent of the current chassis.
+    const neutral=siegeNeutralFrame(unit,x,direction);
+    const pieces=part.pieces??=rig.fragments(ground(x),ground,neutral)
+      .filter(piece=>piece.group===spec.components[index]);
+    drawSiegeDebris(rig,spec,pieces,reduced||tick===undefined?Infinity:mechVisualTick-tick);
   }
   if(unit.hp<=0||spec.components.slice(-2).some(key=>lost.has(key))){
     if(!siegeWrecks.has(unit)){

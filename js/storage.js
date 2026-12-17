@@ -90,6 +90,7 @@ function validCheckpoint(state) {
     (state.units.length!==2||state.units[1]?.enemyUnitId!==state.mode.slice(0,-5)))return false;
   if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
   return state.units.every((unit,index) => unit &&
+    (typeof validStalkerArmDebris!=='function'||validStalkerArmDebris(unit)) &&
     (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
     (unit.spectreUntil===undefined||Number.isSafeInteger(unit.spectreUntil)&&unit.spectreUntil>=2) &&
     (typeof validHeavyCheckpoint!=='function'||validHeavyCheckpoint(unit,index,state.mode)) &&

@@ -31,7 +31,7 @@ function validEnforcerCheckpoint(unit,index,operation) {
   if(index===0||unit.ai!==true||unit.t!==2||unit.vehicleId||!['campaign','arcade'].includes(operation))return false;
   const hp=enforcerShield(unit), debris=unit.enforcerDebris;
   return Number.isFinite(hp)&&hp>=0&&hp<=enforcerShieldCapacity&&
-    (hp===0 ? debris&&Number.isFinite(debris.x)&&debris.x>=0&&debris.x<W&&[1,-1].includes(debris.dir) : debris===undefined);
+    (hp===0 ? debris&&Number.isFinite(debris.x)&&debris.x>=0&&debris.x<W&&[1,-1].includes(debris.dir)&&(debris.y===undefined||Number.isFinite(debris.y)) : debris===undefined);
 }
 
 function enforcerCollisionBody(unit) {
@@ -47,7 +47,8 @@ function enforcerShieldDamage(unit,damage,x,y) {
   unit.enforcerShield=hp-absorbed;
   if(unit.enforcerShield===0){
     const dir=aimFacing(unit,unit.angle);
-    unit.enforcerDebris={x:clamp(unit.x+dir*52,0,W-1),dir};
+    const x=clamp(unit.x+dir*52,0,W-1);
+    unit.enforcerDebris={x,dir,y:ground(x-dir*30)-66};
     enforcerFalls.set(unit,typeof mechVisualTick==='number'?mechVisualTick:0);
     if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline');
   }else if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
@@ -102,7 +103,9 @@ function drawEnforcer(unit) {
   if(debris){
     const t=reduced?1:clamp((tick-(enforcerFalls.get(unit)??tick-40))/40,0,1);
     const x=debris.x-debris.dir*30*(1-t);
-    g.save();g.translate(x,ground(x)-11-55*(1-t)-12*Math.sin(t*Math.PI));
+    const floor=ground(x)-11;
+    const start=debris.y??floor-55;
+    g.save();g.translate(x,Math.min(floor,start+(floor-start)*t)-12*Math.sin(t*Math.PI));
     g.rotate(debris.dir*(.1+t*1.34));g.scale(debris.dir*.068,.068);
     enforcerPart('broken',-190,-307);g.restore();
   }
