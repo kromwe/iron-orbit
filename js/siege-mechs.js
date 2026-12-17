@@ -353,13 +353,15 @@ function siegeFragmentPose(rig,spec,piece,progress,heightfield){
   return {x,y,angle};
 }
 
-function drawSiegeDebris(rig,spec,pieces,age){
-  for(const piece of pieces){
+function drawSiegeDebris(rig,spec,pieces,age,detached=false){
+  for(const [index,piece] of pieces.entries()){
     const pose=siegeFragmentPose(rig,spec,piece,clamp(age/piece.duration,0,1),ground);
     g.save();g.translate(pose.x,pose.y);
     g.scale(spec.scale,spec.scale);
     rig.paintDebris(g,piece.name,pose.angle,piece.flip);
     g.restore();
+    if((detached&&index===0)||piece.group==='core')
+      drawComponentCombustion(g,pose.x,pose.y,detached?7:12,index*17+piece.name.length);
   }
 }
 
@@ -405,7 +407,7 @@ function drawSiegeMech(unit){
     const neutral=siegeNeutralFrame(unit,x,direction);
     const pieces=part.pieces??=rig.fragments(ground(x),ground,neutral)
       .filter(piece=>piece.group===spec.components[index]);
-    drawSiegeDebris(rig,spec,pieces,reduced||tick===undefined?Infinity:mechVisualTick-tick);
+    drawSiegeDebris(rig,spec,pieces,reduced||tick===undefined?Infinity:mechVisualTick-tick,true);
   }
   if(unit.hp<=0||spec.components.slice(-2).some(key=>lost.has(key))){
     if(!siegeWrecks.has(unit)){
@@ -419,6 +421,13 @@ function drawSiegeMech(unit){
   }
   siegeFrames.set(unit,frame);
   rig.draw(g,groundY,ground,frame);
+  if(lost.size){
+    const anchors=rig.fragments(groundY,ground,frame);
+    for(const key of lost){
+      const socket=anchors.find(piece=>piece.group===key);
+      if(socket)drawComponentCombustion(g,socket.x,socket.y,7,key.length*19);
+    }
+  }
   return true;
 }
 

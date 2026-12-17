@@ -1885,6 +1885,68 @@ async function exerciseOrbitalUnitSymbols(page,size){
   console.log('Orbital crosshairs follow all four strike coverage states at '+size.width+'x'+size.height);
 }
 
+async function exerciseGroundedMechWrecks(page){
+  await page.evaluate(()=>{
+    setMenuCombatProfile(true);
+    $('map').value='Highlands';
+    deploy(false,'scorpion-test');
+  });
+  await page.waitForFunction(()=>inMatch&&!windWarning);
+  for(const surface of ['flat','slope','crater']){
+    const frames=await page.evaluate(surface=>{
+      const unit=units[1], old=units[0], x=640;
+      cancelAI();
+      for(let column=0;column<W;column++){
+        const dx=column-x;
+        terrain[column]=surface==='flat'?393:surface==='slope'?clamp(393+dx*.28,225,454):
+          372+66*Math.max(0,1-dx*dx/(83*83));
+      }
+      terrainRevision++;
+      units[1]={...unit,x,hp:unit.max,angle:surface==='slope'?35:145,quadLost:0,quadDebris:[]};
+      units[0]=old;
+      const mech=units[1], damageY=ground(x)-18;
+      const capture=()=>{
+        componentEffectsRemaining=40;
+        draw();
+        const tile=document.createElement('canvas');tile.width=258;tile.height=205;
+        const sx=C.width/W,sy=C.height/H;
+        tile.getContext('2d').drawImage(C,(x-126)*sx,(ground(x)-157)*sy,258*sx,205*sy,0,0,258,205);
+        return tile.toDataURL('image/jpeg',.78).split(',')[1];
+      };
+      draw();
+      const max=mech.hp;
+      applyMechHitPoints(mech,Math.ceil(max*.38));
+      applyComponentDamage(mech,max,x-26,damageY,true);
+      const entry=mech.quadDebris[0];
+      if(!entry||entry.index===4)throw Error('Expected a detached Scorpion leg');
+      mechVisualTick+=19;
+      const detach=capture(), frozen=JSON.stringify(entry);
+      applyMechHitPoints(mech,mech.hp);
+      const collapse=spectreCollapses.get(mech);
+      if(!collapse||collapse.parts.length!==12)throw Error('Previously detached leg was duplicated');
+      mechVisualTick+=28;
+      const falling=capture();
+      mechVisualTick+=68;
+      const settled=capture();
+      for(const part of collapse.parts){
+        const pose=spectreFragmentPose(collapse,part,96);
+        const [key,,,w,h,,px,py,flip]=part.sprite;
+        const outline=spriteSupportOutline(quadImages.get('scorpion'),quadRig.scorpion[key].slice(0,4));
+        const support=terrainSpriteSupport(ground,outline,pose.x,w*.25,h*.25,pose.angle,px,py,flip,collapse.facing);
+        if(Math.abs(support-pose.y)>1e-8)throw Error('Floating or buried Scorpion fragment '+key);
+      }
+      if(frozen!==JSON.stringify(entry))throw Error('Detached component moved with destruction');
+      return {detach,falling,settled};
+    },surface);
+    for(const [stage,frame] of Object.entries(frames)){
+      fs.writeFileSync(path.join(output,'scorpion-'+surface+'-'+stage+'.jpg'),Buffer.from(frame,'base64'));
+      if(stage!=='falling'||surface==='crater')
+        for(let i=0;i<frame.length;i+=1000)console.log('WRECK_IMAGE '+surface+'-'+stage+' '+frame.slice(i,i+1000));
+    }
+  }
+  console.log('Scorpion independently detached, collapsed and settled on flat, sloped and cratered terrain.');
+}
+
 
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -1908,6 +1970,10 @@ async function exerciseOrbitalUnitSymbols(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_MECH_FX==='1'){
+        await exerciseGroundedMechWrecks(page);
+        await page.close();break;
+      }
       if(process.env.IRON_ORBIT_CAMPAIGN_STALLS==='1'){
         await exerciseSeededCampaign(page);
         await page.close();break;

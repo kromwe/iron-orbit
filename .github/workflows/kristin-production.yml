@@ -1,0 +1,53 @@
+name: Mech wreck and component validation
+on:
+  push:
+    branches: [codex/v2.19.6.2-deployment-intelligence]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          for file in js/{combat,rendering,quadrupeds,enforcer,heavy-mechs,siege-mechs,stalker,jackal,reserves}.js; do node --check "$file"; done
+          node tools/dev.cjs integrity
+          node tests/quadrupeds.cjs
+          node tests/enforcer.cjs
+          node tests/stalker.cjs
+          node tests/jackal.cjs
+          node tests/heavy-mechs.cjs
+          node tests/siege-mechs.cjs
+          node tests/campaign-reserves.cjs
+          node tests/battlefield-salvage.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Enable isolated Chromium
+        run: |
+          echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
+          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/iron-orbit-evidence" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Flat, slope and crater wreck screenshots
+        run: IRON_ORBIT_MECH_FX=1 node tests/emergency-resupply-browser.cjs
+      - name: Quadruped combat, effects and checkpoint regressions
+        run: IRON_ORBIT_QUADRUPEDS_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Siege rig wrecks and checkpoints
+        run: IRON_ORBIT_SIEGE_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: mech-wreck-evidence
+          path: ${{ runner.temp }}/iron-orbit-evidence/

@@ -179,22 +179,19 @@ function drawHeavyDebris(unit,spec,reduced) {
   for(const {index,x,facing,y:start} of unit.heavyDebris??[]){
     const since=heavyDetachTimes.get(unit)?.get(index);
     const t=reduced||since===undefined?1:clamp((mechVisualTick-since)/40,0,1);
-    const floor=ground(x);
+    const juggernaut=unit.enemyUnitId==='juggernaut', scale=spec.scale*(juggernaut?1:.78);
+    const art=heavyImages.get(juggernaut?'juggernaut-parts':'hellfire3');
+    const [a,b,c,d]=juggernaut?jigParts['broken'+(index+1)]:hellBounds[index];
+    const w=juggernaut?170:c-a,h=juggernaut?56:d-b;
+    const rect=juggernaut?[a/2,b/2,c/2,d/2]:[index%4*319+Math.round(a/2),
+      Math.floor(index/4)*425+Math.round(b/2),Math.floor(w/2),Math.floor(h/2)];
+    const floor=terrainSpriteSupport(ground,spriteSupportOutline(art,rect),x,w*scale,h*scale,0,.5,1,1,facing);
     const origin=start??floor-61;
     const y=Math.min(floor,origin+(floor-origin)*t)-14*Math.sin(t*Math.PI);
-    g.save();g.translate(x,y);
-    if(unit.enemyUnitId==='juggernaut'){
-      g.scale(spec.scale*facing,spec.scale);
-      jigPart('broken'+(index+1),-85,-56,170,56);
-    }else{
-      const [a,b,c,d]=hellBounds[index];
-      const hw=c-a, hh=d-b;
-      g.scale(spec.scale*facing*.78,spec.scale*.78);
-      g.drawImage(heavyImages.get('hellfire3'),index%4*319+Math.round(a/2),
-        Math.floor(index/4)*425+Math.round(b/2),Math.floor(hw/2),Math.floor(hh/2),
-        -hw/2,-hh,hw,hh);
-    }
+    g.save();g.translate(x,y);g.scale(scale*facing,scale);
+    g.drawImage(art,...rect,-w/2,-h,w,h);
     g.restore();
+    drawComponentCombustion(g,x,y-4,7,index*23);
   }
 }
 
@@ -212,11 +209,27 @@ function drawHeavyMech(unit) {
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const from=aiming?enemyAim.enforcerFacing:facing;
   const yaw=!reduced&&from!==facing ? Math.cos(Math.PI*enemyAim.age/enemyAim.duration) : 1;
-  g.save();g.translate(unit.x,ground(unit.x));
-  g.scale((reduced?facing:from*Math.sign(yaw||1)*(.14+.86*Math.abs(yaw)))*spec.scale,spec.scale);
-  (unit.enemyUnitId==='juggernaut'?drawJuggernaut:drawHellfire)(unit,stage,stride,
-    fall?0:(facing===1?angle:180-angle)*Math.PI/180,visual,fall);
+  const direction=reduced?facing:from*Math.sign(yaw||1)*(.14+.86*Math.abs(yaw));
+  const draw=unit.enemyUnitId==='juggernaut'?drawJuggernaut:drawHellfire;
+  const paint=(standing,dy)=>{
+    g.save();g.translate(0,dy);
+    g.scale((standing?direction:facing)*spec.scale,spec.scale);
+    draw(unit,stage,standing?stride:0,
+      standing&&!fall?(facing===1?angle:180-angle)*Math.PI/180:0,
+      standing?visual:null,standing?fall:1);
+    g.restore();
+  };
+  const floor=ground(unit.x);
+  const settled=fall?articulatedWreckGround(unit.x,unit.enemyUnitId+'/'+facing+'/'+(unit.heavyLost??0),
+    ()=>paint(false,0)):floor;
+  g.save();g.translate(unit.x,floor);
+  paint(fall<1,(settled-floor)*fall*fall);
   g.restore();
+  if(!fall){
+    const sockets=unit.enemyUnitId==='juggernaut'?jigMounts:hellPivots.slice(0,4).map(([x,y])=>[x-318,y-850]);
+    for(const [index,[x,y]] of sockets.entries())if((unit.heavyLost??0)&(1<<index))
+      drawComponentCombustion(g,unit.x+direction*spec.scale*x,floor+spec.scale*y,7,index*23+11);
+  }
   if(visual&&visual.age<12)drawWeaponDischarge(visual);
   return true;
 }

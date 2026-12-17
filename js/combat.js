@@ -420,7 +420,7 @@ function applyMechHitPoints(unit, damage) {
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);
-    if(typeof startSpectreCollapse==='function'&&unit.enemyUnitId==='spectre')startSpectreCollapse(unit);
+    if(typeof startQuadCollapse==='function'&&quadMech(unit))startQuadCollapse(unit);
     defeatedThisAttack.add(unit);
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
   }

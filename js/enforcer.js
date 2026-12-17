@@ -98,6 +98,17 @@ function enforcerJoint(key,x,y,px,py,scale,angle=0) {
   enforcerPart(key,-px,-py);g.restore();
 }
 
+function drawEnforcerWreck(debris){
+  if(!debris)enforcerPart('wreck',-365,-470);
+  else {
+    enforcerJoint('far',105,-270,94,50,.87,-.98);
+    enforcerJoint('arm',165,-412,84,165,.57,.68);
+    g.save();g.translate(-35,-344);g.rotate(.29);enforcerPart('critical',-221,-245,442,490);g.restore();
+    enforcerJoint('near',-65,-265,203,50,.87,.88);
+    enforcerJoint('cannon',-125,-300,190,124,.95,.2);
+  }
+}
+
 function drawEnforcer(unit) {
   if(!enforcerRig)return false;
   const debris=unit.enforcerDebris, hp=enforcerShield(unit), reduced=windMotionReduced();
@@ -105,29 +116,32 @@ function drawEnforcer(unit) {
   if(debris){
     const t=reduced?1:clamp((tick-(enforcerFalls.get(unit)??tick-40))/40,0,1);
     const x=debris.x-debris.dir*30*(1-t);
-    const floor=ground(x)-11;
+    const angle=debris.dir*(.1+t*1.34);
+    const {atlas,sourceRect}=enforcerRig.sprites.broken;
+    const [, , width,height]=sourceRect, scale=.068;
+    const outline=spriteSupportOutline(enforcerLayers.get(atlas),sourceRect);
+    const floor=terrainSpriteSupport(ground,outline,x,width*scale,height*scale,angle,190/width,307/height,debris.dir);
     const start=debris.y??floor-55;
-    g.save();g.translate(x,Math.min(floor,start+(floor-start)*t)-12*Math.sin(t*Math.PI));
-    g.rotate(debris.dir*(.1+t*1.34));g.scale(debris.dir*.068,.068);
+    const y=Math.min(floor,start+(floor-start)*t-12*Math.sin(t*Math.PI));
+    g.save();g.translate(x,y);g.rotate(angle);g.scale(debris.dir*scale,scale);
     enforcerPart('broken',-190,-307);g.restore();
+    drawComponentCombustion(g,x,y,7,29);
+  }
+  if(unit.hp<=0){
+    const paint=()=>{
+      g.save();g.scale(facing*enforcerScale,enforcerScale);
+      drawEnforcerWreck(debris);g.restore();
+    };
+    const y=articulatedWreckGround(unit.x,'enforcer/'+facing+'/'+!!debris,paint);
+    g.save();g.translate(unit.x,y);paint();g.restore();
+    return true;
   }
   g.save();g.translate(unit.x,ground(unit.x));
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const previous=aiming ? enemyAim.enforcerFacing : facing;
   const yaw=!reduced&&previous!==facing ? Math.cos(Math.PI*clamp(enemyAim.age/enemyAim.duration,0,1)) : -1;
-  g.scale(enforcerScale*(previous===facing?facing:previous*Math.sign(yaw||1)*(.12+.88*Math.abs(yaw))),enforcerScale);
-  if(unit.hp<=0){
-    if(!debris)enforcerPart('wreck',-365,-470);
-    else {
-      enforcerJoint('far',105,-270,94,50,.87,-.98);
-      enforcerJoint('arm',165,-412,84,165,.57,.68);
-      g.save();g.translate(-35,-344);g.rotate(.29);enforcerPart('critical',-221,-245,442,490);g.restore();
-      enforcerJoint('near',-65,-265,203,50,.87,.88);
-      enforcerJoint('cannon',-125,-300,190,124,.95,.2);
-    }
-    g.restore();
-    return true;
-  }
+  const direction=previous===facing?facing:previous*Math.sign(yaw||1)*(.12+.88*Math.abs(yaw));
+  g.scale(enforcerScale*direction,enforcerScale);
   const stride=!reduced&&enforcerMotion?.unit===unit?Math.sin(enforcerMotion.age/32*Math.PI*2):0;
   g.translate(0,3*Math.abs(stride));
   enforcerJoint('far',139+18*stride,-452-Math.max(0,-stride)*16,94,50,1,-stride*.055);
@@ -141,6 +155,8 @@ function drawEnforcer(unit) {
   const recoil=visual&&!reduced ? 25*Math.max(0,1-visual.age/20) : 0;
   enforcerJoint('cannon',-150-recoil,-663,190,124,1,-elevation);
   g.restore();
+  if(debris)drawComponentCombustion(g,unit.x+direction*153*enforcerScale,
+    ground(unit.x)+(-625+3*Math.abs(stride))*enforcerScale,6,14);
   if(visual&&visual.age<16)drawWeaponDischarge(visual);
   return true;
 }

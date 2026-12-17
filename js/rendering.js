@@ -273,12 +273,16 @@ function mech(unit, index, battle = false, shieldPoints) {
   const angle=battle?mechWeaponVisualAngle(unit,visualFacing):unit.angle;
   const mountPoint=mount(unit,angle,visualFacing);
   const scale = battle ? mechScale(unit) : 1;
-  const y = ground(unit.x);
   const {width,height} = level === 5 ? wreckSpriteSize(unit,wreck.image) :
     {width:mechSpriteWidths[unit.t] * scale,height:mechSpriteHeight * scale};
   const facing = level === 5 ? (unit.facing ?? (unit.angle > 90 ? -1 : 1)) : mountPoint.dir;
   const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
   const left = -width * anchor[0], top = -height * anchor[1];
+  let y=ground(unit.x);
+  if(level===5&&wreck.image.naturalWidth){
+    const points=spriteSupportOutline(wreck.image,[0,0,wreck.image.naturalWidth,wreck.image.naturalHeight]);
+    y=terrainSpriteSupport(ground,points,unit.x,width,height,0,anchor[0],anchor[1],facing);
+  }
 
   const visual = level !== 5 && battle && firingVisual?.unit === unit ? firingVisual : null;
   const heavy = visual && ['siege', 'blast'].includes(visual.profile.style);
@@ -336,6 +340,15 @@ function mech(unit, index, battle = false, shieldPoints) {
     if (visual && visual.age < 16) drawWeaponDischarge(visual);
   }
   if (level) drawMechWear(unit, level, unit.x + response, y, facing, width, height, left, top);
+  if(battle&&level!==5){
+    const failures={port:[-.30,-.62],starboard:[.30,-.62],targeting:[.17,-.82],
+      power:[-.13,-.37],comms:[-.23,-.77]};
+    for(const id of unit.failedSystems??[]){
+      const socket=failures[id];
+      if(socket)drawComponentCombustion(g,unit.x+response-facing*recoil*.18+facing*width*socket[0],
+        y+height*socket[1],5,id.length*19);
+    }
+  }
 }
 
 function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)}
@@ -711,6 +724,88 @@ function drawJumpExhaust(unit,feet,facing,scale,nozzles,motion){
   }
 }
 
+// Reuse the existing smoke, fire and light textures. No particles persist in the simulation.
+let componentEffectsRemaining=40;
+function drawComponentCombustion(ctx,x,y,size,seed){
+  if(componentEffectsRemaining<=0)return;
+  componentEffectsRemaining--;
+  const reduced=windMotionReduced(),air=hasAtmosphericWind(biome);
+  const t=reduced?0:mechVisualTick;
+  const style=Math.abs(seed)%4, phase=reduced?.42:((t+Math.abs(seed))%73)/73;
+  ctx.save();
+  const opacity=ctx.globalAlpha;
+  if(air){
+    const radius=size*(1.2+phase*.9), drift=clamp(wind*820,-20,20)*phase;
+    ctx.globalAlpha=opacity*.55*Math.sin(Math.PI*phase);
+    ctx.drawImage(cinematicSmokeTexture(style),x+drift-radius*.5,y-radius*.6-size*phase*2,radius,radius);
+  }
+  const flame=size*(reduced?.55:.55+.13*Math.sin(t*.27+seed));
+  ctx.globalAlpha=opacity*.72;
+  if(air)ctx.drawImage(victoryFireTexture(style),x-flame*.55,y-flame*.9,flame*1.1,flame);
+  else ctx.drawImage(effectLight('#ff9e45'),x-flame,y-flame,flame*2,flame*2);
+  if(!reduced&&(t+Math.abs(seed))%67<5){
+    ctx.globalAlpha=opacity*.82;
+    ctx.drawImage(effectLight('#65dfff'),x-5,y-5,10,10);
+    ctx.beginPath();ctx.moveTo(x-1,y+1);ctx.lineTo(x+2,y-2);ctx.lineTo(x+1,y-3);
+    ctx.lineTo(x+4,y-5);ctx.strokeStyle='#c7f6ff';ctx.lineWidth=1;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const spriteSupportCache=new WeakMap();
+function spriteSupportOutline(image,rect){
+  let cache=spriteSupportCache.get(image);
+  if(!cache)spriteSupportCache.set(image,cache=new Map());
+  const key=rect.join(',');
+  if(cache.has(key))return cache.get(key);
+  const [sx,sy,width,height]=rect;
+  let points=[];
+  try{
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.min(96,width);canvas.height=Math.min(96,height);
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,sx,sy,width,height,0,0,canvas.width,canvas.height);
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    for(let x=0;x<canvas.width;x++){
+      let top=-1,bottom=-1;
+      for(let y=0;y<canvas.height;y++)if(data[(y*canvas.width+x)*4+3]>=40){
+        if(top<0)top=y;
+        bottom=y;
+      }
+      if(top>=0)points.push([(x+.5)/canvas.width,top/canvas.height],
+        [(x+.5)/canvas.width,(bottom+1)/canvas.height]);
+    }
+  }catch { /* If pixel access fails, use the authored sprite bounds. */ }
+  if(!points.length)points=[[0,0],[1,0],[0,1],[1,1]];
+  cache.set(key,points);
+  return points;
+}
+
+function terrainSpriteSupport(groundAt,points,x,w,h,angle,px,py,flip=1,facing=1){
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  let support=Infinity;
+  for(const [u,v] of points){
+    const dx=(u-px)*w*flip,dy=(v-py)*h;
+    support=Math.min(support,groundAt(x+facing*(dx*cos-dy*sin))-dx*sin-dy*cos);
+  }
+  return support;
+}
+
+const articulatedWreckOutlines=new Map();
+function articulatedWreckGround(x,key,paint){
+  let points=articulatedWreckOutlines.get(key);
+  if(!points){
+    const canvas=document.createElement('canvas');canvas.width=240;canvas.height=200;
+    const previous=g;
+    g=canvas.getContext('2d');
+    try{g.translate(120,170);paint();}
+    finally{g=previous;}
+    points=spriteSupportOutline(canvas,[0,0,240,200]);
+    articulatedWreckOutlines.set(key,points);
+  }
+  return terrainSpriteSupport(ground,points,x,240,200,0,.5,.85);
+}
+
 function drawWreckCombustion(ctx,x,y,size){
   const reduced=windMotionReduced(),air=hasAtmosphericWind(biome);
   const tick=reduced?0:mechVisualTick;
@@ -851,7 +946,7 @@ function drawPlayerShieldStatus(unit) {
   g.restore();
 }
 
-function draw(){let world=worlds[biome],fortress=typeof missionState!=='undefined'&&missionState,bg=fortress?fortressArt.get('khepri-assault-background'):landscapeImages[biome];g.fillStyle=world[2];g.fillRect(0,0,W,H);g.save();applyCombatShake();if(bg&&bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+function draw(){componentEffectsRemaining=40;let world=worlds[biome],fortress=typeof missionState!=='undefined'&&missionState,bg=fortress?fortressArt.get('khepri-assault-background'):landscapeImages[biome];g.fillStyle=world[2];g.fillRect(0,0,W,H);g.save();applyCombatShake();if(bg&&bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
 if(fortress)g.globalAlpha=.74;
 drawGround();
 g.globalAlpha=1;
