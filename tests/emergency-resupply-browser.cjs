@@ -3484,8 +3484,9 @@ async function exerciseDirectionalParity(page,context) {
     const originalPower=+$('power').value;
     let actions=[], release=()=>{};
     routeGamepadDirection=(scope,activeContext,direction,precision)=>{
+      const time=performance.now();
       original(scope,activeContext,direction,precision);
-      actions.push({direction,context:activeContext,power:+$('power').value,focus:controls.indexOf(document.activeElement)});
+      actions.push({direction,context:activeContext,time,power:+$('power').value,focus:controls.indexOf(document.activeElement)});
       if(actions.length===2)release();
     };
     navigator.getGamepads=()=>[pad];
@@ -3511,7 +3512,8 @@ async function exerciseDirectionalParity(page,context) {
           while(actions.length<2&&performance.now()<deadline)await frame();
           release();
           await settle();
-          samples.push({direction,input,actions:selectedActions(),controlCount:controls.length});
+          samples.push({direction,input,actions:selectedActions(),controlCount:controls.length,
+            repeatAfter:actions[1]?.time-actions[0]?.time});
         }
       }
       return samples;
@@ -3528,12 +3530,13 @@ async function exerciseDirectionalParity(page,context) {
         [actualContext,direction,context==='combat'?power:focus]);
     }
   },context);
-  for(const {direction,input,actions,controlCount} of samples){
+  for(const {direction,input,actions,controlCount,repeatAfter} of samples){
     const powerStep=direction===12?2:-2;
     const focusStep=direction===12?-1:1;
     const expected=[1,2].map(step=>[context,direction,context==='combat'?50+step*powerStep:
       (1+step*focusStep+controlCount)%controlCount]);
     assert.deepEqual(actions,expected,context+' '+input+' direction '+direction+' with hold repeat');
+    assert.ok(repeatAfter>=(context==='combat'?35:270),context+' '+input+' fired twice before the repeat delay');
   }
 }
 
