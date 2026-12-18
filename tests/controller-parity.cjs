@@ -31,10 +31,11 @@ const suite=[
   ['confirmDialog','menu',13,['confirmDialog',13]],
   ['combatConsole','combat',15,['angle',52]],
   ['combatConsole','combat',12,['power',52]],
+  ['combatConsole','combat',13,['power',48]],
   ['combatConsole','orbital',14,['orbital',488]],
   ['combatConsole','locked',15,null]
 ];
-const axes={12:[0,.9],13:[0,-.9],14:[-.9,0],15:[.9,0]};
+const axes={12:[0,-.9],13:[0,.9],14:[-.9,0],15:[.9,0]};
 for(const [scope,context,direction,expected] of suite){
   const buttons=Array(17).fill(false);
   buttons[direction]=true;

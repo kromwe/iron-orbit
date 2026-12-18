@@ -107,7 +107,7 @@ ctx.document.activeElement = focusedOrdnance;
 ctx.fire = slot => firedSlots.push(slot);
 vm.runInContext(read('js/controller.js'),ctx);
 vm.runInContext(`
-  const axesByDirection={12:[0,.82],13:[0,-.82],14:[-.82,0],15:[.82,0]};
+  const axesByDirection={12:[0,-.82],13:[0,.82],14:[-.82,0],15:[.82,0]};
   for(const direction of gamepadDirections){
     const [x,y]=axesByDirection[direction];
     const buttons=Array(17).fill(false);

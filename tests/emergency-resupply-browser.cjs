@@ -3471,38 +3471,70 @@ async function exerciseVanguardPower(page,size){
 }
 
 
-async function exerciseDirectionalParity(page) {
-  const directions=await page.evaluate(async()=>{
-    const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function exerciseDirectionalParity(page,context) {
+  const samples=await page.evaluate(async context=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const settle=async()=>{for(let i=0;i<3;i++)await frame();};
     const original=routeGamepadDirection;
     const pad={id:'Directional parity test pad',index:0,connected:true,mapping:'standard',
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    const actions=[];
-    routeGamepadDirection=(scope,context,direction,precision)=>{
-      actions.push(direction);
-      original(scope,context,direction,precision);
+    const scope=controllerScope();
+    const controls=controllerControls(scope);
+    const originalFocus=document.activeElement;
+    const originalPower=+$('power').value;
+    let actions=[], release=()=>{};
+    routeGamepadDirection=(scope,activeContext,direction,precision)=>{
+      original(scope,activeContext,direction,precision);
+      actions.push({direction,context:activeContext,power:+$('power').value,focus:controls.indexOf(document.activeElement)});
+      if(actions.length===2)release();
     };
     navigator.getGamepads=()=>[pad];
     try{
-      await delay(120);
-      const run=async (digital,analog)=>{
-        actions.length=0;
-        pad.axes[0]=analog ? .83 : 0;
-        pad.buttons[15]={pressed:digital,value:digital?1:0};
-        await delay(365);
-        pad.axes[0]=0;
-        pad.buttons[15]={pressed:false,value:0};
-        await delay(90);
-        return actions.slice();
-      };
-      return [await run(true,false),await run(false,true),await run(true,true)];
+      await settle();
+      const samples=[];
+      for(const direction of context==='combat'?[12,13]:[12,13,15]){
+        for(const input of ['dpad','stick','both']){
+          if(context==='combat')adjustAim('power',50);
+          else controls[1].focus();
+          actions=[];
+          release=()=>{
+            pad.axes[0]=pad.axes[1]=0;
+            pad.buttons[direction]={pressed:false,value:0};
+          };
+          if(input!=='stick')pad.buttons[direction]={pressed:true,value:1};
+          if(input!=='dpad'){
+            if(direction===15)pad.axes[0]=.83;
+            // Pass physical axis values through navigator.getGamepads and the live poller.
+            else pad.axes[1]=direction===12?-.83:.83;
+          }
+          const deadline=performance.now()+1600;
+          while(actions.length<2&&performance.now()<deadline)await frame();
+          release();
+          await settle();
+          samples.push({direction,input,actions:selectedActions(),controlCount:controls.length});
+        }
+      }
+      return samples;
     }finally{
-      delete navigator.getGamepads;
+      release();
       routeGamepadDirection=original;
-      $('strategyCards').querySelector('.recommended')?.focus();
+      if(context==='combat')adjustAim('power',originalPower);
+      originalFocus?.focus({preventScroll:true});
+      delete navigator.getGamepads;
     }
-  });
-  assert.deepEqual(directions,[[15,15],[15,15],[15,15]],'held inputs repeat once per interval, even together');
+
+    function selectedActions(){
+      return actions.map(({direction,context:actualContext,power,focus})=>
+        [actualContext,direction,context==='combat'?power:focus]);
+    }
+  },context);
+  for(const {direction,input,actions,controlCount} of samples){
+    const powerStep=direction===12?2:-2;
+    const focusStep=direction===12?-1:1;
+    const expected=[1,2].map(step=>[context,direction,context==='combat'?50+step*powerStep:
+      (1+step*focusStep+controlCount)%controlCount]);
+    assert.deepEqual(actions,expected,context+' '+input+' direction '+direction+' with hold repeat');
+  }
 }
 
 async function exerciseAircraftCrashes(page,size) {
@@ -3612,7 +3644,7 @@ async function exerciseSectorCampaign(page,size) {
   await press(0);
   await screen('sector');
   await shot('map');
-  if(size.width===1280&&size.height===800)await exerciseDirectionalParity(page);
+  await exerciseDirectionalParity(page,'menu');
   await press(1);
   await screen('galaxy');
   await press(0);
@@ -3657,6 +3689,7 @@ async function exerciseSectorCampaign(page,size) {
     if(index===0){
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
       await shot('battlefield');
+      await exerciseDirectionalParity(page,'combat');
       await page.evaluate(()=>{
         const other=units[1];
         applyMechHitPoints(units[0],units[0].hp);

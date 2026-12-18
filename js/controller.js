@@ -124,12 +124,13 @@ function bindInputDiagnostics() {
 
 const gamepadDirections=[12,13,14,15];
 
+// Standard Gamepad axes are negative upward and positive downward.
 function gamepadDirection(buttons,x,y,held) {
   const digital=gamepadDirections.find(direction=>buttons[direction]);
   if(digital!==undefined)return digital;
   const horizontal=Math.abs(x)>Math.abs(y);
   const value=horizontal?x:y;
-  const direction=horizontal?(value<0?14:15):(value>0?12:13);
+  const direction=horizontal?(value<0?14:15):(value<0?12:13);
   return Math.abs(value)>=(direction===held ? .36 : .48)?direction:undefined;
 }
 
@@ -233,7 +234,7 @@ function bindGamepad() {
       state.token = token;
       state.turn = turn;
     }
-    const axes = [axis(0), -axis(1), axis(2), -axis(3)];
+    const axes = [axis(0), axis(1), axis(2), -axis(3)];
     if (!axes[0] && !axes[1]) state.leftArmed = true;
     if (!axes[2] && !axes[3]) state.rightArmed = true;
     const [reticle,leftY] = state.leftArmed ? axes : [0,0];
