@@ -193,11 +193,13 @@ async function main(){
     const intensive=await frames();
     const assetsDuringStress=await page.evaluate(start=>window.imageTimings.filter(item=>item.end>=start),stressStart);
     let warmedIntensive;
-    if(engine==='webkit'){
+    // The warmed replay is an A/B diagnostic for the candidate. Both builds
+    // still run the identical unmodified live workload above.
+    if(engine==='webkit'&&await page.evaluate(()=>typeof requestImageAsset==='function')){
       await page.evaluate(async()=>{
         // Re-run the same effect ages and scene after the aircraft textures
         // have arrived. The first run includes the actual first-use costs.
-        const images=['viper-body','viper-rotor','talon-wreck'].map(combatAircraftImage);
+        const images=['viper-body','viper-rotor','talon-wreck'].map(name=>combatAircraftImage(name));
         await Promise.all(images.map(async image=>{
           if(!image.complete||!image.naturalWidth){
             await new Promise((resolve,reject)=>{

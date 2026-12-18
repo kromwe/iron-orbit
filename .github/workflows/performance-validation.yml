@@ -40,6 +40,20 @@ jobs:
           IRON_ORBIT_PERFORMANCE_ROOT: ${{ github.workspace }}/baseline
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
         run: node tests/performance-browser.cjs
+      - name: Verify identical benchmark formations and terrain
+        env:
+          CANDIDATE: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
+          BASELINE: ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
+        run: |
+          node -e '
+            const assert = require("node:assert/strict");
+            const fs = require("node:fs");
+            const read = file => JSON.parse(fs.readFileSync(file, "utf8"));
+            const candidate = read(process.env.CANDIDATE);
+            const baseline = read(process.env.BASELINE);
+            for (const scene of ["normalFormation","stressFormation"])
+              assert.deepEqual(candidate[scene],baseline[scene],scene);
+          '
       - uses: actions/upload-artifact@v6
         if: always()
         with:
