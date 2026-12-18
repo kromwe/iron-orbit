@@ -2807,7 +2807,7 @@ async function exerciseCommandAircraftWithdrawal(page){
       try{draw();}finally{drawAircraftBody=paint;}
       if(!rendered)throw Error('Surviving aircraft disappeared: '+phase);
       for(let tick=0;tick<260;tick++)tickFortressAircraftWithdrawal();
-      if(fortressAircraftWithdrawal||!(craft.x<0||craft.x>W)||player.hp!==hp||beginAircraftTurn(()=>0))
+      if(fortressAircraftWithdrawal||!(craft.x<0||craft.x>W)||player.hp!==hp||aircraftSupport.wrecks.length||beginAircraftTurn(()=>0))
         throw Error('Aircraft failed to depart harmlessly: '+phase);
       results.push(operation+' '+phase);
     }
@@ -3880,6 +3880,7 @@ async function exerciseEnvironmentPack(page,size,requests){
         await exerciseEnvironmentPack(page,size,environmentRequests);
         await exerciseSectorCampaign(page,size);
         if(size.height===800||size.width===1112)await exerciseAircraftCrashes(page,size);
+        if(size.width===1280&&size.height===800)await exerciseCommandAircraftWithdrawal(page);
         assert.deepEqual(errors,[]);
         await page.close();
         continue;

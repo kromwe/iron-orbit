@@ -186,6 +186,7 @@ function aircraftCrashSource(wreck,spec,x,y,bank,ticks) {
 function drawAircraftWreck(wreck) {
   const spec=combatAircraft[wreck.aircraftId], [duration,,,blast]=spec.crash;
   const reduced=windMotionReduced();
+  const seed=wreck.id??Math.floor(wreck.x);
   const landingY=ground(wreck.x)-aircraftHeight(spec)*.32;
   const atmospheric=hasAtmosphericWind(biome);
   if(wreck.ticks<duration&&!reduced){
@@ -197,11 +198,11 @@ function drawAircraftWreck(wreck) {
       const [sx,sy]=aircraftCrashSource(wreck,spec,px,py,pitch,ticks);
       const spread=9+i*3;
       g.save();g.globalAlpha=.73*(1-i/9);
-      g.drawImage(cinematicSmokeTexture((wreck.id+i)%4),sx-spread*.5+wind*i*160,sy-i*1.8-spread*.5,spread,spread);
+      g.drawImage(cinematicSmokeTexture((seed+i)%4),sx-spread*.5+wind*i*160,sy-i*1.8-spread*.5,spread,spread);
       g.restore();
     }
     drawAircraftBody(wreck.aircraftId,x,y,bank,wreck.facing,wreck.ticks);
-    drawAircraftCombustion(...aircraftCrashSource(wreck,spec,x,y,bank,wreck.ticks),15*blast,.9,.68,wreck.id,false);
+    drawAircraftCombustion(...aircraftCrashSource(wreck,spec,x,y,bank,wreck.ticks),15*blast,.9,.68,seed,false);
     return;
   }
 
@@ -238,7 +239,7 @@ function drawAircraftWreck(wreck) {
   const flame=Math.max(0,1-age*.38);
   for(const [index,offset] of [-.16,.13].entries()){
     const x=wreck.x+spec.width*facing*offset,y=floor-height*(index?.41:.63)+angle*(x-wreck.x);
-    drawAircraftCombustion(x,y,13*blast*(index?.66:1),flame,.27+.48*(1-Math.min(1,age/4)),wreck.id+index,reduced);
+    drawAircraftCombustion(x,y,13*blast*(index?.66:1),flame,.27+.48*(1-Math.min(1,age/4)),seed+index,reduced);
   }
 }
 
