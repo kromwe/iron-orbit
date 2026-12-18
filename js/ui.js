@@ -1085,8 +1085,11 @@ function authorizeOrbitalStrike() {
 
 function updateSystemsStatus(unit) {
   const indicator = $('systemsStatus');
-  const failures = (unit.failedSystems || []).map(id => componentName(unit, id));
-  indicator.textContent = failures.length ? 'OFFLINE · ' + failures.join(' / ') : 'SYSTEMS ONLINE';
-  indicator.classList.toggle('fault', failures.length > 0);
+  const faults=unit.failedSystems??[];
+  const offline=faults.filter(id=>id!=='power').map(id=>componentName(unit,id));
+  const status=offline.length?['OFFLINE · '+offline.join(' / ')]:[];
+  if(faults.includes('power'))status.push('WEAPON POWER LIMITED');
+  indicator.textContent=status.join(' / ')||'SYSTEMS ONLINE';
+  indicator.classList.toggle('fault',status.length>0);
 }
 
