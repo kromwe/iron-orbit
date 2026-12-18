@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.20.0 | BUILD 0147');
+assert.equal($('titleBuild').textContent,'v2.20.1 | BUILD 0148');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v146');
+assert.equal($('settingsCache').textContent,'v147');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -106,13 +106,26 @@ $('weapon').value = '2';
 ctx.document.activeElement = focusedOrdnance;
 ctx.fire = slot => firedSlots.push(slot);
 vm.runInContext(read('js/controller.js'),ctx);
-for (const [context,x,y,hangar,expected] of [
-  ['capacity-reward',-.8,0,false,14], ['capacity-reward',.8,0,false,15],
-  ['capacity-reward',.2,0,false,undefined], ['menu',.8,0,false,15],
-  ['menu',0,.8,false,12], ['menu',.8,0,true,undefined],
-  ['combat',.8,0,false,undefined], ['orbital',.8,0,false,undefined],
-  ['locked',.8,0,false,undefined]
-]) assert.equal(vm.runInContext(`controllerMenuStick(${JSON.stringify(context)},${x},${y},${hangar})`,ctx),expected);
+vm.runInContext(`
+  const axesByDirection={12:[0,.82],13:[0,-.82],14:[-.82,0],15:[.82,0]};
+  for(const direction of gamepadDirections){
+    const [x,y]=axesByDirection[direction];
+    const buttons=Array(17).fill(false);
+    buttons[direction]=true;
+    if(gamepadDirection(buttons,0,0)!==direction||gamepadDirection([],x,y)!==direction)
+      throw Error('D-pad and stick select different directions');
+    if(gamepadDirection(buttons,x,y)!==direction)throw Error('coalesced directions must match');
+    const inputs=[()=>gamepadDirection(buttons,0,0),()=>gamepadDirection([],x,y),
+      ()=>gamepadDirection(buttons,x,y)];
+    const counts=inputs.map(input=>{
+      const state={};
+      return [0,55,155,290,300,405].map(now=>repeatGamepadDirection(state,input(),now));
+    });
+    if(counts.some(count=>String(count)!=='true,false,false,true,false,true'))
+      throw Error('D-pad and stick must repeat at the same rate without doubling');
+  }
+  if(gamepadDirection([],0,.19)!==undefined)throw Error('stick drift must not cause an action');
+`,ctx);
 
 for (const context of ['locked','combat']) {
   vm.runInContext(`controllerButton(0,$('combatConsole'),'${context}')`,ctx);
@@ -164,14 +177,14 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   },
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2200-ipad-v146');
+      assert.equal(name,'iron-orbit-2201-ipad-v147');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)?.clone?.()??cached.get(url),
         put:async(url,response)=>cached.set(url,response)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/highlands.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js','js/deployment.js','js/force-registry.js','js/liveries.js','js/ground-vehicles.js','assets/images/ground/scouter/chassis.png']) {
-    const url = scope+path+'?v=2.20.0';
+    const url = scope+path+'?v=2.20.1';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
@@ -181,7 +194,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
       respondWith(){oldIntercepted=true;}});
     assert.equal(oldIntercepted,false);
   }
-  const lazyURL=scope+lazyPath+'?v=2.20.0';
+  const lazyURL=scope+lazyPath+'?v=2.20.1';
   assert.equal(cached.has(lazyURL),false);
   async function requestArt(){
     let pending;

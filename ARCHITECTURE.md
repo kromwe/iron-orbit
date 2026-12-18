@@ -272,7 +272,7 @@ Arcade uses the campaign’s difficulty bands, enemy counts and deployment carry
 
 ### Cockpit instruments in v2.12.0.13.3
 
-The cockpit uses the existing accessible range controls and shared readout updates. SVG and CSS represent legal angle, damage-limited power and orbital charge without changing simulation values. The controller selects the stronger axis per stick. The R-7 scan is drawn from expedition progress and shared wreck dimensions using clean flight or loaded artwork.
+The cockpit uses the existing accessible range controls and shared readout updates. SVG and CSS represent legal angle, damage-limited power and orbital charge without changing simulation values. The controller selects one shared direction from the D-pad and dominant left-stick axis. In combat, horizontal directions adjust angle and vertical directions adjust power. The right stick retains its independent power input. The R-7 scan is drawn from expedition progress and shared wreck dimensions using clean flight or loaded artwork.
 
 ### Integrated cockpit and tactical identification in v2.12.0.13.4
 
@@ -299,4 +299,9 @@ The command screens write to the previous configuration inputs before deploying.
 
 Mission dispatch passes the already assigned biome, enemy-faction pool and formation size to the existing battle engine. Fortress missions use the existing fortress encounter. Results commit each objective once before returning to the strategic map. Reserves, inventory and aiming state follow existing campaign carryover rules.
 
-Strategic cards request only the thumbnails they display. Combat artwork stays behind the environment loader, and strategic speech uses the same prioritized Kristin queue as tactical speech. [Campaign authoring](docs/campaign-authoring.md) describes the data and validation boundaries.
+Strategic maps render the star field, territorial markers and orbits separately from selectable location controls. A planet view requests at most one thumbnail, and its briefing requests one full mission panorama. Combat artwork stays behind the environment loader, and strategic speech uses the same prioritized Kristin queue as tactical speech. [Campaign authoring](docs/campaign-authoring.md) describes the data and validation boundaries.
+
+
+## Aircraft crash presentation
+
+Destroyed aircraft reuse their saved crash origin, facing, elapsed ticks and wreck coordinates. The renderer anchors smoke and combustion to transformed engine or fuselage positions. Aircraft-specific roll and descent run within the existing crash lifecycle. Grounded wrecks use cached support samples from the approved sprite and refresh their resting pose when the terrain changes. Bounded, time-derived trails, debris and smoke leave combat scheduling and salvage to the existing aircraft engine.

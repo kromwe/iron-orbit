@@ -560,9 +560,12 @@ function applyAircraftDamage(attacker,unit,amount,direct) {
 function aircraftCrashPose(wreck,ticks,landingY) {
   const [duration,,bank]=combatAircraft[wreck.aircraftId].crash;
   const p=clamp(ticks/duration,0,1), helicopter=wreck.aircraftId==='viper';
+  const descent=helicopter?p*p*(1.19-.19*p):p*p;
+  // Fighters roll into a dive. The Viper loses lift into a tightening yaw and roll.
+  const roll=helicopter?bank*Math.sin(p*(7+7*p))-.13*p:
+    bank*Math.sin(p*(4+2*p))*(1-.42*p)-.30*p;
   return [wreck.fromX+(wreck.x-wreck.fromX)*p,
-    wreck.fromY+(landingY-wreck.fromY)*p*p,
-    p*(helicopter?bank*Math.sin(p*14)-.12:bank*Math.sin(p*7)-.32)*-wreck.facing];
+    wreck.fromY+(landingY-wreck.fromY)*descent,p*roll*-wreck.facing];
 }
 
 function aircraftCrashesPending() {

@@ -1,3 +1,9 @@
+## v2.20.1 · BUILD 0148
+
+- Redesigned the strategic campaign as a star chart with territory markers, planetary orbits, breadcrumbs and full briefing panoramas.
+- Unified left-stick and D-pad navigation, aiming, power adjustment and repeat behavior.
+- Added aircraft-specific crash presentation, grounded wreck poses and bounded smoke, flame and debris effects.
+
 ## v2.20.0 · BUILD 0147
 
 - DEV 7 opens the Galactic Operations map and a five-objective sector campaign with seeded territory, faction presence and persistent mission artwork.

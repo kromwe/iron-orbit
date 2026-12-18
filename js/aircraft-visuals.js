@@ -93,62 +93,153 @@ function aircraftVisualNoise(seed) {
   return value-Math.floor(value);
 }
 
-function drawAircraftSmoke(x,y,radius,alpha) {
-  g.save();
-  g.globalAlpha=alpha;
-  drawEffectLight('#3c4041',x,y,radius,radius);
-  g.restore();
+const aircraftWreckProfiles=new WeakMap();
+const aircraftWreckFootings=new WeakMap();
+
+function aircraftWreckProfile(image) {
+  if(aircraftWreckProfiles.has(image))return aircraftWreckProfiles.get(image);
+  const canvas=document.createElement('canvas');
+  canvas.width=64;
+  canvas.height=32;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0,64,32);
+  const pixels=context.getImageData(0,0,64,32).data;
+  const points=[];
+  for(let x=5;x<60;x+=4){
+    for(let y=30;y>3;y--){
+      if(pixels[(y*64+x)*4+3]<155)continue;
+      points.push([x/64-.5,(y+1)/32-1]);
+      break;
+    }
+  }
+  aircraftWreckProfiles.set(image,points);
+  return points;
+}
+
+function aircraftWreckFooting(wreck,image, width,height) {
+  const stored=aircraftWreckFootings.get(wreck);
+  if(stored?.revision===terrainRevision&&stored.field===terrain&&stored.image===image)return stored;
+  const half=width*.31;
+  const angle=clamp(Math.atan2(ground(wreck.x+half)-ground(wreck.x-half),half*2),-.30,.30);
+  const facing=wreck.aircraftId==='viper'?-wreck.facing:wreck.facing;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  const points=aircraftWreckProfile(image);
+  const contacts=points.map(([u,v])=>{
+    const x=u*width*facing,y=v*height;
+    return ground(wreck.x+x*cos-y*sin)-(x*sin+y*cos);
+  });
+  // The solid bottom of the approved wreck sprite determines support on slopes and crater lips.
+  const floor=contacts.length?Math.min(...contacts)+1:ground(wreck.x);
+  const footing={revision:terrainRevision,field:terrain,image,angle,facing,floor};
+  aircraftWreckFootings.set(wreck,footing);
+  return footing;
+}
+
+function drawAircraftCombustion(x,y,size,flame,smoke,seed,reduced) {
+  const atmosphere=hasAtmosphericWind(biome);
+  const phase=(reduced?0:hazardVisualTick)+seed*19;
+  if(atmosphere&&smoke>0){
+    for(let i=0;i<(reduced?2:5);i++){
+      const age=((phase+i*17)%84)/84;
+      const spread=size*(.67+age*1.55);
+      g.save();
+      g.globalAlpha=smoke*(1-age)*.72;
+      const drift=(wind*98+Math.sin(phase*.027+i)*2)*age*size*.15;
+      g.drawImage(cinematicSmokeTexture((seed+i)%4),x-spread*.5+drift+i*size*.06,y-age*size*2.6-spread*.45,spread,spread);
+      g.restore();
+    }
+  }
+  if(flame<=0)return;
+  if(atmosphere){
+    const height=size*(.67+.28*Math.sin(phase*.22));
+    g.save();g.globalAlpha=flame*.72;
+    drawEffectLight('#d95524',x,y,size*1.03,height*.87);
+    g.globalAlpha=flame*.92;g.translate(x,y);g.rotate(wind*22);
+    const fill=g.createLinearGradient(0,0,0,-height);
+    fill.addColorStop(0,'#fff5ba');fill.addColorStop(.42,'#ffb659');fill.addColorStop(1,'#ed521100');
+    g.fillStyle=fill;g.beginPath();g.moveTo(-size*.26,1);
+    g.bezierCurveTo(-size*.42,-height*.55,-size*.05,-height*.38,size*.17,-height);
+    g.bezierCurveTo(size*.05,-height*.33,size*.52,-height*.26,size*.23,0);
+    g.closePath();g.fill();g.restore();
+  }else{
+    g.save();g.globalAlpha=flame*.58;drawEffectLight('#ff7625',x,y,size*.68,size*.25);g.restore();
+  }
+  if(!reduced&&phase%43<9){
+    g.strokeStyle='#c4e9ff';g.lineWidth=1;g.beginPath();
+    const direction=Math.sin(phase*.70);
+    g.moveTo(x,y);g.lineTo(x+direction*size*.31,y-size*.42);
+    g.lineTo(x+direction*size*.6,y-size*.29);g.stroke();
+  }
+}
+
+function aircraftCrashSource(wreck,spec,x,y,bank,ticks) {
+  const [sourceW,sourceH]=spec.source;
+  const mount=spec.engines?.[0]??[sourceW*.58,sourceH*.45];
+  const scale=spec.width/sourceW;
+  const progress=ticks/spec.crash[0];
+  const yaw=wreck.aircraftId==='viper'?Math.cos(5*Math.PI*(.35*progress+.65*progress**2)):1;
+  const dx=(mount[0]-sourceW*.5)*scale*-wreck.facing*Math.sign(yaw||1)*(.12+.88*Math.abs(yaw));
+  const dy=(mount[1]-sourceH*.5)*scale;
+  return [x+dx*Math.cos(bank)-dy*Math.sin(bank),y+dx*Math.sin(bank)+dy*Math.cos(bank)];
 }
 
 function drawAircraftWreck(wreck) {
   const spec=combatAircraft[wreck.aircraftId], [duration,,,blast]=spec.crash;
   const reduced=windMotionReduced();
-  const floor=ground(wreck.x);
-  const [x,y,bank]=aircraftCrashPose(wreck,wreck.ticks,floor-aircraftHeight(spec)*.32);
+  const landingY=ground(wreck.x)-aircraftHeight(spec)*.32;
+  const atmospheric=hasAtmosphericWind(biome);
   if(wreck.ticks<duration&&!reduced){
-    for(let i=0;i<11;i++){
-      const age=i*6;
-      if(wreck.ticks<age)break;
-      const [sx,sy]=aircraftCrashPose(wreck,wreck.ticks-age,floor-aircraftHeight(spec)*.32);
-      drawAircraftSmoke(sx,sy-i*.9,5+i*1.1,.64*(1-i/11));
+    const [x,y,bank]=aircraftCrashPose(wreck,wreck.ticks,landingY);
+    if(atmospheric)for(let i=1;i<=8;i++){
+      const ticks=wreck.ticks-i*6;
+      if(ticks<0)break;
+      const [px,py,pitch]=aircraftCrashPose(wreck,ticks,landingY);
+      const [sx,sy]=aircraftCrashSource(wreck,spec,px,py,pitch,ticks);
+      const spread=9+i*3;
+      g.save();g.globalAlpha=.73*(1-i/9);
+      g.drawImage(cinematicSmokeTexture((wreck.id+i)%4),sx-spread*.5+wind*i*160,sy-i*1.8-spread*.5,spread,spread);
+      g.restore();
     }
     drawAircraftBody(wreck.aircraftId,x,y,bank,wreck.facing,wreck.ticks);
-    drawEffectLight('#ff872c',x,y,12*blast,7*blast);
+    drawAircraftCombustion(...aircraftCrashSource(wreck,spec,x,y,bank,wreck.ticks),15*blast,.9,.68,wreck.id,false);
     return;
   }
 
   const picture=combatAircraftImage(wreck.aircraftId+'-wreck');
-  const height=spec.width*picture.naturalHeight/Math.max(1,picture.naturalWidth);
-  g.save();
-  g.translate(wreck.x,floor);
-  g.scale(wreck.aircraftId==='viper'?-wreck.facing:wreck.facing,1);
-  if(picture.complete&&picture.naturalWidth)paintFactionLayer(g,picture,'wreck',-spec.width/2,-height,spec.width,height);
+  if(!picture.complete||!picture.naturalWidth)return;
+  const height=spec.width*picture.naturalHeight/picture.naturalWidth;
+  const {floor,angle,facing}=aircraftWreckFooting(wreck,picture,spec.width,height);
+  g.save();g.translate(wreck.x,floor);g.rotate(angle);g.scale(facing,1);
+  paintFactionLayer(g,picture,'wreck',-spec.width/2,-height,spec.width,height);
   g.restore();
 
   const age=Math.max(0,wreck.ticks-duration)/60;
-  if(!reduced){
+  if(!reduced&&age<3){
+    const localGravity=Math.max(65,gravity*740);
     for(let i=0;i<12;i++){
       const noise=aircraftVisualNoise(i+43);
       const direction=(aircraftVisualNoise(i)-.5)*110*blast;
       const speed=32+noise*55;
-      const airTime=(speed+Math.sqrt(speed*speed+2*180*7))/180;
-      const flight=Math.min(age,airTime), slide=Math.min(.3,Math.max(0,age-airTime));
-      const dx=direction*(flight+slide-slide**2/.6);
-      const bx=clamp(wreck.x+dx,0,W-1);
-      const by=ground(bx)-Math.max(2,7+speed*flight-90*flight**2);
+      const airTime=(speed+Math.sqrt(speed*speed+2*localGravity*7))/localGravity;
+      const flight=Math.min(age,airTime),slide=Math.min(.3,Math.max(0,age-airTime));
+      const bx=clamp(wreck.x+direction*(flight+slide-slide**2/.6),0,W-1);
+      const by=ground(bx)-Math.max(2,7+speed*flight-localGravity*flight**2*.5);
       const size=4+noise*7;
+      if(age<.55&&i%2===0){
+        g.strokeStyle='#ffbf65';g.lineWidth=1.2;
+        g.beginPath();g.moveTo(bx,by);g.lineTo(bx-direction*.043,by+3);g.stroke();
+      }
       g.save();g.translate(bx,by);g.rotate(i+flight*(noise-.5)*10+Math.sign(direction)*slide);
       paintAircraftLayer(loadGroundImage('shared','debris-'+i%8),-size/2,-size/4,size,size/2);
       g.restore();
     }
-    for(let i=0;i<10;i++){
-      const plume=(hazardVisualTick/60+i*.19)%2.3;
-      const sx=wreck.x+(aircraftVisualNoise(i+32)-.5)*spec.width*.42+plume*6;
-      drawAircraftSmoke(sx,floor-height*.65-plume*18,6+plume*8,.63*(1-plume/2.3));
-    }
-    if(age<.9)drawEffectLight('#ffad45',wreck.x,floor-height*.65,blast*(20+age*26),16*(1-age));
+    if(age<.24)drawEffectLight('#ffb75f',wreck.x,floor-height*.42,blast*(24+age*38),12*(1-age));
   }
-  drawEffectLight('#ff7625',wreck.x-spec.width*.05,floor-height*.65,9*blast,4*blast);
+  const flame=Math.max(0,1-age*.38);
+  for(const [index,offset] of [-.16,.13].entries()){
+    const x=wreck.x+spec.width*facing*offset,y=floor-height*(index?.41:.63)+angle*(x-wreck.x);
+    drawAircraftCombustion(x,y,13*blast*(index?.66:1),flame,.27+.48*(1-Math.min(1,age/4)),wreck.id+index,reduced);
+  }
 }
 
 function drawAircraftAttack(action) {
