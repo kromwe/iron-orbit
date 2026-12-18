@@ -355,9 +355,13 @@ function drawMechArt(unit, index, battle, shieldPoints) {
 
 function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)}
 const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf'],Frozen:['#d4efff','#88a9bd','#607e94','#38475a','#c5dee9'],Volcanic:['#ba7c52','#5e4237','#70504a','#351f29','#ba8974'],Alien:['#baabd8','#6b537f','#54465f','#352942','#b3a0d0']};
+// A terrain variant shares all procedural palette consumers, including impact and hazard effects.
+for(const [name,environment] of Object.entries(environmentDefinitions)){
+  if(environment.groundPalette)groundPal[name]=groundPal[environment.groundPalette];
+}
 let groundTextures={};
 function groundTexture(key){if(groundTextures[key])return groundTextures[key];let c=document.createElement('canvas');c.width=W;c.height=H;let t=c.getContext('2d'),p=groundPal[key];let grad=t.createLinearGradient(0,0,0,H);grad.addColorStop(0,p[2]);grad.addColorStop(1,p[3]);t.fillStyle=grad;t.fillRect(0,0,W,H);for(let i=0;i<1800;i++){let x=hash(i+123)*W,y=hash(i+8921)*H,r=3+hash(i+31)*22;t.beginPath();t.moveTo(x-r,y);t.lineTo(x-r*.4,y-r*.38);t.lineTo(x+r*.55,y-r*.28);t.lineTo(x+r,y+r*.18);t.lineTo(x+r*.2,y+r*.45);t.closePath();t.fillStyle=i%3===0?p[4]:p[3];t.globalAlpha=.12+hash(i+83)*.32;t.fill();t.strokeStyle=p[4];t.lineWidth=.6;t.stroke();}t.globalAlpha=1;return groundTextures[key]=c;}
-function drawLegacyGround(){let p=groundPal[environmentDefinitions[biome]?.groundPalette??biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(environmentDefinitions[biome]?.groundPalette??biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
+function drawLegacyGround(){let p=groundPal[biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
 
 let environmentArt = {};
 let cachedTerrain;
@@ -401,7 +405,7 @@ function drawMaterialGround(materials) {
   g.save();
   terrainBand();
   g.clip();
-  g.fillStyle = biome === 'Desert' ? '#563d32' : groundPal[environmentDefinitions[biome]?.groundPalette??biome][3];
+  g.fillStyle = biome === 'Desert' ? '#563d32' : groundPal[biome][3];
   g.fillRect(0, 0, W, H);
   for (let y = 200; y < H; y += 103) {
     const offset = y % 3 * 47;
@@ -423,7 +427,7 @@ function drawMaterialGround(materials) {
     g.globalAlpha = .72;
     g.drawImage(scorch.image, x - radius, y - 24, radius * 2, 56);
     g.globalAlpha = .58;
-    g.strokeStyle = groundPal[environmentDefinitions[biome]?.groundPalette??biome][3];
+    g.strokeStyle = groundPal[biome][3];
     g.lineWidth = 3;
     g.beginPath();
     const first = Math.max(0,Math.ceil(x-radius*.75));
@@ -439,7 +443,7 @@ function drawMaterialGround(materials) {
   g.beginPath();
   g.moveTo(0, terrain[0]);
   for (let x = 1; x < W; x++) g.lineTo(x, terrain[x]);
-  g.strokeStyle = biome === 'Desert' ? '#e2ac72b3' : groundPal[environmentDefinitions[biome]?.groundPalette??biome][0] + 'b3';
+  g.strokeStyle = biome === 'Desert' ? '#e2ac72b3' : groundPal[biome][0] + 'b3';
   g.lineWidth = 1.4;
   g.stroke();
   g.lineWidth = 1;
@@ -1133,12 +1137,12 @@ function drawWreckLanding(x,y,phase,mass){
   const size=(9+mass*7)*(1+phase);
   if(hasAtmosphericWind(biome)){
     g.save();g.globalAlpha=(1-phase)*.6;
-    g.drawImage(terrainDustTexture(groundPal[environmentDefinitions[biome]?.groundPalette??biome][4]),x-size,y-size*.42,size*2,size*.65);
+    g.drawImage(terrainDustTexture(groundPal[biome][4]),x-size,y-size*.42,size*2,size*.65);
     g.restore();
   }
   for(let i=0;i<Math.min(8,Math.ceil(3+mass*2));i++){
     const dx=(i%2?1:-1)*phase*(6+i*4), rise=Math.sin(Math.PI*phase)*(3+i);
-    g.save();g.globalAlpha=(1-phase)*.8;g.fillStyle=groundPal[environmentDefinitions[biome]?.groundPalette??biome][2];
+    g.save();g.globalAlpha=(1-phase)*.8;g.fillStyle=groundPal[biome][2];
     g.fillRect(x+dx,y-rise-1,2+mass*.5,2);g.restore();
   }
 }
@@ -1860,7 +1864,7 @@ function drawArsenalImpact(effect) {
     }
     drawEffectLight(profile.color,x,surface - height * .4,span,height);
     if (!windMotionReduced()) {
-      g.fillStyle = groundPal[environmentDefinitions[biome]?.groundPalette??biome][2];
+      g.fillStyle = groundPal[biome][2];
       for (let i = -4; i <= 4; i++) {
         g.fillRect(x + i * span * (.1 + t), surface - height * (.45 + hash(i + x)), 3, 2);
       }

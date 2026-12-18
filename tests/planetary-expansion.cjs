@@ -23,6 +23,7 @@ assert.deepEqual(campaignBiomes,[...arcadeBiomes,agriculturalValley]);
 assert.equal(environmentDefinitions[agriculturalValley].gravity,environmentDefinitions.Highlands.gravity);
 assert.equal(environmentDefinitions[agriculturalValley].music,'highlands');
 assert.ok(environmentDefinitions[agriculturalValley].campaignOnly);
+assert.equal(groundPal[agriculturalValley],groundPal.Highlands);
 let seed=703;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 for(let n=0;n<16;n++){
