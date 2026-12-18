@@ -282,6 +282,10 @@ const combatComputer=(()=>{
       }
       announce('reserve-'+loss+'-'+stage,reserveVoicePhrases[stage],5);
     },
+    rearmPowerFailure:unit=>{
+      const key='failure-'+units.indexOf(unit);
+      if(seen.get(key)?.includes('Power offline.'))seen.delete(key);
+    },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);

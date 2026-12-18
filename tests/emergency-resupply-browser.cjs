@@ -2893,6 +2893,7 @@ async function exerciseVanguardPower(page,size){
     await page.waitForFunction(()=>inMatch&&!windWarning&&!busy&&!groundDeploymentPending());
     const before=await page.evaluate(environment=>{
       biome=environment;
+      if(mode==='arcade')arcade.recent[arcade.recent.length-1]=biome;
       gravity=biomeGravity(biome);
       wind=-4*projectileTuning.windStep;
       terrain.fill(417);

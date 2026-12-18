@@ -28,6 +28,7 @@ for(const operation of ['campaign','arcade']){
   assert.equal(pilot.power,92);
   assert.deepEqual(systemsFailures.get(pilot),['Power distribution']);
   assert.deepEqual(repairElectronicSystems(pilot,['power']),[]);
+  assert.equal(selectSalvageSystem(pilot,{systemRoll:0}),null);
   applyComponentDamage(enemy,51,enemy.x,ground(enemy.x)-23,true);
   assert.equal(enemy.powerRecoveryRound,undefined);
   assert.equal(maxFiringPower(enemy),75);

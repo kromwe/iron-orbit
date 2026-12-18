@@ -311,7 +311,8 @@ function vanguardJumpAvailable(unit) {
 
 function startVanguardJump(unit) {
   if(!vanguardJumpAvailable(unit))return false;
-  const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100);
+  const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100)*
+    (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
   unit.vanguardJump={height,airborne:true,readyRound:combatRound+3};
   vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
   busy=true;
@@ -400,8 +401,12 @@ function equipmentInventory(previous) {
   return Object.fromEntries(Object.entries(equipmentConfig).map(([id,item])=>[id,previous?.[id]??item.start]));
 }
 
+function electronicRepairAvailable(unit,id) {
+  return permanentSystemOffline(unit,id)&&!(id==='power'&&playerPowerCompromised(unit));
+}
+
 function nextElectronicRepair(unit) {
-  return electronicSystems.find(id=>permanentSystemOffline(unit,id)&&!(id==='power'&&playerPowerCompromised(unit)));
+  return electronicSystems.find(id=>electronicRepairAvailable(unit,id));
 }
 
 function validEquipmentInventory(inventory) {
@@ -987,7 +992,7 @@ function maxFiringPower(unit) {
 let playerTurnOpenedRound=0;
 
 function usesPlayerPowerRecovery(unit) {
-  return typeof units!=='undefined' && unit===units[0] && !unit.ai && (typeof mode==='undefined'||mode!=='local');
+  return typeof units!=='undefined' && unit===units[0] && !unit.ai && typeof mode!=='undefined' && mode!=='local';
 }
 
 function playerPowerCompromised(unit) {
@@ -1002,7 +1007,10 @@ function updatePlayerPowerRecovery(unit) {
   const line='Power systems restored.';
   if(typeof queueTacticalInfo==='function')
     queueTacticalInfo('SYSTEMS RESTORED',line,'#91e9a1','◇',false,null,'info',unit);
-  if(typeof combatComputer!=='undefined')combatComputer.tactical('player-power-restored-'+combatRound,line,4);
+  if(typeof combatComputer!=='undefined'){
+    combatComputer.rearmPowerFailure?.(unit);
+    combatComputer.tactical('player-power-restored-'+combatRound,line,4);
+  }
   return true;
 }
 
@@ -1113,7 +1121,7 @@ function selectSalvageAmmo(unit, {weaponRoll, rounds}) {
 }
 
 function selectSalvageSystem(unit, {systemRoll}) {
-  const failed=electronicSystems.filter(id=>permanentSystemOffline(unit,id));
+  const failed=electronicSystems.filter(id=>electronicRepairAvailable(unit,id));
   return failed[Math.floor(systemRoll*failed.length)] ?? null;
 }
 
