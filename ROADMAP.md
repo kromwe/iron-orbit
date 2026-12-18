@@ -16,8 +16,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
 | 3 | v2.19.7.1 | Cinematic destruction and terrain contact; fortress aircraft withdrawal | Merged (PR #148) |
 | 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Merged (PR #149) |
-| 3 | v2.19.8.1 | Faction windows, painted insignias and fortress banners | BUILD 0141, merged |
-| 3 | v2.19.9 | Vanguard JUMP and player power recovery | BUILD 0142, pending review |
+| 3 | v2.19.8.1 | Faction windows, painted insignias, fortress banners and shield rules | Merged (PR #150) |
+| 3 | v2.19.9 | Vanguard JUMP and player power recovery | Implemented (PR #151) |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |
@@ -34,7 +34,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 
 Faction liveries use reusable armor masks, palettes, patterns and insignias with the existing shared chassis. Start with the four founding factions and scale through data rather than creating separate art for every faction/unit combination. Refer to the master roadmap for details.
 
-The Vanguard-only v2.19.9 milestone adds a rechargeable one-round vertical hover that preserves the player's attack, with a yellow penultimate weapon-bar control and two unavailable player turns before becoming ready on the third. The master roadmap defines its acceptance criteria.
+The Vanguard-only v2.19.9 milestone adds a rechargeable one-round vertical hover that preserves the player's attack, with a yellow penultimate JUMP weapon-bar control and two unavailable player turns before becoming ready on the third. The master roadmap defines its acceptance criteria.
 
 ---
 
