@@ -1,0 +1,81 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const context=vm.createContext({assert,URLSearchParams,location:{search:''}});
+for(const name of ['config','combat','collision'])
+  vm.runInContext(readFileSync(join(__dirname,'../js',name+'.js'),'utf8'),context);
+vm.runInContext(`
+const W=1100, terrain=Array(W).fill(415);
+const notices=[],voice=[];
+const queueTacticalInfo=(title,line)=>notices.push([title,line]);
+const combatComputer={tactical:(event,line)=>voice.push(line)};
+let mode='campaign',combatRound=1,turn=0;
+const player=()=>({t:0,x:190,hp:49,max:100,power:92,angle:47,ai:false});
+const opponent=()=>({...player(),x:840,ai:true});
+let units;
+for(const operation of ['campaign','arcade']){
+  mode=operation;
+  units=[player(),opponent(),opponent()];
+  const [pilot,enemy]=units;
+  combatRound=3;turn=0;
+  updatePlayerPowerRecovery(pilot);
+  turn=1;
+  applyComponentDamage(pilot,51,pilot.x,ground(pilot.x)-23,true);
+  assert.equal(pilot.powerRecoveryRound,6);
+  assert.equal(maxFiringPower(pilot),75);
+  assert.equal(pilot.power,92);
+  assert.deepEqual(systemsFailures.get(pilot),['Power distribution']);
+  assert.deepEqual(repairElectronicSystems(pilot,['power']),[]);
+  applyComponentDamage(enemy,51,enemy.x,ground(enemy.x)-23,true);
+  assert.equal(enemy.powerRecoveryRound,undefined);
+  assert.equal(maxFiringPower(enemy),75);
+  assert.equal(enemy.power,75);
+  turn=2;
+  assert.equal(maxFiringPower(pilot),75);
+  turn=0;
+  combatRound=4;assert.equal(updatePlayerPowerRecovery(pilot),false);
+  combatRound=5;assert.equal(updatePlayerPowerRecovery(pilot),false);
+  assert.equal(maxFiringPower(pilot),75);
+  assert.ok(validPlayerPowerRecovery(pilot,0,mode,combatRound));
+  restoreComponentState(pilot);
+  assert.equal(pilot.powerRecoveryRound,6);
+  assert.equal(pilot.power,92);
+  combatRound=6;assert.ok(updatePlayerPowerRecovery(pilot));
+  assert.equal(updatePlayerPowerRecovery(pilot),false);
+  assert.equal(maxFiringPower(pilot),100);
+  assert.equal(pilot.angle,47);
+  assert.equal(pilot.power,92);
+  assert.equal(maxFiringPower(enemy),75);
+
+  units=[player(),opponent()];
+  const repeated=units[0];
+  combatRound=7;updatePlayerPowerRecovery(repeated);
+  turn=1;applyComponentDamage(repeated,51,repeated.x,ground(repeated.x)-23,true);
+  combatRound=8;turn=0;updatePlayerPowerRecovery(repeated);
+  turn=1;repeated.hp=24;applyComponentDamage(repeated,26,repeated.x,ground(repeated.x)-23,true);
+  assert.equal(repeated.powerRecoveryRound,11);
+  assert.deepEqual(repeated.failedSystems,['power']);
+  assert.equal(maxFiringPower(repeated),75);
+  assert.equal(repeated.power,92);
+  units[0]=player();
+  assert.equal(maxFiringPower(units[0]),100,'replacement has no inherited power fault');
+}
+assert.deepEqual(voice,['Power systems restored.','Power systems restored.']);
+assert.deepEqual(notices,[['SYSTEMS RESTORED','Power systems restored.'],['SYSTEMS RESTORED','Power systems restored.']]);
+mode='local';units=[player(),opponent()];
+applyComponentDamage(units[0],51,units[0].x,ground(units[0].x)-23,true);
+assert.equal(units[0].powerRecoveryRound,undefined);
+assert.equal(maxFiringPower(units[0]),75);
+mode='campaign';units=[player(),opponent()];
+units[0].failedSystems=['power'];
+restoreComponentState(units[0]);
+assert.equal(units[0].powerRecoveryRound,combatRound+3,'legacy damaged pilots gain a recovery deadline');
+// When the last aircraft acts before the player's next turn, that upcoming
+// player turn is the first subsequent turn.
+units=[player(),opponent()];combatRound=9;turn=0;updatePlayerPowerRecovery(units[0]);
+combatRound=10;applyComponentDamage(units[0],51,units[0].x,ground(units[0].x)-23,true);
+assert.equal(units[0].powerRecoveryRound,12);
+`,context);
+console.log('Campaign and Arcade power damage, refresh, legacy restoration, two player turns, replacement state and synchronized recovery passed.');

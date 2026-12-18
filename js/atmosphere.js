@@ -276,16 +276,18 @@ const noReferenceTargets = [];
 function referenceTrajectory(unit, slot) {
   const scale = mechScale(unit);
   const facing = aimFacing(unit, unit.angle);
+  const power = typeof maxFiringPower==='function'?Math.min(unit.power,maxFiringPower(unit)):unit.power;
+  const altitude = typeof vanguardAltitude==='function'?vanguardAltitude(unit):0;
   const key = aimCache?.key;
   if (key && key.terrain === terrain && key.revision === terrainRevision &&
       key.x === unit.x && key.chassis === unit.t && key.scale === scale && key.angle === unit.angle &&
-      key.power === unit.power && key.facing === facing && key.slot === slot) {
+      key.power === power && key.altitude === altitude && key.facing === facing && key.slot === slot) {
     return aimCache;
   }
-  const shot = launch(unit, unit.angle, unit.power, slot, facing);
+  const shot = launch(unit, unit.angle, power, slot, facing);
   const result = {
     key: {terrain, revision: terrainRevision, x: unit.x, chassis: unit.t, angle: unit.angle,
-      power: unit.power, facing, slot, scale},
+      power, altitude, facing, slot, scale},
     points: [[shot.x, shot.y]], impact: null
   };
   for (let tick = 0; tick < projectileTuning.maxAge; tick++) {

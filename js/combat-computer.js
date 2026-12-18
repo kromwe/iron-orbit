@@ -63,7 +63,7 @@ const combatComputer=(()=>{
     }) ?? [];
     if(!sequence.length)return null;
     const clips=sequence.map(({key,gap})=>{
-      const range=manifest.clips[key];
+      const range=manifest.clips[key]??manifest.fragments?.[key];
       if(!range)throw Error('Missing Kristin recording: '+key);
       const [start,count]=range;
       return {from:Math.round(start*rate/manifest.sampleRate),

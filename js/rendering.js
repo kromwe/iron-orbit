@@ -285,7 +285,9 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const facing = level === 5 ? (unit.facing ?? (unit.angle > 90 ? -1 : 1)) : mountPoint.dir;
   const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
   const left = -width * anchor[0], top = -height * anchor[1];
-  const y=ground(unit.x);
+  const altitude=battle&&level!==5?vanguardAltitude(unit):0;
+  const y=ground(unit.x)-altitude;
+  if(altitude>0)drawJumpExhaust(unit,y,facing,scale,[[-22,-12],[22,-12]],vanguardJumpMotion);
 
   const visual = level !== 5 && battle && firingVisual?.unit === unit ? firingVisual : null;
   const heavy = visual && ['siege', 'blast'].includes(visual.profile.style);
@@ -297,12 +299,12 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const idle = moving && level < 5 && !visual && !pose && hitAge > 14 ?
     Math.sin(mechVisualTick * .055 + unit.t * 1.7 + index) : 0;
   g.save();
-  g.translate(unit.x, y);
+  g.translate(unit.x, y+altitude);
   g.fillStyle = '#0007';
   g.beginPath();
   g.ellipse(0, 1, width * .48, 5, 0, 0, Math.PI * 2);
   g.fill();
-  g.translate(response - facing * recoil * .18, 0);
+  g.translate(response - facing * recoil * .18, -altitude);
   g.scale(facing, 1);
   if (idle) g.rotate(idle * .006);
   const image = level === 5 ? wreck.image : battleSprite(unit.t, level, body.image);
@@ -789,7 +791,7 @@ const wreckOrigins=new WeakMap(), wreckSettling=new WeakMap(), wreckFootings=new
 
 function rememberMechDestruction(unit) {
   if(!unit.vehicleId&&typeof mechVisualTick==='number')
-    wreckOrigins.set(unit,{y:mechBaseY(unit),tick:mechVisualTick,airborne:!!(unit.stalkerAltitude||unit.jackalAltitude)});
+    wreckOrigins.set(unit,{y:mechBaseY(unit),tick:mechVisualTick,airborne:!!(unit.stalkerAltitude||unit.jackalAltitude||vanguardAltitude(unit))});
 }
 
 function wreckSettleY(key,support,start=support,mass=1){
@@ -1149,7 +1151,7 @@ function drawPlayerChassisWreck(unit,scale=mechScale(unit)){
       const angle=unit.angle??(facing>0?20:160),muzzle=mount(unit,angle,facing);
       const frame=chassisWeaponFrame(weapon.image,art,muzzle);
       pieces.splice(1,0,wreckLayer(weapon.image,(muzzle.x-unit.x)*facing,
-        muzzle.y-ground(unit.x),frame.width,frame.height,...art.pivot,drift+21,-roll*.23,
+        muzzle.y-mechBaseY(unit),frame.width,frame.height,...art.pivot,drift+21,-roll*.23,
         'limb',{from:-(facing>0?angle:180-angle)*Math.PI/180,delay:9}));
     }
     return pieces;
@@ -1306,7 +1308,7 @@ function drawPlayerShieldStatus(unit) {
   const strength=energyShieldStrength(unit);
   const recentlyDepleted=hazardVisualTick-(shieldVisuals.get(unit)?.offline??-Infinity)<90;
   if(!unit||unit.hp<=0||(!strength&&!recentlyDepleted))return;
-  const {x,y,opacity}=tacticalLabelPosition(unit.x,ground(unit.x)-116*mechScale(unit),122,18,true);
+  const {x,y,opacity}=tacticalLabelPosition(unit.x,mechBaseY(unit)-116*mechScale(unit),122,18,true);
   const cyan=strength>.5?'#8cecff':strength>.25?'#6dcaff':'#8baaf5';
   g.save();
   g.globalAlpha*=opacity;

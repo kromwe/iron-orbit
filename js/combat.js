@@ -287,9 +287,75 @@ function fire(w = +$('weapon').value) {
   if (!u.ai && typeof animateFireControl === 'function') animateFireControl();
 }
 
+let vanguardJumpMotion=null;
+const vanguardJumpHeight=88;
+
+function vanguardJumpChassis(unit) {
+  return unit===units[0]&&!unit.ai&&unit.t===0&&typeof mode!=='undefined'&&(mode==='campaign'||mode==='arcade');
+}
+
+function vanguardAltitude(unit) {
+  if(vanguardJumpMotion&&vanguardJumpMotion.unit===unit)return vanguardJumpMotion.altitude;
+  return unit?.vanguardJump?.airborne ? unit.vanguardJump.height : 0;
+}
+
+function vanguardJumpReady(unit) {
+  return vanguardJumpChassis(unit)&&unit.hp>0&&unit.jetDamage!==2&&!vanguardAltitude(unit)&&
+    (unit.vanguardJump?.readyRound??0)<=combatRound;
+}
+
+function vanguardJumpAvailable(unit) {
+  return vanguardJumpReady(unit)&&turn===0&&inMatch&&!busy&&!paused&&!over&&!windWarning&&!orbitalAim&&
+    !reserveDeployment&&ground(unit.x)-mechSpriteHeight*mechScale(unit)>124;
+}
+
+function startVanguardJump(unit) {
+  if(!vanguardJumpAvailable(unit))return false;
+  const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100);
+  unit.vanguardJump={height,airborne:true,readyRound:combatRound+3};
+  vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
+  busy=true;
+  sync(+$('weapon').value);
+  focusCombatSurface();
+  return true;
+}
+
+function startVanguardLanding(unit) {
+  if(!unit?.vanguardJump?.airborne||vanguardJumpMotion)return false;
+  const height=unit.vanguardJump.height;
+  vanguardJumpMotion={unit,height,altitude:height,ticks:0,duration:21,phase:'land'};
+  busy=true;
+  sync(+$('weapon').value);
+  return true;
+}
+
+function tickVanguardJump() {
+  const motion=vanguardJumpMotion;
+  const {unit,height,phase}=motion;
+  const t=windMotionReduced()?1:Math.min(1,++motion.ticks/motion.duration);
+  const ease=t*t*(3-2*t);
+  motion.altitude=height*(phase==='land'?1-ease:ease);
+  if(t<1)return;
+  if(phase==='land'){
+    unit.vanguardJump.airborne=false;
+    if(!windMotionReduced())kickCombatShake(1.4);
+  }
+  vanguardJumpMotion=null;
+  busy=false;
+  sync(+$('weapon').value);
+}
+
+function validVanguardJump(unit,index,mode,round) {
+  const jump=unit.vanguardJump;
+  return jump===undefined||Boolean(jump&&index===0&&!unit.ai&&unit.t===0&&
+    (mode==='campaign'||mode==='arcade')&&Number.isSafeInteger(jump.readyRound)&&
+    jump.readyRound>=4&&jump.readyRound<=round+3&&typeof jump.airborne==='boolean'&&
+    Number.isFinite(jump.height)&&jump.height>=0&&jump.height<=vanguardJumpHeight);
+}
+
 function mechBaseY(unit) {
   if(typeof isJackal==='function'&&isJackal(unit))return jackalBase(unit);
-  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):ground(unit.x);
+  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):ground(unit.x)-vanguardAltitude(unit);
 }
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
@@ -335,7 +401,7 @@ function equipmentInventory(previous) {
 }
 
 function nextElectronicRepair(unit) {
-  return electronicSystems.find(id=>permanentSystemOffline(unit,id));
+  return electronicSystems.find(id=>permanentSystemOffline(unit,id)&&!(id==='power'&&playerPowerCompromised(unit)));
 }
 
 function validEquipmentInventory(inventory) {
@@ -643,7 +709,7 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   const turret = [2,3,5].includes(u.t);
   const [dx, dy] = [[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][u.t];
   const scale = mechScale(u);
-  return {x:u.x + dir * dx * scale, y:ground(u.x) - dy * scale,
+  return {x:u.x + dir * dx * scale, y:ground(u.x) - vanguardAltitude(u) - dy * scale,
     r, dir, turret, len:((turret ? 24 : 25) + 2) * scale - 2};
 }
 
@@ -918,6 +984,35 @@ function maxFiringPower(unit) {
   return systemOffline(unit, 'power') ? 75 : 100;
 }
 
+let playerTurnOpenedRound=0;
+
+function usesPlayerPowerRecovery(unit) {
+  return typeof units!=='undefined' && unit===units[0] && !unit.ai && (typeof mode==='undefined'||mode!=='local');
+}
+
+function playerPowerCompromised(unit) {
+  return unit?.powerRecoveryRound!==undefined;
+}
+
+function updatePlayerPowerRecovery(unit) {
+  playerTurnOpenedRound=combatRound;
+  if(!playerPowerCompromised(unit)||unit.hp<=0||combatRound<unit.powerRecoveryRound)return false;
+  delete unit.powerRecoveryRound;
+  unit.failedSystems=unit.failedSystems.filter(id=>id!=='power');
+  const line='Power systems restored.';
+  if(typeof queueTacticalInfo==='function')
+    queueTacticalInfo('SYSTEMS RESTORED',line,'#91e9a1','◇',false,null,'info',unit);
+  if(typeof combatComputer!=='undefined')combatComputer.tactical('player-power-restored-'+combatRound,line,4);
+  return true;
+}
+
+function validPlayerPowerRecovery(unit,index,mode,round) {
+  const expires=unit.powerRecoveryRound;
+  return expires===undefined||index===0&&mode!=='local'&&!unit.ai&&unit.hp>0&&
+    Array.isArray(unit.failedSystems)&&unit.failedSystems.includes('power')&&
+    Number.isSafeInteger(expires)&&expires>round&&expires<=round+3;
+}
+
 function applyComponentDamage(unit, previousHP, x, y, direct) {
   if (unit.vehicleId || unit.hp <= 0 || unit.hp >= previousHP) return;
   if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
@@ -929,18 +1024,21 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
     if (unit.hp / unit.max > threshold || previousHP / unit.max <= threshold ||
         ((unit.systemBands || 0) & bit)) continue;
     unit.systemBands = (unit.systemBands || 0) | bit;
-    const available = [...electronicSystems, ...mountSystems].filter(id => !permanentSystemOffline(unit, id));
-    if (!available.length) continue;
     const dx = (x - unit.x) * (unit.facing === -1 ? -1 : 1);
     const height = mechBaseY(unit) - y;
     const preferred = Math.abs(dx) >= 16 ? (dx < 0 ? 'port' : 'starboard') :
       height >= 67 ? 'targeting' : height <= 29 ? 'power' : 'comms';
+    const available = [...electronicSystems, ...mountSystems].filter(id => !permanentSystemOffline(unit,id)||
+      id==='power'&&direct&&preferred==='power'&&playerPowerCompromised(unit));
+    if(!available.length)continue;
     // A deterministic spatial sample varies splash failures without perturbing battle RNG.
     const seed = Math.imul(Math.round(x * 31 + y * 17), 73856093) ^
       Math.imul(Math.round(unit.x) + index * 11, 19349663);
     const id = direct && available.includes(preferred) ? preferred : available[(seed >>> 0) % available.length];
-    (unit.failedSystems ??= []).push(id);
-    unit.power = Math.min(unit.power, maxFiringPower(unit));
+    unit.failedSystems ??= [];
+    if(!unit.failedSystems.includes(id))unit.failedSystems.push(id);
+    if(id==='power'&&usesPlayerPowerRecovery(unit))unit.powerRecoveryRound=(playerTurnOpenedRound||combatRound)+3;
+    if(!playerPowerCompromised(unit))unit.power=Math.min(unit.power,maxFiringPower(unit));
     if (!systemsFailures.has(unit)) systemsFailures.set(unit, []);
     systemsFailures.get(unit).push(componentName(unit, id));
   }
@@ -958,7 +1056,8 @@ function systemRepairDetail(unit,id,pending=false) {
 
 function repairElectronicSystems(unit, requested = electronicSystems) {
   if (!unit.failedSystems) return [];
-  const repaired = unit.failedSystems.filter(id => electronicSystems.includes(id) && requested.includes(id));
+  const repaired = unit.failedSystems.filter(id => electronicSystems.includes(id) && requested.includes(id) &&
+    !(id==='power'&&playerPowerCompromised(unit)));
   unit.failedSystems = unit.failedSystems.filter(id => !repaired.includes(id));
   return repaired.map(id => componentName(unit, id));
 }
@@ -1276,7 +1375,9 @@ function restoreComponentState(unit) {
   // Older pilots below a threshold start intact; earlier bands are not replayed on load.
   unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
     systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
-  unit.power = Math.min(unit.power, maxFiringPower(unit));
+  if(usesPlayerPowerRecovery(unit)&&unit.hp>0&&unit.failedSystems.includes('power'))
+    unit.powerRecoveryRound??=combatRound+3;
+  if(!playerPowerCompromised(unit))unit.power=Math.min(unit.power,maxFiringPower(unit));
   const {angle, power} = unit.previousAim ?? {};
   if (unit.ai || !Number.isFinite(angle) || angle < 0 || angle > 180 ||
       !Number.isFinite(power) || power < 5 || power > 100) delete unit.previousAim;
