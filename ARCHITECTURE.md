@@ -305,3 +305,12 @@ Strategic maps render the star field, territorial markers and orbits separately 
 ## Aircraft crash presentation
 
 Destroyed aircraft reuse their saved crash origin, facing, elapsed ticks and wreck coordinates. The renderer anchors smoke and combustion to transformed engine or fuselage positions. Aircraft-specific roll and descent run within the existing crash lifecycle. Grounded wrecks use cached support samples from the approved sprite and refresh their resting pose when the terrain changes. Bounded, time-derived trails, debris and smoke leave combat scheduling and salvage to the existing aircraft engine.
+
+
+## Asset loading and offline storage
+
+The browser starts with the title, Mission Control and script dependencies. The strategic briefing warms the assigned battlefield and chassis. The active roster selects enemy art, builds fallback chassis handles and queues reserve resources. The ground scan runs alongside resource loading and waits for combat resources before releasing the turn and retains the existing asset fallbacks when a request fails. Completed loads use a bounded decoded-image index. Active siege and enemy maps release inactive families between encounters. Battlefield rendering caches the scaled panorama at canvas size and leaves the approved source artwork intact.
+
+The service worker atomically installs the release-specific shell plus required title artwork. Checked artwork and audio use separate SHA-256 content keys. A later worker can reuse unchanged content and removes retired keys only after activation. Settings can download the remaining checked content in batches of three for full browser offline play. The packaged application ships all battlefield and music assets and continues to serve them locally through its secured Electron protocol.
+
+Kristin's approved mono PCM master is retained in memory as signed 16-bit samples. Only the active announcement becomes a Web Audio buffer. Music still decodes on demand through the established Web Audio path. The [performance methodology and codec notes](docs/performance-0149.md) describe the measurement boundaries. The performance workflow measures the release and the pinned BUILD 0148 baseline and runs a scratch codec comparison.

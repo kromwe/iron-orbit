@@ -174,6 +174,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(randomDeployment)placeStandardDeployment();
   for(const unit of units)initializeEnemyWeaponOrientation(unit,units[0]);
   prepareGroundVehicles(units);
+  if(typeof prepareCurrentBattleAssets==='function')prepareCurrentBattleAssets();
   resetSupply();
   resetMechVisuals();
   notice = 'Deployment complete';
@@ -224,14 +225,14 @@ function tickCombatAction(){
      !stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish();
 }
 
-let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);if(typeof tickFortressAircraftWithdrawal==='function')tickFortressAircraftWithdrawal();tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;if(hazardVisualTick%120===0&&(!over||battleEnding))sampleCombatStall();tickMechVisuals();if(!reserveDeployment&&typeof tickGroundedJumpJets==='function')tickGroundedJumpJets();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();tickCombatAction();tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}const loading=typeof battleAssetsPending!=='undefined'&&battleAssetsPending;acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(loading){tickAtmosphere();continue;}if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);if(typeof tickFortressAircraftWithdrawal==='function')tickFortressAircraftWithdrawal();tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;if(hazardVisualTick%120===0&&(!over||battleEnding))sampleCombatStall();tickMechVisuals();if(!reserveDeployment&&typeof tickGroundedJumpJets==='function')tickGroundedJumpJets();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();tickCombatAction();tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();if(!loading)draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 window.addEventListener('error',event=>{
   if(inMatch&&event.error)console.warn('[Iron Orbit] Combat interrupted',combatStallSnapshot());
 });
 
-// Start image requests and wire the controls in the original startup order.
-loadBattleArt();
+// The title and menu require only the application shell.
+const battleArtReady = true;
 bindControls();
 bindReserveDeployment();
 bindCommandInterface();
@@ -240,33 +241,11 @@ bindGamepad();
 bindFieldManual();
 bindDevMode();
 $('mode').onchange=localConfig;$('count').onchange=localConfig;localConfig();
-const imageControls = ['chassis','new','newSetup'].map($);
-let battleArtReady = false;
-for (const control of imageControls) control.disabled = true;
-Promise.all([
-  ...chassisAssets.flat().map(asset => asset.ready),
-  ...loadScavengerArt(),
-  loadReservePodArt(),
-  ...loadMissionArt(),
-  ...preloadStalker(),
-  ...preloadJackal(),
-  preloadEnforcer(),
-  ...preloadHeavyMechs(),
-  preloadQuadrupeds(),
-  preloadSiegeMechs(),
-]).then(() => {
-  if (document.documentElement.hasAttribute('data-release-load-failed')) return;
-  prepareCombatTextures();
-  preview();
-  battleArtReady = true;
-  for (const control of imageControls) control.disabled = false;
-  if (!$("menu").hidden && commandScreen === "commandHome" && document.activeElement === document.body) $("newSetup").focus();
-  refreshLoadButtons();
+if (!document.documentElement.hasAttribute('data-release-load-failed')){
+  for(const id of ['chassis','new','newSetup'])$(id).disabled=false;
+  // Checkpoints may reference voice and mission registries declared by later scripts.
+  document.addEventListener('DOMContentLoaded',refreshLoadButtons,{once:true});
   loop();
-}, error => {
-  $('menuStatus').textContent = 'Game images could not load. Reload to try again.';
-  console.error(error);
-});
-
+}
 
 if(typeof bindBalanceLab==='function')bindBalanceLab();

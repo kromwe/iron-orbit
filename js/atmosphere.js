@@ -226,6 +226,10 @@ function tickAtmosphere() {
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
   const duration = 1 + initialScanTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
+  const loading=typeof battleAssetsPending!=='undefined'&&battleAssetsPending;
+  // Let the briefing run while images load, but keep its final readouts and
+  // leave combat locked until the artwork and vehicle arrival are ready.
+  if(loading&&windWarning>=initialScanTicks)return;
   if (++windWarning < duration ||
       (typeof groundDeploymentPending==='function' && groundDeploymentPending())) return;
   windWarning = 0;
@@ -234,19 +238,14 @@ function tickAtmosphere() {
   schedule();
 }
 
-function animateBriefingReading(id, destination, eased, opacity) {
-  const reading = $(id);
-  if (reading.parentElement.hidden) return;
-  const group = reading;
-  // Layout offsets are stable while the reading itself is in flight.
+function briefingReadingPosition(id, destination) {
+  const group = $(id);
+  if (group.parentElement.hidden) return null;
   const slot = group.parentElement.getBoundingClientRect();
-  const origin = {left: slot.left + group.offsetLeft, top: slot.top + group.offsetTop,
-    width: group.offsetWidth, height: group.offsetHeight};
-  const x = destination.x - origin.left - origin.width / 2;
-  const y = destination.y - origin.top - origin.height / 2;
-  const scale = Math.min(destination.width / origin.width, destination.height / origin.height, 1);
-  reading.style.transform = `translate3d(${x * eased}px, ${y * eased}px, 0) scale(${1 + (scale - 1) * eased})`;
-  reading.style.opacity = opacity;
+  const width = group.offsetWidth, height = group.offsetHeight;
+  return {group,x:destination.x-slot.left-group.offsetLeft-width/2,
+    y:destination.y-slot.top-group.offsetTop-height/2,
+    scale:Math.min(destination.width/width,destination.height/height,1)};
 }
 
 function drawAtmosphere() {
@@ -262,12 +261,22 @@ function drawAtmosphere() {
   const visible = reduce ? 1 - transition : 1;
   const fadeOut = 1 - clamp((progress - .88) / .12, 0, 1);
   const canvas = C.getBoundingClientRect();
+  // Measure all three readouts before changing any styles. Interleaving
+  // these reads and writes forces WebKit to redo layout during the scan.
+  const positions=[
+    briefingReadingPosition('planetInstrument',hudCellCenter('sector',canvas)),
+    briefingReadingPosition('gravityInstrument',hudCellCenter('gravity',canvas)),
+    briefingReadingPosition('windScanInstrument',hudCellCenter('wind',canvas))
+  ];
   overlay.style.setProperty('--scan-top', canvas.top + canvas.height / 2 + 'px');
   overlay.style.setProperty('--scan-activation', entrance);
   const opacity = entrance * visible * fadeOut;
-  animateBriefingReading('planetInstrument', hudCellCenter('sector', canvas), eased, opacity);
-  animateBriefingReading('gravityInstrument', hudCellCenter('gravity', canvas), eased, opacity);
-  animateBriefingReading('windScanInstrument', hudCellCenter('wind', canvas), eased, opacity);
+  for(const position of positions){
+    if(!position)continue;
+    const {group,x,y,scale}=position;
+    group.style.transform=`translate3d(${x*eased}px, ${y*eased}px, 0) scale(${1+(scale-1)*eased})`;
+    group.style.opacity=opacity;
+  }
   overlay.style.setProperty('--frame-opacity', entrance * visible * (1 - eased));
 }
 

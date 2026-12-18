@@ -1424,13 +1424,20 @@ async function exerciseControlHub(page,size) {
   assert.equal(await page.evaluate(()=>hubShots),1,'fresh A fires exactly one attack');
   await button(0,false);
 
-  const mounts=await page.evaluate(()=>{
+  await page.evaluate(()=>{
     delete navigator.getGamepads;
     leaveMatch();setMenuCombatProfile(true);
-    const checks=[];
-    for(const [i,id] of groundVehicleIds.entries()){
+  });
+  const mounts=[];
+  const vehicleIds=await page.evaluate(()=>groundVehicleIds);
+  for(const [i,id] of vehicleIds.entries()){
+    await page.evaluate(id=>{
       $('groundVehicleSelect').value=id;
-      deploy(false,'ground-test');cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+      deploy(false,'ground-test');cancelAI();
+    },id);
+    await page.waitForFunction(()=>typeof battleAssetsPending==='undefined'||!battleAssetsPending);
+    mounts.push(await page.evaluate(({i,id})=>{
+      cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
       terrain.fill(408);terrainRevision++;
       const pilot=units[0],enemy=units[1];
       const direction=i%2?1:-1;
@@ -1443,11 +1450,10 @@ async function exerciseControlHub(page,size) {
       const from=enemyAim?.from, target=enemy.angle;
       for(let tick=0;enemyAim&&tick<100;tick++)tickEnemyAim();
       const shot=shots[0],muzzle=groundVehicleMuzzle(enemy,enemy.angle,enemy.facing,0);
-      checks.push({id,initial,visual,from,expected:direction===1?0:180,target,
-        aligned:Math.abs(shot?.x-muzzle.x)<1e-8&&Math.abs(shot?.y-muzzle.y)<1e-8});
-    }
-    return checks;
-  });
+      return {id,initial,visual,from,expected:direction===1?0:180,target,
+        aligned:Math.abs(shot?.x-muzzle.x)<1e-8&&Math.abs(shot?.y-muzzle.y)<1e-8};
+    },{i,id}));
+  }
   for(const check of mounts){
     assert.deepEqual([check.initial,check.visual,check.from],[check.expected,check.expected,check.expected],check.id);
     assert.notEqual(check.target,check.initial,check.id+' elevates for the shot');

@@ -1,6 +1,6 @@
 # Roadmap
 
-Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.1 / BUILD 0148**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.2 / BUILD 0149**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -22,7 +22,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 3 | v2.19.10 | Arcade combat balance, faction doctrine and Balance Lab | Merged |
 | 3 | v2.19.11 | [Campaign Environment Pack 01](docs/campaign-environments.md) | Merged (PR #155) |
 | 4 | v2.20.0 | Galactic Campaign Map and Sector Progression | Merged (PR #156) |
-| 4 | v2.20.1 | Cinematic star charts, directional parity and aircraft crashes | In review |
+| 4 | v2.20.1 | Cinematic star charts, directional parity and aircraft crashes | Merged (PR #157) |
+| 4 | v2.20.2 | Prioritized loading and offline performance | In review |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |
 | 5 | v2.23.0 | Feature completion, polish, optimization and compatibility | Planned |

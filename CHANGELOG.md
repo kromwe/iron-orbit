@@ -1,3 +1,9 @@
+## v2.20.2 · BUILD 0149
+
+- Opens Mission Control without waiting for battlefield art. Upcoming battles and reserves load through a bounded image queue.
+- Separates the release shell from content-addressed artwork and audio, with a full offline download available in Settings.
+- Reads Kristin playback samples directly from the approved PCM master and reuses a pre-scaled battlefield backdrop.
+
 ## v2.20.1 · BUILD 0148
 
 - Redesigned the strategic campaign as a star chart with territory markers, planetary orbits, breadcrumbs and full briefing panoramas.

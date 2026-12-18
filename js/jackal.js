@@ -14,13 +14,11 @@ function isJackal(unit) { return unit?.enemyUnitId==='jackal'; }
 function jackalBase(unit) { return (unit.jackalAltitude?ground(unit.x):groundedMechSupport(unit))-(unit.jackalAltitude||0); }
 
 function preloadJackal() {
-  return Object.keys(jackalLayers).map(layer=>new Promise(resolve=>{
-    const image=new Image();
-    jackalImages.set(layer,image);
-    image.onload=resolve;
-    image.onerror=resolve;
-    image.src='./assets/images/jackal/'+layer+'.png?v='+gameBuild.version;
-  }));
+  return Object.keys(jackalLayers).map(layer=>{
+    const asset=loadImage('./assets/images/jackal/'+layer+'.png?v='+gameBuild.version);
+    jackalImages.set(layer,asset.image);
+    return asset.ready.catch(()=>{});
+  });
 }
 
 function resetJackalVisuals() {

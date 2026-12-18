@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-2201-ipad-v147';
+const CACHE = 'iron-orbit-2202-ipad-v148';
 const PREVIOUS_CACHES = [
+  'iron-orbit-2201-ipad-v147',
   'iron-orbit-2200-ipad-v146',
   'iron-orbit-21911-ipad-v145',
   'iron-orbit-219101-ipad-v144',
@@ -140,11 +141,12 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.20.1';
+const RELEASE = '2.20.2';
 const CHECKED_FILES = {
+  './js/asset-loading.js': 'sha256-N7LNKIPlkDgA9J7bduhhjr3SRrKFac0/H/g18ysUzfI=',
   './js/strategic-chart.js': 'sha256-ONjfevcDPgxoPIZnr7zAt5ykCC17SIY9dY9NRB662UA=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
-  './js/sector-campaign.js': 'sha256-keu10k8UWrahNySeKfSn1kROn9q/WQcf60JjWDBww3k=',
+  './js/sector-campaign.js': 'sha256-pYiuEcpHpvaqxkmSVJojJpivXHz5iJt2w2oPH2+I76s=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
   './assets/environments/crystal/canyon-mining-settlement-01/manifest.json': 'sha256-lICnpMTRz0q5a1NfGZsWkTz83BgP51aKa1frQfSEciM=',
   './assets/environments/desert/industrial-refinery-01/manifest.json': 'sha256-Y2HxKnD83wmXg4HK0k91nyJkdZDugkEXjU3R4p1mrKM=',
@@ -175,7 +177,7 @@ const CHECKED_FILES = {
   './assets/environments/volcanic/geothermal-station-01/geology-strip.webp': 'sha256-2j7JR1f1Wfgf/Lvda2mbGgDHNEbvK5KJ0HYrNfymDc0=',
   './assets/environments/volcanic/geothermal-station-01/surface-tile.webp': 'sha256-aOKnDkUAV0epwIOiR/QVywqiZLsNtazdQVCtkOpRZEM=',
   './assets/environments/volcanic/geothermal-station-01/thumbnail.webp': 'sha256-bCS5gpaHyl+6VCruoU1Qg2bVZpJ5xKJb9r7/4vs94VQ=',
-  './js/siege-mechs.js': 'sha256-gYA9N+nGp7/jmb7B7zsSCAX5ye2lXFz6ShUMa3P303U=',
+  './js/siege-mechs.js': 'sha256-lkQ7p5v79yebsNSAr5KmGs83ydKMtlbieCoFbE+io64=',
   './assets/images/executor-v6/cannon-1.webp': 'sha256-HvMpGpePSDeRzxROIZuD0OUnwE32y+HrBQfx+GYnQ3w=',
   './assets/images/executor-v6/cannon-2.webp': 'sha256-qbwCPWoFfA5MZwBDdDNUmSflcXmQ2v4UYnY8MtUP7sY=',
   './assets/images/executor-v6/cannon-3.webp': 'sha256-R2WPGwqZFsmJM4IXqCj4c+lsS0VE9iBCkKo1+zpgTXM=',
@@ -286,11 +288,11 @@ const CHECKED_FILES = {
   './assets/images/leviathan-v4/thighNear-2.webp': 'sha256-5k7DmL+N/t2Z6pGppuXqzaJ0Ted30NwNxeYSpAw9Ols=',
   './assets/images/leviathan-v4/thighNear-3.webp': 'sha256-AhA8/lGK66eUdyCWuCArebU8Rk6zNgc+LsxmCUqyFac=',
   './assets/images/leviathan-v4/thighNear.webp': 'sha256-pzU8ZQWD/xDb6rC/GBK/LjjSKcxlIQxnFLP61oiR+2k=',
-  './js/quadrupeds.js': 'sha256-CCenZSfz3Cvf0flNjAGOSjhSYJK5SlwvzNQK+U9dWKw=',
+  './js/quadrupeds.js': 'sha256-toJih55vKJ4S9rV+Xa8g/gQNunKRd5wYYR8zXa+whps=',
   './assets/images/quadrupeds/rig.json': 'sha256-jwPW6In6qFptENvNnTKAQncJdXuDHIECzFh2u51+kPo=',
   './assets/images/quadrupeds/spectre.png': 'sha256-6hdUkVGUhl3xV3eZuHXdyJoUuFEkz+fxCHnUk+Pfue4=',
   './assets/images/quadrupeds/scorpion.png': 'sha256-a8WRFd+Km/GOvTQw4frTkazHmQIVfPjnU0jRxu0L1CU=',
-  './js/heavy-mechs.js': 'sha256-pXNMVUND6+Hcvu67rIHEbVr9z90l5i2ve4mNoVFlgTQ=',
+  './js/heavy-mechs.js': 'sha256-hz/ZOhCA8YcXAgXOtZNmwXawzOM/q9oLogcivpxASLk=',
   './assets/images/heavy/hellfire0.png': 'sha256-4SGVA+MY2mUUw+JyvflaLDkUQIpEBHNx2XbMczxVXpM=',
   './assets/images/heavy/hellfire1.png': 'sha256-nSF8dw2vX21q5yQ4wqxF6XKgw1s1P7VU7E/d5NGXJPg=',
   './assets/images/heavy/hellfire2.png': 'sha256-y19wajUgD6lgT7mTtJngex1hYfMYyLNAie2ayaOQWiU=',
@@ -302,11 +304,11 @@ const CHECKED_FILES = {
   './assets/images/enforcer/ef04-enforcer-parts.png': 'sha256-i0uf8UBnAoAJ1CnFJOSwtFykuRhAvV/urz1/piSqBsY=',
   './assets/images/enforcer/ef04-enforcer-damage.png': 'sha256-HwRZHfSXdGIuS4c3teUeB3ggXCDP8s34lr3v6vQPrjE=',
   './assets/images/enforcer/ef04-enforcer-shield.png': 'sha256-46Pq3eS4DfS8YyFhRZtH0EPEDgS/5e8dUJCKOiMIsWA=',
-  './js/reserve-pod.js': 'sha256-tQ8t7jiNY8M3PhhiQDBNcs+L+VP8bGyHm2JJdCJproY=',
+  './js/reserve-pod.js': 'sha256-hidcABB9c291lE2dXx0AlSJi7IVRuPimkfCfZ4PLv8E=',
   './assets/images/reserve-pod/drop-pod-atlas.png': 'sha256-eXbq0+A+eKghuYIFzlPedfDeogYzU2QiglgdV1eePGo=',
   './assets/images/reserve-pod/sprite-map.json': 'sha256-Av1UoDD3lfcMEzM43OvwprBSB6gn0TroLpiLIyq1cgo=',
   './js/reserves.js': 'sha256-IMMPuoWvCJbbZe2Hk9nSud8UUOe4gNQVthv3st5GfFo=',
-  './js/jackal.js': 'sha256-DnK0F55oy3PCoqDQ0/RRl23eh2Wk7md20Eus1RKOq6U=',
+  './js/jackal.js': 'sha256-VNdIqxXJDzxS/hW3ZadQRZ4fdGKhK4rANPBYbv36Veg=',
   './assets/images/jackal/arm.png': 'sha256-LWnU6Kv4x1aBkHr9m0XFqqksRihCWupgP3fsNJidZgM=',
   './assets/images/jackal/armDamage.png': 'sha256-D+OSFrlWw3rmSCd+IYcjnmeQajgCO8i+8uiYrWHoBsk=',
   './assets/images/jackal/body.png': 'sha256-yOIF1f48np2JusdHVBFmfN4qRb7OmBg4Fqu2RKLwE0Q=',
@@ -317,7 +319,7 @@ const CHECKED_FILES = {
   './assets/images/jackal/near.png': 'sha256-9gNYzuxuNQVT1lb1Ct0bXfoCOM7AcgXxK+o9NFjRoFM=',
   './assets/images/jackal/nearDamage.png': 'sha256-NeIPmDI0EQaqlwO2DmrBnOWzUmKuHPO0xDVeSlcoGb0=',
   './assets/images/jackal/wreck.png': 'sha256-CGvJ0+6Fb7COHiU2VZ7AbUw02YjnCX3w7U/16kc84gw=',
-  './js/stalker.js': 'sha256-tFxthrGjFunzaQg7rWxweywrr0sQRs1Ju8PM+RQK1Zo=',
+  './js/stalker.js': 'sha256-E+/AzZsImXV/EzkpWKgl77om27Wlq7qP26UnM44a0f8=',
   './assets/images/stalker/cannon.png': 'sha256-ST5kd+gc/UjDn7Dqo72Gg85UomwWERbHeOBLqZ8Lk04=',
   './assets/images/stalker/chassis.png': 'sha256-p9zeIuhB/zuykLVRjzgxxFIQOWXwHxi14VIZTuYOwb8=',
   './assets/images/stalker/far-leg.png': 'sha256-AtTm6HnbIqBj6//zi77q3EbV35acVAQ6HrMqxXXbl9g=',
@@ -336,12 +338,12 @@ const CHECKED_FILES = {
   './assets/images/aircraft/wraith-body.png': 'sha256-5IMFGIbWefMSl/qSnhduJKJh/+IudbKpKhryX66YU6I=',
   './assets/images/aircraft/wraith-wreck.png': 'sha256-dZwBEdvFB7sl0Zz3YhPm35btOxmkbVe0UQe+Ad9vV9k=',
   './js/aircraft.js': 'sha256-M21AHrBesMQoQJ5VrTYaeIyrDBXyXotwsyyvvpWejpY=',
-  './js/aircraft-visuals.js': 'sha256-i7nEwA+iTDKtFdw44HGx0WO4snhnuW9w0pEaXRhYLQI=',
+  './js/aircraft-visuals.js': 'sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI=',
   './assets/audio/kristin/manifest.json': 'sha256-Q/ApE4QfqKlskmW5VtdKLFyN46pesewM6920uWku7Lg=',
   './assets/audio/kristin/announcements.wav': 'sha256-BWFObLHryS0j4k5hwEuHkM/C91FHXgIJMZeKAM9+xGg=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-MGOApPMr/nt/vzLiY56D022lhBR5wONIQ9y+HMa0ndU=',
-  './manifest.webmanifest': 'sha256-ewurNhKgiz01h/5o2Qz0lJBETECQeuoFXHHASzaPBf8=',
+  './index.html': 'sha256-+ubEEvR4VP+0oQ+6DCF+da4edKAl6vgozRB2bM3RoX0=',
+  './manifest.webmanifest': 'sha256-nsYfhUMXeYgDv6+aHtfpa+q/C5TZjuz2PVfM6P5bd9k=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -476,26 +478,26 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-3O7BVQbTizWDogoLDiD6egZg0gmiS6Q/wUwN6A9AT08=',
-  './css/command.css': 'sha256-YUgtXBC+4A3X+wEdvJs0EMxZq0HFWhbE7lLjFsMED/o=',
+  './css/command.css': 'sha256-Gn0Rzivcfc5yItEMmyY23rRyOuoJLx32b40kjUTygJo=',
   './js/combat-balance.js': 'sha256-BWDqGvbq5TGEex/Ag4znhZ17rllAQ+xdQlORXEGM9ns=',
   './js/balance-lab.js': 'sha256-y3H/nGjr1Pp93OSHGT8NHTujlYdtFIuQ35Q9jGFnPe0=',
-  './js/config.js': 'sha256-vpAcNcY7xf5Vd/7obwBBD7jHWq7ONxFJMDaWxH1VEYk=',
+  './js/config.js': 'sha256-xiiPQd8TG7WSD4qeTDk1Tbvnfc7iEmuWCJi5lF492tQ=',
   './js/story.js': 'sha256-nRNiWwB8s24iJUeDcD7y+OkuZdrtEO8YqAmJZ+OLuZM=',
-  './js/storage.js': 'sha256-IrsyVwCHiGmycRn5QHHM9XwyccpRsHwyF/DmhCh+IwY=',
+  './js/storage.js': 'sha256-RN1lleOxFLAkGrrDPlWrVoh1l7vcxRBcyYJEUYWrF+w=',
   './js/collision.js': 'sha256-aJHLCnI2iUP5pVctZzpvzMMrZEVf3AhAvmHUX7FYR8Y=',
-  './js/atmosphere.js': 'sha256-hJyO0Dt89b/71s3DLGzo0rRieaos8PMc2Z9yph76cC4=',
+  './js/atmosphere.js': 'sha256-VeyDT7o+znHy9n5qNSGESZgJ8/uyg6+f+7dI3IcZauo=',
   './js/terrain.js': 'sha256-zjFftL7aVHX4RogmIA4/yniHyahu45nX6iEa5WYeRtM=',
-  './js/combat.js': 'sha256-Xpix+k28z+HxfPlvqob3Pud/o5/boPsNJujpWPQYJ9s=',
-  './js/ai.js': 'sha256-GBtRJpn1pRkNAbjFrHv3dPVUl1Ib6OsIKX5LIoRxlXw=',
+  './js/combat.js': 'sha256-23maCPQBdTpnImKVwqlENcaYncLz3RHD3Wz5mB2RRsc=',
+  './js/ai.js': 'sha256-rNuHIuzZLPDukEornPCGuF2y8KWTjhZa1C2si3/nD3I=',
   './js/mech-damage.js': 'sha256-IJccKyrUecS52C8jat0M5YDkrCO9i6e8N/mpv460JBE=',
-  './js/rendering.js': 'sha256-h8gacBDSwgLQln6yXzftgwPbf6b/b32IlM6hbrU/J0k=',
+  './js/rendering.js': 'sha256-Knp8NUQpWJNGQJIgf3i5h0WApAoLaz9QuTeppik0NLk=',
   './js/supply.js': 'sha256-rhOXbcGppbQqjAeFNSFD18QU6GZLs+A1RFsn1RSp7Ko=',
-  './js/ui.js': 'sha256-PPMdI7BjdDQWaE2Fux6OxysX/4nwsM5FAM/zyCdez/g=',
+  './js/ui.js': 'sha256-F0Eq5Le0ZpOXKYYhQcNvZGoqDwtiVQtnJqUKkE9oNMs=',
   './js/field-manual.js': 'sha256-vFEeSv0iQuyWOlgNhHsv1hTxLFWiE9r67fz/1awMYmM=',
   './js/fortress-visuals.js': 'sha256-uv1O07uYW+udA6zV5tqIYggmO8b5SDf7RiIjb2jLczs=',
   './js/missions.js': 'sha256-SB9pBjBxCiEEZl6ojYDrwOAHfj06a7iKcGmm092vBwM=',
-  './js/command.js': 'sha256-KsCvVgzJ/94bayQeDVDr83DZ/MS/PN78BLu9MyQnIsI=',
-  './js/controller.js': 'sha256-fyUa5oaioTgsvL0XEqYGyIsiklEdJMIDIkokTqdz2v8=',
+  './js/command.js': 'sha256-xwRNDcOB0kr7vf2zdz+2MUaPTGap4VM8+RMZWxdVR1Y=',
+  './js/controller.js': 'sha256-EqGc3bsVHEkhkg7H1uKVClExjh1yUV7bFS88kCTlPgM=',
   './js/deployment.js': 'sha256-nAmVijwmUJyoE8vug6WlkvVuMXLuybBeAoQvnHZ0Fhs=',
   './js/liveries.js': 'sha256-X/lRl065w32JTwAqiNGI/4zTINxqvdD02WyCVKwRERg=',
   './js/force-registry.js': 'sha256-7ROykQpMMY9fUhvyvZrQ6ZxD7faw55YX+5zgidfzQ/4=',
@@ -549,12 +551,12 @@ const CHECKED_FILES = {
   './assets/images/ground/thunderbolt/wheel5.png': 'sha256-i4pOpOzek/6dd4QSrVvqrqCLFVyHuER2ikBj+CVCzLE=',
   './assets/images/ground/thunderbolt/wheel6.png': 'sha256-m15V6kK9rwz8v9i/Qf8i6MjuGYgpcibwhtm3EoNWbd0=',
   './assets/images/ground/thunderbolt/wreck.png': 'sha256-6yd8Z+8+PX2b8VEmo/4Sfv92Dby4W1C3dAwUTl4AbsY=',
-  './js/ground-vehicles.js': 'sha256-UGSXM/AQFMLplOM23h4RoV82PyhBZxF+12j6w8Dib9k=',
-  './js/game.js': 'sha256-ix9bAIwzMIEF7tZ6DkXF004C+VijF5f6+B6u29RnNec=',
+  './js/ground-vehicles.js': 'sha256-QNVutkq3vFP0yjLtQaO0B5s3DpA4Rm0f3Hq8Yf+UmHk=',
+  './js/game.js': 'sha256-cPak+ec+TvckrqwZqrgJroaUc9NpcwyHm9qYQ2oOqDE=',
   './js/voice-clips.js': 'sha256-HMdRjH4K6rtXL1/QyrNmTyWyV3SZ075xvqpxwYT+7aI=',
-  './js/combat-computer.js': 'sha256-t+N/yzVl/4LDzyiLSMTJimF+91utOHqMagAemBx4Beo=',
-  './js/audio.js': 'sha256-kkiFqWOIXAWomwuByyrGx7pHenmF958KIsuUqE8oHto=',
-  './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
+  './js/combat-computer.js': 'sha256-iUi9ass13/Z0ROZS7F9Jdu0w/4bno4QlAxS1gp7+xYU=',
+  './js/audio.js': 'sha256-gIgrXs1OIPacwb/Dt/MmPj3TofwKKnIEK0OLJkF5wIE=',
+  './js/register-sw.js': 'sha256-6AweZZkZw2xb2UTvjQQIXMvsmL9/Glu7tRjyHqf2dvo=',
 };
 const STATIC_ASSETS = [
   './icon.png',
@@ -576,48 +578,135 @@ const files = new Map([
   ...STATIC_ASSETS.map(path => [new URL(path, scope).href, '']),
 ]);
 
-// Only established shell and biome fallback assets are required at install.
-function onDemandEnvironmentAsset(url) {
-  return /^assets\/environments\/[^/]+\/[^/]+\/[^/]+\.webp$/.test(url.slice(scope.length).split('?')[0]);
+// Versioned URLs pin the shell to a release. Checked art and audio use
+// content-addressed cache keys shared by every release using this schema.
+const CONTENT_CACHE='iron-orbit-content-v1';
+const contentFiles=new Map([...files].flatMap(([url,integrity])=>{
+  if(!integrity||!new URL(url).pathname.startsWith(new URL('assets/',scope).pathname))return [];
+  const key=new URL(url);
+  key.search='?content='+encodeURIComponent(integrity);
+  return [[url,{key:key.href,integrity}]];
+}));
+const pendingContent=new Map();
+const offlineConcurrency=3;
+let offlinePreparation, shellStore, contentStore;
+const openShell=()=>shellStore??=caches.open(CACHE);
+const openContent=()=>contentStore??=caches.open(CONTENT_CACHE);
+
+function shellAsset(url) {
+  if(!contentFiles.has(url))return true;
+  return /\/assets\/images\/command\/(title-|mission-control\.)/.test(new URL(url).pathname);
 }
 
-function releaseRequest(url, integrity) {
-  return new Request(url, {cache: 'reload', integrity});
+function releaseRequest(url,integrity) {
+  return new Request(url,{cache:'reload',integrity});
 }
 
-self.addEventListener('install', event => {
-  // addAll commits the precache only after every request succeeds and passes its integrity check.
-  event.waitUntil(caches.open(CACHE).then(cache =>
-    cache.addAll([...files].filter(([url]) => !onDemandEnvironmentAsset(url)).map(([url, integrity]) => releaseRequest(url, integrity)))));
+async function loadContent(url) {
+  const cache=await openContent();
+  const {key,integrity}=contentFiles.get(url);
+  const cached=await cache.match(key);
+  if(cached)return {response:cached,stored:Promise.resolve()};
+  if(!pendingContent.has(key)){
+    const request=fetch(releaseRequest(url,integrity)).then(response=>{
+      // Let the verified response reach the renderer as soon as it is
+      // available. Keep the worker alive for the independent cache write.
+      const stored=(response.ok?cache.put(key,response.clone()).catch(()=>{}):Promise.resolve())
+        .finally(()=>pendingContent.delete(key));
+      return {response,stored};
+    },error=>{
+      pendingContent.delete(key);
+      throw error;
+    });
+    pendingContent.set(key,request);
+  }
+  const {response,stored}=await pendingContent.get(key);
+  return {response:response.clone(),stored};
+}
+
+async function contentResponse(url) {
+  const {response,stored}=await loadContent(url);
+  await stored;
+  return response;
+}
+
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const shell=await openShell();
+    await shell.addAll([...files].filter(([url])=>shellAsset(url)&&!contentFiles.has(url))
+      .map(([url,integrity])=>releaseRequest(url,integrity)));
+    const content=await openContent();
+    await Promise.all([...contentFiles.keys()].filter(shellAsset).map(async url=>{
+      const response=await contentResponse(url);
+      if(!response.ok||!await content.match(contentFiles.get(url).key))throw Error('Unable to store title art');
+    }));
+  })());
 });
 
-// The default waiting lifecycle keeps the previous release in control until its pages close.
-self.addEventListener('activate', event => {
-  event.waitUntil(Promise.all(PREVIOUS_CACHES.map(name => caches.delete(name))));
+// Waiting workers never remove content used by the active release.
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const cache=await openContent();
+    const keep=new Set([...contentFiles.values()].map(asset=>asset.key));
+    await Promise.all((await cache.keys()).filter(request=>!keep.has(request.url)).map(request=>cache.delete(request)));
+    await Promise.all(PREVIOUS_CACHES.map(name=>caches.delete(name)));
+  })());
 });
 
-self.addEventListener('fetch', event => {
-  const {request} = event;
-  if (request.method !== 'GET') return;
+self.addEventListener('fetch',event=>{
+  const {request}=event;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  const shell=request.mode==='navigate'&&url.origin===indexURL.origin&&
+    (url.pathname===new URL(scope).pathname||url.pathname===indexURL.pathname);
+  const key=shell?indexURL.href:url.href;
+  if(!files.has(key))return;
+  let response;
+  if(contentFiles.has(key)){
+    const content=loadContent(key);
+    event.waitUntil(content.then(({stored})=>stored).catch(()=>{}));
+    response=content.then(({response})=>response);
+  }else{
+    response=openShell().then(async cache=>(await cache.match(key))||fetch(releaseRequest(key,files.get(key))));
+  }
+  event.respondWith(response.catch(()=>shell?
+    new Response('Iron Orbit could not load this release. Reopen while online to retry.',{status:503}):
+    Response.error()));
+});
 
-  const url = new URL(request.url);
-  const shell = request.mode === 'navigate' && url.origin === indexURL.origin &&
-    (url.pathname === new URL(scope).pathname || url.pathname === indexURL.pathname);
-  const key = shell ? indexURL.href : url.href;
-  if (!files.has(key)) return;
+async function offlineAssetStatus() {
+  const cache=await openContent();
+  const saved=new Set((await cache.keys()).map(request=>request.url));
+  return {remaining:[...contentFiles].filter(([,asset])=>!saved.has(asset.key)).map(([url])=>url),total:contentFiles.size};
+}
 
-  event.respondWith(caches.open(CACHE).then(async cache => {
-    const cached = await cache.match(key);
-    if (cached) return cached;
-    const response = await fetch(releaseRequest(key, files.get(key)));
-    if (response.ok && onDemandEnvironmentAsset(key)) {
-      // Serving the verified response still works if storage is full.
-      await cache.put(key,response.clone()).catch(() => {});
+self.addEventListener('message',event=>{
+  if(!['offline-status','offline-prepare'].includes(event.data?.type))return;
+  const post=(message,details)=>event.source?.postMessage({type:'offline-assets',message,...details});
+  event.waitUntil((async()=>{
+    try{
+      if(event.data.type==='offline-prepare'){
+        if(!offlinePreparation)offlinePreparation=(async()=>{
+          const {remaining,total}=await offlineAssetStatus();
+          let next=0,completed=total-remaining.length,failed=0;
+          const worker=async()=>{
+            while(next<remaining.length){
+              const url=remaining[next++];
+              try{if(!(await contentResponse(url)).ok)failed++;}catch{failed++;}
+              completed++;
+              if(completed%12===0)post('preparing',{completed,total});
+            }
+          };
+          await Promise.all(Array.from({length:offlineConcurrency},worker));
+          return failed;
+        })().finally(()=>offlinePreparation=null);
+        post('preparing',{});
+        await offlinePreparation;
+      }
+      const {remaining,total}=await offlineAssetStatus();
+      post(remaining.length?'partial':'ready',{completed:total-remaining.length,total});
+    }catch{
+      post('error',{});
     }
-    return response;
-  })
-    .catch(() => shell
-      ? new Response('Iron Orbit could not load this release. Reopen while online to retry.', {status: 503})
-      : Response.error()));
+  })());
 });
-

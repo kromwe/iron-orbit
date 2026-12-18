@@ -281,6 +281,7 @@ function shotBlockedForMissionSeat() {
 
 function fireBlockReason(unit, slot) {
   if (paused) return 'paused';
+  if(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)return 'battlefield artwork loading';
   if (busy) return 'attack in progress';
   if (windWarning || (typeof groundDeploymentPending === 'function' && groundDeploymentPending())) return 'atmospheric briefing';
   if (over) return 'battle over';

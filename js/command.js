@@ -166,6 +166,9 @@ function bindCommandInterface() {
   $('settingsCache').textContent = gameBuild.cache;
   const start = $('titleStart');
   start.disabled = true;
+  // Count the opening beat from navigation. The title is already laid out
+  // while deferred scripts are being read from the service worker.
+  const openingDelay=Math.max(0,1000-performance.now());
   setTimeout(() => {
     if ($('titleScreen').hidden) return;
     start.disabled = false;
@@ -178,7 +181,7 @@ function bindCommandInterface() {
       flash.style.animationDelay = -(seeds[index]%6500/1000)+'s';
       flash.style.animationDuration = (5.5+seeds[index]%25/10)+'s';
     });
-  },1000);
+  },openingDelay);
   start.onclick = () => {
     if (start.disabled || $('titleScreen').hidden) return;
     const title = $('titleScreen');

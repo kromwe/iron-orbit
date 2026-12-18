@@ -251,8 +251,8 @@ const siegeWrecks=new WeakMap(), siegeLastMount=new WeakMap(), siegeFrames=new W
 const siegeDetach=new WeakMap();
 function siegeMech(unit){return Object.hasOwn(siegeSpecs,unit?.enemyUnitId)?siegeSpecs[unit.enemyUnitId]:undefined;}
 
-async function preloadSiegeMechs(){
-  await Promise.all(Object.entries(siegeSpecs).map(async ([id,spec])=>{
+async function preloadSiegeMechs(selected){
+  await Promise.all(Object.entries(siegeSpecs).filter(([id])=>!selected||selected===id).map(async ([id,spec])=>{
     const root='./assets/images/'+spec.directory+'/',version='?v='+gameBuild.version;
     const response=await fetch(root+'rig.json'+version);
     if(!response.ok)throw Error('Missing sprite registration for '+id);
@@ -263,7 +263,6 @@ async function preloadSiegeMechs(){
       const suffix=stage?'-'+stage:'';
       const asset=loadImage(root+name+suffix+'.webp'+version);
       await asset.ready;
-      if(asset.image.decode)await asset.image.decode();
       images[name+'-'+stage]=asset.image;
     })));
     siegeRigs.set(id,(id==='executor'?createExecutorRig:createLeviathanRig)(rig,images,spec.scale));

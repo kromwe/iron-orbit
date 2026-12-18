@@ -21,20 +21,20 @@ const $ = id => {
   });
   return dialogs.get(id);
 };
-const ctx = vm.createContext({$, setTimeout:(fn,ms)=>timers.push([fn,ms]), windMotionReduced:()=>false,
+const ctx = vm.createContext({$, performance:{now:()=>650}, setTimeout:(fn,ms)=>timers.push([fn,ms]), windMotionReduced:()=>false,
   document:{addEventListener:(key,fn)=>handlers.set(key,fn),querySelectorAll:()=>[]},crypto:{}});
 ctx.crypto.getRandomValues = values => values;
 vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.20.1 | BUILD 0148');
+assert.equal($('titleBuild').textContent,'v2.20.2 | BUILD 0149');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v147');
+assert.equal($('settingsCache').textContent,'v148');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
-assert.equal(timers[0][1],1000);
+assert.equal(timers[0][1],350,'title artwork time overlaps deferred startup');
 timers.shift()[0]();
 assert.equal(focused,'titleStart');
 assert.equal($('titleScreen').hidden,false);
@@ -145,52 +145,60 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{
   const listeners = {};
-  const cached = new Map();
+  const shell = new Map(), content=new Map();
   const deleted = [];
   const lazyPath='assets/environments/arctic/research-colony-01/background.webp';
-  let network=0;
-  let online=true;
   const scope = 'https://example.test/iron-orbit/';
-  vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:async request=>{
+  const requestLog=[];
+  let online=true;
+  const makeCache=store=>({
+    addAll:async requests=>requests.forEach(req=>store.set(req.url,req)),
+    match:async url=>store.get(url)?.clone?.()??store.get(url),
+    put:async(url,response)=>store.set(url,response),
+    keys:async()=>[...store.keys()].map(url=>new Request(url)),
+    delete:async request=>store.delete(request.url)
+  });
+  const context={URL,Request,Response,fetch:async request=>{
     assert.ok(online,'the offline revisit must be cached');
-    assert.equal(new URL(request.url).pathname,'/iron-orbit/'+lazyPath);
     assert.match(request.integrity,/^sha256-/);
-    network++;
-    return new Response('authored panorama');
-  },
-    self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
+    requestLog.push(new URL(request.url).pathname);
+    return new Response('verified '+request.url);
+  },self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-2201-ipad-v147');
-      return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
-        match:async url=>cached.get(url)?.clone?.()??cached.get(url),
-        put:async(url,response)=>cached.set(url,response)};
-    },delete:async name=>deleted.push(name)}});
-  await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
-  for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/highlands.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js','js/deployment.js','js/force-registry.js','js/liveries.js','js/ground-vehicles.js','assets/images/ground/scouter/chassis.png']) {
-    const url = scope+path+'?v=2.20.1';
-    assert.match(cached.get(url).integrity,/^sha256-/);
-    let pending;
-    listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
-    assert.equal((await pending).url,cached.get(url).url);
-    let oldIntercepted = false;
-    listeners.fetch({request:{url:scope+path+'?v=2.15.3.2.1',method:'GET'},
-      respondWith(){oldIntercepted=true;}});
-    assert.equal(oldIntercepted,false);
-  }
-  const lazyURL=scope+lazyPath+'?v=2.20.1';
-  assert.equal(cached.has(lazyURL),false);
-  async function requestArt(){
-    let pending;
-    listeners.fetch({request:{url:lazyURL,method:'GET',mode:'cors'},
-      respondWith:promise=>{pending=promise;}});
-    return (await pending).text();
-  }
-  assert.equal(await requestArt(),'authored panorama');
-  online=false;
-  assert.equal(await requestArt(),'authored panorama');
-  assert.equal(network,1);
+      assert.ok(['iron-orbit-2202-ipad-v148','iron-orbit-2203-ipad-v149','iron-orbit-content-v1'].includes(name));
+      return makeCache(name==='iron-orbit-content-v1'?content:shell);
+    },delete:async name=>deleted.push(name)}};
+  const worker=read('sw.js');
+  vm.runInNewContext(worker,context);
+  const lifecycle=type=>new Promise((resolve,reject)=>listeners[type]({waitUntil:promise=>promise.then(resolve,reject)}));
+  await lifecycle('install');
+  assert.ok(shell.has(scope+'index.html'));
+  assert.ok(shell.has(scope+'js/controller.js?v=2.20.2'));
+  assert.equal(requestLog.some(name=>name.includes('/assets/audio/')),false,'audio stays off the install path');
+  assert.equal([...content.keys()].some(url=>url.includes(lazyPath)),false);
   assert.equal(deleted.length,0,'install leaves previous cache available');
-  await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
+  function requestPath(path,version='2.20.2'){
+    let pending;
+    const background=[];
+    listeners.fetch({request:{url:scope+path+'?v='+version,method:'GET',mode:'cors'},
+      respondWith:promise=>{pending=promise;},waitUntil:promise=>background.push(promise)});
+    if(pending)return Promise.all([pending,...background]).then(([response])=>response);
+  }
+  assert.equal(requestPath(lazyPath,'2.15.3.2.1'),undefined);
+  await Promise.all([requestPath(lazyPath),requestPath(lazyPath)]);
+  online=false;
+  assert.match(await (await requestPath(lazyPath)).text(),/verified/);
+  assert.equal(requestLog.filter(name=>name.endsWith(lazyPath)).length,1);
+  const obsolete=scope+'assets/audio/obsolete.wav?content=old';
+  content.set(obsolete,new Response('obsolete'));
+  await lifecycle('activate');
+  assert.equal(content.has(obsolete),false);
+  assert.ok(deleted.includes('iron-orbit-2201-ipad-v147'));
+  // The next shell publishes a new version while unchanged content keeps its digest key.
+  vm.runInNewContext(worker.replace('2.20.2','2.20.3').replace('2202-ipad-v148','2203-ipad-v149'),{...context});
+  await lifecycle('install');
+  assert.match(await (await requestPath(lazyPath,'2.20.3')).text(),/verified/);
+  assert.equal(requestLog.filter(name=>name.endsWith(lazyPath)).length,1);
   assert.ok(deleted.includes('iron-orbit-219101-ipad-v144'));
   assert.ok(deleted.includes('iron-orbit-2191-ipad-v127'));
   assert.ok(deleted.includes('iron-orbit-2192-ipad-v128'));

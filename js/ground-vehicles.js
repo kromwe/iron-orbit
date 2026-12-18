@@ -185,11 +185,11 @@ function groundVehicleMuzzle(unit,angle,facing,member = 0,barrelAngle = angle) {
     dx:angle===90?0:Math.cos(radians),dy:-Math.sin(radians)};
 }
 
-function loadGroundImage(id,part) {
+function loadGroundImage(id,part,priority=0) {
   const path=id+'/'+part;
   if(!groundImages.has(path)){
-    const image=new Image();
-    image.src='./assets/images/ground/'+path+'.png?v='+gameBuild.version;
+    const url='./assets/images/ground/'+path+'.png?v='+gameBuild.version;
+    const image=typeof loadImage==='function'?loadImage(url,priority).image:Object.assign(new Image(),{src:url});
     groundImages.set(path,image);
   }
   return groundImages.get(path);
@@ -198,6 +198,21 @@ function loadGroundImage(id,part) {
 function groundArrivalRandom() {
   groundArrivalSeed[0]=Math.imul(1664525,groundArrivalSeed[0])+1013904223;
   return groundArrivalSeed[0]/2**32;
+}
+
+function groundVehicleVisibleParts(unit) {
+  const data=groundVehicle(unit);
+  return [data.base,...data.extra,...data.wheels.map((_,i)=>'wheel'+i)];
+}
+
+function groundVehicleDeploymentImages() {
+  return groundVehicleRoster.flatMap(unit=>{
+    const data=groundVehicle(unit);
+    const images=groundVehicleVisibleParts(unit).map(part=>loadGroundImage(unit.vehicleId,part));
+    if(data.legs)images.push(loadGroundImage('shared','leg'));
+    if(unit.hp<=0&&unit.vehicleId!=='barrage')images.push(loadGroundImage(unit.vehicleId,'wreck'));
+    return images;
+  });
 }
 
 function prepareGroundVehicles(roster, restored=false, random=groundArrivalRandom) {
@@ -214,13 +229,12 @@ function prepareGroundVehicles(roster, restored=false, random=groundArrivalRando
       groundArrivals.set(unit,{origin,travel});
       groundArrivalEnd=Math.max(groundArrivalEnd,Math.ceil(travel+groundStabilizerTicks));
     }
-    const data=groundVehicle(unit);
-    const parts=[data.base,...data.extra,...data.wheels.map((_,i)=>'wheel'+i)];
-    if(unit.vehicleId!=='barrage')parts.push('wreck');
-    for(const part of parts)loadGroundImage(unit.vehicleId,part);
-    if(data.legs)loadGroundImage('shared','leg');
-    for(let i=0;i<8;i++)loadGroundImage('shared','debris-'+i);
   }
+  groundVehicleDeploymentImages();
+  for(const unit of groundVehicleRoster){
+    if(unit.vehicleId!=='barrage')loadGroundImage(unit.vehicleId,'wreck',2);
+  }
+  if(groundVehicleRoster.length)for(let i=0;i<8;i++)loadGroundImage('shared','debris-'+i,2);
 }
 
 function groundDeploymentPending() {
