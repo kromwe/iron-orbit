@@ -477,5 +477,12 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy.strategy-dense[data-view=galaxy] .strategy-node {
   --disc:clamp(20px,2.5vw,34px);--callout:clamp(11px,1.8vw,30px);
 }
-#strategy.strategy-dense[data-view=galaxy] .strategy-caption {max-width:min(16vw,240px)}
+#strategy.strategy-dense[data-view=galaxy] .strategy-node .strategy-caption {
+  right:auto;left:calc(100% + var(--callout));bottom:calc(50% + 13px);max-width:min(16vw,240px);
+  padding:2px 5px;background:linear-gradient(90deg,#03101ce6,#03101c57);
+}
+#strategy.strategy-dense[data-view=galaxy] .strategy-node .strategy-caption::before {
+  right:100%;left:auto;transform-origin:right;transform:rotate(-36deg);
+}
+#strategy.strategy-dense[data-view=galaxy] .strategy-caption small {text-shadow:0 1px 4px #020812}
 #strategy.strategy-dense[data-view=galaxy] .strategy-node:not(:focus) .strategy-caption {opacity:.82}
