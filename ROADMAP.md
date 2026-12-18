@@ -1,6 +1,6 @@
 # Roadmap
 
-Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.9 / BUILD 0142**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.10 / BUILD 0144**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -18,7 +18,9 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Merged (PR #149) |
 | 3 | v2.19.8.1 | Faction windows, painted insignias, fortress banners and shield rules | Merged (PR #150) |
 | 3 | v2.19.9 | Vanguard JUMP and player power recovery | Implemented (PR #151) |
-| 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
+| 3 | v2.19.9.1 | Aircraft, voice, Control Hub and battlefield information refinements | Merged (PR #152) |
+| 3 | v2.19.10 | Arcade combat balance, faction doctrine and Balance Lab | In review |
+| 4 | v2.20.0 | Galactic Campaign Map and Sector Progression | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |
 | 5 | v2.23.0 | Feature completion, polish, optimization and compatibility | Planned |
@@ -122,3 +124,5 @@ Holographic title, Mission Control, setup and settings are implemented in the de
 ### v2.19.7 review
 
 - See the [combat balance and validation report](docs/combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.
+
+Dedicated fortress and boss balance, Arcade scoring and achievements remain future work.

@@ -48,6 +48,10 @@ const aiProfiles = {
 const aiLastAim = new WeakMap();
 
 function aiDifficulty() {
+  if(typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()){
+    const selected=(typeof arcade==='undefined'?null:arcade?.encounter?.ai)??arcadeAILevel(round,()=>.5);
+    return {...aiProfiles[selected],error:arcadeEncounterBalance().ai.error[selected]};
+  }
   const level = (mode === 'campaign' || mode === 'arcade') ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
   const order = ['Easy','Medium','Hard'];
   const run = mode === 'campaign' && typeof campaign !== 'undefined' ? campaign :
@@ -86,7 +90,8 @@ function preferredAttackUtility(state,target,amount){
 
 function scoreAIContact(state, contact, slot) {
   if (contact.kind === 'exit') return 0;
-  const [name, damage, radius] = state.weapons[slot];
+  const [name, base, radius] = state.weapons[slot];
+  const damage=typeof balancedEnemyDamage==='function'?balancedEnemyDamage(state.unit,slot,base):base;
   const splash = weaponProfiles[name].splash;
   let score = 0;
   if (contact.unit?.aircraftId) score += preferredAttackUtility(state,contact.unit,damage);
@@ -124,8 +129,12 @@ function shortlistAIAims(state) {
   for (const angle of [90, max]) for (const power of [15, 45, 65, powerLimit]) consider(angle, power);
 
   const history = aiLastAim.get(unit);
+  const memory=typeof arcadeEncounterBalance==='function'?arcadeEncounterBalance()?.ai:null;
+  const stale=history&&memory&&(history.gravity!==gravity||
+    Math.abs(wind-history.wind)>memory.windMemory||history.terrainRevision!==(typeof terrainRevision==='undefined'?0:terrainRevision)||
+    (history.target&&Math.hypot(history.target.x-history.x,mechBaseY(history.target)-history.y)>memory.targetMemory));
   const previousPath = unit.previousSalvo?.[Math.floor((unit.previousSalvo?.length || 0) / 2)];
-  if (history && previousPath?.points.length && enemies.includes(history.target)) {
+  if (history && !stale && previousPath?.points.length && enemies.includes(history.target)) {
     const [x] = previousPath.points.at(-1);
     const sign = Math.sign(history.target.x - unit.x);
     const response = clamp((history.target.x - x) * sign * .06, -9, 9);
@@ -246,7 +255,9 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   setAimAngle(u,angle,[min,max]);
   u.power=power;
   if(u.factionId&&attack.target&&enemies.includes(attack.target)&&typeof tacticalUnitKey==='function')u.tacticalTarget=tacticalUnitKey(attack.target);
-  aiLastAim.set(u, {target: attack.target, angle: u.angle, power: u.power, wind});
+  aiLastAim.set(u, {target:attack.target,angle:u.angle,power:u.power,wind,gravity,
+    terrainRevision:typeof terrainRevision==='undefined'?0:terrainRevision,x:attack.target?.x,
+    y:attack.target?mechBaseY(attack.target):0});
   if (animate && !windMotionReduced()) {
     // The shot uses the committed solution. Only the drawn barrel interpolates.
     const [lower, upper] = u.facing > 0 ? [0, 90] : [90, 180];

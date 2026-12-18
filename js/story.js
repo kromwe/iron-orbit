@@ -34,10 +34,16 @@ function startCampaign() {
 let arcade = null;
 const arcadeCycle = battle => (battle - 1) % 5 + 1;
 
+function createArcadeRun(){
+  return {combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:[],
+    wins:0,fortresses:0,enemies:0,lostChassis:[]};
+}
+
 function startArcade() {
+  if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
   $('diff').value = normalDifficulty;
   campaign = null;
-  arcade = {combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty, recent:[], wins:0, fortresses:0, enemies:0, lostChassis:[]};
+  arcade = createArcadeRun();
   deploy();
 }
 
@@ -48,13 +54,15 @@ function advanceArcade() {
 
 function selectArcadeBiome() {
   if (arcadeCycle(round) === 1) arcade.recent = [];
-  const chosen = pick(campaignBiomes.filter(name => !arcade.recent.includes(name) &&
+  const requested=arcade.lab&&typeof balanceLabEncounter!=='undefined'&&balanceLabEncounter?.battle===round?balanceLabEncounter.biome:null;
+  const chosen = requested||pick(campaignBiomes.filter(name => !arcade.recent.includes(name) &&
     (round!==1 || environmentDefinitions[name].id!=='lunar')));
   arcade.recent.push(chosen);
   return chosen;
 }
 
 function arcadeRecord(wins) {
+  if(arcade?.lab)return wins;
   const key = 'ironOrbitArcadeBest.' + battleProfile;
   try {
     const saved = Number(localStorage.getItem(key)) || 0;
@@ -76,11 +84,17 @@ function recordArcadeOutcome(won, fortress) {
 
 function validArcadeCheckpoint(state) {
   const run = state.arcade;
-  if (!run || !['development','standard'].includes(run.combatProfile) ||
+  if (!run || run.lab || !['development','standard'].includes(run.combatProfile) ||
       run.combatProfile !== state.combatProfile ||
       ![run.wins,run.fortresses,run.enemies].every(n => Number.isSafeInteger(n) && n >= 0) ||
       run.wins > state.round || run.fortresses > Math.floor(run.wins / 5) ||
       !Array.isArray(run.recent) || run.recent.length !== Math.min(4,arcadeCycle(state.round))) return false;
+  const encounter=run.encounter;
+  if(encounter!==undefined&&(!encounter||!Array.isArray(encounter.roster)||encounter.roster.length<1||
+      encounter.roster.length>4||encounter.roster.some(id=>typeof id!=='string'||!(/^[a-z]{1,20}$/).test(id))||
+      encounter.formation!==encounter.roster.slice().sort().join(',')||
+      !Number.isInteger(encounter.intensity)||encounter.intensity<0||encounter.intensity>4||
+      (encounter.ai!==null&&!['Easy','Medium','Hard'].includes(encounter.ai))))return false;
   return new Set(run.recent).size === run.recent.length && run.recent.every(name => campaignBiomes.includes(name)) &&
     (arcadeCycle(state.round) === 5 || run.recent.at(-1) === state.biome);
 }

@@ -1,0 +1,78 @@
+name: Arcade balance validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/v2.19.10-arcade-balance]
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [standard, development]
+        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["baseline","proposed"]' || '["proposed"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      IRON_ORBIT_ARCADE_BALANCE: '1'
+      IRON_ORBIT_BALANCE_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Isolated Chromium
+        run: |
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Prepare BUILD 0143 with the same instrumentation
+        if: matrix.source == 'baseline'
+        run: |
+          cp tests/emergency-resupply-browser.cjs "$RUNNER_TEMP/arcade-bench.cjs"
+          git fetch --depth=1 origin 0a7007d4f30db1538344499e908a74295941f855
+          git checkout --detach FETCH_HEAD
+          cp "$RUNNER_TEMP/arcade-bench.cjs" tests/emergency-resupply-browser.cjs
+      - name: Seeded Arcade combat
+        run: |
+          set -o pipefail
+          node tests/emergency-resupply-browser.cjs | tee "$RUNNER_TEMP/arcade-${{ matrix.source }}-${{ matrix.profile }}.log"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: arcade-${{ matrix.source }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/arcade-${{ matrix.source }}-${{ matrix.profile }}.log
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Validate release and focused regressions
+        run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/arcade-balance.cjs
+          node tools/dev.cjs test weapons
+          node tools/dev.cjs test controller
+          node tests/aircraft.cjs
+          node tests/fortress-assault.cjs
+          node tests/battlefield-salvage.cjs
+          node tests/campaign-reserves.cjs
+      - name: Isolated Chromium
+        run: |
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/balance-lab" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Balance Lab isolation and input
+        run: IRON_ORBIT_BALANCE_LAB_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: balance-lab-browser
+          path: ${{ runner.temp }}/balance-lab/*.png

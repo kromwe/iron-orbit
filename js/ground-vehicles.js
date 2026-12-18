@@ -48,7 +48,9 @@ function groundVehicle(unit) {
 }
 
 function groundVehicleArmour(data, profile) {
-  return Math.round(chassisMaxHealth(mediumMechReference, profile) * data.armour);
+  const rules=typeof arcadeEncounterBalance==='function'?arcadeEncounterBalance():null;
+  const id=groundVehicleIds.find(key=>groundVehicles[key]===data);
+  return Math.round(chassisMaxHealth(mediumMechReference,profile)*data.armour*(rules?.vehicles[id]?.armour??1));
 }
 
 function groundVehicleWeapon(data) {
@@ -112,10 +114,13 @@ function groundSupportTier(battle) {
   return {minimum:1,maximum:2,types:2};
 }
 
-function selectGroundVehicle(eligible,selected,random) {
+function selectGroundVehicle(eligible,selected,random,faction) {
   const available=eligible.filter(id=>!selected.has(id));
   const duplicate=selected.size>0&&available.length>0&&random()<.10;
   const pool=!available.length?eligible:duplicate?eligible.filter(id=>selected.has(id)):available;
+  if(faction&&typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()){
+    return weightedBalanceChoice(pool,id=>arcadeSupportWeight(id,faction),random);
+  }
   return pool[Math.floor(random()*pool.length)];
 }
 
@@ -133,10 +138,11 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   const factions=[...new Set(roster.slice(1).map(unit=>unit.factionId))];
   const eligible=groundVehicleIds.slice(0,types), selected=new Set();
   for(let index=0;index<count;index++){
-    const id=selectGroundVehicle(eligible,selected,random);
+    const faction=factions[index%factions.length]??'crimson-dominion';
+    const id=selectGroundVehicle(eligible,selected,random,faction);
     selected.add(id);
     const vehicle=configureGroundOpponent({ai:true,angle:180,power:65,credits:100},id);
-    vehicle.factionId=factions[index%factions.length]??'crimson-dominion';
+    vehicle.factionId=faction;
     roster.push(vehicle);
   }
   return true;

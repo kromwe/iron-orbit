@@ -71,7 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   cancelAI();
   token++;
   mode = selectedMode;
-  if (!advance) round = 1;
+  if (!advance) round=selectedMode==='arcade'&&arcade?.lab?balanceLabEncounter.battle:1;
   const isArcade = mode === 'arcade';
   battleProfile = isArcade ? arcade.combatProfile :
     mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
@@ -102,11 +102,16 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0;
   const factions=mode==='campaign'||isArcade?encounterFactions(round,count-1):[];
+  const encounter=isArcade&&!missionState&&typeof selectArcadeFormation==='function'?
+    selectArcadeFormation({level:round,factions,count:count-1,boss,history:arcade.encounter,
+      forced:arcade.lab?balanceLabEncounter?.formation:null}):null;
+  if(encounter)arcade.encounter={...encounter,ai:arcadeEncounterBalance()?arcadeAILevel(round):null};
   const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
+    const planned=encounter?.roster[i-1];
     const faction=i===0?undefined:testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
+    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
     if(i>0&&budgeted){
       formationBudget-=formationMechCost[chassis];
       formationCost+=formationMechCost[chassis];
@@ -119,7 +124,8 @@ function start(advance = false, selectedMode = $('mode').value) {
     const heavy=i>0&&(t===5||t===1)&&['campaign','arcade','juggernaut-test','hellfire-test'].includes(mode)
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
-    const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
+    const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
+    const max = Math.round(baseHealth * armour * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
@@ -192,7 +198,26 @@ function sampleCombatStall(){
   if(stalledCombatRepeats===6)console.warn('[Iron Orbit] Combat state unchanged for 12 seconds',state);
 }
 
-let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);if(typeof tickFortressAircraftWithdrawal==='function')tickFortressAircraftWithdrawal();tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;if(hazardVisualTick%120===0&&(!over||battleEnding))sampleCombatStall();tickMechVisuals();if(!reserveDeployment&&typeof tickGroundedJumpJets==='function')tickGroundedJumpJets();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();if(vanguardJumpMotion)tickVanguardJump();else if(busy&&!reserveDeployment){if(typeof aircraftAction!=='undefined'&&aircraftAction)tickAircraftAction();else{if(stalkerMotion)tickStalkerMotion();else if(jackalMotion)tickJackalMotion();else if(enforcerMotion)tickEnforcerMotion();else if(heavyMotion)tickHeavyMotion();else if(fortressAiming)tickFortressAim();else if(enemyAim)tickEnemyAim();else if(orbitalBeam)tickOrbital();else{tickSupply();shots=shots.filter(step)}if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&!stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish()}}tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
+function tickCombatAction(){
+  if(vanguardJumpMotion)return tickVanguardJump();
+  if(!busy||reserveDeployment)return;
+  if(typeof aircraftAction!=='undefined'&&aircraftAction)return tickAircraftAction();
+  const activeTurn=turn, activeRound=combatRound, battle=token;
+  if(stalkerMotion)tickStalkerMotion();
+  else if(jackalMotion)tickJackalMotion();
+  else if(enforcerMotion)tickEnforcerMotion();
+  else if(heavyMotion)tickHeavyMotion();
+  else if(fortressAiming)tickFortressAim();
+  else if(enemyAim)tickEnemyAim();
+  else if(orbitalBeam)tickOrbital();
+  else {tickSupply();shots=shots.filter(step);}
+  // A movement callback can settle a turn when its pilot no longer has a usable weapon.
+  if(turn!==activeTurn||combatRound!==activeRound||token!==battle)return;
+  if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&
+     !stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish();
+}
+
+let rndPhase=0,phase2=0;function deploy(advance=false,selectedMode){showMatch();rndPhase=rnd(0,6);phase2=rnd(0,6);start(advance,selectedMode)}let last=0,acc=0;function loop(now=0){if(typeof combatComputer!=='undefined')combatComputer.tick();if(!inMatch){last=now;acc=0;requestAnimationFrame(loop);return;}if(paused){last=now;requestAnimationFrame(loop);return;}acc+=Math.min(100,Math.max(0,now-last));last=now;while(acc>=1000/60){acc-=1000/60;if(firingVisual&&++firingVisual.age>=20)firingVisual=null;if(typeof tickGroundVehicles==='function')tickGroundVehicles();if(!reserveDeployment&&typeof tickAircraftWrecks==='function')tickAircraftWrecks();if(typeof tickAircraftEvasion==='function')tickAircraftEvasion(shots.length>0);if(typeof tickFortressAircraftWithdrawal==='function')tickFortressAircraftWithdrawal();tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();hazardVisualTick++;if(hazardVisualTick%120===0&&(!over||battleEnding))sampleCombatStall();tickMechVisuals();if(!reserveDeployment&&typeof tickGroundedJumpJets==='function')tickGroundedJumpJets();if(!reserveDeployment){tickJackalWrecks();tickScavenger();tickEmergencyResupply();}if(battleEnding)tickBattleEnding();tickReserveDeployment();if(missionState)tickFortressVisuals();tickCombatAction();tickDamageLabels();effects=effects.filter(e=>++e.age<e.life);particles=particles.filter(p=>p.life-->0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12}}syncBattleCanvas();draw();if(orbitalAim) drawOrbitalTracking(now);drawAtmosphere();drawCombatNotice();requestAnimationFrame(loop)}
 
 window.addEventListener('error',event=>{
   if(inMatch&&event.error)console.warn('[Iron Orbit] Combat interrupted',combatStallSnapshot());
@@ -237,3 +262,5 @@ Promise.all([
   console.error(error);
 });
 
+
+if(typeof bindBalanceLab==='function')bindBalanceLab();

@@ -252,6 +252,7 @@ function fire(w = +$('weapon').value) {
   if (w) u.ammo[w]--;
   const range = aimRange(u);
   setAimAngle(u, u.angle, range);
+  if(typeof markArcadeWeaponFired==='function')markArcadeWeaponFired(u,w);
   if (u.vehicleId) groundGunFired(u);
   const [min, max] = range;
   const category = gun(u,w)[4];
@@ -435,8 +436,14 @@ function validEquipmentInventory(inventory) {
 
 function equipmentRecovery(unit, random) {
   const roll=random();
-  const id=roll<.05?'shield':roll<.075?'armour':roll<.10?'systems':roll<.125?'orbital':null;
-  return id && equipmentQuantity(unit,id)<equipmentConfig[id].capacity ? id : null;
+  let threshold=0;
+  const probabilities=typeof combatBalanceRules==='function'?combatBalanceRules().shared.equipment:
+    {shield:.05,armour:.025,systems:.025,orbital:.025};
+  for(const [id,chance] of Object.entries(probabilities)){
+    threshold+=chance;
+    if(roll<threshold)return equipmentQuantity(unit,id)<equipmentConfig[id].capacity?id:null;
+  }
+  return null;
 }
 
 function activateEquipment(unit, id) {
@@ -532,7 +539,9 @@ function impact(shot, directHit = null, structure = null) {
   const attacker = units[turn];
   const [name, shotDamage, radius] = shot.defenseId ? fortressAttackStats(shot.defenseId) : gun(attacker, shot.slot);
   const vehicle = attacker.vehicleId && groundVehicle(attacker);
-  const damage = shot.heavyDamage ?? (attacker.vehicleId==='barrage' ? barrageRocketDamage(shotDamage, shotVisuals.get(shot)?.member ?? 0) : shotDamage);
+  const baseline = shot.heavyDamage ?? (attacker.vehicleId==='barrage' ? barrageRocketDamage(shotDamage, shotVisuals.get(shot)?.member ?? 0) : shotDamage);
+  const damage=!shot.defenseId&&typeof balancedEnemyDamage==='function'?
+    balancedEnemyDamage(attacker,shot.slot,baseline,shotVisuals.get(shot)?.member??0):baseline;
   const {x, y, w} = shot;
   const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
@@ -839,7 +848,9 @@ function orbitalDamageAt(unit,x,attacker) {
   const baseHealth=unit.ai&&!unit.aircraftId&&campaignOpeningRelief() ?
     chassisMaxHealth(unit.t,battleProfile) : unit.max;
   // Preserve centre-based falloff and allow one point for a grazing hull.
-  const raw=Math.max(1,Math.round(Math.min(cap,baseHealth*.48)*orbitalFalloff(Math.abs(unit.x-x))));
+  const fraction=typeof balancedOrbitalFraction==='function'?balancedOrbitalFraction(unit):null;
+  const central=fraction==null?Math.min(cap,baseHealth*.48):unit.max*fraction;
+  const raw=Math.max(1,Math.round(central*orbitalFalloff(Math.abs(unit.x-x))));
   return Math.min(unit.hp,campaignEnemyDamage(attacker,raw));
 }
 
@@ -958,6 +969,10 @@ function applyElectronicInterference(unit,random=Math.random){
   if(unit.electronicJam&&( !unit.electronicJam.recovered||combatRound<=unit.electronicJam.until))return false;
   const choices=Object.keys(electronicInterference).filter(id=>id==='shield'?
     shieldAbsorption(unit)>0:!permanentSystemOffline(unit,id));
+  if(typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()&&unit.electronicJam?.recovered){
+    const previous=choices.indexOf(unit.electronicJam.system);
+    if(previous>=0)choices.splice(previous,1);
+  }
   if(!choices.length)return false;
   const system=choices[Math.floor(random()*choices.length)];
   const until=combatRound+(units.indexOf(unit)<=turn?2:1);
@@ -998,6 +1013,7 @@ function weaponMountOffline(unit, slot) {
 }
 
 function weaponAvailable(unit, slot) {
+  if(unit.ai&&typeof arcadeWeaponReady==='function'&&!arcadeWeaponReady(unit,slot))return false;
   if(typeof quadMech==='function'&&quadMech(unit))
     return slot===0&&(unit.enemyUnitId==='spectre'||!((unit.quadLost||0)&16));
   if (unit.vehicleId) return slot === 0;
@@ -1112,7 +1128,8 @@ function salvageRandom() {
 }
 
 function scavengerChance(unit) {
-  const {baseChance, healthBonus, maxChance} = scavengerTuning;
+  const [baseChance,healthBonus,maxChance]=typeof combatBalanceRules==='function'?combatBalanceRules().shared.salvageChance:
+    [scavengerTuning.baseChance,scavengerTuning.healthBonus,scavengerTuning.maxChance];
   return clamp(baseChance + healthBonus * (1 - unit.hp / unit.max), baseChance, maxChance);
 }
 
@@ -1125,9 +1142,20 @@ function planScavengerRecovery(pilot, wreck, random) {
     {airWreck:{id:wreck.id,aircraftId:wreck.aircraftId,x:wreck.x},outcome:'none'} :
     {wreck:units.indexOf(wreck),outcome:'none'};
   if (random() >= scavengerChance(pilot)) return operation;
-  const {ammunition, repair, combined} = scavengerTuning.rewards;
-  const choice = random() * (ammunition + repair + combined);
-  operation.outcome = choice < ammunition ? 'ammunition' : choice < ammunition + repair ? 'repair' : 'combined';
+  const rules=typeof arcadeEncounterBalance==='function'?arcadeEncounterBalance()?.salvage:null;
+  const range=rules&&arcadeSalvageArmourRange(wreck);
+  if(range){
+    const options=['ammunition','repair','combined','armour'];
+    const weights=(pilot.hp/pilot.max<rules.lowArmour?rules.emergencyWeights:rules.weights).slice();
+    if(pilot.hp>=pilot.max)weights[3]=0;
+    if(!nextElectronicRepair(pilot))weights[1]=0;
+    operation.outcome=weightedBalanceChoice(options,option=>weights[options.indexOf(option)],random);
+    operation.armourFraction=range[0]+random()*(range[1]-range[0]);
+  }else{
+    const {ammunition,repair,combined}=scavengerTuning.rewards;
+    const choice=random()*(ammunition+repair+combined);
+    operation.outcome=choice<ammunition?'ammunition':choice<ammunition+repair?'repair':'combined';
+  }
   operation.weaponRoll = random();
   operation.rounds = Math.min(random()<.5?1:2,wreck.aircraftId||wreck.vehicleId?1:2);
   operation.systemRoll = random();
@@ -1196,15 +1224,17 @@ function discoverScavengerCargo(expedition,index,announce=true) {
 
   const cargo={ammo:null,system:null,armour:0,beacon:false};
   if(operation.outcome!=='none'){
-    if(ammoOnly||operation.outcome!=='repair')cargo.ammo=selectSalvageAmmo(projected,operation);
+    if(ammoOnly||['ammunition','combined'].includes(operation.outcome))cargo.ammo=selectSalvageAmmo(projected,operation);
     if(!ammoOnly){
-      if(operation.outcome==='repair'||operation.outcome==='combined'||!cargo.ammo){
+      const armour=operation.armourFraction??scavengerTuning.fallbackArmour*(lightWreck?.5:1);
+      if(operation.outcome==='armour')cargo.armour=Math.max(0,Math.min(projected.max-projected.hp,Math.round(projected.max*armour)));
+      if(operation.outcome==='repair'||operation.outcome==='combined'||(!cargo.ammo&&!cargo.armour)){
         cargo.system=selectSalvageSystem(projected,operation);
       }
-      if(!cargo.system&&!cargo.ammo){
+      if(!cargo.system&&!cargo.ammo&&!cargo.armour){
         cargo.ammo=selectSalvageAmmo(projected,operation);
         if(!cargo.ammo)cargo.armour=Math.max(0,Math.min(projected.max-projected.hp,
-          Math.round(projected.max*scavengerTuning.fallbackArmour*(lightWreck?.5:1))));
+          Math.round(projected.max*armour)));
       }
       cargo.beacon=operation.beaconCandidate===true&&canRecoverRefitBeacon(unit)&&
         !expedition.route.some(stop=>stop.cargo?.beacon);
@@ -1281,8 +1311,10 @@ function queueScavengerExpedition(pilot, wrecks, random=salvageRandom) {
   const successful=route.find(stop=>stop.outcome!=='none');
   if(over&&!isEmergencyResupplyBattle()&&eligible.length&&successful&&scavengerUpgradeRandom()<.2)
     successful.upgradeSlot=eligible[Math.floor(scavengerUpgradeRandom()*eligible.length)];
+  const beaconChance=typeof arcadeEncounterBalance==='function'?(arcadeEncounterBalance()?.refitBeacon??
+    combatBalanceRules().shared.refitBeacon):beaconSalvageChance;
   if(canRecoverRefitBeacon(pilot))for(const stop of route){
-    if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconSalvageChance;
+    if(stop.outcome!=='none')stop.beaconCandidate=scavengerBeaconRandom()<beaconChance;
   }
   if(pilot===units[0]&&successful)successful.equipmentCandidate=equipmentRecovery(pilot,scavengerShieldRandom);
   scavengerQueue.push({pilot:units.indexOf(pilot),age:0,route,final:over,
@@ -1353,7 +1385,9 @@ function restoreScavengerQueue(state) {
       const key=validAir?'air:'+airId:wreck;
       if (!(airWreck ? validAir : validGround) ||
           usedWrecks.has(key) || localWrecks.has(key) || typeof outcome !== 'string' ||
-          (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome) ||
+          (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome)&&outcome!=='armour' ||
+            (outcome==='armour'&&(!odds(stop.armourFraction)||stop.armourFraction>.30)) ||
+            (stop.armourFraction!==undefined&&(state.mode!=='arcade'||!odds(stop.armourFraction)||stop.armourFraction>.30)) ||
             !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) break;
       localWrecks.add(key);
       const cargo=stop.cargo;
@@ -1363,11 +1397,11 @@ function restoreScavengerQueue(state) {
         ([cargo?.equipment,stop.equipmentCandidate].some(id=>id!=null&&id!=='targeting'&&!Object.hasOwn(equipmentConfig,id)))||
         ((cargo?.equipment||stop.equipmentCandidate||cargo?.shield||stop.shieldCandidate)&& (pilot!==0||outcome==='none')))break;
       if(cargo!==undefined && (!cargo || typeof cargo.beacon!=='boolean' ||
-        !Number.isFinite(cargo.armour) || cargo.armour<0 || cargo.armour>Math.round(units[pilot].max*scavengerTuning.fallbackArmour) ||
+        !Number.isFinite(cargo.armour) || cargo.armour<0 || cargo.armour>Math.round(units[pilot].max*(stop.armourFraction??scavengerTuning.fallbackArmour)) ||
         (cargo.system!==null&&!electronicSystems.includes(cargo.system)) ||
         (cargo.ammo!==null&&(!cargo.ammo||!Number.isInteger(cargo.ammo.slot)||cargo.ammo.slot<1||
           cargo.ammo.slot>=arsenal(units[pilot]).length||![1,2].includes(cargo.ammo.rounds))))) break;
-      cleanRoute.push({...(validAir?{airWreck:{id:airId,aircraftId:airWreck.aircraftId,x:airWreck.x}}:{wreck}),outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll}),
+      cleanRoute.push({...(validAir?{airWreck:{id:airId,aircraftId:airWreck.aircraftId,x:airWreck.x}}:{wreck}),outcome,...(outcome==='none'?{}:{weaponRoll,rounds,systemRoll,armourFraction:stop.armourFraction}),
         upgradeSlot:stop.upgradeSlot,equipmentCandidate:stop.equipmentCandidate==='targeting'?null:stop.equipmentCandidate,shieldCandidate:stop.shieldCandidate===true,beaconCandidate:stop.beaconCandidate===true,...(cargo?{cargo:{...cargo,equipment:cargo.equipment==='targeting'?null:cargo.equipment,ammo:cargo.ammo&&{...cargo.ammo}}}:{})});
     }
     if (cleanRoute.length !== route.length) continue;

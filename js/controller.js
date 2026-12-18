@@ -327,7 +327,7 @@ function controllerContext(scope) {
 }
 
 function controllerControls(scope) {
-  return [...scope.querySelectorAll('button, select, input, summary, [tabindex="0"]')].filter(control =>
+  return [...scope.querySelectorAll('button, select, input, textarea, summary, [tabindex="0"]')].filter(control =>
     !control.matches(':disabled,[aria-disabled="true"],input[type="hidden"],.command-heading-return') &&
     !control.closest('[hidden],[inert]') && control.getClientRects().length);
 }
