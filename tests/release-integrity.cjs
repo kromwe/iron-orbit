@@ -133,7 +133,9 @@ const siegeAssets=[...['executor-v6','leviathan-v4'].flatMap(folder=>
   readdirSync(path.join(root,'assets/images',folder)).map(file=>'./assets/images/'+folder+'/'+file))];
 assert.equal(siegeAssets.length,110);
 for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
-assert.equal(checked.size,siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + 1);
+const strategicAssets=JSON.parse(read('docs/design/galactic-interface-art-pack-01.json')).assets;
+for(const asset of strategicAssets)assert.ok(checked.has('./'+asset.path),asset.path);
+assert.equal(checked.size,strategicAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

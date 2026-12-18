@@ -10,6 +10,7 @@ on:
       - 'js/story.js'
       - 'js/sector-campaign.js'
       - 'js/strategic-chart.js'
+      - 'js/campaign-content.js'
       - 'js/controller.js'
       - 'js/aircraft*.js'
       - 'assets/images/strategic/**'
@@ -34,6 +35,7 @@ jobs:
         run: |
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs campaign-content
           node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04

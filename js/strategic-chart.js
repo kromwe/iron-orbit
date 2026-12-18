@@ -1,106 +1,196 @@
 'use strict';
 
-const strategicPlanetColors={
-  Highlands:[104,153,137],Desert:[194,130,78],'Ruined city':[134,157,173],
-  'Lunar frontier':[154,150,164],Frozen:[147,192,220],Volcanic:[159,89,73],Alien:[155,106,176]
-};
+const strategicNeutral='#b0cddd';
+const strategicLiberated='#91ead1';
+const strategicAssetsRoot='./assets/images/strategic/';
 
-function strategicPlanetSurface(canvas, biome, seed) {
-  const ctx=canvas.getContext('2d');
-  const size=canvas.width;
-  const sphere=ctx.createImageData(size,size);
-  const [r,g,b]=strategicPlanetColors[biome]??[138,161,184];
-  const radius=size*.48;
-  const phase=seed*.017;
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const u=(x-size*.5)/radius,v=(y-size*.5)/radius;
-    const squared=u*u+v*v;
-    if(squared>1)continue;
-    const z=Math.sqrt(1-squared);
-    const longitude=Math.atan2(u,z);
-    const latitude=Math.asin(v);
-    const terrain=Math.sin(longitude*6+Math.cos(latitude*5)*1.4+phase)*.59+
-      Math.sin(latitude*13-longitude*11+phase)*.27+Math.sin(longitude*25+latitude*24)*.14;
-    const light=Math.max(.07,-u*.48-v*.53+z*.66);
-    const clouds=Math.max(0,Math.sin(latitude*16+Math.sin(longitude*9+phase)*2)*terrain-.32);
-    const offset=(y*size+x)*4;
-    const rim=(1-z)**4;
-    [r,g,b].forEach((color,c)=>sphere.data[offset+c]=(color*(.86+terrain*.33)+clouds*116)*light+rim*(7+c*10));
-    sphere.data[offset+3]=Math.min(255,(1-squared)*radius*137);
-  }
-  ctx.putImageData(sphere,0,0);
+function strategyAsset(id) {
+  const file=strategicArtFiles[id];
+  return file?strategicAssetsRoot+file+'?v='+gameBuild.version:'';
 }
 
-function strategySystemPositions(planets) {
-  const center={x:17,y:49};
-  return planets.map((planet,index)=>{
-    const lane=index/(Math.max(1,planets.length-1));
-    const x=34+lane*53;
-    const y=planet.kind==='moon'?64-index%2*22:33+index%2*25;
-    return {planet,x,y,radius:x-center.x,center};
+function strategyElement(tag,text,className) {
+  const element=document.createElement(tag);
+  if(text)element.textContent=text;
+  if(className)element.className=className;
+  return element;
+}
+
+function strategyFaction(id) {
+  return id&&id!=='player'?phase3Forces.faction(id):undefined;
+}
+
+function strategyColor(id) {
+  return strategyFaction(id)?.palette.accent??(id==='player'?strategicLiberated:strategicNeutral);
+}
+
+function strategyInsignia(id) {
+  const faction=strategyFaction(id);
+  if(!faction)return null;
+  const icon=strategyElement('canvas','','strategy-insignia');
+  icon.width=icon.height=64;
+  icon.setAttribute('aria-hidden','true');
+  const ctx=icon.getContext('2d');
+  ctx.scale(4,4);
+  drawFactionInsignia(ctx,faction,faction.palette.accent);
+  return icon;
+}
+
+function strategyFactionLabel(id) {
+  const label=strategyElement('span',strategyFaction(id)?.name??(id==='player'?'Player Command':'Independent'),'strategy-faction');
+  label.style.setProperty('--faction',strategyColor(id));
+  const icon=strategyInsignia(id);
+  if(icon)label.prepend(icon);
+  return label;
+}
+
+function strategyControlLabel(control) {
+  if(!control.owner&&control.status==='Contested')return strategyElement('span','Disputed control');
+  return strategyFactionLabel(control.owner);
+}
+
+function strategyPoliticalControl(worlds,missions=[],completed=[]) {
+  const owners=[...new Set(worlds.map(world=>world.owner).filter(Boolean))];
+  const active=new Set(worlds.flatMap(world=>missions
+    .filter(mission=>mission.planetId===world.id&&!completed.includes(mission.id)).flatMap(mission=>mission.factions)));
+  const hostileOwners=owners.filter(id=>id!=='player');
+  const owner=hostileOwners.length===1?hostileOwners[0]:owners.length===1?owners[0]:null;
+  for(const id of hostileOwners)active.add(id);
+  const status=hostileOwners.length>1||worlds.some(world=>world.contested)?'Contested':
+    owner==='player'?'Liberated':owner?
+      (worlds.every(world=>world.allied===true)||phase3Forces.relationship('player',owner)==='allied'?'Allied':'Occupied'):'Independent';
+  return {owner,status,presence:[...active].filter(id=>id!==owner)};
+}
+
+function strategySystemPositions(sector,system) {
+  const worlds=sector.planets.filter(planet=>planet.systemId===system.id);
+  const centers=[];
+  const routes=[];
+  const center={x:20,y:39};
+  const primaries=worlds.filter(world=>world.kind!=='moon'||!world.parentId);
+  for(const [index,planet] of primaries.entries()){
+    const radius=planet.orbit?.radius??(27+index*33/Math.max(1,primaries.length-1));
+    const visual=planetVisual(sector,planet);
+    const angle=planet.orbit?.phase??((-.14+index*.4/Math.max(1,primaries.length-1))+(visual.seed%9-4)*.026);
+    const point={planet,x:center.x+radius*Math.cos(angle),y:center.y+radius*.32*Math.sin(angle)};
+    routes.push({x:center.x,y:center.y,rx:radius,ry:radius*.32});
+    centers.push(point);
+  }
+  for(const planet of worlds.filter(world=>world.kind==='moon'&&world.parentId)){
+    const parent=centers.find(point=>point.planet.id===planet.parentId);
+    if(!parent)continue;
+    const phase=Math.PI/3;
+    const orbit={x:parent.x,y:parent.y,rx:12,ry:13};
+    centers.push({planet,x:orbit.x+orbit.rx*Math.cos(phase),y:orbit.y+orbit.ry*Math.sin(phase)});
+    routes.push(orbit);
+  }
+  return {centers,routes,center};
+}
+
+function strategyVector(tag,attributes) {
+  const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [name,value] of Object.entries(attributes))element.setAttribute(name,value);
+  return element;
+}
+
+function strategyChart(view,nodes,systemLayout) {
+  const vector=$('strategyGeometry');
+  vector.replaceChildren();
+  const orbit=(x,y,rx,ry,kind,color)=>vector.append(strategyVector('ellipse',{
+    cx:x*10,cy:y*6,rx:rx*10,ry:ry*6,class:kind,...(color?{stroke:color}:{})
+  }));
+  if(view==='system'){
+    for(const {x,y,rx,ry} of systemLayout.routes)orbit(x,y,rx,ry,'strategy-orbit');
+  }
+  if(view==='galaxy'||view==='sector'){
+    for(const node of nodes)orbit(node.x,node.y,view==='galaxy'?15:19,view==='galaxy'?20:27,
+      'strategy-territory',strategyColor(node.control.owner));
+  }
+  if(view==='sector'&&nodes.length>1){
+    const coordinates=nodes.map(({x,y})=>[x*10,y*6]);
+    const points=coordinates.map(([x,y],index)=>{
+      if(!index)return 'M'+x+' '+y;
+      const [fromX,fromY]=coordinates[index-1];
+      return 'Q'+(fromX+x)/2+' '+(Math.min(fromY,y)-25)+' '+x+' '+y;
+    }).join(' ');
+    vector.append(strategyVector('path',{d:points,class:'strategy-route'}));
+  }
+}
+
+function strategyPrefetch(url) {
+  if(url&&typeof loadImage==='function')loadImage(url,2).ready.catch(()=>{});
+}
+
+function strategyBattleArtwork(world, environmentId, fortress=false) {
+  return fortress?'./assets/images/fortress/khepri-assault-background.webp?v='+gameBuild.version:
+    environmentArtwork(world,environmentId).background;
+}
+
+function strategyImage(image,src,fallback,visit) {
+  if(!src)return;
+  // Share the game's bounded image loader instead of decoding every chart
+  // layer at launch. Hidden views cannot publish late loads.
+  if(typeof loadImage!=='function'){image.src=src;return;}
+  loadImage(src).ready.then(()=>{
+    if(visit===strategyVisit)image.src=src;
+  }).catch(()=>{
+    if(visit===strategyVisit&&fallback&&src!==fallback)strategyImage(image,fallback,'',visit);
   });
 }
 
-function strategicChart(view,sector,system,planet,destinations) {
-  const chart=$('strategyGeometry').getContext('2d');
-  const {width,height}=chart.canvas;
-  chart.clearRect(0,0,width,height);
-  const at=(x,y)=>[x*width/100,y*height/100];
-  const point=(x,y,r)=>{chart.beginPath();chart.arc(...at(x,y),r,0,Math.PI*2);};
-  if(view==='galaxy'||view==='liberated'){
-    for (const [index,factionId] of sector.presence.entries()){
-      const palette=phase3Forces.faction(factionId).palette;
-      const x=47+index*16,y=45-index*6;
-      const shape=[[x-19,y-23],[x+11,y-30],[x+22,y-10],[x+18,y+22],[x-6,y+29],[x-21,y+11]];
-      chart.beginPath();
-      for (const [i,vertex] of shape.entries())chart[i?'lineTo':'moveTo'](...at(...vertex));
-      chart.closePath();
-      chart.fillStyle=sector.liberated?'#56bea226':palette.primary+'48';
-      chart.strokeStyle=sector.liberated?'#78dbc7':palette.accent+'98';
-      chart.setLineDash([10,5]);
-      chart.fill();chart.stroke();
-      chart.setLineDash([]);
-    }
-  }
-  if(view==='sector'){
-    chart.lineWidth=1.15;
-    chart.strokeStyle='#94d6ee99';
-    chart.setLineDash([5,7]);
-    chart.beginPath();
-    sector.systems.forEach((item,index)=>chart[index?'lineTo':'moveTo'](...at(item.x,item.y)));
-    chart.stroke();chart.setLineDash([]);
-    for(const item of sector.systems){
-      const local=sector.planets.filter(body=>body.systemId===item.id);
-      const owner=local.find(body=>body.owner!=='player')?.owner;
-      const color=owner?phase3Forces.faction(owner).palette.accent:'#74e6c5';
-      chart.beginPath();
-      chart.ellipse(...at(item.x,item.y),105,68,-.26,0,Math.PI*2);
-      chart.fillStyle=color+'20';chart.fill();
-      chart.strokeStyle=color+'90';chart.stroke();
-    }
-  }
-  if(view==='system'){
-    for(const {radius,center} of destinations){
-      chart.beginPath();
-      chart.ellipse(...at(center.x,center.y),radius*width/100,22+radius*.65,-.13,0,Math.PI*2);
-      chart.strokeStyle='#8bd5ec46';chart.stroke();
-    }
-    const [x,y]=at(17,49);
-    const glow=chart.createRadialGradient(x-3,y-3,2,x,y,62);
-    glow.addColorStop(0,'#fff9db');glow.addColorStop(.13,'#ffe8a7');
-    glow.addColorStop(.27,'#e29e4e8c');glow.addColorStop(1,'#e29e4e00');
-    point(17,49,62);chart.fillStyle=glow;chart.fill();
-  }
-}
-
-function strategyPanorama(world,environmentId,fortress=false,thumbnail=false) {
-  const image=$('strategyScene');
+function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit) {
   const art=environmentArtwork(world,environmentId);
   const fallback=environmentDefinitions[art.biome??world].background;
-  image.onerror=()=>{
-    if(image.getAttribute('src')!==fallback)image.src=fallback;
-    else image.removeAttribute('src');
-  };
-  image.src=fortress?'./assets/images/fortress/khepri-assault-background.webp?v='+gameBuild.version:
-    thumbnail?(art.thumbnail??fallback):art.background;
+  const url=strategyBattleArtwork(world,environmentId,fortress);
+  strategyImage($('strategyScene'),url,fallback,visit);
+}
+
+function strategyNode({title,control,x,y,planet,art,activate},visit) {
+  const item=strategyElement(activate?'button':'div','','strategy-node');
+  const color=strategyColor(control.owner);
+  item.dataset.status=control.status.toLowerCase();
+  item.style.setProperty('--point-x',x+'%');
+  item.style.setProperty('--point-y',y+'%');
+  item.style.setProperty('--faction',color);
+  if(x>64)item.classList.add('strategy-node-left');
+  if(!activate)item.classList.add('strategy-unavailable');
+  else{
+    item.type='button';
+    item.onclick=activate;
+    item.setAttribute('aria-label',title+' · '+control.status);
+    item.addEventListener('pointerenter',event=>{
+      if(event.pointerType==='mouse')item.focus({preventScroll:true});
+    });
+  }
+
+  const disc=strategyElement('span','','strategy-disc');
+  disc.setAttribute('aria-hidden','true');
+  const asset=art??(planet?planet.visual.portrait:'');
+  if(asset){
+    const image=strategyElement('img','','strategy-body');
+    image.alt='';
+    if(planet){
+      item.classList.add(planet.kind==='moon'?'strategy-moon':'strategy-planet');
+      const scale=.9+(planet.visual.seed%21)/100;
+      item.style.setProperty('--body-scale',scale);
+      // Match the hand-painted light direction to the central star.
+      if(planet.lightFromRight)image.classList.add('strategy-reflect');
+    }
+    strategyImage(image,strategyAsset(asset),'',visit);
+    disc.append(image);
+    if(planet?.visual.rings||planet?.rings)disc.append(strategyElement('i','','strategy-planet-rings'));
+    if(planet?.visual.atmosphereArt){
+      const atmosphere=strategyElement('img','','strategy-atmosphere');
+      atmosphere.alt='';
+      strategyImage(atmosphere,strategyAsset(planet.visual.atmosphereArt),'',visit);
+      disc.append(atmosphere);
+    }
+  }else disc.append(strategyElement('i','','strategy-beacon'));
+  const caption=strategyElement('span','','strategy-caption');
+  const label=strategyElement('strong',title,'strategy-label');
+  const icon=strategyInsignia(control.owner);
+  if(icon)label.prepend(icon);
+  caption.append(label,strategyElement('small',activate?control.status:control.status+' · Unavailable'));
+  item.append(disc,caption);
+  return item;
 }

@@ -314,3 +314,7 @@ The browser starts with the title, Mission Control and script dependencies. The 
 The service worker atomically installs the release-specific shell plus required title artwork. Checked artwork and audio use separate SHA-256 content keys. A later worker can reuse unchanged content and removes retired keys only after activation. Settings can download the remaining checked content in batches of three for full browser offline play. The packaged application ships all battlefield and music assets and continues to serve them locally through its secured Electron protocol.
 
 Kristin's approved mono PCM master is retained in memory as signed 16-bit samples. Only the active announcement becomes a Web Audio buffer. Music still decodes on demand through the established Web Audio path. The [performance methodology and codec notes](docs/performance-0149.md) describe the measurement boundaries. The performance workflow measures the release and the pinned BUILD 0148 baseline and runs a scratch codec comparison.
+
+## Galactic Interface in BUILD 0150
+
+`campaign-content.js` holds campaign templates and the approved reusable visuals. Generated sector snapshots retain the selected world, orbital profile and battle environment. `strategic-chart.js` composes artwork, responsive SVG trajectories and registry-derived insignia, while `sector-campaign.js` routes accessible destinations and Kristin briefings. The existing release-worker content cache covers strategic art without adding it to shell installation. See [campaign content and expansion](docs/galactic-interface.md).

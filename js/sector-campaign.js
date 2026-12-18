@@ -3,30 +3,6 @@
 // Stable content IDs and a versioned generation snapshot keep existing campaigns independent
 // of later additions to the catalog. Biomes and factions resolve against the shared registries.
 const sectorGenerationVersion = 1;
-const campaignGalaxy = {
-  id:'frontier', name:'Frontier Command',
-  sectors:[{
-    id:'breadbasket', names:['Meridian Reach','Harrow Reach','Cinder Vale'],
-    synopsis:'An occupation has cut the agricultural shipments that keep neighboring colonies supplied. Restore the supply chain and break the occupying command.',
-    factions:['crimson-dominion','obsidian-syndicate','iron-marauders','helix-coalition'],
-    systems:[{id:'meridian',name:'Meridian',x:24,y:64},{id:'relay',name:'Far Relay',x:74,y:34}],
-    stages:[
-      {id:'harvest',system:'meridian',title:'Liberate the colony',objective:'Secure the agricultural settlements and restore food shipments.',mechs:[1],
-        sites:[{id:'veridian',name:'Veridian IV',biome:'Highlands',kind:'planet',brief:'agricultural',tags:['agricultural','civilian']}]},
-      {id:'ore',system:'meridian',title:'Reclaim the mines',objective:'Recover the mineral supply needed to repair the regional transport fleet.',mechs:[1,2],
-        sites:[{id:'selene',name:'Selene-7',biome:'Lunar frontier',kind:'moon',brief:'mining',tags:['mining']},
-          {id:'vesper',name:'Vesper',biome:'Alien',kind:'planet',brief:'technology',tags:['rare-minerals','mining']}]},
-      {id:'power',system:'relay',title:'Restore production',objective:'Restart the energy supply that powers civilian logistics.',mechs:[1,2],
-        sites:[{id:'khepri',name:'Khepri IX',biome:'Desert',kind:'planet',brief:'fuel',tags:['fuel-production']},
-          {id:'pyra',name:'Pyra',biome:'Volcanic',kind:'planet',brief:'geothermal',tags:['energy-production','industrial']}]},
-      {id:'port',system:'relay',title:'Reopen the spaceport',objective:'Remove the blockade and reopen interplanetary trade routes.',mechs:[2,3],
-        sites:[{id:'nexus',name:'Nexus Prime',biome:'Ruined city',kind:'planet',brief:'spaceport',tags:['trade','transportation']}]},
-      {id:'command',system:'relay',title:'Break the occupation',objective:'Destroy the enemy command center to liberate the sector.',mechs:[0],fortress:true,
-        sites:[{id:'khepri',name:'Khepri IX',biome:'Desert',kind:'planet',brief:'fortress',tags:[]}]}
-    ]
-  }]
-};
-
 function sectorRandom(seed) {
   let value=seed>>>0;
   return ()=>{
@@ -35,6 +11,26 @@ function sectorRandom(seed) {
     mixed^=mixed+Math.imul(mixed^(mixed>>>7),mixed|61);
     return ((mixed^(mixed>>>14))>>>0)/4294967296;
   };
+}
+
+function planetVisualIdentity(sectorSeed, site) {
+  let seed=sectorSeed>>>0;
+  for(const char of site.id)seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
+  const profiles=Object.entries(planetVisualProfiles).filter(([,profile])=>profile.biome===site.biome);
+  const compatible=profiles.find(([id])=>id===site.profile)??profiles[seed%profiles.length];
+  return {seed,profile:compatible?.[0]};
+}
+
+function planetVisual(sector, planet) {
+  const identity=planet.visual??planetVisualIdentity(sector.seed,planet);
+  return {...planetVisualProfiles[identity.profile],...identity};
+}
+
+function compatiblePlanetEnvironment(planet, mission, sector) {
+  const visual=planetVisual(sector,planet);
+  if(!visual.profile||visual.biome!==planet.biome)return false;
+  if(mission.fortress)return visual.fortress===true;
+  return visual.surface.includes(mission.artwork??environmentDefinitions[planet.biome].id);
 }
 
 function generateSector(seed, definition, registry) {
@@ -51,21 +47,24 @@ function generateSector(seed, definition, registry) {
     const site=pickOne(stage.sites);
     const systemId=definition.id+'/'+stage.system;
     const planetId=systemId+'/'+site.id;
-    const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,random());
+    const visual=planets.get(planetId)?.visual??planetVisualIdentity(seed,{...site,id:planetId});
+    const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,random(),
+      planetVisualProfiles[visual.profile]?.surface);
     const environment=environmentArtwork(site.biome,artwork);
     if (!stage.fortress) visualFamilies.add(environment.visualFamily??environment.id);
     const options=sectorVoiceBriefings[site.brief];
     const briefing=Math.floor(random()*options.length);
     const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
     if (!planets.has(planetId)) planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
-      biome:site.biome,owner:occupier,contested:false});
+      biome:site.biome,owner:occupier,contested:false,visual,
+      ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{})});
     if (opposition.length>1) planets.get(planetId).contested=true;
     missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
       fortress:Boolean(stage.fortress),factions:opposition,mechs:pickOne(stage.mechs),artwork,
       briefing:{category:site.brief,variant:briefing,text:options[briefing]}});
   }
   return {version:sectorGenerationVersion,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:pickOne(definition.names),
-    synopsis:definition.synopsis,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
+    synopsis:definition.synopsis,chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
 }
 
 function validSectorCheckpoint(state) {
@@ -77,6 +76,9 @@ function validSectorCheckpoint(state) {
     ids.every(id=>phase3Forces.faction(id));
   if (state.mode!=='campaign'||sector.version!==sectorGenerationVersion||!Number.isInteger(sector.seed)||
       sector.seed<0||sector.seed>0xffffffff||!ids(sector.systems)||!ids(sector.planets)||!ids(sector.missions)||
+      (state.campaign.liberatedSectors!==undefined&&(!Array.isArray(state.campaign.liberatedSectors)||
+        state.campaign.liberatedSectors.some(id=>typeof id!=='string')||
+        new Set(state.campaign.liberatedSectors).size!==state.campaign.liberatedSectors.length))||
       !factionIds(sector.presence)||sector.presence.length>3||!Array.isArray(sector.completed)||
       sector.completed.length>sector.missions.length||typeof sector.liberated!=='boolean'||
       sector.liberated!==(sector.completed.length===sector.missions.length)||
@@ -93,7 +95,9 @@ function validSectorCheckpoint(state) {
     return planet&&systemIds.has(planet.systemId)&&Object.hasOwn(environmentDefinitions,planet.biome)&&
       state.campaign.route[index]===planet.biome&&(!mission.artwork||
         environmentArtwork(planet.biome,mission.artwork).id===mission.artwork)&&
-      mission.artwork===state.campaign.environments[index]&&factionIds(mission.factions)&&
+      mission.artwork===state.campaign.environments[index]&&
+      (!planet.visual||(Number.isInteger(planet.visual.seed)&&planet.visual.seed>=0&&planet.visual.seed<=0xffffffff&&
+        planet.visual.seed===planetVisualIdentity(sector.seed,planet).seed&&compatiblePlanetEnvironment(planet,mission,sector)))&&factionIds(mission.factions)&&
       mission.factions.length<=2&&mission.factions.every(id=>sector.presence.includes(id))&&
       planet.owner===(openPlanets.has(planet.id)?mission.factions[0]:'player')&&
       typeof mission.fortress==='boolean'&&Number.isInteger(mission.mechs)&&mission.mechs>=0&&mission.mechs<=4&&
@@ -123,68 +127,20 @@ function completeSectorMission(sector,mission) {
   return true;
 }
 
+
 let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0;
-const strategyPrevious={sector:'galaxy',system:'sector',planet:'system',briefing:'planet',liberated:'sector'};
-
-function strategyElement(tag,text,className) {
-  const element=document.createElement(tag);
-  if (text) element.textContent=text;
-  if (className)element.className=className;
-  return element;
-}
-
-function strategyCard(title,detail,action,{recommended=false,x,y,planet,status='available',color}={}) {
-  const card=strategyElement('button','','strategy-card');
-  card.type='button';
-  card.dataset.status=status;
-  if (x!=null) {
-    card.classList.add('strategy-node');
-    card.style.setProperty('--point-x',x+'%');
-    card.style.setProperty('--point-y',y+'%');
-    if(color)card.style.setProperty('--point-faction',color);
-    if(planet){
-      const globe=document.createElement('canvas');
-      globe.width=globe.height=84;
-      globe.setAttribute('aria-hidden','true');
-      globe.className='strategy-globe'+(planet.kind==='moon'?' moon':'');
-      strategicPlanetSurface(globe,planet.biome,Array.from(planet.id).reduce((seed,char)=>seed+char.charCodeAt(0),0));
-      card.append(globe);
-    }else card.append(strategyElement('i','','strategy-beacon'));
-  }
-  card.append(strategyElement('strong',title),strategyElement('span',detail));
-  if (recommended)card.classList.add('recommended');
-  card.onclick=action;
-  return card;
-}
-
-function strategyFactions(ids) {
-  return ids.map(id=>{
-    const faction=phase3Forces.faction(id);
-    const label=strategyElement('span',faction.name,'strategy-faction');
-    const icon=document.createElement('canvas');
-    icon.width=24;
-    icon.height=24;
-    const ctx=icon.getContext('2d');
-    ctx.scale(1.45,1.45);
-    drawFactionInsignia(ctx,faction,faction.palette.accent);
-    label.prepend(icon);
-    label.style.setProperty('--faction',faction.palette.accent);
-    return label;
-  });
-}
-
-function strategyVoice(id,text) {
-  combatComputer.announce('strategy:'+id,text,2);
-}
+const strategyPrevious={sector:'galaxy',system:'sector',briefing:'system',liberated:'galaxy'};
 
 function closeSectorMap() {
   const panel=$('strategy');
-  if (!panel.hidden) {
-    $('strategyScene').onerror=null;
+  if(!panel.hidden){
+    strategyVisit++;
     $('strategyScene').removeAttribute('src');
+    $('strategyCards').replaceChildren();
+    $('strategyObjects').replaceChildren();
   }
   panel.hidden=true;
-  if (typeof combatComputer!=='undefined')combatComputer.discard('strategy:');
+  combatComputer.discard('strategy:');
 }
 
 function returnFromStrategy() {
@@ -192,41 +148,123 @@ function returnFromStrategy() {
   else openSectorMap(strategyPrevious[strategyView]);
 }
 
-function strategyBreadcrumbs(view,sector,system,planet) {
-  const trail=$('strategyLocation');
-  trail.replaceChildren();
-  const path=[['Mission Control',()=>leaveMatch()]];
-  if(view!=='galaxy')path.push(['Galaxy',()=>openSectorMap('galaxy')]);
-  if(['system','planet','briefing','liberated'].includes(view))path.push([sector.name,()=>openSectorMap('sector')]);
-  if(['planet','briefing'].includes(view))path.push([system.name,()=>openSectorMap('system')]);
-  if(view==='briefing')path.push([planet.name,()=>openSectorMap('planet')]);
-  for(const [label,open] of path){
-    const crumb=strategyElement('button',label,'strategy-crumb');
-    crumb.type='button';
-    crumb.onclick=open;
-    trail.append(crumb);
+if(typeof document!=='undefined')document.getElementById('strategy').addEventListener('keydown',event=>{
+  if(event.key==='Escape'){
+    event.preventDefault();
+    event.stopPropagation();
+    if(!event.repeat)returnFromStrategy();
+  }else if(event.key==='Enter'&&event.repeat)event.preventDefault();
+  else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)){
+    event.preventDefault();
+    navigateController($('strategy'),['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(event.key)+12);
+  }
+});
+
+function strategyReadout({title,control,rows=[],copy='',story='',briefing=false,factions=[]}) {
+  const panel=$('strategyIntel');
+  panel.style.setProperty('--faction',strategyColor(control.owner));
+  const heading=strategyElement('h2',title);
+  const icon=strategyInsignia(control.owner);
+  if(icon)heading.prepend(icon);
+  panel.replaceChildren(heading,strategyElement('p',control.status,'strategy-status'));
+  if(rows.length){
+    const facts=strategyElement('dl');
+    for(const [label,value] of rows){
+      const term=strategyElement('dt',label);
+      const field=strategyElement('dd');
+      if(typeof value==='string')field.textContent=value;
+      else field.append(...value);
+      facts.append(term,field);
+    }
+    panel.append(facts);
+  }
+  if(copy)panel.append(strategyElement('p',copy,'strategy-copy'));
+  if(story)panel.append(strategyElement('p',story,'strategy-story'));
+  if(briefing){
+    const transmission=strategyElement('div','','strategy-transmission');
+    const label=strategyElement('span','Kristin · Mission briefing','strategy-transmission-label');
+    const state=strategyElement('span','Standing by','strategy-voice-state');
+    state.id='strategyVoiceState';
+    const signal=strategyElement('span','','strategy-wave');
+    signal.setAttribute('aria-hidden','true');
+    for(let i=0;i<19;i++){
+      const bar=strategyElement('i');
+      bar.style.setProperty('--bar',i);
+      signal.append(bar);
+    }
+    transmission.append(label,state,signal);
+    panel.append(transmission);
+  }
+  if(factions.length){
+    const presence=strategyElement('div','','strategy-presence');
+    presence.append(strategyElement('small',briefing?'Hostile factions':'Other factions present'),
+      ...factions.map(strategyFactionLabel));
+    panel.append(presence);
   }
 }
 
-function strategyStatus(planet,available) {
-  if(planet.owner==='player')return ['liberated','Liberated'];
-  if(available)return [planet.contested?'contested':'occupied',planet.contested?'Contested · Available':'Occupied · Available'];
-  return ['locked',planet.contested?'Contested · Locked':'Occupied · Locked'];
+function strategyProgress(sector,view) {
+  const label=$('strategyProgressLabel');
+  const marks=$('strategyProgress');
+  if(view==='galaxy'){
+    const liberated=new Set(campaign.liberatedSectors??[]);
+    if(sector.liberated)liberated.add(sector.id);
+    const total=campaignGalaxy.sectors.length;
+    label.textContent='Galactic liberation';
+    const charted=campaignGalaxy.sectors.filter(definition=>liberated.has(definition.id)).length;
+    $('strategyProgressCount').textContent=charted+' / '+total+' sectors';
+    marks.replaceChildren();
+    return;
+  }
+  const total=sector.missions.length;
+  label.textContent='Sector progress';
+  $('strategyProgressCount').textContent=sector.completed.length+' / '+total;
+  marks.replaceChildren(...sector.missions.slice(0,12).map((_,index)=>
+    strategyElement('i','',index<sector.completed.length?'secured':'')));
 }
 
-if(typeof document!=='undefined')document.getElementById('strategy').addEventListener('keydown',event=>{
-  if(event.key!=='Escape')return;
-  event.preventDefault();
-  event.stopPropagation();
-  returnFromStrategy();
-});
+function strategyVoice(key,text) {
+  if(!text)return;
+  combatComputer.announce(key,text,2);
+  const visit=strategyVisit;
+  let previous;
+  const monitor=()=>{
+    if(visit!==strategyVisit)return;
+    const state=combatComputer.announcementState(key);
+    if(previous!==state){
+      previous=state;
+      const label=$('strategyVoiceState');
+      if(label){
+        label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
+        label.parentElement.dataset.voice=state;
+      }
+    }
+    if(state==='queued'||state==='playing')setTimeout(monitor,80);
+  };
+  monitor();
+}
+
+function strategyPlanetIntel(sector,planet,control) {
+  const visual=planetVisual(sector,planet);
+  return {title:planet.name,control,rows:[
+    ['Control',[strategyControlLabel(control)]],
+    ['Biome',planet.biome],
+    ['Atmosphere',visual.density??environmentDefinitions[planet.biome].atmosphere],
+    ['Terrain',visual.geology??planet.biome],
+    ['Function',visual.function??'Unclassified']
+  ],factions:control.presence};
+}
 
 function openSectorMap(view='galaxy') {
   const sector=campaign.sector;
-  if (!sector) return;
-  if (strategyView!==view) combatComputer.discard('strategy:');
-  strategyView=view;
-  strategyVisit++;
+  if(!sector)return;
+  const next=sector.missions[sector.completed.length];
+  const planet=sector.planets.find(item=>item.id===strategyPlanet);
+  const system=sector.systems.find(item=>item.id===strategySystem);
+  if((view==='briefing'&&(!next||planet?.id!==next.planetId))||
+    (view==='system'&&!system))view='sector';
+  combatComputer.discard('strategy:');
+  const visit=++strategyVisit;
   cancelAI();
   releaseEnvironmentArt();
   inMatch=false;
@@ -235,101 +273,137 @@ function openSectorMap(view='galaxy') {
   $('menu').hidden=true;
   $('story').hidden=true;
   const panel=$('strategy');
+  const scene=$('strategyScene');
+  const cards=$('strategyCards');
+  const objects=$('strategyObjects');
+  const previous=strategyView;
+  strategyView=view;
   panel.hidden=false;
   panel.dataset.view=view;
-  const sceneImage=$('strategyScene');
-  sceneImage.onerror=null;
-  sceneImage.removeAttribute('src');
-  const next=sector.missions[sector.completed.length];
-  const system=sector.systems.find(item=>item.id===strategySystem);
-  const planet=sector.planets.find(item=>item.id===strategyPlanet);
-  const objectives=sector.missions.filter(item=>item.planetId===planet?.id);
-  const mission=objectives.includes(next)?next:objectives.find(item=>!sector.completed.includes(item.id))??objectives[0];
-  const cards=$('strategyCards');
+  scene.removeAttribute('src');
   cards.replaceChildren();
-  cards.dataset.view=view;
-  $('strategyProgress').max=sector.missions.length;
-  $('strategyProgress').value=sector.completed.length;
-  $('strategyProgressLabel').textContent=sector.completed.length+' / '+sector.missions.length+' objectives secured';
-  $('strategyFactionList').replaceChildren(...strategyFactions(planet&&['planet','briefing'].includes(view)?
-    mission.factions:sector.presence));
-  strategyBreadcrumbs(view,sector,system,planet);
-  const chartPlanets=view==='system'?strategySystemPositions(sector.planets.filter(body=>body.systemId===system.id)):[];
-  strategicChart(view,sector,system,planet,chartPlanets);
+  objects.replaceChildren();
+  $('strategyIntel').replaceChildren();
+  $('strategyHeadingMark').replaceChildren();
+  $('strategyObjective').textContent='';
+  const action=$('strategyAction');
+  action.hidden=true;
+  const nodes=[];
+  const opinion=worlds=>strategyPoliticalControl(worlds,sector.missions,sector.completed);
+  const sectorControl=opinion(sector.planets);
+  let heading, background, context, systemLayout;
+  if(view==='galaxy'){
+    heading='Galactic Operations';
+    background='galaxy';
+    const liberated=new Set(campaign.liberatedSectors??[]);
+    if(sector.liberated)liberated.add(sector.id);
+    for(const [index,definition] of campaignGalaxy.sectors.entries()){
+      const active=definition.id===sector.id;
+      const chart=active?sector:generateSector(campaign.environmentSeed,definition,phase3Forces);
+      const control=liberated.has(chart.id)?{owner:'player',status:'Liberated',presence:[]}:
+        strategyPoliticalControl(chart.planets,chart.missions,chart.completed);
+      nodes.push({title:chart.name,control,x:chart.chart?.x??(20+index%5*14),y:chart.chart?.y??(32+Math.floor(index/5)*12),
+        intel:{title:chart.name,control,rows:[['Control',[strategyControlLabel(control)]],
+          ['Star systems',String(chart.systems.length)],['Sector progress',chart.completed.length+' / '+chart.missions.length+' objectives']],
+          factions:control.presence},
+        prefetch:strategyAsset(chart.chart?.background??'region-meridian'),
+        activate:!liberated.has(chart.id)&&(!sector.started||active||sector.liberated)?()=>{
+          if(!active)selectCampaignSector(definition);
+          openSectorMap('sector');
+        }:null});
+    }
+  }else if(view==='sector'){
+    heading=sector.name;
+    background=sector.chart?.background??'region-meridian';
+    for(const destination of sector.systems){
+      const worlds=sector.planets.filter(item=>item.systemId===destination.id);
+      const control=opinion(worlds);
+      const available=worlds.some(world=>world.id===next?.planetId);
+      nodes.push({title:destination.name,control,x:destination.x,y:destination.y,art:destination.star??'star-yellow-white',
+        intel:{title:destination.name,control,copy:sector.synopsis,
+          rows:[['Control',[strategyControlLabel(control)]],
+            ['Destinations',worlds.map(world=>world.name).join(' · ')||'No charted worlds']],factions:control.presence},
+        prefetch:strategyAsset(destination.background??'region-violet'),
+        activate:available?()=>{strategySystem=destination.id;openSectorMap('system');}:null});
+    }
+  }else if(view==='system'){
+    heading=system.name+' System';
+    background=system.background??'region-violet';
+    systemLayout=strategySystemPositions(sector,system);
+    const star=strategyElement('img','','strategy-system-star');
+    star.alt='';
+    star.style.left=systemLayout.center.x+'%';
+    star.style.top=systemLayout.center.y+'%';
+    strategyImage(star,strategyAsset(system.star??'star-yellow-white'),'',visit);
+    objects.append(star);
+    for(const point of systemLayout.centers){
+      const target=point.planet;
+      const control=opinion([target]);
+      nodes.push({...point,title:target.name,control,planet:{...target,visual:planetVisual(sector,target),
+        lightFromRight:point.x<systemLayout.center.x},
+        intel:strategyPlanetIntel(sector,target,control),
+        prefetch:target.id===next?.planetId?strategyBattleArtwork(target.biome,next.artwork,next.fortress):'',
+        activate:target.id===next?.planetId?()=>{strategyPlanet=target.id;openSectorMap('briefing');}:null});
+    }
+  }else if(view==='briefing'){
+    const control=opinion([planet]);
+    heading=planet.name;
+    $('strategyObjective').textContent=(strategyFaction(control.owner)?.name??'Independent')+' · '+control.status;
+    const icon=strategyInsignia(control.owner);
+    if(icon)$('strategyHeadingMark').append(icon);
+    panel.style.setProperty('--heading-faction',strategyColor(control.owner));
+    strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
+    context={title:next.title,control:{...control,status:''},copy:next.objective,story:next.briefing.text,briefing:true,factions:next.factions};
+    action.textContent='Ⓐ DEPLOY';
+    action.onclick=()=>deploySectorMission(next);
+    action.hidden=false;
+    if(typeof warmMissionAssets==='function')warmMissionAssets(next,planet.biome);
+    try{
+      audio??=new (window.AudioContext||window.webkitAudioContext)();
+      audio.resume().catch(()=>{});
+    }catch{}
+  }else if(view==='liberated'){
+    heading='Sector liberated';
+    background=sector.chart?.background??'region-meridian';
+    context={title:sector.name,control:sectorControl,copy:'Territory secured. Regional supply routes are open to friendly traffic.',
+      rows:[['Territorial control',[strategyFactionLabel('player')]],
+        ['Objectives secured',sector.missions.filter(mission=>sector.completed.includes(mission.id)).map(mission=>mission.title).join(' · ')]]};
+    action.textContent='Ⓐ GALACTIC OPERATIONS';
+    action.onclick=()=>openSectorMap('galaxy');
+    action.hidden=false;
+  }
+
+  $('strategyTitle').textContent=heading;
+  $('strategyHint').textContent=({galaxy:'Select sector',sector:'Select system',system:'Select destination'})[view]??'';
+  strategyProgress(sector,view);
+  if(background)strategyImage(scene,strategyAsset(background),strategyAsset('galaxy'),visit);
+  strategyChart(view,nodes,systemLayout);
+  for(const node of nodes){
+    const element=strategyNode(node,visit);
+    if(node.activate)element.addEventListener('focus',()=>{
+      strategyReadout(node.intel);
+      strategyPrefetch(node.prefetch);
+    });
+    cards.append(element);
+  }
+  if(context)strategyReadout(context);
+  else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
+  const target=cards.querySelector('button')??(!action.hidden?action:panel);
+  target.focus({preventScroll:true});
   const stage=panel.querySelector('.strategy-stage');
   stage.getAnimations().forEach(animation=>animation.cancel());
-  if(!windMotionReduced())stage.animate([{opacity:.55,transform:'scale(.985)'},{opacity:1,transform:'scale(1)'}],
-    {duration:310,easing:'cubic-bezier(.18,.82,.35,1)'});
-  const heading={galaxy:'Galactic operations',sector:sector.name,system:system?.name,
-    planet:planet?.name,briefing:mission?.title,liberated:'Sector liberated'};
-  const intelligence={galaxy:sector.synopsis,sector:sector.synopsis,system:'Select a destination.',
-    planet:mission?.objective,briefing:mission?.briefing.text,liberated:sectorVoiceBriefings.liberation[0]};
-  $('strategyTitle').textContent=heading[view];
-  $('strategyIntel').textContent=intelligence[view];
-  $('strategyObjective').textContent=view==='briefing'?mission.objective:
-    next?'Recommended · '+next.title:sector.name+' · All objectives secured';
-  const add=(...args)=>cards.append(strategyCard(...args));
-  const choosePlanet=target=>{strategyPlanet=target.id;openSectorMap('planet');};
-  if(view==='galaxy'){
-    const destinations=sector.started?[campaignGalaxy.sectors.find(definition=>definition.id===sector.id)]:
-      campaignGalaxy.sectors;
-    if(destinations.length>1)cards.dataset.view='catalog';
-    for(const definition of destinations.filter(Boolean)){
-      const active=definition.id===sector.id;
-      add(active?sector.name:definition.names[0],active&&sector.liberated?'Liberated':'Active operation',()=>{
-        if(!active)selectCampaignSector(definition);
-        openSectorMap('sector');
-        strategyVoice('enter:'+definition.id,sectorVoiceCallouts.enter);
-      },{recommended:active,status:sector.liberated?'liberated':'occupied',...(destinations.length===1?{x:53,y:48}:{})});
-    }
+  if(!windMotionReduced()){
+    const backward=strategyPrevious[previous]===view;
+    stage.animate([{opacity:.6,transform:'scale('+(backward?'1.06':'.94')+')'},{opacity:1,transform:'scale(1)'}],
+      {duration:340,easing:'cubic-bezier(.2,.72,.26,1)'});
   }
-  if(view==='sector')for(const destination of sector.systems) {
-    const recommended=sector.planets.some(target=>target.systemId===destination.id&&target.id===next?.planetId);
-    const local=sector.planets.filter(body=>body.systemId===destination.id);
-    const owner=local.find(body=>body.owner!=='player')?.owner;
-    const status=!owner?'liberated':local.some(body=>body.contested)?'contested':'occupied';
-    add(destination.name,(recommended?'Available · ':'')+status,
-      ()=>{strategySystem=destination.id;openSectorMap('system');},{recommended,status,x:destination.x,y:destination.y,
-        color:owner?phase3Forces.faction(owner).palette.accent:'#74e6c5'});
-  }
-  if(view==='system')for(const {planet:target,x,y} of chartPlanets){
-    const available=target.id===next?.planetId;
-    const [status,description]=strategyStatus(target,available);
-    add(target.name,target.kind+' · '+description,()=>choosePlanet(target),
-      {recommended:available,planet:target,status,x,y,
-        color:target.owner==='player'?'#74e6c5':phase3Forces.faction(target.owner).palette.accent});
-  }
-  if(view==='planet'){
-    const [,status]=strategyStatus(planet,mission===next);
-    $('strategyIntel').textContent=planet.biome+' · '+status+'. '+mission.objective;
-    strategyPanorama(planet.biome,mission.artwork,false,true);
-    for(const objective of objectives){
-      if(objective===next)add('Mission briefing',objective.title,()=>enterSectorBriefing(objective),{recommended:true});
-      else cards.append(strategyElement('div',objective.title+' · '+(sector.completed.includes(objective.id)?'Completed':'Locked'),'strategy-card'));
-    }
-  }
-  if(view==='briefing'){
-    strategyPanorama(planet.biome,mission.artwork,mission.fortress);
-    add('Ⓐ DEPLOY',planet.name+' · '+planet.biome,()=>deploySectorMission(mission),{recommended:true});
-  }
-  if(view==='liberated')add('MISSION CONTROL','Awaiting next assignment',()=>leaveMatch(),{recommended:true});
-  (cards.querySelector('.recommended')??cards.querySelector('button')??$('strategyLocation').lastElementChild).focus({preventScroll:true});
-}
-
-function enterSectorBriefing(mission) {
-  openSectorMap('briefing');
-  const planet=campaign.sector.planets.find(candidate=>candidate.id===mission.planetId);
-  if(typeof warmMissionAssets==='function')warmMissionAssets(mission,planet.biome);
-  try {
-    audio??=new (window.AudioContext||window.webkitAudioContext)();
-    audio.resume().catch(()=>{});
-  } catch {}
-  strategyVoice('briefing:'+mission.id+':'+strategyVisit,mission.briefing.text);
+  if(view==='briefing')strategyVoice('strategy:briefing:'+next.id+':'+visit,next.briefing.text);
+  if(view==='liberated')strategyVoice('strategy:liberation:'+visit,sectorVoiceBriefings.liberation[0]);
 }
 
 function deploySectorMission(mission) {
   const sector=campaign.sector;
-  if (sector.missions[sector.completed.length]!==mission||$('strategy').hidden) return;
+  if(sector.missions[sector.completed.length]!==mission||$('strategy').hidden||strategyView!=='briefing')return;
   closeSectorMap();
   sector.started=true;
   round=sector.completed.length+1;
@@ -337,15 +411,21 @@ function deploySectorMission(mission) {
   deploy(round>1,'campaign');
 }
 
+function sectorContinuation(sector) {
+  if(sector.liberated)return {view:'liberated'};
+  const previous=sector.missions[sector.completed.length-1];
+  const mission=sector.missions[sector.completed.length];
+  const planet=sector.planets.find(target=>target.id===mission.planetId);
+  const old=sector.planets.find(target=>target.id===previous?.planetId);
+  const view=old?.id===planet.id?'briefing':old?.systemId===planet.systemId?'system':'sector';
+  return {view,planetId:planet.id,systemId:planet.systemId};
+}
+
 function continueSectorCampaign() {
   const sector=campaign.sector;
-  if (sector.liberated) {
-    openSectorMap('liberated');
-    strategyVoice('liberation',sectorVoiceBriefings.liberation[0]);
-    return;
-  }
-  const planet=sector.planets.find(target=>target.id===sector.missions[sector.completed.length].planetId);
-  strategySystem=planet.systemId;
-  openSectorMap('sector');
-  strategyVoice('available:'+sector.completed.length,sectorVoiceCallouts.available);
+  const next=sectorContinuation(sector);
+  strategySystem=next.systemId;
+  strategyPlanet=next.planetId;
+  if(sector.liberated)campaign.liberatedSectors=[...new Set([...(campaign.liberatedSectors??[]),sector.id])];
+  openSectorMap(next.view);
 }
