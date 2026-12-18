@@ -1345,7 +1345,7 @@ if (scavengerQueue.length) {
   drawScavenger();
   g.restore();
 }
-battleHUD();prepareTacticalLabels(visibleUnits);visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();shots.forEach(drawAmmo);drawCollisionGeometry();}
+battleHUD();prepareTacticalLabels(visibleUnits);if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();shots.forEach(drawAmmo);drawCollisionGeometry();}
 function drawAimReference() {
   const active = units[turn];
   if (!inMatch || paused || busy || windWarning || over || !active || active.ai || active.hp <= 0 || systemOffline(active, 'targeting')) return;
@@ -1502,15 +1502,26 @@ function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMech
   return reserve(centered,ideal);
 }
 
+function tacticalLabelContour(box,anchor,targetY){
+  const {x,y,width,height,edge='bottom'}=box;
+  const right=x+width,bottom=y+height;
+  const px=clamp(anchor,x+9,right-9),py=clamp(targetY,y+9,bottom-9);
+  return [[x+5,y],...(edge==='top'?[[px-4,y],[px,y-4],[px+4,y]]:[]),
+    [right-5,y],[right,y+5],...(edge==='right'?[[right,py-4],[right+4,py],[right,py+4]]:[]),
+    [right,bottom-5],[right-5,bottom],...(edge==='bottom'?[[px+4,bottom],[px,bottom+4],[px-4,bottom]]:[]),
+    [x+5,bottom],[x,bottom-5],...(edge==='left'?[[x,py+4],[x-4,py],[x,py-4]]:[]),[x,y+5]];
+}
+
 function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, active = false, locked = false, fault = false, identity = '', vulnerable = false, factionId = key.factionId) {
   if (hp <= 0) return;
   const ratio = clamp(hp / max, 0, 1);
   const health = Math.round(hp) + ' / ' + Math.round(max) + ' ARMOUR';
   const faction=typeof factionHudStyle==='function'?factionHudStyle(factionId):null;
-  const role=(faction?faction.code+' HOSTILE':identity)+(identity&&ratio<=.25?' · CRITICAL':'');
-  const chassis=!!identity;
-  const compactFaction=faction&&!chassis;
+  const chassis=Boolean(identity), hostile=identity==='HOSTILE';
+  const playerRole=identity&&!hostile?identity+(ratio<=.25?' · CRITICAL':''):'';
+  const critical=hostile&&ratio<=.25?' · CRITICAL':'';
   const roleFont='bold 9px monospace';
+  const insigniaWidth=faction?13:0;
   let state = tacticalReadouts.get(key);
   if (!state) {
     state = {from:ratio, target:ratio, since:mechVisualTick};
@@ -1518,30 +1529,29 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
   }
   const shown = tacticalMeterRatio(state, ratio, windMotionReduced());
   g.save();
-  if (state.heading !== heading || state.health !== health || state.role !== role || state.faction !== faction) {
+  if (state.heading!==heading||state.health!==health||state.role!==playerRole||
+      state.critical!==critical||state.faction!==faction) {
     g.font=tacticalLabelFont;
-    const legacyRole=(faction&&chassis?factionMark(factionId)+' HOSTILE':identity)+(identity&&ratio<=.25?' · CRITICAL':'');
-    const healthWidth=g.measureText(health).width,originalRoleWidth=g.measureText(legacyRole).width;
+    state.healthWidth=g.measureText(health).width;
+    state.detailsWidth=g.measureText(health+critical).width;
     g.font=roleFont;
-    if(chassis&&'letterSpacing' in g)g.letterSpacing='0.7px';
-    const roleWidth=faction?g.measureText(role).width+11:originalRoleWidth;
+    if('letterSpacing' in g)g.letterSpacing='0.7px';
+    const roleWidth=g.measureText(playerRole).width;
     if('letterSpacing' in g)g.letterSpacing='0px';
     g.font=chassis?chassisLabelFont:tacticalLabelFont;
-    const headingWidth=g.measureText(heading).width;
-    const roleWithHeading=compactFaction&&headingWidth<healthWidth;
-    const details=compactFaction?Math.min(headingWidth,healthWidth)+roleWidth+8:Math.max(healthWidth,originalRoleWidth);
-    state.heading = heading;
-    state.health = health;
-    state.role=role;state.faction=faction;state.healthWidth=healthWidth;state.roleWidth=roleWidth;
-    state.roleWithHeading=roleWithHeading;state.headingWidth=headingWidth;
-    state.width = Math.ceil(Math.max(details,headingWidth,healthWidth)) + 20;
+    state.headingWidth=g.measureText(heading).width;
+    state.heading=heading;state.health=health;state.role=playerRole;state.critical=critical;state.faction=faction;
+    state.width=Math.ceil(Math.max(state.detailsWidth,state.headingWidth+insigniaWidth,roleWidth))+20;
   }
-  const height = identity ? mechLabelHeight : tacticalLabelHeight;
-  const {x,y,width,opacity}=tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity,key);
+  const height=playerRole?mechLabelHeight:chassis?36:tacticalLabelHeight;
+  const aircraftLabel=key.aircraftId&&typeof aircraftLabelPlacement==='function';
+  const box=aircraftLabel?aircraftLabelPlacement(key,state.width,height):
+    tacticalLabelPosition(anchor,preferredBottom,state.width,height,!!identity,key);
+  if(!box){g.restore();return;}
+  if(aircraftLabel)tacticalLabelBounds.push(box);
+  const {x,y,width,opacity}=box;
   g.globalAlpha*=opacity;
-  const right = x+width, bottom = y+height, center = x+width/2;
-  const pointer = clamp(anchor,x+9,right-9);
-  const hostile = identity === 'HOSTILE';
+  const bottom=y+height,center=x+width/2;
   if (vulnerable) {
     const pulse=windMotionReduced()? .65 : .65+.35*Math.sin(mechVisualTick*.11);
     g.shadowColor='#ff3648';
@@ -1550,42 +1560,43 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
   }
   const outline = faction?.color ?? (vulnerable ? '#ff5366' : identity ? hostile ? active ? '#ff958c' : '#c86869' : active ? '#ffd19a' : '#c09b60' :
     active || locked ? '#ffd19a' : '#84a8b9');
-  poly([[x+5,y],[right-5,y],[right,y+5],[right,bottom-5],[right-5,bottom],
-    [pointer+4,bottom],[pointer,bottom+4],[pointer-4,bottom],[x+5,bottom],[x,bottom-5],[x,y+5]],
+  poly(tacticalLabelContour(box,anchor,key.y),
     vulnerable || ratio <= .25 ? '#311620eb' : '#081721e9', outline);
   if (vulnerable) g.shadowBlur=0;
-  g.textAlign = 'center';
-  if (identity) {
-    g.font = roleFont;
-    if ('letterSpacing' in g) g.letterSpacing = '0.7px';
-    g.fillStyle = hostile ? '#ffa2a0' : '#f7c978';
-    if(faction)drawFactionHudRole(g,faction,role,center-state.roleWidth/2,y+10,state.roleWidth);
-    else g.fillText(role,center,y+10);
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
+  if(playerRole) {
+    g.textAlign='center';g.font=roleFont;g.fillStyle='#f7c978';
+    if('letterSpacing' in g)g.letterSpacing='0.7px';
+    g.fillText(playerRole,center,y+10);
+    if('letterSpacing' in g)g.letterSpacing='0px';
   }
-  g.font=identity?chassisLabelFont:tacticalLabelFont;
-  const headingCenter=state.roleWithHeading?center-(state.roleWidth+8)/2:center;
-  g.fillStyle=identity&&!faction?'#e8f9ff':'#fff';
+  const headingY=y+(playerRole?23:chassis?13:11);
+  const headingLeft=center-(state.headingWidth+insigniaWidth)/2;
+  if(faction){
+    g.save();
+    g.translate(headingLeft,headingY-9);
+    g.scale(9/24,9/24);
+    drawFactionInsignia(g,faction.faction,faction.color);
+    g.restore();
+  }
+  g.font=chassis?chassisLabelFont:tacticalLabelFont;
+  g.fillStyle=chassis&&!faction?'#e8f9ff':'#fff';
+  g.textAlign='left';
+  const nameX=headingLeft+insigniaWidth;
   if(locked||vulnerable){
     const delimiter=heading.indexOf(' · ');
-    const name=heading.slice(0,delimiter), status=heading.slice(delimiter);
-    const left=headingCenter-state.headingWidth/2;
-    g.textAlign='left';g.fillText(name,left,y+11);
+    const name=heading.slice(0,delimiter);
+    g.fillText(name,nameX,headingY);
     g.fillStyle=vulnerable?'#ffb2b9':'#ffe1ab';
-    g.fillText(status,left+g.measureText(name).width,y+11);g.textAlign='center';
-  }else g.fillText(heading,headingCenter,y+(identity?23:11));
-  if(state.roleWithHeading){
-    g.font=roleFont;
-    drawFactionHudRole(g,faction,role,headingCenter+state.headingWidth/2+8,y+11,state.roleWidth);
+    g.fillText(heading.slice(delimiter),nameX+g.measureText(name).width,headingY);
+  }else g.fillText(heading,nameX,headingY);
+  g.font=tacticalLabelFont;
+  g.fillStyle=fault?'#ffcb91':'#d9e9f1';
+  const detailX=center-state.detailsWidth/2, detailY=y+(playerRole?35:chassis?24:22);
+  g.fillText(health,detailX,detailY);
+  if(critical){
+    g.fillStyle='#ffcb91';
+    g.fillText(critical,detailX+state.healthWidth,detailY);
   }
-  g.font = tacticalLabelFont;
-  g.fillStyle = fault ? '#ffcb91' : '#d9e9f1';
-  if(compactFaction&&!state.roleWithHeading){
-    const left=center-(state.healthWidth+state.roleWidth+8)/2;
-    g.textAlign='left';g.fillText(health,left,y+22);
-    g.font=roleFont;
-    drawFactionHudRole(g,faction,role,left+state.healthWidth+8,y+22,state.roleWidth);
-  }else g.fillText(health,center,y+(identity?35:22));
   const segment = (width-16-14)/8;
   const color = tacticalHealthColor(ratio);
   for (let i=0;i<8;i++) {

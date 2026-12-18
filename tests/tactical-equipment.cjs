@@ -139,8 +139,8 @@ assert.ok(activateEquipment(player,'orbital'));
 assert.equal(player.orbitalCharge,100);
 assert.ok(spoken.some(([id,line])=>id==='orbital'&&line==='Orbital power restored.'));
 assert.equal(validEquipmentInventory({armour:4}),false);
-assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.01),'orbital');
-assert.equal(equipmentRecovery(player,()=>.10),null);
+assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.11),'orbital');
+assert.equal(equipmentRecovery(player,()=>.125),null);
 
 for(const operation of ['campaign','arcade'])for(let round=1;round<=8;round++){
   const pool=new Set();

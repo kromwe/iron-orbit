@@ -292,8 +292,8 @@ const incoming=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
 const blockedPanel={x:incoming.to-34,y:incoming.route.at(-1)-18,width:68,height:36,owner:units[1]};
 tacticalLabelBounds.push(blockedPanel);
 const arrival=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
-assert.ok(arrival&&aircraftCanStop(viperSpec,arrival.to,arrival.route.at(-1),[blockedPanel]));
-assert.notDeepEqual([arrival.to,arrival.route.at(-1)],[incoming.to,incoming.route.at(-1)]);
+assert.ok(arrival&&aircraftCanStop(viperSpec,arrival.to,arrival.route.at(-1),aircraftStopObstacles(visibilityViper,collisionBodies())));
+assert.deepEqual([arrival.to,arrival.route],[incoming.to,incoming.route],'tactical windows cannot obstruct arrival');
 tacticalLabelBounds.length=0;
 
 Object.assign(visibilityViper,{x:510,y:190,legs:2});
@@ -302,8 +302,21 @@ const dodgeBefore=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
 const dodgePanel={x:dodgeBefore.x+45,y:dodgeBefore.y-18,width:64,height:36,owner:units[1]};
 tacticalLabelBounds.push(dodgePanel);
 const dodgeAfter=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
-assert.ok(dodgeAfter&&aircraftCanStop(viperSpec,dodgeAfter.x,dodgeAfter.y,[dodgePanel]));
-assert.notDeepEqual(dodgeAfter,dodgeBefore);
+assert.ok(dodgeAfter&&aircraftCanStop(viperSpec,dodgeAfter.x,dodgeAfter.y,aircraftStopObstacles(visibilityViper,obstacles)));
+assert.deepEqual(dodgeAfter,dodgeBefore,'tactical windows cannot influence evasion');
+tacticalLabelBounds.length=0;
+
+// Several windows can cover every forward stop just inside the Talon's entry edge.
+const entryTalon=spawnCombatAircraft('talon',battleProfile,W);
+Object.assign(entryTalon,{x:988,y:145,legs:1,facing:-1,travelDirection:-1});
+const clearEntryLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5);
+for(const x of [620,740,860])for(const y of [52,100,148,196])
+  tacticalLabelBounds.push({x,y,width:120,height:48,owner:units[1]});
+assert.ok(!aircraftCanStop(combatAircraft.talon,clearEntryLeg.to,clearEntryLeg.route.at(-1),tacticalLabelBounds),
+  'fixture places windows in the forward route');
+const crowdedEntryLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5);
+assert.ok(crowdedEntryLeg&&crowdedEntryLeg.to<=entryTalon.x-8,'Talon leaves its entry point that round');
+assert.deepEqual([crowdedEntryLeg.to,crowdedEntryLeg.route],[clearEntryLeg.to,clearEntryLeg.route]);
 tacticalLabelBounds.length=0;
 const crimson='crimson-dominion';
 for(const [roll,id] of [[0,'viper'],[.4999,'viper'],[.5,'talon'],[.7499,'talon'],

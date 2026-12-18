@@ -1,4 +1,4 @@
-name: Build 0143 Kristin and weapon power validation
+name: Build 0143 maintenance validation
 on:
   push:
     branches: [codex/v2.19.9.1-jump-ready]
@@ -13,6 +13,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Release integrity and targeted regressions
+        run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/aircraft.cjs
+          node tests/fortress-assault.cjs
+          node tests/faction-liveries.cjs
+          node tests/battlefield-salvage.cjs
+          node tests/tactical-equipment.cjs
+          node tests/vanguard-jump-readiness.cjs
+          node tests/player-power-recovery.cjs
+          node tests/combat-computer.cjs
+          node tests/tactical-aiming-wind.cjs
       - name: Isolated Chromium
         run: |
           echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
@@ -21,8 +35,10 @@ jobs:
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Campaign and Arcade weapon power HUD and jump readiness
         run: IRON_ORBIT_VANGUARD_POWER_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Aircraft movement and compact tactical windows
+        run: IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: vanguard-readiness-and-weapon-power
-          path: ${{ runner.temp }}/jump-ready/vanguard-*.png
+          name: maintenance-browser-evidence
+          path: ${{ runner.temp }}/jump-ready/*.png

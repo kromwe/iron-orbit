@@ -426,8 +426,9 @@ function validEquipmentInventory(inventory) {
 }
 
 function equipmentRecovery(unit, random) {
-  const eligible=Object.keys(equipmentConfig).filter(id=>equipmentQuantity(unit,id)<equipmentConfig[id].capacity);
-  return eligible.length && random()<.10 ? eligible[Math.floor(random()*eligible.length)] : null;
+  const roll=random();
+  const id=roll<.05?'shield':roll<.075?'armour':roll<.10?'systems':roll<.125?'orbital':null;
+  return id && equipmentQuantity(unit,id)<equipmentConfig[id].capacity ? id : null;
 }
 
 function activateEquipment(unit, id) {

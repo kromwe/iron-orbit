@@ -647,7 +647,7 @@ async function exerciseCombatAircraft(page) {
       await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&turn===0&&!busy,legs);
       const position=await page.evaluate(()=>{
         const unit=aircraftSupport.active, spec=combatAircraft[unit.aircraftId];
-        const panel=tacticalLabelBounds.at(-1);
+        const panel=tacticalLabelBounds.find(box=>box.owner===unit);
         return {x:unit.x,y:unit.y,stride:spec.stride[1],
           clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H&&
             unit.y<=Math.min(reachableCruiseY(unit.x,spec.cruiseY[1]),
@@ -1347,6 +1347,96 @@ async function exerciseStalker(page) {
   await exerciseStalkerManeuvers(page,'arcade');
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
   await page.setViewportSize({width:1280,height:800});
+}
+
+async function exerciseTrackAndWindows(page) {
+  for(const operation of ['campaign','arcade']){
+    await page.evaluate(({operation})=>{
+      if(inMatch)leaveMatch();
+      setMenuCombatProfile(false);
+      $('mode').value=operation;
+      if(operation==='campaign'){
+        startCampaign();round=8;campaign.length=12;campaign.route[7]='Highlands';
+        $('map').value='Highlands';
+      }else{
+        startArcade();round=8;arcade.recent=['Desert','Urban'];
+      }
+      const random=Math.random;Math.random=()=>.01;
+      try{deploy(true,operation);}finally{Math.random=random;}
+      cancelAI();windWarning=0;groundArrival=10000;over=false;busy=false;turn=0;
+      biome='Highlands';terrain.fill(408);terrainRevision++;
+      units.forEach((unit,index)=>unit.x=index===0?110:320+(index-1)*98);
+    },{operation});
+    for(const id of ['talon','wraith','harbinger','viper']){
+      const start=await page.evaluate(id=>{
+        resetAircraftSupport();combatRound=3;
+        const unit=spawnCombatAircraft(id,battleProfile,W,'crimson-dominion',-1);
+        aircraftSupport.active=unit;
+        // Leave normal window painting active. The fixture starts at the initial entry stop.
+        Object.assign(unit,{x:988,y:id==='viper'?190:145,legs:1,facing:-1,travelDirection:-1});
+        windRounds=windDuration-1;completeWindRound();
+        if(!windHighlight||!beginAircraftTurn(()=>.5,true))throw Error('No aircraft flight during wind change: '+id);
+        return unit.x;
+      },id);
+      await page.waitForFunction(start=>Math.abs(aircraftSupport.active.x-start)>=4&&windHighlight>0&&
+        tacticalLabelBounds.some(box=>box.owner===aircraftSupport.active),start);
+      if(id==='talon'){
+        await page.screenshot({path:path.join(output,'aircraft-wind-'+operation+'.png')});
+        const held=await page.evaluate(()=>{openPause();return aircraftSupport.active.x;});
+        await page.waitForTimeout(120);
+        assert.equal(await page.evaluate(()=>aircraftSupport.active.x),held);
+        await page.evaluate(()=>closePause());
+      }
+      await page.waitForFunction(()=>!aircraftAction&&!busy);
+      const panel=await page.evaluate(()=>{
+        const unit=aircraftSupport.active, box=tacticalLabelBounds.find(box=>box.owner===unit);
+        if(!box)throw Error('No aircraft panel');
+        const closestX=clamp(unit.x,box.x,box.x+box.width);
+        const closestY=clamp(unit.y,box.y,box.y+box.height);
+        const contour=tacticalLabelContour(box,unit.x,unit.y);
+        const wrapped=[box.x,box.x+box.width];
+        for(let x=Math.ceil(box.x);x<box.x+box.width;x++)wrapped.push(x);
+        return {x:unit.x,distance:Math.hypot(closestX-unit.x,closestY-unit.y),
+          clear:wrapped.every(x=>box.y+box.height<=ground(x)),
+          contour:contour.length===11,shown:box.height};
+      });
+      assert.ok(Math.abs(panel.x-start)>=8&&panel.distance<108&&panel.clear&&panel.contour&&panel.shown===36,
+        operation+' '+id+' '+JSON.stringify(panel));
+      await page.screenshot({path:path.join(output,'aircraft-window-'+operation+'-'+id+'.png')});
+    }
+  }
+  console.log('Campaign and Arcade aircraft flew with active wind notifications and kept their compact windows anchored at 1280×800.');
+}
+
+async function exerciseCompactFortressWindows(page) {
+  await page.evaluate(()=>{
+    leaveMatch();setMenuCombatProfile(true);$('map').value='Desert';
+    deploy(false,'fortress-test');
+  });
+  await exerciseFortressCombat(page,'shield');
+  const labels=await page.evaluate(()=>{
+    const shape=drawFactionInsignia, fill=g.fillText;
+    const texts=[],insignias=[];
+    try{
+      drawFactionInsignia=(ctx,faction,color)=>{
+        const point=ctx.getTransform();
+        insignias.push({faction:faction.id,color,y:point.f,x:point.e});
+        return shape(ctx,faction,color);
+      };
+      g.fillText=function(text,x,y,...rest){texts.push({text,x,y,font:this.font});return fill.call(this,text,x,y,...rest);};
+      prepareTacticalLabels(units);
+      drawFortressStatus();
+      healthHUD(units[0],0);
+      if(!tacticalLabelBounds.some(box=>box.owner.id==='command'))throw Error('Missing command window');
+      return {texts,insignias};
+    }finally{drawFactionInsignia=shape;g.fillText=fill;}
+  });
+  const command=labels.texts.find(row=>row.text.trim()==='COMMAND');
+  assert.ok(command&&labels.texts.some(row=>row.text.includes('VULNERABLE'))&&
+    labels.texts.some(row=>row.text==='PLAYER')&&labels.texts.some(row=>row.text.includes(' ARMOUR')));
+  assert.ok(!labels.texts.some(row=>row.text.includes('HOSTILE')));
+  assert.ok(labels.insignias.some(mark=>mark.x<command.x&&Math.abs(mark.y-(command.y-9))<1));
+  await page.screenshot({path:path.join(output,'fortress-compact-vulnerable.png')});
 }
 
 async function exerciseMaximumFormation(page) {
@@ -2564,12 +2654,13 @@ async function exerciseFactionLiveries(page,size){
     terrain.fill(391);terrainRevision++;
     const owner=units[0];
     const validate=(identity,key,action)=>{
-      const strokes=[],texts=[];
-      const drawPoly=poly,fillText=g.fillText;
+      const strokes=[],texts=[],icons=[];
+      const drawPoly=poly,fillText=g.fillText,drawMark=drawFactionInsignia;
       const labels=tacticalLabelBounds.slice();
       try{
         tacticalLabelBounds.length=0;
         poly=(points,fill,stroke)=>{strokes.push({points,stroke});return drawPoly(points,fill,stroke);};
+        drawFactionInsignia=(ctx,faction,color)=>{icons.push({id:faction.id,color});return drawMark(ctx,faction,color);};
         g.fillText=function(text,x,y,...args){
           texts.push({text,color:this.fillStyle});
           return fillText.call(this,text,x,y,...args);
@@ -2578,9 +2669,9 @@ async function exerciseFactionLiveries(page,size){
         const record=tacticalLabelBounds.find(box=>box.owner===key);
         if(!record)throw Error('Expected tactical label '+identity);
         if(strokes[0]?.points.length!==11)throw Error('Missing complete contour and pointer '+identity);
-        return {stroke:strokes[0].stroke,texts,record:{width:record.width,height:record.height}};
+        return {stroke:strokes[0].stroke,texts,icons,record:{width:record.width,height:record.height}};
       }finally{
-        poly=drawPoly;g.fillText=fillText;
+        poly=drawPoly;g.fillText=fillText;drawFactionInsignia=drawMark;
         tacticalLabelBounds.splice(0,tacticalLabelBounds.length,...labels);
       }
     };
@@ -2593,10 +2684,10 @@ async function exerciseFactionLiveries(page,size){
         13,100,false,false,false,'',true,faction.id));
       for(const panel of [mech,compact]){
         if(panel.stroke!==style.color)throw Error('Incorrect outline for '+faction.id);
-        if(!panel.texts.some(text=>text.text===style.code+' HOSTILE'&&text.color===style.color))
-          throw Error('Incorrect role colour for '+faction.id);
+        if(panel.icons.length!==1||panel.icons[0].id!==faction.id||panel.icons[0].color!==style.color||
+          panel.texts.some(text=>text.text.includes('HOSTILE')))throw Error('Incorrect faction name line for '+faction.id);
       }
-      if(compact.record.height!==tacticalLabelHeight||mech.record.height!==mechLabelHeight||
+      if(compact.record.height!==tacticalLabelHeight||mech.record.height>=mechLabelHeight||
         !compact.texts.some(text=>text.text.includes('VULNERABLE')&&text.color==='#ffb2b9'))
         throw Error('Changed layout or vulnerability warning');
       results.push(faction.id);
@@ -3040,6 +3131,16 @@ async function exerciseVanguardPower(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY==='1'){
+        await exerciseTrackAndWindows(page);
+        await exerciseCombatAircraft(page);
+        await exerciseMaximumFormation(page);
+        await page.setViewportSize({width:1280,height:800});
+        await exerciseCompactFortressWindows(page);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        break;
+      }
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'){
         await exerciseVanguardPower(page,size);
         await page.close();continue;

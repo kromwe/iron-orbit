@@ -175,9 +175,8 @@ function drawCombatAircraft() {
     withFactionLivery(wreck.factionId??'crimson-dominion',()=>drawAircraftWreck(wreck),wreck.aircraftId);
   const unit=aircraftSupport.active;
   if(unit){
-    const progress=aircraftAction?.phase==='turn' ? clamp(aircraftAction.tick/24,0,1) : 0;
-    const yaw=Math.cos(Math.PI*progress*progress*(3-2*progress));
-    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,unit.pitch+.09*Math.sin(Math.PI*progress),unit.facing,-1,yaw),unit.aircraftId);
+    const {pitch,yaw}=aircraftBankPose(unit);
+    withFactionLivery(unit.factionId,()=>drawAircraftBody(unit.aircraftId,unit.x,unit.y,pitch,unit.facing,-1,yaw),unit.aircraftId);
   }
   const retreat=fortressAircraftWithdrawal;
   if(retreat){
@@ -195,7 +194,7 @@ function aircraftPanelClearance() {
   let parked=null;
   const unit=aircraftSupport.active;
   if(unit){
-    const box=aircraftVisualBounds(combatAircraft[unit.aircraftId],unit.x,unit.y,unit.pitch);
+    const box=aircraftVisualBounds(combatAircraft[unit.aircraftId],unit.x,unit.y,aircraftBankPose(unit).pitch);
     if(aircraftEvasion||(aircraftAction&&aircraftAction.phase!=='attack'))moving.push(box);
     else parked=box;
   }
@@ -208,12 +207,45 @@ function aircraftPanelClearance() {
   return {moving,parked};
 }
 
+const aircraftLabelEdges=new WeakMap();
+
+function aircraftLabelPlacement(unit,width,height) {
+  const spec=combatAircraft[unit.aircraftId];
+  const sprite=aircraftVisualBounds(spec,unit.x,unit.y,aircraftBankPose(unit).pitch);
+  const floor=aircraftHudBottom()+4;
+  const gap=8;
+  const center=clamp(unit.x-width/2,4,W-width-4);
+  const sideY=clamp(unit.y-height/2,floor,H-height-5);
+  const rows=[
+    {x:center,y:sprite.y-height-gap,edge:'bottom'},
+    {x:center,y:sprite.y+sprite.height+gap,edge:'top'},
+    {x:sprite.x-width-gap,y:sideY,edge:'right'},
+    {x:sprite.x+sprite.width+gap,y:sideY,edge:'left'}
+  ];
+  const valid=rows.filter(box=>{
+    if(box.x<4||box.x+width>W-4||box.y<floor||box.y+height>H-5)return false;
+    const bottom=box.y+height+(box.edge==='bottom'?4:0);
+    for(let x=Math.floor(box.x);x<=Math.ceil(box.x+width);x++){
+      if(bottom+3>ground(x))return false;
+    }
+    return true;
+  });
+  const previous=aircraftLabelEdges.get(unit);
+  const above=valid.find(box=>box.edge==='bottom');
+  const preferred=above&&(!previous||previous.edge==='bottom'||above.y>=floor+8)?above:
+    valid.find(box=>box.edge===previous?.edge)||valid[0];
+  if(!preferred)return null;
+  const now=typeof mechVisualTick==='number'?mechVisualTick:0;
+  const change=previous?.edge!==preferred.edge;
+  const since=change?now:previous.since;
+  aircraftLabelEdges.set(unit,{edge:preferred.edge,since});
+  return {...preferred,width,height,owner:unit,
+    opacity:windMotionReduced()||!previous?1:.42+.58*clamp((now-since)/6,0,1)};
+}
+
 function drawCombatAircraftStatus() {
   const unit=aircraftSupport.active;
-  if(!unit||unit.x<0||unit.x>=W||aircraftAction||aircraftEvasion)return;
-  const box=aircraftVisualBounds(combatAircraft[unit.aircraftId],unit.x,unit.y,unit.pitch);
-  const panelAbove=box.y-7-mechLabelHeight>=aircraftHudBottom()+4;
-  const panelBottom=panelAbove?box.y-7:box.y+box.height+8+mechLabelHeight;
-  drawTacticalLabel(unit,unit.x,panelBottom,
+  if(!unit||unit.x<0||unit.x>=W||unit.hp<=0)return;
+  drawTacticalLabel(unit,unit.x,unit.y,
     phase3Forces.enemyUnit(unit.aircraftId).name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

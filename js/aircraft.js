@@ -61,6 +61,13 @@ function validAircraftSupport(saved, world, profile, round) {
 
 function aircraftHeight(spec) { return spec.width * spec.source[1] / spec.source[0]; }
 
+function aircraftBankPose(unit) {
+  const action=aircraftAction;
+  const progress=action?.unit===unit&&action.phase==='turn'?clamp(action.tick/24,0,1):0;
+  return {yaw:Math.cos(Math.PI*progress*progress*(3-2*progress)),
+    pitch:unit.pitch+.09*Math.sin(Math.PI*progress)};
+}
+
 function aircraftMuzzle(unit, facing = unit.facing) {
   const spec = combatAircraft[unit.aircraftId];
   const scale = spec.width / spec.source[0];
@@ -80,9 +87,9 @@ function aircraftCollisionBody() {
     [[-.48,.62],[-.29,.45],[.06,.34],[.24,.42],[.44,.50],[.47,.61],[.10,.80],[-.22,.83]] :
     [[-.47,.57],[-.28,.44],[-.1,.25],[.25,.24],[.48,.39],[.46,.62],[.12,.80],[-.21,.86]];
   // Register the collision outline to the same bank and mirror as the drawing.
-  const cos=Math.cos(unit.pitch), sin=Math.sin(unit.pitch);
+  const {yaw,pitch}=aircraftBankPose(unit),cos=Math.cos(pitch),sin=Math.sin(pitch);
   const rotated=outline.map(([u,v])=>{
-    const x=u*width*-unit.facing,y=(v-.5)*height;
+    const x=u*width*-unit.facing*Math.sign(yaw||1)*(.12+.88*Math.abs(yaw)),y=(v-.5)*height;
     return [x*cos-y*sin,x*sin+y*cos];
   });
   const halfHeight=Math.max(...rotated.map(([,y])=>Math.abs(y)))+1;
@@ -134,14 +141,12 @@ function aircraftMinimumCenter(spec) {
 }
 
 function aircraftStopObstacles(unit,bodies) {
-  const sprites=bodies.map(body=>{
+  return bodies.filter(body=>body.unit!==unit).map(body=>{
     const scale=body.scale||1;
     const width=(body.width||mechSpriteWidths[body.type])*scale;
     const height=(body.height||mechSpriteHeight)*scale;
     return {x:body.x-width/2,y:body.y-height,width,height};
   });
-  const panels=typeof tacticalLabelBounds==='undefined'?[]:tacticalLabelBounds.filter(box=>box.owner!==unit).map(box=>({...box,height:box.height+4}));
-  return sprites.concat(panels);
 }
 
 function aircraftCanStop(spec,x,y,obstacles) {
@@ -250,11 +255,11 @@ function nextAircraftAction(unit, spec, random) {
   const preferredY=aircraftBetween(spec.cruiseY,random);
   const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
   const from=unit.x, fromY=airborne?unit.y:undefined;
-  const planned=(target,route)=>({unit,from,to:target,route,bodies,departing,tick:0,
+  const planned=(target,route,leaving=false)=>({unit,from,to:target,route,bodies,departing:leaving,tick:0,
     duration:Math.max(36,Math.ceil(Math.abs(target-from)/aircraftBetween(spec.speed,random))),phase:'flight'});
   if(departing){
     const route=planAircraftRoute(from,to,fromY,spec,reachableCruiseY(to,preferredY),bodies);
-    return route ? planned(to,route) : null;
+    if(route)return planned(to,route,true);
   }
 
   const obstacles=aircraftStopObstacles(unit,bodies);
@@ -263,12 +268,19 @@ function nextAircraftAction(unit, spec, random) {
   const shifts=airborne?[0,-18,18,-36,36,-54,54,-72,72,-96,-120,-144,-168,-192]:[0,-18,18,-36,36,-54,54,-72,72];
   const left=!airborne&&direction<0?W-149:margin;
   const right=!airborne&&direction>0?149:W-margin;
-  const candidates=shifts.map(shift=>to+shift*travel);
-  if(airborne)candidates.push(from+18*travel,from+9*travel,from);
+  const candidates=shifts.map(shift=>({x:to+shift*travel}));
+  if(airborne){
+    const forward=viper?travel:direction;
+    candidates.push({x:from+18*forward},{x:from+9*forward});
+    if(viper)candidates.push({x:from});
+    // A genuine terrain or hull obstruction can require backing out of the
+    // lane before the next pass. Try the alternate lane in this action.
+    else for(const distance of [24,45,72,102])candidates.push({x:from-direction*distance,retreat:true});
+  }
   for(const candidate of candidates){
-    const x=clamp(candidate,left,right);
+    const x=clamp(candidate.x,left,right),advance=(x-from)*direction;
     if(found.has(x)||(airborne&&(Math.abs(x-from)>spec.stride[1]||
-        (!viper&&(x-from)*direction<0))))continue;
+        (!viper&&(candidate.retreat?advance>-8:advance<8)))))continue;
     found.add(x);
     const reachable=reachableCruiseY(x,0);
     const high=Math.max(reachable,aircraftMinimumCenter(spec));
@@ -400,12 +412,17 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   aircraftSupport.active=unit;
   aircraftAction=action;
   action.standalone=standalone;
-  if(action.to!==action.from)unit.facing=action.to>action.from?1:-1;
+  const heading=Math.sign(action.to-action.from)||unit.facing;
   if(unit.legs&&Math.abs(unit.y-action.route[0])>1e-3){
     action.phase='climb';
     action.startY=unit.y;
     action.climbTicks=Math.ceil(Math.abs(unit.y-action.route[0])/1.6);
   } else unit.y=action.route[0];
+  if(unit.legs&&!spec.rotor&&heading!==unit.facing&&!windMotionReduced()){
+    action.routeHeading=heading;
+    action.afterTurn=action.phase;
+    action.phase='turn';
+  }else unit.facing=heading;
   busy=true;
   notice=phase3Forces.enemyUnit(unit.aircraftId).name+' · Inbound';
   sync();
@@ -697,7 +714,13 @@ function tickAircraftAction() {
     return;
   }
   if(action.phase==='turn'){
-    if(reduced||action.tick>=24)startAircraftAttack(action,spec);
+    if(reduced||action.tick>=24){
+      if(action.afterTurn){
+        unit.facing=action.routeHeading;
+        action.phase=action.afterTurn;
+        action.tick=0;
+      }else startAircraftAttack(action,spec);
+    }
     return;
   }
   if(action.phase==='attack'&&!step(action.projectile)){

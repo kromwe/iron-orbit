@@ -85,21 +85,6 @@ function factionHudStyle(id){
   return style;
 }
 
-function drawFactionHudRole(ctx,style,label,x,y,width){
-  ctx.textAlign='left';ctx.fillStyle=style.color;
-  ctx.save();ctx.translate(x,y-8);ctx.scale(8/24,8/24);
-  drawFactionInsignia(ctx,style.faction,style.color);
-  ctx.restore();
-  const critical=label.endsWith(' · CRITICAL');
-  const role=critical?label.slice(0,-11):label;
-  ctx.fillText(role,x+11,y,width-11);
-  if(critical){
-    ctx.fillStyle='#ffcb91';
-    ctx.fillText(' · CRITICAL',x+11+ctx.measureText(role).width,y);
-  }
-  ctx.textAlign='center';
-}
-
 function factionContrastIssues(registry,sectors){
   const issues=[];
   const distance=(a,b)=>Math.hypot(...factionRGB(a).map((component,index)=>component-factionRGB(b)[index]));
