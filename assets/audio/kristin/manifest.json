@@ -1215,11 +1215,30 @@
     "no reserves remaining mission lost": [
       11883466,
       55440
+    ],
+    "weapon power reduced": [
+      11938906,
+      31932
+    ],
+    "weapon power disrupted": [
+      11970838,
+      36971
+    ],
+    "weapon power restored": [
+      12007809,
+      29264
+    ],
+    "jump jets ready": [
+      12037073,
+      26104
     ]
   },
   "fragments": {
-    "power": [176721, 10100]
+    "power": [
+      176721,
+      10100
+    ]
   },
-  "sha256": "7538c21880c5ac2742a8501a3e4554f492475cfa19269249c05713054e80d48e",
-  "bytes": 23877856
+  "sha256": "bcbb53add6d4f1a6f57555357108539bfa6fbc41b37da7e83225803113ec1190",
+  "bytes": 24126398
 }
