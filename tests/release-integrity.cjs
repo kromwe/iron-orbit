@@ -133,7 +133,7 @@ const siegeAssets=[...['executor-v6','leviathan-v4'].flatMap(folder=>
   readdirSync(path.join(root,'assets/images',folder)).map(file=>'./assets/images/'+folder+'/'+file))];
 assert.equal(siegeAssets.length,110);
 for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
-assert.equal(checked.size,siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length);
+assert.equal(checked.size,siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);
@@ -145,6 +145,7 @@ for (const [, file, query, hash] of dependencies) {
   assert.equal(query, '?v=' + release, file);
   assert.equal(hash, checked.get(file), file);
 }
+assert.ok(checked.has('./assets/images/strategic/frontier-nebula.jpg'));
 assert.ok(checked.has('./index.html'));
 assert.ok(checked.has('./js/force-registry.js'));
 assert.ok([...checked.keys()].every(file=>!file.startsWith('./docs/design/phase-3/')),

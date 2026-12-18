@@ -2807,7 +2807,7 @@ async function exerciseCommandAircraftWithdrawal(page){
       try{draw();}finally{drawAircraftBody=paint;}
       if(!rendered)throw Error('Surviving aircraft disappeared: '+phase);
       for(let tick=0;tick<260;tick++)tickFortressAircraftWithdrawal();
-      if(fortressAircraftWithdrawal||!(craft.x<0||craft.x>W)||player.hp!==hp||beginAircraftTurn(()=>0))
+      if(fortressAircraftWithdrawal||!(craft.x<0||craft.x>W)||player.hp!==hp||aircraftSupport.wrecks.length||beginAircraftTurn(()=>0))
         throw Error('Aircraft failed to depart harmlessly: '+phase);
       results.push(operation+' '+phase);
     }
@@ -3471,6 +3471,207 @@ async function exerciseVanguardPower(page,size){
 }
 
 
+async function exerciseDirectionalParity(page,context) {
+  const samples=await page.evaluate(async context=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const settle=async()=>{for(let i=0;i<3;i++)await frame();};
+    const navigate=navigateController, aim=adjustAim;
+    const pad={id:'Directional parity test pad',index:0,connected:true,mapping:'standard',
+      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    const controls=controllerControls(controllerScope());
+    const originalFocus=document.activeElement;
+    const originalAngle=+$('angle').value, originalPower=+$('power').value;
+    const samples=[];
+    let actions=[], release=()=>{};
+    function record(value){
+      actions.push({value,time:performance.now()});
+      if(actions.length===2)release();
+    }
+    navigateController=(scope,direction)=>{
+      navigate(scope,direction);
+      record([direction,controls.indexOf(document.activeElement)]);
+    };
+    adjustAim=(id,value)=>{
+      aim(id,value);
+      record([id,+$(id).value]);
+    };
+    navigator.getGamepads=()=>[pad];
+    try{
+      await settle();
+      const run=async (direction,input,strength=1,precision=false)=>{
+        if(context==='combat'){
+          aim('angle',45);
+          aim('power',50);
+        }else controls[1].focus();
+        actions=[];
+        const right=input==='right-stick';
+        release=()=>{
+          pad.axes.fill(0);
+          pad.buttons[direction]={pressed:false,value:0};
+          pad.buttons[6]={pressed:false,value:0};
+        };
+        if(input==='dpad'||input==='both')pad.buttons[direction]={pressed:true,value:1};
+        if(input!=='dpad'){
+          if(direction===15)pad.axes[0]=strength;
+          // Standard vertical axes use negative values for physical up.
+          else pad.axes[right?3:1]=(direction===12?-1:1)*strength;
+        }
+        if(precision)pad.buttons[6]={pressed:true,value:1};
+        const deadline=performance.now()+1600;
+        while(actions.length<2&&performance.now()<deadline)await frame();
+        release();
+        await settle();
+        samples.push({direction,input,strength,precision,actions:actions.map(item=>item.value),
+          controlCount:controls.length,repeatAfter:actions[1]?.time-actions[0]?.time,
+          angle:+$('angle').value,power:+$('power').value});
+      };
+      for(const direction of context==='combat'?[12,13]:[12,13,15]){
+        for(const input of ['dpad','stick','both'])await run(direction,input);
+      }
+      if(context==='combat'){
+        await run(12,'stick',.53);
+        await run(12,'both',.53);
+        await run(12,'stick',1,true);
+        await run(12,'dpad',1,true);
+        await run(12,'right-stick');
+        await run(13,'right-stick');
+      }
+      return samples;
+    }finally{
+      release();
+      navigateController=navigate;
+      adjustAim=aim;
+      if(context==='combat'){
+        aim('angle',originalAngle);
+        aim('power',originalPower);
+      }
+      originalFocus?.focus({preventScroll:true});
+      delete navigator.getGamepads;
+    }
+  },context);
+  for(const {direction,input,strength,precision,actions,controlCount,repeatAfter,angle,power} of samples){
+    const focusStep=direction===12?-1:1;
+    const combatStep=-focusStep*(precision?1:strength>.76?4:2);
+    const right=input==='right-stick';
+    const expected=[1,2].map(step=>context==='combat'?
+      [right?'power':'angle',(right?50:45)+step*combatStep]:
+      [direction,(1+step*focusStep+controlCount)%controlCount]);
+    assert.deepEqual(actions,expected,context+' '+input+' direction '+direction+' with hold repeat');
+    assert.ok(repeatAfter>=(context==='combat'?35:270),context+' '+input+' fired twice before the repeat delay');
+    if(context==='combat')assert.equal(right?angle:power,right?45:50,'the other weapon instrument stays unchanged');
+  }
+}
+
+async function exerciseOrbitalDirectionalParity(page) {
+  const evidence=await page.evaluate(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const settle=async()=>{for(let i=0;i<4;i++)await frame();};
+    const pad={id:'Orbital parity test pad',index:0,connected:true,mapping:'standard',
+      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    const originalCharge=units[0].orbitalCharge;
+    units[0].orbitalCharge=100;
+    sync();
+    $('orbitalControl').click();
+    if(!orbitalAim)throw Error('Orbital parity fixture could not open targeting');
+    navigator.getGamepads=()=>[pad];
+    const positions=[];
+    try{
+      await settle();
+      for(const [axis,digital,precision] of [[.5,false,false],[1,false,false],[0,true,false],[1,true,false],
+          [1,false,true],[0,true,true],[1,true,true]]){
+        const origin=Math.floor(W/2);
+        setOrbitalTarget(origin);
+        pad.axes[0]=axis;
+        pad.buttons[15]={pressed:digital,value:Number(digital)};
+        pad.buttons[6]={pressed:precision,value:Number(precision)};
+        const start=await frame();
+        let end=start;
+        while(end-start<280)end=await frame();
+        positions.push({distance:orbitalAim.x-origin,elapsed:end-start});
+        pad.axes[0]=0;
+        pad.buttons[15]={pressed:false,value:0};
+        pad.buttons[6]={pressed:false,value:0};
+        await settle();
+      }
+      return positions;
+    }finally{
+      delete navigator.getGamepads;
+      cancelOrbitalTargeting();
+      units[0].orbitalCharge=originalCharge;
+      sync();
+    }
+  });
+  const rates=evidence.map(({distance,elapsed})=>1000*distance/elapsed);
+  assert.ok(rates[0]>40&&rates[0]<125,'partial stick deflection keeps fine orbital movement');
+  for(const rate of rates.slice(1,4))assert.ok(rate>440&&rate<680,'full deflection follows the existing orbital speed curve');
+  for(const {distance} of evidence.slice(4))assert.ok(distance>=3&&distance<=5,'precision mode moves one pixel per repeat');
+}
+
+async function exerciseAircraftCrashes(page,size) {
+  const tag=size.width+'x'+size.height;
+  for(const [index,id] of ['talon','wraith','harbinger','viper'].entries()){
+    await page.evaluate(({id,index})=>{
+      leaveMatch();
+      $('mode').value='aircraft-test';
+      $('aircraftSelect').value=id;
+      $('map').value='Highlands';
+      deploy(false,'aircraft-test');
+      cancelAI();resetAtmosphere();
+      terrain=Array.from({length:W},(_,x)=>370+Math.sin(x/93+index)*42);
+      terrainRevision++;
+      wind=index%2?.016:-.019;
+      const target=spawnCombatAircraft(id,battleProfile,W);
+      Object.assign(target,{x:590,y:145+index*4,facing:index%2?-1:1});
+      aircraftSupport.active=target;
+      if(index%2){
+        target.hp=1;
+        orbitalBeam={x:target.x,y:ground(target.x),age:orbital.impactVisual-1};
+        tickOrbital();
+        orbitalBeam=null;
+      }else damageCombatAircraft(units[0],target.x,target.y,target.hp,true,40,.75);
+      if(aircraftSupport.active||aircraftSupport.wrecks.length!==1)throw Error('Expected one crash for '+id);
+      paused=true;
+    },{id,index});
+    await page.waitForFunction(id=>combatAircraftImage(id+'-body').naturalWidth>0&&combatAircraftImage(id+'-wreck').naturalWidth>0,id);
+    const frame=async(stage,progress)=>{
+      const position=await page.evaluate(({stage,progress})=>{
+        const wreck=aircraftSupport.wrecks[0];
+        const spec=combatAircraft[wreck.aircraftId],duration=spec.crash[0];
+        if(stage==='descent')wreck.ticks=Math.round(duration*progress);
+        else{
+          const goal=duration+progress;
+          for(let i=0;i<duration+240&&wreck.ticks<goal;i++)tickAircraftWrecks();
+        }
+        hazardVisualTick+=21;
+        draw();
+        const image=combatAircraftImage(wreck.aircraftId+'-wreck');
+        const adjusted=aircraftWreckFooting(wreck,image,spec.width,spec.width*image.naturalHeight/image.naturalWidth);
+        return {floor:adjusted.floor,ticks:wreck.ticks,max:duration+240,pending:aircraftCrashesPending(),effects:effects.length};
+      },{stage,progress});
+      await page.screenshot({path:path.join(output,'aircraft-'+id+'-'+stage+'-'+tag+'.png')});
+      return position;
+    };
+    assert.equal((await frame('descent',.63)).pending,true);
+    const contact=await frame('impact',7);
+    const settled=await frame('wreck',240);
+    assert.equal(settled.pending,false);
+    assert.equal(settled.ticks,settled.max);
+    assert.ok(contact.effects>0&&settled.effects<=8);
+    assert.equal(settled.floor,contact.floor);
+    assert.ok(await page.evaluate(id=>{
+      const wreck=aircraftSupport.wrecks[0],spec=combatAircraft[id],image=combatAircraftImage(id+'-wreck');
+      const height=spec.width*image.naturalHeight/image.naturalWidth;
+      const old=aircraftWreckFooting(wreck,image,spec.width,height);
+      for(let x=0;x<W;x++)terrain[x]+=14;
+      terrainRevision++;
+      const next=aircraftWreckFooting(wreck,image,spec.width,height);
+      return Math.abs(next.floor-old.floor-14)<.01&&Math.abs(next.angle-old.angle)<.0001&&aircraftSupport.wrecks.length===1;
+    },id),'wreck follows newly excavated support');
+    await page.evaluate(()=>{paused=false;leaveMatch();});
+  }
+  console.log('Four rendered aircraft crashes passed with direct and orbital damage, terrain contact, bounded effects and settled wreckage at '+tag);
+}
+
 async function exerciseSectorCampaign(page,size) {
   await page.evaluate(()=>{
     leaveMatch();
@@ -3504,7 +3705,7 @@ async function exerciseSectorCampaign(page,size) {
     await page.locator('#strategyCards[data-view="'+view+'"]').waitFor({state:'attached'});
     assert.ok(await page.evaluate(()=>{
       const panel=$('strategy');
-      return !panel.hidden&&panel.scrollWidth<=innerWidth+1&&$('strategyBack').getBoundingClientRect().bottom<=innerHeight+1;
+      return !panel.hidden&&panel.scrollWidth<=innerWidth+1&&$('strategyIntel').getBoundingClientRect().bottom<=innerHeight+1;
     }),view+' fits viewport');
   };
   const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
@@ -3513,6 +3714,7 @@ async function exerciseSectorCampaign(page,size) {
   await press(0);
   await screen('sector');
   await shot('map');
+  await exerciseDirectionalParity(page,'menu');
   await press(1);
   await screen('galaxy');
   await press(0);
@@ -3538,12 +3740,18 @@ async function exerciseSectorCampaign(page,size) {
       const audible=async n=>page.waitForFunction(({duration,n})=>window.sectorPlayback.filter(
         mark=>Math.abs(mark.duration-duration)<.01&&mark.audible).length===n,{duration,n});
       await audible(1);
-      await page.getByRole('button',{name:'SKIP AUDIO'}).click();
+      assert.equal(await page.getByRole('button',{name:/^(BACK|SKIP AUDIO|REPLAY BRIEFING)$/}).count(),0);
+      await page.keyboard.press('Escape');
+      await screen('planet');
       assert.ok(await page.evaluate(duration=>window.sectorPlayback.some(mark=>
         Math.abs(mark.duration-duration)<.01&&mark.stopped),duration));
-      await page.getByRole('button',{name:'REPLAY BRIEFING'}).tap();
+      await page.locator('#strategyLocation button').last().tap();
+      await screen('system');
+      await press(0);
+      await press(0);
+      await screen('briefing');
       await audible(2);
-      await page.locator('#strategyCards .recommended').focus();
+      await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
     }
     await press(0);
     await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index);
@@ -3551,6 +3759,8 @@ async function exerciseSectorCampaign(page,size) {
     if(index===0){
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
       await shot('battlefield');
+      await exerciseDirectionalParity(page,'combat');
+      if(size.width===1280&&size.height===800)await exerciseOrbitalDirectionalParity(page);
       await page.evaluate(()=>{
         const other=units[1];
         applyMechHitPoints(units[0],units[0].hp);
@@ -3591,7 +3801,7 @@ async function exerciseSectorCampaign(page,size) {
   }
   assert.ok(await page.evaluate(()=>campaign.sector.liberated&&campaign.sector.planets.every(planet=>planet.owner==='player')));
   await shot('liberation');
-  console.log('Galactic route, navigation, actual briefing audio with replay and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
+  console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 
 async function exerciseBriefingArtworkFallback(page,size,catalog) {
@@ -3716,11 +3926,24 @@ async function exerciseEnvironmentPack(page,size,requests){
   }
   await exerciseBriefingArtworkFallback(page,size,catalog);
   const fallback=catalog.find(entry=>entry.biome==='Desert');
-  await page.route('**/'+fallback.directory+'/background.webp*',route=>route.abort());
-  await page.route('**/'+fallback.directory+'/surface-tile.webp*',route=>route.abort());
-  await page.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
-  await page.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
-    environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
+  // Install routes before any images decode so WebKit cannot reuse a warmed bitmap.
+  const fresh=await page.context().browser().newPage({viewport:size,serviceWorkers:'block'});
+  try{
+    const blocked=[];
+    for(const file of ['background.webp','surface-tile.webp']){
+      await fresh.route('**/'+fallback.directory+'/'+file+'*',route=>{
+        blocked.push(file);
+        return route.abort();
+      });
+    }
+    await fresh.goto(page.url(),{waitUntil:'load'});
+    await fresh.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
+    await fresh.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
+      environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
+    assert.deepEqual(blocked.sort(),['background.webp','surface-tile.webp']);
+  }finally{
+    await fresh.close();
+  }
   await page.evaluate(()=>leaveMatch());
   assert.deepEqual(await page.evaluate(()=>Object.keys(environmentArt)),[]);
   assert.ok(await page.evaluate(()=>briefingSceneRequest===null&&cachedTerrain===null));
@@ -3740,7 +3963,7 @@ async function exerciseEnvironmentPack(page,size,requests){
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
-      if(environmentPack&&(engine===webkit?size.width!==1112:[1920,1024].includes(size.width)))continue;
+      if(environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
         ...(environmentPack?{serviceWorkers:'block'}:{})};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -3773,6 +3996,8 @@ async function exerciseEnvironmentPack(page,size,requests){
       if(environmentPack){
         await exerciseEnvironmentPack(page,size,environmentRequests);
         await exerciseSectorCampaign(page,size);
+        if(size.height===800||size.width===1112)await exerciseAircraftCrashes(page,size);
+        if(size.width===1280&&size.height===800)await exerciseCommandAircraftWithdrawal(page);
         assert.deepEqual(errors,[]);
         await page.close();
         continue;

@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.20.0') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.20.1') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.20.0')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.20.0')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.20.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.20.1')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.20.0') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.20.1') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -249,54 +249,89 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 
 /* Galactic command display */
-#strategy {
-  --strategy-cyan:#72dcf0;
-  box-sizing:border-box;
-  min-height:100dvh;
-  padding:clamp(16px,3vw,44px);
-  color:#deedf4;
-  background:radial-gradient(ellipse at 62% 36%,#152c42 0%,#090f1b 56%,#050812 100%);
+#strategy{
+  --strategy-cyan:#82def0;
+  min-height:100dvh;box-sizing:border-box;padding:clamp(16px,2.3vw,40px);
+  color:#deedf4;background:#060d17
 }
-#strategy .strategy-deck{max-width:1150px;margin:auto;display:grid;gap:16px}
-#strategy .strategy-header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
-#strategy h1{color:#effaff;font-size:clamp(1.7rem,4vw,3rem);margin:6px 0 0;text-transform:uppercase;letter-spacing:.07em}
-#strategyLocation,#strategyProgressLabel{color:var(--strategy-cyan);font-size:.84rem;letter-spacing:.08em}
-#strategy .strategy-progress{display:grid;gap:8px;text-align:right;min-width:170px}
+#strategy .strategy-deck{max-width:1500px;margin:auto;display:grid;gap:clamp(10px,1.5vh,18px)}
+#strategy .strategy-header{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#strategy h1{color:#effaff;font-size:clamp(1.75rem,3.65vw,3.3rem);margin:5px 0 0;text-transform:uppercase;letter-spacing:.075em}
+#strategyLocation{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:var(--strategy-cyan)}
+#strategy .strategy-crumb{
+  color:var(--strategy-cyan);background:transparent;border:0;border-radius:0;
+  padding:5px 8px;min-height:30px;margin:0;font:600 .83rem ui-monospace,monospace;white-space:nowrap
+}
+#strategy .strategy-crumb+.strategy-crumb{border-left:1px solid #557c90}
+#strategy .strategy-progress{display:grid;gap:7px;text-align:right;min-width:162px;color:var(--strategy-cyan);font-size:.85rem}
 #strategy progress{width:100%;height:9px;accent-color:#73e6ca}
-#strategyIntel{margin:0;line-height:1.5;max-width:76ch;font-size:1rem}
-#strategyObjective{color:#ffc97b;margin:0}
-#strategyFactionList{display:flex;flex-wrap:wrap;gap:8px 18px}
-#strategy .strategy-faction{display:inline-flex;align-items:center;gap:6px;color:var(--faction);font-size:.91rem}
-#strategyCards{
-  position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;
-  padding:14px;border:1px solid #437089;background:#081321
+#strategy .strategy-stage{
+  position:relative;isolation:isolate;overflow:hidden;height:clamp(320px,60vh,640px);
+  border:1px solid #54778a;background:#081321 url('../assets/images/strategic/frontier-nebula.jpg?v=2.20.1') center/cover
 }
-#strategyCards:empty{display:none}
-#strategyCards:is([data-view=galaxy],[data-view=sector]){
-  display:block;height:clamp(210px,35vh,330px);overflow:hidden;
-  background:
-    radial-gradient(circle at 26% 36%,#c6f2ff 0 1px,transparent 2px),
-    radial-gradient(circle at 74% 77%,#c6f2ff 0 1px,transparent 2px),
-    radial-gradient(ellipse at 50% 52%,#2b5a7366,transparent 55%),
-    repeating-linear-gradient(0deg,transparent 0 31px,#72c7ed20 32px),
-    repeating-linear-gradient(90deg,#0a1527 0 31px,#72c7ed20 32px)
+#strategy[data-view=sector] .strategy-stage{background-size:150% auto;background-position:68% 53%}
+#strategy[data-view=system] .strategy-stage{background-size:195% auto;background-position:25% 35%}
+#strategy .strategy-stage::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(0deg,#030a1675,transparent 43%),
+    repeating-linear-gradient(0deg,transparent 0 47px,#afe1ff0d 48px),
+    repeating-linear-gradient(90deg,transparent 0 63px,#afe1ff0d 64px)
 }
-#strategyCards:is([data-view=galaxy],[data-view=sector]) .strategy-card{
-  position:absolute;top:var(--point-y);left:var(--point-x);transform:translate(-50%,-50%);
-  min-width:min(37%,155px)
+#strategyScene,#strategyGeometry,#strategyCards{position:absolute;inset:0;width:100%;height:100%}
+#strategyGeometry{z-index:1;pointer-events:none}
+#strategyScene{object-fit:cover;object-position:center}
+#strategyScene:not([src]){display:none}
+#strategyCards{z-index:3}
+#strategyCards[data-view=catalog]{display:flex;flex-wrap:wrap;gap:10px;padding:18px;overflow:auto}
+#strategyCards:is([data-view=planet],[data-view=briefing],[data-view=liberated]){
+  display:flex;justify-content:flex-start;align-items:flex-end;gap:10px;
+  box-sizing:border-box;padding:clamp(11px,2vw,27px)
 }
 #strategy .strategy-card{
-  display:grid;gap:8px;align-content:center;border:1px solid #6496aa;background:#152a3b;color:#eef9ff;
-  padding:12px;text-align:left;min-height:70px;font:inherit;cursor:pointer;
-  clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))
+  display:grid;align-content:center;gap:3px;border:1px solid #77a1ad;color:#eef9ff;
+  padding:10px 13px;margin:0;text-align:left;min-height:54px;font:inherit;background:#101c2be8;
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))
 }
-#strategy .strategy-card strong{font-size:1.02rem;letter-spacing:.06em}
-#strategy .strategy-card span{color:#c2dce7;font-size:.88rem}
-#strategy .strategy-card.recommended{border-color:#ffbf70;background:#29313a}
-#strategy .strategy-card:focus-visible,#strategyBack:focus-visible{outline:3px solid #ffc477;outline-offset:-5px}
-#strategy .strategy-card img{width:100%;aspect-ratio:3/1;object-fit:cover;display:block}
-#strategyBack{justify-self:start}
-#strategyCards[data-view=liberated]{border-color:#8be9d3;box-shadow:0 0 32px #6bffe225}
-#strategyCards[data-view=liberated] .strategy-card{animation:sector-confirmation .9s ease-out both}
-@keyframes sector-confirmation{from{opacity:.52;filter:brightness(1.6)}to{opacity:1;filter:brightness(1)}}
-@media(prefers-reduced-motion:reduce){#strategyCards[data-view=liberated] .strategy-card{animation:none}}
+#strategy .strategy-card strong{font-size:1rem;letter-spacing:.045em}
+#strategy .strategy-card span{color:#d0e6ef;font-size:.82rem}
+#strategy .strategy-card.recommended{border-color:#ffbf70}
+#strategy .strategy-card:focus-visible,#strategy .strategy-crumb:focus-visible{outline:3px solid #ffc477;outline-offset:-4px}
+#strategy .strategy-node{
+  --point-faction:#96d5e7;
+  position:absolute;left:var(--point-x);top:var(--point-y);transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;clip-path:none;
+  color:#fff;text-align:center;text-shadow:0 2px 5px #000,0 1px 2px #000;white-space:nowrap
+}
+#strategy .strategy-node strong,#strategy .strategy-node span{background:#06101bd9;padding:2px 7px}
+#strategy .strategy-node:focus-visible{outline:none}
+#strategy .strategy-node:focus-visible strong{box-shadow:0 0 0 2px #ffbf70;color:#ffe4b9}
+#strategy .strategy-node[data-status=locked] .strategy-globe{opacity:.65}
+#strategy .strategy-node[data-status=liberated] span{color:#94f4d9}
+#strategy .strategy-node[data-status=contested] span{color:#ffb670}
+#strategy .strategy-node.recommended strong{color:#ffc77b}
+#strategy .strategy-beacon{
+  width:15px;height:15px;margin:0 0 6px;display:block;border:2px solid var(--point-faction);
+  transform:rotate(45deg);background:#e4fbff;box-shadow:0 0 19px var(--point-faction);
+  animation:strategy-beacon 3.4s ease-in-out infinite alternate
+}
+#strategy .strategy-globe{width:clamp(48px,6.1vw,88px);height:auto;border-radius:50%;box-shadow:0 0 17px var(--point-faction)}
+#strategy .strategy-globe.moon{width:clamp(30px,4.2vw,60px)}
+#strategy .strategy-readout{display:flex;justify-content:space-between;gap:14px;padding:11px 13px;border-left:2px solid #5c9caf;background:#101b28}
+#strategyIntel{margin:.3rem 0 0;line-height:1.45;max-width:92ch;font-size:.97rem}
+#strategyObjective{color:#ffd193;margin:0;font-size:1rem}
+#strategyFactionList{display:flex;justify-content:flex-end;align-content:center;flex-wrap:wrap;gap:5px 13px;min-width:min(22vw,220px)}
+#strategy .strategy-faction{display:inline-flex;align-items:center;gap:4px;color:var(--faction);font-size:.84rem}
+#strategy[data-view=liberated] .strategy-stage{box-shadow:0 0 30px #6bffe225}
+@keyframes strategy-beacon{from{opacity:.62}to{opacity:1}}
+@media(max-height:775px){#strategy .strategy-stage{height:54vh}}
+@media(max-width:730px){#strategy .strategy-readout{flex-direction:column}#strategyFactionList{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){#strategy .strategy-beacon{animation:none}}
+#strategy .strategy-stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(circle at 31% 24%,#c8f6ff 0 1px,transparent 2px),
+    radial-gradient(circle at 71% 64%,#c8f6ff 0 1px,transparent 2px),
+    radial-gradient(circle at 89% 24%,#effaff 0 1px,transparent 2px);
+  animation:strategy-stars 5.2s ease-in-out infinite alternate
+}
+@keyframes strategy-stars{from{opacity:.24}to{opacity:.65}}
+@media(prefers-reduced-motion:reduce){#strategy .strategy-stage::before{animation:none}}

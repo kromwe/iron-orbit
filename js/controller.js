@@ -122,6 +122,17 @@ function bindInputDiagnostics() {
   }
 }
 
+// Use the physical stick whenever it is active. Otherwise, a D-pad direction
+// supplies a full-deflection stick sample with the same up-positive convention.
+function controllerLeftAxes(buttons, x, y) {
+  if (x || y) return [x, -y];
+  if (buttons[12]) return [0, 1];
+  if (buttons[13]) return [0, -1];
+  if (buttons[14]) return [-1, 0];
+  if (buttons[15]) return [1, 0];
+  return [0, 0];
+}
+
 function controllerMenuStick(context, reticle, leftY, inHangar) {
   if (context !== 'menu' && context !== 'capacity-reward') return undefined;
   return Math.abs(reticle) > Math.abs(leftY) ?
@@ -186,7 +197,9 @@ function bindGamepad() {
     state.lastFrame = now;
     const scope = controllerScope();
     const context = controllerContext(scope);
-    if (state.scope !== scope || state.context !== context || state.token !== token || state.turn !== turn) {
+    const screen = scope?.dataset?.view;
+    if (state.scope !== scope || state.screen !== screen || state.context !== context || state.token !== token || state.turn !== turn) {
+      state.screen = screen;
       state.armed = false;
       state.leftArmed = state.rightArmed = false;
       state.hangarDirection = 0;
@@ -195,10 +208,10 @@ function bindGamepad() {
       state.token = token;
       state.turn = turn;
     }
-    const axes = [axis(0), -axis(1), axis(2), -axis(3)];
+    const axes = [axis(0), axis(1), axis(2), -axis(3)];
     if (!axes[0] && !axes[1]) state.leftArmed = true;
     if (!axes[2] && !axes[3]) state.rightArmed = true;
-    const [reticle,leftY] = state.leftArmed ? axes : [0,0];
+    const [reticle,leftY] = controllerLeftAxes(buttons, ...(state.leftArmed ? axes.slice(0,2) : [0,0]));
     const [rightX,rightY] = state.rightArmed ? axes.slice(2) : [0,0];
     const angle = stick(reticle,leftY), power = stick(rightX,rightY);
     const previous = state.buttons;
@@ -253,18 +266,15 @@ function bindGamepad() {
       return;
     }
     if (inHangar && deploymentTimer !== null) return;
-    if ((inHangar || inReserve) && (buttons[14] || buttons[15] || Math.abs(reticle) >= .55)) {
-      const direction = Math.abs(reticle) >= .55 ? Math.sign(reticle) : 0;
-      const newStickDirection = state.hangarDirection ? 0 : direction;
-      state.hangarDirection ||= direction;
-      const cycle = inReserve ? cycleReserveChassis : cycleCommandChassis;
-      if (pressed(14)) cycle(-1);
-      else if (pressed(15)) cycle(1);
-      else if (!buttons[14] && !buttons[15] && newStickDirection) cycle(newStickDirection);
+    if ((inHangar || inReserve) && Math.abs(reticle) >= .55) {
+      if (!state.hangarDirection) {
+        state.hangarDirection = Math.sign(reticle);
+        const cycle = inReserve ? cycleReserveChassis : cycleCommandChassis;
+        cycle(state.hangarDirection);
+      }
       return;
     }
-    const menuStick = controllerMenuStick(context, reticle, leftY, inHangar);
-    const direction = [12,13,14,15].find(index => buttons[index]) ?? menuStick;
+    const direction = controllerMenuStick(context, reticle, leftY, inHangar);
     if (direction !== undefined) {
       if (state.repeatKey !== direction || now >= state.nextRepeat) {
         state.nextRepeat = now + (state.repeatKey === direction ? gamepadRepeatInterval : gamepadRepeatDelay);
@@ -417,7 +427,7 @@ function controllerButton(button,scope,context) {
     else if (scope === $('fieldManual')) $('closeManual').click();
     else if (scope === $('pauseMenu')) closePause();
     else if (scope === $('result') && !$('resultMenu').hidden) $('resultMenu').click();
-    else if (scope === $('strategy')) $('strategyBack').click();
+    else if (scope === $('strategy')) returnFromStrategy();
     else if (scope === $('story')) {
       $('story').hidden = true;
       showMenu();
