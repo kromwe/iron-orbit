@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8.1 / BUILD 0141**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.9 / BUILD 0142**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -14,8 +14,8 @@ Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8.
 | 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
 | 3 | v2.19.7.1 | Cinematic destruction and terrain contact; fortress aircraft withdrawal | Merged (PR #148) |
 | 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Merged (PR #149) |
-| 3 | v2.19.8.1 | Faction windows, painted insignias, fortress banners and shield rules | Implemented (PR #150) |
-| 3 | v2.19.9 | Vanguard-only rechargeable tactical hover | Planned; before v2.20.0 |
+| 3 | v2.19.8.1 | Faction windows, painted insignias and fortress banners | BUILD 0141, merged |
+| 3 | v2.19.9 | Vanguard JUMP and player power recovery | BUILD 0142, pending review |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |

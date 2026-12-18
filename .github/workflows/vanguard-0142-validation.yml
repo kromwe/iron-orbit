@@ -1,31 +1,45 @@
-name: Build 0142 voice source check
+name: Build 0142 Vanguard and power recovery validation
 on:
   push:
     branches: [codex/v2.19.9-vanguard-jump]
 permissions:
   contents: read
 jobs:
-  voice:
+  regression:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
       - run: |
-          python3 - <<'PY'
-          import base64, io, json, wave
-          root='assets/audio/kristin/'
-          clips=json.load(open(root+'manifest.json'))['clips']
-          with wave.open(root+'announcements.wav') as wav:
-              start,count=clips['power offline']
-              wav.setpos(start)
-              pcm=wav.readframes(count)
-              for fraction in [.28,.32,.36,.40,.45,.5,1]:
-                  frames=pcm[:round(count*fraction)*wav.getsampwidth()*wav.getnchannels()]
-                  sample=io.BytesIO()
-                  with wave.open(sample,'wb') as out:
-                      out.setparams(wav.getparams())
-                      out.writeframes(frames)
-                  print('SAMPLE',fraction)
-                  encoded=base64.b64encode(sample.getvalue()).decode()
-                  for i in range(0,len(encoded),1000):print(encoded[i:i+1000])
-                  print('END SAMPLE')
-          PY
+          for file in js/*.js sw.js; do node --check "$file"; done
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tools/dev.cjs test all
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Isolated Chromium
+        run: |
+          echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
+          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/vanguard-evidence" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/iron-orbit-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Campaign and Arcade
+        run: IRON_ORBIT_VANGUARD_POWER_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Kristin offline playback
+        if: always()
+        run: IRON_ORBIT_KRISTIN_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: vanguard-and-power-recovery
+          path: ${{ runner.temp }}/vanguard-evidence/vanguard-*.png
