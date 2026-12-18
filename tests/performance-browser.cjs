@@ -57,9 +57,13 @@ async function main(){
       };
     });
     const errors=[];
-    const page=await context.newPage();
-    page.setDefaultTimeout(45000);
-    page.on('pageerror',e=>errors.push(e.message));
+    const openPage=async()=>{
+      const tab=await context.newPage();
+      tab.setDefaultTimeout(45000);
+      tab.on('pageerror',error=>errors.push(error.message));
+      return tab;
+    };
+    let page=await openPage();
     const memory=async()=>{
       const client=engine==='chromium'?await context.newCDPSession(page):null;
       try{
@@ -137,7 +141,12 @@ async function main(){
     sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
     const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,normal,intensive,battles,audio};
     console.log('TIMING '+JSON.stringify(record));
+    if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
     if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){
+      // Download from Mission Control with the same profile after releasing the battle renderer.
+      await page.close();
+      page=await openPage();
+      await page.goto(url,{waitUntil:'domcontentloaded'});
       await page.evaluate(async()=>{
         const profile=await navigator.serviceWorker.ready;
         await new Promise((resolve,reject)=>{
