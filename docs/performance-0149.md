@@ -28,3 +28,9 @@ Image loads share a priority queue with five active requests, a 64 MiB estimate 
 ## Remaining measurements
 
 Native Steam Deck frame timing, long-run GPU memory and native Safari testing require physical hardware. The short runner matrix can detect obvious growth and missed frame intervals but cannot certify stable 60 FPS. Profile the full orbital and multi-wreck workload on Steam Deck and an iPad before changing particle budgets. Record the deployment scan and asset readiness separately when deciding whether a sub-two-second deploy target should include the existing cinematic.
+
+## PR 158 review profiling
+
+The paired browser fixture now seeds the actual deployment, including the independent vehicle-arrival RNG. It records biome, roster, positions and terrain for both scenes. The image trace measures request-to-load separately from a fresh decode of the same opening panorama and title asset. The live stress sample reports its first 25 and remaining 75 frames separately. A frozen combat-frame probe alternates the cached panorama and the original direct image draw without removing any of the scene's effects.
+
+Critical battle preparation now covers the environment and visible units. Reserve, salvage and future wreck artwork use background priority. Verified worker responses are served while their Cache Storage writes finish under the fetch event's lifetime, and offline readiness still checks the stored digests. The title's opening beat overlaps script startup. The atmospheric scan reads layout before updating the instrument transforms.

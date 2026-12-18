@@ -170,6 +170,7 @@ async function main(){
       units:units.map(({factionId,enemyUnitId,vehicleId,x,t})=>[factionId,enemyUnitId,vehicleId,x,t]),
       terrain:Array.from({length:11},(_,i)=>Math.round(terrain[100*i]))}));
     const normalFormation=await formation();
+    const openingPanorama=await page.evaluate(()=>environmentArt[biome]?.background?.image.currentSrc);
     const normal=await frames();
     await page.evaluate(()=>{
       round=8;arcade.recent=[];
@@ -238,8 +239,7 @@ async function main(){
       battles.push(await memory());
     }
     assert.deepEqual(errors,[]);
-    const decodeProfile=await page.evaluate(async()=>{
-      const battle=environmentArt[biome]?.background?.image.currentSrc;
+    const decodeProfile=await page.evaluate(async battle=>{
       const title=document.querySelector('.title-space img').currentSrc;
       const files=[title,battle].filter(Boolean);
       const results=[];
@@ -257,7 +257,7 @@ async function main(){
         }finally{URL.revokeObjectURL(objectURL);}
       }
       return results;
-    });
+    },openingPanorama);
     const audio=await page.evaluate(()=>({decodes:window.decoding,downloads:performance.getEntriesByType('resource')
       .filter(entry=>/assets\/audio\//.test(entry.name)).map(entry=>({file:new URL(entry.name).pathname,ms:entry.duration,bytes:entry.encodedBodySize}))}));
     const installed=execFileSync('git',['ls-files','-z','index.html','manifest.webmanifest','sw.js','css','js','assets','icon.png','icon512.png'],{cwd:root}).toString().split('\0')

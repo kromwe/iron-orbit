@@ -119,10 +119,12 @@ function prepareCurrentBattleAssets(){
   $('match').dataset.assetsLoading='true';
   const ready=[];
   for(const unit of units){
-    ready.push(...battleChassisAssets(unit.t).map(asset=>asset.ready));
+    const assets=battleChassisAssets(unit.t);
+    ready.push(assets[0].ready,assets[1].ready);
+    if(unit.hp<=0)ready.push(assets[2].ready);
     if(unit.enemyUnitId)ready.push(loadEnemyArt(unit.enemyUnitId));
   }
-  ready.push(environmentArt[biome]?.readyForBattle,...[...groundImages.values()].map(image=>imageReady.get(image)));
+  ready.push(environmentArt[biome]?.readyForBattle,...groundVehicleDeploymentImages().map(image=>imageReady.get(image)));
   if(missionState)ready.push(loadBattleAssetGroup('fortress',loadMissionArt));
   if(mode==='aircraft-test'||aircraftSupport.active) {
     preloadCombatAircraft(aircraftSupport.active?.aircraftId??$('aircraftSelect').value);

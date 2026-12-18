@@ -270,7 +270,7 @@ function loadScavengerArt(priority=0) {
 
 function battleChassisAssets(t,priority=0) {
   const {body,weapon,wreck}=chassisArt[t];
-  return chassisAssets[t]??=[loadImage(body,priority),loadImage(weapon,priority),loadImage(wreck,priority)];
+  return chassisAssets[t]??=[loadImage(body,priority),loadImage(weapon,priority),loadImage(wreck,Math.max(priority,2))];
 }
 
 function wreckSpriteSize(unit, image) {
@@ -287,12 +287,12 @@ function mech(unit,index,battle=false,shieldPoints){
 
 function drawMechArt(unit, index, battle, shieldPoints) {
   if(battle&&typeof groundVehicle==='function'&&groundVehicle(unit)){drawGroundVehicle(g,unit);return;}
-  if(battle&&unit.enemyUnitId&&typeof loadEnemyArt==='function')loadEnemyArt(unit.enemyUnitId);
   if(battle&&typeof quadMech==='function'&&quadMech(unit)&&drawQuadMech(unit))return;
   if(battle&&typeof heavyMech==='function'&&heavyMech(unit)&&drawHeavyMech(unit))return;
   if(battle&&typeof isEnforcer==='function'&&isEnforcer(unit)&&drawEnforcer(unit))return;
   if(battle&&typeof isJackal==='function'&&isJackal(unit)&&drawJackal(unit))return;
   if(battle&&typeof isStalker==='function'&&isStalker(unit)&&drawStalker(unit))return;
+  if(battle&&unit.enemyUnitId&&typeof loadEnemyArt==='function')loadEnemyArt(unit.enemyUnitId);
   if (!battle && unit.hp <= 0) return;
   const [body, weapon, wreck] = battleChassisAssets(unit.t);
   const art = chassisArt[unit.t];
