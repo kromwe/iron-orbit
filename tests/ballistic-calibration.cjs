@@ -111,27 +111,32 @@ if(!referenceOnly){
 `);
 
 if(!referenceOnly){
-  const loop = readFileSync(path.join(root,'js/game.js'),'utf8')
-    .match(/function loop\(now=0\)\{[^\n]+/)[0];
+  const game = readFileSync(path.join(root,'js/game.js'),'utf8');
+  const tickCombat = game.match(/^function tickCombatAction\(\)\{[\s\S]*?^\}/m)[0];
+  const loop = game.match(/function loop\(now=0\)\{[^\n]+/)[0];
   run(`
-    let last=0,acc=0,inMatch=true,paused=false,busy=false,over=false,missionState=null;
+    let last=0,acc=0,inMatch=true,paused=false,busy=true,over=false,missionState=null;
     let damageLabels=[],effects=[],particles=[];
-    let simulatedShot,ticks;
+    let shots,turn=0,combatRound=1,token=1,stalkerMotion=null,jackalMotion=null,fortressAiming=null;
+    let ticks;
     for(const name of ['tickAtmosphere','tickEnvironmentWeather','tickMechVisuals','tickScavenger',
-      'tickEmergencyResupply','tickReserveDeployment','tickJackalWrecks','sampleCombatStall','syncBattleCanvas','draw','drawAtmosphere','drawCombatNotice','requestAnimationFrame']){
+      'tickSupply','tickEmergencyResupply','tickReserveDeployment','tickJackalWrecks','sampleCombatStall','syncBattleCanvas','draw','drawAtmosphere','drawCombatNotice','requestAnimationFrame']){
       globalThis[name]=()=>{};
     }
-    globalThis.tickHazardPresentation=()=>{advanceProjectile(simulatedShot,.007,.23);ticks++;};
+    // Keep a free-flight projectile alive to isolate the game loop's fixed-step cadence.
+    step=shot=>{advanceProjectile(shot,.007,.23);ticks++;return true;};
     let heavyMotion=null,enforcerMotion=null,battleEnding=null,reserveDeployment=null;
-    `+loop+`
+    `+tickCombat+loop+`
     const playback=hz=>{
       last=0;acc=0;ticks=0;
-      simulatedShot={x:100,y:140,vx:11,vy:-12,age:0};
+      const simulatedShot={x:100,y:140,vx:11,vy:-12,age:0};
+      shots=[simulatedShot];
       for(let time=1000/hz;time<2005;time+=1000/hz)loop(time);
       loop(2005);
-      return [ticks,simulatedShot.x,simulatedShot.y];
+      return [ticks,simulatedShot.x,simulatedShot.y,simulatedShot.age];
     };
     assert.equal(playback(60)[0],120);
+    assert.equal(playback(60)[3],120);
     assert.deepEqual(playback(30),playback(60));
     assert.deepEqual(playback(120),playback(60));
   `);

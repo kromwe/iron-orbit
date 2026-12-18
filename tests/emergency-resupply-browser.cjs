@@ -3469,6 +3469,47 @@ async function exerciseVanguardPower(page,size){
 }
 
 
+async function exerciseBriefingArtworkFallback(page,size,catalog) {
+  const scenarios=[
+    {world:'Highlands',id:'highlands',label:'no-thumbnail'},
+    {world:'Frozen',id:'arctic-research-colony-01',label:'missing-thumbnail'}
+  ];
+  for (const {world,id,label} of scenarios) {
+    const entry=catalog.find(art=>art.id===id);
+    if(entry)await page.route('**/'+entry.directory+'/thumbnail.webp*',route=>route.abort());
+    const requested=[];
+    const onRequest=request=>{
+      const url=new URL(request.url());
+      if(url.pathname.includes('/assets/environments/'))requested.push(url.pathname);
+    };
+    page.on('request',onRequest);
+    const original=await page.evaluate(({world,id})=>{
+      leaveMatch();
+      $('mode').value='campaign';
+      newCampaign();
+      round=1;
+      campaign.route[0]=world;
+      campaign.environments[0]=id;
+      briefing(true);
+      return new URL(environmentDefinitions[world].background,location.href).pathname;
+    },{world,id});
+    await page.waitForFunction(original=>{
+      const image=briefingSceneRequest?.image;
+      if (!image?.naturalWidth || new URL(image.src).pathname!==original) return false;
+      const reference=document.createElement('canvas');
+      reference.width=1100;reference.height=360;
+      const expected=reference.getContext('2d');
+      drawEnvironmentCover(expected,image,1100,360);
+      const pixels=context=>Array.from(context.getImageData(44,80,4,4).data).join(',');
+      return pixels($('scene').getContext('2d'))===pixels(expected);
+    },original);
+    page.off('request',onRequest);
+    assert.deepEqual(requested,entry?['/assets/environments/'+entry.directory+'/thumbnail.webp',original]:[original]);
+    await page.screenshot({path:path.join(output,'briefing-'+label+'-'+size.width+'x'+size.height+'.png')});
+  }
+  console.log('Briefing loaded and painted the original biome panorama with absent and unavailable thumbnails.');
+}
+
 async function exerciseEnvironmentPack(page,size,requests){
   const catalog=await page.evaluate(()=>campaignEnvironmentCatalog);
   assert.deepEqual(requests,[],'title and Mission Control request no authored bitmap');
@@ -3548,6 +3589,7 @@ async function exerciseEnvironmentPack(page,size,requests){
       }),true,'environment ID and grass loss restored by a manual checkpoint');
     }
   }
+  await exerciseBriefingArtworkFallback(page,size,catalog);
   const fallback=catalog.find(entry=>entry.biome==='Desert');
   await page.route('**/'+fallback.directory+'/background.webp*',route=>route.abort());
   await page.route('**/'+fallback.directory+'/surface-tile.webp*',route=>route.abort());

@@ -2,19 +2,20 @@
 
 let briefingSceneRequest;
 
-function scene(world, chapter, environmentId) {
+async function scene(world, chapter, environmentId) {
   paintBriefingScene(world,chapter);
-  const thumbnail = environmentArtwork(world, environmentId).thumbnail;
-  if (!thumbnail) {
-    briefingSceneRequest = null;
+  const art = environmentArtwork(world,environmentId);
+  const background = environmentDefinitions[art.biome ?? world].background;
+  const candidates = art.thumbnail ? [art.thumbnail,background] : [background];
+  for (const url of candidates) {
+    const request = loadImage(url);
+    briefingSceneRequest = request;
+    await request.ready.catch(() => {}); // Try the original panorama if the thumbnail fails.
+    if (briefingSceneRequest !== request || $('story').hidden) return;
+    if (!request.image.naturalWidth) continue;
+    paintBriefingScene(world,chapter,request.image);
     return;
   }
-  const request = loadImage(thumbnail);
-  briefingSceneRequest = request;
-  request.ready.then(() => {
-    if (briefingSceneRequest === request && !$('story').hidden)
-      paintBriefingScene(world,chapter,request.image);
-  }).catch(() => {}); // Keep the painted briefing if a thumbnail is unavailable.
 }
 
 function drawEnvironmentCover(context, image, width, height) {
