@@ -83,13 +83,27 @@ const arcadeBiomes = Object.keys(environmentDefinitions);
 const agriculturalValley = 'Agricultural Valley 01';
 // Authored locations inherit their biome. Only artwork varies by location.
 const campaignEnvironmentCatalog = [
-  {"id": "highlands-agricultural-valley-01","biome": "Highlands","directory": "highlands/agricultural-valley-01","visualFamily": "grain-valley-twin-spires-01","purpose": ["agricultural","civilian","logistics"],"weight": 4,"grassHeight": 5},
-  {"id": "arctic-research-colony-01","biome": "Frozen","directory": "arctic/research-colony-01","visualFamily": "aurora-glacier-research-domes-01","purpose": ["scientific-research","technology-recovery","civilian","communications"],"weight": 4},
-  {"id": "crystal-canyon-mining-settlement-01","biome": "Alien","directory": "crystal/canyon-mining-settlement-01","visualFamily": "rose-canyon-crystal-cathedral-bridge-01","purpose": ["rare-minerals","mining","technology-resources","logistics"],"weight": 4},
-  {"id": "desert-industrial-refinery-01","biome": "Desert","directory": "desert/industrial-refinery-01","visualFamily": "refinery-towers-sandstone-arch-01","purpose": ["fuel-production","industrial","supply-lines","logistics"],"weight": 4},
-  {"id": "lunar-mining-colony-01","biome": "Lunar frontier","directory": "lunar/mining-colony-01","visualFamily": "basalt-open-pit-conveyor-01","purpose": ["mining","industrial","resource-liberation","logistics"],"weight": 4},
-  {"id": "urban-spaceport-01","biome": "Ruined city","directory": "urban/spaceport-01","visualFamily": "blue-hour-cargo-terminal-tapered-towers-01","purpose": ["trade","transportation","blockade","logistics"],"weight": 4},
-  {"id": "volcanic-geothermal-station-01","biome": "Volcanic","directory": "volcanic/geothermal-station-01","visualFamily": "caldera-twin-geothermal-turbines-01","purpose": ["power-generation","infrastructure","industrial","logistics"],"weight": 4},
+  {id:'highlands-agricultural-valley-01', biome:'Highlands', directory:'highlands/agricultural-valley-01',
+    visualFamily:'grain-valley-twin-spires-01',
+    purpose:['agricultural','civilian','logistics'], weight:4, grassHeight:5},
+  {id:'arctic-research-colony-01', biome:'Frozen', directory:'arctic/research-colony-01',
+    visualFamily:'aurora-glacier-research-domes-01',
+    purpose:['scientific-research','technology-recovery','civilian','communications'], weight:4},
+  {id:'crystal-canyon-mining-settlement-01', biome:'Alien', directory:'crystal/canyon-mining-settlement-01',
+    visualFamily:'rose-canyon-crystal-cathedral-bridge-01',
+    purpose:['rare-minerals','mining','technology-resources','logistics'], weight:4},
+  {id:'desert-industrial-refinery-01', biome:'Desert', directory:'desert/industrial-refinery-01',
+    visualFamily:'refinery-towers-sandstone-arch-01',
+    purpose:['fuel-production','industrial','supply-lines','logistics'], weight:4},
+  {id:'lunar-mining-colony-01', biome:'Lunar frontier', directory:'lunar/mining-colony-01',
+    visualFamily:'basalt-open-pit-conveyor-01',
+    purpose:['mining','industrial','resource-liberation','logistics'], weight:4},
+  {id:'urban-spaceport-01', biome:'Ruined city', directory:'urban/spaceport-01',
+    visualFamily:'blue-hour-cargo-terminal-tapered-towers-01',
+    purpose:['trade','transportation','blockade','logistics'], weight:4},
+  {id:'volcanic-geothermal-station-01', biome:'Volcanic', directory:'volcanic/geothermal-station-01',
+    visualFamily:'caldera-twin-geothermal-turbines-01',
+    purpose:['power-generation','infrastructure','industrial','logistics'], weight:4},
 ];
 const campaignArt = new Map();
 const campaignArtByBiome = new Map();
@@ -105,7 +119,7 @@ for (const entry of campaignEnvironmentCatalog) {
   if (!campaignArtByBiome.has(entry.biome)) campaignArtByBiome.set(entry.biome, []);
   campaignArtByBiome.get(entry.biome).push(definition);
 }
-// Compatibility for checkpoints which stored the valley as a biome in BUILD 0146.
+// Compatibility for checkpoints which stored the valley as a biome in BUILD 0145.
 environmentDefinitions[agriculturalValley] = {
   ...campaignArt.get('highlands-agricultural-valley-01'), campaignOnly:true, music:'highlands', groundPalette:'Highlands'
 };

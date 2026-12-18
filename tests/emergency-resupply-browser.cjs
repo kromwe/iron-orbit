@@ -3497,7 +3497,12 @@ async function exerciseEnvironmentPack(page,size,requests){
       const ctrl=$('fire').getBoundingClientRect();
       const decoded=[art.background,...Object.values(art.materials),...art.weather]
         .reduce((total,{image})=>total+image.naturalWidth*image.naturalHeight*4,0);
-      const x=500, floor=ground(x);
+      const x=500;
+      if(art.materials.grass){
+        terrain.fill(394);
+        terrainRevision++;
+      }
+      const floor=ground(x);
       if(!excavateTerrain(x,floor,38,0,1,'mortar','Rail Mortar'))throw Error('No crater');
       placeGroundHazard('Inferno Shell',690,ground(690));
       draw();
@@ -3516,6 +3521,24 @@ async function exerciseEnvironmentPack(page,size,requests){
     await page.screenshot({path:path.join(output,entry.id+'-'+size.width+'x'+size.height+'.png')});
     if(entry.grassHeight){
       assert.equal(await page.evaluate(()=>{
+        const art=environmentArt[biome];
+        const layer=document.createElement('canvas');
+        layer.width=W;layer.height=H;
+        const ctx=layer.getContext('2d',{willReadFrequently:true});
+        const target=g;
+        try{
+          g=ctx;
+          drawTerrainGrass(art.materials.grass.image,art.definition.grassHeight);
+        }finally{g=target;}
+        const pixels=x=>{
+          let total=0;
+          for(let column=x-12;column<=x+12;column++){
+            const data=ctx.getImageData(column,Math.round(ground(column))-4,1,3).data;
+            for(let i=3;i<data.length;i+=4)if(data[i]>5)total++;
+          }
+          return total;
+        };
+        if(pixels(500)!==0||pixels(690)!==0||pixels(620)<=5)return false;
         const loss=terrainVegetationLoss(terrain);
         if(!loss.length||!saveCheckpoint())return false;
         const id=environmentArt[biome].definition.id;

@@ -50,7 +50,8 @@ const clearedVegetation=new WeakMap();
 
 function clearTerrainVegetation(heightfield,x,radius){
   if(!(typeof biome==='string'&&environmentArtwork(biome,
-    typeof mode!=='undefined'&&mode==='campaign' ? savedCampaignEnvironment(campaign,round) : undefined)?.materials?.grass))return;
+    typeof campaign!=='undefined'&&typeof mode!=='undefined'&&mode==='campaign'
+      ? savedCampaignEnvironment(campaign,round) : undefined)?.materials?.grass))return;
   const mask=clearedVegetation.get(heightfield)??new Uint8Array(W);
   const start=Math.max(0,Math.floor(x-radius)),end=Math.min(W,Math.ceil(x+radius)+1);
   if(mask.subarray(start,end).some(value=>!value)){

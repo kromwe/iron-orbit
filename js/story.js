@@ -43,7 +43,7 @@ function chooseCampaignEnvironment(world, purpose, previous, roll) {
 
 function assignCampaignEnvironment(world, chapter) {
   if (!campaign || chapter === campaignFortressChapter(campaign.length)) return;
-  campaign.environments ??= [];
+  if (!Array.isArray(campaign.environments)) campaign.environments = [];
   if (campaign.environments[chapter - 1] != null) return campaign.environments[chapter - 1];
 
   const purpose = campaign.choices[chapter - 2] === 'strike'
