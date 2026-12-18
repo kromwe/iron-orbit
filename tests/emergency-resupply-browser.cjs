@@ -4103,15 +4103,15 @@ async function exerciseExpandedBriefings(page) {
   console.log('All 48 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
 }
 
-async function exerciseExpandedBattle(page) {
-  await page.evaluate(()=>{
+async function exerciseExpandedBattle(page,definitionId) {
+  await page.evaluate(id=>{
     newCampaign();
     campaign.environmentSeed=151;
-    selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='trade-blockade'));
+    selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id===id));
     const world=campaign.sector.planets.find(planet=>planet.id===campaign.sector.missions[0].planetId);
     strategySystem=world.systemId;
     openSectorMap('system');
-  });
+  },definitionId);
   await page.locator('#strategyCards button').click();
   await page.locator('#strategyAction').click();
   await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
@@ -4141,9 +4141,9 @@ async function exerciseExpandedBattle(page) {
   }
   await page.locator('#resultAction').waitFor({timeout:35000});
   assert.ok(fired>=2);
-  assert.equal(await page.evaluate(()=>campaign.sector.completed[0]),'trade-blockade/entry');
-  await page.screenshot({path:path.join(output,'expanded-campaign-live-victory.png')});
-  console.log('Trade Blockade opening battle reached victory in '+fired+' live player attacks with normal enemy retaliation.');
+  assert.equal(await page.evaluate(()=>campaign.sector.completed[0]),definitionId+'/entry');
+  await page.screenshot({path:path.join(output,'expanded-'+definitionId+'-live-victory.png')});
+  console.log(definitionId+' opening battle reached victory in '+fired+' live player attacks with normal enemy retaliation.');
   await page.evaluate(()=>leaveMatch());
 }
 
@@ -4256,7 +4256,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
       if(expansionOnly){
         await exerciseExpandedBriefings(page);
         await exerciseExpandedPortraits(page,engine===chromium);
-        if(engine===chromium)await exerciseExpandedBattle(page);
+        await exerciseExpandedBattle(page,engine===chromium?'trade-blockade':'lost-colony');
         assert.deepEqual(errors,[]);
         await page.close();
         continue;
