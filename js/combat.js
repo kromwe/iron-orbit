@@ -309,11 +309,20 @@ function vanguardJumpAvailable(unit) {
     !reserveDeployment&&ground(unit.x)-mechSpriteHeight*mechScale(unit)>124;
 }
 
+function announceVanguardJumpReady(unit) {
+  const jump=unit.vanguardJump;
+  if(!jump?.announceReady||!vanguardJumpAvailable(unit))return false;
+  jump.announceReady=false;
+  if(typeof combatComputer!=='undefined')
+    combatComputer.tactical('vanguard-jump-ready-'+jump.readyRound,'Jump jets ready.',3);
+  return true;
+}
+
 function startVanguardJump(unit) {
   if(!vanguardJumpAvailable(unit))return false;
   const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100)*
     (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
-  unit.vanguardJump={height,airborne:true,readyRound:combatRound+3};
+  unit.vanguardJump={height,airborne:true,readyRound:combatRound+3,announceReady:true};
   vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
   busy=true;
   sync(+$('weapon').value);
@@ -351,6 +360,7 @@ function validVanguardJump(unit,index,mode,round) {
   return jump===undefined||Boolean(jump&&index===0&&!unit.ai&&unit.t===0&&
     (mode==='campaign'||mode==='arcade')&&Number.isSafeInteger(jump.readyRound)&&
     jump.readyRound>=4&&jump.readyRound<=round+3&&typeof jump.airborne==='boolean'&&
+    (jump.announceReady===undefined||typeof jump.announceReady==='boolean')&&
     Number.isFinite(jump.height)&&jump.height>=0&&jump.height<=vanguardJumpHeight);
 }
 
@@ -1383,6 +1393,8 @@ function restoreComponentState(unit) {
   // Older pilots below a threshold start intact; earlier bands are not replayed on load.
   unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
     systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
+  const jump=unit.vanguardJump;
+  if(jump&&jump.announceReady===undefined)jump.announceReady=jump.readyRound>combatRound;
   if(usesPlayerPowerRecovery(unit)&&unit.hp>0&&unit.failedSystems.includes('power'))
     unit.powerRecoveryRound??=combatRound+3;
   if(!playerPowerCompromised(unit))unit.power=Math.min(unit.power,maxFiringPower(unit));

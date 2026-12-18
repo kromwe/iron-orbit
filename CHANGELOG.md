@@ -1,3 +1,7 @@
+## v2.19.9.1 · BUILD 0143
+
+- Kristin announces “Jump jets ready” when Vanguard’s JUMP control finishes recharging in Campaign and Arcade.
+
 ## v2.19.9 · BUILD 0142
 
 - Vanguard gains a rechargeable vertical JUMP in Campaign and Arcade. Fire while hovering and land before the next player turn.

@@ -578,6 +578,7 @@ function renderVanguardJumpCard(container,unit) {
   };
   row.append(card);
   container.append(row);
+  if(!card.disabled)announceVanguardJumpReady(unit);
 }
 
 let inventoryItem = 'shield', equipmentSelected=false;
