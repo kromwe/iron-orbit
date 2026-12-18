@@ -62,6 +62,7 @@ function assignCampaignEnvironment(world, chapter) {
 }
 
 function startCampaign() {
+  combatComputer.clear();
   newCampaign();
   const seed=campaign.environmentSeed;
   campaign.sector=generateSector(seed,campaignGalaxy.sectors[0],phase3Forces);
