@@ -1,0 +1,27 @@
+name: Kristin jump readiness source check
+on:
+  push:
+    branches: [codex/v2.19.9.1-jump-ready]
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 - <<'PY'
+          import array, json, math, wave
+          root='assets/audio/kristin/'
+          manifest=json.load(open(root+'manifest.json'))
+          with wave.open(root+'announcements.wav') as wav:
+              for key in ('jump jets offline','orbital strike ready'):
+                  start,count=manifest['clips'][key]
+                  wav.setpos(start)
+                  pcm=array.array('h',wav.readframes(count))
+                  energy=[]
+                  for pos in range(0,count,256):
+                      block=pcm[pos:pos+256]
+                      energy.append([pos,round(math.sqrt(sum(x*x for x in block)/len(block)))])
+                  print('KRISTIN_SOURCE',key,start,count,json.dumps(energy))
+          PY
