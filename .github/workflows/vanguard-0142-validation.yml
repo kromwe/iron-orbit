@@ -1,0 +1,31 @@
+name: Build 0142 voice source check
+on:
+  push:
+    branches: [codex/v2.19.9-vanguard-jump]
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 - <<'PY'
+          import base64, io, json, wave
+          root='assets/audio/kristin/'
+          clips=json.load(open(root+'manifest.json'))['clips']
+          with wave.open(root+'announcements.wav') as wav:
+              start,count=clips['power offline']
+              wav.setpos(start)
+              pcm=wav.readframes(count)
+              for fraction in [.28,.32,.36,.40,.45,.5,1]:
+                  frames=pcm[:round(count*fraction)*wav.getsampwidth()*wav.getnchannels()]
+                  sample=io.BytesIO()
+                  with wave.open(sample,'wb') as out:
+                      out.setparams(wav.getparams())
+                      out.writeframes(frames)
+                  print('SAMPLE',fraction)
+                  encoded=base64.b64encode(sample.getvalue()).decode()
+                  for i in range(0,len(encoded),1000):print(encoded[i:i+1000])
+                  print('END SAMPLE')
+          PY
