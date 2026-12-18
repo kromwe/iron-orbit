@@ -12,7 +12,7 @@ Campaign Environment Pack 01 adds seven authored battlefields. Each uses the exi
 | Urban Spaceport 01 | Ruined city |
 | Crystal Canyon Mining Settlement 01 | Alien |
 
-A campaign chooses its route using the established biome rules. Within each biome, the artwork draw uses the campaign's saved seed, chapter, configured weights and the previous story choice. Matching purpose tags double an entry's weight. The selector prefers visual families the player has not yet seen and permits repetition when all eligible families have been used. The saved chapter's stable environment ID takes precedence on restore. Older saves can retain the original biome art and the original Agricultural Valley alias.
+Strategic campaigns select sites and artwork when the sector is generated. Chapter-era campaigns choose routes using the established biome rules. Within each biome, the artwork draw uses the campaign's saved seed, chapter, configured weights and the previous story choice. Matching purpose tags double an entry's weight. The selector prefers visual families the player has not yet seen and permits repetition when all eligible families have been used. The saved chapter's stable environment ID takes precedence on restore. Older saves can retain the original biome art and the original Agricultural Valley alias.
 
 ## Adding a package
 

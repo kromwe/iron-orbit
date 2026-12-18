@@ -1001,7 +1001,7 @@ async function exerciseReserves(page,size,operation) {
     return;
   }
   const progression=await page.evaluate(()=>{
-    $('chassis').value='5';startCampaign();
+    $('chassis').value='5';startLegacyCampaignFixture();
     groundArrival=groundArrivalEnd;windWarning=0;
     const reset=remainingReserves().length===6;
     turn=0;window.losePlayer();
@@ -1028,6 +1028,7 @@ async function exerciseCombinedCampaign(page) {
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="campaign"]').click();
   await page.locator('#new').click();
+  for(let stage=0;stage<5;stage++)await page.locator('#strategyCards .recommended').click();
   await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
   assert.equal(await page.evaluate(()=>battleProfile),'standard');
   const opening=await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech'));
@@ -1038,6 +1039,7 @@ async function exerciseCombinedCampaign(page) {
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
 
   const deployment=await page.evaluate(()=>{
+    delete campaign.sector;
     campaign.length=8;
     $('mode').value='campaign';
     const saved=saveCheckpoint();
@@ -1217,7 +1219,7 @@ async function exerciseJackal(page) {
     setMenuCombatProfile(false);
     try{
       Math.random=()=>.55;
-      $('mode').value='campaign';startCampaign();
+      $('mode').value='campaign';startLegacyCampaignFixture();
       const campaignRoster=units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId);
       Math.random=()=>.6;
       $('mode').value='arcade';startArcade();
@@ -1334,7 +1336,7 @@ async function exerciseStalker(page) {
     setMenuCombatProfile(false);
     try{
       Math.random=()=>.75;
-      $('mode').value='campaign';startCampaign();
+      $('mode').value='campaign';startLegacyCampaignFixture();
       const campaignPhantom=units[0].t===4&&!isStalker(units[0]);
       const campaignEnemies=units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId);
       Math.random=()=>.999;
@@ -1357,7 +1359,7 @@ async function exerciseControlHub(page,size) {
     setMenuCombatProfile(false);
     $('mode').value=operation;
     $('chassis').value='0';
-    if(operation==='campaign')startCampaign();else startArcade();
+    if(operation==='campaign')startLegacyCampaignFixture();else startArcade();
     cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
     terrain.fill(408);terrainRevision++;
     setAimAngle(units[0],41);units[0].power=56;
@@ -1459,7 +1461,7 @@ async function exerciseValleyAndFooting(page,size){
   await page.evaluate(()=>{
     leaveMatch();
     $('mode').value='campaign';
-    startCampaign();
+    startLegacyCampaignFixture();
     campaign.route[0]=agriculturalValley;
     $('map').value=agriculturalValley;
     deploy(false,'campaign');
@@ -1578,7 +1580,7 @@ async function exerciseTrackAndWindows(page) {
       setMenuCombatProfile(false);
       $('mode').value=operation;
       if(operation==='campaign'){
-        startCampaign();round=8;campaign.length=12;campaign.route[7]='Highlands';
+        startLegacyCampaignFixture();round=8;campaign.length=12;campaign.route[7]='Highlands';
         $('map').value='Highlands';
       }else{
         startArcade();round=8;arcade.recent=['Desert','Urban'];
@@ -2259,7 +2261,7 @@ async function exerciseSeededCampaign(page){
         $('mode').value=operation;
         $('chassis').value=String(seed%6);
         if(operation==='campaign'){
-          startCampaign();
+          startLegacyCampaignFixture();
           if(balance&&!progression)campaign.length=12;
           round=level;
           $('map').value=campaignMissionWorld(level);
@@ -2778,7 +2780,7 @@ async function exerciseCommandAircraftWithdrawal(page){
     for(const operation of ['campaign','arcade'])for(const phase of ['approach','hover','attack','departure']){
       leaveMatch();$('mode').value=operation;
       if(operation==='campaign'){
-        startCampaign();round=campaignFortressChapter(campaign.length);
+        startLegacyCampaignFixture();round=campaignFortressChapter(campaign.length);
         $('map').value=campaignMissionWorld(round);
       }else{startArcade();round=5;}
       deploy(true,operation);cancelAI();windWarning=0;
@@ -3149,7 +3151,7 @@ async function exerciseShieldAttacks(page,size){
     await page.evaluate(operation=>{
       if(inMatch)leaveMatch();
       $('mode').value=operation==='arcade'?'arcade':'campaign';
-      if(operation==='campaign')startCampaign();
+      if(operation==='campaign')startLegacyCampaignFixture();
       else if(operation==='arcade')startArcade();
       else deploy(false,'fortress');
     },operation);
@@ -3340,7 +3342,7 @@ async function exerciseVanguardPower(page,size){
       if(inMatch)leaveMatch();
       $('chassis').value='0';
       $('mode').value=operation;
-      if(operation==='campaign')startCampaign();
+      if(operation==='campaign')startLegacyCampaignFixture();
       else startArcade();
     },operation);
     await page.waitForFunction(()=>inMatch&&!windWarning&&!busy&&!groundDeploymentPending());
@@ -3468,6 +3470,129 @@ async function exerciseVanguardPower(page,size){
   }
 }
 
+
+async function exerciseSectorCampaign(page,size) {
+  await page.evaluate(()=>{
+    leaveMatch();
+    setMenuCombatProfile(false);
+    Math.random=window.sectorRandomFixture??=sectorRandom(147);
+    window.sectorPlayback=[];
+    const start=AudioBufferSourceNode.prototype.start;
+    const stop=AudioBufferSourceNode.prototype.stop;
+    const observed=new WeakMap();
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.buffer){
+        const data=this.buffer.getChannelData(0);
+        const item={duration:this.buffer.duration,audible:data.some(sample=>Math.abs(sample)>.005),stopped:false};
+        observed.set(this,item);
+        window.sectorPlayback.push(item);
+      }
+      return start.apply(this,args);
+    };
+    AudioBufferSourceNode.prototype.stop=function(...args){
+      const item=observed.get(this);
+      if(item)item.stopped=true;
+      return stop.apply(this,args);
+    };
+  });
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="campaign"]').tap();
+  await page.locator('#new').click();
+  const tag=size.width+'x'+size.height;
+  const shot=async name=>page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
+  const screen=async view=>{
+    await page.locator('#strategyCards[data-view="'+view+'"]').waitFor({state:'attached'});
+    assert.ok(await page.evaluate(()=>{
+      const panel=$('strategy');
+      return !panel.hidden&&panel.scrollWidth<=innerWidth+1&&$('strategyBack').getBoundingClientRect().bottom<=innerHeight+1;
+    }),view+' fits viewport');
+  };
+  const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
+  await screen('galaxy');
+  await shot('galaxy');
+  await press(0);
+  await screen('sector');
+  await shot('map');
+  await press(1);
+  await screen('galaxy');
+  await press(0);
+  const sector=await page.evaluate(()=>JSON.parse(JSON.stringify(campaign.sector)));
+  let survivor;
+  for(let index=0;index<sector.missions.length;index++){
+    const mission=sector.missions[index];
+    await press(0);
+    await screen('system');
+    if(index===0)await shot('systems');
+    await press(0);
+    await screen('planet');
+    if(index===0)await shot('planet');
+    await press(0);
+    await screen('briefing');
+    assert.equal(await page.locator('#strategyIntel').textContent(),mission.briefing.text);
+    if(index===0){
+      await shot('briefing');
+      const duration=await page.evaluate(async text=>{
+        const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(r=>r.json());
+        return manifest.clips[combatVoiceKey(text)][1]/manifest.sampleRate;
+      },mission.briefing.text);
+      const audible=async n=>page.waitForFunction(({duration,n})=>window.sectorPlayback.filter(
+        mark=>Math.abs(mark.duration-duration)<.01&&mark.audible).length===n,{duration,n});
+      await audible(1);
+      await page.getByRole('button',{name:'SKIP AUDIO'}).click();
+      assert.ok(await page.evaluate(duration=>window.sectorPlayback.some(mark=>
+        Math.abs(mark.duration-duration)<.01&&mark.stopped),duration));
+      await page.getByRole('button',{name:'REPLAY BRIEFING'}).tap();
+      await audible(2);
+      await page.locator('#strategyCards .recommended').focus();
+    }
+    await press(0);
+    await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index);
+    assert.equal(await page.evaluate(()=>campaign.sector.missions[round-1].id),mission.id);
+    if(index===0){
+      await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
+      await shot('battlefield');
+      await page.evaluate(()=>{
+        const other=units[1];
+        applyMechHitPoints(units[0],units[0].hp);
+        finish();
+        if(!other||!reserveDeployment)throw Error('The loss did not call the reserves');
+        for(let tick=0;tick<310&&reserveDeployment?.phase==='loss';tick++)tickBattleEnding();
+      });
+      await page.locator('#reserveDeploy').click();
+      await page.waitForFunction(()=>!reserveDeployment&&units[0].hp>0);
+      survivor=await page.evaluate(()=>units[0].t);
+      assert.equal(await page.evaluate(()=>campaign.lostChassis.length),1);
+    }
+    if(index===1){
+      assert.equal(await page.evaluate(()=>units[0].t),survivor);
+      const restored=await page.evaluate(()=>{
+        if(!saveCheckpoint())return false;
+        const saved=JSON.stringify(campaign.sector);
+        return restore()&&JSON.stringify(campaign.sector)===saved&&campaign.lostChassis.length===1&&round===2;
+      });
+      assert.ok(restored,'manual reload retains sector, environmental choices and reserves');
+    }
+    await page.evaluate(()=>{
+      cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+      if(missionState){
+        missionState.commandUnlocked=true;
+        missionState.health.command=1;
+        const command=fortressStructures().find(part=>part.id==='command');
+        damageFortress(units[0],command.x,ground(command.x),part=>({amount:part.id==='command'?100:0,direct:true}));
+      }else for(const unit of units.slice(1))applyMechHitPoints(unit,unit.hp);
+      finish();
+    });
+    await page.locator('#resultAction').waitFor();
+    const reward=page.locator('#ammoUpgradeCards button:not(:disabled)').first();
+    if(await reward.isVisible())await reward.click();
+    assert.equal(await page.evaluate(()=>campaign.sector.completed.length),index+1);
+    await page.locator('#resultAction').click();
+    await screen(index===sector.missions.length-1?'liberated':'sector');
+  }
+  assert.ok(await page.evaluate(()=>campaign.sector.liberated&&campaign.sector.planets.every(planet=>planet.owner==='player')));
+  await shot('liberation');
+  console.log('Galactic route, navigation, actual briefing audio with replay and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
+}
 
 async function exerciseBriefingArtworkFallback(page,size,catalog) {
   const scenarios=[
@@ -3625,6 +3750,15 @@ async function exerciseEnvironmentPack(page,size,requests){
         if(/assets\/environments\/[^/]+\/[^/]+\/[^/]+\.webp/.test(request.url()))
           environmentRequests.push(request.url());
       });
+      await page.addInitScript(()=>{
+        window.startLegacyCampaignFixture=()=>{
+          newCampaign();
+          campaign.choices[0]='rescue';
+          $('map').value=campaignMissionWorld(1);
+          $('story').hidden=true;
+          deploy();
+        };
+      });
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
@@ -3638,6 +3772,7 @@ async function exerciseEnvironmentPack(page,size,requests){
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(environmentPack){
         await exerciseEnvironmentPack(page,size,environmentRequests);
+        await exerciseSectorCampaign(page,size);
         assert.deepEqual(errors,[]);
         await page.close();
         continue;
@@ -3700,7 +3835,7 @@ async function exerciseEnvironmentPack(page,size,requests){
       }
       if(process.env.IRON_ORBIT_FACTIONS_ONLY==='1'){
         await page.evaluate(()=>{
-          $('mode').value='campaign';startCampaign();
+          $('mode').value='campaign';startLegacyCampaignFixture();
           round=3;$('map').value='Highlands';
           const random=Math.random;Math.random=()=>.06;
           try{deploy(true,'campaign');}finally{Math.random=random;}
@@ -4258,7 +4393,7 @@ async function exerciseEnvironmentPack(page,size,requests){
               let n=seed;
               Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/2**32);
               $('mode').value=operation;
-              if(operation==='campaign')startCampaign();else startArcade();
+              if(operation==='campaign')startLegacyCampaignFixture();else startArcade();
             },{operation,seed});
             for(let level=1;level<=3;level++){
               console.log('Progression',operation,seed,level);
@@ -4294,11 +4429,12 @@ async function exerciseEnvironmentPack(page,size,requests){
         await page.locator('#newSetup').click();
         await page.locator('[data-command-mode="campaign"]').click();
         await page.locator('#new').click();
+        for(let stage=0;stage<5;stage++)await page.locator('#strategyCards .recommended').click();
         await page.waitForFunction(()=>inMatch&&!groundDeploymentPending()&&!windWarning);
         const original=await page.evaluate(()=>{
           const random=Math.random;
           Math.random=()=>.89;
-          try{startCampaign();}finally{Math.random=random;}
+          try{startLegacyCampaignFixture();}finally{Math.random=random;}
           return units.findIndex(isEnforcer);
         });
         assert.ok(original>0,'Enforcer deploys through normal Campaign setup');

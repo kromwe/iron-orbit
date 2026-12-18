@@ -302,7 +302,7 @@ function controllerScope() {
   if (typeof reserveDeployment !== 'undefined' && reserveDeployment?.phase === 'selection') return $('reserveOverlay');
   return (typeof equipmentInventoryOpen==='function' && equipmentInventoryOpen() ? $('equipmentInventory') : null) ||
     [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog?.open) ||
-    (!$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
+    ($('strategy')?.hidden===false ? $('strategy') : !$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
 }
 
 function combatInputLock() {
@@ -417,6 +417,7 @@ function controllerButton(button,scope,context) {
     else if (scope === $('fieldManual')) $('closeManual').click();
     else if (scope === $('pauseMenu')) closePause();
     else if (scope === $('result') && !$('resultMenu').hidden) $('resultMenu').click();
+    else if (scope === $('strategy')) $('strategyBack').click();
     else if (scope === $('story')) {
       $('story').hidden = true;
       showMenu();

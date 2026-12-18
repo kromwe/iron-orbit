@@ -1,0 +1,60 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context=vm.createContext({assert, URLSearchParams,location:{search:''}});
+for(const file of ['config','force-registry','voice-clips','story','sector-campaign'])
+  vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
+vm.runInContext(`
+const template=campaignGalaxy.sectors[0];
+const original=generateSector(291,template,phase3Forces);
+assert.deepEqual(original,generateSector(291,template,phase3Forces));
+assert.notDeepEqual(original,generateSector(311,template,phase3Forces));
+assert.equal(original.missions.length,5);
+assert.equal(original.missions.at(-1).fortress,true);
+assert.equal(original.missions.slice(0,-1).some(mission=>mission.fortress),false);
+assert.equal(original.missions[0].briefing.category,'agricultural');
+const sites=new Map(original.planets.map(site=>[site.id,site]));
+const run={sector:original,length:5,route:original.missions.map(mission=>sites.get(mission.planetId).biome),
+  environments:original.missions.map(mission=>mission.artwork)};
+const save=(index)=>({campaign:run,mode:'campaign',round:index+1,biome:run.route[index],
+  mission:original.missions[index].fortress?{type:'fortress'}:undefined});
+assert.equal(validSectorCheckpoint({campaign:{route:['Highlands']}}),true);
+assert.equal(completeSectorMission(original,original.missions[1]),false);
+for(const [index,mission] of original.missions.entries()){
+  const snapshot=save(index);
+  assert.ok(validSectorCheckpoint(snapshot));
+  assert.equal(campaignUsesFortress(run,index+1),mission.fortress);
+  const loaded=JSON.parse(JSON.stringify(snapshot));
+  assert.deepEqual(loaded.campaign.sector,original);
+  assert.ok(validSectorCheckpoint(loaded));
+  assert.ok(!validSectorCheckpoint({...snapshot,biome:'Frozen'}));
+  assert.ok(mission.factions.length<=2);
+  assert.ok(mission.factions.every(id=>original.presence.includes(id)));
+  assert.equal(mission.briefing.text,sectorVoiceBriefings[mission.briefing.category][mission.briefing.variant]);
+  assert.equal(completeSectorMission(original,mission),true);
+  assert.equal(completeSectorMission(original,mission),false);
+  const another=original.missions.slice(index+1).some(item=>item.planetId===mission.planetId);
+  assert.equal(sites.get(mission.planetId).owner,another?mission.factions[0]:'player');
+  assert.ok(validSectorCheckpoint(save(index)));
+}
+assert.ok(original.liberated);
+const factionRecords=Array.from({length:120},(_,i)=>({...foundingFactions[i%4],id:'faction-'+i,name:'Faction '+i}));
+const largeRegistry=createForceRegistry({factions:factionRecords,units:enemyUnitDesigns,defaultRelationship:'hostile'});
+const allPlanets=new Set(),allSystems=new Set(),allMissions=new Set(),seenFactions=new Set();
+let planetCount=0;
+for(let i=0;i<120;i++){
+  const spec={...template,id:'sector-'+i,factions:[factionRecords[i].id,factionRecords[(i+1)%120].id]};
+  const sector=generateSector(i,spec,largeRegistry);
+  assert.equal(sector.presence.length,2);
+  sector.presence.forEach(id=>seenFactions.add(id));
+  planetCount+=sector.planets.length;
+  sector.planets.forEach(planet=>allPlanets.add(planet.id));
+  sector.systems.forEach(system=>allSystems.add(system.id));
+  sector.missions.forEach(mission=>allMissions.add(mission.id));
+}
+assert.ok(planetCount>=480);
+assert.deepEqual([allPlanets.size,allSystems.size,allMissions.size,seenFactions.size],[planetCount,240,600,120]);
+`,context);
+console.log('Sector seeds, objectives, faction limits, save snapshots, liberation, legacy compatibility and hundreds of planets across 120 factions passed.');

@@ -1,3 +1,8 @@
+## v2.20.0 · BUILD 0147
+
+- DEV 7 opens the Galactic Operations map and a five-objective sector campaign with seeded territory, faction presence and persistent mission artwork.
+- Added recorded Kristin mission briefings, replay and skip controls, and a sector liberation report. Existing chapter checkpoints keep their original route.
+
 ## v2.19.11 · BUILD 0146
 
 - Campaign Environment Pack 01 adds seven approved locations with seeded artwork selection and saved environment IDs. Arcade retains its existing environments.

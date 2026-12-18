@@ -42,7 +42,8 @@ function chooseCampaignEnvironment(world, purpose, previous, roll) {
 }
 
 function assignCampaignEnvironment(world, chapter) {
-  if (!campaign || chapter === campaignFortressChapter(campaign.length)) return;
+  if (!campaign || (campaign.sector ? campaign.sector.missions[chapter-1]?.fortress :
+      chapter === campaignFortressChapter(campaign.length))) return;
   if (!Array.isArray(campaign.environments)) campaign.environments = [];
   if (campaign.environments[chapter - 1] != null) return campaign.environments[chapter - 1];
 
@@ -60,13 +61,21 @@ function assignCampaignEnvironment(world, chapter) {
   return campaign.environments[chapter - 1] = chooseCampaignEnvironment(world, purpose, previous, roll);
 }
 
+function selectCampaignSector(definition) {
+  campaign.sector=generateSector(campaign.environmentSeed,definition,phase3Forces);
+  campaign.length=campaign.sector.missions.length;
+  const planets=new Map(campaign.sector.planets.map(planet=>[planet.id,planet]));
+  campaign.route=campaign.sector.missions.map(mission=>planets.get(mission.planetId).biome);
+  campaign.environments=campaign.sector.missions.map(mission=>mission.artwork);
+  strategySystem=undefined;
+  strategyPlanet=undefined;
+}
+
 function startCampaign() {
+  combatComputer.clear();
   newCampaign();
-  // Retain the existing opening without the extra opponent from the strike choice.
-  campaign.choices[0] = 'rescue';
-  $('map').value = campaignMissionWorld(1);
-  $('story').hidden = true;
-  deploy();
+  selectCampaignSector(campaignGalaxy.sectors[0]);
+  openSectorMap();
 }
 
 let arcade = null;
