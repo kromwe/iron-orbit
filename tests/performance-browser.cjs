@@ -192,6 +192,25 @@ async function main(){
     const stressStart=await page.evaluate(()=>performance.now());
     const intensive=await frames();
     const assetsDuringStress=await page.evaluate(start=>window.imageTimings.filter(item=>item.end>=start),stressStart);
+    let warmedIntensive;
+    if(engine==='webkit'){
+      await page.evaluate(async()=>{
+        // Re-run the same effect ages and scene after the aircraft textures
+        // have arrived. The first run includes the actual first-use costs.
+        const images=['viper-body','viper-rotor','talon-wreck'].map(combatAircraftImage);
+        await Promise.all(images.map(async image=>{
+          if(!image.complete||!image.naturalWidth){
+            await new Promise((resolve,reject)=>{
+              image.addEventListener('load',resolve,{once:true});
+              image.addEventListener('error',reject,{once:true});
+            });
+          }
+          await image.decode();
+        }));
+        showStressEffects();
+      });
+      warmedIntensive=await frames();
+    }
     const renderProfile=await page.evaluate(async()=>{
       if(typeof drawBattleBackdrop!=='function')return null;
       const prepared=drawBattleBackdrop;
@@ -268,7 +287,7 @@ async function main(){
     await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
     sw.updateMs=round(performance.now()-updateStart);
     sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
-    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normalFormation,stressFormation,normal,intensive,assetsDuringStress,renderProfile,decodeProfile,battles,audio};
+    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normalFormation,stressFormation,normal,intensive,warmedIntensive,assetsDuringStress,renderProfile,decodeProfile,battles,audio};
     console.log('PROFILE '+JSON.stringify({engine,deployment,normalFormation,stressFormation,renderProfile,startup:[cold.phases,cached.phases]}));
     if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
     if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){
