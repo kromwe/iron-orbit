@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-219101-ipad-v144';
+const CACHE = 'iron-orbit-21911-ipad-v145';
 const PREVIOUS_CACHES = [
+  'iron-orbit-219101-ipad-v144',
   'iron-orbit-21910-ipad-v143',
   'iron-orbit-21991-ipad-v142',
   'iron-orbit-2199-ipad-v141',
@@ -137,8 +138,32 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.19.10.1';
+const RELEASE = '2.19.11';
 const CHECKED_FILES = {
+  './assets/environments/arctic/research-colony-01/background.webp': 'sha256-sOnqRTUebLF6v3yzjrz2Nst8VbClRaXWDNlZ6Fx+hrU=',
+  './assets/environments/arctic/research-colony-01/geology-strip.webp': 'sha256-FYDMSBXBV243dEep2imCTx+dtMC+IPTTB3MMjHFi8mY=',
+  './assets/environments/arctic/research-colony-01/surface-tile.webp': 'sha256-HKmNZl79gJ5NS/ixo1qYj8kM3XNjJbBHC6IjMbfeAjw=',
+  './assets/environments/arctic/research-colony-01/thumbnail.webp': 'sha256-9yyD/u9LOx02nLId3EtSuHv3v5of08ibqDxRML12rks=',
+  './assets/environments/crystal/canyon-mining-settlement-01/background.webp': 'sha256-n3BdSTgRaCZHV9rH5qNMd6nG2DKMKaX42nCVKsQm52M=',
+  './assets/environments/crystal/canyon-mining-settlement-01/geology-strip.webp': 'sha256-HoVhfdigtfgJTIP2vVyMyzMNQMZ2BE6ppU/topBy4h4=',
+  './assets/environments/crystal/canyon-mining-settlement-01/surface-tile.webp': 'sha256-k8Q7aJWWlk3p5LPMhC4MTZGY+OUVJUuSz93xwAy5+HI=',
+  './assets/environments/crystal/canyon-mining-settlement-01/thumbnail.webp': 'sha256-CTSuaNKXrI2jXRnrSjV777+BCOAHcmOCGlsmg6LHPw4=',
+  './assets/environments/desert/industrial-refinery-01/background.webp': 'sha256-g1kfZ9kRpOrPNpzoxHexAX0dVto3TgAUcRA9vygJMIY=',
+  './assets/environments/desert/industrial-refinery-01/geology-strip.webp': 'sha256-ov2J/nV6qISYfiaE4OpXifL/gzEsQtTebujuooTBnl8=',
+  './assets/environments/desert/industrial-refinery-01/surface-tile.webp': 'sha256-X+PhiF7/qGbwmVyBmWcJma6wZlczdciGhWrfB7wBNyk=',
+  './assets/environments/desert/industrial-refinery-01/thumbnail.webp': 'sha256-oK21gk3RY6U2TTrV3nDBNXHNq+4b0bcn72xgs7qchGY=',
+  './assets/environments/lunar/mining-colony-01/background.webp': 'sha256-+o8Z5PiueRIkMMpykRhFc/T66uI6hvvmo8NsNppNVDg=',
+  './assets/environments/lunar/mining-colony-01/geology-strip.webp': 'sha256-UdkFCj5dkQ5Db7cTizjFOmFdVaBoMqs4Rcuo/5ivPxg=',
+  './assets/environments/lunar/mining-colony-01/surface-tile.webp': 'sha256-E1cuPAm5cQSae5CKsAYpVgmxv5+yCEq9+Uc35AK5luM=',
+  './assets/environments/lunar/mining-colony-01/thumbnail.webp': 'sha256-nGryqJPHcw0ADFPtCNb1kQDLKbeZz2z3HP3ckBJ/6+o=',
+  './assets/environments/urban/spaceport-01/background.webp': 'sha256-LzzH3WDyEv7n+un0LVJtLWZdL01GuEdhrwX0d3yKX5Y=',
+  './assets/environments/urban/spaceport-01/geology-strip.webp': 'sha256-0xwz8IHNEDANLpmKClOTLVw6/qzqmvxvSr7S1RzzWZ4=',
+  './assets/environments/urban/spaceport-01/surface-tile.webp': 'sha256-tYZfptJI8kTNzMFUDSUWOrW1Ots+VIRvQwbI2scaeoI=',
+  './assets/environments/urban/spaceport-01/thumbnail.webp': 'sha256-caNasUC/ZPPdAnZwhTT1ZGfb704IsuJ6xbyTQJnymo8=',
+  './assets/environments/volcanic/geothermal-station-01/background.webp': 'sha256-aQklDHDuorKWVMN0kRlRylRPD4YwyihGoOjSFjfO0E4=',
+  './assets/environments/volcanic/geothermal-station-01/geology-strip.webp': 'sha256-2j7JR1f1Wfgf/Lvda2mbGgDHNEbvK5KJ0HYrNfymDc0=',
+  './assets/environments/volcanic/geothermal-station-01/surface-tile.webp': 'sha256-aOKnDkUAV0epwIOiR/QVywqiZLsNtazdQVCtkOpRZEM=',
+  './assets/environments/volcanic/geothermal-station-01/thumbnail.webp': 'sha256-bCS5gpaHyl+6VCruoU1Qg2bVZpJ5xKJb9r7/4vs94VQ=',
   './js/siege-mechs.js': 'sha256-gYA9N+nGp7/jmb7B7zsSCAX5ye2lXFz6ShUMa3P303U=',
   './assets/images/executor-v6/cannon-1.webp': 'sha256-HvMpGpePSDeRzxROIZuD0OUnwE32y+HrBQfx+GYnQ3w=',
   './assets/images/executor-v6/cannon-2.webp': 'sha256-qbwCPWoFfA5MZwBDdDNUmSflcXmQ2v4UYnY8MtUP7sY=',
@@ -304,8 +329,8 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-WFUa61pn96Cmb1jhEOSa/Lpyo6lnWokv9+KgcB7d9GE=',
   './assets/audio/kristin/announcements.wav': 'sha256-vLtTrdbU8ab1dVU1cQhTm/pvvEGzfafoMiWAMRPsEZA=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-cNUVB0OGMfE02c7A1H+X//WPyVd3nDRP7bvlvYxqVLo=',
-  './manifest.webmanifest': 'sha256-L3TOafx9M8FM9nYuWTKv+iJU5ejslJIHFbziW01feBk=',
+  './index.html': 'sha256-DDp5WjI7EjRSGcPN15OvbRC6dxjw7DQ+g2n/hexoKZM=',
+  './manifest.webmanifest': 'sha256-5kweH/WLZVYqMGmjFyudi0rHexnwF9Dke8ECHKsql4g=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
   './assets/audio/lunar.wav': 'sha256-6BtbcKAlJ13cTyAoT6kAA8lu84Xf8SQ4DMOHNhOchuE=',
@@ -403,7 +428,7 @@ const CHECKED_FILES = {
   './assets/environments/highlands/agricultural-valley-01/geology-strip.webp': 'sha256-NnqDqw6Uh/F5AFvG9hSZQmK5Ah6P+ncN7t/CJaRlEyU=',
   './assets/environments/highlands/agricultural-valley-01/grass-edge.webp': 'sha256-qfYUnyD/xVCrL4MFEZ5GaxCNZeUZEqMb7kSJrYfGKbI=',
   './assets/environments/highlands/agricultural-valley-01/thumbnail.webp': 'sha256-bGqArToMrjexcsjOkAHnVvU5duuiLu+oC0FVIpK6nPg=',
-  './assets/environments/planetary-manifest.json': 'sha256-4eck4xsD+4r3JeDddlNKShWiiN24xRQn3J1MNYayUL0=',
+  './assets/environments/planetary-manifest.json': 'sha256-tavXCwWmb3xfUi3fJGDkYJ7ULv2OVn/ob0t0eN4Gbk4=',
   './assets/environments/urban/ash-1.png': 'sha256-4Pn3qz0wXpoENPW4Ib9I80PYlMQJD34jG5x/F5nYjik=',
   './assets/environments/urban/ash-2.png': 'sha256-TVxi4jmGQyv6NF7GK4nqYKKsa1hXwc5rFS0BXHSRpnY=',
   './assets/environments/urban/ash-3.png': 'sha256-z3h/r/DDLN8RWfvFVEONbWMAI9MzeiPsr5x7O1+es0o=',
@@ -440,21 +465,21 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-3O7BVQbTizWDogoLDiD6egZg0gmiS6Q/wUwN6A9AT08=',
-  './css/command.css': 'sha256-ulqfbxwBsb6IftKupW/PGQLfU2rEFR+b05sNFqGjYt4=',
+  './css/command.css': 'sha256-h4Yq1oX7PkKXk7CZj/D3d5+B59UuldkbiK+tGpxjEiA=',
   './js/combat-balance.js': 'sha256-BWDqGvbq5TGEex/Ag4znhZ17rllAQ+xdQlORXEGM9ns=',
   './js/balance-lab.js': 'sha256-y3H/nGjr1Pp93OSHGT8NHTujlYdtFIuQ35Q9jGFnPe0=',
-  './js/config.js': 'sha256-cQQkYFWxXiyJLs0B428CHm8ePTABQOF+geCrypZ7Tbk=',
-  './js/story.js': 'sha256-LgcxQj9g4X6J47hlh/QhS2uDDje/BphLn8I/74siAtE=',
-  './js/storage.js': 'sha256-zI00/OX8wgQ2Pxq+z/1VMm8N4vaNhrU4ucMs/B3NEyE=',
+  './js/config.js': 'sha256-KwnSyM7es0sDauDrbHYHDtx+etseYiDBR4QXQCaz2tc=',
+  './js/story.js': 'sha256-dbNebWwAHfYReasLp2t3DgQV6SWmbbI6w0YNmK+eyLI=',
+  './js/storage.js': 'sha256-0+WbMKuoESGcNKc8C+jcUTlIpTCSiQBNHgOuYdv07zk=',
   './js/collision.js': 'sha256-aJHLCnI2iUP5pVctZzpvzMMrZEVf3AhAvmHUX7FYR8Y=',
   './js/atmosphere.js': 'sha256-hJyO0Dt89b/71s3DLGzo0rRieaos8PMc2Z9yph76cC4=',
-  './js/terrain.js': 'sha256-/6Bs10/xMng0X9S4FhSVSokEXDG2LNkDm4xw4KFq7zo=',
+  './js/terrain.js': 'sha256-OY7UiTOJAQLopCWv+ZTF/U+cyPycE96aXBKu2lN4gQg=',
   './js/combat.js': 'sha256-Xpix+k28z+HxfPlvqob3Pud/o5/boPsNJujpWPQYJ9s=',
   './js/ai.js': 'sha256-GBtRJpn1pRkNAbjFrHv3dPVUl1Ib6OsIKX5LIoRxlXw=',
   './js/mech-damage.js': 'sha256-IJccKyrUecS52C8jat0M5YDkrCO9i6e8N/mpv460JBE=',
-  './js/rendering.js': 'sha256-5rumhiKMnAAXbJTc+w2jz8y1IzIm82Cnm5ld01i/R9M=',
+  './js/rendering.js': 'sha256-qvlzT2//DC69/PuCFHUNpYYB7wA/ShwZ7Rv7rRK+lpk=',
   './js/supply.js': 'sha256-rhOXbcGppbQqjAeFNSFD18QU6GZLs+A1RFsn1RSp7Ko=',
-  './js/ui.js': 'sha256-coXWgJp7eq1YM2yfr57iJSeQYz+e6JjBYWFvdyIDuMc=',
+  './js/ui.js': 'sha256-yuvdTQoK45VnGkE3Mz53953x2bnbOduBThxMDzQYIq8=',
   './js/field-manual.js': 'sha256-vFEeSv0iQuyWOlgNhHsv1hTxLFWiE9r67fz/1awMYmM=',
   './js/fortress-visuals.js': 'sha256-uv1O07uYW+udA6zV5tqIYggmO8b5SDf7RiIjb2jLczs=',
   './js/missions.js': 'sha256-c0f4PeAyrcBbPxoJyUhyy1RKu1f2yIZKmGZZX7+UiNs=',
@@ -514,10 +539,10 @@ const CHECKED_FILES = {
   './assets/images/ground/thunderbolt/wheel6.png': 'sha256-m15V6kK9rwz8v9i/Qf8i6MjuGYgpcibwhtm3EoNWbd0=',
   './assets/images/ground/thunderbolt/wreck.png': 'sha256-6yd8Z+8+PX2b8VEmo/4Sfv92Dby4W1C3dAwUTl4AbsY=',
   './js/ground-vehicles.js': 'sha256-UGSXM/AQFMLplOM23h4RoV82PyhBZxF+12j6w8Dib9k=',
-  './js/game.js': 'sha256-xkjYpAHcyTPgQCpDyCGeYuaB+pRPPMJGAhAIuHdKMYw=',
+  './js/game.js': 'sha256-Yj9KIS9a1hV7SL7dD4q/3ajlTgLKeogfHwRafXEvGiQ=',
   './js/voice-clips.js': 'sha256-h7BTS/e8EyS/QX1qRYK4QHiI4OoM7WfVLsL54hUpJVU=',
   './js/combat-computer.js': 'sha256-pzJBhT5eoKXVk36yJNx6882mAbZwO2WCKp1usaepjXY=',
-  './js/audio.js': 'sha256-QT7gLGKDSq9ACyiLb1GhDaJLTJVgYKa+DgA51YbYlRA=',
+  './js/audio.js': 'sha256-bGEbwtt1n7arwiQxyi7RHrCjXrtFzIMgTHUR1AxRmP4=',
   './js/register-sw.js': 'sha256-60T8saBsgLozle/ye9s5bP6Fu8igSs7RAvzgiNkSkL8=',
 };
 const STATIC_ASSETS = [
@@ -540,6 +565,11 @@ const files = new Map([
   ...STATIC_ASSETS.map(path => [new URL(path, scope).href, '']),
 ]);
 
+// Only established shell and biome fallback assets are required at install.
+function onDemandEnvironmentAsset(url) {
+  return /^assets\/environments\/[^/]+\/[^/]+\/[^/]+\.webp$/.test(url.slice(scope.length).split('?')[0]);
+}
+
 function releaseRequest(url, integrity) {
   return new Request(url, {cache: 'reload', integrity});
 }
@@ -547,7 +577,7 @@ function releaseRequest(url, integrity) {
 self.addEventListener('install', event => {
   // addAll commits the precache only after every request succeeds and passes its integrity check.
   event.waitUntil(caches.open(CACHE).then(cache =>
-    cache.addAll([...files].map(([url, integrity]) => releaseRequest(url, integrity)))));
+    cache.addAll([...files].filter(([url]) => !onDemandEnvironmentAsset(url)).map(([url, integrity]) => releaseRequest(url, integrity)))));
 });
 
 // The default waiting lifecycle keeps the previous release in control until its pages close.
@@ -565,8 +595,16 @@ self.addEventListener('fetch', event => {
   const key = shell ? indexURL.href : url.href;
   if (!files.has(key)) return;
 
-  event.respondWith(caches.open(CACHE).then(cache => cache.match(key))
-    .then(response => response || fetch(releaseRequest(key, files.get(key))))
+  event.respondWith(caches.open(CACHE).then(async cache => {
+    const cached = await cache.match(key);
+    if (cached) return cached;
+    const response = await fetch(releaseRequest(key, files.get(key)));
+    if (response.ok && onDemandEnvironmentAsset(key)) {
+      // Serving the verified response still works if storage is full.
+      await cache.put(key,response.clone()).catch(() => {});
+    }
+    return response;
+  })
     .catch(() => shell
       ? new Response('Iron Orbit could not load this release. Reopen while online to retry.', {status: 503})
       : Response.error()));

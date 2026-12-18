@@ -31,10 +31,43 @@ for(let n=0;n<16;n++){
   const route=Array.from({length:campaign.length},(_,index)=>campaignMissionWorld(index+1));
   assert.equal(route[campaignFortressChapter(campaign.length)-1],'Desert');
   assert.ok(new Set(route.slice(0,8)).size>=7);
-  assert.ok(route.includes(agriculturalValley)||new Set(route).size===7);
+  assert.equal(new Set(route).size,7);
   assert.ok(route.every((name,index)=>name!==route[index-1]||
     index===campaignFortressChapter(campaign.length)-1));
 }
+const reached=new Set();
+for(let n=0;n<32;n++){
+  newCampaign();
+  const route=Array.from({length:campaign.length},(_,index)=>campaignMissionWorld(index+1));
+  const selected=route.map((world,i)=>assignCampaignEnvironment(world,i+1));
+  const seed=campaign.environmentSeed;
+  campaign=JSON.parse(JSON.stringify(campaign));
+  assert.deepEqual(route.map((world,i)=>assignCampaignEnvironment(world,i+1)),selected);
+  campaign.environments=[];
+  campaign.environmentSeed=seed;
+  assert.deepEqual(route.map((world,i)=>assignCampaignEnvironment(world,i+1)),selected);
+  route.forEach((world,i)=>{
+    if(i+1===campaignFortressChapter(campaign.length))return assert.equal(selected[i],undefined);
+    const def=environmentArtwork(world,selected[i]);
+    reached.add(def.id);
+    assert.equal(def.gravity,environmentDefinitions[world].gravity);
+    assert.equal(def.wind,environmentDefinitions[world].wind);
+    assert.equal(def.sector,worlds[world][0]);
+  });
+}
+for(const entry of campaignEnvironmentCatalog){
+  assert.ok(reached.has(entry.id),entry.id);
+  const base=environmentDefinitions[entry.biome];
+  const art=environmentArtwork(entry.biome,entry.id);
+  assert.equal(chooseCampaignEnvironment(entry.biome,[],new Set([entry.visualFamily]),0),base.id);
+  assert.notEqual(chooseCampaignEnvironment(entry.biome,entry.purpose,new Set(),.84),
+    chooseCampaignEnvironment(entry.biome,[],new Set(),.84),'story tags increase the selection weight');
+  assert.equal(environmentArtwork(entry.biome,'unknown'),base);
+  assert.equal(environmentArtwork(entry.biome,'another/../../file'),base);
+  assert.equal(art.weather,base.weather);
+  assert.equal(Boolean(art.materials.grass),entry.biome==='Highlands');
+}
+assert.equal(environmentArtwork('Desert','highlands-agricultural-valley-01'),environmentDefinitions.Desert);
 campaign.route=['Highlands','Desert','Highlands'];
 const legacy=campaign.route.slice();
 for(let index=4;index<=8;index++)campaignMissionWorld(index);
@@ -73,4 +106,4 @@ for(const [name,directory,factor,weather] of manifestProfiles){
   reducedWindMotion=undefined;
 }
 `);
-console.log('Seven Arcade environments and Agricultural Valley 01: gravity, campaign pool, noncollidable scenery, bounded weather, vacuum and reduced motion passed.');
+console.log('Seven Campaign artwork profiles, seeded weighted selection, route and repetition rules, legacy Valley, Arcade biomes and weather passed.');

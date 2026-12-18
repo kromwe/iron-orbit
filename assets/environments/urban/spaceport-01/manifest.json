@@ -1,0 +1,63 @@
+{
+  "schemaStatus": "Proposed handoff; adapt biome ID and paths to authoritative campaign environment registry",
+  "id": "urban-spaceport-01",
+  "biome": "Urban",
+  "purposeTags": [
+    "trade",
+    "transportation",
+    "blockade",
+    "logistics"
+  ],
+  "visualFamily": "blue-hour-cargo-terminal-tapered-towers-01",
+  "artDirection": {
+    "lighting": "Blue-hour twilight with amber industrial accents",
+    "terrain": "Weathered reinforced concrete, compacted aggregate and natural bedrock",
+    "landmarks": [
+      "cantilevered cargo terminal",
+      "freight cranes",
+      "traffic control spire",
+      "docked cargo ship",
+      "elevated transit arcs"
+    ],
+    "atmosphere": "Light urban haze",
+    "staticBackgroundRule": "No airborne spacecraft or other objects that should visibly move; parked cargo vessel remains as stationary scenery."
+  },
+  "paths": {
+    "background.webp": "assets/environments/urban/spaceport-01/background.webp",
+    "surface-tile.webp": "assets/environments/urban/spaceport-01/surface-tile.webp",
+    "geology-strip.webp": "assets/environments/urban/spaceport-01/geology-strip.webp",
+    "thumbnail.webp": "assets/environments/urban/spaceport-01/thumbnail.webp"
+  },
+  "sharedAssets": {
+    "scorch": "existing Urban scorch material, if available",
+    "music": "existing Urban biome soundtrack",
+    "weather": "existing Urban weather effects, if available",
+    "environmentDefaults": "existing Urban configuration; art does not override gravity or wind"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1836,
+      "height": 856,
+      "bytes": 247572,
+      "sha256": "2f3cc7dd60f212fee7fae9f42d526d2d665d2f4d46b84761af05f4777c8a5f96"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 118726,
+      "sha256": "b5865fa6d248f244cdccc1540d25163ab5b53adb3e54846f4306c8dac71a7a82"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 225086,
+      "sha256": "d31c33f081cd10300d2e998a0a53932d5c3afeacea9afc6f4abed2d51cf3599e"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 224,
+      "bytes": 23600,
+      "sha256": "71a35ab140bf64f3dd0276708534f56467dbef4e08b2e27ac5bc934099f29a8f"
+    }
+  }
+}

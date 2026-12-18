@@ -84,7 +84,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
   if(mode==='aircraft-test'&&!hasAtmosphericWind(biome))biome='Highlands';
   selectBattleSoundtrack(biome, Boolean(missionState));
-  requestEnvironmentMaterials(biome);
+  requestEnvironmentMaterials(biome,campaignBattle&&!missionState ? assignCampaignEnvironment(biome,round) : undefined);
   gravity = biomeGravity(biome);
   combatRound = 1;
   resetEnvironmentWeather();
@@ -238,7 +238,6 @@ let battleArtReady = false;
 for (const control of imageControls) control.disabled = true;
 Promise.all([
   ...chassisAssets.flat().map(asset => asset.ready),
-  ...landscapeAssets.map(([, asset]) => asset.ready),
   ...loadScavengerArt(),
   loadReservePodArt(),
   ...loadMissionArt(),

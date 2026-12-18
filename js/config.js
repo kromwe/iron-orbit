@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.19.10.1',
-  build: '0145',
-  commit: 'd0229c0f55b09f6965628a14d0abd3e933f1ffb1',
-  cache: 'v144',
+  version: '2.19.11',
+  build: '0146',
+  commit: '4c13a3b1bd0a70fb1366bdcbc7149e845f6a27b0',
+  cache: 'v145',
 });
 
 const missileSwarm = Object.freeze({
@@ -47,7 +47,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.19.10.1';
+const environmentAssetVersion = '2.19.11';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -81,17 +81,44 @@ const environmentDefinitions = {
 };
 const arcadeBiomes = Object.keys(environmentDefinitions);
 const agriculturalValley = 'Agricultural Valley 01';
-const valleyAsset = name => environmentAsset('highlands/agricultural-valley-01', name);
+// Authored locations inherit their biome. Only artwork varies by location.
+const campaignEnvironmentCatalog = [
+  {"id": "highlands-agricultural-valley-01","biome": "Highlands","directory": "highlands/agricultural-valley-01","visualFamily": "grain-valley-twin-spires-01","purpose": ["agricultural","civilian","logistics"],"weight": 4,"grassHeight": 5},
+  {"id": "arctic-research-colony-01","biome": "Frozen","directory": "arctic/research-colony-01","visualFamily": "aurora-glacier-research-domes-01","purpose": ["scientific-research","technology-recovery","civilian","communications"],"weight": 4},
+  {"id": "crystal-canyon-mining-settlement-01","biome": "Alien","directory": "crystal/canyon-mining-settlement-01","visualFamily": "rose-canyon-crystal-cathedral-bridge-01","purpose": ["rare-minerals","mining","technology-resources","logistics"],"weight": 4},
+  {"id": "desert-industrial-refinery-01","biome": "Desert","directory": "desert/industrial-refinery-01","visualFamily": "refinery-towers-sandstone-arch-01","purpose": ["fuel-production","industrial","supply-lines","logistics"],"weight": 4},
+  {"id": "lunar-mining-colony-01","biome": "Lunar frontier","directory": "lunar/mining-colony-01","visualFamily": "basalt-open-pit-conveyor-01","purpose": ["mining","industrial","resource-liberation","logistics"],"weight": 4},
+  {"id": "urban-spaceport-01","biome": "Ruined city","directory": "urban/spaceport-01","visualFamily": "blue-hour-cargo-terminal-tapered-towers-01","purpose": ["trade","transportation","blockade","logistics"],"weight": 4},
+  {"id": "volcanic-geothermal-station-01","biome": "Volcanic","directory": "volcanic/geothermal-station-01","visualFamily": "caldera-twin-geothermal-turbines-01","purpose": ["power-generation","infrastructure","industrial","logistics"],"weight": 4},
+];
+const campaignArt = new Map();
+const campaignArtByBiome = new Map();
+for (const entry of campaignEnvironmentCatalog) {
+  const base = environmentDefinitions[entry.biome];
+  const asset = name => environmentAsset(entry.directory, name);
+  const definition = {
+    ...base, ...entry, background:asset('background.webp'), thumbnail:asset('thumbnail.webp'),
+    materials:{...base.materials, surface:asset('surface-tile.webp'), geology:asset('geology-strip.webp'),
+      ...(entry.grassHeight ? {grass:asset('grass-edge.webp')} : {})}
+  };
+  campaignArt.set(entry.id, definition);
+  if (!campaignArtByBiome.has(entry.biome)) campaignArtByBiome.set(entry.biome, []);
+  campaignArtByBiome.get(entry.biome).push(definition);
+}
+// Compatibility for checkpoints which stored the valley as a biome in BUILD 0146.
 environmentDefinitions[agriculturalValley] = {
-  ...environmentDefinitions.Highlands, id:'highlands-agricultural-valley-01',
-  visualFamily:'grain-valley-twin-spires-01', campaignOnly:true, music:'highlands', groundPalette:'Highlands',
-  background:valleyAsset('background.webp'), thumbnail:valleyAsset('thumbnail.webp'),
-  materials:{...environmentDefinitions.Highlands.materials,
-    surface:valleyAsset('surface-tile.webp'), geology:valleyAsset('geology-strip.webp'),
-    grass:valleyAsset('grass-edge.webp')},
-  grassHeight:5
+  ...campaignArt.get('highlands-agricultural-valley-01'), campaignOnly:true, music:'highlands', groundPalette:'Highlands'
 };
 const campaignBiomes = Object.keys(environmentDefinitions);
+
+function environmentArtwork(biome, id) {
+  const art = campaignArt.get(id);
+  return art?.biome === biome ? art : environmentDefinitions[biome];
+}
+
+function savedCampaignEnvironment(campaign, chapter) {
+  return campaign?.environments?.[chapter - 1];
+}
 // Legacy menu/story consumers retain the existing biome keys and palette tuples.
 const worlds = Object.fromEntries(Object.entries(environmentDefinitions).map(([name, environment]) =>
   [name, [environment.sector, environment.gravity, ...environment.sky]]));
@@ -158,7 +185,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.19.10.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.19.11';
 }
 
 

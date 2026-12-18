@@ -6,7 +6,7 @@ function campaignFortressChapter(length=8) {
 }
 
 let campaign=null;const pick=a=>a[Math.floor(Math.random()*a.length)];
-function newCampaign(){$('diff').value=normalDifficulty;campaign={lostChassis:[],combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,openingBalance:true,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
+function newCampaign(){$('diff').value=normalDifficulty;campaign={lostChassis:[],combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,openingBalance:true,length:8+Math.floor(Math.random()*5),ally:pick(['Commander Vale','Captain Imani','Major Sato']),enemy:pick(['Ash Directorate','Helix Dominion','Obsidian Compact']),rival:pick(['Wraith','Cinder','Rook']),route:[],environments:[],environmentSeed:Math.floor(Math.random()*4294967296),choices:[],opening:pick(['A distress signal interrupts your patrol.','A convoy vanishes beyond the frontier.','An allied station broadcasts a coded warning.'])};}
 function campaignMissionWorld(index) {
   const existing = campaign.route[index - 1];
   if (existing) return existing;
@@ -16,12 +16,48 @@ function campaignMissionWorld(index) {
   }
   const past = campaign.route.slice(0, index - 1);
   const family=name=>environmentDefinitions[name]?.visualFamily??name;
-  const eligible=campaignBiomes.filter(name=>family(name)!==family(past.at(-1)));
+  const eligible=arcadeBiomes.filter(name=>family(name)!==family(past.at(-1)));
   const visited=new Set(past.map(family));
   const unvisited=eligible.filter(name=>!visited.has(family(name)));
   const world = pick(unvisited.length ? unvisited : eligible);
   campaign.route[index - 1] = world;
   return world;
+}
+
+function chooseCampaignEnvironment(world, purpose, previous, roll) {
+  const fallback = environmentDefinitions[world];
+  const candidates = [
+    ...(campaignArtByBiome.get(world) ?? []),
+    {id:fallback.id, visualFamily:fallback.visualFamily ?? fallback.id, purpose:[], weight:1}
+  ];
+  const unused = candidates.filter(art => !previous.has(art.visualFamily));
+  const eligible = unused.length ? unused : candidates;
+  const weight = art => art.weight * (art.purpose.some(tag => purpose.includes(tag)) ? 2 : 1);
+  let draw = roll * eligible.reduce((total, art) => total + weight(art), 0);
+  for (const art of eligible) {
+    draw -= weight(art);
+    if (draw < 0) return art.id;
+  }
+  return eligible.at(-1).id;
+}
+
+function assignCampaignEnvironment(world, chapter) {
+  if (!campaign || chapter === campaignFortressChapter(campaign.length)) return;
+  campaign.environments ??= [];
+  if (campaign.environments[chapter - 1] != null) return campaign.environments[chapter - 1];
+
+  const purpose = campaign.choices[chapter - 2] === 'strike'
+    ? ['industrial','mining','supply-lines','fuel-production','military-logistics']
+    : ['civilian','logistics','resource-liberation','communications'];
+  const previous = new Set(campaign.route.slice(0, chapter - 1).map((name, i) => {
+    if (!environmentDefinitions[name]) return null;
+    const art = environmentArtwork(name, campaign.environments[i]);
+    return art.visualFamily ?? art.id;
+  }));
+  // An independent chapter draw keeps artwork out of the combat random stream.
+  const value = Math.imul((campaign.environmentSeed ?? 0) ^ chapter, 0x45d9f3b);
+  const roll = ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+  return campaign.environments[chapter - 1] = chooseCampaignEnvironment(world, purpose, previous, roll);
 }
 
 function startCampaign() {
@@ -108,5 +144,5 @@ function advanceCampaign() {
   deploy(true);
 }
 
-function briefing(advance=false){if(!advance)newCampaign();let c=campaign,idx=advance?round:1;let titles=['The Warning','Broken Lines','Silent Outpost','The Pursuit','Hidden Orders','Fault Lines','The Last Convoy','Dark Horizon','Counterstrike','The Siege','Reckoning','Final Orbit'];let world=campaignMissionWorld(idx);let prior=c.choices[idx-2];let text=idx===1?c.opening+' '+c.ally+' orders you to investigate '+worlds[world][0]+'.':c.ally+': “'+(prior==='rescue'?'The survivors gave us coordinates.':'Our intercepted orders reveal a new target.')+' '+c.enemy+' is moving through '+worlds[world][0]+'. '+(idx===c.length?'Their ace '+c.rival+' is waiting. End this war.':pick(['We must secure the corridor.','Their commander is hiding something.','Hold the line until our convoy escapes.']))+'”';$('menu').hidden=true;$('match').hidden=true;$('story').hidden=false;inMatch=false;cancelAI();token++;$('chapter').textContent='CAMPAIGN / CHAPTER '+idx+' OF '+c.length;$('storyTitle').textContent=idx===c.length?'Final Orbit':titles[idx-1];$('storyText').textContent=text;scene(world,idx);for(let [id,choice,label] of [['storyA','rescue','Protect the convoy'],['storyB','strike','Intercept enemy forces']]){$(id).hidden=false;$(id).textContent=label;$(id).onclick=()=>{c.choices[idx-1]=choice;$('map').value=world;$('story').hidden=true;deploy(advance)}}}
+function briefing(advance=false){if(!advance)newCampaign();let c=campaign,idx=advance?round:1;let titles=['The Warning','Broken Lines','Silent Outpost','The Pursuit','Hidden Orders','Fault Lines','The Last Convoy','Dark Horizon','Counterstrike','The Siege','Reckoning','Final Orbit'];let world=campaignMissionWorld(idx);let prior=c.choices[idx-2];let text=idx===1?c.opening+' '+c.ally+' orders you to investigate '+worlds[world][0]+'.':c.ally+': “'+(prior==='rescue'?'The survivors gave us coordinates.':'Our intercepted orders reveal a new target.')+' '+c.enemy+' is moving through '+worlds[world][0]+'. '+(idx===c.length?'Their ace '+c.rival+' is waiting. End this war.':pick(['We must secure the corridor.','Their commander is hiding something.','Hold the line until our convoy escapes.']))+'”';$('menu').hidden=true;$('match').hidden=true;$('story').hidden=false;inMatch=false;cancelAI();token++;$('chapter').textContent='CAMPAIGN / CHAPTER '+idx+' OF '+c.length;$('storyTitle').textContent=idx===c.length?'Final Orbit':titles[idx-1];$('storyText').textContent=text;scene(world,idx,assignCampaignEnvironment(world,idx));for(let [id,choice,label] of [['storyA','rescue','Protect the convoy'],['storyB','strike','Intercept enemy forces']]){$(id).hidden=false;$(id).textContent=label;$(id).onclick=()=>{c.choices[idx-1]=choice;$('map').value=world;$('story').hidden=true;deploy(advance)}}}
 
