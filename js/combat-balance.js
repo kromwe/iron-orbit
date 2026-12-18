@@ -40,7 +40,7 @@ const officialCombatBalance = {
   campaign:{orbital:'shared',refitBeacon:'shared'},
   multiplayer:{orbital:'legacy',refitBeacon:'shared'},
   fortress:{combat:'legacy',structures:'missionDefinitions'},
-  boss:{combat:'legacy',leviathanReferenceDamage:90},
+  boss:{combat:'legacy'},
   doctrines: {
     reconnaissance:{weights:[2.5,.8,.42],roles:{reconnaissance:1.7},support:{scouter:1.8,talon:1.4}},
     conventional:{weights:[1.1,1.7,.72],roles:{'frontline assault':1.7},support:{rampart:1.5}},
@@ -196,7 +196,7 @@ function balancedOrbitalFraction(unit){
 }
 
 const peakEnemyDamage=new Map();
-function balancedEnemyDamage(unit,slot,damage){
+function balancedEnemyDamage(unit,slot,damage,member=0){
   const rules=arcadeEncounterBalance();
   if(!rules||!unit.ai||unit.enemyUnitId==='leviathan')return damage;
   if(unit.vehicleId)return roundVehicleDamage(damage*(rules.vehicles[unit.vehicleId]?.damage??1)*rules.damage);
@@ -212,7 +212,8 @@ function balancedEnemyDamage(unit,slot,damage){
     }));
     peakEnemyDamage.set(unit.enemyUnitId,peak);
   }
-  return Math.max(0,Math.round(damage*settings.attack/peak*rules.damage*(rules.weapons[unit.enemyUnitId+'/'+slot]??1)));
+  const perRound=damage*settings.attack/peak*rules.damage*(rules.weapons[unit.enemyUnitId+'/'+slot]??1);
+  return Math.max(0,Math.round((member+1)*perRound)-Math.round(member*perRound));
 }
 
 function arcadeSalvageArmourRange(wreck){

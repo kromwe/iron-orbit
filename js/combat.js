@@ -541,7 +541,7 @@ function impact(shot, directHit = null, structure = null) {
   const vehicle = attacker.vehicleId && groundVehicle(attacker);
   const baseline = shot.heavyDamage ?? (attacker.vehicleId==='barrage' ? barrageRocketDamage(shotDamage, shotVisuals.get(shot)?.member ?? 0) : shotDamage);
   const damage=!shot.defenseId&&typeof balancedEnemyDamage==='function'?
-    balancedEnemyDamage(attacker,shot.slot,baseline):baseline;
+    balancedEnemyDamage(attacker,shot.slot,baseline,shotVisuals.get(shot)?.member??0):baseline;
   const {x, y, w} = shot;
   const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
@@ -1387,7 +1387,7 @@ function restoreScavengerQueue(state) {
           usedWrecks.has(key) || localWrecks.has(key) || typeof outcome !== 'string' ||
           (outcome !== 'none' && (!Object.hasOwn(scavengerTuning.rewards, outcome)&&outcome!=='armour' ||
             (outcome==='armour'&&(!odds(stop.armourFraction)||stop.armourFraction>.30)) ||
-            (stop.armourFraction!==undefined&&(!odds(stop.armourFraction)||stop.armourFraction>.30)) ||
+            (stop.armourFraction!==undefined&&(state.mode!=='arcade'||!odds(stop.armourFraction)||stop.armourFraction>.30)) ||
             !odds(weaponRoll) || !odds(systemRoll) || (rounds !== 1 && rounds !== 2)))) break;
       localWrecks.add(key);
       const cargo=stop.cargo;

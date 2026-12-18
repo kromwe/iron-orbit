@@ -2013,8 +2013,27 @@ async function exerciseSeededCampaign(page){
   for(const [level,seed,operation='campaign',skill='practiced',progression=false] of fixtures){
     try{
     const result=await page.evaluate(async ({level,seed,operation,skill,progression,balance,arcadeLab,development})=>{
-      const native={frame:requestAnimationFrame,set:setTimeout,clear:clearTimeout,random:Math.random,draw,fire,impact};
-      const reports=[], arsenalUse={};
+      const native={frame:requestAnimationFrame,set:setTimeout,clear:clearTimeout,random:Math.random,draw,fire,impact,
+        airAttack:startAircraftAttack,airImpact:applyAircraftImpact,fortressAttack:launchFortressAttack,orbital:launchOrbital};
+      const reports=[], arsenalUse={}, attacks=[];
+      let attack=null, shieldUses=0;
+      const beginAttack=(side,kind)=>{attack={side,kind,hit:false,playerArmour:0};attacks.push(attack);};
+      startAircraftAttack=function(...args){beginAttack('enemy','aircraft');return native.airAttack(...args);};
+      launchFortressAttack=function(...args){beginAttack('enemy','fortress');return native.fortressAttack(...args);};
+      launchOrbital=function(...args){
+        const launched=native.orbital(...args);
+        if(launched)beginAttack('player','orbital');
+        return launched;
+      };
+      applyAircraftImpact=function(shot,contact){
+        const before=units[0].hp;
+        const result=native.airImpact(shot,contact);
+        if(attack?.kind==='aircraft'){
+          attack.hit||=Boolean(contact.unit&&aircraftTeamHostile(shot.aircraft,contact.unit));
+          attack.playerArmour+=Math.max(0,before-units[0].hp);
+        }
+        return result;
+      };
       let playerAttempts=0, enemyAttempts=0, playerHits=0, enemyHits=0, playerDamage=0, enemyDamage=0;
       let roundEnemyAttacks=0,maxEnemyAttacks=0,equipmentUsed=0, supplyRequests=0;
       let startingArmour=0, startFrame=0, startingFormation=[];
@@ -2051,6 +2070,7 @@ async function exerciseSeededCampaign(page){
       fire=function(slot){
         const unit=units[turn],accepted=!fireBlockReason(unit,slot);
         if(accepted){
+          beginAttack(unit.ai?'enemy':'player',unit.enemyUnitId??unit.vehicleId??'ballistic');
           if(unit.ai){enemyAttempts++;roundEnemyAttacks++;}else{playerAttempts++;maxEnemyAttacks=Math.max(maxEnemyAttacks,roundEnemyAttacks);roundEnemyAttacks=0;}
           const key=(unit.ai?'enemy:':'player:')+gun(unit,slot)[0];arsenalUse[key]=(arsenalUse[key]??0)+1;
         }
@@ -2060,6 +2080,10 @@ async function exerciseSeededCampaign(page){
         const actor=units[turn], before=units.map(unit=>unit.hp);
         const result=native.impact(shot,direct,structure);
         const hit=units.some((unit,index)=>unit!==actor&&unit.hp<before[index])||!!structure;
+        if(attack){
+          attack.hit||=Boolean(hit||direct&&direct!==actor);
+          if(attack.side==='enemy')attack.playerArmour+=Math.max(0,before[0]-units[0].hp);
+        }
         if(hit){if(actor.ai)enemyHits++;else playerHits++;}
         playerDamage+=Math.max(0,before[0]-units[0].hp);
         enemyDamage+=units.slice(1).reduce((total,unit,index)=>total+Math.max(0,before[index+1]-unit.hp),0);
@@ -2083,6 +2107,7 @@ async function exerciseSeededCampaign(page){
       scavengerFlightSeed[0]=seed^0x91b0af35;
       ammoUpgradeSeed[0]=seed^0xa72639ef;
       shieldSalvageSeed[0]=seed^0xb40c7431;
+      groundArrivalSeed[0]=seed^0xa85b1127;
       window.setTimeout=(callback,delay=0,...args)=>{
         timers.set(--timerId,{due:now+delay,callback,args});
         return timerId;
@@ -2125,7 +2150,13 @@ async function exerciseSeededCampaign(page){
               startingArmour,armour:units[0].hp,ammo:units[0].ammo.slice(1),frames:frame-startFrame,formation:startingFormation});
             if(!progression||!victory||round===(operation==='arcade'?(arcadeLab?15:5):campaign.length)){
               return {level,seed,operation,skill,progression,reports,counts,playerAttempts,enemyAttempts,playerHits,enemyHits,
-                playerDamage,enemyDamage,maxEnemyAttacks,equipmentUsed,supplyRequests,economy,arsenalUse};
+                playerDamage,enemyDamage,maxEnemyAttacks,equipmentUsed,shieldUses,supplyRequests,economy,arsenalUse,
+                attackSummary:['player','enemy'].map(side=>{
+                  const actions=attacks.filter(attack=>attack.side===side);
+                  return {side,count:actions.length,hits:actions.filter(attack=>attack.hit).length,
+                    damage:actions.reduce((sum,attack)=>sum+attack.playerArmour,0),
+                    peak:Math.max(0,...actions.map(attack=>attack.playerArmour))};
+                })};
             }
             if(units[0].pendingAmmoUpgrade)$('ammoUpgradeCards').querySelector('button:not(:disabled)')?.click();
             $('resultAction').click();
@@ -2145,7 +2176,7 @@ async function exerciseSeededCampaign(page){
             const enemies=[...living.filter(unit=>unit!==player),...(aircraft?[aircraft]:[])];
             if(balance&&skill==='practiced'){
               if(player.hp<=player.max*.58&&activateEquipment(player,'armour'))equipmentUsed++;
-              if(enemies.length>=2&&activateEquipment(player,'shield'))equipmentUsed++;
+              if(enemies.length>=2&&activateEquipment(player,'shield')){equipmentUsed++;shieldUses++;}
               if(authorizeEmergencyResupply())supplyRequests++;
             }
             if(balance&&isFortressBattle()&&orbitalAvailable(player)){
@@ -2191,6 +2222,8 @@ async function exerciseSeededCampaign(page){
         throw Error('Campaign simulation '+level+'/'+seed+' '+error.stack+' '+JSON.stringify(snapshot()));
       }finally{
         draw=native.draw;Math.random=native.random;fire=native.fire;impact=native.impact;
+        startAircraftAttack=native.airAttack;applyAircraftImpact=native.airImpact;
+        launchFortressAttack=native.fortressAttack;launchOrbital=native.orbital;
         deliverScavengerRecovery=delivery;deliverEmergencyResupply=refit;
         applyElectronicInterference=jam;applyComponentDamage=component;
         window.requestAnimationFrame=native.frame;window.setTimeout=native.set;window.clearTimeout=native.clear;
@@ -3306,7 +3339,7 @@ async function exerciseVanguardPower(page,size){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
-      if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&size.width===1024||process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&size.width===1920)continue;
+      if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};

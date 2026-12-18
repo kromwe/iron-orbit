@@ -48,10 +48,9 @@ const aiProfiles = {
 const aiLastAim = new WeakMap();
 
 function aiDifficulty() {
-  if(typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()&&typeof arcade!=='undefined'&&arcade?.encounter?.ai){
-    const selected=arcade.encounter.ai;
-    const profile=aiProfiles[selected];
-    if(profile)return {...profile,error:arcadeEncounterBalance().ai.error[selected]};
+  if(typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()){
+    const selected=(typeof arcade==='undefined'?null:arcade?.encounter?.ai)??arcadeAILevel(round,()=>.5);
+    return {...aiProfiles[selected],error:arcadeEncounterBalance().ai.error[selected]};
   }
   const level = (mode === 'campaign' || mode === 'arcade') ? (round <= 2 ? 'Easy' : round <= 6 ? 'Medium' : 'Hard') : $('diff').value;
   const order = ['Easy','Medium','Hard'];
@@ -91,7 +90,8 @@ function preferredAttackUtility(state,target,amount){
 
 function scoreAIContact(state, contact, slot) {
   if (contact.kind === 'exit') return 0;
-  const [name, damage, radius] = state.weapons[slot];
+  const [name, base, radius] = state.weapons[slot];
+  const damage=typeof balancedEnemyDamage==='function'?balancedEnemyDamage(state.unit,slot,base):base;
   const splash = weaponProfiles[name].splash;
   let score = 0;
   if (contact.unit?.aircraftId) score += preferredAttackUtility(state,contact.unit,damage);
