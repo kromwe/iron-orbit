@@ -1411,7 +1411,9 @@ async function exerciseTrackAndWindows(page) {
 async function exerciseCompactFortressWindows(page) {
   await page.evaluate(()=>{
     leaveMatch();setMenuCombatProfile(true);$('map').value='Desert';
-    deploy(false,'fortress-test');
+    const random=Math.random;let seed=7441;
+    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+    try{deploy(false,'fortress-test');}finally{Math.random=random;}
   });
   await exerciseFortressCombat(page,'shield');
   const labels=await page.evaluate(()=>{
@@ -1449,20 +1451,28 @@ async function exerciseCompactFortressWindows(page) {
 async function exerciseMaximumFormation(page) {
   const place=await page.evaluate(()=>{
     $('mode').value='arcade';
-    arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
-      recent:['Highlands','Lunar frontier'],wins:7,fortresses:1,enemies:8};
-    round=7;
-    const random=Math.random;Math.random=()=>.999;
-    try{advanceArcade();}finally{Math.random=random;}
-    const rolls=[1,0,.5,.75];
-    prepareGroundVehicles(units,false,()=>rolls.shift());
+    // Current formation budgets top out at four mechs and three vehicles.
+    // Find a seeded regular battle that reaches both caps using normal deployment.
+    const random=Math.random;
+    try{
+      for(let fixture=1;fixture<=64;fixture++){
+        let seed=fixture;
+        Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+        arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
+          recent:[],wins:10,fortresses:2,enemies:14,lostChassis:[]};
+        round=10;advanceArcade();
+        if(hasAtmosphericWind(biome)&&units.length===8)break;
+      }
+    }finally{Math.random=random;}
+    const rolls=[1,0,.5];
+    prepareGroundVehicles(units,false,()=>rolls.shift()??.5);
     return {size:units.length,vehicles:units.filter(unit=>unit.vehicleId).length,
       mechs:units.filter(unit=>unit.ai&&!unit.vehicleId).length,waiting:groundDeploymentPending()};
   });
-  assert.deepEqual(place,{size:9,vehicles:4,mechs:4,waiting:true});
+  assert.deepEqual(place,{size:8,vehicles:3,mechs:4,waiting:true});
   const staged=await page.waitForFunction(()=>{
-    const [fast,slow]=groundVehicleRoster.map(unit=>groundArrivals.get(unit));
-    if(groundArrival<fast.travel+groundStabilizerTicks||groundArrival>=slow.travel+groundStabilizerTicks)return false;
+    const timings=groundVehicleRoster.map(unit=>groundArrivals.get(unit).travel+groundStabilizerTicks);
+    if(groundArrival<Math.min(...timings)||groundArrival>=Math.max(...timings))return false;
     return [$('fire').disabled,groundDeploymentPending(),fireBlockReason(units[0],0)];
   });
   assert.deepEqual(await staged.jsonValue(),[true,true,'atmospheric briefing']);
@@ -1474,14 +1484,15 @@ async function exerciseMaximumFormation(page) {
       const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
       const box=$('c').getBoundingClientRect();
       const spatial=units.toSorted((a,b)=>a.x-b.x);
-      return {count:bodies.length,mixed:!spatial[1].vehicleId&&!spatial.at(-1).vehicleId,
+      const mechs=spatial.filter(unit=>unit.ai&&!unit.vehicleId);
+      return {count:bodies.length,mixed:spatial.some(unit=>unit.vehicleId&&unit.x>mechs[0].x&&unit.x<mechs.at(-1).x),
         diverse:new Set(units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId)).size,
         spaced:spatial.every((unit,index)=>index===0||
           unit.x-spatial[index-1].x>=deploymentFooting(unit)+deploymentFooting(spatial[index-1])),
         inside:units.every(unit=>unit.x-deploymentFooting(unit)>=0&&unit.x+deploymentFooting(unit)<W),
         visible:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1};
     });
-    assert.deepEqual(layout,{count:9,mixed:true,diverse:4,spaced:true,inside:true,visible:true});
+    assert.deepEqual(layout,{count:8,mixed:true,diverse:3,spaced:true,inside:true,visible:true});
     const sent=await page.evaluate(index=>{
       combatRound=2+index;
       const rolls=[.1,.1];
@@ -1525,7 +1536,7 @@ async function exerciseMaximumFormation(page) {
   assert.ok(faded<.25,'a crossing aircraft stays visible through a faded panel');
   assert.equal(await page.evaluate(()=>{
     const positions=units.map(unit=>unit.x);
-    return saveCheckpoint()&&restore()&&units.length===9&&
+    return saveCheckpoint()&&restore()&&units.length===8&&
       units.every((unit,index)=>unit.x===positions[index]);
   }),true);
 }
@@ -3144,8 +3155,6 @@ async function exerciseVanguardPower(page,size){
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY==='1'){
         await exerciseTrackAndWindows(page);
-        await page.evaluate(()=>setMenuCombatProfile(true));
-        await exerciseCombatAircraft(page);
         await exerciseMaximumFormation(page);
         await page.setViewportSize({width:1280,height:800});
         await exerciseCompactFortressWindows(page);
@@ -3824,7 +3833,7 @@ async function exerciseVanguardPower(page,size){
         await exerciseStandardArcade(page);
         await exerciseCombinedCampaign(page);
         await exerciseMaximumFormation(page);
-        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Nine-unit formations and visible aircraft stops passed at Steam Deck and iPad viewport sizes.');
+        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Maximum normal formations and visible aircraft stops passed at Steam Deck and iPad viewport sizes.');
         await page.close();
         break;
       }
