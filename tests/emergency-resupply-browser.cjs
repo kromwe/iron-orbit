@@ -4253,10 +4253,12 @@ async function exerciseExpandedPortraits(page,inspect=false) {
         continue;
       }
       if(environmentPack){
-        await exerciseEnvironmentPack(page,size,environmentRequests);
-        await exerciseSectorCampaign(page,size);
-        if(size.height===800||size.width===1112)await exerciseAircraftCrashes(page,size);
-        if(size.width===1280&&size.height===800)await exerciseCommandAircraftWithdrawal(page);
+        if(process.env.IRON_ORBIT_SECTOR_ONLY!=='1')await exerciseEnvironmentPack(page,size,environmentRequests);
+        if(process.env.IRON_ORBIT_ENVIRONMENT_ONLY!=='1'){
+          await exerciseSectorCampaign(page,size);
+          if(size.height===800||size.width===1112)await exerciseAircraftCrashes(page,size);
+          if(size.width===1280&&size.height===800)await exerciseCommandAircraftWithdrawal(page);
+        }
         assert.deepEqual(errors,[]);
         await page.close();
         continue;

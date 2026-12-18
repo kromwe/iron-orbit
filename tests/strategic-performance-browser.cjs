@@ -7,6 +7,8 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 
 const root=path.resolve(process.env.IRON_ORBIT_PERFORMANCE_ROOT||path.join(__dirname,'..'));
+const upgradeRoot=process.env.IRON_ORBIT_UPGRADE_ROOT;
+let servingRoot=root;
 const engine=process.env.IRON_ORBIT_BROWSER||'chromium';
 const candidate=!process.env.IRON_ORBIT_PERFORMANCE_ROOT;
 const output=process.env.IRON_ORBIT_PERFORMANCE_OUTPUT;
@@ -16,8 +18,8 @@ let offline=false, requests=[];
 const server=http.createServer((request,response)=>{
   if(offline){request.socket.destroy();return;}
   const name=new URL(request.url,'http://localhost').pathname;
-  const file=path.resolve(root,'.'+name);
-  if(!file.startsWith(root+path.sep)){response.writeHead(403).end();return;}
+  const file=path.resolve(servingRoot,'.'+name);
+  if(!file.startsWith(servingRoot+path.sep)){response.writeHead(403).end();return;}
   fs.stat(file,(error,info)=>{
     if(error||!info.isFile()){response.writeHead(404).end();return;}
     const record={name,bytes:0};requests.push(record);
@@ -33,6 +35,68 @@ const server=http.createServer((request,response)=>{
 const traffic=()=>({requests:requests.length,bytes:requests.reduce((sum,entry)=>sum+entry.bytes,0)});
 const ms=since=>Math.round(performance.now()-since);
 const sheet=[];
+async function exerciseUpgrade(browser,url) {
+  offline=false;
+  servingRoot=path.resolve(upgradeRoot);
+  const context=await browser.newContext({viewport:{width:1280,height:800}});
+  try{
+    const old=await context.newPage();
+    old.setDefaultTimeout(50000);
+    await old.goto(url);
+    await old.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await old.reload();
+    await old.waitForFunction(()=>Boolean(navigator.serviceWorker.controller)&&gameBuild.build==='0150');
+    await old.locator('#titleStart').click();
+    await old.locator('#settingsSetup').click();
+    await old.locator('#menuMusicVolume').evaluate(input=>{
+      input.value='34';
+      input.dispatchEvent(new Event('input'));
+    });
+    await old.keyboard.press('Escape');
+    await old.locator('#newSetup').click();
+    await old.locator('[data-command-mode="campaign"]').click();
+    await old.locator('#new').click();
+    for(const view of ['galaxy','sector','system','briefing']){
+      await old.locator('#strategy[data-view="'+view+'"]').waitFor();
+      await old.locator(view==='briefing'?'#strategyAction':'#strategyCards button').first().click();
+    }
+    await old.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+    const previous=await old.evaluate(()=>{
+      if(!saveCheckpoint())throw Error('Unable to create the BUILD 0150 manual checkpoint');
+      return {raw:readCheckpoint().raw,world:biome};
+    });
+    servingRoot=root;
+    await old.evaluate(async()=>{const registration=await navigator.serviceWorker.ready;await registration.update();});
+    await old.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
+    assert.equal(await old.evaluate(()=>gameBuild.build),'0150','old clients retain their running release');
+    await old.close();
+    let latest;
+    for(let retry=0;retry<5;retry++){
+      latest=await context.newPage();
+      latest.setDefaultTimeout(50000);
+      await latest.goto(url);
+      if(await latest.evaluate(()=>gameBuild.build)==='0151')break;
+      await latest.close();
+      latest=null;
+      await new Promise(resolve=>setTimeout(resolve,200));
+    }
+    assert.ok(latest,'The new worker activated when the previous clients closed');
+    await latest.locator('#titleStart').click();
+    await latest.locator('#settingsSetup').click();
+    assert.equal(await latest.locator('#menuMusicVolume').inputValue(),'34');
+    await latest.keyboard.press('Escape');
+    assert.equal(await latest.evaluate(()=>readCheckpoint().raw),previous.raw);
+    await latest.locator('#resume').click();
+    await latest.waitForFunction(world=>inMatch&&biome===world,previous.world);
+    const caches=await latest.evaluate(()=>window.caches.keys());
+    assert.ok(caches.includes('iron-orbit-2204-ipad-v150')&&!caches.includes('iron-orbit-2203-ipad-v149'));
+    return {from:'0150',to:'0151',checkpoint:true,settings:true,retiredCache:true};
+  }finally{
+    servingRoot=root;
+    await context.close();
+  }
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
@@ -179,6 +243,10 @@ async function main(){
       record.offline=true;
     }
     assert.deepEqual(errors,[]);
+    if(candidate&&upgradeRoot){
+      await context.close();
+      record.upgrade=await exerciseUpgrade(browser,url);
+    }
     if(output)fs.writeFileSync(output,JSON.stringify(record,null,2));
     console.log('STRATEGIC '+JSON.stringify(record));
     for(const {view,data} of sheet)console.log('STRATEGIC_PREVIEW '+view+' '+data);
