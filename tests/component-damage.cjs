@@ -38,7 +38,7 @@ for(const max of [100,300])for(let t=0;t<6;t++){
   assert.ok(!weaponAvailable(u,chassisMounts[t][0][1][0]));
   assert.equal(maxFiringPower(u),75);
   assert.equal(u.systemBands,7);
-  assert.deepEqual(repairElectronicSystems(u),['Targeting computer','Power distribution']);
+  assert.deepEqual(repairElectronicSystems(u),['Targeting computer','Weapon power']);
   assert.deepEqual(u.failedSystems,['port']);
   u.hp=max;
   damage(u,max/3,u.x,320);

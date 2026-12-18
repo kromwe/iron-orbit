@@ -170,6 +170,12 @@ function setAimAngle(u, angle, [min, max] = aimRange(u)) {
   u.facing = aimFacing(u, u.angle);
 }
 
+function initializeEnemyWeaponOrientation(unit, player) {
+  if(!unit.ai)return;
+  unit.facing=unit.facing??(unit.x<player.x?1:-1);
+  unit.angle=unit.facing===1?0:180;
+}
+
 const minimumFiringPower = 5;
 
 function parkedAim(unit) {
@@ -177,7 +183,7 @@ function parkedAim(unit) {
 }
 
 function normalizeAimAngles() {
-  for (const unit of units) if (unit.hp > 0 && !parkedAim(unit)) setAimAngle(unit, unit.angle);
+  for (const unit of units) if (unit.hp > 0 && !unit.ai && !parkedAim(unit)) setAimAngle(unit, unit.angle);
 }
 
 function muzzleVector(u, angle, facing, member = 0) {
@@ -309,14 +315,24 @@ function vanguardJumpAvailable(unit) {
     !reserveDeployment&&ground(unit.x)-mechSpriteHeight*mechScale(unit)>124;
 }
 
+function announceVanguardJumpReady(unit) {
+  const jump=unit.vanguardJump;
+  if(!jump?.announceReady||!vanguardJumpAvailable(unit))return false;
+  jump.announceReady=false;
+  if(typeof combatComputer!=='undefined')
+    combatComputer.tactical('vanguard-jump-ready-'+jump.readyRound,'Jump jets ready.',3);
+  return true;
+}
+
 function startVanguardJump(unit) {
   if(!vanguardJumpAvailable(unit))return false;
   const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100)*
     (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
-  unit.vanguardJump={height,airborne:true,readyRound:combatRound+3};
+  unit.vanguardJump={height,airborne:true,readyRound:combatRound+3,announceReady:true};
   vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
   busy=true;
-  sync(+$('weapon').value);
+  if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
+  else sync(0);
   focusCombatSurface();
   return true;
 }
@@ -343,7 +359,8 @@ function tickVanguardJump() {
   }
   vanguardJumpMotion=null;
   busy=false;
-  sync(+$('weapon').value);
+  if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
+  else sync(0);
 }
 
 function validVanguardJump(unit,index,mode,round) {
@@ -351,6 +368,7 @@ function validVanguardJump(unit,index,mode,round) {
   return jump===undefined||Boolean(jump&&index===0&&!unit.ai&&unit.t===0&&
     (mode==='campaign'||mode==='arcade')&&Number.isSafeInteger(jump.readyRound)&&
     jump.readyRound>=4&&jump.readyRound<=round+3&&typeof jump.airborne==='boolean'&&
+    (jump.announceReady===undefined||typeof jump.announceReady==='boolean')&&
     Number.isFinite(jump.height)&&jump.height>=0&&jump.height<=vanguardJumpHeight);
 }
 
@@ -416,8 +434,9 @@ function validEquipmentInventory(inventory) {
 }
 
 function equipmentRecovery(unit, random) {
-  const eligible=Object.keys(equipmentConfig).filter(id=>equipmentQuantity(unit,id)<equipmentConfig[id].capacity);
-  return eligible.length && random()<.10 ? eligible[Math.floor(random()*eligible.length)] : null;
+  const roll=random();
+  const id=roll<.05?'shield':roll<.075?'armour':roll<.10?'systems':roll<.125?'orbital':null;
+  return id && equipmentQuantity(unit,id)<equipmentConfig[id].capacity ? id : null;
 }
 
 function activateEquipment(unit, id) {
@@ -432,7 +451,7 @@ function activateEquipment(unit, id) {
       unit.hp=Math.min(unit.max,unit.hp+Math.round(unit.max*.20));
       if(typeof combatVoiceNumber==='function')line=combatVoiceNumber(Math.round((unit.hp-before)/unit.max*100))+' percent armor restored.';
     }
-    if(id==='systems')line=({targeting:'Targeting system repaired.',power:'Power system repaired.',comms:'Communications system repaired.'})[repaired];
+    if(id==='systems')line=({targeting:'Targeting system repaired.',power:'Weapon power restored.',comms:'Communications system repaired.'})[repaired];
     if(id==='orbital'){
       unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
       line='Orbital power restored.';
@@ -892,6 +911,7 @@ function tickOrbital() {
   if (beam.age >= orbital.finish) {
     orbitalBeam = null;
     const attacker=units[turn];
+    if(!attacker.ai&&typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
     if(!attacker.ai&&typeof combatComputer!=='undefined')
       combatComputer.announce('orbital-complete-'+units.indexOf(attacker),'Orbital strike complete.',3,true);
   }
@@ -908,7 +928,7 @@ const chassisMounts = [
   [['Phase arm', [1, 2, 4]], ['Missile rack', [3]]],
   [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2, 4]]]
 ];
-const componentNames = {targeting: 'Targeting computer', power: 'Power distribution', comms: 'Communications'};
+const componentNames = {targeting: 'Targeting computer', power: 'Weapon power', comms: 'Communications'};
 let systemsFailures = new Map();
 
 function componentName(unit, id) {
@@ -918,13 +938,13 @@ function componentName(unit, id) {
 const electronicInterference={
   targeting:['Targeting system jammed.','Targeting system online.'],
   comms:['Communications jammed.','Communications online.'],
-  power:['Power fluctuation detected.','Full power restored.'],
+  power:['Weapon power disrupted.','Weapon power restored.'],
   shield:['Shield interference detected.','Shield strength restored.']
 };
 
-function announceInterference(unit,key,line){
+function announceInterference(unit,key,line,heading){
   if(typeof queueTacticalInfo==='function')
-    queueTacticalInfo(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE',line,'#65dfff','◇',false,
+    queueTacticalInfo(heading??(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE'),line,'#65dfff','◇',false,
       null,unit.ai?'enemy':'info',unit.ai?null:unit);
   if(typeof combatComputer==='undefined')return;
   combatComputer.tactical(key+'-'+units.indexOf(unit),line,4);
@@ -942,7 +962,8 @@ function applyElectronicInterference(unit,random=Math.random){
   const system=choices[Math.floor(random()*choices.length)];
   const until=combatRound+(units.indexOf(unit)<=turn?2:1);
   unit.electronicJam={system,until,recovered:false};
-  announceInterference(unit,'jam-'+until,electronicInterference[system][0]);
+  announceInterference(unit,'jam-'+until,electronicInterference[system][0],
+    system==='power'?'WEAPON POWER DISRUPTED':undefined);
   return true;
 }
 
@@ -951,7 +972,8 @@ function updateElectronicInterference(unit){
   if(!jam||jam.recovered||combatRound<jam.until)return;
   jam.recovered=true;
   if(jam.system==='shield'?shieldAbsorption(unit)>0:!permanentSystemOffline(unit,jam.system))
-    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1]);
+    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1],
+      jam.system==='power'?'WEAPON POWER RESTORED':undefined);
 }
 
 function validElectronicInterference(jam,round){
@@ -1004,9 +1026,9 @@ function updatePlayerPowerRecovery(unit) {
   if(!playerPowerCompromised(unit)||unit.hp<=0||combatRound<unit.powerRecoveryRound)return false;
   delete unit.powerRecoveryRound;
   unit.failedSystems=unit.failedSystems.filter(id=>id!=='power');
-  const line='Power systems restored.';
+  const line='Weapon power restored.';
   if(typeof queueTacticalInfo==='function')
-    queueTacticalInfo('SYSTEMS RESTORED',line,'#91e9a1','◇',false,null,'info',unit);
+    queueTacticalInfo('WEAPON POWER RESTORED','Maximum output is 100%.','#91e9a1','◇',false,null,'info',unit);
   if(typeof combatComputer!=='undefined'){
     combatComputer.rearmPowerFailure?.(unit);
     combatComputer.tactical('player-power-restored-'+combatRound,line,4);
@@ -1055,9 +1077,9 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
 }
 
 function systemRepairDetail(unit,id,pending=false) {
-  const restored={targeting:'Aiming guides restored.',power:'Full firing power restored.',
+  const restored={targeting:'Aiming guides restored.',power:'Maximum output restored to 100%.',
     comms:'Orbital Strike communications restored.'};
-  const delivery={targeting:'Restores aiming guides on delivery.',power:'Restores full firing power on delivery.',
+  const delivery={targeting:'Restores aiming guides on delivery.',power:'Restores maximum weapon output on delivery.',
     comms:'Restores Orbital Strike communications on delivery.'};
   return componentName(unit,id)+'. '+(pending?delivery:restored)[id];
 }
@@ -1383,6 +1405,8 @@ function restoreComponentState(unit) {
   // Older pilots below a threshold start intact; earlier bands are not replayed on load.
   unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
     systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
+  const jump=unit.vanguardJump;
+  if(jump&&jump.announceReady===undefined)jump.announceReady=jump.readyRound>combatRound;
   if(usesPlayerPowerRecovery(unit)&&unit.hp>0&&unit.failedSystems.includes('power'))
     unit.powerRecoveryRound??=combatRound+3;
   if(!playerPowerCompromised(unit))unit.power=Math.min(unit.power,maxFiringPower(unit));

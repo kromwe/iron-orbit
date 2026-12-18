@@ -1,3 +1,12 @@
+## v2.19.9.1 · BUILD 0143
+
+- The combat HUD and Kristin use WEAPON POWER terminology for output limits, interference and recovery.
+- Kristin announces “Jump jets ready” when Vanguard’s JUMP control finishes recharging in Campaign and Arcade.
+- Battlefield windows show faction insignias beside unit and structure names while retaining armour and status information.
+- Tactical windows no longer block aircraft flight paths. Aircraft status windows stay near their units and above the terrain.
+- The Control Hub returns to Rail Mortar after auxiliary actions and between turns. Enemy mounts start each battle facing forward at zero elevation.
+- Successful Scavenger expeditions have a 5% Energy Shield recovery chance and a 2.5% chance per other item with inventory space.
+
 ## v2.19.9 · BUILD 0142
 
 - Vanguard gains a rechargeable vertical JUMP in Campaign and Arcade. Fire while hovering and land before the next player turn.

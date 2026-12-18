@@ -1,0 +1,5 @@
+# Aircraft routing and tactical windows
+
+Build 0142 could hold a fixed-wing aircraft at the end of its arrival leg. The route planner treated tactical windows as occupied airspace, so a crowded group of labels could eliminate all forward destinations. It could then accept the current position as a leg or return no route, and the scheduler would wait for the next combat round. The seeded Talon fixture starts at x=988. Build 0142 found an x=790.5 destination without the windows and returned no route with the windows. The corrected planner finds the same valid route in both cases.
+
+Flight planning still checks terrain, units and structures. It tries other heights and shorter forward legs within the same aircraft action, then a short turn and retreat when real obstacles block the lane. Aircraft remain stationary between turn-based actions, except during evasion. Wind changes use an independent notification and do not suspend aircraft actions. Aircraft windows now choose a nearby position above, below or beside their aircraft, with a pointer toward it.

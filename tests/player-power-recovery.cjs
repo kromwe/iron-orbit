@@ -26,7 +26,7 @@ for(const operation of ['campaign','arcade']){
   assert.equal(pilot.powerRecoveryRound,6);
   assert.equal(maxFiringPower(pilot),75);
   assert.equal(pilot.power,92);
-  assert.deepEqual(systemsFailures.get(pilot),['Power distribution']);
+  assert.deepEqual(systemsFailures.get(pilot),['Weapon power']);
   assert.deepEqual(repairElectronicSystems(pilot,['power']),[]);
   assert.equal(selectSalvageSystem(pilot,{systemRoll:0}),null);
   applyComponentDamage(enemy,51,enemy.x,ground(enemy.x)-23,true);
@@ -63,8 +63,21 @@ for(const operation of ['campaign','arcade']){
   units[0]=player();
   assert.equal(maxFiringPower(units[0]),100,'replacement has no inherited power fault');
 }
-assert.deepEqual(voice,['Power systems restored.','Power systems restored.']);
-assert.deepEqual(notices,[['SYSTEMS RESTORED','Power systems restored.'],['SYSTEMS RESTORED','Power systems restored.']]);
+assert.deepEqual(voice,['Weapon power restored.','Weapon power restored.']);
+assert.deepEqual(notices,[['WEAPON POWER RESTORED','Maximum output is 100%.'],['WEAPON POWER RESTORED','Maximum output is 100%.']]);
+mode='campaign';combatRound=14;turn=1;units=[player(),opponent()];
+assert.ok(applyElectronicInterference(units[0],()=>.98));
+assert.equal(maxFiringPower(units[0]),75);
+assert.equal(voice.at(-1),'Weapon power disrupted.');
+assert.deepEqual(notices.at(-1),['WEAPON POWER DISRUPTED','Weapon power disrupted.']);
+combatRound=15;turn=0;
+updateElectronicInterference(units[0]);
+assert.equal(maxFiringPower(units[0]),75,'interference covers one player turn');
+combatRound=16;
+updateElectronicInterference(units[0]);
+assert.equal(maxFiringPower(units[0]),100);
+assert.equal(voice.at(-1),'Weapon power restored.');
+assert.deepEqual(notices.at(-1),['WEAPON POWER RESTORED','Weapon power restored.']);
 mode='local';units=[player(),opponent()];
 applyComponentDamage(units[0],51,units[0].x,ground(units[0].x)-23,true);
 assert.equal(units[0].powerRecoveryRound,undefined);

@@ -133,7 +133,8 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
       ...(ai&&!quad&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ...(faction?{factionId:faction}:{}),
-      ai, angle:ai ? 135 : 5, power:ai ? 65 : 20
+      ai, angle:ai?180:advance&&i===0?(old?.angle??5):5,
+      power:ai?65:advance&&i===0?(old?.power??20):20
     });
   }
   if(missionState)units.push({...fortressTurnSlot(),factionId:'crimson-dominion'});
@@ -158,6 +159,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   over = false;
   initializeWind();
   if(randomDeployment)placeStandardDeployment();
+  for(const unit of units)initializeEnemyWeaponOrientation(unit,units[0]);
   prepareGroundVehicles(units);
   resetSupply();
   resetMechVisuals();

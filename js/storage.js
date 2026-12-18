@@ -164,6 +164,8 @@ function applyCheckpoint({state, raw, error}) {
       restoreFoundationMarks(state.mission.marks);
       const defense=fortressTurnSlot();
       defense.factionId=units[1].factionId;
+      defense.angle=units[1].angle;
+      defense.facing=units[1].facing??-1;
       if(missionState.health.command===0&&units[1].hp===0)defense.hp=0;
       units = [units[0],defense,...units.slice(2)];
       if(mode!=='campaign')campaign=null;

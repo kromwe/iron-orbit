@@ -91,7 +91,7 @@ async function exerciseFortressCombat(page, targetId) {
           const key=id+'-'+phase;
           if(window.turretEvidence[key])return;
           const otherGuns=fortressStructures().filter(component=>component.attack&&component.id!==id);
-          const independent=otherGuns.every(component=>fortressWeaponPose(component).angle===component.attack.standby);
+          const independent=otherGuns.every(component=>fortressWeaponPose(component).angle===fortressRestingAngle(component));
           window.turretEvidence[key]={image:C.toDataURL(),independent,aligned:phase!=='firing'||window.turretOrigins[id]};
         };
       });
@@ -128,7 +128,7 @@ async function exerciseFortressCombat(page, targetId) {
         const retaliatedFrame=await page.evaluate(()=>window.fortressFrames);
         await page.waitForFunction(before=>window.fortressFrames>before+2,retaliatedFrame);
         await page.waitForFunction(()=>fortressStructures().filter(part=>part.attack)
-          .every(part=>fortressWeaponPose(part).angle===part.attack.standby));
+          .every(part=>fortressWeaponPose(part).angle===fortressRestingAngle(part)));
         if(round===1)await capture('fortress-retaliation-'+targetId);
       }
       assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
@@ -647,7 +647,7 @@ async function exerciseCombatAircraft(page) {
       await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&turn===0&&!busy,legs);
       const position=await page.evaluate(()=>{
         const unit=aircraftSupport.active, spec=combatAircraft[unit.aircraftId];
-        const panel=tacticalLabelBounds.at(-1);
+        const panel=tacticalLabelBounds.find(box=>box.owner===unit);
         return {x:unit.x,y:unit.y,stride:spec.stride[1],
           clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H&&
             unit.y<=Math.min(reachableCruiseY(unit.x,spec.cruiseY[1]),
@@ -1349,23 +1349,234 @@ async function exerciseStalker(page) {
   await page.setViewportSize({width:1280,height:800});
 }
 
+async function exerciseControlHub(page,size) {
+  const modeToTest=size.width===1280?'campaign':'arcade';
+  await page.evaluate(operation=>{
+    if(inMatch)leaveMatch();
+    setMenuCombatProfile(false);
+    $('mode').value=operation;
+    $('chassis').value='0';
+    if(operation==='campaign')startCampaign();else startArcade();
+    cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+    terrain.fill(408);terrainRevision++;
+    setAimAngle(units[0],41);units[0].power=56;
+    units[0].orbitalCharge=100;
+    sync();
+  },modeToTest);
+  const selection=page.locator('[data-weapon-slot="1"]');
+  const assertRail=async ()=>{
+    assert.deepEqual(await page.evaluate(()=>[$('weapon').value,combatWeaponCard(0)?.getAttribute('aria-pressed'),
+      document.activeElement.id,units[0].angle,units[0].power,shots.length]),['0','true','c',41,56,0]);
+  };
+  assert.ok((await page.evaluate(()=>units.slice(1).every(unit=>unit.angle===(unit.facing===1?0:180)))));
+  if(size.width===1280)await selection.click();else await selection.tap();
+  await page.locator('#equipmentCard').click();
+  await page.keyboard.press('Escape');
+  await assertRail();
+
+  await selection.tap();
+  await page.locator('#equipmentCard').tap();
+  await page.locator('.equipment-item').first().tap();
+  await assertRail();
+  await selection.click();
+  await page.locator('#orbitalControl').click();
+  await page.keyboard.press('Escape');
+  await assertRail();
+
+  await selection.click();
+  const after=await page.evaluate(()=>{
+    emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,remainingRounds:1};
+    return deliverEmergencyResupply();
+  });
+  assert.equal(after,true);
+  await assertRail();
+
+  await selection.click();
+  await page.evaluate(()=>{
+    window.hubPad=Array.from({length:17},()=>({pressed:false,value:0}));
+    navigator.getGamepads=()=>[{id:'Steam Deck fixture',index:0,mapping:'standard',connected:true,
+      axes:[0,0,0,0],buttons:hubPad}];
+    window.hubShots=0;
+    const launch=fire;
+    fire=(...args)=>{if(!units[turn].ai)hubShots++;return launch(...args);};
+  });
+  const button=(index,pressed)=>page.evaluate(([index,pressed])=>{
+    hubPad[index]={pressed,value:Number(pressed)};
+  },[index,pressed]);
+  await page.waitForFunction(()=>controllerOrdnanceMode);
+  for(let steps=0;steps<6&&!await page.evaluate(()=>vanguardJumpSelected);steps++){
+    await button(5,true);await page.waitForTimeout(45);
+    await button(5,false);await page.waitForTimeout(45);
+  }
+  assert.equal(await page.evaluate(()=>vanguardJumpSelected),true);
+  await button(0,true);
+  await page.waitForFunction(()=>vanguardAltitude(units[0])>0&&!busy);
+  await assertRail();
+  assert.equal(await page.evaluate(()=>hubShots),0,'held Jump press cannot fire');
+  await page.screenshot({path:path.join(output,'rail-mortar-hover-'+modeToTest+'.png')});
+  await button(0,false);await page.waitForTimeout(75);
+  await button(0,true);
+  await page.waitForFunction(()=>hubShots===1&&shots.length>0);
+  await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(()=>hubShots),1,'fresh A fires exactly one attack');
+  await button(0,false);
+
+  const mounts=await page.evaluate(()=>{
+    delete navigator.getGamepads;
+    leaveMatch();setMenuCombatProfile(true);
+    const checks=[];
+    for(const [i,id] of groundVehicleIds.entries()){
+      $('groundVehicleSelect').value=id;
+      deploy(false,'ground-test');cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+      terrain.fill(408);terrainRevision++;
+      const pilot=units[0],enemy=units[1];
+      const direction=i%2?1:-1;
+      pilot.x=direction===1?825:240;enemy.x=direction===1?240:825;
+      delete enemy.facing;
+      initializeEnemyWeaponOrientation(enemy,pilot);
+      const initial=enemy.angle, visual=groundVehicleGunAngle(enemy,false);
+      turn=1;
+      takeAITurn(enemy,true,true);
+      const from=enemyAim?.from, target=enemy.angle;
+      for(let tick=0;enemyAim&&tick<100;tick++)tickEnemyAim();
+      const shot=shots[0],muzzle=groundVehicleMuzzle(enemy,enemy.angle,enemy.facing,0);
+      checks.push({id,initial,visual,from,expected:direction===1?0:180,target,
+        aligned:Math.abs(shot?.x-muzzle.x)<1e-8&&Math.abs(shot?.y-muzzle.y)<1e-8});
+    }
+    return checks;
+  });
+  for(const check of mounts){
+    assert.deepEqual([check.initial,check.visual,check.from],[check.expected,check.expected,check.expected],check.id);
+    assert.notEqual(check.target,check.initial,check.id+' elevates for the shot');
+    assert.ok(check.aligned,check.id+' launches from the visible muzzle');
+  }
+  console.log('Control Hub restoration and mirrored DEV ground vehicle launch origins passed at '+size.width+'×'+size.height);
+}
+
+async function exerciseTrackAndWindows(page) {
+  for(const operation of ['campaign','arcade']){
+    await page.evaluate(({operation})=>{
+      if(inMatch)leaveMatch();
+      setMenuCombatProfile(false);
+      $('mode').value=operation;
+      if(operation==='campaign'){
+        startCampaign();round=8;campaign.length=12;campaign.route[7]='Highlands';
+        $('map').value='Highlands';
+      }else{
+        startArcade();round=8;arcade.recent=['Desert','Urban'];
+      }
+      const random=Math.random;Math.random=()=>.01;
+      try{deploy(true,operation);}finally{Math.random=random;}
+      cancelAI();windWarning=0;groundArrival=10000;over=false;busy=false;turn=0;
+      biome='Highlands';terrain.fill(408);terrainRevision++;
+      units.forEach((unit,index)=>unit.x=index===0?110:320+(index-1)*98);
+    },{operation});
+    for(const id of ['talon','wraith','harbinger','viper']){
+      const start=await page.evaluate(id=>{
+        resetAircraftSupport();combatRound=3;
+        const unit=spawnCombatAircraft(id,battleProfile,W,'crimson-dominion',-1);
+        aircraftSupport.active=unit;
+        // Leave normal window painting active. The fixture starts at the initial entry stop.
+        Object.assign(unit,{x:988,y:id==='viper'?190:145,legs:1,facing:-1,travelDirection:-1});
+        windRounds=windDuration-1;completeWindRound();
+        if(!windHighlight||!beginAircraftTurn(()=>.5,true))throw Error('No aircraft flight during wind change: '+id);
+        return unit.x;
+      },id);
+      await page.waitForFunction(start=>Math.abs(aircraftSupport.active.x-start)>=4&&windHighlight>0&&
+        tacticalLabelBounds.some(box=>box.owner===aircraftSupport.active),start);
+      if(id==='talon'){
+        await page.screenshot({path:path.join(output,'aircraft-wind-'+operation+'.png')});
+        const held=await page.evaluate(()=>{openPause();return aircraftSupport.active.x;});
+        await page.waitForTimeout(120);
+        assert.equal(await page.evaluate(()=>aircraftSupport.active.x),held);
+        await page.evaluate(()=>closePause());
+      }
+      await page.waitForFunction(()=>!aircraftAction&&!busy);
+      const panel=await page.evaluate(()=>{
+        const unit=aircraftSupport.active, box=tacticalLabelBounds.find(box=>box.owner===unit);
+        if(!box)throw Error('No aircraft panel');
+        const closestX=clamp(unit.x,box.x,box.x+box.width);
+        const closestY=clamp(unit.y,box.y,box.y+box.height);
+        const contour=tacticalLabelContour(box,unit.x,unit.y);
+        const wrapped=[box.x,box.x+box.width];
+        for(let x=Math.ceil(box.x);x<box.x+box.width;x++)wrapped.push(x);
+        return {x:unit.x,distance:Math.hypot(closestX-unit.x,closestY-unit.y),
+          clear:wrapped.every(x=>box.y+box.height<=ground(x)),
+          contour:contour.length===11,shown:box.height};
+      });
+      assert.ok(Math.abs(panel.x-start)>=8&&panel.distance<108&&panel.clear&&panel.contour&&panel.shown===36,
+        operation+' '+id+' '+JSON.stringify(panel));
+      await page.screenshot({path:path.join(output,'aircraft-window-'+operation+'-'+id+'.png')});
+    }
+  }
+  console.log('Campaign and Arcade aircraft flew with active wind notifications and kept their compact windows anchored at 1280×800.');
+}
+
+async function exerciseCompactFortressWindows(page) {
+  await page.evaluate(()=>{
+    leaveMatch();setMenuCombatProfile(true);$('map').value='Desert';
+    const random=Math.random;let seed=7441;
+    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+    try{deploy(false,'fortress-test');}finally{Math.random=random;}
+  });
+  await exerciseFortressCombat(page,'shield');
+  const labels=await page.evaluate(()=>{
+    const shape=drawFactionInsignia, fill=g.fillText;
+    const texts=[],insignias=[];
+    const inverse=g.getTransform().inverse();
+    try{
+      drawFactionInsignia=(ctx,faction,color)=>{
+        const point=inverse.multiply(ctx.getTransform());
+        insignias.push({faction:faction.id,color,y:point.f,x:point.e});
+        return shape(ctx,faction,color);
+      };
+      g.fillText=function(text,x,y,...rest){texts.push({text,x,y,font:this.font});return fill.call(this,text,x,y,...rest);};
+      prepareTacticalLabels(units);
+      drawFortressStatus();
+      healthHUD(units[0],0);
+      if(!tacticalLabelBounds.some(box=>box.owner.id==='command'))throw Error('Missing command window');
+      return {texts,insignias};
+    }finally{drawFactionInsignia=shape;g.fillText=fill;}
+  });
+  const command=labels.texts.find(row=>row.text.trim()==='COMMAND');
+  assert.ok(command&&labels.texts.some(row=>row.text.includes('VULNERABLE'))&&
+    labels.texts.some(row=>row.text==='PLAYER')&&labels.texts.some(row=>row.text.includes(' ARMOUR')));
+  assert.ok(!labels.texts.some(row=>row.text.includes('HOSTILE')));
+  assert.ok(labels.insignias.some(mark=>mark.x<command.x&&Math.abs(mark.y-(command.y-9))<1));
+  await page.screenshot({path:path.join(output,'fortress-compact-vulnerable.png')});
+  await page.evaluate(()=>{
+    if(fortressHP('command')>0)missionState.health.command=1;
+  });
+  await page.waitForFunction(()=>missionOutcome()==='victory'&&over);
+  await page.locator('#result').waitFor({state:'visible',timeout:20000});
+  await page.screenshot({path:path.join(output,'fortress-compact-victory.png')});
+}
+
 async function exerciseMaximumFormation(page) {
   const place=await page.evaluate(()=>{
     $('mode').value='arcade';
-    arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
-      recent:['Highlands','Lunar frontier'],wins:7,fortresses:1,enemies:8};
-    round=7;
-    const random=Math.random;Math.random=()=>.999;
-    try{advanceArcade();}finally{Math.random=random;}
-    const rolls=[1,0,.5,.75];
-    prepareGroundVehicles(units,false,()=>rolls.shift());
+    // Current formation budgets top out at four mechs and three vehicles.
+    // Find a seeded regular battle that reaches both caps using normal deployment.
+    const random=Math.random;
+    try{
+      for(let fixture=1;fixture<=64;fixture++){
+        let seed=fixture;
+        Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+        arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
+          recent:[],wins:10,fortresses:2,enemies:14,lostChassis:[]};
+        round=10;advanceArcade();
+        if(hasAtmosphericWind(biome)&&units.length===8)break;
+      }
+    }finally{Math.random=random;}
+    const rolls=[1,0,.5];
+    prepareGroundVehicles(units,false,()=>rolls.shift()??.5);
     return {size:units.length,vehicles:units.filter(unit=>unit.vehicleId).length,
       mechs:units.filter(unit=>unit.ai&&!unit.vehicleId).length,waiting:groundDeploymentPending()};
   });
-  assert.deepEqual(place,{size:9,vehicles:4,mechs:4,waiting:true});
+  assert.deepEqual(place,{size:8,vehicles:3,mechs:4,waiting:true});
   const staged=await page.waitForFunction(()=>{
-    const [fast,slow]=groundVehicleRoster.map(unit=>groundArrivals.get(unit));
-    if(groundArrival<fast.travel+groundStabilizerTicks||groundArrival>=slow.travel+groundStabilizerTicks)return false;
+    const timings=groundVehicleRoster.map(unit=>groundArrivals.get(unit).travel+groundStabilizerTicks);
+    if(groundArrival<Math.min(...timings)||groundArrival>=Math.max(...timings))return false;
     return [$('fire').disabled,groundDeploymentPending(),fireBlockReason(units[0],0)];
   });
   assert.deepEqual(await staged.jsonValue(),[true,true,'atmospheric briefing']);
@@ -1377,14 +1588,15 @@ async function exerciseMaximumFormation(page) {
       const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
       const box=$('c').getBoundingClientRect();
       const spatial=units.toSorted((a,b)=>a.x-b.x);
-      return {count:bodies.length,mixed:!spatial[1].vehicleId&&!spatial.at(-1).vehicleId,
+      const mechs=spatial.filter(unit=>unit.ai&&!unit.vehicleId);
+      return {count:bodies.length,mixed:spatial.some(unit=>unit.vehicleId&&unit.x>mechs[0].x&&unit.x<mechs.at(-1).x),
         diverse:new Set(units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId)).size,
         spaced:spatial.every((unit,index)=>index===0||
           unit.x-spatial[index-1].x>=deploymentFooting(unit)+deploymentFooting(spatial[index-1])),
         inside:units.every(unit=>unit.x-deploymentFooting(unit)>=0&&unit.x+deploymentFooting(unit)<W),
         visible:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1};
     });
-    assert.deepEqual(layout,{count:9,mixed:true,diverse:4,spaced:true,inside:true,visible:true});
+    assert.deepEqual(layout,{count:8,mixed:true,diverse:3,spaced:true,inside:true,visible:true});
     const sent=await page.evaluate(index=>{
       combatRound=2+index;
       const rolls=[.1,.1];
@@ -1428,7 +1640,7 @@ async function exerciseMaximumFormation(page) {
   assert.ok(faded<.25,'a crossing aircraft stays visible through a faded panel');
   assert.equal(await page.evaluate(()=>{
     const positions=units.map(unit=>unit.x);
-    return saveCheckpoint()&&restore()&&units.length===9&&
+    return saveCheckpoint()&&restore()&&units.length===8&&
       units.every((unit,index)=>unit.x===positions[index]);
   }),true);
 }
@@ -2321,6 +2533,10 @@ async function exerciseDestructionContact(page){
     }catch(error){console.error(id,error);failures.push(error);}
   }
   if(failures.length)throw new AggregateError(failures,'Destruction contact fixture failures');
+  await exerciseCommandAircraftWithdrawal(page);
+}
+
+async function exerciseCommandAircraftWithdrawal(page){
   const victories=await page.evaluate(()=>{
     const results=[];
     for(const operation of ['campaign','arcade'])for(const phase of ['approach','hover','attack','departure']){
@@ -2564,12 +2780,13 @@ async function exerciseFactionLiveries(page,size){
     terrain.fill(391);terrainRevision++;
     const owner=units[0];
     const validate=(identity,key,action)=>{
-      const strokes=[],texts=[];
-      const drawPoly=poly,fillText=g.fillText;
+      const strokes=[],texts=[],icons=[];
+      const drawPoly=poly,fillText=g.fillText,drawMark=drawFactionInsignia;
       const labels=tacticalLabelBounds.slice();
       try{
         tacticalLabelBounds.length=0;
         poly=(points,fill,stroke)=>{strokes.push({points,stroke});return drawPoly(points,fill,stroke);};
+        drawFactionInsignia=(ctx,faction,color)=>{icons.push({id:faction.id,color});return drawMark(ctx,faction,color);};
         g.fillText=function(text,x,y,...args){
           texts.push({text,color:this.fillStyle});
           return fillText.call(this,text,x,y,...args);
@@ -2578,9 +2795,9 @@ async function exerciseFactionLiveries(page,size){
         const record=tacticalLabelBounds.find(box=>box.owner===key);
         if(!record)throw Error('Expected tactical label '+identity);
         if(strokes[0]?.points.length!==11)throw Error('Missing complete contour and pointer '+identity);
-        return {stroke:strokes[0].stroke,texts,record:{width:record.width,height:record.height}};
+        return {stroke:strokes[0].stroke,texts,icons,record:{width:record.width,height:record.height}};
       }finally{
-        poly=drawPoly;g.fillText=fillText;
+        poly=drawPoly;g.fillText=fillText;drawFactionInsignia=drawMark;
         tacticalLabelBounds.splice(0,tacticalLabelBounds.length,...labels);
       }
     };
@@ -2593,10 +2810,10 @@ async function exerciseFactionLiveries(page,size){
         13,100,false,false,false,'',true,faction.id));
       for(const panel of [mech,compact]){
         if(panel.stroke!==style.color)throw Error('Incorrect outline for '+faction.id);
-        if(!panel.texts.some(text=>text.text===style.code+' HOSTILE'&&text.color===style.color))
-          throw Error('Incorrect role colour for '+faction.id);
+        if(panel.icons.length!==1||panel.icons[0].id!==faction.id||panel.icons[0].color!==style.color||
+          panel.texts.some(text=>text.text.includes('HOSTILE')))throw Error('Incorrect faction name line for '+faction.id);
       }
-      if(compact.record.height!==tacticalLabelHeight||mech.record.height!==mechLabelHeight||
+      if(compact.record.height!==tacticalLabelHeight||mech.record.height>=mechLabelHeight||
         !compact.texts.some(text=>text.text.includes('VULNERABLE')&&text.color==='#ffb2b9'))
         throw Error('Changed layout or vulnerability warning');
       results.push(faction.id);
@@ -2906,9 +3123,11 @@ async function exerciseVanguardPower(page,size){
       sync(0);
       const muzzle=mount(player);
       window.powerRecoveryLines=[];
+      window.jumpReadiness=[];
       window.originalPowerVoice=combatComputer.tactical;
       combatComputer.tactical=(key,line,...args)=>{
         if(key.startsWith('player-power-restored'))powerRecoveryLines.push(line);
+        if(key.startsWith('vanguard-jump-ready'))jumpReadiness.push([line,$('vanguardJump')?.dataset.ready]);
         originalPowerVoice(key,line,...args);
       };
       return {x:player.x,y:muzzle.y,gravity,wind,angle:player.angle};
@@ -2963,6 +3182,13 @@ async function exerciseVanguardPower(page,size){
     await nextPlayerTurn();
     await page.waitForFunction(()=>!busy&&vanguardAltitude(units[0])===0);
     assert.equal(await card.isDisabled(),true);
+    const hud=await page.evaluate(()=>{
+      const indicator=$('powerInstrumentStatus');
+      return {label:$('powerInstrument').querySelector('label span').textContent,status:indicator.textContent,
+        fits:indicator.scrollWidth<=indicator.clientWidth};
+    });
+    assert.deepEqual(hud,{label:'WEAPON POWER',status:'WEAPON POWER LIMITED · 75%',fits:true});
+    await page.screenshot({path:path.join(output,'vanguard-weapon-power-limited-'+operation+'-'+size.width+'.png')});
     const shot=await page.evaluate(()=>{
       const player=units[0];
       const initial=launch(player,player.angle,75,0,aimFacing(player,player.angle));
@@ -2991,8 +3217,15 @@ async function exerciseVanguardPower(page,size){
       initializeTurn();
       return {power:player.power,angle:player.angle,max:maxFiringPower(player),lines:powerRecoveryLines.slice()};
     });
-    assert.deepEqual(restored,{power:92,angle:shot.aim,max:100,lines:['Power systems restored.']});
+    assert.deepEqual(restored,{power:92,angle:shot.aim,max:100,lines:['Weapon power restored.']});
     assert.ok(await card.isEnabled());
+    assert.equal(await card.evaluate(el=>getComputedStyle(el).animationName),'vanguardJumpReady');
+    assert.deepEqual(await page.evaluate(()=>{
+      openPause();closePause();
+      if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Recharged Vanguard checkpoint failed');
+      renderCards();
+      return jumpReadiness;
+    }),[['Jump jets ready.','true']]);
     await page.screenshot({path:path.join(output,'vanguard-power-restored-'+operation+'-'+size.width+'.png')});
     await page.evaluate(()=>{combatComputer.tactical=originalPowerVoice;});
     console.log('Vanguard jump and power recovery verified in '+operation+' at '+size.width+'×'+size.height);
@@ -3010,6 +3243,7 @@ async function exerciseVanguardPower(page,size){
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
       const page=audioContext?await audioContext.newPage():await browser.newPage(options);
@@ -3024,6 +3258,22 @@ async function exerciseVanguardPower(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'){
+        await exerciseControlHub(page,size);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
+      if(process.env.IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY==='1'){
+        await exerciseTrackAndWindows(page);
+        await exerciseMaximumFormation(page);
+        await page.setViewportSize({width:1280,height:800});
+        await exerciseCompactFortressWindows(page);
+        await exerciseCommandAircraftWithdrawal(page);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        break;
+      }
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'){
         await exerciseVanguardPower(page,size);
         await page.close();continue;
@@ -3208,7 +3458,10 @@ async function exerciseVanguardPower(page,size){
               {ids:['obsidian-syndicate','crimson-dominion','crimson-dominion','obsidian-syndicate'],
                 report:'Four hostile units detected. Crimson Dominion and Obsidian Syndicate.'},
               {ids:['iron-marauders'],report:'One hostile unit detected. Iron Marauders.'},
-              {ids:[],report:'Power systems restored.',powerRecovery:true}
+              {ids:[],report:'Weapon power reduced.',powerReduced:true},
+              {ids:[],report:'Weapon power disrupted.',powerDisrupted:true},
+              {ids:[],report:'Weapon power restored.',powerRecovery:true},
+              {ids:[],report:'Jump jets ready.',jumpReady:true}
             ];
             const original=audio.createBufferSource;
             let check,starts=0;
@@ -3238,11 +3491,11 @@ async function exerciseVanguardPower(page,size){
               return source;
             };
             try{
-              for(const {ids,report,powerRecovery} of cases){
+              for(const {ids,report,powerReduced,powerDisrupted,powerRecovery,jumpReady} of cases){
                 biome='Highlands';wind=0;mode='campaign';
                 units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
                   {hp:0,ai:true,factionId:'helix-coalition'}];
-                const phrase=powerRecovery?report:'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
+                const phrase=powerReduced||powerDisrupted||powerRecovery||jumpReady?report:'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
                 const rate=atlas.sampleRate/manifest.sampleRate;
                 const clips=phrase.match(/[^.!?]+[.!?]?/g).flatMap(combatVoiceSequence).map(({key,gap})=>{
                   const [start,length]=manifest.clips[key]??manifest.fragments?.[key];
@@ -3258,12 +3511,27 @@ async function exerciseVanguardPower(page,size){
                   const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
                   check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
                     reject:error=>{clearTimeout(timeout);reject(error);}};
-                  if(powerRecovery){
+                  if(powerReduced){
+                    combatComputer.failures(units[0],['Weapon power']);
+                  }else if(powerDisrupted){
+                    if(!applyElectronicInterference(units[0],()=>.98))throw Error('Power interference did not start');
+                  }else if(powerRecovery){
                     const pilot=units[0];
                     pilot.failedSystems=['power'];
                     pilot.powerRecoveryRound=combatRound;
                     updatePlayerPowerRecovery(pilot);
                     updatePlayerPowerRecovery(pilot);
+                  }else if(jumpReady){
+                    const pilot=units[0];
+                    terrain=Array(W).fill(420);
+                    turn=0;
+                    Object.assign(pilot,{t:0,x:180,max:100,vanguardJump:{height:80,airborne:false,readyRound:combatRound,announceReady:true}});
+                    const wasInMatch=inMatch;
+                    inMatch=true;
+                    try{
+                      announceVanguardJumpReady(pilot);
+                      announceVanguardJumpReady(pilot);
+                    }finally{inMatch=wasInMatch;}
                   }else combatComputer.deploy();
                 });
                 await new Promise(resolve=>setTimeout(resolve,350));
@@ -3272,7 +3540,7 @@ async function exerciseVanguardPower(page,size){
               return cases.map(({report})=>report);
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,4);
+          assert.equal(played.length,7);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();
@@ -3676,7 +3944,7 @@ async function exerciseVanguardPower(page,size){
         await exerciseStandardArcade(page);
         await exerciseCombinedCampaign(page);
         await exerciseMaximumFormation(page);
-        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Nine-unit formations and visible aircraft stops passed at Steam Deck and iPad viewport sizes.');
+        console.log('Combined arms: all eight DEV picks, Standard Arcade and Campaign rosters, aircraft rendering, checkpoints and recovery passed. Maximum normal formations and visible aircraft stops passed at Steam Deck and iPad viewport sizes.');
         await page.close();
         break;
       }

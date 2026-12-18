@@ -129,7 +129,7 @@ for(const id of ['targeting','power','comms']){
   assert.equal(systemOffline(player,id),false);
 }
 assert.deepEqual(player.failedSystems,['port']);
-for(const line of ['Targeting system repaired.','Power system repaired.','Communications system repaired.'])assert.ok(spoken.some(([id,value])=>id==='systems'&&value===line));
+for(const line of ['Targeting system repaired.','Weapon power restored.','Communications system repaired.'])assert.ok(spoken.some(([id,value])=>id==='systems'&&value===line));
 player.equipment.systems=1;
 assert.equal(equipmentUsable(player,'systems'),false);
 assert.equal(activateEquipment(player,'systems'),false);
@@ -139,8 +139,8 @@ assert.ok(activateEquipment(player,'orbital'));
 assert.equal(player.orbitalCharge,100);
 assert.ok(spoken.some(([id,line])=>id==='orbital'&&line==='Orbital power restored.'));
 assert.equal(validEquipmentInventory({armour:4}),false);
-assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.01),'orbital');
-assert.equal(equipmentRecovery(player,()=>.10),null);
+assert.equal(equipmentRecovery({equipment:{shield:3,armour:3,systems:2,orbital:0}},()=>.11),'orbital');
+assert.equal(equipmentRecovery(player,()=>.125),null);
 
 for(const operation of ['campaign','arcade'])for(let round=1;round<=8;round++){
   const pool=new Set();

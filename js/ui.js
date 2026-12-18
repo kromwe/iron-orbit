@@ -127,6 +127,19 @@ function renderAfterAction(winner) {
   }));
 }
 
+function defaultCombatWeapon(unit) {
+  const weapons=arsenal(unit);
+  if(weapons[0]?.[0]===railMortar[0]&&weaponAvailable(unit,0))return 0;
+  return chassisWeaponSlots[unit.t].find(slot=>weapons[slot]&&weaponAvailable(unit,slot))??-1;
+}
+
+function resetCombatWeaponSelection() {
+  closeEquipmentInventory();
+  vanguardJumpSelected=false;
+  sync(defaultCombatWeapon(controlUnit()));
+  if(!busy)focusCombatSurface();
+}
+
 function sync(selected = +$('weapon').value){
   normalizeAimAngles();
   const [min, max] = aimRange(controlUnit());
@@ -134,14 +147,14 @@ function sync(selected = +$('weapon').value){
   $('angle').max = max;
   updateOrbitalControl();
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:defaultCombatWeapon(u);let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
   if(turn===0){
     if(typeof updatePlayerPowerRecovery==='function')updatePlayerPowerRecovery(units[0]);
     if(typeof startVanguardLanding==='function'&&startVanguardLanding(units[0]))return;
   }
   if (units[turn].ai) sync();
-  else sync(0);
+  else resetCombatWeaponSelection();
 }
 
 function updateCombatStatus() {
@@ -204,7 +217,7 @@ function readouts() {
   output.style.setProperty('--power-limit', power.max);
   const offline = systemOffline(unit,'targeting');
   $('angleInstrumentStatus').textContent = offline ? interferenceActive(unit,'targeting')?'MANUAL AIM · TARGETING JAMMED':'MANUAL AIM · TARGETING OFFLINE' : 'TARGETING ONLINE';
-  $('powerInstrumentStatus').textContent = +power.max < 100 ? (interferenceActive(unit,'power')?'POWER DISRUPTED · ':'OUTPUT LIMITED · ') + power.max + '%' : 'FULL OUTPUT';
+  $('powerInstrumentStatus').textContent = +power.max < 100 ? 'WEAPON POWER LIMITED · ' + power.max + '%' : 'FULL OUTPUT';
   elevation.dataset.fault = String(offline);
   output.dataset.fault = String(+power.max < 100);
 }
@@ -578,6 +591,7 @@ function renderVanguardJumpCard(container,unit) {
   };
   row.append(card);
   container.append(row);
+  if(!card.disabled)announceVanguardJumpReady(unit);
 }
 
 let inventoryItem = 'shield', equipmentSelected=false;
@@ -654,9 +668,8 @@ function closeEquipmentInventory(resetWeapon = false) {
   equipmentSelected=false;
   $('equipmentInventory').hidden=true;
   if(!selected)return;
-  if(resetWeapon && equipmentInputAvailable() && weaponAvailable(units[0],0)){
-    selectCombatWeapon(units[0],0);
-    focusCombatSurface();
+  if(resetWeapon){
+    resetCombatWeaponSelection();
     return;
   }
   $('equipmentCard')?.setAttribute('aria-pressed','false');
@@ -668,8 +681,7 @@ function closeEquipmentInventory(resetWeapon = false) {
 
 function confirmEquipment() {
   if(!equipmentInventoryOpen() || !equipmentInputAvailable() || !activateEquipment(units[0],inventoryItem))return;
-  closeEquipmentInventory();
-  sync();
+  closeEquipmentInventory(true);
 }
 
 function renderCards() {
@@ -1028,9 +1040,9 @@ function updateOrbitalIntelligence() {
 }
 
 function cancelOrbitalTargeting() {
+  if(!orbitalAim)return;
   orbitalAim = null;
-  updateOrbitalControl();
-  $('orbitalControl').focus({preventScroll:true});
+  resetCombatWeaponSelection();
 }
 
 function setOrbitalTarget(x) {
@@ -1042,6 +1054,7 @@ function setOrbitalTarget(x) {
 
 function bindOrbitalControls() {
   $('orbitalControl').onclick = () => {
+    if(orbitalAim)return cancelOrbitalTargeting();
     if (!toggleOrbitalAim()) return;
       updateOrbitalControl();
     $('orbitalPosition').focus({preventScroll:true});
@@ -1084,8 +1097,11 @@ function authorizeOrbitalStrike() {
 
 function updateSystemsStatus(unit) {
   const indicator = $('systemsStatus');
-  const failures = (unit.failedSystems || []).map(id => componentName(unit, id));
-  indicator.textContent = failures.length ? 'OFFLINE · ' + failures.join(' / ') : 'SYSTEMS ONLINE';
-  indicator.classList.toggle('fault', failures.length > 0);
+  const faults=unit.failedSystems??[];
+  const offline=faults.filter(id=>id!=='power').map(id=>componentName(unit,id));
+  const status=offline.length?['OFFLINE · '+offline.join(' / ')]:[];
+  if(faults.includes('power'))status.push('WEAPON POWER LIMITED');
+  indicator.textContent=status.join(' / ')||'SYSTEMS ONLINE';
+  indicator.classList.toggle('fault',status.length>0);
 }
 

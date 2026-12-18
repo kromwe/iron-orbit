@@ -17,7 +17,7 @@ let mode, biome='Highlands', terrain, units, turn, round=1, combatRound=1, gravi
 const elements=new Map(), storage=new Map();
 const $=id=>elements.get(id)??elements.set(id,{value:'0',dataset:{},style:{setProperty(){}}}).get(id);
 const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
-sync=()=>{};schedule=()=>{};showMatch=()=>{};localConfig=()=>{};
+sync=()=>{};schedule=()=>{};showMatch=()=>{};localConfig=()=>{};focusCombatSurface=()=>{};
 function recordMechHit(){}
 function playOrbitalSound(){}
 function playWindWarning(){}
@@ -746,7 +746,7 @@ run(`{
 console.log('All five lethal hazard ticks wait for impact labels, pause correctly and preserve salvage attribution.');
 
 run(`{
-  for(const roll of [.099,.10]){
+  for(const roll of [.049,.05]){
     reset();
     const pilot=units[0];
     pilot.equipment={shield:2};
@@ -756,14 +756,14 @@ run(`{
     resolveBattleSalvage(pilot,()=>0);
     const scans=scavengerTiming.launch+2*scavengerLegTicks;
     for(let i=0;i<scans;i++)tickScavenger();
-    assert.equal(scavengerQueue[0].route.filter(stop=>stop.cargo?.equipment==='shield').length,roll<.10?1:0);
+    assert.equal(scavengerQueue[0].route.filter(stop=>stop.cargo?.equipment==='shield').length,roll<.05?1:0);
     assert.equal(pilot.equipment.shield,2);
     assert.ok(saveCheckpoint());assert.ok(restore());
     assert.equal(activeLogistics.length,0);
     while(scavengerQueue.length)tickScavenger();
-    assert.equal(units[0].equipment.shield,roll<.10?3:2);
+    assert.equal(units[0].equipment.shield,roll<.05?3:2);
     tickScavenger();
-    assert.equal(units[0].equipment.shield,roll<.10?3:2);
+    assert.equal(units[0].equipment.shield,roll<.05?3:2);
   }
   reset();
   assert.ok(saveCheckpoint());assert.ok(restore());
@@ -780,3 +780,47 @@ run(`{
   assert.equal(units[0].targetingBoost,undefined);
 }`);
 console.log('Independent shield discovery threshold, docking cap, checkpoint migration and shield strength restoration passed.');
+
+const seededEquipment=run(`{
+  const results=[];
+  const trials=200000, rates={shield:.05,armour:.025,systems:.025,orbital:.025};
+  for(const operation of ['campaign','arcade']) {
+    reset();
+    mode=operation;
+    for(const capped of [[],['shield'],['armour','systems'],Object.keys(rates)]) {
+      const pilot=units[0], counts={shield:0,armour:0,systems:0,orbital:0};
+      pilot.equipment=Object.fromEntries(Object.keys(rates).map(id=>[id,capped.includes(id)?equipmentConfig[id].capacity:0]));
+      let seed=operation==='campaign'?0x143:0x1024;
+      const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+      for(let trial=0;trial<trials;trial++){
+        const recovered=equipmentRecovery(pilot,random);
+        if(recovered)counts[recovered]++;
+      }
+      let expectedTotal=0;
+      for(const [id,rate] of Object.entries(rates)){
+        const expected=capped.includes(id)?0:rate;
+        expectedTotal+=expected;
+        if(!expected)assert.equal(counts[id],0,operation+' '+id+' at capacity');
+        else assert.ok(Math.abs(counts[id]/trials-expected)<.0015,operation+' '+id+' rate '+counts[id]/trials);
+      }
+      assert.ok(Math.abs(Object.values(counts).reduce((a,b)=>a+b)/trials-expectedTotal)<.002);
+      if(!capped.length)results.push({operation,trials,...counts});
+    }
+  }
+  results;
+}`);
+console.log('Seeded equipment recovery: '+JSON.stringify(seededEquipment));
+
+run(`{
+  reset();
+  const pilot=units[0];
+  pilot.ammo=arsenal(pilot).map(weapon=>weapon[3]);
+  const realAvailability=weaponAvailable;
+  try{
+    assert.equal(defaultCombatWeapon(pilot),0);
+    weaponAvailable=(unit,slot)=>slot!==0&&realAvailability(unit,slot);
+    assert.equal(defaultCombatWeapon(pilot),chassisWeaponSlots[pilot.t][1]);
+    weaponAvailable=()=>false;
+    assert.equal(defaultCombatWeapon(pilot),-1);
+  }finally{weaponAvailable=realAvailability;}
+}`);

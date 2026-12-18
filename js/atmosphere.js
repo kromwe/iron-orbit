@@ -386,20 +386,23 @@ function flushSystemsWarning() {
   }
   const enemyFailures = [];
   const consequences = {
-    targeting: 'Aiming guides disabled', power: 'Firing power limited', comms: 'Orbital Strike disabled',
+    targeting: 'Aiming guides disabled', comms: 'Orbital Strike disabled',
     port: 'Associated weapons disabled', starboard: 'Associated weapons disabled'
   };
   for (const [unit, failures] of systemsFailures) {
-    const names=failures.join(', ');
+    const nonPowerFailures=failures.filter(name=>name!==componentName(unit,'power'));
+    const powerReduced=nonPowerFailures.length!==failures.length;
+    const names=nonPowerFailures.join(', ');
     const outcomes=[...new Set(Object.keys(consequences)
       .filter(id=>failures.includes(componentName(unit,id)))
       .map(id=>unit.ai&&id==='targeting'?'Targeting accuracy reduced.':
         unit.ai&&id==='comms'?'Satellite uplink unavailable.':consequences[id]+'.'))];
-    const detail=[names+'.',...outcomes].join(' ');
+    const detail=[names&&names+'.',...outcomes,powerReduced&&'Weapon power reduced.'].filter(Boolean).join(' ');
     if(typeof combatComputer!=='undefined')combatComputer.failures(unit,failures);
     if (unit.ai) enemyFailures.push(detail);
-    else queueTacticalInfo(failures.length === 1 ? failures[0].toUpperCase() + ' OFFLINE' : 'CRITICAL SYSTEM FAILURE',
-      detail, playerDamageColor, '⚠', true, null, 'warning');
+    else queueTacticalInfo(!nonPowerFailures.length&&powerReduced?'WEAPON POWER REDUCED':
+      failures.length===1?failures[0].toUpperCase()+' OFFLINE':'CRITICAL SYSTEM FAILURE',
+      detail,playerDamageColor,'⚠',true,null,'warning');
   }
   if (enemyFailures.length) queueTacticalInfo('ENEMY SYSTEM OFFLINE', enemyFailures.join('\n'), '#ffb477', '⦿', true);
   systemsFailures.clear();

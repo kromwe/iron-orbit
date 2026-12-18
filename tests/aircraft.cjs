@@ -292,8 +292,8 @@ const incoming=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
 const blockedPanel={x:incoming.to-34,y:incoming.route.at(-1)-18,width:68,height:36,owner:units[1]};
 tacticalLabelBounds.push(blockedPanel);
 const arrival=nextAircraftAction(visibilityViper,viperSpec,()=>.5);
-assert.ok(arrival&&aircraftCanStop(viperSpec,arrival.to,arrival.route.at(-1),[blockedPanel]));
-assert.notDeepEqual([arrival.to,arrival.route.at(-1)],[incoming.to,incoming.route.at(-1)]);
+assert.ok(arrival&&aircraftCanStop(viperSpec,arrival.to,arrival.route.at(-1),aircraftStopObstacles(visibilityViper,collisionBodies())));
+assert.deepEqual([arrival.to,arrival.route],[incoming.to,incoming.route],'tactical windows cannot obstruct arrival');
 tacticalLabelBounds.length=0;
 
 Object.assign(visibilityViper,{x:510,y:190,legs:2});
@@ -302,9 +302,32 @@ const dodgeBefore=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
 const dodgePanel={x:dodgeBefore.x+45,y:dodgeBefore.y-18,width:64,height:36,owner:units[1]};
 tacticalLabelBounds.push(dodgePanel);
 const dodgeAfter=safeAircraftEvasion(visibilityViper,viperSpec,1,obstacles);
-assert.ok(dodgeAfter&&aircraftCanStop(viperSpec,dodgeAfter.x,dodgeAfter.y,[dodgePanel]));
-assert.notDeepEqual(dodgeAfter,dodgeBefore);
+assert.ok(dodgeAfter&&aircraftCanStop(viperSpec,dodgeAfter.x,dodgeAfter.y,aircraftStopObstacles(visibilityViper,obstacles)));
+assert.deepEqual(dodgeAfter,dodgeBefore,'tactical windows cannot influence evasion');
 tacticalLabelBounds.length=0;
+
+// Several windows can cover every forward stop just inside the Talon's entry edge.
+const entryTalon=spawnCombatAircraft('talon',battleProfile,W);
+Object.assign(entryTalon,{x:988,y:145,legs:1,facing:-1,travelDirection:-1});
+const clearEntryLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5);
+for(const x of [620,740,860])for(const y of [52,100,148,196])
+  tacticalLabelBounds.push({x,y,width:120,height:48,owner:units[1]});
+assert.ok(!aircraftCanStop(combatAircraft.talon,clearEntryLeg.to,clearEntryLeg.route.at(-1),tacticalLabelBounds),
+  'fixture places windows in the forward route');
+const crowdedEntryLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5);
+assert.ok(crowdedEntryLeg&&crowdedEntryLeg.to<=entryTalon.x-8,'Talon leaves its entry point that round');
+assert.deepEqual([crowdedEntryLeg.to,crowdedEntryLeg.route],[clearEntryLeg.to,clearEntryLeg.route]);
+tacticalLabelBounds.length=0;
+// Real terrain can still force an immediate short retreat instead of a stationary leg.
+for(let x=800;x<=880;x++)terrain[x]=105;
+const retreatLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5);
+assert.ok(retreatLeg&&retreatLeg.to>entryTalon.x,'a ridge blocks forward flight but permits a retreat');
+const retreatObstacles=collisionBodies().filter(body=>!body.unit?.aircraftId);
+for(let sample=0;sample<=20;sample++){
+  const pose=aircraftRoutePose(retreatLeg,sample/20);
+  assert.ok(pose.y<=aircraftClearanceCeiling(pose.x,combatAircraft.talon,retreatObstacles));
+}
+terrain.fill(400);
 const crimson='crimson-dominion';
 for(const [roll,id] of [[0,'viper'],[.4999,'viper'],[.5,'talon'],[.7499,'talon'],
   [.75,'wraith'],[.8999,'wraith'],[.9,'harbinger'],[.999,'harbinger']]){
@@ -337,6 +360,46 @@ for(const gameMode of ['campaign','arcade']){
     }
   }
 }
+
+const progressionSave=JSON.parse(JSON.stringify(aircraftSupport));
+for(const operation of ['campaign','arcade']){
+  mode=operation;round=8;
+  for(const [id,ticket] of [['viper',.25],['talon',.62],['wraith',.82],['harbinger',.95]]){
+    resetAircraftSupport();combatRound=2;wind=0;gravity=.23;
+    units=[make(110),make(640,true),make(950,true)];turn=1;
+    for(const unit of units.slice(1))unit.factionId=crimson;
+    const rolls=[.05,ticket];
+    assert.ok(beginAircraftTurn(()=>rolls.shift()??.5,true));
+    const craft=aircraftSupport.active,spec=combatAircraft[id];
+    assert.equal(craft.aircraftId,id);
+    runAction();
+    assert.equal(units[0].hp,110-spec.damage,operation+' '+id+' opening attack');
+    const saved=JSON.parse(JSON.stringify(aircraftSupport));
+    assert.ok(validAircraftSupport(saved,biome,battleProfile,combatRound));
+    resetAircraftSupport(JSON.parse(JSON.stringify(saved)));
+    const restored=aircraftSupport.active;
+    assert.deepEqual([restored.x,restored.y,restored.legs],[craft.x,craft.y,1]);
+    const projectile={x:restored.x-150,y:restored.y,vx:14,vy:0,age:0,w:0,slot:0};
+    gravity=0;
+    assert.ok(planAircraftEvasion(units[0],[projectile],()=>0),operation+' '+id+' evasive action');
+    for(let i=0;aircraftEvasion&&i<70;i++)tickAircraftEvasion(true);
+    assert.ok(!aircraftEvasion);
+    assert.notDeepEqual([restored.x,restored.y],[craft.x,craft.y]);
+    assert.equal(aircraftCollisionBody().x,restored.x);
+    if(id!=='viper'){
+      restored.x=spec.width*.5+28;restored.travelDirection=-1;restored.facing=-1;
+      combatRound++;
+      assert.ok(beginAircraftTurn(()=>.5,true)&&aircraftAction.departing);
+      runAction();
+      assert.equal(aircraftSupport.active,null);
+    }
+    resetAircraftSupport(JSON.parse(JSON.stringify(saved)));
+    const target=aircraftSupport.active;
+    assert.equal(damageCombatAircraft(units[0],target.x,target.y,target.max,true,30,.5),target.max);
+    assert.equal(aircraftSupport.wrecks[0].aircraftId,id);
+  }
+}
+resetAircraftSupport(progressionSave);
 // A valid in-progress aircraft remains present after loading, even under a newer progression gate.
 round=1;combatRound=2;mode='arcade';
 const legacyAir=JSON.parse(JSON.stringify(aircraftSupport));
