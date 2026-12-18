@@ -10,7 +10,7 @@ const unit={};
 const context=vm.createContext({
   console, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.8.1'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.9'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -57,8 +57,8 @@ for(const file of ['voice-clips','combat-computer','missions'])
     'Critical armor. Twenty five percent. Targeting offline. Emergency refit beacon recovered. Capacity upgrade recovered.',
     'Mission victory. Mission defeat. Orbital strike ready. Orbital strike complete. No useful salvage recovered.'
   ].flatMap(combatVoiceSequence)`);
-  for(const {key} of paths)assert.ok(manifest.clips[key],key);
-  for(const key of run('combatVoicePhrases().map(combatVoiceKey)'))assert.ok(manifest.clips[key],key);
+  for(const {key} of paths)assert.ok(manifest.clips[key]??manifest.fragments?.[key],key);
+  for(const key of run('combatVoicePhrases().map(combatVoiceKey)'))assert.ok(manifest.clips[key]??manifest.fragments?.[key],key);
 
   run("combatComputer.announce('discard','Mission victory.'); combatComputer.tick(); combatComputer.clear();");
   await new Promise(resolve=>setImmediate(resolve));

@@ -1,6 +1,6 @@
 # Roadmap
 
-Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.8.1 / BUILD 0141**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.9 / BUILD 0142**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -16,8 +16,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 3 | v2.19.7 | Combat balancing and regression testing | Merged (PR #147) |
 | 3 | v2.19.7.1 | Cinematic destruction and terrain contact; fortress aircraft withdrawal | Merged (PR #148) |
 | 3 | v2.19.8 | Reusable faction liveries, scalable faction identity and structural collapse | Merged (PR #149) |
-| 3 | v2.19.8.1 | Faction windows, painted insignias, fortress banners and shield rules | Implemented (PR #150) |
-| 3 | v2.19.9 | Vanguard-only rechargeable tactical hover | Planned; before v2.20.0 |
+| 3 | v2.19.8.1 | Faction windows, painted insignias, fortress banners and shield rules | Merged (PR #150) |
+| 3 | v2.19.9 | Vanguard JUMP and player power recovery | Implemented (PR #151) |
 | 4 | v2.20.0 | Galactic map and strategic campaign | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |

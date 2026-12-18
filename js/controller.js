@@ -442,6 +442,12 @@ function controllerButton(button,scope,context) {
   }
   if (context === 'combat') {
     const browsing=typeof equipmentSelected!=='undefined'&&equipmentSelected;
+    const jump=typeof vanguardJumpSelected!=='undefined'&&vanguardJumpSelected;
+    if(jump&&button===0){
+      vanguardJumpSelected=false;
+      startVanguardJump(units[0]);
+      return;
+    }
     if(browsing && button===0){openEquipmentInventory();return;}
     const slot = +$('weapon').value;
     if (button === 0) {
@@ -463,11 +469,13 @@ function controllerButton(button,scope,context) {
     }
     if (button === 4 || button === 5) {
       const unit = controlUnit();
-      const slots = chassisWeaponSlots[unit.t];
-      const position = browsing ? slots.length : slots.indexOf(slot);
-      for (let step = 1; step <= slots.length; step++) {
-        const index=(position+(button===4?-step:step)+slots.length+1)%(slots.length+1);
-        if(index===slots.length ? selectEquipmentCard() : selectCombatWeapon(unit,slots[index]))break;
+      const slots=[...chassisWeaponSlots[unit.t]];
+      if($('vanguardJump'))slots.push('jump');
+      slots.push('equipment');
+      const position=slots.indexOf(jump?'jump':browsing?'equipment':slot);
+      for(let step=1;step<slots.length;step++){
+        const next=slots[(position+(button===4?-step:step)+slots.length)%slots.length];
+        if(next==='equipment'?selectEquipmentCard():next==='jump'?selectVanguardJumpCard():selectCombatWeapon(unit,next))break;
       }
       return;
     }

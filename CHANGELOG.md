@@ -1,3 +1,8 @@
+## v2.19.9 · BUILD 0142
+
+- Vanguard gains a rechargeable vertical JUMP in Campaign and Arcade. Fire while hovering and land before the next player turn.
+- Player power faults limit output to 75% for two subsequent player turns. Checkpoints retain the timer, and Kristin announces automatic recovery.
+
 ## v2.19.8.1 · BUILD 0141
 
 - Active player shields block hostile impacts. Ground vehicles and helicopters leave strength unchanged, while other attackers drain one stage per successful salvo. The HUD and Kristin share the six displayed stages.

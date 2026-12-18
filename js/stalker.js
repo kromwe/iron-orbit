@@ -124,12 +124,12 @@ function jetMultiplier(unit){
 function validMobilityDamage(unit){
   const damage=value=>value===undefined||value===1||value===2;
   return damage(unit.legDamage)&&(!unit.vehicleId||unit.legDamage===undefined)&&
-    damage(unit.jetDamage)&&(unit.jetDamage===undefined||['stalker','jackal'].includes(unit.enemyUnitId));
+    damage(unit.jetDamage)&&(unit.jetDamage===undefined||(['stalker','jackal'].includes(unit.enemyUnitId)||!unit.ai&&unit.t===0));
 }
 
 function damageMobility(unit,previous,y){
   const base=mechBaseY(unit),height=base-y;
-  const jets=['stalker','jackal'].includes(unit.enemyUnitId);
+  const jets=['stalker','jackal'].includes(unit.enemyUnitId)||typeof vanguardJumpChassis==='function'&&vanguardJumpChassis(unit);
   const field=height<=32?'legDamage':jets&&height>=47&&height<=69?'jetDamage':null;
   if(!field)return;
   const fraction=unit.hp/unit.max,prior=previous/unit.max;
@@ -143,6 +143,12 @@ function damageMobility(unit,previous,y){
 function tickGroundedJumpJets(){
   for(const unit of units){
     if(unit.hp<=0||unit.jetDamage!==2)continue;
+    if(unit.vanguardJump?.airborne){
+      const jump=unit.vanguardJump;
+      jump.height=Math.max(0,jump.height-(windMotionReduced()?jump.height:4));
+      jump.airborne=jump.height>0;
+      continue;
+    }
     const key=unit.enemyUnitId==='jackal'?'jackalAltitude':'stalkerAltitude';
     if(!unit[key])continue;
     unit[key]=Math.max(0,unit[key]-(windMotionReduced()?unit[key]:4));

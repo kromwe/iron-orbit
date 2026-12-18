@@ -87,6 +87,10 @@ for(const [start,length] of Object.values(voice.clips)){
   end=start+length;
 }
 assert.equal(end*2,atlas.length-44);
+for(const [key,[start,length]] of Object.entries(voice.fragments??{})){
+  assert.ok(!voice.clips[key]&&Number.isInteger(start)&&Number.isInteger(length)&&length>0);
+  assert.ok(Object.values(voice.clips).some(([offset,count])=>start>=offset&&start+length<=offset+count));
+}
 assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),

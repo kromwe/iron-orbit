@@ -2881,6 +2881,125 @@ async function exerciseShieldAttacks(page,size){
 }
 
 
+async function exerciseVanguardPower(page,size){
+  for(const [operation,environment] of [['campaign','Desert'],['arcade','Frozen']]){
+    await page.evaluate(operation=>{
+      if(inMatch)leaveMatch();
+      $('chassis').value='0';
+      $('mode').value=operation;
+      if(operation==='campaign')startCampaign();
+      else startArcade();
+    },operation);
+    await page.waitForFunction(()=>inMatch&&!windWarning&&!busy&&!groundDeploymentPending());
+    const before=await page.evaluate(environment=>{
+      biome=environment;
+      if(mode==='arcade')arcade.recent[arcade.recent.length-1]=biome;
+      gravity=biomeGravity(biome);
+      wind=-4*projectileTuning.windStep;
+      terrain.fill(417);
+      terrainRevision++;
+      units[0].x=175;
+      for(let i=1;i<units.length;i++)units[i].x=660+70*i;
+      const player=units[0];
+      player.power=92;
+      player.angle=47;
+      sync(0);
+      const muzzle=mount(player);
+      window.powerRecoveryLines=[];
+      window.originalPowerVoice=combatComputer.tactical;
+      combatComputer.tactical=(key,line,...args)=>{
+        if(key.startsWith('player-power-restored'))powerRecoveryLines.push(line);
+        originalPowerVoice(key,line,...args);
+      };
+      return {x:player.x,y:muzzle.y,gravity,wind,angle:player.angle};
+    },environment);
+    const card=page.locator('#vanguardJump');
+    assert.ok(await card.isVisible());
+    assert.ok(await card.isEnabled());
+    assert.equal(await card.evaluate(el=>el.parentElement.nextElementSibling.querySelector('button').id),'equipmentCard');
+    assert.ok(await card.evaluate(el=>el.getBoundingClientRect().right<=document.querySelector('#weaponCards').getBoundingClientRect().right));
+    if(operation==='campaign')await card.tap();
+    else await page.evaluate(()=>{
+      for(let index=0;index<5;index++)controllerButton(5,$('combatConsole'),'combat');
+      if(!vanguardJumpSelected)throw Error('RB did not select Jump');
+      controllerButton(0,$('combatConsole'),'combat');
+      if(shots.length)throw Error('Jump fired a shot');
+    });
+    await page.waitForFunction(()=>!busy&&vanguardAltitude(units[0])>0);
+    const airborne=await page.evaluate(()=>{
+      const player=units[0];
+      const body=collisionBodies().find(body=>body.unit===player);
+      if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Airborne checkpoint failed');
+      const restored=units[0];
+      if(!vanguardAltitude(restored))throw Error('Airborne state was lost on load');
+      return {x:restored.x,y:mount(restored).y,body:body.y,base:mechBaseY(restored),turn,power:restored.power,angle:restored.angle};
+    });
+    assert.equal(airborne.x,before.x);
+    assert.ok(airborne.y<before.y-30&&airborne.base===airborne.body);
+    assert.deepEqual([airborne.turn,airborne.power,airborne.angle],[0,92,before.angle]);
+    await page.screenshot({path:path.join(output,'vanguard-jump-'+operation+'-'+size.width+'.png')});
+    const damaged=await page.evaluate(()=>{
+      const player=units[0],enemy=units[1];
+      turn=1;
+      player.hp=Math.ceil(player.max*.5)+1;
+      impact({x:player.x,y:mechBaseY(player)-23,slot:0,w:gun(enemy,0)[4]},player);
+      flushSystemsWarning();
+      const before=player.powerRecoveryRound;
+      if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Power checkpoint failed');
+      cancelAI();
+      return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power};
+    });
+    assert.equal(damaged.deadline,damaged.current+3);
+    assert.deepEqual([damaged.max,damaged.power],[75,92]);
+    const nextPlayerTurn=()=>page.evaluate(()=>{
+      cancelAI();
+      do {
+        const previous=turn;
+        finish();
+        cancelAI();
+        if(turn===previous)throw Error('Turn did not advance: '+JSON.stringify(combatStallSnapshot()));
+      }while(turn!==0);
+    });
+    await nextPlayerTurn();
+    await page.waitForFunction(()=>!busy&&vanguardAltitude(units[0])===0);
+    assert.equal(await card.isDisabled(),true);
+    const shot=await page.evaluate(()=>{
+      const player=units[0];
+      const initial=launch(player,player.angle,75,0,aimFacing(player,player.angle));
+      const aim=referenceTrajectory(player,0);
+      fire(0);
+      const actual=shots[0];
+      if(!actual)throw Error('Firing was not authorized');
+      const simulated={...actual};
+      advanceProjectile(simulated,wind,gravity);
+      return {previous:player.previousAim.power,hud:Number($('power').max),
+        reference:aim.key.power,matchingVelocity:Math.abs(actual.vx-initial.vx)<1e-9,
+        wind:simulated.vx-actual.vx,gravity:simulated.vy-actual.vy,aim:player.angle};
+    });
+    assert.deepEqual([shot.previous,shot.hud,shot.reference,shot.matchingVelocity],[75,75,75,true]);
+    assert.ok(Math.abs(shot.wind-before.wind)<1e-8&&Math.abs(shot.gravity-before.gravity)<1e-8);
+    // Wait for the real shot to finish, then use the same turn settlement as the AI.
+    await page.waitForFunction(()=>!shots.length&&turn!==0,null,{timeout:20000});
+    await page.evaluate(()=>{cancelAI();enemyAim=null;busy=false;});
+    await nextPlayerTurn();
+    assert.deepEqual(await page.evaluate(()=>[maxFiringPower(units[0]),units[0].power,powerRecoveryLines.length]),[75,92,0]);
+    assert.equal(await card.isDisabled(),true);
+    await page.evaluate(()=>{turn=1;});
+    await nextPlayerTurn();
+    const restored=await page.evaluate(()=>{
+      const player=units[0];
+      initializeTurn();
+      return {power:player.power,angle:player.angle,max:maxFiringPower(player),lines:powerRecoveryLines.slice()};
+    });
+    assert.deepEqual(restored,{power:92,angle:shot.aim,max:100,lines:['Power systems restored.']});
+    assert.ok(await card.isEnabled());
+    await page.screenshot({path:path.join(output,'vanguard-power-restored-'+operation+'-'+size.width+'.png')});
+    await page.evaluate(()=>{combatComputer.tactical=originalPowerVoice;});
+    console.log('Vanguard jump and power recovery verified in '+operation+' at '+size.width+'×'+size.height);
+  }
+}
+
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -2889,6 +3008,7 @@ async function exerciseShieldAttacks(page,size){
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -2904,6 +3024,10 @@ async function exerciseShieldAttacks(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'){
+        await exerciseVanguardPower(page,size);
+        await page.close();continue;
+      }
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'){
         await exerciseShieldAttacks(page,size);
         await page.close();continue;
@@ -3083,7 +3207,8 @@ async function exerciseShieldAttacks(page,size){
               {ids:['crimson-dominion','crimson-dominion'],report:'Two hostile units detected. Crimson Dominion.'},
               {ids:['obsidian-syndicate','crimson-dominion','crimson-dominion','obsidian-syndicate'],
                 report:'Four hostile units detected. Crimson Dominion and Obsidian Syndicate.'},
-              {ids:['iron-marauders'],report:'One hostile unit detected. Iron Marauders.'}
+              {ids:['iron-marauders'],report:'One hostile unit detected. Iron Marauders.'},
+              {ids:[],report:'Power systems restored.',powerRecovery:true}
             ];
             const original=audio.createBufferSource;
             let check,starts=0;
@@ -3113,14 +3238,14 @@ async function exerciseShieldAttacks(page,size){
               return source;
             };
             try{
-              for(const {ids,report} of cases){
+              for(const {ids,report,powerRecovery} of cases){
                 biome='Highlands';wind=0;mode='campaign';
                 units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
                   {hp:0,ai:true,factionId:'helix-coalition'}];
-                const phrase='Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
+                const phrase=powerRecovery?report:'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
                 const rate=atlas.sampleRate/manifest.sampleRate;
                 const clips=phrase.match(/[^.!?]+[.!?]?/g).flatMap(combatVoiceSequence).map(({key,gap})=>{
-                  const [start,length]=manifest.clips[key];
+                  const [start,length]=manifest.clips[key]??manifest.fragments?.[key];
                   return {samples:pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate)),
                     gap:Math.round(gap*atlas.sampleRate)};
                 });
@@ -3133,7 +3258,13 @@ async function exerciseShieldAttacks(page,size){
                   const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
                   check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
                     reject:error=>{clearTimeout(timeout);reject(error);}};
-                  combatComputer.deploy();
+                  if(powerRecovery){
+                    const pilot=units[0];
+                    pilot.failedSystems=['power'];
+                    pilot.powerRecoveryRound=combatRound;
+                    updatePlayerPowerRecovery(pilot);
+                    updatePlayerPowerRecovery(pilot);
+                  }else combatComputer.deploy();
                 });
                 await new Promise(resolve=>setTimeout(resolve,350));
                 if(starts-before!==1)throw Error('Unexpected separate announcement: '+report);
@@ -3141,7 +3272,7 @@ async function exerciseShieldAttacks(page,size){
               return cases.map(({report})=>report);
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,3);
+          assert.equal(played.length,4);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();

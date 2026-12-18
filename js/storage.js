@@ -96,6 +96,8 @@ function validCheckpoint(state) {
     (typeof validTacticalThreat!=='function'||validTacticalThreat(unit,state.units.length,state.combatRound||1)) &&
     (typeof validStalkerArmDebris!=='function'||validStalkerArmDebris(unit)) &&
     (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
+    (typeof validVanguardJump!=='function'||validVanguardJump(unit,index,state.mode,state.combatRound??1)) &&
+    (typeof validPlayerPowerRecovery!=='function'||validPlayerPowerRecovery(unit,index,state.mode,state.combatRound??1)) &&
     (typeof validElectronicInterference!=='function'||validElectronicInterference(unit.electronicJam,state.combatRound??1)) &&
     (typeof validMobilityDamage!=='function'||validMobilityDamage(unit)) &&
     (unit.spectreUntil===undefined||Number.isSafeInteger(unit.spectreUntil)&&unit.spectreUntil>=2) &&
@@ -198,6 +200,8 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
+  if(typeof playerTurnOpenedRound!=='undefined')playerTurnOpenedRound=combatRound;
+  if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;
   $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;

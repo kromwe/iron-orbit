@@ -63,7 +63,7 @@ const combatComputer=(()=>{
     }) ?? [];
     if(!sequence.length)return null;
     const clips=sequence.map(({key,gap})=>{
-      const range=manifest.clips[key];
+      const range=manifest.clips[key]??manifest.fragments?.[key];
       if(!range)throw Error('Missing Kristin recording: '+key);
       const [start,count]=range;
       return {from:Math.round(start*rate/manifest.sampleRate),
@@ -281,6 +281,10 @@ const combatComputer=(()=>{
         for(let i=queue.length-1;i>=0;i--)if(queue[i].priority<3)queue.splice(i,1);
       }
       announce('reserve-'+loss+'-'+stage,reserveVoicePhrases[stage],5);
+    },
+    rearmPowerFailure:unit=>{
+      const key='failure-'+units.indexOf(unit);
+      if(seen.get(key)?.includes('Power offline.'))seen.delete(key);
     },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{

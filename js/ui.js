@@ -136,6 +136,10 @@ function sync(selected = +$('weapon').value){
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
   hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:0;let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
+  if(turn===0){
+    if(typeof updatePlayerPowerRecovery==='function')updatePlayerPowerRecovery(units[0]);
+    if(typeof startVanguardLanding==='function'&&startVanguardLanding(units[0]))return;
+  }
   if (units[turn].ai) sync();
   else sync(0);
 }
@@ -245,7 +249,8 @@ function finish(resumeHazards = false, settledAttack = null) {
       (typeof jackalMotion!=='undefined'&&jackalMotion) ||
       (typeof stalkerMotion!=='undefined'&&stalkerMotion) ||
       (typeof fortressAiming !== 'undefined' && fortressAiming) ||
-      (typeof aircraftAction !== 'undefined' && aircraftAction)) return;
+      (typeof aircraftAction !== 'undefined' && aircraftAction) ||
+      (typeof vanguardJumpMotion!=='undefined'&&vanguardJumpMotion)) return;
   busy = false;
   if(fortressWon&&typeof beginFortressAircraftWithdrawal==='function')beginFortressAircraftWithdrawal();
   const attacker = settledAttack?.attacker ?? units[turn];
@@ -362,6 +367,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;
   if(typeof heavyMotion!=='undefined')heavyMotion=null;
   if(typeof enforcerMotion!=='undefined')enforcerMotion=null;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment();
@@ -495,6 +501,7 @@ function selectCombatWeapon(unit, slot) {
   if (paused || busy || windWarning || over || !units[turn] || units[turn].ai ||
       !weaponAvailable(unit,slot)) return false;
   closeEquipmentInventory();
+  vanguardJumpSelected=false;
   $('weapon').value = slot;
   renderCards();
   const cards = $('weaponCards');
@@ -537,6 +544,42 @@ const equipmentGlyphs={
 function inventoryIcon(id) {
   return id==='shield'?equipmentIcon:'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" d="'+equipmentGlyphs[id]+'"/></svg>';
 }
+let vanguardJumpSelected=false;
+
+function selectVanguardJumpCard() {
+  const card=$('vanguardJump');
+  if(!card||card.disabled)return false;
+  closeEquipmentInventory();
+  vanguardJumpSelected=true;
+  renderCards();
+  return true;
+}
+
+function renderVanguardJumpCard(container,unit) {
+  const row=document.createElement('div'),card=document.createElement('button');
+  row.className='weaponChoice';
+  card.id='vanguardJump';
+  card.type='button';
+  card.className='weaponCard vanguard-jump';
+  card.tabIndex=controllerOrdnanceMode?-1:0;
+  card.disabled=!vanguardJumpAvailable(unit);
+  card.dataset.ready=String(!card.disabled);
+  card.setAttribute('aria-pressed',String(vanguardJumpSelected));
+  const remaining=Math.max(0,(unit.vanguardJump?.readyRound??0)-combatRound);
+  const label=unit.jetDamage===2?'OFFLINE':vanguardAltitude(unit)>0?'AIRBORNE':
+    remaining?remaining+(remaining===1?' TURN':' TURNS'):card.disabled?'STANDBY':'READY';
+  card.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 5 16h7v10h8V16h7L16 3ZM10 27v3m12-3v3"/></svg><strong>JUMP</strong><b>'+label+'</b>';
+  card.setAttribute('aria-label','Jump · '+label);
+  card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
+  card.onclick=event=>{
+    if(controllerOrdnanceMode&&(!event.isTrusted||event.detail<1||gamepadActionHeld()))return;
+    vanguardJumpSelected=false;
+    startVanguardJump(unit);
+  };
+  row.append(card);
+  container.append(row);
+}
+
 let inventoryItem = 'shield', equipmentSelected=false;
 
 function equipmentInventoryOpen() {
@@ -555,6 +598,7 @@ function equipmentStock(unit) {
 function selectEquipmentCard() {
   const card=$('equipmentCard');
   if(!card || card.disabled)return false;
+  vanguardJumpSelected=false;
   equipmentSelected=true;
   renderCards();
   updateFireControl();
@@ -631,8 +675,11 @@ function confirmEquipment() {
 function renderCards() {
   const unit = controlUnit();
   if(!equipmentInputAvailable() || !equipmentStock(unit))closeEquipmentInventory();
-  const selected = equipmentSelected ? -1 : +$('weapon').value;
+  const hasJump=typeof vanguardJumpChassis==='function'&&vanguardJumpChassis(unit);
+  if(!hasJump||!vanguardJumpAvailable(unit))vanguardJumpSelected=false;
+  const selected = equipmentSelected||vanguardJumpSelected ? -1 : +$('weapon').value;
   const container = $('weaponCards');
+  container.classList.toggle('with-vanguard-jump',hasJump);
   const weapons = arsenal(unit);
   container.replaceChildren();
   chassisWeaponSlots[unit.t].forEach((slot, position) => {
@@ -666,6 +713,7 @@ function renderCards() {
     row.append(card);
     container.append(row);
   });
+  if(hasJump)renderVanguardJumpCard(container,unit);
   const row=document.createElement('div'),card=document.createElement('button');
   row.className='weaponChoice';
   card.className='weaponCard equipment-card';
@@ -681,6 +729,7 @@ function renderCards() {
   card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
   card.onclick=event=>{
     if(controllerOrdnanceMode && (!event.isTrusted || event.detail<1 || gamepadActionHeld()))return;
+    vanguardJumpSelected=false;
     openEquipmentInventory();
   };
   row.append(card);
@@ -767,8 +816,8 @@ function bindControls() {
     switch (event.key) {
       case 'ArrowLeft': adjustAim('angle', u.angle + 1); break;
       case 'ArrowRight': adjustAim('angle', u.angle - 1); break;
-      case 'ArrowUp': adjustAim('power', u.power + 1); break;
-      case 'ArrowDown': adjustAim('power', u.power - 1); break;
+      case 'ArrowUp': adjustAim('power', Math.min(u.power,maxFiringPower(u)) + 1); break;
+      case 'ArrowDown': adjustAim('power', Math.min(u.power,maxFiringPower(u)) - 1); break;
       default: return;
     }
     event.preventDefault();
