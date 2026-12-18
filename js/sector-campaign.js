@@ -61,8 +61,9 @@ function generateSector(seed, definition, registry) {
     const systemId=definition.id+'/'+stage.system;
     const planetId=systemId+'/'+site.id;
     const existing=planets.get(planetId)?.visual;
-    const defaultVisual=planetVisualIdentity(seed,{...site,id:planetId});
-    const compatible=definition.expanded?expandedArtChoices(site,existing,fortressWorlds.has(planetId)):
+    const fortressWorld=fortressWorlds.has(planetId);
+    const defaultVisual=planetVisualIdentity(seed,{...site,id:planetId,...(fortressWorld?{profile:undefined}:{})});
+    const compatible=definition.expanded?expandedArtChoices(site,existing,fortressWorld):
       planetVisualProfiles[defaultVisual.profile]?.surface;
     const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,random(),
       compatible,definition.expanded?composition:undefined);

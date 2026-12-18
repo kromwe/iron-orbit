@@ -4138,17 +4138,18 @@ async function exerciseExpandedBattle(page) {
   await page.evaluate(()=>leaveMatch());
 }
 
-async function exerciseExpandedPortraits(page) {
+async function exerciseExpandedPortraits(page,inspect=false) {
   const surfaces=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>art.portrait)
-    .map(({id,biome,portrait})=>({id,biome,portrait})));
+    .map(({id,biome,portrait,title})=>({id,biome,portrait,title})));
   for(const surface of surfaces){
-    const uri=await page.evaluate(({id,biome,portrait})=>{
+    const uri=await page.evaluate(({id,biome,portrait,title})=>{
       newCampaign();
       selectCampaignSector(campaignGalaxy.sectors[0]);
       const sector=campaign.sector;
       const mission=sector.missions[0], planet=sector.planets.find(world=>world.id===mission.planetId);
       const profile=Object.keys(planetVisualProfiles).find(key=>planetVisualProfiles[key].portrait===portrait);
       planet.biome=biome;
+      planet.name=title;
       planet.visual={...planet.visual,profile};
       mission.artwork=id;
       campaign.route[0]=biome;
@@ -4166,17 +4167,32 @@ async function exerciseExpandedPortraits(page) {
     await page.locator('#strategy[data-view="system"]').waitFor();
     await page.waitForFunction(url=>$('strategyScene').naturalWidth>0&&[...$('strategyCards').querySelectorAll('img')]
       .some(image=>image.src===new URL(url,location.href).href&&image.naturalWidth>0),uri);
-    await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});
+    const orbit=await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});
     await page.locator('#strategyCards button').click();
     await page.locator('#strategyAction').click();
     await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
-      environmentArt[biome]?.materials&&cachedTerrain?.materials, surface.id);
+      environmentArt[biome]?.materials&&cachedTerrain?.materials&&!windWarning&&!groundDeploymentPending(), surface.id);
     await page.evaluate(()=>{
       const point=490,y=ground(point);
       if(!excavateTerrain(point,y,46,0,1,'mortar','Rail Mortar'))throw Error('New terrain did not deform');
       draw();
     });
-    await page.screenshot({path:path.join(output,'battlefield-'+surface.portrait+'.png')});
+    const battlefield=await page.screenshot({path:path.join(output,'battlefield-'+surface.portrait+'.png')});
+    if(inspect){
+      const preview=await page.evaluate(async shots=>{
+        const images=await Promise.all(shots.map(data=>new Promise(resolve=>{
+          const image=new Image();
+          image.onload=()=>resolve(image);
+          image.src='data:image/png;base64,'+data;
+        })));
+        const canvas=document.createElement('canvas');
+        canvas.width=720;canvas.height=225;
+        const context=canvas.getContext('2d');
+        images.forEach((image,index)=>context.drawImage(image,index*360,0,360,225));
+        return canvas.toDataURL('image/jpeg',.73).split(',')[1];
+      },[orbit.toString('base64'),battlefield.toString('base64')]);
+      console.log('EXPANSION_PREVIEW '+surface.portrait+' '+preview);
+    }
     await page.evaluate(()=>leaveMatch());
   }
   assert.equal(surfaces.length,8);
@@ -4230,7 +4246,7 @@ async function exerciseExpandedPortraits(page) {
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(expansionOnly){
         await exerciseExpandedBriefings(page);
-        await exerciseExpandedPortraits(page);
+        await exerciseExpandedPortraits(page,engine===chromium);
         if(engine===chromium)await exerciseExpandedBattle(page);
         assert.deepEqual(errors,[]);
         await page.close();
