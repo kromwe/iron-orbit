@@ -1128,108 +1128,240 @@
       11110759,
       45748
     ],
-    "armor repair kit recovered": [
+    "hostile forces have occupied a major agricultural colony food shipments to neighboring worlds have been disrupted eliminate the occupying forces and secure the colony": [
       11156507,
+      212680
+    ],
+    "the occupation has stopped food shipments from this colony nearby settlements are running out of supplies clear the hostile forces and return the agricultural district to civilian control": [
+      11369187,
+      250928
+    ],
+    "this colony feeds the surrounding systems hostile units have seized its settlements and supply depots secure the harvest routes so civilian shipments can resume": [
+      11620115,
+      209726
+    ],
+    "enemy forces control a strategic mineral extraction facility neutralize their defenses and restore control of the operation": [
+      11829841,
+      167897
+    ],
+    "the transport fleet needs materials from this mining colony before it can sail again clear the enemy garrison and return the extraction facilities to civilian control": [
+      11997738,
+      226443
+    ],
+    "hostile units are holding the region s principal mining installation secure the site and recover the minerals needed to repair the relief fleet": [
+      12224181,
+      182566
+    ],
+    "enemy forces have seized control of a rare mineral extraction operation secure the facility and restore access to its strategic resources": [
+      12406747,
+      179569
+    ],
+    "this settlement supplies the rare minerals needed to restore regional logistics neutralize the occupying force and recover access to the extraction site": [
+      12586316,
+      198425
+    ],
+    "the enemy is holding the canyon mines the relief fleet cannot complete repairs without their resources clear the defenses and return the settlement to civilian control": [
+      12784741,
+      222672
+    ],
+    "hostile forces have seized a major fuel production facility eliminate the occupying forces and restore fuel production": [
+      13007413,
+      175674
+    ],
+    "the regional transport fleet is standing by for fuel hostile forces control the refinery secure the production site and restore deliveries to the ports": [
+      13183087,
+      220629
+    ],
+    "fuel production has stopped at the occupied refinery without it civilian deliveries cannot resume neutralize the garrison and secure the refinery": [
+      13403716,
+      210235
+    ],
+    "enemy occupation has disrupted power distribution throughout the region secure the generating station and restore energy production": [
+      13613951,
+      167327
+    ],
+    "the regional generating station is under hostile control the port needs its power to reopen clear the occupation and restore the station to civilian control": [
+      13781278,
+      202729
+    ],
+    "power supplied by this geothermal station has been cut secure the facility and restore energy to the regional supply network": [
+      13984007,
+      159106
+    ],
+    "hostile forces have blockaded a major commercial spaceport eliminate their defenses and reopen interplanetary trade routes": [
+      14143113,
+      158459
+    ],
+    "civilian ships are waiting outside the blockade clear the hostile defenses around the spaceport so trade and relief shipments can resume": [
+      14301572,
+      177557
+    ],
+    "the reopened supply network depends on this spaceport hostile defenses are keeping civilian carriers away secure the port and clear the route for trade": [
+      14479129,
+      195297
+    ],
+    "we have located the enemy command fortress destroy the command center to eliminate their remaining control of this sector": [
+      14674426,
+      140458
+    ],
+    "the remaining occupation forces are taking orders from this fortress break its defenses and destroy the command center to secure the sector": [
+      14814884,
+      166052
+    ],
+    "civilian routes are open the enemy command fortress is the last obstacle to liberation neutralize the fortress defenses and destroy the command center": [
+      14980936,
+      222853
+    ],
+    "all primary objectives are complete hostile command has been eliminated the sector is secure excellent work commander": [
+      15203789,
+      163263
+    ],
+    "a remote research facility has fallen under hostile control secure the installation and protect its valuable research": [
+      15367052,
+      153563
+    ],
+    "hostile forces have established a blockade along a critical supply corridor break their defenses and restore transport operations": [
+      15520615,
+      176491
+    ],
+    "entering sector": [
+      15697106,
+      24163
+    ],
+    "sector intelligence received": [
+      15721269,
+      38842
+    ],
+    "new mission available": [
+      15760111,
+      34942
+    ],
+    "mission coordinates confirmed": [
+      15795053,
+      39170
+    ],
+    "planet secured": [
+      15834223,
+      24359
+    ],
+    "new objectives available": [
+      15858582,
+      36334
+    ],
+    "enemy command fortress located": [
+      15894916,
+      40891
+    ],
+    "sector secured all objectives complete": [
+      15935807,
+      58624
+    ],
+    "awaiting next assignment": [
+      15994431,
+      41979
+    ],
+    "armor repair kit recovered": [
+      16036410,
       38643
     ],
     "systems recovery kit recovered": [
-      11195150,
+      16075053,
       45560
     ],
     "orbital power cell recovered": [
-      11240710,
+      16120613,
       41007
     ],
     "weapon capacity upgrade available select weapon": [
-      11281717,
+      16161620,
       71891
     ],
     "weapon capacity increased": [
-      11353608,
+      16233511,
       40904
     ],
     "one hostile unit detected": [
-      11394512,
+      16274415,
       39846
     ],
     "round recovered": [
-      11434358,
+      16314261,
       21525
     ],
     "rounds recovered": [
-      11455883,
+      16335786,
       21817
     ],
     "system recovered": [
-      11477700,
+      16357603,
       30510
     ],
     "systems recovered": [
-      11508210,
+      16388113,
       29893
     ],
     "system restored": [
-      11538103,
+      16418006,
       26860
     ],
     "systems restored": [
-      11564963,
+      16444866,
       28891
     ],
     "percent armor restored": [
-      11593854,
+      16473757,
       34554
     ],
     "targeting system repaired": [
-      11628408,
+      16508311,
       40194
     ],
     "power system repaired": [
-      11668602,
+      16548505,
       39268
     ],
     "communications system repaired": [
-      11707870,
+      16587773,
       44520
     ],
     "orbital power restored": [
-      11752390,
+      16632293,
       27915
     ],
     "unit lost": [
-      11780305,
+      16660208,
       20892
     ],
     "select a reserve": [
-      11801197,
+      16681100,
       27393
     ],
     "drop pod inbound": [
-      11828590,
+      16708493,
       26318
     ],
     "systems online": [
-      11854908,
+      16734811,
       28558
     ],
     "no reserves remaining mission lost": [
-      11883466,
+      16763369,
       55440
     ],
     "weapon power reduced": [
-      11938906,
+      16818809,
       31932
     ],
     "weapon power disrupted": [
-      11970838,
+      16850741,
       36971
     ],
     "weapon power restored": [
-      12007809,
+      16887712,
       29264
     ],
     "jump jets ready": [
-      12037073,
+      16916976,
       26104
     ]
   },
@@ -1239,6 +1371,6 @@
       10100
     ]
   },
-  "sha256": "bcbb53add6d4f1a6f57555357108539bfa6fbc41b37da7e83225803113ec1190",
-  "bytes": 24126398
+  "sha256": "e58783ca6503cdc596d960c0f922d5935e7065958152018db686621a434efee7",
+  "bytes": 33886204
 }
