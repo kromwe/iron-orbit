@@ -294,7 +294,7 @@ function siegeMuzzle(unit,angle,facing,slot,barrelAngle=angle,port=0){
   const elevation=facing===1?barrelAngle:180-barrelAngle;
   const [x,y]=rig?rig.point(elevation,facing,slot,port):[unit.x+facing*40,ground(unit.x)-90];
   return {x:rig?unit.x+(x-rig.baseX)*spec.scale*(unit.enemyUnitId==='leviathan'?facing:1):x,
-    y:rig?ground(unit.x)+(y-rig.baseY)*spec.scale:y,dx:Math.cos(radians),dy:-Math.sin(radians)};
+    y:rig?groundedMechSupport(unit,unit.x,facing)+(y-rig.baseY)*spec.scale:y,dx:Math.cos(radians),dy:-Math.sin(radians)};
 }
 
 function siegeImpactComponent(unit,previous,x,y,direct){
@@ -412,7 +412,7 @@ function drawSiegeMech(unit){
     frame.port=visual?.member??0;
     frame.shots=visual?{[name]:0}:{};
   }
-  const groundY=ground(unit.x);
+  const groundY=groundedMechSupport(unit,unit.x,facing);
   for(const part of unit.heavyDebris??[]){
     const {index,x,facing:direction}=part;
     const tick=siegeDetach.get(unit)?.get(index);

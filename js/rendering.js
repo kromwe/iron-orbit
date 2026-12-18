@@ -1,6 +1,6 @@
 'use strict';
 
-function scene(world,idx){let q=$('scene').getContext('2d'),w=worlds[world],gr=q.createLinearGradient(0,0,0,360);gr.addColorStop(0,w[2]);gr.addColorStop(1,w[3]);q.fillStyle=gr;q.fillRect(0,0,1100,360);q.fillStyle='#dbe6eb';q.beginPath();q.arc(830,95,64,0,7);q.fill();for(let j=0;j<4;j++){q.fillStyle=['#506477','#354959','#263846','#14232e'][j];q.beginPath();q.moveTo(0,360);for(let x=0;x<=1100;x+=20)q.lineTo(x,180+j*45+35*Math.sin(x/95+j*3+idx)+20*Math.sin(x/32+j));q.lineTo(1100,360);q.fill()}let bg=landscapeImages[world];if(bg&&bg.complete&&bg.naturalWidth)q.drawImage(bg,0,0,1100,360);let og=g,ot=terrain;g=q;terrain=Array(W).fill(310);try{for(let i=0;i<3;i++){q.save();q.translate(180+i*330,310);q.scale(2.6,2.6);q.translate(-100,-310);mech({x:100,t:(idx+i)%6,hp:100,angle:i===2?145:20},-1);q.restore()}}finally{g=og;terrain=ot}q.fillStyle='#e2f1ff';q.font='20px monospace';q.fillText(worlds[world][0]+' // FIELD TRANSMISSION',25,35)}
+function scene(world,idx){let q=$('scene').getContext('2d'),w=worlds[world],gr=q.createLinearGradient(0,0,0,360);gr.addColorStop(0,w[2]);gr.addColorStop(1,w[3]);q.fillStyle=gr;q.fillRect(0,0,1100,360);q.fillStyle='#dbe6eb';q.beginPath();q.arc(830,95,64,0,7);q.fill();for(let j=0;j<4;j++){q.fillStyle=['#506477','#354959','#263846','#14232e'][j];q.beginPath();q.moveTo(0,360);for(let x=0;x<=1100;x+=20)q.lineTo(x,180+j*45+35*Math.sin(x/95+j*3+idx)+20*Math.sin(x/32+j));q.lineTo(1100,360);q.fill()}let bg=landscapeThumbnails[world]?.naturalWidth?landscapeThumbnails[world]:landscapeImages[world];if(bg&&bg.complete&&bg.naturalWidth)q.drawImage(bg,0,0,1100,360);let og=g,ot=terrain;g=q;terrain=Array(W).fill(310);try{for(let i=0;i<3;i++){q.save();q.translate(180+i*330,310);q.scale(2.6,2.6);q.translate(-100,-310);mech({x:100,t:(idx+i)%6,hp:100,angle:i===2?145:20},-1);q.restore()}}finally{g=og;terrain=ot}q.fillStyle='#e2f1ff';q.font='20px monospace';q.fillText(worlds[world][0]+' // FIELD TRANSMISSION',25,35)}
 
 const fxColors=['#ffbc72','#ff6434','#ffe37c','#56eaff','#d6a0ff','#f8a86c'];
 
@@ -158,48 +158,49 @@ function loadImage(src) {
 }
 
 let chassisAssets, landscapeAssets, landscapeImages;
+const landscapeThumbnails={};
 
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.19.10',
-    weapon: './assets/images/vanguard-weapon.png?v=2.19.10',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.19.10',
+    body: './assets/images/vanguard-body.png?v=2.19.10.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.19.10.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.19.10.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.19.10',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.19.10',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.19.10',
+    body: './assets/images/chassis/marauder-body.png?v=2.19.10.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.19.10.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.19.10.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.19.10',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.19.10',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.19.10',
+    body: './assets/images/chassis/titan-body.png?v=2.19.10.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.19.10.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.19.10.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.19.10',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.19.10',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.19.10',
+    body: './assets/images/chassis/longbow-body.png?v=2.19.10.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.19.10.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.19.10.1',
     pivot: [.32,.48], muzzle: [.99,.48],
     bodyAnchor: [.50,1], wear: [[.48,.36],[.68,.44]], wreckOrigin: [.51,.49], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.19.10',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.19.10',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.19.10',
+    body: './assets/images/chassis/phantom-body.png?v=2.19.10.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.19.10.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.19.10.1',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.19.10',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.19.10',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.19.10',
+    body: './assets/images/chassis/behemoth-body.png?v=2.19.10.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.19.10.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.19.10.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -228,10 +229,10 @@ function drawChassisWeapon(image, m, frame) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.19.10', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.19.10', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.19.10', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.19.10', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.19.10.1', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.19.10.1', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.19.10.1', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.19.10.1', anchor:[222,155]}
 };
 
 function loadScavengerArt() {
@@ -246,6 +247,11 @@ function loadBattleArt() {
   landscapeAssets = Object.entries(environmentDefinitions).map(([name, environment]) =>
     [name, loadImage(environment.background)]);
   landscapeImages = Object.fromEntries(landscapeAssets.map(([name, asset]) => [name, asset.image]));
+  for(const [name,definition] of Object.entries(environmentDefinitions))if(definition.thumbnail){
+    const thumbnail=loadImage(definition.thumbnail);
+    landscapeThumbnails[name]=thumbnail.image;
+    thumbnail.ready.catch(()=>{});
+  }
 }
 
 function wreckSpriteSize(unit, image) {
@@ -286,7 +292,7 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const anchor = level === 5 ? [.5, 1] : art.bodyAnchor;
   const left = -width * anchor[0], top = -height * anchor[1];
   const altitude=battle&&level!==5?vanguardAltitude(unit):0;
-  const y=ground(unit.x)-altitude;
+  const y=(battle&&level!==5?groundedMechSupport(unit,unit.x,facing):ground(unit.x))-altitude;
   if(altitude>0)drawJumpExhaust(unit,y,facing,scale,[[-22,-12],[22,-12]],vanguardJumpMotion);
 
   const visual = level !== 5 && battle && firingVisual?.unit === unit ? firingVisual : null;
@@ -351,7 +357,7 @@ function hash(n){let v=Math.sin(n*127.1+311.8)*43758.5453;return v-Math.floor(v)
 const groundPal={Highlands:['#a3b96a','#53683a','#75634b','#49463d','#a19b83'],Desert:['#f1c58b','#b47b48','#a15c36','#633c30','#e0a16a'],'Ruined city':['#b3b9bd','#686e73','#51555b','#343941','#90999f'],'Lunar frontier':['#d0d5e2','#858c9e','#656b7e','#383e50','#a5adbf'],Frozen:['#d4efff','#88a9bd','#607e94','#38475a','#c5dee9'],Volcanic:['#ba7c52','#5e4237','#70504a','#351f29','#ba8974'],Alien:['#baabd8','#6b537f','#54465f','#352942','#b3a0d0']};
 let groundTextures={};
 function groundTexture(key){if(groundTextures[key])return groundTextures[key];let c=document.createElement('canvas');c.width=W;c.height=H;let t=c.getContext('2d'),p=groundPal[key];let grad=t.createLinearGradient(0,0,0,H);grad.addColorStop(0,p[2]);grad.addColorStop(1,p[3]);t.fillStyle=grad;t.fillRect(0,0,W,H);for(let i=0;i<1800;i++){let x=hash(i+123)*W,y=hash(i+8921)*H,r=3+hash(i+31)*22;t.beginPath();t.moveTo(x-r,y);t.lineTo(x-r*.4,y-r*.38);t.lineTo(x+r*.55,y-r*.28);t.lineTo(x+r,y+r*.18);t.lineTo(x+r*.2,y+r*.45);t.closePath();t.fillStyle=i%3===0?p[4]:p[3];t.globalAlpha=.12+hash(i+83)*.32;t.fill();t.strokeStyle=p[4];t.lineWidth=.6;t.stroke();}t.globalAlpha=1;return groundTextures[key]=c;}
-function drawLegacyGround(){let p=groundPal[biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
+function drawLegacyGround(){let p=groundPal[environmentDefinitions[biome]?.groundPalette??biome];g.save();g.beginPath();g.moveTo(0,H);terrain.forEach((y,x)=>g.lineTo(x,y));g.lineTo(W,terrain[W-1]);g.lineTo(W,H);g.closePath();g.clip();g.drawImage(groundTexture(biome),0,0);for(let k=5;k>=0;k--){g.beginPath();g.moveTo(0,H);for(let x=0;x<W;x+=2)g.lineTo(x,ground(x)+k*12+Math.sin(x*.035+k)*Math.min(k*2,7));g.lineTo(W,H);g.closePath();if(k===0){g.fillStyle=p[1];g.globalAlpha=.23;g.fill();}else{g.strokeStyle=k%2?p[4]:p[3];g.globalAlpha=.38;g.lineWidth=2+k*.4;g.stroke();}}g.globalAlpha=1;g.beginPath();for(let x=0;x<W;x+=2){let y=ground(x);x?g.lineTo(x,y):g.moveTo(x,y);}for(let x=W-1;x>=0;x-=2)g.lineTo(x,ground(x)+7+hash(x+42)*4);g.closePath();g.fillStyle=p[1];g.fill();g.restore();g.beginPath();terrain.forEach((y,x)=>x?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=p[0];g.lineWidth=2;g.stroke();for(let i=0;i<260;i++){let x=hash(i+774)*W,y=ground(x),r=2+hash(i+909)*5;g.save();g.translate(x,y);if(biome==='Highlands'&&i%3!==0){g.strokeStyle=i%2?p[0]:p[1];g.lineWidth=1.2;g.beginPath();g.moveTo(-2,1);g.lineTo(-r,-r);g.moveTo(0,1);g.lineTo(1,-r*1.5);g.moveTo(2,1);g.lineTo(r,-r*.8);g.stroke();}else{poly([[-r,1],[-r*.5,-r*.6],[r*.3,-r],[r,1]],p[3],p[4]);}g.restore();}g.lineWidth=1;}
 
 let environmentArt = {};
 let cachedTerrain;
@@ -370,7 +376,8 @@ function requestEnvironmentMaterials(name) {
   };
   // Release references to the previous biome's textures and weather sprites.
   environmentArt = {[name]: assets};
-  Promise.all([...Object.values(assets.materials), ...assets.weather].map(asset => asset.ready))
+  const materialReady=Object.entries(assets.materials).map(([name,asset])=>name==='grass'?asset.ready.catch(()=>{}):asset.ready);
+  Promise.all([...materialReady,...assets.weather.map(asset=>asset.ready)])
     .then(() => { assets.ready = true; })
     .catch(error => console.warn(error.message));
 }
@@ -394,7 +401,7 @@ function drawMaterialGround(materials) {
   g.save();
   terrainBand();
   g.clip();
-  g.fillStyle = biome === 'Desert' ? '#563d32' : groundPal[biome][3];
+  g.fillStyle = biome === 'Desert' ? '#563d32' : groundPal[environmentDefinitions[biome]?.groundPalette??biome][3];
   g.fillRect(0, 0, W, H);
   for (let y = 200; y < H; y += 103) {
     const offset = y % 3 * 47;
@@ -416,7 +423,7 @@ function drawMaterialGround(materials) {
     g.globalAlpha = .72;
     g.drawImage(scorch.image, x - radius, y - 24, radius * 2, 56);
     g.globalAlpha = .58;
-    g.strokeStyle = groundPal[biome][3];
+    g.strokeStyle = groundPal[environmentDefinitions[biome]?.groundPalette??biome][3];
     g.lineWidth = 3;
     g.beginPath();
     const first = Math.max(0,Math.ceil(x-radius*.75));
@@ -432,10 +439,27 @@ function drawMaterialGround(materials) {
   g.beginPath();
   g.moveTo(0, terrain[0]);
   for (let x = 1; x < W; x++) g.lineTo(x, terrain[x]);
-  g.strokeStyle = biome === 'Desert' ? '#e2ac72b3' : groundPal[biome][0] + 'b3';
+  g.strokeStyle = biome === 'Desert' ? '#e2ac72b3' : groundPal[environmentDefinitions[biome]?.groundPalette??biome][0] + 'b3';
   g.lineWidth = 1.4;
   g.stroke();
   g.lineWidth = 1;
+}
+
+function drawTerrainGrass(image,height) {
+  if(!image?.naturalWidth||!height)return;
+  const loss=clearedVegetation.get(terrain);
+  const scars=new Uint8Array(W);
+  for(const [x,radius] of terrainScarsFor(terrain))
+    scars.fill(1,Math.max(0,Math.floor(x-radius)),Math.min(W,Math.ceil(x+radius)+1));
+  const period=Math.min(W,image.naturalWidth);
+  // Draw one continuous texture across the terrain, with its baseline warped
+  // to the surface. Adjacent columns share sampling phase and never tile in view.
+  for(let x=0;x<W;x++){
+    const y=ground(x);
+    if(loss?.[x]||scars[x]||Math.abs(ground(x+2)-ground(x-2))>3.6)continue;
+    g.drawImage(image,x/period*image.naturalWidth,0,image.naturalWidth/period,image.naturalHeight,
+      x,Math.round(y)-height+1,1,height);
+  }
 }
 
 function drawGround() {
@@ -452,6 +476,7 @@ function drawGround() {
       if (materials) drawMaterialGround(materials);
       else drawLegacyGround();
       drawWeaponTerrainScars(materials?.scorch.image);
+      if(materials?.grass)drawTerrainGrass(materials.grass.image,environmentDefinitions[biome].grassHeight);
     } finally {
       g = target;
     }
@@ -1108,12 +1133,12 @@ function drawWreckLanding(x,y,phase,mass){
   const size=(9+mass*7)*(1+phase);
   if(hasAtmosphericWind(biome)){
     g.save();g.globalAlpha=(1-phase)*.6;
-    g.drawImage(terrainDustTexture(groundPal[biome][4]),x-size,y-size*.42,size*2,size*.65);
+    g.drawImage(terrainDustTexture(groundPal[environmentDefinitions[biome]?.groundPalette??biome][4]),x-size,y-size*.42,size*2,size*.65);
     g.restore();
   }
   for(let i=0;i<Math.min(8,Math.ceil(3+mass*2));i++){
     const dx=(i%2?1:-1)*phase*(6+i*4), rise=Math.sin(Math.PI*phase)*(3+i);
-    g.save();g.globalAlpha=(1-phase)*.8;g.fillStyle=groundPal[biome][2];
+    g.save();g.globalAlpha=(1-phase)*.8;g.fillStyle=groundPal[environmentDefinitions[biome]?.groundPalette??biome][2];
     g.fillRect(x+dx,y-rise-1,2+mass*.5,2);g.restore();
   }
 }
@@ -1462,45 +1487,49 @@ function tacticalMeterRatio(state, ratio, reduced) {
   return current;
 }
 
+// Aircraft affect visibility only. Ground labels use local offsets relative to
+// their owners, so a crossing aircraft cannot displace a window.
+let tacticalLabelSettling = new WeakMap();
+const tacticalShieldLabel = {};
+
 function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMechs, owner) {
-  const floor = tacticalHUD.top + tacticalHUD.height + 4;
-  const ceiling = H - height - 5;
-  const centered = clamp(anchor - width / 2,4,W-width-4);
-  const ideal = clamp(preferredBottom-height,floor,ceiling);
-  const step = height+7;
-  const fits = (x,y,other) => x+width+3 <= other.x || other.x+other.width+3 <= x ||
-    y+height+7 <= other.y || other.y+other.height+7 <= y;
-  const parked=tacticalAircraftClearance?.parked;
-  const aircraftWindow=tacticalLabelBounds.find(box=>box.owner?.aircraftId);
-  const clearsAircraft=(x,y)=>!parked||!aircraftVisualOverlap({x,y,width,height:height+4},parked,5);
-  const clear = (x,y) => tacticalLabelBounds.every(other => fits(x,y,other)) &&
-    (!avoidMechs || tacticalMechBounds.every(other => fits(x,y,other)))&&clearsAircraft(x,y);
-  const reserve = (x,y) => {
-    const box={x,y,width,height,owner,opacity:1};
-    if(!clearsAircraft(x,y)||(aircraftWindow&&!fits(x,y,aircraftWindow)))box.opacity=.18;
-    for(const body of tacticalAircraftClearance?.moving??[]){
-      const proximity=Math.min(x+width-body.x,body.x+body.width-x,
-        y+box.height+4-body.y,body.y+body.height-y);
-      box.opacity=Math.min(box.opacity,1-.82*clamp((proximity+8)/8,0,1));
-    }
-    tacticalLabelBounds.push(box);
-    return box;
-  };
-  const positions = (avoidMechs||tacticalAircraftClearance?.parked) ? [centered,clamp(anchor-width-14,4,W-width-4),clamp(anchor+14,4,W-width-4)] : [centered];
-  for (const x of positions) {
-    for (let y=ideal;y>=floor;y-=step) if (clear(x,y)) return reserve(x,y);
-    if (clear(x,floor)) return reserve(x,floor);
-    for (let y=ideal+step;y<=ceiling;y+=step) if (clear(x,y)) return reserve(x,y);
+  const floor=tacticalHUD.top+tacticalHUD.height+4, ceiling=H-height-5;
+  const centered=clamp(anchor-width/2,4,W-width-4);
+  const ideal=clamp(preferredBottom-height,floor,ceiling);
+  const local=[[0,0],[0,-12],[-16,0],[16,0],[0,12],[-16,-12],[16,-12]];
+  const overlap=(a,b,pad=0)=>Math.max(0,Math.min(a.x+a.width+pad,b.x+b.width)-Math.max(a.x-pad,b.x))*
+    Math.max(0,Math.min(a.y+a.height+pad,b.y+b.height)-Math.max(a.y-pad,b.y));
+  const groundWindows=tacticalLabelBounds.filter(box=>!box.owner?.aircraftId);
+  let preferred, best=Infinity;
+  for(const [dx,dy] of local){
+    const x=clamp(centered+dx,4,W-width-4),y=clamp(ideal+dy,floor,ceiling);
+    const box={x,y,width,height,owner};
+    const obstruction=groundWindows.reduce((sum,other)=>sum+overlap(box,other,2),0)+
+      (avoidMechs?tacticalMechBounds.reduce((sum,body)=>sum+overlap(box,body),0):0);
+    const cost=obstruction+Math.abs(dx)+2*Math.abs(dy);
+    if(cost<best){preferred=box;best=cost;}
+    if(cost===0)break;
   }
-  if(!clearsAircraft(centered,ideal)){
-    for(let x=4;x<=W-width-4;x+=Math.max(8,Math.floor(width/2))){
-      for(let y=floor;y<=ceiling;y+=step)if(clear(x,y))return reserve(x,y);
-    }
-    const left=clamp(parked.x-width-6,4,W-width-4);
-    const right=clamp(parked.x+parked.width+6,4,W-width-4);
-    for(const x of [left,right])if(clearsAircraft(x,ideal))return reserve(x,ideal);
+  const key=owner??tacticalShieldLabel;
+  const now=mechVisualTick, reduced=windMotionReduced();
+  const last=tacticalLabelSettling.get(key);
+  const mix=(from,to,rate)=>from+(to-from)*rate;
+  const rate=last?1-Math.pow(.68,Math.max(0,now-last.tick)):1;
+  const x=last&&!reduced?clamp(centered+mix(last.dx,preferred.x-centered,rate),4,W-width-4):preferred.x;
+  const y=last&&!reduced?clamp(ideal+mix(last.dy,preferred.y-ideal,rate),floor,ceiling):preferred.y;
+  const box={x,y,width,height,owner};
+  const obscurers=[...(tacticalAircraftClearance?.moving??[]),
+    ...tacticalLabelBounds.filter(label=>label.owner?.aircraftId)];
+  if(tacticalAircraftClearance?.parked)obscurers.push(tacticalAircraftClearance.parked);
+  let opacity=groundWindows.some(other=>overlap(box,other)>width*height*.22)?.66:1;
+  for(const other of obscurers){
+    const proximity=Math.min(x+width-other.x,other.x+other.width-x,y+height+4-other.y,other.y+other.height-y);
+    opacity=Math.min(opacity,1-.82*clamp((proximity+8)/8,0,1));
   }
-  return reserve(centered,ideal);
+  box.opacity=last&&!reduced&&opacity>last.opacity?mix(last.opacity,opacity,rate):opacity;
+  tacticalLabelSettling.set(key,{dx:x-centered,dy:y-ideal,opacity:box.opacity,tick:now});
+  tacticalLabelBounds.push(box);
+  return box;
 }
 
 function tacticalLabelContour(box,anchor,targetY){
@@ -1831,7 +1860,7 @@ function drawArsenalImpact(effect) {
     }
     drawEffectLight(profile.color,x,surface - height * .4,span,height);
     if (!windMotionReduced()) {
-      g.fillStyle = groundPal[biome][2];
+      g.fillStyle = groundPal[environmentDefinitions[biome]?.groundPalette??biome][2];
       for (let i = -4; i <= 4; i++) {
         g.fillRect(x + i * span * (.1 + t), surface - height * (.45 + hash(i + x)), 3, 2);
       }

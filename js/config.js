@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.19.10',
-  build: '0144',
-  commit: '0cf244b7b7a9824be60e2c5b6dea1d1a7d9f6546',
-  cache: 'v143',
+  version: '2.19.10.1',
+  build: '0145',
+  commit: 'd0229c0f55b09f6965628a14d0abd3e933f1ffb1',
+  cache: 'v144',
 });
 
 const missileSwarm = Object.freeze({
@@ -47,7 +47,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.19.10';
+const environmentAssetVersion = '2.19.10.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -78,6 +78,18 @@ const environmentDefinitions = {
   Frozen: planetaryEnvironment('frozen', 'BOREALIS', .82, ['#1a3045','#b6d5e4','#6e92a9'], 'snow'),
   Volcanic: planetaryEnvironment('volcanic', 'PYRA', 1.15, ['#302026','#af725a','#69413a'], 'embers'),
   Alien: {...planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores'), classification:'Alien Landscape'}
+};
+const arcadeBiomes = Object.keys(environmentDefinitions);
+const agriculturalValley = 'Agricultural Valley 01';
+const valleyAsset = name => environmentAsset('highlands/agricultural-valley-01', name);
+environmentDefinitions[agriculturalValley] = {
+  ...environmentDefinitions.Highlands, id:'highlands-agricultural-valley-01',
+  visualFamily:'grain-valley-twin-spires-01', campaignOnly:true, music:'highlands', groundPalette:'Highlands',
+  background:valleyAsset('background.webp'), thumbnail:valleyAsset('thumbnail.webp'),
+  materials:{...environmentDefinitions.Highlands.materials,
+    surface:valleyAsset('surface-tile.webp'), geology:valleyAsset('geology-strip.webp'),
+    grass:valleyAsset('grass-edge.webp')},
+  grassHeight:5
 };
 const campaignBiomes = Object.keys(environmentDefinitions);
 // Legacy menu/story consumers retain the existing biome keys and palette tuples.
@@ -146,7 +158,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.19.10';
+  return './assets/images/weapons/' + slug + '.png?v=2.19.10.1';
 }
 
 

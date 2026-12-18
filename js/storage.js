@@ -4,7 +4,9 @@ const manualSaveKey = 'ironOrbit2Manual';
 let savedBattle = null;
 
 function checkpoint() {
+  const vegetation=typeof terrainVegetationLoss==='function'?terrainVegetationLoss(terrain):[];
   return {
+    ...(vegetation.length?{vegetation}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
@@ -65,6 +67,8 @@ function readCheckpoint() {
 }
 
 function validCheckpoint(state) {
+  if(state?.vegetation!==undefined&&(!environmentDefinitions[state.biome]?.materials?.grass||
+     !validTerrainVegetation(state.vegetation)))return false;
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
       !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(state.mode) ||
       !Number.isInteger(state.round) || state.round < 1 ||
@@ -195,6 +199,7 @@ function applyCheckpoint({state, raw, error}) {
     for(let slot=1;slot<weapons.length;slot++)unit.ammo[slot]=clamp(Math.trunc(unit.ammo[slot]),0,effectiveAmmoCapacity(unit,slot));
   }
   restoreTerrainScars(terrain, state.terrainScars);
+  if(typeof restoreTerrainVegetation==='function')restoreTerrainVegetation(terrain,state.vegetation);
   requestEnvironmentMaterials(biome);
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);

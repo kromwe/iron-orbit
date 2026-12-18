@@ -11,7 +11,7 @@ const jackalImages=new Map();
 let jackalMotion=null, jackalVisuals=new WeakMap();
 
 function isJackal(unit) { return unit?.enemyUnitId==='jackal'; }
-function jackalBase(unit) { return ground(unit.x)-(unit.jackalAltitude||0); }
+function jackalBase(unit) { return (unit.jackalAltitude?ground(unit.x):groundedMechSupport(unit))-(unit.jackalAltitude||0); }
 
 function preloadJackal() {
   return Object.keys(jackalLayers).map(layer=>new Promise(resolve=>{
@@ -258,7 +258,7 @@ function drawJackal(unit) {
   if(altitude>0&&unit.hp>0)drawJumpExhaust(unit,ground(unit.x)-altitude,facing,jackalScale,
     [[-65,-440],[115,-440]],jackalMotion?.unit===unit?jackalMotion:null);
   if(unit.hp<=0)return drawJackalCollapse(unit,facing,pose);
-  const feet=ground(unit.x)-altitude;
+  const feet=jackalBase(unit);
   g.save();g.translate(unit.x,feet);g.scale(facing*jackalScale,jackalScale);
   g.translate(-395,-850);
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit&&!reduced?enemyAim:null;
@@ -271,7 +271,9 @@ function drawJackal(unit) {
   g.save();g.translate(0,pose.bend);drawJackalArm(unit,1,angle,facing,flash(1),aligned(1));g.restore();
   for(const index of [1,0]){
     const leg=jackalLegPose(pose,index);
-    g.save();g.translate(leg.x,leg.y);g.rotate(leg.rotation);g.scale(1,leg.scale);
+    const x=unit.x+((index?27:-25)+(leg.x-(index?440:0))*jackalScale)*facing;
+    const drop=altitude?0:clamp((Math.min(ground(x-2),ground(x),ground(x+2))-feet)/jackalScale,-70,94);
+    g.save();g.translate(leg.x,leg.y);g.rotate(leg.rotation);g.scale(1,leg.scale+drop/520);
     paintJackal(index?'far':pose.limp?'nearDamage':'near',0,0);g.restore();
   }
   g.translate(0,pose.bend+(pose.limp?Math.abs(pose.stride)*.42:0));
@@ -282,7 +284,7 @@ function drawJackal(unit) {
   for(const [index,socket] of jackalAnchors.entries())if(unit.jackalArms?.[index])
     drawComponentCombustion(g,unit.x+facing*(socket.x-395)*jackalScale,
       feet+(socket.y-850+pose.bend)*jackalScale,6,index*37+17);
-  if(stage>=3)drawMechWear(unit,3,unit.x,ground(unit.x)-altitude,facing,96,105,-48,-105);
+  if(stage>=3)drawMechWear(unit,3,unit.x,feet,facing,96,105,-48,-105);
   if(firing&&activeArm<0&&firing.age<12)drawWeaponDischarge(firing);
   return true;
 }

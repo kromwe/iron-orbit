@@ -16,6 +16,7 @@ for(const [id,parts] of Object.entries(rig)){
 }
 vm.runInNewContext(source+`
   const W=1100, ground=x=>x<650?400:400+(x-650)*.05, clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
+  const groundedMechSupport=unit=>ground(unit.x);
   const aimFacing=(unit,angle)=>angle>90?-1:1;
   for(const [id,model] of Object.entries(quadModels)){
     const unit={enemyUnitId:id,t:model.seat,ai:true,x:500,angle:145,hp:65,max:100};

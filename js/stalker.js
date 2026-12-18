@@ -25,7 +25,7 @@ function resetStalkerVisuals() {
   stalkerVisuals=new WeakMap();
 }
 
-function stalkerBase(unit) { return ground(unit.x)-(unit.stalkerAltitude||0); }
+function stalkerBase(unit) { return (unit.stalkerAltitude?ground(unit.x):groundedMechSupport(unit))-(unit.stalkerAltitude||0); }
 
 function stalkerAimPose(angle,facing) {
   const barrel=-(facing>0?angle:180-angle)*Math.PI/180;
@@ -40,7 +40,7 @@ function stalkerArmLost(unit) {
 function stalkerArmRecord(unit) {
   const facing=aimFacing(unit,unit.angle);
   return {x:unit.x,facing,rotation:stalkerAimPose(mechWeaponVisualAngle(unit,facing),facing).barrel,
-    y:ground(unit.x)-62-(unit.stalkerAltitude||0)};
+    y:stalkerBase(unit)-62};
 }
 
 function updateStalkerDamage(unit) {
@@ -107,8 +107,8 @@ function stalkerDestination(unit, distance, width=stalkerWidth) {
       const half=(body.width??mechSpriteWidths[body.type])*(body.scale||1)/2;
       return left-width/2-7<body.x+half&&right+width/2+7>body.x-half;
     }))continue;
-    const samples=Array.from({length:9},(_,i)=>ground(left+(right-left)*i/8));
-    if(Math.max(...samples)-Math.min(...samples)<=13)return end;
+    const supported=supportedMechStep(unit,unit.x,end,width);
+    if(supported!==unit.x)return supported;
   }
   return unit.x;
 }
@@ -297,12 +297,13 @@ function paintStalker(layer,x,y,width,height) {
   else g.drawImage(image,x,y,width,height);
 }
 
-function stalkerLeg(layer,phase,blend,crouch,limp) {
+function stalkerLeg(layer,phase,blend,crouch,limp,settle=()=>0) {
   const image=stalkerImages.get(layer);
   if(!image?.complete||!image.naturalWidth)return;
   const knee=limp ? .18 : 1;
   const stride=-Math.cos(phase)*24*blend*knee;
   const lift=Math.max(0,Math.sin(phase))*16*blend*(limp ? .12 : 1);
+  const follow=settle(stride);
   // Sample the supplied full-canvas layer in bands, like the approved articulated gait.
   const rect=[0,0,image.naturalWidth,image.naturalHeight];
   const sprite=typeof factionPaintedSprite==='function'&&factionPaintedSprite(g,image,'limb',rect)||image;
@@ -313,7 +314,7 @@ function stalkerLeg(layer,phase,blend,crouch,limp) {
     const bend=clamp((i/bands-.39)/.58,0,1);
     g.drawImage(sprite,0,top,width,end-top,
       220+stride*bend+Math.sin(phase)*9*Math.sin(bend*Math.PI)*blend*knee,
-      28+i*454.72/bands-lift*bend+crouch*(1-bend),311.36,454.72/bands+.34);
+      28+i*454.72/bands+(follow-lift)*bend+crouch*(1-bend),311.36,454.72/bands+.34);
   }
 }
 
@@ -405,12 +406,18 @@ function drawStalker(unit) {
   if(hovering)drawJumpExhaust(unit,feet,facing,stalkerScale,[[-45,-237],[40,-235]],motion);
   g.save();
   g.translate(unit.x,feet);g.scale(facing*stalkerScale,stalkerScale);g.translate(-365,-483);
-  const layered=walking||hovering||crouch>0||limp;
+  const follow=offset=>stride=>{
+    if(hovering||motion?.phase==='jump'||motion?.phase==='land')return 0;
+    const x=unit.x+(offset+stride*stalkerScale)*facing;
+    const soil=Math.min(ground(x-2),ground(x),ground(x+2));
+    return clamp((soil-feet)/stalkerScale,-54,76);
+  };
+  const layered=walking||hovering||crouch>0||limp||mechSoleOffsets.stalker.some(x=>Math.abs(follow(x)(0))>2);
   if(layered&&['torso','near-leg','far-leg'].every(key=>stalkerImages.get(key)?.naturalWidth)){
     const gait=motion?motion.ticks*(limp ? .30 : .48):0;
     const blend=walking?Math.sin(Math.PI*q)*.9:hovering ? .45 : 0;
-    stalkerLeg('far-leg',hovering?1.1:gait+Math.PI,blend,crouch,false);
-    stalkerLeg('near-leg',hovering?2.1:gait,blend,crouch,limp);
+    stalkerLeg('far-leg',hovering?1.1:gait+Math.PI,blend,crouch,false,follow(-24));
+    stalkerLeg('near-leg',hovering?2.1:gait,blend,crouch,limp,follow(28));
     g.translate(0,crouch);
     paintStalker('torso',220,28,311.36,454.72);
   }else paintStalker('chassis',220,28,311.36,454.72);

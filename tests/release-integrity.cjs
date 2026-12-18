@@ -36,7 +36,14 @@ for (const entry of environments) {
 const planetaryManifest = './assets/environments/planetary-manifest.json';
 assert.ok(checked.has(planetaryManifest));
 const planetary = JSON.parse(read(planetaryManifest));
-assert.equal(planetary.length, 39);
+assert.equal(planetary.length, 44);
+const valley='./assets/environments/highlands/agricultural-valley-01/manifest.json';
+assert.ok(checked.has(valley));
+const approvedValley=JSON.parse(read(valley));
+for(const [name,file] of Object.entries(approvedValley.paths)){
+  const record=planetary.find(entry=>entry.file===file);
+  assert.equal(record?.sha256,approvedValley.files[name].sha256,file);
+}
 for (const entry of planetary) {
   const file = './' + entry.file;
   assert.ok(checked.has(file), file);
@@ -123,7 +130,7 @@ const siegeAssets=[...['executor-v6','leviathan-v4'].flatMap(folder=>
   readdirSync(path.join(root,'assets/images',folder)).map(file=>'./assets/images/'+folder+'/'+file))];
 assert.equal(siegeAssets.length,110);
 for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
-assert.equal(checked.size,siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1);
+assert.equal(checked.size,siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 2);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

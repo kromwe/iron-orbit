@@ -118,7 +118,9 @@ for(const environment of Object.keys(worlds))for(const center of [0,20,400,1099]
   if(center===400){
     const oldPad=ground(shooter.x);
     shooter.x=center;
-    check(ground(shooter.x)>original[center]&&mount(shooter).y===ground(shooter.x)-58,'Mech anchor missed altered terrain');
+    const soles=[-19,23].flatMap(offset=>[-2,0,2].map(spread=>ground(center+offset+spread)));
+    const footing=Math.min(...soles);
+    check(ground(shooter.x)>original[center]&&mount(shooter).y===footing-58,'Mech muzzle missed grounded sole support');
     shooter.x=60;
     check(ground(shooter.x)===oldPad,'Remote terrain changed');
   }
@@ -149,7 +151,7 @@ const timings = run(`
 })()
 `);
 assert.equal(stats.bodyCases, 120);
-assert.equal(stats.terrainCases, 56);
-console.log('120 chassis/facing contacts and misses, 56 terrain profiles, supply, spread, and earliest-contact checks passed.');
+assert.equal(stats.terrainCases, 64);
+console.log('120 chassis/facing contacts and misses, 64 terrain profiles, supply, spread, and earliest-contact checks passed.');
 console.log('Eight-mech AI search median: ' + timings[3].toFixed(1) + ' ms in the Node VM.');
 

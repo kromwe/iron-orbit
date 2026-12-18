@@ -1,3 +1,9 @@
+## v2.19.10.1 · BUILD 0145
+
+- Grounded mechs check the terrain under their feet along their walking path. Quadruped legs follow slopes and craters.
+- Aircraft proximity fades nearby battlefield windows without pushing them away from their owners.
+- Campaign adds Agricultural Valley 01, a Highlands battlefield with destructible grass cover.
+
 ## v2.19.10 · BUILD 0144
 
 - Arcade uses weighted, faction-led formations, variable intensity and attack cooldowns while retaining its encounter counts and fortress cycle.

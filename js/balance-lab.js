@@ -84,7 +84,7 @@ function parseLabEncounter(){
   const formation=$('balanceFormation').value.toLowerCase().split(/[\s,]+/).filter(Boolean);
   const settings=validateBalanceConfig(JSON.parse($('balanceJSON').value));
   if(!Number.isInteger(battle)||battle<1||battle>999||!Number.isInteger(seed)||seed<0||seed>0xffffffff||
-    (biome&&!campaignBiomes.includes(biome)))throw Error('Enter a valid battle, seed and biome.');
+    (biome&&!arcadeBiomes.includes(biome)))throw Error('Enter a valid battle, seed and biome.');
   if(formation.length){
     const eligible=formation.every(id=>Object.hasOwn(settings.arcade.mechs,id));
     const boss=battle>=9&&battle%5===4;
@@ -107,7 +107,7 @@ function runBalanceLabEncounter(encounter){
     arcade=createArcadeRun();
     arcade.lab=true;
     campaign=null;round=encounter.battle;
-    arcade.recent=campaignBiomes.filter(world=>world!==encounter.biome).slice(0,Math.min(4,arcadeCycle(round)-1));
+    arcade.recent=arcadeBiomes.filter(world=>world!==encounter.biome).slice(0,Math.min(4,arcadeCycle(round)-1));
     $('mode').value='arcade';$('chassis').value=String(encounter.chassis);
     deploy(false,'arcade');
     return true;
@@ -137,7 +137,7 @@ function bindBalanceLab(){
     $('balanceRepeat').disabled=!lastBalanceLabEncounter;
     showCommandScreen('commandBalanceLab','balanceBattle');
   };
-  for(const biome of campaignBiomes)$('balanceBiome').add(new Option(biome,biome));
+  for(const biome of arcadeBiomes)$('balanceBiome').add(new Option(biome,biome));
   types.forEach(([name],index)=>$('balanceChassis').add(new Option(name,index)));
   $('balanceValidate').onclick=attempt(()=>{
     showBalanceDraft(validateBalanceConfig(JSON.parse($('balanceJSON').value)));
