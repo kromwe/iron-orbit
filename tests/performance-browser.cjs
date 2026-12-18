@@ -100,12 +100,27 @@ async function main(){
     const cached=await start();
     await page.locator('#newSetup').click();
     await page.locator('[data-command-mode="arcade"]').click();
-    await page.evaluate(()=>{let seed=149;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);});
+    await page.evaluate(()=>{
+      const originalDeploy=deploy;
+      const random=Math.random;
+      // The title's ambient timer and the hangar animation advance on real
+      // time. Seed the synchronous deployment itself so they cannot change it.
+      window.seededDeployment=(seed,action)=>{
+        Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+        try{return action();}finally{Math.random=random;}
+      };
+      deploy=(...args)=>{
+        deploy=originalDeploy;
+        return seededDeployment(149,()=>originalDeploy(...args));
+      };
+    });
     await page.evaluate(()=>{
       window.deployProfile={start:performance.now(),images:window.imageTimings.length};
       const prep=typeof prepareCurrentBattleAssets==='function'?prepareCurrentBattleAssets:null;
       if(prep)prepareCurrentBattleAssets=()=>{
+        prepareCurrentBattleAssets=prep;
         const before=performance.now(), load=requestImageAsset;
+        window.restoreImageProbe=()=>{requestImageAsset=load;};
         requestImageAsset=(url,priority)=>{
           const start=performance.now();
           const request=load(url,priority);
@@ -134,15 +149,12 @@ async function main(){
     await page.locator('#new').click();
     await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
     const deploymentMs=round(performance.now()-deployStart);
-    const deployment=await page.evaluate(()=>({...deployProfile,critical:deployProfile.critical?.sort((a,b)=>b.ms-a.ms).slice(0,12),
-      images:window.imageTimings.slice(deployProfile.images).sort((a,b)=>(b.end-b.start)-(a.end-a.start)).slice(0,12)}));
-    const frames=async intensive=>page.evaluate(async intensive=>{
-      if(intensive){
-        const craft=spawnCombatAircraft('viper',battleProfile,W);
-        Object.assign(craft,{x:610,y:165});
-        aircraftSupport.active=craft;
-        for(let i=0;i<72;i++)effects.push({x:160+i*11,y:285+(i%5)*16,w:2,r:24,age:i%30,life:600,profile:weaponProfiles['Inferno Shell']});
-      }
+    const deployment=await page.evaluate(()=>{
+      window.restoreImageProbe?.();
+      return {...deployProfile,critical:deployProfile.critical?.sort((a,b)=>b.ms-a.ms).slice(0,8),
+        images:window.imageTimings.slice(deployProfile.images).sort((a,b)=>(b.end-b.start)-(a.end-a.start)).slice(0,8)};
+    });
+    const frames=async()=>page.evaluate(async()=>{
       const samples=[];
       let last=await new Promise(requestAnimationFrame);
       for(let i=0;i<100;i++){
@@ -151,15 +163,30 @@ async function main(){
       }
       samples.sort((a,b)=>a-b);
       return {median:samples[50],p95:samples[95],maximum:samples.at(-1)};
-    },intensive);
-    const normal=await frames(false);
-    await page.evaluate(()=>{round=8;deploy(true,'arcade');});
-    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
-    await page.evaluate(()=>{
-      orbitalBeam={x:470,y:ground(470),age:orbital.impactVisual+5};
-      aircraftSupport.wrecks.push({id:1,aircraftId:'talon',fromX:570,fromY:160,x:670,facing:-1,ticks:combatAircraft.talon.crash[0]+15});
     });
-    const intensive=await frames(true);
+    const formation=()=>page.evaluate(()=>({biome,vehicles:groundVehicleRoster.length,
+      units:units.map(({factionId,enemyUnitId,vehicleId,x,t})=>[factionId,enemyUnitId,vehicleId,x,t]),
+      terrain:Array.from({length:11},(_,i)=>Math.round(terrain[100*i]))}));
+    const normalFormation=await formation();
+    const normal=await frames();
+    await page.evaluate(()=>{
+      round=8;arcade.recent=[];
+      seededDeployment(1488,()=>deploy(true,'arcade'));
+    });
+    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+    const stressFormation=await formation();
+    await page.evaluate(()=>{
+      window.showStressEffects=()=>{
+        const craft=spawnCombatAircraft('viper',battleProfile,W);
+        Object.assign(craft,{x:610,y:165});
+        aircraftSupport.active=craft;
+        orbitalBeam={x:470,y:ground(470),age:orbital.impactVisual+5};
+        aircraftSupport.wrecks=[{id:1,aircraftId:'talon',fromX:570,fromY:160,x:670,facing:-1,ticks:combatAircraft.talon.crash[0]+15}];
+        effects=Array.from({length:72},(_,i)=>({x:160+i*11,y:285+(i%5)*16,w:2,r:24,age:i%30,life:600,profile:weaponProfiles['Inferno Shell']}));
+      };
+      showStressEffects();
+    });
+    const intensive=await frames();
     const renderProfile=await page.evaluate(async()=>{
       if(typeof drawBattleBackdrop!=='function')return null;
       const prepared=drawBattleBackdrop;
@@ -173,6 +200,7 @@ async function main(){
         // Freeze the combat steps for this isolated renderer A/B. Every sample
         // paints the same actual combat frame and retains the full effects.
         paused=true;
+        showStressEffects();
         for(const mode of ['cached','direct','cached','direct']){
           const backdrop=mode==='cached'?prepared:direct;
           const frameTimes=[], drawTimes=[], backdropTimes=[];
@@ -216,8 +244,8 @@ async function main(){
     await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
     sw.updateMs=round(performance.now()-updateStart);
     sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
-    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normal,intensive,renderProfile,battles,audio};
-    console.log('PROFILE '+JSON.stringify({engine,deployment,renderProfile,startup:[cold.phases,cached.phases]}));
+    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normalFormation,stressFormation,normal,intensive,renderProfile,battles,audio};
+    console.log('PROFILE '+JSON.stringify({engine,deployment,normalFormation,stressFormation,renderProfile,startup:[cold.phases,cached.phases]}));
     if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
     if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){
       // Download from Mission Control with the same profile after releasing the battle renderer.
