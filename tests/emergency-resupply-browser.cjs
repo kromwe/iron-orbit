@@ -1479,9 +1479,10 @@ async function exerciseValleyAndFooting(page,size){
   await page.screenshot({path:path.join(output,'agricultural-valley-'+tag+'.png')});
   const craters=await page.evaluate(()=>{
     terrain.fill(394);terrainRevision++;
-    const pixels=(x,r)=>{
-      drawGround();
-      const layer=cachedTerrain.canvas.getContext('2d');
+    const grassLayer=document.createElement('canvas');
+    grassLayer.width=W;grassLayer.height=H;
+    const grassContext=grassLayer.getContext('2d',{willReadFrequently:true});
+    const pixels=(x,r,layer=cachedTerrain.canvas.getContext('2d'))=>{
       let painted=0;
       for(let col=x-r;col<=x+r;col++){
         const pixel=layer.getImageData(col,Math.round(ground(col))-4,1,3).data;
@@ -1489,10 +1490,19 @@ async function exerciseValleyAndFooting(page,size){
       }
       return painted;
     };
+    drawGround();
     const grass=pixels(510,12);
     if(!excavateTerrain(510,394,38,0,1,'mortar','Rail Mortar'))throw Error('Mortar failed to cut the terrain');
     placeGroundHazard('Inferno Shell',690,ground(690));
-    const bare=pixels(510,12),scorched=pixels(690,12),elsewhere=pixels(620,12);
+    drawGround();
+    // Crater edges can also paint above the terrain baseline. Measure the
+    // actual grass pass separately so crater artwork cannot count as grass.
+    const target=g;
+    try{
+      g=grassContext;
+      drawTerrainGrass(environmentArt[biome].materials.grass.image,environmentDefinitions[biome].grassHeight);
+    }finally{g=target;}
+    const bare=pixels(510,12,grassContext),scorched=pixels(690,12,grassContext),elsewhere=pixels(620,12,grassContext);
     const saved=saveCheckpoint()&&readCheckpoint().state;
     const ranges=terrainVegetationLoss(terrain);
     if(!saved||!restore())throw Error('Valley checkpoint failed to load');

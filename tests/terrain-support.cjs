@@ -23,10 +23,11 @@ for(const [index,id] of [null,null,null,null,null,null,'stalker','jackal','enfor
     unit.angle=angle;
     terrain.fill(400);
     assert.equal(supportedMechStep(unit,440,459,width),459,id+' walks on flat terrain');
-    for(let x=0;x<W;x++)terrain[x]=370+(x-440)*.32;
+    for(let x=0;x<W;x++)terrain[x]=370+(x-440)*.55;
     assert.equal(supportedMechStep(unit,440,459,width),459,id+' can traverse a gentle slope');
     terrain.fill(390);terrain.fill(491,462,690);
     assert.ok(supportedMechStep(unit,440,459,width)<459,id+' does not step out over a ledge');
+    assert.equal(supportedMechStep(unit,440,421,width),421,id+' can back away from exposed footing');
     terrain.fill(390);terrain.fill(450,450,460);
     assert.ok(supportedMechStep(unit,440,459,width)<459,id+' checks the approach under the whole stance');
     terrain.fill(390);terrain.fill(468,350,530);

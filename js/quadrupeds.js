@@ -110,12 +110,13 @@ function damageQuadComponent(unit,previous,x,y,direct){
   if(!direct||unit.hp<=0)return;
   const z=unit.hp/unit.max, prior=previous/unit.max;
   if(![.72,.5,.27,.14].some(t=>prior>t&&z<=t))return;
-  const side=(x-unit.x)*aimFacing(unit,unit.angle), height=groundedMechSupport(unit)-y;
+  const base=groundedMechSupport(unit);
+  const side=(x-unit.x)*aimFacing(unit,unit.angle), height=base-y;
   const index=height>61?4:(side>0?2:0)+(height<25?1:0);
   if((unit.quadLost||0)&(1<<index))return;
   unit.quadLost=(unit.quadLost||0)|(1<<index);
   const frame=quadLiveFrames.get(unit);
-  const debris={index,x:unit.x,facing:frame?.direction??aimFacing(unit,unit.angle),y:ground(unit.x),
+  const debris={index,x:unit.x,facing:frame?.direction??aimFacing(unit,unit.angle),y:base,
     bob:frame?.bob??0,aim:frame?.aim??0};
   (unit.quadDebris??=[]).push(debris);
   quadDetachClock.set(debris,typeof mechVisualTick==='number'?mechVisualTick:0);

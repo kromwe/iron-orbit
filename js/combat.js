@@ -157,6 +157,20 @@ function groundedMechSupport(unit,x=unit.x,facing=aimFacing(unit,unit.angle)){
   return Math.min(...soles.map(offset=>Math.min(ground(x+offset-2),ground(x+offset),ground(x+offset+2))));
 }
 
+function stanceTerrainRisk(x,reach){
+  const left=Math.floor(x-reach),right=Math.ceil(x+reach);
+  const first=ground(left),slope=(ground(right)-first)/(right-left);
+  let previous=first,risk=0;
+  for(let column=left+1;column<=right;column++){
+    const sample=ground(column);
+    const proximity=Math.max(1,reach+1-Math.abs(column-x));
+    if(Math.abs(sample-previous)>2.6)risk+=proximity*W;
+    else if(Math.abs(sample-(first+slope*(column-left)))>18)risk+=proximity;
+    previous=sample;
+  }
+  return risk;
+}
+
 function supportedMechStep(unit,from,to,width){
   const facing=aimFacing(unit,unit.angle);
   const soles=groundedMechSoles(unit,facing);
@@ -164,21 +178,17 @@ function supportedMechStep(unit,from,to,width){
   const steps=Math.ceil(Math.abs(to-from)),sign=Math.sign(to-from);
   const reach=Math.max(width*.37,...soles.map(Math.abs))+3;
   const startingSupport=groundedMechSupport(unit,from,facing);
+  const startingRisk=stanceTerrainRisk(from,reach);
   let last=from;
   for(let i=1;i<=steps;i++){
     const x=from+sign*Math.min(i,Math.abs(to-from));
     const support=groundedMechSupport(unit,x,facing);
     if(Math.abs(support-startingSupport)>13)break;
-    let low=Infinity,high=-Infinity,previous;
-    const left=Math.floor(x-reach),right=Math.ceil(x+reach);
-    for(let column=left;column<=right;column++){
-      const sample=ground(column);
-      low=Math.min(low,sample);high=Math.max(high,sample);
-      if(previous!==undefined&&Math.abs(sample-previous)>2.6){high=Infinity;break;}
-      previous=sample;
-    }
-    if(high-low>15+reach*.42)break;
-    last=x;
+    const risk=stanceTerrainRisk(x,reach);
+    if(risk>startingRisk)break;
+    // A recent impact can leave the mech straddling a damaged edge. Allow a
+    // retreat onto better footing without allowing a fresh unsafe crossing.
+    if(!startingRisk||risk<startingRisk)last=x;
   }
   return Math.abs(last-from)>=Math.min(3,Math.abs(to-from))?last:from;
 }
