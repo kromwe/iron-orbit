@@ -41,9 +41,14 @@ async function main(){
     const context=await browser.newContext({viewport:{width:1280,height:800}});
     await context.addInitScript(()=>{
       window.measuredImages=new Map();
+      window.imageTimings=[];
       const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
       Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){
-        this.addEventListener('load',()=>window.measuredImages.set(this.currentSrc,this.naturalWidth*this.naturalHeight*4),{once:true});
+        const start=performance.now();
+        this.addEventListener('load',()=>{
+          window.measuredImages.set(this.currentSrc,this.naturalWidth*this.naturalHeight*4);
+          window.imageTimings.push({file:new URL(this.currentSrc).pathname,start,end:performance.now()});
+        },{once:true});
         descriptor.set.call(this,value);
       }});
       window.decoding=[];
@@ -83,7 +88,9 @@ async function main(){
       const menuReadyMs=round(performance.now()-nav);
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>$('titleScreen').hidden);
-      return {menuReadyMs,interactiveMs:round(performance.now()-nav),traffic:traffic(),memory:await memory()};
+      const phases=await page.evaluate(()=>({navigation:performance.getEntriesByType('navigation')[0]?.duration,
+        loadedImages:window.imageTimings.slice(0,20),titleImages:[...document.querySelectorAll('#titleScreen img')].map(image=>[image.currentSrc,image.complete])}));
+      return {menuReadyMs,interactiveMs:round(performance.now()-nav),traffic:traffic(),memory:await memory(),phases};
     };
     const swStart=performance.now();
     const cold=await start();
@@ -94,10 +101,41 @@ async function main(){
     await page.locator('#newSetup').click();
     await page.locator('[data-command-mode="arcade"]').click();
     await page.evaluate(()=>{let seed=149;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);});
+    await page.evaluate(()=>{
+      window.deployProfile={start:performance.now(),images:window.imageTimings.length};
+      const prep=typeof prepareCurrentBattleAssets==='function'?prepareCurrentBattleAssets:null;
+      if(prep)prepareCurrentBattleAssets=()=>{
+        const before=performance.now(), load=requestImageAsset;
+        requestImageAsset=(url,priority)=>{
+          const start=performance.now();
+          const request=load(url,priority);
+          request.ready.then(()=>deployProfile.critical.push({
+            file:new URL(url,location.href).pathname,ms:performance.now()-start
+          }),()=>{});
+          return request;
+        };
+        deployProfile.critical=[];
+        prep();
+        deployProfile.scheduleMs=performance.now()-before;
+      };
+      const watch=()=>{
+        if(inMatch){
+          if(!windWarning)deployProfile.scanMs??=performance.now()-deployProfile.start;
+          if(typeof battleAssetsPending==='undefined'||!battleAssetsPending)
+            deployProfile.artMs??=performance.now()-deployProfile.start;
+          if(!groundDeploymentPending())deployProfile.arrivalMs??=performance.now()-deployProfile.start;
+        }
+        if(deployProfile.arrivalMs==null||deployProfile.scanMs==null||deployProfile.artMs==null)
+          requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
     const deployStart=performance.now();
     await page.locator('#new').click();
     await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
     const deploymentMs=round(performance.now()-deployStart);
+    const deployment=await page.evaluate(()=>({...deployProfile,critical:deployProfile.critical?.sort((a,b)=>b.ms-a.ms).slice(0,12),
+      images:window.imageTimings.slice(deployProfile.images).sort((a,b)=>(b.end-b.start)-(a.end-a.start)).slice(0,12)}));
     const frames=async intensive=>page.evaluate(async intensive=>{
       if(intensive){
         const craft=spawnCombatAircraft('viper',battleProfile,W);
@@ -122,6 +160,45 @@ async function main(){
       aircraftSupport.wrecks.push({id:1,aircraftId:'talon',fromX:570,fromY:160,x:670,facing:-1,ticks:combatAircraft.talon.crash[0]+15});
     });
     const intensive=await frames(true);
+    const renderProfile=await page.evaluate(async()=>{
+      if(typeof drawBattleBackdrop!=='function')return null;
+      const prepared=drawBattleBackdrop;
+      const drawOriginal=draw;
+      const direct=(image,cover)=>{
+        if(cover)drawEnvironmentCover(g,image,W,H);
+        else g.drawImage(image,0,0,W,H);
+      };
+      const result=[];
+      try{
+        // Freeze the combat steps for this isolated renderer A/B. Every sample
+        // paints the same actual combat frame and retains the full effects.
+        paused=true;
+        for(const mode of ['cached','direct','cached','direct']){
+          const backdrop=mode==='cached'?prepared:direct;
+          const frameTimes=[], drawTimes=[], backdropTimes=[];
+          drawBattleBackdrop=(...args)=>{
+            const before=performance.now();
+            backdrop(...args);
+            backdropTimes.push(performance.now()-before);
+          };
+          let last;
+          for(let i=0;i<31;i++){
+            const now=await new Promise(requestAnimationFrame);
+            if(last!==undefined)frameTimes.push(now-last);
+            last=now;
+            const before=performance.now();
+            drawOriginal();
+            drawTimes.push(performance.now()-before);
+          }
+          const p95=values=>values.sort((a,b)=>a-b)[Math.floor(values.length*.95)];
+          result.push({mode,frame:p95(frameTimes),draw:p95(drawTimes),backdrop:p95(backdropTimes)});
+        }
+      }finally{
+        paused=false;
+        drawBattleBackdrop=prepared;
+      }
+      return result;
+    });
     const battles=[await memory()];
     for(let i=0;i<3;i++){
       await page.evaluate(()=>{leaveMatch();$('mode').value='arcade';startArcade();});
@@ -139,8 +216,8 @@ async function main(){
     await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
     sw.updateMs=round(performance.now()-updateStart);
     sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
-    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,normal,intensive,battles,audio};
-    console.log('TIMING '+JSON.stringify(record));
+    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normal,intensive,renderProfile,battles,audio};
+    console.log('PROFILE '+JSON.stringify({engine,deployment,renderProfile,startup:[cold.phases,cached.phases]}));
     if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
     if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){
       // Download from Mission Control with the same profile after releasing the battle renderer.
