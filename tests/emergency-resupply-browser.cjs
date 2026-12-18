@@ -1023,12 +1023,19 @@ async function exerciseReserves(page,size,operation) {
   assert.deepEqual(progression,{reset:true,continuing:true,local:true});
 }
 
+async function deployFromGalacticOperations(page) {
+  for(const view of ['galaxy','sector','system','briefing']){
+    await page.locator('#strategy[data-view="'+view+'"]').waitFor();
+    await page.locator(view==='briefing'?'#strategyAction':'#strategyCards button').first().click();
+  }
+}
+
 async function exerciseCombinedCampaign(page) {
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="campaign"]').click();
   await page.locator('#new').click();
-  for(let stage=0;stage<5;stage++)await page.locator('#strategyCards .recommended').click();
+  await deployFromGalacticOperations(page);
   await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
   assert.equal(await page.evaluate(()=>battleProfile),'standard');
   const opening=await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech'));
@@ -4728,7 +4735,7 @@ async function exerciseEnvironmentPack(page,size,requests){
         await page.locator('#newSetup').click();
         await page.locator('[data-command-mode="campaign"]').click();
         await page.locator('#new').click();
-        for(let stage=0;stage<5;stage++)await page.locator('#strategyCards .recommended').click();
+        await deployFromGalacticOperations(page);
         await page.waitForFunction(()=>inMatch&&!groundDeploymentPending()&&!windWarning);
         const original=await page.evaluate(()=>{
           const random=Math.random;
