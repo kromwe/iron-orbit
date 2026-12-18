@@ -188,7 +188,7 @@ function showWindWarning() {
   windWarning = 1;
 
   const environment = environmentDefinitions[biome];
-  $('planetBriefingValue').textContent = environment.sector;
+  $('planetBriefingValue').textContent = battlefieldPlanetName(biome).toUpperCase();
   const factions=typeof battleFactionIds==='function'?battleFactionIds(units):[];
   $('planetBriefingClass').textContent = factions.length ? factions.map(id=>
     factionMark(id)+' '+phase3Forces.faction(id).name).join(' · ') : environment.classification ?? biome;

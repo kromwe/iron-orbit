@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "desert-rust-wilderness-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "open-terrain",
+    "patrol",
+    "route-clearing",
+    "recon"
+  ],
+  "visualFamily": "rust-red-wilderness-canyon-01",
+  "artDirection": {
+    "terrain": "rust-red sand and iron-stained sandstone",
+    "atmosphere": "salmon-red dusty sky",
+    "landmarks": [
+      "left terraced canyon",
+      "open red plains",
+      "distant low mesas"
+    ],
+    "composition": "natural / no buildings"
+  },
+  "planetPortraitId": "desert-rust",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/desert/rust-wilderness-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/rust-wilderness-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/rust-wilderness-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/rust-wilderness-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 368258,
+      "sha256": "807a45e7617b5d807d158ff03c5a83282cd290a0285fde21bc473d31b55e46a0"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 263394,
+      "sha256": "bb66ffc54e56d76159e862b3a09371b43457ec6758c7f3ab6860cbe424157d2d"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 194234,
+      "sha256": "ba555a04fa5b2644a626fc677dd978e6970b90e6d6a6352559cbe6f07eb5c589"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 16648,
+      "sha256": "29b25e1979478961364c13254431cd3a0a450a38c9ad241312c6f5d630f9584b"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

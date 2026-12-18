@@ -6,6 +6,7 @@ const path=require('node:path');
 const http=require('node:http');
 const {chromium,webkit}=require('playwright');
 const environmentPack=process.env.IRON_ORBIT_ENVIRONMENT_PACK==='1';
+const expansionOnly=process.env.IRON_ORBIT_EXPANSION_ONLY==='1';
 const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
 fs.mkdirSync(output,{recursive:true});
@@ -3880,8 +3881,9 @@ async function exerciseSectorCampaign(page,size) {
   });
   await press(0);
   await screen('galaxy');
-  assert.ok((await page.locator('#strategyIntel').textContent()).includes('Liberated'));
-  assert.equal(await page.locator('#strategyCards button').count(),0);
+  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
+  assert.equal(await page.locator('#strategyCards [data-status="liberated"]').count(),1);
+  assert.equal(await page.locator('#strategyCards button').count(),11);
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 
@@ -4030,9 +4032,186 @@ async function exerciseEnvironmentPack(page,size,requests){
   assert.ok(await page.evaluate(()=>briefingSceneRequest===null&&cachedTerrain===null));
 }
 
+async function exerciseExpandedBriefings(page) {
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode="campaign"]').click();
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
+  assert.equal(await page.locator('#strategyCards button').count(),12);
+  await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
+  await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+  const overlaps=await page.evaluate(()=>{
+    const labels=[...document.querySelectorAll('#strategyCards .strategy-caption')];
+    const boxes=labels.map(label=>label.getBoundingClientRect());
+    return boxes.flatMap((box,i)=>boxes.slice(i+1).flatMap((other,j)=>
+      box.left<other.right&&box.right>other.left&&box.top<other.bottom&&box.bottom>other.top?
+        [[labels[i].innerText,labels[i+j+1].innerText]]:[]));
+  });
+  assert.deepEqual(overlaps,[],'The expanded galaxy keeps all twelve sector labels readable');
+  await page.screenshot({path:path.join(output,'expanded-galactic-operations.png')});
+  await page.evaluate(async()=>{
+    const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+    window.expansionManifest=manifest;
+    window.expansionPlayback=[];
+    const start=AudioBufferSourceNode.prototype.start, stop=AudioBufferSourceNode.prototype.stop;
+    const started=new WeakMap();
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(window.expansionExpected&&this.buffer?.length===window.expansionExpected){
+        const item={length:this.buffer.length,rate:this.buffer.sampleRate,
+          audible:this.buffer.getChannelData(0).some(sample=>Math.abs(sample)>.005),
+          music:!!themeSource&&audio.state==='running',stopped:false};
+        started.set(this,item);
+        expansionPlayback.push(item);
+      }
+      return start.apply(this,args);
+    };
+    AudioBufferSourceNode.prototype.stop=function(...args){
+      const item=started.get(this);
+      if(item)item.stopped=true;
+      return stop.apply(this,args);
+    };
+  });
+  const plan=await page.evaluate(()=>campaignGalaxy.sectors.filter(definition=>definition.expanded)
+    .flatMap(definition=>definition.stages.map((stage,index)=>({id:definition.id,index}))));
+  for(const [position,stage] of plan.entries()){
+    const briefing=await page.evaluate(({id,index})=>{
+      combatComputer.clear();
+      newCampaign();
+      campaign.environmentSeed=151;
+      selectCampaignSector(campaignGalaxy.sectors.find(definition=>definition.id===id));
+      const sector=campaign.sector;
+      for(const mission of sector.missions.slice(0,index))completeSectorMission(sector,mission);
+      const mission=sector.missions[index],planet=sector.planets.find(world=>world.id===mission.planetId);
+      strategySystem=planet.systemId;
+      const key=combatVoiceKey(mission.briefing.text);
+      expansionExpected=expansionManifest.clips[key][1];
+      openSectorMap('system');
+      return {text:mission.briefing.text,key};
+    },stage);
+    assert.equal(await page.locator('#strategyCards button').count(),1,'only the current mission destination is selectable');
+    await page.locator('#strategyCards button').click();
+    await page.locator('#strategy[data-view="briefing"]').waitFor();
+    assert.ok((await page.locator('#strategyIntel').textContent()).includes(briefing.text));
+    await page.waitForFunction(count=>expansionPlayback.length===count,position+1);
+    assert.equal(await page.evaluate(index=>expansionPlayback[index].audible&&
+      expansionPlayback[index].rate===22050&&expansionPlayback[index].music,position),true,briefing.key);
+    await page.keyboard.press('Escape');
+    await page.locator('#strategy[data-view="system"]').waitFor();
+    assert.equal(await page.evaluate(index=>expansionPlayback[index].stopped,position),true,briefing.key+' cancels on exit');
+  }
+  assert.equal(plan.length,48);
+  console.log('All 48 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
+}
+
+async function exerciseExpandedBattle(page,definitionId) {
+  await page.evaluate(id=>{
+    newCampaign();
+    campaign.environmentSeed=151;
+    selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id===id));
+    const world=campaign.sector.planets.find(planet=>planet.id===campaign.sector.missions[0].planetId);
+    strategySystem=world.systemId;
+    openSectorMap('system');
+  },definitionId);
+  await page.locator('#strategyCards button').click();
+  await page.locator('#strategyAction').click();
+  await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+  // Controlled spacing makes the full combat test repeatable. Units, armour,
+  // projectiles, wind, enemy turns and victory mechanics remain live.
+  await page.evaluate(()=>{
+    terrain.fill(412);terrainRevision++;
+    units.forEach((unit,index)=>{unit.x=220+165*index;});
+    sync();
+  });
+  let fired=0;
+  for(;fired<22;fired++){
+    const attack=await page.evaluate(()=>{
+      if(over||battleEnding)return false;
+      const unit=units[0],living=units.filter(pilot=>pilot.hp>0),enemies=living.slice(1);
+      if(!enemies.length)return false;
+      const [min,max]=aimRange(unit);
+      const result=chooseBallisticAttack({unit,living,enemies,profile:aiDifficulty(),
+        min,max,powerLimit:maxFiringPower(unit),weapons:arsenal(unit),bodies:collisionBodies(),terrainTop:Math.min(...terrain)});
+      setAimAngle(unit,result.angle,[min,max]);
+      unit.power=result.power;
+      fire(result.slot);
+      return shots.length>0;
+    });
+    if(!attack)break;
+    await page.waitForFunction(()=>over||battleEnding||turn===0&&!busy&&!windWarning&&shots.length===0,{},{timeout:35000});
+  }
+  await page.locator('#resultAction').waitFor({timeout:35000});
+  assert.ok(fired>=2);
+  assert.equal(await page.evaluate(()=>campaign.sector.completed[0]),definitionId+'/entry');
+  await page.screenshot({path:path.join(output,'expanded-'+definitionId+'-live-victory.png')});
+  console.log(definitionId+' opening battle reached victory in '+fired+' live player attacks with normal enemy retaliation.');
+  await page.evaluate(()=>leaveMatch());
+}
+
+async function exerciseExpandedPortraits(page,inspect=false) {
+  const surfaces=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>art.portrait)
+    .map(({id,biome,portrait,title})=>({id,biome,portrait,title})));
+  for(const surface of surfaces){
+    const uri=await page.evaluate(({id,biome,portrait,title})=>{
+      newCampaign();
+      selectCampaignSector(campaignGalaxy.sectors[0]);
+      const sector=campaign.sector;
+      const mission=sector.missions[0], planet=sector.planets.find(world=>world.id===mission.planetId);
+      const profile=Object.keys(planetVisualProfiles).find(key=>planetVisualProfiles[key].portrait===portrait);
+      planet.biome=biome;
+      planet.name=title;
+      planet.visual={...planet.visual,profile};
+      mission.artwork=id;
+      campaign.route[0]=biome;
+      campaign.environments[0]=id;
+      strategySystem=planet.systemId;
+      openSectorMap('system');
+      return strategyAsset(portrait);
+    },surface);
+    await page.waitForFunction(url=>[...$('strategyCards').querySelectorAll('img')]
+      .some(image=>image.src===new URL(url,location.href).href&&image.naturalWidth>0),uri);
+    await page.locator('#strategyCards button').click();
+    await page.locator('#strategy[data-view="briefing"]').waitFor();
+    await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
+    await page.keyboard.press('Escape');
+    await page.locator('#strategy[data-view="system"]').waitFor();
+    await page.waitForFunction(url=>$('strategyScene').naturalWidth>0&&[...$('strategyCards').querySelectorAll('img')]
+      .some(image=>image.src===new URL(url,location.href).href&&image.naturalWidth>0),uri);
+    const orbit=await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});
+    await page.locator('#strategyCards button').click();
+    await page.locator('#strategyAction').click();
+    await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
+      environmentArt[biome]?.materials&&cachedTerrain?.materials&&!windWarning&&!groundDeploymentPending(), surface.id);
+    assert.equal(await page.evaluate(()=>battlefieldPlanetName(biome)),surface.title);
+    await page.evaluate(()=>{
+      const point=490,y=ground(point);
+      if(!excavateTerrain(point,y,46,0,1,'mortar','Rail Mortar'))throw Error('New terrain did not deform');
+      draw();
+    });
+    const battlefield=await page.screenshot({path:path.join(output,'battlefield-'+surface.portrait+'.png')});
+    if(inspect){
+      const preview=await page.evaluate(async shots=>{
+        const images=await Promise.all(shots.map(data=>new Promise(resolve=>{
+          const image=new Image();
+          image.onload=()=>resolve(image);
+          image.src='data:image/png;base64,'+data;
+        })));
+        const canvas=document.createElement('canvas');
+        canvas.width=720;canvas.height=225;
+        const context=canvas.getContext('2d');
+        images.forEach((image,index)=>context.drawImage(image,index*360,0,360,225));
+        return canvas.toDataURL('image/jpeg',.73).split(',')[1];
+      },[orbit.toString('base64'),battlefield.toString('base64')]);
+      console.log('EXPANSION_PREVIEW '+surface.portrait+' '+preview);
+    }
+    await page.evaluate(()=>leaveMatch());
+  }
+  assert.equal(surfaces.length,8);
+  console.log('Captured eight matching orbital portraits and eight actual battlefields after crater excavation, including the reserved Rust preview.');
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const engine=environmentPack&&process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
+  const engine=(environmentPack||expansionOnly)&&process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
@@ -4044,7 +4223,8 @@ async function exerciseEnvironmentPack(page,size,requests){
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
-      if(environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
+      if(expansionOnly&&(size.width!==1280||size.height!==800))continue;
+      if(!expansionOnly&&environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
         ...(environmentPack?{serviceWorkers:'block'}:{})};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -4074,11 +4254,21 @@ async function exerciseEnvironmentPack(page,size,requests){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(expansionOnly){
+        await exerciseExpandedBriefings(page);
+        await exerciseExpandedPortraits(page,engine===chromium);
+        await exerciseExpandedBattle(page,engine===chromium?'trade-blockade':'lost-colony');
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
       if(environmentPack){
-        await exerciseEnvironmentPack(page,size,environmentRequests);
-        await exerciseSectorCampaign(page,size);
-        if(size.height===800||size.width===1112)await exerciseAircraftCrashes(page,size);
-        if(size.width===1280&&size.height===800)await exerciseCommandAircraftWithdrawal(page);
+        if(process.env.IRON_ORBIT_SECTOR_ONLY!=='1')await exerciseEnvironmentPack(page,size,environmentRequests);
+        if(process.env.IRON_ORBIT_ENVIRONMENT_ONLY!=='1'){
+          await exerciseSectorCampaign(page,size);
+          if(size.height===800||size.width===1112)await exerciseAircraftCrashes(page,size);
+          if(size.width===1280&&size.height===800)await exerciseCommandAircraftWithdrawal(page);
+        }
         assert.deepEqual(errors,[]);
         await page.close();
         continue;

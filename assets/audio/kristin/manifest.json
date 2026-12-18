@@ -1224,144 +1224,336 @@
       16779102,
       173769
     ],
-    "entering sector": [
+    "the mining crews have been forced out of the main extraction pits clear the occupying units so the crews can return": [
       16952871,
+      136124
+    ],
+    "rival forces are fighting over rare minerals in the canyon secure the extraction district and restore civilian access": [
+      17088995,
+      154601
+    ],
+    "the refinery processes shipments from both mining colonies clear the garrison so civilian operators can resume production": [
+      17243596,
+      159542
+    ],
+    "the export terminal is the last link in the supply chain clear the blockade so mineral carriers can depart": [
+      17403138,
+      140840
+    ],
+    "the command fortress is enforcing the military monopoly destroy its command center to return the mineral concessions to civilian control": [
+      17543978,
+      177477
+    ],
+    "merchant carriers are waiting outside the transit port clear the hostile garrison to reopen the first link in the corridor": [
+      17721455,
+      144982
+    ],
+    "the stranded carriers cannot resume flight without fuel secure the refinery and restore deliveries": [
+      17866437,
+      141114
+    ],
+    "the blockade has cut communications with approaching vessels secure the relay installation so dispatchers can restore route information": [
+      18007551,
+      167669
+    ],
+    "the blockade is coordinated from a fortified command center destroy it to reopen the regional shipping corridor": [
+      18175220,
+      141620
+    ],
+    "the occupation force controls the power supply for the industrial district clear its garrison to restore civilian power distribution": [
+      18316840,
+      170513
+    ],
+    "the factories need materials from this mining colony secure the extraction site and end the diversion of civilian shipments": [
+      18487353,
+      171082
+    ],
+    "the refinery is producing supplies for the occupiers clear the facility so its civilian crews can resume normal production": [
+      18658435,
+      173819
+    ],
+    "the cargo terminal remains occupied secure it so civilian machinery and materials can move freely again": [
+      18832254,
+      151629
+    ],
+    "the command fortress controls requisitions across the industrial network destroy its command center to end the occupation": [
+      18983883,
+      154311
+    ],
+    "the frontier settlement has lost its outer defenses clear the enemy units threatening its farms": [
+      19138194,
+      121879
+    ],
+    "the settlements rely on this relay to maintain communications clear its garrison and let the technicians reconnect it": [
+      19260073,
+      144505
+    ],
+    "the frontier depots are running low on fuel clear the occupying units from the refinery so civilian deliveries can resume": [
+      19404578,
+      153186
+    ],
+    "the advancing force is operating from a forward fortress destroy the command center to halt its control of the frontier": [
+      19557764,
+      148657
+    ],
+    "a military concession has seized the crystal mines secure the site so independent operators can regain access": [
+      19706421,
+      152333
+    ],
+    "the occupation force is restricting supplies to the worker settlements clear the garrison and restore access to food production": [
+      19858754,
+      163208
+    ],
+    "the military concession is blocking independent carriers at this port secure the terminal so civilian trade can resume": [
+      20021962,
+      153775
+    ],
+    "the concession is enforced from a fortified command center destroy it to end armed control of the region": [
+      20175737,
+      137314
+    ],
+    "rival garrisons have cut access to the farming district eliminate the hostile forces so the settlements can receive supplies": [
+      20313051,
+      156939
+    ],
+    "both sides depend on the regional power station clear the armed forces and restore civilian access to the network": [
+      20469990,
+      159295
+    ],
+    "the port is caught between the rival forces secure the terminal so civilian ships can arrive without interference": [
+      20629285,
+      147427
+    ],
+    "the occupying command is directing the remaining military control of this sector destroy its command center so local authorities can take over": [
+      20776712,
+      174750
+    ],
+    "raider forces have seized the civilian port clear the garrison so stranded carriers can depart": [
+      20951462,
+      124231
+    ],
+    "the raiders are drawing fuel from this refinery clear the occupying units and restore civilian deliveries": [
+      21075693,
+      146022
+    ],
+    "the civilian fleet needs repair materials from this mining colony clear the garrison so shipments can restart": [
+      21221715,
+      145948
+    ],
+    "the raider fortress is the center of their regional operations destroy its command center to break their control of shipping": [
+      21367663,
+      147074
+    ],
+    "the occupation has interrupted power across the sector secure the geothermal station so civilian distribution can resume": [
+      21514737,
+      152312
+    ],
+    "the settlements need reserve fuel while the grid recovers clear the refinery garrison and restore deliveries": [
+      21667049,
+      143712
+    ],
+    "the grid operators have lost contact with their monitoring installation clear the enemy units so the technicians can reconnect it": [
+      21810761,
+      156058
+    ],
+    "emergency supplies are waiting at the occupied cargo terminal clear the garrison so deliveries can reach the settlements": [
+      21966819,
+      153192
+    ],
+    "the command fortress is enforcing military control of energy distribution destroy its command center to end the occupation": [
+      22120011,
+      158735
+    ],
+    "the relay has stopped transmitting reconnaissance confirms an enemy garrison at the installation clear the hostile units so contact can be restored": [
+      22278746,
+      188328
+    ],
+    "contact has been restored with the isolated colony its agricultural district remains occupied clear the garrison so civilian supplies can move again": [
+      22467074,
+      208229
+    ],
+    "relief crews are standing by outside the sector secure the spaceport to reopen the delivery route": [
+      22675303,
+      124183
+    ],
+    "the remaining occupation is directed from a remote fortress destroy its command center and secure the relief corridor": [
+      22799486,
+      152121
+    ],
+    "navigation through this sector depends on the regional relay clear its garrison so civilian route controllers can resume operations": [
+      22951607,
+      168063
+    ],
+    "hostile units control the main transit port secure the terminal to reopen civilian passage": [
+      23119670,
+      129944
+    ],
+    "the competing forces are restricting fuel supplies clear the refinery garrison so commercial carriers can resume normal service": [
+      23249614,
+      178009
+    ],
+    "the command fortress is directing military control of the crossing destroy its command center to secure the transit corridor": [
+      23427623,
+      158687
+    ],
+    "the expansion force has occupied the border colony clear its units and restore the settlements to civilian control": [
+      23586310,
+      136619
+    ],
+    "the advancing force is diverting mineral shipments to its garrisons clear the extraction site and end the diversion": [
+      23722929,
+      158166
+    ],
+    "the regional power station has been seized secure the installation to restore civilian power": [
+      23881095,
+      126877
+    ],
+    "the border supply port remains in enemy hands secure it so civilian shipments can reach the liberated colonies": [
+      24007972,
+      149470
+    ],
+    "the enemy command fortress is coordinating the expansion destroy its command center to end military control of the sector": [
+      24157442,
+      159441
+    ],
+    "entering sector": [
+      24316883,
       23905
     ],
     "sector intelligence received": [
-      16976776,
+      24340788,
       40407
     ],
     "new mission available": [
-      17017183,
+      24381195,
       34331
     ],
     "mission coordinates confirmed": [
-      17051514,
+      24415526,
       41451
     ],
     "planet secured": [
-      17092965,
+      24456977,
       23737
     ],
     "new objectives available": [
-      17116702,
+      24480714,
       35750
     ],
     "enemy command fortress located": [
-      17152452,
+      24516464,
       43417
     ],
     "sector secured all objectives complete": [
-      17195869,
+      24559881,
       58824
     ],
     "awaiting next assignment": [
-      17254693,
+      24618705,
       39047
     ],
     "armor repair kit recovered": [
-      17293740,
+      24657752,
       38643
     ],
     "systems recovery kit recovered": [
-      17332383,
+      24696395,
       45560
     ],
     "orbital power cell recovered": [
-      17377943,
+      24741955,
       41007
     ],
     "weapon capacity upgrade available select weapon": [
-      17418950,
+      24782962,
       71891
     ],
     "weapon capacity increased": [
-      17490841,
+      24854853,
       40904
     ],
     "one hostile unit detected": [
-      17531745,
+      24895757,
       39846
     ],
     "round recovered": [
-      17571591,
+      24935603,
       21525
     ],
     "rounds recovered": [
-      17593116,
+      24957128,
       21817
     ],
     "system recovered": [
-      17614933,
+      24978945,
       30510
     ],
     "systems recovered": [
-      17645443,
+      25009455,
       29893
     ],
     "system restored": [
-      17675336,
+      25039348,
       26860
     ],
     "systems restored": [
-      17702196,
+      25066208,
       28891
     ],
     "percent armor restored": [
-      17731087,
+      25095099,
       34554
     ],
     "targeting system repaired": [
-      17765641,
+      25129653,
       40194
     ],
     "power system repaired": [
-      17805835,
+      25169847,
       39268
     ],
     "communications system repaired": [
-      17845103,
+      25209115,
       44520
     ],
     "orbital power restored": [
-      17889623,
+      25253635,
       27915
     ],
     "unit lost": [
-      17917538,
+      25281550,
       20892
     ],
     "select a reserve": [
-      17938430,
+      25302442,
       27393
     ],
     "drop pod inbound": [
-      17965823,
+      25329835,
       26318
     ],
     "systems online": [
-      17992141,
+      25356153,
       28558
     ],
     "no reserves remaining mission lost": [
-      18020699,
+      25384711,
       55440
     ],
     "weapon power reduced": [
-      18076139,
+      25440151,
       31932
     ],
     "weapon power disrupted": [
-      18108071,
+      25472083,
       36971
     ],
     "weapon power restored": [
-      18145042,
+      25509054,
       29264
     ],
     "jump jets ready": [
-      18174306,
+      25538318,
       26104
     ]
   },
@@ -1371,6 +1563,6 @@
       10100
     ]
   },
-  "sha256": "05614e6cb1ebc92d23e24e61c04b8790cfc2f751475e020931978a00cf7ec468",
-  "bytes": 36400864
+  "sha256": "2916b29f25058dd37ab94ceb400c8adff5a5111e58732f84cb4e5f6be7d6e9b8",
+  "bytes": 51128888
 }

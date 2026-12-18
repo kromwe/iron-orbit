@@ -140,7 +140,7 @@ async function launch(home, label, check) {
   try {
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.20.3')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.20.4')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -162,12 +162,19 @@ async function launch(home, label, check) {
       await click('#pauseMain');
       if (await evalIn("$('confirmDialog').open")) await click('#confirmAccept');
       await until(() => evalIn('!inMatch'), 'main menu');
-      stage('Starting Campaign');
+      stage('Starting an expanded Campaign sector');
       await deploy('campaign');
+      await until(()=>evalIn("campaignLibraryLoaded && $('strategyCards').querySelectorAll('button').length===12"),
+        'local campaign library with twelve sectors');
       for(const view of ['galaxy','sector','system','briefing']){
         await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==="+JSON.stringify(view)+
           " && $('strategyScene').naturalWidth>800"),'visible '+view+' strategic artwork');
-        const selector=view==='briefing'?'#strategyAction':'#strategyCards button';
+        if(view==='briefing'){
+          stage('Playing the expanded Kristin briefing from the local atlas');
+          await until(()=>evalIn("campaign.sector.id==='trade-blockade' && $('strategyVoiceState')?.textContent==='Transmitting'"),
+            'local Kristin briefing playback');
+        }
+        const selector=view==='galaxy'?'#strategyCards button:nth-child(3)':view==='briefing'?'#strategyAction':'#strategyCards button';
         await click(selector);
       }
       await until(() => evalIn("inMatch && mode==='campaign' && !$('fire').disabled"), 'Campaign ready');

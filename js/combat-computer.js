@@ -249,7 +249,10 @@ const combatComputer=(()=>{
     const hostiles=units.slice(1).filter(unit=>unit.hp>0&&
       (typeof combatHostile!=='function'||combatHostile(units[0],unit)));
     const hostileReport=combatVoiceHostileReport(hostiles,!isEmergencyResupplyBattle());
-    announce('deployment',('Computer online. Planet '+sector+'. Gravity '+number(environment.gravity)+' gee. '+
+    const confirmedName=typeof battlefieldPlanetName!=='function'||
+      battlefieldPlanetName(biome).toUpperCase()===environment.sector.toUpperCase();
+    const designation=confirmedName?'Planet '+sector+'. ':'';
+    announce('deployment',('Computer online. '+designation+'Gravity '+number(environment.gravity)+' gee. '+
       (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+hostileReport).trim());
   }
 

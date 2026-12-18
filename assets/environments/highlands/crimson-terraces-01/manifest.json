@@ -1,0 +1,78 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "highlands-crimson-terraces-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "agricultural",
+    "civilian",
+    "logistics"
+  ],
+  "visualFamily": "red-terraced-lake-basalt-mesas-01",
+  "artDirection": {
+    "terrain": "burgundy vegetation, russet loam, dark basalt",
+    "atmosphere": "coral-red and peach daylight",
+    "landmarks": [
+      "terraced crimson crops",
+      "greenhouses",
+      "turquoise lake",
+      "flat-topped escarpments"
+    ]
+  },
+  "planetPortraitId": "highlands-crimson",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/highlands/crimson-terraces-01/background.webp",
+    "geology-strip.webp": "assets/environments/highlands/crimson-terraces-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/crimson-terraces-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/crimson-terraces-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/highlands/crimson-terraces-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 525426,
+      "sha256": "ae144964584fd3624c5dece94dced51b7b45517aa0f88cd496861afe80e850f5"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 278038,
+      "sha256": "5ae565dff3dad13bf6b28fe8f1a33298602ff20da4d92fce5d166bbccb44499f"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 78682,
+      "sha256": "cf5707ef1598c7aaa6882a9c05a9e1c46bde98fceb1a359c876bd769981ec215",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 182972,
+      "sha256": "dedef618124d5c3a4671a30c737b09ce771672438528658a7aa1ec7042d1d060"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 25988,
+      "sha256": "7bdf038e483e3cb0833d169e9b23fb21d37a28f95c37de80dd546de7297d6514"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/crimson-terraces-01/grass-edge.webp",
+      "suggestedVisibleHeightPx": 5,
+      "anchor": "terrain contour",
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  }
+}

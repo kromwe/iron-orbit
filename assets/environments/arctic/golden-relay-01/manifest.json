@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "arctic-golden-relay-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "scientific-research",
+    "technology-recovery",
+    "civilian",
+    "communications"
+  ],
+  "visualFamily": "golden-sky-glacier-cliff-relay-01",
+  "artDirection": {
+    "terrain": "packed snow, blue gray glacial ice, sediment seams",
+    "atmosphere": "pale gold overcast sky, cool lavender shadows",
+    "landmarks": [
+      "shelf ice",
+      "ice cliff",
+      "station antenna towers"
+    ]
+  },
+  "planetPortraitId": "frozen-golden",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-relay-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-relay-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 386026,
+      "sha256": "e492da220c7fe1733480855e302d1976390a2f7aa9a466968ff426d188756964"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 216444,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 130464,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 22158,
+      "sha256": "a6bbc1dfb4b0bf34aa397bb9a3ef16529ba92134cc2b56b96efc343efae1f16f"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -1,5 +1,12 @@
 ## v2.20.2 · BUILD 0149
 
+## v2.20.4 — Campaign Expansion and Kristin Briefings (BUILD 0151)
+
+- Added eleven authored sectors, 48 missions and their approved Kristin recordings. The original agricultural sector and four founding factions remain intact.
+- Integrated Environment Packs 02 and 03 with persistent compatible orbital portraits and seeded artwork selection. Rust Wilderness is available for authoring and preview when a suitable open-terrain mission is available.
+- The expanded sector library loads on demand. Completed sector snapshots, compatible encounters and the existing tactical campaign rules remain in use.
+
+
 ## v2.20.3 — Galactic Interface (BUILD 0150)
 
 - Rebuilt the four-level campaign interface with full-screen approved star chart artwork, faction-aware markers and a combined planetary mission briefing.

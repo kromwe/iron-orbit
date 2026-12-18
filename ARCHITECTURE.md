@@ -318,3 +318,9 @@ Kristin's approved mono PCM master is retained in memory as signed 16-bit sample
 ## Galactic Interface in BUILD 0150
 
 `campaign-content.js` holds campaign templates and the approved reusable visuals. Generated sector snapshots retain the selected world, orbital profile and battle environment. `strategic-chart.js` composes artwork, responsive SVG trajectories and registry-derived insignia, while `sector-campaign.js` routes accessible destinations and Kristin briefings. The existing release-worker content cache covers strategic art without adding it to shell installation. See [campaign content and expansion](docs/galactic-interface.md).
+
+## Campaign Expansion in BUILD 0151
+
+The existing generator resolves the on-demand sector library in `assets/campaign` into version-one snapshots. Each selected world keeps its seeded orbital profile and compatible surface selection. Fortress worlds restrict those choices to the established ochre profile. Completed sectors are archived inside the ongoing campaign and remain visible with their resolved names and ownership.
+
+The production workflow uses the pinned Kristin model and keeps existing clip PCM unchanged. The expanded atlas is loaded on the first voice request, and the existing runtime converts only the active clip. See [campaign authoring](docs/galactic-interface.md) and [voice provenance](docs/kristin-voice.md).

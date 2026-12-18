@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "crystal-teal-mineral-terraces-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "rare-minerals",
+    "mining",
+    "technology-resources",
+    "logistics"
+  ],
+  "visualFamily": "teal-open-pit-mineral-terraces-01",
+  "artDirection": {
+    "terrain": "dark slate, teal copper minerals, amethyst flecks",
+    "atmosphere": "turquoise and blue-gray dusty daylight",
+    "landmarks": [
+      "mineral-streaked slate cliffs",
+      "open-pit terraces",
+      "ore chutes"
+    ]
+  },
+  "planetPortraitId": "alien-teal",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-mineral-terraces-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-mineral-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-mineral-terraces-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-mineral-terraces-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1815,
+      "height": 866,
+      "bytes": 527468,
+      "sha256": "2dca1936ff8d497a5949b724803f087ddd8d8f22ce8bc58c458cf53ea40c3cc0"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 267898,
+      "sha256": "ba9ff7521dcb906ff1363137455e6d99ae36f743f21af4eecdd22a3fbeedfe88"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 188482,
+      "sha256": "ad98f849b2150b1b082d88942d75f17e50e6e56bc29317ad6fdc84ef28399974"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 31102,
+      "sha256": "38b2e57cb28b511e294b844e3e5e87e148b5e4fc2fe66ea48fff15cc7bbb9dd4"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -56,12 +56,17 @@ for(let n=0;n<32;n++){
   });
 }
 for(const entry of campaignEnvironmentCatalog){
-  assert.ok(reached.has(entry.id),entry.id);
   const base=environmentDefinitions[entry.biome];
   const art=environmentArtwork(entry.biome,entry.id);
-  assert.equal(chooseCampaignEnvironment(entry.biome,[],new Set([entry.visualFamily]),0),base.id);
-  assert.notEqual(chooseCampaignEnvironment(entry.biome,entry.purpose,new Set(),.84),
-    chooseCampaignEnvironment(entry.biome,[],new Set(),.84),'story tags increase the selection weight');
+  if(entry.portrait){
+    assert.ok(!reached.has(entry.id),'legacy routes cannot acquire an exotic palette: '+entry.id);
+    assert.equal(chooseCampaignEnvironment(entry.biome,entry.purpose,new Set(),.84,[entry.id]),entry.id);
+  }else{
+    assert.ok(reached.has(entry.id),entry.id);
+    assert.equal(chooseCampaignEnvironment(entry.biome,[],new Set([entry.visualFamily]),0),base.id);
+    assert.notEqual(chooseCampaignEnvironment(entry.biome,entry.purpose,new Set(),.84),
+      chooseCampaignEnvironment(entry.biome,[],new Set(),.84),'story tags increase the selection weight');
+  }
   assert.equal(environmentArtwork(entry.biome,'unknown'),base);
   assert.equal(environmentArtwork(entry.biome,'another/../../file'),base);
   assert.equal(art.weather,base.weather);

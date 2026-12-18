@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'assets/environments/**'
+      - 'assets/campaign/**'
       - 'js/config.js'
       - 'js/game.js'
       - 'js/rendering.js'
@@ -60,6 +61,19 @@ jobs:
       - name: Verify strategic maps, briefing cancellation, checkpoints and aircraft VFX
         env:
           IRON_ORBIT_ENVIRONMENT_PACK: 1
+          IRON_ORBIT_ENVIRONMENT_ONLY: ${{ matrix.engine == 'webkit' && '1' || '0' }}
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Verify WebKit campaign gameplay in a fresh browser
+        if: matrix.engine == 'webkit'
+        env:
+          IRON_ORBIT_ENVIRONMENT_PACK: 1
+          IRON_ORBIT_SECTOR_ONLY: 1
+          IRON_ORBIT_BROWSER: webkit
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Validate all expanded briefings and the eight artwork pairings
+        env:
+          IRON_ORBIT_EXPANSION_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - name: Validate battlefield controller input

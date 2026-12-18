@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.20.3',
-  build: '0150',
-  commit: 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697',
-  cache: 'v149',
+  version: '2.20.4',
+  build: '0151',
+  commit: '25388811a8f2a734cb16ba000765ebb8d1e4141e',
+  cache: 'v150',
 });
 
 const missileSwarm = Object.freeze({
@@ -47,7 +47,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.20.3';
+const environmentAssetVersion = '2.20.4';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -104,6 +104,14 @@ const campaignEnvironmentCatalog = [
   {id:'volcanic-geothermal-station-01', biome:'Volcanic', directory:'volcanic/geothermal-station-01',
     visualFamily:'caldera-twin-geothermal-turbines-01',
     purpose:['power-generation','infrastructure','industrial','logistics'], weight:4},
+  {"id":"highlands-crimson-terraces-01","title":"Crimson Highlands — Agricultural Terraces","biome":"Highlands","directory":"highlands/crimson-terraces-01","purpose":["agricultural","civilian","logistics"],"visualFamily":"red-terraced-lake-basalt-mesas-01","weight":4,"portrait":"highlands-crimson","grassHeight":5},
+  {"id":"desert-violet-salt-refinery-01","title":"Violet Desert — Salt Flats Refinery","biome":"Desert","directory":"desert/violet-salt-refinery-01","purpose":["fuel-production","industrial","supply-lines","logistics"],"visualFamily":"violet-salt-mesas-fractionation-columns-01","weight":4,"portrait":"desert-violet"},
+  {"id":"arctic-golden-relay-01","title":"Golden Tundra — Research Relay","biome":"Frozen","directory":"arctic/golden-relay-01","purpose":["scientific-research","technology-recovery","civilian","communications"],"visualFamily":"golden-sky-glacier-cliff-relay-01","weight":4,"portrait":"frozen-golden"},
+  {"id":"crystal-teal-mineral-terraces-01","title":"Teal Crystal Frontier — Mineral Terraces","biome":"Alien","directory":"crystal/teal-mineral-terraces-01","purpose":["rare-minerals","mining","technology-resources","logistics"],"visualFamily":"teal-open-pit-mineral-terraces-01","weight":4,"portrait":"alien-teal"},
+  {"id":"urban-amber-cargo-district-01","title":"Amber City — Cargo District","biome":"Ruined city","directory":"urban/amber-cargo-district-01","purpose":["trade","transportation","industrial","logistics"],"visualFamily":"amber-left-cargo-facades-01","weight":4,"portrait":"urban-amber","composition":"left"},
+  {"id":"desert-rust-wilderness-01","title":"Rust Desert — Open Wilderness","biome":"Desert","directory":"desert/rust-wilderness-01","purpose":["open-terrain","patrol","route-clearing","recon"],"visualFamily":"rust-red-wilderness-canyon-01","weight":4,"portrait":"desert-rust","composition":"natural","requiresPurpose":true},
+  {"id":"highlands-golden-hamlets-01","title":"Golden Highlands — Farming Hamlets","biome":"Highlands","directory":"highlands/golden-hamlets-01","purpose":["agricultural","civilian","logistics"],"visualFamily":"golden-rolling-hills-distributed-hamlets-01","weight":4,"portrait":"highlands-golden","composition":"distributed","grassHeight":5},
+  {"id":"volcanic-amber-geothermal-basin-01","title":"Amber Caldera — Geothermal Basin","biome":"Volcanic","directory":"volcanic/amber-geothermal-basin-01","purpose":["power-generation","infrastructure","industrial","logistics"],"visualFamily":"amber-caldera-horizontal-generator-line-01","weight":4,"portrait":"volcanic-amber","composition":"distributed"},
 ];
 const campaignArt = new Map();
 const campaignArtByBiome = new Map();
@@ -128,6 +136,14 @@ const campaignBiomes = Object.keys(environmentDefinitions);
 function environmentArtwork(biome, id) {
   const art = campaignArt.get(id);
   return art?.biome === biome ? art : environmentDefinitions[biome];
+}
+
+function battlefieldPlanetName(world) {
+  if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorPlanet==='function'){
+    const planet=activeSectorPlanet();
+    if(planet?.biome===world)return planet.name;
+  }
+  return environmentDefinitions[world].sector;
 }
 
 function savedCampaignEnvironment(campaign, chapter) {
@@ -199,7 +215,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.20.3';
+  return './assets/images/weapons/' + slug + '.png?v=2.20.4';
 }
 
 
