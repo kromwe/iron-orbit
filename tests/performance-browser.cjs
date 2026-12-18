@@ -146,22 +146,13 @@ async function main(){
       // Download from Mission Control with the same profile after releasing the battle renderer.
       await page.close();
       page=await openPage();
-      await page.goto(url,{waitUntil:'domcontentloaded'});
-      await page.evaluate(async()=>{
-        const profile=await navigator.serviceWorker.ready;
-        await new Promise((resolve,reject)=>{
-          const timer=setTimeout(()=>reject(Error('Offline download did not finish')),90000);
-          function receive(event){
-            if(event.data?.type!=='offline-assets'||event.data.message==='preparing')return;
-            clearTimeout(timer);
-            navigator.serviceWorker.removeEventListener('message',receive);
-            if(event.data.message==='ready')resolve();
-            else reject(Error('Offline download '+JSON.stringify(event.data)));
-          }
-          navigator.serviceWorker.addEventListener('message',receive);
-          (navigator.serviceWorker.controller??profile.active).postMessage({type:'offline-prepare'});
-        });
-      });
+      await start();
+      await page.locator('#settingsSetup').click();
+      // Wait for the initial status response before requesting the download.
+      const ready=page.getByText('All game assets available offline.',{exact:true});
+      await page.waitForFunction(()=>/assets stored|available offline/.test($('offlineAssetStatus').textContent));
+      if(!await ready.isVisible())await page.locator('#prepareOffline').click();
+      await ready.waitFor({timeout:90000});
       // Stop serving responses while leaving service workers in the normal browser network mode.
       networkDisabled=true;
       await start();
