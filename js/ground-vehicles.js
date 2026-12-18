@@ -188,7 +188,9 @@ function groundVehicleMuzzle(unit,angle,facing,member = 0,barrelAngle = angle) {
 function loadGroundImage(id,part) {
   const path=id+'/'+part;
   if(!groundImages.has(path)){
-    groundImages.set(path,(typeof loadImage==='function'?loadImage('./assets/images/ground/'+path+'.png?v='+gameBuild.version).image:Object.assign(new Image(),{src:'./assets/images/ground/'+path+'.png?v='+gameBuild.version})));
+    const url='./assets/images/ground/'+path+'.png?v='+gameBuild.version;
+    const image=typeof loadImage==='function'?loadImage(url).image:Object.assign(new Image(),{src:url});
+    groundImages.set(path,image);
   }
   return groundImages.get(path);
 }

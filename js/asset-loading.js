@@ -3,7 +3,7 @@
 // Requests needed by the current screen outrank warm-up work. The browser
 // still owns decoded image lifetime once the last active consumer drops it.
 const imageLoadPolicy=Object.freeze({concurrent:5,decodedBytes:64*1024*1024,entries:90});
-const imageLoads=new Map(), imageQueue=[];
+const imageLoads=new Map(), imageQueue=[], imageReady=new WeakMap();
 let imageRequestsActive=0, imageCacheBytes=0;
 
 function trimImageAssets() {
@@ -53,6 +53,7 @@ function requestImageAsset(url,priority=0){
     pumpImageLoads();
   }};
   imageLoads.set(url,asset);
+  imageReady.set(image,ready);
   imageQueue.push(asset);
   pumpImageLoads();
   return asset;
@@ -94,7 +95,7 @@ function retainBattleEnemyArt(roster){
     if(needed.has(id)||!task)continue;
     // Avoid removing parts while an earlier load still publishes its rig.
     task.then(()=>{
-      if(battleAssetGroups.get(id)===task&&!units.some(unit=>unit.enemyUnitId===id)){
+      if(battleAssetGroups.get(id)===task&&(!inMatch||!units.some(unit=>unit.enemyUnitId===id))){
         clear();
         battleAssetGroups.delete(id);
       }
@@ -118,11 +119,13 @@ function prepareCurrentBattleAssets(){
     ready.push(...battleChassisAssets(unit.t).map(asset=>asset.ready));
     if(unit.enemyUnitId)ready.push(loadEnemyArt(unit.enemyUnitId));
   }
+  ready.push(environmentArt[biome]?.readyForBattle,...[...groundImages.values()].map(image=>imageReady.get(image)));
   if(missionState)ready.push(loadBattleAssetGroup('fortress',loadMissionArt));
   if(mode==='campaign'||mode==='arcade')ready.push(loadBattleAssetGroup('reserve',loadReservePodArt));
   ready.push(loadBattleAssetGroup('scavenger',loadScavengerArt));
   if(mode==='aircraft-test'||aircraftSupport.active) {
     preloadCombatAircraft(aircraftSupport.active?.aircraftId??$('aircraftSelect').value);
+    ready.push(...[...combatAircraftImages.values()].map(image=>imageReady.get(image)));
   }
   Promise.allSettled(ready).then(()=>{
     if(ticket!==battleAssetTicket)return;
@@ -145,4 +148,5 @@ function cancelBattleAssetWait(){
   battleAssetTicket++;
   battleAssetsPending=false;
   delete $('match').dataset.assetsLoading;
+  retainBattleEnemyArt([]);
 }

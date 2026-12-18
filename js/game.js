@@ -243,7 +243,8 @@ bindDevMode();
 $('mode').onchange=localConfig;$('count').onchange=localConfig;localConfig();
 if (!document.documentElement.hasAttribute('data-release-load-failed')){
   for(const id of ['chassis','new','newSetup'])$(id).disabled=false;
-  refreshLoadButtons();
+  // Checkpoints may reference voice and mission registries declared by later scripts.
+  document.addEventListener('DOMContentLoaded',refreshLoadButtons,{once:true});
   loop();
 }
 

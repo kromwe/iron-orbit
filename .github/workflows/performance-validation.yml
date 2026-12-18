@@ -29,11 +29,24 @@ jobs:
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
         run: node tests/performance-browser.cjs
+      - uses: actions/checkout@v5
+        with:
+          ref: 0639d15ca9e1c14866d4da32252a99652fd1a263
+          path: baseline
+      - name: Measure BUILD 0148 with the same update benchmark
+        env:
+          NODE_PATH: ${{ runner.temp }}/playwright/node_modules
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+          IRON_ORBIT_PERFORMANCE_ROOT: ${{ github.workspace }}/baseline
+          IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
+        run: node tests/performance-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: performance-${{ matrix.engine }}
-          path: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
+          path: |
+            ${{ runner.temp }}/performance-${{ matrix.engine }}.json
+            ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
   linux-package:
     runs-on: ubuntu-22.04
     timeout-minutes: 15

@@ -5,9 +5,9 @@ const http=require('node:http');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {chromium,webkit}=require('playwright');
-const root=path.resolve(__dirname,'..');
+const root=path.resolve(process.env.IRON_ORBIT_PERFORMANCE_ROOT||path.join(__dirname,'..'));
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.json':'application/json','.webmanifest':'application/manifest+json'};
-let requests=[];
+let requests=[],workerRevision=0;
 const server=http.createServer((req,res)=>{
   const name=new URL(req.url,'http://localhost').pathname;
   const file=path.resolve(root,'.'+name);
@@ -16,6 +16,11 @@ const server=http.createServer((req,res)=>{
     if(err||!stat.isFile())return res.writeHead(404).end();
     const item={name,bytes:0};
     requests.push(item);
+    if(name==='/sw.js'&&workerRevision){
+      const script=Buffer.concat([fs.readFileSync(file),Buffer.from('\n// Benchmark worker update '+workerRevision)]);
+      item.bytes=script.length;
+      return res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(script);
+    }
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]??'application/octet-stream',
       'Content-Length':stat.size,'Cache-Control':'no-store'});
     const stream=fs.createReadStream(file);
@@ -115,7 +120,37 @@ async function main(){
       .filter(entry=>/assets\/audio\//.test(entry.name)).map(entry=>({file:new URL(entry.name).pathname,ms:entry.duration,bytes:entry.encodedBodySize}))}));
     const installed=execFileSync('git',['ls-files','-z','index.html','manifest.webmanifest','sw.js','css','js','assets','icon.png','icon512.png'],{cwd:root}).toString().split('\0')
       .filter(Boolean).reduce((sum,name)=>sum+fs.statSync(path.join(root,name)).size,0);
+    const updateStart=performance.now(), updateRequests=requests.length;
+    workerRevision++;
+    await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready;await registration.update();});
+    await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
+    sw.updateMs=round(performance.now()-updateStart);
+    sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
     const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,normal,intensive,battles,audio};
+    if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){
+      await page.evaluate(async()=>{
+        const profile=await navigator.serviceWorker.ready;
+        await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>reject(Error('Offline download did not finish')),90000);
+          function receive(event){
+            if(event.data?.type!=='offline-assets'||event.data.message==='preparing')return;
+            clearTimeout(timer);
+            navigator.serviceWorker.removeEventListener('message',receive);
+            if(event.data.message==='ready')resolve();
+            else reject(Error('Offline download '+JSON.stringify(event.data)));
+          }
+          navigator.serviceWorker.addEventListener('message',receive);
+          (navigator.serviceWorker.controller??profile.active).postMessage({type:'offline-prepare'});
+        });
+      });
+      await context.setOffline(true);
+      await start();
+      await page.evaluate(()=>{$('mode').value='arcade';startArcade();});
+      await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+      assert.ok(await page.evaluate(()=>environmentArt[biome]?.materials?.surface?.image.naturalWidth>0));
+      assert.deepEqual(errors,[]);
+      record.offlineReplay=true;
+    }
     console.log('PERFORMANCE '+JSON.stringify(record));
     if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
   }finally{await browser.close();server.close();}

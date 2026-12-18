@@ -392,6 +392,7 @@ function releaseEnvironmentArt() {
   briefingSceneRequest = null;
   cachedTerrain = null;
   cachedBackdrop = null;
+  groundTextures={};
 }
 
 function requestEnvironmentMaterials(name, id) {
@@ -415,16 +416,17 @@ function requestEnvironmentMaterials(name, id) {
     }
   }
 
-  imageAsset(definition.background,base.background).then(background => {
+  const backgroundReady=imageAsset(definition.background,base.background).then(background => {
     if (active()) assets.background = background;
   });
-  Promise.all(Object.entries(definition.materials).map(async ([key,url]) =>
+  const materialsReady=Promise.all(Object.entries(definition.materials).map(async ([key,url]) =>
     [key,await imageAsset(url,base.materials[key])])).then(entries => {
     if (!active()) return;
     const materials = Object.fromEntries(entries.filter(([,asset]) => asset));
     if (materials.surface && materials.geology && materials.scorch) assets.materials = materials;
     assets.ready = true;
   });
+  assets.readyForBattle=Promise.all([backgroundReady,materialsReady]);
   Promise.all(definition.weatherArt.map(url => imageAsset(url))).then(weather => {
     if (active()) assets.weather = weather.filter(Boolean);
   });
