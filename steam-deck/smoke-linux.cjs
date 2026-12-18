@@ -164,9 +164,11 @@ async function launch(home, label, check) {
       await until(() => evalIn('!inMatch'), 'main menu');
       stage('Starting Campaign');
       await deploy('campaign');
-      for(let screen=0;screen<5;screen++){
-        await until(() => evalIn("!!document.querySelector('#strategyCards .recommended')"), 'strategic destination');
-        await click('#strategyCards .recommended');
+      for(const view of ['galaxy','sector','system','briefing']){
+        await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==="+JSON.stringify(view)+
+          " && $('strategyScene').naturalWidth>800"),'visible '+view+' strategic artwork');
+        const selector=view==='briefing'?'#strategyAction':'#strategyCards button';
+        await click(selector);
       }
       await until(() => evalIn("inMatch && mode==='campaign' && !$('fire').disabled"), 'Campaign ready');
       stage('Checking controller orbital targeting');

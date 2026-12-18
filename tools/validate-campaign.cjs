@@ -75,6 +75,7 @@ for(const sector of campaignGalaxy.sectors){
       const identity=planetVisualIdentity(0,{...site,id:key});
       assert.ok(identity.profile,'No visual profile '+site.id);
       if(site.profile)assert.equal(identity.profile,site.profile);
+      if(site.orbit)assert.ok(site.orbit.radius>0&&site.orbit.radius<76&&Number.isFinite(site.orbit.phase),'Invalid orbit '+site.id);
       if(stage.fortress)assert.ok(planetVisualProfiles[identity.profile].fortress);
     }
   }

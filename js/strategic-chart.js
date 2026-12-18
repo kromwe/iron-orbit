@@ -44,6 +44,11 @@ function strategyFactionLabel(id) {
   return label;
 }
 
+function strategyControlLabel(control) {
+  if(!control.owner&&control.status==='Contested')return strategyElement('span','Disputed control');
+  return strategyFactionLabel(control.owner);
+}
+
 function strategyPoliticalControl(worlds,missions=[],completed=[]) {
   const owners=[...new Set(worlds.map(world=>world.owner).filter(Boolean))];
   const active=new Set(worlds.flatMap(world=>missions
@@ -64,9 +69,9 @@ function strategySystemPositions(sector,system) {
   const center={x:20,y:39};
   const primaries=worlds.filter(world=>world.kind!=='moon'||!world.parentId);
   for(const [index,planet] of primaries.entries()){
-    const radius=27+index*33/Math.max(1,primaries.length-1);
+    const radius=planet.orbit?.radius??(27+index*33/Math.max(1,primaries.length-1));
     const visual=planetVisual(sector,planet);
-    const angle=(-.14+index*.4/Math.max(1,primaries.length-1))+(visual.seed%9-4)*.026;
+    const angle=planet.orbit?.phase??((-.14+index*.4/Math.max(1,primaries.length-1))+(visual.seed%9-4)*.026);
     const point={planet,x:center.x+radius*Math.cos(angle),y:center.y+radius*.32*Math.sin(angle)};
     routes.push({x:center.x,y:center.y,rx:radius,ry:radius*.32});
     centers.push(point);

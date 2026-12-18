@@ -3712,14 +3712,37 @@ async function exerciseSectorCampaign(page,size) {
       await page.waitForFunction(()=>[...$('strategy').querySelectorAll('img[src]')].every(image=>image.complete&&image.naturalWidth>0));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
-    await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
+    const recorded=await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
+    if((size.width===1920||size.width===1280&&name==='liberation')&&name!=='battlefield'){
+      const preview=await page.evaluate(data=>new Promise(resolve=>{
+        const source=new Image();
+        source.onload=()=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=570;canvas.height=Math.round(570*source.height/source.width);
+          canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+          resolve(canvas.toDataURL('image/jpeg',.58).split(',')[1]);
+        };
+        source.src='data:image/png;base64,'+data;
+      }),recorded.toString('base64'));
+      console.log('STRATEGIC_PREVIEW '+name+'-'+tag+' '+preview);
+    }
   };
   const screen=async view=>{
     await page.locator('#strategy[data-view="'+view+'"]').waitFor();
-    assert.ok(await page.evaluate(()=>{
+    const layout=await page.evaluate(()=>{
       const panel=$('strategy');
-      return !panel.hidden&&panel.scrollWidth<=innerWidth+1&&$('strategyIntel').getBoundingClientRect().bottom<=innerHeight+1;
-    }),view+' fits viewport');
+      const dims=element=>{
+        const {left,top,right,bottom}=element.getBoundingClientRect();
+        return {left,top,right,bottom};
+      };
+      const controls=controllerControls(panel);
+      return {width:innerWidth,height:innerHeight,overflow:getComputedStyle(panel).overflowX,
+        frame:dims(panel),intel:dims($('strategyIntel')),controls:controls.map(dims)};
+    });
+    assert.equal(layout.overflow,'clip','decorative star charts cannot create a horizontal scroll region');
+    for(const box of [layout.frame,layout.intel,...layout.controls])
+      assert.ok(box.left>=-1&&box.right<=layout.width+1&&box.top>=-1&&box.bottom<=layout.height+1,
+        view+' fits viewport: '+JSON.stringify(layout));
   };
   const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
   await screen('galaxy');
@@ -3768,7 +3791,6 @@ async function exerciseSectorCampaign(page,size) {
     assert.ok((await page.locator('#strategyIntel').textContent()).includes(mission.briefing.text));
     await page.waitForFunction(()=>environmentArt[biome]?.readyForBattle||Object.values(environmentArt).some(art=>art.readyForBattle));
     if(index===0){
-      await shot('briefing');
       const duration=await page.evaluate(async text=>{
         const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(r=>r.json());
         return manifest.clips[combatVoiceKey(text)][1]/manifest.sampleRate;
@@ -3777,6 +3799,7 @@ async function exerciseSectorCampaign(page,size) {
         mark=>Math.abs(mark.duration-duration)<.01&&mark.audible).length===n,{duration,n});
       await audible(1);
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
+      await shot('briefing');
       assert.equal(await page.locator('#strategy button').count(),1,'Deploy is the only briefing action');
       await page.keyboard.press('Escape');
       await screen('system');
@@ -3841,6 +3864,13 @@ async function exerciseSectorCampaign(page,size) {
   }
   assert.ok(await page.evaluate(()=>campaign.sector.liberated&&campaign.sector.planets.every(planet=>planet.owner==='player')));
   await shot('liberation');
+  await page.waitForFunction(async()=>{
+    if(window.liberationClipDuration===undefined){
+      const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+      window.liberationClipDuration=manifest.clips[combatVoiceKey(sectorVoiceBriefings.liberation[0])][1]/manifest.sampleRate;
+    }
+    return window.sectorPlayback.some(clip=>clip.audible&&Math.abs(clip.duration-window.liberationClipDuration)<.01);
+  });
   await press(0);
   await screen('galaxy');
   assert.ok((await page.locator('#strategyIntel').textContent()).includes('Liberated'));

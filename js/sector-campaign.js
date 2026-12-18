@@ -57,7 +57,7 @@ function generateSector(seed, definition, registry) {
     const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
     if (!planets.has(planetId)) planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
       biome:site.biome,owner:occupier,contested:false,visual,
-      ...(site.parent?{parentId:systemId+'/'+site.parent}:{})});
+      ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{})});
     if (opposition.length>1) planets.get(planetId).contested=true;
     missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
       fortress:Boolean(stage.fortress),factions:opposition,mechs:pickOne(stage.mechs),artwork,
@@ -76,6 +76,9 @@ function validSectorCheckpoint(state) {
     ids.every(id=>phase3Forces.faction(id));
   if (state.mode!=='campaign'||sector.version!==sectorGenerationVersion||!Number.isInteger(sector.seed)||
       sector.seed<0||sector.seed>0xffffffff||!ids(sector.systems)||!ids(sector.planets)||!ids(sector.missions)||
+      (state.campaign.liberatedSectors!==undefined&&(!Array.isArray(state.campaign.liberatedSectors)||
+        state.campaign.liberatedSectors.some(id=>typeof id!=='string')||
+        new Set(state.campaign.liberatedSectors).size!==state.campaign.liberatedSectors.length))||
       !factionIds(sector.presence)||sector.presence.length>3||!Array.isArray(sector.completed)||
       sector.completed.length>sector.missions.length||typeof sector.liberated!=='boolean'||
       sector.liberated!==(sector.completed.length===sector.missions.length)||
@@ -243,7 +246,7 @@ function strategyVoice(key,text) {
 function strategyPlanetIntel(sector,planet,control) {
   const visual=planetVisual(sector,planet);
   return {title:planet.name,control,rows:[
-    ['Control',[strategyFactionLabel(control.owner)]],
+    ['Control',[strategyControlLabel(control)]],
     ['Biome',planet.biome],
     ['Atmosphere',visual.density??environmentDefinitions[planet.biome].atmosphere],
     ['Terrain',visual.geology??planet.biome],
@@ -299,7 +302,7 @@ function openSectorMap(view='galaxy') {
       const control=liberated.has(chart.id)?{owner:'player',status:'Liberated',presence:[]}:
         strategyPoliticalControl(chart.planets,chart.missions,chart.completed);
       nodes.push({title:chart.name,control,x:chart.chart?.x??(20+index%5*14),y:chart.chart?.y??(32+Math.floor(index/5)*12),
-        intel:{title:chart.name,control,rows:[['Control',[strategyFactionLabel(control.owner)]],
+        intel:{title:chart.name,control,rows:[['Control',[strategyControlLabel(control)]],
           ['Star systems',String(chart.systems.length)],['Sector progress',chart.completed.length+' / '+chart.missions.length+' objectives']],
           factions:control.presence},
         activate:!liberated.has(chart.id)&&(!sector.started||active||sector.liberated)?()=>{
@@ -316,7 +319,7 @@ function openSectorMap(view='galaxy') {
       const available=worlds.some(world=>world.id===next?.planetId);
       nodes.push({title:destination.name,control,x:destination.x,y:destination.y,art:destination.star??'star-yellow-white',
         intel:{title:destination.name,control,copy:sector.synopsis,
-          rows:[['Control',[strategyFactionLabel(control.owner)]],
+          rows:[['Control',[strategyControlLabel(control)]],
             ['Destinations',worlds.map(world=>world.name).join(' · ')||'No charted worlds']],factions:control.presence},
         activate:available?()=>{strategySystem=destination.id;openSectorMap('system');}:null});
     }
@@ -384,7 +387,7 @@ function openSectorMap(view='galaxy') {
   stage.getAnimations().forEach(animation=>animation.cancel());
   if(!windMotionReduced()){
     const backward=strategyPrevious[previous]===view;
-    stage.animate([{opacity:.6,transform:'scale('+(backward?'1.035':'.97')+')'},{opacity:1,transform:'scale(1)'}],
+    stage.animate([{opacity:.6,transform:'scale('+(backward?'1.06':'.94')+')'},{opacity:1,transform:'scale(1)'}],
       {duration:340,easing:'cubic-bezier(.2,.72,.26,1)'});
   }
   if(view==='briefing')strategyVoice('strategy:briefing:'+next.id+':'+visit,next.briefing.text);

@@ -64,7 +64,7 @@ const strategicArtFiles = {
 // Each profile describes the authored orbital sprite and which surface palettes
 // it may accompany. The biome remains authoritative for weather and physics.
 const planetVisualProfiles = {
-  temperate:{biome:'Highlands',portrait:'highlands-earthlike',sky:'blue',density:'Earthlike',
+  temperate:{biome:'Highlands',portrait:'highlands-earthlike',sky:'blue',density:'Earthlike',atmosphereArt:'atmosphere-blue',
     geology:'Continental rock',vegetation:'Temperate green',ocean:'Extensive',ice:'Polar',clouds:'Broken',
     function:'Agriculture',surface:['highlands','highlands-agricultural-valley-01']},
   ochre:{biome:'Desert',portrait:'desert-ochre',sky:'amber',density:'Thin',
@@ -76,13 +76,13 @@ const planetVisualProfiles = {
   airless:{biome:'Lunar frontier',portrait:'lunar-gray',sky:'black',density:'Vacuum',
     geology:'Impact basins and exposed regolith',vegetation:'None',ocean:'None',ice:'Trace',clouds:'None',
     function:'Mining',surface:['lunar','lunar-mining-colony-01']},
-  glacial:{biome:'Frozen',portrait:'frozen-blue',sky:'blue-gray',density:'Thin',
+  glacial:{biome:'Frozen',portrait:'frozen-blue',sky:'blue-gray',density:'Thin',atmosphereArt:'atmosphere-blue',
     geology:'Glacial rock',vegetation:'Sparse',ocean:'Subsurface',ice:'Extensive',clouds:'Ice bands',
     function:'Research',surface:['frozen','arctic-research-colony-01']},
   igneous:{biome:'Volcanic',portrait:'volcanic-basalt',sky:'ash-gray/red',density:'Dense',
     geology:'Basalt and active calderas',vegetation:'None',ocean:'None',ice:'None',clouds:'Ash bands',
     function:'Geothermal energy',surface:['volcanic','volcanic-geothermal-station-01']},
-  crystalline:{biome:'Alien',portrait:'alien-lavender',sky:'lavender',density:'Moderate',
+  crystalline:{biome:'Alien',portrait:'alien-lavender',sky:'lavender',density:'Moderate',atmosphereArt:'atmosphere-violet',
     geology:'Silicate and crystal formations',vegetation:'Violet ground cover',ocean:'Mineral-rich',ice:'Sparse',clouds:'Broken',
     function:'Rare-mineral extraction',surface:['alien','crystal-canyon-mining-settlement-01']}
 };
