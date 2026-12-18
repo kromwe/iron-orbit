@@ -1471,12 +1471,13 @@ function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMech
   const fits = (x,y,other) => x+width+3 <= other.x || other.x+other.width+3 <= x ||
     y+height+7 <= other.y || other.y+other.height+7 <= y;
   const parked=tacticalAircraftClearance?.parked;
+  const aircraftWindow=tacticalLabelBounds.find(box=>box.owner?.aircraftId);
   const clearsAircraft=(x,y)=>!parked||!aircraftVisualOverlap({x,y,width,height:height+4},parked,5);
   const clear = (x,y) => tacticalLabelBounds.every(other => fits(x,y,other)) &&
     (!avoidMechs || tacticalMechBounds.every(other => fits(x,y,other)))&&clearsAircraft(x,y);
   const reserve = (x,y) => {
     const box={x,y,width,height,owner,opacity:1};
-    if(!clearsAircraft(x,y))box.opacity=.18;
+    if(!clearsAircraft(x,y)||(aircraftWindow&&!fits(x,y,aircraftWindow)))box.opacity=.18;
     for(const body of tacticalAircraftClearance?.moving??[]){
       const proximity=Math.min(x+width-body.x,body.x+body.width-x,
         y+box.height+4-body.y,body.y+body.height-y);

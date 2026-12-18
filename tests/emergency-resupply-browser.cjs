@@ -1438,6 +1438,12 @@ async function exerciseCompactFortressWindows(page) {
   assert.ok(!labels.texts.some(row=>row.text.includes('HOSTILE')));
   assert.ok(labels.insignias.some(mark=>mark.x<command.x&&Math.abs(mark.y-(command.y-9))<1));
   await page.screenshot({path:path.join(output,'fortress-compact-vulnerable.png')});
+  await page.evaluate(()=>{
+    if(fortressHP('command')>0)missionState.health.command=1;
+  });
+  await page.waitForFunction(()=>missionOutcome()==='victory'&&over);
+  await page.locator('#result').waitFor({state:'visible',timeout:20000});
+  await page.screenshot({path:path.join(output,'fortress-compact-victory.png')});
 }
 
 async function exerciseMaximumFormation(page) {
@@ -2412,6 +2418,10 @@ async function exerciseDestructionContact(page){
     }catch(error){console.error(id,error);failures.push(error);}
   }
   if(failures.length)throw new AggregateError(failures,'Destruction contact fixture failures');
+  await exerciseCommandAircraftWithdrawal(page);
+}
+
+async function exerciseCommandAircraftWithdrawal(page){
   const victories=await page.evaluate(()=>{
     const results=[];
     for(const operation of ['campaign','arcade'])for(const phase of ['approach','hover','attack','departure']){
@@ -3139,6 +3149,7 @@ async function exerciseVanguardPower(page,size){
         await exerciseMaximumFormation(page);
         await page.setViewportSize({width:1280,height:800});
         await exerciseCompactFortressWindows(page);
+        await exerciseCommandAircraftWithdrawal(page);
         assert.deepEqual(errors,[]);
         await page.close();
         break;

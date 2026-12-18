@@ -360,6 +360,46 @@ for(const gameMode of ['campaign','arcade']){
     }
   }
 }
+
+const progressionSave=JSON.parse(JSON.stringify(aircraftSupport));
+for(const operation of ['campaign','arcade']){
+  mode=operation;round=8;
+  for(const [id,ticket] of [['viper',.25],['talon',.62],['wraith',.82],['harbinger',.95]]){
+    resetAircraftSupport();combatRound=2;wind=0;gravity=.23;
+    units=[make(110),make(640,true),make(950,true)];turn=1;
+    for(const unit of units.slice(1))unit.factionId=crimson;
+    const rolls=[.05,ticket];
+    assert.ok(beginAircraftTurn(()=>rolls.shift()??.5,true));
+    const craft=aircraftSupport.active,spec=combatAircraft[id];
+    assert.equal(craft.aircraftId,id);
+    runAction();
+    assert.equal(units[0].hp,110-spec.damage,operation+' '+id+' opening attack');
+    const saved=JSON.parse(JSON.stringify(aircraftSupport));
+    assert.ok(validAircraftSupport(saved,biome,battleProfile,combatRound));
+    resetAircraftSupport(JSON.parse(JSON.stringify(saved)));
+    const restored=aircraftSupport.active;
+    assert.deepEqual([restored.x,restored.y,restored.legs],[craft.x,craft.y,1]);
+    const projectile={x:restored.x-150,y:restored.y,vx:14,vy:0,age:0,w:0,slot:0};
+    gravity=0;
+    assert.ok(planAircraftEvasion(units[0],[projectile],()=>0),operation+' '+id+' evasive action');
+    for(let i=0;aircraftEvasion&&i<70;i++)tickAircraftEvasion(true);
+    assert.ok(!aircraftEvasion);
+    assert.notDeepEqual([restored.x,restored.y],[craft.x,craft.y]);
+    assert.equal(aircraftCollisionBody().x,restored.x);
+    if(id!=='viper'){
+      restored.x=spec.width*.5+28;restored.travelDirection=-1;restored.facing=-1;
+      combatRound++;
+      assert.ok(beginAircraftTurn(()=>.5,true)&&aircraftAction.departing);
+      runAction();
+      assert.equal(aircraftSupport.active,null);
+    }
+    resetAircraftSupport(JSON.parse(JSON.stringify(saved)));
+    const target=aircraftSupport.active;
+    assert.equal(damageCombatAircraft(units[0],target.x,target.y,target.max,true,30,.5),target.max);
+    assert.equal(aircraftSupport.wrecks[0].aircraftId,id);
+  }
+}
+resetAircraftSupport(progressionSave);
 // A valid in-progress aircraft remains present after loading, even under a newer progression gate.
 round=1;combatRound=2;mode='arcade';
 const legacyAir=JSON.parse(JSON.stringify(aircraftSupport));

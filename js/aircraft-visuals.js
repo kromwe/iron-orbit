@@ -215,15 +215,22 @@ function aircraftLabelPlacement(unit,width,height) {
   const floor=aircraftHudBottom()+4;
   const gap=8;
   const center=clamp(unit.x-width/2,4,W-width-4);
-  const sideY=clamp(unit.y-height/2,floor,H-height-5);
+  const side=(x,edge)=>{
+    let y=Math.min(unit.y-height/2,H-height-5);
+    for(let sample=Math.floor(x);sample<=Math.ceil(x+width);sample++){
+      y=Math.min(y,ground(sample)-height-3);
+    }
+    return {x,y,edge};
+  };
   const rows=[
     {x:center,y:sprite.y-height-gap,edge:'bottom'},
     {x:center,y:sprite.y+sprite.height+gap,edge:'top'},
-    {x:sprite.x-width-gap,y:sideY,edge:'right'},
-    {x:sprite.x+sprite.width+gap,y:sideY,edge:'left'}
+    side(sprite.x-width-gap,'right'),
+    side(sprite.x+sprite.width+gap,'left')
   ];
   const valid=rows.filter(box=>{
-    if(box.x<4||box.x+width>W-4||box.y<floor||box.y+height>H-5)return false;
+    if(box.x<4||box.x+width>W-4||box.y-(box.edge==='top'?4:0)<floor||box.y+height>H-5)return false;
+    if((box.edge==='left'||box.edge==='right')&&unit.y-box.y>height+8)return false;
     const bottom=box.y+height+(box.edge==='bottom'?4:0);
     for(let x=Math.floor(box.x);x<=Math.ceil(box.x+width);x++){
       if(bottom+3>ground(x))return false;
