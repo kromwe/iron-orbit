@@ -15,8 +15,10 @@ function campaignMissionWorld(index) {
     return campaign.route[index-1];
   }
   const past = campaign.route.slice(0, index - 1);
-  const eligible = campaignBiomes.filter(name => name !== past.at(-1));
-  const unvisited = eligible.filter(name => !past.includes(name));
+  const family=name=>environmentDefinitions[name]?.visualFamily??name;
+  const eligible=campaignBiomes.filter(name=>family(name)!==family(past.at(-1)));
+  const visited=new Set(past.map(family));
+  const unvisited=eligible.filter(name=>!visited.has(family(name)));
   const world = pick(unvisited.length ? unvisited : eligible);
   campaign.route[index - 1] = world;
   return world;
@@ -55,7 +57,7 @@ function advanceArcade() {
 function selectArcadeBiome() {
   if (arcadeCycle(round) === 1) arcade.recent = [];
   const requested=arcade.lab&&typeof balanceLabEncounter!=='undefined'&&balanceLabEncounter?.battle===round?balanceLabEncounter.biome:null;
-  const chosen = requested||pick(campaignBiomes.filter(name => !arcade.recent.includes(name) &&
+  const chosen = requested||pick(arcadeBiomes.filter(name => !arcade.recent.includes(name) &&
     (round!==1 || environmentDefinitions[name].id!=='lunar')));
   arcade.recent.push(chosen);
   return chosen;
@@ -95,7 +97,7 @@ function validArcadeCheckpoint(state) {
       encounter.formation!==encounter.roster.slice().sort().join(',')||
       !Number.isInteger(encounter.intensity)||encounter.intensity<0||encounter.intensity>4||
       (encounter.ai!==null&&!['Easy','Medium','Hard'].includes(encounter.ai))))return false;
-  return new Set(run.recent).size === run.recent.length && run.recent.every(name => campaignBiomes.includes(name)) &&
+  return new Set(run.recent).size === run.recent.length && run.recent.every(name => arcadeBiomes.includes(name)) &&
     (arcadeCycle(state.round) === 5 || run.recent.at(-1) === state.biome);
 }
 

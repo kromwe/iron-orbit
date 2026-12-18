@@ -16,6 +16,7 @@ const rendering=fs.readFileSync(join(root,'js/rendering.js'),'utf8');
 const supporting=rendering.slice(rendering.indexOf('function terrainSpriteSupport('),rendering.indexOf('function drawSettlingWreck('));
 vm.runInContext(supporting+fs.readFileSync(join(root,'js/enforcer.js'),'utf8')+`
   const W=1100, ground=()=>400, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const groundedMechSupport=()=>400;
   const aimFacing=u=>u.facing, windMotionReduced=()=>true;
   const mechVisualTick=30, terrainRevision=0, gravity=.23;
   const spriteSupportOutline=()=>[[0,0],[1,0],[0,1],[.5,1],[1,1]];

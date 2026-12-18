@@ -134,6 +134,65 @@ function ground(x) {
   return fraction ? terrain[left] + (terrain[left + 1] - terrain[left]) * fraction : terrain[left];
 }
 
+// Neutral sole positions from the chassis registrations, in battlefield pixels.
+const mechSoleOffsets={
+  stalker:[-24,28],jackal:[-25,27],enforcer:[-23,24],juggernaut:[-28,29],
+  hellfire:[-25,24],executor:[-25,26],leviathan:[-31,31],
+  spectre:[-42,-53,42,53],scorpion:[-22,-37,35,15]
+};
+const playerSoleOffsets=[[-19,23],[-21,23],[-22,26],[-19,27],[-18,20],[-24,26]];
+
+function groundedMechSoles(unit,facing=aimFacing(unit,unit.angle)){
+  const offsets=mechSoleOffsets[unit.enemyUnitId];
+  if(!offsets)return playerSoleOffsets[unit.t]?.map(x=>x*facing*mechScale(unit))??[0];
+  return offsets.filter((_,index)=>!(unit.quadLost&(1<<index))).map(x=>x*facing);
+}
+
+function groundedMechSupport(unit,x=unit.x,facing=aimFacing(unit,unit.angle)){
+  if(unit.vehicleId)return ground(x);
+  const soles=groundedMechSoles(unit,facing);
+  if(!soles.length)return ground(x);
+  // On a ledge the highest contacted sole supports the hull. The center of
+  // the sprite can be over empty space and must not be used as its stand.
+  return Math.min(...soles.map(offset=>Math.min(ground(x+offset-2),ground(x+offset),ground(x+offset+2))));
+}
+
+function stanceTerrainRisk(x,reach){
+  const left=Math.floor(x-reach),right=Math.ceil(x+reach);
+  const first=ground(left),slope=(ground(right)-first)/(right-left);
+  let previous=first,risk=0;
+  for(let column=left+1;column<=right;column++){
+    const sample=ground(column);
+    const proximity=Math.max(1,reach+1-Math.abs(column-x));
+    if(Math.abs(sample-previous)>2.6)risk+=proximity*W;
+    else if(Math.abs(sample-(first+slope*(column-left)))>18)risk+=proximity;
+    previous=sample;
+  }
+  return risk;
+}
+
+function supportedMechStep(unit,from,to,width){
+  const facing=aimFacing(unit,unit.angle);
+  const soles=groundedMechSoles(unit,facing);
+  if(!soles.length)return from;
+  const steps=Math.ceil(Math.abs(to-from)),sign=Math.sign(to-from);
+  const reach=Math.max(width*.37,...soles.map(Math.abs))+3;
+  const startingSupport=groundedMechSupport(unit,from,facing);
+  const startingRisk=stanceTerrainRisk(from,reach);
+  let last=from;
+  for(let i=1;i<=steps;i++){
+    const x=from+sign*Math.min(i,Math.abs(to-from));
+    const support=groundedMechSupport(unit,x,facing);
+    if(Math.abs(support-startingSupport)>13)break;
+    const risk=stanceTerrainRisk(x,reach);
+    if(risk>startingRisk)break;
+    // A recent impact can leave the mech straddling a damaged edge. Allow a
+    // retreat onto better footing without allowing a fresh unsafe crossing.
+    if(!startingRisk||risk<startingRisk)last=x;
+  }
+  return Math.abs(last-from)>=Math.min(3,Math.abs(to-from))?last:from;
+}
+
 function aimRange(u) {
   if(u.vehicleId&&!u.factionId)return units[0].x<u.x?[90,180]:[0,90];
   if(u.vehicleId&&u.factionId){
@@ -375,7 +434,7 @@ function validVanguardJump(unit,index,mode,round) {
 
 function mechBaseY(unit) {
   if(typeof isJackal==='function'&&isJackal(unit))return jackalBase(unit);
-  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):ground(unit.x)-vanguardAltitude(unit);
+  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):(vanguardAltitude(unit)?ground(unit.x):groundedMechSupport(unit))-vanguardAltitude(unit);
 }
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
@@ -742,7 +801,7 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   const turret = [2,3,5].includes(u.t);
   const [dx, dy] = [[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][u.t];
   const scale = mechScale(u);
-  return {x:u.x + dir * dx * scale, y:ground(u.x) - vanguardAltitude(u) - dy * scale,
+  return {x:u.x + dir * dx * scale, y:(vanguardAltitude(u)?ground(u.x):groundedMechSupport(u,u.x,dir)) - vanguardAltitude(u) - dy * scale,
     r, dir, turret, len:((turret ? 24 : 25) + 2) * scale - 2};
 }
 

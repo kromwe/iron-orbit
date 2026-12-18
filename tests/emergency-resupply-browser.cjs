@@ -1453,6 +1453,123 @@ async function exerciseControlHub(page,size) {
   console.log('Control Hub restoration and mirrored DEV ground vehicle launch origins passed at '+size.width+'×'+size.height);
 }
 
+async function exerciseValleyAndFooting(page,size){
+  const tag=size.width+'x'+size.height;
+  await page.evaluate(()=>{
+    leaveMatch();
+    $('mode').value='campaign';
+    startCampaign();
+    campaign.route[0]=agriculturalValley;
+    $('map').value=agriculturalValley;
+    deploy(false,'campaign');
+    cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+    sync();
+  });
+  await page.waitForFunction(()=>biome===agriculturalValley&&
+    environmentArt[biome]?.ready&&landscapeImages[biome]?.naturalWidth&&
+    environmentArt[biome].materials.grass.image.naturalWidth&&cachedTerrain?.biome===biome);
+  const scene=await page.evaluate(()=>{
+    const definition=environmentDefinitions[biome];
+    const palette=environmentArt[biome].materials;
+    return {background:landscapeImages[biome].naturalWidth,soil:palette.surface.image.naturalWidth,
+      geology:palette.geology.image.naturalWidth,grass:palette.grass.image.naturalWidth,
+      gravity:definition.gravity,controls:$('fire').getBoundingClientRect().bottom<=innerHeight};
+  });
+  assert.deepEqual(scene,{background:1819,soil:768,geology:1440,grass:1440,gravity:1,controls:true});
+  await page.screenshot({path:path.join(output,'agricultural-valley-'+tag+'.png')});
+  const craters=await page.evaluate(()=>{
+    terrain.fill(394);terrainRevision++;
+    const grassLayer=document.createElement('canvas');
+    grassLayer.width=W;grassLayer.height=H;
+    const grassContext=grassLayer.getContext('2d',{willReadFrequently:true});
+    const pixels=(x,r,layer=cachedTerrain.canvas.getContext('2d'))=>{
+      let painted=0;
+      for(let col=x-r;col<=x+r;col++){
+        const pixel=layer.getImageData(col,Math.round(ground(col))-4,1,3).data;
+        for(let i=3;i<pixel.length;i+=4)if(pixel[i]>5)painted++;
+      }
+      return painted;
+    };
+    drawGround();
+    const grass=pixels(510,12);
+    if(!excavateTerrain(510,394,38,0,1,'mortar','Rail Mortar'))throw Error('Mortar failed to cut the terrain');
+    placeGroundHazard('Inferno Shell',690,ground(690));
+    drawGround();
+    // Crater edges can also paint above the terrain baseline. Measure the
+    // actual grass pass separately so crater artwork cannot count as grass.
+    const target=g;
+    try{
+      g=grassContext;
+      drawTerrainGrass(environmentArt[biome].materials.grass.image,environmentDefinitions[biome].grassHeight);
+    }finally{g=target;}
+    const bare=pixels(510,12,grassContext),scorched=pixels(690,12,grassContext),elsewhere=pixels(620,12,grassContext);
+    const saved=saveCheckpoint()&&readCheckpoint().state;
+    const ranges=terrainVegetationLoss(terrain);
+    if(!saved||!restore())throw Error('Valley checkpoint failed to load');
+    return {grass,bare,scorched,elsewhere,
+      restored:biome===agriculturalValley&&JSON.stringify(ranges)===JSON.stringify(terrainVegetationLoss(terrain))};
+  });
+  assert.ok(craters.grass>5&&craters.bare===0&&craters.scorched===0&&craters.elsewhere>5&&craters.restored,JSON.stringify(craters));
+  await page.screenshot({path:path.join(output,'agricultural-valley-scar-'+tag+'.png')});
+  for(const id of ['spectre','scorpion','stalker']){
+    await page.evaluate(id=>{
+      leaveMatch();setMenuCombatProfile(true);
+      $('map').value=agriculturalValley;
+      deploy(false,id+'-test');cancelAI();resetAtmosphere();
+      const unit=units[1];
+      unit.x=530;units[0].x=200;
+      unit.angle=180;
+      for(let x=0;x<W;x++)terrain[x]=clamp(433-Math.max(0,95-Math.abs(x-530))*.43,340,450);
+      terrainRevision++;
+      turn=1;
+      const walking=id==='stalker'?beginStalkerTurn(unit):beginQuadTurn(unit);
+      if(!walking)throw Error(id+' did not start walking on its supported slope');
+    },id);
+    await page.waitForFunction(id=>id==='stalker'?stalkerMotion?.ticks>=5:enforcerMotion?.age>=5,id);
+    await page.screenshot({path:path.join(output,id+'-terrain-support-'+tag+'.png')});
+    const posture=await page.evaluate(id=>{
+      const unit=units[1],facing=aimFacing(unit,unit.angle);
+      const base=mechBaseY(unit),body=collisionBodies().find(body=>body.unit===unit);
+      if(id==='stalker')return {aligned:Math.abs(base-body.y)<.01,miss:0};
+      const mount=quadModels[id].scale,drawPart=quadPart;
+      const vertices=[];
+      quadPart=(model,key,stage,sx,sy,w,h,angle=0,px=.5,py=.5,flip=1)=>{
+        if(model===id&&key===(id==='spectre'?'lower':'foot')){
+          const points=spriteSupportOutline(quadImages.get(id),quadRig[id][key].slice(0,4));
+          const c=Math.cos(angle),s=Math.sin(angle);
+          vertices.push(Math.min(...points.map(([u,v])=>{
+            const dx=(u-px)*w*flip,dy=(v-py)*h;
+            return ground(unit.x+facing*mount*(sx+dx*c-dy*s))-(base+mount*(sy+dx*s+dy*c));
+          })));
+        }
+        return drawPart(model,key,stage,sx,sy,w,h,angle,px,py,flip);
+      };
+      try{drawQuadMech(unit);}finally{quadPart=drawPart;}
+      return {aligned:Math.abs(base-body.y)<.01,miss:Math.min(...vertices)};
+    },id);
+    assert.ok(posture.aligned&&posture.miss>=-.6&&posture.miss<=3.5,id+' '+JSON.stringify(posture));
+  }
+  const stable=await page.evaluate(()=>{
+    leaveMatch();setMenuCombatProfile(true);$('map').value='Desert';deploy(false,'fortress-test');
+    cancelAI();resetAtmosphere();
+    const map=()=>Object.fromEntries(tacticalLabelBounds.filter(b=>b.owner&&!b.owner.aircraftId).map(b=>
+      [b.owner.id??'pilot',{x:b.x,y:b.y,width:b.width,height:b.height,opacity:b.opacity}]));
+    draw();
+    const before=map(), target=before.command;
+    const craft=spawnCombatAircraft('talon',battleProfile,W);
+    Object.assign(craft,{x:target.x+target.width/2,y:target.y+target.height/2,legs:1});
+    aircraftSupport.active=craft;
+    mechVisualTick+=12;
+    draw();
+    const after=map();
+    return {maxShift:Math.max(...Object.keys(before).map(id=>Math.hypot(before[id].x-after[id].x,before[id].y-after[id].y))),
+      dim:after.command.opacity};
+  });
+  assert.ok(stable.maxShift<1&&stable.dim<.25,JSON.stringify(stable));
+  await page.screenshot({path:path.join(output,'fortress-aircraft-windows-'+tag+'.png')});
+  console.log('Campaign valley pixels, craters, checkpoint, live foot poses and fortress windows passed at '+tag);
+}
+
 async function exerciseTrackAndWindows(page) {
   for(const operation of ['campaign','arcade']){
     await page.evaluate(({operation})=>{
@@ -1612,7 +1729,7 @@ async function exerciseMaximumFormation(page) {
       const otherPanels=tacticalLabelBounds.filter(box=>box.owner!==unit);
       return {id:unit.aircraftId,pose:[unit.x,unit.y],
         safe:aircraftCanStop(spec,unit.x,unit.y,aircraftStopObstacles(unit,bodies)),
-        panels:otherPanels.every(box=>!aircraftVisualOverlap(bounds,box)),
+        panels:otherPanels.every(box=>!aircraftVisualOverlap(bounds,box)||box.opacity<=.2),
         rotor:bounds.width>spec.width};
     });
     assert.equal(parked.id,'viper');
@@ -3361,6 +3478,7 @@ async function exerciseVanguardPower(page,size){
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&[1024,1920].includes(size.width))continue;
+      if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
@@ -3377,6 +3495,12 @@ async function exerciseVanguardPower(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'){
+        await exerciseValleyAndFooting(page,size);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'){
         await exerciseControlHub(page,size);
         assert.deepEqual(errors,[]);

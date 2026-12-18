@@ -294,7 +294,7 @@ function siegeMuzzle(unit,angle,facing,slot,barrelAngle=angle,port=0){
   const elevation=facing===1?barrelAngle:180-barrelAngle;
   const [x,y]=rig?rig.point(elevation,facing,slot,port):[unit.x+facing*40,ground(unit.x)-90];
   return {x:rig?unit.x+(x-rig.baseX)*spec.scale*(unit.enemyUnitId==='leviathan'?facing:1):x,
-    y:rig?ground(unit.x)+(y-rig.baseY)*spec.scale:y,dx:Math.cos(radians),dy:-Math.sin(radians)};
+    y:rig?groundedMechSupport(unit,unit.x,facing)+(y-rig.baseY)*spec.scale:y,dx:Math.cos(radians),dy:-Math.sin(radians)};
 }
 
 function siegeImpactComponent(unit,previous,x,y,direct){
@@ -302,7 +302,7 @@ function siegeImpactComponent(unit,previous,x,y,direct){
   if(!direct||unit.hp<=0)return;
   const prior=previous/unit.max, left=unit.hp/unit.max;
   if(![.72,.53,.34,.16].some(threshold=>prior>threshold&&left<=threshold))return;
-  const side=(x-unit.x)*aimFacing(unit,unit.angle), altitude=ground(unit.x)-y;
+  const side=(x-unit.x)*aimFacing(unit,unit.angle), altitude=groundedMechSupport(unit)-y;
   const choices=unit.enemyUnitId==='executor'?
     (altitude<49?[side>0?'near':'far']:side>0?['weapon','free']:['free','weapon']):
     (altitude<54?[side>0?'thighNear':'thighFar']:side<-27?['shield','missile','radar']:side>27?
@@ -314,7 +314,7 @@ function siegeImpactComponent(unit,previous,x,y,direct){
   const entry={index,x:clamp(x,0,W-1),facing};
   const rig=siegeRigs.get(unit.enemyUnitId);
   const frame=siegeFrames.get(unit)??siegeNeutralFrame(unit,unit.x,facing);
-  if(rig)entry.pieces=rig.fragments(ground(frame.x),ground,frame).filter(piece=>piece.group===key);
+  if(rig)entry.pieces=rig.fragments(frame.groundY??groundedMechSupport(unit),ground,frame).filter(piece=>piece.group===key);
   (unit.heavyDebris??=[]).push(entry);
   if(!siegeDetach.has(unit))siegeDetach.set(unit,new Map());
   siegeDetach.get(unit).set(index,mechVisualTick);
@@ -412,7 +412,8 @@ function drawSiegeMech(unit){
     frame.port=visual?.member??0;
     frame.shots=visual?{[name]:0}:{};
   }
-  const groundY=ground(unit.x);
+  const groundY=groundedMechSupport(unit,unit.x,facing);
+  frame.groundY=groundY;
   for(const part of unit.heavyDebris??[]){
     const {index,x,facing:direction}=part;
     const tick=siegeDetach.get(unit)?.get(index);
@@ -426,7 +427,7 @@ function drawSiegeMech(unit){
   if(unit.hp<=0||spec.components.slice(-2).some(key=>lost.has(key))){
     if(!siegeWrecks.has(unit)){
       const previous=siegeFrames.get(unit)??frame;
-      const parts=rig.fragments(ground(previous.x),ground,previous).filter(piece=>!lost.has(piece.group));
+      const parts=rig.fragments(previous.groundY??ground(previous.x),ground,previous).filter(piece=>!lost.has(piece.group));
       siegeWrecks.set(unit,{parts,tick:mechVisualTick});
     }
     const wreck=siegeWrecks.get(unit);

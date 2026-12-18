@@ -90,7 +90,7 @@ function validHeavyCheckpoint(unit,index,operation) {
 
 function heavyCollisionBody(unit) {
   const {width,height}=heavyMech(unit);
-  return {unit,x:unit.x,y:ground(unit.x),width,height,facing:aimFacing(unit,unit.angle),pieces:typeof siegeMech==='function'&&siegeMech(unit)?siegeHull(unit):heavyHull};
+  return {unit,x:unit.x,y:groundedMechSupport(unit),width,height,facing:aimFacing(unit,unit.angle),pieces:typeof siegeMech==='function'&&siegeMech(unit)?siegeHull(unit):heavyHull};
 }
 
 function heavyMuzzle(unit,angle,facing,mount,barrelAngle=angle,port=0) {
@@ -100,7 +100,7 @@ function heavyMuzzle(unit,angle,facing,mount,barrelAngle=angle,port=0) {
     [jigMounts[mount][0],jigMounts[mount][1],jigMounts[mount][4],jigMounts[mount][5]] :
     [hellPivots[mount][0]-318,hellPivots[mount][1]-850,85,-50];
   return {x:unit.x+facing*spec.scale*(px+dx*Math.cos(r)+dy*Math.sin(r)),
-    y:ground(unit.x)+spec.scale*(py-dx*Math.sin(r)+dy*Math.cos(r)),
+    y:groundedMechSupport(unit,unit.x,facing)+spec.scale*(py-dx*Math.sin(r)+dy*Math.cos(r)),
     dx:Math.cos(angle*Math.PI/180),dy:-Math.sin(angle*Math.PI/180)};
 }
 
@@ -243,7 +243,7 @@ function drawHeavyMech(unit) {
   const yaw=!reduced&&from!==facing ? Math.cos(Math.PI*enemyAim.age/enemyAim.duration) : 1;
   const direction=reduced?facing:from*Math.sign(yaw||1)*(.14+.86*Math.abs(yaw));
   const draw=unit.enemyUnitId==='juggernaut'?drawJuggernaut:drawHellfire;
-  const floor=ground(unit.x);
+  const floor=groundedMechSupport(unit);
   g.save();g.translate(unit.x,floor);g.scale(direction*spec.scale,spec.scale);
   draw(unit,stage,stride,(facing===1?angle:180-angle)*Math.PI/180,visual);
   g.restore();

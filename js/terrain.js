@@ -46,6 +46,51 @@ function restoreTerrainScars(heightfield, saved) {
   terrainRevision++;
 }
 
+const clearedVegetation=new WeakMap();
+
+function clearTerrainVegetation(heightfield,x,radius){
+  if(!(typeof biome==='string'&&environmentDefinitions[biome]?.materials?.grass))return;
+  const mask=clearedVegetation.get(heightfield)??new Uint8Array(W);
+  const start=Math.max(0,Math.floor(x-radius)),end=Math.min(W,Math.ceil(x+radius)+1);
+  if(mask.subarray(start,end).some(value=>!value)){
+    mask.fill(1,start,end);
+    clearedVegetation.set(heightfield,mask);
+    terrainRevision++;
+  }
+}
+
+function terrainVegetationLoss(heightfield){
+  const mask=clearedVegetation.get(heightfield);
+  const ranges=[];
+  if(!mask)return ranges;
+  for(let x=0;x<W;x++){
+    if(!mask[x])continue;
+    const start=x;
+    while(mask[x+1])x++;
+    ranges.push([start,x+1]);
+  }
+  return ranges;
+}
+
+function validTerrainVegetation(ranges){
+  let previous=-1;
+  return Array.isArray(ranges)&&ranges.length<=Math.ceil(W/2)&&ranges.every(range=>{
+    if(!Array.isArray(range)||range.length!==2)return false;
+    const [start,end]=range;
+    if(!Number.isInteger(start)||!Number.isInteger(end)||start<=previous||start<0||end<=start||end>W)return false;
+    previous=end;
+    return true;
+  });
+}
+
+function restoreTerrainVegetation(heightfield,ranges){
+  if(!validTerrainVegetation(ranges)||!ranges.length)return;
+  const mask=new Uint8Array(W);
+  for(const [start,end] of ranges)mask.fill(1,start,end);
+  clearedVegetation.set(heightfield,mask);
+  terrainRevision++;
+}
+
 const excavationStrength = [.55, .75, .4, .45, 1.25, .47];
 
 function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType, weaponName) {
@@ -85,6 +130,7 @@ function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType, we
     excavated ||= terrain[left + i] < profile[i];
     terrain[left + i] = profile[i];
   }
+  if(excavated)clearTerrainVegetation(terrain,x,Math.max(leftWidth,rightWidth));
   if (excavated) {
     terrainRevision++;
     if (damage || typeof biome !== 'undefined' && environmentDefinitions[biome]?.materials) {
@@ -508,6 +554,7 @@ function placeGroundHazard(name, x, y) {
   const start = hazardTurn();
   if (groundHazards.length >= maxGroundHazards) groundHazards.shift();
   groundHazards.push({kind, x, owner:turn, start, end:start + hazardProfiles[kind].rounds * units.length});
+  clearTerrainVegetation(terrain,x,hazardProfiles[kind].radius);
 }
 
 function restoreGroundHazards(saved) {

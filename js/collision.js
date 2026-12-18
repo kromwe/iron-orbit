@@ -43,7 +43,7 @@ function collisionBodies() {
     typeof isEnforcer==='function'&&isEnforcer(unit)?enforcerCollisionBody(unit):
     typeof isJackal==='function'&&isJackal(unit)?jackalCollisionBody(unit):
     typeof isStalker==='function'&&isStalker(unit)?stalkerCollisionBody(unit):({
-    unit, x: unit.x, y: ground(unit.x)-(typeof vanguardAltitude==='function'?vanguardAltitude(unit):0), facing: aimFacing(unit, unit.angle), type: unit.t, scale:mission && unit===units[0] ? fortressMechScale : 1,
+    unit, x: unit.x, y: typeof mechBaseY==='function'?mechBaseY(unit):ground(unit.x), facing: aimFacing(unit, unit.angle), type: unit.t, scale:mission && unit===units[0] ? fortressMechScale : 1,
   }));
   const bodies=mission ? mechs.concat(structureBodies()) : mechs;
   const aircraft=typeof aircraftCollisionBody==='function'&&aircraftCollisionBody();

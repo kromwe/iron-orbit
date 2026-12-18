@@ -36,7 +36,7 @@ function validEnforcerCheckpoint(unit,index,operation) {
 
 function enforcerCollisionBody(unit) {
   const pieces=enforcerShield(unit)>0 ? [...enforcerHulls,enforcerGuard] : enforcerHulls;
-  return {unit,x:unit.x,y:ground(unit.x),facing:aimFacing(unit,unit.angle),width:enforcerWidth,height:enforcerHeight,pieces};
+  return {unit,x:unit.x,y:groundedMechSupport(unit),facing:aimFacing(unit,unit.angle),width:enforcerWidth,height:enforcerHeight,pieces};
 }
 
 function enforcerShieldDamage(unit,damage,x,y) {
@@ -60,7 +60,7 @@ function enforcerMuzzle(unit,angle,facing,barrelAngle=angle) {
   const r=(facing===1?barrelAngle:180-barrelAngle)*Math.PI/180;
   const ax=-150, ay=-663;
   const x=unit.x+facing*enforcerScale*(ax+275*Math.cos(r)+73*Math.sin(r));
-  const y=ground(unit.x)+enforcerScale*(ay-275*Math.sin(r)+73*Math.cos(r));
+  const y=groundedMechSupport(unit,unit.x,facing)+enforcerScale*(ay-275*Math.sin(r)+73*Math.cos(r));
   const heading=angle*Math.PI/180;
   return {x,y,dx:Math.cos(heading),dy:-Math.sin(heading)};
 }
@@ -141,7 +141,7 @@ function drawEnforcer(unit) {
     drawComponentCombustion(g,x,y,7,29);
   }
   if(unit.hp<=0)return drawEnforcerCollapse(unit,facing);
-  g.save();g.translate(unit.x,ground(unit.x));
+  g.save();g.translate(unit.x,groundedMechSupport(unit));
   const aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const previous=aiming ? enemyAim.enforcerFacing : facing;
   const yaw=!reduced&&previous!==facing ? Math.cos(Math.PI*clamp(enemyAim.age/enemyAim.duration,0,1)) : -1;
@@ -161,7 +161,7 @@ function drawEnforcer(unit) {
   enforcerJoint('cannon',-150-recoil,-663,190,124,1,-elevation);
   g.restore();
   if(debris)drawComponentCombustion(g,unit.x+direction*153*enforcerScale,
-    ground(unit.x)+(-625+3*Math.abs(stride))*enforcerScale,6,14);
+    groundedMechSupport(unit)+(-625+3*Math.abs(stride))*enforcerScale,6,14);
   if(visual&&visual.age<16)drawWeaponDischarge(visual);
   return true;
 }

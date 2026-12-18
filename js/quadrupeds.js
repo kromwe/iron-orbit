@@ -85,14 +85,14 @@ function quadPart(id,key,stage,x,y,w,h,angle=0,px=.5,py=.5,flip=1){
 
 function quadCollisionBody(unit){
   const {width,height}=quadMech(unit);
-  return {unit,x:unit.x,y:ground(unit.x),width,height,facing:aimFacing(unit,unit.angle),pieces:quadHull};
+  return {unit,x:unit.x,y:groundedMechSupport(unit),width,height,facing:aimFacing(unit,unit.angle),pieces:quadHull};
 }
 
 function quadMuzzle(unit,angle,facing){
   const k=quadMech(unit).scale,r=angle*Math.PI/180;
   const artillery=unit.enemyUnitId==='scorpion';
   return {x:unit.x+(artillery?-22:142)*facing*k+(artillery?275*k*Math.cos(r):0),
-    y:ground(unit.x)+(artillery?-293:-195)*k-(artillery?275*k*Math.sin(r):0),
+    y:groundedMechSupport(unit,unit.x,facing)+(artillery?-293:-195)*k-(artillery?275*k*Math.sin(r):0),
     dx:Math.cos(r),dy:-Math.sin(r)};
 }
 
@@ -110,12 +110,13 @@ function damageQuadComponent(unit,previous,x,y,direct){
   if(!direct||unit.hp<=0)return;
   const z=unit.hp/unit.max, prior=previous/unit.max;
   if(![.72,.5,.27,.14].some(t=>prior>t&&z<=t))return;
-  const side=(x-unit.x)*aimFacing(unit,unit.angle), height=ground(unit.x)-y;
+  const base=groundedMechSupport(unit);
+  const side=(x-unit.x)*aimFacing(unit,unit.angle), height=base-y;
   const index=height>61?4:(side>0?2:0)+(height<25?1:0);
   if((unit.quadLost||0)&(1<<index))return;
   unit.quadLost=(unit.quadLost||0)|(1<<index);
   const frame=quadLiveFrames.get(unit);
-  const debris={index,x:unit.x,facing:frame?.direction??aimFacing(unit,unit.angle),y:ground(unit.x),
+  const debris={index,x:unit.x,facing:frame?.direction??aimFacing(unit,unit.angle),y:base,
     bob:frame?.bob??0,aim:frame?.aim??0};
   (unit.quadDebris??=[]).push(debris);
   quadDetachClock.set(debris,typeof mechVisualTick==='number'?mechVisualTick:0);
@@ -245,12 +246,12 @@ function drawQuadWreck(unit){
   }));
 }
 
-function scorpionLegParts(index,bob,stride=0,lift=0){
+function scorpionLegParts(index,bob,stride=0,lift=0,reach=0){
   const scale=index%2?.49:.43;
   const x=[-85,-145,145,65][index], y=[-198,-185,-198,-180][index]+bob;
   const w=146*scale,h=218*scale, dx=-.33*w,dy=.60*h;
   const upper=Math.hypot(dx,dy),lower=Math.hypot(20*scale,170*scale);
-  const ax=x+dx+20*scale+stride*13,ay=y-bob+dy+170*scale-lift*10;
+  const ax=x+dx+20*scale+stride*13,ay=y-bob+dy+170*scale-lift*10+reach;
   const dist=clamp(Math.hypot(ax-x,ay-y),Math.abs(upper-lower)+.001,upper+lower-.001);
   const bend=Math.acos(clamp((upper*upper+dist*dist-lower*lower)/(2*upper*dist),-1,1));
   const knee=Math.atan2(ay-y,ax-x)+bend,kx=x+upper*Math.cos(knee),ky=y+upper*Math.sin(knee);
@@ -278,16 +279,43 @@ function scorpionCollapseParts(mask,facing,bob,aim,only){
   return parts;
 }
 
-function drawQuadLeg(id,unit,index,bob,phase,walking,stage){
+function quadGroundedLeg(id,index,bob,stride,lift,base,x,scaleX,scaleY,points,groundAt=ground){
+  const make=id==='spectre'?spectreLegParts:scorpionLegParts;
+  const parts=make(index,bob,stride,lift);
+  const sole=parts.at(-1);
+  const [,sx,sy,w,h,angle,px,py,flip]=sole;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  let floor=Infinity;
+  for(const [u,v] of points){
+    const dx=(u-px)*w*flip,dy=(v-py)*h;
+    const worldX=x+(sx+dx*cos-dy*sin)*scaleX;
+    floor=Math.min(floor,groundAt(worldX)-(dx*sin+dy*cos)*scaleY);
+  }
+  const target=(floor-base)/scaleY-(id==='spectre'?25:10)*lift;
+  const adjustment=target-sy;
+  if(id==='scorpion')return make(index,bob,stride,lift,adjustment);
+  // The knee follows the planted foot. Keep the upper segment attached to
+  // both joints by rotating and extending it along its authored bearing.
+  const upper=parts[0], dx=sx-upper[1],dy=sy-upper[2];
+  upper[4]*=Math.hypot(dx,dy+adjustment)/Math.max(1,Math.hypot(dx,dy));
+  upper[5]+=Math.atan2(dy+adjustment,dx)-Math.atan2(dy,dx);
+  sole[2]=target;
+  return parts;
+}
+
+function drawQuadLeg(id,unit,index,bob,phase,walking,stage,base,scaleX,scaleY){
   if((unit.quadLost||0)&(1<<index))return;
   const step=phase+(index===0||index===3?0:Math.PI);
   const stride=walking?Math.sin(step):0,lift=walking?Math.max(0,Math.cos(step)):0;
-  const parts=id==='spectre'?spectreLegParts(index,bob,stride,lift):scorpionLegParts(index,bob,stride,lift);
+  const atlas=quadImages.get(id);
+  const rect=quadRig[id][id==='spectre'?'lower':'foot'].slice(0,4);
+  const sole=spriteSupportOutline(atlas,rect);
+  const parts=quadGroundedLeg(id,index,bob,stride,lift,base,unit.x,scaleX,scaleY,sole);
   for(const part of parts)quadPart(id,part[0],stage,...part.slice(1));
 }
 
 function drawQuadMech(unit){
-  if(!quadRig)return false;
+  if(!quadRig||!quadImages.get(unit.enemyUnitId)?.naturalWidth)return false;
   const id=unit.enemyUnitId,k=quadModels[id].scale, reduced=windMotionReduced(), tick=mechVisualTick;
   const facing=aimFacing(unit,unit.angle), aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const visual=firingVisual?.unit===unit?firingVisual:null;
@@ -317,10 +345,11 @@ function drawQuadMech(unit){
   const aim=mechWeaponVisualAngle(unit,facing);
   const elevation=(facing>0?aim:180-aim)*Math.PI/180;
   quadLiveFrames.set(unit,{direction,bob,aim:elevation});
-  g.save();g.translate(unit.x,ground(unit.x));g.scale(direction*k*(.12+.88*Math.abs(yaw)),k);
+  const base=groundedMechSupport(unit,unit.x,direction), scaleX=direction*k*(.12+.88*Math.abs(yaw));
+  g.save();g.translate(unit.x,base);g.scale(scaleX,k);
   const draw=(key,...args)=>quadPart(id,key,stage,...args);
-  for(const index of [0,2])drawQuadLeg(id,unit,index,bob,phase,walk,stage);
-  if(id==='spectre')for(const index of [1,3])drawQuadLeg(id,unit,index,bob,phase,walk,stage);
+  for(const index of [0,2])drawQuadLeg(id,unit,index,bob,phase,walk,stage,base,scaleX,k);
+  if(id==='spectre')for(const index of [1,3])drawQuadLeg(id,unit,index,bob,phase,walk,stage,base,scaleX,k);
   draw(id==='scorpion'&&direction<0?'bodyLeft':'body',0,-235+bob,420,200);
   if(id==='spectre'){
     draw('antenna',-120,-290+bob,19,105,0,.5,1);
@@ -337,7 +366,7 @@ function drawQuadMech(unit){
       }
     }
   }else{
-    for(const index of [1,3])drawQuadLeg(id,unit,index,bob,phase,walk,stage);
+    for(const index of [1,3])drawQuadLeg(id,unit,index,bob,phase,walk,stage,base,scaleX,k);
     draw('turret',-5,-268+bob,180,77,0,.5,1);
     if(!(lost&16)){
       g.save();g.translate(-22,-315+bob);g.rotate(-elevation);
@@ -350,7 +379,7 @@ function drawQuadMech(unit){
     const socket=index===4?(id==='spectre'?[-30,-316+bob]:[-22,-315+bob]):
       (id==='spectre'?spectreLegParts(index,bob):scorpionLegParts(index,bob))[0].slice(1,3);
     drawComponentCombustion(g,unit.x+direction*k*(.12+.88*Math.abs(yaw))*socket[0],
-      ground(unit.x)+k*socket[1],6,index*41);
+      base+k*socket[1],6,index*41);
   }
   if(id==='scorpion'&&visual&&visual.age<14)drawWeaponDischarge(visual);
   return true;

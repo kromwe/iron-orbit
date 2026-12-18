@@ -1,0 +1,76 @@
+{
+  "schemaStatus": "proposed integration manifest; adapt to v2.20.0 authoritative schema",
+  "id": "highlands-agricultural-valley-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "agricultural",
+    "civilian",
+    "logistics"
+  ],
+  "visualFamily": "grain-valley-twin-spires-01",
+  "artDirection": {
+    "lighting": "warm low-angle afternoon",
+    "terrain": "dry brown loam with sparse olive grass",
+    "landmarks": [
+      "twin rocky spires",
+      "grain silos",
+      "river and bridge"
+    ],
+    "atmosphere": "temperate mist"
+  },
+  "planetExample": "Aurelia III",
+  "paths": {
+    "background.webp": "assets/environments/highlands/agricultural-valley-01/background.webp",
+    "surface-tile.webp": "assets/environments/highlands/agricultural-valley-01/surface-tile.webp",
+    "geology-strip.webp": "assets/environments/highlands/agricultural-valley-01/geology-strip.webp",
+    "thumbnail.webp": "assets/environments/highlands/agricultural-valley-01/thumbnail.webp",
+    "grass-edge.webp": "assets/environments/highlands/agricultural-valley-01/grass-edge.webp"
+  },
+  "sharedAssets": {
+    "scorch": "assets/environments/highlands/scorched-rock.webp",
+    "weather": "existing Highlands mist assets",
+    "music": "existing highlands biome soundtrack"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1819,
+      "height": 865,
+      "bytes": 506216,
+      "sha256": "50b7efb7d4f08bbeec68b4c314dd5bac4b8825c7012da780beb6795ee0476a1f"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 313310,
+      "sha256": "4e53fa1522057c6ed002325bae642eedf69b876d8c89f6bb0c4610c1b6fde266"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 291554,
+      "sha256": "367a83ab0e9487f179005bc6f614994262b9021e8ffa770deedfc225a4651325"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 228,
+      "bytes": 29616,
+      "sha256": "6c6a80ad3a0cae37b172c8ce9001e756f53976eba22eefa80b41552292ba9cf8"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 77012,
+      "sha256": "a9f6149f20ffc550ab2f8305119e466b108d65e51912a31bee4489ad87c629b2",
+      "alpha": true
+    }
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/agricultural-valley-01/grass-edge.webp",
+      "anchor": "terrain contour",
+      "suggestedVisibleHeightPx": 5,
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  }
+}

@@ -5,11 +5,11 @@ let audio;
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.19.10',
-  highlands:'./assets/audio/highlands.wav?v=2.19.10',
-  lunar:'./assets/audio/lunar.wav?v=2.19.10',
-  urban:'./assets/audio/urban.wav?v=2.19.10',
-  volcanic:'./assets/audio/volcanic.wav?v=2.19.10',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.19.10.1',
+  highlands:'./assets/audio/highlands.wav?v=2.19.10.1',
+  lunar:'./assets/audio/lunar.wav?v=2.19.10.1',
+  urban:'./assets/audio/urban.wav?v=2.19.10.1',
+  volcanic:'./assets/audio/volcanic.wav?v=2.19.10.1',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {highlands:'highlands', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
@@ -61,7 +61,7 @@ function setCombatMusicDuck(ducked) {
 }
 
 function selectBattleSoundtrack(biome, fortress = false) {
-  const name = (!fortress && biomeThemes[environmentDefinitions[biome]?.id]) || mainTheme;
+  const name = (!fortress && biomeThemes[environmentDefinitions[biome]?.music??environmentDefinitions[biome]?.id]) || mainTheme;
   if (name !== requestedTheme) {
     requestedTheme = name;
     resetSoundtrackRetry();

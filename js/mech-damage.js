@@ -14,6 +14,7 @@ function resetMechVisuals() {
   mechHitEffects = [];
   mechReactions = new WeakMap();
   tacticalReadouts = new WeakMap();
+  if(typeof tacticalLabelSettling!=='undefined')tacticalLabelSettling=new WeakMap();
 }
 
 function tickMechVisuals() {

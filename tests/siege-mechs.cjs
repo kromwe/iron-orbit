@@ -20,7 +20,7 @@ assert.equal(images.length,108);
 assert.equal(new Set(images).size,108);
 vm.runInNewContext(['config','liveries','siege-mechs','heavy-mechs'].map(name=>read('js/'+name+'.js')).join('\n')+`
   const W=1200,H=510;
-  const ground=()=>400;
+  const ground=()=>400, groundedMechSupport=()=>400;
   const aimFacing=(unit,angle)=>angle<90?1:-1;
   const mechVisualTick=1;
   const applyMechHitPoints=(unit,damage)=>{unit.hp-=damage;};
