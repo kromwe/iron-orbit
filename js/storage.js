@@ -34,6 +34,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if(typeof arcade!=='undefined'&&arcade?.lab)return false;
   if(typeof heavyMotion!=='undefined'&&heavyMotion)return false;
   if(typeof enforcerMotion!=='undefined'&&enforcerMotion)return false;
   if (typeof reserveDeployment !== 'undefined' && reserveDeployment) return false;
@@ -122,6 +123,10 @@ function validCheckpoint(state) {
     Number.isInteger(unit.t) && unit.t >= 0 && unit.t < types.length &&
     [unit.x, unit.hp, unit.max, unit.angle, unit.power, unit.credits].every(Number.isFinite) &&
     validAmmoUpgrades(unit) &&
+    (unit.weaponReadyRounds===undefined || (state.mode==='arcade'&&unit.ai&&
+      unit.weaponReadyRounds&&typeof unit.weaponReadyRounds==='object'&&!Array.isArray(unit.weaponReadyRounds)&&
+      Object.entries(unit.weaponReadyRounds).every(([slot,ready])=>/^[0-4]$/.test(slot)&&
+        Number.isSafeInteger(ready)&&ready>0&&ready<=(state.combatRound??1)+12))) &&
     (unit.equipment===undefined || (unit===state.units[0] && validEquipmentInventory(unit.equipment))) &&
     (unit.targetingBoost===undefined || (unit===state.units[0] && typeof unit.targetingBoost==='boolean')) &&
     (unit.energyShield===undefined || (unit===state.units[0] && !unit.ai && unit.hp>0 && unit.equipment &&
@@ -145,6 +150,8 @@ function applyCheckpoint({state, raw, error}) {
     return false;
   }
 
+  if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
+  if(typeof balanceLabEncounter!=='undefined')balanceLabEncounter=null;
   cancelAI();
   if(typeof heavyMotion!=='undefined')heavyMotion=null;
   if(typeof enforcerMotion!=='undefined')enforcerMotion=null;

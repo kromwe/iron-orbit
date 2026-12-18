@@ -1,3 +1,9 @@
+## v2.19.10 · BUILD 0144
+
+- Arcade uses weighted, faction-led formations, variable intensity and attack cooldowns while retaining its encounter counts and fortress cycle.
+- Orbital Strike is more effective against aircraft and vehicles, and Arcade Scavengers can recover armour and a refit beacon more often.
+- DEV Balance Lab supports seeded encounters and local balance presets, isolated from official checkpoints and records.
+
 ## v2.19.9.1 · BUILD 0143
 
 - The combat HUD and Kristin use WEAPON POWER terminology for output limits, interference and recovery.

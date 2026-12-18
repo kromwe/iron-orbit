@@ -1947,6 +1947,55 @@ async function exerciseOfflineVoice(page, size) {
 }
 
 
+async function exerciseBalanceLab(page,size){
+  const lab=page.locator('#commandBalanceLab');
+  await page.evaluate(()=>setMenuCombatProfile(false));
+  await page.locator('#newSetup').click();
+  assert.equal(await page.locator('#openBalanceLab').isVisible(),false);
+  await page.evaluate(()=>{setMenuCombatProfile(true);showCommandScreen('commandMode');});
+  if(size.width===1112)await page.locator('#openBalanceLab').tap();
+  else await page.locator('#openBalanceLab').click();
+  assert.ok(await lab.isVisible());
+  await page.locator('#balanceBattle').fill('11');
+  await page.locator('#balanceSeed').fill('1440');
+  await page.locator('#balanceBiome').selectOption('Desert');
+  await page.locator('#balanceFormation').fill('stalker,jackal,enforcer,spectre');
+  const editor=page.locator('#balanceJSON');
+  const original=JSON.parse(await editor.inputValue());
+  const tuned=JSON.parse(JSON.stringify(original));
+  tuned.arcade.damage=.91;
+  await editor.fill(JSON.stringify(tuned));
+  await page.locator('#balanceValidate').click();
+  assert.match(await page.locator('#balanceDiff').textContent(),/arcade\.damage.*0\.91/);
+  await page.locator('#balancePreset').fill('lab-test');
+  await page.locator('#balanceSave').click();
+  await page.locator('#balanceDefaults').click();
+  await page.locator('#balanceLoad').click();
+  assert.equal(JSON.parse(await editor.inputValue()).arcade.damage,.91);
+  await page.screenshot({path:path.join(output,'balance-lab-'+size.width+'x'+size.height+'.png')});
+  await page.locator('#balanceStart').click();
+  const snapshot=()=>page.evaluate(()=>{
+    if(!arcade?.lab||!inMatch)throw Error('Lab battle did not deploy');
+    return {biome,round,units:units.map(unit=>[unit.enemyUnitId??unit.vehicleId,unit.x,unit.max]),wind};
+  });
+  const first=await snapshot();
+  assert.equal(first.round,11);
+  assert.equal(first.biome,'Desert');
+  assert.deepEqual(first.units.slice(1,5).map(unit=>unit[0]),['stalker','jackal','enforcer','spectre']);
+  assert.ok(await page.evaluate(()=>{
+    const before=localStorage.getItem('ironOrbitArcadeBest.development');
+    const checkpointBefore=localStorage.getItem(manualSaveKey);
+    return arcadeRecord(77)===77&&localStorage.getItem('ironOrbitArcadeBest.development')===before&&
+      !saveCheckpoint()&&localStorage.getItem(manualSaveKey)===checkpointBefore;
+  }));
+  await page.evaluate(()=>{leaveMatch();showCommandScreen('commandMode');});
+  await page.locator('#openBalanceLab').click();
+  await page.locator('#balanceRepeat').click();
+  assert.deepEqual(await snapshot(),first);
+  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);$('mode').value='arcade';startArcade();});
+  assert.equal(await page.evaluate(()=>Boolean(arcade.lab)||combatBalanceRules().arcade.damage!==1),false);
+}
+
 async function exerciseSeededCampaign(page){
   const results=[],failures=[];
   const arcadeLab=process.env.IRON_ORBIT_ARCADE_BALANCE==='1';
@@ -3257,6 +3306,7 @@ async function exerciseVanguardPower(page,size){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&size.width===1024||process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&size.width===1920)continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
@@ -3275,6 +3325,12 @@ async function exerciseVanguardPower(page,size){
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'){
         await exerciseControlHub(page,size);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
+      if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'){
+        await exerciseBalanceLab(page,size);
         assert.deepEqual(errors,[]);
         await page.close();
         continue;

@@ -380,6 +380,8 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
+  if(typeof arcade!=='undefined'&&arcade?.lab)arcade=null;
   if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;
   if(typeof heavyMotion!=='undefined')heavyMotion=null;
   if(typeof enforcerMotion!=='undefined')enforcerMotion=null;
@@ -424,7 +426,7 @@ function openPause() {
   if(typeof combatComputer!=='undefined')combatComputer.tick();
   pauseAI();
   const movingAircraft=typeof aircraftEvasion!=='undefined'&&aircraftEvasion;
-  $('pauseSave').disabled = movingAircraft || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade());
+  $('pauseSave').disabled = (typeof arcade!=='undefined'&&arcade?.lab)||movingAircraft || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || busy || (battlePresentationActive() && !canSavePendingSalvageUpgrade());
   const checkpoint = refreshLoadButtons();
   $('pauseStatus').textContent = battlePresentationActive() && !canSavePendingSalvageUpgrade() ? 'Wait for the combat report before saving.' : busy ? 'Finish the current shot before saving.' : movingAircraft ? 'Wait for the evasive maneuver before saving.' :
     (checkpoint.error || (hasUnsavedProgress() ? 'Unsaved progress.' : ''));

@@ -1,3 +1,7 @@
+## v2.19.10 · Arcade Combat Balance, Faction Doctrine and Balance Lab
+
+Weighted Arcade encounters, configurable unit balance, salvage tuning and a development-only lab. Dedicated fortress and boss development, Arcade scoring and achievements remain future work. The subsequent release remains v2.20.0, Galactic Campaign Map and Sector Progression.
+
 # Roadmap
 
 Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.9 / BUILD 0142**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).

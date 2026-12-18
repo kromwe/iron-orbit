@@ -4,6 +4,7 @@ let commandScreen = 'commandHome';
 let deploymentTimer = null;
 const commandBack = {
   commandMode:['commandHome','newSetup'],
+  commandBalanceLab:['commandMode','openBalanceLab'],
   commandChassis:['commandMode'],
   commandGroundVehicle:['commandMode'],
   commandAircraft:['commandMode'],
@@ -24,6 +25,7 @@ function showCommandScreen(screen, focus) {
     const ground = panel.querySelector('[data-command-mode="ground-test"]');
     const air = panel.querySelector('[data-command-mode="aircraft-test"]');
     const dev = menuCombatProfile()==='development';
+    if($('openBalanceLab'))$('openBalanceLab').hidden=!dev;
     const stalker=panel.querySelector('[data-command-mode=stalker-test]');
     const jackal=panel.querySelector('[data-command-mode=jackal-test]');
     const heavy=['juggernaut','hellfire','spectre','scorpion','executor','leviathan'].map(id=>panel.querySelector('[data-command-mode='+id+'-test]'));

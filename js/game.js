@@ -71,7 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   cancelAI();
   token++;
   mode = selectedMode;
-  if (!advance) round = 1;
+  if (!advance) round=selectedMode==='arcade'&&arcade?.lab?balanceLabEncounter.battle:1;
   const isArcade = mode === 'arcade';
   battleProfile = isArcade ? arcade.combatProfile :
     mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
@@ -102,11 +102,16 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0;
   const factions=mode==='campaign'||isArcade?encounterFactions(round,count-1):[];
+  const encounter=isArcade&&!missionState&&typeof selectArcadeFormation==='function'?
+    selectArcadeFormation({level:round,factions,count:count-1,boss,history:arcade.encounter,
+      forced:arcade.lab?balanceLabEncounter?.formation:null}):null;
+  if(encounter)arcade.encounter={...encounter,ai:arcadeEncounterBalance()?arcadeAILevel(round):null};
   const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
+    const planned=encounter?.roster[i-1];
     const faction=i===0?undefined:testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
+    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1));
     if(i>0&&budgeted){
       formationBudget-=formationMechCost[chassis];
       formationCost+=formationMechCost[chassis];
@@ -119,7 +124,8 @@ function start(advance = false, selectedMode = $('mode').value) {
     const heavy=i>0&&(t===5||t===1)&&['campaign','arcade','juggernaut-test','hellfire-test'].includes(mode)
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
-    const max = Math.round(baseHealth * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
+    const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
+    const max = Math.round(baseHealth * armour * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
@@ -237,3 +243,5 @@ Promise.all([
   console.error(error);
 });
 
+
+if(typeof bindBalanceLab==='function')bindBalanceLab();

@@ -205,7 +205,10 @@ function aircraftBankLimit(x,y,spec,bodies) {
 }
 
 function spawnCombatAircraft(id, profile, width, factionId='crimson-dominion', travelDirection=-1) {
-  const spec=combatAircraft[id], max=spec.health*combatProfiles[profile].healthMultiplier;
+  const spec=combatAircraft[id];
+  const rules=typeof arcadeEncounterBalance==='function'?arcadeEncounterBalance():null;
+  const base=spec.health*combatProfiles[profile].healthMultiplier;
+  const max=rules?Math.round(base*rules.aircraft[id].armour):base;
   return {aircraftId:id,hp:max,max,factionId,ai:true,facing:travelDirection,travelDirection,
     x:travelDirection<0?width+spec.width*.55:-spec.width*.55,y:spec.cruiseY[0],pitch:0,legs:0};
 }
@@ -366,6 +369,9 @@ function selectAircraftSupport(pool, factionId, random) {
   const eligible=Object.entries(aircraftSupportWeights).filter(([id])=>
     pool.includes(id)&&phase3Forces.canField(factionId,id));
   if(!eligible.length)return null;
+  if(typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()){
+    return weightedBalanceChoice(eligible,([id,weight])=>weight*arcadeSupportWeight(id,factionId),random)?.[0];
+  }
   let ticket=random()*eligible.reduce((total,[,weight])=>total+weight,0);
   for(const [id,weight] of eligible){
     ticket-=weight;
@@ -659,7 +665,9 @@ function applyAircraftImpact(shot, contact) {
   const profile=weaponProfiles[spec.profile];
   const direct=contact.unit;
   if(direct?.hp>0&&aircraftTeamHostile(unit,direct)){
-    const actual=Math.min(direct.hp,shieldAdjustedDamage(direct,spec.damage,x,y,unit));
+    const rules=typeof arcadeEncounterBalance==='function'?arcadeEncounterBalance():null;
+    const damage=rules?Math.round(spec.damage*rules.aircraft[unit.aircraftId].damage*rules.damage):spec.damage;
+    const actual=Math.min(direct.hp,shieldAdjustedDamage(direct,damage,x,y,unit));
     if(actual>0){
       const prior=direct.hp;
       applyMechHitPoints(direct,actual);
