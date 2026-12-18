@@ -162,8 +162,9 @@ async function main(){
         const now=await new Promise(requestAnimationFrame);
         samples.push(now-last);last=now;
       }
-      samples.sort((a,b)=>a-b);
-      return {median:samples[50],p95:samples[95],maximum:samples.at(-1)};
+      const percentile=(values,p)=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length*p)];
+      return {median:percentile(samples,.5),p95:percentile(samples,.95),maximum:Math.max(...samples),
+        first25p95:percentile(samples.slice(0,25),.95),last75p95:percentile(samples.slice(25),.95)};
     });
     const formation=()=>page.evaluate(()=>({biome,vehicles:groundVehicleRoster.length,
       units:units.map(({factionId,enemyUnitId,vehicleId,x,t})=>[factionId,enemyUnitId,vehicleId,x,t]),
@@ -187,7 +188,9 @@ async function main(){
       };
       showStressEffects();
     });
+    const stressStart=await page.evaluate(()=>performance.now());
     const intensive=await frames();
+    const assetsDuringStress=await page.evaluate(start=>window.imageTimings.filter(item=>item.end>=start),stressStart);
     const renderProfile=await page.evaluate(async()=>{
       if(typeof drawBattleBackdrop!=='function')return null;
       const prepared=drawBattleBackdrop;
@@ -235,6 +238,26 @@ async function main(){
       battles.push(await memory());
     }
     assert.deepEqual(errors,[]);
+    const decodeProfile=await page.evaluate(async()=>{
+      const battle=environmentArt[biome]?.background?.image.currentSrc;
+      const title=document.querySelector('.title-space img').currentSrc;
+      const files=[title,battle].filter(Boolean);
+      const results=[];
+      for(const file of files){
+        const start=performance.now();
+        const bytes=await (await fetch(file)).blob();
+        const downloaded=performance.now();
+        const image=new Image();
+        const objectURL=URL.createObjectURL(bytes);
+        try{
+          image.src=objectURL;
+          await image.decode();
+          results.push({file:new URL(file).pathname,bytes:bytes.size,
+            retrievalMs:downloaded-start,decodeMs:performance.now()-downloaded});
+        }finally{URL.revokeObjectURL(objectURL);}
+      }
+      return results;
+    });
     const audio=await page.evaluate(()=>({decodes:window.decoding,downloads:performance.getEntriesByType('resource')
       .filter(entry=>/assets\/audio\//.test(entry.name)).map(entry=>({file:new URL(entry.name).pathname,ms:entry.duration,bytes:entry.encodedBodySize}))}));
     const installed=execFileSync('git',['ls-files','-z','index.html','manifest.webmanifest','sw.js','css','js','assets','icon.png','icon512.png'],{cwd:root}).toString().split('\0')
@@ -245,7 +268,7 @@ async function main(){
     await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
     sw.updateMs=round(performance.now()-updateStart);
     sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
-    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normalFormation,stressFormation,normal,intensive,renderProfile,battles,audio};
+    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,deployment,normalFormation,stressFormation,normal,intensive,assetsDuringStress,renderProfile,decodeProfile,battles,audio};
     console.log('PROFILE '+JSON.stringify({engine,deployment,normalFormation,stressFormation,renderProfile,startup:[cold.phases,cached.phases]}));
     if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
     if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){

@@ -21,7 +21,7 @@ const $ = id => {
   });
   return dialogs.get(id);
 };
-const ctx = vm.createContext({$, setTimeout:(fn,ms)=>timers.push([fn,ms]), windMotionReduced:()=>false,
+const ctx = vm.createContext({$, performance:{now:()=>650}, setTimeout:(fn,ms)=>timers.push([fn,ms]), windMotionReduced:()=>false,
   document:{addEventListener:(key,fn)=>handlers.set(key,fn),querySelectorAll:()=>[]},crypto:{}});
 ctx.crypto.getRandomValues = values => values;
 vm.runInContext(read('js/config.js'),ctx);
@@ -34,7 +34,7 @@ assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
 assert.equal($('settingsCache').textContent,'v148');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
-assert.equal(timers[0][1],1000);
+assert.equal(timers[0][1],350,'title artwork time overlaps deferred startup');
 timers.shift()[0]();
 assert.equal(focused,'titleStart');
 assert.equal($('titleScreen').hidden,false);
@@ -179,9 +179,10 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.equal(deleted.length,0,'install leaves previous cache available');
   function requestPath(path,version='2.20.2'){
     let pending;
+    const background=[];
     listeners.fetch({request:{url:scope+path+'?v='+version,method:'GET',mode:'cors'},
-      respondWith:promise=>{pending=promise;}});
-    return pending;
+      respondWith:promise=>{pending=promise;},waitUntil:promise=>background.push(promise)});
+    if(pending)return Promise.all([pending,...background]).then(([response])=>response);
   }
   assert.equal(requestPath(lazyPath,'2.15.3.2.1'),undefined);
   await Promise.all([requestPath(lazyPath),requestPath(lazyPath)]);
