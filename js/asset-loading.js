@@ -152,6 +152,11 @@ function prepareCurrentBattleAssets(){
     if(mode==='campaign'||mode==='arcade'){
       loadBattleAssetGroup('reserve',()=>loadReservePodArt(2));
       for(const t of remainingReserves())battleChassisAssets(t,2);
+      if(hasAtmosphericWind(biome)){
+        for(const id of encounterAircraftPool(round)){
+          if(units.some(unit=>unit.ai&&phase3Forces.canField(unit.factionId,id)))preloadCombatAircraft(id,2);
+        }
+      }
     }
     loadBattleAssetGroup('scavenger',()=>loadScavengerArt(2));
   });

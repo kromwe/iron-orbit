@@ -1,20 +1,24 @@
 'use strict';
 
-const combatAircraftImages = new Map();
+const combatAircraftImages = new Map(), aircraftDecodeStarted=new WeakSet();
 
-function combatAircraftImage(name) {
+function combatAircraftImage(name,priority=0) {
   if (!combatAircraftImages.has(name)) {
-    combatAircraftImages.set(name,loadImage('./assets/images/aircraft/'+name+'.png?v='+gameBuild.version).image);
+    combatAircraftImages.set(name,loadImage('./assets/images/aircraft/'+name+'.png?v='+gameBuild.version,priority).image);
   }
   return combatAircraftImages.get(name);
 }
 
-function preloadCombatAircraft(id) {
-  combatAircraftImage(id+'-body');
-  combatAircraftImage(id+'-wreck');
-  combatAircraftImage(id==='viper'?'viper-rotor':'engine-exhaust');
+function preloadCombatAircraft(id,priority=0) {
+  const layers=[id+'-body',id+'-wreck',id==='viper'?'viper-rotor':'engine-exhaust'];
+  for(const layer of layers){
+    const image=combatAircraftImage(layer,priority);
+    if(typeof imageReady==='undefined'||typeof image.decode!=='function'||aircraftDecodeStarted.has(image))continue;
+    aircraftDecodeStarted.add(image);
+    imageReady.get(image)?.then(()=>image.decode()).catch(()=>{});
+  }
   // The supplied debris PNGs are byte-identical to the ground vehicle layers.
-  for (let i=0;i<8;i++) loadGroundImage('shared','debris-'+i);
+  for(let i=0;i<8;i++)loadGroundImage('shared','debris-'+i,priority);
 }
 
 function paintAircraftLayer(image,x,y,width=image.naturalWidth,height=image.naturalHeight) {

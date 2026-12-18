@@ -143,7 +143,7 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.20.2';
 const CHECKED_FILES = {
-  './js/asset-loading.js': 'sha256-faQiNDTqqfru1MG3x0YSGKM7jcBgjB+Yor+n4fPl0ns=',
+  './js/asset-loading.js': 'sha256-N7LNKIPlkDgA9J7bduhhjr3SRrKFac0/H/g18ysUzfI=',
   './js/strategic-chart.js': 'sha256-ONjfevcDPgxoPIZnr7zAt5ykCC17SIY9dY9NRB662UA=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
   './js/sector-campaign.js': 'sha256-pYiuEcpHpvaqxkmSVJojJpivXHz5iJt2w2oPH2+I76s=',
@@ -338,11 +338,11 @@ const CHECKED_FILES = {
   './assets/images/aircraft/wraith-body.png': 'sha256-5IMFGIbWefMSl/qSnhduJKJh/+IudbKpKhryX66YU6I=',
   './assets/images/aircraft/wraith-wreck.png': 'sha256-dZwBEdvFB7sl0Zz3YhPm35btOxmkbVe0UQe+Ad9vV9k=',
   './js/aircraft.js': 'sha256-M21AHrBesMQoQJ5VrTYaeIyrDBXyXotwsyyvvpWejpY=',
-  './js/aircraft-visuals.js': 'sha256-lGo35OhyB7/5YSH29b3DmK3OawhysJsrMgzG1Q+mLKo=',
+  './js/aircraft-visuals.js': 'sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI=',
   './assets/audio/kristin/manifest.json': 'sha256-Q/ApE4QfqKlskmW5VtdKLFyN46pesewM6920uWku7Lg=',
   './assets/audio/kristin/announcements.wav': 'sha256-BWFObLHryS0j4k5hwEuHkM/C91FHXgIJMZeKAM9+xGg=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-argHGUPXDnC6IjgUZGVJVu+p0orUi/5za5VE2wyuW1s=',
+  './index.html': 'sha256-+ubEEvR4VP+0oQ+6DCF+da4edKAl6vgozRB2bM3RoX0=',
   './manifest.webmanifest': 'sha256-nsYfhUMXeYgDv6+aHtfpa+q/C5TZjuz2PVfM6P5bd9k=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
