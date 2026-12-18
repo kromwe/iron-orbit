@@ -1997,6 +1997,22 @@ async function exerciseBalanceLab(page,size){
   await page.locator('#openBalanceLab').click();
   await page.locator('#balanceRepeat').click();
   assert.deepEqual(await snapshot(),first);
+  await page.evaluate(()=>{
+    leaveMatch();
+    $('mode').value='arcade';
+    setMenuCombatProfile(true);
+    deploy(false,'scorpion-test');
+    cancelAI();resetAtmosphere();
+    terrain.fill(408);terrainRevision++;
+    const scorpion=units[1];
+    scorpion.quadLost=16;
+    turn=1;combatRound=4;
+    enforcerMotion={unit:scorpion,from:scorpion.x,to:scorpion.x-10,age:31};
+    busy=true;
+    tickCombatAction();
+    if(turn!==0||combatRound!==5||busy||shots.length)
+      throw Error('Destroyed Scorpion cannon consumed the player turn');
+  });
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);$('mode').value='arcade';startArcade();});
   assert.equal(await page.evaluate(()=>Boolean(arcade.lab)||combatBalanceRules().arcade.damage!==1),false);
 }
