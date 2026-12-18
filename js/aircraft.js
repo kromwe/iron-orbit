@@ -29,7 +29,7 @@ function resetAircraftSupport(saved) {
   aircraftSupport = saved ?? {active:null, wrecks:[], checkedRound:0, nextRound:aircraftSupportRules.firstRound};
 }
 
-function validAircraftSupport(saved, world, profile, round) {
+function validAircraftSupport(saved, world, profile, round, operation) {
   if (saved === undefined) return true;
   const integer = value => Number.isInteger(value) && value >= 0;
   const point = (x,y) => Number.isFinite(x) && x >= -180 && x <= W+180 &&
@@ -40,13 +40,15 @@ function validAircraftSupport(saved, world, profile, round) {
   const unit = saved.active;
   if (unit !== null) {
     const spec = Object.hasOwn(combatAircraft,unit?.aircraftId) && combatAircraft[unit.aircraftId];
+    const scale=unit?.armourScale??1;
+    if(!Number.isFinite(scale)||scale<.25||scale>3||(scale!==1&&operation!=='arcade'))return false;
     if (!spec || !hasAtmosphericWind(world) || !point(unit.x,unit.y) ||
         ![-1,1].includes(unit.facing) || (unit.travelDirection!==undefined&&![-1,1].includes(unit.travelDirection)) || !phase3Forces.faction(unit.factionId) ||
         unit.ai !== true || !Number.isFinite(unit.pitch) || Math.abs(unit.pitch)>.5 ||
         !integer(unit.legs) || unit.legs>round ||
         (unit.sortieRound!==undefined&&(!integer(unit.sortieRound)||unit.sortieRound>round)) ||
         (typeof validTacticalThreat==='function'&&!validTacticalThreat(unit,9,round)) ||
-        unit.max !== spec.health*combatProfiles[profile].healthMultiplier ||
+        unit.max !== Math.round(spec.health*combatProfiles[profile].healthMultiplier*scale) ||
         !Number.isFinite(unit.hp) || unit.hp<=0 || unit.hp>unit.max) return false;
   }
   return saved.wrecks.every(wreck => {
@@ -208,8 +210,10 @@ function spawnCombatAircraft(id, profile, width, factionId='crimson-dominion', t
   const spec=combatAircraft[id];
   const rules=typeof arcadeEncounterBalance==='function'?arcadeEncounterBalance():null;
   const base=spec.health*combatProfiles[profile].healthMultiplier;
-  const max=rules?Math.round(base*rules.aircraft[id].armour):base;
+  const scale=rules?.aircraft[id]?.armour??1;
+  const max=Math.round(base*scale);
   return {aircraftId:id,hp:max,max,factionId,ai:true,facing:travelDirection,travelDirection,
+    ...(scale!==1?{armourScale:scale}:{}),
     x:travelDirection<0?width+spec.width*.55:-spec.width*.55,y:spec.cruiseY[0],pitch:0,legs:0};
 }
 

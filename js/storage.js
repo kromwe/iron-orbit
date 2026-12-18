@@ -84,7 +84,7 @@ function validCheckpoint(state) {
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
 
   if (state.aircraftSupport!==undefined && (typeof validAircraftSupport!=='function' ||
-      !validAircraftSupport(state.aircraftSupport,state.biome,checkpointCombatProfile(state.combatProfile),state.combatRound||1))) return false;
+      !validAircraftSupport(state.aircraftSupport,state.biome,checkpointCombatProfile(state.combatProfile),state.combatRound||1,state.mode))) return false;
   if (state.mode==='aircraft-test' && (typeof combatAircraft==='undefined'||!Object.hasOwn(combatAircraft,state.testAircraft))) return false;
   if(state.mode==='stalker-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='stalker'))return false;
   if(['executor-test','leviathan-test'].includes(state.mode)&&

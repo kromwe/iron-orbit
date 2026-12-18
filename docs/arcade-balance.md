@@ -56,6 +56,8 @@
 | Attrition | 1.05/1.48/1.3 | Frontline assault 1.4 | Rampart 1.45, Thunderbolt 1.4 |
 | Irregular | 1.8/1.06/.72 | Skirmisher 1.7 | Scouter 1.4, Viper 1.5 |
 
+The [matched validation report](arcade-balance-validation.md) records the baseline, measured change and outstanding playtesting.
+
 ## Make a small change
 
 Enable DEV, choose **New Game → Balance Lab**, select the battle, seed, biome and player chassis. Leave Formation blank for a weighted opponent selection. A specific formation uses comma-separated chassis IDs and must match the selected battle's count, unlocks and restrictions. Validate the JSON before deployment. Use **Repeat last test** for the same settings and initial battlefield even after editing a preset. Benchmarks seed combat as well as deployment. Lab replay reproduces deployment while normal combat inputs and random events continue live.
