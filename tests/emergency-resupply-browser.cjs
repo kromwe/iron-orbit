@@ -2949,10 +2949,17 @@ async function exerciseVanguardPower(page,size){
       const before=player.powerRecoveryRound;
       if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Power checkpoint failed');
       cancelAI();
-      return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power};
+            const indicator=$('powerInstrumentStatus');
+      return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power,
+        label:$('powerInstrument').querySelector('label span').textContent,status:indicator.textContent,
+        fits:indicator.scrollWidth<=indicator.clientWidth};
     });
     assert.equal(damaged.deadline,damaged.current+3);
     assert.deepEqual([damaged.max,damaged.power],[75,92]);
+    assert.equal(damaged.label,'WEAPON POWER');
+    assert.equal(damaged.status,'WEAPON POWER LIMITED · 75%');
+    assert.ok(damaged.fits,'weapon power status fits its instrument');
+    await page.screenshot({path:path.join(output,'vanguard-weapon-power-limited-'+operation+'-'+size.width+'.png')});
     const nextPlayerTurn=()=>page.evaluate(()=>{
       cancelAI();
       do {
@@ -2993,7 +3000,7 @@ async function exerciseVanguardPower(page,size){
       initializeTurn();
       return {power:player.power,angle:player.angle,max:maxFiringPower(player),lines:powerRecoveryLines.slice()};
     });
-    assert.deepEqual(restored,{power:92,angle:shot.aim,max:100,lines:['Power systems restored.']});
+    assert.deepEqual(restored,{power:92,angle:shot.aim,max:100,lines:['Weapon power restored.']});
     assert.ok(await card.isEnabled());
     assert.equal(await card.evaluate(el=>getComputedStyle(el).animationName),'vanguardJumpReady');
     assert.deepEqual(await page.evaluate(()=>{
@@ -3217,7 +3224,9 @@ async function exerciseVanguardPower(page,size){
               {ids:['obsidian-syndicate','crimson-dominion','crimson-dominion','obsidian-syndicate'],
                 report:'Four hostile units detected. Crimson Dominion and Obsidian Syndicate.'},
               {ids:['iron-marauders'],report:'One hostile unit detected. Iron Marauders.'},
-              {ids:[],report:'Power systems restored.',powerRecovery:true},
+              {ids:[],report:'Weapon power reduced.',powerReduced:true},
+              {ids:[],report:'Weapon power disrupted.',powerDisrupted:true},
+              {ids:[],report:'Weapon power restored.',powerRecovery:true},
               {ids:[],report:'Jump jets ready.',jumpReady:true}
             ];
             const original=audio.createBufferSource;
@@ -3248,11 +3257,11 @@ async function exerciseVanguardPower(page,size){
               return source;
             };
             try{
-              for(const {ids,report,powerRecovery,jumpReady} of cases){
+              for(const {ids,report,powerReduced,powerDisrupted,powerRecovery,jumpReady} of cases){
                 biome='Highlands';wind=0;mode='campaign';
                 units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
                   {hp:0,ai:true,factionId:'helix-coalition'}];
-                const phrase=powerRecovery||jumpReady?report:'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
+                const phrase=powerReduced||powerDisrupted||powerRecovery||jumpReady?report:'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
                 const rate=atlas.sampleRate/manifest.sampleRate;
                 const clips=phrase.match(/[^.!?]+[.!?]?/g).flatMap(combatVoiceSequence).map(({key,gap})=>{
                   const [start,length]=manifest.clips[key]??manifest.fragments?.[key];
@@ -3268,7 +3277,11 @@ async function exerciseVanguardPower(page,size){
                   const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
                   check={phrase,expected,resolve:()=>{clearTimeout(timeout);resolve();},
                     reject:error=>{clearTimeout(timeout);reject(error);}};
-                  if(powerRecovery){
+                  if(powerReduced){
+                    combatComputer.failures(units[0],['Weapon power']);
+                  }else if(powerDisrupted){
+                    if(!applyElectronicInterference(units[0],()=>.98))throw Error('Power interference did not start');
+                  }else if(powerRecovery){
                     const pilot=units[0];
                     pilot.failedSystems=['power'];
                     pilot.powerRecoveryRound=combatRound;
@@ -3293,7 +3306,7 @@ async function exerciseVanguardPower(page,size){
               return cases.map(({report})=>report);
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,5);
+          assert.equal(played.length,7);
           console.log('Offline playback completed for: '+played.join(' '));
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();

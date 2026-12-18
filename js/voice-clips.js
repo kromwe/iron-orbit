@@ -70,8 +70,9 @@ function combatVoicePhrases() {
   for(let number=0;number<=100;number++)phrases.push(combatVoiceNumber(number));
   // Deployment environments and wind readings are currently bounded, but keep a
   // composable fallback for supported values beyond the full-phrase set.
-  phrases.push('Gravity','Wind','Power','Jump jets','Ready.','Kilometers per hour, moving left.','Kilometers per hour, moving right.');
-  return [...phrases,...pendingKristinPhrases,...Object.values(reserveVoicePhrases)];
+  phrases.push('Gravity','Wind','Power','Kilometers per hour, moving left.','Kilometers per hour, moving right.');
+  return [...phrases,...pendingKristinPhrases,...Object.values(reserveVoicePhrases),
+    'Weapon power reduced.','Weapon power disrupted.','Weapon power restored.','Jump jets ready.'];
 }
 
 const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');

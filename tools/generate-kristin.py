@@ -34,6 +34,8 @@ manifest = {"model": MODEL.stem, "modelSha256": MODEL_SHA, "piper": "1.3.0",
 # Read the approved atlas before rewriting it. Match clips by normalized phrase.
 recording = output / "announcements.wav"
 previous = json.loads((output / "manifest.json").read_text())
+fragments = previous.get("fragments", {})
+phrases = [(key, text) for key, text in phrases if key not in fragments]
 if hashlib.sha256(recording.read_bytes()).hexdigest() != previous["sha256"]:
     raise ValueError("Existing Kristin atlas does not match its manifest")
 with wave.open(str(recording), "rb") as old_atlas:
@@ -95,6 +97,15 @@ with wave.open(str(recording), "rb") as new_atlas:
         new_atlas.setpos(start)
         if length != prior_length or new_atlas.readframes(length) != old_pcm[2*prior_start:2*(prior_start+prior_length)]:
             raise ValueError(f"Unchanged PCM differs: {key}")
+if fragments:
+    manifest["fragments"] = {}
+    for key, (start, length) in fragments.items():
+        source = next((name for name, (offset, count) in previous["clips"].items()
+                       if name in manifest["clips"] and offset <= start and start + length <= offset + count), None)
+        if source is None:
+            raise ValueError(f"Cannot relocate existing Kristin fragment: {key}")
+        offset = start - previous["clips"][source][0]
+        manifest["fragments"][key] = [manifest["clips"][source][0] + offset, length]
 manifest["sha256"] = hashlib.sha256(recording.read_bytes()).hexdigest()
 manifest["bytes"] = recording.stat().st_size
 (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

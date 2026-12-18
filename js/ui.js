@@ -204,7 +204,7 @@ function readouts() {
   output.style.setProperty('--power-limit', power.max);
   const offline = systemOffline(unit,'targeting');
   $('angleInstrumentStatus').textContent = offline ? interferenceActive(unit,'targeting')?'MANUAL AIM · TARGETING JAMMED':'MANUAL AIM · TARGETING OFFLINE' : 'TARGETING ONLINE';
-  $('powerInstrumentStatus').textContent = +power.max < 100 ? (interferenceActive(unit,'power')?'POWER DISRUPTED · ':'OUTPUT LIMITED · ') + power.max + '%' : 'FULL OUTPUT';
+  $('powerInstrumentStatus').textContent = +power.max < 100 ? 'WEAPON POWER LIMITED · ' + power.max + '%' : 'FULL OUTPUT';
   elevation.dataset.fault = String(offline);
   output.dataset.fault = String(+power.max < 100);
 }

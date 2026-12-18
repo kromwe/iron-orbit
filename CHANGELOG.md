@@ -1,5 +1,6 @@
 ## v2.19.9.1 · BUILD 0143
 
+- The combat HUD and Kristin use WEAPON POWER terminology for output limits, interference and recovery.
 - Kristin announces “Jump jets ready” when Vanguard’s JUMP control finishes recharging in Campaign and Arcade.
 
 ## v2.19.9 · BUILD 0142

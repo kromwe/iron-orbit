@@ -10,7 +10,7 @@ const unit={};
 const context=vm.createContext({
   console, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.9'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.19.9.1'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -103,7 +103,7 @@ for(const file of ['voice-clips','combat-computer','missions'])
     sources.at(-1).onended();
     run('audio.currentTime+=2;combatComputer.tick();');
   }
-  for(const [id,line] of [['armour','Twenty percent armor restored.'],['systems','Targeting system repaired.'],['systems','Power system repaired.'],['systems','Communications system repaired.'],['orbital','Orbital power restored.']]){
+  for(const [id,line] of [['armour','Twenty percent armor restored.'],['systems','Targeting system repaired.'],['systems','Weapon power restored.'],['systems','Communications system repaired.'],['orbital','Orbital power restored.']]){
     run('combatComputer.clear(); audio.currentTime+=1; combatComputer.equipment('+JSON.stringify(id)+','+JSON.stringify(line)+'); combatComputer.tick();');
     const parts=run('combatVoiceSequence('+JSON.stringify(line)+')');
     const expected=parts.reduce((sum,p,i)=>sum+manifest.clips[p.key][1]+(i===parts.length-1?0:Math.round(p.gap*22050)),0)/22050;

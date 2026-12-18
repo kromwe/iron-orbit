@@ -442,7 +442,7 @@ function activateEquipment(unit, id) {
       unit.hp=Math.min(unit.max,unit.hp+Math.round(unit.max*.20));
       if(typeof combatVoiceNumber==='function')line=combatVoiceNumber(Math.round((unit.hp-before)/unit.max*100))+' percent armor restored.';
     }
-    if(id==='systems')line=({targeting:'Targeting system repaired.',power:'Power system repaired.',comms:'Communications system repaired.'})[repaired];
+    if(id==='systems')line=({targeting:'Targeting system repaired.',power:'Weapon power restored.',comms:'Communications system repaired.'})[repaired];
     if(id==='orbital'){
       unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
       line='Orbital power restored.';
@@ -918,7 +918,7 @@ const chassisMounts = [
   [['Phase arm', [1, 2, 4]], ['Missile rack', [3]]],
   [['Heavy cannon mount', [1, 3]], ['Seismic rack', [2, 4]]]
 ];
-const componentNames = {targeting: 'Targeting computer', power: 'Power distribution', comms: 'Communications'};
+const componentNames = {targeting: 'Targeting computer', power: 'Weapon power', comms: 'Communications'};
 let systemsFailures = new Map();
 
 function componentName(unit, id) {
@@ -928,13 +928,13 @@ function componentName(unit, id) {
 const electronicInterference={
   targeting:['Targeting system jammed.','Targeting system online.'],
   comms:['Communications jammed.','Communications online.'],
-  power:['Power fluctuation detected.','Full power restored.'],
+  power:['Weapon power disrupted.','Weapon power restored.'],
   shield:['Shield interference detected.','Shield strength restored.']
 };
 
-function announceInterference(unit,key,line){
+function announceInterference(unit,key,line,heading){
   if(typeof queueTacticalInfo==='function')
-    queueTacticalInfo(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE',line,'#65dfff','◇',false,
+    queueTacticalInfo(heading??(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE'),line,'#65dfff','◇',false,
       null,unit.ai?'enemy':'info',unit.ai?null:unit);
   if(typeof combatComputer==='undefined')return;
   combatComputer.tactical(key+'-'+units.indexOf(unit),line,4);
@@ -952,7 +952,8 @@ function applyElectronicInterference(unit,random=Math.random){
   const system=choices[Math.floor(random()*choices.length)];
   const until=combatRound+(units.indexOf(unit)<=turn?2:1);
   unit.electronicJam={system,until,recovered:false};
-  announceInterference(unit,'jam-'+until,electronicInterference[system][0]);
+  announceInterference(unit,'jam-'+until,electronicInterference[system][0],
+    system==='power'?'WEAPON POWER DISRUPTED':undefined);
   return true;
 }
 
@@ -961,7 +962,8 @@ function updateElectronicInterference(unit){
   if(!jam||jam.recovered||combatRound<jam.until)return;
   jam.recovered=true;
   if(jam.system==='shield'?shieldAbsorption(unit)>0:!permanentSystemOffline(unit,jam.system))
-    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1]);
+    announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1],
+      jam.system==='power'?'WEAPON POWER RESTORED':undefined);
 }
 
 function validElectronicInterference(jam,round){
@@ -1014,9 +1016,9 @@ function updatePlayerPowerRecovery(unit) {
   if(!playerPowerCompromised(unit)||unit.hp<=0||combatRound<unit.powerRecoveryRound)return false;
   delete unit.powerRecoveryRound;
   unit.failedSystems=unit.failedSystems.filter(id=>id!=='power');
-  const line='Power systems restored.';
+  const line='Weapon power restored.';
   if(typeof queueTacticalInfo==='function')
-    queueTacticalInfo('SYSTEMS RESTORED',line,'#91e9a1','◇',false,null,'info',unit);
+    queueTacticalInfo('WEAPON POWER RESTORED','Maximum output is 100%.','#91e9a1','◇',false,null,'info',unit);
   if(typeof combatComputer!=='undefined'){
     combatComputer.rearmPowerFailure?.(unit);
     combatComputer.tactical('player-power-restored-'+combatRound,line,4);
@@ -1065,9 +1067,9 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
 }
 
 function systemRepairDetail(unit,id,pending=false) {
-  const restored={targeting:'Aiming guides restored.',power:'Full firing power restored.',
+  const restored={targeting:'Aiming guides restored.',power:'Maximum output restored to 100%.',
     comms:'Orbital Strike communications restored.'};
-  const delivery={targeting:'Restores aiming guides on delivery.',power:'Restores full firing power on delivery.',
+  const delivery={targeting:'Restores aiming guides on delivery.',power:'Restores maximum weapon output on delivery.',
     comms:'Restores Orbital Strike communications on delivery.'};
   return componentName(unit,id)+'. '+(pending?delivery:restored)[id];
 }

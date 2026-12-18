@@ -234,9 +234,9 @@ const combatComputer=(()=>{
 
   function failures(unit,names) {
     if(unit.ai)return;
-    const spoken=names.map(name=>/target/i.test(name)?'Targeting':/power/i.test(name)?'Power':
-      /comm/i.test(name)?'Communications':'Weapon mount');
-    announce('failure-'+units.indexOf(unit),[...new Set(spoken)].map(name=>name+' offline.').join(' '),4);
+    const spoken=names.map(name=>/target/i.test(name)?'Targeting offline.':/power/i.test(name)?'Weapon power reduced.':
+      /comm/i.test(name)?'Communications offline.':'Weapon mount offline.');
+    announce('failure-'+units.indexOf(unit),[...new Set(spoken)].join(' '),4);
   }
 
   function battleEnd(won, fortress) {
@@ -284,7 +284,7 @@ const combatComputer=(()=>{
     },
     rearmPowerFailure:unit=>{
       const key='failure-'+units.indexOf(unit);
-      if(seen.get(key)?.includes('Power offline.'))seen.delete(key);
+      if(seen.get(key)?.includes('Weapon power reduced.'))seen.delete(key);
     },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{

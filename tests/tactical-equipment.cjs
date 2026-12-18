@@ -129,7 +129,7 @@ for(const id of ['targeting','power','comms']){
   assert.equal(systemOffline(player,id),false);
 }
 assert.deepEqual(player.failedSystems,['port']);
-for(const line of ['Targeting system repaired.','Power system repaired.','Communications system repaired.'])assert.ok(spoken.some(([id,value])=>id==='systems'&&value===line));
+for(const line of ['Targeting system repaired.','Weapon power restored.','Communications system repaired.'])assert.ok(spoken.some(([id,value])=>id==='systems'&&value===line));
 player.equipment.systems=1;
 assert.equal(equipmentUsable(player,'systems'),false);
 assert.equal(activateEquipment(player,'systems'),false);
