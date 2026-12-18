@@ -83,6 +83,7 @@ function validCheckpoint(state) {
       (state.supply != null && !['waiting', 'active', 'departed', 'hit'].includes(state.supply.state)) ||
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
+  if (state.campaign?.sector && !validSectorCheckpoint(state)) return false;
   if (typeof validReserveCheckpoint === 'function' && !validReserveCheckpoint(state)) return false;
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;

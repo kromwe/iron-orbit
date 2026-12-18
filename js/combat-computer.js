@@ -51,7 +51,7 @@ const combatComputer=(()=>{
     const key=combatVoiceKey(text);
     // Some announcements are recorded as a single clip across sentence boundaries.
     const sentences=manifest.clips[key]||pending.has(key)?[text]:text.match(/[^.!?]+[.!?]?/g);
-    const sequence=sentences?.flatMap(sentence=>{
+    const sequence=manifest.clips[key]?[{key,gap:0}]:sentences?.flatMap(sentence=>{
       const parts=combatVoiceSequence(sentence);
       // Missing production fragments must never interrupt a recorded sentence or use a substitute voice.
       if(!parts.some(({key})=>pending.has(key)&&!manifest.clips[key]))return parts;
@@ -123,8 +123,8 @@ const combatComputer=(()=>{
   });
   refreshSettings();
 
-  function announce(key,text,priority=1,replace=false) {
-    if(!settings.enabled||!settings.volume||seen.get(key)===text)return;
+  function announce(key,text,priority=1,replace=false,replay=false) {
+    if(!settings.enabled||!settings.volume||(!replay&&seen.get(key)===text))return;
     // Completion must survive queue pressure and precede the mission result.
     if(key.startsWith('orbital-complete-'))priority=6;
     seen.set(key,text);

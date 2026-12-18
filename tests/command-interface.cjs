@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.19.11 | BUILD 0146');
+assert.equal($('titleBuild').textContent,'v2.20.0 | BUILD 0147');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v145');
+assert.equal($('settingsCache').textContent,'v146');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -164,14 +164,14 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   },
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-21911-ipad-v145');
+      assert.equal(name,'iron-orbit-2200-ipad-v146');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
         match:async url=>cached.get(url)?.clone?.()??cached.get(url),
         put:async(url,response)=>cached.set(url,response)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/highlands.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js','js/deployment.js','js/force-registry.js','js/liveries.js','js/ground-vehicles.js','assets/images/ground/scouter/chassis.png']) {
-    const url = scope+path+'?v=2.19.11';
+    const url = scope+path+'?v=2.20.0';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
@@ -181,7 +181,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
       respondWith(){oldIntercepted=true;}});
     assert.equal(oldIntercepted,false);
   }
-  const lazyURL=scope+lazyPath+'?v=2.19.11';
+  const lazyURL=scope+lazyPath+'?v=2.20.0';
   assert.equal(cached.has(lazyURL),false);
   async function requestArt(){
     let pending;

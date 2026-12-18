@@ -615,7 +615,8 @@ function updateMissionStatus() {
 
 function validMissionCheckpoint(state) {
   const campaignFortress=state.mode==='campaign'&&state.mission?.type==='fortress'&&
-    state.campaign&&state.round===campaignFortressChapter(state.campaign.length);
+    state.campaign&&(state.campaign.sector?campaignUsesFortress(state.campaign,state.round):
+      state.round===campaignFortressChapter(state.campaign.length));
   if (state.mode !== 'fortress' && !(state.mode === 'arcade' && arcadeCycle(state.round) === 5) && !campaignFortress)
     return state.mission == null;
   const definition = missionDefinitions.fortress;
