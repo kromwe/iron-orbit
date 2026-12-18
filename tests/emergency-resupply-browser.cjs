@@ -4181,6 +4181,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
     await page.locator('#strategyAction').click();
     await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
       environmentArt[biome]?.materials&&cachedTerrain?.materials&&!windWarning&&!groundDeploymentPending(), surface.id);
+    assert.equal(await page.evaluate(()=>battlefieldPlanetName(biome)),surface.title);
     await page.evaluate(()=>{
       const point=490,y=ground(point);
       if(!excavateTerrain(point,y,46,0,1,'mortar','Rail Mortar'))throw Error('New terrain did not deform');

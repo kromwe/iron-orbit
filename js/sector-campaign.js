@@ -137,6 +137,11 @@ function activeSectorMission(run=campaign,index=round) {
   return run?.sector?.missions[index-1];
 }
 
+function activeSectorPlanet(run=campaign,index=round) {
+  const mission=activeSectorMission(run,index);
+  return mission?run.sector.planets.find(planet=>planet.id===mission.planetId):undefined;
+}
+
 function campaignUsesFortress(run,index) {
   return run?.sector ? Boolean(activeSectorMission(run,index)?.fortress) :
     Boolean(run&&index===campaignFortressChapter(run.length));

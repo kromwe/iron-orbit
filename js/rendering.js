@@ -1752,7 +1752,7 @@ function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff
   }
   g.font = 'bold ' + fontSize + 'px monospace';
   g.fillStyle = color;
-  g.fillText(value,x+15,y+30);
+  g.fillText(value,x+15,y+30,width-(level===null?30:66));
   if (level !== null) {
     for (let bar = 0; bar < 5; bar++) {
       g.globalAlpha = level > 0 && bar <= level ? 1 : .28;
@@ -1766,7 +1766,7 @@ function drawTacticalHUDCell(cell, label, value, fontSize = 18, color = '#e1f8ff
 function battleHUD() {
   g.save();
   const conditions = battleWindConditions();
-  drawTacticalHUDCell(tacticalHUD.sector, 'PLANET / SECTOR', worlds[biome][0] + ' / ' + biome.toUpperCase(), 14);
+  drawTacticalHUDCell(tacticalHUD.sector, 'PLANET / SECTOR', battlefieldPlanetName(biome).toUpperCase() + ' / ' + biome.toUpperCase(), 14);
   drawTacticalHUDCell(tacticalHUD.gravity, 'LOCAL GRAVITY', gravityReadout());
   drawTacticalHUDCell(tacticalHUD.wind, 'WIND', conditions.vacuum ? conditions.text : `${conditions.arrow} ${conditions.speed} km/h`, 18, conditions.color, conditions.vacuum ? null : conditions.level, conditions.severity);
   if (windHighlight) {

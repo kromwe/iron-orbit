@@ -138,6 +138,14 @@ function environmentArtwork(biome, id) {
   return art?.biome === biome ? art : environmentDefinitions[biome];
 }
 
+function battlefieldPlanetName(world) {
+  if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorPlanet==='function'){
+    const planet=activeSectorPlanet();
+    if(planet?.biome===world)return planet.name;
+  }
+  return environmentDefinitions[world].sector;
+}
+
 function savedCampaignEnvironment(campaign, chapter) {
   return campaign?.environments?.[chapter - 1];
 }

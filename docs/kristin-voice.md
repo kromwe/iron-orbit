@@ -25,4 +25,4 @@ Briefings enter the existing priority queue as complete recordings. Entering a m
 
 ## BUILD 0151 production
 
-The sector workflow generated the 48 approved Sector Story Library briefings with the pinned Piper 1.3.0 configuration. It verified 340 pre-existing clips byte for byte. The resulting 388-clip PCM atlas is 51,128,888 bytes. The title screen fetches no voice atlas. The first requested announcement loads the atlas, and the browser prepares one announcement buffer at a time.
+The sector workflow generated the 48 approved Sector Story Library briefings with the pinned Piper 1.3.0 configuration. It verified 340 pre-existing clips byte for byte. The resulting 388-clip PCM atlas is 51,128,888 bytes. The title screen fetches no voice atlas. The first requested announcement loads the atlas, and the browser prepares one announcement buffer at a time. Battlefield readouts use the saved destination name. The existing deployment callout continues with environmental conditions and hostile intelligence when no approved recording exists for that destination name.

@@ -5,7 +5,7 @@ function isFortressBattle() {
     (mode==='campaign'&&typeof missionState!=='undefined'&&missionState?.type==='fortress');
 }
 
-function hud(){let w=worlds[biome];$('planetHUD').textContent=w[0];$('gravHUD').textContent=gravityReadout();updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
+function hud(){$('planetHUD').textContent=battlefieldPlanetName(biome);$('gravHUD').textContent=gravityReadout();updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
 function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if (wasHidden !== el.hidden) {
   document.querySelector('#match .arena').inert = !el.hidden;
@@ -115,7 +115,7 @@ function renderAfterAction(winner) {
     units.filter(other => other !== unit && other.hp <= 0).length;
   const summary = [
     ['Chassis', 'P' + (units.indexOf(unit)+1) + ' · ' + (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0])],
-    ['Battlefield', worlds[biome][0] + ' / ' + biome],
+    ['Battlefield', battlefieldPlanetName(biome) + ' / ' + biome],
     ['Full rounds before outcome', combatRound - 1],
     ['Armour remaining', Math.max(0, Math.round(unit.hp)) + ' / ' + unit.max + ' ARMOUR'],
     [isFortressBattle() ? 'Structures destroyed' : 'Other combatants destroyed', destroyed],
