@@ -61,7 +61,7 @@ async function main(){
     const viewSelector=view=>candidate?'#strategy[data-view="'+view+'"]':'#strategyCards[data-view="'+view+'"]';
     const wait=async view=>{
       await page.locator(viewSelector(view)).waitFor();
-      if(candidate)await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
+      if(candidate||view==='briefing')await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
       if(candidate){
         await page.waitForFunction(()=>[...document.querySelectorAll('#strategyObjects img,#strategyCards img')]
           .every(image=>image.complete&&image.naturalWidth>0));

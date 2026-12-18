@@ -61,6 +61,14 @@ assert.deepEqual(occupation,{owner:'crimson-dominion',status:'Contested',presenc
 assert.equal(strategyPoliticalControl([{owner:'player'}]).status,'Liberated');
 assert.equal(strategyPoliticalControl([{owner:null}]).status,'Independent');
 assert.equal(strategyPoliticalControl([{owner:'helix-coalition',allied:true}]).status,'Allied');
+const moonSector=Array.from({length:12},(_,seed)=>generateSector(seed,template,phase3Forces))
+  .find(candidate=>candidate.planets.some(world=>world.kind==='moon'));
+const {centers,routes}=strategySystemPositions(moonSector,moonSector.systems[0]);
+const moon=centers.find(point=>point.planet.kind==='moon');
+const parent=centers.find(point=>point.planet.id===moon.planet.parentId);
+const orbit=routes.find(path=>path.x===parent.x&&path.y===parent.y);
+assert.ok(Math.abs(((moon.x-orbit.x)/orbit.rx)**2+((moon.y-orbit.y)/orbit.ry)**2-1)<1e-12);
+assert.ok(centers.every(point=>point.x>0&&point.x<100&&point.y>0&&point.y<100));
 const factionRecords=Array.from({length:120},(_,i)=>({...foundingFactions[i%4],id:'faction-'+i,name:'Faction '+i}));
 const largeRegistry=createForceRegistry({factions:factionRecords,units:enemyUnitDesigns,defaultRelationship:'hostile'});
 const allPlanets=new Set(),allSystems=new Set(),allMissions=new Set(),seenFactions=new Set();

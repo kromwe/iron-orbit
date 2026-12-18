@@ -211,7 +211,8 @@ function strategyProgress(sector,view) {
     if(sector.liberated)liberated.add(sector.id);
     const total=campaignGalaxy.sectors.length;
     label.textContent='Galactic liberation';
-    $('strategyProgressCount').textContent=liberated.size+' / '+total+' sectors';
+    const charted=campaignGalaxy.sectors.filter(definition=>liberated.has(definition.id)).length;
+    $('strategyProgressCount').textContent=charted+' / '+total+' sectors';
     marks.replaceChildren();
     return;
   }
@@ -305,6 +306,7 @@ function openSectorMap(view='galaxy') {
         intel:{title:chart.name,control,rows:[['Control',[strategyControlLabel(control)]],
           ['Star systems',String(chart.systems.length)],['Sector progress',chart.completed.length+' / '+chart.missions.length+' objectives']],
           factions:control.presence},
+        prefetch:strategyAsset(chart.chart?.background??'region-meridian'),
         activate:!liberated.has(chart.id)&&(!sector.started||active||sector.liberated)?()=>{
           if(!active)selectCampaignSector(definition);
           openSectorMap('sector');
@@ -321,6 +323,7 @@ function openSectorMap(view='galaxy') {
         intel:{title:destination.name,control,copy:sector.synopsis,
           rows:[['Control',[strategyControlLabel(control)]],
             ['Destinations',worlds.map(world=>world.name).join(' · ')||'No charted worlds']],factions:control.presence},
+        prefetch:strategyAsset(destination.background??'region-violet'),
         activate:available?()=>{strategySystem=destination.id;openSectorMap('system');}:null});
     }
   }else if(view==='system'){
@@ -339,6 +342,7 @@ function openSectorMap(view='galaxy') {
       nodes.push({...point,title:target.name,control,planet:{...target,visual:planetVisual(sector,target),
         lightFromRight:point.x<systemLayout.center.x},
         intel:strategyPlanetIntel(sector,target,control),
+        prefetch:target.id===next?.planetId?strategyBattleArtwork(target.biome,next.artwork,next.fortress):'',
         activate:target.id===next?.planetId?()=>{strategyPlanet=target.id;openSectorMap('briefing');}:null});
     }
   }else if(view==='briefing'){
@@ -376,7 +380,10 @@ function openSectorMap(view='galaxy') {
   strategyChart(view,nodes,systemLayout);
   for(const node of nodes){
     const element=strategyNode(node,visit);
-    if(node.activate)element.addEventListener('focus',()=>strategyReadout(node.intel));
+    if(node.activate)element.addEventListener('focus',()=>{
+      strategyReadout(node.intel);
+      strategyPrefetch(node.prefetch);
+    });
     cards.append(element);
   }
   if(context)strategyReadout(context);

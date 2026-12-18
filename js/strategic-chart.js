@@ -79,8 +79,10 @@ function strategySystemPositions(sector,system) {
   for(const planet of worlds.filter(world=>world.kind==='moon'&&world.parentId)){
     const parent=centers.find(point=>point.planet.id===planet.parentId);
     if(!parent)continue;
-    centers.push({planet,x:parent.x+8,y:parent.y+11});
-    routes.push({x:parent.x,y:parent.y,rx:10,ry:11.1});
+    const phase=Math.PI/3;
+    const orbit={x:parent.x,y:parent.y,rx:12,ry:13};
+    centers.push({planet,x:orbit.x+orbit.rx*Math.cos(phase),y:orbit.y+orbit.ry*Math.sin(phase)});
+    routes.push(orbit);
   }
   return {centers,routes,center};
 }
@@ -115,6 +117,15 @@ function strategyChart(view,nodes,systemLayout) {
   }
 }
 
+function strategyPrefetch(url) {
+  if(url&&typeof loadImage==='function')loadImage(url,2).ready.catch(()=>{});
+}
+
+function strategyBattleArtwork(world, environmentId, fortress=false) {
+  return fortress?'./assets/images/fortress/khepri-assault-background.webp?v='+gameBuild.version:
+    environmentArtwork(world,environmentId).background;
+}
+
 function strategyImage(image,src,fallback,visit) {
   if(!src)return;
   // Share the game's bounded image loader instead of decoding every chart
@@ -130,7 +141,7 @@ function strategyImage(image,src,fallback,visit) {
 function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit) {
   const art=environmentArtwork(world,environmentId);
   const fallback=environmentDefinitions[art.biome??world].background;
-  const url=fortress?'./assets/images/fortress/khepri-assault-background.webp?v='+gameBuild.version:art.background;
+  const url=strategyBattleArtwork(world,environmentId,fortress);
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
