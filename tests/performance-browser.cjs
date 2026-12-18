@@ -1,0 +1,123 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const http=require('node:http');
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.json':'application/json','.webmanifest':'application/manifest+json'};
+let requests=[];
+const server=http.createServer((req,res)=>{
+  const name=new URL(req.url,'http://localhost').pathname;
+  const file=path.resolve(root,'.'+name);
+  if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
+  fs.stat(file,(err,stat)=>{
+    if(err||!stat.isFile())return res.writeHead(404).end();
+    const item={name,bytes:0};
+    requests.push(item);
+    res.writeHead(200,{'Content-Type':mime[path.extname(file)]??'application/octet-stream',
+      'Content-Length':stat.size,'Cache-Control':'no-store'});
+    const stream=fs.createReadStream(file);
+    stream.on('data',chunk=>item.bytes+=chunk.length);
+    res.on('close',()=>stream.destroy());
+    stream.pipe(res);
+  });
+});
+const round=value=>Math.round(value*10)/10;
+const traffic=()=>({requests:requests.length,bytes:requests.reduce((sum,row)=>sum+row.bytes,0)});
+async function main(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const url='http://127.0.0.1:'+server.address().port+'/index.html';
+  const engine=process.env.IRON_ORBIT_BROWSER||'chromium';
+  const browser=await ({chromium,webkit})[engine].launch();
+  try{
+    const context=await browser.newContext({viewport:{width:1280,height:800}});
+    await context.addInitScript(()=>{
+      window.measuredImages=new Map();
+      const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+      Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){
+        this.addEventListener('load',()=>window.measuredImages.set(this.currentSrc,this.naturalWidth*this.naturalHeight*4),{once:true});
+        descriptor.set.call(this,value);
+      }});
+      window.decoding=[];
+      const original=AudioContext.prototype.decodeAudioData;
+      AudioContext.prototype.decodeAudioData=function(bytes,...args){
+        const start=performance.now(),size=bytes.byteLength;
+        return original.call(this,bytes,...args).then(buffer=>{
+          window.decoding.push({ms:performance.now()-start,bytes:size,decodedBytes:buffer.length*buffer.numberOfChannels*4});
+          return buffer;
+        });
+      };
+    });
+    const errors=[];
+    const page=await context.newPage();
+    page.setDefaultTimeout(45000);
+    page.on('pageerror',e=>errors.push(e.message));
+    const memory=async()=>{
+      const client=engine==='chromium'?await context.newCDPSession(page):null;
+      try{
+        if(client)await client.send('HeapProfiler.collectGarbage');
+        const heap=client?(await client.send('Runtime.getHeapUsage')).usedSize:null;
+        const textures=await page.evaluate(()=>({documentImageBytes:([...document.images].filter(i=>i.naturalWidth)
+          .reduce((bytes,i)=>bytes+i.naturalWidth*i.naturalHeight*4,0)),cumulativeLoadedTextureBytes:[...window.measuredImages.values()].reduce((a,b)=>a+b,0),
+          activeEnvironmentTextureBytes:Object.values(environmentArt).flatMap(art=>[art.background,...Object.values(art.materials??{}),...art.weather])
+            .filter(asset=>asset?.image.naturalWidth).reduce((total,{image})=>total+4*image.naturalWidth*image.naturalHeight,0)}));
+        return {heapBytes:heap,...textures};
+      }finally{await client?.detach();}
+    };
+    const start=async()=>{
+      const nav=performance.now();
+      await page.goto(url,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>!$('newSetup').disabled);
+      const menuReadyMs=round(performance.now()-nav);
+      await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden);
+      return {menuReadyMs,interactiveMs:round(performance.now()-nav),traffic:traffic(),memory:await memory()};
+    };
+    const swStart=performance.now();
+    const cold=await start();
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    const sw={installMs:round(performance.now()-swStart),atReady:traffic()};
+    requests=[];
+    const cached=await start();
+    await page.locator('#newSetup').click();
+    await page.locator('[data-command-mode="arcade"]').click();
+    const deployStart=performance.now();
+    await page.locator('#new').click();
+    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+    const deploymentMs=round(performance.now()-deployStart);
+    const frames=async intensive=>page.evaluate(async intensive=>{
+      if(intensive){
+        const craft=spawnCombatAircraft('viper',battleProfile,W);
+        Object.assign(craft,{x:610,y:165});
+        aircraftSupport.active=craft;
+        for(let i=0;i<72;i++)effects.push({x:160+i*11,y:285+(i%5)*16,w:2,r:24,age:i%30,life:600,profile:weaponProfiles['Inferno Shell']});
+      }
+      const samples=[];
+      let last=await new Promise(requestAnimationFrame);
+      for(let i=0;i<100;i++){
+        const now=await new Promise(requestAnimationFrame);
+        samples.push(now-last);last=now;
+      }
+      samples.sort((a,b)=>a-b);
+      return {median:samples[50],p95:samples[95],maximum:samples.at(-1)};
+    },intensive);
+    const normal=await frames(false),intensive=await frames(true);
+    const battles=[await memory()];
+    for(let i=0;i<3;i++){
+      await page.evaluate(()=>{leaveMatch();$('mode').value='arcade';startArcade();});
+      await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+      battles.push(await memory());
+    }
+    assert.deepEqual(errors,[]);
+    const audio=await page.evaluate(()=>({decodes:window.decoding,downloads:performance.getEntriesByType('resource')
+      .filter(entry=>/assets\/audio\//.test(entry.name)).map(entry=>({file:new URL(entry.name).pathname,ms:entry.duration,bytes:entry.encodedBodySize}))}));
+    const installed=execFileSync('git',['ls-files','-z','index.html','manifest.webmanifest','sw.js','css','js','assets','icon.png','icon512.png'],{cwd:root}).toString().split('\0')
+      .filter(Boolean).reduce((sum,name)=>sum+fs.statSync(path.join(root,name)).size,0);
+    const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,normal,intensive,battles,audio};
+    console.log('PERFORMANCE '+JSON.stringify(record));
+    if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(record,null,2));
+  }finally{await browser.close();server.close();}
+}
+main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
