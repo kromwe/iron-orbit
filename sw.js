@@ -143,7 +143,7 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.20.2';
 const CHECKED_FILES = {
-  './js/asset-loading.js': 'sha256-5ScNoBF6l1o3esFmC8yHwvtHQe8etl8UCMdKwCO2iBQ=',
+  './js/asset-loading.js': 'sha256-l2/4uygS8/YSrD5+QHAHk/dC1FwhnDd4oASB+viJO1E=',
   './js/strategic-chart.js': 'sha256-ONjfevcDPgxoPIZnr7zAt5ykCC17SIY9dY9NRB662UA=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
   './js/sector-campaign.js': 'sha256-pYiuEcpHpvaqxkmSVJojJpivXHz5iJt2w2oPH2+I76s=',
@@ -304,7 +304,7 @@ const CHECKED_FILES = {
   './assets/images/enforcer/ef04-enforcer-parts.png': 'sha256-i0uf8UBnAoAJ1CnFJOSwtFykuRhAvV/urz1/piSqBsY=',
   './assets/images/enforcer/ef04-enforcer-damage.png': 'sha256-HwRZHfSXdGIuS4c3teUeB3ggXCDP8s34lr3v6vQPrjE=',
   './assets/images/enforcer/ef04-enforcer-shield.png': 'sha256-46Pq3eS4DfS8YyFhRZtH0EPEDgS/5e8dUJCKOiMIsWA=',
-  './js/reserve-pod.js': 'sha256-tQ8t7jiNY8M3PhhiQDBNcs+L+VP8bGyHm2JJdCJproY=',
+  './js/reserve-pod.js': 'sha256-hidcABB9c291lE2dXx0AlSJi7IVRuPimkfCfZ4PLv8E=',
   './assets/images/reserve-pod/drop-pod-atlas.png': 'sha256-eXbq0+A+eKghuYIFzlPedfDeogYzU2QiglgdV1eePGo=',
   './assets/images/reserve-pod/sprite-map.json': 'sha256-Av1UoDD3lfcMEzM43OvwprBSB6gn0TroLpiLIyq1cgo=',
   './js/reserves.js': 'sha256-IMMPuoWvCJbbZe2Hk9nSud8UUOe4gNQVthv3st5GfFo=',
@@ -342,7 +342,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-Q/ApE4QfqKlskmW5VtdKLFyN46pesewM6920uWku7Lg=',
   './assets/audio/kristin/announcements.wav': 'sha256-BWFObLHryS0j4k5hwEuHkM/C91FHXgIJMZeKAM9+xGg=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-Ob8XeDdXcRUSNoRGYouMjAQyv/WISn+DvYsG2cc1RQo=',
+  './index.html': 'sha256-BmX7j6DitM4+MPBAtwATstRRuPAutsNiIiVFVsKwXCw=',
   './manifest.webmanifest': 'sha256-nsYfhUMXeYgDv6+aHtfpa+q/C5TZjuz2PVfM6P5bd9k=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
@@ -485,12 +485,12 @@ const CHECKED_FILES = {
   './js/story.js': 'sha256-nRNiWwB8s24iJUeDcD7y+OkuZdrtEO8YqAmJZ+OLuZM=',
   './js/storage.js': 'sha256-RN1lleOxFLAkGrrDPlWrVoh1l7vcxRBcyYJEUYWrF+w=',
   './js/collision.js': 'sha256-aJHLCnI2iUP5pVctZzpvzMMrZEVf3AhAvmHUX7FYR8Y=',
-  './js/atmosphere.js': 'sha256-ogO/p3Razjbp2mO9DFEl4yQmNBLqvcEIPoxpJcNWBL4=',
+  './js/atmosphere.js': 'sha256-VeyDT7o+znHy9n5qNSGESZgJ8/uyg6+f+7dI3IcZauo=',
   './js/terrain.js': 'sha256-zjFftL7aVHX4RogmIA4/yniHyahu45nX6iEa5WYeRtM=',
   './js/combat.js': 'sha256-23maCPQBdTpnImKVwqlENcaYncLz3RHD3Wz5mB2RRsc=',
   './js/ai.js': 'sha256-rNuHIuzZLPDukEornPCGuF2y8KWTjhZa1C2si3/nD3I=',
   './js/mech-damage.js': 'sha256-IJccKyrUecS52C8jat0M5YDkrCO9i6e8N/mpv460JBE=',
-  './js/rendering.js': 'sha256-PicOnfSWulABytl4sZPQGVVxJmyfTiFMFdAn7FTfHvM=',
+  './js/rendering.js': 'sha256-W0iAMH+c5r5wN9ayVsHtdRJdmn8lLPf3OhNxOGWF+UM=',
   './js/supply.js': 'sha256-rhOXbcGppbQqjAeFNSFD18QU6GZLs+A1RFsn1RSp7Ko=',
   './js/ui.js': 'sha256-F0Eq5Le0ZpOXKYYhQcNvZGoqDwtiVQtnJqUKkE9oNMs=',
   './js/field-manual.js': 'sha256-vFEeSv0iQuyWOlgNhHsv1hTxLFWiE9r67fz/1awMYmM=',
@@ -589,7 +589,9 @@ const contentFiles=new Map([...files].flatMap(([url,integrity])=>{
 }));
 const pendingContent=new Map();
 const offlineConcurrency=3;
-let offlinePreparation;
+let offlinePreparation, shellStore, contentStore;
+const openShell=()=>shellStore??=caches.open(CACHE);
+const openContent=()=>contentStore??=caches.open(CONTENT_CACHE);
 
 function shellAsset(url) {
   if(!contentFiles.has(url))return true;
@@ -600,27 +602,40 @@ function releaseRequest(url,integrity) {
   return new Request(url,{cache:'reload',integrity});
 }
 
-async function contentResponse(url) {
-  const cache=await caches.open(CONTENT_CACHE);
+async function loadContent(url) {
+  const cache=await openContent();
   const {key,integrity}=contentFiles.get(url);
-  const stored=await cache.match(key);
-  if(stored)return stored;
+  const cached=await cache.match(key);
+  if(cached)return {response:cached,stored:Promise.resolve()};
   if(!pendingContent.has(key)){
-    const request=fetch(releaseRequest(url,integrity)).then(async response=>{
-      if(response.ok)await cache.put(key,response.clone()).catch(()=>{});
-      return response;
-    }).finally(()=>pendingContent.delete(key));
+    const request=fetch(releaseRequest(url,integrity)).then(response=>{
+      // Let the verified response reach the renderer as soon as it is
+      // available. Keep the worker alive for the independent cache write.
+      const stored=(response.ok?cache.put(key,response.clone()).catch(()=>{}):Promise.resolve())
+        .finally(()=>pendingContent.delete(key));
+      return {response,stored};
+    },error=>{
+      pendingContent.delete(key);
+      throw error;
+    });
     pendingContent.set(key,request);
   }
-  return (await pendingContent.get(key)).clone();
+  const {response,stored}=await pendingContent.get(key);
+  return {response:response.clone(),stored};
+}
+
+async function contentResponse(url) {
+  const {response,stored}=await loadContent(url);
+  await stored;
+  return response;
 }
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
-    const shell=await caches.open(CACHE);
+    const shell=await openShell();
     await shell.addAll([...files].filter(([url])=>shellAsset(url)&&!contentFiles.has(url))
       .map(([url,integrity])=>releaseRequest(url,integrity)));
-    const content=await caches.open(CONTENT_CACHE);
+    const content=await openContent();
     await Promise.all([...contentFiles.keys()].filter(shellAsset).map(async url=>{
       const response=await contentResponse(url);
       if(!response.ok||!await content.match(contentFiles.get(url).key))throw Error('Unable to store title art');
@@ -631,7 +646,7 @@ self.addEventListener('install',event=>{
 // Waiting workers never remove content used by the active release.
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
-    const cache=await caches.open(CONTENT_CACHE);
+    const cache=await openContent();
     const keep=new Set([...contentFiles.values()].map(asset=>asset.key));
     await Promise.all((await cache.keys()).filter(request=>!keep.has(request.url)).map(request=>cache.delete(request)));
     await Promise.all(PREVIOUS_CACHES.map(name=>caches.delete(name)));
@@ -646,15 +661,21 @@ self.addEventListener('fetch',event=>{
     (url.pathname===new URL(scope).pathname||url.pathname===indexURL.pathname);
   const key=shell?indexURL.href:url.href;
   if(!files.has(key))return;
-  const response=contentFiles.has(key)?contentResponse(key):caches.open(CACHE).then(async cache=>
-    (await cache.match(key))||fetch(releaseRequest(key,files.get(key))));
+  let response;
+  if(contentFiles.has(key)){
+    const content=loadContent(key);
+    event.waitUntil(content.then(({stored})=>stored).catch(()=>{}));
+    response=content.then(({response})=>response);
+  }else{
+    response=openShell().then(async cache=>(await cache.match(key))||fetch(releaseRequest(key,files.get(key))));
+  }
   event.respondWith(response.catch(()=>shell?
     new Response('Iron Orbit could not load this release. Reopen while online to retry.',{status:503}):
     Response.error()));
 });
 
 async function offlineAssetStatus() {
-  const cache=await caches.open(CONTENT_CACHE);
+  const cache=await openContent();
   const saved=new Set((await cache.keys()).map(request=>request.url));
   return {remaining:[...contentFiles].filter(([,asset])=>!saved.has(asset.key)).map(([url])=>url),total:contentFiles.size};
 }

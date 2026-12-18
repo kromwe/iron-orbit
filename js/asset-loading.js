@@ -73,6 +73,7 @@ function loadBattleAssetGroup(key,load){
 
 function loadEnemyArt(id){
   if(!id)return;
+  if(battleAssetGroups.has(id))return battleAssetGroups.get(id);
   const load={stalker:preloadStalker,jackal:preloadJackal,enforcer:preloadEnforcer,
     juggernaut:()=>preloadHeavyMechs(id),hellfire:()=>preloadHeavyMechs(id),
     spectre:()=>preloadQuadrupeds(id),scorpion:()=>preloadQuadrupeds(id),
@@ -123,8 +124,6 @@ function prepareCurrentBattleAssets(){
   }
   ready.push(environmentArt[biome]?.readyForBattle,...[...groundImages.values()].map(image=>imageReady.get(image)));
   if(missionState)ready.push(loadBattleAssetGroup('fortress',loadMissionArt));
-  if(mode==='campaign'||mode==='arcade')ready.push(loadBattleAssetGroup('reserve',loadReservePodArt));
-  ready.push(loadBattleAssetGroup('scavenger',loadScavengerArt));
   if(mode==='aircraft-test'||aircraftSupport.active) {
     preloadCombatAircraft(aircraftSupport.active?.aircraftId??$('aircraftSelect').value);
     ready.push(...[...combatAircraftImages.values()].map(image=>imageReady.get(image)));
@@ -143,9 +142,16 @@ function prepareCurrentBattleAssets(){
       sync();
       if(!windWarning&&units[turn]?.ai)schedule();
     }
+  });
+  // These units cannot appear until after a combat action. Warm them behind
+  // the visible battlefield, without extending the environmental scan.
+  queueMicrotask(()=>{
+    if(ticket!==battleAssetTicket)return;
     if(mode==='campaign'||mode==='arcade'){
+      loadBattleAssetGroup('reserve',()=>loadReservePodArt(2));
       for(const t of remainingReserves())battleChassisAssets(t,2);
     }
+    loadBattleAssetGroup('scavenger',()=>loadScavengerArt(2));
   });
 }
 

@@ -106,6 +106,7 @@ async function main(){
       // The title's ambient timer and the hangar animation advance on real
       // time. Seed the synchronous deployment itself so they cannot change it.
       window.seededDeployment=(seed,action)=>{
+        groundArrivalSeed[0]=seed;
         Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
         try{return action();}finally{Math.random=random;}
       };

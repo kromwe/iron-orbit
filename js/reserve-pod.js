@@ -8,10 +8,10 @@ const podAperture = [[151,146],[190,108],[437,108],[485,148],[489,583],[146,583]
 const podNozzles = [[54,390,.65],[579,390,.65],[207,682,1],[426,682,1]];
 let reservePodArt, podDustTexture;
 
-function loadReservePodArt() {
+function loadReservePodArt(priority=0) {
   const root = './assets/images/reserve-pod/';
   const version = '?v=' + gameBuild.version;
-  const atlas = loadImage(root+'drop-pod-atlas.png'+version);
+  const atlas = loadImage(root+'drop-pod-atlas.png'+version,priority);
   return Promise.all([atlas.ready,fetch(root+'sprite-map.json'+version).then(response=>{
     if (!response.ok) throw Error('Could not load the reserve pod sprite map');
     return response.json();

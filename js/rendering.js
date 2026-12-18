@@ -261,9 +261,9 @@ const scavengerArt = {
   empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.20.2', anchor:[222,155]}
 };
 
-function loadScavengerArt() {
+function loadScavengerArt(priority=0) {
   return Object.values(scavengerArt).map(art => {
-    art.asset = loadImage(art.src);
+    art.asset = loadImage(art.src,priority);
     return art.asset.ready;
   });
 }
