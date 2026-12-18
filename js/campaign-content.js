@@ -84,5 +84,41 @@ const planetVisualProfiles = {
     function:'Geothermal energy',surface:['volcanic','volcanic-geothermal-station-01']},
   crystalline:{biome:'Alien',portrait:'alien-lavender',sky:'lavender',density:'Moderate',atmosphereArt:'atmosphere-violet',
     geology:'Silicate and crystal formations',vegetation:'Violet ground cover',ocean:'Mineral-rich',ice:'Sparse',clouds:'Broken',
-    function:'Rare-mineral extraction',surface:['alien','crystal-canyon-mining-settlement-01']}
+    function:'Rare-mineral extraction',surface:['alien','crystal-canyon-mining-settlement-01']},
+  "crimson-terraces":{"biome":"Highlands","portrait":"highlands-crimson","sky":"red/peach","density":"Moderate","geology":"Basalt mesas and terraced shores","vegetation":"Burgundy fields","ocean":"Dark teal lakes","ice":"None","clouds":"Authored","function":"Agriculture","surface":["highlands-crimson-terraces-01"],"bound":true},
+  "violet-salt":{"biome":"Desert","portrait":"desert-violet","sky":"violet","density":"Thin","geology":"Salt flats and layered mesas","vegetation":"Sparse","ocean":"Saline basins","ice":"None","clouds":"Authored","function":"Refining","surface":["desert-violet-salt-refinery-01"],"bound":true},
+  "golden-relay":{"biome":"Frozen","portrait":"frozen-golden","sky":"pale gold","density":"Thin","geology":"Glacial cliffs and ice sheets","vegetation":"Sparse","ocean":"Subsurface","ice":"Extensive","clouds":"Authored","function":"Research and communications","surface":["arctic-golden-relay-01"],"bound":true},
+  "teal-minerals":{"biome":"Alien","portrait":"alien-teal","sky":"turquoise","density":"Moderate","geology":"Mineral terraces and crystalline ore","vegetation":"Turquoise ground cover","ocean":"Mineral basins","ice":"None","clouds":"Authored","function":"Mining","surface":["crystal-teal-mineral-terraces-01"],"bound":true},
+  "amber-cargo":{"biome":"Ruined city","portrait":"urban-amber","sky":"amber","density":"Dense","geology":"Industrialized rocky crust","vegetation":"Sparse","ocean":"Limited","ice":"None","clouds":"Authored","function":"Trade and transport","surface":["urban-amber-cargo-district-01"],"bound":true},
+  "rust-wilderness":{"biome":"Desert","portrait":"desert-rust","sky":"red","density":"Thin","geology":"Iron-rich sand and sandstone","vegetation":"None","ocean":"None","ice":"None","clouds":"Authored","function":"Wilderness","surface":["desert-rust-wilderness-01"],"bound":true},
+  "golden-hamlets":{"biome":"Highlands","portrait":"highlands-golden","sky":"blue-green","density":"Earthlike","geology":"Rolling agricultural hills","vegetation":"Gold-green vegetation","ocean":"Turquoise lakes","ice":"None","clouds":"Authored","function":"Agriculture","surface":["highlands-golden-hamlets-01"],"bound":true},
+  "amber-geothermal":{"biome":"Volcanic","portrait":"volcanic-amber","sky":"amber","density":"Dense","geology":"Volcanic caldera and basalt","vegetation":"None","ocean":"None","ice":"None","clouds":"Authored","function":"Geothermal energy","surface":["volcanic-amber-geothermal-basin-01"],"bound":true}
 };
+
+// The expanding catalog is fetched through the verified asset cache when
+// Galactic Operations opens, keeping its mission data out of the title shell.
+let campaignLibraryRequest, campaignLibraryLoaded=false;
+function loadCampaignSectorLibrary() {
+  if(campaignLibraryLoaded)return Promise.resolve(false);
+  if(!campaignLibraryRequest){
+    campaignLibraryRequest=fetch('./assets/campaign/sector-story-library-01.json?v='+gameBuild.version).then(response=>{
+      if(!response.ok)throw Error('Campaign library is unavailable');
+      return response.json();
+    }).then(library=>{
+      if(library.schemaVersion!==1||!Array.isArray(library.sectors))throw Error('Invalid campaign library');
+      const ids=new Set(campaignGalaxy.sectors.map(sector=>sector.id));
+      for(const definition of library.sectors){
+        if(!definition.id||ids.has(definition.id))throw Error('Duplicate campaign sector');
+        ids.add(definition.id);
+      }
+      campaignGalaxy.sectors.push(...library.sectors);
+      campaignLibraryLoaded=true;
+      return true;
+    }).catch(error=>{
+      campaignLibraryRequest=null;
+      console.warn(error.message);
+      return false;
+    });
+  }
+  return campaignLibraryRequest;
+}

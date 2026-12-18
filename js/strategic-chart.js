@@ -103,7 +103,7 @@ function strategyChart(view,nodes,systemLayout) {
     for(const {x,y,rx,ry} of systemLayout.routes)orbit(x,y,rx,ry,'strategy-orbit');
   }
   if(view==='galaxy'||view==='sector'){
-    for(const node of nodes)orbit(node.x,node.y,view==='galaxy'?15:19,view==='galaxy'?20:27,
+    for(const node of nodes)orbit(node.x,node.y,view==='galaxy'?(nodes.length>4?10:15):19,view==='galaxy'?(nodes.length>4?9:20):27,
       'strategy-territory',strategyColor(node.control.owner));
   }
   if(view==='sector'&&nodes.length>1){

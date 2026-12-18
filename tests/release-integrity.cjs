@@ -38,8 +38,8 @@ assert.ok(checked.has(planetaryManifest));
 const planetary = JSON.parse(read(planetaryManifest));
 const packManifests = [...checked.keys()].filter(file =>
   /^\.\/assets\/environments\/[^/]+\/[^/]+\/manifest\.json$/.test(file));
-assert.equal(packManifests.length,7);
-assert.equal(planetary.length,68);
+assert.equal(packManifests.length,15);
+assert.equal(planetary.length,102);
 for (const manifest of packManifests) {
   const approved=JSON.parse(read(manifest));
   for(const [name,file] of Object.entries(approved.paths)){
@@ -135,7 +135,8 @@ assert.equal(siegeAssets.length,110);
 for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
 const strategicAssets=JSON.parse(read('docs/design/galactic-interface-art-pack-01.json')).assets;
 for(const asset of strategicAssets)assert.ok(checked.has('./'+asset.path),asset.path);
-assert.equal(checked.size,strategicAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + 1);
+assert.ok(checked.has('./assets/campaign/sector-story-library-01.json'));
+assert.equal(checked.size,1 + strategicAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

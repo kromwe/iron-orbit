@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "desert-violet-salt-refinery-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "fuel-production",
+    "industrial",
+    "supply-lines",
+    "logistics"
+  ],
+  "visualFamily": "violet-salt-mesas-fractionation-columns-01",
+  "artDirection": {
+    "terrain": "ivory gypsum flats, lavender sediment, chalk",
+    "atmosphere": "violet dusty daylight",
+    "landmarks": [
+      "chalk mesas",
+      "fractionation columns",
+      "static refinery pipes"
+    ]
+  },
+  "planetPortraitId": "desert-violet",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/desert/violet-salt-refinery-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/violet-salt-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/violet-salt-refinery-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/violet-salt-refinery-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 460812,
+      "sha256": "eb500335dab0f0f935f1728088cd1daa4fb00525e7ac28fd6ea81ce8bfcc6a21"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 276708,
+      "sha256": "8632e0c6f18d3a8102c588b31012de1b3448bea1ccc40a484e16d429f25a38c6"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 193902,
+      "sha256": "d0ce5e8118ef81064f26aa46c3ca1cc6a093bea41f140993f6916a82945e3f4c"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 24858,
+      "sha256": "b2505b16c068a64878cf9ba24092d0142477161c992fe22fc737a652a367edb5"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "urban-amber-cargo-district-01",
+  "biome": "Ruined city",
+  "purposeTags": [
+    "trade",
+    "transportation",
+    "industrial",
+    "logistics"
+  ],
+  "visualFamily": "amber-left-cargo-facades-01",
+  "artDirection": {
+    "terrain": "worn concrete over gray-brown compacted aggregate",
+    "atmosphere": "warm bronze haze",
+    "landmarks": [
+      "left cargo gantry",
+      "layered terminal facades",
+      "open right apron"
+    ],
+    "composition": "left-heavy"
+  },
+  "planetPortraitId": "urban-amber",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/urban/amber-cargo-district-01/background.webp",
+    "geology-strip.webp": "assets/environments/urban/amber-cargo-district-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/amber-cargo-district-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/urban/amber-cargo-district-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 386616,
+      "sha256": "78ce56d8e0c9d569806dee03c728ef0566d613742b23310324fea8d35703490c"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 295496,
+      "sha256": "2d68c92899cfdc549b307601e3f1336bbc2202dcd860866b2e5fb07e53d9762a"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 155260,
+      "sha256": "d0a934eba3e1e8dad27c66629da6ed7623ad9ca89ec8144c79c253dfa59fd4e0"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 23188,
+      "sha256": "ebe561030d2871e401656e80ec71ecd7278891d9cc1690d030e9b339b8800b3a"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

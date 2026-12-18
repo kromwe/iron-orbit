@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.3",
+  "id": "volcanic-amber-geothermal-basin-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "power-generation",
+    "infrastructure",
+    "industrial",
+    "logistics"
+  ],
+  "visualFamily": "amber-caldera-horizontal-generator-line-01",
+  "artDirection": {
+    "terrain": "dark charcoal basalt and sulfur deposits",
+    "atmosphere": "deep amber sulfur haze",
+    "landmarks": [
+      "enclosed caldera",
+      "three generator stations",
+      "horizontal pipeline"
+    ],
+    "composition": "distributed horizontal infrastructure"
+  },
+  "planetPortraitId": "volcanic-amber",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-geothermal-basin-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-geothermal-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-geothermal-basin-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-geothermal-basin-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 485218,
+      "sha256": "3b89b17eef50c7b8e8a4df553f327a1a4144f703f143218c47d03fc3a7da691a"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 254290,
+      "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 176908,
+      "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 23272,
+      "sha256": "66f586e48d8e29010ad98d1b892fff672580ce212ca96d3a98609b8b815902ec"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -1,7 +1,7 @@
 name: Browser performance comparison
 on:
   push:
-    branches: [codex/v2.20.2-performance, codex/v2.20.3-galactic-interface]
+    branches: [codex/v2.20.2-performance, codex/v2.20.3-galactic-interface, codex/v2.20.4-campaign-expansion]
 permissions:
   contents: read
 jobs:
@@ -25,18 +25,18 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
       - name: Record browser metrics
         env:
-          PERFORMANCE_TEST: ${{ github.ref_name == 'codex/v2.20.3-galactic-interface' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
+          PERFORMANCE_TEST: ${{ github.ref_name != 'codex/v2.20.2-performance' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
         run: node "$PERFORMANCE_TEST"
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.ref_name == 'codex/v2.20.3-galactic-interface' && 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697' || '0639d15ca9e1c14866d4da32252a99652fd1a263' }}
+          ref: ${{ github.ref_name == 'codex/v2.20.4-campaign-expansion' && '25388811a8f2a734cb16ba000765ebb8d1e4141e' || github.ref_name == 'codex/v2.20.3-galactic-interface' && 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697' || '0639d15ca9e1c14866d4da32252a99652fd1a263' }}
           path: baseline
       - name: Measure the merged baseline with the same benchmark
         env:
-          PERFORMANCE_TEST: ${{ github.ref_name == 'codex/v2.20.3-galactic-interface' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
+          PERFORMANCE_TEST: ${{ github.ref_name != 'codex/v2.20.2-performance' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
           IRON_ORBIT_PERFORMANCE_ROOT: ${{ github.workspace }}/baseline

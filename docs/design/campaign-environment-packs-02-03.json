@@ -1,0 +1,442 @@
+[
+  {
+    "id": "highlands-crimson-terraces-01",
+    "title": "Crimson Highlands \u2014 Agricultural Terraces",
+    "biome": "Highlands",
+    "directory": "highlands/crimson-terraces-01",
+    "purposeTags": [
+      "agricultural",
+      "civilian",
+      "logistics"
+    ],
+    "visualFamily": "red-terraced-lake-basalt-mesas-01",
+    "planetPortraitId": "highlands-crimson",
+    "manifest": "assets/environments/highlands/crimson-terraces-01/manifest.json",
+    "thumbnail": "assets/environments/highlands/crimson-terraces-01/thumbnail.webp",
+    "weight": 4,
+    "grassHeight": 5,
+    "artDirection": {
+      "terrain": "burgundy vegetation, russet loam, dark basalt",
+      "atmosphere": "coral-red and peach daylight",
+      "landmarks": [
+        "terraced crimson crops",
+        "greenhouses",
+        "turquoise lake",
+        "flat-topped escarpments"
+      ]
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 525426,
+        "sha256": "ae144964584fd3624c5dece94dced51b7b45517aa0f88cd496861afe80e850f5"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 278038,
+        "sha256": "5ae565dff3dad13bf6b28fe8f1a33298602ff20da4d92fce5d166bbccb44499f"
+      },
+      "grass-edge.webp": {
+        "width": 1440,
+        "height": 66,
+        "bytes": 78682,
+        "sha256": "cf5707ef1598c7aaa6882a9c05a9e1c46bde98fceb1a359c876bd769981ec215",
+        "alpha": true
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 182972,
+        "sha256": "dedef618124d5c3a4671a30c737b09ce771672438528658a7aa1ec7042d1d060"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 25988,
+        "sha256": "7bdf038e483e3cb0833d169e9b23fb21d37a28f95c37de80dd546de7297d6514"
+      }
+    }
+  },
+  {
+    "id": "desert-violet-salt-refinery-01",
+    "title": "Violet Desert \u2014 Salt Flats Refinery",
+    "biome": "Desert",
+    "directory": "desert/violet-salt-refinery-01",
+    "purposeTags": [
+      "fuel-production",
+      "industrial",
+      "supply-lines",
+      "logistics"
+    ],
+    "visualFamily": "violet-salt-mesas-fractionation-columns-01",
+    "planetPortraitId": "desert-violet",
+    "manifest": "assets/environments/desert/violet-salt-refinery-01/manifest.json",
+    "thumbnail": "assets/environments/desert/violet-salt-refinery-01/thumbnail.webp",
+    "weight": 4,
+    "artDirection": {
+      "terrain": "ivory gypsum flats, lavender sediment, chalk",
+      "atmosphere": "violet dusty daylight",
+      "landmarks": [
+        "chalk mesas",
+        "fractionation columns",
+        "static refinery pipes"
+      ]
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 460812,
+        "sha256": "eb500335dab0f0f935f1728088cd1daa4fb00525e7ac28fd6ea81ce8bfcc6a21"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 276708,
+        "sha256": "8632e0c6f18d3a8102c588b31012de1b3448bea1ccc40a484e16d429f25a38c6"
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 193902,
+        "sha256": "d0ce5e8118ef81064f26aa46c3ca1cc6a093bea41f140993f6916a82945e3f4c"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 24858,
+        "sha256": "b2505b16c068a64878cf9ba24092d0142477161c992fe22fc737a652a367edb5"
+      }
+    }
+  },
+  {
+    "id": "arctic-golden-relay-01",
+    "title": "Golden Tundra \u2014 Research Relay",
+    "biome": "Frozen",
+    "directory": "arctic/golden-relay-01",
+    "purposeTags": [
+      "scientific-research",
+      "technology-recovery",
+      "civilian",
+      "communications"
+    ],
+    "visualFamily": "golden-sky-glacier-cliff-relay-01",
+    "planetPortraitId": "frozen-golden",
+    "manifest": "assets/environments/arctic/golden-relay-01/manifest.json",
+    "thumbnail": "assets/environments/arctic/golden-relay-01/thumbnail.webp",
+    "weight": 4,
+    "artDirection": {
+      "terrain": "packed snow, blue gray glacial ice, sediment seams",
+      "atmosphere": "pale gold overcast sky, cool lavender shadows",
+      "landmarks": [
+        "shelf ice",
+        "ice cliff",
+        "station antenna towers"
+      ]
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 386026,
+        "sha256": "e492da220c7fe1733480855e302d1976390a2f7aa9a466968ff426d188756964"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 216444,
+        "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d"
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 130464,
+        "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 22158,
+        "sha256": "a6bbc1dfb4b0bf34aa397bb9a3ef16529ba92134cc2b56b96efc343efae1f16f"
+      }
+    }
+  },
+  {
+    "id": "crystal-teal-mineral-terraces-01",
+    "title": "Teal Crystal Frontier \u2014 Mineral Terraces",
+    "biome": "Alien",
+    "directory": "crystal/teal-mineral-terraces-01",
+    "purposeTags": [
+      "rare-minerals",
+      "mining",
+      "technology-resources",
+      "logistics"
+    ],
+    "visualFamily": "teal-open-pit-mineral-terraces-01",
+    "planetPortraitId": "alien-teal",
+    "manifest": "assets/environments/crystal/teal-mineral-terraces-01/manifest.json",
+    "thumbnail": "assets/environments/crystal/teal-mineral-terraces-01/thumbnail.webp",
+    "weight": 4,
+    "artDirection": {
+      "terrain": "dark slate, teal copper minerals, amethyst flecks",
+      "atmosphere": "turquoise and blue-gray dusty daylight",
+      "landmarks": [
+        "mineral-streaked slate cliffs",
+        "open-pit terraces",
+        "ore chutes"
+      ]
+    },
+    "files": {
+      "background.webp": {
+        "width": 1815,
+        "height": 866,
+        "bytes": 527468,
+        "sha256": "2dca1936ff8d497a5949b724803f087ddd8d8f22ce8bc58c458cf53ea40c3cc0"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 267898,
+        "sha256": "ba9ff7521dcb906ff1363137455e6d99ae36f743f21af4eecdd22a3fbeedfe88"
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 188482,
+        "sha256": "ad98f849b2150b1b082d88942d75f17e50e6e56bc29317ad6fdc84ef28399974"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 31102,
+        "sha256": "38b2e57cb28b511e294b844e3e5e87e148b5e4fc2fe66ea48fff15cc7bbb9dd4"
+      }
+    }
+  },
+  {
+    "id": "urban-amber-cargo-district-01",
+    "title": "Amber City \u2014 Cargo District",
+    "biome": "Ruined city",
+    "directory": "urban/amber-cargo-district-01",
+    "purposeTags": [
+      "trade",
+      "transportation",
+      "industrial",
+      "logistics"
+    ],
+    "visualFamily": "amber-left-cargo-facades-01",
+    "planetPortraitId": "urban-amber",
+    "manifest": "assets/environments/urban/amber-cargo-district-01/manifest.json",
+    "thumbnail": "assets/environments/urban/amber-cargo-district-01/thumbnail.webp",
+    "weight": 4,
+    "composition": "left-heavy",
+    "artDirection": {
+      "terrain": "worn concrete over gray-brown compacted aggregate",
+      "atmosphere": "warm bronze haze",
+      "landmarks": [
+        "left cargo gantry",
+        "layered terminal facades",
+        "open right apron"
+      ],
+      "composition": "left-heavy"
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 386616,
+        "sha256": "78ce56d8e0c9d569806dee03c728ef0566d613742b23310324fea8d35703490c"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 295496,
+        "sha256": "2d68c92899cfdc549b307601e3f1336bbc2202dcd860866b2e5fb07e53d9762a"
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 155260,
+        "sha256": "d0a934eba3e1e8dad27c66629da6ed7623ad9ca89ec8144c79c253dfa59fd4e0"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 23188,
+        "sha256": "ebe561030d2871e401656e80ec71ecd7278891d9cc1690d030e9b339b8800b3a"
+      }
+    }
+  },
+  {
+    "id": "desert-rust-wilderness-01",
+    "title": "Rust Desert \u2014 Open Wilderness",
+    "biome": "Desert",
+    "directory": "desert/rust-wilderness-01",
+    "purposeTags": [
+      "open-terrain",
+      "patrol",
+      "route-clearing",
+      "recon"
+    ],
+    "visualFamily": "rust-red-wilderness-canyon-01",
+    "planetPortraitId": "desert-rust",
+    "manifest": "assets/environments/desert/rust-wilderness-01/manifest.json",
+    "thumbnail": "assets/environments/desert/rust-wilderness-01/thumbnail.webp",
+    "weight": 4,
+    "composition": "natural / no buildings",
+    "artDirection": {
+      "terrain": "rust-red sand and iron-stained sandstone",
+      "atmosphere": "salmon-red dusty sky",
+      "landmarks": [
+        "left terraced canyon",
+        "open red plains",
+        "distant low mesas"
+      ],
+      "composition": "natural / no buildings"
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 368258,
+        "sha256": "807a45e7617b5d807d158ff03c5a83282cd290a0285fde21bc473d31b55e46a0"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 263394,
+        "sha256": "bb66ffc54e56d76159e862b3a09371b43457ec6758c7f3ab6860cbe424157d2d"
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 194234,
+        "sha256": "ba555a04fa5b2644a626fc677dd978e6970b90e6d6a6352559cbe6f07eb5c589"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 16648,
+        "sha256": "29b25e1979478961364c13254431cd3a0a450a38c9ad241312c6f5d630f9584b"
+      }
+    }
+  },
+  {
+    "id": "highlands-golden-hamlets-01",
+    "title": "Golden Highlands \u2014 Farming Hamlets",
+    "biome": "Highlands",
+    "directory": "highlands/golden-hamlets-01",
+    "purposeTags": [
+      "agricultural",
+      "civilian",
+      "logistics"
+    ],
+    "visualFamily": "golden-rolling-hills-distributed-hamlets-01",
+    "planetPortraitId": "highlands-golden",
+    "manifest": "assets/environments/highlands/golden-hamlets-01/manifest.json",
+    "thumbnail": "assets/environments/highlands/golden-hamlets-01/thumbnail.webp",
+    "weight": 4,
+    "composition": "scattered low settlements",
+    "grassHeight": 5,
+    "artDirection": {
+      "terrain": "golden loam and gray-green shale",
+      "atmosphere": "pale blue-green sky with warm light",
+      "landmarks": [
+        "rolling hills",
+        "terraced crops",
+        "scattered settlements",
+        "winding river"
+      ],
+      "composition": "scattered low settlements"
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 547626,
+        "sha256": "0e613b7f54962a84d584bca9af9d45d024912f05b1699bb41b4e88996f8305f8"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 280752,
+        "sha256": "d13180ccf63c0254d264317748b754b83b66768051c87634e7a2dda8fe472403"
+      },
+      "grass-edge.webp": {
+        "width": 1440,
+        "height": 66,
+        "bytes": 79568,
+        "sha256": "e5d21652c3b1f6f50c7d2f7ffd360ae54c32f886c26495bf7e2a6c9e7691597c",
+        "alpha": true
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 225200,
+        "sha256": "8cab03a6ec34c58f1e0de392260264d8a2cf133294645d69caaed1af249f59a1"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 28698,
+        "sha256": "afa44da7550f7ebfb9339e6627ce8e3a67fb37ad6af3e017c099f9c0214d90c1"
+      }
+    }
+  },
+  {
+    "id": "volcanic-amber-geothermal-basin-01",
+    "title": "Amber Caldera \u2014 Geothermal Basin",
+    "biome": "Volcanic",
+    "directory": "volcanic/amber-geothermal-basin-01",
+    "purposeTags": [
+      "power-generation",
+      "infrastructure",
+      "industrial",
+      "logistics"
+    ],
+    "visualFamily": "amber-caldera-horizontal-generator-line-01",
+    "planetPortraitId": "volcanic-amber",
+    "manifest": "assets/environments/volcanic/amber-geothermal-basin-01/manifest.json",
+    "thumbnail": "assets/environments/volcanic/amber-geothermal-basin-01/thumbnail.webp",
+    "weight": 4,
+    "composition": "distributed horizontal infrastructure",
+    "artDirection": {
+      "terrain": "dark charcoal basalt and sulfur deposits",
+      "atmosphere": "deep amber sulfur haze",
+      "landmarks": [
+        "enclosed caldera",
+        "three generator stations",
+        "horizontal pipeline"
+      ],
+      "composition": "distributed horizontal infrastructure"
+    },
+    "files": {
+      "background.webp": {
+        "width": 1817,
+        "height": 866,
+        "bytes": 485218,
+        "sha256": "3b89b17eef50c7b8e8a4df553f327a1a4144f703f143218c47d03fc3a7da691a"
+      },
+      "geology-strip.webp": {
+        "width": 1440,
+        "height": 480,
+        "bytes": 254290,
+        "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274"
+      },
+      "surface-tile.webp": {
+        "width": 768,
+        "height": 768,
+        "bytes": 176908,
+        "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee"
+      },
+      "thumbnail.webp": {
+        "width": 480,
+        "height": 229,
+        "bytes": 23272,
+        "sha256": "66f586e48d8e29010ad98d1b892fff672580ce212ca96d3a98609b8b815902ec"
+      }
+    }
+  }
+]

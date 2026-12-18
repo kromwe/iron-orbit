@@ -24,14 +24,16 @@ function campaignMissionWorld(index) {
   return world;
 }
 
-function chooseCampaignEnvironment(world, purpose, previous, roll, compatible) {
+function chooseCampaignEnvironment(world, purpose, previous, roll, compatible, previousComposition) {
   const fallback = environmentDefinitions[world];
   const candidates = [
     ...(campaignArtByBiome.get(world) ?? []),
     {id:fallback.id, visualFamily:fallback.visualFamily ?? fallback.id, purpose:[], weight:1}
-  ].filter(art=>!compatible||compatible.includes(art.id));
+  ].filter(art=>compatible?compatible.includes(art.id):!art.portrait);
   const unused = candidates.filter(art => !previous.has(art.visualFamily));
-  const eligible = unused.length ? unused : candidates;
+  const fresh = unused.length ? unused : candidates;
+  const varied=previousComposition?fresh.filter(art=>art.composition!==previousComposition):fresh;
+  const eligible=varied.length?varied:fresh;
   const weight = art => art.weight * (art.purpose.some(tag => purpose.includes(tag)) ? 2 : 1);
   let draw = roll * eligible.reduce((total, art) => total + weight(art), 0);
   for (const art of eligible) {
@@ -62,6 +64,11 @@ function assignCampaignEnvironment(world, chapter) {
 }
 
 function selectCampaignSector(definition) {
+  const previous=campaign.sector;
+  if(previous?.liberated&&previous.id!==definition.id){
+    campaign.sectorArchive??=[];
+    if(!campaign.sectorArchive.some(sector=>sector.id===previous.id))campaign.sectorArchive.push(previous);
+  }
   campaign.sector=generateSector(campaign.environmentSeed,definition,phase3Forces);
   campaign.length=campaign.sector.missions.length;
   const planets=new Map(campaign.sector.planets.map(planet=>[planet.id,planet]));

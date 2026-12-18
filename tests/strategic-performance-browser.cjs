@@ -58,11 +58,13 @@ async function main(){
     requests=[];
     const cached=await startup();
 
-    const viewSelector=view=>candidate?'#strategy[data-view="'+view+'"]':'#strategyCards[data-view="'+view+'"]';
+    const modern=await page.evaluate(()=>!!$('strategyAction'));
+    const expanded=await page.evaluate(()=>typeof loadCampaignSectorLibrary==='function');
+    const viewSelector=view=>modern?'#strategy[data-view="'+view+'"]':'#strategyCards[data-view="'+view+'"]';
     const wait=async view=>{
       await page.locator(viewSelector(view)).waitFor();
-      if(candidate||view==='briefing')await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
-      if(candidate){
+      if(modern||view==='briefing')await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
+      if(modern){
         await page.waitForFunction(()=>[...document.querySelectorAll('#strategyObjects img,#strategyCards img')]
           .every(image=>image.complete&&image.naturalWidth>0));
       }
@@ -102,6 +104,7 @@ async function main(){
     const mapStart=performance.now();
     await page.locator('#new').click();
     await wait('galaxy');
+    if(expanded)await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards button').length===12);
     const transitions={hangarToGalaxy:ms(mapStart)};
     await snapshot('galaxy');
     const advance=async view=>{
@@ -115,7 +118,7 @@ async function main(){
     await advance('system');
     const briefStart=performance.now();
     await focus();
-    if(!candidate){
+    if(!modern){
       await wait('planet');
       await focus();
     }
@@ -142,6 +145,12 @@ async function main(){
     }
     const record={engine,cold,cached,workerReady,transitions,textures,heapBytes,
       chartArtBytes:requests.filter(item=>item.name.includes('/assets/images/strategic/')).reduce((sum,item)=>sum+item.bytes,0)};
+    if(modern){
+      const deployStart=performance.now();
+      await focus();
+      await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+      record.battlefieldMs=ms(deployStart);
+    }
     if(candidate){
       await page.close();
       const loaded=await context.newPage();
@@ -166,6 +175,7 @@ async function main(){
         await loaded.locator(viewSelector(view)).waitFor();
       }
       await loaded.waitForFunction(()=>$('strategyScene').naturalWidth>800);
+      await loaded.waitForFunction(()=>['Transmitting','Transmission complete'].includes($('strategyVoiceState')?.textContent));
       record.offline=true;
     }
     assert.deepEqual(errors,[]);

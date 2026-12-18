@@ -22,3 +22,7 @@ The mono 16-bit PCM atlas trims quiet edge padding while retaining the echo tail
 The sector stores the category, variation index and actual briefing text. `sectorVoiceBriefings` and `sectorVoiceCallouts` register full recording keys in the existing atlas. Use the same pinned Piper model and `tools/generate-kristin.py` to extend the atlas, preserving prior clip PCM. Refresh the manifest and release digests after generating recordings. Keep the model and inference tooling outside runtime assets.
 
 Briefings enter the existing priority queue as complete recordings. Entering a mission briefing plays its recording automatically. Leaving or deploying immediately cancels strategic speech and allows a later visit to play the current briefing again. Higher-priority tactical messages keep their existing order. The mission screen displays the same text as the audio, with generated names and factions shown separately. The initial operations have three variants per category and the sector conclusion has one.
+
+## BUILD 0151 production
+
+The sector workflow generated the 48 approved Sector Story Library briefings with the pinned Piper 1.3.0 configuration. It verified 340 pre-existing clips byte for byte. The resulting 388-clip PCM atlas is 51,128,888 bytes. The title screen fetches no voice atlas. The first requested announcement loads the atlas, and the browser prepares one announcement buffer at a time.

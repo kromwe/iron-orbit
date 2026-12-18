@@ -17,7 +17,7 @@ function planetVisualIdentity(sectorSeed, site) {
   let seed=sectorSeed>>>0;
   for(const char of site.id)seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
   const profiles=Object.entries(planetVisualProfiles).filter(([,profile])=>profile.biome===site.biome);
-  const compatible=profiles.find(([id])=>id===site.profile)??profiles[seed%profiles.length];
+  const compatible=profiles.find(([id])=>id===site.profile)??profiles.find(([,profile])=>!profile.bound);
   return {seed,profile:compatible?.[0]};
 }
 
@@ -33,6 +33,16 @@ function compatiblePlanetEnvironment(planet, mission, sector) {
   return visual.surface.includes(mission.artwork??environmentDefinitions[planet.biome].id);
 }
 
+function expandedArtChoices(site,visual,fortressWorld) {
+  const fallback=environmentDefinitions[site.biome].id;
+  if(visual||site.profile||fortressWorld){
+    const profile=visual?.profile||(fortressWorld?null:site.profile)||planetVisualIdentity(0,{...site,profile:undefined}).profile;
+    return planetVisualProfiles[profile]?.surface??[fallback];
+  }
+  return [fallback,...(campaignArtByBiome.get(site.biome)??[])
+    .filter(art=>art.purpose.some(tag=>site.tags.includes(tag))).map(art=>art.id)];
+}
+
 function generateSector(seed, definition, registry) {
   const random=sectorRandom(seed);
   const pickOne=list=>list[Math.floor(random()*list.length)];
@@ -42,16 +52,28 @@ function generateSector(seed, definition, registry) {
   const presence=[occupier,rival].filter(Boolean);
   const visualFamilies=new Set();
   const systems=definition.systems.map(system=>({...system,id:definition.id+'/'+system.id}));
+  const fortressWorlds=new Set(definition.stages.filter(stage=>stage.fortress)
+    .flatMap(stage=>stage.sites.map(site=>definition.id+'/'+stage.system+'/'+site.id)));
   const planets=new Map(), missions=[];
+  let composition;
   for (const [index,stage] of definition.stages.entries()) {
     const site=pickOne(stage.sites);
     const systemId=definition.id+'/'+stage.system;
     const planetId=systemId+'/'+site.id;
-    const visual=planets.get(planetId)?.visual??planetVisualIdentity(seed,{...site,id:planetId});
+    const existing=planets.get(planetId)?.visual;
+    const defaultVisual=planetVisualIdentity(seed,{...site,id:planetId});
+    const compatible=definition.expanded?expandedArtChoices(site,existing,fortressWorlds.has(planetId)):
+      planetVisualProfiles[defaultVisual.profile]?.surface;
     const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,random(),
-      planetVisualProfiles[visual.profile]?.surface);
+      compatible,definition.expanded?composition:undefined);
     const environment=environmentArtwork(site.biome,artwork);
-    if (!stage.fortress) visualFamilies.add(environment.visualFamily??environment.id);
+    const matched=environment.portrait&&Object.keys(planetVisualProfiles)
+      .find(id=>planetVisualProfiles[id].portrait===environment.portrait);
+    const visual=existing??(matched?{...defaultVisual,profile:matched}:defaultVisual);
+    if (!stage.fortress){
+      visualFamilies.add(environment.visualFamily??environment.id);
+      composition=environment.composition;
+    }
     const options=sectorVoiceBriefings[site.brief];
     const briefing=Math.floor(random()*options.length);
     const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
@@ -64,7 +86,8 @@ function generateSector(seed, definition, registry) {
       briefing:{category:site.brief,variant:briefing,text:options[briefing]}});
   }
   return {version:sectorGenerationVersion,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:pickOne(definition.names),
-    synopsis:definition.synopsis,chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
+    synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
+    chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
 }
 
 function validSectorCheckpoint(state) {
@@ -79,6 +102,8 @@ function validSectorCheckpoint(state) {
       (state.campaign.liberatedSectors!==undefined&&(!Array.isArray(state.campaign.liberatedSectors)||
         state.campaign.liberatedSectors.some(id=>typeof id!=='string')||
         new Set(state.campaign.liberatedSectors).size!==state.campaign.liberatedSectors.length))||
+      (state.campaign.sectorArchive!==undefined&&(!ids(state.campaign.sectorArchive)||
+        state.campaign.sectorArchive.some(saved=>!saved.liberated||saved.id===sector.id||!ids(saved.planets))))||
       !factionIds(sector.presence)||sector.presence.length>3||!Array.isArray(sector.completed)||
       sector.completed.length>sector.missions.length||typeof sector.liberated!=='boolean'||
       sector.liberated!==(sector.completed.length===sector.missions.length)||
@@ -209,9 +234,10 @@ function strategyProgress(sector,view) {
   if(view==='galaxy'){
     const liberated=new Set(campaign.liberatedSectors??[]);
     if(sector.liberated)liberated.add(sector.id);
-    const total=campaignGalaxy.sectors.length;
+    const sectors=new Set([...campaignGalaxy.sectors.map(definition=>definition.id),sector.id,...liberated]);
+    const total=sectors.size;
     label.textContent='Galactic liberation';
-    const charted=campaignGalaxy.sectors.filter(definition=>liberated.has(definition.id)).length;
+    const charted=liberated.size;
     $('strategyProgressCount').textContent=charted+' / '+total+' sectors';
     marks.replaceChildren();
     return;
@@ -295,11 +321,18 @@ function openSectorMap(view='galaxy') {
   if(view==='galaxy'){
     heading='Galactic Operations';
     background='galaxy';
+    if(!campaignLibraryLoaded)loadCampaignSectorLibrary().then(added=>{
+      if(added&&strategyVisit===visit)openSectorMap('galaxy');
+    });
     const liberated=new Set(campaign.liberatedSectors??[]);
     if(sector.liberated)liberated.add(sector.id);
-    for(const [index,definition] of campaignGalaxy.sectors.entries()){
+    const definitions=campaignGalaxy.sectors.some(definition=>definition.id===sector.id)?campaignGalaxy.sectors:
+      [...campaignGalaxy.sectors,sector];
+    panel.classList.toggle('strategy-dense',definitions.length>4);
+    for(const [index,definition] of definitions.entries()){
       const active=definition.id===sector.id;
-      const chart=active?sector:generateSector(campaign.environmentSeed,definition,phase3Forces);
+      const archived=campaign.sectorArchive?.find(saved=>saved.id===definition.id);
+      const chart=active?sector:(archived??generateSector(campaign.environmentSeed,definition,phase3Forces));
       const control=liberated.has(chart.id)?{owner:'player',status:'Liberated',presence:[]}:
         strategyPoliticalControl(chart.planets,chart.missions,chart.completed);
       nodes.push({title:chart.name,control,x:chart.chart?.x??(20+index%5*14),y:chart.chart?.y??(32+Math.floor(index/5)*12),
@@ -365,7 +398,7 @@ function openSectorMap(view='galaxy') {
   }else if(view==='liberated'){
     heading='Sector liberated';
     background=sector.chart?.background??'region-meridian';
-    context={title:sector.name,control:sectorControl,copy:'Territory secured. Regional supply routes are open to friendly traffic.',
+    context={title:sector.name,control:sectorControl,copy:sector.outcome??'Territory secured. Regional supply routes are open to friendly traffic.',
       rows:[['Territorial control',[strategyFactionLabel('player')]],
         ['Objectives secured',sector.missions.filter(mission=>sector.completed.includes(mission.id)).map(mission=>mission.title).join(' · ')]]};
     action.textContent='Ⓐ GALACTIC OPERATIONS';
@@ -408,7 +441,7 @@ function deploySectorMission(mission) {
   sector.started=true;
   round=sector.completed.length+1;
   $('map').value=campaign.route[round-1];
-  deploy(round>1,'campaign');
+  deploy(round>1||Boolean(campaign.sectorArchive?.length),'campaign');
 }
 
 function sectorContinuation(sector) {
