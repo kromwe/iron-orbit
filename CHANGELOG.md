@@ -4,6 +4,7 @@
 - Kristin announces “Jump jets ready” when Vanguard’s JUMP control finishes recharging in Campaign and Arcade.
 - Battlefield windows show faction insignias beside unit and structure names while retaining armour and status information.
 - Tactical windows no longer block aircraft flight paths. Aircraft status windows stay near their units and above the terrain.
+- The Control Hub returns to Rail Mortar after auxiliary actions and between turns. Enemy mounts start each battle facing forward at zero elevation.
 - Successful Scavenger expeditions have a 5% Energy Shield recovery chance and a 2.5% chance per other item with inventory space.
 
 ## v2.19.9 · BUILD 0142

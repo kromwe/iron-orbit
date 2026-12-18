@@ -135,7 +135,7 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   for(let index=0;index<count;index++){
     const id=selectGroundVehicle(eligible,selected,random);
     selected.add(id);
-    const vehicle=configureGroundOpponent({ai:true,angle:135,power:65,credits:100},id);
+    const vehicle=configureGroundOpponent({ai:true,angle:180,power:65,credits:100},id);
     vehicle.factionId=factions[index%factions.length]??'crimson-dominion';
     roster.push(vehicle);
   }

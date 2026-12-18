@@ -129,7 +129,7 @@ function authorizeReserve() {
   const max = chassisMaxHealth(t,battleProfile);
   const footing = reserveFooting(dead,t);
   const next = {t,x:footing.x,ai:false,hp:max,max,credits:dead.credits,
-    angle:5,power:20,ammo:arsenal({t}).map(weapon => weapon[3]),ammoUpgrades:{},equipment:equipmentInventory(),
+    angle:dead.angle??5,power:dead.power??20,ammo:arsenal({t}).map(weapon => weapon[3]),ammoUpgrades:{},equipment:equipmentInventory(),
     orbitalCharge:dead.orbitalCharge ?? 0,orbitalUsed:dead.orbitalUsed === true};
   const reduced = windMotionReduced();
   const timing = reduced ? reducedReservePodTiming : reservePodTiming;
@@ -183,7 +183,8 @@ function tickReserveDeployment() {
     notice = 'SYSTEMS ONLINE';
     reservePrompt('online',state.loss);
     state.resume();
-    focusCombatSurface();
+    if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
+    else focusCombatSurface();
   }
 }
 

@@ -55,5 +55,16 @@ assert.equal(mechWeaponVisualAngle(pilot),42);
 pilot.ai=false;
 beginMechWeaponSalvo(pilot,0);
 assert.equal(mechWeaponVisualAngle(pilot),42,'human weapon stays at its firing angle');
+for(const [facing,x,expected] of [[1,100,0],[-1,900,180]]){
+  for(const id of ['stalker','jackal','enforcer','scorpion','executor']){
+    const enemy={t:0,x,hp:100,angle:135,ai:true,enemyUnitId:id};
+    initializeEnemyWeaponOrientation(enemy,{x:500});
+    assert.deepEqual([enemy.facing,enemy.angle,mechWeaponVisualAngle(enemy)],[facing,expected,expected]);
+  }
+}
+const savedEnemy={...units[1],ai:true,angle:137};
+units[1]=savedEnemy;
+normalizeAimAngles();
+assert.equal(savedEnemy.angle,137,'normalization does not overwrite the saved enemy mount position');
 console.log('Mech weapons return after the final live launch, re-aim smoothly and preserve authoritative angles and projectile ticks.');
 `,context);

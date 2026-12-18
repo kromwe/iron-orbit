@@ -21,6 +21,7 @@ const elements=new Map();
 const $=id=>id==='diff'?{value:level}:elements.get(id)||
   elements.set(id,{dataset:{},style:{setProperty(key,value){this[key]=value}},classList:{remove(){},toggle(){}}}).get(id);
 sync=()=>{};
+focusCombatSurface=()=>{};
 schedule=()=>{};
 let armorSounds=0;
 function playWeaponSound(profile){if(profile===fortressEffect)armorSounds++;}
@@ -381,6 +382,9 @@ for(const part of testGuns){
   takeFortressTurn(units[1]);
   const plan=fortressAiming;
   assert.equal(plan.part,part);
+  assert.equal(plan.initial,180);
+  const firingBore=fortressMuzzle(part,180);
+  assert.ok(firingBore.dx<0&&Math.abs(firingBore.dy)<1e-10);
   takeFortressTurn(units[1]);
   assert.equal(fortressAiming,plan);
   finish();
@@ -394,6 +398,9 @@ for(const part of testGuns){
   assert.equal(shots.length,1);
   assert.equal(shots[0].defenseId,part.id);
   assert.equal(fortressWeaponPoses.get(part.id).angle,plan.target);
+  assert.equal(fortressRestingAngle(part),part.attack.standby);
+  const current=JSON.parse(JSON.stringify(missionState));
+  assert.equal(current.restingGunAngles[part.id],part.attack.standby);
   assert.equal(shots[0].x,fortressMuzzle(part,plan.target).x);
   tickFortressAim();
   assert.equal(shots.length,1);

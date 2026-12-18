@@ -31,7 +31,7 @@ run(`
   let biome="Highlands";
   const mechSpriteWidths=[85,81,79,83,83,85],mechSpriteHeight=104,ground=x=>terrain[Math.floor(x)];
   const aimFacing=()=>1,arsenal=()=>[[0,0,0,999],[0,0,0,2]],gun=()=>['Weapon'];
-  const equipmentInventory=()=>({armour:1});
+  const equipmentInventory=()=>({armour:1}),weaponAvailable=(_,slot)=>slot===0;
   const settleEquipmentAttack=()=>settled++,settleFortressAttack=()=>{},cancelAI=()=>{};
   const flushSystemsWarning=()=>{};
   const playReservePodCue=cue=>cues.push([cue,reserveDeployment.age]);
@@ -47,7 +47,7 @@ run(`
     resetReserveDeployment(); campaign={lostChassis:[]}; battleEnding=null;
     turn=seat;combatRound=2;over=false;busy=true;missionState=null;mode='campaign';
     terrain=Array(W).fill(350);terrain[200]=390;
-    units=[{x:200,t:0,hp:100,max:100,angle:20,credits:200,orbitalCharge:48},
+    units=[{x:200,t:0,hp:100,max:100,angle:20,power:42,credits:200,orbitalCharge:48},
       {x:820,t:1,hp:70,max:100,ai:true},{x:900,t:2,hp:50,max:100,ai:true}];
     hazard=airThreat=false; settled=scheduled=initialized=0;events.length=0;
   }
@@ -72,6 +72,7 @@ run(`
   assert.deepEqual(units.slice(1),enemies);
   assert.equal(terrain,originalTerrain);
   assert.equal(units[0].x,200);assert.equal(units[0].orbitalCharge,48);
+  assert.deepEqual([units[0].angle,units[0].power],[20,42]);
   assert.equal(turn,2);assert.equal(combatRound,2);
   assert.equal(settled,1);assert.equal(scheduled,1);
   assert.deepEqual(events.map(event=>event[0]),['lost','select','inbound','online']);

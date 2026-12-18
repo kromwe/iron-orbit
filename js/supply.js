@@ -154,7 +154,9 @@ function deliverEmergencyResupply() {
   queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,null,'info',player);
   beep(660,.35);
   updateEmergencyResupplyControl();
-  sync();
+  if(typeof resetCombatWeaponSelection==='function'&&!equipmentSelected&&!vanguardJumpSelected&&!orbitalAim)
+    resetCombatWeaponSelection();
+  else sync();
   return true;
 }
 

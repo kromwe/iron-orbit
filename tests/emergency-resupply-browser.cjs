@@ -91,7 +91,7 @@ async function exerciseFortressCombat(page, targetId) {
           const key=id+'-'+phase;
           if(window.turretEvidence[key])return;
           const otherGuns=fortressStructures().filter(component=>component.attack&&component.id!==id);
-          const independent=otherGuns.every(component=>fortressWeaponPose(component).angle===component.attack.standby);
+          const independent=otherGuns.every(component=>fortressWeaponPose(component).angle===fortressRestingAngle(component));
           window.turretEvidence[key]={image:C.toDataURL(),independent,aligned:phase!=='firing'||window.turretOrigins[id]};
         };
       });
@@ -128,7 +128,7 @@ async function exerciseFortressCombat(page, targetId) {
         const retaliatedFrame=await page.evaluate(()=>window.fortressFrames);
         await page.waitForFunction(before=>window.fortressFrames>before+2,retaliatedFrame);
         await page.waitForFunction(()=>fortressStructures().filter(part=>part.attack)
-          .every(part=>fortressWeaponPose(part).angle===part.attack.standby));
+          .every(part=>fortressWeaponPose(part).angle===fortressRestingAngle(part)));
         if(round===1)await capture('fortress-retaliation-'+targetId);
       }
       assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
@@ -1347,6 +1347,110 @@ async function exerciseStalker(page) {
   await exerciseStalkerManeuvers(page,'arcade');
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
   await page.setViewportSize({width:1280,height:800});
+}
+
+async function exerciseControlHub(page,size) {
+  const modeToTest=size.width===1280?'campaign':'arcade';
+  await page.evaluate(operation=>{
+    if(inMatch)leaveMatch();
+    setMenuCombatProfile(false);
+    $('mode').value=operation;
+    $('chassis').value='0';
+    if(operation==='campaign')startCampaign();else startArcade();
+    cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+    terrain.fill(408);terrainRevision++;
+    setAimAngle(units[0],41);units[0].power=56;
+    units[0].orbitalCharge=100;
+    sync();
+  },modeToTest);
+  const selection=page.locator('[data-weapon-slot="1"]');
+  const assertRail=async ()=>{
+    assert.deepEqual(await page.evaluate(()=>[$('weapon').value,combatWeaponCard(0)?.getAttribute('aria-pressed'),
+      document.activeElement.id,units[0].angle,units[0].power,shots.length]),['0','true','c',41,56,0]);
+  };
+  assert.ok((await page.evaluate(()=>units.slice(1).every(unit=>unit.angle===(unit.facing===1?0:180)))));
+  if(size.width===1280)await selection.click();else await selection.tap();
+  await page.locator('#equipmentCard').click();
+  await page.keyboard.press('Escape');
+  await assertRail();
+
+  await selection.tap();
+  await page.locator('#equipmentCard').tap();
+  await page.locator('.equipment-item').first().tap();
+  await assertRail();
+  await selection.click();
+  await page.locator('#orbitalControl').click();
+  await page.keyboard.press('Escape');
+  await assertRail();
+
+  await selection.click();
+  const after=await page.evaluate(()=>{
+    emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,remainingRounds:1};
+    return deliverEmergencyResupply();
+  });
+  assert.equal(after,true);
+  await assertRail();
+
+  await selection.click();
+  await page.evaluate(()=>{
+    window.hubPad=Array.from({length:17},()=>({pressed:false,value:0}));
+    navigator.getGamepads=()=>[{id:'Steam Deck fixture',index:0,mapping:'standard',connected:true,
+      axes:[0,0,0,0],buttons:hubPad}];
+    window.hubShots=0;
+    const launch=fire;
+    fire=(...args)=>{if(!units[turn].ai)hubShots++;return launch(...args);};
+  });
+  const button=(index,pressed)=>page.evaluate(([index,pressed])=>{
+    hubPad[index]={pressed,value:Number(pressed)};
+  },[index,pressed]);
+  await page.waitForFunction(()=>controllerOrdnanceMode);
+  for(let steps=0;steps<6&&!await page.evaluate(()=>vanguardJumpSelected);steps++){
+    await button(5,true);await page.waitForTimeout(45);
+    await button(5,false);await page.waitForTimeout(45);
+  }
+  assert.equal(await page.evaluate(()=>vanguardJumpSelected),true);
+  await button(0,true);
+  await page.waitForFunction(()=>vanguardAltitude(units[0])>0&&!busy);
+  await assertRail();
+  assert.equal(await page.evaluate(()=>hubShots),0,'held Jump press cannot fire');
+  await page.screenshot({path:path.join(output,'rail-mortar-hover-'+modeToTest+'.png')});
+  await button(0,false);await page.waitForTimeout(75);
+  await button(0,true);
+  await page.waitForFunction(()=>hubShots===1&&shots.length>0);
+  await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(()=>hubShots),1,'fresh A fires exactly one attack');
+  await button(0,false);
+
+  const mounts=await page.evaluate(()=>{
+    delete navigator.getGamepads;
+    leaveMatch();setMenuCombatProfile(true);
+    const checks=[];
+    for(const [i,id] of groundVehicleIds.entries()){
+      $('groundVehicleSelect').value=id;
+      deploy(false,'ground-test');cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+      terrain.fill(408);terrainRevision++;
+      const pilot=units[0],enemy=units[1];
+      const direction=i%2?1:-1;
+      pilot.x=direction===1?825:240;enemy.x=direction===1?240:825;
+      delete enemy.facing;
+      initializeEnemyWeaponOrientation(enemy,pilot);
+      const initial=enemy.angle, visual=groundVehicleGunAngle(enemy,false);
+      turn=1;
+      takeAITurn(enemy,true,true);
+      const from=enemyAim?.from, target=enemy.angle;
+      for(let tick=0;enemyAim&&tick<100;tick++)tickEnemyAim();
+      const shot=shots[0],muzzle=groundVehicleMuzzle(enemy,enemy.angle,enemy.facing,0);
+      checks.push({id,initial,visual,from,expected:direction===1?0:180,target,
+        aligned:Math.abs(shot?.x-muzzle.x)<1e-8&&Math.abs(shot?.y-muzzle.y)<1e-8});
+    }
+    return checks;
+  });
+  for(const check of mounts){
+    assert.deepEqual([check.initial,check.visual,check.from],[check.expected,check.expected,check.expected],check.id);
+    assert.notEqual(check.target,check.initial,check.id+' elevates for the shot');
+    assert.ok(check.aligned,check.id+' launches from the visible muzzle');
+  }
+  console.log('Control Hub restoration and mirrored DEV ground vehicle launch origins passed at '+size.width+'×'+size.height);
 }
 
 async function exerciseTrackAndWindows(page) {
@@ -3139,6 +3243,7 @@ async function exerciseVanguardPower(page,size){
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
       const page=audioContext?await audioContext.newPage():await browser.newPage(options);
@@ -3153,6 +3258,12 @@ async function exerciseVanguardPower(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'){
+        await exerciseControlHub(page,size);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY==='1'){
         await exerciseTrackAndWindows(page);
         await exerciseMaximumFormation(page);

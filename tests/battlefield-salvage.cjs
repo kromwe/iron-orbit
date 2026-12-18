@@ -17,7 +17,7 @@ let mode, biome='Highlands', terrain, units, turn, round=1, combatRound=1, gravi
 const elements=new Map(), storage=new Map();
 const $=id=>elements.get(id)??elements.set(id,{value:'0',dataset:{},style:{setProperty(){}}}).get(id);
 const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
-sync=()=>{};schedule=()=>{};showMatch=()=>{};localConfig=()=>{};
+sync=()=>{};schedule=()=>{};showMatch=()=>{};localConfig=()=>{};focusCombatSurface=()=>{};
 function recordMechHit(){}
 function playOrbitalSound(){}
 function playWindWarning(){}
@@ -810,3 +810,17 @@ const seededEquipment=run(`{
   results;
 }`);
 console.log('Seeded equipment recovery: '+JSON.stringify(seededEquipment));
+
+run(`{
+  reset();
+  const pilot=units[0];
+  pilot.ammo=arsenal(pilot).map(weapon=>weapon[3]);
+  const realAvailability=weaponAvailable;
+  try{
+    assert.equal(defaultCombatWeapon(pilot),0);
+    weaponAvailable=(unit,slot)=>slot!==0&&realAvailability(unit,slot);
+    assert.equal(defaultCombatWeapon(pilot),chassisWeaponSlots[pilot.t][1]);
+    weaponAvailable=()=>false;
+    assert.equal(defaultCombatWeapon(pilot),-1);
+  }finally{weaponAvailable=realAvailability;}
+}`);

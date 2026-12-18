@@ -170,6 +170,12 @@ function setAimAngle(u, angle, [min, max] = aimRange(u)) {
   u.facing = aimFacing(u, u.angle);
 }
 
+function initializeEnemyWeaponOrientation(unit, player) {
+  if(!unit.ai)return;
+  unit.facing=unit.facing??(unit.x<player.x?1:-1);
+  unit.angle=unit.facing===1?0:180;
+}
+
 const minimumFiringPower = 5;
 
 function parkedAim(unit) {
@@ -177,7 +183,7 @@ function parkedAim(unit) {
 }
 
 function normalizeAimAngles() {
-  for (const unit of units) if (unit.hp > 0 && !parkedAim(unit)) setAimAngle(unit, unit.angle);
+  for (const unit of units) if (unit.hp > 0 && !unit.ai && !parkedAim(unit)) setAimAngle(unit, unit.angle);
 }
 
 function muzzleVector(u, angle, facing, member = 0) {
@@ -325,7 +331,8 @@ function startVanguardJump(unit) {
   unit.vanguardJump={height,airborne:true,readyRound:combatRound+3,announceReady:true};
   vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
   busy=true;
-  sync(+$('weapon').value);
+  if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
+  else sync(0);
   focusCombatSurface();
   return true;
 }
@@ -352,7 +359,8 @@ function tickVanguardJump() {
   }
   vanguardJumpMotion=null;
   busy=false;
-  sync(+$('weapon').value);
+  if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
+  else sync(0);
 }
 
 function validVanguardJump(unit,index,mode,round) {
@@ -903,6 +911,7 @@ function tickOrbital() {
   if (beam.age >= orbital.finish) {
     orbitalBeam = null;
     const attacker=units[turn];
+    if(!attacker.ai&&typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
     if(!attacker.ai&&typeof combatComputer!=='undefined')
       combatComputer.announce('orbital-complete-'+units.indexOf(attacker),'Orbital strike complete.',3,true);
   }

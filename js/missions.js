@@ -170,6 +170,8 @@ function resetMission(type = 'skirmish', saved = null, randomize = false) {
   missionState = definition.structures ? {
     layoutOrder, nextGunId: saved?.nextGunId ?? placedFortressParts.filter(part=>part.attack)[saved?.nextGun ?? 0]?.id,
     type,
+    restingGunAngles:Object.fromEntries(placedFortressParts.filter(part=>part.attack).map(part=>
+      [part.id,saved?.restingGunAngles?.[part.id]??(saved?part.attack.standby:180)])),
     commandUnlocked: false,
     armorNoticeSeen: false,
     marks: [],
@@ -182,7 +184,7 @@ function resetMission(type = 'skirmish', saved = null, randomize = false) {
 // This seat participates in turn scheduling only. Structures own all enemy health and geometry.
 function fortressTurnSlot() {
   return {x:fortressStructures().at(-1).x, t:0, hp:1, max:1, credits:0,
-    ammo:[999,0,0,0], ai:true, angle:135, power:65};
+    ammo:[999,0,0,0], ai:true, angle:180, facing:-1, power:65};
 }
 
 function fortressTerrain() {
@@ -414,8 +416,12 @@ function fortressMuzzle(part, angle) {
   return {...point,dx:Math.cos(radians),dy:-Math.sin(radians)};
 }
 
+function fortressRestingAngle(part) {
+  return missionState?.restingGunAngles?.[part.id]??part.attack.standby;
+}
+
 function fortressWeaponPose(part) {
-  const standby=part.attack.standby;
+  const standby=fortressRestingAngle(part);
   const pose=fortressWeaponPoses.get(part.id);
   if (!pose) return {angle:standby};
   if (pose.fired === undefined) return pose;
@@ -556,6 +562,7 @@ function launchFortressAttack() {
   const index = guns.findIndex(gun=>gun.id===part.id);
   missionState.nextGunId = guns[(index + 1) % guns.length].id;
   const profile = weaponProfiles['Rail Mortar'];
+  if(missionState.restingGunAngles)missionState.restingGunAngles[part.id]=part.attack.standby;
   fortressWeaponPoses.set(part.id,{angle:target, fired:mechVisualTime()});
   shotVisuals.set(shot, {profile, member:0});
   shots = [shot];
@@ -616,6 +623,10 @@ function validMissionCheckpoint(state) {
   if (order != null && (!Array.isArray(order) || order.length !== definition.structures.length ||
       !definition.structures.some(part => part.id === order[0] && part.attack) ||
       !definition.structures.every(part => order.includes(part.id)))) return false;
+  const restingAngles=state.mission?.restingGunAngles;
+  if(restingAngles!==undefined&&(!restingAngles||typeof restingAngles!=='object'||Array.isArray(restingAngles)||
+      Object.entries(restingAngles).some(([id,angle])=>!definition.structures.some(part=>
+        part.id===id&&part.attack&&(angle===180||angle===part.attack.standby)))))return false;
   const nextGunId = state.mission?.nextGunId;
   if (nextGunId !== undefined && !definition.structures.some(part=>part.attack && part.id===nextGunId)) return false;
   const nextGun = state.mission?.nextGun;

@@ -27,6 +27,10 @@ jobs:
           node tests/player-power-recovery.cjs
           node tests/combat-computer.cjs
           node tests/tactical-aiming-wind.cjs
+          node tests/campaign-reserves.cjs
+          node tests/mech-weapon-visuals.cjs
+          node tests/ground-vehicles.cjs
+          node tests/orbital-strike.cjs
       - name: Isolated Chromium
         run: |
           echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
@@ -37,6 +41,8 @@ jobs:
         run: IRON_ORBIT_VANGUARD_POWER_ONLY=1 node tests/emergency-resupply-browser.cjs
       - name: Aircraft movement and compact tactical windows
         run: IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Control Hub inputs and mirrored mount orientations
+        run: IRON_ORBIT_CONTROL_HUB_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
