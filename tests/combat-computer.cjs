@@ -166,6 +166,26 @@ for(const file of ['voice-clips','combat-computer','missions'])
   run("combatComputer.reserve('exhausted',6);combatComputer.tick();");
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['no reserves remaining mission lost'][1]/22050);
 
+  run(`combatComputer.clear(); audio.currentTime+=1;
+    combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2);
+    combatComputer.battleEnd(true,false); combatComputer.tick();`);
+  assert.equal(sources.at(-1).buffer.duration,manifest.clips['mission victory'][1]/22050);
+  // New strategic speech waits behind an already scheduled tactical result.
+  run(`combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2,false,true);
+    combatComputer.tick();`);
+  const beforeBriefing=sources.length;
+  sources.at(-1).onended();
+  run('audio.currentTime+=1; combatComputer.tick();');
+  assert.equal(sources.length,beforeBriefing+1);
+  const briefingKey=run('combatVoiceKey(sectorVoiceBriefings.agricultural[0])');
+  assert.equal(sources.at(-1).buffer.duration,manifest.clips[briefingKey][1]/22050);
+  run("combatComputer.discard('strategy:'); combatComputer.tick();");
+  assert.ok(sources.at(-1).stopped);
+  run(`combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2);combatComputer.tick();`);
+  assert.equal(sources.length,beforeBriefing+1,'a redraw does not restart the cancelled recording');
+  run(`combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2,false,true);combatComputer.tick();`);
+  assert.equal(sources.length,beforeBriefing+2,'explicit replay may repeat a recording');
+
   assert.equal(slider.value,40);
   slider.value='42';slider.input();
   assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});

@@ -141,7 +141,7 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.20.0';
 const CHECKED_FILES = {
-  './js/sector-campaign.js': 'sha256-8QwCJiKzuzTSqsvOKZhwfRkGurXJ4v4Q/7JAvb6d2zQ=',
+  './js/sector-campaign.js': 'sha256-zaaMfTFiNc/R7dGQMAK5wWg/pSweDPTEuWX3vY9M3Os=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
   './assets/environments/crystal/canyon-mining-settlement-01/manifest.json': 'sha256-lICnpMTRz0q5a1NfGZsWkTz83BgP51aKa1frQfSEciM=',
   './assets/environments/desert/industrial-refinery-01/manifest.json': 'sha256-Y2HxKnD83wmXg4HK0k91nyJkdZDugkEXjU3R4p1mrKM=',
@@ -337,7 +337,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-Q/ApE4QfqKlskmW5VtdKLFyN46pesewM6920uWku7Lg=',
   './assets/audio/kristin/announcements.wav': 'sha256-BWFObLHryS0j4k5hwEuHkM/C91FHXgIJMZeKAM9+xGg=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-Lu5Ujr4WpyHj/CqYXWlrX16jqO8cvPWqalGFDglB+KI=',
+  './index.html': 'sha256-gbZ5bcDoOwuKfjizaVNxfLL3aPvU4g+mnc5HBrh5jVc=',
   './manifest.webmanifest': 'sha256-PC0gcULsfjj+wB37xa+t8IHyGFUuoEOdb9KH0hk0804=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
@@ -477,7 +477,7 @@ const CHECKED_FILES = {
   './js/combat-balance.js': 'sha256-BWDqGvbq5TGEex/Ag4znhZ17rllAQ+xdQlORXEGM9ns=',
   './js/balance-lab.js': 'sha256-y3H/nGjr1Pp93OSHGT8NHTujlYdtFIuQ35Q9jGFnPe0=',
   './js/config.js': 'sha256-mwt4KiHSdNqhd40WWqvTvWrUKX3Pf31QnsTuwwwQqIs=',
-  './js/story.js': 'sha256-OgHjBzCHh4t3gi4b3xhH0hGQjNFaRAaCYRmIgrWKGj4=',
+  './js/story.js': 'sha256-nRNiWwB8s24iJUeDcD7y+OkuZdrtEO8YqAmJZ+OLuZM=',
   './js/storage.js': 'sha256-IrsyVwCHiGmycRn5QHHM9XwyccpRsHwyF/DmhCh+IwY=',
   './js/collision.js': 'sha256-aJHLCnI2iUP5pVctZzpvzMMrZEVf3AhAvmHUX7FYR8Y=',
   './js/atmosphere.js': 'sha256-hJyO0Dt89b/71s3DLGzo0rRieaos8PMc2Z9yph76cC4=',

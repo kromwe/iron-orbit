@@ -220,11 +220,19 @@ function openSectorMap(view='galaxy') {
   back.onclick=()=>view==='galaxy'?leaveMatch():openSectorMap(strategyPrevious[view]);
   const add=(...args)=>cards.append(strategyCard(...args));
   const choosePlanet=target=>{strategyPlanet=target.id;openSectorMap('planet');};
-  if(view==='galaxy')add(sector.name,sector.liberated?'Liberated':'Active operation',()=>{
-    openSectorMap('sector');
-    strategyVoice('enter',sectorVoiceCallouts.enter);
-  },
-    {recommended:true,x:50,y:48});
+  if(view==='galaxy'){
+    const destinations=sector.started?[campaignGalaxy.sectors.find(definition=>definition.id===sector.id)]:
+      campaignGalaxy.sectors;
+    if(destinations.length>1)cards.dataset.view='catalog';
+    for(const definition of destinations.filter(Boolean)){
+      const active=definition.id===sector.id;
+      add(active?sector.name:definition.names[0],active&&sector.liberated?'Liberated':'Active operation',()=>{
+        if(!active)selectCampaignSector(definition);
+        openSectorMap('sector');
+        strategyVoice('enter:'+definition.id,sectorVoiceCallouts.enter);
+      },{recommended:active,...(destinations.length===1?{x:50,y:48}:{})});
+    }
+  }
   if(view==='sector')for(const destination of sector.systems) {
     const recommended=sector.planets.some(target=>target.systemId===destination.id&&target.id===next?.planetId);
     add(destination.name,recommended?'Recommended system':'Star system',
@@ -269,6 +277,7 @@ function deploySectorMission(mission) {
   const sector=campaign.sector;
   if (sector.missions[sector.completed.length]!==mission||$('strategy').hidden) return;
   closeSectorMap();
+  sector.started=true;
   round=sector.completed.length+1;
   $('map').value=campaign.route[round-1];
   deploy(round>1,'campaign');

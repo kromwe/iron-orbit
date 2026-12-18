@@ -292,3 +292,11 @@ All targeting inputs acquire through the existing guarded setter. The strike lau
 
 
 The command screens write to the previous configuration inputs before deploying. Controller arming resets on screen changes. The title uses independently animated CSS masks and lighting over provided artwork. The two menu images and command stylesheet and script are integrity-checked in cache v57.
+
+## Galactic campaign
+
+`js/sector-campaign.js` defines authored sector templates and resolves them through a versioned seeded generator. The checkpoint stores the resulting sector, system and planet IDs, ownership, missions, selected briefing text and artwork IDs, plus the existing combat save. Loading restores those records directly. Chapter-era checkpoints retain their original campaign flow.
+
+Mission dispatch passes the already assigned biome, enemy-faction pool and formation size to the existing battle engine. Fortress missions use the existing fortress encounter. Results commit each objective once before returning to the strategic map. Reserves, inventory and aiming state follow existing campaign carryover rules.
+
+Strategic cards request only the thumbnails they display. Combat artwork stays behind the environment loader, and strategic speech uses the same prioritized Kristin queue as tactical speech. [Campaign authoring](docs/campaign-authoring.md) describes the data and validation boundaries.

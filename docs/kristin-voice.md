@@ -16,3 +16,9 @@ highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95
 ```
 
 The mono 16-bit PCM atlas trims quiet edge padding while retaining the echo tail and applies a short edge fade at each edit. There is no additional loudness normalization. The manifest records the sample ranges, file size and digest. The browser assembles only the needed clips with short pauses. Full recordings cover common environmental reports and alerts. Reusable number and grammar segments cover variable salvage and repair counts.
+
+## Strategic briefings
+
+The sector stores the category, variation index and actual briefing text. `sectorVoiceBriefings` and `sectorVoiceCallouts` register full recording keys in the existing atlas. Use the same pinned Piper model and `tools/generate-kristin.py` to extend the atlas, preserving prior clip PCM. Refresh the manifest and release digests after generating recordings. Keep the model and inference tooling outside runtime assets.
+
+Briefings enter the existing priority queue as complete recordings. Leaving a strategic screen, deploying or selecting Skip Audio cancels pending strategic speech. Replay explicitly re-arms the selected recording. Higher-priority tactical messages keep their existing order. The mission screen displays the same text as the audio, with generated names and factions shown separately. The initial operations have three variants per category and the sector conclusion has one.

@@ -61,17 +61,20 @@ function assignCampaignEnvironment(world, chapter) {
   return campaign.environments[chapter - 1] = chooseCampaignEnvironment(world, purpose, previous, roll);
 }
 
-function startCampaign() {
-  combatComputer.clear();
-  newCampaign();
-  const seed=campaign.environmentSeed;
-  campaign.sector=generateSector(seed,campaignGalaxy.sectors[0],phase3Forces);
+function selectCampaignSector(definition) {
+  campaign.sector=generateSector(campaign.environmentSeed,definition,phase3Forces);
   campaign.length=campaign.sector.missions.length;
-  campaign.route=campaign.sector.missions.map(mission=>
-    campaign.sector.planets.find(planet=>planet.id===mission.planetId).biome);
+  const planets=new Map(campaign.sector.planets.map(planet=>[planet.id,planet]));
+  campaign.route=campaign.sector.missions.map(mission=>planets.get(mission.planetId).biome);
   campaign.environments=campaign.sector.missions.map(mission=>mission.artwork);
   strategySystem=undefined;
   strategyPlanet=undefined;
+}
+
+function startCampaign() {
+  combatComputer.clear();
+  newCampaign();
+  selectCampaignSector(campaignGalaxy.sectors[0]);
   openSectorMap();
 }
 
