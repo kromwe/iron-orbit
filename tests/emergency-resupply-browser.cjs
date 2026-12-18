@@ -2949,7 +2949,7 @@ async function exerciseVanguardPower(page,size){
       const before=player.powerRecoveryRound;
       if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Power checkpoint failed');
       cancelAI();
-            const indicator=$('powerInstrumentStatus');
+      const indicator=$('powerInstrumentStatus');
       return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power,
         label:$('powerInstrument').querySelector('label span').textContent,status:indicator.textContent,
         fits:indicator.scrollWidth<=indicator.clientWidth};
