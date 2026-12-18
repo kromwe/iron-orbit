@@ -2949,17 +2949,10 @@ async function exerciseVanguardPower(page,size){
       const before=player.powerRecoveryRound;
       if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Power checkpoint failed');
       cancelAI();
-      const indicator=$('powerInstrumentStatus');
-      return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power,
-        label:$('powerInstrument').querySelector('label span').textContent,status:indicator.textContent,
-        fits:indicator.scrollWidth<=indicator.clientWidth};
+      return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power};
     });
     assert.equal(damaged.deadline,damaged.current+3);
     assert.deepEqual([damaged.max,damaged.power],[75,92]);
-    assert.equal(damaged.label,'WEAPON POWER');
-    assert.equal(damaged.status,'WEAPON POWER LIMITED · 75%');
-    assert.ok(damaged.fits,'weapon power status fits its instrument');
-    await page.screenshot({path:path.join(output,'vanguard-weapon-power-limited-'+operation+'-'+size.width+'.png')});
     const nextPlayerTurn=()=>page.evaluate(()=>{
       cancelAI();
       do {
@@ -2972,6 +2965,13 @@ async function exerciseVanguardPower(page,size){
     await nextPlayerTurn();
     await page.waitForFunction(()=>!busy&&vanguardAltitude(units[0])===0);
     assert.equal(await card.isDisabled(),true);
+    const hud=await page.evaluate(()=>{
+      const indicator=$('powerInstrumentStatus');
+      return {label:$('powerInstrument').querySelector('label span').textContent,status:indicator.textContent,
+        fits:indicator.scrollWidth<=indicator.clientWidth};
+    });
+    assert.deepEqual(hud,{label:'WEAPON POWER',status:'WEAPON POWER LIMITED · 75%',fits:true});
+    await page.screenshot({path:path.join(output,'vanguard-weapon-power-limited-'+operation+'-'+size.width+'.png')});
     const shot=await page.evaluate(()=>{
       const player=units[0];
       const initial=launch(player,player.angle,75,0,aimFacing(player,player.angle));

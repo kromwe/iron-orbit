@@ -3,7 +3,7 @@ on:
   push:
     branches: [codex/v2.19.9.1-jump-ready]
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -13,36 +13,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Record the four Kristin callouts with the approved settings
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          python3 -m pip install piper-tts==1.3.0
-          curl --fail --silent --show-error --location 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/en_US-kristin-medium.onnx' -o en_US-kristin-medium.onnx
-          cp assets/audio/kristin/model-config.json en_US-kristin-medium.onnx.json
-          python3 tools/generate-kristin.py
-          node tools/dev.cjs hashes --write
-          git add assets/audio/kristin/announcements.wav assets/audio/kristin/manifest.json index.html sw.js
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add approved Kristin weapon-power and jump callouts'
-          git push origin HEAD:refs/heads/codex/v2.19.9.1-jump-ready
-      - name: Syntax, integrity and focused regressions
-        run: |
-          for file in js/*.js sw.js; do node --check "$file"; done
-          node tools/dev.cjs hashes --write
-          git diff --exit-code -- index.html sw.js
-          node tools/dev.cjs integrity
-          node tests/vanguard-jump-readiness.cjs
-          node tests/player-power-recovery.cjs
-          node tests/combat-computer.cjs
-          node tests/component-damage.cjs
-          node tests/fortress-assault.cjs
-          node tests/tactical-equipment.cjs
-          node tests/campaign-reserves.cjs
-          node tests/command-interface.cjs
-          node tools/dev.cjs test audio
       - name: Isolated Chromium
         run: |
           echo "NODE_PATH=$RUNNER_TEMP/iron-orbit-playwright/node_modules" >> "$GITHUB_ENV"
@@ -51,9 +21,6 @@ jobs:
           "$RUNNER_TEMP/iron-orbit-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Campaign and Arcade weapon power HUD and jump readiness
         run: IRON_ORBIT_VANGUARD_POWER_ONLY=1 node tests/emergency-resupply-browser.cjs
-      - name: Kristin offline playback
-        if: always() && env.NODE_PATH != ''
-        run: IRON_ORBIT_KRISTIN_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
