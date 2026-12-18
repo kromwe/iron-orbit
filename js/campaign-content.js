@@ -1,0 +1,88 @@
+'use strict';
+
+// Campaign templates and approved reusable strategic art.
+const campaignGalaxy = {
+  id:'frontier', name:'Frontier Command',
+  sectors:[{
+    id:'breadbasket', chart:{x:20,y:31,background:'region-meridian'}, names:['Meridian Reach','Harrow Reach','Cinder Vale'],
+    synopsis:'An occupation has cut the agricultural shipments that keep neighboring colonies supplied. Restore the supply chain and break the occupying command.',
+    factions:['crimson-dominion','obsidian-syndicate','iron-marauders','helix-coalition'],
+    systems:[{id:'meridian',name:'Meridian',x:31,y:41,background:'region-violet',star:'star-yellow-white'},{id:'relay',name:'Far Relay',x:70,y:46,background:'region-amber',star:'star-orange'}],
+    stages:[
+      {id:'harvest',system:'meridian',title:'Liberate the colony',objective:'Secure the agricultural settlements and restore food shipments.',mechs:[1],
+        sites:[{id:'veridian',name:'Veridian IV',biome:'Highlands',kind:'planet',brief:'agricultural',tags:['agricultural','civilian']}]},
+      {id:'ore',system:'meridian',title:'Reclaim the mines',objective:'Recover the mineral supply needed to repair the regional transport fleet.',mechs:[1,2],
+        sites:[{id:'selene',parent:'veridian',name:'Selene-7',biome:'Lunar frontier',kind:'moon',brief:'mining',tags:['mining']},
+          {id:'vesper',name:'Vesper',biome:'Alien',kind:'planet',brief:'technology',tags:['rare-minerals','mining']}]},
+      {id:'power',system:'relay',title:'Restore production',objective:'Restart the energy supply that powers civilian logistics.',mechs:[1,2],
+        sites:[{id:'khepri',name:'Khepri IX',biome:'Desert',kind:'planet',brief:'fuel',tags:['fuel-production']},
+          {id:'pyra',name:'Pyra',biome:'Volcanic',kind:'planet',brief:'geothermal',tags:['energy-production','industrial']}]},
+      {id:'port',system:'relay',title:'Reopen the spaceport',objective:'Remove the blockade and reopen interplanetary trade routes.',mechs:[2,3],
+        sites:[{id:'nexus',name:'Nexus Prime',biome:'Ruined city',kind:'planet',brief:'spaceport',tags:['trade','transportation']}]},
+      {id:'command',system:'relay',title:'Break the occupation',objective:'Destroy the enemy command center to liberate the sector.',mechs:[0],fortress:true,
+        sites:[{id:'khepri',name:'Khepri IX',biome:'Desert',kind:'planet',brief:'fortress',tags:[]}]}
+    ]
+  }]
+};
+
+const strategicArtFiles = {
+  "galaxy": "backgrounds/galaxy.webp",
+  "region-meridian": "backgrounds/region-meridian.webp",
+  "region-frontier": "backgrounds/region-frontier.webp",
+  "region-violet": "backgrounds/region-violet.webp",
+  "region-amber": "backgrounds/region-amber.webp",
+  "highlands-earthlike": "planets/highlands-earthlike.webp",
+  "highlands-crimson": "planets/highlands-crimson.webp",
+  "highlands-golden": "planets/highlands-golden.webp",
+  "frozen-blue": "planets/frozen-blue.webp",
+  "desert-ochre": "planets/desert-ochre.webp",
+  "desert-violet": "planets/desert-violet.webp",
+  "desert-rust": "planets/desert-rust.webp",
+  "frozen-golden": "planets/frozen-golden.webp",
+  "lunar-gray": "planets/lunar-gray.webp",
+  "lunar-metal": "planets/lunar-metal.webp",
+  "volcanic-basalt": "planets/volcanic-basalt.webp",
+  "volcanic-amber": "planets/volcanic-amber.webp",
+  "alien-lavender": "planets/alien-lavender.webp",
+  "alien-teal": "planets/alien-teal.webp",
+  "urban-gray": "planets/urban-gray.webp",
+  "urban-amber": "planets/urban-amber.webp",
+  "moon-gray": "moons/moon-gray.webp",
+  "moon-rust": "moons/moon-rust.webp",
+  "moon-basalt": "moons/moon-basalt.webp",
+  "moon-ice": "moons/moon-ice.webp",
+  "star-yellow-white": "stars/star-yellow-white.webp",
+  "star-blue-white": "stars/star-blue-white.webp",
+  "star-orange": "stars/star-orange.webp",
+  "star-red": "stars/star-red.webp",
+  "atmosphere-blue": "atmospheres/atmosphere-blue.webp",
+  "atmosphere-red": "atmospheres/atmosphere-red.webp",
+  "atmosphere-violet": "atmospheres/atmosphere-violet.webp",
+  "atmosphere-teal": "atmospheres/atmosphere-teal.webp"
+};
+
+// Each profile describes the authored orbital sprite and which surface palettes
+// it may accompany. The biome remains authoritative for weather and physics.
+const planetVisualProfiles = {
+  temperate:{biome:'Highlands',portrait:'highlands-earthlike',sky:'blue',density:'Earthlike',
+    geology:'Continental rock',vegetation:'Temperate green',ocean:'Extensive',ice:'Polar',clouds:'Broken',
+    function:'Agriculture',surface:['highlands','highlands-agricultural-valley-01']},
+  ochre:{biome:'Desert',portrait:'desert-ochre',sky:'amber',density:'Thin',
+    geology:'Sandstone and mineral dunes',vegetation:'Sparse',ocean:'None',ice:'None',clouds:'Dust haze',
+    function:'Fuel and industry',surface:['desert','desert-industrial-refinery-01'],fortress:true},
+  industrial:{biome:'Ruined city',portrait:'urban-gray',sky:'blue-gray',density:'Dense',
+    geology:'Rocky crust',vegetation:'Sparse',ocean:'Limited',ice:'Sparse',clouds:'Industrial haze',
+    function:'Trade and transport',surface:['urban','urban-spaceport-01']},
+  airless:{biome:'Lunar frontier',portrait:'lunar-gray',sky:'black',density:'Vacuum',
+    geology:'Impact basins and exposed regolith',vegetation:'None',ocean:'None',ice:'Trace',clouds:'None',
+    function:'Mining',surface:['lunar','lunar-mining-colony-01']},
+  glacial:{biome:'Frozen',portrait:'frozen-blue',sky:'blue-gray',density:'Thin',
+    geology:'Glacial rock',vegetation:'Sparse',ocean:'Subsurface',ice:'Extensive',clouds:'Ice bands',
+    function:'Research',surface:['frozen','arctic-research-colony-01']},
+  igneous:{biome:'Volcanic',portrait:'volcanic-basalt',sky:'ash-gray/red',density:'Dense',
+    geology:'Basalt and active calderas',vegetation:'None',ocean:'None',ice:'None',clouds:'Ash bands',
+    function:'Geothermal energy',surface:['volcanic','volcanic-geothermal-station-01']},
+  crystalline:{biome:'Alien',portrait:'alien-lavender',sky:'lavender',density:'Moderate',
+    geology:'Silicate and crystal formations',vegetation:'Violet ground cover',ocean:'Mineral-rich',ice:'Sparse',clouds:'Broken',
+    function:'Rare-mineral extraction',surface:['alien','crystal-canyon-mining-settlement-01']}
+};

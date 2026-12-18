@@ -106,8 +106,8 @@ function retainBattleEnemyArt(roster){
 
 function warmMissionAssets(mission,world){
   battleChassisAssets(+$('chassis').value);
+  requestEnvironmentMaterials(world,mission.artwork);
   if(mission.fortress)loadBattleAssetGroup('fortress',loadMissionArt);
-  else requestEnvironmentMaterials(world,mission.artwork);
 }
 
 function prepareCurrentBattleAssets(){

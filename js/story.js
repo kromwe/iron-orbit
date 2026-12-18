@@ -24,12 +24,12 @@ function campaignMissionWorld(index) {
   return world;
 }
 
-function chooseCampaignEnvironment(world, purpose, previous, roll) {
+function chooseCampaignEnvironment(world, purpose, previous, roll, compatible) {
   const fallback = environmentDefinitions[world];
   const candidates = [
     ...(campaignArtByBiome.get(world) ?? []),
     {id:fallback.id, visualFamily:fallback.visualFamily ?? fallback.id, purpose:[], weight:1}
-  ];
+  ].filter(art=>!compatible||compatible.includes(art.id));
   const unused = candidates.filter(art => !previous.has(art.visualFamily));
   const eligible = unused.length ? unused : candidates;
   const weight = art => art.weight * (art.purpose.some(tag => purpose.includes(tag)) ? 2 : 1);

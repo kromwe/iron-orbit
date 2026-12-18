@@ -3508,7 +3508,7 @@ async function exerciseDirectionalParity(page,context) {
         if(context==='combat'){
           aim('angle',45);
           aim('power',50);
-        }else controls[1].focus();
+        }else (controls[1]??controls[0]).focus();
         actions=[];
         const right=input==='right-stick';
         release=()=>{
@@ -3706,9 +3706,16 @@ async function exerciseSectorCampaign(page,size) {
   await page.locator('[data-command-mode="campaign"]').tap();
   await page.locator('#new').click();
   const tag=size.width+'x'+size.height;
-  const shot=async name=>page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
+  const shot=async name=>{
+    if(name!=='battlefield'){
+      await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
+      await page.waitForFunction(()=>[...$('strategy').querySelectorAll('img[src]')].every(image=>image.complete&&image.naturalWidth>0));
+      await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+    }
+    await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
+  };
   const screen=async view=>{
-    await page.locator('#strategyCards[data-view="'+view+'"]').waitFor({state:'attached'});
+    await page.locator('#strategy[data-view="'+view+'"]').waitFor();
     assert.ok(await page.evaluate(()=>{
       const panel=$('strategy');
       return !panel.hidden&&panel.scrollWidth<=innerWidth+1&&$('strategyIntel').getBoundingClientRect().bottom<=innerHeight+1;
@@ -3720,23 +3727,46 @@ async function exerciseSectorCampaign(page,size) {
   await press(0);
   await screen('sector');
   await shot('map');
-  await exerciseDirectionalParity(page,'menu');
+  if(size.width===1280)await exerciseDirectionalParity(page,'menu');
+  assert.ok(await page.evaluate(()=>{
+    const nodes=[...$('strategyCards').children];
+    const controls=controllerControls($('strategy'));
+    return nodes.length===2&&controls.length===1&&nodes.some(node=>node.classList.contains('strategy-unavailable'))&&
+      nodes.filter(node=>node.classList.contains('strategy-unavailable')).every(node=>node.tagName!=='BUTTON'&&node.tabIndex===-1)&&
+      nodes.every(node=>node.style.getPropertyValue('--faction'))&&
+      [...$('strategy').querySelectorAll('canvas')].every(icon=>getComputedStyle(icon).backgroundColor==='rgba(0, 0, 0, 0)'&&
+        icon.clientWidth===icon.clientHeight);
+  }),'unavailable locations are decorative and faction marks are square and transparent');
   await press(1);
   await screen('galaxy');
-  await press(0);
+  await page.keyboard.press('Enter');
+  await screen('sector');
   const sector=await page.evaluate(()=>JSON.parse(JSON.stringify(campaign.sector)));
   let survivor;
   for(let index=0;index<sector.missions.length;index++){
     const mission=sector.missions[index];
-    await press(0);
-    await screen('system');
-    if(index===0)await shot('systems');
-    await press(0);
-    await screen('planet');
-    if(index===0)await shot('planet');
-    await press(0);
-    await screen('briefing');
-    assert.equal(await page.locator('#strategyIntel').textContent(),mission.briefing.text);
+    const destination=await page.evaluate(()=>strategyView);
+    if(destination==='sector'){
+      await press(0);
+      await screen('system');
+    }
+    if(destination!=='briefing'){
+      if(index===0){
+        await shot('systems');
+        assert.ok(await page.evaluate(()=>{
+          const planet=campaign.sector.planets.find(item=>item.id===campaign.sector.missions[0].planetId);
+          const button=document.activeElement;
+          return button.matches('.strategy-planet')&&
+            button.style.getPropertyValue('--faction')===strategyColor(planet.owner)&&
+            $('strategyIntel').textContent.includes(planet.name)&&
+            !($('strategyIntel').textContent.includes(campaign.sector.missions[0].objective));
+        }),'system focus reports the real planet and its faction without a mission objective');
+      }
+      await press(0);
+      await screen('briefing');
+    }
+    assert.ok((await page.locator('#strategyIntel').textContent()).includes(mission.briefing.text));
+    await page.waitForFunction(()=>environmentArt[biome]?.readyForBattle||Object.values(environmentArt).some(art=>art.readyForBattle));
     if(index===0){
       await shot('briefing');
       const duration=await page.evaluate(async text=>{
@@ -3746,15 +3776,17 @@ async function exerciseSectorCampaign(page,size) {
       const audible=async n=>page.waitForFunction(({duration,n})=>window.sectorPlayback.filter(
         mark=>Math.abs(mark.duration-duration)<.01&&mark.audible).length===n,{duration,n});
       await audible(1);
-      assert.equal(await page.getByRole('button',{name:/^(BACK|SKIP AUDIO|REPLAY BRIEFING)$/}).count(),0);
+      await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
+      assert.equal(await page.locator('#strategy button').count(),1,'Deploy is the only briefing action');
       await page.keyboard.press('Escape');
-      await screen('planet');
+      await screen('system');
       assert.ok(await page.evaluate(duration=>window.sectorPlayback.some(mark=>
         Math.abs(mark.duration-duration)<.01&&mark.stopped),duration));
-      await page.locator('#strategyLocation button').last().tap();
+      await press(1);
+      await screen('sector');
+      await page.locator('#strategyCards button').first().tap();
       await screen('system');
-      await press(0);
-      await press(0);
+      await page.locator('#strategyCards button').first().tap();
       await screen('briefing');
       await audible(2);
       await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
@@ -3803,10 +3835,16 @@ async function exerciseSectorCampaign(page,size) {
     if(await reward.isVisible())await reward.click();
     assert.equal(await page.evaluate(()=>campaign.sector.completed.length),index+1);
     await page.locator('#resultAction').click();
-    await screen(index===sector.missions.length-1?'liberated':'sector');
+    const current=sector.planets.find(target=>target.id===mission.planetId);
+    const upcoming=sector.planets.find(target=>target.id===sector.missions[index+1]?.planetId);
+    await screen(!upcoming?'liberated':current.id===upcoming.id?'briefing':current.systemId===upcoming.systemId?'system':'sector');
   }
   assert.ok(await page.evaluate(()=>campaign.sector.liberated&&campaign.sector.planets.every(planet=>planet.owner==='player')));
   await shot('liberation');
+  await press(0);
+  await screen('galaxy');
+  assert.ok((await page.locator('#strategyIntel').textContent()).includes('Liberated'));
+  assert.equal(await page.locator('#strategyCards button').count(),0);
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 

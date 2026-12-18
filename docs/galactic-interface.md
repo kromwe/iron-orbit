@@ -1,0 +1,15 @@
+# Galactic campaign content
+
+BUILD 0150 uses the existing faction, campaign and biome registries to draw four levels. Galactic Operations shows sector control, the Sector Map shows systems and travel routes, the Star System Map shows orbital destinations, and the mission briefing contains the operation text, Kristin transmission and Deploy control. Disabled chart objects are display-only. Campaign advancement resumes at the appropriate level for the next objective. A completed campaign opens a liberation report before returning to the galaxy.
+
+## Add campaign content
+
+1. Register a faction in the existing force catalog with a stable ID, palette, insignia, relationships and optional unit restrictions. Charts resolve these records at runtime.
+2. Add a sector to `campaignGalaxy.sectors` in `js/campaign-content.js`. Supply its mapped coordinates, regional backdrop ID, names, synopsis, permitted factions and systems. Systems name their own backdrop, star and local chart coordinates. Use unique IDs within the sector.
+3. Add the ordered mission stages. Each stage specifies its system, mission title, objective, opponent count and one or more seeded candidate locations. Each candidate supplies a stable world ID, canonical biome, role tags and Kristin briefing category. A moon may name its parent world. A future planet can enable rings or name an optional atmospheric sprite without changing rendering code.
+4. Add or reuse an orbital profile from `planetVisualProfiles`. Its allowed surface IDs refer to the established environment registry. Only enable variants with reviewed compatible surface artwork. Use the existing environment catalog and `docs/campaign-environments.md` for surface asset authoring. The strategic manifest at `docs/design/galactic-interface-art-pack-01.json` records the approved orbital sources and SHA-256 hashes. Never use flattened mockups at runtime.
+5. Run `node tools/dev.cjs campaign-content` to validate identifiers, asset hashes, biome bindings, factions, mission reachability and territorial states. Run `node tools/dev.cjs hashes --write` and the release integrity check after adding assets to the worker manifest.
+
+The version-one sector snapshot stores each chosen world, mission and surface selection. BUILD 0150 adds the stable visual seed and profile ID to new snapshots. BUILD 0149 snapshots without that data resolve a matching portrait from the old sector seed, planet ID and biome without changing the route, mission or saved environment. The older chapter-campaign flow remains available to legacy checkpoints.
+
+Strategic backdrops and bodies load through the bounded shared image loader when their chart opens. SVG paths and DOM markers avoid fullscreen canvas compositing. The app keeps the approved reference mockups outside runtime. Briefing art and battle preparation share the authoritative selected environment. All 33 original production assets total 4,701,104 bytes. Variants requiring new surface art are stored as approved assets without being enabled for generator assignments.

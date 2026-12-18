@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const context=vm.createContext({assert, URLSearchParams,location:{search:''}});
-for(const file of ['config','force-registry','voice-clips','story','sector-campaign'])
+for(const file of ['config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
 const template=campaignGalaxy.sectors[0];
@@ -29,6 +29,13 @@ for(const [index,mission] of original.missions.entries()){
   const loaded=JSON.parse(JSON.stringify(snapshot));
   assert.deepEqual(loaded.campaign.sector,original);
   assert.ok(validSectorCheckpoint(loaded));
+  const loadedWorld=loaded.campaign.sector.planets.find(world=>world.id===mission.planetId);
+  assert.deepEqual(planetVisual(loaded.campaign.sector,loadedWorld),planetVisual(original,sites.get(mission.planetId)));
+  assert.ok(compatiblePlanetEnvironment(loadedWorld,mission,loaded.campaign.sector));
+  loadedWorld.visual.seed^=1;
+  assert.equal(validSectorCheckpoint(loaded),false);
+  for(const world of loaded.campaign.sector.planets)delete world.visual;
+  assert.ok(validSectorCheckpoint(loaded),'BUILD 0149 snapshots without an explicit visual profile are accepted');
   assert.ok(!validSectorCheckpoint({...snapshot,biome:'Frozen'}));
   assert.ok(mission.factions.length<=2);
   assert.ok(mission.factions.every(id=>original.presence.includes(id)));
@@ -40,6 +47,20 @@ for(const [index,mission] of original.missions.entries()){
   assert.ok(validSectorCheckpoint(save(index)));
 }
 assert.ok(original.liberated);
+assert.equal(sectorContinuation(original).view,'liberated');
+const route=generateSector(291,template,phase3Forces);
+completeSectorMission(route,route.missions[0]);
+assert.equal(sectorContinuation(route).view,'system');
+completeSectorMission(route,route.missions[1]);
+assert.equal(sectorContinuation(route).view,'sector');
+route.missions[2].planetId=route.missions[1].planetId;
+assert.equal(sectorContinuation(route).view,'briefing');
+const occupation=strategyPoliticalControl([{id:'a',owner:'crimson-dominion',contested:true}],
+  [{planetId:'a',factions:['crimson-dominion','helix-coalition']}]);
+assert.deepEqual(occupation,{owner:'crimson-dominion',status:'Contested',presence:['helix-coalition']});
+assert.equal(strategyPoliticalControl([{owner:'player'}]).status,'Liberated');
+assert.equal(strategyPoliticalControl([{owner:null}]).status,'Independent');
+assert.equal(strategyPoliticalControl([{owner:'helix-coalition',allied:true}]).status,'Allied');
 const factionRecords=Array.from({length:120},(_,i)=>({...foundingFactions[i%4],id:'faction-'+i,name:'Faction '+i}));
 const largeRegistry=createForceRegistry({factions:factionRecords,units:enemyUnitDesigns,defaultRelationship:'hostile'});
 const allPlanets=new Set(),allSystems=new Set(),allMissions=new Set(),seenFactions=new Set();

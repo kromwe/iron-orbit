@@ -1,5 +1,12 @@
 ## v2.20.2 · BUILD 0149
 
+## v2.20.3 — Galactic Interface (BUILD 0150)
+
+- Rebuilt the four-level campaign interface with full-screen approved star chart artwork, faction-aware markers and a combined planetary mission briefing.
+- Added deterministic planetary visual profiles, data validation and a sector liberation report. Existing routes and manual checkpoints remain compatible.
+- Kept strategic artwork off the startup path and retained offline content reuse.
+
+
 - Opens Mission Control without waiting for battlefield art. Upcoming battles and reserves load through a bounded image queue.
 - Separates the release shell from content-addressed artwork and audio, with a full offline download available in Settings.
 - Reads Kristin playback samples directly from the approved PCM master and reuses a pre-scaled battlefield backdrop.

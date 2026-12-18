@@ -45,7 +45,7 @@ const combatComputer=(()=>{
   const enabled=document.getElementById('combatVoiceEnabled');
   const volume=document.getElementById('combatVoiceVolume');
   const percent=document.getElementById('combatVoicePercent');
-  let current=null, source=null, gain=null, offset=0, started=0, readyAt=0;
+  let completedKey, current=null, source=null, gain=null, offset=0, started=0, readyAt=0;
   let library=null, loading=null, retryAt=0;
 
   function loadLibrary() {
@@ -223,6 +223,7 @@ const combatComputer=(()=>{
     playing.onended=()=>{
       if(source!==playing)return;
       playing.disconnect();
+      completedKey=current?.key;
       source=null;
       current=null;
       offset=0;
@@ -310,6 +311,11 @@ const combatComputer=(()=>{
     rearmPowerFailure:unit=>{
       const key='failure-'+units.indexOf(unit);
       if(seen.get(key)?.includes('Weapon power reduced.'))seen.delete(key);
+    },
+    announcementState:key=>{
+      if(source&&current?.key===key)return 'playing';
+      if(current?.key===key||queue.some(item=>item.key===key))return 'queued';
+      return completedKey===key?'complete':'unavailable';
     },
     announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
