@@ -7,6 +7,14 @@ const balancePresetKey='ironOrbit.dev.balancePresets.1';
 
 function validateBalanceConfig(input) {
   function read(source,defaultValue,path){
+    if(path==='factions'){
+      if(!source||typeof source!=='object'||Array.isArray(source))throw Error('Faction profiles must be an object.');
+      return Object.fromEntries(Object.entries(source).map(([id,value])=>{
+        if(!Object.hasOwn(officialCombatBalance.factions,id)&&
+           (typeof phase3Forces==='undefined'||!phase3Forces.faction(id)))throw Error('Unknown faction '+id);
+        return [id,read(value,'irregular','factions.'+id)];
+      }));
+    }
     if(path==='arcade.weapons'){
       if(!source||typeof source!=='object'||Array.isArray(source))throw Error('Weapon multipliers must be an object.');
       const values={};
@@ -24,7 +32,7 @@ function validateBalanceConfig(input) {
         path.endsWith('.attack')?[1,250]:path.endsWith('.candidates')?[8,80]:
         /weights/i.test(path)||path.includes('intensity')||path.includes('.profiles.')?[0,100]:
         path.includes('orbital')||path.includes('refitBeacon')||path.includes('equipment')||path.includes('salvageChance')||
-        path.includes('lowArmour')||path==='arcade.formation.variety'||path.includes('salvage.armour')?[0,1]:
+        path.includes('lowArmour')||['arcade.formation.variety','arcade.formation.duplicates'].includes(path)||path.includes('salvage.armour')?[0,1]:
         path.includes('.error.')?[0,30]:path.endsWith('targetMemory')?[0,250]:
         path.startsWith('boss.')||path.includes('.battle')||path.includes('.seat')?[defaultValue,defaultValue]:
         path==='arcade.formation.heavy'||path.endsWith('.electronicWarfare')?[0,1]:[0,5];

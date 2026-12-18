@@ -1956,6 +1956,11 @@ async function exerciseBalanceLab(page,size){
   if(size.width===1112)await page.locator('#openBalanceLab').tap();
   else await page.locator('#openBalanceLab').click();
   assert.ok(await lab.isVisible());
+  assert.equal(await lab.evaluate(el=>{
+    const panel=el.querySelector('.balance-lab').getBoundingClientRect();
+    const start=el.querySelector('#balanceStart').getBoundingClientRect();
+    return panel.left>=0&&panel.right<=innerWidth&&start.top>=0&&start.bottom<=innerHeight;
+  }),true);
   await page.locator('#balanceBattle').fill('11');
   await page.locator('#balanceSeed').fill('1440');
   await page.locator('#balanceBiome').selectOption('Desert');

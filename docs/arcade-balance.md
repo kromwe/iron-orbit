@@ -14,7 +14,7 @@
 | `arcade.mechs` | Production enemy IDs only. `battle` is the first eligible battle, `seat` is the existing chassis compatibility index, `armour` is a multiplier on existing chassis armour, `attack` is the nominal strongest complete direct attack, and `cooldown` is the minimum round interval indexed by existing weapon slot. See chassis table below. |
 | `arcade.weapons` | Empty keyed override map. A key such as `hellfire/1` multiplies that weapon's damage independently after the chassis and global adjustments. |
 | `arcade.formation` | One heavy or superheavy across both factions, one EW mech, .52 repeat weight per previous copy of a chassis, 26 weighted candidates plus available weight-class mixes, and .10 probability of exploring a valid alternate mix. |
-| `arcade.intensity` | Five relative weights from easy to extreme. Opening 58/33/9/0/0, early 30/42/22/6/0, established 15/25/40/15/5, post-fortress 25/32/30/11/2. The strength percentiles are .07/.27/.52/.75/1. Consecutive extremes are suppressed, and a valid ranged alternative can prevent back-to-back identical formations. |
+| `arcade.intensity` | Five relative weights from easy to extreme. Opening 58/33/9/0/0, early 30/42/22/6/0, established 15/25/40/15/5, post-fortress 25/32/30/11/2. The strength percentiles are .07/.27/.52/.75/1. Candidate strength combines weapon output, armour, specialist roles and expected support from each faction. Consecutive extremes are suppressed, and a valid ranged alternative can prevent back-to-back identical formations. |
 | `arcade.ai.profiles` | Easy/Medium/Hard weights for battle 1, battle 2, battles 3–5, 6–7, 8–9 and 10+ are 100/0/0, 60/40/0, 0/100/0, 0/68/32, 0/30/70 and 0/15/85. |
 | `arcade.ai.error` | Easy 13, Medium 5, Hard 2. Existing aim-error units apply to elevation and firing power. |
 | `arcade.ai.windMemory`, `targetMemory` | Discard older aim correction after wind changes by over .025 simulation units or a target moves over 30 battlefield pixels. Gravity, target identity and changed terrain can also invalidate a remembered aim. |
@@ -40,7 +40,7 @@
 | Scorpion | 5 | 7 | 1.00 | 55 | 1 |
 | Juggernaut | 4 | 5 | 1.00 | 64 | 1/2 |
 | Hellfire | 6 | 1 | 1.00 | 70 | 1/2 |
-| Executor | 7 | 8 | 1.00 | 78 | 1/2/2 |
+| Executor | 7 | 8 | 1.00 | 78 | 1 |
 | Leviathan | 9 | 9 | 1.00 | 90 reference | Original boss attacks |
 
 ### Doctrine defaults

@@ -89,6 +89,12 @@ function validArcadeCheckpoint(state) {
       ![run.wins,run.fortresses,run.enemies].every(n => Number.isSafeInteger(n) && n >= 0) ||
       run.wins > state.round || run.fortresses > Math.floor(run.wins / 5) ||
       !Array.isArray(run.recent) || run.recent.length !== Math.min(4,arcadeCycle(state.round))) return false;
+  const encounter=run.encounter;
+  if(encounter!==undefined&&(!encounter||!Array.isArray(encounter.roster)||encounter.roster.length<1||
+      encounter.roster.length>4||encounter.roster.some(id=>typeof id!=='string'||!(/^[a-z]{1,20}$/).test(id))||
+      encounter.formation!==encounter.roster.slice().sort().join(',')||
+      !Number.isInteger(encounter.intensity)||encounter.intensity<0||encounter.intensity>4||
+      (encounter.ai!==null&&!['Easy','Medium','Hard'].includes(encounter.ai))))return false;
   return new Set(run.recent).size === run.recent.length && run.recent.every(name => campaignBiomes.includes(name)) &&
     (arcadeCycle(state.round) === 5 || run.recent.at(-1) === state.biome);
 }

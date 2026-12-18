@@ -19,8 +19,8 @@ const officialCombatBalance = {
       scorpion:{battle:5,seat:7,armour:1,attack:55,cooldown:[1]},
       juggernaut:{battle:4,seat:5,armour:1,attack:64,cooldown:[1,2]},
       hellfire:{battle:6,seat:1,armour:1,attack:70,cooldown:[1,2]},
-      executor:{battle:7,seat:8,armour:1,attack:78,cooldown:[1,2,2]},
-      leviathan:{battle:9,seat:9,armour:1,attack:90,cooldown:[1,1,1,1]}
+      executor:{battle:7,seat:8,armour:1,attack:78,cooldown:[1]},
+      leviathan:{battle:9,seat:9,armour:1,attack:90,cooldown:[1,1,1]}
     },
     weapons: {},
     formation: {heavy:1, electronicWarfare:1, duplicates:.52, candidates:26, variety:.10},
@@ -102,7 +102,7 @@ function selectArcadeFormation({level,factions,count,boss=false,history,random=M
     return weightedBalanceChoice(pool,id=>{
       const unit=phase3Forces.enemyUnit(id);
       const rating=doctrine.weights[['light','medium','heavy'].indexOf(unit.weightClass)];
-      const role=doctrine.roles[unit.role]??1;
+      const role=Object.entries(doctrine.roles).find(([role])=>unit.role.includes(role))?.[1]??1;
       const copies=roster.filter(member=>member===id).length;
       return rating*role*formation.duplicates**copies;
     },random);
@@ -141,9 +141,21 @@ function selectArcadeFormation({level,factions,count,boss=false,history,random=M
     candidates.unshift(forced);
     band=null;
   }
+  const supportPotential=()=>{
+    const tier=groundSupportTier(level);
+    const vehicles=groundVehicleIds.slice(0,tier.types);
+    const aircraft=encounterAircraftPool(level);
+    return factions.reduce((total,faction)=>{
+      const support=factionCombatDoctrine(faction,balance).support;
+      const average=(ids,field)=>ids.length?ids.reduce((sum,id)=>sum+(support[id]??1)*balance.arcade[field][id].damage,0)/ids.length:0;
+      return total+4*average(vehicles,'vehicles')+3*average(aircraft,'aircraft');
+    },0)/factions.length;
+  };
+  const support=supportPotential();
   const score=roster=>roster.reduce((sum,id)=>{
     const unit=mechs[id];
-    return sum+unit.attack*.7+unit.armour*12+(ew(id)?10:0)+(heavy(id)?14:0);
+    const scout=phase3Forces.enemyUnit(id).weightClass==='light';
+    return sum+unit.attack*.7+unit.armour*12+(ew(id)?10:0)+(heavy(id)?14:0)+(scout?support:0);
   },0);
   const signature=roster=>roster.slice().sort().join(',');
   const alternative=candidates.filter(roster=>signature(roster)!==history?.formation);
