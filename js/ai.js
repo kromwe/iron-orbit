@@ -35,7 +35,8 @@ function resumeAI() {
 
 function schedule() {
   cancelAI();
-  if (windWarning || over || !units[turn].ai) return;
+  if (windWarning || over || !units[turn].ai ||
+      (typeof battleAssetsPending!=='undefined'&&battleAssetsPending)) return;
   pendingAI = {token, remaining: 800, due: 0, timer: null};
   resumeAI();
 }

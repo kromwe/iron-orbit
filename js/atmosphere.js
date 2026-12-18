@@ -226,6 +226,10 @@ function tickAtmosphere() {
   referenceTick = (referenceTick + 1) % 120;
   if (!windWarning) return;
   const duration = 1 + initialScanTicks + (windMotionReduced() ? 12 : tacticalNoticeFadeTicks);
+  const loading=typeof battleAssetsPending!=='undefined'&&battleAssetsPending;
+  // Let the briefing run while images load, but keep its final readouts and
+  // leave combat locked until the artwork and vehicle arrival are ready.
+  if(loading&&windWarning>=initialScanTicks)return;
   if (++windWarning < duration ||
       (typeof groundDeploymentPending==='function' && groundDeploymentPending())) return;
   windWarning = 0;

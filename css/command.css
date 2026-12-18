@@ -339,8 +339,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #match[data-assets-loading] .arena::after {
   content:'LOADING BATTLEFIELD';
   display:grid;place-items:center;
-  position:absolute;inset:0;z-index:10;
+  position:absolute;inset:0;z-index:2;
   background:#0a1724;color:#a8e8fb;
   letter-spacing:.17em;
   pointer-events:none;
 }
+
+#match[data-assets-loading] .arena:has(#windWarning:not([hidden]))::after{content:''}

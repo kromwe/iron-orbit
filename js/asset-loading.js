@@ -139,7 +139,10 @@ function prepareCurrentBattleAssets(){
       const warm=()=>{if(!inMatch||windWarning)prepareCombatTextures();};
       window.requestIdleCallback?requestIdleCallback(warm):setTimeout(warm,120);
     }
-    if(inMatch)sync();
+    if(inMatch){
+      sync();
+      if(!windWarning&&units[turn]?.ai)schedule();
+    }
     if(mode==='campaign'||mode==='arcade'){
       for(const t of remainingReserves())battleChassisAssets(t,2);
     }
