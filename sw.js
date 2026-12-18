@@ -140,6 +140,12 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.19.11';
 const CHECKED_FILES = {
+  './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
+  './assets/environments/crystal/canyon-mining-settlement-01/manifest.json': 'sha256-lICnpMTRz0q5a1NfGZsWkTz83BgP51aKa1frQfSEciM=',
+  './assets/environments/desert/industrial-refinery-01/manifest.json': 'sha256-Y2HxKnD83wmXg4HK0k91nyJkdZDugkEXjU3R4p1mrKM=',
+  './assets/environments/lunar/mining-colony-01/manifest.json': 'sha256-msxRw4CmFIGxODRajipxwiHA0hGO4hT7BBW5BgAiZkE=',
+  './assets/environments/urban/spaceport-01/manifest.json': 'sha256-FHcUcgyhbOP1MUKhMroRnsnhJOI1Bi319gpOfpyipxI=',
+  './assets/environments/volcanic/geothermal-station-01/manifest.json': 'sha256-B483F7mvTwgYQNRZV+sAijb6shr+PRAset5DvCgJh64=',
   './assets/environments/arctic/research-colony-01/background.webp': 'sha256-sOnqRTUebLF6v3yzjrz2Nst8VbClRaXWDNlZ6Fx+hrU=',
   './assets/environments/arctic/research-colony-01/geology-strip.webp': 'sha256-FYDMSBXBV243dEep2imCTx+dtMC+IPTTB3MMjHFi8mY=',
   './assets/environments/arctic/research-colony-01/surface-tile.webp': 'sha256-HKmNZl79gJ5NS/ixo1qYj8kM3XNjJbBHC6IjMbfeAjw=',
