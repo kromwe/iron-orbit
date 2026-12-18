@@ -3475,69 +3475,136 @@ async function exerciseDirectionalParity(page,context) {
   const samples=await page.evaluate(async context=>{
     const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
     const settle=async()=>{for(let i=0;i<3;i++)await frame();};
-    const original=routeGamepadDirection;
+    const navigate=navigateController, aim=adjustAim;
     const pad={id:'Directional parity test pad',index:0,connected:true,mapping:'standard',
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    const scope=controllerScope();
-    const controls=controllerControls(scope);
+    const controls=controllerControls(controllerScope());
     const originalFocus=document.activeElement;
-    const originalPower=+$('power').value;
+    const originalAngle=+$('angle').value, originalPower=+$('power').value;
+    const samples=[];
     let actions=[], release=()=>{};
-    routeGamepadDirection=(scope,activeContext,direction,precision)=>{
-      const time=performance.now();
-      original(scope,activeContext,direction,precision);
-      actions.push({direction,context:activeContext,time,power:+$('power').value,focus:controls.indexOf(document.activeElement)});
+    function record(value){
+      actions.push({value,time:performance.now()});
       if(actions.length===2)release();
+    }
+    navigateController=(scope,direction)=>{
+      navigate(scope,direction);
+      record([direction,controls.indexOf(document.activeElement)]);
+    };
+    adjustAim=(id,value)=>{
+      aim(id,value);
+      record([id,+$(id).value]);
     };
     navigator.getGamepads=()=>[pad];
     try{
       await settle();
-      const samples=[];
-      for(const direction of context==='combat'?[12,13]:[12,13,15]){
-        for(const input of ['dpad','stick','both']){
-          if(context==='combat')adjustAim('power',50);
-          else controls[1].focus();
-          actions=[];
-          release=()=>{
-            pad.axes[0]=pad.axes[1]=0;
-            pad.buttons[direction]={pressed:false,value:0};
-          };
-          if(input!=='stick')pad.buttons[direction]={pressed:true,value:1};
-          if(input!=='dpad'){
-            if(direction===15)pad.axes[0]=.83;
-            // Pass physical axis values through navigator.getGamepads and the live poller.
-            else pad.axes[1]=direction===12?-.83:.83;
-          }
-          const deadline=performance.now()+1600;
-          while(actions.length<2&&performance.now()<deadline)await frame();
-          release();
-          await settle();
-          samples.push({direction,input,actions:selectedActions(),controlCount:controls.length,
-            repeatAfter:actions[1]?.time-actions[0]?.time});
+      const run=async (direction,input,strength=1,precision=false)=>{
+        if(context==='combat'){
+          aim('angle',45);
+          aim('power',50);
+        }else controls[1].focus();
+        actions=[];
+        const right=input==='right-stick';
+        release=()=>{
+          pad.axes.fill(0);
+          pad.buttons[direction]={pressed:false,value:0};
+          pad.buttons[6]={pressed:false,value:0};
+        };
+        if(input==='dpad'||input==='both')pad.buttons[direction]={pressed:true,value:1};
+        if(input!=='dpad'){
+          if(direction===15)pad.axes[0]=strength;
+          // Standard vertical axes use negative values for physical up.
+          else pad.axes[right?3:1]=(direction===12?-1:1)*strength;
         }
+        if(precision)pad.buttons[6]={pressed:true,value:1};
+        const deadline=performance.now()+1600;
+        while(actions.length<2&&performance.now()<deadline)await frame();
+        release();
+        await settle();
+        samples.push({direction,input,strength,precision,actions:actions.map(item=>item.value),
+          controlCount:controls.length,repeatAfter:actions[1]?.time-actions[0]?.time,
+          angle:+$('angle').value,power:+$('power').value});
+      };
+      for(const direction of context==='combat'?[12,13]:[12,13,15]){
+        for(const input of ['dpad','stick','both'])await run(direction,input);
+      }
+      if(context==='combat'){
+        await run(12,'stick',.53);
+        await run(12,'both',.53);
+        await run(12,'stick',1,true);
+        await run(12,'dpad',1,true);
+        await run(12,'right-stick');
+        await run(13,'right-stick');
       }
       return samples;
     }finally{
       release();
-      routeGamepadDirection=original;
-      if(context==='combat')adjustAim('power',originalPower);
+      navigateController=navigate;
+      adjustAim=aim;
+      if(context==='combat'){
+        aim('angle',originalAngle);
+        aim('power',originalPower);
+      }
       originalFocus?.focus({preventScroll:true});
       delete navigator.getGamepads;
     }
-
-    function selectedActions(){
-      return actions.map(({direction,context:actualContext,power,focus})=>
-        [actualContext,direction,context==='combat'?power:focus]);
-    }
   },context);
-  for(const {direction,input,actions,controlCount,repeatAfter} of samples){
-    const powerStep=direction===12?2:-2;
+  for(const {direction,input,strength,precision,actions,controlCount,repeatAfter,angle,power} of samples){
     const focusStep=direction===12?-1:1;
-    const expected=[1,2].map(step=>[context,direction,context==='combat'?50+step*powerStep:
-      (1+step*focusStep+controlCount)%controlCount]);
+    const combatStep=-focusStep*(precision?1:strength>.76?4:2);
+    const right=input==='right-stick';
+    const expected=[1,2].map(step=>context==='combat'?
+      [right?'power':'angle',(right?50:45)+step*combatStep]:
+      [direction,(1+step*focusStep+controlCount)%controlCount]);
     assert.deepEqual(actions,expected,context+' '+input+' direction '+direction+' with hold repeat');
     assert.ok(repeatAfter>=(context==='combat'?35:270),context+' '+input+' fired twice before the repeat delay');
+    if(context==='combat')assert.equal(right?angle:power,right?45:50,'the other weapon instrument stays unchanged');
   }
+}
+
+async function exerciseOrbitalDirectionalParity(page) {
+  const evidence=await page.evaluate(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const settle=async()=>{for(let i=0;i<4;i++)await frame();};
+    const pad={id:'Orbital parity test pad',index:0,connected:true,mapping:'standard',
+      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    const originalCharge=units[0].orbitalCharge;
+    units[0].orbitalCharge=100;
+    sync();
+    $('orbitalControl').click();
+    if(!orbitalAim)throw Error('Orbital parity fixture could not open targeting');
+    navigator.getGamepads=()=>[pad];
+    const positions=[];
+    try{
+      await settle();
+      for(const [axis,digital,precision] of [[.5,false,false],[1,false,false],[0,true,false],[1,true,false],
+          [1,false,true],[0,true,true],[1,true,true]]){
+        const origin=Math.floor(W/2);
+        setOrbitalTarget(origin);
+        pad.axes[0]=axis;
+        pad.buttons[15]={pressed:digital,value:Number(digital)};
+        pad.buttons[6]={pressed:precision,value:Number(precision)};
+        const start=await frame();
+        let end=start;
+        while(end-start<280)end=await frame();
+        positions.push({distance:orbitalAim.x-origin,elapsed:end-start});
+        pad.axes[0]=0;
+        pad.buttons[15]={pressed:false,value:0};
+        pad.buttons[6]={pressed:false,value:0};
+        await settle();
+      }
+      return positions;
+    }finally{
+      delete navigator.getGamepads;
+      cancelOrbitalTargeting();
+      units[0].orbitalCharge=originalCharge;
+      sync();
+    }
+  });
+  const rates=evidence.map(({distance,elapsed})=>1000*distance/elapsed);
+  assert.ok(rates[0]>40&&rates[0]<125,'partial stick deflection keeps fine orbital movement');
+  for(const rate of rates.slice(1,4))assert.ok(rate>440&&rate<680,'full deflection follows the existing orbital speed curve');
+  for(const {distance} of evidence.slice(4))assert.ok(distance>=3&&distance<=5,'precision mode moves one pixel per repeat');
 }
 
 async function exerciseAircraftCrashes(page,size) {
@@ -3693,6 +3760,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
       await shot('battlefield');
       await exerciseDirectionalParity(page,'combat');
+      if(size.width===1280&&size.height===800)await exerciseOrbitalDirectionalParity(page);
       await page.evaluate(()=>{
         const other=units[1];
         applyMechHitPoints(units[0],units[0].hp);

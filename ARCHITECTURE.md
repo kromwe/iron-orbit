@@ -272,7 +272,7 @@ Arcade uses the campaign’s difficulty bands, enemy counts and deployment carry
 
 ### Cockpit instruments in v2.12.0.13.3
 
-The cockpit uses the existing accessible range controls and shared readout updates. SVG and CSS represent legal angle, damage-limited power and orbital charge without changing simulation values. The controller selects one shared direction from the D-pad and dominant left-stick axis. In combat, horizontal directions adjust angle and vertical directions adjust power. The right stick retains its independent power input. The R-7 scan is drawn from expedition progress and shared wreck dimensions using clean flight or loaded artwork.
+The cockpit uses the existing accessible range controls and shared readout updates. SVG and CSS represent legal angle, damage-limited power and orbital charge without changing simulation values. The controller routes the physical left stick or a full-deflection D-pad sample through the same handlers. The dominant left axis adjusts combat elevation, including vertical input. The right stick independently adjusts firing power. The left horizontal axis retains its proportional orbital reticle speed and trigger-assisted precision. The R-7 scan is drawn from expedition progress and shared wreck dimensions using clean flight or loaded artwork.
 
 ### Integrated cockpit and tactical identification in v2.12.0.13.4
 

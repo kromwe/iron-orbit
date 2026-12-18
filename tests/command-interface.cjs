@@ -106,26 +106,9 @@ $('weapon').value = '2';
 ctx.document.activeElement = focusedOrdnance;
 ctx.fire = slot => firedSlots.push(slot);
 vm.runInContext(read('js/controller.js'),ctx);
-vm.runInContext(`
-  const axesByDirection={12:[0,-.82],13:[0,.82],14:[-.82,0],15:[.82,0]};
-  for(const direction of gamepadDirections){
-    const [x,y]=axesByDirection[direction];
-    const buttons=Array(17).fill(false);
-    buttons[direction]=true;
-    if(gamepadDirection(buttons,0,0)!==direction||gamepadDirection([],x,y)!==direction)
-      throw Error('D-pad and stick select different directions');
-    if(gamepadDirection(buttons,x,y)!==direction)throw Error('coalesced directions must match');
-    const inputs=[()=>gamepadDirection(buttons,0,0),()=>gamepadDirection([],x,y),
-      ()=>gamepadDirection(buttons,x,y)];
-    const counts=inputs.map(input=>{
-      const state={};
-      return [0,55,155,290,300,405].map(now=>repeatGamepadDirection(state,input(),now));
-    });
-    if(counts.some(count=>String(count)!=='true,false,false,true,false,true'))
-      throw Error('D-pad and stick must repeat at the same rate without doubling');
-  }
-  if(gamepadDirection([],0,.19)!==undefined)throw Error('stick drift must not cause an action');
-`,ctx);
+for (const [x,y,expected] of [[-.8,0,14],[.8,0,15],[0,-.8,12],[0,.8,13],[0,.2,undefined]]) {
+  assert.equal(vm.runInContext(`controllerMenuStick('menu',...controllerLeftAxes([], ${x}, ${y}),false)`,ctx),expected);
+}
 
 for (const context of ['locked','combat']) {
   vm.runInContext(`controllerButton(0,$('combatConsole'),'${context}')`,ctx);

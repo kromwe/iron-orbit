@@ -122,57 +122,28 @@ function bindInputDiagnostics() {
   }
 }
 
-const gamepadDirections=[12,13,14,15];
-
-// Standard Gamepad axes are negative upward and positive downward.
-function gamepadDirection(buttons,x,y,held) {
-  const digital=gamepadDirections.find(direction=>buttons[direction]);
-  if(digital!==undefined)return digital;
-  const horizontal=Math.abs(x)>Math.abs(y);
-  const value=horizontal?x:y;
-  const direction=horizontal?(value<0?14:15):(value<0?12:13);
-  return Math.abs(value)>=(direction===held ? .36 : .48)?direction:undefined;
+// Use the physical stick whenever it is active. Otherwise, a D-pad direction
+// supplies a full-deflection stick sample with the same up-positive convention.
+function controllerLeftAxes(buttons, x, y) {
+  if (x || y) return [x, -y];
+  if (buttons[12]) return [0, 1];
+  if (buttons[13]) return [0, -1];
+  if (buttons[14]) return [-1, 0];
+  if (buttons[15]) return [1, 0];
+  return [0, 0];
 }
 
-function repeatGamepadDirection(state,direction,now,interval=gamepadRepeatInterval,delay=gamepadRepeatDelay) {
-  if(direction===undefined){
-    state.repeatKey=undefined;
-    return false;
-  }
-  if(state.repeatKey===direction&&now<state.nextRepeat)return false;
-  state.nextRepeat=now+(state.repeatKey===direction?interval:delay);
-  state.repeatKey=direction;
-  return true;
-}
-
-function routeGamepadDirection(scope,context,direction,precision) {
-  const horizontal=direction>=14;
-  const sign=direction===12||direction===15?1:-1;
-  if(context==='locked')return;
-  if(context==='reserve'){
-    if(horizontal)cycleReserveChassis(sign);
-    return;
-  }
-  if(scope===$('commandChassis')&&horizontal){
-    cycleCommandChassis(sign);
-    return;
-  }
-  if(context==='combat'){
-    const control=horizontal?'angle':'power';
-    adjustAim(control,+$(control).value+sign*(precision?1:2));
-    return;
-  }
-  if(context==='orbital'){
-    if(horizontal)setOrbitalTarget(orbitalAim.x+sign*(precision?1:12));
-    return;
-  }
-  navigateController(scope,direction);
+function controllerMenuStick(context, reticle, leftY, inHangar) {
+  if (context !== 'menu' && context !== 'capacity-reward') return undefined;
+  return Math.abs(reticle) > Math.abs(leftY) ?
+    !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
+    Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined;
 }
 
 function bindGamepad() {
   bindInputDiagnostics();
   if (!navigator.getGamepads) {inputPoll.status = 'Gamepad API unavailable';return;}
-  const state = {index:null, armed:false, buttons:[], nextRepeat:0, nextAim:0};
+  const state = {index:null, armed:false, buttons:[], repeatKey:'', nextRepeat:0, nextAim:0};
   let sawController = false;
   const relinquish = () => document.documentElement.classList.remove('controller-active');
   const reset = () => {
@@ -222,13 +193,16 @@ function bindGamepad() {
       return Math.abs(value) > gamepadDeadzone ? value : 0;
     };
     const stick = (horizontal, vertical) => Math.abs(horizontal) > Math.abs(vertical) ? horizontal : vertical;
+    const elapsed = clamp(now - (state.lastFrame ?? now), 0, 100);
+    state.lastFrame = now;
     const scope = controllerScope();
     const context = controllerContext(scope);
-    const screen=scope?.dataset?.view;
+    const screen = scope?.dataset?.view;
     if (state.scope !== scope || state.screen !== screen || state.context !== context || state.token !== token || state.turn !== turn) {
+      state.screen = screen;
       state.armed = false;
       state.leftArmed = state.rightArmed = false;
-      state.screen=screen;
+      state.hangarDirection = 0;
       state.scope = scope;
       state.context = context;
       state.token = token;
@@ -237,9 +211,9 @@ function bindGamepad() {
     const axes = [axis(0), axis(1), axis(2), -axis(3)];
     if (!axes[0] && !axes[1]) state.leftArmed = true;
     if (!axes[2] && !axes[3]) state.rightArmed = true;
-    const [reticle,leftY] = state.leftArmed ? axes : [0,0];
+    const [reticle,leftY] = controllerLeftAxes(buttons, ...(state.leftArmed ? axes.slice(0,2) : [0,0]));
     const [rightX,rightY] = state.rightArmed ? axes.slice(2) : [0,0];
-    const power = stick(rightX,rightY);
+    const angle = stick(reticle,leftY), power = stick(rightX,rightY);
     const previous = state.buttons;
     if (inputDiagnosticsEnabled && inMatch) {
       const activeContext = diagnosticTarget(scope) + ' / ' + context;
@@ -254,7 +228,7 @@ function bindGamepad() {
     }
     state.buttons = buttons;
     const buttonActive = buttons.some(Boolean);
-    const active = buttonActive || reticle || leftY || power;
+    const active = buttonActive || angle || power;
     // Some browsers expose the first pad only when its first button is pressed.
     const firstPad = !sawController;
     sawController = true;
@@ -266,36 +240,70 @@ function bindGamepad() {
     if (!state.armed) {
       state.armed = !buttonActive;
       if (state.armed && (!state.leftArmed || !state.rightArmed)) recordInputDiagnostic('buttons armed; waiting for neutral sticks');
-      state.repeatKey = undefined;
+      state.repeatKey = '';
       state.nextAim = 0;
+      state.reticle = null;
       describeInputPoll(state.armed ? 'buttons armed' : 'waiting for button release',pad,state);
       if (inMatch && scope === $('combatConsole') && buttons[0] && !previous[0])
         recordFireDiagnostic('A rejected: waiting for button release');
       return;
     }
     describeInputPoll(!state.leftArmed || !state.rightArmed ? 'waiting for neutral stick' : 'polling',pad,state);
+    const inHangar = scope === $('commandChassis');
+    const inReserve = context === 'reserve';
+    if ((inHangar || inReserve) && Math.abs(reticle) < .30) state.hangarDirection = 0;
+    if (!reticle || context !== 'orbital') state.reticle = null;
     if (!active) {
-      repeatGamepadDirection(state,undefined,now);
+      state.repeatKey = '';
       state.nextAim = 0;
       return;
     }
     document.documentElement.classList.add('controller-active');
-    const action = gamepadActionButtons.find(index=>buttons[index]&&!previous[index]);
+    const pressed = index => buttons[index] && !previous[index];
+    const action = gamepadActionButtons.find(pressed);
     if (action !== undefined) {
       controllerButton(action,scope,context);
       return;
     }
-    if (scope === $('commandChassis') && deploymentTimer !== null) return;
-    const direction=gamepadDirection(buttons,reticle,leftY,state.repeatKey);
-    const fast=context==='combat'||context==='orbital';
-    if(repeatGamepadDirection(state,direction,now,fast?(buttons[6]?90:55):gamepadRepeatInterval,
-        fast?(buttons[6]?90:55):gamepadRepeatDelay)){
-      routeGamepadDirection(scope,context,direction,buttons[6]);
+    if (inHangar && deploymentTimer !== null) return;
+    if ((inHangar || inReserve) && Math.abs(reticle) >= .55) {
+      if (!state.hangarDirection) {
+        state.hangarDirection = Math.sign(reticle);
+        const cycle = inReserve ? cycleReserveChassis : cycleCommandChassis;
+        cycle(state.hangarDirection);
+      }
+      return;
     }
-    if (context !== 'combat' || now < state.nextAim || !power || direction===12 || direction===13) return;
+    const direction = controllerMenuStick(context, reticle, leftY, inHangar);
+    if (direction !== undefined) {
+      if (state.repeatKey !== direction || now >= state.nextRepeat) {
+        state.nextRepeat = now + (state.repeatKey === direction ? gamepadRepeatInterval : gamepadRepeatDelay);
+        state.repeatKey = direction;
+        navigateController(scope,direction);
+      }
+      return;
+    }
+    state.repeatKey = '';
+    if (context === 'orbital' && reticle) {
+      if (buttons[6]) {
+        state.reticle = null;
+        if (now >= state.nextAim) {
+          state.nextAim = now + 90;
+          setOrbitalTarget(orbitalAim.x + Math.sign(reticle));
+        }
+      } else {
+        const strength = (Math.abs(reticle) - gamepadDeadzone) / (1 - gamepadDeadzone);
+        if (state.reticle === null || Math.round(state.reticle) !== orbitalAim.x) state.reticle = orbitalAim.x;
+        state.reticle = clamp(state.reticle + Math.sign(reticle) * (18 + 532 * strength ** 2) * elapsed / 1000, 0, W - 1);
+        if (Math.round(state.reticle) !== orbitalAim.x) setOrbitalTarget(state.reticle);
+      }
+      return;
+    }
+    if (context !== 'combat' || now < state.nextAim || (!angle && !power)) return;
     state.nextAim = now + 55;
-    const step = Math.sign(power) * (buttons[6] ? 1 : Math.abs(power) > .76 ? 4 : 2);
-    adjustAim('power',+$('power').value + step);
+    const step = value => value ? Math.sign(value) * (buttons[6] ? 1 : Math.abs(value) > .76 ? 4 : 2) : 0;
+    if (angle) adjustAim('angle',+$('angle').value + step(angle));
+    if (power) adjustAim('power',+$('power').value + step(power));
   }
   requestAnimationFrame(poll);
 }
