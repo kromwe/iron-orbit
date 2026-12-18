@@ -318,6 +318,16 @@ const crowdedEntryLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5)
 assert.ok(crowdedEntryLeg&&crowdedEntryLeg.to<=entryTalon.x-8,'Talon leaves its entry point that round');
 assert.deepEqual([crowdedEntryLeg.to,crowdedEntryLeg.route],[clearEntryLeg.to,clearEntryLeg.route]);
 tacticalLabelBounds.length=0;
+// Real terrain can still force an immediate short retreat instead of a stationary leg.
+for(let x=800;x<=880;x++)terrain[x]=105;
+const retreatLeg=nextAircraftAction(entryTalon,combatAircraft.talon,()=>.5);
+assert.ok(retreatLeg&&retreatLeg.to>entryTalon.x,'a ridge blocks forward flight but permits a retreat');
+const retreatObstacles=collisionBodies().filter(body=>!body.unit?.aircraftId);
+for(let sample=0;sample<=20;sample++){
+  const pose=aircraftRoutePose(retreatLeg,sample/20);
+  assert.ok(pose.y<=aircraftClearanceCeiling(pose.x,combatAircraft.talon,retreatObstacles));
+}
+terrain.fill(400);
 const crimson='crimson-dominion';
 for(const [roll,id] of [[0,'viper'],[.4999,'viper'],[.5,'talon'],[.7499,'talon'],
   [.75,'wraith'],[.8999,'wraith'],[.9,'harbinger'],[.999,'harbinger']]){

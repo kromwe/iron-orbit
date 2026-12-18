@@ -1417,9 +1417,10 @@ async function exerciseCompactFortressWindows(page) {
   const labels=await page.evaluate(()=>{
     const shape=drawFactionInsignia, fill=g.fillText;
     const texts=[],insignias=[];
+    const inverse=g.getTransform().inverse();
     try{
       drawFactionInsignia=(ctx,faction,color)=>{
-        const point=ctx.getTransform();
+        const point=inverse.multiply(ctx.getTransform());
         insignias.push({faction:faction.id,color,y:point.f,x:point.e});
         return shape(ctx,faction,color);
       };
@@ -3133,6 +3134,7 @@ async function exerciseVanguardPower(page,size){
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(process.env.IRON_ORBIT_AIRCRAFT_WINDOWS_ONLY==='1'){
         await exerciseTrackAndWindows(page);
+        await page.evaluate(()=>setMenuCombatProfile(true));
         await exerciseCombatAircraft(page);
         await exerciseMaximumFormation(page);
         await page.setViewportSize({width:1280,height:800});
