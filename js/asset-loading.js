@@ -60,12 +60,12 @@ function requestImageAsset(url,priority=0){
 }
 
 let battleAssetsPending=false, battleAssetTicket=0, combatTexturesWarmed=false;
-const battleAssetGroups=new Map();
+const battleAssetGroups=new Map(), failedBattleGroups=new Set();
 
 function loadBattleAssetGroup(key,load){
   if(!battleAssetGroups.has(key)){
     const ready=Promise.resolve().then(load).then(result=>Array.isArray(result)?Promise.all(result):result)
-      .catch(error=>{battleAssetGroups.delete(key);console.warn(error.message);});
+      .catch(error=>{failedBattleGroups.add(key);console.warn(error.message);});
     battleAssetGroups.set(key,ready);
   }
   return battleAssetGroups.get(key);
@@ -110,6 +110,8 @@ function warmMissionAssets(mission,world){
 }
 
 function prepareCurrentBattleAssets(){
+  for(const key of failedBattleGroups)battleAssetGroups.delete(key);
+  failedBattleGroups.clear();
   retainBattleEnemyArt(units);
   const ticket=++battleAssetTicket;
   battleAssetsPending=true;

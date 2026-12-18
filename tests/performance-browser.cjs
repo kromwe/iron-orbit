@@ -7,8 +7,9 @@ const {execFileSync}=require('node:child_process');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(process.env.IRON_ORBIT_PERFORMANCE_ROOT||path.join(__dirname,'..'));
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.json':'application/json','.webmanifest':'application/manifest+json'};
-let requests=[],workerRevision=0;
+let requests=[],workerRevision=0,networkDisabled=false;
 const server=http.createServer((req,res)=>{
+  if(networkDisabled){req.socket.destroy();return;}
   const name=new URL(req.url,'http://localhost').pathname;
   const file=path.resolve(root,'.'+name);
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
@@ -88,6 +89,7 @@ async function main(){
     const cached=await start();
     await page.locator('#newSetup').click();
     await page.locator('[data-command-mode="arcade"]').click();
+    await page.evaluate(()=>{let seed=149;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);});
     const deployStart=performance.now();
     await page.locator('#new').click();
     await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
@@ -108,7 +110,14 @@ async function main(){
       samples.sort((a,b)=>a-b);
       return {median:samples[50],p95:samples[95],maximum:samples.at(-1)};
     },intensive);
-    const normal=await frames(false),intensive=await frames(true);
+    const normal=await frames(false);
+    await page.evaluate(()=>{round=8;deploy(true,'arcade');});
+    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+    await page.evaluate(()=>{
+      orbitalBeam={x:470,y:ground(470),age:orbital.impactVisual+5};
+      aircraftSupport.wrecks.push({id:1,aircraftId:'talon',fromX:570,fromY:160,x:670,facing:-1,ticks:combatAircraft.talon.crash[0]+15});
+    });
+    const intensive=await frames(true);
     const battles=[await memory()];
     for(let i=0;i<3;i++){
       await page.evaluate(()=>{leaveMatch();$('mode').value='arcade';startArcade();});
@@ -127,6 +136,7 @@ async function main(){
     sw.updateMs=round(performance.now()-updateStart);
     sw.updateTraffic={requests:requests.length-updateRequests,bytes:requests.slice(updateRequests).reduce((total,row)=>total+row.bytes,0)};
     const record={engine,viewport:'1280x800',cold,cached,sw,installed,firstDeploymentMs:deploymentMs,normal,intensive,battles,audio};
+    console.log('TIMING '+JSON.stringify(record));
     if(await page.evaluate(()=>Boolean(document.getElementById('prepareOffline')))){
       await page.evaluate(async()=>{
         const profile=await navigator.serviceWorker.ready;
@@ -143,7 +153,8 @@ async function main(){
           (navigator.serviceWorker.controller??profile.active).postMessage({type:'offline-prepare'});
         });
       });
-      await context.setOffline(true);
+      // Stop serving responses while leaving service workers in the normal browser network mode.
+      networkDisabled=true;
       await start();
       await page.evaluate(()=>{$('mode').value='arcade';startArcade();});
       await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);

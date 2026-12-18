@@ -82,3 +82,14 @@ jobs:
             test "$original" = "$lossless"
             stat -c "%n %s bytes" "$wav" "$RUNNER_TEMP/$name.flac" "$RUNNER_TEMP/$name.opus"
           done
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Probe codec decoding in Chromium and WebKit
+        env:
+          NODE_PATH: ${{ runner.temp }}/playwright/node_modules
+          IRON_ORBIT_CODEC_DIR: ${{ runner.temp }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+          node tests/performance-codecs-browser.cjs

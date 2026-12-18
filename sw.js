@@ -143,7 +143,7 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.20.2';
 const CHECKED_FILES = {
-  './js/asset-loading.js': 'sha256-uMp4fMXvZxnlXW7/u2Bkpd+Evh+3xKN3edJ8OwwPApI=',
+  './js/asset-loading.js': 'sha256-OlkGoA37a/nj/Gd9UmGZpHipAVeWMgll7jSyXGrGVmo=',
   './js/strategic-chart.js': 'sha256-ONjfevcDPgxoPIZnr7zAt5ykCC17SIY9dY9NRB662UA=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
   './js/sector-campaign.js': 'sha256-pYiuEcpHpvaqxkmSVJojJpivXHz5iJt2w2oPH2+I76s=',
@@ -342,7 +342,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/manifest.json': 'sha256-Q/ApE4QfqKlskmW5VtdKLFyN46pesewM6920uWku7Lg=',
   './assets/audio/kristin/announcements.wav': 'sha256-BWFObLHryS0j4k5hwEuHkM/C91FHXgIJMZeKAM9+xGg=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-zbxYgVzIqTA8MdYAgveDEs9WUkOzQFCEvYn1qNaHDrw=',
+  './index.html': 'sha256-lXXLmgPGGboKxWur9cFUBG6EXCWS0TYKEVM2BR6lo0o=',
   './manifest.webmanifest': 'sha256-nsYfhUMXeYgDv6+aHtfpa+q/C5TZjuz2PVfM6P5bd9k=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
