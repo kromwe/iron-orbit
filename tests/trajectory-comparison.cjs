@@ -15,6 +15,14 @@ let terrain,units,wind,gravity;
 const neutral=projectileTuning.referenceGravity;
 const groups={};
 const namedWeapons=new Set();
+const expectedWindSamples={
+  Highlands:37,Desert:37,'Ruined city':37,'Lunar frontier':1,Frozen:37,Volcanic:37,Alien:37,
+  'Agricultural Valley 01':37
+};
+assert.deepEqual(Object.keys(worlds).sort(),Object.keys(expectedWindSamples).sort());
+const facings=[1,-1],angles=[15,43,72],powers=[25,55,90];
+const casesPerWind=types.reduce((total,_,t)=>total+arsenal({t}).length,0)*
+  facings.length*angles.length*powers.length;
 let cases=0,neutralCases=0,referenceInvariant=0;
 function impactAt(actor,slot,angle){
   const shot=launch(actor,angle,actor.power,slot,aimFacing(actor,actor.angle));
@@ -34,9 +42,10 @@ function collect(key,ref,actual) {
   else item.oneExit++;
 }
 for(const [name,world] of Object.entries(worlds)){
+ const firstCase=cases;
  for(let t=0;t<types.length;t++)for(let slot=0;slot<arsenal({t}).length;slot++){
   namedWeapons.add(gun({t},slot)[0]);
-  for(const facing of [1,-1])for(const a of [15,43,72])for(const power of [25,55,90]){
+  for(const facing of facings)for(const a of angles)for(const power of powers){
    const variant=(t+slot+power+a)%3;
    terrain=Array.from({length:W},(_,x)=>variant===0?400:400+20*Math.sin(x/90+variant));
    const x=100+variant*100;
@@ -77,9 +86,11 @@ for(const [name,world] of Object.entries(worlds)){
    }
   }
  }
+ assert.equal(cases-firstCase,casesPerWind*expectedWindSamples[name],name+' samples');
 }
 assert.equal(namedWeapons.size,25);
-assert.equal(cases,120420);
+assert.equal(neutralCases,casesPerWind*Object.keys(expectedWindSamples).length);
+assert.equal(cases,casesPerWind*Object.values(expectedWindSamples).reduce((sum,count)=>sum+count,0));
 assert.equal(referenceInvariant,cases);
 const quantile=(values,p)=>values[Math.floor((values.length-1)*p)];
 const summary=Object.fromEntries(Object.entries(groups).map(([key,v])=>{

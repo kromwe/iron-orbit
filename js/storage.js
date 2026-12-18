@@ -67,7 +67,7 @@ function readCheckpoint() {
 }
 
 function validCheckpoint(state) {
-  if(state?.vegetation!==undefined&&(!environmentDefinitions[state.biome]?.materials?.grass||
+  if(state?.vegetation!==undefined&&(!environmentArtwork(state.biome,state.mode==='campaign' ? savedCampaignEnvironment(state.campaign,state.round) : undefined)?.materials?.grass||
      !validTerrainVegetation(state.vegetation)))return false;
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
       !['local', 'campaign', 'fortress', 'arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(state.mode) ||
@@ -200,7 +200,7 @@ function applyCheckpoint({state, raw, error}) {
   }
   restoreTerrainScars(terrain, state.terrainScars);
   if(typeof restoreTerrainVegetation==='function')restoreTerrainVegetation(terrain,state.vegetation);
-  requestEnvironmentMaterials(biome);
+  requestEnvironmentMaterials(biome,mode==='campaign'&&!missionState ? savedCampaignEnvironment(campaign,round) : undefined);
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   resetAtmosphere();

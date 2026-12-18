@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.19.10.1 | BUILD 0145');
+assert.equal($('titleBuild').textContent,'v2.19.11 | BUILD 0146');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v144');
+assert.equal($('settingsCache').textContent,'v145');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],1000);
@@ -151,28 +151,51 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   const listeners = {};
   const cached = new Map();
   const deleted = [];
+  const lazyPath='assets/environments/arctic/research-colony-01/background.webp';
+  let network=0;
+  let online=true;
   const scope = 'https://example.test/iron-orbit/';
-  vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:()=>Promise.reject(Error('offline')),
+  vm.runInNewContext(read('sw.js'),{URL,Request,Response,fetch:async request=>{
+    assert.ok(online,'the offline revisit must be cached');
+    assert.equal(new URL(request.url).pathname,'/iron-orbit/'+lazyPath);
+    assert.match(request.integrity,/^sha256-/);
+    network++;
+    return new Response('authored panorama');
+  },
     self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.equal(name,'iron-orbit-219101-ipad-v144');
+      assert.equal(name,'iron-orbit-21911-ipad-v145');
       return {addAll:async requests=>requests.forEach(req=>cached.set(req.url,req)),
-        match:async url=>cached.get(url)};
+        match:async url=>cached.get(url)?.clone?.()??cached.get(url),
+        put:async(url,response)=>cached.set(url,response)};
     },delete:async name=>deleted.push(name)}});
   await new Promise(resolve=>listeners.install({waitUntil:promise=>promise.then(resolve)}));
   for (const path of ['assets/images/command/title-background.webp','assets/images/command/title-carrier.png','assets/images/command/title-logo.png','assets/images/command/mission-control.jpg','assets/images/command/campaign.jpg','assets/images/command/arcade.jpg','assets/images/command/hangar.jpg','assets/audio/main-theme.wav','assets/audio/highlands.wav','assets/audio/lunar.wav','assets/audio/urban.wav','assets/audio/volcanic.wav','css/command.css','js/command.js','js/deployment.js','js/force-registry.js','js/liveries.js','js/ground-vehicles.js','assets/images/ground/scouter/chassis.png']) {
-    const url = scope+path+'?v=2.19.10.1';
+    const url = scope+path+'?v=2.19.11';
     assert.match(cached.get(url).integrity,/^sha256-/);
     let pending;
     listeners.fetch({request:{url,method:'GET',mode:'cors'},respondWith:promise=>{pending=promise;}});
-    assert.equal(await pending,cached.get(url));
+    assert.equal((await pending).url,cached.get(url).url);
     let oldIntercepted = false;
     listeners.fetch({request:{url:scope+path+'?v=2.15.3.2.1',method:'GET'},
       respondWith(){oldIntercepted=true;}});
     assert.equal(oldIntercepted,false);
   }
+  const lazyURL=scope+lazyPath+'?v=2.19.11';
+  assert.equal(cached.has(lazyURL),false);
+  async function requestArt(){
+    let pending;
+    listeners.fetch({request:{url:lazyURL,method:'GET',mode:'cors'},
+      respondWith:promise=>{pending=promise;}});
+    return (await pending).text();
+  }
+  assert.equal(await requestArt(),'authored panorama');
+  online=false;
+  assert.equal(await requestArt(),'authored panorama');
+  assert.equal(network,1);
   assert.equal(deleted.length,0,'install leaves previous cache available');
   await new Promise(resolve=>listeners.activate({waitUntil:promise=>promise.then(resolve)}));
+  assert.ok(deleted.includes('iron-orbit-219101-ipad-v144'));
   assert.ok(deleted.includes('iron-orbit-2191-ipad-v127'));
   assert.ok(deleted.includes('iron-orbit-2192-ipad-v128'));
   assert.ok(deleted.includes('iron-orbit-2193-ipad-v129'));

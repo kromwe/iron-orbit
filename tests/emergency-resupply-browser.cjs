@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const environmentPack=process.env.IRON_ORBIT_ENVIRONMENT_PACK==='1';
 const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
 fs.mkdirSync(output,{recursive:true});
@@ -1466,12 +1467,12 @@ async function exerciseValleyAndFooting(page,size){
     sync();
   });
   await page.waitForFunction(()=>biome===agriculturalValley&&
-    environmentArt[biome]?.ready&&landscapeImages[biome]?.naturalWidth&&
+    environmentArt[biome]?.ready&&environmentArt[biome]?.background?.image?.naturalWidth&&
     environmentArt[biome].materials.grass.image.naturalWidth&&cachedTerrain?.biome===biome);
   const scene=await page.evaluate(()=>{
     const definition=environmentDefinitions[biome];
     const palette=environmentArt[biome].materials;
-    return {background:landscapeImages[biome].naturalWidth,soil:palette.surface.image.naturalWidth,
+    return {background:environmentArt[biome]?.background?.image.naturalWidth,soil:palette.surface.image.naturalWidth,
       geology:palette.geology.image.naturalWidth,grass:palette.grass.image.naturalWidth,
       gravity:definition.gravity,controls:$('fire').getBoundingClientRect().bottom<=innerHeight};
   });
@@ -3093,7 +3094,7 @@ async function exerciseFactionLiveries(page,size){
   await page.evaluate(()=>{
     biome='Lunar frontier';requestEnvironmentMaterials(biome);draw();
   });
-  await page.waitForFunction(()=>landscapeImages[biome]?.naturalWidth>0);
+  await page.waitForFunction(()=>environmentArt[biome]?.background?.image?.naturalWidth>0);
   await page.screenshot({path:path.join(output,'livery-rivals-dark-'+size.width+'.png')});
 
   const factions=await page.evaluate(()=>phase3Forces.factions.map(faction=>faction.id));
@@ -3468,9 +3469,142 @@ async function exerciseVanguardPower(page,size){
 }
 
 
+async function exerciseBriefingArtworkFallback(page,size,catalog) {
+  const scenarios=[
+    {world:'Highlands',id:'highlands',label:'no-thumbnail'},
+    {world:'Frozen',id:'arctic-research-colony-01',label:'missing-thumbnail'}
+  ];
+  for (const {world,id,label} of scenarios) {
+    const entry=catalog.find(art=>art.id===id);
+    if(entry)await page.route('**/'+entry.directory+'/thumbnail.webp*',route=>route.abort());
+    const requested=[];
+    const onRequest=request=>{
+      const url=new URL(request.url());
+      if(url.pathname.includes('/assets/environments/'))requested.push(url.pathname);
+    };
+    page.on('request',onRequest);
+    const original=await page.evaluate(({world,id})=>{
+      leaveMatch();
+      $('mode').value='campaign';
+      newCampaign();
+      round=1;
+      campaign.route[0]=world;
+      campaign.environments[0]=id;
+      briefing(true);
+      return new URL(environmentDefinitions[world].background,location.href).pathname;
+    },{world,id});
+    await page.waitForFunction(original=>{
+      const image=briefingSceneRequest?.image;
+      if (!image?.naturalWidth || new URL(image.src).pathname!==original) return false;
+      const reference=document.createElement('canvas');
+      reference.width=1100;reference.height=360;
+      const expected=reference.getContext('2d');
+      drawEnvironmentCover(expected,image,1100,360);
+      const pixels=context=>Array.from(context.getImageData(44,80,4,4).data).join(',');
+      return pixels($('scene').getContext('2d'))===pixels(expected);
+    },original);
+    page.off('request',onRequest);
+    assert.deepEqual(requested,entry?['/assets/environments/'+entry.directory+'/thumbnail.webp',original]:[original]);
+    await page.screenshot({path:path.join(output,'briefing-'+label+'-'+size.width+'x'+size.height+'.png')});
+  }
+  console.log('Briefing loaded and painted the original biome panorama with absent and unavailable thumbnails.');
+}
+
+async function exerciseEnvironmentPack(page,size,requests){
+  const catalog=await page.evaluate(()=>campaignEnvironmentCatalog);
+  assert.deepEqual(requests,[],'title and Mission Control request no authored bitmap');
+  for(const entry of catalog){
+    const start=performance.now();
+    await page.evaluate(({biome:world,id})=>{
+      leaveMatch();
+      $('mode').value='campaign';
+      newCampaign();
+      round=1;
+      campaign.route[0]=world;
+      campaign.environments[0]=id;
+      $('map').value=world;
+      briefing(true);
+    },entry);
+    await page.waitForFunction(()=>briefingSceneRequest?.image.naturalWidth>0);
+    assert.ok(requests.at(-1).includes('/'+entry.directory+'/thumbnail.webp'));
+    const startRequests=requests.length;
+    await page.evaluate(()=>{ $('story').hidden=true; deploy(false,'campaign'); });
+    await page.waitForFunction(id=>environmentArt[biome]?.definition.id===id&&
+      environmentArt[biome]?.background?.image.naturalWidth&&
+      environmentArt[biome]?.materials&&cachedTerrain?.materials===environmentArt[biome].materials,entry.id);
+    const metrics=await page.evaluate(()=>{
+      cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
+      const art=environmentArt[biome];
+      const ctrl=$('fire').getBoundingClientRect();
+      const decoded=[art.background,...Object.values(art.materials),...art.weather]
+        .reduce((total,{image})=>total+image.naturalWidth*image.naturalHeight*4,0);
+      const x=500;
+      if(art.materials.grass){
+        terrain.fill(394);
+        terrainRevision++;
+      }
+      const floor=ground(x);
+      if(!excavateTerrain(x,floor,38,0,1,'mortar','Rail Mortar'))throw Error('No crater');
+      placeGroundHazard('Inferno Shell',690,ground(690));
+      draw();
+      return {decoded,environments:Object.keys(environmentArt),world:biome,gravity,
+        expectedGravity:biomeGravity(biome),hasGrass:Boolean(art.materials.grass),
+        fireVisible:ctrl.width>0&&ctrl.bottom<=innerHeight+1,crater:ground(x)>floor};
+    });
+    assert.deepEqual(metrics.environments,[entry.biome]);
+    assert.equal(metrics.gravity,metrics.expectedGravity);
+    assert.equal(metrics.hasGrass,Boolean(entry.grassHeight));
+    assert.ok(metrics.fireVisible&&metrics.crater);
+    assert.ok(metrics.decoded<16*1024*1024,'decoded asset estimate '+metrics.decoded);
+    assert.ok(requests.slice(startRequests).every(url=>url.includes('/'+entry.directory+'/')));
+    console.log(entry.id+' '+size.width+'x'+size.height+': '+Math.round(performance.now()-start)+
+      ' ms including briefing, '+Math.round(metrics.decoded/1024)+' KiB estimated RGBA');
+    await page.screenshot({path:path.join(output,entry.id+'-'+size.width+'x'+size.height+'.png')});
+    if(entry.grassHeight){
+      assert.equal(await page.evaluate(()=>{
+        const art=environmentArt[biome];
+        const layer=document.createElement('canvas');
+        layer.width=W;layer.height=H;
+        const ctx=layer.getContext('2d',{willReadFrequently:true});
+        const target=g;
+        try{
+          g=ctx;
+          drawTerrainGrass(art.materials.grass.image,art.definition.grassHeight);
+        }finally{g=target;}
+        const pixels=x=>{
+          let total=0;
+          for(let column=x-12;column<=x+12;column++){
+            const data=ctx.getImageData(column,Math.round(ground(column))-4,1,3).data;
+            for(let i=3;i<data.length;i+=4)if(data[i]>5)total++;
+          }
+          return total;
+        };
+        if(pixels(500)!==0||pixels(690)!==0||pixels(620)<=5)return false;
+        const loss=terrainVegetationLoss(terrain);
+        if(!loss.length||!saveCheckpoint())return false;
+        const id=environmentArt[biome].definition.id;
+        leaveMatch();
+        return restore()&&environmentArt[biome].definition.id===id&&
+          JSON.stringify(loss)===JSON.stringify(terrainVegetationLoss(terrain));
+      }),true,'environment ID and grass loss restored by a manual checkpoint');
+    }
+  }
+  await exerciseBriefingArtworkFallback(page,size,catalog);
+  const fallback=catalog.find(entry=>entry.biome==='Desert');
+  await page.route('**/'+fallback.directory+'/background.webp*',route=>route.abort());
+  await page.route('**/'+fallback.directory+'/surface-tile.webp*',route=>route.abort());
+  await page.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
+  await page.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
+    environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
+  await page.evaluate(()=>leaveMatch());
+  assert.deepEqual(await page.evaluate(()=>Object.keys(environmentArt)),[]);
+  assert.ok(await page.evaluate(()=>briefingSceneRequest===null&&cachedTerrain===null));
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const browser=await chromium.launch({headless:true});
+  const engine=environmentPack&&process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
+  const browser=await engine.launch({headless:true});
   const errors=[];
   try {
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
@@ -3481,9 +3615,16 @@ async function exerciseVanguardPower(page,size){
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
-      const options={viewport:size,deviceScaleFactor:1,hasTouch:true};
+      if(environmentPack&&(engine===webkit?size.width!==1112:[1920,1024].includes(size.width)))continue;
+      const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
+        ...(environmentPack?{serviceWorkers:'block'}:{})};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
       const page=audioContext?await audioContext.newPage():await browser.newPage(options);
+      const environmentRequests=[];
+      if(environmentPack)page.on('request',request=>{
+        if(/assets\/environments\/[^/]+\/[^/]+\/[^/]+\.webp/.test(request.url()))
+          environmentRequests.push(request.url());
+      });
       page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
       page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
@@ -3495,6 +3636,12 @@ async function exerciseVanguardPower(page,size){
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(environmentPack){
+        await exerciseEnvironmentPack(page,size,environmentRequests);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'){
         await exerciseValleyAndFooting(page,size);
         assert.deepEqual(errors,[]);

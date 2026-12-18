@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative campaign environment registry",
+  "id": "lunar-mining-colony-01",
+  "biome": "Lunar",
+  "purposeTags": [
+    "mining",
+    "industrial",
+    "resource-liberation",
+    "logistics"
+  ],
+  "visualFamily": "basalt-open-pit-conveyor-01",
+  "artDirection": {
+    "lighting": "Hard directional sunlight; warm industrial lights",
+    "terrain": "Dark basalt regolith and fractured mineral-bearing bedrock",
+    "landmarks": [
+      "terraced open-pit mine",
+      "ore processing and conveyor structures",
+      "basalt escarpment",
+      "ringed planet"
+    ],
+    "atmosphere": "Airless; no clouds, grass or atmospheric haze"
+  },
+  "paths": {
+    "background.webp": "assets/environments/lunar/mining-colony-01/background.webp",
+    "surface-tile.webp": "assets/environments/lunar/mining-colony-01/surface-tile.webp",
+    "geology-strip.webp": "assets/environments/lunar/mining-colony-01/geology-strip.webp",
+    "thumbnail.webp": "assets/environments/lunar/mining-colony-01/thumbnail.webp"
+  },
+  "sharedAssets": {
+    "scorch": "existing Lunar scorch material, if available",
+    "music": "existing Lunar biome soundtrack",
+    "environmentDefaults": "existing Lunar configuration; art does not override gravity or wind"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1838,
+      "height": 856,
+      "bytes": 390696,
+      "sha256": "fa8f19e4f8ae79122430ca7291184573f4faeae23a86fbe6a3c36c369a4d5438"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 220468,
+      "sha256": "13572e3c09b971049a7b908ab006295609b1bf9fb2084abdf94737e402b996e3"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 198824,
+      "sha256": "51d9050a3e5d910e436fb7138b38c53a615d55a06832ab3845cba8ff98af3f18"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 224,
+      "bytes": 26596,
+      "sha256": "9c6af2a893c7730d000c53ed08d6f59100cb29b799cf6cf71cfddc90127febea"
+    }
+  }
+}

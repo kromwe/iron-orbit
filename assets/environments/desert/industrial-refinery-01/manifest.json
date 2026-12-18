@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative campaign environment registry",
+  "id": "desert-industrial-refinery-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "fuel-production",
+    "industrial",
+    "supply-lines",
+    "logistics"
+  ],
+  "visualFamily": "refinery-towers-sandstone-arch-01",
+  "artDirection": {
+    "lighting": "Warm late-afternoon sunlight",
+    "terrain": "Ochre compacted gravel and layered red/tan sandstone",
+    "landmarks": [
+      "spherical fuel tanks",
+      "fractionation towers",
+      "pipeline gantries",
+      "sandstone arch"
+    ],
+    "atmosphere": "Light desert dust and distant refinery steam"
+  },
+  "paths": {
+    "background.webp": "assets/environments/desert/industrial-refinery-01/background.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "thumbnail.webp": "assets/environments/desert/industrial-refinery-01/thumbnail.webp"
+  },
+  "sharedAssets": {
+    "scorch": "existing Desert scorch material, if available",
+    "music": "existing Desert biome soundtrack",
+    "weather": "existing Desert dust/weather effects, if available",
+    "environmentDefaults": "existing Desert configuration; art does not override gravity or wind"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1840,
+      "height": 855,
+      "bytes": 379702,
+      "sha256": "83591f67d911a4eacf369ce8c477b1017d1d56da374e001471103dbf28093086"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 235736,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 211824,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 223,
+      "bytes": 26772,
+      "sha256": "a0adb5824dd163a5364d3ad5de70c13571cdabee1bd1b727ef6c60b3ba9c8466"
+    }
+  }
+}

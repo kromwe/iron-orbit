@@ -307,5 +307,173 @@
     "bytes": 77012,
     "sha256": "a9f6149f20ffc550ab2f8305119e466b108d65e51912a31bee4489ad87c629b2",
     "alpha": true
+  },
+  {
+    "file": "assets/environments/arctic/research-colony-01/background.webp",
+    "width": 1840,
+    "height": 855,
+    "bytes": 353722,
+    "sha256": "b0e9ea45351e6cb17abf7cb38ebcf636cb7c55b0a545a5d60cd959e85c7e86b5"
+  },
+  {
+    "file": "assets/environments/arctic/research-colony-01/surface-tile.webp",
+    "width": 768,
+    "height": 768,
+    "bytes": 212612,
+    "sha256": "1ca98d665efd809e4d4bf8b1a35a988fc90cdd736325b0470ba22331b7de023c"
+  },
+  {
+    "file": "assets/environments/arctic/research-colony-01/geology-strip.webp",
+    "width": 1440,
+    "height": 480,
+    "bytes": 188492,
+    "sha256": "1580cc4815c1576e377447a9da29824f1f9db4c0be20f4d307730c8c7162f266"
+  },
+  {
+    "file": "assets/environments/arctic/research-colony-01/thumbnail.webp",
+    "width": 480,
+    "height": 223,
+    "bytes": 26938,
+    "sha256": "f72c83feef4b3b1d369cb21ddc4b52b87bf7bf9a1fd3c89ba83c5130bd76ae4b"
+  },
+  {
+    "file": "assets/environments/crystal/canyon-mining-settlement-01/background.webp",
+    "width": 1837,
+    "height": 856,
+    "bytes": 329910,
+    "sha256": "9f705d49381168264757dac7e6a34c77a9c6d8328c29a5f8da70952ac426e763"
+  },
+  {
+    "file": "assets/environments/crystal/canyon-mining-settlement-01/surface-tile.webp",
+    "width": 768,
+    "height": 768,
+    "bytes": 239566,
+    "sha256": "93c43b689596964de9e4b3cc842e0c4d9198f8e515254b92cfddf1c00cb9f872"
+  },
+  {
+    "file": "assets/environments/crystal/canyon-mining-settlement-01/geology-strip.webp",
+    "width": 1440,
+    "height": 480,
+    "bytes": 243924,
+    "sha256": "1e85617dd8a0b5f8094c83f6bd5c8ccb330d40c676044ea9a54feda29072e21e"
+  },
+  {
+    "file": "assets/environments/crystal/canyon-mining-settlement-01/thumbnail.webp",
+    "width": 480,
+    "height": 224,
+    "bytes": 26538,
+    "sha256": "0934ae68d297ac8da35d19eb4a357befbf8108e0077263821a5b2683a2c73f0e"
+  },
+  {
+    "file": "assets/environments/desert/industrial-refinery-01/background.webp",
+    "width": 1840,
+    "height": 855,
+    "bytes": 379702,
+    "sha256": "83591f67d911a4eacf369ce8c477b1017d1d56da374e001471103dbf28093086"
+  },
+  {
+    "file": "assets/environments/desert/industrial-refinery-01/surface-tile.webp",
+    "width": 768,
+    "height": 768,
+    "bytes": 235736,
+    "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729"
+  },
+  {
+    "file": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "width": 1440,
+    "height": 480,
+    "bytes": 211824,
+    "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f"
+  },
+  {
+    "file": "assets/environments/desert/industrial-refinery-01/thumbnail.webp",
+    "width": 480,
+    "height": 223,
+    "bytes": 26772,
+    "sha256": "a0adb5824dd163a5364d3ad5de70c13571cdabee1bd1b727ef6c60b3ba9c8466"
+  },
+  {
+    "file": "assets/environments/lunar/mining-colony-01/background.webp",
+    "width": 1838,
+    "height": 856,
+    "bytes": 390696,
+    "sha256": "fa8f19e4f8ae79122430ca7291184573f4faeae23a86fbe6a3c36c369a4d5438"
+  },
+  {
+    "file": "assets/environments/lunar/mining-colony-01/surface-tile.webp",
+    "width": 768,
+    "height": 768,
+    "bytes": 220468,
+    "sha256": "13572e3c09b971049a7b908ab006295609b1bf9fb2084abdf94737e402b996e3"
+  },
+  {
+    "file": "assets/environments/lunar/mining-colony-01/geology-strip.webp",
+    "width": 1440,
+    "height": 480,
+    "bytes": 198824,
+    "sha256": "51d9050a3e5d910e436fb7138b38c53a615d55a06832ab3845cba8ff98af3f18"
+  },
+  {
+    "file": "assets/environments/lunar/mining-colony-01/thumbnail.webp",
+    "width": 480,
+    "height": 224,
+    "bytes": 26596,
+    "sha256": "9c6af2a893c7730d000c53ed08d6f59100cb29b799cf6cf71cfddc90127febea"
+  },
+  {
+    "file": "assets/environments/urban/spaceport-01/background.webp",
+    "width": 1836,
+    "height": 856,
+    "bytes": 247572,
+    "sha256": "2f3cc7dd60f212fee7fae9f42d526d2d665d2f4d46b84761af05f4777c8a5f96"
+  },
+  {
+    "file": "assets/environments/urban/spaceport-01/surface-tile.webp",
+    "width": 768,
+    "height": 768,
+    "bytes": 118726,
+    "sha256": "b5865fa6d248f244cdccc1540d25163ab5b53adb3e54846f4306c8dac71a7a82"
+  },
+  {
+    "file": "assets/environments/urban/spaceport-01/geology-strip.webp",
+    "width": 1440,
+    "height": 480,
+    "bytes": 225086,
+    "sha256": "d31c33f081cd10300d2e998a0a53932d5c3afeacea9afc6f4abed2d51cf3599e"
+  },
+  {
+    "file": "assets/environments/urban/spaceport-01/thumbnail.webp",
+    "width": 480,
+    "height": 224,
+    "bytes": 23600,
+    "sha256": "71a35ab140bf64f3dd0276708534f56467dbef4e08b2e27ac5bc934099f29a8f"
+  },
+  {
+    "file": "assets/environments/volcanic/geothermal-station-01/background.webp",
+    "width": 1837,
+    "height": 856,
+    "bytes": 317864,
+    "sha256": "6909250c70eea2b29654c374911951ca544f0f8630ca2846a0e8d21637ced04e"
+  },
+  {
+    "file": "assets/environments/volcanic/geothermal-station-01/surface-tile.webp",
+    "width": 768,
+    "height": 768,
+    "bytes": 226204,
+    "sha256": "68e2a70e45005747a9c083a247f415cb0aa264bb0db5acdd4150ad90ea516443"
+  },
+  {
+    "file": "assets/environments/volcanic/geothermal-station-01/geology-strip.webp",
+    "width": 1440,
+    "height": 480,
+    "bytes": 217400,
+    "sha256": "da3ec94757f559f81ffcbbdd6b699b1a00c73446ef2b9289d0762b35fca60dcd"
+  },
+  {
+    "file": "assets/environments/volcanic/geothermal-station-01/thumbnail.webp",
+    "width": 480,
+    "height": 224,
+    "bytes": 24038,
+    "sha256": "6c24b9829687ca5fba542aeea14d508366d5669279c4a25bf6beffe2fb3de154"
   }
 ]

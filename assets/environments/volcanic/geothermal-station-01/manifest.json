@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt biome ID and paths to authoritative campaign environment registry",
+  "id": "volcanic-geothermal-station-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "power-generation",
+    "infrastructure",
+    "industrial",
+    "logistics"
+  ],
+  "visualFamily": "caldera-twin-geothermal-turbines-01",
+  "artDirection": {
+    "lighting": "Ash-gray daylight with orange lava accents",
+    "terrain": "Solid volcanic gravel, scoria and hardened lava-flow strata",
+    "landmarks": [
+      "distant erupting volcano",
+      "basalt escarpment",
+      "geothermal turbines",
+      "transmission pylons"
+    ],
+    "atmosphere": "Volcanic ash haze and distant steam"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/geothermal-station-01/background.webp",
+    "surface-tile.webp": "assets/environments/volcanic/geothermal-station-01/surface-tile.webp",
+    "geology-strip.webp": "assets/environments/volcanic/geothermal-station-01/geology-strip.webp",
+    "thumbnail.webp": "assets/environments/volcanic/geothermal-station-01/thumbnail.webp"
+  },
+  "sharedAssets": {
+    "scorch": "existing Volcanic scorch material, if available",
+    "music": "existing Volcanic biome soundtrack",
+    "weather": "existing Volcanic weather effects, if available",
+    "environmentDefaults": "existing Volcanic configuration; art does not override gravity or wind"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1837,
+      "height": 856,
+      "bytes": 317864,
+      "sha256": "6909250c70eea2b29654c374911951ca544f0f8630ca2846a0e8d21637ced04e"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 226204,
+      "sha256": "68e2a70e45005747a9c083a247f415cb0aa264bb0db5acdd4150ad90ea516443"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 217400,
+      "sha256": "da3ec94757f559f81ffcbbdd6b699b1a00c73446ef2b9289d0762b35fca60dcd"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 224,
+      "bytes": 24038,
+      "sha256": "6c24b9829687ca5fba542aeea14d508366d5669279c4a25bf6beffe2fb3de154"
+    }
+  }
+}

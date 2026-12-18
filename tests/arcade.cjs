@@ -17,7 +17,7 @@ const reset=()=>{arcade={combatProfile:battleProfile,recent:[],wins:0,fortresses
 const units=[{hp:100},{hp:0},{hp:0}];
 for(const battle of [1,2]){
   round=battle;
-  const available=campaignBiomes.filter(name=>battle!==1||environmentDefinitions[name].id!=='lunar');
+  const available=arcadeBiomes.filter(name=>battle!==1||environmentDefinitions[name].id!=='lunar');
   for(let i=0;i<available.length;i++){
     reset();
     Math.random=()=>(i+.1)/available.length;

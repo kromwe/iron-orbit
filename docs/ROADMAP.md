@@ -1,6 +1,6 @@
 # Remaining development — master roadmap
 
-Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.10 / BUILD 0144**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.19.11 / BUILD 0146**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -18,6 +18,7 @@ Roadmap snapshot: December 17, 2026. Release covered by this roadmap: **v2.19.10
 | 3 | v2.19.9 | Vanguard JUMP and player power recovery | Implemented (PR #151) |
 | 3 | v2.19.9.1 | Aircraft, voice, Control Hub and battlefield information refinements | Merged (PR #152) |
 | 3 | v2.19.10 | Arcade combat balance, faction doctrine and Balance Lab | In review |
+| 3 | v2.19.11 | [Campaign Environment Pack 01](campaign-environments.md) | In review |
 | 4 | v2.20.0 | Galactic Campaign Map and Sector Progression | Planned |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |

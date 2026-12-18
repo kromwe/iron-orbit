@@ -41,7 +41,7 @@ const commands=[];
 const painter=new Proxy({}, {get:(_,key)=>key==='createRadialGradient'?((...args)=>({addColorStop:(...stop)=>commands.push(['addColorStop',...stop])})):(...args)=>commands.push([key,...args]),set:()=>true});
 const document={createElement:()=>({getContext:()=>painter})};
 let g=painter;
-environmentArt.Desert={materials:{surface:{image:'surface'},geology:{image:'geology'},scorch:{image:'scorch'}},weather:[],ready:true};
+environmentArt.Desert={definition:environmentDefinitions.Desert,materials:{surface:{image:'surface'},geology:{image:'geology'},scorch:{image:'scorch'}},weather:[],ready:true};
 const coverage=()=>commands.filter(([op,image])=>op==='drawImage'&&typeof image==='string').length;
 drawGround();
 const first=coverage();

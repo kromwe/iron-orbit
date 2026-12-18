@@ -380,6 +380,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof releaseEnvironmentArt==='function')releaseEnvironmentArt();
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
   if(typeof arcade!=='undefined'&&arcade?.lab)arcade=null;
   if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;

@@ -1,3 +1,8 @@
+## v2.19.11 · BUILD 0146
+
+- Campaign Environment Pack 01 adds seven approved locations with seeded artwork selection and saved environment IDs. Arcade retains its existing environments.
+- Campaign briefings load thumbnails. Full-resolution panoramas and terrain materials load on demand and fall back to the original biome artwork when unavailable.
+
 ## v2.19.10.1 · BUILD 0145
 
 - Grounded mechs check the terrain under their feet along their walking path. Quadruped legs follow slopes and craters.

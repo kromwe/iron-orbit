@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt biome ID and paths to authoritative campaign environment registry",
+  "id": "crystal-canyon-mining-settlement-01",
+  "biome": "Crystal",
+  "purposeTags": [
+    "rare-minerals",
+    "mining",
+    "technology-resources",
+    "logistics"
+  ],
+  "visualFamily": "rose-canyon-crystal-cathedral-bridge-01",
+  "artDirection": {
+    "lighting": "Rose twilight with restrained crystal refractive accents",
+    "terrain": "Mauve mineral dust and slate with embedded turquoise and violet veins",
+    "landmarks": [
+      "giant leaning crystal formations",
+      "terraced extraction settlement",
+      "industrial bridge",
+      "drilling tower"
+    ],
+    "atmosphere": "Soft canyon haze",
+    "staticBackgroundRule": "No airborne craft or other visibly moving objects baked into panorama"
+  },
+  "paths": {
+    "background.webp": "assets/environments/crystal/canyon-mining-settlement-01/background.webp",
+    "surface-tile.webp": "assets/environments/crystal/canyon-mining-settlement-01/surface-tile.webp",
+    "geology-strip.webp": "assets/environments/crystal/canyon-mining-settlement-01/geology-strip.webp",
+    "thumbnail.webp": "assets/environments/crystal/canyon-mining-settlement-01/thumbnail.webp"
+  },
+  "sharedAssets": {
+    "scorch": "existing Crystal scorch material, if available",
+    "music": "existing Crystal biome soundtrack",
+    "weather": "existing Crystal weather effects, if available",
+    "environmentDefaults": "existing Crystal configuration; art does not override gravity or wind"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1837,
+      "height": 856,
+      "bytes": 329910,
+      "sha256": "9f705d49381168264757dac7e6a34c77a9c6d8328c29a5f8da70952ac426e763"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 239566,
+      "sha256": "93c43b689596964de9e4b3cc842e0c4d9198f8e515254b92cfddf1c00cb9f872"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 243924,
+      "sha256": "1e85617dd8a0b5f8094c83f6bd5c8ccb330d40c676044ea9a54feda29072e21e"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 224,
+      "bytes": 26538,
+      "sha256": "0934ae68d297ac8da35d19eb4a357befbf8108e0077263821a5b2683a2c73f0e"
+    }
+  }
+}
