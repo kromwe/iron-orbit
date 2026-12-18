@@ -3926,11 +3926,24 @@ async function exerciseEnvironmentPack(page,size,requests){
   }
   await exerciseBriefingArtworkFallback(page,size,catalog);
   const fallback=catalog.find(entry=>entry.biome==='Desert');
-  await page.route('**/'+fallback.directory+'/background.webp*',route=>route.abort());
-  await page.route('**/'+fallback.directory+'/surface-tile.webp*',route=>route.abort());
-  await page.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
-  await page.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
-    environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
+  // Install routes before any images decode so WebKit cannot reuse a warmed bitmap.
+  const fresh=await page.context().browser().newPage({viewport:size,serviceWorkers:'block'});
+  try{
+    const blocked=[];
+    for(const file of ['background.webp','surface-tile.webp']){
+      await fresh.route('**/'+fallback.directory+'/'+file+'*',route=>{
+        blocked.push(file);
+        return route.abort();
+      });
+    }
+    await fresh.goto(page.url(),{waitUntil:'load'});
+    await fresh.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
+    await fresh.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
+      environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
+    assert.deepEqual(blocked.sort(),['background.webp','surface-tile.webp']);
+  }finally{
+    await fresh.close();
+  }
   await page.evaluate(()=>leaveMatch());
   assert.deepEqual(await page.evaluate(()=>Object.keys(environmentArt)),[]);
   assert.ok(await page.evaluate(()=>briefingSceneRequest===null&&cachedTerrain===null));
