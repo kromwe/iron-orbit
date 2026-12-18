@@ -140,7 +140,7 @@ async function launch(home, label, check) {
   try {
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.20.1')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.20.2')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -164,6 +164,10 @@ async function launch(home, label, check) {
       await until(() => evalIn('!inMatch'), 'main menu');
       stage('Starting Campaign');
       await deploy('campaign');
+      for(let screen=0;screen<5;screen++){
+        await until(() => evalIn("!!document.querySelector('#strategyCards .recommended')"), 'strategic destination');
+        await click('#strategyCards .recommended');
+      }
       await until(() => evalIn("inMatch && mode==='campaign' && !$('fire').disabled"), 'Campaign ready');
       stage('Checking controller orbital targeting');
       await evalIn(`window.smokePad={id:'Smoke test',index:0,mapping:'standard',connected:true,

@@ -11,6 +11,28 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
       }
     };
 
+    const panel=document.getElementById('offlineAssets');
+    const button=document.getElementById('prepareOffline');
+    const status=document.getElementById('offlineAssetStatus');
+    if(panel&&button&&status){
+      const requestStatus=()=>{
+        const active=navigator.serviceWorker.controller??registration.active;
+        panel.hidden=!active;
+        active?.postMessage({type:'offline-status'});
+      };
+      navigator.serviceWorker.addEventListener('message',event=>{
+        if(event.data?.type!=='offline-assets')return;
+        const {message,completed,total}=event.data;
+        button.disabled=message==='ready'||message==='preparing';
+        status.textContent=message==='ready'?'All game assets available offline.':
+          message==='error'?'Offline download could not finish. Retry while online.':
+          message==='preparing'?(total?'Downloading '+completed+' / '+total:'Preparing download…'):
+          completed+' / '+total+' assets stored. Download the rest for full offline play.';
+      });
+      button.onclick=()=> (navigator.serviceWorker.controller??registration.active)?.postMessage({type:'offline-prepare'});
+      navigator.serviceWorker.addEventListener('controllerchange',requestStatus);
+      navigator.serviceWorker.ready.then(requestStatus);
+    }
     showWaitingUpdate();
     const watchInstallation = () => {
       registration.installing?.addEventListener('statechange', showWaitingUpdate);

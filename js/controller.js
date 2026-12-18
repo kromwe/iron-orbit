@@ -318,6 +318,7 @@ function controllerScope() {
 function combatInputLock() {
   if (!inMatch) return 'outside battle';
   if (paused) return 'paused';
+  if(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)return 'battlefield artwork loading';
   if (busy) return 'attack or turn in progress';
   if (over) return 'battle over';
   if (windWarning) return 'atmospheric briefing';

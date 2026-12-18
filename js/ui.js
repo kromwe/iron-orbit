@@ -354,7 +354,7 @@ function finish(resumeHazards = false, settledAttack = null) {
   schedule();
 }
 
-function showMatch(restored = false){if(typeof closeSectorMap==='function')closeSectorMap();if(restored)selectBattleSoundtrack(biome,Boolean(missionState));preloadWeaponArt();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();}function showMenu() {
+function showMatch(restored = false){if(typeof closeSectorMap==='function')closeSectorMap();if(restored)selectBattleSoundtrack(biome,Boolean(missionState));try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();}function showMenu() {
   if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
@@ -387,6 +387,7 @@ function confirmBattleAction(title, message, button, accept) {
 }
 
 function leaveMatch() {
+  if(typeof cancelBattleAssetWait==='function')cancelBattleAssetWait();
   if(typeof closeSectorMap==='function')closeSectorMap();
   if(typeof releaseEnvironmentArt==='function')releaseEnvironmentArt();
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;

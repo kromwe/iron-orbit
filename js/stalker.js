@@ -9,15 +9,11 @@ let stalkerMotion=null, stalkerVisuals=new WeakMap();
 function isStalker(unit) { return unit?.enemyUnitId==='stalker'; }
 
 function preloadStalker() {
-  if(stalkerImages.size)return [];
-  const ready=[];
-  for(const layer of stalkerLayers){
-    const image=new Image();
-    ready.push(new Promise(resolve=>{image.onload=resolve;image.onerror=resolve;}));
-    image.src='./assets/images/stalker/'+layer+'.png?v='+gameBuild.version;
-    stalkerImages.set(layer,image);
-  }
-  return ready;
+  return stalkerLayers.map(layer=>{
+    const asset=loadImage('./assets/images/stalker/'+layer+'.png?v='+gameBuild.version);
+    stalkerImages.set(layer,asset.image);
+    return asset.ready.catch(()=>{});
+  });
 }
 
 function resetStalkerVisuals() {

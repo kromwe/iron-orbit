@@ -10,7 +10,7 @@ const unit={};
 const context=vm.createContext({
   console, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.20.1'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.20.2'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -19,7 +19,7 @@ const context=vm.createContext({
   paused:false,setCombatMusicDuck:value=>duck.push(value),
   fetch:async url=>{
     requests.push(url);
-    return {ok:true,json:async()=>manifest,arrayBuffer:async()=>Buffer.alloc(0)};
+    return {ok:true,json:async()=>manifest,arrayBuffer:async()=>new ArrayBuffer(0)};
   },
   audio:{state:'running',currentTime:0,createGain:()=>({gain:{},connect(){}}),
     decodeAudioData:async()=>({sampleRate:22050,getChannelData:()=>new Float32Array((manifest.bytes-44)/2)}),
@@ -31,6 +31,19 @@ const context=vm.createContext({
 const run=source=>vm.runInContext(source,context);
 for(const file of ['voice-clips','combat-computer','missions'])
   run(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'));
+
+assert.deepEqual(run(`
+  (() => {
+    const bytes=new ArrayBuffer(48),view=new DataView(bytes);
+    view.setUint32(0,0x52494646);view.setUint32(8,0x57415645);
+    view.setUint32(12,0x666d7420);view.setUint32(16,16,true);
+    view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,22050,true);
+    view.setUint16(34,16,true);view.setUint32(36,0x64617461);view.setUint32(40,4,true);
+    view.setInt16(44,-16384,true);view.setInt16(46,16384,true);
+    const packed=kristinPCM(bytes,22050);
+    return JSON.stringify([packed.sampleRate,packed.data.getInt16(0,true),packed.data.getInt16(2,true)]);
+  })()
+`),'[22050,-16384,16384]','Use unchanged signed PCM with the original atlas sample rate');
 
 (async()=>{
   assert.equal(run('combatVoiceNumber(26.05)'),'twenty six point zero five');

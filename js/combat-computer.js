@@ -13,6 +13,25 @@ function combatVoiceHostileReport(hostiles,includeCount){
   return [count,names.length?names.join(' and ')+'.':''].filter(Boolean).join(' ');
 }
 
+// Keep the approved mono PCM atlas in its compact source representation.
+function kristinPCM(bytes,sampleRate) {
+  const data=new DataView(bytes);
+  if(data.byteLength<44||data.getUint32(0)!==0x52494646||data.getUint32(8)!==0x57415645)return null;
+  let format=false;
+  for(let offset=12;offset+8<=data.byteLength;){
+    const type=data.getUint32(offset),size=data.getUint32(offset+4,true),start=offset+8;
+    if(start+size>data.byteLength)return null;
+    if(type===0x666d7420&&size>=16){
+      format=data.getUint16(start,true)===1&&data.getUint16(start+2,true)===1&&
+        data.getUint32(start+4,true)===sampleRate&&data.getUint16(start+14,true)===16;
+    }else if(type===0x64617461&&format&&size%2===0){
+      return {data:new DataView(bytes,start,size),sampleRate};
+    }
+    offset=start+size+size%2;
+  }
+  return null;
+}
+
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
   const settings={enabled:true,volume:40};
@@ -38,15 +57,18 @@ const combatComputer=(()=>{
     });
     loading=Promise.all([
       asset('manifest.json').then(response=>response.json()),
-      asset('announcements.wav').then(response=>response.arrayBuffer()).then(bytes=>context.decodeAudioData(bytes))
-    ]).then(([manifest,buffer])=>{library={manifest,buffer};})
+      asset('announcements.wav').then(response=>response.arrayBuffer())
+    ]).then(async ([manifest,bytes])=>{
+      const pcm=kristinPCM(bytes,manifest.sampleRate);
+      library=pcm?{manifest,pcm}:{manifest,buffer:await context.decodeAudioData(bytes)};
+    })
       .catch(error=>{retryAt=context.currentTime+5;console.warn(error.message);})
       .finally(()=>{loading=null;});
   }
 
   function recordedAnnouncement(text) {
-    const {manifest,buffer}=library;
-    const samples=buffer.getChannelData(0), rate=buffer.sampleRate;
+    const {manifest,buffer,pcm:packed}=library;
+    const samples=buffer?.getChannelData(0), rate=packed?.sampleRate??buffer.sampleRate;
     const pending=new Set(pendingKristinPhrases.map(combatVoiceKey));
     const key=combatVoiceKey(text);
     // Some announcements are recorded as a single clip across sentence boundaries.
@@ -74,7 +96,10 @@ const combatComputer=(()=>{
     const pcm=result.getChannelData(0);
     let offset=0;
     for(const {from,to,gap} of clips){
-      pcm.set(samples.subarray(from,to),offset);
+      if(packed){
+        if(to*2>packed.data.byteLength)throw Error('Kristin clip range exceeds the atlas');
+        for(let i=from;i<to;i++)pcm[offset+i-from]=packed.data.getInt16(i*2,true)/32768;
+      }else pcm.set(samples.subarray(from,to),offset);
       offset+=to-from+gap;
     }
     return result;

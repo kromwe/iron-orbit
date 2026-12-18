@@ -24,8 +24,8 @@ const heavyHull=[
 
 function heavyMech(unit) { return heavyMechs[unit?.enemyUnitId] ?? (typeof siegeMech==='function'?siegeMech(unit):undefined); }
 
-function preloadHeavyMechs() {
-  return ['juggernaut-parts','juggernaut-damage','hellfire0','hellfire1','hellfire2','hellfire3'].map(key=>{
+function preloadHeavyMechs(id) {
+  return ['juggernaut-parts','juggernaut-damage','hellfire0','hellfire1','hellfire2','hellfire3'].filter(key=>!id||key.startsWith(id)).map(key=>{
     const asset=loadImage('./assets/images/heavy/'+key+'.png?v='+gameBuild.version);
     heavyImages.set(key,asset.image);
     return asset.ready;

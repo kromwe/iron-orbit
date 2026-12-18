@@ -2,9 +2,6 @@ name: Browser performance comparison
 on:
   push:
     branches: [codex/v2.20.2-performance]
-  pull_request:
-    branches: [main]
-    paths: ['tests/performance-browser.cjs', '.github/workflows/performance-validation.yml']
 permissions:
   contents: read
 jobs:
@@ -37,3 +34,38 @@ jobs:
         with:
           name: performance-${{ matrix.engine }}
           path: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
+  linux-package:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify local Linux bundle under Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth openbox libgtk-3-0 libasound2
+          node tools/dev.cjs integrity
+          bash steam-deck/build-linux.sh "$RUNNER_TEMP/deck"
+          (cd "$RUNNER_TEMP/deck" && sha256sum -c *.sha256 && stat -c "%n %s bytes" *.zip)
+          unzip -q "$RUNNER_TEMP/deck/"*.zip -d "$RUNNER_TEMP/deck"
+          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/orbit-review-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$RUNNER_TEMP/deck/"Iron-Orbit-*-SteamDeck-x64/iron-orbit
+  codec-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare lossless FLAC and lossy Opus without changing masters
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          for wav in assets/audio/*.wav assets/audio/kristin/announcements.wav; do
+            name="$(basename "$wav" .wav)"
+            ffmpeg -v error -i "$wav" -compression_level 5 "$RUNNER_TEMP/$name.flac"
+            ffmpeg -v error -i "$wav" -c:a libopus -b:a 112k "$RUNNER_TEMP/$name.opus"
+            original=$(ffmpeg -v error -i "$wav" -f hash -hash sha256 -)
+            lossless=$(ffmpeg -v error -i "$RUNNER_TEMP/$name.flac" -f hash -hash sha256 -)
+            test "$original" = "$lossless"
+            stat -c "%n %s bytes" "$wav" "$RUNNER_TEMP/$name.flac" "$RUNNER_TEMP/$name.opus"
+          done

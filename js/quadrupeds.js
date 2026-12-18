@@ -12,9 +12,9 @@ const quadHull=[
 function quadMech(unit){return quadModels[unit?.enemyUnitId];}
 function quadArsenal(unit){return [unit.enemyUnitId==='spectre'?loadouts[4][1]:loadouts[3][0]];}
 
-function preloadQuadrupeds(){
+function preloadQuadrupeds(selected){
   const root='./assets/images/quadrupeds/',version='?v='+gameBuild.version;
-  const loads=Object.keys(quadModels).map(id=>{
+  const loads=Object.keys(quadModels).filter(id=>!selected||selected===id).map(id=>{
     const asset=loadImage(root+id+'.png'+version);
     quadImages.set(id,asset.image);return asset.ready;
   });

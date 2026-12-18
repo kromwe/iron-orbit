@@ -318,6 +318,8 @@ function openSectorMap(view='galaxy') {
 
 function enterSectorBriefing(mission) {
   openSectorMap('briefing');
+  const planet=campaign.sector.planets.find(candidate=>candidate.id===mission.planetId);
+  if(typeof warmMissionAssets==='function')warmMissionAssets(mission,planet.biome);
   try {
     audio??=new (window.AudioContext||window.webkitAudioContext)();
     audio.resume().catch(()=>{});

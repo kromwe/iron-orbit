@@ -258,6 +258,7 @@ function applyCheckpoint({state, raw, error}) {
   last = performance.now();
   notice = 'Saved battle restored';
   showMatch(true);
+  if(typeof prepareCurrentBattleAssets==='function')prepareCurrentBattleAssets();
   sync(state.weapon);
   rememberCheckpoint(raw);
   schedule();

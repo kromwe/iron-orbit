@@ -4,9 +4,7 @@ const combatAircraftImages = new Map();
 
 function combatAircraftImage(name) {
   if (!combatAircraftImages.has(name)) {
-    const image = new Image();
-    image.src='./assets/images/aircraft/'+name+'.png?v='+gameBuild.version;
-    combatAircraftImages.set(name,image);
+    combatAircraftImages.set(name,loadImage('./assets/images/aircraft/'+name+'.png?v='+gameBuild.version).image);
   }
   return combatAircraftImages.get(name);
 }
