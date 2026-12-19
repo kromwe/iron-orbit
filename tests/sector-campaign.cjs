@@ -332,6 +332,7 @@ assert.ok(applyPlanetaryRefit(campaign,operationSector,sorties[1]));
 assert.deepEqual(campaign.lostChassis,[]);
 assert.equal(campaign.operationEquipment.armour,equipmentConfig.armour.start);
 assert.deepEqual(campaignChassisCarry(campaign,t).ammoUpgrades,{1:1});
+assert.equal(campaignChassisCarry(campaign,t).energyShield,undefined,'An unshielded refitted chassis omits the active shield field from checkpoints.');
 campaign=JSON.parse(JSON.stringify(campaign));
 campaign.operationEquipment.armour=0;
 assert.equal(applyPlanetaryRefit(campaign,campaign.sector,campaign.sector.missions[1]),false);

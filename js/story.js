@@ -179,7 +179,7 @@ function campaignChassisCarry(run,t) {
   const ammoUpgrades={...upgrades};
   const unit={t,ammoUpgrades};
   return {...(record??{hp:chassisMaxHealth(t,checkpointCombatProfile(run.combatProfile)),credits:100,angle:5,power:20}),
-    ammoUpgrades,energyShield:store?store.shield:record?.energyShield,
+    ammoUpgrades,energyShield:(store?store.shield:record?.energyShield)??undefined,
     ammo:arsenal(unit).map((weapon,slot)=>slot?
       Math.min(store?.ammo[slot]??record?.ammo[slot]??effectiveAmmoCapacity(unit,slot),effectiveAmmoCapacity(unit,slot)):weapon[3])};
 }

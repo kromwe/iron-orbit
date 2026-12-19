@@ -4369,11 +4369,15 @@ async function exerciseSectorCampaign(page,size) {
     if(index===1){
       assert.equal(await page.evaluate(()=>units[0].t),survivor);
       const restored=await page.evaluate(()=>{
-        if(!saveCheckpoint())return false;
+        if(!saveCheckpoint())return {reason:'manual checkpoint was not written'};
+        const checkpoint=readCheckpoint();
+        if(!checkpoint.state)return {reason:checkpoint.error};
         const saved=JSON.stringify(campaign.sector), savedLosses=campaign.lostChassis.length;
-        return restore()&&JSON.stringify(campaign.sector)===saved&&campaign.lostChassis.length===savedLosses&&round===2;
+        return {loaded:restore(),sector:JSON.stringify(campaign.sector)===saved,
+          reserves:campaign.lostChassis.length===savedLosses,round};
       });
-      assert.ok(restored,'manual reload retains sector, environmental choices and reserves');
+      assert.deepEqual(restored,{loaded:true,sector:true,reserves:true,round:2},
+        'Manual reload retains sector, environmental choices and reserves');
     }
     await page.evaluate(()=>{
       cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
