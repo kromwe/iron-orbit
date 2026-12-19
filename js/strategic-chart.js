@@ -363,19 +363,23 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
   // Dense launch charts can exhaust the nearby callout positions. Find the
   // closest remaining label slot and use a subdued leader across the chart.
   let nearest=Infinity;
-  for(let top=limit.y;top+h<=limit.y+limit.h;top+=12){
-    for(let left=limit.x;left+w<=limit.x+limit.w;left+=16){
-      const box={x:left,y:top,w,h};
-      if(occupied.some(other=>strategyIntersects(box,other,6)))continue;
-      const crosses=leaders.some(line=>strategyLineHits(line.a,line.b,box));
-      if(crosses&&!denseGalaxy)continue;
-      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
-      const distance=Math.hypot(b.x-x,b.y-y);
-      const score=distance+(crosses?limit.w:0);
-      if(score>=nearest||distance<radius+6)continue;
-      nearest=score;
-      fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+  for(const clearance of denseGalaxy?[6,2]:[6]){
+    const row=clearance===2?5:12,col=clearance===2?6:16;
+    for(let top=limit.y;top+h<=limit.y+limit.h;top+=row){
+      for(let left=limit.x;left+w<=limit.x+limit.w;left+=col){
+        const box={x:left,y:top,w,h};
+        if(occupied.some(other=>strategyIntersects(box,other,clearance)))continue;
+        const crosses=leaders.some(line=>strategyLineHits(line.a,line.b,box));
+        if(crosses&&!denseGalaxy)continue;
+        const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+        const distance=Math.hypot(b.x-x,b.y-y);
+        const score=distance+(crosses?limit.w:0);
+        if(score>=nearest||distance<radius+6)continue;
+        nearest=score;
+        fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+      }
     }
+    if(fallback)break;
   }
   return fallback;
 }
@@ -422,13 +426,7 @@ function strategyDrawLayout(layout){
   const galaxy=panel.dataset.view==='galaxy';
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
   const occupied=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer,.strategy-system-star')]
-    .flatMap(element=>{
-      if(galaxy&&element.matches('.strategy-header,.strategy-footer'))
-        return Array.from(element.children).filter(child=>child.offsetWidth&&child.offsetHeight).map(child=>{
-          const box=rectangle(child);
-          return {...box,x:box.x+element.offsetLeft,y:box.y+element.offsetTop};
-        });
-      if(!element.offsetWidth)return [];
+    .filter(element=>element.offsetWidth).map(element=>{
       const box=rectangle(element);
       if(element.classList.contains('strategy-system-star')){
         box.x-=box.w/2;
