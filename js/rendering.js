@@ -1717,9 +1717,10 @@ function drawFriendlyAimWarning(){
   g.font='bold 13px monospace';
   g.textAlign='center';
   g.fillStyle='#071522ee';
-  g.fillRect(W/2-201,12,402,26);
+  const top=tacticalHUD.top+tacticalHUD.height+6;
+  g.fillRect(W/2-201,top,402,26);
   g.fillStyle=friendlyAimReadout.color;
-  g.fillText(friendlyAimReadout.text,W/2,30);
+  g.fillText(friendlyAimReadout.text,W/2,top+18);
   g.restore();
 }
 

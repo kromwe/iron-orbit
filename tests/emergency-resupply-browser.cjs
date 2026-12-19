@@ -4535,8 +4535,10 @@ async function exerciseSectorCampaign(page,size) {
             const end=sample==='direct'?forecast.x:forecast.x+110;
             for(let x=start;x<Math.min(W-30,end);x+=3){
               escort.x=x;
-              if(friendlyTrajectoryRisk(actor,0)&&tacticalAimCache.predicted?.contact.kind===(sample==='direct'?'mech':'terrain'))
+              if(friendlyTrajectoryRisk(actor,0)&&tacticalAimCache.predicted?.contact.kind===(sample==='direct'?'mech':'terrain')){
+                sync();
                 return saved;
+              }
             }
             throw Error('Could not place a friendly in '+sample+' coverage');
           },sample);
@@ -4547,6 +4549,7 @@ async function exerciseSectorCampaign(page,size) {
             units[1].x=saved.x;wind=saved.wind;gravity=saved.gravity;
             if(saved.participants)activeSectorMission().participants=saved.participants;
             else delete activeSectorMission().participants;
+            sync();
           },undo);
         }
       }
