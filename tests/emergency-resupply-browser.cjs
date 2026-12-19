@@ -3986,7 +3986,7 @@ async function exerciseSpatialChart(page,size){
   console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
 }
 
-async function exerciseSectorAtlas(page){
+async function exerciseSectorAtlas(page,includeSectors=true){
   const definitions=await page.evaluate(()=>{
     window.atlasReturn={
       campaign,view:strategyView,system:strategySystem,planet:strategyPlanet,mission:strategyMission,
@@ -3995,7 +3995,9 @@ async function exerciseSectorAtlas(page){
     strategySelections.clear();
     return campaignGalaxy.sectors.map(definition=>definition.id);
   });
-  const tiles=[];
+  const tiles=[],systems=[];
+  const viewport=page.viewportSize();
+  const tag=viewport.width+'x'+viewport.height;
   try{
     for(const id of definitions){
       const expected=await page.evaluate(id=>{
@@ -4048,9 +4050,11 @@ async function exerciseSectorAtlas(page){
       assert.deepEqual(record.buttons,expected.playable,id+' mission availability');
       assert.deepEqual(record.names,expected.names,id+' canonical system designations');
       assert.ok(record.decorative&&record.clear,id+' survey markers and callouts');
-      const rendered=await page.screenshot({path:path.join(output,'sector-atlas-'+id+'.png')});
-      tiles.push({title:expected.title+'  /  '+expected.region,data:rendered.toString('base64'),
-        positions:JSON.stringify(record.positions)});
+      if(includeSectors){
+        const rendered=await page.screenshot({path:path.join(output,'sector-atlas-'+id+'.png')});
+        tiles.push({title:expected.title+'  /  '+expected.region,data:rendered.toString('base64'),
+          positions:JSON.stringify(record.positions)});
+      }
 
       for(const systemId of record.buttons){
         await page.locator('#strategyCards button[data-destination="'+systemId+'"]').click();
@@ -4071,20 +4075,53 @@ async function exerciseSectorAtlas(page){
         assert.equal(orbit.orbits,orbit.bodies,systemId);
         assert.ok(orbit.scenic&&orbit.bodies>=1,systemId);
         await page.waitForFunction(()=>[...$('strategyObjects').querySelectorAll('img')].every(image=>image.naturalWidth>0));
+        await page.waitForFunction(()=>[...$('strategyCards').querySelectorAll('img')].every(image=>image.naturalWidth>0)&&
+          !$('strategy').querySelector('.strategy-stage').getAnimations().length);
+        const presentation=await page.evaluate(()=>{
+          const panel=$('strategy');
+          const boxes=selector=>[...panel.querySelectorAll(selector)].map(node=>node.getBoundingClientRect());
+          const stars=boxes('.strategy-system-star'), bodies=boxes('.strategy-disc');
+          const labels=boxes('.strategy-caption-placed'), controls=boxes('#strategyCards button');
+          const hud=boxes('.strategy-header,#strategyIntel,.strategy-footer');
+          const fits=box=>box.left>=1&&box.top>=1&&box.right<=innerWidth-1&&box.bottom<=innerHeight-1;
+          const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+          const framed=[...panel.querySelectorAll('.strategy-orbit')].every(orbit=>{
+            const matrix=orbit.getScreenCTM();
+            return Array.from({length:72},(_,index)=>{
+              const angle=index*Math.PI/36;
+              return new DOMPoint(orbit.cx.baseVal.value+orbit.rx.baseVal.value*Math.cos(angle),
+                orbit.cy.baseVal.value+orbit.ry.baseVal.value*Math.sin(angle)).matrixTransform(matrix);
+            }).every(({x,y})=>x>=1&&y>=1&&x<=innerWidth-1&&y<=innerHeight-1);
+          });
+          return {title:$('strategyTitle').textContent,dominant:stars[0].width>Math.max(...bodies.map(box=>box.width))*1.35,
+            framed:framed&&[...stars,...bodies].every(fits),
+            separated:[...stars,...bodies].every((box,index,all)=>all.slice(index+1).every(other=>
+              Math.hypot(box.x+box.width/2-other.x-other.width/2,box.y+box.height/2-other.y-other.height/2)>=
+              (box.width+other.width)/2)),
+            hitTargets:controls.every(box=>box.width>=44&&box.height>=44),
+            labels:labels.length,
+            clear:labels.every((box,index)=>fits(box)&&![...hud,...labels.slice(0,index)].some(other=>overlaps(box,other)))};
+        });
+        assert.deepEqual({...presentation,title:undefined},{title:undefined,dominant:true,framed:true,separated:true,
+          hitTargets:true,labels:orbit.bodies,clear:true},systemId+' at '+tag);
+        const screenshot=await page.screenshot({path:path.join(output,'system-'+systemId.replace('/','-')+'-'+tag+'.png')});
+        systems.push({title:presentation.title,data:screenshot.toString('base64')});
         await page.keyboard.press('Escape');
         assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),systemId);
         if(orbit.stars===2&&id==='mining-conflict')
           await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
       }
     }
-    assert.equal(tiles.length,12);
-    assert.equal(new Set(tiles.map(tile=>tile.positions)).size,12,'Each region has a different stellar composition');
+    assert.equal(systems.length,24);
+    if(includeSectors)assert.equal(new Set(tiles.map(tile=>tile.positions)).size,12,'Each region has a different stellar composition');
     assert.equal(await page.evaluate(()=>window.atlasBinary),'mining-conflict');
+    const writeSheet=async(tiles,name,marker)=>{
     const sheet=await page.evaluate(async tiles=>{
-      const width=672,height=420,gap=15,label=32;
+      const width=480,height=Math.round(480*innerHeight/innerWidth),gap=12,label=30;
+      const columns=4,rows=Math.ceil(tiles.length/columns);
       const canvas=document.createElement('canvas');
-      canvas.width=3*width+4*gap;
-      canvas.height=4*(height+label)+5*gap;
+      canvas.width=columns*width+(columns+1)*gap;
+      canvas.height=rows*(height+label)+(rows+1)*gap;
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#081523';
       ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -4095,7 +4132,7 @@ async function exerciseSectorAtlas(page){
         image.src='data:image/png;base64,'+tile.data;
       })));
       for(const [index,{title}] of tiles.entries()){
-        const x=gap+index%3*(width+gap),y=gap+Math.floor(index/3)*(height+label+gap);
+        const x=gap+index%columns*(width+gap),y=gap+Math.floor(index/columns)*(height+label+gap);
         ctx.fillStyle='#d2edf6';
         ctx.font='600 17px system-ui';
         ctx.fillText(title,x+4,y+22);
@@ -4107,8 +4144,11 @@ async function exerciseSectorAtlas(page){
       preview.getContext('2d').drawImage(canvas,0,0,preview.width,preview.height);
       return {png:canvas.toDataURL().split(',')[1],preview:preview.toDataURL('image/jpeg',.69).split(',')[1]};
     },tiles);
-    fs.writeFileSync(path.join(output,'campaign-sector-atlas-contact-sheet.png'),Buffer.from(sheet.png,'base64'));
-    console.log('SECTOR_ATLAS_PREVIEW '+sheet.preview);
+    fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(sheet.png,'base64'));
+    console.log(marker+' '+sheet.preview);
+    };
+    if(includeSectors)await writeSheet(tiles,'campaign-sector-atlas-contact-sheet','SECTOR_ATLAS_PREVIEW');
+    await writeSheet(systems,'campaign-system-contact-sheet-'+tag,'SYSTEM_ATLAS_PREVIEW_'+tag);
     console.log('Rendered every sector and both mission systems per sector. Validated routes, focus, orbital bodies and binary stars.');
   }finally{
     await page.evaluate(()=>{
@@ -4892,7 +4932,12 @@ async function exerciseCompleteEnvironmentCatalog(page){
         await page.locator('[data-command-mode="campaign"]').click();
         await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
         await exerciseControllerMapSaving(page);
-        if(engine===chromium)await exerciseSectorAtlas(page);
+        await exerciseSectorAtlas(page,engine===chromium);
+        if(engine===chromium){
+          await page.setViewportSize({width:1920,height:1080});
+          await exerciseSectorAtlas(page,false);
+          await page.setViewportSize(size);
+        }
         await exerciseCompleteEnvironmentCatalog(page);
         assert.deepEqual(errors,[]);
         await page.close();
