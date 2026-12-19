@@ -4199,7 +4199,9 @@ async function exerciseSectorCampaign(page,size) {
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
     if(name!=='battlefield'&&name!=='hangar'){
-      await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
+      if(name==='planetary-operations'){
+        await page.locator('#strategy .strategy-surface').waitFor({state:'visible'});
+      }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
       await page.waitForFunction(()=>[...$('strategy').querySelectorAll('img[src]')].every(image=>image.complete&&image.naturalWidth>0));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
