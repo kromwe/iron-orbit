@@ -1,0 +1,666 @@
+{
+  "schema": 1,
+  "baseline": {
+    "clips": 438,
+    "designations": 48
+  },
+  "approach": "Written mission scripts appear in the briefing; compatible existing categories play offline. Generic sector liberation is reused.",
+  "briefingScripts": [
+    {
+      "mission": "silent-frontier/ilex-beacon",
+      "written": "Clear the garrison from the emergency transmitter so isolated crews can report their positions.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "silent-frontier/vellan",
+      "written": "Secure the occupied farming terraces before the next relief shipment departs.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "silent-frontier/ternvault",
+      "written": "Destroy the command center directing the incursions against the settlement chain.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "hollow-crown/gildspire",
+      "written": "Open the occupied civic port so elected delegates can return to the capital district.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "hollow-crown/viremont",
+      "written": "Secure the colonial farms sustaining households cut off by the port blockade.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "hollow-crown/astrelle",
+      "written": "Clear the refinery garrison that controls fuel rations for civilian carriers.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "hollow-crown/cairnfall",
+      "written": "Reopen the rare-mineral works and end the concession diverting ore to military depots.",
+      "reuseCategory": "technology"
+    },
+    {
+      "mission": "hollow-crown/nivarra",
+      "written": "Recover the frozen archive relay so local authorities can authenticate property records.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "hollow-crown/aurel-deep",
+      "written": "Secure the colony extraction station and return its output to the civil transport fleet.",
+      "reuseCategory": "mining"
+    },
+    {
+      "mission": "hollow-crown/solcar",
+      "written": "Restore power at the generating station supplying the occupied municipalities.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "hollow-crown/throneglass",
+      "written": "Destroy the imperial command center and end the garrisons’ authority over the councils.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "elysian-expanse/meral-bloom",
+      "written": "Recover the occupied farm terraces so the growers can load their first civilian shipment.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "elysian-expanse/oriel-downs",
+      "written": "Clear the garrison from the grain district before neighboring colonies exhaust their reserves.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "elysian-expanse/selvara",
+      "written": "Reopen the commercial port for independent produce carriers.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "elysian-expanse/ione-fields",
+      "written": "Return the seized harvest depots to the cooperatives that are supplying the relief fleet.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "elysian-expanse/pollen-reach",
+      "written": "Secure the fuel refinery used by the cooperative transports.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "elysian-expanse/charter-rock",
+      "written": "Destroy the company command center enforcing the military land concession.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "shattered-veil/ardenwake",
+      "written": "Restore the transmitter that coordinates civilian evacuation through the contested zone.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "shattered-veil/nacre-haven",
+      "written": "Clear the port defenses keeping neutral evacuation ships from docking.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "shattered-veil/mourn-basin",
+      "written": "Recover the rare-mineral supply used to repair evacuation vessels.",
+      "reuseCategory": "technology"
+    },
+    {
+      "mission": "shattered-veil/garnet-hearth",
+      "written": "Secure the agricultural district supplying settlements displaced by the fighting.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "shattered-veil/cinder-quay",
+      "written": "Restore civilian control of the generating station powering both evacuation corridors.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "shattered-veil/penumbral-reach",
+      "written": "Remove the garrison from the refinery supplying neutral transports.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "shattered-veil/vesper-ash",
+      "written": "Reopen the cargo terminal for relief supplies to the rival districts.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "shattered-veil/armistice-vault",
+      "written": "Destroy the command center coordinating armed control of the civilian supply grid.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "blackstar-dominion/umbra-pier",
+      "written": "Clear hostile defenders from the port that services the stronghold patrols.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "blackstar-dominion/rookglass",
+      "written": "Recover rare minerals needed to repair the civilian relief fleet.",
+      "reuseCategory": "technology"
+    },
+    {
+      "mission": "blackstar-dominion/grey-march",
+      "written": "Free the occupied farming district from military requisition.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "blackstar-dominion/nadir-key",
+      "written": "Reclaim the refinery so independent carriers can fuel outside the Dominion convoy system.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "blackstar-dominion/ossuary",
+      "written": "Open the mining works for civilian haulers whose licenses were revoked.",
+      "reuseCategory": "mining"
+    },
+    {
+      "mission": "blackstar-dominion/bracken-frost",
+      "written": "Secure the icebound relay tracking the stronghold logistics convoys.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "blackstar-dominion/sable-vent",
+      "written": "Recover the geothermal station from the troops powering the regional blockades.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "blackstar-dominion/nyx-crossing",
+      "written": "Reopen the commercial transshipment port to civilian pilots.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "blackstar-dominion/cobalt-rift",
+      "written": "Secure the rare-mineral canyon seized for the stronghold workshops.",
+      "reuseCategory": "technology"
+    },
+    {
+      "mission": "blackstar-dominion/veilgrain",
+      "written": "Liberate the last occupied food district supplying the stronghold garrison.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "blackstar-dominion/nullpoint",
+      "written": "Restore the fuel reserve used by the relief carriers assembling outside the inner patrols.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "blackstar-dominion/blackspire",
+      "written": "Destroy the command center controlling the Blackstar garrisons and their supply network.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "pale-meridian/boreal-crown",
+      "written": "Clear the garrison from the icefield communications array so the technicians can report in.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "pale-meridian/rimeglass",
+      "written": "Recover the occupied research relay and restore contact with the survey teams.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "pale-meridian/crysal-anchorage",
+      "written": "Reopen the port that supplies the research crews through winter.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "pale-meridian/alba-scar",
+      "written": "Secure the glacial laboratory’s monitoring station from the occupation force.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "pale-meridian/winterlock",
+      "written": "Destroy the inland command center directing the seizure of the research facilities.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "ashen-covenant/ember-well",
+      "written": "Clear the occupying force from the caldera generator feeding the civilian shelters.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "ashen-covenant/cindervale",
+      "written": "Secure the fuel refinery supplying the industrial transport fleet.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "ashen-covenant/basalt-narrows",
+      "written": "Recover access to the power station serving the workers’ settlements.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "ashen-covenant/redhaven",
+      "written": "Reopen the port used by civilian crews repairing the interrupted grid.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "ashen-covenant/sulfur-steppes",
+      "written": "Clear the military garrison from the geothermal installation controlling the local grid.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "ashen-covenant/coalfrost",
+      "written": "Restore contact with the monitoring relay that tracks industrial outages.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "ashen-covenant/vulcan-stair",
+      "written": "Secure the occupied generating works so the last industrial town can reconnect.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "ashen-covenant/ashgate",
+      "written": "Destroy the command center that controls the occupation’s power rationing.",
+      "reuseCategory": "fortress"
+    },
+    {
+      "mission": "iron-citadel/bastion-vale",
+      "written": "Remove the occupying troops from the farms requisitioned by the coalition quartermasters.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "iron-citadel/iron-narrows",
+      "written": "Reopen the occupied transit port so the relief carriers can enter the sector.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "iron-citadel/chainwell",
+      "written": "Clear the refinery supplying the coalition’s border patrols and return fuel to civilian carriers.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "iron-citadel/anvil-wake",
+      "written": "Secure the occupied lunar mines that feed the coalition workshops.",
+      "reuseCategory": "mining"
+    },
+    {
+      "mission": "iron-citadel/malachite-span",
+      "written": "Recover the rare-mineral concession requisitioned by coalition armor crews.",
+      "reuseCategory": "technology"
+    },
+    {
+      "mission": "iron-citadel/north-crucible",
+      "written": "Restore the communications relay cut off by the coalition advance.",
+      "reuseCategory": "sector-energy-crisis-infrastructure"
+    },
+    {
+      "mission": "iron-citadel/red-forge",
+      "written": "Reclaim the geothermal station supplying the military depots.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "iron-citadel/centurion-quay",
+      "written": "Remove the garrison from the cargo terminal and reopen independent freight traffic.",
+      "reuseCategory": "spaceport"
+    },
+    {
+      "mission": "iron-citadel/verdant-wards",
+      "written": "Secure the last occupied food district that supplies the forward depots.",
+      "reuseCategory": "agricultural"
+    },
+    {
+      "mission": "iron-citadel/morrow-fuelworks",
+      "written": "Restore the refinery reserve needed by the civilian transport fleet.",
+      "reuseCategory": "fuel"
+    },
+    {
+      "mission": "iron-citadel/guardglass",
+      "written": "Clear the occupation from the regional power station before the final command assault.",
+      "reuseCategory": "geothermal"
+    },
+    {
+      "mission": "iron-citadel/citadel-prime",
+      "written": "Destroy the coalition command center and end its military control of the sector.",
+      "reuseCategory": "fortress"
+    }
+  ],
+  "requiredDesignations": [
+    {
+      "id": "silent-frontier/avarra/ilex-beacon",
+      "phrase": "Planet designation: Ilex Beacon.",
+      "name": "Ilex Beacon"
+    },
+    {
+      "id": "silent-frontier/avarra/vellan",
+      "phrase": "Planet designation: Vellan.",
+      "name": "Vellan"
+    },
+    {
+      "id": "silent-frontier/dorsa/ternvault",
+      "phrase": "Planet designation: Ternvault.",
+      "name": "Ternvault"
+    },
+    {
+      "id": "hollow-crown/orphant/gildspire",
+      "phrase": "Planet designation: Gildspire.",
+      "name": "Gildspire"
+    },
+    {
+      "id": "hollow-crown/orphant/viremont",
+      "phrase": "Planet designation: Viremont.",
+      "name": "Viremont"
+    },
+    {
+      "id": "hollow-crown/orphant/astrelle",
+      "phrase": "Planet designation: Astrelle.",
+      "name": "Astrelle"
+    },
+    {
+      "id": "hollow-crown/sereph/cairnfall",
+      "phrase": "Planet designation: Cairnfall.",
+      "name": "Cairnfall"
+    },
+    {
+      "id": "hollow-crown/sereph/nivarra",
+      "phrase": "Planet designation: Nivarra.",
+      "name": "Nivarra"
+    },
+    {
+      "id": "hollow-crown/velatrix/aurel-deep",
+      "phrase": "Planet designation: Aurel Deep.",
+      "name": "Aurel Deep"
+    },
+    {
+      "id": "hollow-crown/velatrix/solcar",
+      "phrase": "Planet designation: Solcar.",
+      "name": "Solcar"
+    },
+    {
+      "id": "hollow-crown/velatrix/throneglass",
+      "phrase": "Planet designation: Throneglass.",
+      "name": "Throneglass"
+    },
+    {
+      "id": "elysian-expanse/evadne/meral-bloom",
+      "phrase": "Planet designation: Meral Bloom.",
+      "name": "Meral Bloom"
+    },
+    {
+      "id": "elysian-expanse/evadne/oriel-downs",
+      "phrase": "Planet designation: Oriel Downs.",
+      "name": "Oriel Downs"
+    },
+    {
+      "id": "elysian-expanse/evadne/selvara",
+      "phrase": "Planet designation: Selvara.",
+      "name": "Selvara"
+    },
+    {
+      "id": "elysian-expanse/thalion/ione-fields",
+      "phrase": "Planet designation: Ione Fields.",
+      "name": "Ione Fields"
+    },
+    {
+      "id": "elysian-expanse/thalion/pollen-reach",
+      "phrase": "Planet designation: Pollen Reach.",
+      "name": "Pollen Reach"
+    },
+    {
+      "id": "elysian-expanse/thalion/charter-rock",
+      "phrase": "Planet designation: Charter Rock.",
+      "name": "Charter Rock"
+    },
+    {
+      "id": "shattered-veil/eidolon/ardenwake",
+      "phrase": "Planet designation: Ardenwake.",
+      "name": "Ardenwake"
+    },
+    {
+      "id": "shattered-veil/eidolon/nacre-haven",
+      "phrase": "Planet designation: Nacre Haven.",
+      "name": "Nacre Haven"
+    },
+    {
+      "id": "shattered-veil/eidolon/mourn-basin",
+      "phrase": "Planet designation: Mourn Basin.",
+      "name": "Mourn Basin"
+    },
+    {
+      "id": "shattered-veil/syrinx/garnet-hearth",
+      "phrase": "Planet designation: Garnet Hearth.",
+      "name": "Garnet Hearth"
+    },
+    {
+      "id": "shattered-veil/syrinx/cinder-quay",
+      "phrase": "Planet designation: Cinder Quay.",
+      "name": "Cinder Quay"
+    },
+    {
+      "id": "shattered-veil/maelor/penumbral-reach",
+      "phrase": "Planet designation: Penumbral Reach.",
+      "name": "Penumbral Reach"
+    },
+    {
+      "id": "shattered-veil/maelor/vesper-ash",
+      "phrase": "Planet designation: Vesper Ash.",
+      "name": "Vesper Ash"
+    },
+    {
+      "id": "shattered-veil/maelor/armistice-vault",
+      "phrase": "Planet designation: Armistice Vault.",
+      "name": "Armistice Vault"
+    },
+    {
+      "id": "blackstar-dominion/xanthor/umbra-pier",
+      "phrase": "Planet designation: Umbra Pier.",
+      "name": "Umbra Pier"
+    },
+    {
+      "id": "blackstar-dominion/xanthor/rookglass",
+      "phrase": "Planet designation: Rookglass.",
+      "name": "Rookglass"
+    },
+    {
+      "id": "blackstar-dominion/xanthor/grey-march",
+      "phrase": "Planet designation: Grey March.",
+      "name": "Grey March"
+    },
+    {
+      "id": "blackstar-dominion/noctil/nadir-key",
+      "phrase": "Planet designation: Nadir Key.",
+      "name": "Nadir Key"
+    },
+    {
+      "id": "blackstar-dominion/noctil/ossuary",
+      "phrase": "Planet designation: Ossuary.",
+      "name": "Ossuary"
+    },
+    {
+      "id": "blackstar-dominion/noctil/bracken-frost",
+      "phrase": "Planet designation: Bracken Frost.",
+      "name": "Bracken Frost"
+    },
+    {
+      "id": "blackstar-dominion/cygnar/sable-vent",
+      "phrase": "Planet designation: Sable Vent.",
+      "name": "Sable Vent"
+    },
+    {
+      "id": "blackstar-dominion/cygnar/nyx-crossing",
+      "phrase": "Planet designation: Nyx Crossing.",
+      "name": "Nyx Crossing"
+    },
+    {
+      "id": "blackstar-dominion/cygnar/cobalt-rift",
+      "phrase": "Planet designation: Cobalt Rift.",
+      "name": "Cobalt Rift"
+    },
+    {
+      "id": "blackstar-dominion/morvane/veilgrain",
+      "phrase": "Planet designation: Veilgrain.",
+      "name": "Veilgrain"
+    },
+    {
+      "id": "blackstar-dominion/morvane/nullpoint",
+      "phrase": "Planet designation: Nullpoint.",
+      "name": "Nullpoint"
+    },
+    {
+      "id": "blackstar-dominion/morvane/blackspire",
+      "phrase": "Planet designation: Blackspire.",
+      "name": "Blackspire"
+    },
+    {
+      "id": "pale-meridian/iskarel/boreal-crown",
+      "phrase": "Planet designation: Boreal Crown.",
+      "name": "Boreal Crown"
+    },
+    {
+      "id": "pale-meridian/iskarel/rimeglass",
+      "phrase": "Planet designation: Rimeglass.",
+      "name": "Rimeglass"
+    },
+    {
+      "id": "pale-meridian/skellion/crysal-anchorage",
+      "phrase": "Planet designation: Crysal Anchorage.",
+      "name": "Crysal Anchorage"
+    },
+    {
+      "id": "pale-meridian/skellion/alba-scar",
+      "phrase": "Planet designation: Alba Scar.",
+      "name": "Alba Scar"
+    },
+    {
+      "id": "pale-meridian/skellion/winterlock",
+      "phrase": "Planet designation: Winterlock.",
+      "name": "Winterlock"
+    },
+    {
+      "id": "ashen-covenant/pyrrhon/ember-well",
+      "phrase": "Planet designation: Ember Well.",
+      "name": "Ember Well"
+    },
+    {
+      "id": "ashen-covenant/pyrrhon/cindervale",
+      "phrase": "Planet designation: Cindervale.",
+      "name": "Cindervale"
+    },
+    {
+      "id": "ashen-covenant/pyrrhon/basalt-narrows",
+      "phrase": "Planet designation: Basalt Narrows.",
+      "name": "Basalt Narrows"
+    },
+    {
+      "id": "ashen-covenant/volanar/redhaven",
+      "phrase": "Planet designation: Redhaven.",
+      "name": "Redhaven"
+    },
+    {
+      "id": "ashen-covenant/volanar/sulfur-steppes",
+      "phrase": "Planet designation: Sulfur Steppes.",
+      "name": "Sulfur Steppes"
+    },
+    {
+      "id": "ashen-covenant/theraxa/coalfrost",
+      "phrase": "Planet designation: Coalfrost.",
+      "name": "Coalfrost"
+    },
+    {
+      "id": "ashen-covenant/theraxa/vulcan-stair",
+      "phrase": "Planet designation: Vulcan Stair.",
+      "name": "Vulcan Stair"
+    },
+    {
+      "id": "ashen-covenant/theraxa/ashgate",
+      "phrase": "Planet designation: Ashgate.",
+      "name": "Ashgate"
+    },
+    {
+      "id": "iron-citadel/aegiron/bastion-vale",
+      "phrase": "Planet designation: Bastion Vale.",
+      "name": "Bastion Vale"
+    },
+    {
+      "id": "iron-citadel/aegiron/iron-narrows",
+      "phrase": "Planet designation: Iron Narrows.",
+      "name": "Iron Narrows"
+    },
+    {
+      "id": "iron-citadel/aegiron/chainwell",
+      "phrase": "Planet designation: Chainwell.",
+      "name": "Chainwell"
+    },
+    {
+      "id": "iron-citadel/ferradon/anvil-wake",
+      "phrase": "Planet designation: Anvil Wake.",
+      "name": "Anvil Wake"
+    },
+    {
+      "id": "iron-citadel/ferradon/malachite-span",
+      "phrase": "Planet designation: Malachite Span.",
+      "name": "Malachite Span"
+    },
+    {
+      "id": "iron-citadel/ferradon/north-crucible",
+      "phrase": "Planet designation: North Crucible.",
+      "name": "North Crucible"
+    },
+    {
+      "id": "iron-citadel/castrion/red-forge",
+      "phrase": "Planet designation: Red Forge.",
+      "name": "Red Forge"
+    },
+    {
+      "id": "iron-citadel/castrion/centurion-quay",
+      "phrase": "Planet designation: Centurion Quay.",
+      "name": "Centurion Quay"
+    },
+    {
+      "id": "iron-citadel/castrion/verdant-wards",
+      "phrase": "Planet designation: Verdant Wards.",
+      "name": "Verdant Wards"
+    },
+    {
+      "id": "iron-citadel/tantalor/morrow-fuelworks",
+      "phrase": "Planet designation: Morrow Fuelworks.",
+      "name": "Morrow Fuelworks"
+    },
+    {
+      "id": "iron-citadel/tantalor/guardglass",
+      "phrase": "Planet designation: Guardglass.",
+      "name": "Guardglass"
+    },
+    {
+      "id": "iron-citadel/tantalor/citadel-prime",
+      "phrase": "Planet designation: Citadel Prime.",
+      "name": "Citadel Prime"
+    }
+  ],
+  "requestedConclusions": [
+    {
+      "sector": "silent-frontier",
+      "phrase": "Civilian relays and relief flights are operating again; the frontier settlements retain control of the watch network."
+    },
+    {
+      "sector": "hollow-crown",
+      "phrase": "Imperial levies have ended, and the councils can operate their own ports and power stations."
+    },
+    {
+      "sector": "elysian-expanse",
+      "phrase": "The growers have regained the harvest routes and can trade directly with neighboring colonies."
+    },
+    {
+      "sector": "shattered-veil",
+      "phrase": "Civilian administrators have reopened the grid and shipping routes under a neutral charter."
+    },
+    {
+      "sector": "blackstar-dominion",
+      "phrase": "The stronghold’s military supply network has fallen, and local operators can reopen independent transit."
+    },
+    {
+      "sector": "pale-meridian",
+      "phrase": "The research crews recovered their observatories and can publish their findings under civilian oversight."
+    },
+    {
+      "sector": "ashen-covenant",
+      "phrase": "The industrial settlements control their generators again, and civilian carriers have fuel and port access."
+    },
+    {
+      "sector": "iron-citadel",
+      "phrase": "Coalition command has collapsed, and local authorities have recovered the ports, farms and supply depots."
+    }
+  ]
+}

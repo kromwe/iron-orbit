@@ -18,13 +18,14 @@ for(const asset of manifest.assets){
   catalog.set(asset.id,asset);
 }
 const expanded=JSON.parse(fs.readFileSync(path.join(root,'assets/campaign/sector-story-library-01.json')));
+const launch=JSON.parse(fs.readFileSync(path.join(root,'assets/campaign/sector-story-library-02.json')));
 const inventory=JSON.parse(fs.readFileSync(path.join(root,'assets/environments/planetary-manifest.json')));
 const approvedFiles=new Map(inventory.map(asset=>[asset.file,asset]));
 assert.equal(approvedFiles.size,inventory.length);
 assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'Duplicate production WebP');
 const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
-const context=vm.createContext({assert,catalog,expanded,voice,URLSearchParams,location:{search:''}});
+const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchParams,location:{search:''}});
 for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
@@ -61,7 +62,11 @@ assert.equal(expanded.archetypes.length,12);
 assert.equal(expanded.sectors.length,11);
 assert.equal(expanded.sectors.flatMap(sector=>sector.names).length,33);
 assert.equal(expanded.sectors.flatMap(sector=>sector.stages).length,48);
-campaignGalaxy.sectors.push(...expanded.sectors);
+assert.equal(launch.schemaVersion,1);
+assert.equal(launch.sectors.map(sector=>sector.stages.length).join(','),'3,8,6,8,12,5,8,12');
+campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
+assert.equal(campaignGalaxy.sectors.length,20);
+assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
 const expandedBriefings=new Set();
 const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();
@@ -79,6 +84,7 @@ for(const sector of campaignGalaxy.sectors){
   unique(sector.systems,sector.id);
   unique(sector.stages,sector.id);
   assert.ok(sector.factions.length>=2);
+  if(sector.library===2)assert.ok(sector.factions.includes(sector.occupation)&&sector.outcome&&sector.stages.every(stage=>stage.aftermath?.region===sector.id));
   for(const id of sector.factions)assert.ok(phase3Forces.faction(id),'Unknown faction '+id);
   const systemIds=new Set(sector.systems.map(system=>system.id));
   const pairs=new Set();
@@ -226,7 +232,7 @@ for(const environment of environments){
   }
 }
 const enabled=environments.filter(environment=>selected.includes(environment.id));
-console.log('Verified 1,536 deterministic campaigns across 12 archetypes, 48 recordings, '+environments.length+
+console.log('Verified 2,560 deterministic campaigns across 20 sectors, 115 missions, reused Kristin briefings, '+environments.length+
   ' environment manifests and '+catalog.size+' strategic artwork checksums.');
 console.log(enabled.length+' environments assigned by the current stories; '+(environments.length-enabled.length)+' retained for compatible future sites.');
 console.log('CAMPAIGN_ENVIRONMENTS '+JSON.stringify({enabled:enabled.map(art=>art.id),

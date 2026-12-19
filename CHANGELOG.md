@@ -1,3 +1,9 @@
+## v2.20.10 — Sector Story Library 02 (BUILD 0155)
+
+- Adds eight authored campaign sectors and 62 missions for a 20-sector, 115-mission catalogue.
+- Adds mission-specific stakes, sector conclusions and metadata for future outcome and reward systems.
+- Reuses approved campaign environments and offline Kristin briefings. Documents requests for additional environment art and audio.
+
 ## v2.20.7 — Campaign Freedom (BUILD 0154)
 
 - Campaign sectors and systems keep independent progression. Mission selection leads to Kristin's briefing and the existing chassis hangar.

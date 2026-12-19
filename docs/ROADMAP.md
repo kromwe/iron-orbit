@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 19, 2026. Current stamped release: **v2.20.7 / BUILD 0154**, with map refinements merged through PR #165. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 19, 2026. Current stamped release candidate: **v2.20.10 / BUILD 0155**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -34,7 +34,7 @@ Roadmap snapshot: December 19, 2026. Current stamped release: **v2.20.7 / BUILD 
 | 4 | v2.20.7 | Independent campaign progression and faction relationships | Merged (PR #163) |
 | 4 | v2.20.8 (planning label) | Natural campaign maps, unique systems and spatial strategic navigation | Merged (PR #164; unstamped) |
 | 4 | v2.20.9 (planning label) | Star system proportions, orbital framing and selection readability | Merged (PR #165; unstamped) |
-| 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | Next |
+| 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | In review |
 | 4 | v2.21.0 | Campaign progression, consequences, rewards and sector conclusions | Planned |
 | 4 | v2.21.1 | Faction personalities, military doctrines and varied formations | Planned |
 | 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
@@ -83,7 +83,7 @@ Give the player-controlled XR-01 Vanguard a unique rechargeable, hover-only jump
 
 ## Phase 4 — Galactic campaign (v2.20.0 onward)
 
-PRs #163–165 establish independent sector/system progression, mission-specific relationships, manual strategic checkpoints, cinematic charts, spatial controller navigation, unique named systems and improved orbital framing. The existing catalogue contains 12 sectors, 45 named systems (24 playable) and 53 missions. The following are remaining design targets, not claims of completed features.
+PRs #163–165 establish independent sector/system progression, mission-specific relationships, manual strategic checkpoints, cinematic charts, spatial controller navigation, unique named systems and improved orbital framing. The expanded catalogue contains 20 sectors and 115 missions. The following are remaining design targets, not claims of completed features.
 
 - Distinguish the strategic sector roster from an active encounter. Most sectors have two or three factions; keep battlefield faction limits and local roster constraints. Do not increase enemy counts simply because multiple factions are present.
 - Model sectors, systems, planets, faction presence, contested regions and territorial ownership as persistent data. Factions may operate across sectors. Use locally relevant friendly, neutral and hostile roles; preserve eligible friendly-kill salvage.
@@ -107,6 +107,8 @@ PRs #163–165 establish independent sector/system progression, mission-specific
 Initial targets: **20 sectors, 115+ missions, 8–12 production factions**, and roughly 30–50 hours of campaign play (unmeasured estimate, subject to balancing). Names, mission counts and new faction identities are proposed, not shipped. Do not expand beyond 20 launch sectors at the expense of quality; future content can grow through the same data-driven architecture.
 
 ### v2.20.10 — Sector Story Library 02
+
+The [Library 02 integration notes](sector-story-library-02.md) record the implemented campaign, validation and outstanding production work.
 
 - Author the eight additional sector definitions, unique system and planet names, sector geography, biome/environment profiles, factions and mission sequences, outcomes and reward hooks. Establish the full launch catalogue before implementing the deeper progression/reward mechanics.
 - Retain the existing 12 sectors and 53 missions; use stable IDs and seeded generation with save compatibility. Validate all sectors and reachable destinations, label layout, and directional navigation at handheld and desktop sizes.

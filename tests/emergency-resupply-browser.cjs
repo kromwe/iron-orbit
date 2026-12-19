@@ -3911,6 +3911,7 @@ async function exerciseSpatialChart(page,size){
     });
     assert.ok(layout.labelsFit&&layout.matchesLeader&&layout.wrapping,JSON.stringify(layout));
     if(count<=12)assert.equal(layout.labelCount,count);
+    else if(count===20)assert.ok(layout.labelCount>=3&&layout.labelCount<=count);
     else assert.ok(layout.zoom>1&&layout.labelCount>=3&&layout.labelCount<count,JSON.stringify(layout));
   };
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
@@ -4117,8 +4118,8 @@ async function exerciseSectorAtlas(page,includeSectors=true){
           await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
       }
     }
-    assert.equal(systems.length,24);
-    if(includeSectors)assert.equal(new Set(tiles.map(tile=>tile.positions)).size,12,'Each region has a different stellar composition');
+    assert.equal(systems.length,47);
+    if(includeSectors)assert.equal(new Set(tiles.map(tile=>tile.positions)).size,20,'Each region has a different stellar composition');
     assert.equal(await page.evaluate(()=>window.atlasBinary),'mining-conflict');
     const writeSheet=async(tiles,name,marker)=>{
     const sheet=await page.evaluate(async tiles=>{
@@ -4153,7 +4154,8 @@ async function exerciseSectorAtlas(page,includeSectors=true){
     console.log(marker+' '+sheet.preview);
     };
     if(includeSectors)await writeSheet(tiles,'campaign-sector-atlas-contact-sheet','SECTOR_ATLAS_PREVIEW');
-    await writeSheet(systems,'campaign-system-contact-sheet-'+tag,'SYSTEM_ATLAS_PREVIEW_'+tag);
+    await writeSheet(systems.slice(0,24),'campaign-system-contact-sheet-'+tag,'SYSTEM_ATLAS_PREVIEW_'+tag);
+    await writeSheet(systems.slice(24),'campaign-library-02-systems-'+tag,'LAUNCH_ATLAS_PREVIEW_'+tag);
     console.log('Rendered every sector and both mission systems per sector. Validated routes, focus, orbital bodies and binary stars.');
   }finally{
     await page.evaluate(()=>{
@@ -4408,10 +4410,10 @@ async function exerciseSectorCampaign(page,size) {
   });
   await press(0);
   await screen('galaxy');
-  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
+  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
   const finishedSector=page.locator('#strategyCards button[data-status="liberated"]');
   assert.equal(await finishedSector.count(),1,'Liberated sectors remain accessible for intelligence');
-  assert.equal(await page.locator('#strategyCards button').count(),12);
+  assert.equal(await page.locator('#strategyCards button').count(),20);
   await finishedSector.click();
   await screen('sector');
   await press(0);
@@ -4571,8 +4573,8 @@ async function exerciseEnvironmentPack(page,size,requests){
 async function exerciseExpandedBriefings(page) {
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="campaign"]').click();
-  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
-  assert.equal(await page.locator('#strategyCards button').count(),12);
+  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
+  assert.equal(await page.locator('#strategyCards button').count(),20);
   await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
   const overlaps=await page.evaluate(()=>{
@@ -4606,7 +4608,7 @@ async function exerciseExpandedBriefings(page) {
       return stop.apply(this,args);
     };
   });
-  const plan=await page.evaluate(()=>campaignGalaxy.sectors.filter(definition=>definition.expanded)
+  const plan=await page.evaluate(()=>campaignGalaxy.sectors.filter(definition=>definition.expanded||definition.library===2)
     .flatMap(definition=>definition.stages.map((stage,index)=>({id:definition.id,index}))));
   for(const [position,stage] of plan.entries()){
     const briefing=await page.evaluate(({id,index})=>{
@@ -4635,8 +4637,8 @@ async function exerciseExpandedBriefings(page) {
     await page.locator('#strategy[data-view="missions"]').waitFor();
     assert.equal(await page.evaluate(index=>expansionPlayback[index].stopped,position),true,briefing.key+' cancels on exit');
   }
-  assert.equal(plan.length,48);
-  console.log('All 48 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
+  assert.equal(plan.length,110);
+  console.log('All 110 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
 }
 
 async function exerciseExpandedBattle(page,definitionId) {

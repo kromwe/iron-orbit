@@ -91,7 +91,8 @@ function sectorRolls(seed,definition,registry) {
   const random=sectorRandom(seed);
   const pick=list=>list[Math.floor(random()*list.length)];
   const available=[...new Set(definition.factions)].filter(id=>registry.faction(id));
-  const occupier=pick(available);
+  const seededOccupier=pick(available);
+  const occupier=available.includes(definition.occupation)?definition.occupation:seededOccupier;
   const rival=pick(available.filter(id=>id!==occupier));
   return {occupier,rival,mission(stage){
     return {site:pick(stage.sites),artRoll:stage.fortress?null:random(),briefRoll:random(),mechs:pick(stage.mechs)};
@@ -115,7 +116,7 @@ function previewSector(seed,definition,registry) {
 
 function campaignMissionForces(stage,occupier,rival,available,index){
   const assignment=stage.assistance;
-  const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
+  const opposition=index>=2&&!stage.fortress&&rival&&stage.rivalEncounter!==false?[occupier,rival]:[occupier];
   if(!assignment||stage.fortress)return {factions:opposition};
   const partner=assignment.faction??rival;
   const enemy=occupier===partner?available.find(id=>id!==partner):occupier;
@@ -211,7 +212,7 @@ function generateSector(seed, definition, registry) {
       planet.contested=true;
     for(const id of forces.factions)if(!presence.includes(id))presence.push(id);
     missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
-      fortress:Boolean(stage.fortress),...forces,mechs,artwork,briefing:{category,variant:briefing,text}});
+      fortress:Boolean(stage.fortress),...forces,mechs,artwork,...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}});
   }
   return {version:sectorGenerationVersion,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),

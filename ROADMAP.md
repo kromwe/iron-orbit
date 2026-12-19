@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 19, 2026. Current stamped release: **v2.20.7 / BUILD 0154**, with map refinements merged through PR #165. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 19, 2026. Current stamped release candidate: **v2.20.10 / BUILD 0155**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -36,7 +36,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.20.7 | Independent campaign progression and faction relationships | Merged (PR #163) |
 | 4 | v2.20.8 (planning label) | Natural campaign maps, unique systems and spatial strategic navigation | Merged (PR #164; unstamped) |
 | 4 | v2.20.9 (planning label) | Star system proportions, orbital framing and selection readability | Merged (PR #165; unstamped) |
-| 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | Next |
+| 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | In review |
 | 4 | v2.21.0 | Campaign progression, consequences, rewards and sector conclusions | Planned |
 | 4 | v2.21.1 | Faction personalities, military doctrines and varied formations | Planned |
 | 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
@@ -49,7 +49,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 
 ## Launch scope
 
-- **20 sectors at launch:** 12 existing sectors, 45 named systems (24 playable), and 53 existing missions; add eight sectors via Sector Story Library 02.
+- **20 sectors at launch:** 20 playable sectors and 115 missions, including 62 from Sector Story Library 02.
 - **115+ campaign missions** is the initial planning target (53 current plus 62 proposed); target 8–12 production factions and an estimated 30–50 hours of campaign play. These are design targets, not implemented content or measured duration.
 - Establish the new sector stories, systems, worlds and mission sequences before completing campaign progression and rewards. Audit existing art and reuse approved voice and environment assets before commissioning new ones.
 - Player chooses available sectors and systems freely; progression within each system is ordered. Visible liberation, distinct sector outcomes and persistent manual saves are required.

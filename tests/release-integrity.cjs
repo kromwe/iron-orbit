@@ -148,6 +148,7 @@ for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
 const strategicAssets=JSON.parse(read('docs/design/galactic-interface-art-pack-01.json')).assets;
 for(const asset of strategicAssets)assert.ok(checked.has('./'+asset.path),asset.path);
 assert.ok(checked.has('./assets/campaign/sector-story-library-01.json'));
+assert.ok(checked.has('./assets/campaign/sector-story-library-02.json'));
 assert.equal(checked.size,1 + strategicAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);

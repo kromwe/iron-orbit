@@ -1,0 +1,868 @@
+{
+  "schema": 1,
+  "baseline": {
+    "environmentCount": 56,
+    "biomes": 7,
+    "strategicAssets": 33,
+    "application": "seeded approved artwork only; commissioned entries remain outside the runtime until asset/profile validation"
+  },
+  "reuse": [
+    {
+      "sector": "silent-frontier",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "silent-frontier/ilex-beacon",
+          "world": "Ilex Beacon",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "silent-frontier/vellan",
+          "world": "Vellan",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "silent-frontier/ternvault",
+          "world": "Ternvault",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "hollow-crown",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "hollow-crown/gildspire",
+          "world": "Gildspire",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/viremont",
+          "world": "Viremont",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/astrelle",
+          "world": "Astrelle",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/cairnfall",
+          "world": "Cairnfall",
+          "biome": "Alien",
+          "assets": [
+            "crystal-canyon-mining-settlement-01",
+            "crystal-lavender-extraction-works-01",
+            "crystal-teal-crystal-cavern-approach-01",
+            "crystal-teal-mineral-terraces-01",
+            "crystal-teal-mineral-transfer-depot-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/nivarra",
+          "world": "Nivarra",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/aurel-deep",
+          "world": "Aurel Deep",
+          "biome": "Lunar frontier",
+          "assets": [
+            "lunar-metal-rail-mine-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/solcar",
+          "world": "Solcar",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "hollow-crown/throneglass",
+          "world": "Throneglass",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "elysian-expanse",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "elysian-expanse/meral-bloom",
+          "world": "Meral Bloom",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "elysian-expanse/oriel-downs",
+          "world": "Oriel Downs",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "elysian-expanse/selvara",
+          "world": "Selvara",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "elysian-expanse/ione-fields",
+          "world": "Ione Fields",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "elysian-expanse/pollen-reach",
+          "world": "Pollen Reach",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "elysian-expanse/charter-rock",
+          "world": "Charter Rock",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "shattered-veil",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "shattered-veil/ardenwake",
+          "world": "Ardenwake",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/nacre-haven",
+          "world": "Nacre Haven",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/mourn-basin",
+          "world": "Mourn Basin",
+          "biome": "Alien",
+          "assets": [
+            "crystal-canyon-mining-settlement-01",
+            "crystal-lavender-extraction-works-01",
+            "crystal-teal-crystal-cavern-approach-01",
+            "crystal-teal-mineral-terraces-01",
+            "crystal-teal-mineral-transfer-depot-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/garnet-hearth",
+          "world": "Garnet Hearth",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/cinder-quay",
+          "world": "Cinder Quay",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/penumbral-reach",
+          "world": "Penumbral Reach",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/vesper-ash",
+          "world": "Vesper Ash",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "shattered-veil/armistice-vault",
+          "world": "Armistice Vault",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "blackstar-dominion",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "blackstar-dominion/umbra-pier",
+          "world": "Umbra Pier",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/rookglass",
+          "world": "Rookglass",
+          "biome": "Alien",
+          "assets": [
+            "crystal-canyon-mining-settlement-01",
+            "crystal-lavender-extraction-works-01",
+            "crystal-teal-crystal-cavern-approach-01",
+            "crystal-teal-mineral-terraces-01",
+            "crystal-teal-mineral-transfer-depot-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/grey-march",
+          "world": "Grey March",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/nadir-key",
+          "world": "Nadir Key",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/ossuary",
+          "world": "Ossuary",
+          "biome": "Lunar frontier",
+          "assets": [
+            "lunar-metal-rail-mine-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/bracken-frost",
+          "world": "Bracken Frost",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/sable-vent",
+          "world": "Sable Vent",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/nyx-crossing",
+          "world": "Nyx Crossing",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/cobalt-rift",
+          "world": "Cobalt Rift",
+          "biome": "Alien",
+          "assets": [
+            "crystal-canyon-mining-settlement-01",
+            "crystal-lavender-extraction-works-01",
+            "crystal-teal-crystal-cavern-approach-01",
+            "crystal-teal-mineral-terraces-01",
+            "crystal-teal-mineral-transfer-depot-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/veilgrain",
+          "world": "Veilgrain",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/nullpoint",
+          "world": "Nullpoint",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "blackstar-dominion/blackspire",
+          "world": "Blackspire",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "pale-meridian",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "pale-meridian/boreal-crown",
+          "world": "Boreal Crown",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "pale-meridian/rimeglass",
+          "world": "Rimeglass",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "pale-meridian/crysal-anchorage",
+          "world": "Crysal Anchorage",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "pale-meridian/alba-scar",
+          "world": "Alba Scar",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "pale-meridian/winterlock",
+          "world": "Winterlock",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "ashen-covenant",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "ashen-covenant/ember-well",
+          "world": "Ember Well",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/cindervale",
+          "world": "Cindervale",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/basalt-narrows",
+          "world": "Basalt Narrows",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/redhaven",
+          "world": "Redhaven",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/sulfur-steppes",
+          "world": "Sulfur Steppes",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/coalfrost",
+          "world": "Coalfrost",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/vulcan-stair",
+          "world": "Vulcan Stair",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "ashen-covenant/ashgate",
+          "world": "Ashgate",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    },
+    {
+      "sector": "iron-citadel",
+      "repeatedSeeds": 0,
+      "assignments": [
+        {
+          "mission": "iron-citadel/bastion-vale",
+          "world": "Bastion Vale",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/iron-narrows",
+          "world": "Iron Narrows",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/chainwell",
+          "world": "Chainwell",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/anvil-wake",
+          "world": "Anvil Wake",
+          "biome": "Lunar frontier",
+          "assets": [
+            "lunar-metal-rail-mine-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/malachite-span",
+          "world": "Malachite Span",
+          "biome": "Alien",
+          "assets": [
+            "crystal-canyon-mining-settlement-01",
+            "crystal-lavender-extraction-works-01",
+            "crystal-teal-mineral-terraces-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/north-crucible",
+          "world": "North Crucible",
+          "biome": "Frozen",
+          "assets": [
+            "arctic-blue-fjord-relay-01",
+            "arctic-golden-glacial-research-dome-01",
+            "arctic-golden-polar-outpost-01",
+            "arctic-golden-relay-01",
+            "arctic-research-colony-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/red-forge",
+          "world": "Red Forge",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/centurion-quay",
+          "world": "Centurion Quay",
+          "biome": "Ruined city",
+          "assets": [
+            "urban-amber-cargo-district-01",
+            "urban-gray-rail-terminal-01",
+            "urban-gray-shipyard-dry-docks-01",
+            "urban-spaceport-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/verdant-wards",
+          "world": "Verdant Wards",
+          "biome": "Highlands",
+          "assets": [
+            "highlands-agricultural-valley-01",
+            "highlands-crimson-highland-reservoir-01",
+            "highlands-crimson-orchard-basin-01",
+            "highlands-crimson-terraces-01",
+            "highlands-golden-hamlets-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/morrow-fuelworks",
+          "world": "Morrow Fuelworks",
+          "biome": "Desert",
+          "assets": [
+            "desert-industrial-refinery-01",
+            "desert-violet-salt-refinery-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/guardglass",
+          "world": "Guardglass",
+          "biome": "Volcanic",
+          "assets": [
+            "volcanic-amber-geothermal-basin-01",
+            "volcanic-geothermal-station-01",
+            "volcanic-obsidian-power-terraces-01",
+            "volcanic-sulfur-dune-station-01"
+          ]
+        },
+        {
+          "mission": "iron-citadel/citadel-prime",
+          "world": "Citadel Prime",
+          "biome": "Desert",
+          "assets": [
+            "fortress-khepri"
+          ]
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "mission": "silent-frontier/ilex-beacon",
+      "world": "Ilex Beacon",
+      "biome": "Frozen",
+      "atmosphere": "Thin",
+      "sky": "Pale blue-grey",
+      "terrain": "Ice-scoured basalt and exposed permafrost",
+      "celestial": "Distant moon outside the horizon",
+      "story": "Isolated watch relay",
+      "composition": "A low ridge with antennas on the far third and open snow on both flanks",
+      "portrait": "Glacial relay portrait",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    },
+    {
+      "mission": "hollow-crown/gildspire",
+      "world": "Gildspire",
+      "biome": "Ruined city",
+      "atmosphere": "Dense",
+      "sky": "Slate violet",
+      "terrain": "Cratered concrete over masonry and aggregate",
+      "celestial": "No large bodies visible",
+      "story": "Occupied capital port",
+      "composition": "Terraced civic causeway and grounded port infrastructure framing an open center",
+      "portrait": "Weathered orbital capital",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    },
+    {
+      "mission": "elysian-expanse/ione-fields",
+      "world": "Ione Fields",
+      "biome": "Highlands",
+      "atmosphere": "Earthlike",
+      "sky": "Soft turquoise",
+      "terrain": "Fertile terrace soil over limestone",
+      "celestial": "Small distant satellite optional only when charted",
+      "story": "Cooperative grain reserve",
+      "composition": "Wide cut terraces and storage silos offset to one side",
+      "portrait": "Agricultural continent with blue ocean",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait",
+        "transparent contour grass edge"
+      ]
+    },
+    {
+      "mission": "shattered-veil/cinder-quay",
+      "world": "Cinder Quay",
+      "biome": "Volcanic",
+      "atmosphere": "Dense",
+      "sky": "Ash mauve",
+      "terrain": "Fractured basalt over oxidized lava flows",
+      "celestial": "Dark starless horizon beneath the ash",
+      "story": "Contested civilian generating station",
+      "composition": "Twin service cuts with distant cooled flows leaving the combat lane open",
+      "portrait": "Ash-veiled volcanic coast",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    },
+    {
+      "mission": "blackstar-dominion/blackspire",
+      "world": "Blackspire",
+      "biome": "Desert",
+      "atmosphere": "Thin",
+      "sky": "Muted ochre",
+      "terrain": "Basalt cap over compacted aeolian strata",
+      "celestial": "Small moon only if authored in the system",
+      "story": "Remote inner stronghold command approach",
+      "composition": "Broken plateau and broad approach sightline with clear defense pads",
+      "portrait": "Dark ochre plateau world",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    },
+    {
+      "mission": "pale-meridian/alba-scar",
+      "world": "Alba Scar",
+      "biome": "Frozen",
+      "atmosphere": "Thin",
+      "sky": "Pale gold",
+      "terrain": "Wind-packed ice and blue glacial fracture layers",
+      "celestial": "No ringed body required",
+      "story": "Glacial monitoring network",
+      "composition": "Long fractured research basin with station structures off the main firing lane",
+      "portrait": "Golden ice-cap world",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    },
+    {
+      "mission": "ashen-covenant/vulcan-stair",
+      "world": "Vulcan Stair",
+      "biome": "Volcanic",
+      "atmosphere": "Dense",
+      "sky": "Rust amber",
+      "terrain": "Dark clinker over layered lava rock",
+      "celestial": "Keep orbital bodies below the ash line",
+      "story": "Industrial heat exchange station",
+      "composition": "Terraced caldera walls with split industrial infrastructure and a central shelf",
+      "portrait": "Amber volcanic terrain with collapsed calderas",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    },
+    {
+      "mission": "iron-citadel/citadel-prime",
+      "world": "Citadel Prime",
+      "biome": "Desert",
+      "atmosphere": "Thin",
+      "sky": "Smoky peach",
+      "terrain": "Compacted iron-bearing shale over sandstone",
+      "celestial": "No conspicuous orbiting vehicles",
+      "story": "Fortified coalition capital",
+      "composition": "Broad dry moat and raised defense platforms with separate fixed structure art",
+      "portrait": "Iron-rich desert with dry continental basins",
+      "deliverables": [
+        "background panorama",
+        "seamless surface texture",
+        "seamless geological cutaway",
+        "campaign thumbnail",
+        "compatible orbital portrait"
+      ]
+    }
+  ]
+}
