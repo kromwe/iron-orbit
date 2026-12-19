@@ -1049,6 +1049,7 @@ async function exerciseCampaignExit(page){
   await dialog.waitFor();
   await page.waitForTimeout(180);
   assert.ok(await dialog.isVisible(),'Held B cannot close the new dialog');
+  await dialog.getByRole('heading',{name:'Are you sure you want to quit the campaign?'}).waitFor();
   assert.ok(await cancel.evaluate(button=>button===document.activeElement));
   await buttonState(1,false);
   await page.waitForTimeout(70);
@@ -1085,6 +1086,7 @@ async function exerciseCampaignExit(page){
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   assert.equal(await dialog.locator('#confirmMessage').textContent(),'Any unsaved progress will be lost.');
+  await page.screenshot({path:path.join(output,'campaign-exit-confirmation-1280x800.png')});
   await cancel.click();
   await button.focus();
   await view.locator('#strategySave').click();
@@ -3997,8 +3999,17 @@ async function exerciseSectorCampaign(page,size) {
   await press(0);
   await screen('galaxy');
   await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
-  assert.equal(await page.locator('#strategyCards [data-status="liberated"]').count(),1);
-  assert.equal(await page.locator('#strategyCards button').count(),11);
+  const finishedSector=page.locator('#strategyCards button[data-status="liberated"]');
+  assert.equal(await finishedSector.count(),1,'Liberated sectors remain accessible for intelligence');
+  assert.equal(await page.locator('#strategyCards button').count(),12);
+  await finishedSector.click();
+  await screen('sector');
+  await press(0);
+  await screen('system');
+  await page.locator('#strategyCards button').first().click();
+  await screen('missions');
+  assert.equal(await page.locator('#strategyCards button').count(),0,'Completed missions cannot be selected');
+  assert.equal(await page.locator('#strategyAction').isVisible(),false,'Completed worlds have no deploy action');
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 
