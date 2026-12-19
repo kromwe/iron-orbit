@@ -364,9 +364,10 @@ function strategyDrawLayout(layout){
   const panY=layout.panY=Math.min(0,Math.max(minY,layout.panY));
   const unitX=1000/width,unitY=600/height;
   const model=layout.systemModel;
-  const frame=model&&strategySystemFrame(model,width,height,
-    panel.querySelector('.strategy-header').offsetTop+panel.querySelector('.strategy-header').offsetHeight+28,
-    height-Math.max(130,height*.22));
+  const header=panel.querySelector('.strategy-header');
+  const intelligence=$('strategyIntel');
+  const frame=model&&strategySystemFrame(model,width,height,header.offsetTop+header.offsetHeight+28,
+    Math.min(height*.76,intelligence.offsetHeight?intelligence.offsetTop-26:height*.76));
   layout.geometry.setAttribute('transform',frame?
     `translate(${frame.x*unitX} ${frame.y*unitY}) scale(${frame.scale*unitX} ${frame.scale*unitY})`:
     `translate(${panX*unitX} ${panY*unitY}) scale(${zoom})`);

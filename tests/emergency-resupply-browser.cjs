@@ -4081,7 +4081,8 @@ async function exerciseSectorAtlas(page,includeSectors=true){
           const panel=$('strategy');
           const boxes=selector=>[...panel.querySelectorAll(selector)].map(node=>node.getBoundingClientRect());
           const stars=boxes('.strategy-system-star'), bodies=boxes('.strategy-disc');
-          const labels=boxes('.strategy-caption-placed'), controls=boxes('#strategyCards button');
+          const labels=boxes('.strategy-caption-placed');
+          const controls=[...panel.querySelectorAll('#strategyCards button')];
           const hud=boxes('.strategy-header,#strategyIntel,.strategy-footer');
           const fits=box=>box.left>=1&&box.top>=1&&box.right<=innerWidth-1&&box.bottom<=innerHeight-1;
           const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
@@ -4098,7 +4099,11 @@ async function exerciseSectorAtlas(page,includeSectors=true){
             separated:[...stars,...bodies].every((box,index,all)=>all.slice(index+1).every(other=>
               Math.hypot(box.x+box.width/2-other.x-other.width/2,box.y+box.height/2-other.y-other.height/2)>=
               (box.width+other.width)/2)),
-            hitTargets:controls.every(box=>box.width>=44&&box.height>=44),
+            hitTargets:controls.every(button=>{
+              const box=button.getBoundingClientRect();
+              const target=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+              return box.width>=44&&box.height>=44&&button.contains(target);
+            }),
             labels:labels.length,
             clear:labels.every((box,index)=>fits(box)&&![...hud,...labels.slice(0,index)].some(other=>overlaps(box,other)))};
         });
