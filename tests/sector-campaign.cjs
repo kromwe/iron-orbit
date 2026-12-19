@@ -96,7 +96,7 @@ const parent=centers.find(point=>point.planet.id===moon.planet.parentId);
 const orbit=routes.find(path=>path.x===parent.x&&path.y===parent.y);
 const c=Math.cos(orbit.tilt),s=Math.sin(orbit.tilt),dx=moon.x-orbit.x,dy=moon.y-orbit.y;
 assert.ok(Math.abs(((dx*c+dy*s)/orbit.rx)**2+((-dx*s+dy*c)/orbit.ry)**2-1)<1e-12);
-assert.ok(centers.every(point=>point.x>0&&point.x<100&&point.y>0&&point.y<100));
+assert.ok(centers.every(point=>Number.isFinite(point.x)&&Number.isFinite(point.y)));
 const factionRecords=Array.from({length:120},(_,i)=>({...foundingFactions[i%4],id:'faction-'+i,name:'Faction '+i}));
 const largeRegistry=createForceRegistry({factions:factionRecords,units:enemyUnitDesigns,defaultRelationship:'hostile'});
 const allPlanets=new Set(),allSystems=new Set(),allMissions=new Set(),seenFactions=new Set();
@@ -192,7 +192,21 @@ for(const definition of definitions){
     }
     const layout=strategySystemPositions(sector,system);
     assert.deepEqual(layout,strategySystemPositions(JSON.parse(JSON.stringify(sector)),system));
-    assert.ok(layout.centers.every(({x,y})=>x>0&&x<100&&y>0&&y<100));
+    for(const [width,height] of [[1280,800],[1112,834],[1920,1080]]){
+      const frame=strategySystemFrame(layout,width,height,110,height*.78);
+      const objects=[...layout.stars,...layout.centers];
+      assert.ok(layout.stars[0].diameter>Math.max(...layout.centers.map(body=>body.diameter))*1.35);
+      for(const [index,body] of objects.entries()){
+        assert.ok(objects.slice(index+1).every(other=>
+          Math.hypot(body.x-other.x,body.y-other.y)>=body.radius+other.radius+4.99));
+        assert.ok(frame.x+(body.x-body.radius)*frame.scale>=0&&frame.x+(body.x+body.radius)*frame.scale<=width);
+      }
+      for(const orbit of layout.routes)for(let i=0;i<72;i++){
+        const point=strategyOrbitPoint(orbit,i*Math.PI/36);
+        const x=frame.x+point.x*frame.scale,y=frame.y+point.y*frame.scale;
+        assert.ok(x>=0&&x<=width&&y>=109.99&&y<=height*.78+.01);
+      }
+    }
     assert.equal(layout.stars.length,system.companion?2:1);
     if(system.companion)binaryCount++;
     orbitalPlanes.add(layout.routes[0].tilt);

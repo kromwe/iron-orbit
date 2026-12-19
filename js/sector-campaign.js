@@ -700,7 +700,7 @@ function openSectorMap(view='galaxy') {
     }
     cards.append(element);
   }
-  strategyPrepareLayout(view,nodes,panel,view==='sector'?geography.chart?.frame:undefined);
+  strategyPrepareLayout(view,nodes,panel,view==='sector'?geography.chart?.frame:undefined,systemLayout);
   if(context)strategyReadout(context);
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
