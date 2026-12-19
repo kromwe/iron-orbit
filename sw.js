@@ -706,7 +706,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/names-04.flac': 'sha256-XBSr0l+DVpgwVzDT+KYOxyGh+ePY3NTn5s2pM4imJfE=',
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-LXJ0NE4n4DITaUuFh5eF1dwEC7epoCkQCM9kPsuMXXw=',
+  './index.html': 'sha256-bYKlJpYc8PhU/T7aDQXeaBK6cQZLLDbXr+BRPWnDDL0=',
   './manifest.webmanifest': 'sha256-dD2T00ow9mhMXr/7aq8nPaiW74No25ZYddag6QJYA1Q=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
@@ -915,7 +915,7 @@ const CHECKED_FILES = {
   './assets/images/ground/thunderbolt/wheel5.png': 'sha256-i4pOpOzek/6dd4QSrVvqrqCLFVyHuER2ikBj+CVCzLE=',
   './assets/images/ground/thunderbolt/wheel6.png': 'sha256-m15V6kK9rwz8v9i/Qf8i6MjuGYgpcibwhtm3EoNWbd0=',
   './assets/images/ground/thunderbolt/wreck.png': 'sha256-6yd8Z+8+PX2b8VEmo/4Sfv92Dby4W1C3dAwUTl4AbsY=',
-  './js/ground-vehicles.js': 'sha256-BzVQV6xqyeJs3V+LtXXMvd4JqG0XWQHZ5l1FCRJqhe0=',
+  './js/ground-vehicles.js': 'sha256-tMC5LOr6qF32dirLAOggFfFwZHXMSsmx0Qu+Zz2kGAk=',
   './js/game.js': 'sha256-7voOXVoC2+xhXRqpDMPzdmDT87GYttKS0h8bFNXFhqg=',
   './js/voice-clips.js': 'sha256-/VcYwGEX2b8BnoBitadn5Ixuc06uQEstelA7jcWDdNM=',
   './js/combat-computer.js': 'sha256-KKurDhiCFJr/ukbjelF+gkZak2ou2GsKoa5Y8EFUCTg=',
