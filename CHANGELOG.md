@@ -1,3 +1,9 @@
+## v2.21.0.4 — Campaign Progression and Tactical Readability (BUILD 0160)
+
+- Marks completed campaign destinations in green and moves selection to the next available route. A campaign victory report appears once all required sectors are liberated.
+- Keeps destroyed Campaign chassis permanently lost. Planetary liberation refits survivors, and mission briefings and reserve selection explain when refits occur.
+- Improves the visibility of battlefield information outlines while preserving hostile faction colors, friendly green and the player's gold outline.
+
 ## v2.21.0.3 — Planetary Orbital Artwork Quality Update (BUILD 0159)
 
 - Adds 20 native orbital reconnaissance WebPs with crop-aware mission markers. Existing system portraits and saved campaign assignments are preserved.

@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.0.3') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.0.4') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.0.3')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.0.3')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.0.4')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.0.4')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.0.3') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.0.4') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -451,6 +451,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 .strategy-presence small {width:100%;margin:0}
 .strategy-presence .strategy-faction {font-size:12px}
+.campaign-refit-notice {font:700 11px/1.35 system-ui;color:#bee8d9;margin:6px 0 0}
 .strategy-transmission {display:grid;grid-template-columns:1fr auto;align-items:center;color:#b4d3e2}
 .strategy-voice-state {font:650 10px/1.2 ui-monospace,monospace;text-transform:uppercase}
 .strategy-wave {grid-column:1/-1;display:flex;gap:2px;align-items:center;height:16px}
@@ -493,6 +494,14 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategy.strategy-dense[data-view=galaxy] .strategy-caption small {text-shadow:0 1px 4px #020812}
 
+#strategy .strategy-node[data-completed] .strategy-caption,
+#strategy .strategy-node[data-completed] .strategy-disc {opacity:.94}
+#strategy .strategy-node[data-completed] .strategy-caption small {color:#91ead1}
+.strategy-completion {
+  position:absolute;top:-3px;right:-3px;display:grid;place-items:center;width:16px;height:16px;
+  color:#b2ffde;background:#102920;border:1px solid #91ead1;border-radius:50%;
+  font:800 12px/1 system-ui;box-shadow:0 0 7px #62e6a970;
+}
 #strategySaveStatus {font-size:11px;color:#d0e7ee}
 
 /* Planet markers share the chart's hit targets and focus behavior. */

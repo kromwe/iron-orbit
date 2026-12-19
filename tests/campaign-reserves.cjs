@@ -94,6 +94,8 @@ run(`
 
   fixture(); campaign.lostChassis=[1,2,3,4,5]; units[0].hp=0; finish();
   assert.equal(over,true);assert.equal(reserveDeployment,null);
+  assert.deepEqual(JSON.parse(JSON.stringify(campaign)).lostChassis,[1,2,3,4,5,0]);
+  assert.ok(reservesExhausted());
   assert.deepEqual(events.map(event=>event[0]),['lost','exhausted']);
 
   fixture(2); mode='arcade'; round=5; missionState={type:'fortress'};

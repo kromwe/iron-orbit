@@ -44,3 +44,11 @@ Use `systems` to chart the sector independently of its mission stages. Give each
 Set the sector's `chart.region` and approved `chart.background` to match its galactic location. The optional `chart.frame` contains a crop scale and horizontal and vertical anchoring percentages. Add pairs of system IDs to `routes` for the connections visible on the chart. Routes, survey systems and scenic planets never unlock or gate missions. Systems without a mission remain visible without a selection target.
 
 Keep existing sector, system, site and stage IDs when refining geography. Current charts read names and coordinates from the catalogue, including for older snapshots. Saved worlds, territory, progress, selections and battlefield artwork keep their existing data.
+
+## Campaign completion and refits
+
+Completed planets, systems and sectors stay visible with a green completion marker. Their ownership and progress remain on the chart. Navigation skips completed destinations and restores the nearest open parent when an older checkpoint points into a completed route. All required sectors must be liberated for campaign victory.
+
+Armour, component damage and inventory carry between missions. Completing every objective on a planet refits the surviving roster. A destroyed chassis stays unavailable across missions and manual saves. Losing the entire roster ends the campaign. Starting a new campaign restores the roster.
+
+Checkpoints retain all recorded losses, including legacy planetary roster records where available. If an older build already cleared a chassis loss and left no record, loading cannot recover that loss.

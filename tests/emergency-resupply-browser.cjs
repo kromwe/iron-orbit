@@ -4345,7 +4345,7 @@ async function exerciseSectorCampaign(page,size) {
   await page.locator('[data-command-mode="campaign"]').tap();
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
-    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash'].includes(name)){
+    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','fortress-tactical'].includes(name)){
       if(name.startsWith('planetary-operations')){
         await page.waitForFunction(()=>document.querySelector('img.strategy-surface')?.naturalWidth>0);
       }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
@@ -4353,7 +4353,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
     const recorded=await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
-    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||name==='liberation'))&&name!=='battlefield'){
+    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||['liberation','fortress-tactical','battlefield','completed-galaxy','campaign-victory'].includes(name)))){
       const preview=await page.evaluate(data=>new Promise(resolve=>{
         const source=new Image();
         source.onload=()=>{
@@ -4490,6 +4490,10 @@ async function exerciseSectorCampaign(page,size) {
       await audible(2);
       await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
     }
+    assert.match(await page.locator('#strategyIntel .campaign-refit-notice').textContent(),/Full mech refits require every objective/);
+    if(index>0){
+      assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'DESTROYED'}).count(),1);
+    }
     await press(0);
     assert.equal(await page.locator('#commandChassis').isVisible(),false,'Campaign deploys directly from the briefing');
     await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index).catch(async error=>{
@@ -4499,6 +4503,7 @@ async function exerciseSectorCampaign(page,size) {
       throw new Error('Campaign deployment did not finish for '+mission.id+': '+JSON.stringify(state),{cause:error});
     });
     assert.equal(await page.evaluate(()=>campaign.sector.missions[round-1].id),mission.id);
+    if(mission.fortress&&size.width===1280&&size.height===800)await shot('fortress-tactical');
     if(index===0){
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
       await shot('battlefield');
@@ -4547,6 +4552,7 @@ async function exerciseSectorCampaign(page,size) {
       });
       assert.equal(await page.locator('#reserveCards button').count(),6);
       assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
+      assert.match(await page.locator('#reserveRefitNotice').textContent(),/Full mech refits require every objective/);
       await shot('reserve');
       await page.locator('#reserveDeploy').click();
       await page.waitForFunction(()=>!reserveDeployment&&units[0].hp>0);
@@ -4587,7 +4593,8 @@ async function exerciseSectorCampaign(page,size) {
     await page.locator('#resultAction').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manualBefore,'Liberation never writes an automatic checkpoint');
     if(planetComplete){
-      assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===0&&
+      assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===1&&
+        campaign.lostChassis.every(chassis=>!campaign.roster[chassis]&&!campaign.combatStores[chassis])&&
         Object.values(campaign.roster).every(record=>!record.energyShield&&!(record.failedSystems?.length)),mission.planetId));
       if(!refitVoiceVerified){
         refitVoiceVerified=true;
@@ -4611,6 +4618,11 @@ async function exerciseSectorCampaign(page,size) {
       await shot('system-report-'+index);
       await press(0);
       await screen(upcoming?'sector':'liberated');
+      if(upcoming){
+        const completedSystem=page.locator('#strategyCards [data-completed]').first();
+        assert.equal(await completedSystem.evaluate(node=>node.tabIndex),-1);
+        assert.notEqual(await completedSystem.getAttribute('data-destination'),await page.evaluate(()=>document.activeElement?.dataset.destination));
+      }
     }else await screen('system');
     assert.ok(await page.evaluate(()=>{
       if(!['system','system-report'].includes(strategyView))return true;
@@ -4621,6 +4633,9 @@ async function exerciseSectorCampaign(page,size) {
         $('strategyProgressCount').textContent===done+' / '+missions.length;
     }),'system segments count only the selected system');
     if(index===0&&size.width===1280&&size.height===800){
+      const completedPlanet=page.locator('#strategyCards [data-completed]').first();
+      assert.equal(await completedPlanet.evaluate(node=>node.tabIndex),-1);
+      assert.equal(await page.evaluate(()=>document.activeElement?.dataset.destination),upcoming.id);
       const original=await page.evaluate(()=>JSON.stringify(campaign.sector.completed));
       await press(1);
       await screen('sector');
@@ -4650,17 +4665,31 @@ async function exerciseSectorCampaign(page,size) {
   await press(0);
   await screen('galaxy');
   await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
-  const finishedSector=page.locator('#strategyCards button[data-status="liberated"]');
-  assert.equal(await finishedSector.count(),1,'Liberated sectors remain accessible for intelligence');
-  assert.equal(await page.locator('#strategyCards button').count(),20);
-  await finishedSector.click();
-  await screen('sector');
-  await press(0);
-  await screen('system');
-  await page.locator('#strategyCards button').first().click();
-  await screen('missions');
-  assert.equal(await page.locator('#strategyCards button').count(),0,'Completed missions cannot be selected');
-  assert.equal(await page.locator('#strategyAction').isVisible(),false,'Completed worlds have no deploy action');
+  const finishedSector=page.locator('#strategyCards [data-completed]');
+  assert.equal(await finishedSector.count(),1,'Liberated sectors remain visible');
+  assert.equal(await finishedSector.evaluate(node=>node.tabIndex),-1);
+  assert.equal(await page.locator('#strategyCards button').count(),19);
+  assert.notEqual(await page.evaluate(()=>document.activeElement?.dataset.destination),await finishedSector.getAttribute('data-destination'));
+  await finishedSector.evaluate(node=>node.click());
+  await screen('galaxy');
+  if(size.width===1280&&size.height===800){
+    await shot('completed-galaxy');
+    await page.evaluate(()=>{
+      const done=campaignGalaxy.sectors.filter(item=>item.available!==false).map(item=>item.id);
+      campaign.liberatedSectors=done.filter(id=>id!==done.at(-1));
+      if(campaignLiberationProgress(campaign).victory)throw Error('Declared victory with a sector unfinished');
+      campaign.liberatedSectors=done;
+      openSectorMap('liberated');
+    });
+    await press(0);
+    await screen('campaign-victory');
+    assert.equal(await page.locator('#strategyTitle').textContent(),'Campaign victory');
+    await shot('campaign-victory');
+    await press(0);
+    await screen('galaxy');
+    assert.equal(await page.locator('#strategyCards button').count(),0);
+    assert.equal(await page.locator('#strategyCards [data-completed]').count(),20);
+  }
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 

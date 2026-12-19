@@ -654,12 +654,13 @@ assert.equal(JSON.stringify(checkpoint()),fixed);
 run(`
 setBattle();
 reducedWindMotion={matches:false};
-let texts=[],fills=[],edges=[],textColor;
+let texts=[],fills=[],edges=[],outlineStrokes=[],lastOutlineWidth,textColor;
 g=new Proxy({}, {
   get:(_,key)=>key==='measureText'?text=>({width:text.length*6.6}):
     key==='fillText'?(text,...point)=>texts.push({text,point,color:textColor}):
-    key==='fillRect'?(...args)=>fills.push(args):()=>{},
-  set:(_,key,value)=>{if(key==='strokeStyle')edges.push(value);if(key==='fillStyle')textColor=value;return true}
+    key==='fillRect'?(...args)=>fills.push(args):key==='stroke'?()=>outlineStrokes.push(lastOutlineWidth):()=>{},
+  set:(_,key,value)=>{if(key==='strokeStyle')edges.push(value);if(key==='fillStyle')textColor=value;
+    if(key==='lineWidth')lastOutlineWidth=value;return true}
 });
 for(const profile of ['standard','development']){
   battleProfile=profile;
@@ -672,6 +673,7 @@ for(const profile of ['standard','development']){
     assert.ok(box.x>=0&&box.x+box.width<=W&&box.y>tacticalHUD.top+tacticalHUD.height);
     assert.ok(box.width>=texts.at(-1).text.length*6.6+16);
     assert.equal(edges.at(-1),'#ffd19a');
+    assert.equal(outlineStrokes.at(-1),2,'Player labels use the thicker outline');
     unit.hp=max/5;
     healthHUD(unit,turn+1);
     assert.equal(texts.at(-1).text,Math.ceil(unit.hp)+' / '+max+' ARMOUR');
@@ -693,8 +695,9 @@ assert.equal(tacticalHealthColor(.2),'#ff716c');
 assert.equal(tacticalHealthColor(.4),'#ffad65');
 assert.equal(tacticalHealthColor(.6),'#ffd16b');
 assert.equal(tacticalHealthColor(.8),'#75e5a8');
-setBattle();tacticalLabelBounds.length=0;texts=[];
+setBattle();tacticalLabelBounds.length=0;texts=[];outlineStrokes=[];
 drawFortressStatus();
+assert.ok(outlineStrokes.length>0&&outlineStrokes.every(width=>width===2),'Fortress labels use the same heavier contour');
 assert.ok(texts.some(item=>item.text==='COMMAND'&&item.color==='#fff'));
 assert.ok(texts.some(item=>item.text===' · PROTECTED'&&item.color==='#ffe1ab'));
 assert.equal(tacticalLabelBounds.length,fortressStructures().length);

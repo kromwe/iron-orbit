@@ -664,10 +664,11 @@ function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
-function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,siteRole},visit) {
+function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,siteRole,completed=false},visit) {
   const item=strategyElement(activate?'button':'div','','strategy-node');
   const color=strategyColor(control.owner);
   item.dataset.status=control.status.toLowerCase();
+  item.toggleAttribute('data-completed',completed);
   item.style.setProperty('--point-x',x+'%');
   item.style.setProperty('--point-y',y+'%');
   item.style.setProperty('--faction',color);
@@ -711,7 +712,13 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,
   const label=strategyElement('strong',title,'strategy-label');
   const icon=strategyInsignia(control.owner);
   if(icon)label.prepend(icon);
-  caption.append(label,strategyElement('small',annotation??(activate?control.status:control.status+' · Unavailable')));
+  caption.append(label,strategyElement('small',annotation??(activate||completed?control.status:control.status+' · Unavailable')));
+  if(completed){
+    const badge=strategyElement('i','✓','strategy-completion');
+    badge.title='Objectives complete';
+    badge.setAttribute('aria-hidden','true');
+    disc.append(badge);
+  }
   item.append(disc,caption);
   return item;
 }
