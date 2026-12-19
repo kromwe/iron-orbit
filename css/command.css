@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.20.7') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.20.10') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.20.7')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.20.7')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.20.10')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.20.10')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.20.7') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.20.10') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -492,3 +492,18 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategySave:focus-visible {outline:2px solid #ffdc91;outline-offset:3px}
 #strategySaveStatus {font-size:11px;color:#d0e7ee}
+
+/* Planet markers share the chart's hit targets and focus behavior. */
+.strategy-surface {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;
+}
+#strategy[data-view=missions] .strategy-stage::after {
+  background:linear-gradient(180deg,#03111ce0,transparent 23%,transparent 71%,#07131cf0),
+    repeating-linear-gradient(0deg,transparent 0 39px,#bfdde411 39px 40px),
+    repeating-linear-gradient(90deg,transparent 0 39px,#bfdde411 39px 40px);
+}
+#strategy[data-view=missions] .strategy-disc {background:#081724bb}
+.strategy-site-symbol {font:700 17px/1 system-ui}
+#strategy[data-view=missions] [data-status=completed] .strategy-disc {border-style:double}
+#strategy[data-view=missions] [data-status=locked] .strategy-disc {border-style:dashed}
+#strategy[data-view=missions] .strategy-caption {padding:3px 5px;background:#05131dc4}

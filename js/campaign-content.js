@@ -117,17 +117,21 @@ let campaignLibraryRequest, campaignLibraryLoaded=false;
 function loadCampaignSectorLibrary() {
   if(campaignLibraryLoaded)return Promise.resolve(false);
   if(!campaignLibraryRequest){
-    campaignLibraryRequest=fetch('./assets/campaign/sector-story-library-01.json?v='+gameBuild.version).then(response=>{
-      if(!response.ok)throw Error('Campaign library is unavailable');
-      return response.json();
-    }).then(library=>{
-      if(library.schemaVersion!==1||!Array.isArray(library.sectors))throw Error('Invalid campaign library');
+    const files=['sector-story-library-01','sector-story-library-02'];
+    campaignLibraryRequest=Promise.all(files.map(async file=>{
+      const response=await fetch('./assets/campaign/'+file+'.json?v='+gameBuild.version);
+      if(!response.ok)throw Error('Campaign library is unavailable: '+file);
+      const library=await response.json();
+      if(library.schemaVersion!==1||!Array.isArray(library.sectors))throw Error('Invalid campaign library: '+file);
+      return library.sectors;
+    })).then(libraries=>{
+      const sectors=libraries.flat();
       const ids=new Set(campaignGalaxy.sectors.map(sector=>sector.id));
-      for(const definition of library.sectors){
+      for(const definition of sectors){
         if(!definition.id||ids.has(definition.id))throw Error('Duplicate campaign sector');
         ids.add(definition.id);
       }
-      campaignGalaxy.sectors.push(...library.sectors);
+      campaignGalaxy.sectors.push(...sectors);
       campaignLibraryLoaded=true;
       return true;
     }).catch(error=>{

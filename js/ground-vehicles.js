@@ -393,9 +393,9 @@ function drawGroundVehicle(ctx,unit) {
       if(detach)ctx.translate((pod?42:-42)*detach,-48*Math.sin(Math.PI*detach)+30*detach);
       const slump=id==='thunderbolt'&&death?clamp(death.age/54,0,1)*.48:0;
       ctx.rotate(pose.rotation*(1-detach)+detach*(pod?.32:-.10)+slump);
-      const [bx,by,bw,bh]=data.barrel;
+      const barrel=data.barrel;
       const travel=id==='barrage'&&firingVisual?.member%2!==pod?0:recoil;
-      draw(image(id==='barrage'?'pod':'barrel'),bx-travel,by,bw,bh,id==='barrage'?'plate':'limb');
+      draw(image(id==='barrage'?'pod':'barrel'),barrel[0]-travel,barrel[1],barrel[2],barrel[3],id==='barrage'?'plate':'limb');
       ctx.restore();
 
       if(id==='thunderbolt')draw(image('mount'),pose.x-147.4,pose.y-67,435.5,152.75,'limb');

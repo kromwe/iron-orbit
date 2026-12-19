@@ -1161,7 +1161,7 @@ async function exerciseControllerMapSaving(page){
       await neutral();
       select('breadbasket');
       let parent;
-      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system',null]]){
+      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system','missions'],['missions',null]]){
         check(strategyView===view,'Expected the '+view+' map');
         const entry=document.activeElement.dataset.destination;
         for(const source of ['dpad','stick']){
@@ -1183,7 +1183,7 @@ async function exerciseControllerMapSaving(page){
           await tap(1,()=>!$('confirmDialog').open,'B did not dismiss campaign exit');
           check(document.activeElement.dataset.destination===selected,'Campaign exit lost the selected destination');
         }else{
-          const previous=view==='sector'?'galaxy':'sector';
+          const previous=strategyPrevious[view];
           await tap(1,()=>strategyView===previous,'B did not go back from the '+view+' footer');
           check(document.activeElement.dataset.destination===parent,'Back lost the previous map destination');
           if(!next)break;
@@ -1194,6 +1194,7 @@ async function exerciseControllerMapSaving(page){
         parent=entry;
         await tap(0,()=>strategyView===next,'A did not open '+next+' after saving');
       }
+      await tap(1,()=>strategyView==='sector','Could not return to Sector Map');
       await tap(1,()=>strategyView==='galaxy','Could not return to Galactic Operations');
       return tested;
     }finally{
@@ -1204,8 +1205,8 @@ async function exerciseControllerMapSaving(page){
       refreshLoadButtons();
     }
   });
-  assert.deepEqual(tested,['galaxy','sector','system'].flatMap(view=>[view+' dpad',view+' stick']));
-  console.log('Controller Save Campaign, focus restoration and B routing verified on all three maps with D-pad and stick.');
+  assert.deepEqual(tested,['galaxy','sector','system','missions'].flatMap(view=>[view+' dpad',view+' stick']));
+  console.log('Controller Save Campaign, focus restoration and B routing verified on all four maps with D-pad and stick.');
 }
 
 async function deployFromGalacticOperations(page) {
@@ -3911,6 +3912,7 @@ async function exerciseSpatialChart(page,size){
     });
     assert.ok(layout.labelsFit&&layout.matchesLeader&&layout.wrapping,JSON.stringify(layout));
     if(count<=12)assert.equal(layout.labelCount,count);
+    else if(count===20)assert.ok(layout.labelCount>=3&&layout.labelCount<=count);
     else assert.ok(layout.zoom>1&&layout.labelCount>=3&&layout.labelCount<count,JSON.stringify(layout));
   };
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
@@ -4117,8 +4119,8 @@ async function exerciseSectorAtlas(page,includeSectors=true){
           await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
       }
     }
-    assert.equal(systems.length,24);
-    if(includeSectors)assert.equal(new Set(tiles.map(tile=>tile.positions)).size,12,'Each region has a different stellar composition');
+    assert.equal(systems.length,47);
+    if(includeSectors)assert.equal(new Set(tiles.map(tile=>tile.positions)).size,20,'Each region has a different stellar composition');
     assert.equal(await page.evaluate(()=>window.atlasBinary),'mining-conflict');
     const writeSheet=async(tiles,name,marker)=>{
     const sheet=await page.evaluate(async tiles=>{
@@ -4153,7 +4155,8 @@ async function exerciseSectorAtlas(page,includeSectors=true){
     console.log(marker+' '+sheet.preview);
     };
     if(includeSectors)await writeSheet(tiles,'campaign-sector-atlas-contact-sheet','SECTOR_ATLAS_PREVIEW');
-    await writeSheet(systems,'campaign-system-contact-sheet-'+tag,'SYSTEM_ATLAS_PREVIEW_'+tag);
+    await writeSheet(systems.slice(0,24),'campaign-system-contact-sheet-'+tag,'SYSTEM_ATLAS_PREVIEW_'+tag);
+    await writeSheet(systems.slice(24),'campaign-library-02-systems-'+tag,'LAUNCH_ATLAS_PREVIEW_'+tag);
     console.log('Rendered every sector and both mission systems per sector. Validated routes, focus, orbital bodies and binary stars.');
   }finally{
     await page.evaluate(()=>{
@@ -4196,7 +4199,9 @@ async function exerciseSectorCampaign(page,size) {
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
     if(name!=='battlefield'&&name!=='hangar'){
-      await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
+      if(name==='planetary-operations'){
+        await page.locator('#strategy .strategy-surface').waitFor({state:'visible'});
+      }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
       await page.waitForFunction(()=>[...$('strategy').querySelectorAll('img[src]')].every(image=>image.complete&&image.naturalWidth>0));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
@@ -4277,6 +4282,24 @@ async function exerciseSectorCampaign(page,size) {
       }
       await press(0);
       await screen('missions');
+      if(index===0){
+        assert.ok(await page.evaluate(()=>{
+          const stage=$('strategy').querySelector('.strategy-surface');
+          const world=campaign.sector.planets.find(planet=>planet.id===strategyPlanet);
+          const missions=campaign.sector.missions.filter(mission=>mission.planetId===world.id);
+          const map=[...$('strategyCards').children];
+          const mapPixels=stage?.getContext('2d').getImageData(260,170,60,20).data;
+          if(!mapPixels)return false;
+          const distinct=new Set(Array.from({length:1200},(_,index)=>mapPixels[index*4])).size;
+          const unlocked=map.filter(node=>node.dataset.status==='available');
+          return distinct>10&&!$('strategyScene').hasAttribute('src')&&map.length===missions.length&&
+            map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===1&&
+            document.activeElement===unlocked[0]&&map.filter(node=>node!==unlocked[0]).every(node=>!node.matches('button')&&node.tabIndex===-1)&&
+            $('strategyProgressLabel').textContent==='Planet progress'&&
+            $('strategyProgressCount').textContent==='0 / '+missions.length;
+        }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
+        await shot('planetary-operations');
+      }
       await press(0);
       await screen('briefing');
     }
@@ -4408,10 +4431,10 @@ async function exerciseSectorCampaign(page,size) {
   });
   await press(0);
   await screen('galaxy');
-  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
+  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
   const finishedSector=page.locator('#strategyCards button[data-status="liberated"]');
   assert.equal(await finishedSector.count(),1,'Liberated sectors remain accessible for intelligence');
-  assert.equal(await page.locator('#strategyCards button').count(),12);
+  assert.equal(await page.locator('#strategyCards button').count(),20);
   await finishedSector.click();
   await screen('sector');
   await press(0);
@@ -4571,18 +4594,19 @@ async function exerciseEnvironmentPack(page,size,requests){
 async function exerciseExpandedBriefings(page) {
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="campaign"]').click();
-  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===12);
-  assert.equal(await page.locator('#strategyCards button').count(),12);
+  await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
+  assert.equal(await page.locator('#strategyCards button').count(),20);
   await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
-  const overlaps=await page.evaluate(()=>{
-    const labels=[...document.querySelectorAll('#strategyCards .strategy-caption')];
+  const captions=page.locator('#strategyCards .strategy-caption-placed');
+  assert.equal(await captions.count(),20,'Every launch sector label is visible');
+  const overlaps=await captions.evaluateAll(labels=>{
     const boxes=labels.map(label=>label.getBoundingClientRect());
     return boxes.flatMap((box,i)=>boxes.slice(i+1).flatMap((other,j)=>
       box.left<other.right&&box.right>other.left&&box.top<other.bottom&&box.bottom>other.top?
         [[labels[i].innerText,labels[i+j+1].innerText]]:[]));
   });
-  assert.deepEqual(overlaps,[],'The expanded galaxy keeps all twelve sector labels readable');
+  assert.deepEqual(overlaps,[],'The launch galaxy keeps all 20 sector labels readable');
   await page.screenshot({path:path.join(output,'expanded-galactic-operations.png')});
   await page.evaluate(async()=>{
     const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
@@ -4606,7 +4630,7 @@ async function exerciseExpandedBriefings(page) {
       return stop.apply(this,args);
     };
   });
-  const plan=await page.evaluate(()=>campaignGalaxy.sectors.filter(definition=>definition.expanded)
+  const plan=await page.evaluate(()=>campaignGalaxy.sectors.filter(definition=>definition.expanded||definition.library===2)
     .flatMap(definition=>definition.stages.map((stage,index)=>({id:definition.id,index}))));
   for(const [position,stage] of plan.entries()){
     const briefing=await page.evaluate(({id,index})=>{
@@ -4623,9 +4647,12 @@ async function exerciseExpandedBriefings(page) {
       openSectorMap('system');
       return {text:mission.briefing.text,key,planetId:planet.id,missionId:mission.id};
     },stage);
-    await page.locator('#strategyCards button[data-destination="'+briefing.planetId+'"]').click();
-    assert.equal(await page.locator('#strategyCards button').count(),1,'only the unlocked mission is deployable');
-    await page.locator('#strategyCards button[data-destination="'+briefing.missionId+'"]').click();
+    await page.locator('#strategy[data-view="system"] #strategyCards button[data-destination="'+briefing.planetId+'"]').click();
+    const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
+    await missionCards.waitFor();
+    const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
+    assert.deepEqual(deployable,[briefing.missionId],'only the unlocked mission is deployable in '+briefing.planetId);
+    await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').click();
     await page.locator('#strategy[data-view="briefing"]').waitFor();
     assert.ok((await page.locator('#strategyIntel').textContent()).includes(briefing.text));
     await page.waitForFunction(count=>expansionPlayback.length===count,position+1);
@@ -4635,8 +4662,8 @@ async function exerciseExpandedBriefings(page) {
     await page.locator('#strategy[data-view="missions"]').waitFor();
     assert.equal(await page.evaluate(index=>expansionPlayback[index].stopped,position),true,briefing.key+' cancels on exit');
   }
-  assert.equal(plan.length,48);
-  console.log('All 48 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
+  assert.equal(plan.length,110);
+  console.log('All 110 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
 }
 
 async function exerciseExpandedBattle(page,definitionId) {
@@ -4679,7 +4706,9 @@ async function exerciseExpandedBattle(page,definitionId) {
     assert.ok(await page.evaluate(()=>{
       const ally=units.find(unit=>battleFactionStatus(unit)==='friendly');
       const foes=units.filter(unit=>combatHostile(units[0],unit));
-      return ally?.ai&&foes.length>0&&!combatHostile(ally,units[0])&&combatHostile(ally,foes[0]);
+      const readout=tacticalReadouts.get(ally);
+      return ally?.ai&&foes.length>0&&!combatHostile(ally,units[0])&&combatHostile(ally,foes[0])&&
+        readout?.role.startsWith('FRIENDLY')&&tacticalFriendly(ally)&&!tacticalFriendly(foes[0]);
     }));
     await page.screenshot({path:path.join(output,'trade-blockade-friendly-escort.png')});
   }
@@ -4950,10 +4979,26 @@ async function exerciseCompleteEnvironmentCatalog(page){
       }
       if(expansionOnly){
         await exerciseExpandedBriefings(page);
-        await exerciseExpandedPortraits(page,engine===chromium);
-        await exerciseExpandedBattle(page,engine===chromium?'trade-blockade':'lost-colony');
-        assert.deepEqual(errors,[]);
         await page.close();
+        // Release decoded briefing artwork and audio before the live terrain checks.
+        for(const validation of [
+          fresh=>exerciseExpandedPortraits(fresh,engine===chromium),
+          fresh=>exerciseExpandedBattle(fresh,engine===chromium?'trade-blockade':'lost-colony')
+        ]){
+          const fresh=await browser.newPage(options);
+          fresh.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
+          fresh.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
+          try{
+            await fresh.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+            await fresh.locator('#titleStart').click();
+            await fresh.waitForFunction(()=>$('titleScreen').hidden);
+            assert.ok(await fresh.evaluate(()=>loadCampaignSectorLibrary()));
+            await validation(fresh);
+          }finally{
+            await fresh.close();
+          }
+        }
+        assert.deepEqual(errors,[]);
         continue;
       }
       if(environmentPack){

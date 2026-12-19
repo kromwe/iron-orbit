@@ -257,7 +257,7 @@ async function main(){
     const freeCampaign=await page.evaluate(()=>typeof nextSectorMission==='function');
     if(!freeCampaign)await page.locator('#new').click();
     await wait('galaxy');
-    if(expanded)await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').querySelectorAll('button').length===12);
+    if(expanded)await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').querySelectorAll('button').length>=12);
     const transitions={hangarToGalaxy:ms(mapStart)};
     await snapshot('galaxy');
     const advance=async view=>{

@@ -43,6 +43,24 @@ const fixture=run(`(()=>{
     assert.deepEqual(restored,sector);
     assert.ok(restored.missions.every(mission=>restored.planets.some(planet=>planet.id===mission.planetId)));
   }
+  const sample=generateSector(151,sectors[0],registry);
+  for(const world of sample.planets){
+    const missions=sample.missions.filter(mission=>mission.planetId===world.id);
+    const visual=planetVisual(sample,world);
+    const original=strategyPlanetGeography(sample,world,missions,visual);
+    const restored=JSON.parse(JSON.stringify(sample));
+    const savedWorld=restored.planets.find(planet=>planet.id===world.id);
+    const reloaded=strategyPlanetGeography(restored,savedWorld,
+      restored.missions.filter(mission=>mission.planetId===world.id),planetVisual(restored,savedWorld));
+    assert.deepEqual(original.sites,reloaded.sites);
+    assert.equal(original.height(.45,.71),reloaded.height(.45,.71));
+    assert.equal(original.sites.length,missions.length);
+    assert.ok(original.sites.every(site=>site.x>=23&&site.x<=84&&site.y>=24&&site.y<=66&&site.role));
+    const operations={sites:{[missions[0].id]:{x:52,y:46}}};
+    const authored=strategyPlanetGeography(sample,{...world,operations},missions,visual);
+    assert.equal(authored.sites[0].x,52);
+    assert.equal(authored.sites[0].y,46);
+  }
   // Existing content still produces the same political summaries without an early map generation.
   for(let seed=0;seed<32;seed++){
     const preview=previewSector(seed,authored,phase3Forces);

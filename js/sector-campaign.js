@@ -91,7 +91,8 @@ function sectorRolls(seed,definition,registry) {
   const random=sectorRandom(seed);
   const pick=list=>list[Math.floor(random()*list.length)];
   const available=[...new Set(definition.factions)].filter(id=>registry.faction(id));
-  const occupier=pick(available);
+  const seededOccupier=pick(available);
+  const occupier=available.includes(definition.occupation)?definition.occupation:seededOccupier;
   const rival=pick(available.filter(id=>id!==occupier));
   return {occupier,rival,mission(stage){
     return {site:pick(stage.sites),artRoll:stage.fortress?null:random(),briefRoll:random(),mechs:pick(stage.mechs)};
@@ -115,7 +116,7 @@ function previewSector(seed,definition,registry) {
 
 function campaignMissionForces(stage,occupier,rival,available,index){
   const assignment=stage.assistance;
-  const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
+  const opposition=index>=2&&!stage.fortress&&rival&&stage.rivalEncounter!==false?[occupier,rival]:[occupier];
   if(!assignment||stage.fortress)return {factions:opposition};
   const partner=assignment.faction??rival;
   const enemy=occupier===partner?available.find(id=>id!==partner):occupier;
@@ -165,7 +166,8 @@ function generateSector(seed, definition, registry) {
     if(!planets.has(planetId))planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
       biome:site.biome,owner:occupier,contested:false,
       ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{}),
-      ...(site.rings?{rings:true}:{}),...(site.celestialClass?{celestialClass:site.celestialClass}:{})});
+      ...(site.rings?{rings:true}:{}),...(site.celestialClass?{celestialClass:site.celestialClass}:{}),
+      ...(site.operations?{operations:site.operations}:{})});
     return {stage,index,planetId,...roll};
   });
   const groups=new Map();
@@ -211,7 +213,7 @@ function generateSector(seed, definition, registry) {
       planet.contested=true;
     for(const id of forces.factions)if(!presence.includes(id))presence.push(id);
     missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
-      fortress:Boolean(stage.fortress),...forces,mechs,artwork,briefing:{category,variant:briefing,text}});
+      fortress:Boolean(stage.fortress),...forces,mechs,artwork,...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}});
   }
   return {version:sectorGenerationVersion,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
@@ -328,6 +330,7 @@ function closeSectorMap() {
   if(!panel.hidden){
     strategyVisit++;
     $('strategyScene').removeAttribute('src');
+    panel.querySelector('.strategy-surface')?.remove();
     $('strategyCards').replaceChildren();
     $('strategyObjects').replaceChildren();
     strategyLayout=undefined;
@@ -423,7 +426,7 @@ function strategyReadout({title,control,rows=[],copy='',story='',briefing=false,
   }
 }
 
-function strategyProgress(sector,view,systemId) {
+function strategyProgress(sector,view,systemId,planetId) {
   const label=$('strategyProgressLabel');
   const marks=$('strategyProgress');
   if(view==='galaxy'){
@@ -437,10 +440,12 @@ function strategyProgress(sector,view,systemId) {
     marks.replaceChildren();
     return;
   }
-  const missions=(view==='system'||view==='system-report'||view==='missions')&&systemId?
+  const planetary=view==='missions'||view==='briefing';
+  const missions=planetary?sector.missions.filter(mission=>mission.planetId===planetId):
+    (view==='system'||view==='system-report')&&systemId?
     sectorSystemMissions(sector,systemId):sector.missions;
   const total=missions.length;
-  label.textContent=missions===sector.missions?'Sector progress':'System progress';
+  label.textContent=planetary?'Planet progress':missions===sector.missions?'Sector progress':'System progress';
   $('strategyProgressCount').textContent=missions.filter(mission=>sector.completed.includes(mission.id)).length+' / '+total;
   const completed=new Set(sector.completed);
   marks.replaceChildren(...missions.slice(0,12).map(mission=>
@@ -510,6 +515,7 @@ function openSectorMap(view='galaxy') {
   if(missionSystem&&(view==='system'||view==='missions'||view==='briefing'))missionSystem.visited=true;
   $('strategySaveStatus').textContent='';
   scene.removeAttribute('src');
+  panel.querySelector('.strategy-surface')?.remove();
   cards.replaceChildren();
   objects.replaceChildren();
   $('strategyIntel').replaceChildren();
@@ -616,13 +622,17 @@ function openSectorMap(view='galaxy') {
   }else if(view==='missions'){
     const control=opinion([planet]);
     heading=planet.name;
-    background=system?.background??'region-violet';
+    $('strategyObjective').textContent='Planetary Operations Map';
+    panel.style.setProperty('--heading-faction',strategyColor(control.owner));
     context=strategyPlanetIntel(sector,planet,control);
     const missions=sector.missions.filter(mission=>mission.planetId===planet.id);
-    for(const mission of missions){
+    const geography=strategyPlanetGeography(sector,planet,missions,planetVisual(sector,planet));
+    drawStrategyPlanetSurface(panel.querySelector('.strategy-stage'),geography,planet,visit);
+    for(const [index,mission] of missions.entries()){
       const status=sector.completed.includes(mission.id)?'Completed':mission===next?'Available':'Locked';
       const missionControl={...control,status};
-      nodes.push({id:mission.id,title:mission.title,control:missionControl,
+      nodes.push({id:mission.id,title:mission.title,control:missionControl,...geography.sites[index],
+        siteRole:geography.sites[index].role,annotation:geography.sites[index].role+' · '+status,
         intel:{title:mission.title,control:missionControl,copy:mission.objective},
         activate:mission===next?()=>{strategyMission=mission.id;openSectorMap('briefing');}:null});
     }
@@ -672,9 +682,9 @@ function openSectorMap(view='galaxy') {
 
   $('strategyTitle').textContent=heading;
   $('strategyHint').textContent=({galaxy:'Select sector',sector:'Select system',system:'Select destination',missions:'Select mission'})[view]??'';
-  strategyProgress(sector,view,strategySystem);
+  strategyProgress(sector,view,strategySystem,strategyPlanet);
   if(background)strategyImage(scene,strategyAsset(background),strategyAsset('galaxy'),visit);
-  if(view==='galaxy'||view==='missions'||view==='sector'&&nodes.some(node=>!Number.isFinite(node.x)||!Number.isFinite(node.y))){
+  if(view==='galaxy'||view==='sector'&&nodes.some(node=>!Number.isFinite(node.x)||!Number.isFinite(node.y))){
     const positions=strategySpread(view,nodes);
     nodes.forEach((node,index)=>{
       if(!Number.isFinite(node.x)||!Number.isFinite(node.y))Object.assign(node,positions[index]);

@@ -347,6 +347,22 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
       return {box,a,b};
     }
   }
+  if(fallback||!orbital)return fallback;
+  // Dense launch charts can exhaust the nearby callout positions. Find the
+  // closest remaining label slot and use a subdued leader across the chart.
+  let nearest=Infinity;
+  for(let top=limit.y;top+h<=limit.y+limit.h;top+=12){
+    for(let left=limit.x;left+w<=limit.x+limit.w;left+=16){
+      const box={x:left,y:top,w,h};
+      if(occupied.some(other=>strategyIntersects(box,other,6))||
+        leaders.some(line=>strategyLineHits(line.a,line.b,box)))continue;
+      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+      const distance=Math.hypot(b.x-x,b.y-y);
+      if(distance>=nearest||distance<radius+6)continue;
+      nearest=distance;
+      fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+    }
+  }
   return fallback;
 }
 
@@ -419,7 +435,8 @@ function strategyDrawLayout(layout){
   const dimensions=visible.map(({caption})=>({w:caption.offsetWidth,h:caption.offsetHeight}));
   for(const [index,point] of visible.entries()){
     const caption=point.caption;
-    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,Boolean(model));
+    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,
+      Boolean(model||panel.dataset.view==='galaxy'&&points.length>17&&zoom===1));
     if(!result)continue;
     const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';
@@ -444,7 +461,7 @@ function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50],system
   const vector=$('strategyGeometry');
   strategyLayout=nodes.length?{
     panel,backgroundFrame,systemModel,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
-    zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/17)),panX:0,panY:0,
+    zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/24)),panX:0,panY:0,
     points:nodes.map((node,index)=>{
       const element=$('strategyCards').children[index];
       return {node,element,available:Boolean(node.activate),caption:element.querySelector('.strategy-caption')};
@@ -491,6 +508,106 @@ function bindStrategyPan(panel){
       strategyQueueLayout(strategyLayout);
     }
   });
+}
+
+const strategySurfacePalettes={
+  Highlands:[[27,66,78],[58,91,61],[160,156,110]],
+  Desert:[[63,44,49],[143,102,70],[208,158,109]],
+  Frozen:[[30,68,92],[98,142,160],[216,230,229]],
+  Alien:[[36,43,77],[85,89,115],[164,156,169]],
+  'Ruined city':[[30,51,65],[80,91,96],[153,151,132]],
+  'Lunar frontier':[[31,34,41],[100,105,113],[184,183,174]],
+  Volcanic:[[34,31,33],[83,59,48],[167,106,70]]
+};
+
+function strategyPlanetGeography(sector,planet,missions,visual){
+  const seed=visual.seed??strategySeed(planet.id);
+  const noise=(x,y,level)=>{
+    x*=level;y*=level;
+    const ix=Math.floor(x),iy=Math.floor(y);
+    const blend=t=>t*t*(3-2*t);
+    const u=blend(x-ix),v=blend(y-iy);
+    const sample=(a,b)=>{
+      let n=seed^Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(level,1274126177);
+      n=Math.imul(n^(n>>>13),1274126177);
+      return ((n^(n>>>16))>>>0)/4294967296;
+    };
+    return (sample(ix,iy)*(1-u)+sample(ix+1,iy)*u)*(1-v)+(sample(ix,iy+1)*(1-u)+sample(ix+1,iy+1)*u)*v;
+  };
+  const height=(x,y)=>.48*noise(x,y,4)+.25*noise(x,y,11)+.15*noise(x,y,28)+.08*noise(x,y,60)+.04*noise(x,y,126);
+  const palette=strategySurfacePalettes[planet.biome]??strategySurfacePalettes.Highlands;
+  const tint= /turquoise|teal/i.test(visual.sky)?[0,20,15]:/violet|lavender/i.test(visual.sky)?[13,-5,21]:
+    /amber|red|gold/i.test(visual.sky)?[21,5,-7]:[0,0,0];
+  const sites=[];
+  for(const mission of missions){
+    const purpose=((mission.briefing?.category??'')+' '+mission.title).toLowerCase();
+    const role=mission.fortress?'Fortress':/research|relay|communications|monitor/.test(purpose)?'Research station':
+      /mining|mine|mineral|extraction|technology/.test(purpose)?'Mine':
+      /fuel|geothermal|refinery|power|industrial/.test(purpose)?'Industrial facility':
+      /port|transit|cargo/.test(purpose)?'Spaceport':'Settlement';
+    const random=sectorRandom(strategySeed(mission.id)^seed);
+    const authored=planet.operations?.sites?.[mission.id];
+    let point=authored,best=-Infinity;
+    if(!point)for(let i=0;i<36;i++){
+      const x=23+random()*61,y=24+random()*42;
+      const elevation=height(x/100,y/100);
+      const preferred=(role==='Fortress'||role==='Mine') ? .65 : role==='Spaceport' ? .43 : .51;
+      const spacing=Math.min(23,...sites.map(site=>Math.hypot(site.x-x,site.y-y)));
+      const score=spacing-65*Math.abs(elevation-preferred)-i*.032;
+      if(score>best){point={x,y};best=score;}
+    }
+    sites.push({id:mission.id,...point,role});
+  }
+  return {height,noise,palette,tint,sites};
+}
+
+function drawStrategyPlanetSurface(stage,geography,planet,visit){
+  const canvas=strategyElement('canvas','','strategy-surface');
+  canvas.setAttribute('aria-hidden','true');
+  const w=canvas.width=620,h=canvas.height=388;
+  const ctx=canvas.getContext('2d');
+  const frame=ctx.createImageData(w,h);
+  const {height,noise,palette,tint,sites}=geography;
+  const ocean=['Highlands','Alien','Ruined city'].includes(planet.biome);
+  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
+    const x=col/w,y=row/h,z=height(x,y);
+    const relief=(z-height(x+.002,y+.004))*1000;
+    const grain=(noise(x,y,199)-.5)*21;
+    const water=ocean&&z<.39;
+    const mix=Math.max(0,Math.min(1,water?(z-.20)*5:(z-.35)*2.7));
+    const low=water?palette[0]:palette[1],high=water?palette[1]:palette[2];
+    const contrast=water?relief*.19:relief;
+    const edge=1-.30*Math.hypot(x-.5,y-.5);
+    const i=(row*w+col)*4;
+    for(let c=0;c<3;c++)frame.data[i+c]=(low[c]+(high[c]-low[c])*mix+tint[c]+contrast+grain)*edge;
+    frame.data[i+3]=255;
+  }
+  ctx.putImageData(frame,0,0);
+  const paintFeatures=()=>{
+    ctx.lineWidth=.65;
+    for(const site of sites){
+      const x=site.x*w/100,y=site.y*h/100;
+      const random=sectorRandom(strategySeed(site.id));
+      ctx.strokeStyle='rgba(240,225,192,.32)';
+      ctx.beginPath();
+      ctx.moveTo(x-50,y+34);ctx.quadraticCurveTo(x-22,y+4,x,y);ctx.quadraticCurveTo(x+18,y-6,x+57,y-21);ctx.stroke();
+      for(let n=0;n<22;n++){
+        const dx=(random()-.5)*37,dy=(random()-.5)*24;
+        ctx.fillStyle=n%4?'#1e282b9c':'#e4d0a496';
+        ctx.fillRect(x+dx,y+dy,2+random()*6,2+random()*4);
+      }
+    }
+  };
+  paintFeatures();
+  stage.prepend(canvas);
+  const approved=planet.operations?.background&&strategyAsset(planet.operations.background);
+  if(approved&&typeof loadImage==='function'){
+    const asset=loadImage(approved,0);
+    asset.ready.then(()=>{
+      if(visit===strategyVisit&&canvas.isConnected)ctx.drawImage(asset.image,0,0,w,h);
+    }).catch(()=>{});
+  }
+  return canvas;
 }
 
 function strategyChart(view,nodes,systemLayout,connections=[]){
@@ -556,7 +673,7 @@ function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
-function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1},visit) {
+function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,siteRole},visit) {
   const item=strategyElement(activate?'button':'div','','strategy-node');
   const color=strategyColor(control.owner);
   item.dataset.status=control.status.toLowerCase();
@@ -595,6 +712,9 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1}
       strategyImage(atmosphere,strategyAsset(planet.visual.atmosphereArt),'',visit);
       disc.append(atmosphere);
     }
+  }else if(siteRole){
+    const glyph={Fortress:'⬡',Mine:'◆','Research station':'＋','Industrial facility':'▥',Spaceport:'△',Settlement:'▪'}[siteRole];
+    disc.append(strategyElement('span',glyph,'strategy-site-symbol'));
   }else disc.append(strategyElement('i','','strategy-beacon'));
   const caption=strategyElement('span','','strategy-caption');
   const label=strategyElement('strong',title,'strategy-label');
