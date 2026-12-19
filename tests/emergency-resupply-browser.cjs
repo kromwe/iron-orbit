@@ -5324,6 +5324,9 @@ async function exerciseOrbitalArtwork(browser,engine) {
     const sizes=index%5===0?[[1280,800],[1280,720],[1112,834],[1920,1080]]:[[1280,800]];
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
+      await page.waitForFunction(({width,height})=>innerWidth===width&&innerHeight===height&&
+        strategyLayout?.width===$('strategy').clientWidth&&strategyLayout?.height===$('strategy').clientHeight,
+        {width,height});
       const geometry=await page.evaluate(async()=>{
         const stage=$('strategy').querySelector('.strategy-stage');
         await Promise.all(stage.getAnimations().map(animation=>animation.finished));
@@ -5344,7 +5347,7 @@ async function exerciseOrbitalArtwork(browser,engine) {
       const intersection=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
       assert.equal(geometry.scene,null,label+' must not use an underlaid portrait');
       assert.match(geometry.original,/\/assets\/images\/strategic\/orbital\//,label);
-      assert.ok(geometry.projected,label+' markers must follow the actual cover transform');
+      assert.ok(geometry.projected,label+' markers must follow the actual cover transform '+JSON.stringify(geometry));
       assert.deepEqual(geometry.pins.map(pin=>pin.status),['completed','available',...Array(6).fill('locked')],label);
       assert.equal(geometry.pins.filter(pin=>pin.active).length,1,label);
       for(const [i,pin] of geometry.pins.entries()){

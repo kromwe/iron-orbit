@@ -64,7 +64,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Install isolated browser
+      - &install-isolated-browser
+        name: Install isolated browser
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
         run: |
@@ -72,11 +73,6 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps "$BROWSER_ENGINE"
           echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
           echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/campaign-environments" >> "$GITHUB_ENV"
-      - name: Validate orbital artwork and Longbow aiming
-        env:
-          IRON_ORBIT_ORBITAL_ART_ONLY: 1
-          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-        run: node tests/emergency-resupply-browser.cjs
       - name: Verify Campaign startup from title and offline checkpoint reload
         env:
           IRON_ORBIT_CAMPAIGN_STARTUP: 1
@@ -121,6 +117,31 @@ jobs:
         if: always()
         with:
           name: campaign-environments-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/*.jpg
+  orbital-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - *install-isolated-browser
+      - name: Validate orbital artwork and Longbow aiming
+        env:
+          IRON_ORBIT_ORBITAL_ART_ONLY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: orbital-interface-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
             ${{ runner.temp }}/campaign-environments/*.jpg
