@@ -64,29 +64,93 @@ function strategyPoliticalControl(worlds,missions=[],completed=[]) {
   return {owner,status,presence:[...active].filter(id=>id!==owner)};
 }
 
-function strategySystemPositions(sector,system) {
+const strategicStellarTypes={
+  A:{name:'A-type blue-white star',art:'star-blue-white',scale:1.14},
+  G:{name:'G-type yellow dwarf',art:'star-yellow-white',scale:1},
+  K:{name:'K-type orange dwarf',art:'star-orange',scale:.88},
+  M:{name:'M-type red dwarf',art:'star-red',scale:.70},
+  giant:{name:'Orange giant',art:'star-orange',scale:1.34}
+};
+
+function strategyStellarType(system){
+  return strategicStellarTypes[system.stellar]??Object.values(strategicStellarTypes)
+    .find(type=>type.art===system.star)??strategicStellarTypes.G;
+}
+
+function strategySectorGeography(sector){
+  const definition=campaignGalaxy.sectors.find(candidate=>candidate.id===sector.id);
+  const fullId=id=>sector.id+'/'+id;
+  const systems=new Map((definition?.systems??[]).map(record=>[fullId(record.id),{...record,id:fullId(record.id)}]));
+  // Old snapshots retain their mission anchors. The chart can adopt new
+  // designations and scenery without rewriting a saved world or mission.
+  for(const saved of sector.systems)if(!systems.has(saved.id))systems.set(saved.id,saved);
+  const routes=(definition?.routes??[]).map(([from,to])=>[fullId(from),fullId(to)]);
+  return {chart:definition?.chart??sector.chart,systems:[...systems.values()],routes};
+}
+
+function strategyOrbitPoint(orbit,phase){
+  const x=orbit.rx*Math.cos(phase),y=orbit.ry*Math.sin(phase);
+  const c=Math.cos(orbit.tilt??0),s=Math.sin(orbit.tilt??0);
+  return {x:orbit.x+x*c-y*s,y:orbit.y+x*s+y*c};
+}
+
+function strategySystemPositions(sector,system){
   const worlds=sector.planets.filter(planet=>planet.systemId===system.id);
-  const centers=[];
-  const routes=[];
-  const center={x:20,y:39};
-  const primaries=worlds.filter(world=>world.kind!=='moon'||!world.parentId);
-  for(const [index,planet] of primaries.entries()){
-    const radius=planet.orbit?.radius??(27+index*33/Math.max(1,primaries.length-1));
-    const visual=planetVisual(sector,planet);
-    const angle=planet.orbit?.phase??((-.14+index*.4/Math.max(1,primaries.length-1))+(visual.seed%9-4)*.026);
-    const point={planet,x:center.x+radius*Math.cos(angle),y:center.y+radius*.32*Math.sin(angle)};
-    routes.push({x:center.x,y:center.y,rx:radius,ry:radius*.32});
-    centers.push(point);
-  }
-  for(const planet of worlds.filter(world=>world.kind==='moon'&&world.parentId)){
+  const random=sectorRandom(strategySeed(system.id));
+  const center={x:25+random()*9,y:41+random()*8};
+  const tilt=(random()-.5)*.65, inclination=.27+random()*.17;
+  const stellar=strategyStellarType(system);
+  const companion=strategicStellarTypes[system.companion];
+  const stars=companion?[
+    {...stellar,x:center.x-4,y:center.y+2,scale:stellar.scale*.68},
+    {...companion,x:center.x+8,y:center.y-5,scale:companion.scale*.55}
+  ]:[{...stellar,...center}];
+  const sceneryArt=['desert-ochre','frozen-blue','lunar-gray','volcanic-basalt'];
+  const moonArt=['moon-ice','moon-rust','moon-gray'];
+  const scenery=Array.from({length:system.scenery??0},(_,index)=>{
+    const seed=strategySeed(system.id+'/survey/'+index);
+    return {id:system.id+'/survey/'+index,kind:'planet',name:system.name+' '+String.fromCharCode(98+index),decorative:true,
+      visual:{seed,portrait:sceneryArt[seed%sceneryArt.length]}};
+  });
+  const scenicMoons=scenery.filter(world=>world.visual.seed%3!==0).map(world=>({
+    id:world.id+'/moon',parentId:world.id,kind:'moon',decorative:true,name:world.name+' I',
+    visual:{seed:world.visual.seed,moonPortrait:moonArt[world.visual.seed%moonArt.length]}
+  }));
+  const worldsById=new Set(worlds.map(world=>world.id));
+  const primaries=[...worlds.filter(world=>world.kind!=='moon'||!worldsById.has(world.parentId)),...scenery];
+  const centers=[],routes=[];
+  const bodyScale=Math.max(.68,1-(primaries.length-2)*.085);
+  const place=(planet,orbit,scale)=>{
+    const roll=sectorRandom(strategySeed(planet.id));
+    const phase=planet.orbit?.phase??roll()*Math.PI*2;
+    let best=-Infinity,chosen;
+    for(let step=0;step<(planet.orbit?1:24);step++){
+      const point=strategyOrbitPoint(orbit,phase+step*Math.PI/12);
+      const spacing=[...centers,...stars].reduce((distance,other)=>
+        Math.min(distance,Math.hypot(point.x-other.x,(point.y-other.y)*.8)),30);
+      const bounds=Math.min(point.x-12,91-point.x,point.y-19,73-point.y);
+      const intel=point.x<32?Math.max(0,point.y-59):0;
+      const score=Math.min(spacing,16)*(planet.kind==='moon'?1.3:1)+Math.min(0,bounds)*4-intel*3-step*.018;
+      if(score>best){best=score;chosen=point;}
+    }
+    centers.push({planet,...chosen,scale});
+    routes.push(orbit);
+  };
+  primaries.forEach((planet,index)=>{
+    const radius=planet.orbit?.radius??(24+40*(index+(random()-.5)*.16)/Math.max(1,primaries.length-1));
+    place(planet,{...center,rx:radius,ry:radius*inclination,tilt},planet.decorative ? .49 : bodyScale);
+  });
+  const moonSlots=new Map();
+  const moons=[...worlds.filter(world=>world.kind==='moon'&&worldsById.has(world.parentId)),...scenicMoons];
+  for(const planet of moons){
     const parent=centers.find(point=>point.planet.id===planet.parentId);
     if(!parent)continue;
-    const phase=Math.PI/3;
-    const orbit={x:parent.x,y:parent.y,rx:12,ry:13};
-    centers.push({planet,x:orbit.x+orbit.rx*Math.cos(phase),y:orbit.y+orbit.ry*Math.sin(phase)});
-    routes.push(orbit);
+    const slot=moonSlots.get(parent.planet.id)??0;
+    moonSlots.set(parent.planet.id,slot+1);
+    const radius=10+slot*4+random()*2;
+    place(planet,{x:parent.x,y:parent.y,rx:radius,ry:radius*(.65+random()*.30),tilt:tilt-.35},planet.decorative ? .70 : bodyScale);
   }
-  return {centers,routes,center};
+  return {centers,routes,center,stars};
 }
 
 function strategyVector(tag,attributes) {
@@ -110,8 +174,14 @@ function strategySeed(id){
 
 function strategySpread(view,nodes){
   const positions=[];
-  for(const {id} of nodes){
-    const random=sectorRandom(strategySeed(view+':'+id));
+  const hasCoordinates=node=>view==='sector'&&Number.isFinite(node.x)&&Number.isFinite(node.y);
+  const occupied=nodes.filter(hasCoordinates);
+  for(const node of nodes){
+    if(hasCoordinates(node)){
+      positions.push({x:node.x,y:node.y});
+      continue;
+    }
+    const random=sectorRandom(strategySeed(view+':'+node.id));
     let point,best=-Infinity;
     // Use a stable prefix of destinations so adding new chart entries doesn't
     // move sectors that were already charted.
@@ -129,7 +199,7 @@ function strategySpread(view,nodes){
         x=18+random()*65;
         y=23+random()*42;
       }
-      const space=positions.reduce((distance,other)=>Math.min(distance,Math.hypot(x-other.x,(y-other.y)*.78)),30);
+      const space=occupied.reduce((distance,other)=>Math.min(distance,Math.hypot(x-other.x,(y-other.y)*.78)),30);
       // Stop once there is room for the markers. Don't push every star onto a regular spacing.
       const score=Math.min(space,view==='galaxy'?12:19)-attempt*.025;
       if(score>best){
@@ -138,6 +208,7 @@ function strategySpread(view,nodes){
       }
     }
     positions.push(point);
+    occupied.push(point);
   }
   return positions;
 }
@@ -222,7 +293,7 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders){
 }
 
 function strategyDrawLayout(layout){
-  const {panel,points,zoom}=layout;
+  const {panel,points,zoom,backgroundFrame:[crop,focusX,focusY]}=layout;
   const width=layout.width=panel.clientWidth,height=layout.height=panel.clientHeight;
   if(!width||!height)return;
   const [minX,minY]=strategyPanBounds(layout);
@@ -235,7 +306,9 @@ function strategyDrawLayout(layout){
   const panY=layout.panY=Math.min(0,Math.max(minY,layout.panY));
   const unitX=1000/width,unitY=600/height;
   layout.geometry.setAttribute('transform',`translate(${panX*unitX} ${panY*unitY}) scale(${zoom})`);
-  $('strategyScene').style.transform=zoom===1?'':`translate(${panX}px,${panY}px) scale(${zoom})`;
+  const sceneX=panX-width*zoom*(crop-1)*focusX/100;
+  const sceneY=panY-height*zoom*(crop-1)*focusY/100;
+  $('strategyScene').style.transform=zoom*crop===1?'':`translate(${sceneX}px,${sceneY}px) scale(${zoom*crop})`;
 
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
   const occupied=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer,.strategy-system-star')]
@@ -253,10 +326,11 @@ function strategyDrawLayout(layout){
     });
   const limit={x:22,y:18,w:width-44,h:height-36};
   const visible=[];
-  for(const point of points){
+  const diameters=points.map(point=>point.element.offsetWidth);
+  for(const [index,point] of points.entries()){
     point.x=point.node.x*width*zoom/100+panX;
     point.y=point.node.y*height*zoom/100+panY;
-    const diameter=point.element.offsetWidth;
+    const diameter=diameters[index];
     point.radius=diameter/2;
     point.box={x:point.x-point.radius,y:point.y-point.radius,w:diameter,h:diameter};
     point.element.style.setProperty('--point-x',point.x+'px');
@@ -270,9 +344,10 @@ function strategyDrawLayout(layout){
   visible.sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||Number(b.available)-Number(a.available));
   const leaders=[];
   layout.leaders.replaceChildren();
-  for(const point of visible){
+  const dimensions=visible.map(({caption})=>({w:caption.offsetWidth,h:caption.offsetHeight}));
+  for(const [index,point] of visible.entries()){
     const caption=point.caption;
-    const result=strategyCaptionPosition(point,{w:caption.offsetWidth,h:caption.offsetHeight},limit,occupied,leaders);
+    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders);
     if(!result)continue;
     const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';
@@ -293,10 +368,10 @@ function strategyQueueLayout(layout){
   });
 }
 
-function strategyPrepareLayout(view,nodes,panel){
+function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50]){
   const vector=$('strategyGeometry');
   strategyLayout=nodes.length?{
-    panel,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
+    panel,backgroundFrame,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
     zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/17)),panX:0,panY:0,
     points:nodes.map((node,index)=>{
       const element=$('strategyCards').children[index];
@@ -346,28 +421,36 @@ function bindStrategyPan(panel){
   });
 }
 
-function strategyChart(view,nodes,systemLayout) {
+function strategyChart(view,nodes,systemLayout,connections=[]){
   const root=$('strategyGeometry');
   const vector=strategyVector('g',{});
   root.replaceChildren(vector,strategyVector('g',{}));
-  const orbit=(x,y,rx,ry,kind,color)=>vector.append(strategyVector('ellipse',{
-    cx:x*10,cy:y*6,rx:rx*10,ry:ry*6,class:kind,...(color?{stroke:color}:{})
-  }));
   if(view==='system'){
-    for(const {x,y,rx,ry} of systemLayout.routes)orbit(x,y,rx,ry,'strategy-orbit');
+    // Work in chart coordinates so a rotated orbit and its bodies have
+    // the same projection at wide and handheld aspect ratios.
+    const projected=strategyVector('g',{transform:'scale(10 6)'});
+    vector.append(projected);
+    for(const {x,y,rx,ry,tilt} of systemLayout.routes)projected.append(strategyVector('ellipse',{
+      cx:x,cy:y,rx,ry,transform:`rotate(${(tilt??0)*180/Math.PI} ${x} ${y})`,class:'strategy-orbit'
+    }));
   }
   if(view==='galaxy'||view==='sector'){
-    for(const node of nodes)orbit(node.x,node.y,view==='galaxy'?5:10,view==='galaxy'?6.5:14,
-      'strategy-territory',strategyColor(node.control.owner));
+    for(const node of nodes)vector.append(strategyVector('ellipse',{
+      cx:node.x*10,cy:node.y*6,rx:view==='galaxy'?50:100,ry:view==='galaxy'?39:84,
+      class:'strategy-territory',stroke:strategyColor(node.control.owner)
+    }));
   }
-  if(view==='sector'&&nodes.length>1){
-    const coordinates=nodes.map(({x,y})=>[x*10,y*6]);
-    const points=coordinates.map(([x,y],index)=>{
-      if(!index)return 'M'+x+' '+y;
-      const [fromX,fromY]=coordinates[index-1];
-      return 'Q'+(fromX+x)/2+' '+(Math.min(fromY,y)-25)+' '+x+' '+y;
-    }).join(' ');
-    vector.append(strategyVector('path',{d:points,class:'strategy-route'}));
+  if(view==='sector'){
+    const positions=new Map(nodes.map(node=>[node.id,node]));
+    for(const [source,target] of connections){
+      const from=positions.get(source),to=positions.get(target);
+      if(!from||!to)continue;
+      const dx=to.x-from.x,dy=to.y-from.y;
+      const curve=(strategySeed(source+'>'+target)%13-6)/60;
+      const x=(from.x+to.x)/2-dy*curve,y=(from.y+to.y)/2+dx*curve;
+      vector.append(strategyVector('path',{d:`M${from.x*10} ${from.y*6} Q${x*10} ${y*6} ${to.x*10} ${to.y*6}`,
+        class:'strategy-route','data-route':source+' '+target}));
+    }
   }
 }
 
@@ -401,13 +484,14 @@ function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
-function strategyNode({title,control,x,y,planet,art,activate},visit) {
+function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1},visit) {
   const item=strategyElement(activate?'button':'div','','strategy-node');
   const color=strategyColor(control.owner);
   item.dataset.status=control.status.toLowerCase();
   item.style.setProperty('--point-x',x+'%');
   item.style.setProperty('--point-y',y+'%');
   item.style.setProperty('--faction',color);
+  item.style.setProperty('--stellar-scale',scale);
   if(!activate)item.classList.add('strategy-unavailable');
   else{
     item.type='button';
@@ -427,8 +511,8 @@ function strategyNode({title,control,x,y,planet,art,activate},visit) {
     image.alt='';
     if(planet){
       item.classList.add(planet.kind==='moon'?'strategy-moon':'strategy-planet');
-      const scale=.9+(planet.visual.seed%21)/100;
-      item.style.setProperty('--body-scale',scale);
+      const bodyScale=scale*(.94+(planet.visual.seed%13)/100);
+      item.style.setProperty('--body-scale',bodyScale);
       // Match the hand-painted light direction to the central star.
       if(planet.lightFromRight)image.classList.add('strategy-reflect');
     }
@@ -446,7 +530,7 @@ function strategyNode({title,control,x,y,planet,art,activate},visit) {
   const label=strategyElement('strong',title,'strategy-label');
   const icon=strategyInsignia(control.owner);
   if(icon)label.prepend(icon);
-  caption.append(label,strategyElement('small',activate?control.status:control.status+' · Unavailable'));
+  caption.append(label,strategyElement('small',annotation??(activate?control.status:control.status+' · Unavailable')));
   item.append(disc,caption);
   return item;
 }

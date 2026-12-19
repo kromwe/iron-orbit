@@ -3888,6 +3888,143 @@ async function exerciseSpatialChart(page,size){
   console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
 }
 
+async function exerciseSectorAtlas(page){
+  const definitions=await page.evaluate(()=>{
+    window.atlasReturn={
+      campaign,view:strategyView,system:strategySystem,planet:strategyPlanet,mission:strategyMission,
+      selections:[...strategySelections]
+    };
+    strategySelections.clear();
+    return campaignGalaxy.sectors.map(definition=>definition.id);
+  });
+  const tiles=[];
+  try{
+    for(const id of definitions){
+      const expected=await page.evaluate(id=>{
+        const definition=campaignGalaxy.sectors.find(record=>record.id===id);
+        campaign={...atlasReturn.campaign,sector:generateSector(147,definition,phase3Forces),
+          sectorArchive:[],strategyFocus:{}};
+        if(id==='mining-conflict'){
+          // Simulate the star-chart fields still stored in older checkpoints.
+          campaign.sector.systems[0]={...campaign.sector.systems[0],name:'The Approach',x:29,y:59};
+        }
+        strategySystem=undefined;
+        strategyPlanet=undefined;
+        strategyMission=undefined;
+        openSectorMap('sector');
+        return {title:campaign.sector.name,region:definition.chart.region,count:definition.systems.length,
+          art:new URL(strategyAsset(definition.chart.background),location.href).pathname,
+          routes:definition.routes.map(([a,b])=>id+'/'+a+' '+id+'/'+b),
+          names:definition.systems.map(system=>system.name),
+          playable:campaign.sector.systems.map(system=>system.id)};
+      },id);
+      await page.waitForFunction(art=>{
+        const scene=$('strategyScene');
+        return scene.naturalWidth>0&&new URL(scene.src).pathname===art&&
+          [...$('strategyCards').querySelectorAll('img')].every(image=>image.complete&&image.naturalWidth>0)&&
+          !$('strategy').querySelector('.strategy-stage').getAnimations().length;
+      },expected.art);
+      const record=await page.evaluate(()=>{
+        const panel=$('strategy');
+        const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(caption=>caption.getBoundingClientRect());
+        const panels=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer')]
+          .filter(element=>element.offsetWidth).map(element=>element.getBoundingClientRect());
+        const fits=(a,b)=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1;
+        return {
+          title:$('strategyTitle').textContent,
+          positions:[...$('strategyCards').children].map(element=>[element.style.getPropertyValue('--point-x'),
+            element.style.getPropertyValue('--point-y')]),
+          buttons:[...$('strategyCards').querySelectorAll('button')].map(element=>element.dataset.destination),
+          names:[...$('strategyCards .strategy-label')].map(element=>element.textContent),
+          decorative:[...$('strategyCards .strategy-unavailable')].every(element=>element.tagName==='DIV'&&element.tabIndex===-1),
+          routes:[...$('strategyGeometry [data-route]')].map(edge=>edge.dataset.route),
+          captions:captions.length,
+          clear:captions.every((caption,index)=>caption.left>=0&&caption.top>=0&&caption.right<=innerWidth&&caption.bottom<=innerHeight&&
+            [...panels,...captions.slice(0,index)].every(other=>fits(caption,other)))
+        };
+      });
+      assert.equal(record.title,expected.title,id);
+      assert.equal(record.positions.length,expected.count,id+' stellar count');
+      assert.equal(record.captions,expected.count,id+' shows every system designation');
+      assert.deepEqual(record.routes,expected.routes,id+' authored routes');
+      assert.deepEqual(record.buttons,expected.playable,id+' mission availability');
+      assert.deepEqual(record.names,expected.names,id+' canonical system designations');
+      assert.ok(record.decorative&&record.clear,id+' survey markers and callouts');
+      const rendered=await page.screenshot({path:path.join(output,'sector-atlas-'+id+'.png')});
+      tiles.push({title:expected.title+'  /  '+expected.region,data:rendered.toString('base64'),
+        positions:JSON.stringify(record.positions)});
+
+      for(const systemId of record.buttons){
+        await page.locator('#strategyCards button[data-destination="'+systemId+'"]').click();
+        await page.locator('#strategy[data-view="system"]').waitFor();
+        const orbit=await page.evaluate(()=>{
+          const model=strategySectorGeography(campaign.sector).systems.find(record=>record.id===strategySystem);
+          const system=strategySystemPositions(campaign.sector,model);
+          const pictures=[...$('strategyObjects').querySelectorAll('.strategy-system-star')];
+          return {stars:pictures.length,expected:model.companion?2:1,
+            orbits:$('strategyGeometry').querySelectorAll('.strategy-orbit').length,
+            bodies:system.centers.length,
+            scenic:system.centers.filter(({planet})=>planet.decorative).every(({planet})=>{
+              const element=[...$('strategyCards').children].find(node=>node.dataset.destination===planet.id);
+              return element?.tagName==='DIV'&&element.tabIndex===-1;
+            }),
+            models:system.centers.map(({planet,x,y})=>[planet.id,x,y])};
+        });
+        assert.equal(orbit.stars,orbit.expected,systemId);
+        assert.equal(orbit.orbits,orbit.bodies,systemId);
+        assert.ok(orbit.scenic&&orbit.bodies>=1,systemId);
+        await page.waitForFunction(()=>[...$('strategyObjects').querySelectorAll('img')].every(image=>image.naturalWidth>0));
+        await page.keyboard.press('Escape');
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),systemId);
+        if(orbit.stars===2&&id==='mining-conflict')
+          await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
+      }
+    }
+    assert.equal(tiles.length,12);
+    assert.equal(new Set(tiles.map(tile=>tile.positions)).size,12,'Each region has a different stellar composition');
+    assert.equal(await page.evaluate(()=>window.atlasBinary),'mining-conflict');
+    const sheet=await page.evaluate(async tiles=>{
+      const width=672,height=420,gap=15,label=32;
+      const canvas=document.createElement('canvas');
+      canvas.width=3*width+4*gap;
+      canvas.height=4*(height+label)+5*gap;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#081523';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      const images=await Promise.all(tiles.map(tile=>new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=reject;
+        image.src='data:image/png;base64,'+tile.data;
+      })));
+      for(const [index,{title}] of tiles.entries()){
+        const x=gap+index%3*(width+gap),y=gap+Math.floor(index/3)*(height+label+gap);
+        ctx.fillStyle='#d2edf6';
+        ctx.font='600 17px system-ui';
+        ctx.fillText(title,x+4,y+22);
+        ctx.drawImage(images[index],x,y+label,width,height);
+      }
+      const preview=document.createElement('canvas');
+      preview.width=1152;
+      preview.height=Math.round(canvas.height*preview.width/canvas.width);
+      preview.getContext('2d').drawImage(canvas,0,0,preview.width,preview.height);
+      return {png:canvas.toDataURL().split(',')[1],preview:preview.toDataURL('image/jpeg',.69).split(',')[1]};
+    },tiles);
+    fs.writeFileSync(path.join(output,'campaign-sector-atlas-contact-sheet.png'),Buffer.from(sheet.png,'base64'));
+    console.log('SECTOR_ATLAS_PREVIEW '+sheet.preview);
+    console.log('Rendered every sector and both mission systems per sector. Validated routes, focus, orbital bodies and binary stars.');
+  }finally{
+    await page.evaluate(()=>{
+      const snapshot=atlasReturn;
+      ({campaign,system:strategySystem,planet:strategyPlanet,mission:strategyMission}=snapshot);
+      strategySelections.clear();
+      for(const [key,value] of snapshot.selections)strategySelections.set(key,value);
+      delete window.atlasReturn;
+      openSectorMap(snapshot.view);
+    });
+  }
+}
+
 async function exerciseSectorCampaign(page,size) {
   await page.evaluate(()=>{
     leaveMatch();
@@ -3965,7 +4102,7 @@ async function exerciseSectorCampaign(page,size) {
   assert.ok(await page.evaluate(()=>{
     const nodes=[...$('strategyCards').children];
     const controls=controllerControls($('strategy'));
-    return nodes.length===2&&nodes.every(node=>node.tagName==='BUTTON')&&controls.length===3&&
+    return nodes.length===3&&nodes.filter(node=>node.tagName==='BUTTON').length===2&&controls.length===3&&
       nodes.filter(node=>node.classList.contains('strategy-unavailable')).every(node=>node.tagName!=='BUTTON'&&node.tabIndex===-1)&&
       nodes.every(node=>node.style.getPropertyValue('--faction'))&&
       [...$('strategy').querySelectorAll('canvas')].every(icon=>getComputedStyle(icon).backgroundColor==='rgba(0, 0, 0, 0)'&&
@@ -4136,6 +4273,7 @@ async function exerciseSectorCampaign(page,size) {
   await screen('missions');
   assert.equal(await page.locator('#strategyCards button').count(),0,'Completed missions cannot be selected');
   assert.equal(await page.locator('#strategyAction').isVisible(),false,'Completed worlds have no deploy action');
+  if(size.width===1280&&size.height===800)await exerciseSectorAtlas(page);
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 
