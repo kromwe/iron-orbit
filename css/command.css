@@ -516,7 +516,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #briefingChassis[hidden]{display:none}
 #briefingChassis .briefing-chassis {
   display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;
-  color:#ebf3f7;background:none;border:0;padding:0;position:relative;cursor:pointer;
+  color:#ebf3f7;background:none;border:0;padding:0;position:relative;cursor:pointer;box-shadow:none;
   font:700 clamp(10px,.9vw,15px)/1.12 system-ui;letter-spacing:.10em;
 }
 #briefingChassis .briefing-chassis-art {

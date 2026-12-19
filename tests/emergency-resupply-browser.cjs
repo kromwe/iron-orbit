@@ -4323,7 +4323,7 @@ async function exerciseSectorCampaign(page,size) {
           const style=getComputedStyle(canvas);
           return card.getBoundingClientRect().width>80&&Number(style.opacity)>=.65&&
             style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.borderTopWidth==='0px'&&style.boxShadow==='none'&&
-            getComputedStyle(card).backgroundColor==='rgba(0, 0, 0, 0)';
+            getComputedStyle(card).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(card).boxShadow==='none';
         })&&
           cards.filter(card=>card.getAttribute('aria-pressed')==='true').length===1;
       }));
