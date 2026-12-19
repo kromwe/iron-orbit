@@ -4233,7 +4233,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
 
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const engine=(environmentPack||expansionOnly)&&process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
+  const engine=process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
