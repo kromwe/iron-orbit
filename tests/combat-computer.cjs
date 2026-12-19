@@ -8,9 +8,9 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/m
 const nodes=new Map(), sources=[], duck=[], preferences=new Map(), requests=[];
 const unit={};
 const context=vm.createContext({
-  console, units:[unit], battleProfile:"standard", effects:[],
+  console, assert, setImmediate, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.20.4'},
+  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.20.5'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -19,10 +19,14 @@ const context=vm.createContext({
   paused:false,setCombatMusicDuck:value=>duck.push(value),
   fetch:async url=>{
     requests.push(url);
-    return {ok:true,json:async()=>manifest,arrayBuffer:async()=>new ArrayBuffer(0)};
+    return {ok:true,json:async()=>manifest,arrayBuffer:async()=>({file:url.split('/').at(-1).split('?')[0]})};
   },
   audio:{state:'running',currentTime:0,createGain:()=>({gain:{},connect(){}}),
-    decodeAudioData:async()=>({sampleRate:22050,getChannelData:()=>new Float32Array((manifest.bytes-44)/2)}),
+    decodeAudioData:async({file})=>{
+      const frames=manifest.banks[file.slice(0,-5)].frames;
+      const samples=new Float32Array(frames).fill(.1);
+      return {numberOfChannels:1,sampleRate:22050,length:frames,getChannelData:()=>samples};
+    },
     createBuffer:(channels,length,rate)=>({duration:length/rate,getChannelData:()=>new Float32Array(length)}),
     createBufferSource(){const source={connect(){},disconnect(){},stop(){this.stopped=true;},
       start(_,offset){this.offset=offset;}};sources.push(source);return source;}
@@ -32,20 +36,36 @@ const run=source=>vm.runInContext(source,context);
 for(const file of ['voice-clips','combat-computer','missions'])
   run(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'));
 
-assert.deepEqual(run(`
-  (() => {
-    const bytes=new ArrayBuffer(48),view=new DataView(bytes);
-    view.setUint32(0,0x52494646);view.setUint32(8,0x57415645);
-    view.setUint32(12,0x666d7420);view.setUint32(16,16,true);
-    view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,22050,true);
-    view.setUint16(34,16,true);view.setUint32(36,0x64617461);view.setUint32(40,4,true);
-    view.setInt16(44,-16384,true);view.setInt16(46,16384,true);
-    const packed=kristinPCM(bytes,22050);
-    return JSON.stringify([packed.sampleRate,packed.data.getInt16(0,true),packed.data.getInt16(2,true)]);
-  })()
-`),'[22050,-16384,16384]','Use unchanged signed PCM with the original atlas sample rate');
+const settle=async()=>{
+  for(let step=0;step<3;step++){
+    await new Promise(resolve=>setImmediate(resolve));
+    run('combatComputer.tick()');
+  }
+};
 
 (async()=>{
+  const eviction=await run(`(async()=>{
+    const loaded=[];
+    let concurrent=0,peak=0;
+    const library=kristinBanks(async name=>{
+      loaded.push(name);peak=Math.max(peak,++concurrent);
+      await new Promise(resolve=>setImmediate(resolve));concurrent--;
+      return {arrayBuffer:async()=>name};
+    },async name=>({sampleRate:22050,numberOfChannels:1,length:8,name}),64,2);
+    const meta=key=>({file:key,frames:8});
+    const first=library.load('first',meta('first'),22050);
+    const same=library.load('first',meta('first'),22050);
+    assert.equal(first,same);
+    const retained=await first;
+    await Promise.all(Array.from({length:12},(_,i)=>library.load(String(i),meta(String(i)),22050)));
+    return JSON.stringify({usage:library.usage(),loaded,peak,retained:retained.name,evicted:!library.get('first')});
+  })()`);
+  const observed=JSON.parse(eviction);
+  assert.equal(observed.peak,3);
+  assert.equal(observed.usage.bytes,64);
+  assert.equal(observed.usage.banks,2);
+  assert.equal(observed.loaded.length,13);
+  assert.ok(observed.evicted&&observed.retained==='first');
   assert.equal(run('combatVoiceNumber(26.05)'),'twenty six point zero five');
   assert.equal(run('combatVoiceNumber(105)'),'one hundred five');
   for(const [count,singular,plural] of [[1,'hostile unit detected','hostile units detected'],
@@ -63,40 +83,56 @@ assert.deepEqual(run(`
     'four hostile units detected. Crimson Dominion and Obsidian Syndicate.');
   assert.equal(report(['helix-coalition'],false),'Helix Coalition.');
   assert.equal(report(Array(8).fill('iron-marauders')),'eight hostile units detected. Iron Marauders.');
+  context.index=manifest;
+  const keys=(line,world)=>JSON.parse(run('JSON.stringify(kristinSequence(index,'+
+    JSON.stringify(line)+','+JSON.stringify(world??null)+').map(part=>part.key))'));
+  for(const [id,{name,key}] of Object.entries(manifest.destinations))
+    assert.deepEqual(keys('Computer online.',{id,name}),['computer online',key]);
+  assert.deepEqual(keys('Computer online.',{id:'breadbasket/meridian/veridian',name:'Other'}),['computer online']);
+  assert.deepEqual(keys('Obsidian Syndicate and Crimson Dominion.'),['obsidian syndicate and','crimson dominion']);
   const paths=run(`[
     'Computer online. Planet Khepri nine. Gravity zero point eight two gee. Atmosphere detected. Wind calm. Three hostile units detected.',
     'Planet Selene seven. Vacuum detected. Zero hostile units detected.',
     'Refit complete. One hundred five armor restored. Twelve ammunition rounds recovered. Electronics restored.',
     'Critical armor. Twenty five percent. Targeting offline. Emergency refit beacon recovered. Capacity upgrade recovered.',
     'Mission victory. Mission defeat. Orbital strike ready. Orbital strike complete. No useful salvage recovered.'
-  ].flatMap(combatVoiceSequence)`);
+  ].flatMap(text=>combatVoiceSequence(text))`);
   for(const {key} of paths)assert.ok(manifest.clips[key]??manifest.fragments?.[key],key);
   for(const key of run('combatVoicePhrases().map(combatVoiceKey)'))assert.ok(manifest.clips[key]??manifest.fragments?.[key],key);
 
   run("combatComputer.announce('discard','Mission victory.'); combatComputer.tick(); combatComputer.clear();");
   await new Promise(resolve=>setImmediate(resolve));
   run('combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,0,'clearing during load never plays the stale announcement');
   run(`combatComputer.wind({speed:26,arrow:'←'}); combatComputer.wind({speed:26,arrow:'←'});
   combatComputer.announce('orbital-0','Orbital strike ready.',3); combatComputer.tick(); combatComputer.tick();`);
-  assert.equal(requests.length,2,'atlas and index are loaded once');
+  await settle();
+  assert.equal(requests.filter(url=>url.includes('manifest.json')).length,1,'One shared voice index');
+  assert.equal(requests.filter(url=>url.endsWith('core-01.flac?v=2.20.5')).length,1,'The prioritized bank is fetched once');
+  assert.ok(requests.length<8,'A brief announcement never loads unrelated banks');
   assert.equal(sources.length,1);
   const duration=manifest.clips['orbital strike ready'][1]/22050;
   assert.equal(sources[0].buffer.duration,duration,'priority recording starts first');
   assert.equal(duck.at(-1),true);
   run('audio.currentTime=.25; paused=true; combatComputer.tick();');
+  await settle();
   assert.equal(sources[0].stopped,true);
   assert.equal(duck.at(-1),false);
   run('paused=false; combatComputer.tick();');
+  await settle();
   assert.equal(sources[1].offset,.25);
   sources[1].onended();
   run('audio.currentTime=1; combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,3);
   sources[2].onended();
   run('audio.currentTime=2; combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,3,'unchanged wind is only announced once');
   context.unit=unit;
   run("combatComputer.orbitalSpent(unit); combatComputer.announce('orbital-0','Orbital strike ready.',3);combatComputer.tick();");
+  await settle();
   assert.equal(sources.length,4,'orbital readiness can be announced again after spending');
 
   run(`combatComputer.clear(); audio.currentTime=3;
@@ -104,20 +140,24 @@ assert.deepEqual(run(`
     combatComputer.shield('Shield strength at fifty percent.');
     combatComputer.shield('Shield offline.',true);
     combatComputer.tick();`);
+  await settle();
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['shield offline'][1]/22050);
   run(`combatComputer.clear(); audio.currentTime+=1;
     combatComputer.shield('Shield strength at seventy-five percent.',false,1);
     combatComputer.shield('Shield strength at seventy-five percent.',false,2);
     combatComputer.shield('Shield offline.',true,6);
     combatComputer.tick();`);
+  await settle();
   const stagedRecording=manifest.clips['shield strength at seventy five percent'][1]/22050;
   for(const expected of [stagedRecording,stagedRecording,manifest.clips['shield offline'][1]/22050]){
     assert.equal(sources.at(-1).buffer.duration,expected);
     sources.at(-1).onended();
     run('audio.currentTime+=2;combatComputer.tick();');
+    await settle();
   }
   for(const [id,line] of [['armour','Twenty percent armor restored.'],['systems','Targeting system repaired.'],['systems','Weapon power restored.'],['systems','Communications system repaired.'],['orbital','Orbital power restored.']]){
     run('combatComputer.clear(); audio.currentTime+=1; combatComputer.equipment('+JSON.stringify(id)+','+JSON.stringify(line)+'); combatComputer.tick();');
+    await settle();
     const parts=run('combatVoiceSequence('+JSON.stringify(line)+')');
     const expected=parts.reduce((sum,p,i)=>sum+manifest.clips[p.key][1]+(i===parts.length-1?0:Math.round(p.gap*22050)),0)/22050;
     assert.equal(sources.at(-1).buffer.duration,expected,line);
@@ -134,14 +174,17 @@ assert.deepEqual(run(`
   const beforeProtection=sources.length;
   assert.equal(run('protectedHit()'),true);
   run('settleFortressAttack(); combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,beforeProtection+1,'the first resolved protected hit starts one recording');
   assert.equal(sources.at(-1).buffer.duration,protectedRecording,'play the complete original recording');
   sources.at(-1).onended();
   assert.equal(run('protectedHit()'),true);
   run('settleFortressAttack(); audio.currentTime+=1; combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,beforeProtection+1,'subsequent blocked hits stay silent');
   run(`for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
     settleFortressAttack(); combatComputer.tick();`);
+    await settle();
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['enemy command center vulnerable'][1]/22050);
   const beforeThreshold=sources.length;
   run(`combatComputer.clear(); audio.currentTime+=1; resetMission('fortress'); protectedHit();
@@ -151,18 +194,23 @@ assert.deepEqual(run(`
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['enemy command center vulnerable'][1]/22050);
   sources.at(-1).onended();
   run('audio.currentTime+=1; combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,beforeThreshold+1,'threshold attack never queues the protected recording');
-  assert.equal(requests.length,2,'fortress recordings reuse the already decoded atlas');
+  assert.ok(!requests.some(url=>url.includes('announcements.wav')),'No legacy atlas transfer');
+  assert.ok(run('combatComputer.voiceCacheUsage().bytes')<=8*1024*1024);
 
   for(const fortress of [false,true]){
     run("combatComputer.clear(); audio.currentTime+=1; combatComputer.announce('orbital-complete-0','Orbital strike complete.',3,true); combatComputer.battleEnd(true,"+fortress+"); combatComputer.tick();");
+    await settle();
     const completion=sources.at(-1);
     assert.equal(completion.buffer.duration,manifest.clips['orbital strike complete'][1]/22050);
     const count=sources.length;
     run('combatComputer.tick();');
+    await settle();
     assert.equal(sources.length,count,'result must wait for completion');
     completion.onended();
     run('audio.currentTime+=1; combatComputer.tick();');
+    await settle();
     assert.equal(sources.at(-1).buffer.duration,manifest.clips[fortress?'enemy fortress neutralized':'mission victory'][1]/22050);
   }
   const slider=nodes.get('combatVoiceVolume'), toggle=nodes.get('combatVoiceEnabled');
@@ -171,32 +219,40 @@ assert.deepEqual(run(`
   const firstReserveClip=sources.length;
   for(const [index,key] of ['unit lost','select a reserve','drop pod inbound','systems online'].entries()){
     run('combatComputer.tick(); combatComputer.tick();');
+    await settle();
     assert.equal(sources.length,firstReserveClip+index+1,'reserve recordings must not overlap');
     assert.equal(sources.at(-1).buffer.duration,manifest.clips[key][1]/22050);
     sources.at(-1).onended();
     run('audio.currentTime+=10;');
   }
   run("combatComputer.reserve('exhausted',6);combatComputer.tick();");
+  await settle();
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['no reserves remaining mission lost'][1]/22050);
 
   run(`combatComputer.clear(); audio.currentTime+=1;
     combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2);
     combatComputer.battleEnd(true,false); combatComputer.tick();`);
+  await settle();
   assert.equal(sources.at(-1).buffer.duration,manifest.clips['mission victory'][1]/22050);
   // New strategic speech waits behind an already scheduled tactical result.
   run(`combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2,false,true);
     combatComputer.tick();`);
+  await settle();
   const beforeBriefing=sources.length;
   sources.at(-1).onended();
   run('audio.currentTime+=1; combatComputer.tick();');
+  await settle();
   assert.equal(sources.length,beforeBriefing+1);
   const briefingKey=run('combatVoiceKey(sectorVoiceBriefings.agricultural[0])');
   assert.equal(sources.at(-1).buffer.duration,manifest.clips[briefingKey][1]/22050);
   run("combatComputer.discard('strategy:'); combatComputer.tick();");
+  await settle();
   assert.ok(sources.at(-1).stopped);
   run(`combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2);combatComputer.tick();`);
+  await settle();
   assert.equal(sources.length,beforeBriefing+1,'a redraw does not restart the cancelled recording');
   run(`combatComputer.announce('strategy:briefing',sectorVoiceBriefings.agricultural[0],2,false,true);combatComputer.tick();`);
+  await settle();
   assert.equal(sources.length,beforeBriefing+2,'explicit replay may repeat a recording');
 
   assert.equal(slider.value,40);

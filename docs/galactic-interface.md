@@ -23,3 +23,8 @@ Add approved terrain bundles to the existing environment registry in `js/config.
 Add the exact briefing clauses in `js/voice-clips.js`, then follow [Kristin production](kristin-voice.md). Keep faction identities in the established force registry. Run `node tools/dev.cjs campaign-content` to verify hashes, portrait bindings, route reachability, duplicate IDs and snapshot progression across 128 seeds per sector. Register new checked assets in the worker and refresh the integrity hashes.
 
 A completed sector is retained in the campaign archive when another begins. Opening the galaxy loads the story catalog on demand. The title and gameplay shell do not request that catalog or the expansion terrain before use. The four active factions remain unchanged.
+
+
+## Voice reuse in BUILD 0152
+
+The production inventory reads every authored site, active faction and registered announcement. Keep site IDs stable and use the existing briefing category for a matching mission purpose. Set `briefPurpose` for compatible missions that should avoid consecutive repeat recordings. Use the `compatibleBriefings` list only for additional categories whose wording makes sense for that specific objective. Leave authored narrative missions on their bespoke categories. Saved briefing selections remain unchanged. See the [Kristin production guide](kristin-voice.md) for pronunciation overrides and commands to audit, generate and pack only missing assets.

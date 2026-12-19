@@ -10,7 +10,7 @@ const expansionOnly=process.env.IRON_ORBIT_EXPANSION_ONLY==='1';
 const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
 fs.mkdirSync(output,{recursive:true});
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
@@ -4114,7 +4114,7 @@ async function exerciseExpandedBattle(page,definitionId) {
   },definitionId);
   await page.locator('#strategyCards button').click();
   await page.locator('#strategyAction').click();
-  await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+  await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending&&!busy&&turn===0);
   // Controlled spacing makes the full combat test repeatable. Units, armour,
   // projectiles, wind, enemy turns and victory mechanics remain live.
   await page.evaluate(()=>{
@@ -4471,6 +4471,11 @@ async function exerciseExpandedPortraits(page,inspect=false) {
         await controlled.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
         await controlled.locator('#titleStart').click();
         await controlled.waitForFunction(()=>audio?.state==='running');
+        await controlled.locator('#settingsSetup').click();
+        const ready=controlled.getByText('All game assets available offline.',{exact:true});
+        if(!await ready.isVisible())await controlled.locator('#prepareOffline').click();
+        await ready.waitFor({timeout:120000});
+        await controlled.keyboard.press('Escape');
         await controlled.context().setOffline(true);
         try{
           const played=await controlled.evaluate(async()=>{
@@ -4478,8 +4483,25 @@ async function exerciseExpandedPortraits(page,inspect=false) {
             if(playingTheme)await selectBattleSoundtrack();
             const root='./assets/audio/kristin/', version='?v='+gameBuild.version;
             const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
-            const atlas=await fetch(root+'announcements.wav'+version).then(r=>r.arrayBuffer()).then(data=>audio.decodeAudioData(data));
-            const pcm=atlas.getChannelData(0);
+            const decoder=new OfflineAudioContext(1,1,manifest.sampleRate);
+            const reference=new Map();
+            async function expectedSpeech(phrase,destination){
+              const parts=await Promise.all(kristinSequence(manifest,phrase,destination).map(async ({key,gap})=>{
+                const [start,length,bank]=manifest.clips[key]??manifest.fragments[key];
+                if(!reference.has(bank))reference.set(bank,fetch(root+manifest.banks[bank].file+version).then(r=>{
+                  if(!r.ok)throw Error('Missing offline bank: '+bank);
+                  return r.arrayBuffer();
+                }).then(bytes=>decoder.decodeAudioData(bytes)));
+                const pcm=(await reference.get(bank)).getChannelData(0);
+                if(pcm.length!==manifest.banks[bank].frames)throw Error('Decoded sample count differs: '+bank);
+                return {samples:pcm.subarray(start,start+length),gap:Math.round(gap*manifest.sampleRate)};
+              }));
+              const expected=new Float32Array(parts.reduce((sum,part,i)=>
+                sum+part.samples.length+(i===parts.length-1?0:part.gap),0));
+              let offset=0;
+              for(const part of parts){expected.set(part.samples,offset);offset+=part.samples.length+part.gap;}
+              return expected;
+            }
             const cases=[
               {ids:['crimson-dominion','crimson-dominion'],report:'Two hostile units detected. Crimson Dominion.'},
               {ids:['obsidian-syndicate','crimson-dominion','crimson-dominion','obsidian-syndicate'],
@@ -4488,7 +4510,9 @@ async function exerciseExpandedPortraits(page,inspect=false) {
               {ids:[],report:'Weapon power reduced.',powerReduced:true},
               {ids:[],report:'Weapon power disrupted.',powerDisrupted:true},
               {ids:[],report:'Weapon power restored.',powerRecovery:true},
-              {ids:[],report:'Jump jets ready.',jumpReady:true}
+              {ids:[],report:'Jump jets ready.',jumpReady:true},
+              {ids:[],report:'Obsidian Syndicate and Crimson Dominion.',composed:true},
+              {ids:[],report:'Helix Coalition.',composed:true}
             ];
             const original=audio.createBufferSource;
             let check,starts=0;
@@ -4499,6 +4523,11 @@ async function exerciseExpandedPortraits(page,inspect=false) {
                 const clip=source.buffer?.getChannelData(0);
                 if(clip&&!source.loop)starts++;
                 if(check&&clip?.length===check.expected.length&&clip.every((sample,i)=>sample===check.expected[i])){
+                  if(check.startOnly){
+                    const result=start.apply(this,args);
+                    check.startOnly();check=null;
+                    return result;
+                  }
                   const current=check,analyser=audio.createAnalyser(),mute=audio.createGain();
                   mute.gain.value=0;
                   source.connect(analyser);analyser.connect(mute);mute.connect(audio.destination);
@@ -4518,21 +4547,13 @@ async function exerciseExpandedPortraits(page,inspect=false) {
               return source;
             };
             try{
-              for(const {ids,report,powerReduced,powerDisrupted,powerRecovery,jumpReady} of cases){
-                biome='Highlands';wind=0;mode='campaign';
+              for(const {ids,report,powerReduced,powerDisrupted,powerRecovery,jumpReady,composed} of cases){
+                biome='Highlands';wind=0;mode='campaign';campaign=null;
                 units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
                   {hp:0,ai:true,factionId:'helix-coalition'}];
-                const phrase=powerReduced||powerDisrupted||powerRecovery||jumpReady?report:'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
-                const rate=atlas.sampleRate/manifest.sampleRate;
-                const clips=phrase.match(/[^.!?]+[.!?]?/g).flatMap(combatVoiceSequence).map(({key,gap})=>{
-                  const [start,length]=manifest.clips[key]??manifest.fragments?.[key];
-                  return {samples:pcm.subarray(Math.round(start*rate),Math.round((start+length)*rate)),
-                    gap:Math.round(gap*atlas.sampleRate)};
-                });
-                const expected=new Float32Array(clips.reduce((sum,clip,i)=>
-                  sum+clip.samples.length+(i===clips.length-1?0:clip.gap),0));
-                let offset=0;
-                for(const clip of clips){expected.set(clip.samples,offset);offset+=clip.samples.length+clip.gap;}
+                const phrase=powerReduced||powerDisrupted||powerRecovery||jumpReady||composed?report:
+                  'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
+                const expected=await expectedSpeech(phrase);
                 const before=starts;
                 await new Promise((resolve,reject)=>{
                   const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
@@ -4559,16 +4580,38 @@ async function exerciseExpandedPortraits(page,inspect=false) {
                       announceVanguardJumpReady(pilot);
                       announceVanguardJumpReady(pilot);
                     }finally{inMatch=wasInMatch;}
-                  }else combatComputer.deploy();
+                  }else if(composed)combatComputer.announce('composed:'+report,report,2);
+                  else combatComputer.deploy();
                 });
                 await new Promise(resolve=>setTimeout(resolve,350));
                 if(starts-before!==1)throw Error('Unexpected separate announcement: '+report);
               }
-              return cases.map(({report})=>report);
+              let destinations=0;
+              for(const [id,{name}] of Object.entries(manifest.destinations)){
+                const destination={id,name};
+                const phrase='Computer online.';
+                const expected=await expectedSpeech(phrase,destination);
+                const startup=manifest.clips['computer online'][1];
+                if(!expected.subarray(startup+1).some(sample=>Math.abs(sample)>.005))throw Error('Silent designation '+id);
+                combatComputer.clear();
+                const before=starts;
+                await new Promise((resolve,reject)=>{
+                  const timeout=setTimeout(()=>reject(Error('No designation playback: '+id)),8000);
+                  check={phrase:id,expected,startOnly:()=>{clearTimeout(timeout);resolve();}};
+                  combatComputer.announce('designation:'+id,phrase,2,false,false,destination);
+                });
+                if(starts-before!==1)throw Error('Duplicate designation: '+id);
+                destinations++;
+              }
+              combatComputer.clear();
+              return {reports:cases.map(({report})=>report),destinations,cache:combatComputer.voiceCacheUsage()};
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.length,7);
-          console.log('Offline playback completed for: '+played.join(' '));
+          assert.equal(played.reports.length,9);
+          assert.equal(played.destinations,48);
+          assert.ok(played.cache.bytes<=8*1024*1024);
+          console.log('Offline playback completed for '+played.reports.join(' ')+
+            ' All '+played.destinations+' designation sources matched decoded PCM. Retained bank bytes: '+played.cache.bytes);
         }finally{await controlled.context().setOffline(false);}
         await audioContext.close();
         break;

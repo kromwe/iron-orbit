@@ -1,10 +1,11 @@
 # Roadmap
 
+BUILD 0152 adds on-demand voice banks, incremental source production and a synthetic large-galaxy validation fixture. See the [Kristin authoring workflow](docs/kristin-voice.md).
 BUILD 0151 adds the first authored expansion library with 12 playable sector archetypes. Future work includes activating reserve faction designs after review and authoring open-terrain and fortress-specific surface variants.
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.2 / BUILD 0149**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.5 / BUILD 0152**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 

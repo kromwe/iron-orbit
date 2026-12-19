@@ -32,7 +32,7 @@ jobs:
           PERFORMANCE_TEST: ${{ github.ref_name != 'codex/v2.20.2-performance' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-          IRON_ORBIT_UPGRADE_ROOT: ${{ github.ref_name == 'codex/v2.20.4-campaign-expansion' && format('{0}/baseline', github.workspace) || '' }}
+          IRON_ORBIT_UPGRADE_ROOT: ${{ (github.ref_name == 'codex/v2.20.5-voice-performance' || github.ref_name == 'codex/v2.20.4-campaign-expansion') && format('{0}/baseline', github.workspace) || '' }}
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
         run: node "$PERFORMANCE_TEST"
       - name: Measure the merged baseline with the same benchmark
@@ -53,6 +53,17 @@ jobs:
           for sample in 1 2 3; do
             IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/paired-head-$sample.json" node tests/strategic-performance-browser.cjs
             IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/paired-base-$sample.json" node tests/strategic-performance-browser.cjs
+          done
+      - name: Isolate voice transfer from WebKit startup work
+        if: github.ref_name == 'codex/v2.20.5-voice-performance' && matrix.engine == 'webkit'
+        env:
+          NODE_PATH: ${{ runner.temp }}/playwright/node_modules
+          IRON_ORBIT_BROWSER: webkit
+          IRON_ORBIT_PERFORMANCE_SAMPLE: '1'
+          IRON_ORBIT_PERFORMANCE_MUTE_VOICE: '1'
+        run: |
+          for sample in 1 2 3; do
+            IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/paired-muted-$sample.json" node tests/strategic-performance-browser.cjs
           done
       - name: Verify identical benchmark formations and terrain
         if: github.ref_name == 'codex/v2.20.2-performance'

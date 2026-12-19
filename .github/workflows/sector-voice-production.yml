@@ -1,9 +1,6 @@
 name: Produce approved Kristin audio banks
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/v2.20.5-voice-performance]
-    paths: ['.github/workflows/sector-voice-production.yml', 'tools/generate-kristin.py']
 permissions:
   contents: read
 jobs:

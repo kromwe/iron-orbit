@@ -9,7 +9,7 @@ const worldPronunciation=require('./kristin-pronunciation.json');
 const numerals={I:'one',II:'two',III:'three',IV:'four',V:'five',VI:'six',VII:'seven',VIII:'eight',IX:'nine',X:'ten'};
 const normalize=text=>text.toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().replace(/ +/g,' ');
 
-function voiceInventory({sectors,factions,phrases,briefings,callouts,number,key,pronunciation=worldPronunciation}){
+function voiceInventory({sectors,factions,phrases,briefings,callouts,number,key,briefingChoices,pronunciation=worldPronunciation}){
   const recordings=new Map(), destinations=new Map(), factionNames=new Map();
   function add(display,spoken,category,reference){
     const id=key(spoken);
@@ -56,9 +56,9 @@ function voiceInventory({sectors,factions,phrases,briefings,callouts,number,key,
         const previous=destinations.get(id);
         if(previous&&(previous.key!==designation||previous.name!==site.name))throw Error('Conflicting designation for '+id);
         destinations.set(id,{name:site.name,key:designation});
-        const options=briefings[site.brief];
-        if(!options?.length)throw Error('Missing briefing category '+site.brief+' for '+id);
-        for(const text of options)add(text,text,'briefings',sector.id+'/'+stage.id);
+        const choices=briefingChoices?.(site)??briefings[site.brief]?.map(text=>({text}));
+        if(!choices?.length)throw Error('Missing briefing category '+site.brief+' for '+id);
+        for(const {text} of choices)add(text,text,'briefings',sector.id+'/'+stage.id);
       }
     }
   }
@@ -74,7 +74,7 @@ function campaignVoiceInventory(){
     sectors:campaignGalaxy.sectors,
     factions:phase3Forces.factions.map(({id,name})=>({id,name})),
     phrases:combatVoicePhrases(),briefings:sectorVoiceBriefings,callouts:sectorVoiceCallouts,
-    number:combatVoiceNumber,key:combatVoiceKey
+    number:combatVoiceNumber,key:combatVoiceKey,briefingChoices:missionVoiceChoices
   })`,scope);
   const library=require('../assets/campaign/sector-story-library-01.json');
   return voiceInventory({...originals,sectors:[...originals.sectors,...library.sectors]});

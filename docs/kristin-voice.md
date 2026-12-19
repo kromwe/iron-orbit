@@ -15,14 +15,32 @@ The generation job extends the approved audition workflow at `9e8ae28da8870ea20a
 highpass=f=90,equalizer=f=2400:t=q:w=2:g=1.5,tremolo=f=28:d=0.06,aecho=0.95:0.95:19|37:0.07|0.035,acompressor=threshold=0.125:ratio=2:attack=15:release=100,alimiter=limit=0.89
 ```
 
-The mono 16-bit PCM atlas trims quiet edge padding while retaining the echo tail and applies a short edge fade at each edit. There is no additional loudness normalization. The manifest records the sample ranges, file size and digest. The browser assembles only the needed clips with short pauses. Full recordings cover common environmental reports and alerts. Reusable number and grammar segments cover variable salvage and repair counts.
+## Lossless masters and runtime banks
 
-## Strategic briefings
+BUILD 0151's 51,128,888-byte approved WAV remains in the immutable source commit `4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320`. Newly generated lossless masters and their canonical registry are under `voice-masters/kristin/`, outside the game bundle and service worker. The registry records the normalized recording ID, written text, spoken text, destination pronunciation, source references, voice fingerprint, PCM digest, duration and runtime bank. The distributed game includes only the 22,050 Hz mono FLAC banks and compact playback index. Every bank is decoded and checked against the source PCM during production.
 
-The sector stores the category, variation index and actual briefing text. `sectorVoiceBriefings` and `sectorVoiceCallouts` register full recording keys in the existing atlas. Use the same pinned Piper model and `tools/generate-kristin.py` to extend the atlas, preserving prior clip PCM. Refresh the manifest and release digests after generating recordings. Keep the model and inference tooling outside runtime assets.
+There are separate bank groups for core alerts, number grammar, environmental conditions, logistics, faction names, destinations, reusable briefings and strategic callouts. Banks cap at 440,000 samples each. The runtime shares concurrent requests, limits decode work to three banks at a time and retains at most eight banks or 8 MiB of decoded bank buffers. The assembled active speech has its own lifetime, so bank eviction and pause/resume leave it intact. A selected mission warms its own briefing, designation and core deployment bank. On a cold visit the full audio library is never required. The service worker includes the banks when the player prepares all offline assets. Stable bank files and hashes allow unchanged verified content to be reused across updates.
 
-Briefings enter the existing priority queue as complete recordings. Entering a mission briefing plays its recording automatically. Leaving or deploying immediately cancels strategic speech and allows a later visit to play the current briefing again. Higher-priority tactical messages keep their existing order. The mission screen displays the same text as the audio, with generated names and factions shown separately. The initial operations have three variants per category and the sector conclusion has one.
+## Add a destination, faction or briefing
 
-## BUILD 0151 production
+1. Follow [campaign content authoring](galactic-interface.md) to add or update a sector. A destination ID comes from `sector/system/site`; keep it stable. The production catalog scans every candidate site and uses `Planet ...` or `Moon ...` from its kind. Terminal Roman numerals and numbered designations expand to words. Add an exact-ID override to `tools/kristin-pronunciation.json` if needed. Changing pronunciation does not change the displayed name. An unrecorded new destination is omitted in deployment speech.
+2. Register a faction in the existing force catalog. Tooling discovers active factions and records a terminal name plus a coordinating `name and` form. Existing approved full pair recordings are still available. New combinations use those two name recordings per faction.
+3. Reuse a `sectorVoiceBriefings` category appropriate to the objective. To opt into nonrepeating seeded variants, set `briefPurpose` using `missionBriefingCatalog`. Add `compatibleBriefings` only where the briefings are also accurate for that site. Keep authored narrative missions bound to their approved bespoke recordings. Displayed and spoken briefing text are the same. A saved briefing continues to use its saved text.
+4. When a new audio line is necessary, use a new stable phrase or category. Production reports missing entries and deduplicates matching spoken text with the same voice settings.
 
-The sector workflow generated the 48 approved Sector Story Library briefings with the pinned Piper 1.3.0 configuration. It verified 340 pre-existing clips byte for byte. The resulting 388-clip PCM atlas is 51,128,888 bytes. The title screen fetches no voice atlas. The first requested announcement loads the atlas, and the browser prepares one announcement buffer at a time. Battlefield readouts use the saved destination name. The existing deployment callout continues with environmental conditions and hostile intelligence when no approved recording exists for that destination name.
+Run from the repository root with Node.js 24, Python 3, FFmpeg and the approved voice model for the generation step.
+
+```sh
+git fetch --depth=1 origin 4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320
+python3 tools/generate-kristin.py audit
+python3 -m pip install piper-tts==1.3.0
+python3 -m piper.download_voices en_US-kristin-medium
+python3 tools/generate-kristin.py generate
+python3 tools/generate-kristin.py build
+python3 tools/generate-kristin.py validate
+node tools/dev.cjs hashes --write
+node tools/dev.cjs campaign-content
+node tools/dev.cjs integrity
+```
+
+Use `audit` for a dry run. Register any new bank filenames and their SHA-256 values in the worker's checked-file list before refreshing the release digests. The branch-only Kristin production workflow can run the same audio steps. Keep inference tooling, downloads and masters outside runtime asset paths. For a codec comparison run `python3 tools/generate-kristin.py codecs`; it reports encoded size, decoded sample count and PCM equivalence against the same approved excerpts.

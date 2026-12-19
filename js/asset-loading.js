@@ -26,7 +26,7 @@ function pumpImageLoads(){
   }
 }
 
-function requestImageAsset(url,priority=0){
+function requestImageAsset(url,priority=0,image){
   const existing=imageLoads.get(url);
   if(existing){
     imageLoads.delete(url);
@@ -34,7 +34,8 @@ function requestImageAsset(url,priority=0){
     existing.priority=Math.min(existing.priority,priority);
     return existing;
   }
-  const image=new Image();
+
+  image??=new Image();
   let resolve,reject;
   const ready=new Promise((success,error)=>{resolve=success;reject=error;});
   // Some consumers retain image handles and use their existing render fallback.
@@ -106,7 +107,7 @@ function retainBattleEnemyArt(roster){
 
 function warmMissionAssets(mission,world){
   battleChassisAssets(+$('chassis').value);
-  requestEnvironmentMaterials(world,mission.artwork);
+  requestEnvironmentMaterials(world,mission.artwork,1);
   if(mission.fortress)loadBattleAssetGroup('fortress',loadMissionArt);
 }
 

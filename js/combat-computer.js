@@ -8,28 +8,81 @@ function combatVoiceQuantity(count,singular,plural) {
 
 function combatVoiceHostileReport(hostiles,includeCount){
   const factions=new Set(hostiles.map(unit=>unit.factionId));
-  const names=Object.entries(combatVoiceFactionNames).filter(([id])=>factions.has(id)).map(([,name])=>name);
+  const registry=typeof phase3Forces==='undefined'?Object.entries(combatVoiceFactionNames).map(([id,name])=>({id,name})):phase3Forces.factions;
+  const names=registry.filter(({id})=>factions.has(id)).map(({name})=>name);
   const count=includeCount?combatVoiceQuantity(hostiles.length,'hostile unit detected','hostile units detected'):'';
   return [count,names.length?names.join(' and ')+'.':''].filter(Boolean).join(' ');
 }
 
-// Keep the approved mono PCM atlas in its compact source representation.
-function kristinPCM(bytes,sampleRate) {
-  const data=new DataView(bytes);
-  if(data.byteLength<44||data.getUint32(0)!==0x52494646||data.getUint32(8)!==0x57415645)return null;
-  let format=false;
-  for(let offset=12;offset+8<=data.byteLength;){
-    const type=data.getUint32(offset),size=data.getUint32(offset+4,true),start=offset+8;
-    if(start+size>data.byteLength)return null;
-    if(type===0x666d7420&&size>=16){
-      format=data.getUint16(start,true)===1&&data.getUint16(start+2,true)===1&&
-        data.getUint32(start+4,true)===sampleRate&&data.getUint16(start+14,true)===16;
-    }else if(type===0x64617461&&format&&size%2===0){
-      return {data:new DataView(bytes,start,size),sampleRate};
+// A decoded bank and an announcement buffer have independent lifetimes.
+// Evicting a bank never changes an announcement already prepared or playing.
+function kristinBanks(asset, decode, maxBytes=8*1024*1024, maxEntries=8) {
+  const cache=new Map(),pending=new Map(),waiting=[];
+  let bytes=0,active=0;
+  function evict(){
+    for(const [key,buffer] of cache){
+      if(bytes<=maxBytes&&cache.size<=maxEntries)break;
+      cache.delete(key);
+      bytes-=buffer.length*4;
     }
-    offset=start+size+size%2;
   }
-  return null;
+  function get(key){
+    const buffer=cache.get(key);
+    if(buffer){
+      cache.delete(key);
+      cache.set(key,buffer);
+    }
+    return buffer;
+  }
+  function pump(){
+    while(active<3&&waiting.length){
+      waiting.sort((a,b)=>a.priority-b.priority);
+      const job=waiting.shift();
+      active++;
+      asset(job.metadata.file).then(response=>response.arrayBuffer()).then(data=>decode(data,job.rate))
+        .then(buffer=>{
+          if(buffer.numberOfChannels!==1||buffer.sampleRate!==job.rate||buffer.length!==job.metadata.frames)
+            throw Error('Invalid Kristin audio bank: '+job.key);
+          cache.set(job.key,buffer);
+          bytes+=buffer.length*4;
+          evict();
+          job.resolve(buffer);
+        }).catch(job.reject).finally(()=>{
+          active--;
+          pending.delete(job.key);
+          pump();
+        });
+    }
+  }
+  function load(key,metadata,rate,priority=0){
+    const existing=get(key);
+    if(existing)return Promise.resolve(existing);
+    if(pending.has(key)){
+      const job=pending.get(key);
+      job.priority=Math.min(job.priority,priority);
+      return job.promise;
+    }
+    if(priority>0&&pending.size>=6)return Promise.resolve();
+    const job={key,metadata,rate,priority};
+    job.promise=new Promise((resolve,reject)=>{job.resolve=resolve;job.reject=reject;});
+    pending.set(key,job);
+    waiting.push(job);
+    pump();
+    return job.promise;
+  }
+  return {load,get,usage:()=>({bytes,banks:cache.size,pending:pending.size})};
+}
+
+function kristinSequence(manifest,text,destination){
+  const contains=key=>Object.hasOwn(manifest.clips,key)||Object.hasOwn(manifest.fragments??{},key);
+  const key=combatVoiceKey(text);
+  let sequence=contains(key)?[{key,gap:0}]:
+    (text.match(/[^.!?]+[.!?]?/g)??[]).flatMap(sentence=>combatVoiceSequence(sentence,contains));
+  const name=destination&&manifest.destinations[destination.id];
+  if(name&&name.name===destination.name&&contains(name.key)){
+    sequence.splice(1,0,{key:name.key,gap:.13});
+  }
+  return sequence;
 }
 
 const combatComputer=(()=>{
@@ -45,64 +98,78 @@ const combatComputer=(()=>{
   const enabled=document.getElementById('combatVoiceEnabled');
   const volume=document.getElementById('combatVoiceVolume');
   const percent=document.getElementById('combatVoicePercent');
-  let completedKey, current=null, source=null, gain=null, offset=0, started=0, readyAt=0;
-  let library=null, loading=null, retryAt=0;
+  let manifestRetryAt=0, completedKey, current=null, source=null, gain=null, offset=0, started=0, readyAt=0;
+  let manifest, indexRequest, decoder;
+  const asset=name=>fetch(kristinVoiceRoot+name+'?v='+gameBuild.version).then(response=>{
+    if(!response.ok)throw Error('Unable to load Kristin '+name);
+    return response;
+  });
+  const banks=kristinBanks(asset,(data,rate)=>{
+    const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
+    // Decode at the recording rate so source sample offsets stay exact even
+    // when the output device runs at 44.1 or 48 kHz.
+    decoder??=Offline?new Offline(1,1,rate):audio;
+    return decoder.decodeAudioData(data);
+  });
 
-  function loadLibrary() {
-    if(loading||audio.currentTime<retryAt)return;
-    const context=audio;
-    const asset=name=>fetch(kristinVoiceRoot+name+'?v='+gameBuild.version).then(response=>{
-      if(!response.ok)throw Error('Unable to load Kristin '+name);
-      return response;
-    });
-    loading=Promise.all([
-      asset('manifest.json').then(response=>response.json()),
-      asset('announcements.wav').then(response=>response.arrayBuffer())
-    ]).then(async ([manifest,bytes])=>{
-      const pcm=kristinPCM(bytes,manifest.sampleRate);
-      library=pcm?{manifest,pcm}:{manifest,buffer:await context.decodeAudioData(bytes)};
-    })
-      .catch(error=>{retryAt=context.currentTime+5;console.warn(error.message);})
-      .finally(()=>{loading=null;});
+  function loadManifest(){
+    return manifest?Promise.resolve(manifest):indexRequest??=(asset('manifest.json')
+      .then(response=>response.json()).then(data=>{
+        if(data.schema!==2)throw Error('Invalid Kristin voice index');
+        return manifest=data;
+      }).finally(()=>{indexRequest=null;}));
   }
 
-  function recordedAnnouncement(text) {
-    const {manifest,buffer,pcm:packed}=library;
-    const samples=buffer?.getChannelData(0), rate=packed?.sampleRate??buffer.sampleRate;
-    const pending=new Set(pendingKristinPhrases.map(combatVoiceKey));
-    const key=combatVoiceKey(text);
-    // Some announcements are recorded as a single clip across sentence boundaries.
-    const sentences=manifest.clips[key]||pending.has(key)?[text]:text.match(/[^.!?]+[.!?]?/g);
-    const sequence=manifest.clips[key]?[{key,gap:0}]:sentences?.flatMap(sentence=>{
-      const parts=combatVoiceSequence(sentence);
-      // Missing production fragments must never interrupt a recorded sentence or use a substitute voice.
-      if(!parts.some(({key})=>pending.has(key)&&!manifest.clips[key]))return parts;
-      // Keep grammatical recordings already in the atlas while the new clips are in production.
-      if(/ rounds recovered\.$/i.test(sentence))return combatVoiceSequence(sentence.replace(/ rounds recovered\.$/i,' ammunition rounds recovered.'));
-      if(/ systems? recovered\.$/i.test(sentence))return combatVoiceSequence('Electronics recovered.');
-      if(/ systems? restored\.$/i.test(sentence))return combatVoiceSequence('Electronics restored.');
-      return [];
-    }) ?? [];
-    if(!sequence.length)return null;
-    const clips=sequence.map(({key,gap})=>{
-      const range=manifest.clips[key]??manifest.fragments?.[key];
+  function recordingPlan(text,destination){
+    const clips=kristinSequence(manifest,text,destination).map(({key,gap})=>{
+      const range=manifest.clips[key]??manifest.fragments[key];
       if(!range)throw Error('Missing Kristin recording: '+key);
-      const [start,count]=range;
-      return {from:Math.round(start*rate/manifest.sampleRate),
-        to:Math.round((start+count)*rate/manifest.sampleRate),gap:Math.round(gap*rate)};
+      return {start:range[0],length:range[1],bank:range[2],gap:Math.round(gap*manifest.sampleRate)};
     });
-    const length=clips.reduce((sum,clip,i)=>sum+clip.to-clip.from+(i===clips.length-1?0:clip.gap),0);
-    const result=audio.createBuffer(1,length,rate);
+    return {clips,required:[...new Set(clips.map(clip=>clip.bank))]};
+  }
+
+  function assemble(plan,buffers){
+    const {clips,required}=plan;
+    if(!clips.length)return null;
+    const frames=clips.reduce((sum,clip,i)=>sum+clip.length+(i===clips.length-1?0:clip.gap),0);
+    const result=audio.createBuffer(1,frames,manifest.sampleRate);
     const pcm=result.getChannelData(0);
-    let offset=0;
-    for(const {from,to,gap} of clips){
-      if(packed){
-        if(to*2>packed.data.byteLength)throw Error('Kristin clip range exceeds the atlas');
-        for(let i=from;i<to;i++)pcm[offset+i-from]=packed.data.getInt16(i*2,true)/32768;
-      }else pcm.set(samples.subarray(from,to),offset);
-      offset+=to-from+gap;
+    let cursor=0;
+    for(const {start,length,bank,gap} of clips){
+      const samples=buffers[required.indexOf(bank)].getChannelData(0);
+      if(start+length>samples.length)throw Error('Kristin recording range exceeds its bank: '+bank);
+      pcm.set(samples.subarray(start,start+length),cursor);
+      cursor+=length+gap;
     }
     return result;
+  }
+
+  function prepare(item){
+    const plan=recordingPlan(item.text,item.destination);
+    const cached=plan.required.map(key=>banks.get(key));
+    if(cached.every(Boolean)){
+      item.buffer=assemble(plan,cached);
+      return;
+    }
+    item.loading=true;
+    Promise.all(plan.required.map(key=>banks.load(key,manifest.banks[key],manifest.sampleRate)))
+      .then(buffers=>{if(queue.includes(item))item.buffer=assemble(plan,buffers);})
+      .catch(error=>{item.error=error;})
+      .finally(()=>{item.loading=false;});
+  }
+
+  function prefetch(text,destination){
+    if(!settings.enabled||!settings.volume||!text)return;
+    loadManifest().then(()=>{
+      const name=destination&&manifest.destinations[destination.id];
+      const keys=[combatVoiceKey(text)];
+      if(name?.name===destination?.name&&name){
+        keys.push(name.key,'computer online');
+      }
+      const needed=new Set(keys.map(key=>manifest.clips[key]?.[2]).filter(Boolean));
+      return Promise.all([...needed].map(key=>banks.load(key,manifest.banks[key],manifest.sampleRate,1)));
+    }).catch(()=>{}); // The queued announcement tries again if prefetch failed.
   }
 
   function stopSource(preserve) {
@@ -123,6 +190,7 @@ const combatComputer=(()=>{
     readyAt=0;
     queue.length=0;
     seen.clear();
+    completedKey=undefined;
   }
 
   function refreshSettings() {
@@ -148,7 +216,7 @@ const combatComputer=(()=>{
   });
   refreshSettings();
 
-  function announce(key,text,priority=1,replace=false,replay=false) {
+  function announce(key,text,priority=1,replace=false,replay=false,destination=null) {
     if(!settings.enabled||!settings.volume||(!replay&&seen.get(key)===text))return;
     // Completion must survive queue pressure and precede the mission result.
     if(key.startsWith('orbital-complete-'))priority=6;
@@ -161,7 +229,7 @@ const combatComputer=(()=>{
       if(lowest>=0&&queue[lowest].priority<=priority)queue.splice(lowest,1);
       else if(!key.startsWith('reserve-'))return;
     }
-    queue.push({key,text,priority});
+    queue.push({key,text,priority,destination});
     queue.sort((a,b)=>b.priority-a.priority);
   }
 
@@ -198,11 +266,38 @@ const combatComputer=(()=>{
     }
     if(source||audio.currentTime<readyAt)return;
     if(!current){
-      if(!queue.length)return;
-      if(!library){loadLibrary();return;}
-      const next=queue.shift();
-      try {const buffer=recordedAnnouncement(next.text);if(!buffer)return;current={...next,buffer};}
-      catch(error){console.warn(error.message);return;}
+      const next=queue[0];
+      if(!next)return;
+      if(!manifest){
+        if(!indexRequest&&audio.currentTime>=manifestRetryAt)loadManifest().catch(error=>{
+          manifestRetryAt=audio.currentTime+5;
+          console.warn(error.message);
+        });
+        return;
+      }
+      if(next.loading||audio.currentTime<(next.retryAt??0))return;
+      if(next.error){
+        if(!next.retryAt){
+          next.retryAt=audio.currentTime+.35;
+          next.error=null;
+          return;
+        }
+        queue.shift();
+        seen.delete(next.key);
+        console.warn(next.error.message);
+        return;
+      }
+      try{
+        if(next.buffer===undefined)prepare(next);
+        if(next.loading)return;
+      }catch(error){
+        queue.shift();
+        console.warn(error.message);
+        return;
+      }
+      queue.shift();
+      if(!next.buffer)return;
+      current=next;
       offset=0;
     }
     if(offset>=current.buffer.duration){
@@ -251,9 +346,11 @@ const combatComputer=(()=>{
     const hostileReport=combatVoiceHostileReport(hostiles,!isEmergencyResupplyBattle());
     const confirmedName=typeof battlefieldPlanetName!=='function'||
       battlefieldPlanetName(biome).toUpperCase()===environment.sector.toUpperCase();
-    const designation=confirmedName?'Planet '+sector+'. ':'';
+    const destination=typeof activeSectorPlanet==='function'&&mode==='campaign'?activeSectorPlanet():null;
+    const designation=!destination&&confirmedName?'Planet '+sector+'. ':'';
     announce('deployment',('Computer online. '+designation+'Gravity '+number(environment.gravity)+' gee. '+
-      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+hostileReport).trim());
+      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+hostileReport).trim(),
+      1,false,false,destination);
   }
 
   function hit(unit,previous) {
@@ -320,7 +417,7 @@ const combatComputer=(()=>{
       if(current?.key===key||queue.some(item=>item.key===key))return 'queued';
       return completedKey===key?'complete':'unavailable';
     },
-    announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
+    prefetch,voiceCacheUsage:banks.usage,announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);
       seen.delete('orbital-'+index);

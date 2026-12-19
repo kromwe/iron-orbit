@@ -16,6 +16,8 @@ on:
       - 'js/aircraft*.js'
       - 'assets/images/strategic/**'
       - 'js/voice-clips.js'
+      - 'js/combat-computer.js'
+      - 'assets/audio/kristin/**'
       - 'css/command.css'
       - 'js/storage.js'
       - 'js/terrain.js'
@@ -74,6 +76,11 @@ jobs:
       - name: Validate all expanded briefings and the eight artwork pairings
         env:
           IRON_ORBIT_EXPANSION_ONLY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Validate offline Kristin banks and all campaign designations
+        env:
+          IRON_ORBIT_KRISTIN_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - name: Validate battlefield controller input

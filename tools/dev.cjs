@@ -19,7 +19,7 @@ const groups = {
   weapons: ['weapon-profiles', 'weapon-impact-visuals', 'combat-profiles', 'component-damage', 'orbital-strike'],
   terrain: ['collision-terrain', 'tactical-aiming-wind', 'trajectory-comparison', 'desert-environment'],
   campaign: ['arcade', 'fortress-assault', 'planetary-expansion', 'battlefield-salvage', 'tactical-ai'],
-  audio: ['adaptive-soundtrack'],
+  audio: ['adaptive-soundtrack', 'combat-computer'],
 };
 
 function findSource(symbol) {

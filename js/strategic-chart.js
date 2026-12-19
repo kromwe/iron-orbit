@@ -51,8 +51,10 @@ function strategyControlLabel(control) {
 
 function strategyPoliticalControl(worlds,missions=[],completed=[]) {
   const owners=[...new Set(worlds.map(world=>world.owner).filter(Boolean))];
-  const active=new Set(worlds.flatMap(world=>missions
-    .filter(mission=>mission.planetId===world.id&&!completed.includes(mission.id)).flatMap(mission=>mission.factions)));
+  const ids=new Set(worlds.map(world=>world.id)),finished=new Set(completed);
+  const active=new Set();
+  for(const mission of missions)if(ids.has(mission.planetId)&&!finished.has(mission.id))
+    for(const faction of mission.factions)active.add(faction);
   const hostileOwners=owners.filter(id=>id!=='player');
   const owner=hostileOwners.length===1?hostileOwners[0]:owners.length===1?owners[0]:null;
   for(const id of hostileOwners)active.add(id);
@@ -131,8 +133,10 @@ function strategyImage(image,src,fallback,visit) {
   // Share the game's bounded image loader instead of decoding every chart
   // layer at launch. Hidden views cannot publish late loads.
   if(typeof loadImage!=='function'){image.src=src;return;}
-  loadImage(src).ready.then(()=>{
-    if(visit===strategyVisit)image.src=src;
+  const asset=typeof requestImageAsset==='function'&&!image.id?
+    requestImageAsset(src,-1,image):loadImage(src,-1);
+  asset.ready.then(()=>{
+    if(visit===strategyVisit&&asset.image!==image)image.src=src;
   }).catch(()=>{
     if(visit===strategyVisit&&fallback&&src!==fallback)strategyImage(image,fallback,'',visit);
   });

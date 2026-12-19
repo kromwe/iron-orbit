@@ -1,4 +1,8 @@
-## v2.20.2 · BUILD 0149
+## v2.20.5 — Scalable Kristin Voice (BUILD 0152)
+
+- Loads verified lossless Kristin banks on demand and preserves all previously approved recording samples.
+- Speaks all 48 playable campaign destination designations and supports reusable faction reports and briefing groups.
+- Bounds decoded voice memory, avoids duplicate strategic image requests, and adds deterministic campaign and voice authoring checks.
 
 ## v2.20.4 — Campaign Expansion and Kristin Briefings (BUILD 0151)
 
@@ -13,6 +17,8 @@
 - Added deterministic planetary visual profiles, data validation and a sector liberation report. Existing routes and manual checkpoints remain compatible.
 - Kept strategic artwork off the startup path and retained offline content reuse.
 
+
+## v2.20.2 · BUILD 0149
 
 - Opens Mission Control without waiting for battlefield art. Upcoming battles and reserves load through a bounded image queue.
 - Separates the release shell from content-addressed artwork and audio, with a full offline download available in Settings.

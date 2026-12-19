@@ -80,27 +80,39 @@ assert.deepEqual([...commandPaths.keys()].sort(),
   ['arcade.jpg','campaign.jpg','hangar.jpg','mission-control.jpg','title-background.webp','title-carrier.png','title-logo.png']
     .map(name => './assets/images/command/'+name));
 for (const [file,version] of commandPaths) { assert.equal(version,release); assert.ok(checked.has(file)); }
-const kristinPaths=['./assets/audio/kristin/manifest.json','./assets/audio/kristin/announcements.wav'];
-const voice=JSON.parse(read(kristinPaths[0]));
-const atlas=read(kristinPaths[1]);
-assert.equal(atlas.length,voice.bytes);
-assert.equal(createHash('sha256').update(atlas).digest('hex'),voice.sha256);
-assert.equal(atlas.toString('ascii',0,4),'RIFF');
-assert.equal(atlas.toString('ascii',8,12),'WAVE');
-assert.equal(atlas.readUInt16LE(22),1);
-assert.equal(atlas.readUInt32LE(24),22050);
-assert.equal(atlas.readUInt16LE(34),16);
-let end=0;
-for(const [start,length] of Object.values(voice.clips)){
-  assert.equal(start,end);
-  assert.ok(Number.isInteger(length)&&length>0);
-  end=start+length;
+const voiceIndex='./assets/audio/kristin/manifest.json';
+const voice=JSON.parse(read(voiceIndex));
+const kristinPaths=[voiceIndex,...Object.values(voice.banks).map(bank=>'./assets/audio/kristin/'+bank.file)];
+assert.equal(voice.schema,2);
+assert.equal(voice.codec,'flac');
+assert.equal(voice.sampleRate,22050);
+assert.ok(!readdirSync(path.join(root,'assets/audio/kristin')).includes('announcements.wav'),'Distribution contains only the banks');
+assert.ok(Object.keys(voice.clips).length>=435,'All approved and new recordings remain available');
+const ranges=new Map(Object.keys(voice.banks).map(bank=>[bank,[]]));
+for(const [key,[start,length,bank]] of Object.entries(voice.clips)){
+  assert.ok(Number.isInteger(start)&&Number.isInteger(length)&&length>0,key);
+  ranges.get(bank).push([start,length]);
 }
-assert.equal(end*2,atlas.length-44);
-for(const [key,[start,length]] of Object.entries(voice.fragments??{})){
-  assert.ok(!voice.clips[key]&&Number.isInteger(start)&&Number.isInteger(length)&&length>0);
-  assert.ok(Object.values(voice.clips).some(([offset,count])=>start>=offset&&start+length<=offset+count));
+for(const [bank,entry] of Object.entries(voice.banks)){
+  assert.match(entry.file,/^[a-z]+-\d+\.flac$/);
+  const bytes=read('./assets/audio/kristin/'+entry.file);
+  assert.equal(bytes.toString('ascii',0,4),'fLaC');
+  assert.equal(bytes.length,entry.bytes);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+  let end=0;
+  for(const [start,length] of ranges.get(bank).sort((a,b)=>a[0]-b[0])){
+    assert.equal(start,end,bank);
+    end+=length;
+  }
+  assert.equal(end,entry.frames);
+  assert.ok(end<=440000,'Bound decoded audio bank sizes');
 }
+for(const [key,[start,length,bank]] of Object.entries(voice.fragments)){
+  assert.ok(!Object.hasOwn(voice.clips,key)&&Number.isInteger(start)&&Number.isInteger(length)&&length>0);
+  assert.ok(ranges.get(bank).some(([offset,count])=>start>=offset&&start+length<=offset+count));
+}
+assert.ok(Object.values(voice.destinations).every(entry=>voice.clips[entry.key]));
+assert.ok(Object.values(voice.factions).every(({lead,end})=>voice.clips[lead]&&voice.clips[end]));
 assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),

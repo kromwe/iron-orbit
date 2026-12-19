@@ -43,12 +43,35 @@ function expandedArtChoices(site,visual,fortressWorld) {
     .filter(art=>art.purpose.some(tag=>site.tags.includes(tag))).map(art=>art.id)];
 }
 
-function generateSector(seed, definition, registry) {
+function sectorRolls(seed,definition,registry) {
   const random=sectorRandom(seed);
-  const pickOne=list=>list[Math.floor(random()*list.length)];
+  const pick=list=>list[Math.floor(random()*list.length)];
   const available=[...new Set(definition.factions)].filter(id=>registry.faction(id));
-  const occupier=pickOne(available);
-  const rival=pickOne(available.filter(id=>id!==occupier));
+  const occupier=pick(available);
+  const rival=pick(available.filter(id=>id!==occupier));
+  return {occupier,rival,mission(stage){
+    return {site:pick(stage.sites),artRoll:stage.fortress?null:random(),briefRoll:random(),mechs:pick(stage.mechs)};
+  },name:()=>pick(definition.names)};
+}
+
+// A location on the galactic chart needs ownership and a seeded name. It
+// doesn't need to generate visual identities, terrain choices or briefings.
+function previewSector(seed,definition,registry) {
+  const rolls=sectorRolls(seed,definition,registry);
+  let contested=false;
+  for(const [index,stage] of definition.stages.entries()){
+    rolls.mission(stage);
+    if(index>=2&&!stage.fortress&&rolls.rival)contested=true;
+  }
+  return {id:definition.id,name:rolls.name(),chart:definition.chart,
+    control:{owner:rolls.occupier,status:contested?'Contested':
+      registry.relationship('player',rolls.occupier)==='allied'?'Allied':'Occupied',
+      presence:contested?[rolls.rival]:[]}};
+}
+
+function generateSector(seed, definition, registry) {
+  const rolls=sectorRolls(seed,definition,registry);
+  const {occupier,rival}=rolls;
   const presence=[occupier,rival].filter(Boolean);
   const visualFamilies=new Set();
   const systems=definition.systems.map(system=>({...system,id:definition.id+'/'+system.id}));
@@ -57,7 +80,7 @@ function generateSector(seed, definition, registry) {
   const planets=new Map(), missions=[];
   let composition;
   for (const [index,stage] of definition.stages.entries()) {
-    const site=pickOne(stage.sites);
+    const {site,artRoll,briefRoll,mechs}=rolls.mission(stage);
     const systemId=definition.id+'/'+stage.system;
     const planetId=systemId+'/'+site.id;
     const existing=planets.get(planetId)?.visual;
@@ -65,7 +88,7 @@ function generateSector(seed, definition, registry) {
     const defaultVisual=planetVisualIdentity(seed,{...site,id:planetId,...(fortressWorld?{profile:undefined}:{})});
     const compatible=definition.expanded?expandedArtChoices(site,existing,fortressWorld):
       planetVisualProfiles[defaultVisual.profile]?.surface;
-    const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,random(),
+    const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,artRoll,
       compatible,definition.expanded?composition:undefined);
     const environment=environmentArtwork(site.biome,artwork);
     const matched=environment.portrait&&Object.keys(planetVisualProfiles)
@@ -75,18 +98,18 @@ function generateSector(seed, definition, registry) {
       visualFamilies.add(environment.visualFamily??environment.id);
       composition=environment.composition;
     }
-    const options=sectorVoiceBriefings[site.brief];
-    const briefing=Math.floor(random()*options.length);
+    const previous=missions.at(-1)?.briefing.text;
+    const {category,variant:briefing,text}=selectMissionVoiceBriefing(site,briefRoll,previous);
     const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
     if (!planets.has(planetId)) planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
       biome:site.biome,owner:occupier,contested:false,visual,
       ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{})});
     if (opposition.length>1) planets.get(planetId).contested=true;
     missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
-      fortress:Boolean(stage.fortress),factions:opposition,mechs:pickOne(stage.mechs),artwork,
-      briefing:{category:site.brief,variant:briefing,text:options[briefing]}});
+      fortress:Boolean(stage.fortress),factions:opposition,mechs,artwork,
+      briefing:{category,variant:briefing,text}});
   }
-  return {version:sectorGenerationVersion,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:pickOne(definition.names),
+  return {version:sectorGenerationVersion,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
     chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
 }
@@ -335,15 +358,18 @@ function openSectorMap(view='galaxy') {
     const definitions=campaignGalaxy.sectors.some(definition=>definition.id===sector.id)?campaignGalaxy.sectors:
       [...campaignGalaxy.sectors,sector];
     panel.classList.toggle('strategy-dense',definitions.length>4);
+    const archives=new Map(campaign.sectorArchive?.map(saved=>[saved.id,saved]));
     for(const [index,definition] of definitions.entries()){
       const active=definition.id===sector.id;
-      const archived=campaign.sectorArchive?.find(saved=>saved.id===definition.id);
-      const chart=active?sector:(archived??generateSector(campaign.environmentSeed,definition,phase3Forces));
+      const archived=archives.get(definition.id);
+      const saved=active?sector:archived;
+      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces);
       const control=liberated.has(chart.id)?{owner:'player',status:'Liberated',presence:[]}:
-        strategyPoliticalControl(chart.planets,chart.missions,chart.completed);
+        chart.control??strategyPoliticalControl(saved.planets,saved.missions,saved.completed);
+      const missions=saved?.missions??definition.stages;
       nodes.push({title:chart.name,control,x:chart.chart?.x??(20+index%5*14),y:chart.chart?.y??(32+Math.floor(index/5)*12),
         intel:{title:chart.name,control,rows:[['Control',[strategyControlLabel(control)]],
-          ['Star systems',String(chart.systems.length)],['Sector progress',chart.completed.length+' / '+chart.missions.length+' objectives']],
+          ['Star systems',String(definition.systems.length)],['Sector progress',(saved?.completed.length??0)+' / '+missions.length+' objectives']],
           factions:control.presence},
         prefetch:strategyAsset(chart.chart?.background??'region-meridian'),
         activate:!liberated.has(chart.id)&&(!sector.started||active||sector.liberated)?()=>{
@@ -396,6 +422,7 @@ function openSectorMap(view='galaxy') {
     action.textContent='Ⓐ DEPLOY';
     action.onclick=()=>deploySectorMission(next);
     action.hidden=false;
+    combatComputer.prefetch?.(next.briefing.text,planet);
     if(typeof warmMissionAssets==='function')warmMissionAssets(next,planet.biome);
     try{
       audio??=new (window.AudioContext||window.webkitAudioContext)();
