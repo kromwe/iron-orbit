@@ -280,5 +280,23 @@
     "spoken": "Planet Verge nine.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "e6bca01b66a5d24c5cecbd5cec145707535dbf951cb8f7284b391af334ce44e0"
+  },
+  "friendly forces detected": {
+    "file": "e5aceb80d7ed642ea8be.flac",
+    "spoken": "Friendly forces detected.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "85305a8aaa2055c8e603a7e83ebf7f2dbbd2a478b5e262d6337cf369aaaef30c"
+  },
+  "neutral forces detected": {
+    "file": "83107bb6621f13a1af16.flac",
+    "spoken": "Neutral forces detected.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "a10ca56db603bca74b415f33a4840393c3659eedc152076fd217a0db05c6312d"
+  },
+  "system secured all objectives complete": {
+    "file": "c2835862df5e99d67d3a.flac",
+    "spoken": "System secured. All objectives complete.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "0d5015db39afd4b2910188f1c18f0f0c64349687e6378238570ddaa7f9cf334c"
   }
 }

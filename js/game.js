@@ -64,7 +64,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   playerTurnOpenedRound=0;
   enforcerMotion=null;
   heavyMotion=null;
-  if ((selectedMode === 'campaign' || selectedMode === 'arcade') && advance && units[0]?.hp > 0) $('chassis').value = String(units[0].t);
+  if ((selectedMode === 'campaign' || selectedMode === 'arcade') && advance && units[0]?.hp > 0 && !(selectedMode==='campaign'&&campaign?.sector)) $('chassis').value = String(units[0].t);
   resetOrbital();
   resetAircraftSupport();
   battleEnding = null;
@@ -92,6 +92,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   combatRound = 1;
   resetEnvironmentWeather();
   const old = units[0];
+  const strategic=Boolean(sectorMission);
+  const carry=strategic?campaign.roster?.[+$('chassis').value]:advance?old:undefined;
   terrain = missionState ? fortressTerrain() : Array.from({length: W}, (_, x) =>
     clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
   units = [];
@@ -100,13 +102,16 @@ function start(advance = false, selectedMode = $('mode').value) {
   else if (missionState) count = 1;
   else if (sectorMission) count=1+sectorMission.mechs;
   else if (mode === 'campaign' || isArcade) count = 1+encounterMechCount(mode,round,campaign?.choices[round-1]==='strike');
+  const aid=sectorMission?.participants?.find(participant=>participant.relation!=='hostile');
+  const hostileCount=count-1;
+  if(aid)count++;
   const budgeted=mode==='campaign'||isArcade;
   const boss=mode==='campaign'&&!sectorMission&&round===campaign?.length||isArcade&&round>=9&&round%5===4;
   let formationBudget=budgeted?encounterFormationBudget(mode,round,count-1):Infinity;
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0, heavyInFormation=false;
   const factions=mode==='campaign'||isArcade?
-    (sectorMission?encounterFactions(round,count-1,Math.random,phase3Forces,sectorMission.factions):
+    (sectorMission?encounterFactions(round,hostileCount,Math.random,phase3Forces,sectorMission.participants?.filter(faction=>faction.relation==='hostile').map(faction=>faction.id)??sectorMission.factions):
       encounterFactions(round,count-1)):[];
   const encounter=isArcade&&!missionState&&typeof selectArcadeFormation==='function'?
     selectArcadeFormation({level:round,factions,count:count-1,boss,history:arcade.encounter,
@@ -115,11 +120,12 @@ function start(advance = false, selectedMode = $('mode').value) {
   const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
     const planned=encounter?.roster[i-1];
-    const faction=i===0?undefined:testFaction??factions[(i-1)%factions.length];
+    const support=aid&&i===count-1;
+    const faction=i===0?undefined:support?aid.id:testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),!sectorMission||!heavyInFormation);
+    const chassis = i === 0 ? +$('chassis').value : support ? 0 : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),!sectorMission||!heavyInFormation);
     if(i>0&&sectorMission&&[1,5,7,8,9].includes(chassis))heavyInFormation=true;
-    if(i>0&&budgeted){
+    if(i>0&&budgeted&&!support){
       formationBudget-=formationMechCost[chassis];
       formationCost+=formationMechCost[chassis];
     }
@@ -132,13 +138,14 @@ function start(advance = false, selectedMode = $('mode').value) {
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
     const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
-    const max = Math.round(baseHealth * armour * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
+    const max = Math.round(baseHealth * armour * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
-      x, t, hp:max, max, credits:advance && i === 0 ? old.credits + (campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
-      ammo:advance && i === 0 ? old.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ...(i===0 ? {equipment:equipmentInventory(advance ? old.equipment : null)} : {}),
-      ammoUpgrades:advance && i===0 ? {...old.ammoUpgrades} : {},
+      x, t, hp:i===0&&strategic&&carry?Math.min(max,carry.hp):max, max,
+      credits:i===0&&carry ? carry.credits + (strategic ? 0 : campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
+      ammo:i===0&&carry ? carry.ammo.slice() : arsenal({t}).map(w => w[3]),
+      ...(i===0 ? {equipment:equipmentInventory(carry?.equipment)} : {}),
+      ammoUpgrades:i===0&&carry ? {...carry.ammoUpgrades} : {},
       ...(ai&&t===4&&['campaign','arcade','stalker-test'].includes(mode)?{enemyUnitId:'stalker'}:{}),
       ...(quad?{enemyUnitId:quad,ammo:[999]}:{}),
       ...(siege?{enemyUnitId:siege,ammo:siegeArsenal({enemyUnitId:siege}).map((weapon,slot)=>slot?weapon[3]:999)}:{}),
@@ -146,15 +153,15 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
       ...(ai&&!quad&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ...(faction?{factionId:faction}:{}),
-      ai, angle:ai?180:advance&&i===0?(old?.angle??5):5,
-      power:ai?65:advance&&i===0?(old?.power??20):20
+      ai, angle:ai?180:i===0?(carry?.angle??5):5,
+      power:ai?65:i===0?(carry?.power??20):20
     });
   }
   if(missionState)units.push({...fortressTurnSlot(),factionId:sectorMission?.factions[0]??'crimson-dominion'});
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
   const supportMaximum=!budgeted?Infinity:round<=2?1:
     round<=5||formationCost>=4.5?2:3;
-  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),supportMaximum);
+  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),aid?Math.min(supportMaximum,9-units.length):supportMaximum);
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
   if(!randomDeployment&&!missionState){
     for(const unit of units){

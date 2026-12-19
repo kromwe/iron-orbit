@@ -824,3 +824,39 @@ run(`{
     assert.equal(defaultCombatWeapon(pilot),-1);
   }finally{weaponAvailable=realAvailability;}
 }`);
+
+
+for(const file of ['force-registry','ground-vehicles','sector-campaign'])
+  run(readFileSync(join(__dirname,'../js',file+'.js'),'utf8'));
+run(`
+reset();
+mode='campaign';
+const [commander,hostile,escort,bystander]=units;
+Object.assign(hostile,{ai:true,factionId:'crimson-dominion'});
+Object.assign(escort,{ai:true,factionId:'helix-coalition'});
+// A separate neutral fixture follows the supported two-faction battle cap.
+Object.assign(bystander,{ai:true,hp:0});
+campaign={sector:{missions:[{participants:[{id:hostile.factionId,relation:'hostile'},
+  {id:escort.factionId,relation:'friendly'}],factionStance:'hostile'}]}};
+assert.equal(combatHostile(escort,commander),false);
+assert.equal(combatHostile(escort,hostile),true);
+assert.equal(strategicGroundVictory(),false);
+applyMechHitPoints(hostile,hostile.hp);
+const salvageRoll=success(0);
+resolveBattleSalvage(escort,salvageRoll);
+resolveBattleSalvage(escort,salvageRoll);
+assert.equal(scavengerQueue.length,1);
+assert.equal(scavengerQueue[0].pilot,0);
+assert.equal(scavengerQueue[0].route[0].wreck,1);
+assert.equal(strategicGroundVictory(),true);
+dock();
+assert.equal(commander.ammo[1],1);
+campaign.sector.missions[0].participants[1].relation='neutral';
+campaign.sector.missions[0].factionStance='neutral';
+assert.equal(combatHostile(escort,commander),false);
+assert.equal(combatHostile(escort,hostile),false);
+assert.equal(strategicGroundVictory(),true);
+commander.hp=0;
+assert.equal(strategicGroundVictory(),false);
+`);
+console.log('Allied kill credit, duplicate salvage prevention and friendly/neutral victory exclusions passed.');

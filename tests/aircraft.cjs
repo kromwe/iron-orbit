@@ -421,8 +421,10 @@ vm.runInContext(`
 `,factionFixture);
 
 const ui=readFileSync(join(__dirname,'../js/ui.js'),'utf8');
+const campaignVictory=ui.slice(ui.indexOf('function strategicGroundVictory('),ui.indexOf('function finish('));
 const combatFinish=ui.slice(ui.indexOf('function finish('),ui.indexOf('\nfunction showMatch('));
 run(`
+${campaignVictory}
 finish=(${combatFinish});
 let shots=[],windWarning=0,battleEnding=null,missionState=null;
 let scheduled=0;

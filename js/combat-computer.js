@@ -344,12 +344,15 @@ const combatComputer=(()=>{
     const hostiles=units.slice(1).filter(unit=>unit.hp>0&&
       (typeof combatHostile!=='function'||combatHostile(units[0],unit)));
     const hostileReport=combatVoiceHostileReport(hostiles,!isEmergencyResupplyBattle());
+    const groups=typeof battleFactionStatus==='function'?new Set(units.slice(1).filter(unit=>unit.hp>0).map(battleFactionStatus)):new Set();
+    const allied=groups.has('friendly')?' Friendly forces detected.':'';
+    const neutral=groups.has('neutral')?' Neutral forces detected.':'';
     const confirmedName=typeof battlefieldPlanetName!=='function'||
       battlefieldPlanetName(biome).toUpperCase()===environment.sector.toUpperCase();
     const destination=typeof activeSectorPlanet==='function'&&mode==='campaign'?activeSectorPlanet():null;
     const designation=!destination&&confirmedName?'Planet '+sector+'. ':'';
     announce('deployment',('Computer online. '+designation+'Gravity '+number(environment.gravity)+' gee. '+
-      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+hostileReport).trim(),
+      (hasAtmosphericWind(biome)?'Atmosphere detected. ':'')+windText(battleWindConditions())+' '+hostileReport+allied+neutral).trim(),
       1,false,false,destination);
   }
 

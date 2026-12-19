@@ -306,10 +306,10 @@
     },
     "core-10": {
       "file": "core-10.flac",
-      "frames": 68903,
-      "bytes": 89545,
-      "sha256": "d736185d5a216684a63aeb3d6a14d041414314f0272a6a1528c553292face7b2",
-      "pcmSha256": "a8b296ac23cf572d4a3c223e689cf211444068ad68761354bcb526eead61bb70"
+      "frames": 143273,
+      "bytes": 189764,
+      "sha256": "f35faac89630211b65fb4c4c3aa598ab52f10df0717de3898c9072328192d203",
+      "pcmSha256": "ed2ce3d9bee030c0561e3b44544fd9fad4432219ceb6b36a30b4981cd44ab79a"
     },
     "environment-01": {
       "file": "environment-01.flac",
@@ -488,10 +488,10 @@
     },
     "strategic-01": {
       "file": "strategic-01.flac",
-      "frames": 340869,
-      "bytes": 437640,
-      "sha256": "b1bd6398c49025b12aa2123faee230d796270c81c432d6dfa3d80b991a5fd201",
-      "pcmSha256": "99c3e03115d659b8e949c12eb758882dc0d27a1ac51343e39a52ce9496fbaaa0"
+      "frames": 402260,
+      "bytes": 516020,
+      "sha256": "5db076f4d3ed7565a7da586e00e5c697fea22c25eed6ad99734ba6e8ed1fe4e6",
+      "pcmSha256": "1cfe1f0c5292fb105fba84ba7672611ec2873f909976b776b26d2788ef7617f5"
     }
   },
   "clips": {
@@ -2410,6 +2410,11 @@
       39047,
       "strategic-01"
     ],
+    "system secured all objectives complete": [
+      340869,
+      61391,
+      "strategic-01"
+    ],
     "systems recovery kit recovered": [
       0,
       45560,
@@ -2478,6 +2483,16 @@
     "weapon power disrupted": [
       31932,
       36971,
+      "core-10"
+    ],
+    "friendly forces detected": [
+      68903,
+      37962,
+      "core-10"
+    ],
+    "neutral forces detected": [
+      106865,
+      36408,
       "core-10"
     ],
     "weapon power restored": [

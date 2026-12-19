@@ -34,6 +34,32 @@
       "pcmSha256": "88cd862c40f00a37561eb214bb163278cfb63e31623a34aeb4c2d38e3ec0d283",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
+    "friendly forces detected": {
+      "display": "Friendly forces detected.",
+      "spoken": "Friendly forces detected.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-10",
+      "frames": 37962,
+      "seconds": 1.721633,
+      "pcmSha256": "85305a8aaa2055c8e603a7e83ebf7f2dbbd2a478b5e262d6337cf369aaaef30c",
+      "source": "e5aceb80d7ed642ea8be.flac"
+    },
+    "neutral forces detected": {
+      "display": "Neutral forces detected.",
+      "spoken": "Neutral forces detected.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-10",
+      "frames": 36408,
+      "seconds": 1.651156,
+      "pcmSha256": "a10ca56db603bca74b415f33a4840393c3659eedc152076fd217a0db05c6312d",
+      "source": "83107bb6621f13a1af16.flac"
+    },
     "atmosphere detected": {
       "display": "Atmosphere detected.",
       "spoken": "Atmosphere detected.",
@@ -1073,6 +1099,48 @@
       "pcmSha256": "158bd27ec17ad29961b199b67471634862296b3a2b978ae413335ab50c5ce168",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
+    "obsidian syndicate": {
+      "display": "Obsidian Syndicate.",
+      "spoken": "Obsidian Syndicate.",
+      "category": "factions",
+      "sources": [
+        "voice-clips.js",
+        "faction:obsidian-syndicate"
+      ],
+      "bank": "factions-01",
+      "frames": 31737,
+      "seconds": 1.43932,
+      "pcmSha256": "0fdc78d6c46323148c3976ddf8f58a848b6e6aa0c77463cbb0e51da958c3a31a",
+      "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
+    },
+    "iron marauders": {
+      "display": "Iron Marauders.",
+      "spoken": "Iron Marauders.",
+      "category": "factions",
+      "sources": [
+        "voice-clips.js",
+        "faction:iron-marauders"
+      ],
+      "bank": "factions-01",
+      "frames": 23671,
+      "seconds": 1.073515,
+      "pcmSha256": "7ae137f8226408ed5e09880f2705d5758bb7605b811e39c6f3454f314e9a5484",
+      "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
+    },
+    "helix coalition": {
+      "display": "Helix Coalition.",
+      "spoken": "Helix Coalition.",
+      "category": "factions",
+      "sources": [
+        "voice-clips.js",
+        "faction:helix-coalition"
+      ],
+      "bank": "factions-01",
+      "frames": 30062,
+      "seconds": 1.363356,
+      "pcmSha256": "ce376d95492c8d0bf59668956b9ced51b08126df9aa993d0f2cb3c4407fa9826",
+      "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
+    },
     "crimson dominion and obsidian syndicate": {
       "display": "Crimson Dominion and Obsidian Syndicate.",
       "spoken": "Crimson Dominion and Obsidian Syndicate.",
@@ -1112,20 +1180,6 @@
       "pcmSha256": "78844abc20b8bb054389e329cba80fb1c7376b2c8cd558fb9eb4a3875a6c88c6",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
-    "obsidian syndicate": {
-      "display": "Obsidian Syndicate.",
-      "spoken": "Obsidian Syndicate.",
-      "category": "factions",
-      "sources": [
-        "voice-clips.js",
-        "faction:obsidian-syndicate"
-      ],
-      "bank": "factions-01",
-      "frames": 31737,
-      "seconds": 1.43932,
-      "pcmSha256": "0fdc78d6c46323148c3976ddf8f58a848b6e6aa0c77463cbb0e51da958c3a31a",
-      "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
-    },
     "obsidian syndicate and iron marauders": {
       "display": "Obsidian Syndicate and Iron Marauders.",
       "spoken": "Obsidian Syndicate and Iron Marauders.",
@@ -1152,20 +1206,6 @@
       "pcmSha256": "1fe4ccd5956be54d56e4c17dd5d7855b14bb05faa9a766674530f76552cb5174",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
-    "iron marauders": {
-      "display": "Iron Marauders.",
-      "spoken": "Iron Marauders.",
-      "category": "factions",
-      "sources": [
-        "voice-clips.js",
-        "faction:iron-marauders"
-      ],
-      "bank": "factions-01",
-      "frames": 23671,
-      "seconds": 1.073515,
-      "pcmSha256": "7ae137f8226408ed5e09880f2705d5758bb7605b811e39c6f3454f314e9a5484",
-      "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
-    },
     "iron marauders and helix coalition": {
       "display": "Iron Marauders and Helix Coalition.",
       "spoken": "Iron Marauders and Helix Coalition.",
@@ -1177,20 +1217,6 @@
       "frames": 47944,
       "seconds": 2.174331,
       "pcmSha256": "844f1158c14f07293317aa036079211bf65ec56299839daf364a06297ca63f15",
-      "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
-    },
-    "helix coalition": {
-      "display": "Helix Coalition.",
-      "spoken": "Helix Coalition.",
-      "category": "factions",
-      "sources": [
-        "voice-clips.js",
-        "faction:helix-coalition"
-      ],
-      "bank": "factions-01",
-      "frames": 30062,
-      "seconds": 1.363356,
-      "pcmSha256": "ce376d95492c8d0bf59668956b9ced51b08126df9aa993d0f2cb3c4407fa9826",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
     "critical armor zero percent": {
@@ -4797,6 +4823,19 @@
       "seconds": 2.667755,
       "pcmSha256": "9d04cf410dae720b6d68f3874dd1a9044d57440e28d453fbabb6e797d0bd658b",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
+    },
+    "system secured all objectives complete": {
+      "display": "System secured. All objectives complete.",
+      "spoken": "System secured. All objectives complete.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-01",
+      "frames": 61391,
+      "seconds": 2.784172,
+      "pcmSha256": "0d5015db39afd4b2910188f1c18f0f0c64349687e6378238570ddaa7f9cf334c",
+      "source": "c2835862df5e99d67d3a.flac"
     },
     "awaiting next assignment": {
       "display": "Awaiting next assignment.",

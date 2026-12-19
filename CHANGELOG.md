@@ -1,3 +1,10 @@
+## v2.20.7 — Campaign Freedom (BUILD 0154)
+
+- Campaign sectors and systems keep independent progression. Mission selection leads to Kristin's briefing and the existing chassis hangar.
+- Galactic Operations confirms campaign exits with Cancel focused and supports manual strategic checkpoints.
+- Authored escorts and neutral forces use mission-specific relationships, explicit combat labels and appropriate salvage and victory rules.
+- Adds system reports and three approved Kristin recordings for friendly forces, neutral forces and system completion.
+
 ## v2.20.6 — Campaign Environment Expansion (BUILD 0153)
 
 - Integrated 41 approved environments from Packs 04, 05 and the consolidated Packs 06–14 archive, bringing the campaign catalog to eight locations per biome.

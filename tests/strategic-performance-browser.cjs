@@ -245,7 +245,6 @@ async function main(){
       sheet.push({view,data:preview});
     }
     await page.locator('#newSetup').click();
-    await page.locator('[data-command-mode="campaign"]').tap();
     await page.evaluate(()=>{
       const original=selectCampaignSector;
       selectCampaignSector=definition=>{
@@ -254,7 +253,9 @@ async function main(){
       };
     });
     const mapStart=performance.now();
-    await page.locator('#new').click();
+    await page.locator('[data-command-mode="campaign"]').tap();
+    const freeCampaign=await page.evaluate(()=>typeof nextSectorMission==='function');
+    if(!freeCampaign)await page.locator('#new').click();
     await wait('galaxy');
     if(expanded)await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').querySelectorAll('button').length===12);
     const transitions={hangarToGalaxy:ms(mapStart)};
@@ -271,8 +272,8 @@ async function main(){
     await advance('system');
     const briefStart=performance.now();
     await focus();
-    if(!modern){
-      await wait('planet');
+    if(!modern||freeCampaign){
+      await wait(freeCampaign?'missions':'planet');
       await focus();
     }
     await wait('briefing');
@@ -318,6 +319,7 @@ async function main(){
         requestAnimationFrame(sample);
       });
       await focus();
+      if(freeCampaign)await page.locator('#new').click();
       await page.waitForFunction(()=>strategicTrace.deploy.complete);
       record.battlefieldMs=ms(deployStart);
     }
@@ -365,10 +367,10 @@ async function main(){
       await loaded.locator('#titleStart').click();
       await loaded.locator('#newSetup').click();
       await loaded.locator('[data-command-mode="campaign"]').click();
-      await loaded.locator('#new').click();
+      if(!freeCampaign)await loaded.locator('#new').click();
       await loaded.locator(viewSelector('galaxy')).waitFor();
       await loaded.waitForFunction(()=>$('strategyScene').naturalWidth>800);
-      for(const view of ['sector','system','briefing']){
+      for(const view of ['sector','system',...(freeCampaign?['missions']:[]),'briefing']){
         await loaded.locator('#strategyCards button').first().click();
         await loaded.locator(viewSelector(view)).waitFor();
       }

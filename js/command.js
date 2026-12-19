@@ -51,6 +51,7 @@ function showCommandScreen(screen, focus) {
 
 function returnCommandScreen() {
   if (deploymentTimer !== null) return;
+  if(typeof cancelCampaignMissionChassis==='function'&&cancelCampaignMissionChassis())return;
   const picker = commandScreen==='commandChassis' &&
     {'ground-test':'commandGroundVehicle','aircraft-test':'commandAircraft'}[$('mode').value];
   const previous = picker ? [picker] : commandBack[commandScreen];
@@ -82,21 +83,32 @@ function refreshHangar() {
   }));
   if (battleArtReady) preview();
   const thumbnails = $('hangarThumbnails').children;
-  for (let i = 0; i < thumbnails.length; i++) thumbnails[i].setAttribute('aria-pressed', String(i === t));
+  const restricted=typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment;
+  for (let i = 0; i < thumbnails.length; i++){
+    thumbnails[i].setAttribute('aria-pressed',String(i===t));
+    thumbnails[i].disabled=Boolean(restricted&&campaign.lostChassis?.includes(i));
+  }
   const canvas = $('preview');
   canvas.getAnimations().forEach(animation => animation.cancel());
   if (!windMotionReduced()) canvas.animate([{opacity:.58},{opacity:1}],250);
 }
 
 function selectCommandChassis(index) {
-  if (deploymentTimer !== null || index === +$('chassis').value) return;
+  if (deploymentTimer !== null || index === +$('chassis').value ||
+    (typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment&&campaign.lostChassis?.includes(index))) return;
   $('chassis').value = index;
   refreshHangar();
   if (audio?.state === 'running') beep(245,.075);
 }
 
 function cycleCommandChassis(offset) {
-  selectCommandChassis((+$('chassis').value+offset+types.length)%types.length);
+  let candidate=+$('chassis').value;
+  for(let step=0;step<types.length;step++){
+    candidate=(candidate+offset+types.length)%types.length;
+    if(typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment&&campaign.lostChassis?.includes(candidate))continue;
+    selectCommandChassis(candidate);
+    break;
+  }
 }
 
 function handleCommandController(button,scope) {
@@ -230,6 +242,7 @@ function bindCommandInterface() {
   choose(document.querySelectorAll('[data-command-mode]'),'commandMode','mode',() => {
     if ($('mode').value === 'ground-test') showCommandScreen('commandGroundVehicle');
     else if ($('mode').value === 'aircraft-test') showCommandScreen('commandAircraft');
+    else if ($('mode').value === 'campaign') startCampaign();
     else openHangar();
   });
   choose(document.querySelectorAll('[data-ground-vehicle]'),'groundVehicle','groundVehicleSelect',openHangar);

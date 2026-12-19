@@ -89,8 +89,20 @@ function combatUnitName(unit) {
   return id ? phase3Forces.enemyUnit(id).name : types[unit.t][0];
 }
 
+function battleFactionRelation(one,two){
+  if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorMission==='function'&&typeof campaignFactionRelation==='function')
+    return campaignFactionRelation(one.factionId,two.factionId,activeSectorMission());
+}
+
+function battleFactionStatus(unit){
+  if(!unit?.factionId)return '';
+  return battleFactionRelation({factionId:undefined},unit)??'';
+}
+
 function combatHostile(one,two) {
   if(one===two)return false;
+  const relation=battleFactionRelation(one,two);
+  if(relation)return relation==='hostile';
   if(one.aircraftId)return aircraftTeamHostile(one,two);
   if(two.aircraftId)return aircraftTeamHostile(two,one);
   if(!one.factionId||!two.factionId)return true;
@@ -135,7 +147,7 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   const limit=Math.max(minimum,Math.min(maximum,supportMaximum));
   const count=minimum+Math.floor(random()*(limit-minimum+1));
   for(const pilot of roster.slice(1))pilot.factionId??='crimson-dominion';
-  const factions=[...new Set(roster.slice(1).map(unit=>unit.factionId))];
+  const factions=[...new Set(roster.slice(1).filter(unit=>combatHostile(roster[0],unit)).map(unit=>unit.factionId))];
   const eligible=groundVehicleIds.slice(0,types), selected=new Set();
   for(let index=0;index<count;index++){
     const faction=factions[index%factions.length]??'crimson-dominion';

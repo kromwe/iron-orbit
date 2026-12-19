@@ -162,8 +162,9 @@ function strategyNode({title,control,x,y,planet,art,activate},visit) {
     item.type='button';
     item.onclick=activate;
     item.setAttribute('aria-label',title+' · '+control.status);
-    item.addEventListener('pointerenter',event=>{
-      if(event.pointerType==='mouse')item.focus({preventScroll:true});
+    // A newly opened chart can appear under a stationary pointer.
+    item.addEventListener('pointermove',event=>{
+      if(event.pointerType==='mouse'&&document.activeElement!==item)item.focus({preventScroll:true});
     });
   }
 

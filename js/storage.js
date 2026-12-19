@@ -66,7 +66,43 @@ function readCheckpoint() {
   }
 }
 
+function hasUnsavedCampaignProgress(){
+  if(!campaign?.sector)return false;
+  const sectors=[campaign.sector,...(campaign.sectorArchive??[])];
+  if(!sectors.some(sector=>sector.started||sector.completed.length||sector.systems.some(system=>system.visited))&&
+    !Object.keys(campaign.roster??{}).length&&!campaign.lostChassis?.length)return false;
+  const signature=run=>JSON.stringify(run,(key,value)=>key==='strategyFocus'?undefined:value);
+  return signature(campaign)!==signature(readCheckpoint().state?.campaign);
+}
+
+function saveStrategicCampaign(){
+  if(!campaign?.sector||$('strategy').hidden||inMatch)return false;
+  const state={strategic:true,mode:'campaign',campaign,view:strategyView,system:strategySystem,
+    planet:strategyPlanet,missionId:strategyMission};
+  if(!validStrategicCheckpoint(state))return false;
+  try{
+    localStorage.setItem(manualSaveKey,JSON.stringify(state));
+    return true;
+  }catch{return false;}
+}
+
+function validStrategicCheckpoint(state){
+  const run=state.campaign,sector=run?.sector;
+  if(state.mode!=='campaign'||!sector||!Array.isArray(sector.missions)||!Array.isArray(sector.planets)||
+    !Array.isArray(sector.systems)||!Array.isArray(sector.completed)||!Array.isArray(run.route)||
+    !validCampaignRoster(run)||!Array.isArray(run.lostChassis)||
+    new Set(run.lostChassis).size!==run.lostChassis.length||
+    run.lostChassis.some(id=>!Number.isInteger(id)||id<0||id>=types.length)||
+    !['galaxy','sector','system','missions','briefing','system-report','liberated'].includes(state.view))return false;
+  const mission=sector.missions.find(item=>!sector.completed.includes(item.id))??sector.missions.at(-1);
+  if(!mission)return false;
+  const index=sector.missions.indexOf(mission);
+  return validSectorCheckpoint({mode:'campaign',campaign:run,round:index+1,biome:run.route[index],
+    mission:mission.fortress?{}:null});
+}
+
 function validCheckpoint(state) {
+  if(state?.strategic===true)return validStrategicCheckpoint(state);
   if(state?.vegetation!==undefined&&(!environmentArtwork(state.biome,state.mode==='campaign' ? savedCampaignEnvironment(state.campaign,state.round) : undefined)?.materials?.grass||
      !validTerrainVegetation(state.vegetation)))return false;
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
@@ -155,6 +191,19 @@ function applyCheckpoint({state, raw, error}) {
     return false;
   }
 
+  if(state.strategic){
+    if(inMatch)leaveMatch();
+    campaign=state.campaign;
+    round=1;
+    mode='campaign';
+    pendingCampaignDeployment=null;
+    strategySystem=state.system;
+    strategyPlanet=state.planet;
+    strategyMission=state.missionId;
+    restoreStrategySelections(campaign);
+    openSectorMap(state.view);
+    return true;
+  }
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
   if(typeof balanceLabEncounter!=='undefined')balanceLabEncounter=null;
   cancelAI();
@@ -165,6 +214,7 @@ function applyCheckpoint({state, raw, error}) {
   token++;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
+  if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);
   if (typeof resetMission === 'function') {
