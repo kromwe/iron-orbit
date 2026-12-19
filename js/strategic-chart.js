@@ -147,7 +147,7 @@ function strategySystemPositions(sector,system){
     if(!parent)continue;
     const slot=moonSlots.get(parent.planet.id)??0;
     moonSlots.set(parent.planet.id,slot+1);
-    const radius=10+slot*4+random()*2;
+    const radius=planet.orbit?.radius??(10+slot*4+random()*2);
     place(planet,{x:parent.x,y:parent.y,rx:radius,ry:radius*(.65+random()*.30),tilt:tilt-.35},planet.decorative ? .70 : bodyScale);
   }
   return {centers,routes,center,stars};

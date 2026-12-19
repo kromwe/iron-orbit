@@ -555,6 +555,8 @@ function openSectorMap(view='galaxy') {
     }
   }else if(view==='sector'){
     heading=sector.name;
+    $('strategyObjective').textContent=geography.chart?.region??'';
+    panel.style.setProperty('--heading-faction',strategyColor(sectorControl.owner));
     background=geography.chart?.background??'region-meridian';
     for(const destination of geography.systems){
       const worlds=sector.planets.filter(item=>item.systemId===destination.id);
@@ -579,6 +581,7 @@ function openSectorMap(view='galaxy') {
     background=system.background??'region-violet';
     systemLayout=strategySystemPositions(sector,system);
     $('strategyObjective').textContent=systemLayout.stars.length===2?'Binary system':systemLayout.stars[0].name;
+    panel.style.setProperty('--heading-faction',strategicNeutral);
     for(const star of systemLayout.stars){
       const sprite=strategyElement('img','','strategy-system-star');
       sprite.alt=star.name;

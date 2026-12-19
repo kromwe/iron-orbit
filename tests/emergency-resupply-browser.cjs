@@ -3935,9 +3935,9 @@ async function exerciseSectorAtlas(page){
           positions:[...$('strategyCards').children].map(element=>[element.style.getPropertyValue('--point-x'),
             element.style.getPropertyValue('--point-y')]),
           buttons:[...$('strategyCards').querySelectorAll('button')].map(element=>element.dataset.destination),
-          names:[...$('strategyCards .strategy-label')].map(element=>element.textContent),
-          decorative:[...$('strategyCards .strategy-unavailable')].every(element=>element.tagName==='DIV'&&element.tabIndex===-1),
-          routes:[...$('strategyGeometry [data-route]')].map(edge=>edge.dataset.route),
+          names:[...panel.querySelectorAll('#strategyCards .strategy-label')].map(element=>element.textContent),
+          decorative:[...panel.querySelectorAll('#strategyCards .strategy-unavailable')].every(element=>element.tagName==='DIV'&&element.tabIndex===-1),
+          routes:[...panel.querySelectorAll('#strategyGeometry [data-route]')].map(edge=>edge.dataset.route),
           captions:captions.length,
           clear:captions.every((caption,index)=>caption.left>=0&&caption.top>=0&&caption.right<=innerWidth&&caption.bottom<=innerHeight&&
             [...panels,...captions.slice(0,index)].every(other=>fits(caption,other)))
@@ -3967,8 +3967,7 @@ async function exerciseSectorAtlas(page){
             scenic:system.centers.filter(({planet})=>planet.decorative).every(({planet})=>{
               const element=[...$('strategyCards').children].find(node=>node.dataset.destination===planet.id);
               return element?.tagName==='DIV'&&element.tabIndex===-1;
-            }),
-            models:system.centers.map(({planet,x,y})=>[planet.id,x,y])};
+            })};
         });
         assert.equal(orbit.stars,orbit.expected,systemId);
         assert.equal(orbit.orbits,orbit.bodies,systemId);
@@ -4273,7 +4272,6 @@ async function exerciseSectorCampaign(page,size) {
   await screen('missions');
   assert.equal(await page.locator('#strategyCards button').count(),0,'Completed missions cannot be selected');
   assert.equal(await page.locator('#strategyAction').isVisible(),false,'Completed worlds have no deploy action');
-  if(size.width===1280&&size.height===800)await exerciseSectorAtlas(page);
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 
@@ -4787,6 +4785,12 @@ async function exerciseCompleteEnvironmentCatalog(page){
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(catalogOnly){
+        if(engine===chromium){
+          await page.locator('#newSetup').click();
+          await page.locator('[data-command-mode="campaign"]').click();
+          await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
+          await exerciseSectorAtlas(page);
+        }
         await exerciseCompleteEnvironmentCatalog(page);
         assert.deepEqual(errors,[]);
         await page.close();
