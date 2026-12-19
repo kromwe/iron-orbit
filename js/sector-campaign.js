@@ -642,12 +642,18 @@ function openSectorMap(view='galaxy') {
   for(const node of nodes){
     const element=strategyNode(node,visit);
     element.dataset.destination=node.id;
-    if(node.activate)element.addEventListener('focus',()=>{
-      strategySelections.set(selectionKey,node.id);
-      (campaign.strategyFocus??={})[selectionKey]=node.id;
-      strategyReadout(node.intel);
-      strategyPrefetch(node.prefetch);
-    });
+    if(node.activate){
+      const remember=()=>{
+        strategySelections.set(selectionKey,node.id);
+        (campaign.strategyFocus??={})[selectionKey]=node.id;
+      };
+      element.addEventListener('click',remember,true);
+      element.addEventListener('focus',()=>{
+        remember();
+        strategyReadout(node.intel);
+        strategyPrefetch(node.prefetch);
+      });
+    }
     cards.append(element);
   }
   if(context)strategyReadout(context);

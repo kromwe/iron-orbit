@@ -90,7 +90,7 @@ function combatUnitName(unit) {
 }
 
 function battleFactionRelation(one,two){
-  if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorMission==='function')
+  if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorMission==='function'&&typeof campaignFactionRelation==='function')
     return campaignFactionRelation(one.factionId,two.factionId,activeSectorMission());
 }
 

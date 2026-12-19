@@ -300,7 +300,6 @@ function finish(resumeHazards = false, settledAttack = null) {
       notice = outcome === 'victory' ? 'Command center destroyed' : 'Combat unit destroyed';
     } else if (strategicGroundVictory()&&!airThreat) {
       over=true;
-      outcome='victory';
       notice='Mission victory';
     } else if (alive.length <= 1 && !airThreat) {
       over = true;
@@ -339,7 +338,7 @@ function finish(resumeHazards = false, settledAttack = null) {
     })) return;
   } while (units[turn].hp <= 0);
   if (over && units[0].hp>0 && isEmergencyResupplyBattle() &&
-      (outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]))) {
+      (outcome==='victory'||(!outcome&&(strategicGroundVictory()||alive.length===1&&alive[0]===units[0])))) {
     units[0].pendingAmmoUpgrade=ammoUpgradeSlots(units[0]).length>0;
   }
   if (over && mode === 'arcade') recordArcadeOutcome(outcome === 'victory' || (!outcome && units[0].hp > 0), !!outcome);
@@ -354,7 +353,7 @@ function finish(resumeHazards = false, settledAttack = null) {
   if (over) {
     delete units[0].energyShield;
     if(typeof combatComputer!=='undefined' && !(typeof reservesExhausted==='function' && reservesExhausted()))
-      combatComputer.battleEnd(outcome==='victory'||(!outcome&&alive.length===1&&alive[0]===units[0]),isFortressBattle());
+      combatComputer.battleEnd(outcome==='victory'||(!outcome&&(strategicGroundVictory()||alive.length===1&&alive[0]===units[0])),isFortressBattle());
     cancelEmergencyResupplyForBattleEnd();
     if(typeof aircraftSupport!=='undefined')aircraftSupport.active=null;
     orbitalAim = null;

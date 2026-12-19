@@ -549,7 +549,7 @@ function applyAircraftDamage(attacker,unit,amount,direct) {
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     const spec=combatAircraft[unit.aircraftId];
     const salvagePilot=attacker.ai&&typeof battleFactionStatus==='function'&&battleFactionStatus(attacker)==='friendly'?units[0]:attacker;
-  const pilot=units.indexOf(salvagePilot);
+    const pilot=units.indexOf(salvagePilot);
     const id=(aircraftSupport.wrecks.at(-1)?.id??0)+1;
     aircraftSupport.wrecks.push({id,aircraftId:unit.aircraftId,factionId:unit.factionId,fromX:unit.x,fromY:unit.y,
       x:clamp(unit.x+unit.facing*spec.crash[1],spec.width*.5,W-1-spec.width*.5),facing:unit.facing,ticks:0,

@@ -1059,8 +1059,8 @@ async function exerciseCampaignExit(page){
   await page.keyboard.press('Escape');
   await dialog.waitFor();
   await quit.focus();
-  await page.evaluate(()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
-    {key:'Enter',repeat:true,bubbles:true,cancelable:true})));
+  assert.ok(await page.evaluate(()=>!document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
+    {key:'Enter',repeat:true,bubbles:true,cancelable:true}))), 'Repeat Enter is cancelled');
   assert.ok(await dialog.isVisible(),'Repeated keyboard activation cannot confirm exit');
   await cancel.click();
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),focused);
@@ -1086,6 +1086,7 @@ async function exerciseCampaignExit(page){
   await page.keyboard.press('Escape');
   assert.equal(await dialog.locator('#confirmMessage').textContent(),'Any unsaved progress will be lost.');
   await cancel.click();
+  await button.focus();
   await view.locator('#strategySave').click();
   const manual=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
   assert.ok(manual,'Strategic campaign saved only after explicit activation');
@@ -3962,6 +3963,23 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
       await screen(upcoming?'sector':'liberated');
     }else await screen('system');
+    if(index===0&&size.width===1280&&size.height===800){
+      const original=await page.evaluate(()=>JSON.stringify(campaign.sector.completed));
+      await press(1);
+      await screen('sector');
+      await press(1);
+      await screen('galaxy');
+      await page.locator('#strategyCards [data-destination="trade-blockade"]').click();
+      await screen('sector');
+      assert.equal(await page.evaluate(()=>campaign.sector.completed.length),0);
+      await press(1);
+      await screen('galaxy');
+      await page.locator('#strategyCards [data-destination="breadbasket"]').click();
+      await screen('sector');
+      assert.equal(await page.evaluate(()=>JSON.stringify(campaign.sector.completed)),original);
+      await press(0);
+      await screen('system');
+    }
   }
   assert.ok(await page.evaluate(()=>campaign.sector.liberated&&campaign.sector.planets.every(planet=>planet.owner==='player')));
   await shot('liberation');
