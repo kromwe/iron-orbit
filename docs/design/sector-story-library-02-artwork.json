@@ -728,7 +728,8 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "hollow-crown/gildspire",
@@ -747,7 +748,8 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "elysian-expanse/ione-fields",
@@ -767,7 +769,8 @@
         "campaign thumbnail",
         "compatible orbital portrait",
         "transparent contour grass edge"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "shattered-veil/cinder-quay",
@@ -786,7 +789,8 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "blackstar-dominion/blackspire",
@@ -805,7 +809,8 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "pale-meridian/alba-scar",
@@ -824,7 +829,8 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "ashen-covenant/vulcan-stair",
@@ -843,7 +849,8 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     },
     {
       "mission": "iron-citadel/citadel-prime",
@@ -862,7 +869,23 @@
         "seamless geological cutaway",
         "campaign thumbnail",
         "compatible orbital portrait"
-      ]
+      ],
+      "operationsMap": "Supply regional overhead relief and mission site anchors consistent with this environment and its associated planet portrait."
     }
-  ]
+  ],
+  "planetaryOperationsMap": {
+    "deliverable": "One regional nadir-view satellite basemap per approved planetary visual profile that needs authored geography.",
+    "file": "<planet-profile>-operations.webp",
+    "frame": "155:97 landscape, 1550 × 970 or higher at the same ratio. Include usable geography around the central 60% of the image.",
+    "content": [
+      "Terrain, snow, vegetation, coastline or exposed geology consistent with orbital portrait and battlefield biomes.",
+      "Place settlements near infrastructure, mines near exposed geology, research stations near appropriate surface features and fortresses on defensible ground.",
+      "Supply facility anchors in percentage coordinates. Keep text, insignias, mission icons and progress indicators out of the artwork."
+    ],
+    "runtime": {
+      "background": "Existing strategic asset ID in planet.operations.background",
+      "sites": "planet.operations.sites maps full mission IDs to {x,y} percentage coordinates. Omit an anchor for deterministic placement."
+    },
+    "status": "Seeded relief and geographic markers ship as the runtime fallback. Authored satellite basemaps remain an open art deliverable."
+  }
 }

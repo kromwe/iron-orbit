@@ -278,6 +278,35 @@ const high=environmentalMatrix['Volcanic / 0'];
 assert.ok(low.apex<standard.apex&&standard.apex<high.apex);
 assert.ok(low.x>standard.x&&standard.x>high.x);
 assert.ok(low.ticks>standard.ticks&&standard.ticks>high.ticks);
+// Advisory prediction uses the same swept projectile and splash rules without
+// changing the original reference guide or any combat state.
+function battleFactionStatus(target){return target?.factionId==='escort'?'friendly':'hostile'}
+terrain=Array(W).fill(410);
+wind=0;gravity=.23;
+const shooter=unit(220,0,0,85), escort={...unit(390,0,180,60),factionId:'escort'};
+units=[shooter,escort];
+const originalGuide=referenceTrajectory(shooter,0);
+assert.equal(friendlyTrajectoryRisk(shooter,0),true,'Direct friendly collision');
+escort.factionId='hostile';
+assert.equal(friendlyTrajectoryRisk(shooter,0),false,'Hostile collision is not friendly fire');
+escort.factionId='escort';
+units=[shooter];
+const shell=launch(shooter,shooter.angle,shooter.power,0,shooter.facing);
+const landing=aimPrediction(shell,shooter,collisionBodies()).contact;
+assert.equal(landing.kind,'terrain');
+escort.x=landing.x+45;
+units.push(escort);
+assert.equal(aimPrediction(launch(shooter,shooter.angle,shooter.power,0,shooter.facing),shooter,collisionBodies()).contact.kind,'terrain');
+assert.equal(friendlyTrajectoryRisk(shooter,0),true,'Friendly splash without direct collision');
+escort.x+=100;
+assert.equal(friendlyTrajectoryRisk(shooter,0),false,'Friendly outside the splash radius');
+assert.equal(referenceTrajectory(shooter,0),originalGuide);
+assert.equal(shots.length,0);
+const strokes=[];
+g={save(){},restore(){},setLineDash(){},beginPath(){},moveTo(){},lineTo(){},stroke(){strokes.push(this.strokeStyle)}};
+drawTacticalPath([[5,4],[6,5]],tacticalFriendly(escort));
+drawTacticalPath([[5,4],[6,5]],tacticalFriendly({factionId:'hostile'}));
+assert.deepEqual(strokes,['#142D38','#70ed9c','#142D38','#ff5565']);
 globalThis.environmentalMatrix=environmentalMatrix;
 
 `);

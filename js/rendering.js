@@ -1457,14 +1457,129 @@ if (scavengerQueue.length) {
   drawScavenger();
   g.restore();
 }
-battleHUD();prepareTacticalLabels(visibleUnits);if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();shots.forEach(drawAmmo);drawCollisionGeometry();}
+battleHUD();prepareTacticalLabels(visibleUnits);if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();drawTacticalShotPaths();shots.forEach(drawAmmo);drawCollisionGeometry();}
+const friendlyTacticalColor = '#70ed9c';
+const hostileTacticalColor = '#ff5565';
+let tacticalAimCache;
+const tacticalShotPaths = new WeakMap();
+const tacticalAIPaths = new WeakMap();
+
+function tacticalFriendly(unit) {
+  return typeof battleFactionStatus === 'function' && battleFactionStatus(unit) === 'friendly';
+}
+
+function aimPrediction(shot, unit, bodies, collectPoints = false, supply = null) {
+  const points = [[shot.x, shot.y]];
+  let contact;
+  do {
+    const {x, y} = shot;
+    advanceProjectile(shot, wind, gravity);
+    contact = traceProjectile(shot, x, y, unit, bodies, -Infinity, supply);
+    if (collectPoints && (contact || shot.age % 4 === 0)) {
+      points.push(contact ? [contact.x, contact.y] : [shot.x, shot.y]);
+    }
+  } while (!contact && !projectileExpired(shot));
+  return {points, contact};
+}
+
+function friendlyTrajectoryRisk(unit, slot) {
+  if (typeof battleFactionStatus !== 'function' || typeof collisionBodies !== 'function') return false;
+  const allies = units.filter(target => target !== unit && target.hp > 0 && tacticalFriendly(target));
+  const aircraft = typeof aircraftCollisionBody === 'function' ? aircraftCollisionBody() : null;
+  if (aircraft?.unit && tacticalFriendly(aircraft.unit)) allies.push(aircraft.unit);
+  const friendlyFortress = typeof fortressFactionId === 'function' && typeof missionState !== 'undefined' &&
+    missionState && tacticalFriendly({factionId:fortressFactionId()});
+  if (!allies.length && !friendlyFortress) return false;
+  const bodies = collisionBodies();
+  const supply = interceptableSupply();
+  const [name, damage, radius, , category] = gun(unit, slot);
+  const power = Math.min(unit.power, maxFiringPower(unit));
+  const range = aimRange(unit);
+  const key = JSON.stringify([slot, unit.angle, unit.facing, power, range, wind, gravity, terrainRevision,
+    supply && [supply.x, supply.y], friendlyFortress,
+    bodies.map(body => [body.x, body.y, body.facing, body.type, body.structure?.id,
+      allies.includes(body.unit), body.pieces])]);
+  if (tacticalAimCache?.terrain === terrain && tacticalAimCache.unit === unit && tacticalAimCache.key === key)
+    return tacticalAimCache.risk;
+  const splash = weaponProfiles[name].splash;
+  const mechanic = arsenalMechanics[name];
+  const risk = salvoOffsets(category).some((offset, member) => {
+    const strength = category === missileSwarm.category ?
+      clamp(power + missileSwarm.powerOffsets[member], minimumFiringPower, maxFiringPower(unit)) : power;
+    const shot = launch(unit, clamp(unit.angle + offset, ...range), strength, slot, unit.facing, member, unit.angle);
+    const {contact} = aimPrediction(shot, unit, bodies, false, supply);
+    if (!contact || contact.kind === 'supply') return false;
+    if (allies.includes(contact.unit) || (friendlyFortress && contact.structure)) return true;
+    // These weapons move or split after ordinary ballistic contact.
+    if (mechanic === 'flak' || (mechanic === 'burrow' && contact.kind === 'terrain')) return false;
+    if (allies.some(target => target.aircraftId ?
+      Math.round(damage * splash * Math.max(0, 1 - Math.hypot(target.x-contact.x,target.y-contact.y)/splashReach(radius))) > 0 :
+      ballisticImpactDamage(target, contact.x, contact.y, damage, radius, splash, false) > 0)) return true;
+    return !!friendlyFortress && bodies.some(({structure}) => {
+      if (!structure) return false;
+      const {x,y} = fortressDamageCenter(structure);
+      return Math.round(damage * splash * Math.max(0, 1-Math.hypot(x-contact.x,y-contact.y)/splashReach(radius))) > 0;
+    });
+  });
+  tacticalAimCache = {terrain, unit, key, risk};
+  return risk;
+}
+
+function drawTacticalPath(points, friendly) {
+  if (points.length < 2) return;
+  g.save();
+  g.lineWidth = 3.8;
+  g.strokeStyle = '#142D38';
+  g.setLineDash(friendly ? [9,4] : [3,5]);
+  g.beginPath();
+  g.moveTo(...points[0]);
+  for (let i=1; i<points.length; i++) g.lineTo(...points[i]);
+  g.stroke();
+  g.lineWidth = 1.6;
+  g.strokeStyle = friendly ? friendlyTacticalColor : hostileTacticalColor;
+  g.stroke();
+  g.restore();
+}
+
+function drawTacticalShotPaths() {
+  const attacker = units[turn];
+  for (const shot of shots) {
+    if (shot.launchDelay > 0 || !(shot.aircraft || attacker?.ai || shot.defenseId)) continue;
+    const owner = shot.aircraft || attacker;
+    const points = tacticalShotPaths.get(shot) ?? [];
+    const last = points.at(-1);
+    if (!last || last[0] !== shot.x || last[1] !== shot.y) {
+      if (points.length === 9) points.shift();
+      points.push([shot.x,shot.y]);
+      tacticalShotPaths.set(shot,points);
+    }
+    drawTacticalPath(points, tacticalFriendly(shot.defenseId && typeof fortressFactionId === 'function' ?
+      {factionId:fortressFactionId()} : owner));
+  }
+}
+
+function drawAIAimReference() {
+  if (typeof enemyAim === 'undefined' || !enemyAim || windWarning) return;
+  const {unit,slot} = enemyAim;
+  if (!tacticalAIPaths.has(enemyAim)) {
+    const shot=launch(unit,unit.angle,Math.min(unit.power,maxFiringPower(unit)),slot,unit.facing);
+    tacticalAIPaths.set(enemyAim,aimPrediction(shot,unit,collisionBodies(),true,interceptableSupply()).points);
+  }
+  drawTacticalPath(tacticalAIPaths.get(enemyAim),tacticalFriendly(unit));
+}
+
 function drawAimReference() {
   const active = units[turn];
-  if (!inMatch || paused || busy || windWarning || over || !active || active.ai || active.hp <= 0 || systemOffline(active, 'targeting')) return;
+  if (!inMatch || paused || windWarning || over || !active || active.hp <= 0) return;
+  if (active.ai) { drawAIAimReference(); return; }
+  if (busy || systemOffline(active, 'targeting')) return;
 
   drawPreviousSalvo(active);
   if (active.power < minimumFiringPower) return;
-  const {points, impact} = referenceTrajectory(active, +$('weapon').value);
+  const slot = +$('weapon').value;
+  const {points, impact} = referenceTrajectory(active, slot);
+  const friendlyRisk = friendlyTrajectoryRisk(active, slot);
+  const aimColor = friendlyRisk ? '#ffde5d' : '#54EDFF';
   g.save();
   g.strokeStyle = '#142D38';
   g.lineWidth = 5;
@@ -1474,7 +1589,7 @@ function drawAimReference() {
   g.moveTo(...points[0]);
   for (let i = 1; i < points.length; i++) g.lineTo(...points[i]);
   g.stroke();
-  g.strokeStyle = '#54EDFF';
+  g.strokeStyle = aimColor;
   g.lineWidth = 3.2;
   g.stroke();
   g.setLineDash([]);
@@ -1492,13 +1607,27 @@ function drawAimReference() {
     g.strokeStyle = '#142D38';
     g.lineWidth = 3.8;
     g.stroke();
-    g.strokeStyle = '#54EDFF';
+    g.strokeStyle = aimColor;
     g.lineWidth = 1.8;
     g.stroke();
-    g.fillStyle = '#54EDFF';
+    g.fillStyle = aimColor;
     g.fillRect(-1, -1, 2, 2);
   }
   g.restore();
+  if (friendlyRisk) {
+    g.save();
+    const [x,y] = impact ?? points.at(-1);
+    g.font = 'bold 13px monospace';
+    g.textAlign = 'center';
+    g.lineJoin = 'round';
+    g.lineWidth = 4;
+    g.strokeStyle = '#142D38';
+    g.fillStyle = aimColor;
+    const labelX = clamp(x, 92, W-92), labelY = clamp(y-20, 52, H-18);
+    g.strokeText('FRIENDLY FIRE RISK', labelX, labelY);
+    g.fillText('FRIENDLY FIRE RISK', labelX, labelY);
+    g.restore();
+  }
 }
 
 function drawPreviousSalvo(unit) {
@@ -1634,6 +1763,8 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
   const ratio = clamp(hp / max, 0, 1);
   const health = Math.round(hp) + ' / ' + Math.round(max) + ' ARMOUR';
   const faction=typeof factionHudStyle==='function'?factionHudStyle(factionId):null;
+  const friendly=identity!=='PLAYER'&&(identity==='FRIENDLY'||tacticalFriendly({factionId}));
+  if(friendly)identity='FRIENDLY';
   const chassis=Boolean(identity), hostile=identity==='HOSTILE';
   const playerRole=identity&&!hostile?identity+(ratio<=.25?' · CRITICAL':''):'';
   const critical=hostile&&ratio<=.25?' · CRITICAL':'';
@@ -1675,13 +1806,13 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     g.shadowBlur=7+12*pulse;
     g.lineWidth=1.5+pulse;
   }
-  const outline = faction?.color ?? (vulnerable ? '#ff5366' : identity ? hostile ? active ? '#ff958c' : '#c86869' : active ? '#ffd19a' : '#c09b60' :
+  const outline = friendly ? friendlyTacticalColor : faction?.color ?? (vulnerable ? '#ff5366' : identity ? hostile ? active ? '#ff958c' : '#c86869' : active ? '#ffd19a' : '#c09b60' :
     active || locked ? '#ffd19a' : '#84a8b9');
   poly(tacticalLabelContour(box,anchor,key.y),
     vulnerable || ratio <= .25 ? '#311620eb' : '#081721e9', outline);
   if (vulnerable) g.shadowBlur=0;
   if(playerRole) {
-    g.textAlign='center';g.font=roleFont;g.fillStyle='#f7c978';
+    g.textAlign='center';g.font=roleFont;g.fillStyle=friendly ? friendlyTacticalColor : '#f7c978';
     if('letterSpacing' in g)g.letterSpacing='0.7px';
     g.fillText(playerRole,center,y+10);
     if('letterSpacing' in g)g.letterSpacing='0px';

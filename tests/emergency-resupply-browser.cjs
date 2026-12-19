@@ -1161,7 +1161,7 @@ async function exerciseControllerMapSaving(page){
       await neutral();
       select('breadbasket');
       let parent;
-      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system',null]]){
+      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system','missions'],['missions',null]]){
         check(strategyView===view,'Expected the '+view+' map');
         const entry=document.activeElement.dataset.destination;
         for(const source of ['dpad','stick']){
@@ -1183,7 +1183,7 @@ async function exerciseControllerMapSaving(page){
           await tap(1,()=>!$('confirmDialog').open,'B did not dismiss campaign exit');
           check(document.activeElement.dataset.destination===selected,'Campaign exit lost the selected destination');
         }else{
-          const previous=view==='sector'?'galaxy':'sector';
+          const previous=strategyPrevious[view];
           await tap(1,()=>strategyView===previous,'B did not go back from the '+view+' footer');
           check(document.activeElement.dataset.destination===parent,'Back lost the previous map destination');
           if(!next)break;
@@ -1194,6 +1194,7 @@ async function exerciseControllerMapSaving(page){
         parent=entry;
         await tap(0,()=>strategyView===next,'A did not open '+next+' after saving');
       }
+      await tap(1,()=>strategyView==='sector','Could not return to Sector Map');
       await tap(1,()=>strategyView==='galaxy','Could not return to Galactic Operations');
       return tested;
     }finally{
@@ -1204,8 +1205,8 @@ async function exerciseControllerMapSaving(page){
       refreshLoadButtons();
     }
   });
-  assert.deepEqual(tested,['galaxy','sector','system'].flatMap(view=>[view+' dpad',view+' stick']));
-  console.log('Controller Save Campaign, focus restoration and B routing verified on all three maps with D-pad and stick.');
+  assert.deepEqual(tested,['galaxy','sector','system','missions'].flatMap(view=>[view+' dpad',view+' stick']));
+  console.log('Controller Save Campaign, focus restoration and B routing verified on all four maps with D-pad and stick.');
 }
 
 async function deployFromGalacticOperations(page) {
@@ -4279,6 +4280,24 @@ async function exerciseSectorCampaign(page,size) {
       }
       await press(0);
       await screen('missions');
+      if(index===0){
+        assert.ok(await page.evaluate(()=>{
+          const stage=$('strategy').querySelector('.strategy-surface');
+          const world=campaign.sector.planets.find(planet=>planet.id===strategyPlanet);
+          const missions=campaign.sector.missions.filter(mission=>mission.planetId===world.id);
+          const map=[...$('strategyCards').children];
+          const mapPixels=stage?.getContext('2d').getImageData(260,170,60,20).data;
+          if(!mapPixels)return false;
+          const distinct=new Set(Array.from({length:1200},(_,index)=>mapPixels[index*4])).size;
+          const unlocked=map.filter(node=>node.dataset.status==='available');
+          return distinct>10&&!$('strategyScene').hasAttribute('src')&&map.length===missions.length&&
+            map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===1&&
+            document.activeElement===unlocked[0]&&map.filter(node=>node!==unlocked[0]).every(node=>!node.matches('button')&&node.tabIndex===-1)&&
+            $('strategyProgressLabel').textContent==='Planet progress'&&
+            $('strategyProgressCount').textContent==='0 / '+missions.length;
+        }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
+        await shot('planetary-operations');
+      }
       await press(0);
       await screen('briefing');
     }
@@ -4682,7 +4701,9 @@ async function exerciseExpandedBattle(page,definitionId) {
     assert.ok(await page.evaluate(()=>{
       const ally=units.find(unit=>battleFactionStatus(unit)==='friendly');
       const foes=units.filter(unit=>combatHostile(units[0],unit));
-      return ally?.ai&&foes.length>0&&!combatHostile(ally,units[0])&&combatHostile(ally,foes[0]);
+      const readout=tacticalReadouts.get(ally);
+      return ally?.ai&&foes.length>0&&!combatHostile(ally,units[0])&&combatHostile(ally,foes[0])&&
+        readout?.role.startsWith('FRIENDLY')&&tacticalFriendly(ally)&&!tacticalFriendly(foes[0]);
     }));
     await page.screenshot({path:path.join(output,'trade-blockade-friendly-escort.png')});
   }
