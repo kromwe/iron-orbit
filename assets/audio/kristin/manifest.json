@@ -492,6 +492,13 @@
       "bytes": 516020,
       "sha256": "5db076f4d3ed7565a7da586e00e5c697fea22c25eed6ad99734ba6e8ed1fe4e6",
       "pcmSha256": "1cfe1f0c5292fb105fba84ba7672611ec2873f909976b776b26d2788ef7617f5"
+    },
+    "strategic-02": {
+      "file": "strategic-02.flac",
+      "frames": 39865,
+      "bytes": 56008,
+      "sha256": "cba7845c0b5ff088d557b0449409566304a4ea9380cda3d52501690cee745fa5",
+      "pcmSha256": "a517eda478985927364a00a3479d5c3bbc0254feef6760ec3d29ea733c5c4160"
     }
   },
   "clips": {
@@ -2684,6 +2691,11 @@
       306735,
       28840,
       "names-04"
+    ],
+    "full combat refit complete": [
+      0,
+      39865,
+      "strategic-02"
     ]
   },
   "fragments": {

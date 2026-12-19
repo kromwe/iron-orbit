@@ -398,7 +398,9 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
     if(!eligible.length)return false;
     const weighted=mode==='campaign'||mode==='arcade';
     const pool=weighted ? encounterAircraftPool(round) : combatAircraftIds;
-    const firstRound=Math.max(aircraftSupportRules.firstRound,aircraftSupport.nextRound);
+    const delay=mode==='campaign'&&typeof campaignPlanetSupportDelay==='function'&&campaign?.sector?
+      campaignPlanetSupportDelay(campaign.sector,activeSectorMission()):0;
+    const firstRound=Math.max(aircraftSupportRules.firstRound+delay,aircraftSupport.nextRound);
     if(test ? combatRound!==1 : !pool.length||combatRound<firstRound||random()>=aircraftSupportRules.chance) return false;
     const factionId=(mode==='campaign'&&!eligible.includes(units[turn])?eligible[0]:units[turn])?.factionId ?? 'crimson-dominion';
     const selected=test ? $('aircraftSelect').value : null;

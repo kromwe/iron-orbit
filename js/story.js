@@ -80,6 +80,31 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
+function validOperationalRoster(run){
+  const ids=run.lostChassis;
+  return Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.every(t=>Number.isInteger(t)&&types[t])&&validCampaignRoster(run);
+}
+
+function validPlanetaryOperations(run){
+  if(run.operationPlanet===undefined&&run.operations===undefined&&run.refittedPlanets===undefined)return true;
+  const sectors=[run.sector,...(run.sectorArchive??[])];
+  const worlds=new Set(sectors.flatMap(sector=>sector.planets.map(planet=>planet.id)));
+  const operations=run.operations??{};
+  if(!operations||typeof operations!=='object'||Array.isArray(operations)||
+    (run.operationPlanet!==undefined&&!worlds.has(run.operationPlanet))||
+    (run.operationEquipment!==undefined&&!validEquipmentInventory(run.operationEquipment)))return false;
+  const refitted=run.refittedPlanets??[];
+  if(!Array.isArray(refitted)||new Set(refitted).size!==refitted.length||
+    refitted.some(id=>!sectors.some(sector=>{
+      const missions=sector.missions.filter(mission=>mission.planetId===id);
+      return missions.length&&missions.every(mission=>sector.completed.includes(mission.id));
+    })))return false;
+  return Object.entries(operations).every(([id,record])=>worlds.has(id)&&record&&
+    validOperationalRoster({...record,combatProfile:run.combatProfile}))&&
+    Object.entries(run.capacityRewards??{}).every(([id,ammoUpgrades])=>String(+id)===id&&
+      types[+id]&&validAmmoUpgrades({t:+id,ammoUpgrades}));
+}
+
 function validCampaignRoster(run){
   if(run.activeChassis!==undefined&&(!Number.isInteger(run.activeChassis)||!types[run.activeChassis]))return false;
   if(run.roster===undefined)return true;
@@ -94,16 +119,89 @@ function validCampaignRoster(run){
     if(!Array.isArray(record.ammo)||record.ammo.length!==arsenal(unit).length||
       !validAmmoUpgrades(unit))return false;
     return record.ammo.every((ammo,slot)=>Number.isInteger(ammo)&&ammo>=0&&
-      ammo<=(slot===0?999:effectiveAmmoCapacity(unit,slot)))&&validEquipmentInventory(record.equipment);
+      ammo<=(slot===0?999:effectiveAmmoCapacity(unit,slot)))&&validEquipmentInventory(record.equipment)&&
+      (record.failedSystems===undefined||(Array.isArray(record.failedSystems)&&record.failedSystems.length<=3&&
+        new Set(record.failedSystems).size===record.failedSystems.length&&
+        record.failedSystems.every(id=>[...electronicSystems,...mountSystems].includes(id))))&&
+      (record.systemBands===undefined||(Number.isInteger(record.systemBands)&&record.systemBands>=0&&record.systemBands<=7))&&
+      (record.jetDamage===undefined||[0,1,2].includes(record.jetDamage))&&
+      (record.energyShield===undefined||(record.energyShield?.version===2&&Number.isInteger(record.energyShield.step)&&
+        record.energyShield.step>=0&&record.energyShield.step<equipmentConfig.shield.absorption.length));
   });
+}
+
+const planetaryConsequences=Object.freeze({
+  'communications-restored':{label:'Communications restored',supportDelay:1},
+  'civilian-control':{label:'Civilian authority restored'},
+  'grid-restored':{label:'Civilian infrastructure restored'},
+  'food-access':{label:'Food supply reopened'},
+  'fuel-access':{label:'Fuel supply reopened'},
+  'material-access':{label:'Materiel supply reopened'},
+  'transit-access':{label:'Supply corridor reopened'}
+});
+
+function planetaryOperation(run,planetId) {
+  if (run.operationPlanet===planetId || !run.operationPlanet) return run;
+  return run.operations?.[planetId] ?? run;
+}
+
+function enterPlanetaryOperation(run,planetId) {
+  if (run.operationPlanet===planetId) return;
+  const snapshot=operation=>({
+    roster:JSON.parse(JSON.stringify(operation.roster??{})),
+    lostChassis:[...operation.lostChassis??[]],activeChassis:operation.activeChassis
+  });
+  run.operations??={};
+  const next=snapshot(planetaryOperation(run,planetId));
+  if (run.operationPlanet) run.operations[run.operationPlanet]=snapshot(run);
+  if (!run.operationEquipment) run.operationEquipment=equipmentInventory(next.roster[next.activeChassis]?.equipment);
+  run.operationPlanet=planetId;
+  Object.assign(run,next);
+}
+
+function campaignChassisCarry(run,t) {
+  const record=run.roster?.[t], upgrades=run.capacityRewards?.[t]??record?.ammoUpgrades;
+  if (!record&&!upgrades) return;
+  const ammoUpgrades={...upgrades};
+  const unit={t,ammoUpgrades};
+  return {...(record??{hp:chassisMaxHealth(t,checkpointCombatProfile(run.combatProfile)),credits:100,angle:5,power:20}),
+    ammoUpgrades,ammo:arsenal(unit).map((weapon,slot)=>slot?
+      Math.min(record?.ammo[slot]??effectiveAmmoCapacity(unit,slot),effectiveAmmoCapacity(unit,slot)):weapon[3])};
 }
 
 function rememberCampaignChassis(unit){
   if(!campaign?.sector||!unit||unit.ai||unit.hp<=0)return;
   campaign.activeChassis=unit.t;
-  for(const id of campaign.lostChassis??[])if(campaign.roster)delete campaign.roster[id];
+  campaign.capacityRewards??={};
+  for(const id of campaign.lostChassis??[]){
+    if(campaign.roster)delete campaign.roster[id];
+    delete campaign.capacityRewards[id];
+  }
+  campaign.capacityRewards[unit.t]={...unit.ammoUpgrades};
+  campaign.operationEquipment=equipmentInventory(unit.equipment);
   (campaign.roster??={})[unit.t]={hp:unit.hp,ammo:[...unit.ammo],ammoUpgrades:{...unit.ammoUpgrades},
-    equipment:equipmentInventory(unit.equipment),credits:unit.credits,angle:unit.angle,power:unit.power};
+    equipment:equipmentInventory(unit.equipment),credits:unit.credits,angle:unit.angle,power:unit.power,
+    failedSystems:(unit.failedSystems??[]).filter(id=>id!=='power'||!unit.powerRecoveryRound),
+    systemBands:unit.systemBands,jetDamage:unit.jetDamage,
+    energyShield:unit.energyShield&&{...unit.energyShield}};
+}
+
+function applyPlanetaryRefit(run,sector,mission) {
+  if(!mission||!sector.completed.includes(mission.id)||
+    sector.missions.some(item=>item.planetId===mission.planetId&&!sector.completed.includes(item.id)))return false;
+  run.refittedPlanets??=[];
+  if(run.refittedPlanets.includes(mission.planetId))return false;
+  run.refittedPlanets.push(mission.planetId);
+  run.roster={};
+  run.lostChassis=[];
+  run.operationEquipment=equipmentInventory();
+  return true;
+}
+
+function campaignPlanetSupportDelay(sector,mission) {
+  if(!mission)return 0;
+  return Math.max(0,...sector.missions.filter(item=>item.planetId===mission.planetId&&sector.completed.includes(item.id))
+    .map(item=>planetaryConsequences[item.aftermath?.effect]?.supportDelay??0));
 }
 
 function startCampaign() {

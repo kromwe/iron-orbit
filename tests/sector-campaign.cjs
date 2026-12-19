@@ -3,8 +3,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json'), launch:require('../assets/campaign/sector-story-library-02.json')});
-for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
+const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json'), library02:require('../assets/campaign/sector-story-library-02.json')});
+for(const file of ['environment-catalog','config','force-registry','voice-clips','story','combat','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
 const template=campaignGalaxy.sectors[0];
@@ -265,14 +265,14 @@ console.log('Save Campaign is reachable beyond the map edge and returns focus to
 
 vm.runInContext(`
 {
-  const all=[...campaignGalaxy.sectors,...launch.sectors];
+  const all=[...campaignGalaxy.sectors,...library02.sectors];
   const coordinates=strategySpread('galaxy',all);
   assert.deepEqual(coordinates.slice(0,12),strategySpread('galaxy',campaignGalaxy.sectors));
   for(const [width,height] of [[1280,800],[1112,834],[1920,1080]]){
     const points=coordinates.map(({x,y})=>({x:x*width/100,y:y*height/100,available:true}));
     verifyReachable(points,cardinal);
   }
-  const definition=launch.sectors.find(item=>item.id==='shattered-veil');
+  const definition=library02.sectors.find(item=>item.id==='shattered-veil');
   const snapshot=generateSector(151,definition,phase3Forces);
   const opening=snapshot.missions[0];
   assert.equal(opening.participants.length,2);
@@ -288,3 +288,50 @@ vm.runInContext(`
 }
 `,context);
 console.log('All 20 sectors remain directionally reachable and new independent outcomes survive the checkpoint round trip.');
+
+vm.runInContext(`
+const worldA={id:'test/a',systemId:'test/system',owner:'crimson-dominion'};
+const worldB={id:'test/b',systemId:'test/system',owner:'crimson-dominion'};
+const sorties=[
+  {id:'test/one',planetId:worldA.id,factions:['crimson-dominion'],aftermath:{effect:'communications-restored'}},
+  {id:'test/two',planetId:worldA.id,factions:['crimson-dominion']},
+  {id:'test/three',planetId:worldB.id,factions:['crimson-dominion']}
+];
+const operationSector={planets:[worldA,worldB],missions:sorties,completed:[],liberated:false};
+campaign={sector:operationSector,lostChassis:[]};
+enterPlanetaryOperation(campaign,worldA.id);
+campaign.lostChassis.push(0);
+const t=3;
+const damaged={t,ai:false,hp:37,credits:112,angle:34,power:19,ammoUpgrades:{1:1},
+  ammo:arsenal({t}).map((weapon,slot)=>slot===1?0:weapon[3]),equipment:equipmentInventory(),
+  failedSystems:['port','targeting'],systemBands:3,jetDamage:1,energyShield:{step:3,version:2}};
+damaged.equipment.armour=0;
+rememberCampaignChassis(damaged);
+assert.equal(campaignChassisCarry(campaign,t).hp,37);
+assert.equal(campaignChassisCarry(campaign,t).ammo[1],0);
+assert.equal(campaignChassisCarry(campaign,t).energyShield.step,3);
+assert.equal(campaign.operationEquipment.armour,0);
+assert.ok(completeSectorMission(operationSector,sorties[0]));
+assert.equal(campaignPlanetSupportDelay(operationSector,sorties[1]),1);
+assert.equal(applyPlanetaryRefit(campaign,operationSector,sorties[0]),false);
+enterPlanetaryOperation(campaign,worldB.id);
+campaign.roster[t].hp=20;
+enterPlanetaryOperation(campaign,worldA.id);
+assert.equal(campaign.roster[t].hp,37);
+assert.deepEqual(campaign.lostChassis,[0]);
+assert.equal(campaign.operationEquipment.armour,0);
+assert.deepEqual(campaign.roster[t].failedSystems,['port','targeting']);
+assert.ok(validPlanetaryOperations(JSON.parse(JSON.stringify(campaign))));
+assert.ok(completeSectorMission(operationSector,sorties[1]));
+assert.equal(worldA.owner,'player');
+assert.ok(applyPlanetaryRefit(campaign,operationSector,sorties[1]));
+assert.deepEqual(campaign.lostChassis,[]);
+assert.equal(campaign.operationEquipment.armour,equipmentConfig.armour.start);
+assert.deepEqual(campaignChassisCarry(campaign,t).ammoUpgrades,{1:1});
+campaign=JSON.parse(JSON.stringify(campaign));
+campaign.operationEquipment.armour=0;
+assert.equal(applyPlanetaryRefit(campaign,campaign.sector,campaign.sector.missions[1]),false);
+assert.equal(campaign.operationEquipment.armour,0);
+assert.ok(validPlanetaryOperations(campaign));
+`,context);
+console.log('Planetary damage, shared supplies, archived reserves, consequences, refit and checkpoint deduplication passed.');

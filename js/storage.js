@@ -196,7 +196,7 @@ function applyCheckpoint({state, raw, error}) {
     campaign=state.campaign;
     round=1;
     mode='campaign';
-    pendingCampaignDeployment=null;
+    briefingChassisSelection=undefined;
     strategySystem=state.system;
     strategyPlanet=state.planet;
     strategyMission=state.missionId;

@@ -22,7 +22,9 @@ if (mode==='campaign'&&campaign?.sector&&win) {
   const next=sectorContinuation(sector,activeSectorMission());
   $('resultAction').textContent=next.view==='system-report'?'SYSTEM REPORT':'SYSTEM MAP';
   $('resultAction').onclick=continueSectorCampaign;
-  $('resultDetail').textContent=sector.liberated?'Hostile command eliminated':'Objective secured';
+  const consequence=typeof planetaryConsequences==='undefined'?null:
+    planetaryConsequences[activeSectorMission()?.aftermath?.effect];
+  $('resultDetail').textContent=consequence?.label??(sector.liberated?'Hostile command eliminated':'Objective secured');
 }
 if ($('ammoUpgradePanel')) renderAmmoUpgradeChoice(wasHidden);
 if (wasHidden && !$('resultAction').disabled && !$('pauseMenu').open && !$('confirmDialog').open) $('resultAction').focus({preventScroll:true});
@@ -802,8 +804,7 @@ function bindControls() {
   $('chassis').onchange = preview;
   $('new').onclick = () => {
     const selected = $('mode').value;
-    if (selected === 'campaign' && typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment) deploySectorMission();
-    else if (selected === 'campaign') startCampaign();
+    if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
     else if (['fortress-test','ground-test','aircraft-test','stalker-test','jackal-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
     else startCampaign();

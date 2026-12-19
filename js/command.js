@@ -51,7 +51,6 @@ function showCommandScreen(screen, focus) {
 
 function returnCommandScreen() {
   if (deploymentTimer !== null) return;
-  if(typeof cancelCampaignMissionChassis==='function'&&cancelCampaignMissionChassis())return;
   const picker = commandScreen==='commandChassis' &&
     {'ground-test':'commandGroundVehicle','aircraft-test':'commandAircraft'}[$('mode').value];
   const previous = picker ? [picker] : commandBack[commandScreen];
@@ -83,10 +82,8 @@ function refreshHangar() {
   }));
   if (battleArtReady) preview();
   const thumbnails = $('hangarThumbnails').children;
-  const restricted=typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment;
   for (let i = 0; i < thumbnails.length; i++){
     thumbnails[i].setAttribute('aria-pressed',String(i===t));
-    thumbnails[i].disabled=Boolean(restricted&&campaign.lostChassis?.includes(i));
   }
   const canvas = $('preview');
   canvas.getAnimations().forEach(animation => animation.cancel());
@@ -94,8 +91,7 @@ function refreshHangar() {
 }
 
 function selectCommandChassis(index) {
-  if (deploymentTimer !== null || index === +$('chassis').value ||
-    (typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment&&campaign.lostChassis?.includes(index))) return;
+  if (deploymentTimer !== null || index === +$('chassis').value) return;
   $('chassis').value = index;
   refreshHangar();
   if (audio?.state === 'running') beep(245,.075);
@@ -105,7 +101,6 @@ function cycleCommandChassis(offset) {
   let candidate=+$('chassis').value;
   for(let step=0;step<types.length;step++){
     candidate=(candidate+offset+types.length)%types.length;
-    if(typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment&&campaign.lostChassis?.includes(candidate))continue;
     selectCommandChassis(candidate);
     break;
   }

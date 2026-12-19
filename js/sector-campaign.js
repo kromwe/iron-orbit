@@ -244,6 +244,7 @@ function validSectorCheckpoint(state) {
       !sector.missions[state.round-1]||
       new Set(sector.completed).size!==sector.completed.length||
       !sector.completed.every(id=>sector.missions.some(mission=>mission.id===id))) return false;
+  if(typeof validPlanetaryOperations==='function'&&!validPlanetaryOperations(state.campaign))return false;
   const worldsById=new Map(sector.planets.map(planet=>[planet.id,planet]));
   const systemIds=new Set(sector.systems.map(system=>system.id));
   const completed=new Set(sector.completed);
@@ -316,7 +317,7 @@ function completeSectorMission(sector,mission) {
 
 
 let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0, strategyMission;
-let pendingCampaignDeployment=null;
+let briefingChassisSelection;
 const strategySelections=new Map();
 function restoreStrategySelections(run){
   strategySelections.clear();
@@ -331,6 +332,8 @@ function closeSectorMap() {
     strategyVisit++;
     $('strategyScene').removeAttribute('src');
     panel.querySelector('.strategy-surface')?.remove();
+    const lineup=$('briefingChassis');
+    if(lineup){lineup.hidden=true;lineup.replaceChildren();}
     $('strategyCards').replaceChildren();
     $('strategyObjects').replaceChildren();
     strategyLayout=undefined;
@@ -475,12 +478,16 @@ function strategyVoice(key,text) {
 
 function strategyPlanetIntel(sector,planet,control) {
   const visual=planetVisual(sector,planet);
+  const outcomes=typeof planetaryConsequences==='undefined'?[]:[...new Set(sector.missions
+    .filter(mission=>mission.planetId===planet.id&&sector.completed.includes(mission.id))
+    .map(mission=>planetaryConsequences[mission.aftermath?.effect]?.label).filter(Boolean))];
   return {title:planet.name,control,rows:[
     ['Control',[strategyControlLabel(control)]],
     ['Biome',planet.biome],
     ['Atmosphere',visual.density??environmentDefinitions[planet.biome].atmosphere],
     ['Terrain',visual.geology??planet.biome],
-    ['Function',visual.function??'Unclassified']
+    ['Function',visual.function??'Unclassified'],
+    ...(outcomes.length?[['Operations',outcomes.join(' · ')]]:[])
   ],factions:control.presence};
 }
 
@@ -516,6 +523,8 @@ function openSectorMap(view='galaxy') {
   $('strategySaveStatus').textContent='';
   scene.removeAttribute('src');
   panel.querySelector('.strategy-surface')?.remove();
+  const lineup=$('briefingChassis');
+  if(lineup){lineup.hidden=true;lineup.replaceChildren();}
   cards.replaceChildren();
   objects.replaceChildren();
   $('strategyIntel').replaceChildren();
@@ -523,6 +532,7 @@ function openSectorMap(view='galaxy') {
   $('strategyObjective').textContent='';
   const action=$('strategyAction');
   action.hidden=true;
+  action.disabled=false;
   const nodes=[];
   const opinion=worlds=>strategyPoliticalControl(worlds,sector.missions,sector.completed);
   const sectorControl=opinion(sector.planets);
@@ -645,8 +655,9 @@ function openSectorMap(view='galaxy') {
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
     strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
     context={title:next.title,control:{...control,status:''},copy:next.objective,story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
-    action.textContent='Ⓐ SELECT CHASSIS';
-    action.onclick=()=>selectCampaignMissionChassis(next);
+    renderBriefingChassis(next,visit);
+    action.textContent='Ⓐ DEPLOY';
+    action.onclick=()=>deploySectorMission(next);
     action.hidden=false;
     combatComputer.prefetch?.(next.briefing.text,planet);
     if(typeof warmMissionAssets==='function')warmMissionAssets(next,planet.biome);
@@ -714,7 +725,8 @@ function openSectorMap(view='galaxy') {
   if(context)strategyReadout(context);
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
-  const target=buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
+  const selectedChassis=view==='briefing'?lineup?.querySelector('[aria-pressed="true"]'):null;
+  const target=selectedChassis??buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
     buttons[0]??(!action.hidden?action:panel);
   target.focus({preventScroll:true});
   if(strategyLayout)strategyDrawLayout(strategyLayout);
@@ -730,36 +742,73 @@ function openSectorMap(view='galaxy') {
   if(view==='liberated')strategyVoice('strategy:liberation:'+visit,sectorVoiceBriefings.liberation[0]);
 }
 
-function selectCampaignMissionChassis(mission){
-  if(strategyView!=='briefing'||$('strategy').hidden||nextSectorMission(campaign.sector,strategySystem)!==mission)return;
-  const origin=+$('chassis').value;
-  const available=types.map((_,id)=>id).filter(id=>!campaign.lostChassis?.includes(id));
-  if(!available.length)return;
-  pendingCampaignDeployment={mission,origin};
-  $('chassis').value=String(available.includes(campaign.activeChassis)?campaign.activeChassis:available[0]);
-  closeSectorMap();
-  $('menu').hidden=false;
-  refreshHangar();
-  showCommandScreen('commandChassis','new');
+function renderBriefingChassis(mission,visit) {
+  const lineup=$('briefingChassis');
+  if(!lineup)return;
+  const operation=planetaryOperation(campaign,mission.planetId);
+  const available=types.map((_,t)=>t).filter(t=>!operation.lostChassis?.includes(t));
+  const selected=available.includes(operation.activeChassis)?operation.activeChassis:available[0];
+  briefingChassisSelection={missionId:mission.id,t:selected};
+  const profile=checkpointCombatProfile(campaign.combatProfile);
+  lineup.hidden=false;
+  lineup.replaceChildren(...types.map(([name],t)=>{
+    const card=strategyElement('button','','briefing-chassis');
+    card.type='button';
+    card.disabled=!available.includes(t);
+    card.dataset.briefingChassis=t;
+    const max=chassisMaxHealth(t,profile),hp=card.disabled?0:operation.roster?.[t]?.hp??max;
+    card.setAttribute('aria-label',name+' · '+(card.disabled?'Destroyed':Math.round(hp)+' of '+max+' armour'));
+    const preview=strategyElement('canvas','','briefing-chassis-art');
+    preview.width=288;preview.height=240;
+    preview.setAttribute('aria-hidden','true');
+    const armour=strategyElement('meter','','briefing-armour');
+    armour.max=max;armour.value=hp;
+    armour.setAttribute('aria-label',name+' armour');
+    const armourText=card.disabled?'DESTROYED':Math.round(hp)+' / '+max+' ARMOUR';
+    card.append(preview,strategyElement('strong',name,'briefing-chassis-name'),
+      strategyElement('small',armourText,'briefing-chassis-state'),armour);
+    card.setAttribute('aria-pressed',String(t===selected));
+    const select=()=>{
+      briefingChassisSelection={missionId:mission.id,t};
+      for(const sibling of lineup.children)sibling.setAttribute('aria-pressed',String(sibling===card));
+    };
+    card.addEventListener('focus',select);
+    card.onclick=select;
+    card.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){
+        event.preventDefault();
+        if(!event.repeat)deploySectorMission(mission);
+      }
+    });
+    const [body,weapon]=battleChassisAssets(t);
+    Promise.all([body.ready,weapon.ready]).then(()=>{
+      if(visit===strategyVisit&&preview.isConnected)drawBriefingChassis(preview,t,body.image,weapon.image);
+    }).catch(()=>{
+      if(visit===strategyVisit&&preview.isConnected)preview.replaceWith(strategyElement('span','','briefing-chassis-art'));
+    });
+    return card;
+  }));
+  $('strategyAction').disabled=!available.length;
 }
 
-function cancelCampaignMissionChassis(){
-  if(!pendingCampaignDeployment)return false;
-  $('chassis').value=String(pendingCampaignDeployment.origin);
-  pendingCampaignDeployment=null;
-  openSectorMap('briefing');
-  return true;
+function selectCampaignMissionChassis(mission) {
+  return deploySectorMission(mission);
 }
 
-function deploySectorMission(mission=pendingCampaignDeployment?.mission) {
+function deploySectorMission(mission=nextSectorMission(campaign.sector,strategySystem)) {
   const sector=campaign.sector;
-  if(!pendingCampaignDeployment||!mission||nextSectorMission(sector,strategySystem)!==mission||
-    campaign.lostChassis?.includes(+$('chassis').value))return false;
-  pendingCampaignDeployment=null;
+  const selected=briefingChassisSelection;
+  if(!mission||!sector||strategyView!=='briefing'||$('strategy').hidden||nextSectorMission(sector,strategySystem)!==mission||
+    selected?.missionId!==mission.id||!Number.isInteger(selected.t)||
+    planetaryOperation(campaign,mission.planetId).lostChassis?.includes(selected.t))return false;
+  briefingChassisSelection=undefined;
+  enterPlanetaryOperation(campaign,mission.planetId);
   sector.started=true;
   round=sector.missions.indexOf(mission)+1;
-  campaign.activeChassis=+$('chassis').value;
+  campaign.activeChassis=selected.t;
+  $('chassis').value=String(selected.t);
   $('map').value=campaign.route[round-1];
+  closeSectorMap();
   deploy(true,'campaign');
   return true;
 }
@@ -775,11 +824,18 @@ function sectorContinuation(sector,previous=sector.missions.find(mission=>missio
 function continueSectorCampaign() {
   rememberCampaignChassis(units[0]);
   const sector=campaign.sector;
-  const next=sectorContinuation(sector,activeSectorMission());
+  const mission=activeSectorMission();
+  const refit=typeof applyPlanetaryRefit==='function'&&applyPlanetaryRefit(campaign,sector,mission);
+  const next=sectorContinuation(sector,mission);
   strategySystem=next.systemId;
   strategyPlanet=next.planetId;
   strategyMission=undefined;
   if(next.planetId)strategySelections.set('system:'+sector.id+':'+next.systemId,next.planetId);
   if(sector.liberated)campaign.liberatedSectors=[...new Set([...(campaign.liberatedSectors??[]),sector.id])];
   openSectorMap(next.view);
+  if(refit){
+    $('strategySaveStatus').textContent='Planet secured · Full combat refit complete';
+    combatComputer.announce('planet-secured:'+mission.planetId,sectorVoiceCallouts.secured,3);
+    combatComputer.announce('planet-refit:'+mission.planetId,sectorVoiceCallouts.refit,3);
+  }
 }

@@ -10,3 +10,10 @@ Galactic Operations loads both libraries through the verified asset cache. Order
 To integrate a requested environment, register its approved WebP artwork, footprint and terrain layers in the campaign environment catalogue, associate it with a compatible orbital profile and mission role, then run campaign-content and integrity validation. Add future Kristin recordings using the existing lossless bank workflow and stable destination IDs in the production manifest.
 
 The Planetary Operations Map renders deterministic terrain relief from the saved planetary visual seed. For authored basemaps, use the strategic asset registry for the WebP and set `site.operations.background` to its asset ID in the story library. Optional `site.operations.sites` entries use full mission IDs and percentage coordinates from the upper left. Supply the same site definition wherever a world is reused. Unspecified art and coordinates use generated relief and facility placement. Progress and markers use the actual mission records.
+
+
+### Planetary sortie state
+
+Campaign stores a parked operational roster by planet ID. An operation revives its saved chassis when revisited. New destinations inherit the current roster condition while equipment inventory and permanent capacity rewards remain shared. Older checkpoints initialize this state on their first deployment. Defeat and recovery continue to use the active battle save; strategic saves remain manual.
+
+Each mission's optional `aftermath.effect` resolves through `planetaryConsequences`. Published effects appear in planetary intelligence. Securing communications delays the first air-support opportunity by one round in later battles on that planet. Completing every mission on a planet grants one full refit, tracked in the campaign save separately from credits, capacity rewards and temporary equipment.

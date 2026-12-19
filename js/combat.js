@@ -799,11 +799,21 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   const r = a * Math.PI / 180;
   if(typeof isJackal==='function'&&isJackal(u))return {...jackalMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   if(typeof isStalker==='function'&&isStalker(u))return {...stalkerMuzzle(u,a,dir),r,dir,turret:false,len:-2};
-  const turret = [2,3,5].includes(u.t);
-  const [dx, dy] = [[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][u.t];
+  const {dx,dy,turret,length}=chassisMountGeometry(u.t);
   const scale = mechScale(u);
   return {x:u.x + dir * dx * scale, y:(vanguardAltitude(u)?ground(u.x):groundedMechSupport(u,u.x,dir)) - vanguardAltitude(u) - dy * scale,
-    r, dir, turret, len:((turret ? 24 : 25) + 2) * scale - 2};
+    r, dir, turret, len:length * scale - 2};
+}
+
+function chassisMountGeometry(t) {
+  const turret=[2,3,5].includes(t);
+  if(t===3&&typeof longbowFit!=='undefined')return {
+    dx:(longbowFit.socket[0]/longbowFit.width-.5)*mechSpriteWidths[3],
+    dy:(1-longbowFit.socket[1]/longbowFit.height)*mechSpriteHeight,
+    turret,length:longbowFit.muzzleLength
+  };
+  const [dx,dy]=[[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][t];
+  return {dx,dy,turret,length:turret?26:27};
 }
 
 const orbital = {radius: 95, core: 17.5, authorization: 42, impactVisual: 108, finish: 240};
