@@ -4953,10 +4953,25 @@ async function exerciseCompleteEnvironmentCatalog(page){
       }
       if(expansionOnly){
         await exerciseExpandedBriefings(page);
-        await exerciseExpandedPortraits(page,engine===chromium);
-        await exerciseExpandedBattle(page,engine===chromium?'trade-blockade':'lost-colony');
-        assert.deepEqual(errors,[]);
         await page.close();
+        // Release decoded briefing artwork and audio before the live terrain checks.
+        for(const validation of [
+          fresh=>exerciseExpandedPortraits(fresh,engine===chromium),
+          fresh=>exerciseExpandedBattle(fresh,engine===chromium?'trade-blockade':'lost-colony')
+        ]){
+          const fresh=await browser.newPage(options);
+          fresh.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
+          fresh.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
+          try{
+            await fresh.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+            await fresh.locator('#titleStart').click();
+            await fresh.waitForFunction(()=>$('titleScreen').hidden);
+            await validation(fresh);
+          }finally{
+            await fresh.close();
+          }
+        }
+        assert.deepEqual(errors,[]);
         continue;
       }
       if(environmentPack){
