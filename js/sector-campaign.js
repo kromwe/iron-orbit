@@ -773,7 +773,7 @@ function renderBriefingChassis(mission,visit) {
       for(const sibling of lineup.children)sibling.setAttribute('aria-pressed',String(sibling===card));
     };
     card.addEventListener('focus',select);
-    card.onclick=select;
+    card.onclick=()=>{select();card.focus({preventScroll:true});};
     card.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){
         event.preventDefault();

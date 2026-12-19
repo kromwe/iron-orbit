@@ -4259,7 +4259,7 @@ async function exerciseSectorCampaign(page,size) {
   await page.keyboard.press('Enter');
   await screen('sector');
   const sector=await page.evaluate(()=>JSON.parse(JSON.stringify(campaign.sector)));
-  let survivor;
+  let survivor, refitVoiceVerified=false;
   for(let index=0;index<sector.missions.length;index++){
     const mission=sector.missions[index];
     const destination=await page.evaluate(()=>strategyView);
@@ -4384,7 +4384,20 @@ async function exerciseSectorCampaign(page,size) {
     const reward=page.locator('#ammoUpgradeCards button:not(:disabled)').first();
     if(await reward.isVisible())await reward.click();
     assert.equal(await page.evaluate(()=>campaign.sector.completed.length),index+1);
+    const manualBefore=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+    const planetComplete=await page.evaluate(planetId=>campaign.sector.missions.filter(mission=>mission.planetId===planetId)
+      .every(mission=>campaign.sector.completed.includes(mission.id)),mission.planetId);
     await page.locator('#resultAction').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manualBefore,'Liberation never writes an automatic checkpoint');
+    if(planetComplete){
+      assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===0&&
+        Object.values(campaign.roster).every(record=>!record.energyShield&&!(record.failedSystems?.length)),mission.planetId));
+      if(!refitVoiceVerified){
+        refitVoiceVerified=true;
+        await page.waitForFunction(id=>combatComputer.announcementState('planet-refit:'+id)==='complete',mission.planetId);
+        assert.equal(await page.evaluate(id=>combatComputer.announcementState('planet-secured:'+id),mission.planetId),'complete');
+      }
+    }
     const current=sector.planets.find(target=>target.id===mission.planetId);
     const upcoming=sector.planets.find(target=>target.id===sector.missions[index+1]?.planetId);
     if(!upcoming||current.systemId!==upcoming.systemId){
@@ -4687,7 +4700,20 @@ async function exerciseLongbowArt(page,view) {
     await page.screenshot({path:path.join(output,'longbow-'+angle+'-'+label+'.png')});
   }
   await page.evaluate(()=>{
-    applyMechHitPoints(units[0],units[0].hp);
+    const pilot=units[0];
+    setAimAngle(pilot,45);
+    pilot.power=65;
+    fire(0);
+    if(shots.length!==1||firingVisual?.unit!==pilot)throw Error('Longbow firing did not start exactly one shot');
+    draw();
+  });
+  await page.screenshot({path:path.join(output,'longbow-firing-'+label+'.png')});
+  await page.waitForFunction(()=>!shots.length);
+  await page.evaluate(()=>{
+    cancelAI();
+    const pilot=units[0];
+    applyMechHitPoints(pilot,pilot.hp);
+    excavateTerrain(pilot.x,ground(pilot.x),31,0,1,'mortar','Rail Mortar');
     for(let tick=0;tick<170;tick++)tickMechVisuals();
     draw();
   });

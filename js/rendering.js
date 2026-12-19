@@ -1244,12 +1244,18 @@ const playerCollapseProfiles=[
 ];
 
 function drawPlayerChassisWreck(unit,scale=mechScale(unit)){
-  const [body,weapon]=battleChassisAssets(unit.t);
+  const [body,weapon,wreck]=battleChassisAssets(unit.t);
   if(!body.image.naturalWidth)return false;
   const {cut,hips,drift,roll,mass}=playerCollapseProfiles[unit.t],art=chassisArt[unit.t];
   const w=mechSpriteWidths[unit.t]*scale,h=mechSpriteHeight*scale;
   const facing=unit.facing??aimFacing(unit,unit.angle);
-  return drawMechanicalCollapse(unit,facing,mass,()=>{
+  const settled=unit.t===3&&wreck.image.naturalWidth;
+  const origin=wreckOrigins.get(unit);
+  const age=origin?mechVisualTick-origin.tick:Infinity;
+  const final=settled?(windMotionReduced()?1:clamp((age-65)/22,0,1)):0;
+  g.save();
+  g.globalAlpha*=1-final;
+  const collapsed=drawMechanicalCollapse(unit,facing,mass,()=>{
     const image=battleSprite(unit.t,4,body.image);
     const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
     const waist=Math.round(ih*cut),split=Math.round(iw*.53);
@@ -1272,6 +1278,17 @@ function drawPlayerChassisWreck(unit,scale=mechScale(unit)){
     }
     return pieces;
   });
+  g.restore();
+  if(final>0){
+    const image=wreck.image, size=wreckSpriteSize(unit,image);
+    g.save();
+    clipWreckToTerrain();
+    g.globalAlpha*=final;
+    drawSettlingWreck(unit,image,[0,0,image.naturalWidth,image.naturalHeight],
+      size.width,size.height,.5,1,facing,mass);
+    g.restore();
+  }
+  return collapsed||final>0;
 }
 
 function drawSettlingWreck(unit,image,rect,w,h,px,py,facing,mass=1){
