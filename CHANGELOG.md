@@ -1,6 +1,7 @@
 ## v2.21.0.3 — Planetary Orbital Artwork Quality Update (BUILD 0159)
 
 - Adds 20 native orbital reconnaissance WebPs with crop-aware mission markers. Existing system portraits and saved campaign assignments are preserved.
+- Highlights the selected destination with a faction-colored ring, stronger label contrast and bounded enlargement across all four strategic maps.
 - Keeps the player Longbow cannon, aiming guide, projectile origin and recoiling muzzle flash synchronized during elevation adjustments.
 
 ## v2.21.0.2 — Planetary Operations and Tactical Interface Refinement (BUILD 0158)

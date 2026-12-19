@@ -5245,6 +5245,34 @@ async function exerciseOrbitalArtwork(browser,engine) {
   await page.waitForFunction(()=>campaignLibraryLoaded);
   assert.deepEqual(requests,[],'New campaign initialization does not preload orbital artwork');
   await exerciseControllerMapSaving(page);
+  const checkSelection=async view=>{
+    const selected=page.locator('#strategy[data-view="'+view+'"] #strategyCards [data-selected]');
+    await selected.waitFor();
+    await page.waitForFunction(()=>{
+      const active=document.querySelector('#strategyCards [data-selected]');
+      return active&&Math.abs(parseFloat(getComputedStyle(active.querySelector('.strategy-disc')).scale)-
+        Number(active.style.getPropertyValue('--strategy-selected-scale')))<.015;
+    });
+    const state=await selected.evaluate(button=>{
+      const disc=button.querySelector('.strategy-disc');
+      const style=getComputedStyle(disc);
+      const ring=getComputedStyle(disc,'::after');
+      const bounds=disc.getBoundingClientRect(),wrapper=button.getBoundingClientRect();
+      return {one:button.parentElement.querySelectorAll('[data-selected]').length===1,
+        centered:Math.abs(bounds.x+bounds.width/2-wrapper.x-wrapper.width/2)<1&&
+          Math.abs(bounds.y+bounds.height/2-wrapper.y-wrapper.height/2)<1,
+        active:button.matches('button')&&button===document.activeElement,
+        scale:parseFloat(style.scale),brightness:style.filter,
+        ring:ring.borderTopStyle,animation:ring.animationName,
+        reduced:matchMedia('(prefers-reduced-motion:reduce)').matches};
+    });
+    assert.ok(state.one&&state.centered&&state.active,view+' '+JSON.stringify(state));
+    assert.ok(state.scale>=1&&state.scale<=1.226,view+' '+JSON.stringify(state));
+    assert.equal(state.brightness,'brightness(1.22)');
+    assert.equal(state.ring,'solid');
+    assert.equal(state.animation,state.reduced?'none':'strategy-target');
+    if(!state.reduced)await page.screenshot({path:path.join(output,'strategic-selection-'+view+'-1280x800.png')});
+  };
   const openDestinations=async view=>{
     await page.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
   };
@@ -5260,9 +5288,15 @@ async function exerciseOrbitalArtwork(browser,engine) {
   await page.locator('#strategy[data-view=galaxy]').waitFor();
   assert.deepEqual(await page.evaluate(()=>campaign.sector),JSON.parse(saved).campaign.sector,
     'An existing campaign keeps its world assignments and legacy site data');
-  for(const view of ['galaxy','sector'])await openDestinations(view);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await checkSelection('galaxy');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  for(const view of ['galaxy','sector','system']){
+    await checkSelection(view);
+    await openDestinations(view);
+  }
   assert.equal(await page.locator('#strategy[data-view=system] img.strategy-body[src*="/strategic/orbital/"]').count(),0);
-  await openDestinations('system');
+  await checkSelection('missions');
   await page.waitForFunction(()=>document.querySelector('.strategy-surface')?.naturalWidth>0);
   assert.ok(await page.evaluate(()=>document.querySelector('.strategy-surface').dataset.orbitalAsset===
     strategyPlanetGeography(campaign.sector,activeSectorPlanet()??campaign.sector.planets.find(world=>world.id===strategyPlanet),[],
@@ -5361,6 +5395,12 @@ async function exerciseOrbitalArtwork(browser,engine) {
 async function exerciseLiveLongbowAim(page){
   await page.evaluate(()=>{
     cancelAI();
+    // The opening battle normally restricts aiming to the direction where
+    // its hostiles deployed. Put living opponents on both sides for this
+    // visual test so each facing uses the real allowed angle range.
+    units[0].x=W/2;
+    units[1].x=220;
+    units[2].x=W-220;
     focusCombatSurface();
     adjustAim('angle',35);
     adjustAim('power',65);
@@ -5403,36 +5443,39 @@ async function exerciseLiveLongbowAim(page){
       }
     };
   });
-  for(const [facing,angle,key] of [[1,35,'ArrowLeft'],[-1,145,'ArrowRight']]){
+  for(const [index,[facing,angle,key,mode]] of [[1,35,'ArrowLeft','key'],[-1,145,'ArrowRight','pad'],
+      [1,55,'ArrowLeft','stick']].entries()){
     await page.evaluate(angle=>{adjustAim('angle',angle);focusCombatSurface();},angle);
     for(let tick=0;tick<4;tick++){
       await page.keyboard.press(key);
       await page.evaluate(()=>verifyLongbowAim());
     }
-    const mode=facing===1?'key':'pad';
     if(mode==='key'){
       await page.keyboard.down(key);
       await page.keyboard.press('Space');
       await page.keyboard.up(key);
     }else{
-      await page.evaluate(async()=>{
+      await page.evaluate(async mode=>{
         const frame=()=>new Promise(requestAnimationFrame);
         const pad={id:'Longbow live aiming',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
           buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
         navigator.getGamepads=()=>[pad];
         for(let i=0;i<6;i++)await frame();
-        pad.buttons[13]={pressed:true,value:1};
+        if(mode==='pad')pad.buttons[13]={pressed:true,value:1};
+        else pad.axes[1]=-.85;
         const before=units[0].angle;
         for(let i=0;i<45&&before===units[0].angle;i++)await frame();
-        if(before===units[0].angle)throw Error('D-pad did not adjust Longbow before firing');
+        if(before===units[0].angle)throw Error(mode+' did not adjust Longbow before firing');
         pad.buttons[0]={pressed:true,value:1};
         for(let i=0;i<15&&!busy;i++)await frame();
         delete navigator.getGamepads;
-      });
+      },mode);
     }
-    const observed=await page.evaluate(()=>longbowFired.at(-1));
-    assert.deepEqual(observed,{origin:true,flashAtLaunch:true,flashAtRecoil:true,recoilMoved:true,facing});
-    if(facing===1)await page.evaluate(()=>{
+    const shots=await page.evaluate(()=>longbowFired);
+    assert.equal(shots.length,index+1,mode+' fires exactly once');
+    assert.deepEqual(shots.at(-1),{origin:true,flashAtLaunch:true,flashAtRecoil:true,recoilMoved:true,facing},mode);
+    await page.screenshot({path:path.join(output,'longbow-live-aim-'+mode+'.png')});
+    if(index<2)await page.evaluate(()=>{
       cancelAI();busy=false;shots=[];firingVisual=null;sync(0);focusCombatSurface();
     });
   }

@@ -66,6 +66,14 @@ for(const [portrait,record] of Object.entries(portraitToOrbital)){
     }),portrait+' '+w+'x'+h);
   }
 }
+const focused={x:90,y:90,available:true,visualRadius:26};
+const distant={x:200,y:200,available:true,visualRadius:26};
+assert.equal(strategySelectionScale(focused,[focused,distant],[]),1.225);
+const nearby={x:149,y:90,available:true,visualRadius:26};
+const ratio=strategySelectionScale(focused,[focused,nearby],[]);
+assert.ok(ratio>=1&&ratio<1.225);
+assert.ok(ratio*52<=Math.hypot(focused.x-nearby.x,focused.y-nearby.y)-2+1e-9);
+assert.equal(strategySelectionScale({...focused,available:false},[],[]),1);
 assert.equal(strategyPlanetGeography({}, {id:'unmapped'}, [], {}).view,undefined);
 `,context);
 console.log('Twenty native WebPs match approved bytes and portraits. Covered cache registration, saved site identity, overrides and eight-source placement at five sizes.');

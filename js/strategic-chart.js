@@ -315,8 +315,27 @@ function strategyLineHits(a,b,box){
   return true;
 }
 
+function strategySelectionScale(point,points,obstacles){
+  if(!point.available)return 1;
+  // Reserve room for both destinations during the crossfade. This bounds
+  // the emphasis on dense charts without moving bodies or click targets.
+  let scale=1.225;
+  for(const other of points){
+    if(other===point)continue;
+    const room=Math.hypot(point.x-other.x,point.y-other.y)-point.visualRadius-other.visualRadius-2;
+    scale=Math.min(scale,1+room/(point.visualRadius+(other.available?other.visualRadius:0)));
+  }
+  for(const box of obstacles){
+    const dx=Math.max(box.x-point.x,point.x-box.x-box.w,0);
+    const dy=Math.max(box.y-point.y,point.y-box.y-box.h,0);
+    scale=Math.min(scale,(Math.hypot(dx,dy)-2)/point.visualRadius);
+  }
+  return Math.max(1,scale);
+}
+
 function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false){
-  const {radius,x,y}=point;
+  const {x,y}=point;
+  const radius=point.labelRadius??point.radius;
   const {w,h}=dimensions;
   let fallback;
   for(const gap of [17,32,57,87,123,168,220]){
@@ -376,8 +395,12 @@ function strategyDrawLayout(layout){
   const orbital=layout.orbitalArt&&strategyOrbitalCover(layout.orbitalArt,width,height);
   const header=panel.querySelector('.strategy-header');
   const intelligence=$('strategyIntel');
+  if(model&&(!layout.systemViewport||layout.systemViewport.width!==width||layout.systemViewport.height!==height)){
+    layout.systemViewport={width,height,bottom:Math.min(height*.76,
+      intelligence.offsetHeight?intelligence.offsetTop-26:height*.76)};
+  }
   const frame=model&&strategySystemFrame(model,width,height,header.offsetTop+header.offsetHeight+28,
-    Math.min(height*.76,intelligence.offsetHeight?intelligence.offsetTop-26:height*.76));
+    layout.systemViewport.bottom);
   layout.geometry.setAttribute('transform',frame?
     `translate(${frame.x*unitX} ${frame.y*unitY}) scale(${frame.scale*unitX} ${frame.scale*unitY})`:
     `translate(${panX*unitX} ${panY*unitY}) scale(${zoom})`);
@@ -418,12 +441,18 @@ function strategyDrawLayout(layout){
     point.element.style.setProperty('--point-x',point.x+'px');
     point.element.style.setProperty('--point-y',point.y+'px');
     point.caption.classList.remove('strategy-caption-placed');
-    if(strategyIntersects(limit,point.box)){
-      const extent=frame?Math.max(point.radius,point.node.radius*frame.scale):point.radius;
-      point.obstacle=extent===point.radius?point.box:{x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2};
-      occupied.push(point.obstacle);
-      visible.push(point);
-    }
+    const discRadius=frame?point.node.radius*frame.scale:point.radius;
+    point.visualRadius=discRadius+6;
+    if(strategyIntersects(limit,point.box))visible.push(point);
+  }
+  const fixedObstacles=[...occupied];
+  for(const point of visible){
+    const scale=strategySelectionScale(point,visible,fixedObstacles);
+    point.element.style.setProperty('--strategy-selected-scale',scale);
+    const extent=Math.max(point.radius,point.visualRadius*scale);
+    point.labelRadius=extent;
+    point.obstacle={x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2};
+    occupied.push(point.obstacle);
   }
   visible.sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||Number(b.available)-Number(a.available));
   const leaders=[];
@@ -470,8 +499,10 @@ function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50],system
 function strategyFocusLayout(element){
   if(!strategyLayout)return;
   const point=strategyLayout.points.find(candidate=>candidate.element===element);
-  if(!point)return;
+  if(!point?.available)return;
+  strategyLayout.selected?.element.removeAttribute('data-selected');
   strategyLayout.selected=point;
+  point.element.setAttribute('data-selected','');
   if(strategyLayout.zoom>1){
     const {width,height}=strategyLayout;
     strategyLayout.aimAtSelection=!width||point.x<width*.18||point.x>width*.84||point.y<height*.17||point.y>height*.82;

@@ -357,9 +357,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-disc {
   position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;
   color:var(--faction);box-shadow:0 0 14px color-mix(in srgb,var(--faction),transparent 65%);
+  scale:1;transition:scale .2s ease,box-shadow .2s ease,filter .2s ease;
 }
 .strategy-disc::after {
-  content:"";position:absolute;inset:-6px;border:1px dashed currentColor;border-radius:50%;opacity:.40;
+  content:"";position:absolute;inset:-6px;border:1px dashed currentColor;border-radius:50%;opacity:.40;transition:opacity .2s ease,border-color .2s ease;
 }
 .strategy-beacon {
   width:9px;height:9px;background:#fff8db;border-radius:50%;
@@ -386,11 +387,22 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 .strategy-caption small {margin-top:3px;font:650 9px/1.2 ui-monospace,monospace;color:inherit;text-transform:uppercase;letter-spacing:.1em}
 .strategy-unavailable .strategy-caption,.strategy-unavailable .strategy-disc {opacity:.68}
-#strategy .strategy-node:focus .strategy-disc {
-  border-width:2px;box-shadow:0 0 20px var(--faction),inset 0 0 12px color-mix(in srgb,var(--faction),transparent 58%);
+#strategy .strategy-node[data-selected] {z-index:2}
+#strategy .strategy-node[data-selected] .strategy-disc {
+  scale:var(--strategy-selected-scale,1.225);
+  filter:brightness(1.22);
+  border-width:2px;
+  box-shadow:0 0 15px 2px color-mix(in srgb,var(--faction),transparent 24%),inset 0 0 10px color-mix(in srgb,var(--faction),transparent 55%);
 }
-#strategy .strategy-node:focus .strategy-disc::after {opacity:.9;animation:strategy-target 2.3s ease-in-out infinite alternate}
-#strategy .strategy-node:focus .strategy-caption {text-shadow:0 0 10px var(--faction)}
+#strategy .strategy-node[data-selected] .strategy-disc::after {
+  border:2px solid currentColor;opacity:.95;animation:strategy-target 1.8s ease-in-out infinite alternate;
+}
+#strategy .strategy-node[data-selected] .strategy-caption {
+  color:color-mix(in srgb,var(--faction) 66%,#fff);
+  background:#06101de8;
+  text-shadow:0 1px 3px #000,0 0 8px var(--faction);
+}
+.strategy-caption {transition:background-color .2s ease,color .2s ease,text-shadow .2s ease}
 @keyframes strategy-target {from{opacity:.55}to{opacity:1}}
 #strategy .strategy-insignia {
   flex:none;display:inline-block;width:1.25em;height:1.25em;margin:0;
@@ -469,7 +481,8 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 @media(max-height:740px){#strategyIntel {max-height:52%;padding-block:11px}}
 @media(max-width:760px){#strategy {--chart-side:16px}#strategyIntel,#strategy[data-view=briefing] #strategyIntel{width:min(375px,57vw)}}
 @media(prefers-reduced-motion:reduce) {
-  #strategy .strategy-node:focus .strategy-disc::after,.strategy-transmission[data-voice=playing] .strategy-wave i {animation:none}
+  #strategy .strategy-node[data-selected] .strategy-disc::after,.strategy-transmission[data-voice=playing] .strategy-wave i {animation:none}
+  .strategy-disc,.strategy-disc::after,.strategy-caption {transition:none}
   .strategy-transmission[data-voice=playing] .strategy-wave i {transform:scaleY(.65)}
 }
 
