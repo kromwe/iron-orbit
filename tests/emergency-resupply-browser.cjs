@@ -4479,17 +4479,19 @@ async function exerciseSectorCampaign(page,size) {
       assert.equal(await page.locator('#briefingChassis button:visible').count(),6,'Briefing displays all six chassis');
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
       await page.locator('#briefingChassis button').nth(1).hover();
-      assert.ok(await page.evaluate(()=>{
-        const cards=[...$('briefingChassis').children];
-        return cards.every(card=>{
-          const canvas=card.querySelector('canvas');
-          const style=getComputedStyle(canvas);
-          return card.getBoundingClientRect().width>80&&Number(style.opacity)>=.65&&
-            style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.borderTopWidth==='0px'&&style.boxShadow==='none'&&
-            getComputedStyle(card).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(card).boxShadow==='none';
-        })&&
-          cards.filter(card=>card.getAttribute('aria-pressed')==='true').length===1;
+      const styling=await page.evaluate(()=>[...$('briefingChassis').children].map(card=>{
+        const canvas=card.querySelector('canvas'),art=getComputedStyle(canvas),button=getComputedStyle(card);
+        return {name:card.dataset.chassis,width:card.getBoundingClientRect().width,opacity:Number(art.opacity),
+          artBackground:art.backgroundColor,artBorder:art.borderTopWidth,artShadow:art.boxShadow,
+          background:button.backgroundColor,shadow:button.boxShadow,selected:card.getAttribute('aria-pressed')==='true'};
       }));
+      for(const style of styling){
+        const expected={...style,opacity:style.selected?1:.83,artBackground:'rgba(0, 0, 0, 0)',artBorder:'0px',
+          artShadow:'none',background:'rgba(0, 0, 0, 0)',shadow:'none'};
+        assert.ok(style.width>80,JSON.stringify(style));
+        assert.deepEqual(style,expected,'Holographic chassis styling');
+      }
+      assert.equal(styling.filter(card=>card.selected).length,1);
       await page.keyboard.press('Escape');
       await screen('missions');
       assert.ok(await page.evaluate(duration=>window.sectorPlayback.some(mark=>

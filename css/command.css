@@ -524,7 +524,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   align-items:start;gap:clamp(5px,1.1vw,20px);
 }
 #briefingChassis[hidden]{display:none}
-.holo-lineup .briefing-chassis {
+.holo-lineup button.briefing-chassis {
   display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;
   color:#ebf3f7;background:none;border:0;padding:0;position:relative;cursor:pointer;box-shadow:none;
   font:700 clamp(10px,.9vw,15px)/1.12 system-ui;letter-spacing:.10em;
@@ -541,8 +541,9 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .holo-lineup .briefing-chassis[aria-pressed=true] .briefing-chassis-art {opacity:1}
 .holo-lineup .briefing-chassis:disabled {cursor:default;opacity:1}
 .holo-lineup .briefing-chassis:disabled .briefing-chassis-art {opacity:.31}
+.holo-lineup .briefing-chassis:active:not(:disabled),
 .holo-lineup .briefing-chassis:hover:not(:disabled),
-.holo-lineup .briefing-chassis:focus{background:transparent;outline:none}
+.holo-lineup .briefing-chassis:focus{background:transparent;outline:none;box-shadow:none;filter:none}
 .briefing-chassis[aria-pressed=true]::before {
   content:'';position:absolute;inset:5% 4% 56px;pointer-events:none;
   --bracket:#f9cd7f;
