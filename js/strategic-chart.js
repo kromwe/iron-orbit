@@ -444,7 +444,7 @@ function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50],system
   const vector=$('strategyGeometry');
   strategyLayout=nodes.length?{
     panel,backgroundFrame,systemModel,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
-    zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/17)),panX:0,panY:0,
+    zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/24)),panX:0,panY:0,
     points:nodes.map((node,index)=>{
       const element=$('strategyCards').children[index];
       return {node,element,available:Boolean(node.activate),caption:element.querySelector('.strategy-caption')};
