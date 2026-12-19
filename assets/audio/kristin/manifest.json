@@ -1,1568 +1,2893 @@
 {
-  "model": "en_US-kristin-medium",
-  "modelSha256": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4",
-  "piper": "1.3.0",
+  "schema": 2,
+  "codec": "flac",
   "sampleRate": 22050,
+  "banks": {
+    "briefings-01": {
+      "file": "briefings-01.flac",
+      "frames": 432857,
+      "bytes": 547077,
+      "sha256": "8f4179a54b2ed51a03d2637bfa92d83713adca64bd4c32c8ed71556663a5a262",
+      "pcmSha256": "c93aa3cf2d2ce81a4d51599eda49ef9788da04a15ce45013c0af5d4471b603e1"
+    },
+    "briefings-02": {
+      "file": "briefings-02.flac",
+      "frames": 403880,
+      "bytes": 510914,
+      "sha256": "aa5ae5c288b87cb606d88e47d98abf11510776cf9e30cc8d05c514d0ff71784f",
+      "pcmSha256": "f098f35307fe979c7ea57d9cf33e4a4e72eba446f0d09276f2bcabe8b0b83179"
+    },
+    "briefings-03": {
+      "file": "briefings-03.flac",
+      "frames": 425657,
+      "bytes": 574010,
+      "sha256": "9254a1bb741828816ae28b5a7ec929caeaa021b42f15267eb41447e56d6f3c88",
+      "pcmSha256": "ff7b651ddce0b5d1f4872fa8ab2b2ff5c86aba9ea8c7ae748eb3b31887d5caea"
+    },
+    "briefings-04": {
+      "file": "briefings-04.flac",
+      "frames": 407197,
+      "bytes": 546734,
+      "sha256": "330a3f75253a2bdbedd8dd48f32d511ee9544a0523d128918f273a4a12b5560d",
+      "pcmSha256": "620d34c42dddcd20e83582ab5fba7b5f8203e85192de05d29939b07c5a3eb359"
+    },
+    "briefings-05": {
+      "file": "briefings-05.flac",
+      "frames": 398886,
+      "bytes": 522742,
+      "sha256": "b7378bf19abf34c2f12ce02d511e99787c5c87c1a5cde95444636bd84c086c84",
+      "pcmSha256": "1cd151df511aea12e1f7ac857d67014e10158b418af3a0f91e31ba016d84d991"
+    },
+    "briefings-06": {
+      "file": "briefings-06.flac",
+      "frames": 403862,
+      "bytes": 525457,
+      "sha256": "95864ea0fb4f66b4f62316f4f655c3c62a26e13d9b43435e2897765387b33193",
+      "pcmSha256": "1461f2e23cd8a55d31c48c2ddd507c6ce927604ec5ebb501ce3429a50d21119e"
+    },
+    "briefings-07": {
+      "file": "briefings-07.flac",
+      "frames": 432148,
+      "bytes": 573617,
+      "sha256": "11a1bc5d46dc965ea4dcf48a2a9ec2fbb480e9bf7ef1fa6642f31d9e2ed94391",
+      "pcmSha256": "877451c343095bbdcae010276c9a06f246a500ce03f2561bf534c644d08f2576"
+    },
+    "briefings-08": {
+      "file": "briefings-08.flac",
+      "frames": 403974,
+      "bytes": 524141,
+      "sha256": "e31326d7817642728b654e003abca6942a3b67e2d50f3f7125875a785865b4ce",
+      "pcmSha256": "45b4a40088f57026feb9fe5b7c697bbba6e499653f8cd016b9547089dcfb583f"
+    },
+    "briefings-09": {
+      "file": "briefings-09.flac",
+      "frames": 399499,
+      "bytes": 524467,
+      "sha256": "475298a0fe752ba1a229ed028de54d2e5d5a618fcfb52ce92be604dea3dab223",
+      "pcmSha256": "2642a382676266e1a1d6b2a9b8ae83b44c6cb61e2c9a0cf79ff416dbd7af7449"
+    },
+    "briefings-10": {
+      "file": "briefings-10.flac",
+      "frames": 411717,
+      "bytes": 547169,
+      "sha256": "e27fbbeed748ca527914594001cc31d243a38ef366d06223db607306ca82adb6",
+      "pcmSha256": "b6649bc876f5eef8c1bb134a0308cf1d4644fbd078f2a8b2d1cc73db02da5fa6"
+    },
+    "briefings-11": {
+      "file": "briefings-11.flac",
+      "frames": 363310,
+      "bytes": 488839,
+      "sha256": "17aa3ca1c57346d45ec752daf286732e9003e0273157de2b32c576ffce950334",
+      "pcmSha256": "a553a0ce2d617d79a275cb0c7acba44d59204b55c6ba28b6844b984b3ecb3905"
+    },
+    "briefings-12": {
+      "file": "briefings-12.flac",
+      "frames": 415778,
+      "bytes": 538614,
+      "sha256": "2a7088f886855ed29e5e6bec590097154bd58e8b3292e60b10dd6f293ffb7ac8",
+      "pcmSha256": "7214936daae9cbb2216c1be842b2b87d0c54e6389ff0b14675e3633c522427a6"
+    },
+    "briefings-13": {
+      "file": "briefings-13.flac",
+      "frames": 429639,
+      "bytes": 554881,
+      "sha256": "c0a487e0f4b881d69fa1de503d8186961e0ad870bd735dd74f5ce98c973e9ad6",
+      "pcmSha256": "97ae7dc3df6a20a58f8974bfe412c03625c6625008483372e77fa6b3589f2758"
+    },
+    "briefings-14": {
+      "file": "briefings-14.flac",
+      "frames": 439307,
+      "bytes": 573042,
+      "sha256": "c1b5bbff0c6011aa0533d386ba20d228e114239b1783102820fc561eddfc7403",
+      "pcmSha256": "8f41d3ba2a6fd083f798b40a1f36e3f421a339981d7dd480289da2f38c15d44b"
+    },
+    "briefings-15": {
+      "file": "briefings-15.flac",
+      "frames": 399167,
+      "bytes": 516726,
+      "sha256": "5cd5727e26566550392b7f09e4936487e25f57a1f9ca8b4d03753dc74ad7f16f",
+      "pcmSha256": "a89feb69cc7d0ae3c8bdbbea5501354f0ae6ded66806092e977546cc1c76da75"
+    },
+    "briefings-16": {
+      "file": "briefings-16.flac",
+      "frames": 407200,
+      "bytes": 529829,
+      "sha256": "3f69d2351e5c289be755a597f7616ef1d336bcb44edf150610d556dfece11fc3",
+      "pcmSha256": "da22f160d8983156717d0b9d3c14ea894d89876e6f31f75be7a7e62d49637513"
+    },
+    "briefings-17": {
+      "file": "briefings-17.flac",
+      "frames": 388099,
+      "bytes": 499029,
+      "sha256": "e5846a2783709de5ef9d6dbca10fba258c6b897a57f03c63c81ebbf1effe7679",
+      "pcmSha256": "76d69be717717ecbf90432e1af8653e85100edc50851aa5722b3dd0b4f91776f"
+    },
+    "briefings-18": {
+      "file": "briefings-18.flac",
+      "frames": 426123,
+      "bytes": 573900,
+      "sha256": "b6f5b0a5c5791da6b63131582ba4e8c38e0c3fdaba85dc7bf1428e214e942d4d",
+      "pcmSha256": "723850ffb6c67b8bbb6aca25fe81afd2f387b5136bce447e382712b01262c3d9"
+    },
+    "briefings-19": {
+      "file": "briefings-19.flac",
+      "frames": 367285,
+      "bytes": 473737,
+      "sha256": "ad09523a06fa3abd3b6dc20a138b281b4105b5a3aed7b3f8a578e2cde9067951",
+      "pcmSha256": "1ca31f17616f74e7928b5557775dec3f873ca1a729ca3d785c31c7e486c1c055"
+    },
+    "briefings-20": {
+      "file": "briefings-20.flac",
+      "frames": 424251,
+      "bytes": 569661,
+      "sha256": "98f8f53c1f41cd344c4c6ab1b8b173700b59c6f1d58bf8a2ac34f6aff4b1ba17",
+      "pcmSha256": "3516268023ece82ea31788f8953c6653b83d3cddcc2e1ba6b57f58cd483e809c"
+    },
+    "briefings-21": {
+      "file": "briefings-21.flac",
+      "frames": 370078,
+      "bytes": 491208,
+      "sha256": "e30dcf447e44002d5bd82d3bade201fc4d99de27797cf05f1e0e3d47338d7dc0",
+      "pcmSha256": "4a611a7aea30e768e057b40da4b8569cc13b85ae8667c5fbb0deba8f63594eaf"
+    },
+    "briefings-22": {
+      "file": "briefings-22.flac",
+      "frames": 439772,
+      "bytes": 597085,
+      "sha256": "b98a0a462fe9800e4cba586f2c7ee7f011bd46b1d61d078083bb56ff1b14bcac",
+      "pcmSha256": "eb0eb6b4e8a990ec9f91178826ff7aa54d8898711b8616b31175048d6afc2f22"
+    },
+    "briefings-23": {
+      "file": "briefings-23.flac",
+      "frames": 438516,
+      "bytes": 570407,
+      "sha256": "be336e8a4e06ef6ecf1f5617fa6284d7a6275e1ce00e5b8e3ab3aa55f8726139",
+      "pcmSha256": "a394a2f067d14a01ea75f9da6d66f0ff7ed8119ed8fd1163813ecc79ba15b168"
+    },
+    "briefings-24": {
+      "file": "briefings-24.flac",
+      "frames": 316234,
+      "bytes": 424800,
+      "sha256": "4db52323def8e5fa40839d065fec79a574cd6beb8a2f8ca94d0a097c9cfeec44",
+      "pcmSha256": "0c0067d1d155dab824a3651d80ed409af2bc96c8f6ddfc1fa6ade12c252f674b"
+    },
+    "briefings-25": {
+      "file": "briefings-25.flac",
+      "frames": 320772,
+      "bytes": 424415,
+      "sha256": "18165407a197b1a7af6197cc00fffa71eef9d5693a5668b027d871c019a17968",
+      "pcmSha256": "855105bf3110840ae4968a5931abe3ea3662d84505d0e2d98cf4ed205c67741a"
+    },
+    "briefings-26": {
+      "file": "briefings-26.flac",
+      "frames": 436734,
+      "bytes": 587045,
+      "sha256": "e826c98cdef083364b9ae16a4a63c166b1486fa59eb076e8e309efce899e5eb1",
+      "pcmSha256": "fe6407b905825d9db9333c35e0b6a75335224712020c86a739ceb2cc2993c3a8"
+    },
+    "briefings-27": {
+      "file": "briefings-27.flac",
+      "frames": 432553,
+      "bytes": 563402,
+      "sha256": "876a4adc5b9c101bd5c161d9c37ed0158d9d3dbbb59fe9fb41b7bbbcbaec2245",
+      "pcmSha256": "32c13870c5e19dcc89aa925df0639b835bbc8ddb3bdc0b156bd6d12a1dd5c8e0"
+    },
+    "briefings-28": {
+      "file": "briefings-28.flac",
+      "frames": 438804,
+      "bytes": 591991,
+      "sha256": "009fa8ae4040ff1e2e1f39649c9860a1603882df49b4f67bdbbfe4f00f204874",
+      "pcmSha256": "db98f79e961a71ff49cd06ebec99cea4752cb5b97f09ef038f61cebd73df6c7b"
+    },
+    "briefings-29": {
+      "file": "briefings-29.flac",
+      "frames": 396557,
+      "bytes": 506154,
+      "sha256": "032b08cdbed7a97f57c760ddecefe53eaed52c820ae0353750a09bbc25cd0f65",
+      "pcmSha256": "7cebce74ce8fce5607f201b5a71c107bba429bd9bb3da5664a67fb54be358f9c"
+    },
+    "briefings-30": {
+      "file": "briefings-30.flac",
+      "frames": 320184,
+      "bytes": 423231,
+      "sha256": "85bfcb13d946f581a02be53b0bd646a65313f71cdd8b55a61ebadb520a82059f",
+      "pcmSha256": "e11efea9bce25cc56018b80ddeb7f18793057c7b417eb5b1043c01b0bdabdef4"
+    },
+    "briefings-31": {
+      "file": "briefings-31.flac",
+      "frames": 307953,
+      "bytes": 405393,
+      "sha256": "fc473321d17ff388d678146cd103a0312f2adb8b5497ddcad6ff0536532b4118",
+      "pcmSha256": "a599b08faf836736559cf56bd7f81bcac617641826ba82d2dd6894f43f69a9e3"
+    },
+    "briefings-32": {
+      "file": "briefings-32.flac",
+      "frames": 295306,
+      "bytes": 397450,
+      "sha256": "de87a32576d909f5b47a3cfa15fac170dc738d5aea844d309fcc464a5262b4b9",
+      "pcmSha256": "53631087381d8ebf935573aea4c04952103643dc9d126f14b361e411acdf0920"
+    },
+    "briefings-33": {
+      "file": "briefings-33.flac",
+      "frames": 307636,
+      "bytes": 402584,
+      "sha256": "c8a6a733c48046e19fbbf7d6773b8eb46edb7a972fbef2f0b5a37f42d7f4b8ce",
+      "pcmSha256": "00f4d7ebb6660b5fa857ea81f58b449820df337bca79238c79a05637b6788816"
+    },
+    "briefings-34": {
+      "file": "briefings-34.flac",
+      "frames": 159441,
+      "bytes": 215964,
+      "sha256": "72adf5b31f48bd853c1fe9d4a91ca19161714351d1f36c13db91cd011dbd909e",
+      "pcmSha256": "64c87e33ffb843953954da358003a6bcf10ca7c1d3f132375dfc58b30827fa35"
+    },
+    "core-01": {
+      "file": "core-01.flac",
+      "frames": 439841,
+      "bytes": 569140,
+      "sha256": "851e62fd934b6179735f2549437178a31be01089da82a345c848beb0c6536533",
+      "pcmSha256": "e9abc8256000a6db487f4b6f7ea308c6c9b6a30cb914bc5afcd34686121ab0e1"
+    },
+    "core-02": {
+      "file": "core-02.flac",
+      "frames": 416307,
+      "bytes": 563481,
+      "sha256": "86ab470e598d8a249225d0813393936189c407bc16d0617d7974f1b8eb1c48c7",
+      "pcmSha256": "c939aeecfcc5d998f89625a7a829c4a430b1e530dc364d1bcf50511aa53813cc"
+    },
+    "core-03": {
+      "file": "core-03.flac",
+      "frames": 439301,
+      "bytes": 570490,
+      "sha256": "eaf7c26df4f54141a0bb17b1818d058b7afce276f0edc5a89436044f4dcd0750",
+      "pcmSha256": "c926a67fea05d1aa930c2dbbf27817a577a0e0117db94ee2cfa16dfc8a4729c3"
+    },
+    "core-04": {
+      "file": "core-04.flac",
+      "frames": 420304,
+      "bytes": 549845,
+      "sha256": "b44ce723d72bd106ddc9bf16c66dcf0503a13a10380f89e586883fc7778c42eb",
+      "pcmSha256": "c2e191728d8a6b0176c10332aaffa569816132b40918bed46624dc8857cfede1"
+    },
+    "core-05": {
+      "file": "core-05.flac",
+      "frames": 438375,
+      "bytes": 574039,
+      "sha256": "a408c228c9b71e8d8c35420759a317178339775bdc5f65867ae0c28b87ffaf53",
+      "pcmSha256": "c250b88383b13bd001325b5563653385df13f1df5264c363240d6c8f754b58f8"
+    },
+    "core-06": {
+      "file": "core-06.flac",
+      "frames": 434139,
+      "bytes": 557141,
+      "sha256": "740fe682bb7970ce1b7579b73ab7deaee65d639688088a165874584bc10897d5",
+      "pcmSha256": "77e29fe4bc5df083711e42d70f3e9b282b25157968df6b195e23d75d81c7fe34"
+    },
+    "core-07": {
+      "file": "core-07.flac",
+      "frames": 433806,
+      "bytes": 538795,
+      "sha256": "2eaf4ce6a327f7e3f286214fc0bf9a36d74b4de8b45fef121450950c8d1b02f2",
+      "pcmSha256": "ea28d43dbd9884eb7a6bf8789604b28f8596dd630602d1bb6a0dfe8e6563296c"
+    },
+    "core-08": {
+      "file": "core-08.flac",
+      "frames": 437041,
+      "bytes": 565754,
+      "sha256": "cf77f1914c72ba050d2e2766efe7445513197bd22e195d56cb0861b336bd7206",
+      "pcmSha256": "265302970378e82495be0b4f862dfae1fd0bca5a9c5f1559056cfa2c8e58dd77"
+    },
+    "core-09": {
+      "file": "core-09.flac",
+      "frames": 436433,
+      "bytes": 556660,
+      "sha256": "f18a10a30e82e0f0a40356e059349630a46541a9c8b821f9e1fffd375a899bef",
+      "pcmSha256": "70b88457b8205f70faadb686cf72d4fa1523050a510da343b4e28701033c0f0c"
+    },
+    "core-10": {
+      "file": "core-10.flac",
+      "frames": 68903,
+      "bytes": 89545,
+      "sha256": "d736185d5a216684a63aeb3d6a14d041414314f0272a6a1528c553292face7b2",
+      "pcmSha256": "a8b296ac23cf572d4a3c223e689cf211444068ad68761354bcb526eead61bb70"
+    },
+    "environment-01": {
+      "file": "environment-01.flac",
+      "frames": 433070,
+      "bytes": 542052,
+      "sha256": "42c187d0e9c5a3c4a70c1b96b4825c83760f66ba5dc2d6ed544c9a12aa84ec9f",
+      "pcmSha256": "ef8f13af09219eda96470f515bb32d14ff37f630f45dacbec444a9e6ba2076b6"
+    },
+    "environment-02": {
+      "file": "environment-02.flac",
+      "frames": 439725,
+      "bytes": 528296,
+      "sha256": "1d99c6683f9084eba90209937a8aa58bbacb304df4e9057ce28eb22d0b1632cd",
+      "pcmSha256": "6be141308d044b92598104265ebba94816ac0f94efec35c83a2feb917712f006"
+    },
+    "environment-03": {
+      "file": "environment-03.flac",
+      "frames": 439196,
+      "bytes": 542970,
+      "sha256": "c06c9b254131729f0659a0ba81ca3a3b5f902a494d2683f75c6a2ee4b818b583",
+      "pcmSha256": "9f8c89061d8f2ce17bd8628d031eb621346577aa9b32adc0f48c5c4df5caf2c9"
+    },
+    "environment-04": {
+      "file": "environment-04.flac",
+      "frames": 396906,
+      "bytes": 482750,
+      "sha256": "873b4c1e34a3b7e136d41239994aa195af9606c50b3d9e8e98696d4f184c22b9",
+      "pcmSha256": "8adae07edd8cb04ea2dfe87cf77ea6d8f708f45e8043de48ad5f060592a4eb52"
+    },
+    "environment-05": {
+      "file": "environment-05.flac",
+      "frames": 432381,
+      "bytes": 518271,
+      "sha256": "ff68517c7f8b281d3c45c9b23fe020110b54035d01964c5478f08fbcb3f36233",
+      "pcmSha256": "413d549b0b962689a172e6c1b7ab9f97035c4b5ce14a4aef8f770d6d8ff46eda"
+    },
+    "environment-06": {
+      "file": "environment-06.flac",
+      "frames": 424591,
+      "bytes": 531669,
+      "sha256": "0bd01f1e64e882115df323aec16cb1111dcf4b2452848b0c69fd22a6cc48b08f",
+      "pcmSha256": "3168b90f6ef2a51b0a09d04b29c9f124a92f105c1311951a506cabf0aa7681f9"
+    },
+    "environment-07": {
+      "file": "environment-07.flac",
+      "frames": 432241,
+      "bytes": 532238,
+      "sha256": "30ffd626fabb7f20099561363a0188cfca0437936d0d1fc7c836ea6eec9a4bcb",
+      "pcmSha256": "7c874fc345f482bee4e41b79553a4c7f0abb774374af9718874d91791c146d8f"
+    },
+    "environment-08": {
+      "file": "environment-08.flac",
+      "frames": 439947,
+      "bytes": 534794,
+      "sha256": "4920dd0a89782eba5f612f9db047bf1d9d2efea216e00ba26401efdb6a635bc7",
+      "pcmSha256": "6aa50dcbec15d0c4d159d0e9677b6f81df8baffe62eb460fb0011f8f0608d910"
+    },
+    "environment-09": {
+      "file": "environment-09.flac",
+      "frames": 433388,
+      "bytes": 530717,
+      "sha256": "5b785f74fe962c623cca2246eb37390aa5dc46301b435d230f9d3f23015c4eab",
+      "pcmSha256": "e23ae438d4fad10d307e111152acb98445643629fd632125f5069c659ad0d3d4"
+    },
+    "environment-10": {
+      "file": "environment-10.flac",
+      "frames": 417818,
+      "bytes": 506472,
+      "sha256": "656f931d7136ef050b407b6feb2bc00ed1ea8084021007acbed87adf0a1b530a",
+      "pcmSha256": "230d58943118cd616dee9a64541184f977bc8fc538353b26500581f12313d865"
+    },
+    "environment-11": {
+      "file": "environment-11.flac",
+      "frames": 286184,
+      "bytes": 350395,
+      "sha256": "46eca48bbc7bd383f52cad98747db2fcbbfbb2d269ee27bfd157c12894a43c61",
+      "pcmSha256": "3fb35820e23eb168303fd9e1233c4b20cdf7a8a05c23b0566d5e80c6fb97c374"
+    },
+    "factions-01": {
+      "file": "factions-01.flac",
+      "frames": 240351,
+      "bytes": 304740,
+      "sha256": "a59db8f0ff3952ed5c959944301a7211bf87ba3ead3b3cb997e60789949a2686",
+      "pcmSha256": "7ec4ce24f6a9c3ba0b8ca0b423caf64cc6c8750725bc3cd588f3e5de7f752618"
+    },
+    "grammar-01": {
+      "file": "grammar-01.flac",
+      "frames": 433724,
+      "bytes": 547610,
+      "sha256": "48b6d9691ac731dabf844b7edce4cce31027fa60b17a37302846e915f37472a4",
+      "pcmSha256": "cf26fcfe81a14c0fbb8aa3fe518d5a4ed952f23a6ae1f0b1ac62539e75512310"
+    },
+    "grammar-02": {
+      "file": "grammar-02.flac",
+      "frames": 433225,
+      "bytes": 574166,
+      "sha256": "c5fac1801993f014710aa5e6e1681a73a6f84871c77c295cccf34e988bc700d3",
+      "pcmSha256": "7c626b03f15b1ffa5c48550868a73d2a018502e5b3ef957c98e40ca59847a137"
+    },
+    "grammar-03": {
+      "file": "grammar-03.flac",
+      "frames": 438136,
+      "bytes": 562818,
+      "sha256": "626752c14802aebfb584ac35172726913d6c85f997678a934e792bb0fa466da3",
+      "pcmSha256": "616d9409d932eb8f31d57bfdfe2a560bedc901eee2afa72b59347e68a987bca6"
+    },
+    "grammar-04": {
+      "file": "grammar-04.flac",
+      "frames": 426489,
+      "bytes": 577016,
+      "sha256": "95b1b7f0167619bb54493901297192aa10f939403d82372a4a2bc635a0378d29",
+      "pcmSha256": "3113f95ec6ba7b407e5d620484113044e131d71280caa6e993369f54f859db5a"
+    },
+    "grammar-05": {
+      "file": "grammar-05.flac",
+      "frames": 424325,
+      "bytes": 551771,
+      "sha256": "a6b61e6bcf8e9a4964a4a3d9ea99c2cf03a9d6d0f597e49da9fbe9ccca1ee891",
+      "pcmSha256": "b224b696cf1aaf4a2473a80f3dd6e87afa8679321222b2eaa01e74be5029c0f8"
+    },
+    "grammar-06": {
+      "file": "grammar-06.flac",
+      "frames": 151028,
+      "bytes": 200527,
+      "sha256": "0de468a3dbbdd41a0504dc2b97b93ed838e5ab5b46e8c4f110d91f4bb4325d18",
+      "pcmSha256": "de901846bc998cf55eeb06959c181569dcf17eb32c77914b86ea13619c31b633"
+    },
+    "logistics-01": {
+      "file": "logistics-01.flac",
+      "frames": 436201,
+      "bytes": 556034,
+      "sha256": "99f4e0283c6adb96ba3275fbb693cbcbc97fc8f5228ed37999b62bdc92a62026",
+      "pcmSha256": "40e835ab882e0f5233808e7c074b52867db74993f45e6fe25af62cd7b9c15471"
+    },
+    "logistics-02": {
+      "file": "logistics-02.flac",
+      "frames": 421327,
+      "bytes": 530188,
+      "sha256": "b4243b65e9f8b5e553a4b1dc0e72f9ebf76e281506f1c4f7ac401a9061390867",
+      "pcmSha256": "8c7ef7c89e6e8461944d535dd05394e0c53a8f40ad83c4d484bd7b4709501d50"
+    },
+    "logistics-03": {
+      "file": "logistics-03.flac",
+      "frames": 29264,
+      "bytes": 41636,
+      "sha256": "7c313b0e9add4a08b7cd1d22ef3fff00b4109f17a73810cc58777d1424b8cd7f",
+      "pcmSha256": "2564592599fcff07556bac4a5a9539cfd9fa54f78117f66b58bade028f3b54c5"
+    },
+    "names-01": {
+      "file": "names-01.flac",
+      "frames": 435971,
+      "bytes": 561861,
+      "sha256": "534e2f75646aa0bf66397efaf323a6471f29e609f6fbada03a5c37d6c522d151",
+      "pcmSha256": "1a5a32d4e5c7481d6ae4ee900a2b5551d7b0f8290748ecd8d64133697bd0ef3a"
+    },
+    "names-02": {
+      "file": "names-02.flac",
+      "frames": 429930,
+      "bytes": 542001,
+      "sha256": "1ef2d65961c5f15db40a667cc5d5884175d520c8bbfe3a256f1b641c677288ee",
+      "pcmSha256": "5b82920042dfb34df6a41844a851d890d91890351a49947cc99031d27fd2ae0c"
+    },
+    "names-03": {
+      "file": "names-03.flac",
+      "frames": 418319,
+      "bytes": 533174,
+      "sha256": "c998969f53e9968ce47a7d08a63046b87cef7c0740627bfb47d8f963a2ae53d7",
+      "pcmSha256": "13e3cbc8f10b17a8b60859d135f5d2dcdfaed44589ff94eb296b1b7f16ac3cbf"
+    },
+    "names-04": {
+      "file": "names-04.flac",
+      "frames": 335575,
+      "bytes": 429402,
+      "sha256": "5c14abd25f835698305730d3f8a60ec721a1f9e3d8dcd4e7e6cda93388a625f1",
+      "pcmSha256": "41d1251f3fa6365c70288c471d7347833b34eb03023e57d73d81b7d37ff0cbea"
+    },
+    "strategic-01": {
+      "file": "strategic-01.flac",
+      "frames": 340869,
+      "bytes": 437640,
+      "sha256": "b1bd6398c49025b12aa2123faee230d796270c81c432d6dfa3d80b991a5fd201",
+      "pcmSha256": "99c3e03115d659b8e949c12eb758882dc0d27a1ac51343e39a52ce9496fbaaa0"
+    }
+  },
   "clips": {
     "computer online": [
       0,
-      33114
+      33114,
+      "core-01"
     ],
     "deployment complete": [
       33114,
-      31325
-    ],
-    "atmosphere detected": [
-      64439,
-      29198
-    ],
-    "vacuum detected": [
-      93637,
-      25704
-    ],
-    "wind calm": [
-      119341,
-      23885
+      31325,
+      "core-01"
     ],
     "targeting offline": [
-      143226,
-      33495
+      64439,
+      33495,
+      "core-01"
     ],
     "power offline": [
-      176721,
-      27779
+      97934,
+      27779,
+      "core-01"
     ],
     "communications offline": [
-      204500,
-      39211
+      125713,
+      39211,
+      "core-01"
     ],
     "weapon mount offline": [
-      243711,
-      29693
+      164924,
+      29693,
+      "core-01"
     ],
     "orbital strike ready": [
-      273404,
-      31278
+      194617,
+      31278,
+      "core-01"
     ],
     "orbital strike complete": [
-      304682,
-      33123
+      225895,
+      33123,
+      "core-01"
     ],
     "emergency resupply available": [
-      337805,
-      50498
-    ],
-    "refit complete": [
-      388303,
-      22976
-    ],
-    "ammunition rounds recovered": [
-      411279,
-      41971
-    ],
-    "armor recovered": [
-      453250,
-      25424
-    ],
-    "armor restored": [
-      478674,
-      23060
-    ],
-    "electronics recovered": [
-      501734,
-      30272
-    ],
-    "electronics restored": [
-      532006,
-      30973
-    ],
-    "emergency refit beacon recovered": [
-      562979,
-      45082
-    ],
-    "capacity upgrade recovered": [
-      608061,
-      37028
+      259018,
+      50498,
+      "core-01"
     ],
     "shield strength at eighty three percent": [
-      645089,
-      53285
+      309516,
+      53285,
+      "core-01"
     ],
     "shield strength at sixty seven percent": [
-      698374,
-      56148
-    ],
-    "shield strength at thirty three percent": [
-      754522,
-      56808
-    ],
-    "shield strength at seventeen percent": [
-      811330,
-      59486
-    ],
-    "energy shield active": [
-      870816,
-      38003
-    ],
-    "shield strength at seventy five percent": [
-      908819,
-      54717
-    ],
-    "shield strength at fifty percent": [
-      963536,
-      51253
-    ],
-    "shield strength at twenty five percent": [
-      1014789,
-      48786
-    ],
-    "shield offline": [
-      1063575,
-      30807
-    ],
-    "energy shield recovered": [
-      1094382,
-      33107
-    ],
-    "targeting system jammed": [
-      1127489,
-      33605
-    ],
-    "targeting system online": [
-      1161094,
-      42842
-    ],
-    "communications jammed": [
-      1203936,
-      33693
-    ],
-    "communications online": [
-      1237629,
-      39192
-    ],
-    "power fluctuation detected": [
-      1276821,
-      39823
-    ],
-    "full power restored": [
-      1316644,
-      29008
-    ],
-    "shield interference detected": [
-      1345652,
-      41522
-    ],
-    "shield strength restored": [
-      1387174,
-      37403
-    ],
-    "jump jets offline": [
-      1424577,
-      29323
-    ],
-    "mobility compromised": [
-      1453900,
-      35734
-    ],
-    "crimson dominion forces detected": [
-      1489634,
-      49761
-    ],
-    "obsidian syndicate forces detected": [
-      1539395,
-      51379
-    ],
-    "iron marauder forces detected": [
-      1590774,
-      45280
-    ],
-    "helix coalition forces detected": [
-      1636054,
-      49250
-    ],
-    "multiple hostile factions detected": [
-      1685304,
-      51237
-    ],
-    "enemy shields offline": [
-      1736541,
-      37282
-    ],
-    "enemy firepower reduced": [
-      1773823,
-      41435
-    ],
-    "enemy targeting accuracy reduced": [
-      1815258,
-      47940
-    ],
-    "enemy firepower weakened": [
-      1863198,
-      37356
-    ],
-    "enemy weapons offline": [
-      1900554,
-      35375
-    ],
-    "command center protected neutralize enemy defenses first": [
-      1935929,
-      80285
-    ],
-    "enemy command center vulnerable": [
-      2016214,
-      48004
-    ],
-    "enemy fortress neutralized": [
-      2064218,
-      41390
-    ],
-    "no useful salvage recovered": [
-      2105608,
-      41254
-    ],
-    "mission victory": [
-      2146862,
-      24344
-    ],
-    "mission defeat": [
-      2171206,
-      24410
-    ],
-    "percent": [
-      2195616,
-      16153
-    ],
-    "gee": [
-      2211769,
-      11860
-    ],
-    "point": [
-      2223629,
-      12954
-    ],
-    "hundred": [
-      2236583,
-      15752
-    ],
-    "planet veridian four": [
-      2252335,
-      36765
-    ],
-    "planet khepri nine": [
-      2289100,
-      30064
-    ],
-    "planet nexus prime": [
-      2319164,
-      33612
-    ],
-    "planet selene seven": [
-      2352776,
-      33876
-    ],
-    "planet borealis": [
-      2386652,
-      36312
-    ],
-    "planet pyra": [
-      2422964,
-      23981
-    ],
-    "planet vesper": [
-      2446945,
-      23884
-    ],
-    "gravity zero point five gee": [
-      2470829,
-      51055
-    ],
-    "gravity zero point eight two gee": [
-      2521884,
-      48783
-    ],
-    "gravity one gee": [
-      2570667,
-      30647
-    ],
-    "gravity one point one five gee": [
-      2601314,
-      56063
-    ],
-    "zero hostile units detected": [
-      2657377,
-      46518
-    ],
-    "one hostile units detected": [
-      2703895,
-      39448
-    ],
-    "two hostile units detected": [
-      2743343,
-      38491
-    ],
-    "three hostile units detected": [
-      2781834,
-      38393
-    ],
-    "four hostile units detected": [
-      2820227,
-      41518
-    ],
-    "five hostile units detected": [
-      2861745,
-      44000
-    ],
-    "six hostile units detected": [
-      2905745,
-      43535
-    ],
-    "seven hostile units detected": [
-      2949280,
-      43698
-    ],
-    "eight hostile units detected": [
-      2992978,
-      41940
-    ],
-    "crimson dominion": [
-      3034918,
-      25597
-    ],
-    "crimson dominion and obsidian syndicate": [
-      3060515,
-      60630
-    ],
-    "crimson dominion and iron marauders": [
-      3121145,
-      50546
-    ],
-    "crimson dominion and helix coalition": [
-      3171691,
-      60348
-    ],
-    "obsidian syndicate": [
-      3232039,
-      31737
-    ],
-    "obsidian syndicate and iron marauders": [
-      3263776,
-      60148
-    ],
-    "obsidian syndicate and helix coalition": [
-      3323924,
-      67826
-    ],
-    "iron marauders": [
-      3391750,
-      23671
-    ],
-    "iron marauders and helix coalition": [
-      3415421,
-      47944
-    ],
-    "helix coalition": [
-      3463365,
-      30062
-    ],
-    "critical armor zero percent": [
-      3493427,
-      43869
-    ],
-    "critical armor one percent": [
-      3537296,
-      42828
-    ],
-    "critical armor two percent": [
-      3580124,
-      38135
-    ],
-    "critical armor three percent": [
-      3618259,
-      41261
-    ],
-    "critical armor four percent": [
-      3659520,
-      41528
-    ],
-    "critical armor five percent": [
-      3701048,
-      43032
-    ],
-    "critical armor six percent": [
-      3744080,
-      36424
-    ],
-    "critical armor seven percent": [
-      3780504,
-      40605
-    ],
-    "critical armor eight percent": [
-      3821109,
-      36172
-    ],
-    "critical armor nine percent": [
-      3857281,
-      40433
-    ],
-    "critical armor ten percent": [
-      3897714,
-      35904
-    ],
-    "critical armor eleven percent": [
-      3933618,
-      44543
-    ],
-    "critical armor twelve percent": [
-      3978161,
-      37254
-    ],
-    "critical armor thirteen percent": [
-      4015415,
-      45680
-    ],
-    "critical armor fourteen percent": [
-      4061095,
-      45612
-    ],
-    "critical armor fifteen percent": [
-      4106707,
-      45650
-    ],
-    "critical armor sixteen percent": [
-      4152357,
-      47376
-    ],
-    "critical armor seventeen percent": [
-      4199733,
-      45465
-    ],
-    "critical armor eighteen percent": [
-      4245198,
-      46098
-    ],
-    "critical armor nineteen percent": [
-      4291296,
-      46666
-    ],
-    "critical armor twenty percent": [
-      4337962,
-      34939
-    ],
-    "critical armor twenty one percent": [
-      4372901,
-      45255
-    ],
-    "critical armor twenty two percent": [
-      4418156,
-      41846
-    ],
-    "critical armor twenty three percent": [
-      4460002,
-      44648
-    ],
-    "critical armor twenty four percent": [
-      4504650,
-      43493
-    ],
-    "critical armor twenty five percent": [
-      4548143,
-      48044
-    ],
-    "wind one kilometers per hour moving left": [
-      4596187,
-      69858
-    ],
-    "wind one kilometers per hour moving right": [
-      4666045,
-      67370
-    ],
-    "wind two kilometers per hour moving left": [
-      4733415,
-      59368
-    ],
-    "wind two kilometers per hour moving right": [
-      4792783,
-      61821
-    ],
-    "wind three kilometers per hour moving left": [
-      4854604,
-      68264
-    ],
-    "wind three kilometers per hour moving right": [
-      4922868,
-      65782
-    ],
-    "wind four kilometers per hour moving left": [
-      4988650,
-      59345
-    ],
-    "wind four kilometers per hour moving right": [
-      5047995,
-      63215
-    ],
-    "wind five kilometers per hour moving left": [
-      5111210,
-      61930
-    ],
-    "wind five kilometers per hour moving right": [
-      5173140,
-      58881
-    ],
-    "wind six kilometers per hour moving left": [
-      5232021,
-      70178
-    ],
-    "wind six kilometers per hour moving right": [
-      5302199,
-      68533
-    ],
-    "wind seven kilometers per hour moving left": [
-      5370732,
-      65739
-    ],
-    "wind seven kilometers per hour moving right": [
-      5436471,
-      64387
-    ],
-    "wind eight kilometers per hour moving left": [
-      5500858,
-      64360
-    ],
-    "wind eight kilometers per hour moving right": [
-      5565218,
-      64661
-    ],
-    "wind nine kilometers per hour moving left": [
-      5629879,
-      68083
-    ],
-    "wind nine kilometers per hour moving right": [
-      5697962,
-      69033
-    ],
-    "wind ten kilometers per hour moving left": [
-      5766995,
-      60404
-    ],
-    "wind ten kilometers per hour moving right": [
-      5827399,
-      70094
-    ],
-    "wind eleven kilometers per hour moving left": [
-      5897493,
-      64631
-    ],
-    "wind eleven kilometers per hour moving right": [
-      5962124,
-      67200
-    ],
-    "wind twelve kilometers per hour moving left": [
-      6029324,
-      65742
-    ],
-    "wind twelve kilometers per hour moving right": [
-      6095066,
-      66290
-    ],
-    "wind thirteen kilometers per hour moving left": [
-      6161356,
-      79362
-    ],
-    "wind thirteen kilometers per hour moving right": [
-      6240718,
-      82669
-    ],
-    "wind fourteen kilometers per hour moving left": [
-      6323387,
-      71118
-    ],
-    "wind fourteen kilometers per hour moving right": [
-      6394505,
-      68271
-    ],
-    "wind fifteen kilometers per hour moving left": [
-      6462776,
-      70202
-    ],
-    "wind fifteen kilometers per hour moving right": [
-      6532978,
-      64162
-    ],
-    "wind sixteen kilometers per hour moving left": [
-      6597140,
-      76218
-    ],
-    "wind sixteen kilometers per hour moving right": [
-      6673358,
-      71987
-    ],
-    "wind seventeen kilometers per hour moving left": [
-      6745345,
-      73751
-    ],
-    "wind seventeen kilometers per hour moving right": [
-      6819096,
-      75450
-    ],
-    "wind eighteen kilometers per hour moving left": [
-      6894546,
-      71943
-    ],
-    "wind eighteen kilometers per hour moving right": [
-      6966489,
-      78134
-    ],
-    "wind nineteen kilometers per hour moving left": [
-      7044623,
-      67218
-    ],
-    "wind nineteen kilometers per hour moving right": [
-      7111841,
-      76023
-    ],
-    "wind twenty kilometers per hour moving left": [
-      7187864,
-      63473
-    ],
-    "wind twenty kilometers per hour moving right": [
-      7251337,
-      72363
-    ],
-    "wind twenty one kilometers per hour moving left": [
-      7323700,
-      78240
-    ],
-    "wind twenty one kilometers per hour moving right": [
-      7401940,
-      77170
-    ],
-    "wind twenty two kilometers per hour moving left": [
-      7479110,
-      64668
-    ],
-    "wind twenty two kilometers per hour moving right": [
-      7543778,
-      68154
-    ],
-    "wind twenty three kilometers per hour moving left": [
-      7611932,
-      79352
-    ],
-    "wind twenty three kilometers per hour moving right": [
-      7691284,
-      68643
-    ],
-    "wind twenty four kilometers per hour moving left": [
-      7759927,
-      70636
-    ],
-    "wind twenty four kilometers per hour moving right": [
-      7830563,
-      70391
-    ],
-    "wind twenty five kilometers per hour moving left": [
-      7900954,
-      71100
-    ],
-    "wind twenty five kilometers per hour moving right": [
-      7972054,
-      73963
-    ],
-    "wind twenty six kilometers per hour moving left": [
-      8046017,
-      78655
-    ],
-    "wind twenty six kilometers per hour moving right": [
-      8124672,
-      76123
-    ],
-    "wind twenty seven kilometers per hour moving left": [
-      8200795,
-      77782
-    ],
-    "wind twenty seven kilometers per hour moving right": [
-      8278577,
-      77110
-    ],
-    "wind twenty eight kilometers per hour moving left": [
-      8355687,
-      66212
-    ],
-    "wind twenty eight kilometers per hour moving right": [
-      8421899,
-      74843
-    ],
-    "wind twenty nine kilometers per hour moving left": [
-      8496742,
-      71334
-    ],
-    "wind twenty nine kilometers per hour moving right": [
-      8568076,
-      75688
-    ],
-    "wind thirty kilometers per hour moving left": [
-      8643764,
-      71173
-    ],
-    "wind thirty kilometers per hour moving right": [
-      8714937,
-      67989
-    ],
-    "zero": [
-      8782926,
-      16094
-    ],
-    "one": [
-      8799020,
-      10251
-    ],
-    "two": [
-      8809271,
-      11657
-    ],
-    "three": [
-      8820928,
-      16860
-    ],
-    "four": [
-      8837788,
-      11950
-    ],
-    "five": [
-      8849738,
-      28554
-    ],
-    "six": [
-      8878292,
-      14685
-    ],
-    "seven": [
-      8892977,
-      36476
-    ],
-    "eight": [
-      8929453,
-      10819
-    ],
-    "nine": [
-      8940272,
-      13090
-    ],
-    "ten": [
-      8953362,
-      13323
-    ],
-    "eleven": [
-      8966685,
-      15570
-    ],
-    "twelve": [
-      8982255,
-      54145
-    ],
-    "thirteen": [
-      9036400,
-      17889
-    ],
-    "fourteen": [
-      9054289,
-      18515
-    ],
-    "fifteen": [
-      9072804,
-      25748
-    ],
-    "sixteen": [
-      9098552,
-      20442
-    ],
-    "seventeen": [
-      9118994,
-      23653
-    ],
-    "eighteen": [
-      9142647,
-      17284
-    ],
-    "nineteen": [
-      9159931,
-      21800
-    ],
-    "twenty": [
-      9181731,
-      16084
-    ],
-    "twenty one": [
-      9197815,
-      18274
-    ],
-    "twenty two": [
-      9216089,
-      22399
-    ],
-    "twenty three": [
-      9238488,
-      22318
-    ],
-    "twenty four": [
-      9260806,
-      19873
-    ],
-    "twenty five": [
-      9280679,
-      20302
-    ],
-    "twenty six": [
-      9300981,
-      21429
-    ],
-    "twenty seven": [
-      9322410,
-      21330
-    ],
-    "twenty eight": [
-      9343740,
-      17810
-    ],
-    "twenty nine": [
-      9361550,
-      21046
-    ],
-    "thirty": [
-      9382596,
-      24650
-    ],
-    "thirty one": [
-      9407246,
-      23138
-    ],
-    "thirty two": [
-      9430384,
-      26806
-    ],
-    "thirty three": [
-      9457190,
-      33949
-    ],
-    "thirty four": [
-      9491139,
-      20426
-    ],
-    "thirty five": [
-      9511565,
-      57193
-    ],
-    "thirty six": [
-      9568758,
-      24398
-    ],
-    "thirty seven": [
-      9593156,
-      23189
-    ],
-    "thirty eight": [
-      9616345,
-      19952
-    ],
-    "thirty nine": [
-      9636297,
-      21321
-    ],
-    "forty": [
-      9657618,
-      13914
-    ],
-    "forty one": [
-      9671532,
-      20075
-    ],
-    "forty two": [
-      9691607,
-      22238
-    ],
-    "forty three": [
-      9713845,
-      22461
-    ],
-    "forty four": [
-      9736306,
-      20844
-    ],
-    "forty five": [
-      9757150,
-      22766
-    ],
-    "forty six": [
-      9779916,
-      24274
-    ],
-    "forty seven": [
-      9804190,
-      22706
-    ],
-    "forty eight": [
-      9826896,
-      20842
-    ],
-    "forty nine": [
-      9847738,
-      20747
-    ],
-    "fifty": [
-      9868485,
-      47659
-    ],
-    "fifty one": [
-      9916144,
-      20951
-    ],
-    "fifty two": [
-      9937095,
-      24061
-    ],
-    "fifty three": [
-      9961156,
-      22840
-    ],
-    "fifty four": [
-      9983996,
-      22147
-    ],
-    "fifty five": [
-      10006143,
-      27208
-    ],
-    "fifty six": [
-      10033351,
-      25149
-    ],
-    "fifty seven": [
-      10058500,
-      23380
-    ],
-    "fifty eight": [
-      10081880,
-      22471
-    ],
-    "fifty nine": [
-      10104351,
-      22146
-    ],
-    "sixty": [
-      10126497,
-      17203
-    ],
-    "sixty one": [
-      10143700,
-      21064
-    ],
-    "sixty two": [
-      10164764,
-      25231
-    ],
-    "sixty three": [
-      10189995,
-      24807
-    ],
-    "sixty four": [
-      10214802,
-      23309
-    ],
-    "sixty five": [
-      10238111,
-      31735
-    ],
-    "sixty six": [
-      10269846,
-      25627
-    ],
-    "sixty seven": [
-      10295473,
-      24947
-    ],
-    "sixty eight": [
-      10320420,
-      22070
-    ],
-    "sixty nine": [
-      10342490,
-      25213
-    ],
-    "seventy": [
-      10367703,
-      18637
-    ],
-    "seventy one": [
-      10386340,
-      22630
-    ],
-    "seventy two": [
-      10408970,
-      22521
-    ],
-    "seventy three": [
-      10431491,
-      26290
-    ],
-    "seventy four": [
-      10457781,
-      23124
-    ],
-    "seventy five": [
-      10480905,
-      27285
-    ],
-    "seventy six": [
-      10508190,
-      25097
-    ],
-    "seventy seven": [
-      10533287,
-      24904
-    ],
-    "seventy eight": [
-      10558191,
-      23102
-    ],
-    "seventy nine": [
-      10581293,
-      22599
-    ],
-    "eighty": [
-      10603892,
-      13687
-    ],
-    "eighty one": [
-      10617579,
-      20092
-    ],
-    "eighty two": [
-      10637671,
-      17138
-    ],
-    "eighty three": [
-      10654809,
-      26062
-    ],
-    "eighty four": [
-      10680871,
-      17959
-    ],
-    "eighty five": [
-      10698830,
-      23742
-    ],
-    "eighty six": [
-      10722572,
-      18845
-    ],
-    "eighty seven": [
-      10741417,
-      18970
-    ],
-    "eighty eight": [
-      10760387,
-      18912
-    ],
-    "eighty nine": [
-      10779299,
-      20282
-    ],
-    "ninety": [
-      10799581,
-      16116
-    ],
-    "ninety one": [
-      10815697,
-      18860
-    ],
-    "ninety two": [
-      10834557,
-      21537
-    ],
-    "ninety three": [
-      10856094,
-      26012
-    ],
-    "ninety four": [
-      10882106,
-      19833
-    ],
-    "ninety five": [
-      10901939,
-      24587
-    ],
-    "ninety six": [
-      10926526,
-      22984
-    ],
-    "ninety seven": [
-      10949510,
-      22371
-    ],
-    "ninety eight": [
-      10971881,
-      20157
-    ],
-    "ninety nine": [
-      10992038,
-      22421
-    ],
-    "one hundred": [
-      11014459,
-      18675
-    ],
-    "gravity": [
-      11033134,
-      17699
-    ],
-    "wind": [
-      11050833,
-      12808
-    ],
-    "kilometers per hour moving left": [
-      11063641,
-      47118
-    ],
-    "kilometers per hour moving right": [
-      11110759,
-      45748
-    ],
-    "hostile forces have occupied a major agricultural colony food shipments to neighboring worlds have been disrupted eliminate the occupying forces and secure the colony keep the supply depots available for civilian relief teams": [
-      11156507,
-      296733
-    ],
-    "the occupation has stopped food shipments from this colony nearby settlements are running out of supplies clear the hostile forces and return the agricultural district to civilian control": [
-      11453240,
-      244408
-    ],
-    "this colony feeds the surrounding systems hostile units have seized its settlements and supply depots secure the harvest routes so civilian shipments can resume the civilian convoys are holding until the settlements are clear": [
-      11697648,
-      303778
-    ],
-    "enemy forces control a strategic mineral extraction facility neutralize their defenses and restore control of the operation the relief fleet needs those materials to complete its repairs": [
-      12001426,
-      247878
-    ],
-    "the transport fleet needs materials from this mining colony before it can sail again clear the enemy garrison and return the extraction facilities to civilian control": [
-      12249304,
-      225117
-    ],
-    "hostile units are holding the region s principal mining installation secure the site and recover the minerals needed to repair the relief fleet the transport crews are standing by for your signal": [
-      12474421,
-      249261
-    ],
-    "enemy forces have seized control of a rare mineral extraction operation secure the facility and restore access to its strategic resources the shipyards need those materials before relief vessels can sail": [
-      12723682,
-      272606
-    ],
-    "this settlement supplies the rare minerals needed to restore regional logistics neutralize the occupying force and recover access to the extraction site repair crews are ready to receive the next shipment": [
-      12996288,
-      263134
-    ],
-    "the enemy is holding the canyon mines the relief fleet cannot complete repairs without their resources clear the defenses and return the settlement to civilian control": [
-      13259422,
-      222022
-    ],
-    "hostile forces have seized a major fuel production facility eliminate the occupying forces and restore fuel production civilian transports will remain grounded until fuel shipments resume": [
-      13481444,
-      266735
-    ],
-    "the regional transport fleet is standing by for fuel hostile forces control the refinery secure the production site and restore deliveries to the ports": [
-      13748179,
-      222196
-    ],
-    "fuel production has stopped at the occupied refinery without it civilian deliveries cannot resume neutralize the garrison and secure the refinery relief vessels are already waiting for those deliveries": [
-      13970375,
-      274158
-    ],
-    "enemy occupation has disrupted power distribution throughout the region secure the generating station and restore energy production the ports need reliable power before civilian traffic can return": [
-      14244533,
-      261970
-    ],
-    "the regional generating station is under hostile control the port needs its power to reopen clear the occupation and restore the station to civilian control the transport network depends on that power supply": [
-      14506503,
-      268794
-    ],
-    "power supplied by this geothermal station has been cut secure the facility and restore energy to the regional supply network that will let relief operations resume across the sector": [
-      14775297,
-      228085
-    ],
-    "hostile forces have blockaded a major commercial spaceport eliminate their defenses and reopen interplanetary trade routes relief shipments are waiting for your signal to approach": [
-      15003382,
-      233381
-    ],
-    "civilian ships are waiting outside the blockade clear the hostile defenses around the spaceport so trade and relief shipments can resume keep the port accessible for the relief crews": [
-      15236763,
-      236470
-    ],
-    "the reopened supply network depends on this spaceport hostile defenses are keeping civilian carriers away secure the port and clear the route for trade this will restore deliveries to the surrounding colonies": [
-      15473233,
-      271812
-    ],
-    "we have located the enemy command fortress destroy the command center to eliminate their remaining control of this sector the garrison cannot coordinate the occupation without that command link": [
-      15745045,
-      222780
-    ],
-    "the remaining occupation forces are taking orders from this fortress break its defenses and destroy the command center to secure the sector the civilian authorities will take over once hostile command is neutralized": [
-      15967825,
-      271065
-    ],
-    "civilian routes are open the enemy command fortress is the last obstacle to liberation neutralize the fortress defenses and destroy the command center": [
-      16238890,
-      221421
-    ],
-    "all primary objectives are complete hostile command has been eliminated the sector is secure excellent work commander": [
-      16460311,
-      159472
-    ],
-    "a remote research facility has fallen under hostile control secure the installation and protect its valuable research": [
-      16619783,
-      159319
-    ],
-    "hostile forces have established a blockade along a critical supply corridor break their defenses and restore transport operations": [
-      16779102,
-      173769
-    ],
-    "the mining crews have been forced out of the main extraction pits clear the occupying units so the crews can return": [
-      16952871,
-      136124
-    ],
-    "rival forces are fighting over rare minerals in the canyon secure the extraction district and restore civilian access": [
-      17088995,
-      154601
-    ],
-    "the refinery processes shipments from both mining colonies clear the garrison so civilian operators can resume production": [
-      17243596,
-      159542
-    ],
-    "the export terminal is the last link in the supply chain clear the blockade so mineral carriers can depart": [
-      17403138,
-      140840
-    ],
-    "the command fortress is enforcing the military monopoly destroy its command center to return the mineral concessions to civilian control": [
-      17543978,
-      177477
-    ],
-    "merchant carriers are waiting outside the transit port clear the hostile garrison to reopen the first link in the corridor": [
-      17721455,
-      144982
-    ],
-    "the stranded carriers cannot resume flight without fuel secure the refinery and restore deliveries": [
-      17866437,
-      141114
-    ],
-    "the blockade has cut communications with approaching vessels secure the relay installation so dispatchers can restore route information": [
-      18007551,
-      167669
-    ],
-    "the blockade is coordinated from a fortified command center destroy it to reopen the regional shipping corridor": [
-      18175220,
-      141620
-    ],
-    "the occupation force controls the power supply for the industrial district clear its garrison to restore civilian power distribution": [
-      18316840,
-      170513
-    ],
-    "the factories need materials from this mining colony secure the extraction site and end the diversion of civilian shipments": [
-      18487353,
-      171082
-    ],
-    "the refinery is producing supplies for the occupiers clear the facility so its civilian crews can resume normal production": [
-      18658435,
-      173819
-    ],
-    "the cargo terminal remains occupied secure it so civilian machinery and materials can move freely again": [
-      18832254,
-      151629
-    ],
-    "the command fortress controls requisitions across the industrial network destroy its command center to end the occupation": [
-      18983883,
-      154311
-    ],
-    "the frontier settlement has lost its outer defenses clear the enemy units threatening its farms": [
-      19138194,
-      121879
-    ],
-    "the settlements rely on this relay to maintain communications clear its garrison and let the technicians reconnect it": [
-      19260073,
-      144505
-    ],
-    "the frontier depots are running low on fuel clear the occupying units from the refinery so civilian deliveries can resume": [
-      19404578,
-      153186
-    ],
-    "the advancing force is operating from a forward fortress destroy the command center to halt its control of the frontier": [
-      19557764,
-      148657
-    ],
-    "a military concession has seized the crystal mines secure the site so independent operators can regain access": [
-      19706421,
-      152333
-    ],
-    "the occupation force is restricting supplies to the worker settlements clear the garrison and restore access to food production": [
-      19858754,
-      163208
-    ],
-    "the military concession is blocking independent carriers at this port secure the terminal so civilian trade can resume": [
-      20021962,
-      153775
-    ],
-    "the concession is enforced from a fortified command center destroy it to end armed control of the region": [
-      20175737,
-      137314
-    ],
-    "rival garrisons have cut access to the farming district eliminate the hostile forces so the settlements can receive supplies": [
-      20313051,
-      156939
-    ],
-    "both sides depend on the regional power station clear the armed forces and restore civilian access to the network": [
-      20469990,
-      159295
-    ],
-    "the port is caught between the rival forces secure the terminal so civilian ships can arrive without interference": [
-      20629285,
-      147427
-    ],
-    "the occupying command is directing the remaining military control of this sector destroy its command center so local authorities can take over": [
-      20776712,
-      174750
-    ],
-    "raider forces have seized the civilian port clear the garrison so stranded carriers can depart": [
-      20951462,
-      124231
-    ],
-    "the raiders are drawing fuel from this refinery clear the occupying units and restore civilian deliveries": [
-      21075693,
-      146022
-    ],
-    "the civilian fleet needs repair materials from this mining colony clear the garrison so shipments can restart": [
-      21221715,
-      145948
-    ],
-    "the raider fortress is the center of their regional operations destroy its command center to break their control of shipping": [
-      21367663,
-      147074
-    ],
-    "the occupation has interrupted power across the sector secure the geothermal station so civilian distribution can resume": [
-      21514737,
-      152312
-    ],
-    "the settlements need reserve fuel while the grid recovers clear the refinery garrison and restore deliveries": [
-      21667049,
-      143712
-    ],
-    "the grid operators have lost contact with their monitoring installation clear the enemy units so the technicians can reconnect it": [
-      21810761,
-      156058
-    ],
-    "emergency supplies are waiting at the occupied cargo terminal clear the garrison so deliveries can reach the settlements": [
-      21966819,
-      153192
-    ],
-    "the command fortress is enforcing military control of energy distribution destroy its command center to end the occupation": [
-      22120011,
-      158735
-    ],
-    "the relay has stopped transmitting reconnaissance confirms an enemy garrison at the installation clear the hostile units so contact can be restored": [
-      22278746,
-      188328
-    ],
-    "contact has been restored with the isolated colony its agricultural district remains occupied clear the garrison so civilian supplies can move again": [
-      22467074,
-      208229
-    ],
-    "relief crews are standing by outside the sector secure the spaceport to reopen the delivery route": [
-      22675303,
-      124183
-    ],
-    "the remaining occupation is directed from a remote fortress destroy its command center and secure the relief corridor": [
-      22799486,
-      152121
-    ],
-    "navigation through this sector depends on the regional relay clear its garrison so civilian route controllers can resume operations": [
-      22951607,
-      168063
-    ],
-    "hostile units control the main transit port secure the terminal to reopen civilian passage": [
-      23119670,
-      129944
-    ],
-    "the competing forces are restricting fuel supplies clear the refinery garrison so commercial carriers can resume normal service": [
-      23249614,
-      178009
-    ],
-    "the command fortress is directing military control of the crossing destroy its command center to secure the transit corridor": [
-      23427623,
-      158687
-    ],
-    "the expansion force has occupied the border colony clear its units and restore the settlements to civilian control": [
-      23586310,
-      136619
-    ],
-    "the advancing force is diverting mineral shipments to its garrisons clear the extraction site and end the diversion": [
-      23722929,
-      158166
-    ],
-    "the regional power station has been seized secure the installation to restore civilian power": [
-      23881095,
-      126877
-    ],
-    "the border supply port remains in enemy hands secure it so civilian shipments can reach the liberated colonies": [
-      24007972,
-      149470
-    ],
-    "the enemy command fortress is coordinating the expansion destroy its command center to end military control of the sector": [
-      24157442,
-      159441
-    ],
-    "entering sector": [
-      24316883,
-      23905
-    ],
-    "sector intelligence received": [
-      24340788,
-      40407
-    ],
-    "new mission available": [
-      24381195,
-      34331
-    ],
-    "mission coordinates confirmed": [
-      24415526,
-      41451
-    ],
-    "planet secured": [
-      24456977,
-      23737
-    ],
-    "new objectives available": [
-      24480714,
-      35750
-    ],
-    "enemy command fortress located": [
-      24516464,
-      43417
-    ],
-    "sector secured all objectives complete": [
-      24559881,
-      58824
-    ],
-    "awaiting next assignment": [
-      24618705,
-      39047
-    ],
-    "armor repair kit recovered": [
-      24657752,
-      38643
-    ],
-    "systems recovery kit recovered": [
-      24696395,
-      45560
-    ],
-    "orbital power cell recovered": [
-      24741955,
-      41007
-    ],
-    "weapon capacity upgrade available select weapon": [
-      24782962,
-      71891
-    ],
-    "weapon capacity increased": [
-      24854853,
-      40904
-    ],
-    "one hostile unit detected": [
-      24895757,
-      39846
-    ],
-    "round recovered": [
-      24935603,
-      21525
-    ],
-    "rounds recovered": [
-      24957128,
-      21817
-    ],
-    "system recovered": [
-      24978945,
-      30510
-    ],
-    "systems recovered": [
-      25009455,
-      29893
-    ],
-    "system restored": [
-      25039348,
-      26860
-    ],
-    "systems restored": [
-      25066208,
-      28891
-    ],
-    "percent armor restored": [
-      25095099,
-      34554
-    ],
-    "targeting system repaired": [
-      25129653,
-      40194
-    ],
-    "power system repaired": [
-      25169847,
-      39268
-    ],
-    "communications system repaired": [
-      25209115,
-      44520
-    ],
-    "orbital power restored": [
-      25253635,
-      27915
+      362801,
+      56148,
+      "core-01"
     ],
     "unit lost": [
-      25281550,
-      20892
+      418949,
+      20892,
+      "core-01"
+    ],
+    "atmosphere detected": [
+      0,
+      29198,
+      "environment-01"
+    ],
+    "vacuum detected": [
+      29198,
+      25704,
+      "environment-01"
+    ],
+    "wind calm": [
+      54902,
+      23885,
+      "environment-01"
+    ],
+    "gravity zero point five gee": [
+      78787,
+      51055,
+      "environment-01"
+    ],
+    "gravity zero point eight two gee": [
+      129842,
+      48783,
+      "environment-01"
+    ],
+    "gravity one gee": [
+      178625,
+      30647,
+      "environment-01"
+    ],
+    "gravity one point one five gee": [
+      209272,
+      56063,
+      "environment-01"
+    ],
+    "wind one kilometers per hour moving left": [
+      265335,
+      69858,
+      "environment-01"
+    ],
+    "wind one kilometers per hour moving right": [
+      335193,
+      67370,
+      "environment-01"
+    ],
+    "gravity": [
+      402563,
+      17699,
+      "environment-01"
+    ],
+    "wind": [
+      420262,
+      12808,
+      "environment-01"
+    ],
+    "refit complete": [
+      0,
+      22976,
+      "logistics-01"
+    ],
+    "ammunition rounds recovered": [
+      22976,
+      41971,
+      "logistics-01"
+    ],
+    "armor recovered": [
+      64947,
+      25424,
+      "logistics-01"
+    ],
+    "armor restored": [
+      90371,
+      23060,
+      "logistics-01"
+    ],
+    "electronics recovered": [
+      113431,
+      30272,
+      "logistics-01"
+    ],
+    "electronics restored": [
+      143703,
+      30973,
+      "logistics-01"
+    ],
+    "emergency refit beacon recovered": [
+      174676,
+      45082,
+      "logistics-01"
+    ],
+    "capacity upgrade recovered": [
+      219758,
+      37028,
+      "logistics-01"
+    ],
+    "energy shield recovered": [
+      256786,
+      33107,
+      "logistics-01"
+    ],
+    "full power restored": [
+      289893,
+      29008,
+      "logistics-01"
+    ],
+    "shield strength restored": [
+      318901,
+      37403,
+      "logistics-01"
+    ],
+    "no useful salvage recovered": [
+      356304,
+      41254,
+      "logistics-01"
+    ],
+    "armor repair kit recovered": [
+      397558,
+      38643,
+      "logistics-01"
+    ],
+    "shield strength at thirty three percent": [
+      0,
+      56808,
+      "core-02"
+    ],
+    "shield strength at seventeen percent": [
+      56808,
+      59486,
+      "core-02"
+    ],
+    "energy shield active": [
+      116294,
+      38003,
+      "core-02"
+    ],
+    "shield strength at seventy five percent": [
+      154297,
+      54717,
+      "core-02"
+    ],
+    "shield strength at fifty percent": [
+      209014,
+      51253,
+      "core-02"
+    ],
+    "shield strength at twenty five percent": [
+      260267,
+      48786,
+      "core-02"
+    ],
+    "shield offline": [
+      309053,
+      30807,
+      "core-02"
+    ],
+    "targeting system jammed": [
+      339860,
+      33605,
+      "core-02"
+    ],
+    "targeting system online": [
+      373465,
+      42842,
+      "core-02"
+    ],
+    "communications jammed": [
+      0,
+      33693,
+      "core-03"
+    ],
+    "communications online": [
+      33693,
+      39192,
+      "core-03"
+    ],
+    "power fluctuation detected": [
+      72885,
+      39823,
+      "core-03"
+    ],
+    "shield interference detected": [
+      112708,
+      41522,
+      "core-03"
+    ],
+    "jump jets offline": [
+      154230,
+      29323,
+      "core-03"
+    ],
+    "mobility compromised": [
+      183553,
+      35734,
+      "core-03"
+    ],
+    "crimson dominion forces detected": [
+      219287,
+      49761,
+      "core-03"
+    ],
+    "obsidian syndicate forces detected": [
+      269048,
+      51379,
+      "core-03"
+    ],
+    "iron marauder forces detected": [
+      320427,
+      45280,
+      "core-03"
+    ],
+    "helix coalition forces detected": [
+      365707,
+      49250,
+      "core-03"
+    ],
+    "mission victory": [
+      414957,
+      24344,
+      "core-03"
+    ],
+    "multiple hostile factions detected": [
+      0,
+      51237,
+      "core-04"
+    ],
+    "enemy shields offline": [
+      51237,
+      37282,
+      "core-04"
+    ],
+    "enemy firepower reduced": [
+      88519,
+      41435,
+      "core-04"
+    ],
+    "enemy targeting accuracy reduced": [
+      129954,
+      47940,
+      "core-04"
+    ],
+    "enemy firepower weakened": [
+      177894,
+      37356,
+      "core-04"
+    ],
+    "enemy weapons offline": [
+      215250,
+      35375,
+      "core-04"
+    ],
+    "command center protected neutralize enemy defenses first": [
+      250625,
+      80285,
+      "core-04"
+    ],
+    "enemy command center vulnerable": [
+      330910,
+      48004,
+      "core-04"
+    ],
+    "enemy fortress neutralized": [
+      378914,
+      41390,
+      "core-04"
+    ],
+    "mission defeat": [
+      0,
+      24410,
+      "core-05"
+    ],
+    "zero hostile units detected": [
+      24410,
+      46518,
+      "core-05"
+    ],
+    "one hostile units detected": [
+      70928,
+      39448,
+      "core-05"
+    ],
+    "two hostile units detected": [
+      110376,
+      38491,
+      "core-05"
+    ],
+    "three hostile units detected": [
+      148867,
+      38393,
+      "core-05"
+    ],
+    "four hostile units detected": [
+      187260,
+      41518,
+      "core-05"
+    ],
+    "five hostile units detected": [
+      228778,
+      44000,
+      "core-05"
+    ],
+    "six hostile units detected": [
+      272778,
+      43535,
+      "core-05"
+    ],
+    "seven hostile units detected": [
+      316313,
+      43698,
+      "core-05"
+    ],
+    "eight hostile units detected": [
+      360011,
+      41940,
+      "core-05"
+    ],
+    "critical armor six percent": [
+      401951,
+      36424,
+      "core-05"
+    ],
+    "percent": [
+      0,
+      16153,
+      "grammar-01"
+    ],
+    "gee": [
+      16153,
+      11860,
+      "grammar-01"
+    ],
+    "point": [
+      28013,
+      12954,
+      "grammar-01"
+    ],
+    "hundred": [
+      40967,
+      15752,
+      "grammar-01"
+    ],
+    "zero": [
+      56719,
+      16094,
+      "grammar-01"
+    ],
+    "one": [
+      72813,
+      10251,
+      "grammar-01"
+    ],
+    "two": [
+      83064,
+      11657,
+      "grammar-01"
+    ],
+    "three": [
+      94721,
+      16860,
+      "grammar-01"
+    ],
+    "four": [
+      111581,
+      11950,
+      "grammar-01"
+    ],
+    "five": [
+      123531,
+      28554,
+      "grammar-01"
+    ],
+    "six": [
+      152085,
+      14685,
+      "grammar-01"
+    ],
+    "seven": [
+      166770,
+      36476,
+      "grammar-01"
+    ],
+    "eight": [
+      203246,
+      10819,
+      "grammar-01"
+    ],
+    "nine": [
+      214065,
+      13090,
+      "grammar-01"
+    ],
+    "ten": [
+      227155,
+      13323,
+      "grammar-01"
+    ],
+    "eleven": [
+      240478,
+      15570,
+      "grammar-01"
+    ],
+    "twelve": [
+      256048,
+      54145,
+      "grammar-01"
+    ],
+    "thirteen": [
+      310193,
+      17889,
+      "grammar-01"
+    ],
+    "fourteen": [
+      328082,
+      18515,
+      "grammar-01"
+    ],
+    "fifteen": [
+      346597,
+      25748,
+      "grammar-01"
+    ],
+    "sixteen": [
+      372345,
+      20442,
+      "grammar-01"
+    ],
+    "seventeen": [
+      392787,
+      23653,
+      "grammar-01"
+    ],
+    "eighteen": [
+      416440,
+      17284,
+      "grammar-01"
+    ],
+    "planet veridian four": [
+      0,
+      36765,
+      "names-01"
+    ],
+    "planet khepri nine": [
+      36765,
+      30064,
+      "names-01"
+    ],
+    "planet nexus prime": [
+      66829,
+      33612,
+      "names-01"
+    ],
+    "planet selene seven": [
+      100441,
+      33876,
+      "names-01"
+    ],
+    "planet borealis": [
+      134317,
+      36312,
+      "names-01"
+    ],
+    "planet pyra": [
+      170629,
+      23981,
+      "names-01"
+    ],
+    "planet vesper": [
+      194610,
+      23884,
+      "names-01"
+    ],
+    "moon selene seven": [
+      218494,
+      32751,
+      "names-01"
+    ],
+    "moon tarn six": [
+      251245,
+      29778,
+      "names-01"
+    ],
+    "planet opal rift": [
+      281023,
+      36042,
+      "names-01"
+    ],
+    "planet ferrum nine": [
+      317065,
+      37505,
+      "names-01"
+    ],
+    "planet violet salt flats": [
+      354570,
+      49900,
+      "names-01"
+    ],
+    "planet anchor prime": [
+      404470,
+      31501,
+      "names-01"
+    ],
+    "crimson dominion": [
+      0,
+      25597,
+      "factions-01"
+    ],
+    "obsidian syndicate": [
+      25597,
+      31737,
+      "factions-01"
+    ],
+    "iron marauders": [
+      57334,
+      23671,
+      "factions-01"
+    ],
+    "helix coalition": [
+      81005,
+      30062,
+      "factions-01"
+    ],
+    "crimson dominion and": [
+      111067,
+      26993,
+      "factions-01"
+    ],
+    "obsidian syndicate and": [
+      138060,
+      38375,
+      "factions-01"
+    ],
+    "iron marauders and": [
+      176435,
+      25913,
+      "factions-01"
+    ],
+    "helix coalition and": [
+      202348,
+      38003,
+      "factions-01"
+    ],
+    "crimson dominion and obsidian syndicate": [
+      0,
+      60630,
+      "core-06"
+    ],
+    "crimson dominion and iron marauders": [
+      60630,
+      50546,
+      "core-06"
+    ],
+    "crimson dominion and helix coalition": [
+      111176,
+      60348,
+      "core-06"
+    ],
+    "obsidian syndicate and iron marauders": [
+      171524,
+      60148,
+      "core-06"
+    ],
+    "obsidian syndicate and helix coalition": [
+      231672,
+      67826,
+      "core-06"
+    ],
+    "iron marauders and helix coalition": [
+      299498,
+      47944,
+      "core-06"
+    ],
+    "critical armor zero percent": [
+      347442,
+      43869,
+      "core-06"
+    ],
+    "critical armor one percent": [
+      391311,
+      42828,
+      "core-06"
+    ],
+    "critical armor two percent": [
+      0,
+      38135,
+      "core-07"
+    ],
+    "critical armor three percent": [
+      38135,
+      41261,
+      "core-07"
+    ],
+    "critical armor four percent": [
+      79396,
+      41528,
+      "core-07"
+    ],
+    "critical armor five percent": [
+      120924,
+      43032,
+      "core-07"
+    ],
+    "critical armor seven percent": [
+      163956,
+      40605,
+      "core-07"
+    ],
+    "critical armor eight percent": [
+      204561,
+      36172,
+      "core-07"
+    ],
+    "critical armor nine percent": [
+      240733,
+      40433,
+      "core-07"
+    ],
+    "critical armor ten percent": [
+      281166,
+      35904,
+      "core-07"
+    ],
+    "critical armor eleven percent": [
+      317070,
+      44543,
+      "core-07"
+    ],
+    "critical armor twelve percent": [
+      361613,
+      37254,
+      "core-07"
+    ],
+    "critical armor twenty percent": [
+      398867,
+      34939,
+      "core-07"
+    ],
+    "critical armor thirteen percent": [
+      0,
+      45680,
+      "core-08"
+    ],
+    "critical armor fourteen percent": [
+      45680,
+      45612,
+      "core-08"
+    ],
+    "critical armor fifteen percent": [
+      91292,
+      45650,
+      "core-08"
+    ],
+    "critical armor sixteen percent": [
+      136942,
+      47376,
+      "core-08"
+    ],
+    "critical armor seventeen percent": [
+      184318,
+      45465,
+      "core-08"
+    ],
+    "critical armor eighteen percent": [
+      229783,
+      46098,
+      "core-08"
+    ],
+    "critical armor nineteen percent": [
+      275881,
+      46666,
+      "core-08"
+    ],
+    "critical armor twenty one percent": [
+      322547,
+      45255,
+      "core-08"
+    ],
+    "critical armor twenty two percent": [
+      367802,
+      41846,
+      "core-08"
     ],
     "select a reserve": [
-      25302442,
-      27393
+      409648,
+      27393,
+      "core-08"
+    ],
+    "critical armor twenty three percent": [
+      0,
+      44648,
+      "core-09"
+    ],
+    "critical armor twenty four percent": [
+      44648,
+      43493,
+      "core-09"
+    ],
+    "critical armor twenty five percent": [
+      88141,
+      48044,
+      "core-09"
+    ],
+    "one hostile unit detected": [
+      136185,
+      39846,
+      "core-09"
+    ],
+    "targeting system repaired": [
+      176031,
+      40194,
+      "core-09"
+    ],
+    "power system repaired": [
+      216225,
+      39268,
+      "core-09"
+    ],
+    "communications system repaired": [
+      255493,
+      44520,
+      "core-09"
     ],
     "drop pod inbound": [
-      25329835,
-      26318
+      300013,
+      26318,
+      "core-09"
     ],
     "systems online": [
-      25356153,
-      28558
+      326331,
+      28558,
+      "core-09"
     ],
     "no reserves remaining mission lost": [
-      25384711,
-      55440
-    ],
-    "weapon power reduced": [
-      25440151,
-      31932
-    ],
-    "weapon power disrupted": [
-      25472083,
-      36971
-    ],
-    "weapon power restored": [
-      25509054,
-      29264
+      354889,
+      55440,
+      "core-09"
     ],
     "jump jets ready": [
-      25538318,
-      26104
+      410329,
+      26104,
+      "core-09"
+    ],
+    "wind two kilometers per hour moving left": [
+      0,
+      59368,
+      "environment-02"
+    ],
+    "wind two kilometers per hour moving right": [
+      59368,
+      61821,
+      "environment-02"
+    ],
+    "wind three kilometers per hour moving left": [
+      121189,
+      68264,
+      "environment-02"
+    ],
+    "wind three kilometers per hour moving right": [
+      189453,
+      65782,
+      "environment-02"
+    ],
+    "wind four kilometers per hour moving left": [
+      255235,
+      59345,
+      "environment-02"
+    ],
+    "wind four kilometers per hour moving right": [
+      314580,
+      63215,
+      "environment-02"
+    ],
+    "wind five kilometers per hour moving left": [
+      377795,
+      61930,
+      "environment-02"
+    ],
+    "wind five kilometers per hour moving right": [
+      0,
+      58881,
+      "environment-03"
+    ],
+    "wind six kilometers per hour moving left": [
+      58881,
+      70178,
+      "environment-03"
+    ],
+    "wind six kilometers per hour moving right": [
+      129059,
+      68533,
+      "environment-03"
+    ],
+    "wind seven kilometers per hour moving left": [
+      197592,
+      65739,
+      "environment-03"
+    ],
+    "wind seven kilometers per hour moving right": [
+      263331,
+      64387,
+      "environment-03"
+    ],
+    "wind eight kilometers per hour moving left": [
+      327718,
+      64360,
+      "environment-03"
+    ],
+    "kilometers per hour moving left": [
+      392078,
+      47118,
+      "environment-03"
+    ],
+    "wind eight kilometers per hour moving right": [
+      0,
+      64661,
+      "environment-04"
+    ],
+    "wind nine kilometers per hour moving left": [
+      64661,
+      68083,
+      "environment-04"
+    ],
+    "wind nine kilometers per hour moving right": [
+      132744,
+      69033,
+      "environment-04"
+    ],
+    "wind ten kilometers per hour moving left": [
+      201777,
+      60404,
+      "environment-04"
+    ],
+    "wind ten kilometers per hour moving right": [
+      262181,
+      70094,
+      "environment-04"
+    ],
+    "wind eleven kilometers per hour moving left": [
+      332275,
+      64631,
+      "environment-04"
+    ],
+    "wind eleven kilometers per hour moving right": [
+      0,
+      67200,
+      "environment-05"
+    ],
+    "wind twelve kilometers per hour moving left": [
+      67200,
+      65742,
+      "environment-05"
+    ],
+    "wind twelve kilometers per hour moving right": [
+      132942,
+      66290,
+      "environment-05"
+    ],
+    "wind thirteen kilometers per hour moving left": [
+      199232,
+      79362,
+      "environment-05"
+    ],
+    "wind thirteen kilometers per hour moving right": [
+      278594,
+      82669,
+      "environment-05"
+    ],
+    "wind fourteen kilometers per hour moving left": [
+      361263,
+      71118,
+      "environment-05"
+    ],
+    "wind fourteen kilometers per hour moving right": [
+      0,
+      68271,
+      "environment-06"
+    ],
+    "wind fifteen kilometers per hour moving left": [
+      68271,
+      70202,
+      "environment-06"
+    ],
+    "wind fifteen kilometers per hour moving right": [
+      138473,
+      64162,
+      "environment-06"
+    ],
+    "wind sixteen kilometers per hour moving left": [
+      202635,
+      76218,
+      "environment-06"
+    ],
+    "wind sixteen kilometers per hour moving right": [
+      278853,
+      71987,
+      "environment-06"
+    ],
+    "wind seventeen kilometers per hour moving left": [
+      350840,
+      73751,
+      "environment-06"
+    ],
+    "wind seventeen kilometers per hour moving right": [
+      0,
+      75450,
+      "environment-07"
+    ],
+    "wind eighteen kilometers per hour moving left": [
+      75450,
+      71943,
+      "environment-07"
+    ],
+    "wind eighteen kilometers per hour moving right": [
+      147393,
+      78134,
+      "environment-07"
+    ],
+    "wind nineteen kilometers per hour moving left": [
+      225527,
+      67218,
+      "environment-07"
+    ],
+    "wind nineteen kilometers per hour moving right": [
+      292745,
+      76023,
+      "environment-07"
+    ],
+    "wind twenty kilometers per hour moving left": [
+      368768,
+      63473,
+      "environment-07"
+    ],
+    "wind twenty kilometers per hour moving right": [
+      0,
+      72363,
+      "environment-08"
+    ],
+    "wind twenty one kilometers per hour moving left": [
+      72363,
+      78240,
+      "environment-08"
+    ],
+    "wind twenty one kilometers per hour moving right": [
+      150603,
+      77170,
+      "environment-08"
+    ],
+    "wind twenty two kilometers per hour moving left": [
+      227773,
+      64668,
+      "environment-08"
+    ],
+    "wind twenty two kilometers per hour moving right": [
+      292441,
+      68154,
+      "environment-08"
+    ],
+    "wind twenty three kilometers per hour moving left": [
+      360595,
+      79352,
+      "environment-08"
+    ],
+    "wind twenty three kilometers per hour moving right": [
+      0,
+      68643,
+      "environment-09"
+    ],
+    "wind twenty four kilometers per hour moving left": [
+      68643,
+      70636,
+      "environment-09"
+    ],
+    "wind twenty four kilometers per hour moving right": [
+      139279,
+      70391,
+      "environment-09"
+    ],
+    "wind twenty five kilometers per hour moving left": [
+      209670,
+      71100,
+      "environment-09"
+    ],
+    "wind twenty five kilometers per hour moving right": [
+      280770,
+      73963,
+      "environment-09"
+    ],
+    "wind twenty six kilometers per hour moving left": [
+      354733,
+      78655,
+      "environment-09"
+    ],
+    "wind twenty six kilometers per hour moving right": [
+      0,
+      76123,
+      "environment-10"
+    ],
+    "wind twenty seven kilometers per hour moving left": [
+      76123,
+      77782,
+      "environment-10"
+    ],
+    "wind twenty seven kilometers per hour moving right": [
+      153905,
+      77110,
+      "environment-10"
+    ],
+    "wind twenty eight kilometers per hour moving left": [
+      231015,
+      66212,
+      "environment-10"
+    ],
+    "wind twenty eight kilometers per hour moving right": [
+      297227,
+      74843,
+      "environment-10"
+    ],
+    "kilometers per hour moving right": [
+      372070,
+      45748,
+      "environment-10"
+    ],
+    "wind twenty nine kilometers per hour moving left": [
+      0,
+      71334,
+      "environment-11"
+    ],
+    "wind twenty nine kilometers per hour moving right": [
+      71334,
+      75688,
+      "environment-11"
+    ],
+    "wind thirty kilometers per hour moving left": [
+      147022,
+      71173,
+      "environment-11"
+    ],
+    "wind thirty kilometers per hour moving right": [
+      218195,
+      67989,
+      "environment-11"
+    ],
+    "nineteen": [
+      0,
+      21800,
+      "grammar-02"
+    ],
+    "twenty": [
+      21800,
+      16084,
+      "grammar-02"
+    ],
+    "twenty one": [
+      37884,
+      18274,
+      "grammar-02"
+    ],
+    "twenty two": [
+      56158,
+      22399,
+      "grammar-02"
+    ],
+    "twenty three": [
+      78557,
+      22318,
+      "grammar-02"
+    ],
+    "twenty four": [
+      100875,
+      19873,
+      "grammar-02"
+    ],
+    "twenty five": [
+      120748,
+      20302,
+      "grammar-02"
+    ],
+    "twenty six": [
+      141050,
+      21429,
+      "grammar-02"
+    ],
+    "twenty seven": [
+      162479,
+      21330,
+      "grammar-02"
+    ],
+    "twenty eight": [
+      183809,
+      17810,
+      "grammar-02"
+    ],
+    "twenty nine": [
+      201619,
+      21046,
+      "grammar-02"
+    ],
+    "thirty": [
+      222665,
+      24650,
+      "grammar-02"
+    ],
+    "thirty one": [
+      247315,
+      23138,
+      "grammar-02"
+    ],
+    "thirty two": [
+      270453,
+      26806,
+      "grammar-02"
+    ],
+    "thirty three": [
+      297259,
+      33949,
+      "grammar-02"
+    ],
+    "thirty four": [
+      331208,
+      20426,
+      "grammar-02"
+    ],
+    "thirty five": [
+      351634,
+      57193,
+      "grammar-02"
+    ],
+    "thirty six": [
+      408827,
+      24398,
+      "grammar-02"
+    ],
+    "thirty seven": [
+      0,
+      23189,
+      "grammar-03"
+    ],
+    "thirty eight": [
+      23189,
+      19952,
+      "grammar-03"
+    ],
+    "thirty nine": [
+      43141,
+      21321,
+      "grammar-03"
+    ],
+    "forty": [
+      64462,
+      13914,
+      "grammar-03"
+    ],
+    "forty one": [
+      78376,
+      20075,
+      "grammar-03"
+    ],
+    "forty two": [
+      98451,
+      22238,
+      "grammar-03"
+    ],
+    "forty three": [
+      120689,
+      22461,
+      "grammar-03"
+    ],
+    "forty four": [
+      143150,
+      20844,
+      "grammar-03"
+    ],
+    "forty five": [
+      163994,
+      22766,
+      "grammar-03"
+    ],
+    "forty six": [
+      186760,
+      24274,
+      "grammar-03"
+    ],
+    "forty seven": [
+      211034,
+      22706,
+      "grammar-03"
+    ],
+    "forty eight": [
+      233740,
+      20842,
+      "grammar-03"
+    ],
+    "forty nine": [
+      254582,
+      20747,
+      "grammar-03"
+    ],
+    "fifty": [
+      275329,
+      47659,
+      "grammar-03"
+    ],
+    "fifty one": [
+      322988,
+      20951,
+      "grammar-03"
+    ],
+    "fifty two": [
+      343939,
+      24061,
+      "grammar-03"
+    ],
+    "fifty three": [
+      368000,
+      22840,
+      "grammar-03"
+    ],
+    "fifty four": [
+      390840,
+      22147,
+      "grammar-03"
+    ],
+    "fifty six": [
+      412987,
+      25149,
+      "grammar-03"
+    ],
+    "fifty five": [
+      0,
+      27208,
+      "grammar-04"
+    ],
+    "fifty seven": [
+      27208,
+      23380,
+      "grammar-04"
+    ],
+    "fifty eight": [
+      50588,
+      22471,
+      "grammar-04"
+    ],
+    "fifty nine": [
+      73059,
+      22146,
+      "grammar-04"
+    ],
+    "sixty": [
+      95205,
+      17203,
+      "grammar-04"
+    ],
+    "sixty one": [
+      112408,
+      21064,
+      "grammar-04"
+    ],
+    "sixty two": [
+      133472,
+      25231,
+      "grammar-04"
+    ],
+    "sixty three": [
+      158703,
+      24807,
+      "grammar-04"
+    ],
+    "sixty four": [
+      183510,
+      23309,
+      "grammar-04"
+    ],
+    "sixty five": [
+      206819,
+      31735,
+      "grammar-04"
+    ],
+    "sixty six": [
+      238554,
+      25627,
+      "grammar-04"
+    ],
+    "sixty seven": [
+      264181,
+      24947,
+      "grammar-04"
+    ],
+    "sixty eight": [
+      289128,
+      22070,
+      "grammar-04"
+    ],
+    "sixty nine": [
+      311198,
+      25213,
+      "grammar-04"
+    ],
+    "seventy": [
+      336411,
+      18637,
+      "grammar-04"
+    ],
+    "seventy one": [
+      355048,
+      22630,
+      "grammar-04"
+    ],
+    "seventy two": [
+      377678,
+      22521,
+      "grammar-04"
+    ],
+    "seventy three": [
+      400199,
+      26290,
+      "grammar-04"
+    ],
+    "seventy four": [
+      0,
+      23124,
+      "grammar-05"
+    ],
+    "seventy five": [
+      23124,
+      27285,
+      "grammar-05"
+    ],
+    "seventy six": [
+      50409,
+      25097,
+      "grammar-05"
+    ],
+    "seventy seven": [
+      75506,
+      24904,
+      "grammar-05"
+    ],
+    "seventy eight": [
+      100410,
+      23102,
+      "grammar-05"
+    ],
+    "seventy nine": [
+      123512,
+      22599,
+      "grammar-05"
+    ],
+    "eighty": [
+      146111,
+      13687,
+      "grammar-05"
+    ],
+    "eighty one": [
+      159798,
+      20092,
+      "grammar-05"
+    ],
+    "eighty two": [
+      179890,
+      17138,
+      "grammar-05"
+    ],
+    "eighty three": [
+      197028,
+      26062,
+      "grammar-05"
+    ],
+    "eighty four": [
+      223090,
+      17959,
+      "grammar-05"
+    ],
+    "eighty five": [
+      241049,
+      23742,
+      "grammar-05"
+    ],
+    "eighty six": [
+      264791,
+      18845,
+      "grammar-05"
+    ],
+    "eighty seven": [
+      283636,
+      18970,
+      "grammar-05"
+    ],
+    "eighty eight": [
+      302606,
+      18912,
+      "grammar-05"
+    ],
+    "eighty nine": [
+      321518,
+      20282,
+      "grammar-05"
+    ],
+    "ninety": [
+      341800,
+      16116,
+      "grammar-05"
+    ],
+    "ninety one": [
+      357916,
+      18860,
+      "grammar-05"
+    ],
+    "ninety two": [
+      376776,
+      21537,
+      "grammar-05"
+    ],
+    "ninety three": [
+      398313,
+      26012,
+      "grammar-05"
+    ],
+    "ninety four": [
+      0,
+      19833,
+      "grammar-06"
+    ],
+    "ninety five": [
+      19833,
+      24587,
+      "grammar-06"
+    ],
+    "ninety six": [
+      44420,
+      22984,
+      "grammar-06"
+    ],
+    "ninety seven": [
+      67404,
+      22371,
+      "grammar-06"
+    ],
+    "ninety eight": [
+      89775,
+      20157,
+      "grammar-06"
+    ],
+    "ninety nine": [
+      109932,
+      22421,
+      "grammar-06"
+    ],
+    "one hundred": [
+      132353,
+      18675,
+      "grammar-06"
+    ],
+    "hostile forces have occupied a major agricultural colony food shipments to neighboring worlds have been disrupted eliminate the occupying forces and secure the colony keep the supply depots available for civilian relief teams": [
+      0,
+      296733,
+      "briefings-01"
+    ],
+    "the mining crews have been forced out of the main extraction pits clear the occupying units so the crews can return": [
+      296733,
+      136124,
+      "briefings-01"
+    ],
+    "the occupation has stopped food shipments from this colony nearby settlements are running out of supplies clear the hostile forces and return the agricultural district to civilian control": [
+      0,
+      244408,
+      "briefings-02"
+    ],
+    "all primary objectives are complete hostile command has been eliminated the sector is secure excellent work commander": [
+      244408,
+      159472,
+      "briefings-02"
+    ],
+    "this colony feeds the surrounding systems hostile units have seized its settlements and supply depots secure the harvest routes so civilian shipments can resume the civilian convoys are holding until the settlements are clear": [
+      0,
+      303778,
+      "briefings-03"
+    ],
+    "the frontier settlement has lost its outer defenses clear the enemy units threatening its farms": [
+      303778,
+      121879,
+      "briefings-03"
+    ],
+    "enemy forces control a strategic mineral extraction facility neutralize their defenses and restore control of the operation the relief fleet needs those materials to complete its repairs": [
+      0,
+      247878,
+      "briefings-04"
+    ],
+    "a remote research facility has fallen under hostile control secure the installation and protect its valuable research": [
+      247878,
+      159319,
+      "briefings-04"
+    ],
+    "the transport fleet needs materials from this mining colony before it can sail again clear the enemy garrison and return the extraction facilities to civilian control": [
+      0,
+      225117,
+      "briefings-05"
+    ],
+    "hostile forces have established a blockade along a critical supply corridor break their defenses and restore transport operations": [
+      225117,
+      173769,
+      "briefings-05"
+    ],
+    "hostile units are holding the region s principal mining installation secure the site and recover the minerals needed to repair the relief fleet the transport crews are standing by for your signal": [
+      0,
+      249261,
+      "briefings-06"
+    ],
+    "rival forces are fighting over rare minerals in the canyon secure the extraction district and restore civilian access": [
+      249261,
+      154601,
+      "briefings-06"
+    ],
+    "enemy forces have seized control of a rare mineral extraction operation secure the facility and restore access to its strategic resources the shipyards need those materials before relief vessels can sail": [
+      0,
+      272606,
+      "briefings-07"
+    ],
+    "the refinery processes shipments from both mining colonies clear the garrison so civilian operators can resume production": [
+      272606,
+      159542,
+      "briefings-07"
+    ],
+    "this settlement supplies the rare minerals needed to restore regional logistics neutralize the occupying force and recover access to the extraction site repair crews are ready to receive the next shipment": [
+      0,
+      263134,
+      "briefings-08"
+    ],
+    "the export terminal is the last link in the supply chain clear the blockade so mineral carriers can depart": [
+      263134,
+      140840,
+      "briefings-08"
+    ],
+    "the enemy is holding the canyon mines the relief fleet cannot complete repairs without their resources clear the defenses and return the settlement to civilian control": [
+      0,
+      222022,
+      "briefings-09"
+    ],
+    "the command fortress is enforcing the military monopoly destroy its command center to return the mineral concessions to civilian control": [
+      222022,
+      177477,
+      "briefings-09"
+    ],
+    "hostile forces have seized a major fuel production facility eliminate the occupying forces and restore fuel production civilian transports will remain grounded until fuel shipments resume": [
+      0,
+      266735,
+      "briefings-10"
+    ],
+    "merchant carriers are waiting outside the transit port clear the hostile garrison to reopen the first link in the corridor": [
+      266735,
+      144982,
+      "briefings-10"
+    ],
+    "the regional transport fleet is standing by for fuel hostile forces control the refinery secure the production site and restore deliveries to the ports": [
+      0,
+      222196,
+      "briefings-11"
+    ],
+    "the stranded carriers cannot resume flight without fuel secure the refinery and restore deliveries": [
+      222196,
+      141114,
+      "briefings-11"
+    ],
+    "fuel production has stopped at the occupied refinery without it civilian deliveries cannot resume neutralize the garrison and secure the refinery relief vessels are already waiting for those deliveries": [
+      0,
+      274158,
+      "briefings-12"
+    ],
+    "the blockade is coordinated from a fortified command center destroy it to reopen the regional shipping corridor": [
+      274158,
+      141620,
+      "briefings-12"
+    ],
+    "enemy occupation has disrupted power distribution throughout the region secure the generating station and restore energy production the ports need reliable power before civilian traffic can return": [
+      0,
+      261970,
+      "briefings-13"
+    ],
+    "the blockade has cut communications with approaching vessels secure the relay installation so dispatchers can restore route information": [
+      261970,
+      167669,
+      "briefings-13"
+    ],
+    "the regional generating station is under hostile control the port needs its power to reopen clear the occupation and restore the station to civilian control the transport network depends on that power supply": [
+      0,
+      268794,
+      "briefings-14"
+    ],
+    "the occupation force controls the power supply for the industrial district clear its garrison to restore civilian power distribution": [
+      268794,
+      170513,
+      "briefings-14"
+    ],
+    "power supplied by this geothermal station has been cut secure the facility and restore energy to the regional supply network that will let relief operations resume across the sector": [
+      0,
+      228085,
+      "briefings-15"
+    ],
+    "the factories need materials from this mining colony secure the extraction site and end the diversion of civilian shipments": [
+      228085,
+      171082,
+      "briefings-15"
+    ],
+    "hostile forces have blockaded a major commercial spaceport eliminate their defenses and reopen interplanetary trade routes relief shipments are waiting for your signal to approach": [
+      0,
+      233381,
+      "briefings-16"
+    ],
+    "the refinery is producing supplies for the occupiers clear the facility so its civilian crews can resume normal production": [
+      233381,
+      173819,
+      "briefings-16"
+    ],
+    "civilian ships are waiting outside the blockade clear the hostile defenses around the spaceport so trade and relief shipments can resume keep the port accessible for the relief crews": [
+      0,
+      236470,
+      "briefings-17"
+    ],
+    "the cargo terminal remains occupied secure it so civilian machinery and materials can move freely again": [
+      236470,
+      151629,
+      "briefings-17"
+    ],
+    "the reopened supply network depends on this spaceport hostile defenses are keeping civilian carriers away secure the port and clear the route for trade this will restore deliveries to the surrounding colonies": [
+      0,
+      271812,
+      "briefings-18"
+    ],
+    "the command fortress controls requisitions across the industrial network destroy its command center to end the occupation": [
+      271812,
+      154311,
+      "briefings-18"
+    ],
+    "we have located the enemy command fortress destroy the command center to eliminate their remaining control of this sector the garrison cannot coordinate the occupation without that command link": [
+      0,
+      222780,
+      "briefings-19"
+    ],
+    "the settlements rely on this relay to maintain communications clear its garrison and let the technicians reconnect it": [
+      222780,
+      144505,
+      "briefings-19"
+    ],
+    "the remaining occupation forces are taking orders from this fortress break its defenses and destroy the command center to secure the sector the civilian authorities will take over once hostile command is neutralized": [
+      0,
+      271065,
+      "briefings-20"
+    ],
+    "the frontier depots are running low on fuel clear the occupying units from the refinery so civilian deliveries can resume": [
+      271065,
+      153186,
+      "briefings-20"
+    ],
+    "civilian routes are open the enemy command fortress is the last obstacle to liberation neutralize the fortress defenses and destroy the command center": [
+      0,
+      221421,
+      "briefings-21"
+    ],
+    "the advancing force is operating from a forward fortress destroy the command center to halt its control of the frontier": [
+      221421,
+      148657,
+      "briefings-21"
+    ],
+    "a military concession has seized the crystal mines secure the site so independent operators can regain access": [
+      0,
+      152333,
+      "briefings-22"
+    ],
+    "the occupation force is restricting supplies to the worker settlements clear the garrison and restore access to food production": [
+      152333,
+      163208,
+      "briefings-22"
+    ],
+    "raider forces have seized the civilian port clear the garrison so stranded carriers can depart": [
+      315541,
+      124231,
+      "briefings-22"
+    ],
+    "the military concession is blocking independent carriers at this port secure the terminal so civilian trade can resume": [
+      0,
+      153775,
+      "briefings-23"
+    ],
+    "the concession is enforced from a fortified command center destroy it to end armed control of the region": [
+      153775,
+      137314,
+      "briefings-23"
+    ],
+    "the port is caught between the rival forces secure the terminal so civilian ships can arrive without interference": [
+      291089,
+      147427,
+      "briefings-23"
+    ],
+    "rival garrisons have cut access to the farming district eliminate the hostile forces so the settlements can receive supplies": [
+      0,
+      156939,
+      "briefings-24"
+    ],
+    "both sides depend on the regional power station clear the armed forces and restore civilian access to the network": [
+      156939,
+      159295,
+      "briefings-24"
+    ],
+    "the occupying command is directing the remaining military control of this sector destroy its command center so local authorities can take over": [
+      0,
+      174750,
+      "briefings-25"
+    ],
+    "the raiders are drawing fuel from this refinery clear the occupying units and restore civilian deliveries": [
+      174750,
+      146022,
+      "briefings-25"
+    ],
+    "the civilian fleet needs repair materials from this mining colony clear the garrison so shipments can restart": [
+      0,
+      145948,
+      "briefings-26"
+    ],
+    "the raider fortress is the center of their regional operations destroy its command center to break their control of shipping": [
+      145948,
+      147074,
+      "briefings-26"
+    ],
+    "the settlements need reserve fuel while the grid recovers clear the refinery garrison and restore deliveries": [
+      293022,
+      143712,
+      "briefings-26"
+    ],
+    "the occupation has interrupted power across the sector secure the geothermal station so civilian distribution can resume": [
+      0,
+      152312,
+      "briefings-27"
+    ],
+    "the grid operators have lost contact with their monitoring installation clear the enemy units so the technicians can reconnect it": [
+      152312,
+      156058,
+      "briefings-27"
+    ],
+    "relief crews are standing by outside the sector secure the spaceport to reopen the delivery route": [
+      308370,
+      124183,
+      "briefings-27"
+    ],
+    "emergency supplies are waiting at the occupied cargo terminal clear the garrison so deliveries can reach the settlements": [
+      0,
+      153192,
+      "briefings-28"
+    ],
+    "the command fortress is enforcing military control of energy distribution destroy its command center to end the occupation": [
+      153192,
+      158735,
+      "briefings-28"
+    ],
+    "the regional power station has been seized secure the installation to restore civilian power": [
+      311927,
+      126877,
+      "briefings-28"
+    ],
+    "the relay has stopped transmitting reconnaissance confirms an enemy garrison at the installation clear the hostile units so contact can be restored": [
+      0,
+      188328,
+      "briefings-29"
+    ],
+    "contact has been restored with the isolated colony its agricultural district remains occupied clear the garrison so civilian supplies can move again": [
+      188328,
+      208229,
+      "briefings-29"
+    ],
+    "the remaining occupation is directed from a remote fortress destroy its command center and secure the relief corridor": [
+      0,
+      152121,
+      "briefings-30"
+    ],
+    "navigation through this sector depends on the regional relay clear its garrison so civilian route controllers can resume operations": [
+      152121,
+      168063,
+      "briefings-30"
+    ],
+    "hostile units control the main transit port secure the terminal to reopen civilian passage": [
+      0,
+      129944,
+      "briefings-31"
+    ],
+    "the competing forces are restricting fuel supplies clear the refinery garrison so commercial carriers can resume normal service": [
+      129944,
+      178009,
+      "briefings-31"
+    ],
+    "the command fortress is directing military control of the crossing destroy its command center to secure the transit corridor": [
+      0,
+      158687,
+      "briefings-32"
+    ],
+    "the expansion force has occupied the border colony clear its units and restore the settlements to civilian control": [
+      158687,
+      136619,
+      "briefings-32"
+    ],
+    "the advancing force is diverting mineral shipments to its garrisons clear the extraction site and end the diversion": [
+      0,
+      158166,
+      "briefings-33"
+    ],
+    "the border supply port remains in enemy hands secure it so civilian shipments can reach the liberated colonies": [
+      158166,
+      149470,
+      "briefings-33"
+    ],
+    "the enemy command fortress is coordinating the expansion destroy its command center to end military control of the sector": [
+      0,
+      159441,
+      "briefings-34"
+    ],
+    "entering sector": [
+      0,
+      23905,
+      "strategic-01"
+    ],
+    "sector intelligence received": [
+      23905,
+      40407,
+      "strategic-01"
+    ],
+    "new mission available": [
+      64312,
+      34331,
+      "strategic-01"
+    ],
+    "mission coordinates confirmed": [
+      98643,
+      41451,
+      "strategic-01"
+    ],
+    "planet secured": [
+      140094,
+      23737,
+      "strategic-01"
+    ],
+    "new objectives available": [
+      163831,
+      35750,
+      "strategic-01"
+    ],
+    "enemy command fortress located": [
+      199581,
+      43417,
+      "strategic-01"
+    ],
+    "sector secured all objectives complete": [
+      242998,
+      58824,
+      "strategic-01"
+    ],
+    "awaiting next assignment": [
+      301822,
+      39047,
+      "strategic-01"
+    ],
+    "systems recovery kit recovered": [
+      0,
+      45560,
+      "logistics-02"
+    ],
+    "orbital power cell recovered": [
+      45560,
+      41007,
+      "logistics-02"
+    ],
+    "weapon capacity upgrade available select weapon": [
+      86567,
+      71891,
+      "logistics-02"
+    ],
+    "weapon capacity increased": [
+      158458,
+      40904,
+      "logistics-02"
+    ],
+    "round recovered": [
+      199362,
+      21525,
+      "logistics-02"
+    ],
+    "rounds recovered": [
+      220887,
+      21817,
+      "logistics-02"
+    ],
+    "system recovered": [
+      242704,
+      30510,
+      "logistics-02"
+    ],
+    "systems recovered": [
+      273214,
+      29893,
+      "logistics-02"
+    ],
+    "system restored": [
+      303107,
+      26860,
+      "logistics-02"
+    ],
+    "systems restored": [
+      329967,
+      28891,
+      "logistics-02"
+    ],
+    "percent armor restored": [
+      358858,
+      34554,
+      "logistics-02"
+    ],
+    "orbital power restored": [
+      393412,
+      27915,
+      "logistics-02"
+    ],
+    "weapon power reduced": [
+      0,
+      31932,
+      "core-10"
+    ],
+    "weapon power disrupted": [
+      31932,
+      36971,
+      "core-10"
+    ],
+    "weapon power restored": [
+      0,
+      29264,
+      "logistics-03"
+    ],
+    "planet waystation nine": [
+      0,
+      41597,
+      "names-02"
+    ],
+    "planet cinder four": [
+      41597,
+      28061,
+      "names-02"
+    ],
+    "planet watchpoint": [
+      69658,
+      29447,
+      "names-02"
+    ],
+    "planet caldera two": [
+      99105,
+      34928,
+      "names-02"
+    ],
+    "moon slag three": [
+      134033,
+      27362,
+      "names-02"
+    ],
+    "planet morrow six": [
+      161395,
+      34264,
+      "names-02"
+    ],
+    "planet forgeport": [
+      195659,
+      28583,
+      "names-02"
+    ],
+    "planet hearth four": [
+      224242,
+      28252,
+      "names-02"
+    ],
+    "planet outlook": [
+      252494,
+      20442,
+      "names-02"
+    ],
+    "planet dawn nine": [
+      272936,
+      29735,
+      "names-02"
+    ],
+    "planet prism five": [
+      302671,
+      33750,
+      "names-02"
+    ],
+    "planet charter two": [
+      336421,
+      27575,
+      "names-02"
+    ],
+    "planet valence prime": [
+      363996,
+      35715,
+      "names-02"
+    ],
+    "planet margate nine": [
+      399711,
+      30219,
+      "names-02"
+    ],
+    "planet crossing three": [
+      0,
+      33338,
+      "names-03"
+    ],
+    "planet twin ember": [
+      33338,
+      27249,
+      "names-03"
+    ],
+    "planet concord prime": [
+      60587,
+      31923,
+      "names-03"
+    ],
+    "planet divide nine": [
+      92510,
+      30890,
+      "names-03"
+    ],
+    "planet haven prime": [
+      123400,
+      34303,
+      "names-03"
+    ],
+    "planet ash nine": [
+      157703,
+      29654,
+      "names-03"
+    ],
+    "moon shard five": [
+      187357,
+      36413,
+      "names-03"
+    ],
+    "planet ember two": [
+      223770,
+      28987,
+      "names-03"
+    ],
+    "planet heat nine": [
+      252757,
+      27648,
+      "names-03"
+    ],
+    "planet aurora three": [
+      280405,
+      32098,
+      "names-03"
+    ],
+    "planet lightfall prime": [
+      312503,
+      37503,
+      "names-03"
+    ],
+    "planet echo seven": [
+      350006,
+      32099,
+      "names-03"
+    ],
+    "planet quietus four": [
+      382105,
+      36214,
+      "names-03"
+    ],
+    "planet signal prime": [
+      0,
+      37014,
+      "names-04"
+    ],
+    "planet silence nine": [
+      37014,
+      40061,
+      "names-04"
+    ],
+    "planet keystone four": [
+      77075,
+      31308,
+      "names-04"
+    ],
+    "planet hinge prime": [
+      108383,
+      30642,
+      "names-04"
+    ],
+    "planet gate nine": [
+      139025,
+      29164,
+      "names-04"
+    ],
+    "planet horizon four": [
+      168189,
+      39229,
+      "names-04"
+    ],
+    "moon bastion seven": [
+      207418,
+      33218,
+      "names-04"
+    ],
+    "planet flare two": [
+      240636,
+      32902,
+      "names-04"
+    ],
+    "planet outer prime": [
+      273538,
+      33197,
+      "names-04"
+    ],
+    "planet verge nine": [
+      306735,
+      28840,
+      "names-04"
     ]
   },
   "fragments": {
     "power": [
-      176721,
-      10100
+      97934,
+      10100,
+      "core-01"
     ]
   },
-  "sha256": "2916b29f25058dd37ab94ceb400c8adff5a5111e58732f84cb4e5f6be7d6e9b8",
-  "bytes": 51128888
+  "destinations": {
+    "breadbasket/meridian/veridian": {
+      "name": "Veridian IV",
+      "key": "planet veridian four"
+    },
+    "breadbasket/meridian/selene": {
+      "name": "Selene-7",
+      "key": "moon selene seven"
+    },
+    "breadbasket/meridian/vesper": {
+      "name": "Vesper",
+      "key": "planet vesper"
+    },
+    "breadbasket/relay/khepri": {
+      "name": "Khepri IX",
+      "key": "planet khepri nine"
+    },
+    "breadbasket/relay/pyra": {
+      "name": "Pyra",
+      "key": "planet pyra"
+    },
+    "breadbasket/relay/nexus": {
+      "name": "Nexus Prime",
+      "key": "planet nexus prime"
+    },
+    "mining-conflict/approach/tarn": {
+      "name": "Tarn-6",
+      "key": "moon tarn six"
+    },
+    "mining-conflict/approach/opal": {
+      "name": "Opal Rift",
+      "key": "planet opal rift"
+    },
+    "mining-conflict/core/ferrum": {
+      "name": "Ferrum IX",
+      "key": "planet ferrum nine"
+    },
+    "mining-conflict/core/violet-salt-flats": {
+      "name": "Violet Salt Flats",
+      "key": "planet violet salt flats"
+    },
+    "mining-conflict/core/anchor": {
+      "name": "Anchor Prime",
+      "key": "planet anchor prime"
+    },
+    "trade-blockade/approach/waystation": {
+      "name": "Waystation Nine",
+      "key": "planet waystation nine"
+    },
+    "trade-blockade/approach/cinder": {
+      "name": "Cinder IV",
+      "key": "planet cinder four"
+    },
+    "trade-blockade/core/watch": {
+      "name": "Watchpoint",
+      "key": "planet watchpoint"
+    },
+    "industrial-occupation/approach/caldera": {
+      "name": "Caldera II",
+      "key": "planet caldera two"
+    },
+    "industrial-occupation/approach/slag": {
+      "name": "Slag-3",
+      "key": "moon slag three"
+    },
+    "industrial-occupation/core/morrow": {
+      "name": "Morrow VI",
+      "key": "planet morrow six"
+    },
+    "industrial-occupation/core/forgeport": {
+      "name": "Forgeport",
+      "key": "planet forgeport"
+    },
+    "frontier-defense/approach/hearth": {
+      "name": "Hearth IV",
+      "key": "planet hearth four"
+    },
+    "frontier-defense/approach/outlook": {
+      "name": "Outlook",
+      "key": "planet outlook"
+    },
+    "frontier-defense/core/dawn": {
+      "name": "Dawn IX",
+      "key": "planet dawn nine"
+    },
+    "corporate-exploitation/approach/prism": {
+      "name": "Prism V",
+      "key": "planet prism five"
+    },
+    "corporate-exploitation/approach/charter": {
+      "name": "Charter II",
+      "key": "planet charter two"
+    },
+    "corporate-exploitation/core/valence": {
+      "name": "Valence Prime",
+      "key": "planet valence prime"
+    },
+    "corporate-exploitation/core/margate": {
+      "name": "Margate IX",
+      "key": "planet margate nine"
+    },
+    "civil-war/approach/crossing": {
+      "name": "Crossing III",
+      "key": "planet crossing three"
+    },
+    "civil-war/approach/twin": {
+      "name": "Twin Ember",
+      "key": "planet twin ember"
+    },
+    "civil-war/core/concord": {
+      "name": "Concord Prime",
+      "key": "planet concord prime"
+    },
+    "civil-war/core/divide": {
+      "name": "Divide IX",
+      "key": "planet divide nine"
+    },
+    "pirate-stronghold/approach/haven": {
+      "name": "Haven Prime",
+      "key": "planet haven prime"
+    },
+    "pirate-stronghold/approach/ash": {
+      "name": "Ash IX",
+      "key": "planet ash nine"
+    },
+    "pirate-stronghold/core/shard": {
+      "name": "Shard-5",
+      "key": "moon shard five"
+    },
+    "energy-crisis/approach/ember": {
+      "name": "Ember II",
+      "key": "planet ember two"
+    },
+    "energy-crisis/approach/heat": {
+      "name": "Heat IX",
+      "key": "planet heat nine"
+    },
+    "energy-crisis/core/aurora": {
+      "name": "Aurora III",
+      "key": "planet aurora three"
+    },
+    "energy-crisis/core/light": {
+      "name": "Lightfall Prime",
+      "key": "planet lightfall prime"
+    },
+    "lost-colony/approach/echo": {
+      "name": "Echo VII",
+      "key": "planet echo seven"
+    },
+    "lost-colony/approach/quiet": {
+      "name": "Quietus IV",
+      "key": "planet quietus four"
+    },
+    "lost-colony/core/signal": {
+      "name": "Signal Prime",
+      "key": "planet signal prime"
+    },
+    "lost-colony/core/silence": {
+      "name": "Silence IX",
+      "key": "planet silence nine"
+    },
+    "strategic-territory/approach/keystone": {
+      "name": "Keystone IV",
+      "key": "planet keystone four"
+    },
+    "strategic-territory/approach/hinge": {
+      "name": "Hinge Prime",
+      "key": "planet hinge prime"
+    },
+    "strategic-territory/core/gate": {
+      "name": "Gate IX",
+      "key": "planet gate nine"
+    },
+    "military-expansion/approach/horizon": {
+      "name": "Horizon IV",
+      "key": "planet horizon four"
+    },
+    "military-expansion/approach/bastion": {
+      "name": "Bastion-7",
+      "key": "moon bastion seven"
+    },
+    "military-expansion/core/flare": {
+      "name": "Flare II",
+      "key": "planet flare two"
+    },
+    "military-expansion/core/outer": {
+      "name": "Outer Prime",
+      "key": "planet outer prime"
+    },
+    "military-expansion/core/verge": {
+      "name": "Verge IX",
+      "key": "planet verge nine"
+    }
+  },
+  "factions": {
+    "crimson-dominion": {
+      "end": "crimson dominion",
+      "lead": "crimson dominion and"
+    },
+    "obsidian-syndicate": {
+      "end": "obsidian syndicate",
+      "lead": "obsidian syndicate and"
+    },
+    "iron-marauders": {
+      "end": "iron marauders",
+      "lead": "iron marauders and"
+    },
+    "helix-coalition": {
+      "end": "helix coalition",
+      "lead": "helix coalition and"
+    }
+  }
 }
