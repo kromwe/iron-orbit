@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 19, 2026. Current stamped release candidate: **v2.21.0 / BUILD 0156**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 19, 2026. Current stamped release candidate: **v2.21.0.2 / BUILD 0158**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -37,7 +37,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.20.8 (planning label) | Natural campaign maps, unique systems and spatial strategic navigation | Merged (PR #164; unstamped) |
 | 4 | v2.20.9 (planning label) | Star system proportions, orbital framing and selection readability | Merged (PR #165; unstamped) |
 | 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | Merged (PR #166) |
-| 4 | v2.21.0 | Planetary campaign progression, consequences, rewards and combat preparation | In review |
+| 4 | v2.21.0–v2.21.0.2 | Planetary operations, campaign persistence, combat refits and strategic interface refinement | BUILD 0158 in review |
 | 4 | v2.21.1 | Faction personalities, military doctrines and varied formations | Planned |
 | 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
 | 4 | v2.21.3 | Fortress and boss battle redesign and balancing | Planned |

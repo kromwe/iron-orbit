@@ -160,15 +160,22 @@ function generateSector(seed, definition, registry) {
   const systems=definition.systems.filter(system=>missionSystems.has(system.id))
     .map(system=>({...system,id:definition.id+'/'+system.id}));
   const planets=new Map(),missions=[];
-  const planned=definition.stages.map((stage,index)=>{
-    const roll=rolls.mission(stage),{site}=roll;
-    const systemId=definition.id+'/'+stage.system,planetId=systemId+'/'+site.id;
-    if(!planets.has(planetId))planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
-      biome:site.biome,owner:occupier,contested:false,
-      ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{}),
-      ...(site.rings?{rings:true}:{}),...(site.celestialClass?{celestialClass:site.celestialClass}:{}),
-      ...(site.operations?{operations:site.operations}:{})});
-    return {stage,index,planetId,...roll};
+  const stages=definition.stages.map((stage,index)=>({stage,index,...rolls.mission(stage)}));
+  const stagesById=new Map(stages.map(entry=>[entry.stage.id,entry]));
+  const operations=definition.operations??campaignOperationAssignments[definition.id]??{};
+  const planned=stages.map(entry=>{
+    const {stage,site}=entry;
+    const anchor=stagesById.get(operations[stage.id]);
+    if(Object.hasOwn(operations,stage.id)&&(!anchor||anchor.stage.system!==stage.system||anchor.site.biome!==site.biome))
+      throw Error('Incompatible campaign operation assignment for '+definition.id+'/'+stage.id);
+    const world=anchor?.site??site;
+    const systemId=definition.id+'/'+stage.system,planetId=systemId+'/'+world.id;
+    if(!planets.has(planetId))planets.set(planetId,{id:planetId,systemId,name:world.name,kind:world.kind,
+      biome:world.biome,owner:occupier,contested:false,
+      ...(world.parent?{parentId:systemId+'/'+world.parent}:{}),...(world.orbit?{orbit:world.orbit}:{}),
+      ...(world.rings?{rings:true}:{}),...(world.celestialClass?{celestialClass:world.celestialClass}:{}),
+      ...(world.operations?{operations:world.operations}:{})});
+    return {...entry,planetId,world};
   });
   const groups=new Map();
   for(const entry of planned){
@@ -187,7 +194,7 @@ function generateSector(seed, definition, registry) {
     if(!shared.size)throw Error('No compatible battlefield and orbital profile for '+id);
   }
   let composition,sky;
-  for(const {stage,index,planetId,site,artRoll,briefRoll,mechs,choices} of planned){
+  for(const {stage,index,planetId,site,world,artRoll,briefRoll,mechs,choices} of planned){
     const planet=planets.get(planetId);
     const options=planet.visual?[[planet.visual.profile,choices.get(planet.visual.profile)]]:[...choices];
     const compatible=[...new Set(options.flatMap(([,assets])=>assets))];
@@ -196,7 +203,7 @@ function generateSector(seed, definition, registry) {
       compatible,composition,skyOf,sky);
     if(!planet.visual){
       const profile=stage.fortress?options[0][0]:options.find(([,assets])=>assets.includes(artwork))[0];
-      planet.visual={...planetVisualIdentity(seed,{...site,id:planetId}),profile};
+      planet.visual={...planetVisualIdentity(seed,{...world,id:planetId}),profile};
     }
     if(!stage.fortress){
       const environment=environmentArtwork(site.biome,artwork);
@@ -212,12 +219,21 @@ function generateSector(seed, definition, registry) {
     if(forces.factions.length>1&&(!forces.participants||forces.participants.every(record=>record.relation==='hostile')))
       planet.contested=true;
     for(const id of forces.factions)if(!presence.includes(id))presence.push(id);
-    missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
+    missions.push({id:definition.id+'/'+stage.id,planetId,siteId:site.id,title:stage.title,objective:stage.objective,
       fortress:Boolean(stage.fortress),...forces,mechs,artwork,...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}});
   }
-  return {version:sectorGenerationVersion,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
+  return {version:sectorGenerationVersion,operationAssignments:1,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
     chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
+}
+
+function migrateCampaignOperations(run) {
+  if(!run?.sector)return;
+  // A saved sector is a world snapshot. Freezing older bindings preserves the
+  // original battlefield, mission order and keys used by refits and rewards.
+  // Generation of any subsequently entered sector uses the new catalog.
+  for(const sector of [run.sector,...(run.sectorArchive??[])])sector.operationAssignments??=0;
+  migratePlanetaryRoster(run);
 }
 
 function validSectorCheckpoint(state) {
@@ -335,6 +351,21 @@ function briefingSilhouette(t) {
   });
   return canvas;
 }
+function holographicChassisCard(name,t,max,hp,destroyed) {
+  const card=strategyElement('button','','briefing-chassis');
+  card.type='button';
+  card.disabled=destroyed;
+  card.dataset.chassis=t;
+  const state=destroyed?'DESTROYED':Math.round(hp)+' / '+Math.round(max)+' ARMOUR';
+  card.setAttribute('aria-label',name+' · '+state);
+  const armour=strategyElement('meter','','briefing-armour');
+  armour.max=max;
+  armour.value=destroyed?0:hp;
+  armour.setAttribute('aria-label',name+' armour');
+  card.append(briefingSilhouette(t),strategyElement('strong',name,'briefing-chassis-name'),
+    strategyElement('small',state,'briefing-chassis-state'),armour);
+  return card;
+}
 const strategySelections=new Map();
 function restoreStrategySelections(run){
   strategySelections.clear();
@@ -364,18 +395,12 @@ function returnFromStrategy() {
     if($('confirmDialog').open)return;
     const buttons=[...$('strategyCards').querySelectorAll('button')];
     const selected=buttons.find(button=>button.dataset.destination===strategySelections.get('galaxy::'));
-    // Set the dialog's return focus even if the player has just used Save Campaign.
     (selected??buttons[0]??$('strategy')).focus({preventScroll:true});
     confirmBattleAction('Are you sure you want to quit the campaign?',
       hasUnsavedCampaignProgress()?'Any unsaved progress will be lost.':'',
-      'Quit to Main Menu',leaveMatch,'Continue Campaign');
+      'Exit Without Saving',leaveMatch,'Cancel',{label:'Save and Exit',submit:saveStrategicCampaign});
   }else openSectorMap(strategyPrevious[strategyView]);
 }
-
-if(typeof document!=='undefined'&&document.getElementById('strategySave'))
-  document.getElementById('strategySave').onclick=()=>{
-    $('strategySaveStatus').textContent=saveStrategicCampaign()?'Campaign saved':'Save unavailable';
-  };
 
 if(typeof document!=='undefined'){
 const strategyPanel=document.getElementById('strategy');
@@ -656,10 +681,11 @@ function openSectorMap(view='galaxy') {
     context=strategyPlanetIntel(sector,planet,control);
     const missions=sector.missions.filter(mission=>mission.planetId===planet.id);
     const geography=strategyPlanetGeography(sector,planet,missions,planetVisual(sector,planet));
+    background=geography.view.space;
     drawStrategyPlanetSurface(panel.querySelector('.strategy-stage'),geography,planet,visit);
     for(const [index,mission] of missions.entries()){
       const status=sector.completed.includes(mission.id)?'Completed':mission===next?'Available':'Locked';
-      const missionControl={...control,status};
+      const missionControl={...control,owner:status==='Completed'?planet.owner:mission.owner??mission.factions[0],status};
       nodes.push({id:mission.id,title:mission.title,control:missionControl,...geography.sites[index],
         siteRole:geography.sites[index].role,annotation:geography.sites[index].role+' · '+status,
         intel:{title:mission.title,control:missionControl,copy:mission.objective},
@@ -772,19 +798,9 @@ function renderBriefingChassis(mission) {
   const profile=checkpointCombatProfile(campaign.combatProfile);
   lineup.hidden=false;
   lineup.replaceChildren(...types.map(([name],t)=>{
-    const card=strategyElement('button','','briefing-chassis');
-    card.type='button';
-    card.disabled=!available.includes(t);
+    const max=chassisMaxHealth(t,profile);
+    const card=holographicChassisCard(name,t,max,operation.roster?.[t]?.hp??max,!available.includes(t));
     card.dataset.briefingChassis=t;
-    const max=chassisMaxHealth(t,profile),hp=card.disabled?0:operation.roster?.[t]?.hp??max;
-    card.setAttribute('aria-label',name+' · '+(card.disabled?'Destroyed':Math.round(hp)+' of '+max+' armour'));
-    const preview=briefingSilhouette(t);
-    const armour=strategyElement('meter','','briefing-armour');
-    armour.max=max;armour.value=hp;
-    armour.setAttribute('aria-label',name+' armour');
-    const armourText=card.disabled?'DESTROYED':Math.round(hp)+' / '+max+' ARMOUR';
-    card.append(preview,strategyElement('strong',name,'briefing-chassis-name'),
-      strategyElement('small',armourText,'briefing-chassis-state'),armour);
     card.setAttribute('aria-pressed',String(t===selected));
     const select=()=>{
       briefingChassisSelection={missionId:mission.id,t};

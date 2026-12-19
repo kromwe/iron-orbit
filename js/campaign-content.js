@@ -31,6 +31,18 @@ const campaignGalaxy = {
   }]
 };
 
+// Regional operations share an orbital world. Keys and values are existing
+// stage IDs within the same system. Each stage retains its own site purpose,
+// briefing, encounter and mission ID.
+const campaignOperationAssignments={
+  'elysian-expanse':{'oriel-downs':'meral-bloom','pollen-reach':'charter-rock'},
+  'shattered-veil':{'penumbral-reach':'armistice-vault'},
+  'blackstar-dominion':{'nullpoint':'blackspire'},
+  'pale-meridian':{'rimeglass':'boreal-crown'},
+  'ashen-covenant':{'basalt-narrows':'ember-well'},
+  'iron-citadel':{'morrow-fuelworks':'citadel-prime'}
+};
+
 const strategicArtFiles = {
   "galaxy": "backgrounds/galaxy.webp",
   "region-meridian": "backgrounds/region-meridian.webp",

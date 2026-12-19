@@ -71,20 +71,10 @@ function showReserveSelection() {
   reservePrompt('select',state.loss);
   $('reserveCount').textContent = state.available.length + (state.available.length === 1 ? ' UNIT AVAILABLE' : ' UNITS AVAILABLE');
   $('reserveCards').replaceChildren(...types.map(([name],t) => {
-    const card = document.createElement('button');
-    const image = document.createElement('img');
-    const title = document.createElement('strong');
-    const detail = document.createElement('span');
-    const weapons = document.createElement('small');
-    card.type = 'button';
-    card.dataset.reserveChassis = t;
-    card.disabled = !state.available.includes(t);
-    image.alt = '';
-    image.src = chassisArt[t].body;
-    title.textContent = name;
-    detail.textContent = card.disabled ? 'DESTROYED' : chassisMaxHealth(t,battleProfile) + ' ARMOUR';
-    weapons.textContent = chassisWeaponSlots[t].filter(Boolean).map(slot => gun({t},slot)[0]).join(' · ');
-    card.append(image,title,detail,weapons);
+    const max=chassisMaxHealth(t,battleProfile);
+    const hp=mode==='campaign'?campaign?.roster?.[t]?.hp??max:max;
+    const card=holographicChassisCard(name,t,max,hp,!state.available.includes(t));
+    card.dataset.reserveChassis=t;
     card.onclick = () => selectReserveChassis(t);
     card.onfocus = () => selectReserveChassis(t,false);
     return card;

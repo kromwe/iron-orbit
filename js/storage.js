@@ -194,6 +194,7 @@ function applyCheckpoint({state, raw, error}) {
   if(state.strategic){
     if(inMatch)leaveMatch();
     campaign=state.campaign;
+    migrateCampaignOperations(campaign);
     round=1;
     mode='campaign';
     briefingChassisSelection=undefined;
@@ -214,6 +215,7 @@ function applyCheckpoint({state, raw, error}) {
   token++;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
+  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);

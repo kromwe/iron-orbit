@@ -157,7 +157,7 @@ for(const sector of campaignGalaxy.sectors){
       assert.ok(completeSectorMission(candidate,mission));
       assert.equal(completeSectorMission(candidate,mission),false);
       assert.ok(validSectorCheckpoint(JSON.parse(JSON.stringify(state))));
-      seenAlternatives.add(mission.id.split('/').at(-1)+'/'+world.id.split('/').at(-1));
+      seenAlternatives.add(mission.id.split('/').at(-1)+'/'+mission.siteId);
     }
   }
   for(const stage of sector.stages)for(const site of stage.sites)

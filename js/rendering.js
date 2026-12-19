@@ -189,44 +189,44 @@ const chassisAssets=[];
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.21.0.1',
-    weapon: './assets/images/vanguard-weapon.png?v=2.21.0.1',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.21.0.1',
+    body: './assets/images/vanguard-body.png?v=2.21.0.2',
+    weapon: './assets/images/vanguard-weapon.png?v=2.21.0.2',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.21.0.2',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.21.0.1',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.21.0.1',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.21.0.1',
+    body: './assets/images/chassis/marauder-body.png?v=2.21.0.2',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.21.0.2',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.21.0.2',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.21.0.1',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.21.0.1',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.21.0.1',
+    body: './assets/images/chassis/titan-body.png?v=2.21.0.2',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.21.0.2',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.21.0.2',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.21.0.1',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.21.0.1',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.21.0.1',
+    body: './assets/images/chassis/longbow-body.png?v=2.21.0.2',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.21.0.2',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.21.0.2',
     pivot: [69/2132,111/235], muzzle: [2099/2132,114/235],
     bodyAnchor: [.50,1], wear: [[.45,.35],[.57,.52]], wreckOrigin: [.48,.56], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.21.0.1',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.21.0.1',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.21.0.1',
+    body: './assets/images/chassis/phantom-body.png?v=2.21.0.2',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.21.0.2',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.21.0.2',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.21.0.1',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.21.0.1',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.21.0.1',
+    body: './assets/images/chassis/behemoth-body.png?v=2.21.0.2',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.21.0.2',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.21.0.2',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -272,10 +272,10 @@ function drawChassisWeapon(image, m, frame) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.21.0.1', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.21.0.1', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.21.0.1', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.21.0.1', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.21.0.2', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.21.0.2', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.21.0.2', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.21.0.2', anchor:[222,155]}
 };
 
 function loadScavengerArt(priority=0) {
@@ -1500,7 +1500,7 @@ if (scavengerQueue.length) {
   drawScavenger();
   g.restore();
 }
-battleHUD();prepareTacticalLabels(visibleUnits);if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();drawTacticalShotPaths();shots.forEach(drawAmmo);drawCollisionGeometry();}
+battleHUD();prepareTacticalLabels(visibleUnits);if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();drawTacticalShotPaths();shots.forEach(drawAmmo);drawCollisionGeometry();drawFriendlyAimWarning();}
 const friendlyTacticalColor = '#70ed9c';
 const hostileTacticalColor = '#ff5565';
 let tacticalAimCache;
@@ -1511,18 +1511,32 @@ function tacticalFriendly(unit) {
   return typeof battleFactionStatus === 'function' && battleFactionStatus(unit) === 'friendly';
 }
 
-function aimPrediction(shot, unit, bodies, collectPoints = false, supply = null) {
+function aimPrediction(shot, unit, bodies, collectPoints = false, supply = null, secondary = false) {
   const points = [[shot.x, shot.y]];
   let contact;
   do {
     const {x, y} = shot;
     advanceProjectile(shot, wind, gravity);
     contact = traceProjectile(shot, x, y, unit, bodies, -Infinity, supply);
+    if (secondary) contact = flakFuseContact(shot, x, y, contact) ?? contact;
     if (collectPoints && (contact || shot.age % 4 === 0)) {
       points.push(contact ? [contact.x, contact.y] : [shot.x, shot.y]);
     }
   } while (!contact && !projectileExpired(shot));
-  return {points, contact};
+  let fragments=[];
+  if(secondary&&contact?.kind==='flak')
+    fragments=flakFragmentContacts({x:contact.x,y:contact.y,age:shot.age},unit,bodies);
+  if(secondary&&contact?.kind==='terrain'&&shot.mechanic==='burrow'){
+    shot.x=contact.x;
+    shot.y=contact.y;
+    beginProjectileBurrow(shot);
+    while(shot.burrowTicks){
+      advanceProjectileBurrow(shot);
+      if(collectPoints)points.push([shot.x,shot.y]);
+    }
+    contact={kind:'underground',x:shot.x,y:shot.y};
+  }
+  return {points, contact, fragments};
 }
 
 function friendlyTrajectoryRisk(unit, slot) {
@@ -1540,31 +1554,36 @@ function friendlyTrajectoryRisk(unit, slot) {
   const range = aimRange(unit);
   const key = JSON.stringify([slot, unit.angle, unit.facing, power, range, wind, gravity, terrainRevision,
     supply && [supply.x, supply.y], friendlyFortress,
+    friendlyFortress&&[fortressShielded(),missionState.commandUnlocked],
     bodies.map(body => [body.x, body.y, body.facing, body.type, body.structure?.id,
       allies.includes(body.unit), body.pieces])]);
   if (tacticalAimCache?.terrain === terrain && tacticalAimCache.unit === unit && tacticalAimCache.key === key)
     return tacticalAimCache.risk;
   const splash = weaponProfiles[name].splash;
-  const mechanic = arsenalMechanics[name];
+  let predicted;
   const risk = salvoOffsets(category).some((offset, member) => {
     const strength = category === missileSwarm.category ?
       clamp(power + missileSwarm.powerOffsets[member], minimumFiringPower, maxFiringPower(unit)) : power;
     const shot = launch(unit, clamp(unit.angle + offset, ...range), strength, slot, unit.facing, member, unit.angle);
-    const {contact} = aimPrediction(shot, unit, bodies, false, supply);
+    const forecast = aimPrediction(shot, unit, bodies, true, supply, true);
+    const {contact,fragments} = forecast;
     if (!contact || contact.kind === 'supply') return false;
-    if (allies.includes(contact.unit) || (friendlyFortress && contact.structure)) return true;
-    // These weapons move or split after ordinary ballistic contact.
-    if (mechanic === 'flak' || (mechanic === 'burrow' && contact.kind === 'terrain')) return false;
-    if (allies.some(target => target.aircraftId ?
-      Math.round(damage * splash * Math.max(0, 1 - Math.hypot(target.x-contact.x,target.y-contact.y)/splashReach(radius))) > 0 :
-      ballisticImpactDamage(target, contact.x, contact.y, damage, radius, splash, false) > 0)) return true;
-    return !!friendlyFortress && bodies.some(({structure}) => {
-      if (!structure) return false;
-      const {x,y} = fortressDamageCenter(structure);
-      return Math.round(damage * splash * Math.max(0, 1-Math.hypot(x-contact.x,y-contact.y)/splashReach(radius))) > 0;
+    const friendlyHit=allies.some(target => target.aircraftId ?
+      target===contact.unit||Math.round(damage*splash*Math.max(0,1-Math.hypot(target.x-contact.x,target.y-contact.y)/splashReach(radius)))>0 :
+      fragments.some(hit=>hit.unit===target)||
+      ballisticImpactDamage(target,contact.x,contact.y,damage,radius,splash,target===contact.unit)>0);
+    const friendlyStructure=friendlyFortress&&bodies.some(({structure})=>{
+      if(!structure||fortressPartProtected(structure))return false;
+      const {x,y}=fortressDamageCenter(structure);
+      const amount=contact.structure===structure?damage:
+        damage*splash*Math.max(0,1-Math.hypot(x-contact.x,y-contact.y)/splashReach(radius));
+      return fortressAdjustedDamage(structure,amount,fortressShielded())>0;
     });
+    if(!friendlyHit&&!friendlyStructure)return false;
+    predicted=forecast;
+    return true;
   });
-  tacticalAimCache = {terrain, unit, key, risk};
+  tacticalAimCache = {terrain, unit, key, risk, predicted};
   return risk;
 }
 
@@ -1611,7 +1630,10 @@ function drawAIAimReference() {
   drawTacticalPath(tacticalAIPaths.get(enemyAim),tacticalFriendly(unit));
 }
 
+let displayFriendlyAimWarning=false;
+
 function drawAimReference() {
+  displayFriendlyAimWarning=false;
   const active = units[turn];
   if (!inMatch || paused || windWarning || over || !active || active.hp <= 0) return;
   if (active.ai) { drawAIAimReference(); return; }
@@ -1658,19 +1680,40 @@ function drawAimReference() {
   }
   g.restore();
   if (friendlyRisk) {
+    displayFriendlyAimWarning=true;
+    const {points:actual,contact,fragments}=tacticalAimCache.predicted;
     g.save();
-    const [x,y] = impact ?? points.at(-1);
-    g.font = 'bold 13px monospace';
-    g.textAlign = 'center';
-    g.lineJoin = 'round';
-    g.lineWidth = 4;
-    g.strokeStyle = '#142D38';
-    g.fillStyle = aimColor;
-    const labelX = clamp(x, 92, W-92), labelY = clamp(y-20, 52, H-18);
-    g.strokeText('FRIENDLY FIRE RISK', labelX, labelY);
-    g.fillText('FRIENDLY FIRE RISK', labelX, labelY);
+    g.setLineDash([7,4]);
+    g.lineJoin='round';
+    g.beginPath();
+    g.moveTo(...actual[0]);
+    for(const point of actual.slice(1))g.lineTo(...point);
+    for(const fragment of fragments){g.moveTo(contact.x,contact.y);g.lineTo(fragment.x,fragment.y);}
+    g.lineWidth=3.7;
+    g.strokeStyle='#142D38';
+    g.stroke();
+    g.lineWidth=1.5;
+    g.strokeStyle=aimColor;
+    g.stroke();
+    g.setLineDash([]);
+    g.beginPath();
+    g.arc(contact.x,contact.y,4,0,Math.PI*2);
+    g.fillStyle=aimColor;
+    g.fill();
     g.restore();
   }
+}
+
+function drawFriendlyAimWarning(){
+  if(!displayFriendlyAimWarning)return;
+  g.save();
+  g.font='bold 13px monospace';
+  g.textAlign='center';
+  g.fillStyle='#071522ee';
+  g.fillRect(W/2-201,12,402,26);
+  g.fillStyle='#ffde5d';
+  g.fillText('FRIENDLY FIRE RISK · DASHED: PREDICTED SHOT',W/2,30);
+  g.restore();
 }
 
 function drawPreviousSalvo(unit) {

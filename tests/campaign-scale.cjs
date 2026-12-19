@@ -53,11 +53,13 @@ const fixture=run(`(()=>{
     const reloaded=strategyPlanetGeography(restored,savedWorld,
       restored.missions.filter(mission=>mission.planetId===world.id),planetVisual(restored,savedWorld));
     assert.deepEqual(original.sites,reloaded.sites);
-    assert.equal(original.height(.45,.71),reloaded.height(.45,.71));
+    assert.deepEqual(original.view,reloaded.view);
     assert.equal(original.sites.length,missions.length);
-    assert.ok(original.sites.every(site=>site.x>=23&&site.x<=84&&site.y>=24&&site.y<=66&&site.role));
-    const operations={sites:{[missions[0].id]:{x:52,y:46}}};
+    assert.ok(original.sites.every(site=>site.x>=18&&site.x<=83&&site.y>=25&&site.y<=68&&site.role));
+    assert.ok(original.sites.every(site=>Math.hypot(site.x*10-original.view.cx,site.y*6.25-original.view.cy)<original.view.radius));
+    const operations={orientation:'left',sites:{[missions[0].id]:{x:52,y:46}}};
     const authored=strategyPlanetGeography(sample,{...world,operations},missions,visual);
+    assert.equal(authored.view.orientation,'left');
     assert.equal(authored.sites[0].x,52);
     assert.equal(authored.sites[0].y,46);
   }
