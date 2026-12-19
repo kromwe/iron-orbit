@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 19, 2026. Current stamped release candidate: **v2.21.0.2 / BUILD 0158**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 19, 2026. Latest merged release: **v2.21.0.1 / BUILD 0157**. Current review build: **v2.21.0.2 / BUILD 0158**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -37,20 +37,24 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.20.8 (planning label) | Natural campaign maps, unique systems and spatial strategic navigation | Merged (PR #164; unstamped) |
 | 4 | v2.20.9 (planning label) | Star system proportions, orbital framing and selection readability | Merged (PR #165; unstamped) |
 | 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | Merged (PR #166) |
-| 4 | v2.21.0–v2.21.0.2 | Planetary operations, campaign persistence, combat refits and strategic interface refinement | BUILD 0158 in review |
+| 4 | v2.21.0 | Planetary campaign progression, consequences and combat refits | Merged ([PR #167](https://github.com/kromwe/iron-orbit/pull/167), BUILD 0156) |
+| 4 | v2.21.0.1 | Campaign startup hotfix | Merged ([PR #168](https://github.com/kromwe/iron-orbit/pull/168), BUILD 0157) |
+| 4 | v2.21.0.2 | Planetary operations and tactical interface refinement | Draft ([PR #169](https://github.com/kromwe/iron-orbit/pull/169), BUILD 0158) |
 | 4 | v2.21.1 | Faction personalities, military doctrines and varied formations | Planned |
 | 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
-| 4 | v2.21.3 | Fortress and boss battle redesign and balancing | Planned |
-| 4 | v2.21.4 | Campaign economy, salvage, resupply and logistics balance | Planned |
+| 4 | v2.21.3 | Campaign economy, salvage, resupply and logistics balance | Planned |
+| 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
-| 5 | v3.0.0 | Steam release target (20 sectors) | Planned |
+| 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
+
+Campaign economy and combat logistics come first in v2.21.3. Use its validated weapons, damage, salvage, shields, repairs, ammunition, equipment, reserves and resupply rules as the balance baseline for fortress and boss encounters in v2.21.4.
 
 ## Launch scope
 
 - **20 sectors at launch:** 20 playable sectors and 115 missions, including 62 from Sector Story Library 02.
-- **115+ campaign missions** is the initial planning target (53 current plus 62 proposed); target 8–12 production factions and an estimated 30–50 hours of campaign play. These are design targets, not implemented content or measured duration.
+- The launch catalogue consists of 53 original missions and 62 from Sector Story Library 02. The target of 8–12 production factions and the estimate of 30–50 campaign hours still require validation.
 - Establish the new sector stories, systems, worlds and mission sequences before completing campaign progression and rewards. Audit existing art and reuse approved voice and environment assets before commissioning new ones.
 - Player chooses available sectors and systems freely; progression within each system is ordered. Visible liberation, distinct sector outcomes and persistent manual saves are required.
 - Expand beyond 20 sectors after launch; the architecture should continue to support hundreds of planets and at least 100 factions without requiring bespoke screens.
