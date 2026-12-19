@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.0.2') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.0.3') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.0.2')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.0.2')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.0.3')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.0.3')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.0.2') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.0.3') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -357,9 +357,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-disc {
   position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;
   color:var(--faction);box-shadow:0 0 14px color-mix(in srgb,var(--faction),transparent 65%);
+  scale:1;transition:scale .2s ease,box-shadow .2s ease,filter .2s ease;
 }
 .strategy-disc::after {
-  content:"";position:absolute;inset:-6px;border:1px dashed currentColor;border-radius:50%;opacity:.40;
+  content:"";position:absolute;inset:-6px;border:1px dashed currentColor;border-radius:50%;opacity:.40;transition:opacity .2s ease,border-color .2s ease;
 }
 .strategy-beacon {
   width:9px;height:9px;background:#fff8db;border-radius:50%;
@@ -367,7 +368,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategy[data-view=sector] .strategy-node {--disc:calc(clamp(32px,4.8vw,77px) * var(--stellar-scale,1))}
 #strategy[data-view=system] .strategy-disc {
-  inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);
+  inset:0;margin:auto;
   width:var(--disc);height:var(--disc);
 }
 .strategy-body {width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -386,11 +387,22 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 .strategy-caption small {margin-top:3px;font:650 9px/1.2 ui-monospace,monospace;color:inherit;text-transform:uppercase;letter-spacing:.1em}
 .strategy-unavailable .strategy-caption,.strategy-unavailable .strategy-disc {opacity:.68}
-#strategy .strategy-node:focus .strategy-disc {
-  border-width:2px;box-shadow:0 0 20px var(--faction),inset 0 0 12px color-mix(in srgb,var(--faction),transparent 58%);
+#strategy .strategy-node[data-selected] {z-index:2}
+#strategy .strategy-node[data-selected] .strategy-disc {
+  scale:var(--strategy-selected-scale,1.225);
+  filter:brightness(1.22);
+  border-width:2px;
+  box-shadow:0 0 15px 2px color-mix(in srgb,var(--faction),transparent 24%),inset 0 0 10px color-mix(in srgb,var(--faction),transparent 55%);
 }
-#strategy .strategy-node:focus .strategy-disc::after {opacity:.9;animation:strategy-target 2.3s ease-in-out infinite alternate}
-#strategy .strategy-node:focus .strategy-caption {text-shadow:0 0 10px var(--faction)}
+#strategy .strategy-node[data-selected] .strategy-disc::after {
+  border:2px solid currentColor;opacity:.95;animation:strategy-target 1.8s ease-in-out infinite alternate;
+}
+#strategy .strategy-node[data-selected] .strategy-caption {
+  color:color-mix(in srgb,var(--faction) 66%,#fff);
+  background:#06101de8;
+  text-shadow:0 1px 3px #000,0 0 8px var(--faction);
+}
+.strategy-caption {transition:background-color .2s ease,color .2s ease,text-shadow .2s ease}
 @keyframes strategy-target {from{opacity:.55}to{opacity:1}}
 #strategy .strategy-insignia {
   flex:none;display:inline-block;width:1.25em;height:1.25em;margin:0;
@@ -469,7 +481,8 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 @media(max-height:740px){#strategyIntel {max-height:52%;padding-block:11px}}
 @media(max-width:760px){#strategy {--chart-side:16px}#strategyIntel,#strategy[data-view=briefing] #strategyIntel{width:min(375px,57vw)}}
 @media(prefers-reduced-motion:reduce) {
-  #strategy .strategy-node:focus .strategy-disc::after,.strategy-transmission[data-voice=playing] .strategy-wave i {animation:none}
+  #strategy .strategy-node[data-selected] .strategy-disc::after,.strategy-transmission[data-voice=playing] .strategy-wave i {animation:none}
+  .strategy-disc,.strategy-disc::after,.strategy-caption {transition:none}
   .strategy-transmission[data-voice=playing] .strategy-wave i {transform:scaleY(.65)}
 }
 
@@ -484,14 +497,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 /* Planet markers share the chart's hit targets and focus behavior. */
 .strategy-surface {
-  position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:center;pointer-events:none;
 }
-.strategy-orbital-planet {
-  position:absolute;width:var(--orbital-width);max-width:none;height:auto;
-  left:var(--orbital-x);top:var(--orbital-y);transform:translate(-50%,-50%);
-}
-.strategy-orbital-artwork {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.strategy-surface img:not([src]) {visibility:hidden}
+.strategy-surface:not([src]) {visibility:hidden}
 #strategy[data-view=missions] .strategy-stage::after {
   background:linear-gradient(180deg,#03111ca6,transparent 19%,transparent 76%,#07131c94),
     repeating-linear-gradient(0deg,transparent 0 39px,#bfdde411 39px 40px),

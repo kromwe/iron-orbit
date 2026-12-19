@@ -8,6 +8,10 @@ const vm=require('node:vm');
 
 const root=path.join(__dirname,'..');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'docs/design/galactic-interface-art-pack-01.json')));
+const orbitalManifest=require('../docs/design/orbital-art-pack-01.json');
+for(const row of Object.values(orbitalManifest.portraitToOrbital))
+  manifest.assets.push({id:row.assetId,kind:'orbital',path:'assets/images/strategic/'+row.registryPath,
+    bytes:row.runtimeBytes,sha256:row.sha256});
 const catalog=new Map();
 for(const asset of manifest.assets){
   assert.ok(!catalog.has(asset.id),'Duplicate asset '+asset.id);

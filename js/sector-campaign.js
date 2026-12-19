@@ -583,7 +583,7 @@ function openSectorMap(view='galaxy') {
   const nodes=[];
   const opinion=worlds=>strategyPoliticalControl(worlds,sector.missions,sector.completed);
   const sectorControl=opinion(sector.planets);
-  let heading, background, context, systemLayout;
+  let heading, background, context, systemLayout, orbitalArt;
   if(!campaignLibraryLoaded&&(view==='galaxy'||sector.id!==campaignGalaxy.sectors[0].id)){
     loadCampaignSectorLibrary().then(added=>{
       if(added&&strategyVisit===visit&&['galaxy','sector','system','system-report'].includes(view))openSectorMap(view);
@@ -684,12 +684,13 @@ function openSectorMap(view='galaxy') {
     context=strategyPlanetIntel(sector,planet,control);
     const missions=sector.missions.filter(mission=>mission.planetId===planet.id);
     const geography=strategyPlanetGeography(sector,planet,missions,planetVisual(sector,planet));
-    background=geography.view.space;
+    orbitalArt=geography.view;
     drawStrategyPlanetSurface(panel.querySelector('.strategy-stage'),geography,visit);
     for(const [index,mission] of missions.entries()){
       const status=sector.completed.includes(mission.id)?'Completed':mission===next?'Available':'Locked';
       const missionControl={...control,owner:status==='Completed'?planet.owner:mission.owner??mission.factions[0],status};
       nodes.push({id:mission.id,title:mission.title,control:missionControl,...geography.sites[index],
+        x:geography.sites[index].u*100,y:geography.sites[index].v*100,
         siteRole:geography.sites[index].role,annotation:geography.sites[index].role+' · '+status,
         intel:{title:mission.title,control:missionControl,copy:mission.objective},
         activate:mission===next?()=>{strategyMission=mission.id;openSectorMap('briefing');}:null});
@@ -770,7 +771,7 @@ function openSectorMap(view='galaxy') {
     }
     cards.append(element);
   }
-  strategyPrepareLayout(view,nodes,panel,view==='sector'?geography.chart?.frame:undefined,systemLayout);
+  strategyPrepareLayout(view,nodes,panel,view==='sector'?geography.chart?.frame:undefined,systemLayout,orbitalArt);
   if(context)strategyReadout(context);
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];

@@ -27,6 +27,7 @@ function visualWeaponElevation(unit,facing) {
 }
 
 function mechWeaponVisualAngle(unit,facing=aimFacing(unit,unit.angle)) {
+  if(directLongbowAim(unit))return unit.angle;
   if(typeof enemyAim!=='undefined'&&enemyAim?.unit===unit){
     const {from,age,duration}=enemyAim;
     const t=clamp(age/duration,0,1);
@@ -36,8 +37,12 @@ function mechWeaponVisualAngle(unit,facing=aimFacing(unit,unit.angle)) {
   return facing>0?elevation:180-elevation;
 }
 
+function directLongbowAim(unit) {
+  return unit.t===3&&!unit.ai;
+}
+
 function aimMechWeapon(unit,from) {
-  if(unit.vehicleId)return;
+  if(unit.vehicleId||directLongbowAim(unit))return;
   const facing=aimFacing(unit,unit.angle);
   const target=facing>0?unit.angle:180-unit.angle;
   const current=mechWeaponPoses.get(unit);
@@ -253,8 +258,11 @@ function muzzleVector(u, angle, facing, member = 0) {
   if(typeof groundVehicle==='function'&&groundVehicle(u))return groundVehicleMuzzle(u,angle,facing,member);
   if(typeof isJackal==='function'&&isJackal(u))return jackalMuzzle(u,angle,facing,member);
   if(typeof isStalker==='function'&&isStalker(u))return stalkerMuzzle(u,angle,facing);
-  const m = mount(u, angle, facing);
-  const dx = angle === 90 ? 0 : Math.cos(m.r);
+  return mountedMuzzleVector(mount(u,angle,facing));
+}
+
+function mountedMuzzleVector(m) {
+  const dx = m.r === Math.PI/2 ? 0 : Math.cos(m.r);
   const dy = -Math.sin(m.r);
   return {x: m.x + dx * (m.len + 2), y: m.y + dy * (m.len + 2), dx, dy};
 }

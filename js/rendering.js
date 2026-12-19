@@ -189,44 +189,44 @@ const chassisAssets=[];
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.21.0.2',
-    weapon: './assets/images/vanguard-weapon.png?v=2.21.0.2',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.21.0.2',
+    body: './assets/images/vanguard-body.png?v=2.21.0.3',
+    weapon: './assets/images/vanguard-weapon.png?v=2.21.0.3',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.21.0.3',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.21.0.2',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.21.0.2',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.21.0.2',
+    body: './assets/images/chassis/marauder-body.png?v=2.21.0.3',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.21.0.3',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.21.0.3',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.21.0.2',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.21.0.2',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.21.0.2',
+    body: './assets/images/chassis/titan-body.png?v=2.21.0.3',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.21.0.3',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.21.0.3',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.21.0.2',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.21.0.2',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.21.0.2',
+    body: './assets/images/chassis/longbow-body.png?v=2.21.0.3',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.21.0.3',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.21.0.3',
     pivot: [69/2132,111/235], muzzle: [2099/2132,114/235],
     bodyAnchor: [.50,1], wear: [[.45,.35],[.57,.52]], wreckOrigin: [.48,.56], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.21.0.2',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.21.0.2',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.21.0.2',
+    body: './assets/images/chassis/phantom-body.png?v=2.21.0.3',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.21.0.3',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.21.0.3',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.21.0.2',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.21.0.2',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.21.0.2',
+    body: './assets/images/chassis/behemoth-body.png?v=2.21.0.3',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.21.0.3',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.21.0.3',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -272,10 +272,10 @@ function drawChassisWeapon(image, m, frame) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.21.0.2', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.21.0.2', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.21.0.2', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.21.0.2', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.21.0.3', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.21.0.3', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.21.0.3', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.21.0.3', anchor:[222,155]}
 };
 
 function loadScavengerArt(priority=0) {
@@ -324,6 +324,7 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const reaction = moving ? mechReactions.get(unit) : undefined;
   const hitAge = reaction ? mechVisualTick - reaction.start : Infinity;
   if(level===5&&drawPlayerChassisWreck(unit))return;
+  const exactMount=battle&&directLongbowAim(unit);
   const pose = moving && typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
   const visualFacing=aimFacing(unit,unit.angle);
   const angle=battle?mechWeaponVisualAngle(unit,visualFacing):unit.angle;
@@ -343,9 +344,9 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const activeRecoil = moving && visual;
   const recoil = activeRecoil ? (heavy ? 9 : 4.5) *
     Math.min(1, visual.age / 2) * Math.max(0, 1 - visual.age / 19) ** 2 : 0;
-  const response = hitAge < 13 ? reaction.direction * (2 + 5 * reaction.strength) *
+  const response = !exactMount&&hitAge < 13 ? reaction.direction * (2 + 5 * reaction.strength) *
     Math.sin(Math.PI * (hitAge+1) / 14) : 0;
-  const idle = moving && level < 5 && !visual && !pose && hitAge > 14 ?
+  const idle = !exactMount&&moving && level < 5 && !visual && !pose && hitAge > 14 ?
     Math.sin(mechVisualTick * .055 + unit.t * 1.7 + index) : 0;
   g.save();
   g.translate(unit.x, y+altitude);
@@ -382,7 +383,8 @@ function drawMechArt(unit, index, battle, shieldPoints) {
           mountPoint.y+fx*Math.sin(pitch)+fy*Math.cos(pitch)]);
       }
     }
-    if (visual && visual.age < 16) drawWeaponDischarge(visual);
+    if (visual && visual.age < 16)
+      drawWeaponDischarge(exactMount?{...visual,muzzle:mountedMuzzleVector(mountPoint)}:visual);
   }
   if (level) drawMechWear(unit, level, unit.x + response, y, facing, width, height, left, top);
   if(battle&&level!==5){
