@@ -88,13 +88,14 @@ jobs:
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - name: Verify strategic maps, briefing cancellation, checkpoints and aircraft VFX
+        if: ${{ !cancelled() }}
         env:
           IRON_ORBIT_ENVIRONMENT_PACK: 1
           IRON_ORBIT_ENVIRONMENT_ONLY: ${{ matrix.engine == 'webkit' && '1' || '0' }}
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - name: Verify WebKit campaign gameplay in a fresh browser
-        if: matrix.engine == 'webkit'
+        if: ${{ !cancelled() && matrix.engine == 'webkit' }}
         env:
           IRON_ORBIT_ENVIRONMENT_PACK: 1
           IRON_ORBIT_SECTOR_ONLY: 1
@@ -109,7 +110,7 @@ jobs:
         if: matrix.engine == 'chromium'
         run: IRON_ORBIT_CONTROL_HUB_ONLY=1 node tests/emergency-resupply-browser.cjs
       - name: Verify Campaign and Arcade reserve deployment
-        if: matrix.engine == 'chromium'
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
         run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()

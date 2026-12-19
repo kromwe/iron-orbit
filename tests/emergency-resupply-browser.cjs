@@ -976,15 +976,16 @@ async function exerciseReserves(page,size,operation) {
   console.log('Deploying '+operation+' reserve fixture at '+size.width+'×'+size.height);
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="'+operation+'"]').click();
-  await page.locator('#new').click();
-  await page.waitForFunction(operation=>inMatch&&mode===operation,operation);
   if(operation==='campaign'&&size.width===1112){
     await page.evaluate(()=>{
+      startLegacyCampaignFixture();
       campaign.route[0]='Lunar frontier';
       $('map').value='Lunar frontier';
       deploy(false,'campaign');
     });
-  }
+  }else if(operation==='campaign')await deployFromGalacticOperations(page);
+  else await page.locator('#new').click();
+  await page.waitForFunction(operation=>inMatch&&mode===operation,operation);
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
   if(operation==='campaign'&&size.width===1112)assert.equal(await page.evaluate(()=>hasAtmosphericWind(biome)),false);
   if(operation==='arcade'){
@@ -1240,6 +1241,7 @@ async function exerciseCampaignExit(page){
   await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await dialog.waitFor();
+  await page.evaluate(async()=>{for(let frame=0;frame<4;frame++)await new Promise(requestAnimationFrame);});
   await buttonState(15,true);
   await page.waitForFunction(()=>document.activeElement===$('confirmAlternate'));
   await buttonState(15,false);
@@ -1319,7 +1321,7 @@ async function exerciseControllerMapSaving(page){
       const selected=destination();
       for(const source of ['dpad','stick']){
         const before=localStorage.getItem(manualSaveKey);
-        await tap(1,()=>$('confirmDialog').open,'B did not show exit confirmation');
+        await tap(1,()=>$('confirmDialog').open,'B did not show exit confirmation before '+source+' navigation');
         if(document.activeElement.value!=='cancel')throw Error('Cancel is not the default');
         if(source==='stick')pad.axes[0]=.84;
         else button(15);
@@ -1331,6 +1333,7 @@ async function exerciseControllerMapSaving(page){
         if(!saved?.strategic||saved.view!=='galaxy')throw Error('Invalid checkpoint from Save and Exit');
         $('resume').click();
         await waitFor(()=>!$('strategy').hidden&&destination()===selected,'Reload lost map focus');
+        await neutral();
         tested.push(source);
       }
       for(const view of ['sector','system','missions','briefing']){
