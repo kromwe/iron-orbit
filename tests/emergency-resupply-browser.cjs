@@ -4190,7 +4190,6 @@ async function exerciseSectorCampaign(page,size) {
   const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
   await screen('galaxy');
   if(size.width===1280&&size.height===800)await exerciseCampaignExit(page);
-  if(size.height===800||size.width===1112)await exerciseControllerMapSaving(page);
   if(size.height===800||size.width===1920)await exerciseSpatialChart(page,size);
   await page.locator('#strategyCards [data-destination="breadbasket"]').focus();
   await shot('galaxy');
@@ -4271,7 +4270,12 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
     }
     await press(0);
-    await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index);
+    await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index).catch(async error=>{
+      const state=await page.evaluate(()=>({round,inMatch,busy,paused,windWarning,groundDeploymentPending:groundDeploymentPending(),
+        view:strategyView,screen:commandScreen,pendingMission:pendingCampaignDeployment?.mission.id,
+        activeMission:activeSectorMission()?.id}));
+      throw new Error('Campaign deployment did not finish for '+mission.id+': '+JSON.stringify(state),{cause:error});
+    });
     assert.equal(await page.evaluate(()=>campaign.sector.missions[round-1].id),mission.id);
     if(index===0){
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
@@ -4884,12 +4888,11 @@ async function exerciseCompleteEnvironmentCatalog(page){
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(catalogOnly){
-        if(engine===chromium){
-          await page.locator('#newSetup').click();
-          await page.locator('[data-command-mode="campaign"]').click();
-          await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
-          await exerciseSectorAtlas(page);
-        }
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="campaign"]').click();
+        await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
+        await exerciseControllerMapSaving(page);
+        if(engine===chromium)await exerciseSectorAtlas(page);
         await exerciseCompleteEnvironmentCatalog(page);
         assert.deepEqual(errors,[]);
         await page.close();
