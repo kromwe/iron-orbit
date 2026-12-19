@@ -331,6 +331,7 @@ function combatInputLock() {
 function controllerContext(scope) {
   if (scope && scope === $('reserveOverlay')) return 'reserve';
   if (scope === $('result') && $('ammoUpgradePanel') && $('resultAction').disabled) return 'capacity-reward';
+  if(scope===$('strategy'))return 'strategy:'+scope.dataset.view;
   if (scope !== $('combatConsole')) return 'menu';
   if (combatInputLock()) return 'locked';
   if (orbitalAim) return 'orbital';

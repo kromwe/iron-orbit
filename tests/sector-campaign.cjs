@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const context=vm.createContext({assert, URLSearchParams,location:{search:''}});
+const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json')});
 for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
@@ -47,14 +47,41 @@ for(const [index,mission] of original.missions.entries()){
   assert.ok(validSectorCheckpoint(save(index)));
 }
 assert.ok(original.liberated);
-assert.equal(sectorContinuation(original).view,'liberated');
+assert.equal(sectorContinuation(original).view,'system-report');
 const route=generateSector(291,template,phase3Forces);
 completeSectorMission(route,route.missions[0]);
 assert.equal(sectorContinuation(route).view,'system');
 completeSectorMission(route,route.missions[1]);
-assert.equal(sectorContinuation(route).view,'sector');
+assert.equal(sectorContinuation(route).view,'system-report');
 route.missions[2].planetId=route.missions[1].planetId;
-assert.equal(sectorContinuation(route).view,'briefing');
+assert.equal(sectorContinuation(route).view,'system');
+const branch=generateSector(291,template,phase3Forces);
+assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[2]);
+assert.equal(completeSectorMission(branch,branch.missions[3]),false);
+assert.equal(completeSectorMission(branch,branch.missions[2]),true);
+assert.equal(nextSectorMission(branch,branch.systems[0].id),branch.missions[0]);
+assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[3]);
+assert.equal(completeSectorMission(branch,branch.missions[0]),true);
+assert.deepEqual(branch.completed,[branch.missions[2].id,branch.missions[0].id]);
+campaign={environmentSeed:291};
+selectCampaignSector(template);
+const saved=campaign.sector;
+assert.ok(completeSectorMission(saved,saved.missions[0]));
+selectCampaignSector(library.sectors[1]);
+assert.equal(campaign.sectorArchive[0],saved);
+const supported=campaign.sector.missions[0];
+assert.ok(validCampaignParticipants(supported));
+const escort=supported.participants.find(faction=>faction.relation==='friendly');
+assert.equal(campaignFactionRelation(escort.id,undefined,supported),'friendly');
+assert.equal(campaignFactionRelation(escort.id,supported.owner,supported),'hostile');
+const contestedMine=generateSector(291,library.sectors[0],phase3Forces);
+const bystander=contestedMine.missions[0].participants.find(faction=>faction.relation==='neutral');
+assert.equal(campaignFactionRelation(undefined,bystander.id,contestedMine.missions[0]),'neutral');
+assert.ok(completeSectorMission(contestedMine,contestedMine.missions[0]));
+assert.equal(contestedMine.planets[0].owner,null);
+selectCampaignSector(template);
+assert.equal(campaign.sector,saved);
+assert.equal(campaign.sector.completed.length,1);
 const occupation=strategyPoliticalControl([{id:'a',owner:'crimson-dominion',contested:true}],
   [{planetId:'a',factions:['crimson-dominion','helix-coalition']}]);
 assert.deepEqual(occupation,{owner:'crimson-dominion',status:'Contested',presence:['helix-coalition']});

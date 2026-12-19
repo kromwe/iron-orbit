@@ -140,7 +140,7 @@ async function launch(home, label, check) {
   try {
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.20.6')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.20.7')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -152,7 +152,7 @@ async function launch(home, label, check) {
       const deploy = async mode => {
         await click('#newSetup');
         await click('[data-command-mode="'+mode+'"]');
-        await click('#new');
+        if(mode!=='campaign')await click('#new');
       };
       await evalIn("$('menuMusicVolume').value=36; $('menuMusicVolume').dispatchEvent(new Event('input'))");
       stage('Starting Arcade');
@@ -166,7 +166,7 @@ async function launch(home, label, check) {
       await deploy('campaign');
       await until(()=>evalIn("campaignLibraryLoaded && $('strategyCards').querySelectorAll('button').length===12"),
         'local campaign library with twelve sectors');
-      for(const view of ['galaxy','sector','system','briefing']){
+      for(const view of ['galaxy','sector','system','missions','briefing']){
         await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==="+JSON.stringify(view)+
           " && $('strategyScene').naturalWidth>800"),'visible '+view+' strategic artwork');
         if(view==='briefing'){
@@ -177,6 +177,7 @@ async function launch(home, label, check) {
         const selector=view==='galaxy'?'#strategyCards button:nth-child(3)':view==='briefing'?'#strategyAction':'#strategyCards button';
         await click(selector);
       }
+      await click('#new');
       await until(() => evalIn("inMatch && mode==='campaign' && !$('fire').disabled"), 'Campaign ready');
       stage('Checking controller orbital targeting');
       await evalIn(`window.smokePad={id:'Smoke test',index:0,mapping:'standard',connected:true,

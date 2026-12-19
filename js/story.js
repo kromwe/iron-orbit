@@ -66,11 +66,12 @@ function assignCampaignEnvironment(world, chapter) {
 
 function selectCampaignSector(definition) {
   const previous=campaign.sector;
-  if(previous?.liberated&&previous.id!==definition.id){
-    campaign.sectorArchive??=[];
-    if(!campaign.sectorArchive.some(sector=>sector.id===previous.id))campaign.sectorArchive.push(previous);
-  }
-  campaign.sector=generateSector(campaign.environmentSeed,definition,phase3Forces);
+  if(previous?.id===definition.id)return;
+  campaign.sectorArchive??=[];
+  const saved=campaign.sectorArchive.find(sector=>sector.id===definition.id);
+  campaign.sectorArchive=campaign.sectorArchive.filter(sector=>sector.id!==definition.id);
+  if(previous)campaign.sectorArchive.push(previous);
+  campaign.sector=saved??generateSector(campaign.environmentSeed,definition,phase3Forces);
   campaign.length=campaign.sector.missions.length;
   const planets=new Map(campaign.sector.planets.map(planet=>[planet.id,planet]));
   campaign.route=campaign.sector.missions.map(mission=>planets.get(mission.planetId).biome);
@@ -79,8 +80,35 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
+function validCampaignRoster(run){
+  if(run.activeChassis!==undefined&&(!Number.isInteger(run.activeChassis)||!types[run.activeChassis]))return false;
+  if(run.roster===undefined)return true;
+  if(!run.roster||Array.isArray(run.roster)||typeof run.roster!=='object')return false;
+  return Object.entries(run.roster).every(([id,record])=>{
+    const type=Number(id);
+    if(String(type)!==id||!types[type]||!record||!Number.isFinite(record.hp)||record.hp<=0||
+      record.hp>chassisMaxHealth(type,checkpointCombatProfile(run.combatProfile))||
+      !Number.isFinite(record.credits)||record.credits<0||!Number.isFinite(record.angle)||record.angle<0||record.angle>180||
+      !Number.isFinite(record.power)||record.power<0||record.power>100)return false;
+    const unit={t:type,ammoUpgrades:record.ammoUpgrades};
+    if(!Array.isArray(record.ammo)||record.ammo.length!==arsenal(unit).length||
+      !validAmmoUpgrades(unit))return false;
+    return record.ammo.every((ammo,slot)=>Number.isInteger(ammo)&&ammo>=0&&
+      ammo<=(slot===0?999:effectiveAmmoCapacity(unit,slot)))&&validEquipmentInventory(record.equipment);
+  });
+}
+
+function rememberCampaignChassis(unit){
+  if(!campaign?.sector||!unit||unit.ai||unit.hp<=0)return;
+  campaign.activeChassis=unit.t;
+  for(const id of campaign.lostChassis??[])if(campaign.roster)delete campaign.roster[id];
+  (campaign.roster??={})[unit.t]={hp:unit.hp,ammo:[...unit.ammo],ammoUpgrades:{...unit.ammoUpgrades},
+    equipment:equipmentInventory(unit.equipment),credits:unit.credits,angle:unit.angle,power:unit.power};
+}
+
 function startCampaign() {
   combatComputer.clear();
+  strategySelections.clear();
   newCampaign();
   selectCampaignSector(campaignGalaxy.sectors[0]);
   openSectorMap();

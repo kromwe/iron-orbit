@@ -13,12 +13,14 @@ function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||
   $('missionPanel').inert = !el.hidden;
   if (!el.hidden) $('resultDetails').scrollTop = 0;
 }
-if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):(typeof reservesExhausted==='function'&&reservesExhausted())?'No reserves remaining · mission lost':'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
+if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=strategicGroundVictory()?units[0]:alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));let title=mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):(typeof reservesExhausted==='function'&&reservesExhausted())?'No reserves remaining · mission lost':'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if (mode==='campaign'&&campaign?.sector&&win) {
   const sector=campaign.sector;
-  completeSectorMission(sector,activeSectorMission());
-  $('resultAction').textContent=sector.liberated?'SECTOR REPORT':'SECTOR MAP';
+  const completed=completeSectorMission(sector,activeSectorMission());
+  if(completed)units[0].credits+=100;
+  const next=sectorContinuation(sector,activeSectorMission());
+  $('resultAction').textContent=next.view==='system-report'?'SYSTEM REPORT':'SYSTEM MAP';
   $('resultAction').onclick=continueSectorCampaign;
   $('resultDetail').textContent=sector.liberated?'Hostile command eliminated':'Objective secured';
 }
@@ -259,6 +261,11 @@ function cinematicDefeatedMechs(alive) {
   return units.filter(unit => unit.hp <= 0);
 }
 
+function strategicGroundVictory(){
+  return mode==='campaign'&&Boolean(campaign?.sector)&&units[0]?.hp>0&&
+    units.slice(1).every(unit=>unit.hp<=0||!combatHostile(units[0],unit));
+}
+
 function finish(resumeHazards = false, settledAttack = null) {
   const fortressWon=isFortressBattle()&&missionOutcome()==='victory';
   if(fortressWon&&typeof cancelFortressAircraftAttacks==='function')cancelFortressAircraftAttacks();
@@ -291,6 +298,10 @@ function finish(resumeHazards = false, settledAttack = null) {
       if (outcome === 'victory' && !over) startFortressVictory();
       over = true;
       notice = outcome === 'victory' ? 'Command center destroyed' : 'Combat unit destroyed';
+    } else if (strategicGroundVictory()&&!airThreat) {
+      over=true;
+      outcome='victory';
+      notice='Mission victory';
     } else if (alive.length <= 1 && !airThreat) {
       over = true;
       const campaignComplete = mode === 'campaign' && round === (campaign?.length || 8) && alive[0] === units[0];
@@ -335,7 +346,7 @@ function finish(resumeHazards = false, settledAttack = null) {
   const crashPending=alive.some(unit=>!unit.ai)&&
     ((typeof aircraftCrashesPending==='function'&&aircraftCrashesPending())||
      (typeof jackalCrashesPending==='function'&&jackalCrashesPending()));
-  const defeated=over&&outcome!=='victory'?cinematicDefeatedMechs(alive):[];
+  const defeated=over&&(!isFortressBattle()||outcome!=='victory')?cinematicDefeatedMechs(alive):[];
   resolveBattleSalvage(salvageOwner);
   if(over&&(outcome!=='victory'||crashPending||scavengerQueue.length||recoveryReportsPending()))
     battleEnding={age:0,defeated};
@@ -360,7 +371,7 @@ function showMatch(restored = false){if(typeof closeSectorMap==='function')close
   } else leaveMatch();
 }
 
-function confirmBattleAction(title, message, button, accept) {
+function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel') {
   const dialog = $('confirmDialog');
   if (dialog.open) return;
   const origin = document.activeElement;
@@ -371,6 +382,9 @@ function confirmBattleAction(title, message, button, accept) {
   }
   $('confirmTitle').textContent = title;
   $('confirmMessage').textContent = message;
+  $('confirmMessage').hidden=!message;
+  const cancel=dialog.querySelector('[value="cancel"]');
+  cancel.textContent=cancelLabel;
   $('confirmAccept').textContent = button;
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
@@ -384,6 +398,7 @@ function confirmBattleAction(title, message, button, accept) {
     else origin?.focus();
   }, {once: true});
   dialog.showModal();
+  cancel.focus({preventScroll:true});
 }
 
 function leaveMatch() {
@@ -776,12 +791,16 @@ function bindControls() {
   $('chassis').onchange = preview;
   $('new').onclick = () => {
     const selected = $('mode').value;
-    if (selected === 'campaign') startCampaign();
+    if (selected === 'campaign' && typeof pendingCampaignDeployment!=='undefined'&&pendingCampaignDeployment) deploySectorMission();
+    else if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
     else if (['fortress-test','ground-test','aircraft-test','stalker-test','jackal-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
     else startCampaign();
   };
   $('resume').onclick = () => restore();
+  $('confirmDialog').addEventListener('keydown',event=>{
+    if(event.repeat&&(event.key==='Enter'||event.key===' '||event.key==='Escape'))event.preventDefault();
+  });
   $('menuBack').onclick = openPause;
   $('resultMenu').onclick = showMenu;
   $('pauseMain').onclick = showMenu;

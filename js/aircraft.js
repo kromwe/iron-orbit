@@ -101,6 +101,8 @@ function aircraftCollisionBody() {
 
 function aircraftTeamHostile(unit, target) {
   if (unit===target) return false;
+  const relation=typeof battleFactionRelation==='function'?battleFactionRelation(unit,target):undefined;
+  if(relation)return relation==='hostile';
   if (target.factionId) return phase3Forces.relationship(unit.factionId,target.factionId)==='hostile';
   return !target.ai;
 }
@@ -359,7 +361,7 @@ function activeAircraftThreat() {
 }
 
 function aircraftOnlyOpposition() {
-  return activeAircraftThreat()&&!units.some(unit=>unit.ai&&unit.hp>0);
+  return activeAircraftThreat()&&!units.some(unit=>unit.ai&&unit.hp>0&&(typeof combatHostile!=='function'||combatHostile(units[0],unit)));
 }
 
 function encounterAircraftPool(battle) {
@@ -391,12 +393,14 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   const test=mode==='aircraft-test';
   let unit=aircraftSupport.active;
   if(!unit){
-    if(!units.some(pilot=>pilot.ai&&pilot.hp>0))return false;
+    const eligible=units.filter(pilot=>pilot.ai&&pilot.hp>0&&(mode!=='campaign'||
+      typeof combatHostile!=='function'||combatHostile(units[0],pilot)));
+    if(!eligible.length)return false;
     const weighted=mode==='campaign'||mode==='arcade';
     const pool=weighted ? encounterAircraftPool(round) : combatAircraftIds;
     const firstRound=Math.max(aircraftSupportRules.firstRound,aircraftSupport.nextRound);
     if(test ? combatRound!==1 : !pool.length||combatRound<firstRound||random()>=aircraftSupportRules.chance) return false;
-    const factionId=units[turn]?.factionId ?? 'crimson-dominion';
+    const factionId=(mode==='campaign'&&!eligible.includes(units[turn])?eligible[0]:units[turn])?.factionId ?? 'crimson-dominion';
     const selected=test ? $('aircraftSelect').value : null;
     const id=weighted ? selectAircraftSupport(pool,factionId,random) :
       Object.hasOwn(combatAircraft,selected) ? selected : pool[Math.floor(random()*pool.length)];
@@ -544,11 +548,12 @@ function applyAircraftDamage(attacker,unit,amount,direct) {
   if(!unit.hp){
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     const spec=combatAircraft[unit.aircraftId];
-    const pilot=units.indexOf(attacker);
+    const salvagePilot=attacker.ai&&typeof battleFactionStatus==='function'&&battleFactionStatus(attacker)==='friendly'?units[0]:attacker;
+  const pilot=units.indexOf(salvagePilot);
     const id=(aircraftSupport.wrecks.at(-1)?.id??0)+1;
     aircraftSupport.wrecks.push({id,aircraftId:unit.aircraftId,factionId:unit.factionId,fromX:unit.x,fromY:unit.y,
       x:clamp(unit.x+unit.facing*spec.crash[1],spec.width*.5,W-1-spec.width*.5),facing:unit.facing,ticks:0,
-      ...(!attacker.ai&&pilot>=0&&aircraftTeamHostile(unit,attacker)?{salvagePilot:pilot}:{})});
+      ...(!salvagePilot.ai&&pilot>=0&&aircraftTeamHostile(unit,salvagePilot)?{salvagePilot:pilot}:{})});
     if(aircraftSupport.wrecks.length>aircraftCrashLimit)aircraftSupport.wrecks.shift();
     aircraftSupport.active=null;
     aircraftEvasion=null;

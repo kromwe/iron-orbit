@@ -1385,14 +1385,17 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
   for(let index=scavengerQueue.length-1;index>=0;index--){
     if(units[scavengerQueue[index].pilot]?.hp<=0)scavengerQueue.splice(index,1);
   }
-  if(attacker&&!attacker.ai&&attacker.hp>0&&defeatedThisAttack.size){
+  const friendly=attacker?.ai&&typeof battleFactionStatus==='function'&&battleFactionStatus(attacker)==='friendly';
+  const pilot=friendly?units[0]:attacker;
+  if(pilot&&!pilot.ai&&pilot.hp>0&&defeatedThisAttack.size){
     const ready=[];
     for(const wreck of defeatedThisAttack){
-      if(wreck===attacker)continue;
-      if(wreck.jackalCrash)wreck.jackalCrash.pilot=units.indexOf(attacker);
+      if(wreck===pilot||typeof battleFactionRelation==='function'&&
+        ['friendly','neutral'].includes(battleFactionRelation(pilot,wreck)))continue;
+      if(wreck.jackalCrash)wreck.jackalCrash.pilot=units.indexOf(pilot);
       else ready.push(wreck);
     }
-    queueScavengerExpedition(attacker,ready,random);
+    queueScavengerExpedition(pilot,ready,random);
   }
   defeatedThisAttack.clear();
 }
