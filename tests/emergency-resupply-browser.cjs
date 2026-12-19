@@ -1100,6 +1100,7 @@ async function exerciseReserves(page,size,operation) {
   },first);
   assert.deepEqual(restored,{fresh:true,saved:true,loaded:true});
   if(size.width!==1280)return;
+  await page.waitForFunction(()=>!battleAssetsPending);
   await page.evaluate(()=>{
     window.reservePad.connected=false;
     window.completeReserveLoss=()=>{
@@ -1148,6 +1149,7 @@ async function exerciseReserves(page,size,operation) {
       $('windWarning').hidden=true;
     });
     assert.equal(await page.evaluate(()=>round===5&&isFortressBattle()),true);
+    await page.waitForFunction(()=>!battleAssetsPending);
   }
   for(let count=4;count>=1;count--){
     const changed=await page.evaluate(()=>window.defeatReserve());
@@ -1176,9 +1178,12 @@ async function exerciseReserves(page,size,operation) {
     assert.equal(await page.evaluate(()=>round===1&&remainingReserves().length===6&&arcade.wins===0&&arcadeRecord(0)===4),true);
     return;
   }
-  const progression=await page.evaluate(()=>{
+  await page.evaluate(()=>{
     $('chassis').value='5';startLegacyCampaignFixture();
     groundArrival=groundArrivalEnd;windWarning=0;
+  });
+  await page.waitForFunction(()=>!battleAssetsPending);
+  const progression=await page.evaluate(()=>{
     const reset=remainingReserves().length===6;
     turn=0;window.losePlayer();
     window.completeReserveLoss();
