@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json')});
+const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json'), launch:require('../assets/campaign/sector-story-library-02.json')});
 for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
@@ -262,3 +262,29 @@ assert.equal(document.activeElement,left.element,'Spatial navigation resumes aft
 }
 `,context);
 console.log('Save Campaign is reachable beyond the map edge and returns focus to the selected destination.');
+
+vm.runInContext(`
+{
+  const all=[...campaignGalaxy.sectors,...launch.sectors];
+  const coordinates=strategySpread('galaxy',all);
+  assert.deepEqual(coordinates.slice(0,12),strategySpread('galaxy',campaignGalaxy.sectors));
+  for(const [width,height] of [[1280,800],[1112,834],[1920,1080]]){
+    const points=coordinates.map(({x,y})=>({x:x*width/100,y:y*height/100,available:true}));
+    verifyReachable(points,cardinal);
+  }
+  const definition=launch.sectors.find(item=>item.id==='shattered-veil');
+  const snapshot=generateSector(151,definition,phase3Forces);
+  const opening=snapshot.missions[0];
+  assert.equal(opening.participants.length,2);
+  assert.equal(opening.factionStance,'hostile');
+  assert.ok(completeSectorMission(snapshot,opening));
+  const roundTrip=JSON.parse(JSON.stringify(snapshot));
+  assert.equal(roundTrip.planets.find(world=>world.id===opening.planetId).owner,null);
+  assert.equal(roundTrip.missions[0].aftermath.effect,'communications-restored');
+  for(const system of roundTrip.systems){
+    const next=nextSectorMission(roundTrip,system.id);
+    assert.ok(next&&!roundTrip.completed.includes(next.id));
+  }
+}
+`,context);
+console.log('All 20 sectors remain directionally reachable and new independent outcomes survive the checkpoint round trip.');

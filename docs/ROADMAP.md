@@ -92,7 +92,7 @@ PRs #163–165 establish independent sector/system progression, mission-specific
 
 ### Launch content — 20 sectors
 
-| Proposed new sector | Conflict / story | Size | Proposed missions |
+| New sector | Conflict / story | Size | Missions |
 | --- | --- | --- | ---: |
 | The Silent Frontier | Protect isolated settlements from an incursion | Small | 3 |
 | The Hollow Crown | Liberate worlds controlled by a fallen imperial dynasty | Major | 8 |
@@ -104,7 +104,7 @@ PRs #163–165 establish independent sector/system progression, mission-specific
 | The Iron Citadel | Confront a fortified military coalition | Stronghold | 12 |
 | **Total additional** | | | **62** |
 
-Initial targets: **20 sectors, 115+ missions, 8–12 production factions**, and roughly 30–50 hours of campaign play (unmeasured estimate, subject to balancing). Names, mission counts and new faction identities are proposed, not shipped. Do not expand beyond 20 launch sectors at the expense of quality; future content can grow through the same data-driven architecture.
+The v2.20.10 catalogue has **20 sectors and 115 missions**. Expanding the production roster to 8–12 factions and estimating 30–50 hours of campaign play remain future targets. Do not expand beyond 20 launch sectors at the expense of quality; future content can grow through the same data-driven architecture.
 
 ### v2.20.10 — Sector Story Library 02
 
