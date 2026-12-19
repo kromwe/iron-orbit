@@ -4445,7 +4445,7 @@ async function exerciseSectorCampaign(page,size) {
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
         await shot('planetary-operations');
         if(size.width===1280&&size.height===800){
-          for(const orientation of ['above','left','right','lower-right']){
+          for(const orientation of ['below','above','left','right','lower-left','lower-right','upper-left','upper-right']){
             await page.evaluate(orientation=>{
               const planet=campaign.sector.planets.find(world=>world.id===strategyPlanet);
               planet.operations={...planet.operations,orientation};
@@ -4478,6 +4478,7 @@ async function exerciseSectorCampaign(page,size) {
       await shot('briefing');
       assert.equal(await page.locator('#briefingChassis button:visible').count(),6,'Briefing displays all six chassis');
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
+      await page.locator('#briefingChassis button').nth(1).hover();
       assert.ok(await page.evaluate(()=>{
         const cards=[...$('briefingChassis').children];
         return cards.every(card=>{

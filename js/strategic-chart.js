@@ -523,6 +523,8 @@ function strategyPlanetGeography(sector,planet,missions,visual){
   const view={orientation,radius,cx:500+dx*offset,cy:312.5+dy*offset,
     portrait:operations.portrait??(planet.kind==='moon'?visual.moonPortrait??visual.portrait:visual.portrait),
     background:operations.background,space:operations.space??sector.chart?.background??'region-violet'};
+  const landmarks=operations.landmarks??strategicOrbitalLandmarks[view.portrait];
+  const portraitWidth=view.radius*2/.90;
   const sites=[];
   for(const mission of missions){
     const purpose=((mission.briefing?.category??'')+' '+mission.title).toLowerCase();
@@ -535,14 +537,24 @@ function strategyPlanetGeography(sector,planet,missions,visual){
     let point,best=-Infinity;
     if(Number.isFinite(authored?.x)&&Number.isFinite(authored?.y)&&
        authored.x>=16&&authored.x<=84&&authored.y>=20&&authored.y<=70)point={x:authored.x,y:authored.y};
-    if(!point)for(let i=0;i<96;i++){
-      const x=18+random()*65,y=25+random()*43;
-      // Prefer the interior so sites stay above the limb after handheld cropping.
-      const clearance=radius*.90-Math.hypot(x*10-view.cx,y*6.25-view.cy);
-      if(clearance<0)continue;
-      const spacing=Math.min(42,...sites.map(site=>Math.hypot(site.x-x,(site.y-y)*.8)));
-      const score=spacing+Math.min(120,clearance)*.042;
-      if(score>best){point={x,y};best=score;}
+    if(!point){
+      const candidates=landmarks?.map(([u,v])=>({
+        x:(view.cx+(u-.5)*portraitWidth)/10,y:(view.cy+(v-.5)*portraitWidth)/6.25
+      }))??[];
+      const spacing=({x,y})=>Math.min(42,...sites.map(site=>Math.hypot(site.x-x,(site.y-y)*.8)));
+      for(const candidate of candidates){
+        const {x,y}=candidate;
+        if(x<18||x>83||y<25||y>68||spacing(candidate)<10)continue;
+        const score=spacing(candidate)+random()*9;
+        if(score>best){point=candidate;best=score;}
+      }
+      if(!point)for(let i=0;i<96;i++){
+        const x=18+random()*65,y=25+random()*43;
+        const clearance=radius*.90-Math.hypot(x*10-view.cx,y*6.25-view.cy);
+        if(clearance<0)continue;
+        const score=spacing({x,y})+Math.min(120,clearance)*.042;
+        if(score>best){point={x,y};best=score;}
+      }
     }
     sites.push({id:mission.id,...(point??{x:50,y:45}),role});
   }

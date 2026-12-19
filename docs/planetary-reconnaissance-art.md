@@ -17,7 +17,7 @@ Supply one unmarked 2560 × 1600 layered master and a visually lossless WebP run
 | orbital-desert-violet | desert-violet | Salt canyons and dusty violet scattering, without green vegetation | Surface above-left |
 | orbital-airless-metal | lunar-metal | Dark metal-rich regolith, impact basins and hard terminator | Surface right |
 
-Other palette variants should use the matching approved portrait and surface profile as their reference. Register each WebP in `strategicArtFiles` and the worker's integrity manifest. Set the planet site's `operations.background` to the asset ID. Optional `operations.orientation`, `operations.altitude`, `operations.portrait` and `operations.space` specify the reference composition. `operations.sites` maps stable mission IDs to authored screen percentages. Provide facility coordinates over visible geography and keep them outside the header and intelligence panel.
+Other palette variants should use the matching approved portrait and surface profile as their reference. Register each WebP in `strategicArtFiles` and the worker's integrity manifest. Set the planet site's `operations.background` to the asset ID. Optional `operations.orientation`, `operations.altitude`, `operations.portrait` and `operations.space` specify the reference composition. `operations.sites` maps stable mission IDs to authored screen percentages. Provide facility coordinates over visible geography and keep them outside the header and intelligence panel. For reusable portrait crops, `operations.landmarks` supplies normalized source coordinates on visible land.
 
 ## Campaign operations and saved assignments
 
