@@ -1033,6 +1033,8 @@ async function exerciseCampaignExit(page){
   const button=view.locator('#strategyCards button').nth(1);
   await button.focus();
   const focused=await button.getAttribute('data-destination');
+  const waitForSelectedSector=()=>page.waitForFunction(destination=>
+    document.activeElement?.dataset.destination===destination,focused);
   await page.evaluate(()=>{
     window.quitPad={id:'Campaign navigation',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
@@ -1056,7 +1058,7 @@ async function exerciseCampaignExit(page){
   await buttonState(1,true);
   await dialog.waitFor({state:'hidden'});
   await buttonState(1,false);
-  assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),focused);
+  await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await dialog.waitFor();
   await quit.focus();
@@ -1064,7 +1066,7 @@ async function exerciseCampaignExit(page){
     {key:'Enter',repeat:true,bubbles:true,cancelable:true}))), 'Repeat Enter is cancelled');
   assert.ok(await dialog.isVisible(),'Repeated keyboard activation cannot confirm exit');
   await cancel.click();
-  assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),focused);
+  await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await dialog.waitFor();
   await buttonState(15,true);
@@ -1092,19 +1094,19 @@ async function exerciseCampaignExit(page){
   await view.locator('#strategySave').click();
   const manual=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
   assert.ok(manual,'Strategic campaign saved only after explicit activation');
+  assert.equal(JSON.parse(manual).campaign.strategyFocus['galaxy::'],focused);
   await page.keyboard.press('Escape');
   await dialog.waitFor();
   assert.equal(await dialog.locator('#confirmMessage').isVisible(),false,'Saved progress needs no loss warning');
   await cancel.click();
-  assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),focused,
-    'Declining after saving restores the map marker instead of Save Campaign');
+  await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await quit.click();
   await page.locator('#commandHome').waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manual,'Quit cannot save or change a checkpoint');
   await page.locator('#resume').click();
   await view.waitFor();
-  assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),focused);
+  await waitForSelectedSector();
 
 }
 
