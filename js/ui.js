@@ -370,7 +370,7 @@ function showMatch(restored = false){if(typeof closeSectorMap==='function')close
   } else leaveMatch();
 }
 
-function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel') {
+function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel', decline) {
   const dialog = $('confirmDialog');
   if (dialog.open) return;
   const origin = document.activeElement;
@@ -394,6 +394,7 @@ function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel
       if (!accepted) resumeAI();
     }
     if (accepted) accept();
+    else if (decline) decline();
     else origin?.focus();
   }, {once: true});
   dialog.showModal();

@@ -337,7 +337,11 @@ function returnFromStrategy() {
   if(strategyView==='galaxy'){
     confirmBattleAction('Are you sure you want to quit the campaign?',
       hasUnsavedCampaignProgress()?'Any unsaved progress will be lost.':'',
-      'Quit to Main Menu',leaveMatch,'Continue Campaign');
+      'Quit to Main Menu',leaveMatch,'Continue Campaign',()=>{
+        const buttons=[...$('strategyCards').querySelectorAll('button')];
+        const selected=buttons.find(button=>button.dataset.destination===strategySelections.get('galaxy::'));
+        (selected??buttons[0]??$('strategy')).focus({preventScroll:true});
+      });
   }else openSectorMap(strategyPrevious[strategyView]);
 }
 

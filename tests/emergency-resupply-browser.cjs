@@ -1093,6 +1093,10 @@ async function exerciseCampaignExit(page){
   await page.keyboard.press('Escape');
   await dialog.waitFor();
   assert.equal(await dialog.locator('#confirmMessage').isVisible(),false,'Saved progress needs no loss warning');
+  await cancel.click();
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),focused,
+    'Declining after saving restores the map marker instead of Save Campaign');
+  await page.keyboard.press('Escape');
   await quit.click();
   await page.locator('#commandHome').waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manual,'Quit cannot save or change a checkpoint');
