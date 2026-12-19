@@ -4181,7 +4181,7 @@ async function exerciseSectorCampaign(page,size) {
     AudioBufferSourceNode.prototype.start=function(...args){
       if(this.buffer){
         const data=this.buffer.getChannelData(0);
-        const item={duration:this.buffer.duration,audible:data.some(sample=>Math.abs(sample)>.005),stopped:false};
+        const item={duration:this.buffer.duration,audible:data.some(sample=>Math.abs(sample)>.005),stopped:false,at:performance.now()};
         observed.set(this,item);
         window.sectorPlayback.push(item);
       }
@@ -4318,8 +4318,13 @@ async function exerciseSectorCampaign(page,size) {
       assert.equal(await page.locator('#strategySave:visible').count(),1,'Briefing retains manual save');
       assert.ok(await page.evaluate(()=>{
         const cards=[...$('briefingChassis').children];
-        return cards.every(card=>card.getBoundingClientRect().width>80&&
-          Number(getComputedStyle(card.querySelector('canvas')).opacity)>=.65)&&
+        return cards.every(card=>{
+          const canvas=card.querySelector('canvas');
+          const style=getComputedStyle(canvas);
+          return card.getBoundingClientRect().width>80&&Number(style.opacity)>=.65&&
+            style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.borderTopWidth==='0px'&&style.boxShadow==='none'&&
+            getComputedStyle(card).backgroundColor==='rgba(0, 0, 0, 0)';
+        })&&
           cards.filter(card=>card.getAttribute('aria-pressed')==='true').length===1;
       }));
       await page.keyboard.press('Escape');
@@ -4385,6 +4390,7 @@ async function exerciseSectorCampaign(page,size) {
     if(await reward.isVisible())await reward.click();
     assert.equal(await page.evaluate(()=>campaign.sector.completed.length),index+1);
     const manualBefore=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+    const playbackStart=await page.evaluate(()=>window.sectorPlayback.length);
     const planetComplete=await page.evaluate(planetId=>campaign.sector.missions.filter(mission=>mission.planetId===planetId)
       .every(mission=>campaign.sector.completed.includes(mission.id)),mission.planetId);
     await page.locator('#resultAction').click();
@@ -4394,8 +4400,17 @@ async function exerciseSectorCampaign(page,size) {
         Object.values(campaign.roster).every(record=>!record.energyShield&&!(record.failedSystems?.length)),mission.planetId));
       if(!refitVoiceVerified){
         refitVoiceVerified=true;
-        await page.waitForFunction(id=>combatComputer.announcementState('planet-refit:'+id)==='complete',mission.planetId);
-        assert.equal(await page.evaluate(id=>combatComputer.announcementState('planet-secured:'+id),mission.planetId),'complete');
+        const durations=await page.evaluate(async()=>{
+          const index=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+          return ['Planet secured.','Full combat refit complete.'].map(text=>
+            index.clips[combatVoiceKey(text)][1]/index.sampleRate);
+        });
+        await page.waitForFunction(({playbackStart,durations})=>{
+          const played=window.sectorPlayback.slice(playbackStart).filter(item=>item.audible);
+          const secured=played.findIndex(item=>Math.abs(item.duration-durations[0])<.005);
+          return secured>=0&&played.slice(secured+1).some(item=>Math.abs(item.duration-durations[1])<.005&&
+            item.at-played[secured].at>=durations[0]*1000-130);
+        },{playbackStart,durations});
       }
     }
     const current=sector.planets.find(target=>target.id===mission.planetId);
@@ -4681,12 +4696,30 @@ async function exerciseExpandedBriefings(page) {
 async function exerciseLongbowArt(page,view) {
   await page.evaluate(()=>{
     leaveMatch();
-    $('chassis').value='3';
-    deploy(false,'fortress-test');
-    cancelAI();
+    newCampaign();
+    selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'));
+    const mission=campaign.sector.missions[0];
+    const planet=campaign.sector.planets.find(planet=>planet.id===mission.planetId);
+    strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
+    campaign.lostChassis=[1];
+    openSectorMap('briefing');
   });
-  await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning);
   const label=view.width+'x'+view.height;
+  const card=t=>page.locator('#briefingChassis button[data-briefing-chassis="'+t+'"]');
+  assert.equal(await card(1).isDisabled(),true);
+  await card(0).focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await card(2).getAttribute('aria-pressed'),'true','Directional selection skips the destroyed chassis');
+  await exerciseDirectionalParity(page,'briefing');
+  await card(3).click();
+  await page.waitForFunction(()=>{
+    const canvases=[...$('briefingChassis').querySelectorAll('canvas')];
+    return canvases.length===6&&canvases.every(canvas=>canvas.getContext('2d').getImageData(62,35,96,200)
+      .data.some((value,index)=>index%4===3&&value>16));
+  });
+  await page.screenshot({path:path.join(output,'longbow-briefing-'+label+'.png')});
+  await page.locator('#strategyAction').click();
+  await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
   const record=async(index,title)=>page.evaluate(({index,title})=>{
     const sheet=window.longbowEvidence??=document.createElement('canvas');
     if(!index){sheet.width=720;sheet.height=340;}

@@ -514,19 +514,19 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   align-items:start;gap:clamp(5px,1.1vw,20px);
 }
 #briefingChassis[hidden]{display:none}
-.briefing-chassis {
+#briefingChassis .briefing-chassis {
   display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;
   color:#ebf3f7;background:none;border:0;padding:0;position:relative;cursor:pointer;
   font:700 clamp(10px,.9vw,15px)/1.12 system-ui;letter-spacing:.10em;
 }
-.briefing-chassis-art {
-  display:block;width:100%;height:clamp(116px,29vh,348px);object-fit:contain;
-  object-position:center bottom;background:transparent;opacity:.71;
+#briefingChassis .briefing-chassis-art {
+  display:block;width:100%;height:clamp(116px,31vh,348px);object-fit:contain;
+  object-position:center bottom;background:transparent;border:0;box-shadow:none;opacity:.71;
   filter:drop-shadow(0 8px 5px #08132083);
 }
-.briefing-chassis[aria-pressed=true] .briefing-chassis-art {opacity:.90}
-.briefing-chassis:disabled {cursor:default}
-.briefing-chassis:disabled .briefing-chassis-art {opacity:.31}
+#briefingChassis .briefing-chassis[aria-pressed=true] .briefing-chassis-art {opacity:.90}
+#briefingChassis .briefing-chassis:disabled {cursor:default;opacity:1}
+#briefingChassis .briefing-chassis:disabled .briefing-chassis-art {opacity:.31}
 .briefing-chassis:focus-visible{outline:none}
 .briefing-chassis[aria-pressed=true]::before {
   content:'';position:absolute;inset:5% 4% 56px;pointer-events:none;

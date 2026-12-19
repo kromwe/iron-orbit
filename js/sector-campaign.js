@@ -759,7 +759,7 @@ function renderBriefingChassis(mission,visit) {
     const max=chassisMaxHealth(t,profile),hp=card.disabled?0:operation.roster?.[t]?.hp??max;
     card.setAttribute('aria-label',name+' · '+(card.disabled?'Destroyed':Math.round(hp)+' of '+max+' armour'));
     const preview=strategyElement('canvas','','briefing-chassis-art');
-    preview.width=288;preview.height=240;
+    preview.width=220;preview.height=265;
     preview.setAttribute('aria-hidden','true');
     const armour=strategyElement('meter','','briefing-armour');
     armour.max=max;armour.value=hp;
