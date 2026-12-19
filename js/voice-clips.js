@@ -165,14 +165,14 @@ const sectorVoiceCallouts = Object.freeze({
   enter:'Entering sector.', intelligence:'Sector intelligence received.', available:'New mission available.',
   confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', objectives:'New objectives available.',
   fortress:'Enemy command fortress located.', complete:'Sector secured. All objectives complete.',
-  awaiting:'Awaiting next assignment.'
+  systemComplete:'System secured. All objectives complete.', awaiting:'Awaiting next assignment.'
 });
 
 // Full recordings for common callouts; exact number segments fill the variable
 // recovery and measurement fragments shared by generation and playback.
 function combatVoicePhrases() {
   const phrases=[
-    'Computer online.', 'Deployment complete.', 'Atmosphere detected.', 'Vacuum detected.', 'Wind calm.',
+    'Computer online.', 'Deployment complete.', 'Friendly forces detected.', 'Neutral forces detected.', 'Atmosphere detected.', 'Vacuum detected.', 'Wind calm.',
     'Targeting offline.', 'Power offline.', 'Communications offline.', 'Weapon mount offline.',
     'Orbital strike ready.', 'Orbital strike complete.', 'Emergency resupply available.', 'Refit complete.',
     'Ammunition rounds recovered.', 'Armor recovered.', 'Armor restored.', 'Electronics recovered.',

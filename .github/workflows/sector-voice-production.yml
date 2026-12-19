@@ -1,6 +1,9 @@
 name: Produce approved Kristin audio banks
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/v2.20.7-campaign-freedom]
+    paths: ['.github/workflows/sector-voice-production.yml']
 permissions:
   contents: read
 jobs:
@@ -33,7 +36,8 @@ jobs:
           python tools/generate-kristin.py audit
       - name: Commit verified lossless runtime banks and masters
         run: |
-          git add assets/audio/kristin voice-masters/kristin
+          node tools/dev.cjs hashes --write
+          git add assets/audio/kristin voice-masters/kristin index.html sw.js
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Produce verified Kristin banks and destination recordings'
           git push origin "HEAD:${GITHUB_REF#refs/heads/}"
