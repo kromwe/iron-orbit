@@ -3,6 +3,8 @@
 - Adds eight authored campaign sectors and 62 missions for a 20-sector, 115-mission catalogue.
 - Adds mission-specific stakes, sector conclusions and metadata for future outcome and reward systems.
 - Reuses approved campaign environments and offline Kristin briefings. Documents requests for additional environment art and audio.
+- Gives mission selection a seeded planetary surface map with facility markers, mission availability and planet-specific progress.
+- Adds green friendly readouts and fire paths, red hostile paths and a yellow player warning for predicted friendly fire.
 
 ## v2.20.7 — Campaign Freedom (BUILD 0154)
 

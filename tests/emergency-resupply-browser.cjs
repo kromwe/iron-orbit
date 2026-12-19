@@ -4647,9 +4647,12 @@ async function exerciseExpandedBriefings(page) {
       openSectorMap('system');
       return {text:mission.briefing.text,key,planetId:planet.id,missionId:mission.id};
     },stage);
-    await page.locator('#strategyCards button[data-destination="'+briefing.planetId+'"]').click();
-    assert.equal(await page.locator('#strategyCards button').count(),1,'only the unlocked mission is deployable');
-    await page.locator('#strategyCards button[data-destination="'+briefing.missionId+'"]').click();
+    await page.locator('#strategy[data-view="system"] #strategyCards button[data-destination="'+briefing.planetId+'"]').click();
+    const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
+    await missionCards.waitFor();
+    const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
+    assert.deepEqual(deployable,[briefing.missionId],'only the unlocked mission is deployable in '+briefing.planetId);
+    await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').click();
     await page.locator('#strategy[data-view="briefing"]').waitFor();
     assert.ok((await page.locator('#strategyIntel').textContent()).includes(briefing.text));
     await page.waitForFunction(count=>expansionPlayback.length===count,position+1);
