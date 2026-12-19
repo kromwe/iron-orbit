@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.21.0 | BUILD 0156');
+assert.equal($('titleBuild').textContent,'v2.21.0.1 | BUILD 0157');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v155');
+assert.equal($('settingsCache').textContent,'v156');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],350,'title artwork time overlaps deferred startup');
@@ -165,7 +165,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
     return new Response('verified '+request.url);
   },self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
-      assert.ok(['iron-orbit-2210-ipad-v155','iron-orbit-2211-ipad-v156','iron-orbit-content-v1'].includes(name));
+      assert.ok(['iron-orbit-22101-ipad-v156','iron-orbit-22102-ipad-v157','iron-orbit-content-v1'].includes(name));
       return makeCache(name==='iron-orbit-content-v1'?content:shell);
     },delete:async name=>deleted.push(name)}};
   const worker=read('sw.js');
@@ -173,11 +173,11 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   const lifecycle=type=>new Promise((resolve,reject)=>listeners[type]({waitUntil:promise=>promise.then(resolve,reject)}));
   await lifecycle('install');
   assert.ok(shell.has(scope+'index.html'));
-  assert.ok(shell.has(scope+'js/controller.js?v=2.21.0'));
+  assert.ok(shell.has(scope+'js/controller.js?v=2.21.0.1'));
   assert.equal(requestLog.some(name=>name.includes('/assets/audio/')),false,'audio stays off the install path');
   assert.equal([...content.keys()].some(url=>url.includes(lazyPath)),false);
   assert.equal(deleted.length,0,'install leaves previous cache available');
-  function requestPath(path,version='2.21.0'){
+  function requestPath(path,version='2.21.0.1'){
     let pending;
     const background=[];
     listeners.fetch({request:{url:scope+path+'?v='+version,method:'GET',mode:'cors'},
@@ -197,9 +197,9 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.ok(deleted.includes('iron-orbit-2202-ipad-v148'));
   assert.ok(deleted.includes('iron-orbit-2201-ipad-v147'));
   // The next shell publishes a new version while unchanged content keeps its digest key.
-  vm.runInNewContext(worker.replace('2.21.0','2.21.1').replace('2210-ipad-v155','2211-ipad-v156'),{...context});
+  vm.runInNewContext(worker.replace('2.21.0.1','2.21.0.2').replace('22101-ipad-v156','22102-ipad-v157'),{...context});
   await lifecycle('install');
-  assert.match(await (await requestPath(lazyPath,'2.21.1')).text(),/verified/);
+  assert.match(await (await requestPath(lazyPath,'2.21.0.2')).text(),/verified/);
   assert.equal(requestLog.filter(name=>name.endsWith(lazyPath)).length,1);
   assert.ok(deleted.includes('iron-orbit-219101-ipad-v144'));
   assert.ok(deleted.includes('iron-orbit-2191-ipad-v127'));

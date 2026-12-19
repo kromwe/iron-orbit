@@ -96,6 +96,16 @@ async function exerciseCampaignStartup(browser, engine) {
         ' preserved title-to-Campaign gamepad startup.');
     }finally{release();await ctx.close();}
   }
+  {
+    const {ctx,page}=await make('mouse','block');
+    try{
+      await page.route('**/js/combat-computer.js?*',route=>route.abort('failed'));
+      await page.goto(url,{waitUntil:'load'});
+      assert.equal(await page.locator(title).isDisabled(),true);
+      assert.match(await page.locator(title).textContent(),/Game files could not load/);
+      assert.equal(await page.locator(galaxy).isVisible(),false);
+    }finally{await ctx.close();}
+  }
   for(const input of ['gamepad','keyboard','mouse','touch']){
     const {ctx,page,enter,activate,press}=await make(input);
     try{
@@ -107,13 +117,21 @@ async function exerciseCampaignStartup(browser, engine) {
         assert.ok(saved);
         // Reload under the real active worker with the complete Campaign
         // catalogue already present in its verified content cache.
-        await page.evaluate(async()=>{
-          await navigator.serviceWorker.ready;
-          const files=['sector-story-library-01','sector-story-library-02'];
-          for(const file of files)await fetch('./assets/campaign/'+file+'.json?v='+gameBuild.version);
-        });
+        await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
         await page.reload({waitUntil:'load'});
         assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller));
+        const files=['sector-story-library-01','sector-story-library-02'];
+        await page.evaluate(async files=>{
+          for(const file of files){
+            const response=await fetch('./assets/campaign/'+file+'.json?v='+gameBuild.version);
+            if(!response.ok)throw Error('Could not cache '+file);
+          }
+        },files);
+        await page.waitForFunction(async files=>{
+          const cache=await caches.open('iron-orbit-content-v1');
+          const keys=await cache.keys();
+          return files.every(file=>keys.some(key=>key.url.includes('/assets/campaign/'+file+'.json?content=')));
+        },files);
         await ctx.setOffline(true);
         await page.reload({waitUntil:'load'});
         await activate(title);
@@ -140,6 +158,20 @@ async function exerciseCampaignStartup(browser, engine) {
     await page.waitForFunction(()=>inMatch&&mode==='arcade');
     assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
     console.log('Title-to-Arcade gamepad deployment passed.');
+
+    // This release has no Local Multiplayer card. Exercise its existing
+    // internal battle entry without adding a command menu option.
+    await page.evaluate(()=>{
+      leaveMatch();
+      localConfig(true);
+      deploy(false,'local');
+    });
+    await page.waitForFunction(()=>inMatch&&mode==='local'&&!busy&&!windWarning&&!battleAssetsPending);
+    assert.equal(await page.evaluate(()=>units.length===2&&units.every(unit=>!unit.ai)),true);
+    await press(0);
+    await page.waitForFunction(()=>units[0].hasFired);
+    assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
+    console.log('Existing Local Multiplayer engine entry and gamepad firing passed.');
   }finally{await ctx.close();}
 }
 
