@@ -1048,11 +1048,11 @@ const electronicInterference={
   shield:['Shield interference detected.','Shield strength restored.']
 };
 
-function announceInterference(unit,key,line,heading){
+function announceInterference(unit,key,line,heading,audible=true){
   if(typeof queueTacticalInfo==='function')
     queueTacticalInfo(heading??(unit.ai?'ENEMY SYSTEMS INTELLIGENCE':'SYSTEMS INTELLIGENCE'),line,'#65dfff','◇',false,
       null,unit.ai?'enemy':'info',unit.ai?null:unit);
-  if(typeof combatComputer==='undefined')return;
+  if(!audible||typeof combatComputer==='undefined')return;
   combatComputer.tactical(key+'-'+units.indexOf(unit),line,4);
 }
 

@@ -4,6 +4,7 @@
 - Keeps destroyed Campaign chassis permanently lost. Planetary liberation refits survivors, and mission briefings and reserve selection explain when refits occur.
 - Makes the selected Galactic Operations sector and its name pulse together once per second, with a brighter leader line and a static reduced-motion highlight.
 - Keeps Spectre and Scorpion leg joints connected with rigid articulation and lets both mechs settle when terrain support gives way.
+- Keeps enemy jump-jet failures visual and reserves Kristin’s readiness and failure callouts for the player's Vanguard in Campaign and Arcade.
 - Improves the visibility of battlefield information outlines while preserving hostile faction colors, friendly green and the player's gold outline.
 
 ## v2.21.0.3 — Planetary Orbital Artwork Quality Update (BUILD 0159)
