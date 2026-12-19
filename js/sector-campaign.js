@@ -318,6 +318,23 @@ function completeSectorMission(sector,mission) {
 
 let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0, strategyMission;
 let briefingChassisSelection;
+const briefingSilhouettes=new Map();
+
+function briefingSilhouette(t) {
+  if(briefingSilhouettes.has(t))return briefingSilhouettes.get(t);
+  const canvas=strategyElement('canvas','','briefing-chassis-art');
+  canvas.width=220;canvas.height=265;
+  canvas.setAttribute('aria-hidden','true');
+  briefingSilhouettes.set(t,canvas);
+  const [body,weapon]=chassisPreviewAssets(t);
+  Promise.all([body.ready,weapon.ready]).then(()=>{
+    drawBriefingChassis(canvas,t,body.image,weapon.image);
+  }).catch(()=>{
+    briefingSilhouettes.delete(t);
+    if(canvas.isConnected)canvas.replaceWith(strategyElement('span','','briefing-chassis-art'));
+  });
+  return canvas;
+}
 const strategySelections=new Map();
 function restoreStrategySelections(run){
   strategySelections.clear();
@@ -655,7 +672,7 @@ function openSectorMap(view='galaxy') {
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
     strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
     context={title:next.title,control:{...control,status:''},copy:next.objective,story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
-    renderBriefingChassis(next,visit);
+    renderBriefingChassis(next);
     action.textContent='Ⓐ DEPLOY';
     action.onclick=()=>deploySectorMission(next);
     action.hidden=false;
@@ -742,7 +759,7 @@ function openSectorMap(view='galaxy') {
   if(view==='liberated')strategyVoice('strategy:liberation:'+visit,sectorVoiceBriefings.liberation[0]);
 }
 
-function renderBriefingChassis(mission,visit) {
+function renderBriefingChassis(mission) {
   const lineup=$('briefingChassis');
   if(!lineup)return;
   const operation=planetaryOperation(campaign,mission.planetId);
@@ -758,9 +775,7 @@ function renderBriefingChassis(mission,visit) {
     card.dataset.briefingChassis=t;
     const max=chassisMaxHealth(t,profile),hp=card.disabled?0:operation.roster?.[t]?.hp??max;
     card.setAttribute('aria-label',name+' · '+(card.disabled?'Destroyed':Math.round(hp)+' of '+max+' armour'));
-    const preview=strategyElement('canvas','','briefing-chassis-art');
-    preview.width=220;preview.height=265;
-    preview.setAttribute('aria-hidden','true');
+    const preview=briefingSilhouette(t);
     const armour=strategyElement('meter','','briefing-armour');
     armour.max=max;armour.value=hp;
     armour.setAttribute('aria-label',name+' armour');
@@ -779,12 +794,6 @@ function renderBriefingChassis(mission,visit) {
         event.preventDefault();
         if(!event.repeat)deploySectorMission(mission);
       }
-    });
-    const [body,weapon]=chassisPreviewAssets(t);
-    Promise.all([body.ready,weapon.ready]).then(()=>{
-      if(visit===strategyVisit&&preview.isConnected)drawBriefingChassis(preview,t,body.image,weapon.image);
-    }).catch(()=>{
-      if(visit===strategyVisit&&preview.isConnected)preview.replaceWith(strategyElement('span','','briefing-chassis-art'));
     });
     return card;
   }));

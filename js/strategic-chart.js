@@ -561,12 +561,18 @@ function strategyPlanetGeography(sector,planet,missions,visual){
   return {height,noise,palette,tint,sites};
 }
 
+let strategySurface;
+
 function drawStrategyPlanetSurface(stage,geography,planet,visit){
-  const canvas=strategyElement('canvas','','strategy-surface');
-  canvas.setAttribute('aria-hidden','true');
-  const w=canvas.width=620,h=canvas.height=388;
-  const ctx=canvas.getContext('2d');
-  const frame=ctx.createImageData(w,h);
+  if(!strategySurface){
+    const canvas=strategyElement('canvas','','strategy-surface');
+    canvas.setAttribute('aria-hidden','true');
+    canvas.width=620;canvas.height=388;
+    const ctx=canvas.getContext('2d');
+    strategySurface={canvas,ctx,frame:ctx.createImageData(canvas.width,canvas.height)};
+  }
+  const {canvas,ctx,frame}=strategySurface;
+  const {width:w,height:h}=canvas;
   const {height,noise,palette,tint,sites}=geography;
   const ocean=['Highlands','Alien','Ruined city'].includes(planet.biome);
   for(let row=0;row<h;row++)for(let col=0;col<w;col++){
