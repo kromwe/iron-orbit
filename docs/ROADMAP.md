@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.7 / BUILD 0154**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 19, 2026. Current stamped release: **v2.20.7 / BUILD 0154**, with map refinements merged through PR #165. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -31,11 +31,19 @@ Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.7 
 | 4 | v2.20.4 | Authored sector library and Kristin mission briefings | Merged (PR #160) |
 | 4 | v2.20.5 | Scalable voice banks and strategic performance | Merged (PR #161) |
 | 4 | v2.20.6 | Eight campaign environments per biome and verified celestial matching | Merged (PR #162) |
-| 4 | v2.20.7 | Independent campaign progression and faction relationships | In review |
-| 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
-| 4 | v2.22.0 | Expanded Arcade replayability | Planned |
-| 5 | v2.23.0 | Feature completion, polish, optimization and compatibility | Planned |
-| 5 | v3.0.0 | Steam release target | Planned |
+| 4 | v2.20.7 | Independent campaign progression and faction relationships | Merged (PR #163) |
+| 4 | v2.20.8 (planning label) | Natural campaign maps, unique systems and spatial strategic navigation | Merged (PR #164; unstamped) |
+| 4 | v2.20.9 (planning label) | Star system proportions, orbital framing and selection readability | Merged (PR #165; unstamped) |
+| 4 | v2.20.10 | Sector Story Library 02: expand launch catalogue to 20 sectors | Next |
+| 4 | v2.21.0 | Campaign progression, consequences, rewards and sector conclusions | Planned |
+| 4 | v2.21.1 | Faction personalities, military doctrines and varied formations | Planned |
+| 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
+| 4 | v2.21.3 | Fortress and boss battle redesign and balancing | Planned |
+| 4 | v2.21.4 | Campaign economy, salvage, resupply and logistics balance | Planned |
+| 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
+| 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
+| 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
+| 5 | v3.0.0 | Steam release target (20 sectors) | Planned |
 
 ## Scope decisions
 
@@ -75,17 +83,65 @@ Give the player-controlled XR-01 Vanguard a unique rechargeable, hover-only jump
 
 ## Phase 4 — Galactic campaign (v2.20.0 onward)
 
-The following are design targets, not features already implemented.
+PRs #163–165 establish independent sector/system progression, mission-specific relationships, manual strategic checkpoints, cinematic charts, spatial controller navigation, unique named systems and improved orbital framing. The existing catalogue contains 12 sectors, 45 named systems (24 playable) and 53 missions. The following are remaining design targets, not claims of completed features.
 
-- Distinguish the strategic sector roster from an active encounter. Most sectors have two or three factions; an individual mission selects at most two hostile factions from locally relevant forces.
-- Model sectors, star systems, planets, faction presence, territorial ownership and contested regions as persistent data. Larger factions can be present in multiple sectors; smaller factions may be local. Preserve sparse allied/neutral/hostile relationship support; diplomacy and ownership rules need separate design approval.
-- Use sector presence and the existing force registry to generate local encounters, preferred units and briefings. Do not increase encounter unit counts simply because multiple factions are present.
-- Keep the campaign primarily linear, with meaningful story milestones and scenery appropriate to the mission. Finalize strategic progression and UI before committing to detailed story expansion.
-- v2.21.0 expands story, planet and biome variety and original biome music; v2.22.0 expands Arcade replayability.
+- Distinguish the strategic sector roster from an active encounter. Most sectors have two or three factions; keep battlefield faction limits and local roster constraints. Do not increase enemy counts simply because multiple factions are present.
+- Model sectors, systems, planets, faction presence, contested regions and territorial ownership as persistent data. Factions may operate across sectors. Use locally relevant friendly, neutral and hostile roles; preserve eligible friendly-kill salvage.
+- Player freely chooses available sectors and systems; mission progression within a system is ordered. Each sector is a self-contained story with distinct stakes, a resolution and consequences, without requiring a player-character backstory. Broader narrative can emerge from the linked conflicts.
+- Preserve seed stability, original mission IDs, existing campaign saves, manual-only checkpoint semantics and controller accessibility. Do not make unavailable destinations selectable.
+
+### Launch content — 20 sectors
+
+| Proposed new sector | Conflict / story | Size | Proposed missions |
+| --- | --- | --- | ---: |
+| The Silent Frontier | Protect isolated settlements from an incursion | Small | 3 |
+| The Hollow Crown | Liberate worlds controlled by a fallen imperial dynasty | Major | 8 |
+| Elysian Expanse | Protect agricultural colonies from corporate occupation | Regional | 6 |
+| The Shattered Veil | Resolve a destructive faction civil war | Major | 8 |
+| Blackstar Dominion | Dismantle a major faction stronghold | Stronghold | 12 |
+| The Pale Meridian | Recover frozen research colonies and infrastructure | Regional | 5 |
+| The Ashen Covenant | Liberate occupied volcanic industrial worlds | Major | 8 |
+| The Iron Citadel | Confront a fortified military coalition | Stronghold | 12 |
+| **Total additional** | | | **62** |
+
+Initial targets: **20 sectors, 115+ missions, 8–12 production factions**, and roughly 30–50 hours of campaign play (unmeasured estimate, subject to balancing). Names, mission counts and new faction identities are proposed, not shipped. Do not expand beyond 20 launch sectors at the expense of quality; future content can grow through the same data-driven architecture.
+
+### v2.20.10 — Sector Story Library 02
+
+- Author the eight additional sector definitions, unique system and planet names, sector geography, biome/environment profiles, factions and mission sequences, outcomes and reward hooks. Establish the full launch catalogue before implementing the deeper progression/reward mechanics.
+- Retain the existing 12 sectors and 53 missions; use stable IDs and seeded generation with save compatibility. Validate all sectors and reachable destinations, label layout, and directional navigation at handheld and desktop sizes.
+- Audit the 56 existing campaign environments before requesting additional art. Maintain distinctive cinematic compositions and orbital-to-battlefield coherence, support diverse skies, moons and planets, and avoid stationary artwork for moving objects. Reuse approved art where appropriate and load assets on demand.
+- Reuse Kristin's existing announcement and briefing banks; record only missing lines or names actually needed, using existing voice tooling. Leave new faction artwork and final gameplay balancing to the dedicated milestones.
+
+### v2.21.0 — Campaign progression, consequences and rewards
+
+Make liberation visible on planet, system and sector maps; provide distinct sector conclusions. Preserve state when leaving and returning. Connect mission outcomes to appropriate future opportunities (for example logistics, supply, or enemy support), with data-driven tunable reward values. Clarify faction alignment and reuse Kristin announcements. Prevent duplicate reward claims and unintended autosaves.
+
+### v2.21.1 — Faction personalities and military doctrines
+
+Curate additional production factions from approved designs; give them distinguishable colors, insignias, roster preferences and tactics. Reuse shared unit art and registry. Favor variable light/medium lances; at most one heavy in ordinary combat encounters, subject to deliberate boss design. Keep electronics-warfare units balanced and support occasional easier engagements without predictable formations.
+
+### v2.21.2 — Mission objectives and battlefield variety
+
+Build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
+
+### v2.21.3 — Fortress and boss battles
+
+Design distinct climactic encounters; not every sector needs a fortress finale. Tune challenge, pacing, destruction effects and victory conditions. Preserve the command center victory rule, immediate aircraft withdrawal, and no supplemental ground vehicles on base stages unless the owner explicitly changes scope.
+
+### v2.21.4 — Campaign economy and logistics
+
+Tune salvage, shield recovery, equipment availability, repairs, reserves, resupply and weapon balance centrally. Make battles difficult but achievable, with rewarding victories and meaningful tactical decisions. Validate deterministic outcomes, manual save compatibility and resistance to reward duplication.
+
+### v2.22.0 — Full campaign validation and Arcade replayability
+
+Exercise all 20 sectors, objective types and progression branches using seeded scenarios plus human playtesting. Verify campaign completion, faction outcomes, reserve losses, rewards, manual save/resume, and regression coverage. Continue Arcade tuning, varied encounters, scoring and achievements as applicable without requiring campaign testing to block ongoing development. 
 
 ## Phase 5 — Completion and Steam release
 
-v2.23.0: feature completion, optimization, polish, controller help, compatibility, accessibility, checkpoint and offline testing, and physical Steam Deck / iPad acceptance. v3.0.0: Steam launch target, trailer, screenshots, licensing review and authorized Windows/Steam Deck packaging. Keep the HTML game as the current development source of truth.
+- v2.23.0: performance, loading, memory, polish, controller help, accessibility, compatibility, checkpoint and offline testing; physical Steam Deck / iPad acceptance.
+- v2.24.0: release candidate, complete 20-sector playthrough and critical defect closure, final balance review, launch assets and licensing review.
+- v3.0.0: Steam launch target, trailer, screenshots and authorized Windows/Steam Deck packaging. Keep the HTML game as the current development source of truth. Packaging requires explicit authorization.
 
 ## Historical Phase 2 and Phase 3 baseline (superseded as a schedule)
 
