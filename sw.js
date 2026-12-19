@@ -437,7 +437,7 @@ const CHECKED_FILES = {
   './assets/environments/highlands/golden-hamlets-01/manifest.json': 'sha256-CKtmMnwFQNcybexj6/Zyw14nxSgRA8BtqG3VP36KvEI=',
   './assets/environments/volcanic/amber-geothermal-basin-01/manifest.json': 'sha256-fo8OzsDbYOEc4T0sfU58TagkbuA8k6WkL1TO4QZqzG8=',
   './assets/campaign/sector-story-library-01.json': 'sha256-zu2bwoe6xrNPaRm19J6L+BIUPUOMeuzuxhHhok+ht9w=',
-  './js/strategic-chart.js': 'sha256-uHcARP1hhFF0mF6Z/bkFGiSYoeKuCFjlhWhdif1yNJo=',
+  './js/strategic-chart.js': 'sha256-jp69yt1Ta67YCSfg9nNlohHy3m2/lMUDowHUGUwTJog=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
   './js/sector-campaign.js': 'sha256-mO7wtExLuSayojd+Foiy1hc+zhG4CcXVh4OPTRrK3kg=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
@@ -704,7 +704,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/names-04.flac': 'sha256-XBSr0l+DVpgwVzDT+KYOxyGh+ePY3NTn5s2pM4imJfE=',
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-DCiBS2tCu+GOrbKwckARejviP9U2PGbUlH9RDAxmRLs=',
+  './index.html': 'sha256-rjl8m7pq9qwXGEcRDpZglXosHm/BRsrFhtsBG1e4/oc=',
   './manifest.webmanifest': 'sha256-1FO0e/IV0Mq+StgWzGw3QCp5zaHdzd9tj/aSVwpAJnw=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
