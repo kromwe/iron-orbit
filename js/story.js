@@ -155,12 +155,13 @@ function enterPlanetaryOperation(run,planetId) {
   const next=snapshot(planetaryOperation(run,planetId));
   if (run.operationPlanet) run.operations[run.operationPlanet]=snapshot(run);
   if (!run.operationEquipment) run.operationEquipment=equipmentInventory(next.roster[next.activeChassis]?.equipment);
+  run.capacityRewards??=Object.fromEntries(Object.entries(next.roster).map(([t,record])=>[t,{...record.ammoUpgrades}]));
   run.operationPlanet=planetId;
   Object.assign(run,next);
 }
 
 function campaignChassisCarry(run,t) {
-  const record=run.roster?.[t], upgrades=run.capacityRewards?.[t]??record?.ammoUpgrades;
+  const record=run.roster?.[t], upgrades=run.capacityRewards?run.capacityRewards[t]:record?.ammoUpgrades;
   if (!record&&!upgrades) return;
   const ammoUpgrades={...upgrades};
   const unit={t,ammoUpgrades};
@@ -192,9 +193,18 @@ function applyPlanetaryRefit(run,sector,mission) {
   run.refittedPlanets??=[];
   if(run.refittedPlanets.includes(mission.planetId))return false;
   run.refittedPlanets.push(mission.planetId);
-  run.roster={};
+  const previous=run.roster??{};
+  const profile=checkpointCombatProfile(run.combatProfile);
   run.lostChassis=[];
   run.operationEquipment=equipmentInventory();
+  run.roster=Object.fromEntries(types.map((_,t)=>{
+    const old=previous[t];
+    const ammoUpgrades={...run.capacityRewards?.[t]};
+    const unit={t,ammoUpgrades};
+    return [t,{hp:chassisMaxHealth(t,profile),ammoUpgrades,
+      ammo:arsenal(unit).map((weapon,slot)=>slot?effectiveAmmoCapacity(unit,slot):weapon[3]),
+      equipment:equipmentInventory(),credits:old?.credits??100,angle:old?.angle??5,power:old?.power??20}];
+  }));
   return true;
 }
 
