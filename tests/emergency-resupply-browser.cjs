@@ -5296,7 +5296,8 @@ async function exerciseOrbitalArtwork(browser,engine) {
       const active=document.querySelector('#strategyCards [data-selected]');
       if(!active)return false;
       const art=getComputedStyle(active.querySelector('.strategy-disc'));
-      return Math.abs(parseFloat(art.scale)-Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
+      return (active.closest('#strategy').dataset.view==='galaxy'||art.filter==='brightness(1.22)')&&
+        Math.abs(parseFloat(art.scale)-Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
     });
     const state=await selected.evaluate(button=>{
       const disc=button.querySelector('.strategy-disc');
@@ -5372,6 +5373,18 @@ async function exerciseOrbitalArtwork(browser,engine) {
   await page.screenshot({path:path.join(output,'galactic-selection-reduced-motion-1280x800.png')});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await checkGalaxyPulse();
+  const selectionPreview=await page.screenshot({type:'jpeg',quality:58});
+  const selectionTile=await page.evaluate(data=>new Promise(resolve=>{
+    const capture=new Image();
+    capture.onload=()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=640;canvas.height=400;
+      canvas.getContext('2d').drawImage(capture,0,0,640,400);
+      resolve(canvas.toDataURL('image/jpeg',.68).split(',')[1]);
+    };
+    capture.src='data:image/jpeg;base64,'+data;
+  }),selectionPreview.toString('base64'));
+  for(const chunk of selectionTile.match(/.{1,1600}/g))console.log('GALAXY_SELECTION '+chunk);
   for(const view of ['galaxy','sector','system']){
     await checkSelection(view);
     await openDestinations(view);
@@ -5463,17 +5476,25 @@ async function exerciseOrbitalArtwork(browser,engine) {
   fs.writeFileSync(path.join(output,'orbital-full-catalog-contact.jpg'),Buffer.from(evidence,'base64'));
   for(const chunk of evidence.match(/.{1,1500}/g))console.log('ORBITAL_CONTACT '+chunk);
 
-  await page.evaluate(()=>leaveMatch());
-  await page.locator('#resume').click();
-  for(const view of ['galaxy','sector','system','missions'])await openDestinations(view);
-  await page.locator('#briefingChassis [data-chassis="3"]').click();
-  await page.locator('#strategyAction').click();
-  await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
-  await exerciseDirectionalParity(page,'combat');
-  await exerciseLiveLongbowAim(page);
-  assert.deepEqual(errors,[]);
-  console.log('All 20 lazy orbital artworks, crop-safe objective positions, label separation, archived campaign and deployment validated.');
+  const storageState=await page.context().storageState();
   await page.close();
+  const battle=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true,serviceWorkers:'block',storageState});
+  battle.on('pageerror',error=>errors.push(error.message));
+  try{
+    await battle.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+    await battle.locator('#titleStart').click();
+    await battle.locator('#resume').click();
+    await battle.waitForFunction(()=>campaignLibraryLoaded);
+    for(const view of ['galaxy','sector','system','missions'])
+      await battle.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
+    await battle.locator('#briefingChassis [data-chassis="3"]').click();
+    await battle.locator('#strategyAction').click();
+    await battle.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+    await exerciseDirectionalParity(battle,'combat');
+    await exerciseLiveLongbowAim(battle);
+    assert.deepEqual(errors,[]);
+    console.log('All 20 lazy orbital artworks, crop-safe objective positions, label separation, archived campaign and deployment validated.');
+  }finally{await battle.close();}
 }
 
 async function exerciseLiveLongbowAim(page){
@@ -6392,10 +6413,14 @@ async function exerciseLiveLongbowAim(page){
             settleEquipmentAttack();
           }
           units[0].power=52;
-          fire(0);
-          return {before,legacy,absorbed,offline:!units[0].energyShield,shot:shots.length>0};
+          return {before,legacy,absorbed,offline:!units[0].energyShield};
         });
-        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,5/6,4/6,3/6,2/6,1/6],offline:true,shot:true});
+        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,5/6,4/6,3/6,2/6,1/6],offline:true});
+        await page.waitForFunction(()=>!fireBlockReason(units[0],0));
+        assert.ok(await page.evaluate(()=>{
+          fire(0);
+          return shots.length>0;
+        }),'The restored fortress accepts a real player shot after assets finish loading');
         await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
         await page.screenshot({path:path.join(output,'fortress-no-escorts-'+size.width+'.png')});
         await page.close();
