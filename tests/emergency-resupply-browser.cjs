@@ -112,13 +112,22 @@ async function exerciseCampaignStartup(browser, engine) {
       await page.goto(url,{waitUntil:'load'});
       await enter();
       if(input==='gamepad'){
+        for(const view of ['sector','system','missions','briefing']){
+          await press(0);
+          await page.locator('#strategy[data-view="'+view+'"]').waitFor();
+        }
+        assert.equal(await page.locator('#briefingChassis button:visible').count(),6);
+        for(const view of ['missions','system','sector','galaxy']){
+          await press(1);
+          await page.locator('#strategy[data-view="'+view+'"]').waitFor();
+        }
         await page.locator('#strategySave').click();
         const saved=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
         assert.ok(saved);
         // Reload under the real active worker with the complete Campaign
         // catalogue already present in its verified content cache.
         await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-        await page.reload({waitUntil:'load'});
+        await page.goto(url+'?startup=controlled',{waitUntil:'load'});
         assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller));
         const files=['sector-story-library-01','sector-story-library-02'];
         await page.evaluate(async files=>{
@@ -132,16 +141,22 @@ async function exerciseCampaignStartup(browser, engine) {
           const keys=await cache.keys();
           return files.every(file=>keys.some(key=>key.url.includes('/assets/campaign/'+file+'.json?content=')));
         },files);
-        await ctx.setOffline(true);
-        await page.reload({waitUntil:'load'});
-        await activate(title);
-        await page.locator('#resume').waitFor();
-        await press(13);
-        await activate('#resume');
-        await page.locator(galaxy).waitFor();
-        await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
-        assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),saved);
-        assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
+        // Block the origin itself so WebKit can still dispatch service-worker
+        // fetches. Its offline emulation can abort the navigation first.
+        serverOffline=true;
+        try{
+          const shell=await page.goto(url+'?startup=offline',{waitUntil:'load'});
+          assert.equal(shell.status(),200,'The active worker serves the shell without the origin');
+          assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller));
+          await activate(title);
+          await page.locator('#resume').waitFor();
+          await press(13);
+          await activate('#resume');
+          await page.locator(galaxy).waitFor();
+          await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
+          assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),saved);
+          assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
+        }finally{serverOffline=false;}
       }
       console.log(input+' Campaign activation and strategic map passed.');
     }finally{await ctx.close();}
