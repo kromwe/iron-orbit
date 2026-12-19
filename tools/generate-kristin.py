@@ -7,6 +7,7 @@ import io
 from importlib.metadata import version
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import wave
@@ -55,6 +56,9 @@ def wav_pcm(data):
 
 
 def decode(path):
+    if shutil.which("flac"):
+        return command(["flac", "--silent", "--decode", "--stdout", "--force-raw-format",
+                        "--endian=little", "--sign=signed", str(path)], stdout=subprocess.PIPE).stdout
     return command(["ffmpeg", "-v", "error", "-i", str(path), "-f", "s16le", "-c:a", "pcm_s16le", "-"],
                    stdout=subprocess.PIPE).stdout
 

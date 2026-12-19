@@ -1,10 +1,11 @@
 # Remaining development — master roadmap
 
+BUILD 0152 adds scalable Kristin voice banks and validates larger campaign catalogs. See the [voice production guide](kristin-voice.md).
 BUILD 0151 adds the first authored expansion library with 12 playable sector archetypes. Future work includes activating reserve faction designs after review and authoring open-terrain and fortress-specific surface variants.
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.2 / BUILD 0149**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.5 / BUILD 0152**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -25,7 +26,10 @@ Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.2 
 | 3 | v2.19.11 | [Campaign Environment Pack 01](campaign-environments.md) | Merged (PR #155) |
 | 4 | v2.20.0 | Galactic Campaign Map and Sector Progression | Merged (PR #156) |
 | 4 | v2.20.1 | Cinematic star charts, directional parity and aircraft crashes | Merged (PR #157) |
-| 4 | v2.20.2 | Prioritized loading and offline performance | In review |
+| 4 | v2.20.2 | Prioritized loading and offline performance | Merged (PR #158) |
+| 4 | v2.20.3 | Four-level cinematic galactic interface | Merged (PR #159) |
+| 4 | v2.20.4 | Authored sector library and Kristin mission briefings | Merged (PR #160) |
+| 4 | v2.20.5 | Scalable voice banks and strategic performance | In review (PR #161) |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |
 | 5 | v2.23.0 | Feature completion, polish, optimization and compatibility | Planned |

@@ -194,6 +194,22 @@ async function main(){
     requests=[];
     const cached=await startup();
 
+    await page.evaluate(()=>{
+      strategicTrace.cpu={};
+      function measure(name,fn){
+        const times=strategicTrace.cpu[name]=[];
+        return function(...args){
+          const start=performance.now();
+          try{return fn.apply(this,args);}
+          finally{times.push(performance.now()-start);}
+        };
+      }
+      if(typeof openSectorMap==='function')openSectorMap=measure('chart',openSectorMap);
+      draw=measure('battleDraw',draw);
+      drawAtmosphere=measure('scanDraw',drawAtmosphere);
+      if(typeof prepareCurrentBattleAssets==='function')
+        prepareCurrentBattleAssets=measure('prepareBattle',prepareCurrentBattleAssets);
+    });
     const modern=await page.evaluate(()=>!!$('strategyAction'));
     const expanded=await page.evaluate(()=>typeof loadCampaignSectorLibrary==='function');
     const viewSelector=view=>modern?'#strategy[data-view="'+view+'"]':'#strategyCards[data-view="'+view+'"]';
@@ -323,6 +339,11 @@ async function main(){
         frames:strategicTrace.deploy.frames.length,
         longestFrame:Math.round(Math.max(...strategicTrace.deploy.frames))
       }:null,
+      cpu:Object.fromEntries(Object.entries(strategicTrace.cpu).map(([name,values])=>{
+        const sorted=values.slice().sort((a,b)=>a-b);
+        const measure=position=>Math.round((sorted[Math.floor((sorted.length-1)*position)]??0)*100)/100;
+        return [name,{calls:values.length,median:measure(.5),p95:measure(.95),max:measure(1)}];
+      })),
       decodes:strategicTrace.decodes.map(({kind,ms,url,bytes})=>({kind,ms:Math.round(ms),file:url?.split('/').at(-1),bytes})),
       loads:performance.getEntriesByType('resource').filter(entry=>/\/(strategic|environments|campaign|kristin)\//.test(entry.name))
         .map(entry=>({file:new URL(entry.name).pathname,ms:Math.round(entry.duration),size:entry.encodedBodySize}))
