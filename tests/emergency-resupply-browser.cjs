@@ -4749,10 +4749,9 @@ async function exerciseEnvironmentPack(page,size,requests){
       const decoded=[art.background,...Object.values(art.materials),...art.weather]
         .reduce((total,{image})=>total+image.naturalWidth*image.naturalHeight*4,0);
       const x=500;
-      if(art.materials.grass){
-        terrain.fill(394);
-        terrainRevision++;
-      }
+      // Compare the same cut in every material with enough depth above the soft floor.
+      terrain.fill(394);
+      terrainRevision++;
       const floor=ground(x);
       if(!excavateTerrain(x,floor,38,0,1,'mortar','Rail Mortar'))throw Error('No crater');
       placeGroundHazard('Inferno Shell',690,ground(690));
@@ -4764,7 +4763,8 @@ async function exerciseEnvironmentPack(page,size,requests){
     assert.deepEqual(metrics.environments,[entry.biome]);
     assert.equal(metrics.gravity,metrics.expectedGravity);
     assert.equal(metrics.hasGrass,Boolean(entry.grassHeight));
-    assert.ok(metrics.fireVisible&&metrics.crater);
+    assert.ok(metrics.fireVisible,entry.id+' Fire control must fit '+size.width+'x'+size.height);
+    assert.ok(metrics.crater,entry.id+' crater must deepen the selected terrain column');
     assert.ok(metrics.decoded<16*1024*1024,'decoded asset estimate '+metrics.decoded);
     assert.ok(requests.slice(startRequests).every(url=>url.includes('/'+entry.directory+'/')));
     console.log(entry.id+' '+size.width+'x'+size.height+': '+Math.round(performance.now()-start)+
