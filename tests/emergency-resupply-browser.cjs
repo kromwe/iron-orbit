@@ -3776,7 +3776,7 @@ async function exerciseSpatialChart(page,size){
   const tag=size.width+'x'+size.height;
   const mount=async count=>page.evaluate(count=>{
     const panel=$('strategy'), cards=$('strategyCards');
-    const irregular=[[49,42],[67,40],[47,60],[31,38],[54,21],[62,59],[37,58],[36,23],[62,27]];
+    const irregular=[[49,42],[67,40],[47,60],[31,38],[54,21],[58,57],[40,57],[40,27],[58,27]];
     const nodes=Array.from({length:count},(_,index)=>({
       id:'fixture-'+index,title:'Survey reach '+(index+1),
       control:{owner:['crimson-dominion','helix-coalition',null][index%3],status:'Occupied'},
