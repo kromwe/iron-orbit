@@ -347,6 +347,22 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
       return {box,a,b};
     }
   }
+  if(fallback||!orbital)return fallback;
+  // Dense launch charts can exhaust the nearby callout positions. Find the
+  // closest remaining label slot and use a subdued leader across the chart.
+  let nearest=Infinity;
+  for(let top=limit.y;top+h<=limit.y+limit.h;top+=12){
+    for(let left=limit.x;left+w<=limit.x+limit.w;left+=16){
+      const box={x:left,y:top,w,h};
+      if(occupied.some(other=>strategyIntersects(box,other,6))||
+        leaders.some(line=>strategyLineHits(line.a,line.b,box)))continue;
+      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+      const distance=Math.hypot(b.x-x,b.y-y);
+      if(distance>=nearest||distance<radius+6)continue;
+      nearest=distance;
+      fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+    }
+  }
   return fallback;
 }
 
@@ -419,7 +435,8 @@ function strategyDrawLayout(layout){
   const dimensions=visible.map(({caption})=>({w:caption.offsetWidth,h:caption.offsetHeight}));
   for(const [index,point] of visible.entries()){
     const caption=point.caption;
-    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,Boolean(model));
+    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,
+      Boolean(model||panel.dataset.view==='galaxy'&&points.length>17&&zoom===1));
     if(!result)continue;
     const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';

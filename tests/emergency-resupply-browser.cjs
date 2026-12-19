@@ -4577,14 +4577,15 @@ async function exerciseExpandedBriefings(page) {
   assert.equal(await page.locator('#strategyCards button').count(),20);
   await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
-  const overlaps=await page.evaluate(()=>{
-    const labels=[...document.querySelectorAll('#strategyCards .strategy-caption')];
+  const captions=page.locator('#strategyCards .strategy-caption-placed');
+  assert.equal(await captions.count(),20,'Every launch sector label is visible');
+  const overlaps=await captions.evaluateAll(labels=>{
     const boxes=labels.map(label=>label.getBoundingClientRect());
     return boxes.flatMap((box,i)=>boxes.slice(i+1).flatMap((other,j)=>
       box.left<other.right&&box.right>other.left&&box.top<other.bottom&&box.bottom>other.top?
         [[labels[i].innerText,labels[i+j+1].innerText]]:[]));
   });
-  assert.deepEqual(overlaps,[],'The expanded galaxy keeps all twelve sector labels readable');
+  assert.deepEqual(overlaps,[],'The launch galaxy keeps all 20 sector labels readable');
   await page.screenshot({path:path.join(output,'expanded-galactic-operations.png')});
   await page.evaluate(async()=>{
     const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
