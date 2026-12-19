@@ -72,6 +72,11 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps "$BROWSER_ENGINE"
           echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
           echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/campaign-environments" >> "$GITHUB_ENV"
+      - name: Verify Campaign startup from title and offline checkpoint reload
+        env:
+          IRON_ORBIT_CAMPAIGN_STARTUP: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - name: Validate offline Kristin banks and all campaign designations
         env:
           IRON_ORBIT_KRISTIN_ONLY: 1

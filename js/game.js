@@ -242,19 +242,22 @@ window.addEventListener('error',event=>{
 
 // The title and menu require only the application shell.
 const battleArtReady = true;
-bindControls();
-bindReserveDeployment();
-bindCommandInterface();
-animateTitleBattles();
-bindGamepad();
-bindFieldManual();
-bindDevMode();
-$('mode').onchange=localConfig;$('count').onchange=localConfig;localConfig();
-if (!document.documentElement.hasAttribute('data-release-load-failed')){
+// These handlers can run as soon as the title accepts input. Campaign and
+// resume both depend on the audio and voice scripts that follow this file.
+document.addEventListener('DOMContentLoaded',()=>{
+  if(document.documentElement.hasAttribute('data-release-load-failed'))return;
+  bindControls();
+  bindReserveDeployment();
+  bindCommandInterface();
+  animateTitleBattles();
+  bindGamepad();
+  bindFieldManual();
+  bindDevMode();
+  $('mode').onchange=localConfig;
+  $('count').onchange=localConfig;
+  localConfig();
   for(const id of ['chassis','new','newSetup'])$(id).disabled=false;
-  // Checkpoints may reference voice and mission registries declared by later scripts.
-  document.addEventListener('DOMContentLoaded',refreshLoadButtons,{once:true});
+  refreshLoadButtons();
   loop();
-}
-
-if(typeof bindBalanceLab==='function')bindBalanceLab();
+  if(typeof bindBalanceLab==='function')bindBalanceLab();
+},{once:true});

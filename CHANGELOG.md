@@ -1,3 +1,8 @@
+## v2.21.0.1 — Campaign Startup Hotfix (BUILD 0157)
+
+- Waits for the release scripts before enabling the title, Mission Control and controller input. This prevents Campaign from throwing if the combat computer script arrives after the command menu becomes available.
+- Adds title-to-Campaign input and cached checkpoint coverage. Checkpoint keys, formats and the combined mission briefing remain unchanged.
+
 ## v2.21.0 — Planetary Campaign Operations (BUILD 0156)
 
 - Combines the cinematic Campaign briefing with a six-chassis deployment lineup showing operational armour and availability.
