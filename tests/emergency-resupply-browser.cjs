@@ -5296,8 +5296,7 @@ async function exerciseOrbitalArtwork(browser,engine) {
       const active=document.querySelector('#strategyCards [data-selected]');
       if(!active)return false;
       const art=getComputedStyle(active.querySelector('.strategy-disc'));
-      return art.filter==='brightness(1.22)'&&Math.abs(parseFloat(art.scale)-
-        Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
+      return Math.abs(parseFloat(art.scale)-Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
     });
     const state=await selected.evaluate(button=>{
       const disc=button.querySelector('.strategy-disc');
@@ -5308,16 +5307,50 @@ async function exerciseOrbitalArtwork(browser,engine) {
         centered:Math.abs(bounds.x+bounds.width/2-wrapper.x-wrapper.width/2)<1&&
           Math.abs(bounds.y+bounds.height/2-wrapper.y-wrapper.height/2)<1,
         active:button.matches('button')&&button===document.activeElement,
-        scale:parseFloat(style.scale),brightness:style.filter,
-        ring:ring.borderTopStyle,animation:ring.animationName,
+        scale:parseFloat(style.scale),brightness:Number(style.filter.match(/[0-9.]+/)?.[0]),
+        ring:ring.borderTopStyle,animation:ring.animationName,duration:ring.animationDuration,
         reduced:matchMedia('(prefers-reduced-motion:reduce)').matches};
     });
     assert.ok(state.one&&state.centered&&state.active,view+' '+JSON.stringify(state));
     assert.ok(state.scale>=1&&state.scale<=1.226,view+' '+JSON.stringify(state));
-    assert.equal(state.brightness,'brightness(1.22)');
     assert.equal(state.ring,'solid');
-    assert.equal(state.animation,state.reduced?'none':'strategy-target');
+    if(view==='galaxy'){
+      assert.ok(state.brightness>=1.24&&state.brightness<=1.84);
+      assert.equal(state.animation,state.reduced?'none':'galaxy-selection-ring');
+      if(!state.reduced)assert.equal(state.duration,'1s');
+      const leader=page.locator('#strategyGeometry .strategy-leader-selected');
+      assert.equal(await leader.count(),1);
+      assert.ok(await leader.evaluate(line=>parseFloat(getComputedStyle(line).strokeWidth)>2));
+      assert.equal(await page.locator('#strategyCards button:not([data-selected]) .strategy-disc').evaluateAll(
+        markers=>markers.every(marker=>getComputedStyle(marker).animationName==='none'&&
+          getComputedStyle(marker,'::after').animationName==='none')),true);
+    }else{
+      assert.equal(state.brightness,1.22);
+      assert.equal(state.animation,state.reduced?'none':'strategy-target');
+    }
     if(!state.reduced)await page.screenshot({path:path.join(output,'strategic-selection-'+view+'-1280x800.png')});
+  };
+  const checkGalaxyPulse=async()=>{
+    const select=page.locator('#strategyCards button:not([data-selected])').first();
+    await select.focus();
+    const sync=await page.evaluate(()=>{
+      const selected=document.activeElement;
+      const marker=selected.querySelector('.strategy-disc'),label=selected.querySelector('.strategy-label');
+      const pulses=[marker,label].map(node=>node.getAnimations().find(item=>item.animationName?.startsWith('galaxy-selection')));
+      if(pulses.some(item=>!item))return null;
+      const began=Math.abs(pulses[0].startTime-pulses[1].startTime)<16;
+      const current=Math.max(...pulses.map(item=>item.currentTime??0));
+      const sample=time=>{
+        for(const effect of pulses){effect.pause();effect.currentTime=time;}
+        return [marker,label].map(node=>Number(getComputedStyle(node).filter.match(/[0-9.]+/)?.[0]));
+      };
+      const peak=sample(0),trough=sample(500);
+      for(const effect of pulses)effect.play();
+      return {began,current,peak,trough};
+    });
+    assert.ok(sync&&sync.began&&sync.current<750,JSON.stringify(sync));
+    assert.ok(sync.peak.every((brightness,index)=>brightness>sync.trough[index]+.35));
+    assert.ok(sync.trough[0]>=1.24&&sync.trough[1]>=1.05);
   };
   const openDestinations=async view=>{
     await page.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
@@ -5336,7 +5369,9 @@ async function exerciseOrbitalArtwork(browser,engine) {
     'An existing campaign keeps its world assignments and legacy site data');
   await page.emulateMedia({reducedMotion:'reduce'});
   await checkSelection('galaxy');
+  await page.screenshot({path:path.join(output,'galactic-selection-reduced-motion-1280x800.png')});
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await checkGalaxyPulse();
   for(const view of ['galaxy','sector','system']){
     await checkSelection(view);
     await openDestinations(view);
@@ -6023,7 +6058,7 @@ async function exerciseLiveLongbowAim(page){
           await page.locator('#newSetup').click();
           await page.locator('[data-command-mode="'+id+'-test"]').click();
           await page.locator('#new').click();
-          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          await page.waitForFunction(id=>inMatch&&mode===id+'-test'&&units[1]?.enemyUnitId===id&&!windWarning,id);
           const capture=async stage=>{
             await page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
             if(size.width!==1280||!['intact','damaged','wreck'].includes(stage))return;

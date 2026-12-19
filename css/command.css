@@ -494,6 +494,41 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategy.strategy-dense[data-view=galaxy] .strategy-caption small {text-shadow:0 1px 4px #020812}
 
+/* Galactic selection uses the existing marker size and a one-second brightness pulse. */
+#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc {
+  filter:brightness(1.55);
+  animation:galaxy-selection-marker 1s ease-in-out infinite;
+}
+#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc::after {
+  border:2px solid color-mix(in srgb,var(--faction) 78%,#fff);
+  box-shadow:0 0 0 2px #05101de8,0 0 17px color-mix(in srgb,var(--faction) 78%,transparent);
+  opacity:1;
+  animation:galaxy-selection-ring 1s ease-in-out infinite;
+}
+#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-caption {
+  background:#06101df5;
+  color:color-mix(in srgb,var(--faction) 70%,#fff);
+}
+#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-label {
+  filter:brightness(1.4);
+  animation:galaxy-selection-name 1s ease-in-out infinite;
+}
+#strategy[data-view=galaxy] .strategy-leader-selected {
+  stroke-width:2.15;
+  stroke-dasharray:none;
+  opacity:1;
+  filter:drop-shadow(0 0 2px #020712) drop-shadow(0 0 2px #020712);
+}
+@keyframes galaxy-selection-marker {0%,100%{filter:brightness(1.84)}50%{filter:brightness(1.24)}}
+@keyframes galaxy-selection-ring {0%,100%{opacity:1}50%{opacity:.76}}
+@keyframes galaxy-selection-name {0%,100%{filter:brightness(1.56)}50%{filter:brightness(1.05)}}
+@media(prefers-reduced-motion:reduce) {
+  #strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc,
+  #strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc::after,
+  #strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-label {animation:none}
+}
+
+
 #strategy .strategy-node[data-completed] .strategy-caption,
 #strategy .strategy-node[data-completed] .strategy-disc {opacity:.94}
 #strategy .strategy-node[data-completed] .strategy-caption small {color:#91ead1}

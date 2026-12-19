@@ -815,7 +815,7 @@ function bindControls() {
     const selected = $('mode').value;
     if (selected === 'campaign') startCampaign();
     else if (selected === 'arcade') startArcade();
-    else if (['fortress-test','ground-test','aircraft-test','stalker-test','jackal-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
+    else if (['fortress-test','ground-test','aircraft-test','stalker-test','jackal-test','spectre-test','scorpion-test'].includes(selected) && menuCombatProfile() === 'development') deploy(false, selected);
     else startCampaign();
   };
   $('resume').onclick = () => restore();

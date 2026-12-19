@@ -2,6 +2,7 @@
 
 - Marks completed campaign destinations in green and moves selection to the next available route. Post-battle navigation returns directly to remaining objectives on the current planet, then moves up to the next open map level. A campaign victory report appears once all required sectors are liberated.
 - Keeps destroyed Campaign chassis permanently lost. Planetary liberation refits survivors, and mission briefings and reserve selection explain when refits occur.
+- Makes the selected Galactic Operations sector and its name pulse together once per second, with a brighter leader line and a static reduced-motion highlight.
 - Keeps Spectre and Scorpion leg joints connected with rigid articulation and lets both mechs settle when terrain support gives way.
 - Improves the visibility of battlefield information outlines while preserving hostile faction colors, friendly green and the player's gold outline.
 
