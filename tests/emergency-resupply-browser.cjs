@@ -4861,7 +4861,11 @@ async function exerciseExpandedBriefings(page) {
   await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
   const captions=page.locator('#strategyCards .strategy-caption-placed');
-  assert.equal(await captions.count(),20,'Every launch sector label is visible');
+  const missing=await page.locator('#strategyCards .strategy-node').evaluateAll(nodes=>nodes.filter(node=>
+    !node.querySelector('.strategy-caption-placed')).map(node=>({id:node.dataset.destination,
+    label:node.querySelector('.strategy-label').textContent,x:node.style.getPropertyValue('--point-x'),
+    y:node.style.getPropertyValue('--point-y')})));
+  assert.equal(await captions.count(),20,'Every launch sector label is visible '+JSON.stringify(missing));
   const overlaps=await captions.evaluateAll(labels=>{
     const boxes=labels.map(label=>label.getBoundingClientRect());
     return boxes.flatMap((box,i)=>boxes.slice(i+1).flatMap((other,j)=>
@@ -5293,6 +5297,26 @@ async function exerciseOrbitalArtwork(browser,engine) {
   await page.locator('[data-command-mode=campaign]').tap();
   await page.waitForFunction(()=>campaignLibraryLoaded);
   assert.deepEqual(requests,[],'New campaign initialization does not preload orbital artwork');
+  await page.evaluate(()=>{
+    const saved=campaign;
+    const focus=strategySelections.get('galaxy::');
+    try{
+      for(const seed of [0,1,5,20,147,291,313,721]){
+        newCampaign();
+        campaign.environmentSeed=seed;
+        selectCampaignSector(campaignGalaxy.sectors[0]);
+        openSectorMap('galaxy');
+        const nodes=[...$('strategyCards').children];
+        const missing=nodes.filter(node=>!node.querySelector('.strategy-caption-placed'));
+        if(nodes.length!==20||missing.length)throw Error('Missing sector labels for seed '+seed+': '+
+          missing.map(node=>node.dataset.destination).join(', '));
+      }
+    }finally{
+      campaign=saved;
+      strategySelections.set('galaxy::',focus);
+      openSectorMap('galaxy');
+    }
+  });
   await exerciseControllerMapSaving(page);
   const checkSelection=async view=>{
     const selected=page.locator('#strategy[data-view="'+view+'"] #strategyCards [data-selected]');

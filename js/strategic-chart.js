@@ -419,9 +419,16 @@ function strategyDrawLayout(layout){
   const sceneY=panY-height*zoom*(crop-1)*focusY/100;
   $('strategyScene').style.transform=zoom*crop===1?'':`translate(${sceneX}px,${sceneY}px) scale(${zoom*crop})`;
 
+  const galaxy=panel.dataset.view==='galaxy';
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
   const occupied=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer,.strategy-system-star')]
-    .filter(element=>element.offsetWidth).map(element=>{
+    .flatMap(element=>{
+      if(galaxy&&element.matches('.strategy-header,.strategy-footer'))
+        return Array.from(element.children).filter(child=>child.offsetWidth&&child.offsetHeight).map(child=>{
+          const box=rectangle(child);
+          return {...box,x:box.x+element.offsetLeft,y:box.y+element.offsetTop};
+        });
+      if(!element.offsetWidth)return [];
       const box=rectangle(element);
       if(element.classList.contains('strategy-system-star')){
         box.x-=box.w/2;
@@ -457,24 +464,36 @@ function strategyDrawLayout(layout){
     occupied.push(point.obstacle);
   }
   visible.sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||Number(b.available)-Number(a.available));
-  const leaders=[];
-  layout.leaders.replaceChildren();
-  const dimensions=visible.map(({caption})=>({w:caption.offsetWidth,h:caption.offsetHeight}));
-  const galaxy=panel.dataset.view==='galaxy';
+  const dimensions=new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
   const denseGalaxy=galaxy&&points.length>17&&zoom===1;
-  for(const [index,point] of visible.entries()){
+  const place=order=>{
+    const slots=new Map(), obstacles=[...occupied], leaders=[];
+    for(const point of order){
+      const result=strategyCaptionPosition(point,dimensions.get(point),limit,obstacles,leaders,
+        Boolean(orbital||model||denseGalaxy),denseGalaxy);
+      if(!result)continue;
+      slots.set(point,result);
+      obstacles.push(result.box);
+      leaders.push(result);
+    }
+    return slots;
+  };
+  let slots=place(visible);
+  if(denseGalaxy&&slots.size<visible.length){
+    // Give larger labels a first choice if short labels consumed the only wide gaps.
+    const byWidth=[...visible].sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||
+      dimensions.get(b).w-dimensions.get(a).w);
+    const packed=place(byWidth);
+    if(packed.size>slots.size)slots=packed;
+  }
+  layout.leaders.replaceChildren();
+  for(const [point,{box,a,b,muted}] of slots){
     const caption=point.caption;
-    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,
-      Boolean(orbital||model||denseGalaxy),denseGalaxy);
-    if(!result)continue;
-    const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';
     caption.style.top=box.y-point.box.y+'px';
     caption.classList.add('strategy-caption-placed');
-    occupied.push(box);
-    leaders.push(result);
     const line=strategyVector('line',{x1:a.x*unitX,y1:a.y*unitY,x2:b.x*unitX,y2:b.y*unitY,
-      stroke:strategyColor(point.node.control.owner),class:result.muted?'strategy-leader strategy-leader-muted':'strategy-leader'});
+      stroke:strategyColor(point.node.control.owner),class:muted?'strategy-leader strategy-leader-muted':'strategy-leader'});
     point.leader=line;
     if(galaxy&&point===layout.selected)line.classList.add('strategy-leader-selected');
     layout.leaders.append(line);
