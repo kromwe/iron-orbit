@@ -2,8 +2,7 @@
 
 const mechSpriteHeight = 104;
 // Coordinates measured on the trimmed transparent Longbow production layers.
-const longbowFit=Object.freeze({width:854,height:1006,socket:[480,328],weaponPivot:[69,111],
-  weaponMuzzle:[2099,114],weaponSize:[2132,235],muzzleLength:92});
+const longbowFit=Object.freeze({width:854,height:1006,socket:[480,328],muzzleLength:92});
 const mechSpriteWidths = [[522,652],[369,472],[394,490],[longbowFit.width,longbowFit.height],[354,496],[405,497]]
   .map(([width, height]) => mechSpriteHeight * width / height);
 

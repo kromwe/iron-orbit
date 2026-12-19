@@ -285,9 +285,15 @@ function loadScavengerArt(priority=0) {
   });
 }
 
+function chassisPreviewAssets(t,priority=0) {
+  const {body,weapon}=chassisArt[t];
+  return chassisAssets[t]??=[loadImage(body,priority),loadImage(weapon,priority)];
+}
+
 function battleChassisAssets(t,priority=0) {
-  const {body,weapon,wreck}=chassisArt[t];
-  return chassisAssets[t]??=[loadImage(body,priority),loadImage(weapon,priority),loadImage(wreck,Math.max(priority,2))];
+  const assets=chassisPreviewAssets(t,priority);
+  assets[2]??=loadImage(chassisArt[t].wreck,Math.max(priority,2));
+  return assets;
 }
 
 function wreckSpriteSize(unit, image) {
@@ -1253,32 +1259,35 @@ function drawPlayerChassisWreck(unit,scale=mechScale(unit)){
   const origin=wreckOrigins.get(unit);
   const age=origin?mechVisualTick-origin.tick:Infinity;
   const final=settled?(windMotionReduced()?1:clamp((age-65)/22,0,1)):0;
-  g.save();
-  g.globalAlpha*=1-final;
-  const collapsed=drawMechanicalCollapse(unit,facing,mass,()=>{
-    const image=battleSprite(unit.t,4,body.image);
-    const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
-    const waist=Math.round(ih*cut),split=Math.round(iw*.53);
-    const lower=ih-waist;
-    const pieces=hips.map((hip,index)=>{
-      const left=index?split:0, width=index?iw-split:split;
-      const side=index?1:-1;
-      return wreckLayer(image,w*(hip-art.bodyAnchor[0]),h*(cut-1),
-        w*width/iw,h*(1-cut),(hip*iw-left)/width,0,side*drift,side*(1.14+mass*.18),
-        'limb',{rect:[left,waist,width,lower],delay:index*3,knee:.46+index*.07});
+  let collapsed=false;
+  if(final<1){
+    g.save();
+    g.globalAlpha*=1-final;
+    collapsed=drawMechanicalCollapse(unit,facing,mass,()=>{
+      const image=battleSprite(unit.t,4,body.image);
+      const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+      const waist=Math.round(ih*cut),split=Math.round(iw*.53);
+      const lower=ih-waist;
+      const pieces=hips.map((hip,index)=>{
+        const left=index?split:0, width=index?iw-split:split;
+        const side=index?1:-1;
+        return wreckLayer(image,w*(hip-art.bodyAnchor[0]),h*(cut-1),
+          w*width/iw,h*(1-cut),(hip*iw-left)/width,0,side*drift,side*(1.14+mass*.18),
+          'limb',{rect:[left,waist,width,lower],delay:index*3,knee:.46+index*.07});
+      });
+      pieces.push(wreckLayer(image,0,h*(cut*.55-1),w,h*cut,.5,.55,roll*15,roll,
+        'hull',{rect:[0,0,iw,waist],delay:6,maxHeight:h*.75}));
+      if(weapon.image.naturalWidth){
+        const angle=unit.angle??(facing>0?20:160),muzzle=mount(unit,angle,facing);
+        const frame=chassisWeaponFrame(weapon.image,art,muzzle);
+        pieces.splice(1,0,wreckLayer(weapon.image,(muzzle.x-unit.x)*facing,
+          muzzle.y-mechBaseY(unit),frame.width,frame.height,...art.pivot,drift+21,-roll*.23,
+          'limb',{from:-(facing>0?angle:180-angle)*Math.PI/180,delay:9}));
+      }
+      return pieces;
     });
-    pieces.push(wreckLayer(image,0,h*(cut*.55-1),w,h*cut,.5,.55,roll*15,roll,
-      'hull',{rect:[0,0,iw,waist],delay:6,maxHeight:h*.75}));
-    if(weapon.image.naturalWidth){
-      const angle=unit.angle??(facing>0?20:160),muzzle=mount(unit,angle,facing);
-      const frame=chassisWeaponFrame(weapon.image,art,muzzle);
-      pieces.splice(1,0,wreckLayer(weapon.image,(muzzle.x-unit.x)*facing,
-        muzzle.y-mechBaseY(unit),frame.width,frame.height,...art.pivot,drift+21,-roll*.23,
-        'limb',{from:-(facing>0?angle:180-angle)*Math.PI/180,delay:9}));
-    }
-    return pieces;
-  });
-  g.restore();
+    g.restore();
+  }
   if(final>0){
     const image=wreck.image, size=wreckSpriteSize(unit,image);
     g.save();

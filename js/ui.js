@@ -17,13 +17,13 @@ if(el.hidden)return;let alive=units.filter(u=>u.hp>0),winner=strategicGroundVict
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if (mode==='campaign'&&campaign?.sector&&win) {
   const sector=campaign.sector;
-  const completed=completeSectorMission(sector,activeSectorMission());
-  if(completed)units[0].credits+=100;
-  const next=sectorContinuation(sector,activeSectorMission());
+  const mission=activeSectorMission();
+  const consequence=typeof planetaryConsequences==='undefined'?null:planetaryConsequences[mission?.aftermath?.effect];
+  const completed=completeSectorMission(sector,mission);
+  if(completed)units[0].credits+=100+(consequence?.credits??0);
+  const next=sectorContinuation(sector,mission);
   $('resultAction').textContent=next.view==='system-report'?'SYSTEM REPORT':'SYSTEM MAP';
   $('resultAction').onclick=continueSectorCampaign;
-  const consequence=typeof planetaryConsequences==='undefined'?null:
-    planetaryConsequences[activeSectorMission()?.aftermath?.effect];
   $('resultDetail').textContent=consequence?.label??(sector.liberated?'Hostile command eliminated':'Objective secured');
 }
 if ($('ammoUpgradePanel')) renderAmmoUpgradeChoice(wasHidden);

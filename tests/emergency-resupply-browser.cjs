@@ -4687,7 +4687,18 @@ async function exerciseLongbowArt(page,view) {
   });
   await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning);
   const label=view.width+'x'+view.height;
-  for(const angle of [15,65,115,165]){
+  const record=async(index,title)=>page.evaluate(({index,title})=>{
+    const sheet=window.longbowEvidence??=document.createElement('canvas');
+    if(!index){sheet.width=720;sheet.height=340;}
+    const context=sheet.getContext('2d');
+    const x=index%3*240,y=Math.floor(index/3)*170;
+    const pilot=units[0],left=clamp(pilot.x-132,0,W-264);
+    const top=clamp(ground(pilot.x)-139,0,H-166);
+    context.drawImage(C,left*C.width/W,top*C.height/H,264*C.width/W,166*C.height/H,x,y,240,151);
+    context.fillStyle='#07131e';context.fillRect(x,y+151,240,19);
+    context.fillStyle='#e1eff4';context.font='12px monospace';context.fillText(title,x+9,y+165);
+  },{index,title});
+  for(const [index,angle] of [15,65,115,165].entries()){
     await page.evaluate(angle=>{
       units[0].angle=angle;units[0].facing=aimFacing(units[0],angle);
       units[0].energyShield={step:0,version:2};
@@ -4697,6 +4708,7 @@ async function exerciseLongbowArt(page,view) {
         throw Error('Longbow muzzle does not match the mounted cannon');
       draw();
     },angle);
+    await record(index,'Elevation '+angle+'°');
     await page.screenshot({path:path.join(output,'longbow-'+angle+'-'+label+'.png')});
   }
   await page.evaluate(()=>{
@@ -4707,6 +4719,7 @@ async function exerciseLongbowArt(page,view) {
     if(shots.length!==1||firingVisual?.unit!==pilot)throw Error('Longbow firing did not start exactly one shot');
     draw();
   });
+  await record(4,'Rail Mortar firing');
   await page.screenshot({path:path.join(output,'longbow-firing-'+label+'.png')});
   await page.waitForFunction(()=>!shots.length);
   await page.evaluate(()=>{
@@ -4717,7 +4730,12 @@ async function exerciseLongbowArt(page,view) {
     for(let tick=0;tick<170;tick++)tickMechVisuals();
     draw();
   });
+  await record(5,'Settled wreck');
   await page.screenshot({path:path.join(output,'longbow-wreck-'+label+'.png')});
+  const sheet=await page.evaluate(()=>window.longbowEvidence.toDataURL('image/png').split(',')[1]);
+  fs.writeFileSync(path.join(output,'longbow-contact-'+label+'.png'),Buffer.from(sheet,'base64'));
+  const preview=await page.evaluate(()=>window.longbowEvidence.toDataURL('image/jpeg',.64).split(',')[1]);
+  console.log('LONGBOW_PREVIEW '+label+' '+preview);
 }
 
 async function exerciseExpandedBattle(page,definitionId) {

@@ -780,7 +780,7 @@ function renderBriefingChassis(mission,visit) {
         if(!event.repeat)deploySectorMission(mission);
       }
     });
-    const [body,weapon]=battleChassisAssets(t);
+    const [body,weapon]=chassisPreviewAssets(t);
     Promise.all([body.ready,weapon.ready]).then(()=>{
       if(visit===strategyVisit&&preview.isConnected)drawBriefingChassis(preview,t,body.image,weapon.image);
     }).catch(()=>{
@@ -789,10 +789,6 @@ function renderBriefingChassis(mission,visit) {
     return card;
   }));
   $('strategyAction').disabled=!available.length;
-}
-
-function selectCampaignMissionChassis(mission) {
-  return deploySectorMission(mission);
 }
 
 function deploySectorMission(mission=nextSectorMission(campaign.sector,strategySystem)) {

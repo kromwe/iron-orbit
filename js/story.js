@@ -135,9 +135,9 @@ const planetaryConsequences=Object.freeze({
   'civilian-control':{label:'Civilian authority restored'},
   'grid-restored':{label:'Civilian infrastructure restored'},
   'food-access':{label:'Food supply reopened'},
-  'fuel-access':{label:'Fuel supply reopened'},
-  'material-access':{label:'Materiel supply reopened'},
-  'transit-access':{label:'Supply corridor reopened'}
+  'fuel-access':{label:'Fuel supply reopened',credits:25},
+  'material-access':{label:'Materiel supply reopened',credits:25},
+  'transit-access':{label:'Supply corridor reopened',credits:25}
 });
 
 function planetaryOperation(run,planetId) {
