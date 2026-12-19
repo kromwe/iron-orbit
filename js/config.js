@@ -80,6 +80,13 @@ const environmentDefinitions = {
   Alien: {...planetaryEnvironment('alien', 'VESPER', 1, ['#251d39','#907fa8','#675786'], 'spores'), classification:'Alien Landscape'}
 };
 const arcadeBiomes = Object.keys(environmentDefinitions);
+// These older panoramas remain Arcade and legacy-save artwork. Strategic
+// generation needs actual orbital bodies before it can assign their skies.
+const baseCampaignSkies = {
+  highlands:{satellites:2}, desert:{satellites:2}, urban:{satellites:2},
+  frozen:{satellites:2}, volcanic:{satellites:2}, alien:{satellites:2},
+  lunar:{parentClass:'temperate-rocky'}
+};
 const agriculturalValley = 'Agricultural Valley 01';
 // Authored locations inherit their biome. Only artwork varies by location.
 const campaignEnvironmentCatalog = [
@@ -96,7 +103,7 @@ const campaignEnvironmentCatalog = [
     visualFamily:'refinery-towers-sandstone-arch-01',
     purpose:['fuel-production','industrial','supply-lines','logistics'], weight:4},
   {id:'lunar-mining-colony-01', biome:'Lunar frontier', directory:'lunar/mining-colony-01',
-    visualFamily:'basalt-open-pit-conveyor-01',
+    visualFamily:'basalt-open-pit-conveyor-01', parentClass:'ringed',
     purpose:['mining','industrial','resource-liberation','logistics'], weight:4},
   {id:'urban-spaceport-01', biome:'Ruined city', directory:'urban/spaceport-01',
     visualFamily:'blue-hour-cargo-terminal-tapered-towers-01',

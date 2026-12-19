@@ -134,13 +134,21 @@ for(const sector of campaignGalaxy.sectors){
     assert.ok(seenAlternatives.has(stage.id+'/'+site.id),'Unreachable site '+site.id);
 }
 assert.equal(expandedBriefings.size,48);
+const oldLunar=generateSector(13,campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'),phase3Forces);
+const oldSite={id:'fixture/lunar',kind:'moon',systemId:'fixture',biome:'Lunar frontier'};
+assert.ok(compatiblePlanetEnvironment(oldSite,{artwork:'lunar-mining-colony-01'},{seed:1,planets:[oldSite]}),
+  'Previous saves keep their approved Lunar Mining Colony art');
+assert.ok(!compatiblePlanetEnvironment(oldSite,{artwork:'lunar-mining-colony-01'},{seed:1,artworkRules:1,planets:[oldSite]}),
+  'A new route cannot use a ringed sky without its authored parent');
+assert.equal(oldLunar.artworkRules,1);
+
 assert.equal(campaignArt.size,56);
 unique(campaignEnvironmentCatalog,'campaign environments');
 for(const biome of arcadeBiomes)assert.equal(campaignArtByBiome.get(biome).length,8,biome);
 for(const entry of campaignEnvironmentExpansion){
   const body={id:'world',systemId:'system',kind:entry.parentClass?'moon':'planet',parentId:entry.parentClass?'parent':undefined};
   const system=[body,...Array.from({length:entry.satellites??0},(_,i)=>
-    ({id:'moon'+i,kind:'moon',parentId:'world',systemId:'system'}))];
+    ({id:'moon'+i,kind:'moon',parentId:'world',systemId:'system',rings:entry.ringedSatellite===true}))];
   if(entry.parentClass)system.push({id:'parent',kind:'planet',systemId:'system',
     celestialClass:entry.parentClass,rings:entry.parentClass==='ringed'});
   const profiles=Object.entries(planetVisualProfiles).filter(([,profile])=>profile.portrait===entry.portrait);
@@ -153,6 +161,8 @@ for(const entry of campaignEnvironmentExpansion){
     assert.ok(!choices(testSite,[body]).includes(entry.id),entry.id+' missing required bodies');
   if(entry.parentClass==='ringed')
     assert.ok(!choices(testSite,system.map(world=>({...world,rings:false}))).includes(entry.id),'Unringed parent');
+  if(entry.ringedSatellite)
+    assert.ok(!choices(testSite,system.map(world=>({...world,rings:false}))).includes(entry.id),'Unringed satellite');
   if(entry.satellites===2)
     assert.ok(!choices(testSite,system.slice(0,2)).includes(entry.id),'One moon cannot bind a two-moon sky');
 }

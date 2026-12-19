@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const context=vm.createContext({assert, URLSearchParams,location:{search:''}});
-for(const file of ['config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
+for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
 const template=campaignGalaxy.sectors[0];
