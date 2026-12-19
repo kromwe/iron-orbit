@@ -335,13 +335,14 @@ function closeSectorMap() {
 
 function returnFromStrategy() {
   if(strategyView==='galaxy'){
+    if($('confirmDialog').open)return;
+    const buttons=[...$('strategyCards').querySelectorAll('button')];
+    const selected=buttons.find(button=>button.dataset.destination===strategySelections.get('galaxy::'));
+    // Set the dialog's return focus even if the player has just used Save Campaign.
+    (selected??buttons[0]??$('strategy')).focus({preventScroll:true});
     confirmBattleAction('Are you sure you want to quit the campaign?',
       hasUnsavedCampaignProgress()?'Any unsaved progress will be lost.':'',
-      'Quit to Main Menu',leaveMatch,'Continue Campaign',()=>{
-        const buttons=[...$('strategyCards').querySelectorAll('button')];
-        const selected=buttons.find(button=>button.dataset.destination===strategySelections.get('galaxy::'));
-        (selected??buttons[0]??$('strategy')).focus({preventScroll:true});
-      });
+      'Quit to Main Menu',leaveMatch,'Continue Campaign');
   }else openSectorMap(strategyPrevious[strategyView]);
 }
 
