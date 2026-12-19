@@ -365,7 +365,7 @@ const CHECKED_FILES = {
   './assets/environments/volcanic/obsidian-lava-shelf-01/thumbnail.webp': 'sha256-LDekOP1k/NPj+asH9Ax2gfBY8i9EafHXVAwtm9wVKfE=',
   './js/environment-catalog.js': 'sha256-YYh93HVNU0ITQDcXFL0ek3ropRyQajFfpzbICuYxfIk=',
   './js/asset-loading.js': 'sha256-bSE9WRbAexJkT4qa+qm57/0OReSBkWX0bVh4sPE0k+o=',
-  './js/campaign-content.js': 'sha256-vRDB6WfnCFGhjgQeYefF+DLWwMBRjAVxgBxC6fDOfU8=',
+  './js/campaign-content.js': 'sha256-Kxrj0/77lWCbNiop+AvqLizQv+Old/dohWkxs8RAWmo=',
   './assets/images/strategic/orbital/highlands-earthlike.webp': 'sha256-KRF42tkiBqIe8Ac/YqRdM8eM2y9hQ5XDTNwBd4sL/M4=',
   './assets/images/strategic/orbital/highlands-crimson.webp': 'sha256-M2wAEyTyc+w4Tef/ljthSWIcxIUky6+HZpfe8IXw0cU=',
   './assets/images/strategic/orbital/highlands-golden.webp': 'sha256-9nZAqf5ex0hYxOsqQN2AGJaNjLyiGZWwsX4xS0AXDTM=',
@@ -731,7 +731,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   './assets/audio/kristin/strategic-02.flac': 'sha256-y6eEXAtf8IjVV7BElAlWYwSk6pOAzaPVJQFpDO50X6U=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-jiLcFOStgvHDVwb9PgHdo/4p8WQD4eYpMQTkQAt8qiw=',
+  './index.html': 'sha256-Zsy+fdY1OI9EM47Q6IBZy4S4wtNEDGbxJW7YiD58BQQ=',
   './manifest.webmanifest': 'sha256-JGXtCH7Zp6LwuPIRyCHiJWKxrRihvTys/HgkrFn5kcE=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',

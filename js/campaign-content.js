@@ -47,11 +47,11 @@ const campaignOperationAssignments={
 // correspondence independent of campaign seeds and system-map textures.
 const strategicOrbitalArt={
   'highlands-earthlike':{assetId:'orbital-highlands-earthlike', file:'orbital/highlands-earthlike.webp', width:1536, height:1024,
-    orientation:'below', landmarks:[[0.4,0.34],[0.5,0.36],[0.61,0.39],[0.39,0.48],[0.52,0.46],[0.65,0.49],[0.44,0.57],[0.58,0.57],[0.66,0.61],[0.34,0.59],[0.64,0.7],[0.55,0.68]]},
+    orientation:'below', landmarks:[[0.4,0.34],[0.5,0.39],[0.61,0.39],[0.39,0.48],[0.52,0.46],[0.65,0.49],[0.44,0.57],[0.58,0.57],[0.66,0.61],[0.34,0.59],[0.64,0.7],[0.55,0.68]]},
   'highlands-crimson':{assetId:'orbital-highlands-crimson', file:'orbital/highlands-crimson.webp', width:1536, height:1024,
-    orientation:'below-right', landmarks:[[0.37,0.4],[0.48,0.33],[0.6,0.32],[0.7,0.38],[0.42,0.5],[0.55,0.46],[0.65,0.45],[0.76,0.54],[0.35,0.65],[0.52,0.64],[0.63,0.63],[0.7,0.7]]},
+    orientation:'below-right', landmarks:[[0.37,0.4],[0.48,0.33],[0.6,0.32],[0.7,0.38],[0.41,0.45],[0.55,0.46],[0.65,0.45],[0.76,0.54],[0.39,0.64],[0.52,0.64],[0.63,0.63],[0.7,0.7]]},
   'highlands-golden':{assetId:'orbital-highlands-golden', file:'orbital/highlands-golden.webp', width:1586, height:992,
-    orientation:'below-left', landmarks:[[0.31,0.29],[0.42,0.3],[0.56,0.39],[0.65,0.4],[0.39,0.47],[0.53,0.48],[0.69,0.48],[0.38,0.58],[0.49,0.58],[0.61,0.65],[0.7,0.67],[0.55,0.71]]},
+    orientation:'below-left', landmarks:[[0.31,0.29],[0.42,0.3],[0.56,0.39],[0.65,0.44],[0.39,0.47],[0.53,0.48],[0.69,0.48],[0.38,0.58],[0.49,0.58],[0.61,0.65],[0.7,0.67],[0.55,0.71]]},
   'frozen-blue':{assetId:'orbital-frozen-blue', file:'orbital/frozen-blue.webp', width:1586, height:992,
     orientation:'below-left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
   'desert-ochre':{assetId:'orbital-desert-ochre', file:'orbital/desert-ochre.webp', width:1586, height:992,

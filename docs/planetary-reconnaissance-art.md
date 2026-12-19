@@ -2,7 +2,7 @@
 
 BUILD 0159 ships dedicated close-orbit WebP compositions for all 16 planetary sprites and four moon sprites. The supplied [orbital artwork manifest](design/orbital-art-pack-01.json) lists the original portrait, runtime path, native dimensions, orientation and landmarks for each one. The game loads a single selected artwork variant on demand. The system map keeps its approved original portraits.
 
-The WebPs total 10,589,906 bytes (10.10 MiB). The native source dimensions are 1536 × 1024 or 1586 × 992. PNG masters and the preview sheet stay outside the repository and release distribution. Wider desktop layouts crop the vertical edges and iPad layouts crop the horizontal edges. The marker layout projects approved image coordinates through the same centered cover transform and recalculates their screen positions on resize.
+The WebPs total 10,589,906 bytes (10.10 MiB). The native source dimensions are 1536 × 1024 or 1586 × 992. PNG masters and the preview sheet stay outside the repository and release distribution. Wider desktop layouts crop the vertical edges and iPad layouts crop the horizontal edges. The marker layout projects image coordinates through the same centered cover transform and recalculates their screen positions on resize. Render review moved four coastal landmarks onto land. The manifest retains their original coordinates under `suppliedLandmarks`.
 
 ## Registering an orbital frame
 
