@@ -1,0 +1,30 @@
+name: Preview BUILD 0153 rendered contact sheets
+on:
+  push:
+    branches: [codex/v2.20.6-contact-sheet-review]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read the completed WebKit validation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50422070620 --repo "${GITHUB_REPOSITORY}" --name campaign-environments-webkit --dir "$RUNNER_TEMP/contact"
+          python3 -m venv "$RUNNER_TEMP/contact-venv"
+          "$RUNNER_TEMP/contact-venv/bin/pip" -q install pillow
+          "$RUNNER_TEMP/contact-venv/bin/python" - "$RUNNER_TEMP/contact" <<'PY'
+          import base64, io, pathlib, sys
+          from PIL import Image
+          files = sorted(pathlib.Path(sys.argv[1]).glob('environment-contact-*.png'))
+          assert len(files) == 7
+          for file in files:
+              image = Image.open(file).convert('RGB')
+              image.thumbnail((1100, 1100))
+              stream = io.BytesIO()
+              image.save(stream, format='JPEG', quality=82, optimize=True)
+              print('CONTACT_SHEET', file.stem, base64.b64encode(stream.getvalue()).decode())
+          PY
