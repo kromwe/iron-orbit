@@ -11,7 +11,9 @@ const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
 fs.mkdirSync(output,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.webmanifest':'application/manifest+json'};
+let serverOffline=false;
 const server=http.createServer((req,res)=>{
+  if(serverOffline){req.socket.destroy();return;}
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
   fs.stat(file,(err,stat)=>{
@@ -4498,13 +4500,15 @@ async function exerciseExpandedPortraits(page,inspect=false) {
         if(!await ready.isVisible())await controlled.locator('#prepareOffline').click();
         await ready.waitFor({timeout:120000});
         await controlled.keyboard.press('Escape');
-        await controlled.context().setOffline(true);
+        // Cut the origin connection while allowing the browser to dispatch its service-worker fetch.
+        serverOffline=true;
         try{
           const played=await controlled.evaluate(async()=>{
             combatComputer.clear();
             if(playingTheme)await selectBattleSoundtrack();
             const root='./assets/audio/kristin/', version='?v='+gameBuild.version;
-            const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json());
+            const manifest=await fetch(root+'manifest.json'+version).then(r=>r.json())
+              .catch(error=>{throw Error('Offline Kristin index could not be read: '+error.message);});
             const decoder=new OfflineAudioContext(1,1,manifest.sampleRate);
             const reference=new Map();
             async function expectedSpeech(phrase,destination){
@@ -4513,7 +4517,9 @@ async function exerciseExpandedPortraits(page,inspect=false) {
                 if(!reference.has(bank))reference.set(bank,fetch(root+manifest.banks[bank].file+version).then(r=>{
                   if(!r.ok)throw Error('Missing offline bank: '+bank);
                   return r.arrayBuffer();
-                }).then(bytes=>decoder.decodeAudioData(bytes)));
+                }).then(bytes=>decoder.decodeAudioData(bytes)).catch(error=>{
+                  throw Error('Offline Kristin bank '+bank+': '+error.message);
+                }));
                 const pcm=(await reference.get(bank)).getChannelData(0);
                 if(pcm.length!==manifest.banks[bank].frames)throw Error('Decoded sample count differs: '+bank);
                 return {samples:pcm.subarray(start,start+length),gap:Math.round(gap*manifest.sampleRate)};
@@ -4634,7 +4640,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
           assert.ok(played.cache.bytes<=8*1024*1024);
           console.log('Offline playback completed for '+played.reports.join(' ')+
             ' All '+played.destinations+' designation sources matched decoded PCM. Retained bank bytes: '+played.cache.bytes);
-        }finally{await controlled.context().setOffline(false);}
+        }finally{serverOffline=false;}
         await audioContext.close();
         break;
       }
