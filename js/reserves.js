@@ -39,6 +39,7 @@ function beginReserveDeployment(resume) {
   const run = reserveRun();
   if (!run || units[0].hp > 0) return false;
   const dead = units[0];
+  if(mode==='campaign'&&typeof rememberCampaignStores==='function')rememberCampaignStores(run,dead);
   run.lostChassis ??= [];
   if (!run.lostChassis.includes(dead.t)) {
     run.lostChassis.push(dead.t);
@@ -121,6 +122,8 @@ function reserveFooting(dead, t) {
   return {x,y,atlasScale};
 }
 
+function runPlanetaryReserve() { return typeof campaignChassisCarry==='function'&&campaign?.operationPlanet; }
+
 function authorizeReserve() {
   const state = reserveDeployment;
   if (state?.phase !== 'selection') return;
@@ -131,6 +134,13 @@ function authorizeReserve() {
   const next = {t,x:footing.x,ai:false,hp:max,max,credits:dead.credits,
     angle:dead.angle??5,power:dead.power??20,ammo:arsenal({t}).map(weapon => weapon[3]),ammoUpgrades:{},equipment:equipmentInventory(),
     orbitalCharge:dead.orbitalCharge ?? 0,orbitalUsed:dead.orbitalUsed === true};
+  if(mode==='campaign'&&runPlanetaryReserve()){
+    const saved=campaignChassisCarry(campaign,t);
+    next.equipment=equipmentInventory(dead.equipment);
+    if(saved)Object.assign(next,{hp:saved.hp,ammo:saved.ammo,ammoUpgrades:saved.ammoUpgrades,
+      failedSystems:[...saved.failedSystems??[]],systemBands:saved.systemBands,jetDamage:saved.jetDamage,
+      energyShield:saved.energyShield&&{...saved.energyShield}});
+  }
   const reduced = windMotionReduced();
   const timing = reduced ? reducedReservePodTiming : reservePodTiming;
   Object.assign(state,{phase:'drop',age:0,next,footing,timing,reduced});

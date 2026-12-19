@@ -163,7 +163,7 @@ function selectMissionVoiceBriefing(site,roll,previous) {
 
 const sectorVoiceCallouts = Object.freeze({
   enter:'Entering sector.', intelligence:'Sector intelligence received.', available:'New mission available.',
-  confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', objectives:'New objectives available.',
+  confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', refit:'Full combat refit complete.', objectives:'New objectives available.',
   fortress:'Enemy command fortress located.', complete:'Sector secured. All objectives complete.',
   systemComplete:'System secured. All objectives complete.', awaiting:'Awaiting next assignment.'
 });

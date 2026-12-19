@@ -298,5 +298,11 @@
     "spoken": "System secured. All objectives complete.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "0d5015db39afd4b2910188f1c18f0f0c64349687e6378238570ddaa7f9cf334c"
+  },
+  "full combat refit complete": {
+    "file": "26608bcacb1b5bd35c91.flac",
+    "spoken": "Full combat refit complete.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "a517eda478985927364a00a3479d5c3bbc0254feef6760ec3d29ea733c5c4160"
   }
 }

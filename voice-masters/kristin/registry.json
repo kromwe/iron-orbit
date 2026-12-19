@@ -4785,6 +4785,19 @@
       "pcmSha256": "082d4f38cd71c18d13835acd418e9696a001796488d7a1fd72f8db1b8ed1b128",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
+    "full combat refit complete": {
+      "display": "Full combat refit complete.",
+      "spoken": "Full combat refit complete.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-02",
+      "frames": 39865,
+      "seconds": 1.807937,
+      "pcmSha256": "a517eda478985927364a00a3479d5c3bbc0254feef6760ec3d29ea733c5c4160",
+      "source": "26608bcacb1b5bd35c91.flac"
+    },
     "new objectives available": {
       "display": "New objectives available.",
       "spoken": "New objectives available.",

@@ -1,3 +1,11 @@
+## v2.21.0 — Planetary Campaign Operations (BUILD 0156)
+
+- Combines the cinematic Campaign briefing with a six-chassis deployment lineup showing operational armour and availability.
+- Carries armour, component damage, ammunition, shield condition and reserve losses across planetary sorties. Consumables are shared across the roster.
+- Refits the roster once per secured planet and commissions the reusable Kristin refit announcement.
+- Records authored consequences in planetary intelligence and delays air support on follow-up sorties after communications are secured.
+- Replaces the A-77 Longbow production sprites and aligns gameplay muzzle, collision pieces, shield and damage rendering.
+
 ## v2.20.10 — Sector Story Library 02 (BUILD 0155)
 
 - Adds eight authored campaign sectors and 62 missions for a 20-sector, 115-mission catalogue.

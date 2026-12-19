@@ -93,7 +93,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   resetEnvironmentWeather();
   const old = units[0];
   const strategic=Boolean(sectorMission);
-  const carry=strategic?campaign.roster?.[+$('chassis').value]:advance?old:undefined;
+  const carry=strategic?campaignChassisCarry(campaign,+$('chassis').value):advance?old:undefined;
   terrain = missionState ? fortressTerrain() : Array.from({length: W}, (_, x) =>
     clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
   units = [];
@@ -144,8 +144,10 @@ function start(advance = false, selectedMode = $('mode').value) {
       x, t, hp:i===0&&strategic&&carry?Math.min(max,carry.hp):max, max,
       credits:i===0&&carry ? carry.credits + (strategic ? 0 : campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:i===0&&carry ? carry.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ...(i===0 ? {equipment:equipmentInventory(carry?.equipment)} : {}),
+      ...(i===0 ? {equipment:equipmentInventory(strategic?campaign.operationEquipment??carry?.equipment:carry?.equipment)} : {}),
       ammoUpgrades:i===0&&carry ? {...carry.ammoUpgrades} : {},
+      ...(i===0&&strategic&&carry?{failedSystems:[...carry.failedSystems??[]],systemBands:carry.systemBands,
+        jetDamage:carry.jetDamage,energyShield:carry.energyShield&&{...carry.energyShield}}:{}),
       ...(ai&&t===4&&['campaign','arcade','stalker-test'].includes(mode)?{enemyUnitId:'stalker'}:{}),
       ...(quad?{enemyUnitId:quad,ammo:[999]}:{}),
       ...(siege?{enemyUnitId:siege,ammo:siegeArsenal({enemyUnitId:siege}).map((weapon,slot)=>slot?weapon[3]:999)}:{}),

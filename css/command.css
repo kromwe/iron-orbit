@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.20.10') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.0') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.20.10')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.20.10')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.0')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.0')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.20.10') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.0') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -507,3 +507,62 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=missions] [data-status=completed] .strategy-disc {border-style:double}
 #strategy[data-view=missions] [data-status=locked] .strategy-disc {border-style:dashed}
 #strategy[data-view=missions] .strategy-caption {padding:3px 5px;background:#05131dc4}
+
+#briefingChassis {
+  position:absolute;z-index:5;left:var(--chart-side);right:var(--chart-side);
+  top:17%;height:42%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  align-items:start;gap:clamp(5px,1.1vw,20px);
+}
+#briefingChassis[hidden]{display:none}
+#briefingChassis .briefing-chassis {
+  display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;
+  color:#ebf3f7;background:none;border:0;padding:0;position:relative;cursor:pointer;box-shadow:none;
+  font:700 clamp(10px,.9vw,15px)/1.12 system-ui;letter-spacing:.10em;
+}
+#briefingChassis .briefing-chassis-art {
+  display:block;width:100%;height:clamp(116px,31vh,348px);object-fit:contain;
+  object-position:center bottom;background:transparent;border:0;box-shadow:none;opacity:.71;pointer-events:none;
+  filter:drop-shadow(0 8px 5px #08132083);
+}
+/* The Longbow cannon extends into the gap without shrinking its chassis. */
+#briefingChassis [data-briefing-chassis="3"] .briefing-chassis-art {
+  width:130%;max-width:none;transform:translateX(5%);
+}
+#briefingChassis .briefing-chassis[aria-pressed=true] .briefing-chassis-art {opacity:.90}
+#briefingChassis .briefing-chassis:disabled {cursor:default;opacity:1}
+#briefingChassis .briefing-chassis:disabled .briefing-chassis-art {opacity:.31}
+#briefingChassis .briefing-chassis:focus{outline:none}
+.briefing-chassis[aria-pressed=true]::before {
+  content:'';position:absolute;inset:5% 4% 56px;pointer-events:none;
+  --bracket:#f9cd7f;
+  background:linear-gradient(var(--bracket),var(--bracket)) top left/18px 2px,
+    linear-gradient(var(--bracket),var(--bracket)) top right/18px 2px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom left/18px 2px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom right/18px 2px,
+    linear-gradient(var(--bracket),var(--bracket)) top left/2px 15px,
+    linear-gradient(var(--bracket),var(--bracket)) top right/2px 15px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom left/2px 15px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom right/2px 15px;
+  background-repeat:no-repeat;filter:drop-shadow(0 0 4px #eab76b77);
+}
+.briefing-chassis-name {
+  display:block;min-width:76%;padding:5px 7px;text-transform:uppercase;
+  background:#091727ec;border-block:1px solid #b0c9d3a1;
+  clip-path:polygon(8% 0,100% 0,100% 66%,92% 100%,0 100%,0 35%);
+}
+.briefing-chassis[aria-pressed=true] .briefing-chassis-name{color:#ffe29c;border-color:#f4be69}
+.briefing-chassis-state {font:700 clamp(10px,.86vw,14px)/1.15 system-ui;text-shadow:0 1px 4px #07111b,0 1px 2px #07111b}
+.briefing-chassis:disabled .briefing-chassis-state{color:#ffd3c8}
+.briefing-armour{width:75%;height:9px;accent-color:#65d5f1}
+.briefing-armour::-webkit-meter-bar{background:#11202ee0;border:1px solid #708796;border-radius:0}
+.briefing-armour::-webkit-meter-optimum-value{background:repeating-linear-gradient(105deg,#72d7f0 0 8px,#19405a 8px 9px)}
+#strategy[data-view=briefing] .strategy-stage::after {
+  background:linear-gradient(180deg,#03101ba8 0,transparent 18%,transparent 71%,#040b1470 100%);
+}
+#strategy[data-view=briefing] #strategyIntel {
+  width:min(485px,46vw);max-height:31%;background:linear-gradient(112deg,#0b1726f0,#111d29d5);
+}
+#strategy[data-view=briefing] #strategyAction {
+  clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);
+  box-shadow:none;border-color:#92b2c3;
+}

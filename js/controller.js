@@ -424,6 +424,11 @@ function controllerButton(button,scope,context) {
 
     return;
   }
+  if(button===0&&scope===$('strategy')&&strategyView==='briefing'&&
+    (document.activeElement?.matches('[data-briefing-chassis]')||document.activeElement===$('strategyAction'))){
+    deploySectorMission();
+    return;
+  }
   if (handleCommandController(button,scope)) return;
   if (button === 9) {
     if (scope === $('pauseMenu')) closePause();
