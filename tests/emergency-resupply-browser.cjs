@@ -3772,6 +3772,122 @@ async function exerciseAircraftCrashes(page,size) {
   console.log('Four rendered aircraft crashes passed with direct and orbital damage, terrain contact, bounded effects and settled wreckage at '+tag);
 }
 
+async function exerciseSpatialChart(page,size){
+  const tag=size.width+'x'+size.height;
+  const mount=async count=>page.evaluate(count=>{
+    const panel=$('strategy'), cards=$('strategyCards');
+    const irregular=[[49,42],[67,40],[47,60],[31,38],[54,21],[62,59],[37,58],[36,23],[62,27]];
+    const nodes=Array.from({length:count},(_,index)=>({
+      id:'fixture-'+index,title:'Survey reach '+(index+1),
+      control:{owner:['crimson-dominion','helix-coalition',null][index%3],status:'Occupied'},
+      activate:index!==count-1||count===9?()=>{}:null
+    }));
+    const locations=count===9?irregular.map(([x,y])=>({x,y})):strategySpread('galaxy',nodes);
+    nodes.forEach((node,index)=>Object.assign(node,locations[index]));
+    strategyChart('galaxy',nodes);
+    cards.replaceChildren(...nodes.map(node=>{
+      const element=strategyNode(node,strategyVisit);
+      element.dataset.destination=node.id;
+      element.addEventListener('focus',()=>strategyFocusLayout(element));
+      return element;
+    }));
+    strategyPrepareLayout('galaxy',nodes,panel);
+    cards.firstElementChild.focus({preventScroll:true});
+    strategyDrawLayout(strategyLayout);
+  },count);
+  const assertNoOverlap=async count=>{
+    const layout=await page.evaluate(()=>{
+      const panel=$('strategy'),stage=panel.querySelector('.strategy-stage');
+      const box=element=>{
+        const {left,top,right,bottom}=element.getBoundingClientRect();
+        return {left,top,right,bottom};
+      };
+      const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(box);
+      const hud=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer')].filter(e=>e.offsetWidth).map(box);
+      const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+      return {labelCount:captions.length,panel:box(panel),zoom:strategyLayout.zoom,
+        labelsFit:captions.every((label,index)=>label.left>=1&&label.top>=1&&label.right<=innerWidth-1&&label.bottom<=innerHeight-1&&
+          ![...hud,...captions.slice(0,index)].some(other=>overlaps(label,other))),
+        matchesLeader:captions.length===$('strategyGeometry').querySelectorAll('.strategy-leader').length,
+        wrapping:getComputedStyle(stage).width===innerWidth+'px'};
+    });
+    assert.ok(layout.labelsFit&&layout.matchesLeader&&layout.wrapping,JSON.stringify(layout));
+    if(count<=12)assert.equal(layout.labelCount,count);
+    else assert.ok(layout.zoom>1&&layout.labelCount>=3&&layout.labelCount<count,JSON.stringify(layout));
+  };
+  await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+  await assertNoOverlap(await page.locator('#strategyCards .strategy-node').count());
+
+  await mount(9);
+  for(const [key,destination] of [['ArrowRight',1],['ArrowDown',2],['ArrowLeft',3],['ArrowUp',4]]){
+    await page.locator('[data-destination="fixture-0"]').focus();
+    await page.keyboard.press(key);
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),'fixture-'+destination);
+  }
+  const sample=await page.evaluate(async()=>{
+    const original=navigator.getGamepads;
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const settle=async()=>{for(let i=0;i<4;i++)await frame();};
+    const pad={id:'Spatial map test pad',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+      buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    navigator.getGamepads=()=>[pad];
+    try{
+      await settle();
+      const steps=[[1,0,15],[0,1,13],[-1,0,14],[0,-1,12],[1,1],[-1,1],[-1,-1],[1,-1]];
+      const results=[];
+      for(const [x,y,button] of steps){
+        const sources=button===undefined?['stick']:['dpad','stick'];
+        for(const source of sources){
+          $('strategyCards').firstElementChild.focus({preventScroll:true});
+          const initial=document.activeElement;
+          if(source==='dpad')pad.buttons[button]={pressed:true,value:1};
+          else [pad.axes[0],pad.axes[1]]=[x*.8,y*.8];
+          const until=performance.now()+900;
+          while(initial===document.activeElement&&performance.now()<until)await frame();
+          results.push(document.activeElement.dataset.destination);
+          pad.axes.fill(0);
+          if(button!==undefined)pad.buttons[button]={pressed:false,value:0};
+          await settle();
+        }
+      }
+      return results;
+    }finally{
+      navigator.getGamepads=original;
+    }
+  });
+  assert.deepEqual(sample,[1,1,2,2,3,3,4,4,5,6,7,8].map(index=>'fixture-'+index));
+
+  for(const count of [12,50,100]){
+    await mount(count);
+    await assertNoOverlap(count);
+    const positions=await page.evaluate(()=>{
+      const {points}=strategyLayout;
+      const first=points.find(point=>point.available);
+      const reached=new Set([first]),pending=[first];
+      for(const point of pending)for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+        const next=strategyDestination(points,point,dx,dy);
+        if(next&&!reached.has(next)){reached.add(next);pending.push(next);}
+      }
+      return {reached:reached.size,available:points.filter(point=>point.available).length,
+        unavailable:points.at(-1).element.tagName==='DIV'};
+    });
+    assert.deepEqual(positions,{reached:count-1,available:count-1,unavailable:true});
+    if(count===100){
+      const panBefore=await page.evaluate(()=>[strategyLayout.panX,strategyLayout.panY]);
+      // Drag a clear border of the map with the mouse.
+      await page.mouse.move(size.width-5,size.height/2);
+      await page.mouse.down();
+      await page.mouse.move(size.width-130,size.height/2+45,{steps:5});
+      await page.mouse.up();
+      await page.waitForFunction(([x,y])=>strategyLayout.panX!==x||strategyLayout.panY!==y,panBefore);
+      await assertNoOverlap(count);
+      await page.screenshot({path:path.join(output,'strategic-100-sector-chart-'+tag+'.png')});
+    }
+  }
+  await page.evaluate(()=>openSectorMap('galaxy'));
+  console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
+}
+
 async function exerciseSectorCampaign(page,size) {
   await page.evaluate(()=>{
     leaveMatch();
@@ -3840,12 +3956,12 @@ async function exerciseSectorCampaign(page,size) {
   const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
   await screen('galaxy');
   if(size.width===1280&&size.height===800)await exerciseCampaignExit(page);
+  if(size.height===800||size.width===1920)await exerciseSpatialChart(page,size);
   await page.locator('#strategyCards [data-destination="breadbasket"]').focus();
   await shot('galaxy');
   await press(0);
   await screen('sector');
   await shot('map');
-  if(size.width===1280)await exerciseDirectionalParity(page,'menu');
   assert.ok(await page.evaluate(()=>{
     const nodes=[...$('strategyCards').children];
     const controls=controllerControls($('strategy'));
@@ -3971,6 +4087,14 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
       await screen(upcoming?'sector':'liberated');
     }else await screen('system');
+    assert.ok(await page.evaluate(()=>{
+      if(!['system','system-report'].includes(strategyView))return true;
+      const missions=sectorSystemMissions(campaign.sector,strategySystem);
+      const done=missions.filter(mission=>campaign.sector.completed.includes(mission.id)).length;
+      return $('strategyProgress').children.length===missions.length&&
+        $('strategyProgress').querySelectorAll('.secured').length===done&&
+        $('strategyProgressCount').textContent===done+' / '+missions.length;
+    }),'system segments count only the selected system');
     if(index===0&&size.width===1280&&size.height===800){
       const original=await page.evaluate(()=>JSON.stringify(campaign.sector.completed));
       await press(1);

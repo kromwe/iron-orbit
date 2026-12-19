@@ -114,3 +114,58 @@ assert.ok(planetCount>=480);
 assert.deepEqual([allPlanets.size,allSystems.size,allMissions.size,seenFactions.size],[planetCount,240,600,120]);
 `,context);
 console.log('Sector seeds, objectives, faction limits, save snapshots, liberation, legacy compatibility and hundreds of planets across 120 factions passed.');
+
+vm.runInContext(`
+const cardinal=[[1,0],[0,1],[-1,0],[0,-1]];
+const diagonals=[[1,1],[-1,1],[-1,-1],[1,-1]];
+const base={x:415,y:237,available:true};
+const landmarks=[
+  {x:566,y:226,available:true},{x:402,y:338,available:true},
+  {x:285,y:215,available:true},{x:457,y:97,available:true},
+  {x:505,y:329,available:true},{x:349,y:310,available:true},
+  {x:323,y:138,available:true},{x:503,y:161,available:true}
+];
+const unavailable={x:419,y:245,available:false};
+for(const [index,[dx,dy]] of [...cardinal,...diagonals].entries())
+  assert.equal(strategyDestination([base,unavailable,...landmarks],base,dx,dy),landmarks[index]);
+assert.equal(strategyDestination([base,unavailable,landmarks[0]],landmarks[0],1,0),undefined,'no wrapping across the chart');
+
+function verifyReachable(points,directions){
+  const available=points.filter(point=>point.available);
+  for(const first of available){
+    const seen=new Set([first]),pending=[first];
+    for(const point of pending)for(const [dx,dy] of directions){
+      const next=strategyDestination(points,point,dx,dy);
+      if(next&&!seen.has(next)){
+        seen.add(next);
+        pending.push(next);
+      }
+    }
+    assert.equal(seen.size,available.length);
+  }
+}
+for(const [width,height] of [[1280,800],[1920,1080]]){
+  for(const count of [12,50,100]){
+    const records=Array.from({length:count},(_,index)=>({id:'spatial-sector-'+index}));
+    const placements=strategySpread('galaxy',records);
+    assert.deepEqual(placements,strategySpread('galaxy',JSON.parse(JSON.stringify(records))));
+    assert.deepEqual(placements.slice(0,12),strategySpread('galaxy',records.slice(0,12)),
+      'expanding the existing catalog leaves its first sectors in place');
+    assert.equal(new Set(placements.map(point=>point.x)).size,count);
+    assert.equal(new Set(placements.map(point=>point.y)).size,count);
+    const points=placements.map(({x,y},index)=>({x:x*width/100,y:y*height/100,available:index%7!==6}));
+    verifyReachable(points,cardinal);
+  }
+  const definitions=[template,...library.sectors];
+  verifyReachable(strategySpread('galaxy',definitions).map(({x,y},index)=>({
+    x:x*width/100,y:y*height/100,available:definitions[index].available!==false
+  })),cardinal);
+}
+const limit={x:22,y:18,w:1236,h:764};
+const point={x:1186,y:229,radius:22,box:{x:1164,y:207,w:44,h:44}};
+const hud={x:1077,y:85,w:180,h:95};
+const placed=strategyCaptionPosition(point,{w:188,h:38},limit,[point.box,hud],[]);
+assert.ok(placed&&placed.box.x+placed.box.w<=limit.x+limit.w&&!strategyIntersects(placed.box,hud));
+assert.ok(!strategyLineHits(placed.a,placed.b,hud));
+`,context);
+console.log('Irregular cardinal and diagonal destinations, unavailable markers, no wrapping, stable placement, label bounds and reachability at 12, 50 and 100 sectors passed.');

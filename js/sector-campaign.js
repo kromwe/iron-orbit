@@ -328,6 +328,7 @@ function closeSectorMap() {
     $('strategyScene').removeAttribute('src');
     $('strategyCards').replaceChildren();
     $('strategyObjects').replaceChildren();
+    strategyLayout=undefined;
   }
   panel.hidden=true;
   combatComputer.discard('strategy:');
@@ -351,7 +352,10 @@ if(typeof document!=='undefined'&&document.getElementById('strategySave'))
     $('strategySaveStatus').textContent=saveStrategicCampaign()?'Campaign saved':'Save unavailable';
   };
 
-if(typeof document!=='undefined')document.getElementById('strategy').addEventListener('keydown',event=>{
+if(typeof document!=='undefined'){
+const strategyPanel=document.getElementById('strategy');
+bindStrategyPan(strategyPanel);
+strategyPanel.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
     event.preventDefault();
     event.stopPropagation();
@@ -359,9 +363,12 @@ if(typeof document!=='undefined')document.getElementById('strategy').addEventLis
   }else if(event.key==='Enter'&&event.repeat)event.preventDefault();
   else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)){
     event.preventDefault();
-    navigateController($('strategy'),['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(event.key)+12);
+    const direction=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(event.key);
+    const [dx,dy]=[[0,-1],[0,1],[-1,0],[1,0]][direction];
+    if(!strategyMoveFocus(dx,dy))navigateController(strategyPanel,direction+12);
   }
 });
+}
 
 function strategyReadout({title,control,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
   const panel=$('strategyIntel');
@@ -433,8 +440,9 @@ function strategyProgress(sector,view,systemId) {
   const total=missions.length;
   label.textContent=missions===sector.missions?'Sector progress':'System progress';
   $('strategyProgressCount').textContent=missions.filter(mission=>sector.completed.includes(mission.id)).length+' / '+total;
-  marks.replaceChildren(...missions.slice(0,12).map((_,index)=>
-    strategyElement('i','',index<sector.completed.length?'secured':'')));
+  const completed=new Set(sector.completed);
+  marks.replaceChildren(...missions.slice(0,12).map(mission=>
+    strategyElement('i','',completed.has(mission.id)?'secured':'')));
 }
 
 function strategyVoice(key,text) {
@@ -521,7 +529,7 @@ function openSectorMap(view='galaxy') {
       [...campaignGalaxy.sectors,sector];
     panel.classList.toggle('strategy-dense',definitions.length>4);
     const archives=new Map(campaign.sectorArchive?.map(saved=>[saved.id,saved]));
-    for(const [index,definition] of definitions.entries()){
+    for(const definition of definitions){
       const active=definition.id===sector.id;
       const archived=archives.get(definition.id);
       const saved=active?sector:archived;
@@ -529,7 +537,7 @@ function openSectorMap(view='galaxy') {
       const control=chart.control??strategyPoliticalControl(saved.planets,saved.missions,saved.completed);
       if(liberated.has(chart.id))control.status=control.owner==='player'?'Liberated':'Secured';
       const missions=saved?.missions??definition.stages;
-      nodes.push({id:definition.id,title:chart.name,control,x:chart.chart?.x??(20+index%5*14),y:chart.chart?.y??(32+Math.floor(index/5)*12),
+      nodes.push({id:definition.id,title:chart.name,control,
         intel:{title:chart.name,control,rows:[['Control',[strategyControlLabel(control)]],
           ['Star systems',String(definition.systems.length)],['Sector progress',(saved?.completed.length??0)+' / '+missions.length+' objectives']],
           factions:control.presence},
@@ -549,7 +557,7 @@ function openSectorMap(view='galaxy') {
       const available=destination.available!==false&&missions.length>0;
       const finished=missions.filter(mission=>sector.completed.includes(mission.id)).length;
       if(finished===missions.length&&finished)control.status=control.owner==='player'?'Liberated':'Secured';
-      nodes.push({id:destination.id,title:destination.name,control,x:destination.x,y:destination.y,art:destination.star??'star-yellow-white',
+      nodes.push({id:destination.id,title:destination.name,control,art:destination.star??'star-yellow-white',
         intel:{title:destination.name,control,copy:sector.synopsis,
           rows:[['Control',[strategyControlLabel(control)]],
             ['Destinations',worlds.map(world=>world.name).join(' · ')||'No charted worlds'],
@@ -587,10 +595,10 @@ function openSectorMap(view='galaxy') {
     background=system?.background??'region-violet';
     context=strategyPlanetIntel(sector,planet,control);
     const missions=sector.missions.filter(mission=>mission.planetId===planet.id);
-    for(const [index,mission] of missions.entries()){
+    for(const mission of missions){
       const status=sector.completed.includes(mission.id)?'Completed':mission===next?'Available':'Locked';
       const missionControl={...control,status};
-      nodes.push({id:mission.id,title:mission.title,control:missionControl,x:45+(index%2)*28,y:28+Math.floor(index/2)*18,
+      nodes.push({id:mission.id,title:mission.title,control:missionControl,
         intel:{title:mission.title,control:missionControl,copy:mission.objective},
         activate:mission===next?()=>{strategyMission=mission.id;openSectorMap('briefing');}:null});
     }
@@ -642,6 +650,7 @@ function openSectorMap(view='galaxy') {
   $('strategyHint').textContent=({galaxy:'Select sector',sector:'Select system',system:'Select destination',missions:'Select mission'})[view]??'';
   strategyProgress(sector,view,strategySystem);
   if(background)strategyImage(scene,strategyAsset(background),strategyAsset('galaxy'),visit);
+  if(view!=='system')strategySpread(view,nodes).forEach((point,index)=>Object.assign(nodes[index],point));
   strategyChart(view,nodes,systemLayout);
   const selectionKey=[view,view==='galaxy'?'':sector.id,view==='system'?strategySystem:view==='missions'?strategyPlanet:''].join(':');
   for(const node of nodes){
@@ -656,17 +665,20 @@ function openSectorMap(view='galaxy') {
       element.addEventListener('focus',()=>{
         remember();
         strategyReadout(node.intel);
+        strategyFocusLayout(element);
         strategyPrefetch(node.prefetch);
       });
     }
     cards.append(element);
   }
+  strategyPrepareLayout(view,nodes,panel);
   if(context)strategyReadout(context);
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
   const target=buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
     buttons[0]??(!action.hidden?action:panel);
   target.focus({preventScroll:true});
+  if(strategyLayout)strategyDrawLayout(strategyLayout);
   const stage=panel.querySelector('.strategy-stage');
   stage.getAnimations().forEach(animation=>animation.cancel());
   if(!windMotionReduced()){
