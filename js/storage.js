@@ -72,7 +72,9 @@ function hasUnsavedCampaignProgress(){
   if(!sectors.some(sector=>sector.started||sector.completed.length||sector.systems.some(system=>system.visited))&&
     !Object.keys(campaign.roster??{}).length&&!campaign.lostChassis?.length)return false;
   const signature=run=>JSON.stringify(run,(key,value)=>key==='strategyFocus'?undefined:value);
-  return signature(campaign)!==signature(readCheckpoint().state?.campaign);
+  const saved=readCheckpoint().state?.campaign;
+  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(saved);
+  return signature(campaign)!==signature(saved);
 }
 
 function saveStrategicCampaign(){

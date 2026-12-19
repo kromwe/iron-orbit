@@ -302,6 +302,26 @@ escort.x+=100;
 assert.equal(friendlyTrajectoryRisk(shooter,0),false,'Friendly outside the splash radius');
 assert.equal(referenceTrajectory(shooter,0),originalGuide);
 assert.equal(shots.length,0);
+// The warning forecast must stop at the flak fuse and continue the burrow at
+// the same positions used by live combat, without changing terrain or shots.
+for(const [chassis,weapon,kind] of [[3,'Airburst Flak','flak'],[0,'Burrowing Torpedo','underground']]){
+  const pilot=unit(200,chassis,22,60);
+  units=[pilot];
+  const slot=arsenal(pilot).findIndex(entry=>entry[0]===weapon);
+  const make=()=>({...launch(pilot,pilot.angle,pilot.power,slot,1),mechanic:arsenalMechanics[weapon]});
+  const ordinary=aimPrediction(make(),pilot,[],true);
+  const forecast=aimPrediction(make(),pilot,[],true,null,true);
+  assert.equal(ordinary.contact?.kind,'terrain');
+  assert.equal(forecast.contact?.kind,kind);
+  if(kind==='flak'){
+    assert.equal(forecast.fragments.length,5);
+    assert.ok(forecast.contact.y<ordinary.contact.y);
+    assert.deepEqual(forecast.fragments,flakFragmentContacts({x:forecast.contact.x,y:forecast.contact.y,age:30},pilot,[]));
+  }else{
+    assert.ok(forecast.contact.x>ordinary.contact.x&&forecast.contact.y>ground(forecast.contact.x));
+    assert.deepEqual(forecast.points.at(-1),[forecast.contact.x,forecast.contact.y]);
+  }
+}
 const strokes=[];
 g={save(){},restore(){},setLineDash(){},beginPath(){},moveTo(){},lineTo(){},stroke(){strokes.push(this.strokeStyle)}};
 drawTacticalPath([[5,4],[6,5]],tacticalFriendly(escort));

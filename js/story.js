@@ -174,13 +174,12 @@ function migratePlanetaryRoster(run) {
     // chassis than its active snapshot. Keep that deployed unit playable.
     if(run.activeChassis!==undefined&&!run.lostChassis?.includes(run.activeChassis))lost.delete(run.activeChassis);
     run.lostChassis=[...lost];
-    for(const id of lost)delete roster[id];
+    for(const id of lost){
+      delete roster[id];
+      if(run.capacityRewards)delete run.capacityRewards[id];
+    }
   }
   delete run.operations;
-}
-
-function planetaryOperation(run) {
-  return run;
 }
 
 function enterPlanetaryOperation(run,planetId) {

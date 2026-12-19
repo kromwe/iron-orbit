@@ -108,6 +108,9 @@ jobs:
       - name: Validate battlefield controller input
         if: matrix.engine == 'chromium'
         run: IRON_ORBIT_CONTROL_HUB_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Verify Campaign and Arcade reserve deployment
+        if: matrix.engine == 'chromium'
+        run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

@@ -519,7 +519,7 @@ function strategyPlanetGeography(sector,planet,missions,visual){
   const [dx,dy]=strategyOrbitalHeadings[orientation];
   const radius=clamp(operations.altitude??(1+((seed>>>4)%13)/100),.92,1.25)*790;
   const span=Math.hypot(dx*500,dy*312.5);
-  const offset=radius-span*.69;
+  const offset=radius-span*.77;
   const view={orientation,radius,cx:500+dx*offset,cy:312.5+dy*offset,
     portrait:operations.portrait??(planet.kind==='moon'?visual.moonPortrait??visual.portrait:visual.portrait),
     background:operations.background,space:operations.space??sector.chart?.background??'region-violet'};
@@ -549,7 +549,7 @@ function strategyPlanetGeography(sector,planet,missions,visual){
   return {view,sites};
 }
 
-function drawStrategyPlanetSurface(stage,geography,planet,visit){
+function drawStrategyPlanetSurface(stage,geography,visit){
   const {view}=geography;
   const surface=strategyElement('div','','strategy-surface');
   surface.dataset.orientation=view.orientation;

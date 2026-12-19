@@ -1511,12 +1511,12 @@ function tacticalFriendly(unit) {
   return typeof battleFactionStatus === 'function' && battleFactionStatus(unit) === 'friendly';
 }
 
-function aimPrediction(shot, unit, bodies, collectPoints = false, supply = null, secondary = false) {
+function aimPrediction(shot, unit, bodies, collectPoints = false, supply = null, secondary = false, accelerationX = wind, accelerationY = gravity) {
   const points = [[shot.x, shot.y]];
   let contact;
   do {
     const {x, y} = shot;
-    advanceProjectile(shot, wind, gravity);
+    advanceProjectile(shot, accelerationX, accelerationY);
     contact = traceProjectile(shot, x, y, unit, bodies, -Infinity, supply);
     if (secondary) contact = flakFuseContact(shot, x, y, contact) ?? contact;
     if (collectPoints && (contact || shot.age % 4 === 0)) {
@@ -1546,7 +1546,7 @@ function friendlyTrajectoryRisk(unit, slot) {
   if (aircraft?.unit && tacticalFriendly(aircraft.unit)) allies.push(aircraft.unit);
   const friendlyFortress = typeof fortressFactionId === 'function' && typeof missionState !== 'undefined' &&
     missionState && tacticalFriendly({factionId:fortressFactionId()});
-  if (!allies.length && !friendlyFortress) return false;
+  if (!allies.length && !friendlyFortress) { tacticalAimCache=undefined; return false; }
   const bodies = collisionBodies();
   const supply = interceptableSupply();
   const [name, damage, radius, , category] = gun(unit, slot);
@@ -1560,30 +1560,35 @@ function friendlyTrajectoryRisk(unit, slot) {
   if (tacticalAimCache?.terrain === terrain && tacticalAimCache.unit === unit && tacticalAimCache.key === key)
     return tacticalAimCache.risk;
   const splash = weaponProfiles[name].splash;
-  let predicted;
-  const risk = salvoOffsets(category).some((offset, member) => {
-    const strength = category === missileSwarm.category ?
-      clamp(power + missileSwarm.powerOffsets[member], minimumFiringPower, maxFiringPower(unit)) : power;
-    const shot = launch(unit, clamp(unit.angle + offset, ...range), strength, slot, unit.facing, member, unit.angle);
-    const forecast = aimPrediction(shot, unit, bodies, true, supply, true);
-    const {contact,fragments} = forecast;
+  const endangersFriendly=({contact,fragments})=>{
     if (!contact || contact.kind === 'supply') return false;
-    const friendlyHit=allies.some(target => target.aircraftId ?
+    if(allies.some(target => target.aircraftId ?
       target===contact.unit||Math.round(damage*splash*Math.max(0,1-Math.hypot(target.x-contact.x,target.y-contact.y)/splashReach(radius)))>0 :
       fragments.some(hit=>hit.unit===target)||
-      ballisticImpactDamage(target,contact.x,contact.y,damage,radius,splash,target===contact.unit)>0);
-    const friendlyStructure=friendlyFortress&&bodies.some(({structure})=>{
+      ballisticImpactDamage(target,contact.x,contact.y,damage,radius,splash,target===contact.unit)>0))return true;
+    return friendlyFortress&&bodies.some(({structure})=>{
       if(!structure||fortressPartProtected(structure))return false;
       const {x,y}=fortressDamageCenter(structure);
       const amount=contact.structure===structure?damage:
         damage*splash*Math.max(0,1-Math.hypot(x-contact.x,y-contact.y)/splashReach(radius));
       return fortressAdjustedDamage(structure,amount,fortressShielded())>0;
     });
-    if(!friendlyHit&&!friendlyStructure)return false;
+  };
+  let predicted;
+  const risk = salvoOffsets(category).some((offset, member) => {
+    const strength = category === missileSwarm.category ?
+      clamp(power + missileSwarm.powerOffsets[member], minimumFiringPower, maxFiringPower(unit)) : power;
+    const shot = launch(unit, clamp(unit.angle + offset, ...range), strength, slot, unit.facing, member, unit.angle);
+    shot.mechanic=arsenalMechanics[name];
+    const forecast = aimPrediction(shot, unit, bodies, true, supply, true);
+    if(!endangersFriendly(forecast))return false;
     predicted=forecast;
     return true;
   });
-  tacticalAimCache = {terrain, unit, key, risk, predicted};
+  const idealOnly=!risk&&(wind!==0||gravity!==projectileTuning.referenceGravity)&&endangersFriendly(
+    aimPrediction(launch(unit,unit.angle,power,slot,aimFacing(unit,unit.angle)),
+      unit,bodies,false,null,false,0,projectileTuning.referenceGravity));
+  tacticalAimCache = {terrain, unit, key, risk, predicted, idealOnly};
   return risk;
 }
 
@@ -1630,10 +1635,10 @@ function drawAIAimReference() {
   drawTacticalPath(tacticalAIPaths.get(enemyAim),tacticalFriendly(unit));
 }
 
-let displayFriendlyAimWarning=false;
+let friendlyAimReadout;
 
 function drawAimReference() {
-  displayFriendlyAimWarning=false;
+  friendlyAimReadout=undefined;
   const active = units[turn];
   if (!inMatch || paused || windWarning || over || !active || active.hp <= 0) return;
   if (active.ai) { drawAIAimReference(); return; }
@@ -1680,7 +1685,7 @@ function drawAimReference() {
   }
   g.restore();
   if (friendlyRisk) {
-    displayFriendlyAimWarning=true;
+    friendlyAimReadout={text:'FRIENDLY FIRE RISK · DASHED: PREDICTED SHOT',color:aimColor};
     const {points:actual,contact,fragments}=tacticalAimCache.predicted;
     g.save();
     g.setLineDash([7,4]);
@@ -1701,18 +1706,20 @@ function drawAimReference() {
     g.fillStyle=aimColor;
     g.fill();
     g.restore();
+  }else if(tacticalAimCache?.idealOnly){
+    friendlyAimReadout={text:'CYAN: IDEAL GUIDE · PREDICTED SHOT CLEAR',color:aimColor};
   }
 }
 
 function drawFriendlyAimWarning(){
-  if(!displayFriendlyAimWarning)return;
+  if(!friendlyAimReadout)return;
   g.save();
   g.font='bold 13px monospace';
   g.textAlign='center';
   g.fillStyle='#071522ee';
   g.fillRect(W/2-201,12,402,26);
-  g.fillStyle='#ffde5d';
-  g.fillText('FRIENDLY FIRE RISK · DASHED: PREDICTED SHOT',W/2,30);
+  g.fillStyle=friendlyAimReadout.color;
+  g.fillText(friendlyAimReadout.text,W/2,30);
   g.restore();
 }
 

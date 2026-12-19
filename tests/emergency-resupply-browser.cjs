@@ -4392,7 +4392,7 @@ async function exerciseSectorCampaign(page,size) {
   assert.ok(await page.evaluate(()=>{
     const nodes=[...$('strategyCards').children];
     const controls=controllerControls($('strategy'));
-    return nodes.length===3&&nodes.filter(node=>node.tagName==='BUTTON').length===2&&controls.length===3&&
+    return nodes.length===3&&nodes.filter(node=>node.tagName==='BUTTON').length===2&&controls.length===2&&
       nodes.filter(node=>node.classList.contains('strategy-unavailable')).every(node=>node.tagName!=='BUTTON'&&node.tabIndex===-1)&&
       nodes.every(node=>node.style.getPropertyValue('--faction'))&&
       [...$('strategy').querySelectorAll('canvas')].every(icon=>getComputedStyle(icon).backgroundColor==='rgba(0, 0, 0, 0)'&&
@@ -4513,6 +4513,37 @@ async function exerciseSectorCampaign(page,size) {
       await shot('battlefield');
       await exerciseDirectionalParity(page,'combat');
       if(size.width===1280&&size.height===800)await exerciseOrbitalDirectionalParity(page);
+      if(size.width===1280&&size.height===800){
+        for(const sample of ['direct','splash']){
+          const undo=await page.evaluate(sample=>{
+            const actor=units[0],escort=units[1],mission=activeSectorMission();
+            const saved={angle:actor.angle,power:actor.power,facing:actor.facing,x:escort.x,wind,gravity,
+              participants:mission.participants??null};
+            mission.participants=[{id:escort.factionId,relation:'friendly'}];
+            wind=0;gravity=projectileTuning.referenceGravity;
+            actor.angle=10;actor.power=75;actor.facing=1;
+            const forecast=aimPrediction(launch(actor,actor.angle,actor.power,0,1),actor,
+              collisionBodies().filter(body=>body.unit===actor)).contact;
+            if(!forecast||forecast.kind!=='terrain')throw Error('Could not locate a terrain impact for the aiming fixture');
+            const start=sample==='direct'?actor.x+70:forecast.x+25;
+            const end=sample==='direct'?forecast.x:forecast.x+110;
+            for(let x=start;x<Math.min(W-30,end);x+=3){
+              escort.x=x;
+              if(friendlyTrajectoryRisk(actor,0)&&tacticalAimCache.predicted?.contact.kind===(sample==='direct'?'mech':'terrain'))
+                return saved;
+            }
+            throw Error('Could not place a friendly in '+sample+' coverage');
+          },sample);
+          await page.waitForFunction(()=>friendlyAimReadout?.text.startsWith('FRIENDLY FIRE RISK'));
+          await shot('friendly-'+sample);
+          await page.evaluate(saved=>{
+            Object.assign(units[0],{angle:saved.angle,power:saved.power,facing:saved.facing});
+            units[1].x=saved.x;wind=saved.wind;gravity=saved.gravity;
+            if(saved.participants)activeSectorMission().participants=saved.participants;
+            else delete activeSectorMission().participants;
+          },undo);
+        }
+      }
       await page.evaluate(()=>{
         const other=units[1];
         applyMechHitPoints(units[0],units[0].hp);

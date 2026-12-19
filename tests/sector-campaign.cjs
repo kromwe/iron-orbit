@@ -246,7 +246,7 @@ const start=point(200,110), below=point(220,270), left=point(85,232), survey=poi
 strategyLayout={points:[start,below,left,survey]};
 start.element.focus();
 strategyMoveFocus(0,1);
-assert.equal(document.activeElement,below.element,'Down reaches a map destination before Save Campaign');
+assert.equal(document.activeElement,below.element,'Down reaches the next available map destination');
 strategyMoveFocus(1,1);
 assert.equal(document.activeElement,below.element,'Diagonal input at a map edge does not enter the footer');
 strategyMoveFocus(0,1);

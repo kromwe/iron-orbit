@@ -166,10 +166,11 @@ function generateSector(seed, definition, registry) {
   const planned=stages.map(entry=>{
     const {stage,site}=entry;
     const anchor=stagesById.get(operations[stage.id]);
-    if(Object.hasOwn(operations,stage.id)&&(!anchor||anchor.stage.system!==stage.system||anchor.site.biome!==site.biome))
+    if(Object.hasOwn(operations,stage.id)&&(!anchor||anchor.site.biome!==site.biome||
+      (anchor.stage.system!==stage.system&&(site.kind==='moon'||anchor.site.kind==='moon'))))
       throw Error('Incompatible campaign operation assignment for '+definition.id+'/'+stage.id);
     const world=anchor?.site??site;
-    const systemId=definition.id+'/'+stage.system,planetId=systemId+'/'+world.id;
+    const systemId=definition.id+'/'+(anchor?.stage.system??stage.system),planetId=systemId+'/'+world.id;
     if(!planets.has(planetId))planets.set(planetId,{id:planetId,systemId,name:world.name,kind:world.kind,
       biome:world.biome,owner:occupier,contested:false,
       ...(world.parent?{parentId:systemId+'/'+world.parent}:{}),...(world.orbit?{orbit:world.orbit}:{}),
@@ -177,6 +178,8 @@ function generateSector(seed, definition, registry) {
       ...(world.operations?{operations:world.operations}:{})});
     return {...entry,planetId,world};
   });
+  if(systems.some(system=>!planned.some(entry=>planets.get(entry.planetId).systemId===system.id)))
+    throw Error('Campaign operation assignment leaves a playable system empty in '+definition.id);
   const groups=new Map();
   for(const entry of planned){
     if(!groups.has(entry.planetId))groups.set(entry.planetId,[]);
@@ -682,7 +685,7 @@ function openSectorMap(view='galaxy') {
     const missions=sector.missions.filter(mission=>mission.planetId===planet.id);
     const geography=strategyPlanetGeography(sector,planet,missions,planetVisual(sector,planet));
     background=geography.view.space;
-    drawStrategyPlanetSurface(panel.querySelector('.strategy-stage'),geography,planet,visit);
+    drawStrategyPlanetSurface(panel.querySelector('.strategy-stage'),geography,visit);
     for(const [index,mission] of missions.entries()){
       const status=sector.completed.includes(mission.id)?'Completed':mission===next?'Available':'Locked';
       const missionControl={...control,owner:status==='Completed'?planet.owner:mission.owner??mission.factions[0],status};
@@ -791,7 +794,7 @@ function openSectorMap(view='galaxy') {
 function renderBriefingChassis(mission) {
   const lineup=$('briefingChassis');
   if(!lineup)return;
-  const operation=planetaryOperation(campaign,mission.planetId);
+  const operation=campaign;
   const available=types.map((_,t)=>t).filter(t=>!operation.lostChassis?.includes(t));
   const selected=available.includes(operation.activeChassis)?operation.activeChassis:available[0];
   briefingChassisSelection={missionId:mission.id,t:selected};
@@ -824,7 +827,7 @@ function deploySectorMission(mission=nextSectorMission(campaign.sector,strategyS
   const selected=briefingChassisSelection;
   if(!mission||!sector||strategyView!=='briefing'||$('strategy').hidden||nextSectorMission(sector,strategySystem)!==mission||
     selected?.missionId!==mission.id||!Number.isInteger(selected.t)||
-    planetaryOperation(campaign,mission.planetId).lostChassis?.includes(selected.t))return false;
+    campaign.lostChassis?.includes(selected.t))return false;
   briefingChassisSelection=undefined;
   enterPlanetaryOperation(campaign,mission.planetId);
   sector.started=true;
