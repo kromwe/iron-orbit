@@ -19,7 +19,7 @@ const groups = {
   weapons: ['weapon-profiles', 'weapon-impact-visuals', 'combat-profiles', 'component-damage', 'orbital-strike'],
   terrain: ['collision-terrain', 'tactical-aiming-wind', 'trajectory-comparison', 'desert-environment'],
   campaign: ['arcade', 'fortress-assault', 'planetary-expansion', 'battlefield-salvage', 'tactical-ai'],
-  audio: ['adaptive-soundtrack'],
+  audio: ['adaptive-soundtrack', 'combat-computer'],
 };
 
 function findSource(symbol) {
@@ -65,12 +65,23 @@ function test(group, baseline) {
 const digest = data => 'sha256-' + createHash('sha256').update(data).digest('base64');
 
 function updateHashes(write) {
-  const html = read('index.html'), sw = read('sw.js');
+  const html = read('index.html'), currentWorker = read('sw.js');
+  const voice = JSON.parse(read('assets/audio/kristin/manifest.json'));
+  const bankEntries = Object.values(voice.banks).map(({file,sha256}) => {
+    if (!/^[a-z]+-\d+\.flac$/.test(file) || !/^[a-f0-9]{64}$/.test(sha256))
+      throw Error('Invalid Kristin bank in runtime index: ' + file);
+    return "  './assets/audio/kristin/" + file + "': 'sha256-" + Buffer.from(sha256,'hex').toString('base64') + "',";
+  });
+  const sw = currentWorker.replace(/^  '\.\/assets\/audio\/kristin\/[a-z]+-\d+\.flac': '[^']+',\n/gm,'')
+    .replace(/^(  '\.\/assets\/audio\/kristin\/manifest\.json': '[^']+',)(\n)/m,
+      (_, entry, newline) => entry + newline + bankEntries.join(newline) + newline);
   const block = sw.match(/const CHECKED_FILES = \{[\s\S]+?\n\};/);
   if (!block) throw Error('Missing digest map');
   const entry = /'(\.\/[^']+)': '(sha256-[^']+)'/g;
   const files = new Set([...block[0].matchAll(entry)].map(([,file]) => file));
   if (!files.has('./index.html')) throw Error('Digest map is missing ./index.html');
+  if(!bankEntries.length||[...Object.values(voice.banks)].some(({file})=>!files.has('./assets/audio/kristin/'+file)))
+    throw Error('Service worker failed to register the Kristin runtime banks');
   const hashes = new Map();
   function hashFile(file) {
     if (!hashes.has(file)) {
@@ -96,7 +107,7 @@ function updateHashes(write) {
   const nextSw = sw.replace(block[0], () => nextBlock);
   console.log(count + ' digest changes' + (write ? '' : ' (preview)'));
   if (write && html !== nextHtml) fs.writeFileSync('index.html',nextHtml);
-  if (write && sw !== nextSw) fs.writeFileSync('sw.js',nextSw);
+  if (write && currentWorker !== nextSw) fs.writeFileSync('sw.js',nextSw);
 }
 
 function analyzeLog(file) {

@@ -4,6 +4,7 @@ Run from a checkout with Node 24 and Git. No dependencies or AI services.
 - node tools/dev.cjs find SYMBOL — bounded literal search of runtime source.
 - node tools/dev.cjs test controller|weapons|terrain|campaign|audio|all — existing targeted tests; all runs standalone regressions and excludes comparison/simulation utilities. To also run Phase 1 against its historical source, pass `test all --baseline /path/to/v2.8.4-checkout`. Without the checkout, the command reports an explicit skip.
 - node tools/dev.cjs campaign-content — validate the campaign graph, faction references, visual compatibility and strategic art checksums.
+- python3 tools/generate-kristin.py audit|generate|build|validate — inspect and extend the lossless voice catalog. See [Kristin production](../docs/kristin-voice.md) for the pinned sources and prerequisites.
 - node tools/dev.cjs integrity — existing release validator.
 - node tools/dev.cjs hashes — preview refreshed SRI and service worker digests; append --write to apply. Review `git diff -- index.html sw.js` and run integrity. Preview never writes files. Asset manifests still require explicit updates when assets change.
 - node tools/dev.cjs log PATH — summarize recent exported input events and Fire rejection reasons. Relative paths are resolved from the directory where you invoke the command. Review the original history for event order before diagnosing a cause.

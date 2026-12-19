@@ -1,10 +1,11 @@
 # Roadmap
 
+BUILD 0152 adds on-demand voice banks, incremental source production and a synthetic large-galaxy validation fixture. See the [Kristin authoring workflow](docs/kristin-voice.md).
 BUILD 0151 adds the first authored expansion library with 12 playable sector archetypes. Future work includes activating reserve faction designs after review and authoring open-terrain and fortress-specific surface variants.
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.2 / BUILD 0149**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 18, 2026. Release covered by this roadmap: **v2.20.5 / BUILD 0152**. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -27,7 +28,10 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 3 | v2.19.11 | [Campaign Environment Pack 01](docs/campaign-environments.md) | Merged (PR #155) |
 | 4 | v2.20.0 | Galactic Campaign Map and Sector Progression | Merged (PR #156) |
 | 4 | v2.20.1 | Cinematic star charts, directional parity and aircraft crashes | Merged (PR #157) |
-| 4 | v2.20.2 | Prioritized loading and offline performance | In review |
+| 4 | v2.20.2 | Prioritized loading and offline performance | Merged (PR #158) |
+| 4 | v2.20.3 | Four-level cinematic galactic interface | Merged (PR #159) |
+| 4 | v2.20.4 | Authored sector library and Kristin mission briefings | Merged (PR #160) |
+| 4 | v2.20.5 | Scalable voice banks and strategic performance | In review (PR #161) |
 | 4 | v2.21.0 | Expanded storyline, planets, missions, fortresses, bosses and biome music | Planned |
 | 4 | v2.22.0 | Expanded Arcade replayability | Planned |
 | 5 | v2.23.0 | Feature completion, polish, optimization and compatibility | Planned |

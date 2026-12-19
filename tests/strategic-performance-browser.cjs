@@ -11,9 +11,13 @@ const upgradeRoot=process.env.IRON_ORBIT_UPGRADE_ROOT;
 let servingRoot=root;
 const engine=process.env.IRON_ORBIT_BROWSER||'chromium';
 const candidate=!process.env.IRON_ORBIT_PERFORMANCE_ROOT;
+const sampleOnly=process.env.IRON_ORBIT_PERFORMANCE_SAMPLE==='1';
+const muteVoice=process.env.IRON_ORBIT_PERFORMANCE_MUTE_VOICE==='1';
+const buildOf=root=>fs.readFileSync(path.join(root,'js/config.js'),'utf8').match(/build: '([0-9]+)'/)[1];
+const cacheOf=root=>fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const CACHE = '([^']+)'/)[1];
 const output=process.env.IRON_ORBIT_PERFORMANCE_OUTPUT;
 const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json',
-  '.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.wav':'audio/wav'};
+  '.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.wav':'audio/wav','.flac':'audio/flac'};
 let offline=false, requests=[];
 const server=http.createServer((request,response)=>{
   if(offline){request.socket.destroy();return;}
@@ -39,13 +43,15 @@ async function exerciseUpgrade(browser,url) {
   offline=false;
   servingRoot=path.resolve(upgradeRoot);
   const context=await browser.newContext({viewport:{width:1280,height:800}});
+  const previousBuild=buildOf(servingRoot),latestBuild=buildOf(root);
+  const previousCache=cacheOf(servingRoot),latestCache=cacheOf(root);
   try{
     const old=await context.newPage();
     old.setDefaultTimeout(50000);
     await old.goto(url);
     await old.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
     await old.reload();
-    await old.waitForFunction(()=>Boolean(navigator.serviceWorker.controller)&&gameBuild.build==='0150');
+    await old.waitForFunction(build=>Boolean(navigator.serviceWorker.controller)&&gameBuild.build===build,previousBuild);
     await old.locator('#titleStart').click();
     await old.locator('#settingsSetup').click();
     await old.locator('#menuMusicVolume').evaluate(input=>{
@@ -65,17 +71,21 @@ async function exerciseUpgrade(browser,url) {
       if(!saveCheckpoint())throw Error('Unable to create the BUILD 0150 manual checkpoint');
       return {raw:readCheckpoint().raw,world:biome};
     });
+    if(previousBuild==='0151')await old.waitForFunction(async()=>{
+      const cache=await caches.open('iron-orbit-content-v1');
+      return (await cache.keys()).some(key=>key.url.includes('/announcements.wav'));
+    });
     servingRoot=root;
     await old.evaluate(async()=>{const registration=await navigator.serviceWorker.ready;await registration.update();});
     await old.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
-    assert.equal(await old.evaluate(()=>gameBuild.build),'0150','old clients retain their running release');
+    assert.equal(await old.evaluate(()=>gameBuild.build),previousBuild,'old clients retain their running release');
     await old.close();
     let latest;
     for(let retry=0;retry<5;retry++){
       latest=await context.newPage();
       latest.setDefaultTimeout(50000);
       await latest.goto(url);
-      if(await latest.evaluate(()=>gameBuild.build)==='0151')break;
+      if(await latest.evaluate(()=>gameBuild.build)===latestBuild)break;
       await latest.close();
       latest=null;
       await new Promise(resolve=>setTimeout(resolve,200));
@@ -89,12 +99,50 @@ async function exerciseUpgrade(browser,url) {
     await latest.locator('#resume').click();
     await latest.waitForFunction(world=>inMatch&&biome===world,previous.world);
     const caches=await latest.evaluate(()=>window.caches.keys());
-    assert.ok(caches.includes('iron-orbit-2204-ipad-v150')&&!caches.includes('iron-orbit-2203-ipad-v149'));
-    return {from:'0150',to:'0151',checkpoint:true,settings:true,retiredCache:true};
+    assert.ok(caches.includes(latestCache)&&!caches.includes(previousCache));
+    if(previousBuild==='0151'){
+      assert.ok(await latest.evaluate(async()=>{
+        const cache=await window.caches.open('iron-orbit-content-v1');
+        const keys=await cache.keys();
+        return !keys.some(key=>key.url.includes('/announcements.wav'))&&keys.some(key=>key.url.includes('title-background.webp'));
+      }),'Stale atlas retired while unchanged artwork stays cached');
+    }
+    return {from:previousBuild,to:latestBuild,checkpoint:true,settings:true,retiredCache:true};
   }finally{
     servingRoot=root;
     await context.close();
   }
+}
+
+async function exerciseLargeChart(page){
+  const measured=await page.evaluate(()=>{
+    leaveMatch();
+    newCampaign();
+    const template=campaignGalaxy.sectors[0];
+    const prototype=template.stages[0];
+    campaignGalaxy.sectors=Array.from({length:100},(_,index)=>({
+      ...template,id:'scale-'+index,names:['Simulation sector '+index],
+      chart:{...template.chart,x:6+index%10*9.6,y:6+Math.floor(index/10)*9.6},
+      stages:Array.from({length:50},(_,mission)=>({...prototype,id:'battle-'+mission,
+        sites:[{...prototype.sites[0],id:'world-'+mission%10}]}))
+    }));
+    campaignLibraryLoaded=true;
+    campaign.environmentSeed=152;
+    const before=performance.now();
+    selectCampaignSector(campaignGalaxy.sectors[0]);
+    openSectorMap('galaxy');
+    const ready=performance.now();
+    return {openMs:Math.round(ready-before),locations:$('strategyCards').children.length,
+      paintings:$('strategyCards').querySelectorAll('.strategy-body').length};
+  });
+  assert.equal(measured.locations,100);
+  assert.equal(measured.paintings,0,'Galactic chart does not open planetary textures');
+  await page.locator('#strategyCards button').nth(99).evaluate(button=>button.click());
+  await page.locator('#strategy[data-view="sector"]').waitFor();
+  const active=await page.evaluate(()=>({id:campaign.sector.id,planets:campaign.sector.planets.length,
+    missions:campaign.sector.missions.length}));
+  assert.deepEqual(active,{id:'scale-99',planets:10,missions:50});
+  return measured;
 }
 
 async function main(){
@@ -103,6 +151,30 @@ async function main(){
   const browser=await ({chromium,webkit})[engine].launch();
   try{
     const context=await browser.newContext({viewport:{width:1280,height:800},hasTouch:true});
+    await context.addInitScript(mute=>{
+      if(mute)localStorage.setItem('ironOrbitCombatVoice','{"enabled":false}');
+      window.strategicTrace={decodes:[],voice:[],phases:{}};
+      const trace=window.strategicTrace;
+      const imageDecode=HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode=function(){
+        const begin=performance.now();
+        return imageDecode.call(this).finally(()=>trace.decodes.push({kind:'image',url:this.currentSrc,ms:performance.now()-begin}));
+      };
+      const audioDecode=BaseAudioContext.prototype.decodeAudioData;
+      BaseAudioContext.prototype.decodeAudioData=function(bytes,...callbacks){
+        const begin=performance.now(),size=bytes.byteLength;
+        return audioDecode.call(this,bytes,...callbacks).then(buffer=>{
+          trace.decodes.push({kind:'audio',bytes:size,ms:performance.now()-begin});
+          return buffer;
+        });
+      };
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){
+        const result=start.apply(this,args);
+        if(this.buffer?.numberOfChannels===1&&this.buffer.sampleRate===22050)trace.voice.push(performance.now());
+        return result;
+      };
+    },muteVoice);
     const page=await context.newPage();
     page.setDefaultTimeout(45000);
     const errors=[];
@@ -122,6 +194,22 @@ async function main(){
     requests=[];
     const cached=await startup();
 
+    await page.evaluate(()=>{
+      strategicTrace.cpu={};
+      function measure(name,fn){
+        const times=strategicTrace.cpu[name]=[];
+        return function(...args){
+          const start=performance.now();
+          try{return fn.apply(this,args);}
+          finally{times.push(performance.now()-start);}
+        };
+      }
+      if(typeof openSectorMap==='function')openSectorMap=measure('chart',openSectorMap);
+      draw=measure('battleDraw',draw);
+      drawAtmosphere=measure('scanDraw',drawAtmosphere);
+      if(typeof prepareCurrentBattleAssets==='function')
+        prepareCurrentBattleAssets=measure('prepareBattle',prepareCurrentBattleAssets);
+    });
     const modern=await page.evaluate(()=>!!$('strategyAction'));
     const expanded=await page.evaluate(()=>typeof loadCampaignSectorLibrary==='function');
     const viewSelector=view=>modern?'#strategy[data-view="'+view+'"]':'#strategyCards[data-view="'+view+'"]';
@@ -138,7 +226,7 @@ async function main(){
       controllerButton(0,scope,controllerContext(scope));
     });
     async function snapshot(view){
-      if(!candidate||engine!=='chromium'||!output)return;
+      if(sampleOnly||!candidate||engine!=='chromium'||!output)return;
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
       const file=path.join(path.dirname(output),'strategy-'+view+'-1280x800.png');
       const shot=await page.screenshot({path:file});
@@ -173,6 +261,7 @@ async function main(){
     await snapshot('galaxy');
     const advance=async view=>{
       const start=performance.now();
+      await page.evaluate(view=>strategicTrace.phases[view]=performance.now(),view);
       await focus();
       await wait(view);
       transitions[view]=ms(start);
@@ -207,15 +296,60 @@ async function main(){
       heapBytes=(await cdp.send('Runtime.getHeapUsage')).usedSize;
       await cdp.detach();
     }
-    const record={engine,cold,cached,workerReady,transitions,textures,heapBytes,
+    const record={engine,cold,cached,workerReady,transitions,textures,heapBytes,muteVoice,
       chartArtBytes:requests.filter(item=>item.name.includes('/assets/images/strategic/')).reduce((sum,item)=>sum+item.bytes,0)};
     if(modern){
       const deployStart=performance.now();
+      await page.evaluate(()=>{
+        strategicTrace.deploy={start:performance.now(),frames:[]};
+        const timing=strategicTrace.deploy;
+        let prior=timing.start;
+        function sample(now){
+          if(!inMatch){requestAnimationFrame(sample);return;}
+          timing.frames.push(now-prior);
+          prior=now;
+          if(!battleAssetsPending&&!timing.assetsReady)timing.assetsReady=now-timing.start;
+          if(!windWarning&&!groundDeploymentPending()&&!battleAssetsPending&&!busy){
+            timing.complete=true;
+            return;
+          }
+          requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
       await focus();
-      await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
+      await page.waitForFunction(()=>strategicTrace.deploy.complete);
       record.battlefieldMs=ms(deployStart);
     }
-    if(candidate){
+    if(!muteVoice)await page.waitForFunction(()=>strategicTrace.voice.length>0);
+    record.firstVoice=await page.evaluate(()=>{
+      const entries=performance.getEntriesByType('resource').filter(entry=>entry.name.includes('/kristin/'));
+      const first=strategicTrace.voice[0];
+      return {sinceSectorMs:first===undefined?null:Math.round(first-strategicTrace.phases.sector),
+        assets:entries.filter(entry=>entry.startTime<=first).map(entry=>({name:new URL(entry.name).pathname,
+          ms:Math.round(entry.duration)})),cache:combatComputer.voiceCacheUsage?.()};
+    });
+    for(const asset of record.firstVoice.assets){
+      asset.transferBytes=requests.find(request=>request.name===asset.name)?.bytes??0;
+    }
+    record.firstVoice.transferBytes=record.firstVoice.assets.reduce((sum,asset)=>sum+asset.transferBytes,0);
+    record.profile=await page.evaluate(()=>({
+      deploy:strategicTrace.deploy?{
+        assetsReady:Math.round(strategicTrace.deploy.assetsReady),
+        frames:strategicTrace.deploy.frames.length,
+        longestFrame:Math.round(Math.max(...strategicTrace.deploy.frames))
+      }:null,
+      cpu:Object.fromEntries(Object.entries(strategicTrace.cpu).map(([name,values])=>{
+        const sorted=values.slice().sort((a,b)=>a-b);
+        const measure=position=>Math.round((sorted[Math.floor((sorted.length-1)*position)]??0)*100)/100;
+        return [name,{calls:values.length,median:measure(.5),p95:measure(.95),max:measure(1)}];
+      })),
+      decodes:strategicTrace.decodes.map(({kind,ms,url,bytes})=>({kind,ms:Math.round(ms),file:url?.split('/').at(-1),bytes})),
+      loads:performance.getEntriesByType('resource').filter(entry=>/\/(strategic|environments|campaign|kristin)\//.test(entry.name))
+        .map(entry=>({file:new URL(entry.name).pathname,ms:Math.round(entry.duration),size:entry.encodedBodySize}))
+    }));
+    if(candidate&&!sampleOnly){
+      if(await page.evaluate(()=>Boolean(combatComputer.voiceCacheUsage)))record.scale=await exerciseLargeChart(page);
       await page.close();
       const loaded=await context.newPage();
       loaded.on('pageerror',error=>errors.push(error.message));
@@ -243,7 +377,7 @@ async function main(){
       record.offline=true;
     }
     assert.deepEqual(errors,[]);
-    if(candidate&&upgradeRoot){
+    if(candidate&&upgradeRoot&&!sampleOnly){
       await context.close();
       record.upgrade=await exerciseUpgrade(browser,url);
     }

@@ -1,0 +1,284 @@
+{
+  "crimson dominion and": {
+    "file": "5340c7a5aef196f23d7a.flac",
+    "spoken": "Crimson Dominion and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "63a86a26b26b58f9b702fb62d8bd4b685178a9d35f1bdd99d62bebbb0e458607"
+  },
+  "obsidian syndicate and": {
+    "file": "1d05279dab8172744ef0.flac",
+    "spoken": "Obsidian Syndicate and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "07cb960fa82531eca03fb7c1cc2a6b5f16c4f3abac86feeecf5ee5fff9b8c51a"
+  },
+  "iron marauders and": {
+    "file": "f4d126a21413eb0a67bb.flac",
+    "spoken": "Iron Marauders and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "6936fb694f4bd14bc32897e34fa22b2c65a5ce8b3cbb473675d16fb3e6742477"
+  },
+  "helix coalition and": {
+    "file": "eba96582a4cea3265fe7.flac",
+    "spoken": "Helix Coalition and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "75e23c7058c7fc3bcd63cb577b96df6a2b839a1e508df552b96e5d02aa7d72ae"
+  },
+  "moon selene seven": {
+    "file": "91a4838c43f5ab23ede0.flac",
+    "spoken": "Moon Selene seven.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "82dfa218b82be0f5e949c280fe5be122bcc3a0fa4632d08d8714f942d8ea0e4e"
+  },
+  "moon tarn six": {
+    "file": "e03cad436d564f653179.flac",
+    "spoken": "Moon Tarn six.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ba48002396d3dac696f3aaa55f090aecab7906836e00dd4bef484e7a8c2cf60a"
+  },
+  "planet opal rift": {
+    "file": "059d05258b6bbf26812b.flac",
+    "spoken": "Planet Opal Rift.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "06eb5922d95cac3ab658afbfdf91202dfd1da057e93b00b28e536405a06febbc"
+  },
+  "planet ferrum nine": {
+    "file": "08b4ec59665d3b71b6e8.flac",
+    "spoken": "Planet Ferrum nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f2cf34b086faf8f302304a99f3a94ac3f6981b9e1b335e815f4c8c480b2147e6"
+  },
+  "planet violet salt flats": {
+    "file": "28cdc498632885155d24.flac",
+    "spoken": "Planet Violet Salt Flats.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "fc22d2f54154df83ae8f5fea25b28fcf98969599d7231fd3d8288d3752db96c0"
+  },
+  "planet anchor prime": {
+    "file": "f28417ee06efb9152bd3.flac",
+    "spoken": "Planet Anchor Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "67f1f756fdaa4656cf8063910af31cf8c1b6c020cd422155d61c8699fa013470"
+  },
+  "planet waystation nine": {
+    "file": "cc390989286b46415212.flac",
+    "spoken": "Planet Waystation Nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "3655e79c0a02fc9a9b119a552f8629c7fcbfb70fdb48e9cc6dfb70484d93c8a7"
+  },
+  "planet cinder four": {
+    "file": "369ec2cd083adeedff63.flac",
+    "spoken": "Planet Cinder four.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "141ce7ba856a40662ee4eaa178dd3af38a04f3650f9a23c2f43b4605ce57edab"
+  },
+  "planet watchpoint": {
+    "file": "a9bb085a4d100dce2b69.flac",
+    "spoken": "Planet Watchpoint.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ef7452c6a65ffd06322ec67a394b4390a89df6e90e9a8fe240bfdbffd285ec9f"
+  },
+  "planet caldera two": {
+    "file": "d66ef3bc95cd495766be.flac",
+    "spoken": "Planet Caldera two.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "27f6637ba7b5457980a3d4c841bdfda3c638235e673fb84110fdea8b975122ea"
+  },
+  "moon slag three": {
+    "file": "8f9f10e58b028b321d4d.flac",
+    "spoken": "Moon Slag three.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b112727fcd79de73d8054719ff925602addbe2550bf44d72933f0e5ea94be766"
+  },
+  "planet morrow six": {
+    "file": "824cfce5684cc65b1f64.flac",
+    "spoken": "Planet Morrow six.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "043cda1d0a17db5802a95d9540ef664886fa31ed46410a53340627cb9f603563"
+  },
+  "planet forgeport": {
+    "file": "8fa1546477ec0283a04e.flac",
+    "spoken": "Planet Forgeport.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c3533724c320c2a81be97f98658c313cfab1ed6566930f5c3dca925067c205c1"
+  },
+  "planet hearth four": {
+    "file": "ee668f58f36b2ea986c1.flac",
+    "spoken": "Planet Hearth four.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "058fab70dddeaa08e757e125e569f2e49ebace40e39b6be00225164d88070a79"
+  },
+  "planet outlook": {
+    "file": "7bf862aa78d165790b00.flac",
+    "spoken": "Planet Outlook.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "1a66567e63a7642629f9d8582ce26744fb0750654afccd7f903ce197ee05506a"
+  },
+  "planet dawn nine": {
+    "file": "a15f6b1c006f0cad607c.flac",
+    "spoken": "Planet Dawn nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "5c2178beec4c5c785c9698507305de07e8fc4a123c25193542f8ce42ed550187"
+  },
+  "planet prism five": {
+    "file": "72e305700660416ae505.flac",
+    "spoken": "Planet Prism five.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "07b84328d1a71b60c166f0919a5b9da9a241181088269e1ed5ef910090181b1b"
+  },
+  "planet charter two": {
+    "file": "ec5d611c5fe71773b317.flac",
+    "spoken": "Planet Charter two.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "26a70a8b39a17d5642ad1b11d2709249e3b49709787cd44daa6ef35d1265e132"
+  },
+  "planet valence prime": {
+    "file": "089c5f78e4636f4947d7.flac",
+    "spoken": "Planet Valence Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "568d281c8daafa96911032b282fb4557d4a9858c2e6a7ab3aeca7793e6f7cc5d"
+  },
+  "planet margate nine": {
+    "file": "7bdd83a4511ca5944898.flac",
+    "spoken": "Planet Margate nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b17aec47473805b195c69af12ea1c8511ac3d184fdec23859d025b9378b5c3c8"
+  },
+  "planet crossing three": {
+    "file": "4fd27e4f18fae24e8bca.flac",
+    "spoken": "Planet Crossing three.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "cb170288f5227a8b916393e7ae8b268a545c96244a8b6c043cc3c2660aeb97e4"
+  },
+  "planet twin ember": {
+    "file": "884bba056d961bdd4d2a.flac",
+    "spoken": "Planet Twin Ember.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "dd9a26e4c2b939308101b8f646c6adbf3995ecd97bf53a2f817418d2c5a9d389"
+  },
+  "planet concord prime": {
+    "file": "86bcca244cd57abdc2c3.flac",
+    "spoken": "Planet Concord Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b4f36d6d4c831752b79b78e5806face1a45a384694d9c7d99c9b9afd437c4751"
+  },
+  "planet divide nine": {
+    "file": "04282bf59172ef209cfa.flac",
+    "spoken": "Planet Divide nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "7773509d614556a0f49aef2d5db1db48b09e33b0f15d1327e166050d6ee67b5f"
+  },
+  "planet haven prime": {
+    "file": "360aa75ea68c614494ea.flac",
+    "spoken": "Planet Haven Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "0b07cfe4dd59309c332e8ad8e04e9a9d114e14174770d1c1b97f24a2fc433638"
+  },
+  "planet ash nine": {
+    "file": "7e20d2d45faa8996fd09.flac",
+    "spoken": "Planet Ash nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "a58281b58f6bad1f96a317cd6cdf7c2426b456f4977500fb350876bd71c7a7a6"
+  },
+  "moon shard five": {
+    "file": "917fad4f240f1acb7ae1.flac",
+    "spoken": "Moon Shard five.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ec1ba13a55f8343bf5739e0a5c64afb5278d461587ba5a683b17a79ac738aa48"
+  },
+  "planet ember two": {
+    "file": "eb6fd7d71343c4361dcf.flac",
+    "spoken": "Planet Ember two.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "52e083c537e1e3ca015f7879dbf3a83e6deb12e9a1a825177e77681ab8675406"
+  },
+  "planet heat nine": {
+    "file": "acd9c0dcfc78bf998fbe.flac",
+    "spoken": "Planet Heat nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "2c6aadb56894e49ce37de88d561f59feab8575db420d5448c1e92b2c3ea4b89b"
+  },
+  "planet aurora three": {
+    "file": "1732ed49ff557dc0dd04.flac",
+    "spoken": "Planet Aurora three.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "42df97d9004d941bc67ac29e26f6e6eba291802373129039eca6ea356ce2133d"
+  },
+  "planet lightfall prime": {
+    "file": "aa0e6437324444999164.flac",
+    "spoken": "Planet Lightfall Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "329387a122599fa0bc885b581a8d4ba6a0b2b45a18d347b69ffa91c7a5f9373f"
+  },
+  "planet echo seven": {
+    "file": "4b1ef0439551565ca1d0.flac",
+    "spoken": "Planet Echo seven.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "9eb37ec5d51a003c85a89bbcb36516b5aa25e3ee711ea561f5fe7922aafd52b8"
+  },
+  "planet quietus four": {
+    "file": "64577495d837f189fba3.flac",
+    "spoken": "Planet Quietus four.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f801cdd3f78197542ef659b40af17b9ade5d45776242d3f75e09d06548d4c7e5"
+  },
+  "planet signal prime": {
+    "file": "697132cd1ca4aa8e7001.flac",
+    "spoken": "Planet Signal Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "d60dcb740d74204fe4f414e3af5287e640c8477b6e02e2ab74c2ed170afea909"
+  },
+  "planet silence nine": {
+    "file": "b85a67837abe1821d172.flac",
+    "spoken": "Planet Silence nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f95ad380b9c199e4fe685eb1096f8204549db10b6416ebff30b1edfba70b2547"
+  },
+  "planet keystone four": {
+    "file": "c12eb4038a0e00f0183b.flac",
+    "spoken": "Planet Keystone four.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "8b702b8db5f025bed87896a1a406e21d42e0bd187859890db93b6c4ed1aafa02"
+  },
+  "planet hinge prime": {
+    "file": "9ef6f58589ee7a5226ea.flac",
+    "spoken": "Planet Hinge Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "10dd0f6e4bcfe7c1ed6e54db2516ede232ad8ee1acf17d8d04bb41bcb465e40e"
+  },
+  "planet gate nine": {
+    "file": "b31a8d043ebf5565039f.flac",
+    "spoken": "Planet Gate nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "3f7176de40ed7f0a9acd0a4bf4c66aa619cf0eaa4d9c1d17babf378df294b1ca"
+  },
+  "planet horizon four": {
+    "file": "93c380f4bb7b1690b580.flac",
+    "spoken": "Planet Horizon four.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "44fe7f48d3c1e519d38ab0b6684322139c48d94c0ef31b68f86874c986b948f1"
+  },
+  "moon bastion seven": {
+    "file": "0012c6ae38a62e267c7a.flac",
+    "spoken": "Moon Bastion seven.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "a1379cd45d5784d73ceca223904dad5384c542f7c227b181eb15350ae38720f3"
+  },
+  "planet flare two": {
+    "file": "bb6a7a2d6f181950cc75.flac",
+    "spoken": "Planet Flare two.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f84bc18632c5bb69d47e92a622655813d04007a339d577f0abbed5e01c500d67"
+  },
+  "planet outer prime": {
+    "file": "8fd46f32a8c09fb0a61c.flac",
+    "spoken": "Planet Outer Prime.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "160eb384033aaa426d2437a63831f2ab7add089bf806e16cd8fef105ccda7019"
+  },
+  "planet verge nine": {
+    "file": "21726d60da190de16bab.flac",
+    "spoken": "Planet Verge nine.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "e6bca01b66a5d24c5cecbd5cec145707535dbf951cb8f7284b391af334ce44e0"
+  }
+}

@@ -1,7 +1,7 @@
 name: Browser performance comparison
 on:
   push:
-    branches: [codex/v2.20.2-performance, codex/v2.20.3-galactic-interface, codex/v2.20.4-campaign-expansion]
+    branches: [codex/v2.20.2-performance, codex/v2.20.3-galactic-interface, codex/v2.20.4-campaign-expansion, codex/v2.20.5-voice-performance]
 permissions:
   contents: read
 jobs:
@@ -25,14 +25,14 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.ref_name == 'codex/v2.20.4-campaign-expansion' && '25388811a8f2a734cb16ba000765ebb8d1e4141e' || github.ref_name == 'codex/v2.20.3-galactic-interface' && 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697' || '0639d15ca9e1c14866d4da32252a99652fd1a263' }}
+          ref: ${{ github.ref_name == 'codex/v2.20.5-voice-performance' && '4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320' || github.ref_name == 'codex/v2.20.4-campaign-expansion' && '25388811a8f2a734cb16ba000765ebb8d1e4141e' || github.ref_name == 'codex/v2.20.3-galactic-interface' && 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697' || '0639d15ca9e1c14866d4da32252a99652fd1a263' }}
           path: baseline
       - name: Record browser metrics
         env:
           PERFORMANCE_TEST: ${{ github.ref_name != 'codex/v2.20.2-performance' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-          IRON_ORBIT_UPGRADE_ROOT: ${{ github.ref_name == 'codex/v2.20.4-campaign-expansion' && format('{0}/baseline', github.workspace) || '' }}
+          IRON_ORBIT_UPGRADE_ROOT: ${{ (github.ref_name == 'codex/v2.20.5-voice-performance' || github.ref_name == 'codex/v2.20.4-campaign-expansion') && format('{0}/baseline', github.workspace) || '' }}
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
         run: node "$PERFORMANCE_TEST"
       - name: Measure the merged baseline with the same benchmark
@@ -43,6 +43,28 @@ jobs:
           IRON_ORBIT_PERFORMANCE_ROOT: ${{ github.workspace }}/baseline
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
         run: node "$PERFORMANCE_TEST"
+      - name: Repeat paired voice and campaign samples
+        if: github.ref_name == 'codex/v2.20.5-voice-performance'
+        env:
+          NODE_PATH: ${{ runner.temp }}/playwright/node_modules
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+          IRON_ORBIT_PERFORMANCE_SAMPLE: '1'
+        run: |
+          for sample in 1 2 3; do
+            IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/paired-head-$sample.json" node tests/strategic-performance-browser.cjs
+            IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/paired-base-$sample.json" node tests/strategic-performance-browser.cjs
+          done
+      - name: Isolate voice transfer from WebKit startup work
+        if: github.ref_name == 'codex/v2.20.5-voice-performance' && matrix.engine == 'webkit'
+        env:
+          NODE_PATH: ${{ runner.temp }}/playwright/node_modules
+          IRON_ORBIT_BROWSER: webkit
+          IRON_ORBIT_PERFORMANCE_SAMPLE: '1'
+          IRON_ORBIT_PERFORMANCE_MUTE_VOICE: '1'
+        run: |
+          for sample in 1 2 3; do
+            IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/paired-muted-$sample.json" node tests/strategic-performance-browser.cjs
+          done
       - name: Verify identical benchmark formations and terrain
         if: github.ref_name == 'codex/v2.20.2-performance'
         env:
@@ -66,7 +88,9 @@ jobs:
             ${{ runner.temp }}/performance-${{ matrix.engine }}.json
             ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
             ${{ runner.temp }}/strategy-*.png
+            ${{ runner.temp }}/paired-*.json
   linux-package:
+    if: github.ref_name != 'codex/v2.20.5-voice-performance' || github.event.head_commit.message != 'Profile BUILD 0151 voice and campaign loading'
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:

@@ -120,6 +120,47 @@ const sectorVoiceBriefings = Object.freeze({
   "sector-military-expansion-transit":["The border supply port remains in enemy hands. Secure it so civilian shipments can reach the liberated colonies."],
   "sector-military-expansion-command":["The enemy command fortress is coordinating the expansion. Destroy its command center to end military control of the sector."]
 });
+// Opt-in categories for sites with the same objectives. Bespoke briefings
+// keep their exact text. A purpose can draw from several compatible groups
+// only when the site explicitly permits those additional categories.
+const missionBriefingCatalog=Object.freeze({
+  'agricultural-liberation':['agricultural'],
+  'mining-and-resource-recovery':['mining','technology'],
+  'supply-line-restoration':['supply'],
+  'industrial-liberation':['fuel','geothermal','sector-industrial-occupation-infrastructure'],
+  'colony-rescue':['sector-frontier-defense-entry','sector-lost-colony-support'],
+  'technology-recovery':['research'],
+  'trade-blockade':['spaceport','sector-pirate-stronghold-entry'],
+  'power-infrastructure':['geothermal','sector-energy-crisis-entry'],
+  reconnaissance:['sector-lost-colony-entry'],
+  'territorial-liberation':['sector-military-expansion-entry'],
+  'fortress-assault':['fortress'],
+  'sector-liberation':['liberation']
+});
+
+function missionVoiceChoices(site) {
+  const allowed=missionBriefingCatalog[site.briefPurpose];
+  if(site.briefPurpose&&!allowed)throw Error('Unknown Kristin briefing purpose: '+site.briefPurpose);
+  if(allowed&&!allowed.includes(site.brief))throw Error('Incompatible default briefing for '+site.briefPurpose);
+  const alternatives=site.compatibleBriefings??[];
+  if(alternatives.some(category=>!allowed?.includes(category)))
+    throw Error('Incompatible Kristin briefing alternative for '+site.briefPurpose);
+  const pool=new Map();
+  for(const category of [site.brief,...alternatives]){
+    if(!sectorVoiceBriefings[category]?.length)throw Error('Missing Kristin briefing category: '+category);
+    sectorVoiceBriefings[category].forEach((text,variant)=>{
+      if(!pool.has(text))pool.set(text,{category,variant,text});
+    });
+  }
+  return [...pool.values()];
+}
+
+function selectMissionVoiceBriefing(site,roll,previous) {
+  const choices=missionVoiceChoices(site);
+  const alternatives=site.briefPurpose&&choices.length>1?choices.filter(choice=>choice.text!==previous):choices;
+  return alternatives[Math.floor(roll*alternatives.length)];
+}
+
 const sectorVoiceCallouts = Object.freeze({
   enter:'Entering sector.', intelligence:'Sector intelligence received.', available:'New mission available.',
   confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', objectives:'New objectives available.',
@@ -155,12 +196,13 @@ function combatVoicePhrases() {
     phrases.push('Planet '+planet+'.');
   for(const gravity of [.5,.82,1,1.15])phrases.push('Gravity '+combatVoiceNumber(gravity)+' gee.');
   for(let count=0;count<=8;count++)phrases.push(combatVoiceNumber(count)+' hostile units detected.');
-  // Record each pair as a phrase so Kristin speaks the conjunction naturally.
+  // Retain the six approved founding reports. Future faction combinations
+  // need only the terminal and coordinating recordings for each new faction.
   const factions=Object.values(combatVoiceFactionNames);
-  for(const [index,name] of factions.entries()){
-    phrases.push(name+'.');
-    for(const partner of factions.slice(index+1))phrases.push(name+' and '+partner+'.');
-  }
+  for(const name of factions)phrases.push(name+'.');
+  phrases.push('Crimson Dominion and Obsidian Syndicate.','Crimson Dominion and Iron Marauders.',
+    'Crimson Dominion and Helix Coalition.','Obsidian Syndicate and Iron Marauders.',
+    'Obsidian Syndicate and Helix Coalition.','Iron Marauders and Helix Coalition.');
   for(let hp=0;hp<=25;hp++)phrases.push('Critical armor. '+combatVoiceNumber(hp)+' percent.');
   for(let speed=1;speed<=30;speed++)for(const direction of ['left','right'])
     phrases.push('Wind '+combatVoiceNumber(speed)+' kilometers per hour, moving '+direction+'.');
@@ -186,10 +228,10 @@ const pendingKristinPhrases=[
   'Percent armor restored.', 'Targeting system repaired.', 'Power system repaired.',
   'Communications system repaired.', 'Orbital power restored.'
 ];
-const combatVoiceSentences=combatVoicePhrases().filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey);
+const combatVoiceSentences=new Set(combatVoicePhrases().filter(phrase=>phrase.endsWith('.')).map(combatVoiceKey));
 const combatVoiceVocabulary=new Set(combatVoicePhrases().map(combatVoiceKey));
 
-function combatVoiceSequence(text) {
+function combatVoiceSequence(text,available=key=>combatVoiceVocabulary.has(key)) {
   const words=combatVoiceKey(text).split(' ');
   const clips=[];
   for(let i=0;i<words.length;){
@@ -197,10 +239,10 @@ function combatVoiceSequence(text) {
     // Longest match preserves the phrasing of prerecorded sentences.
     for(let end=Math.min(words.length,i+12);end>i;end--){
       const phrase=words.slice(i,end).join(' ');
-      if(combatVoiceVocabulary.has(phrase)){key=phrase;next=end;break;}
+      if(available(phrase)){key=phrase;next=end;break;}
     }
     if(!key)throw Error('Missing Kristin phrase: '+words[i]);
-    clips.push({key,gap:combatVoiceSentences.includes(key) ? .13 : .035});
+    clips.push({key,gap:combatVoiceSentences.has(key) ? .13 : key.endsWith(' and') ? .075 : .035});
     i=next;
   }
   return clips;
