@@ -4966,6 +4966,7 @@ async function exerciseCompleteEnvironmentCatalog(page){
             await fresh.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
             await fresh.locator('#titleStart').click();
             await fresh.waitForFunction(()=>$('titleScreen').hidden);
+            assert.ok(await fresh.evaluate(()=>loadCampaignSectorLibrary()));
             await validation(fresh);
           }finally{
             await fresh.close();
