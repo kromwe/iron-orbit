@@ -11,9 +11,10 @@ const upgradeRoot=process.env.IRON_ORBIT_UPGRADE_ROOT;
 let servingRoot=root;
 const engine=process.env.IRON_ORBIT_BROWSER||'chromium';
 const candidate=!process.env.IRON_ORBIT_PERFORMANCE_ROOT;
+const sampleOnly=process.env.IRON_ORBIT_PERFORMANCE_SAMPLE==='1';
 const output=process.env.IRON_ORBIT_PERFORMANCE_OUTPUT;
 const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json',
-  '.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.wav':'audio/wav'};
+  '.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.wav':'audio/wav','.flac':'audio/flac'};
 let offline=false, requests=[];
 const server=http.createServer((request,response)=>{
   if(offline){request.socket.destroy();return;}
@@ -103,6 +104,29 @@ async function main(){
   const browser=await ({chromium,webkit})[engine].launch();
   try{
     const context=await browser.newContext({viewport:{width:1280,height:800},hasTouch:true});
+    await context.addInitScript(()=>{
+      window.strategicTrace={decodes:[],voice:[],phases:{}};
+      const trace=window.strategicTrace;
+      const imageDecode=HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode=function(){
+        const begin=performance.now();
+        return imageDecode.call(this).finally(()=>trace.decodes.push({kind:'image',url:this.currentSrc,ms:performance.now()-begin}));
+      };
+      const audioDecode=BaseAudioContext.prototype.decodeAudioData;
+      BaseAudioContext.prototype.decodeAudioData=function(bytes,...callbacks){
+        const begin=performance.now(),size=bytes.byteLength;
+        return audioDecode.call(this,bytes,...callbacks).then(buffer=>{
+          trace.decodes.push({kind:'audio',bytes:size,ms:performance.now()-begin});
+          return buffer;
+        });
+      };
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){
+        const result=start.apply(this,args);
+        if(this.buffer?.numberOfChannels===1)trace.voice.push(performance.now());
+        return result;
+      };
+    });
     const page=await context.newPage();
     page.setDefaultTimeout(45000);
     const errors=[];
@@ -138,7 +162,7 @@ async function main(){
       controllerButton(0,scope,controllerContext(scope));
     });
     async function snapshot(view){
-      if(!candidate||engine!=='chromium'||!output)return;
+      if(sampleOnly||!candidate||engine!=='chromium'||!output)return;
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
       const file=path.join(path.dirname(output),'strategy-'+view+'-1280x800.png');
       const shot=await page.screenshot({path:file});
@@ -173,6 +197,7 @@ async function main(){
     await snapshot('galaxy');
     const advance=async view=>{
       const start=performance.now();
+      await page.evaluate(view=>strategicTrace.phases[view]=performance.now(),view);
       await focus();
       await wait(view);
       transitions[view]=ms(start);
@@ -189,6 +214,13 @@ async function main(){
     await wait('briefing');
     transitions.briefing=ms(briefStart);
     await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
+    await page.waitForFunction(()=>strategicTrace.voice.length>0);
+    const firstVoice=await page.evaluate(()=>{
+      const entries=performance.getEntriesByType('resource').filter(entry=>entry.name.includes('/kristin/'));
+      return {sinceSectorMs:Math.round(strategicTrace.voice[0]-strategicTrace.phases.sector),
+        assets:entries.map(entry=>({name:new URL(entry.name).pathname,ms:Math.round(entry.duration)}))};
+    });
+    firstVoice.transferBytes=requests.filter(request=>request.name.includes('/kristin/')).reduce((sum,request)=>sum+request.bytes,0);
     await snapshot('briefing');
     if(candidate){
       assert.ok(await page.evaluate(()=>{
@@ -207,7 +239,7 @@ async function main(){
       heapBytes=(await cdp.send('Runtime.getHeapUsage')).usedSize;
       await cdp.detach();
     }
-    const record={engine,cold,cached,workerReady,transitions,textures,heapBytes,
+    const record={engine,cold,cached,workerReady,transitions,textures,heapBytes,firstVoice,
       chartArtBytes:requests.filter(item=>item.name.includes('/assets/images/strategic/')).reduce((sum,item)=>sum+item.bytes,0)};
     if(modern){
       const deployStart=performance.now();
@@ -215,7 +247,12 @@ async function main(){
       await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
       record.battlefieldMs=ms(deployStart);
     }
-    if(candidate){
+    record.profile=await page.evaluate(()=>({
+      decodes:strategicTrace.decodes.map(({kind,ms,url,bytes})=>({kind,ms:Math.round(ms),file:url?.split('/').at(-1),bytes})),
+      loads:performance.getEntriesByType('resource').filter(entry=>/\/(strategic|environments|campaign|kristin)\//.test(entry.name))
+        .map(entry=>({file:new URL(entry.name).pathname,ms:Math.round(entry.duration),size:entry.encodedBodySize}))
+    }));
+    if(candidate&&!sampleOnly){
       await page.close();
       const loaded=await context.newPage();
       loaded.on('pageerror',error=>errors.push(error.message));
@@ -243,7 +280,7 @@ async function main(){
       record.offline=true;
     }
     assert.deepEqual(errors,[]);
-    if(candidate&&upgradeRoot){
+    if(candidate&&upgradeRoot&&!sampleOnly){
       await context.close();
       record.upgrade=await exerciseUpgrade(browser,url);
     }
