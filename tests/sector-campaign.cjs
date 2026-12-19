@@ -219,3 +219,32 @@ assert.equal(orbitalPlanes.size,24);
 assert.ok(binaryCount>=4&&sceneryCount>=12);
 `,context);
 console.log('All 12 astronomical regions, stable orbit orientations, display-only scenery, binaries and 53 existing missions passed.');
+
+vm.runInContext(`
+{
+globalThis.document={activeElement:null};
+const saveControl={focus(){document.activeElement=this;}};
+globalThis.$=id=>id==='strategySave'?saveControl:undefined;
+const point=(x,y,available=true)=>{
+  const destination={x,y,available};
+  destination.element={focus(){document.activeElement=this;strategyLayout.selected=destination;}};
+  return destination;
+};
+const start=point(200,110), below=point(220,270), left=point(85,232), survey=point(230,340,false);
+strategyLayout={points:[start,below,left,survey]};
+start.element.focus();
+strategyMoveFocus(0,1);
+assert.equal(document.activeElement,below.element,'Down reaches a map destination before Save Campaign');
+strategyMoveFocus(1,1);
+assert.equal(document.activeElement,below.element,'Diagonal input at a map edge does not enter the footer');
+strategyMoveFocus(0,1);
+assert.equal(document.activeElement,saveControl,'Down at the map edge reaches Save Campaign');
+strategyMoveFocus(0,1);
+assert.equal(document.activeElement,saveControl,'Holding Down keeps focus on Save Campaign');
+strategyMoveFocus(0,-1);
+assert.equal(document.activeElement,below.element,'Up from Save Campaign restores the selected destination');
+strategyMoveFocus(-1,0);
+assert.equal(document.activeElement,left.element,'Spatial navigation resumes after using the footer');
+}
+`,context);
+console.log('Save Campaign is reachable beyond the map edge and returns focus to the selected destination.');

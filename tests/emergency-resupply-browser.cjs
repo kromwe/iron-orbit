@@ -1110,6 +1110,104 @@ async function exerciseCampaignExit(page){
 
 }
 
+async function exerciseControllerMapSaving(page){
+  await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
+  const tested=await page.evaluate(async()=>{
+    const save=$('strategySave');
+    const originalGamepads=navigator.getGamepads;
+    const originalCheckpoint=localStorage.getItem(manualSaveKey);
+    const pad={id:'Campaign checkpoint test pad',index:0,mapping:'standard',connected:true,
+      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const neutral=async()=>{
+      pad.axes[1]=0;
+      for(const button of pad.buttons){button.pressed=false;button.value=0;}
+      for(let index=0;index<4;index++)await frame();
+    };
+    const check=(passed,message)=>{if(!passed)throw Error(message);};
+    const waitFor=async(predicate,message)=>{
+      const deadline=performance.now()+1800;
+      while(!predicate()&&performance.now()<deadline)await frame();
+      check(predicate(),message);
+    };
+    const setButton=index=>Object.assign(pad.buttons[index],{pressed:true,value:1});
+    const tap=async(index,predicate,message)=>{
+      setButton(index);
+      await waitFor(predicate,message);
+      await neutral();
+    };
+    const move=async(source,dy)=>{
+      const prior=document.activeElement;
+      if(source==='stick')pad.axes[1]=dy*.84;
+      else setButton(dy<0?12:13);
+      await waitFor(()=>document.activeElement!==prior,source+' could not move '+(dy<0?'up':'down')+' in '+strategyView);
+      await neutral();
+      return prior;
+    };
+    const reachSave=async source=>{
+      let last;
+      for(let step=0;document.activeElement!==save&&step<=strategyLayout.points.length;step++)last=await move(source,1);
+      check(document.activeElement===save&&last?.dataset.destination,source+' could not reach Save Campaign in '+strategyView);
+      return last.dataset.destination;
+    };
+    const activate=()=>{saveActivations++;};
+    const select=id=>[...$('strategyCards').querySelectorAll('button')]
+      .find(button=>button.dataset.destination===id).focus({preventScroll:true});
+    let saveActivations=0;
+    const tested=[];
+    save.addEventListener('click',activate);
+    navigator.getGamepads=()=>[pad];
+    try{
+      await neutral();
+      select('breadbasket');
+      let parent;
+      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system',null]]){
+        check(strategyView===view,'Expected the '+view+' map');
+        const entry=document.activeElement.dataset.destination;
+        for(const source of ['dpad','stick']){
+          select(entry);
+          const before=localStorage.getItem(manualSaveKey), count=saveActivations;
+          const selected=await reachSave(source);
+          check(localStorage.getItem(manualSaveKey)===before&&saveActivations===count,'Navigation unexpectedly saved in '+view);
+          await tap(0,()=>saveActivations>count&&$('strategySaveStatus').textContent==='Campaign saved',
+            'A did not save with '+source+' focus in '+view);
+          const saved=readCheckpoint().state;
+          check(saved?.strategic&&saved.view===view&&saveActivations===count+1,'Invalid or repeated '+view+' checkpoint');
+          await move(source,-1);
+          check(document.activeElement.dataset.destination===selected,'Up did not restore '+selected+' in '+view);
+          tested.push(view+' '+source);
+        }
+        const selected=await reachSave('dpad');
+        if(view==='galaxy'){
+          await tap(1,()=>$('confirmDialog').open,'B did not open campaign exit from the footer');
+          await tap(1,()=>!$('confirmDialog').open,'B did not dismiss campaign exit');
+          check(document.activeElement.dataset.destination===selected,'Campaign exit lost the selected destination');
+        }else{
+          const previous=view==='sector'?'galaxy':'sector';
+          await tap(1,()=>strategyView===previous,'B did not go back from the '+view+' footer');
+          check(document.activeElement.dataset.destination===parent,'Back lost the previous map destination');
+          if(!next)break;
+          await tap(0,()=>strategyView===view,'A did not reopen '+view);
+          check(document.activeElement.dataset.destination===selected,'Reopening lost the '+view+' destination');
+        }
+        select(entry);
+        parent=entry;
+        await tap(0,()=>strategyView===next,'A did not open '+next+' after saving');
+      }
+      await tap(1,()=>strategyView==='galaxy','Could not return to Galactic Operations');
+      return tested;
+    }finally{
+      navigator.getGamepads=originalGamepads;
+      save.removeEventListener('click',activate);
+      if(originalCheckpoint===null)localStorage.removeItem(manualSaveKey);
+      else localStorage.setItem(manualSaveKey,originalCheckpoint);
+      refreshLoadButtons();
+    }
+  });
+  assert.deepEqual(tested,['galaxy','sector','system'].flatMap(view=>[view+' dpad',view+' stick']));
+  console.log('Controller Save Campaign, focus restoration and B routing verified on all three maps with D-pad and stick.');
+}
+
 async function deployFromGalacticOperations(page) {
   for(const view of ['galaxy','sector','system','missions','briefing']){
     await page.locator('#strategy[data-view="'+view+'"]').waitFor();
@@ -4092,6 +4190,7 @@ async function exerciseSectorCampaign(page,size) {
   const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
   await screen('galaxy');
   if(size.width===1280&&size.height===800)await exerciseCampaignExit(page);
+  if(size.height===800||size.width===1112)await exerciseControllerMapSaving(page);
   if(size.height===800||size.width===1920)await exerciseSpatialChart(page,size);
   await page.locator('#strategyCards [data-destination="breadbasket"]').focus();
   await shot('galaxy');

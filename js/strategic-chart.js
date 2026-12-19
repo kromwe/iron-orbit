@@ -242,11 +242,19 @@ function strategyPanBounds(layout){
 function strategyMoveFocus(dx,dy){
   const layout=strategyLayout;
   if(!layout?.points.some(point=>point.available))return false;
-  const origin=layout.points.find(point=>point.element===document.activeElement)??
+  const focused=document.activeElement;
+  const origin=layout.points.find(point=>point.element===focused)??
     layout.selected??layout.points.find(point=>point.available);
+  const save=$('strategySave');
+  if(focused===save){
+    if(dy<-Math.abs(dx))origin.element.focus({preventScroll:true});
+    return true;
+  }
   const next=strategyDestination(layout.points,origin,dx,dy);
   if(next)next.element.focus({preventScroll:true});
-  else if(document.activeElement!==origin.element)origin.element.focus({preventScroll:true});
+  // Keep spatial selection on the chart until Down reaches its lower edge.
+  else if(dy>Math.abs(dx)&&save&&!save.hidden&&!save.disabled)save.focus({preventScroll:true});
+  else if(focused!==origin.element)origin.element.focus({preventScroll:true});
   return true;
 }
 
