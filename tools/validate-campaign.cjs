@@ -64,20 +64,44 @@ assert.equal(expanded.sectors.flatMap(sector=>sector.stages).length,48);
 campaignGalaxy.sectors.push(...expanded.sectors);
 unique(campaignGalaxy.sectors,'galaxy');
 const expandedBriefings=new Set();
-const usedArt=new Set();
+const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();
+let catalogueOnly=0,binaries=0;
 for(const sector of campaignGalaxy.sectors){
   approved(sector.chart.background,'background');
+  assert.ok(sector.chart.region?.length,'Missing astronomical region '+sector.id);
+  const [scale,x,y]=sector.chart.frame;
+  assert.ok(scale>=1&&scale<=1.3&&[x,y].every(value=>value>=0&&value<=100));
+  regionalFrames.add(JSON.stringify([sector.chart.background,...sector.chart.frame]));
+  surveyBackgrounds.add(sector.chart.background);
+  systemCounts.add(sector.systems.length);
   assert.ok(Number.isFinite(sector.chart.x)&&sector.chart.x>0&&sector.chart.x<100);
   assert.ok(Number.isFinite(sector.chart.y)&&sector.chart.y>0&&sector.chart.y<100);
   unique(sector.systems,sector.id);
   unique(sector.stages,sector.id);
   assert.ok(sector.factions.length>=2);
   for(const id of sector.factions)assert.ok(phase3Forces.faction(id),'Unknown faction '+id);
+  const systemIds=new Set(sector.systems.map(system=>system.id));
+  const pairs=new Set();
+  for(const [from,to] of sector.routes){
+    assert.ok(systemIds.has(from)&&systemIds.has(to)&&from!==to,'Invalid interstellar route in '+sector.id);
+    const key=[from,to].sort().join('/');
+    assert.ok(!pairs.has(key),'Duplicate interstellar route '+key);
+    pairs.add(key);
+  }
+  assert.ok(pairs.size>0);
   for(const system of sector.systems){
-    assert.ok(sector.stages.some(stage=>stage.system===system.id),'Unreachable system '+system.id);
+    assert.ok(system.name&&!stellarNames.has(system.name)&&!/^The (Approach|Core)$/.test(system.name),'Repeated system name '+system.name);
+    stellarNames.add(system.name);
+    if(!sector.stages.some(stage=>stage.system===system.id))catalogueOnly++;
     assert.ok([system.x,system.y].every(value=>value>0&&value<100));
     approved(system.background,'background');
-    approved(system.star,'star');
+    assert.ok(strategicStellarTypes[system.stellar],'Unknown classification '+system.stellar);
+    approved(strategyStellarType(system).art,'star');
+    if(system.companion){
+      approved(strategicStellarTypes[system.companion]?.art,'star');
+      binaries++;
+    }
+    if(system.scenery!==undefined)assert.ok(Number.isInteger(system.scenery)&&system.scenery>0&&system.scenery<=5);
   }
   const knownBodies=new Map();
   const seenAlternatives=new Set();
@@ -133,6 +157,8 @@ for(const sector of campaignGalaxy.sectors){
   for(const stage of sector.stages)for(const site of stage.sites)
     assert.ok(seenAlternatives.has(stage.id+'/'+site.id),'Unreachable site '+site.id);
 }
+assert.equal(regionalFrames.size,campaignGalaxy.sectors.length);
+assert.ok(surveyBackgrounds.size>=4&&systemCounts.size>=4&&catalogueOnly>0&&binaries>0);
 assert.equal(expandedBriefings.size,48);
 const oldLunar=generateSector(13,campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'),phase3Forces);
 const oldSite={id:'fixture/lunar',kind:'moon',systemId:'fixture',biome:'Lunar frontier'};

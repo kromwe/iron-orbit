@@ -1110,6 +1110,104 @@ async function exerciseCampaignExit(page){
 
 }
 
+async function exerciseControllerMapSaving(page){
+  await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
+  const tested=await page.evaluate(async()=>{
+    const save=$('strategySave');
+    const originalGamepads=navigator.getGamepads;
+    const originalCheckpoint=localStorage.getItem(manualSaveKey);
+    const pad={id:'Campaign checkpoint test pad',index:0,mapping:'standard',connected:true,
+      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const neutral=async()=>{
+      pad.axes[1]=0;
+      for(const button of pad.buttons){button.pressed=false;button.value=0;}
+      for(let index=0;index<4;index++)await frame();
+    };
+    const check=(passed,message)=>{if(!passed)throw Error(message);};
+    const waitFor=async(predicate,message)=>{
+      const deadline=performance.now()+1800;
+      while(!predicate()&&performance.now()<deadline)await frame();
+      check(predicate(),message);
+    };
+    const setButton=index=>Object.assign(pad.buttons[index],{pressed:true,value:1});
+    const tap=async(index,predicate,message)=>{
+      setButton(index);
+      await waitFor(predicate,message);
+      await neutral();
+    };
+    const move=async(source,dy)=>{
+      const prior=document.activeElement;
+      if(source==='stick')pad.axes[1]=dy*.84;
+      else setButton(dy<0?12:13);
+      await waitFor(()=>document.activeElement!==prior,source+' could not move '+(dy<0?'up':'down')+' in '+strategyView);
+      await neutral();
+      return prior;
+    };
+    const reachSave=async source=>{
+      let last;
+      for(let step=0;document.activeElement!==save&&step<=strategyLayout.points.length;step++)last=await move(source,1);
+      check(document.activeElement===save&&last?.dataset.destination,source+' could not reach Save Campaign in '+strategyView);
+      return last.dataset.destination;
+    };
+    const activate=()=>{saveActivations++;};
+    const select=id=>[...$('strategyCards').querySelectorAll('button')]
+      .find(button=>button.dataset.destination===id).focus({preventScroll:true});
+    let saveActivations=0;
+    const tested=[];
+    save.addEventListener('click',activate);
+    navigator.getGamepads=()=>[pad];
+    try{
+      await neutral();
+      select('breadbasket');
+      let parent;
+      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system',null]]){
+        check(strategyView===view,'Expected the '+view+' map');
+        const entry=document.activeElement.dataset.destination;
+        for(const source of ['dpad','stick']){
+          select(entry);
+          const before=localStorage.getItem(manualSaveKey), count=saveActivations;
+          const selected=await reachSave(source);
+          check(localStorage.getItem(manualSaveKey)===before&&saveActivations===count,'Navigation unexpectedly saved in '+view);
+          await tap(0,()=>saveActivations>count&&$('strategySaveStatus').textContent==='Campaign saved',
+            'A did not save with '+source+' focus in '+view);
+          const saved=readCheckpoint().state;
+          check(saved?.strategic&&saved.view===view&&saveActivations===count+1,'Invalid or repeated '+view+' checkpoint');
+          await move(source,-1);
+          check(document.activeElement.dataset.destination===selected,'Up did not restore '+selected+' in '+view);
+          tested.push(view+' '+source);
+        }
+        const selected=await reachSave('dpad');
+        if(view==='galaxy'){
+          await tap(1,()=>$('confirmDialog').open,'B did not open campaign exit from the footer');
+          await tap(1,()=>!$('confirmDialog').open,'B did not dismiss campaign exit');
+          check(document.activeElement.dataset.destination===selected,'Campaign exit lost the selected destination');
+        }else{
+          const previous=view==='sector'?'galaxy':'sector';
+          await tap(1,()=>strategyView===previous,'B did not go back from the '+view+' footer');
+          check(document.activeElement.dataset.destination===parent,'Back lost the previous map destination');
+          if(!next)break;
+          await tap(0,()=>strategyView===view,'A did not reopen '+view);
+          check(document.activeElement.dataset.destination===selected,'Reopening lost the '+view+' destination');
+        }
+        select(entry);
+        parent=entry;
+        await tap(0,()=>strategyView===next,'A did not open '+next+' after saving');
+      }
+      await tap(1,()=>strategyView==='galaxy','Could not return to Galactic Operations');
+      return tested;
+    }finally{
+      navigator.getGamepads=originalGamepads;
+      save.removeEventListener('click',activate);
+      if(originalCheckpoint===null)localStorage.removeItem(manualSaveKey);
+      else localStorage.setItem(manualSaveKey,originalCheckpoint);
+      refreshLoadButtons();
+    }
+  });
+  assert.deepEqual(tested,['galaxy','sector','system'].flatMap(view=>[view+' dpad',view+' stick']));
+  console.log('Controller Save Campaign, focus restoration and B routing verified on all three maps with D-pad and stick.');
+}
+
 async function deployFromGalacticOperations(page) {
   for(const view of ['galaxy','sector','system','missions','briefing']){
     await page.locator('#strategy[data-view="'+view+'"]').waitFor();
@@ -3772,6 +3870,258 @@ async function exerciseAircraftCrashes(page,size) {
   console.log('Four rendered aircraft crashes passed with direct and orbital damage, terrain contact, bounded effects and settled wreckage at '+tag);
 }
 
+async function exerciseSpatialChart(page,size){
+  const tag=size.width+'x'+size.height;
+  const mount=async count=>page.evaluate(count=>{
+    const panel=$('strategy'), cards=$('strategyCards');
+    const irregular=[[49,42],[67,40],[47,60],[31,38],[54,21],[58,57],[40,57],[40,27],[58,27]];
+    const nodes=Array.from({length:count},(_,index)=>({
+      id:'fixture-'+index,title:'Survey reach '+(index+1),
+      control:{owner:['crimson-dominion','helix-coalition',null][index%3],status:'Occupied'},
+      activate:index!==count-1||count===9?()=>{}:null
+    }));
+    const locations=count===9?irregular.map(([x,y])=>({x,y})):strategySpread('galaxy',nodes);
+    nodes.forEach((node,index)=>Object.assign(node,locations[index]));
+    strategyChart('galaxy',nodes);
+    cards.replaceChildren(...nodes.map(node=>{
+      const element=strategyNode(node,strategyVisit);
+      element.dataset.destination=node.id;
+      element.addEventListener('focus',()=>strategyFocusLayout(element));
+      return element;
+    }));
+    strategyPrepareLayout('galaxy',nodes,panel);
+    cards.firstElementChild.focus({preventScroll:true});
+    strategyDrawLayout(strategyLayout);
+  },count);
+  const assertNoOverlap=async count=>{
+    const layout=await page.evaluate(()=>{
+      const panel=$('strategy'),stage=panel.querySelector('.strategy-stage');
+      const box=element=>{
+        const {left,top,right,bottom}=element.getBoundingClientRect();
+        return {left,top,right,bottom};
+      };
+      const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(box);
+      const hud=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer')].filter(e=>e.offsetWidth).map(box);
+      const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+      return {labelCount:captions.length,panel:box(panel),zoom:strategyLayout.zoom,
+        labelsFit:captions.every((label,index)=>label.left>=1&&label.top>=1&&label.right<=innerWidth-1&&label.bottom<=innerHeight-1&&
+          ![...hud,...captions.slice(0,index)].some(other=>overlaps(label,other))),
+        matchesLeader:captions.length===$('strategyGeometry').querySelectorAll('.strategy-leader').length,
+        wrapping:getComputedStyle(stage).width===innerWidth+'px'};
+    });
+    assert.ok(layout.labelsFit&&layout.matchesLeader&&layout.wrapping,JSON.stringify(layout));
+    if(count<=12)assert.equal(layout.labelCount,count);
+    else assert.ok(layout.zoom>1&&layout.labelCount>=3&&layout.labelCount<count,JSON.stringify(layout));
+  };
+  await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+  await assertNoOverlap(await page.locator('#strategyCards .strategy-node').count());
+
+  await mount(9);
+  for(const [key,destination] of [['ArrowRight',1],['ArrowDown',2],['ArrowLeft',3],['ArrowUp',4]]){
+    await page.locator('[data-destination="fixture-0"]').focus();
+    await page.keyboard.press(key);
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),'fixture-'+destination);
+  }
+  const sample=await page.evaluate(async()=>{
+    const original=navigator.getGamepads;
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const settle=async()=>{for(let i=0;i<4;i++)await frame();};
+    const pad={id:'Spatial map test pad',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+      buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    navigator.getGamepads=()=>[pad];
+    try{
+      await settle();
+      const steps=[[1,0,15],[0,1,13],[-1,0,14],[0,-1,12],[1,1],[-1,1],[-1,-1],[1,-1]];
+      const results=[];
+      for(const [x,y,button] of steps){
+        const sources=button===undefined?['stick']:['dpad','stick'];
+        for(const source of sources){
+          $('strategyCards').firstElementChild.focus({preventScroll:true});
+          const initial=document.activeElement;
+          if(source==='dpad')pad.buttons[button]={pressed:true,value:1};
+          else [pad.axes[0],pad.axes[1]]=[x*.8,y*.8];
+          const until=performance.now()+900;
+          while(initial===document.activeElement&&performance.now()<until)await frame();
+          results.push(document.activeElement.dataset.destination);
+          pad.axes.fill(0);
+          if(button!==undefined)pad.buttons[button]={pressed:false,value:0};
+          await settle();
+        }
+      }
+      return results;
+    }finally{
+      navigator.getGamepads=original;
+    }
+  });
+  assert.deepEqual(sample,[1,1,2,2,3,3,4,4,5,6,7,8].map(index=>'fixture-'+index));
+
+  for(const count of [12,50,100]){
+    await mount(count);
+    await assertNoOverlap(count);
+    const positions=await page.evaluate(()=>{
+      const {points}=strategyLayout;
+      const first=points.find(point=>point.available);
+      const reached=new Set([first]),pending=[first];
+      for(const point of pending)for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+        const next=strategyDestination(points,point,dx,dy);
+        if(next&&!reached.has(next)){reached.add(next);pending.push(next);}
+      }
+      return {reached:reached.size,available:points.filter(point=>point.available).length,
+        unavailable:points.at(-1).element.tagName==='DIV'};
+    });
+    assert.deepEqual(positions,{reached:count-1,available:count-1,unavailable:true});
+    if(count===100){
+      const panBefore=await page.evaluate(()=>[strategyLayout.panX,strategyLayout.panY]);
+      // Drag a clear border of the map with the mouse.
+      await page.mouse.move(size.width-5,size.height/2);
+      await page.mouse.down();
+      await page.mouse.move(size.width-130,size.height/2+45,{steps:5});
+      await page.mouse.up();
+      await page.waitForFunction(([x,y])=>strategyLayout.panX!==x||strategyLayout.panY!==y,panBefore);
+      await assertNoOverlap(count);
+      await page.screenshot({path:path.join(output,'strategic-100-sector-chart-'+tag+'.png')});
+    }
+  }
+  await page.evaluate(()=>openSectorMap('galaxy'));
+  console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
+}
+
+async function exerciseSectorAtlas(page){
+  const definitions=await page.evaluate(()=>{
+    window.atlasReturn={
+      campaign,view:strategyView,system:strategySystem,planet:strategyPlanet,mission:strategyMission,
+      selections:[...strategySelections]
+    };
+    strategySelections.clear();
+    return campaignGalaxy.sectors.map(definition=>definition.id);
+  });
+  const tiles=[];
+  try{
+    for(const id of definitions){
+      const expected=await page.evaluate(id=>{
+        const definition=campaignGalaxy.sectors.find(record=>record.id===id);
+        campaign={...atlasReturn.campaign,sector:generateSector(147,definition,phase3Forces),
+          sectorArchive:[],strategyFocus:{}};
+        if(id==='mining-conflict'){
+          // Simulate the star-chart fields still stored in older checkpoints.
+          campaign.sector.systems[0]={...campaign.sector.systems[0],name:'The Approach',x:29,y:59};
+        }
+        strategySystem=undefined;
+        strategyPlanet=undefined;
+        strategyMission=undefined;
+        openSectorMap('sector');
+        return {title:campaign.sector.name,region:definition.chart.region,count:definition.systems.length,
+          art:new URL(strategyAsset(definition.chart.background),location.href).pathname,
+          routes:definition.routes.map(([a,b])=>id+'/'+a+' '+id+'/'+b),
+          names:definition.systems.map(system=>system.name),
+          playable:campaign.sector.systems.map(system=>system.id)};
+      },id);
+      await page.waitForFunction(art=>{
+        const scene=$('strategyScene');
+        return scene.naturalWidth>0&&new URL(scene.src).pathname===art&&
+          [...$('strategyCards').querySelectorAll('img')].every(image=>image.complete&&image.naturalWidth>0)&&
+          !$('strategy').querySelector('.strategy-stage').getAnimations().length;
+      },expected.art);
+      const record=await page.evaluate(()=>{
+        const panel=$('strategy');
+        const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(caption=>caption.getBoundingClientRect());
+        const panels=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer')]
+          .filter(element=>element.offsetWidth).map(element=>element.getBoundingClientRect());
+        const fits=(a,b)=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1;
+        return {
+          title:$('strategyTitle').textContent,
+          positions:[...$('strategyCards').children].map(element=>[element.style.getPropertyValue('--point-x'),
+            element.style.getPropertyValue('--point-y')]),
+          buttons:[...$('strategyCards').querySelectorAll('button')].map(element=>element.dataset.destination),
+          names:[...panel.querySelectorAll('#strategyCards .strategy-label')].map(element=>element.textContent),
+          decorative:[...panel.querySelectorAll('#strategyCards .strategy-unavailable')].every(element=>element.tagName==='DIV'&&element.tabIndex===-1),
+          routes:[...panel.querySelectorAll('#strategyGeometry [data-route]')].map(edge=>edge.dataset.route),
+          captions:captions.length,
+          clear:captions.every((caption,index)=>caption.left>=0&&caption.top>=0&&caption.right<=innerWidth&&caption.bottom<=innerHeight&&
+            [...panels,...captions.slice(0,index)].every(other=>fits(caption,other)))
+        };
+      });
+      assert.equal(record.title,expected.title,id);
+      assert.equal(record.positions.length,expected.count,id+' stellar count');
+      assert.equal(record.captions,expected.count,id+' shows every system designation');
+      assert.deepEqual(record.routes,expected.routes,id+' authored routes');
+      assert.deepEqual(record.buttons,expected.playable,id+' mission availability');
+      assert.deepEqual(record.names,expected.names,id+' canonical system designations');
+      assert.ok(record.decorative&&record.clear,id+' survey markers and callouts');
+      const rendered=await page.screenshot({path:path.join(output,'sector-atlas-'+id+'.png')});
+      tiles.push({title:expected.title+'  /  '+expected.region,data:rendered.toString('base64'),
+        positions:JSON.stringify(record.positions)});
+
+      for(const systemId of record.buttons){
+        await page.locator('#strategyCards button[data-destination="'+systemId+'"]').click();
+        await page.locator('#strategy[data-view="system"]').waitFor();
+        const orbit=await page.evaluate(()=>{
+          const model=strategySectorGeography(campaign.sector).systems.find(record=>record.id===strategySystem);
+          const system=strategySystemPositions(campaign.sector,model);
+          const pictures=[...$('strategyObjects').querySelectorAll('.strategy-system-star')];
+          return {stars:pictures.length,expected:model.companion?2:1,
+            orbits:$('strategyGeometry').querySelectorAll('.strategy-orbit').length,
+            bodies:system.centers.length,
+            scenic:system.centers.filter(({planet})=>planet.decorative).every(({planet})=>{
+              const element=[...$('strategyCards').children].find(node=>node.dataset.destination===planet.id);
+              return element?.tagName==='DIV'&&element.tabIndex===-1;
+            })};
+        });
+        assert.equal(orbit.stars,orbit.expected,systemId);
+        assert.equal(orbit.orbits,orbit.bodies,systemId);
+        assert.ok(orbit.scenic&&orbit.bodies>=1,systemId);
+        await page.waitForFunction(()=>[...$('strategyObjects').querySelectorAll('img')].every(image=>image.naturalWidth>0));
+        await page.keyboard.press('Escape');
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),systemId);
+        if(orbit.stars===2&&id==='mining-conflict')
+          await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
+      }
+    }
+    assert.equal(tiles.length,12);
+    assert.equal(new Set(tiles.map(tile=>tile.positions)).size,12,'Each region has a different stellar composition');
+    assert.equal(await page.evaluate(()=>window.atlasBinary),'mining-conflict');
+    const sheet=await page.evaluate(async tiles=>{
+      const width=672,height=420,gap=15,label=32;
+      const canvas=document.createElement('canvas');
+      canvas.width=3*width+4*gap;
+      canvas.height=4*(height+label)+5*gap;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#081523';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      const images=await Promise.all(tiles.map(tile=>new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=reject;
+        image.src='data:image/png;base64,'+tile.data;
+      })));
+      for(const [index,{title}] of tiles.entries()){
+        const x=gap+index%3*(width+gap),y=gap+Math.floor(index/3)*(height+label+gap);
+        ctx.fillStyle='#d2edf6';
+        ctx.font='600 17px system-ui';
+        ctx.fillText(title,x+4,y+22);
+        ctx.drawImage(images[index],x,y+label,width,height);
+      }
+      const preview=document.createElement('canvas');
+      preview.width=1152;
+      preview.height=Math.round(canvas.height*preview.width/canvas.width);
+      preview.getContext('2d').drawImage(canvas,0,0,preview.width,preview.height);
+      return {png:canvas.toDataURL().split(',')[1],preview:preview.toDataURL('image/jpeg',.69).split(',')[1]};
+    },tiles);
+    fs.writeFileSync(path.join(output,'campaign-sector-atlas-contact-sheet.png'),Buffer.from(sheet.png,'base64'));
+    console.log('SECTOR_ATLAS_PREVIEW '+sheet.preview);
+    console.log('Rendered every sector and both mission systems per sector. Validated routes, focus, orbital bodies and binary stars.');
+  }finally{
+    await page.evaluate(()=>{
+      const snapshot=atlasReturn;
+      ({campaign,system:strategySystem,planet:strategyPlanet,mission:strategyMission}=snapshot);
+      strategySelections.clear();
+      for(const [key,value] of snapshot.selections)strategySelections.set(key,value);
+      delete window.atlasReturn;
+      openSectorMap(snapshot.view);
+    });
+  }
+}
+
 async function exerciseSectorCampaign(page,size) {
   await page.evaluate(()=>{
     leaveMatch();
@@ -3840,16 +4190,16 @@ async function exerciseSectorCampaign(page,size) {
   const press=button=>page.evaluate(button=>controllerButton(button,controllerScope(),controllerContext(controllerScope())),button);
   await screen('galaxy');
   if(size.width===1280&&size.height===800)await exerciseCampaignExit(page);
+  if(size.height===800||size.width===1920)await exerciseSpatialChart(page,size);
   await page.locator('#strategyCards [data-destination="breadbasket"]').focus();
   await shot('galaxy');
   await press(0);
   await screen('sector');
   await shot('map');
-  if(size.width===1280)await exerciseDirectionalParity(page,'menu');
   assert.ok(await page.evaluate(()=>{
     const nodes=[...$('strategyCards').children];
     const controls=controllerControls($('strategy'));
-    return nodes.length===2&&nodes.every(node=>node.tagName==='BUTTON')&&controls.length===3&&
+    return nodes.length===3&&nodes.filter(node=>node.tagName==='BUTTON').length===2&&controls.length===3&&
       nodes.filter(node=>node.classList.contains('strategy-unavailable')).every(node=>node.tagName!=='BUTTON'&&node.tabIndex===-1)&&
       nodes.every(node=>node.style.getPropertyValue('--faction'))&&
       [...$('strategy').querySelectorAll('canvas')].every(icon=>getComputedStyle(icon).backgroundColor==='rgba(0, 0, 0, 0)'&&
@@ -3920,7 +4270,12 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
     }
     await press(0);
-    await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index);
+    await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index).catch(async error=>{
+      const state=await page.evaluate(()=>({round,inMatch,busy,paused,windWarning,groundDeploymentPending:groundDeploymentPending(),
+        view:strategyView,screen:commandScreen,pendingMission:pendingCampaignDeployment?.mission.id,
+        activeMission:activeSectorMission()?.id}));
+      throw new Error('Campaign deployment did not finish for '+mission.id+': '+JSON.stringify(state),{cause:error});
+    });
     assert.equal(await page.evaluate(()=>campaign.sector.missions[round-1].id),mission.id);
     if(index===0){
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
@@ -3971,6 +4326,14 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
       await screen(upcoming?'sector':'liberated');
     }else await screen('system');
+    assert.ok(await page.evaluate(()=>{
+      if(!['system','system-report'].includes(strategyView))return true;
+      const missions=sectorSystemMissions(campaign.sector,strategySystem);
+      const done=missions.filter(mission=>campaign.sector.completed.includes(mission.id)).length;
+      return $('strategyProgress').children.length===missions.length&&
+        $('strategyProgress').querySelectorAll('.secured').length===done&&
+        $('strategyProgressCount').textContent===done+' / '+missions.length;
+    }),'system segments count only the selected system');
     if(index===0&&size.width===1280&&size.height===800){
       const original=await page.evaluate(()=>JSON.stringify(campaign.sector.completed));
       await press(1);
@@ -4525,6 +4888,11 @@ async function exerciseCompleteEnvironmentCatalog(page){
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(catalogOnly){
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="campaign"]').click();
+        await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
+        await exerciseControllerMapSaving(page);
+        if(engine===chromium)await exerciseSectorAtlas(page);
         await exerciseCompleteEnvironmentCatalog(page);
         assert.deepEqual(errors,[]);
         await page.close();

@@ -280,15 +280,18 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background:linear-gradient(180deg,#010910ad,transparent 19%,transparent 70%,#01091191),
     radial-gradient(ellipse at 52% 44%,transparent 36%,#040a1259 100%);
 }
-#strategyScene {object-fit:cover;object-position:center}
+#strategyScene {object-fit:cover;object-position:center;transform-origin:0 0}
 #strategyScene:not([src]) {visibility:hidden}
 #strategyGeometry,#strategyObjects {z-index:2;pointer-events:none}
 #strategyCards {z-index:3;pointer-events:none}
-#strategyGeometry path,#strategyGeometry ellipse {fill:none;vector-effect:non-scaling-stroke}
+#strategyGeometry path,#strategyGeometry ellipse,#strategyGeometry line {fill:none;vector-effect:non-scaling-stroke}
+.strategy-leader {stroke-width:1;opacity:.72}
+#strategy[data-spatial-pan] .strategy-stage {touch-action:none;cursor:grab}
+#strategy[data-spatial-pan]:active .strategy-stage {cursor:grabbing}
 .strategy-orbit {stroke:#c6d8ea3d;stroke-width:1}
 .strategy-route {stroke:#bed8df99;stroke-width:1.3;stroke-dasharray:1 7;stroke-linecap:round}
 .strategy-territory {opacity:.36;stroke-width:1.1;stroke-dasharray:1 5}
-.strategy-system-star {position:absolute;transform:translate(-50%,-50%);width:clamp(170px,24vw,465px);height:auto;pointer-events:none}
+.strategy-system-star {position:absolute;transform:translate(-50%,-50%);width:calc(clamp(165px,23vw,425px) * var(--stellar-scale,1));height:auto;pointer-events:none}
 
 .strategy-frame {
   position:absolute;inset:12px;pointer-events:none;z-index:4;opacity:.81;
@@ -343,7 +346,6 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 #strategy .strategy-node {
   --disc:clamp(24px,3.1vw,46px);
-  --callout:clamp(23px,3.3vw,59px);
   position:absolute;left:var(--point-x);top:var(--point-y);transform:translate(-50%,-50%);
   width:var(--disc);height:var(--disc);padding:0;margin:0;
   border:0;border-radius:50%;background:none;outline:none;color:var(--faction);
@@ -362,7 +364,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   width:9px;height:9px;background:#fff8db;border-radius:50%;
   box-shadow:0 0 12px 4px var(--faction),0 0 24px 8px #f4b67572;
 }
-#strategy[data-view=sector] .strategy-node {--disc:clamp(30px,4.8vw,77px)}
+#strategy[data-view=sector] .strategy-node {--disc:calc(clamp(32px,4.8vw,77px) * var(--stellar-scale,1))}
 #strategy .strategy-planet {--disc:calc(clamp(73px,13.5vw,190px) * var(--body-scale,1))}
 #strategy .strategy-moon {--disc:calc(clamp(36px,5.4vw,78px) * var(--body-scale,1))}
 .strategy-body {width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -370,22 +372,16 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-planet-rings {position:absolute;width:153%;height:41%;border:1px solid #b9dae58c;border-radius:50%;transform:rotate(-18deg);pointer-events:none}
 .strategy-reflect {transform:scaleX(-1)}
 .strategy-caption {
-  position:absolute;left:calc(100% + var(--callout));bottom:calc(50% + 18px);
-  width:max-content;max-width:min(23vw,260px);display:grid;color:var(--faction);
-  filter:drop-shadow(0 1px 4px #010610);
+  position:absolute;width:max-content;max-width:min(23vw,260px);display:grid;color:var(--faction);
+  filter:drop-shadow(0 1px 4px #010610);visibility:hidden;
 }
-.strategy-caption::before {
-  content:"";position:absolute;right:100%;bottom:20px;width:var(--callout);height:1px;
-  background:currentColor;transform-origin:right;transform:rotate(-36deg);opacity:.75;
-}
+.strategy-caption-placed {visibility:visible}
 .strategy-label {
   display:flex;align-items:center;gap:5px;padding-bottom:3px;
   border-bottom:1px solid color-mix(in srgb,var(--faction),transparent 29%);
   font:750 clamp(12px,1.25vw,17px)/1.12 system-ui;text-transform:uppercase;text-wrap:balance;
 }
 .strategy-caption small {margin-top:3px;font:650 9px/1.2 ui-monospace,monospace;color:inherit;text-transform:uppercase;letter-spacing:.1em}
-.strategy-node-left .strategy-caption {right:calc(100% + var(--callout));left:auto}
-.strategy-node-left .strategy-caption::before {left:100%;right:auto;transform-origin:left;transform:rotate(36deg)}
 .strategy-unavailable .strategy-caption,.strategy-unavailable .strategy-disc {opacity:.68}
 #strategy .strategy-node:focus .strategy-disc {
   border-width:2px;box-shadow:0 0 20px var(--faction),inset 0 0 12px color-mix(in srgb,var(--faction),transparent 58%);
@@ -474,18 +470,12 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   .strategy-transmission[data-voice=playing] .strategy-wave i {transform:scaleY(.65)}
 }
 
-#strategy.strategy-dense[data-view=galaxy] .strategy-node {
-  --disc:clamp(20px,2.5vw,34px);--callout:clamp(11px,1.8vw,30px);
-}
-#strategy.strategy-dense[data-view=galaxy] .strategy-node .strategy-caption {
-  right:auto;left:calc(100% + var(--callout));bottom:calc(50% + 13px);max-width:min(16vw,240px);
+#strategy.strategy-dense[data-view=galaxy] .strategy-node {--disc:clamp(20px,2.5vw,34px)}
+#strategy.strategy-dense[data-view=galaxy] .strategy-caption {
+  max-width:min(20vw,240px);
   padding:2px 5px;background:linear-gradient(90deg,#03101ce6,#03101c57);
 }
-#strategy.strategy-dense[data-view=galaxy] .strategy-node .strategy-caption::before {
-  right:100%;left:auto;transform-origin:right;transform:rotate(-36deg);
-}
 #strategy.strategy-dense[data-view=galaxy] .strategy-caption small {text-shadow:0 1px 4px #020812}
-#strategy.strategy-dense[data-view=galaxy] .strategy-node:not(:focus) .strategy-caption {opacity:.82}
 
 #strategySave {
   pointer-events: auto;

@@ -94,7 +94,8 @@ const {centers,routes}=strategySystemPositions(moonSector,moonSector.systems[0])
 const moon=centers.find(point=>point.planet.kind==='moon');
 const parent=centers.find(point=>point.planet.id===moon.planet.parentId);
 const orbit=routes.find(path=>path.x===parent.x&&path.y===parent.y);
-assert.ok(Math.abs(((moon.x-orbit.x)/orbit.rx)**2+((moon.y-orbit.y)/orbit.ry)**2-1)<1e-12);
+const c=Math.cos(orbit.tilt),s=Math.sin(orbit.tilt),dx=moon.x-orbit.x,dy=moon.y-orbit.y;
+assert.ok(Math.abs(((dx*c+dy*s)/orbit.rx)**2+((-dx*s+dy*c)/orbit.ry)**2-1)<1e-12);
 assert.ok(centers.every(point=>point.x>0&&point.x<100&&point.y>0&&point.y<100));
 const factionRecords=Array.from({length:120},(_,i)=>({...foundingFactions[i%4],id:'faction-'+i,name:'Faction '+i}));
 const largeRegistry=createForceRegistry({factions:factionRecords,units:enemyUnitDesigns,defaultRelationship:'hostile'});
@@ -114,3 +115,136 @@ assert.ok(planetCount>=480);
 assert.deepEqual([allPlanets.size,allSystems.size,allMissions.size,seenFactions.size],[planetCount,240,600,120]);
 `,context);
 console.log('Sector seeds, objectives, faction limits, save snapshots, liberation, legacy compatibility and hundreds of planets across 120 factions passed.');
+
+vm.runInContext(`
+const cardinal=[[1,0],[0,1],[-1,0],[0,-1]];
+const diagonals=[[1,1],[-1,1],[-1,-1],[1,-1]];
+const base={x:415,y:237,available:true};
+const landmarks=[
+  {x:566,y:226,available:true},{x:402,y:338,available:true},
+  {x:285,y:215,available:true},{x:457,y:97,available:true},
+  {x:505,y:329,available:true},{x:349,y:310,available:true},
+  {x:323,y:138,available:true},{x:503,y:161,available:true}
+];
+const unavailable={x:419,y:245,available:false};
+for(const [index,[dx,dy]] of [...cardinal,...diagonals].entries())
+  assert.equal(strategyDestination([base,unavailable,...landmarks],base,dx,dy),landmarks[index]);
+assert.equal(strategyDestination([base,unavailable,landmarks[0]],landmarks[0],1,0),undefined,'no wrapping across the chart');
+
+function verifyReachable(points,directions){
+  const available=points.filter(point=>point.available);
+  for(const first of available){
+    const seen=new Set([first]),pending=[first];
+    for(const point of pending)for(const [dx,dy] of directions){
+      const next=strategyDestination(points,point,dx,dy);
+      if(next&&!seen.has(next)){
+        seen.add(next);
+        pending.push(next);
+      }
+    }
+    assert.equal(seen.size,available.length);
+  }
+}
+for(const [width,height] of [[1280,800],[1920,1080]]){
+  for(const count of [12,50,100]){
+    const records=Array.from({length:count},(_,index)=>({id:'spatial-sector-'+index}));
+    const placements=strategySpread('galaxy',records);
+    assert.deepEqual(placements,strategySpread('galaxy',JSON.parse(JSON.stringify(records))));
+    assert.deepEqual(placements.slice(0,12),strategySpread('galaxy',records.slice(0,12)),
+      'expanding the existing catalog leaves its first sectors in place');
+    assert.equal(new Set(placements.map(point=>point.x)).size,count);
+    assert.equal(new Set(placements.map(point=>point.y)).size,count);
+    const points=placements.map(({x,y},index)=>({x:x*width/100,y:y*height/100,available:index%7!==6}));
+    verifyReachable(points,cardinal);
+  }
+  const definitions=[template,...library.sectors];
+  verifyReachable(strategySpread('galaxy',definitions).map(({x,y},index)=>({
+    x:x*width/100,y:y*height/100,available:definitions[index].available!==false
+  })),cardinal);
+}
+const limit={x:22,y:18,w:1236,h:764};
+const point={x:1186,y:229,radius:22,box:{x:1164,y:207,w:44,h:44}};
+const hud={x:1077,y:85,w:180,h:95};
+const placed=strategyCaptionPosition(point,{w:188,h:38},limit,[point.box,hud],[]);
+assert.ok(placed&&placed.box.x+placed.box.w<=limit.x+limit.w&&!strategyIntersects(placed.box,hud));
+assert.ok(!strategyLineHits(placed.a,placed.b,hud));
+`,context);
+console.log('Irregular cardinal and diagonal destinations, unavailable markers, no wrapping, stable placement, label bounds and reachability at 12, 50 and 100 sectors passed.');
+
+vm.runInContext(`
+const definitions=[...campaignGalaxy.sectors,...library.sectors];
+campaignGalaxy.sectors.push(...library.sectors);
+const layouts=new Set(),regionalFrames=new Set(),stellarNames=new Set(),orbitalPlanes=new Set();
+let binaryCount=0,sceneryCount=0,missionCount=0;
+for(const definition of definitions){
+  const sector=generateSector(147,definition,phase3Forces);
+  const geography=strategySectorGeography(sector);
+  assert.equal(geography.systems.length,definition.systems.length);
+  assert.equal(geography.routes.length,definition.routes.length);
+  layouts.add(JSON.stringify(geography.systems.map(({x,y})=>[x,y])));
+  regionalFrames.add(JSON.stringify([geography.chart.background,geography.chart.frame]));
+  for(const system of geography.systems){
+    assert.ok(!stellarNames.has(system.name));
+    stellarNames.add(system.name);
+    if(!sector.systems.some(record=>record.id===system.id)){
+      assert.equal(nextSectorMission(sector,system.id),undefined,'Survey stars never unlock a mission');
+      continue;
+    }
+    const layout=strategySystemPositions(sector,system);
+    assert.deepEqual(layout,strategySystemPositions(JSON.parse(JSON.stringify(sector)),system));
+    assert.ok(layout.centers.every(({x,y})=>x>0&&x<100&&y>0&&y<100));
+    assert.equal(layout.stars.length,system.companion?2:1);
+    if(system.companion)binaryCount++;
+    orbitalPlanes.add(layout.routes[0].tilt);
+    for(const {planet} of layout.centers.filter(({planet})=>planet.decorative)){
+      sceneryCount++;
+      assert.ok(!sector.planets.some(world=>world.id===planet.id));
+    }
+    assert.ok(sector.planets.filter(world=>world.systemId===system.id).every(world=>
+      layout.centers.some(({planet})=>planet.id===world.id)));
+  }
+
+  const legacy=JSON.parse(JSON.stringify(sector));
+  legacy.systems[0]={...legacy.systems[0],name:'The Approach',x:29,y:59,visited:true};
+  const chart=strategySectorGeography(legacy);
+  assert.equal(chart.systems.find(system=>system.id===legacy.systems[0].id).name,definition.systems[0].name);
+  assert.equal(legacy.systems[0].visited,true);
+  assert.deepEqual(legacy.missions,sector.missions);
+  missionCount+=legacy.missions.length;
+}
+assert.equal(missionCount,53);
+assert.equal(layouts.size,12);
+assert.equal(regionalFrames.size,12);
+assert.equal(orbitalPlanes.size,24);
+assert.ok(binaryCount>=4&&sceneryCount>=12);
+`,context);
+console.log('All 12 astronomical regions, stable orbit orientations, display-only scenery, binaries and 53 existing missions passed.');
+
+vm.runInContext(`
+{
+globalThis.document={activeElement:null};
+const saveControl={focus(){document.activeElement=this;}};
+globalThis.$=id=>id==='strategySave'?saveControl:undefined;
+const point=(x,y,available=true)=>{
+  const destination={x,y,available};
+  destination.element={focus(){document.activeElement=this;strategyLayout.selected=destination;}};
+  return destination;
+};
+const start=point(200,110), below=point(220,270), left=point(85,232), survey=point(230,340,false);
+strategyLayout={points:[start,below,left,survey]};
+start.element.focus();
+strategyMoveFocus(0,1);
+assert.equal(document.activeElement,below.element,'Down reaches a map destination before Save Campaign');
+strategyMoveFocus(1,1);
+assert.equal(document.activeElement,below.element,'Diagonal input at a map edge does not enter the footer');
+strategyMoveFocus(0,1);
+assert.equal(document.activeElement,saveControl,'Down at the map edge reaches Save Campaign');
+strategyMoveFocus(0,1);
+assert.equal(document.activeElement,saveControl,'Holding Down keeps focus on Save Campaign');
+strategyMoveFocus(0,-1);
+assert.equal(document.activeElement,below.element,'Up from Save Campaign restores the selected destination');
+strategyMoveFocus(-1,0);
+assert.equal(document.activeElement,left.element,'Spatial navigation resumes after using the footer');
+}
+`,context);
+console.log('Save Campaign is reachable beyond the map edge and returns focus to the selected destination.');

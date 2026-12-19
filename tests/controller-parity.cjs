@@ -26,6 +26,10 @@ for(const [button,x,y,expectedX,expectedY] of directions){
   assert.deepEqual(controllerLeftAxes(dpad,x*.53,y*.53).map(axis=>axis||0),expected.map(axis=>axis*.53),
     'an active stick keeps its sensitivity while the D-pad is held');
 }
+for(const [index,[x,y]] of [[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1],[1,1]].entries()){
+  assert.equal(controllerChartDirection(x,y),index);
+}
+assert.equal(controllerChartDirection(.25,.22),undefined);
 assert.equal(controllerMenuStick('menu',...controllerLeftAxes([],0,-.44),false),undefined);
 assert.equal(controllerMenuStick('menu',...controllerLeftAxes([],0,-.46),false),12);
 `,context);

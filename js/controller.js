@@ -140,6 +140,12 @@ function controllerMenuStick(context, reticle, leftY, inHangar) {
     Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined;
 }
 
+// Use the same eight directions for both sources, in screen coordinates.
+function controllerChartDirection(x,y){
+  if(Math.hypot(x,y)<=.45)return;
+  return (Math.round(Math.atan2(-y,x)/(Math.PI/4))+8)%8;
+}
+
 function bindGamepad() {
   bindInputDiagnostics();
   if (!navigator.getGamepads) {inputPoll.status = 'Gamepad API unavailable';return;}
@@ -274,12 +280,14 @@ function bindGamepad() {
       }
       return;
     }
-    const direction = controllerMenuStick(context, reticle, leftY, inHangar);
+    const chart=scope===$('strategy')&&typeof strategyLayout!=='undefined'&&strategyLayout?.points.some(point=>point.available);
+    const direction=chart?controllerChartDirection(reticle,leftY):controllerMenuStick(context,reticle,leftY,inHangar);
     if (direction !== undefined) {
       if (state.repeatKey !== direction || now >= state.nextRepeat) {
         state.nextRepeat = now + (state.repeatKey === direction ? gamepadRepeatInterval : gamepadRepeatDelay);
         state.repeatKey = direction;
-        navigateController(scope,direction);
+        if(chart)strategyMoveFocus(Math.cos(direction*Math.PI/4),Math.sin(direction*Math.PI/4));
+        else navigateController(scope,direction);
       }
       return;
     }

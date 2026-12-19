@@ -4,10 +4,15 @@
 const campaignGalaxy = {
   id:'frontier', name:'Frontier Command',
   sectors:[{
-    id:'breadbasket', chart:{x:20,y:31,background:'region-meridian'}, names:['Meridian Reach','Harrow Reach','Cinder Vale'],
+    id:'breadbasket', chart:{x:20,y:31,region:'Inner Blue Arm',background:'region-meridian',frame:[1.07,61,40]}, names:['Meridian Reach','Harrow Reach','Cinder Vale'],
     synopsis:'An occupation has cut the agricultural shipments that keep neighboring colonies supplied. Restore the supply chain and break the occupying command.',
     factions:['crimson-dominion','obsidian-syndicate','iron-marauders','helix-coalition'],
-    systems:[{id:'meridian',name:'Meridian',x:31,y:41,background:'region-violet',star:'star-yellow-white'},{id:'relay',name:'Far Relay',x:70,y:46,background:'region-amber',star:'star-orange'}],
+    systems:[
+      {"id":"meridian","name":"Meridian","x":29,"y":51,"background":"region-violet","stellar":"G"},
+      {"id":"relay","name":"Lysara","x":76,"y":32,"background":"region-amber","stellar":"K","scenery":1},
+      {"id":"alcyone","name":"Alcyone","x":60,"y":65,"background":"region-meridian","stellar":"A"}
+    ],
+    routes:[["meridian","relay"],["meridian","alcyone"],["alcyone","relay"]],
     stages:[
       {id:'harvest',system:'meridian',title:'Liberate the colony',objective:'Secure the agricultural settlements and restore food shipments.',mechs:[1],
         sites:[{id:'veridian',name:'Veridian IV',biome:'Highlands',kind:'planet',brief:'agricultural',tags:['agricultural','civilian']}]},
