@@ -114,6 +114,37 @@ async function exerciseUpgrade(browser,url) {
   }
 }
 
+async function exerciseLargeChart(page){
+  const measured=await page.evaluate(()=>{
+    leaveMatch();
+    newCampaign();
+    const template=campaignGalaxy.sectors[0];
+    const prototype=template.stages[0];
+    campaignGalaxy.sectors=Array.from({length:100},(_,index)=>({
+      ...template,id:'scale-'+index,names:['Simulation sector '+index],
+      chart:{...template.chart,x:6+index%10*9.6,y:6+Math.floor(index/10)*9.6},
+      stages:Array.from({length:50},(_,mission)=>({...prototype,id:'battle-'+mission,
+        sites:[{...prototype.sites[0],id:'world-'+mission%10}]}))
+    }));
+    campaignLibraryLoaded=true;
+    campaign.environmentSeed=152;
+    const before=performance.now();
+    selectCampaignSector(campaignGalaxy.sectors[0]);
+    openSectorMap('galaxy');
+    const ready=performance.now();
+    return {openMs:Math.round(ready-before),locations:$('strategyCards').children.length,
+      paintings:$('strategyCards').querySelectorAll('.strategy-body').length};
+  });
+  assert.equal(measured.locations,100);
+  assert.equal(measured.paintings,0,'Galactic chart does not open planetary textures');
+  await page.locator('#strategyCards button').nth(99).evaluate(button=>button.click());
+  await page.locator('#strategy[data-view="sector"]').waitFor();
+  const active=await page.evaluate(()=>({id:campaign.sector.id,planets:campaign.sector.planets.length,
+    missions:campaign.sector.missions.length}));
+  assert.deepEqual(active,{id:'scale-99',planets:10,missions:50});
+  return measured;
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
@@ -140,7 +171,7 @@ async function main(){
       const start=AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start=function(...args){
         const result=start.apply(this,args);
-        if(this.buffer?.numberOfChannels===1)trace.voice.push(performance.now());
+        if(this.buffer?.numberOfChannels===1&&this.buffer.sampleRate===22050)trace.voice.push(performance.now());
         return result;
       };
     },muteVoice);
@@ -297,6 +328,7 @@ async function main(){
         .map(entry=>({file:new URL(entry.name).pathname,ms:Math.round(entry.duration),size:entry.encodedBodySize}))
     }));
     if(candidate&&!sampleOnly){
+      if(await page.evaluate(()=>Boolean(combatComputer.voiceCacheUsage)))record.scale=await exerciseLargeChart(page);
       await page.close();
       const loaded=await context.newPage();
       loaded.on('pageerror',error=>errors.push(error.message));

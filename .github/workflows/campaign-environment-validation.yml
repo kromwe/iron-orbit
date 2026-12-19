@@ -18,6 +18,8 @@ on:
       - 'js/voice-clips.js'
       - 'js/combat-computer.js'
       - 'assets/audio/kristin/**'
+      - 'voice-masters/kristin/**'
+      - 'tools/*kristin*'
       - 'css/command.css'
       - 'js/storage.js'
       - 'js/terrain.js'
@@ -34,6 +36,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Compare runtime banks against pinned lossless sources
+        run: |
+          git fetch --depth=1 origin 4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320
+          command -v ffmpeg || sudo apt-get install -y --no-install-recommends ffmpeg
+          python3 tools/generate-kristin.py audit
+          python3 tools/generate-kristin.py validate
       - name: Release integrity and regression suite
         run: |
           node tools/dev.cjs hashes --write

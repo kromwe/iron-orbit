@@ -43,4 +43,4 @@ node tools/dev.cjs campaign-content
 node tools/dev.cjs integrity
 ```
 
-Use `audit` for a dry run. Register any new bank filenames and their SHA-256 values in the worker's checked-file list before refreshing the release digests. The branch-only Kristin production workflow can run the same audio steps. Keep inference tooling, downloads and masters outside runtime asset paths. For a codec comparison run `python3 tools/generate-kristin.py codecs`; it reports encoded size, decoded sample count and PCM equivalence against the same approved excerpts.
+Use `audit` for a dry run. The Toolkit registers the bank filenames from the runtime index and refreshes the checked-file digests. The branch-only Kristin production workflow can run the same audio steps. Keep inference tooling, downloads and masters outside runtime asset paths. For a codec comparison run `python3 tools/generate-kristin.py codecs`; it reports encoded size, decoded sample count and PCM equivalence against the same approved excerpts.

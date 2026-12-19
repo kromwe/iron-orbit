@@ -4113,8 +4113,30 @@ async function exerciseExpandedBattle(page,definitionId) {
     openSectorMap('system');
   },definitionId);
   await page.locator('#strategyCards button').click();
+  await page.evaluate(async()=>{
+    const name=campaign.sector.planets.find(planet=>planet.id===campaign.sector.missions[0].planetId);
+    const index=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+    const [start,count,bank]=index.clips[index.destinations[name.id].key];
+    const decoder=new OfflineAudioContext(1,1,index.sampleRate);
+    const encoded=await fetch(kristinVoiceRoot+index.banks[bank].file+'?v='+gameBuild.version).then(response=>response.arrayBuffer());
+    const expected=(await decoder.decodeAudioData(encoded)).getChannelData(0).subarray(start,start+count);
+    const prefix=index.clips['computer online'][1]+Math.round(.13*index.sampleRate);
+    const play=AudioBufferSourceNode.prototype.start;
+    window.testSpokenDestination=null;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(inMatch&&this.buffer?.sampleRate===index.sampleRate&&this.buffer.length>prefix+count){
+        const samples=this.buffer.getChannelData(0).subarray(prefix,prefix+count);
+        if(samples.every((sample,i)=>sample===expected[i])){
+          window.testSpokenDestination=name.id;
+          AudioBufferSourceNode.prototype.start=play;
+        }
+      }
+      return play.apply(this,args);
+    };
+  });
   await page.locator('#strategyAction').click();
   await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending&&!busy&&turn===0);
+  await page.waitForFunction(()=>testSpokenDestination===activeSectorPlanet().id);
   // Controlled spacing makes the full combat test repeatable. Units, armour,
   // projectiles, wind, enemy turns and victory mechanics remain live.
   await page.evaluate(()=>{

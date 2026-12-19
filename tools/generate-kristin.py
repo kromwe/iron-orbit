@@ -4,9 +4,9 @@ import array
 from collections import defaultdict
 import hashlib
 import io
+from importlib.metadata import version
 import json
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import wave
@@ -116,6 +116,11 @@ def generate(records, stored, missing):
     model = ROOT / (MODEL + ".onnx")
     if digest(model.read_bytes()) != MODEL_SHA:
         raise ValueError("Kristin model hash differs from the pinned source")
+    if version("piper-tts") != PIPER:
+        raise ValueError("Use the pinned Piper version " + PIPER)
+    downloaded = json.loads(model.with_suffix(".onnx.json").read_text())
+    if downloaded != json.loads((RUNTIME / "model-config.json").read_text()):
+        raise ValueError("Kristin model configuration differs from the approved settings")
     voice = PiperVoice.load(str(model))
     MASTERS.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

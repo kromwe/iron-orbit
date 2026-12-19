@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const worldPronunciation=require('./kristin-pronunciation.json');
 const numerals={I:'one',II:'two',III:'three',IV:'four',V:'five',VI:'six',VII:'seven',VIII:'eight',IX:'nine',X:'ten'};
-const normalize=text=>text.toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().replace(/ +/g,' ');
+const normalize=text=>text.toLowerCase().trim().replace(/\s+/g,' ');
 
 function voiceInventory({sectors,factions,phrases,briefings,callouts,number,key,briefingChoices,pronunciation=worldPronunciation}){
   const recordings=new Map(), destinations=new Map(), factionNames=new Map();
