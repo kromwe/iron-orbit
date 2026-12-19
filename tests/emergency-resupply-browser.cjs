@@ -24,6 +24,125 @@ const server=http.createServer((req,res)=>{
   });
 });
 
+async function exerciseCampaignStartup(browser, engine) {
+  const url='http://127.0.0.1:'+server.address().port+'/index.html';
+  const title='#titleStart', home='#newSetup', campaignCard='[data-command-mode="campaign"]';
+  const galaxy='#strategy[data-view="galaxy"]';
+  const make=async (input, workers='allow')=>{
+    const ctx=await browser.newContext({viewport:engine===webkit?{width:1112,height:834}:{width:1280,height:800},
+      hasTouch:true,reducedMotion:'reduce',serviceWorkers:workers});
+    const page=await ctx.newPage();
+    await page.addInitScript(input=>{
+      window.startupErrors=[];
+      window.addEventListener('error',event=>{if(event.error)startupErrors.push(String(event.error));});
+      window.addEventListener('unhandledrejection',event=>startupErrors.push(String(event.reason)));
+      if(input==='gamepad'){
+        const pad=window.startupPad={id:'Campaign startup gamepad',index:0,mapping:'standard',connected:true,
+          axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+        navigator.getGamepads=()=>[pad];
+      }
+    },input);
+    const press=async button=>page.evaluate(async button=>{
+      const frames=async()=>{for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);};
+      await frames();
+      window.startupPad.buttons[button]={pressed:true,value:1};
+      await frames();
+      window.startupPad.buttons[button]={pressed:false,value:0};
+      await frames();
+    },button);
+    const activate=async selector=>{
+      const button=page.locator(selector);
+      await button.waitFor();
+      if(input==='gamepad'||input==='keyboard'){
+        await page.waitForFunction(selector=>document.activeElement===document.querySelector(selector),selector);
+        if(input==='gamepad')await press(0);
+        else await page.keyboard.press('Enter');
+      }else if(input==='touch')await button.tap();
+      else await button.click();
+    };
+    const enter=async ()=>{
+      await activate(title);
+      await activate(home);
+      await activate(campaignCard);
+      await page.waitForFunction(()=>startupErrors.length||document.querySelector('#strategy[data-view="galaxy"]:not([hidden])'));
+      const errors=await page.evaluate(()=>startupErrors.slice());
+      assert.deepEqual(errors,[],input+' Campaign startup threw before opening Galactic Operations');
+      await page.locator(galaxy).waitFor();
+      await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
+    };
+    return {ctx,page,press,activate,enter};
+  };
+
+  // Defer the actual runtime script after the menu and sound have loaded.
+  // The released shell exposed Campaign before this dependency executed.
+  {
+    const {ctx,page,enter}=await make('gamepad','block');
+    let release,seen;
+    const hold=new Promise(resolve=>{release=resolve;});
+    const requested=new Promise(resolve=>{seen=resolve;});
+    try{
+      await page.route('**/js/combat-computer.js?*',async route=>{seen();await hold;await route.continue();});
+      await page.goto(url,{waitUntil:'commit'});
+      await requested;
+      await page.waitForFunction(()=>typeof initializeTheme==='function');
+      // The old shell enables START after its cinematic timer. A ready-gated
+      // shell must keep it disabled until the gated dependency is released.
+      await page.waitForFunction(()=>performance.now()>=1400);
+      if(await page.locator(title).isEnabled())await enter();
+      release();
+      await page.waitForLoadState('load');
+      if(!(await page.locator(galaxy).isVisible()))await enter();
+      console.log('Delayed combat-computer script on BUILD '+await page.evaluate(()=>gameBuild.build)+
+        ' preserved title-to-Campaign gamepad startup.');
+    }finally{release();await ctx.close();}
+  }
+  for(const input of ['gamepad','keyboard','mouse','touch']){
+    const {ctx,page,enter,activate,press}=await make(input);
+    try{
+      await page.goto(url,{waitUntil:'load'});
+      await enter();
+      if(input==='gamepad'){
+        await page.locator('#strategySave').click();
+        const saved=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+        assert.ok(saved);
+        // Reload under the real active worker with the complete Campaign
+        // catalogue already present in its verified content cache.
+        await page.evaluate(async()=>{
+          await navigator.serviceWorker.ready;
+          const files=['sector-story-library-01','sector-story-library-02'];
+          for(const file of files)await fetch('./assets/campaign/'+file+'.json?v='+gameBuild.version);
+        });
+        await page.reload({waitUntil:'load'});
+        assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller));
+        await ctx.setOffline(true);
+        await page.reload({waitUntil:'load'});
+        await activate(title);
+        await page.locator('#resume').waitFor();
+        await press(13);
+        await activate('#resume');
+        await page.locator(galaxy).waitFor();
+        await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
+        assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),saved);
+        assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
+      }
+      console.log(input+' Campaign activation and strategic map passed.');
+    }finally{await ctx.close();}
+  }
+  const {ctx,page,press,activate}=await make('gamepad','block');
+  try{
+    await page.goto(url,{waitUntil:'load'});
+    await activate(title);
+    await activate(home);
+    await press(15);
+    await activate('[data-command-mode="arcade"]');
+    await page.locator('#commandChassis:not([hidden])').waitFor();
+    await activate('#new');
+    await page.waitForFunction(()=>inMatch&&mode==='arcade');
+    assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
+    console.log('Title-to-Arcade gamepad deployment passed.');
+  }finally{await ctx.close();}
+}
+
 async function exerciseFortressCombat(page, targetId) {
   const capture = name => page.screenshot({path:path.join(output,name+'.png')});
   let reportException;
@@ -5049,6 +5168,10 @@ async function exerciseCompleteEnvironmentCatalog(page){
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_CAMPAIGN_STARTUP==='1'){
+      await exerciseCampaignStartup(browser,engine);
+      return;
+    }
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
