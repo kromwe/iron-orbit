@@ -286,6 +286,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategyCards {z-index:3;pointer-events:none}
 #strategyGeometry path,#strategyGeometry ellipse,#strategyGeometry line {fill:none;vector-effect:non-scaling-stroke}
 .strategy-leader {stroke-width:1;opacity:.72}
+.strategy-leader-muted {opacity:.35;stroke-dasharray:2 3}
 #strategy[data-spatial-pan] .strategy-stage {touch-action:none;cursor:grab}
 #strategy[data-spatial-pan]:active .strategy-stage {cursor:grabbing}
 .strategy-orbit {stroke:#c6d8ea3d;stroke-width:1}

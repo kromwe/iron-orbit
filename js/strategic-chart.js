@@ -322,11 +322,13 @@ function strategyLineHits(a,b,box){
   return true;
 }
 
-function strategyCaptionPosition(point,dimensions,limit,occupied,leaders){
+function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false){
   const {radius,x,y}=point;
   const {w,h}=dimensions;
+  let fallback;
   for(const gap of [17,32,57,87,123,168,220]){
-    for(const [dx,dy] of [[1,-.55],[-1,-.55],[1,.55],[-1,.55],[0,-1],[0,1],[1,0],[-1,0]]){
+    for(const [dx,dy] of [[1,-.55],[-1,-.55],[1,.55],[-1,.55],[0,-1],[0,1],[1,0],[-1,0],
+      [.4,-1],[-.4,-1],[.4,1],[-.4,1]]){
       const edge=radius+gap;
       const left=x+dx*edge-(dx>0?0:dx<0?w:w/2);
       const top=y+dy*edge-(dy<0?h:dy>0?0:h/2);
@@ -338,10 +340,14 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders){
       const distance=Math.hypot(b.x-x,b.y-y);
       if(distance<radius+6)continue;
       const a={x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance};
-      if(occupied.some(other=>other!==point.box&&other!==point.obstacle&&strategyLineHits(a,b,other)))continue;
+      if(occupied.some(other=>other!==point.box&&other!==point.obstacle&&strategyLineHits(a,b,other))){
+        if(orbital)fallback??={box,a,b,muted:true};
+        continue;
+      }
       return {box,a,b};
     }
   }
+  return fallback;
 }
 
 function strategyDrawLayout(layout){
@@ -412,7 +418,7 @@ function strategyDrawLayout(layout){
   const dimensions=visible.map(({caption})=>({w:caption.offsetWidth,h:caption.offsetHeight}));
   for(const [index,point] of visible.entries()){
     const caption=point.caption;
-    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders);
+    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,Boolean(model));
     if(!result)continue;
     const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';
@@ -421,7 +427,7 @@ function strategyDrawLayout(layout){
     occupied.push(box);
     leaders.push(result);
     layout.leaders.append(strategyVector('line',{x1:a.x*unitX,y1:a.y*unitY,x2:b.x*unitX,y2:b.y*unitY,
-      stroke:strategyColor(point.node.control.owner),class:'strategy-leader'}));
+      stroke:strategyColor(point.node.control.owner),class:result.muted?'strategy-leader strategy-leader-muted':'strategy-leader'}));
   }
 }
 
