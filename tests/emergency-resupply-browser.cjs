@@ -4678,12 +4678,17 @@ async function exerciseExpandedBriefings(page) {
       openSectorMap('system');
       return {text:mission.briefing.text,key,planetId:planet.id,missionId:mission.id};
     },stage);
-    await page.locator('#strategy[data-view="system"] #strategyCards button[data-destination="'+briefing.planetId+'"]').click();
+    // Use the supported keyboard path for the rapid briefing sweep. Separate
+    // gameplay checks cover pointer and touch navigation through both charts.
+    const destination=page.locator('#strategy[data-view="system"] #strategyCards button[data-destination="'+briefing.planetId+'"]');
+    await destination.focus();
+    await page.keyboard.press('Enter');
     const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
     await missionCards.waitFor();
     const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
     assert.deepEqual(deployable,[briefing.missionId],'only the unlocked mission is deployable in '+briefing.planetId);
-    await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').click();
+    await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').focus();
+    await page.keyboard.press('Enter');
     await page.locator('#strategy[data-view="briefing"]').waitFor();
     assert.ok((await page.locator('#strategyIntel').textContent()).includes(briefing.text));
     await page.waitForFunction(count=>expansionPlayback.length===count,position+1);
@@ -4723,6 +4728,8 @@ async function exerciseLongbowArt(page,view) {
     return canvases.length===6&&canvases.every(canvas=>canvas.getContext('2d').getImageData(62,35,96,200)
       .data.some((value,index)=>index%4===3&&value>16));
   });
+  await page.waitForFunction(()=>$('strategyScene').complete&&$('strategyScene').naturalWidth>800);
+  await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
   const referenceFrame=await page.screenshot({path:path.join(output,'dawn-ix-briefing-'+label+'.png')});
   const referencePreview=await page.evaluate(data=>new Promise(resolve=>{
     const image=new Image();
