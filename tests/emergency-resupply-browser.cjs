@@ -5250,8 +5250,10 @@ async function exerciseOrbitalArtwork(browser,engine) {
     await selected.waitFor();
     await page.waitForFunction(()=>{
       const active=document.querySelector('#strategyCards [data-selected]');
-      return active&&Math.abs(parseFloat(getComputedStyle(active.querySelector('.strategy-disc')).scale)-
-        Number(active.style.getPropertyValue('--strategy-selected-scale')))<.015;
+      if(!active)return false;
+      const art=getComputedStyle(active.querySelector('.strategy-disc'));
+      return art.filter==='brightness(1.22)'&&Math.abs(parseFloat(art.scale)-
+        Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
     });
     const state=await selected.evaluate(button=>{
       const disc=button.querySelector('.strategy-disc');
