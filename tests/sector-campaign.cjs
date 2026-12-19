@@ -40,21 +40,20 @@ for(const [index,mission] of original.missions.entries()){
   assert.ok(mission.factions.length<=2);
   assert.ok(mission.factions.every(id=>original.presence.includes(id)));
   assert.equal(mission.briefing.text,sectorVoiceBriefings[mission.briefing.category][mission.briefing.variant]);
-  assert.equal(completeSectorMission(original,mission),true);
-  assert.equal(completeSectorMission(original,mission),false);
+  assert.equal(completeSectorMission(original,mission,true),true);
+  assert.equal(completeSectorMission(original,mission,true),false);
   const another=original.missions.slice(index+1).some(item=>item.planetId===mission.planetId);
   assert.equal(sites.get(mission.planetId).owner,another?mission.factions[0]:'player');
   assert.ok(validSectorCheckpoint(save(index)));
 }
 assert.ok(original.liberated);
-assert.equal(sectorContinuation(original).view,'system-report');
+assert.equal(sectorContinuation(original).view,'galaxy');
 const route=generateSector(291,template,phase3Forces);
 completeSectorMission(route,route.missions[0]);
 assert.equal(sectorContinuation(route).view,'system');
 completeSectorMission(route,route.missions[1]);
-assert.equal(sectorContinuation(route).view,'system-report');
-route.missions[2].planetId=route.missions[1].planetId;
-assert.equal(sectorContinuation(route).view,'system');
+assert.equal(sectorContinuation(route).view,'sector');
+
 const branch=generateSector(291,template,phase3Forces);
 assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[2]);
 assert.equal(completeSectorMission(branch,branch.missions[3]),false);
@@ -308,6 +307,15 @@ assert.equal(campaign.operationEquipment.armour,0);
 assert.ok(completeSectorMission(operationSector,sorties[0]));
 assert.equal(campaignPlanetSupportDelay(operationSector,sorties[1]),1);
 assert.equal(applyPlanetaryRefit(campaign,operationSector,sorties[0]),false);
+assert.deepEqual(sectorContinuation(operationSector),{
+  view:'missions',planetId:worldA.id,systemId:worldA.systemId,missionId:sorties[1].id
+});
+const interleaved={...operationSector,missions:[sorties[0],sorties[2],sorties[1]],completed:[sorties[0].id]};
+assert.equal(nextSectorMission(interleaved,worldA.systemId),sorties[1]);
+assert.equal(completeSectorMission(interleaved,sorties[2]),false);
+assert.ok(completeSectorMission(interleaved,sorties[1]));
+assert.ok(completeSectorMission(interleaved,sorties[2]));
+assert.equal(sectorContinuation(interleaved).view,'galaxy');
 enterPlanetaryOperation(campaign,worldB.id);
 campaign.roster[t].hp=20;
 rememberCampaignChassis({...damaged,hp:20,energyShield:{step:5,version:2},
@@ -321,6 +329,9 @@ assert.equal(campaign.operationEquipment.armour,0);
 assert.deepEqual(campaign.roster[t].failedSystems,['port','targeting']);
 assert.ok(validPlanetaryOperations(JSON.parse(JSON.stringify(campaign))));
 assert.ok(completeSectorMission(operationSector,sorties[1]));
+assert.deepEqual(sectorContinuation(operationSector),{
+  view:'system',planetId:worldB.id,systemId:worldB.systemId,missionId:sorties[2].id
+});
 assert.equal(worldA.owner,'player');
 assert.ok(applyPlanetaryRefit(campaign,operationSector,sorties[1]));
 assert.deepEqual(campaign.lostChassis,[0]);
@@ -370,7 +381,7 @@ vm.runInContext(`
   assert.equal(completeSectorMission(sector,sector.missions[1]),true);
   assert.equal(availableCampaignView('system',sector,system),'sector');
   assert.equal(availableCampaignView('system-report',sector,system),'system-report');
-  for(const mission of sector.missions.slice(2))assert.ok(completeSectorMission(sector,mission));
+  for(const mission of sector.missions.slice(2))assert.ok(completeSectorMission(sector,mission,true));
   assert.ok(sector.liberated);
   assert.equal(availableCampaignView('sector',sector),'galaxy');
   const required=[{id:sector.id},{id:'other'},{id:'survey',available:false}];

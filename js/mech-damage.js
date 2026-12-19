@@ -10,6 +10,7 @@ function resetMechVisuals() {
   resetMechWeaponPoses();
   if(typeof resetJackalVisuals==='function')resetJackalVisuals();
   if(typeof resetStalkerVisuals==='function')resetStalkerVisuals();
+  if(typeof quadSupportMotion!=='undefined')quadSupportMotion=new WeakMap();
   mechVisualTick = 0;
   mechHitEffects = [];
   mechReactions = new WeakMap();
@@ -19,6 +20,7 @@ function resetMechVisuals() {
 
 function tickMechVisuals() {
   mechVisualTick++;
+  if(typeof tickQuadrupedSupport==='function')tickQuadrupedSupport();
   if (mechHitEffects.length) {
     mechHitEffects = mechHitEffects.filter(effect => mechVisualTick - effect.start < effect.duration);
   }

@@ -271,15 +271,18 @@ function validSectorCheckpoint(state) {
   const openPlanets=new Set(sector.missions.filter(mission=>!completed.has(mission.id)).map(mission=>mission.planetId));
   for(const system of sector.systems){
     const order=sectorSystemMissions(sector,system.id);
-    let pending=false;
-    for(const mission of order){
-      if(!completed.has(mission.id))pending=true;
-      else if(pending)return false;
+    const history=new Set();
+    for(const id of sector.completed){
+      const mission=order.find(item=>item.id===id);
+      if(!mission)continue;
+      if(!availableSectorMission(order,history,mission,true))return false;
+      history.add(id);
     }
   }
   const active=sector.missions[state.round-1];
   const activeWorld=worldsById.get(active.planetId);
-  if(!activeWorld||(!completed.has(active.id)&&nextSectorMission(sector,activeWorld.systemId)!==active))return false;
+  if(!activeWorld||(!completed.has(active.id)&&
+    !availableSectorMission(sectorSystemMissions(sector,activeWorld.systemId),completed,active,true)))return false;
   return sector.missions.every((mission,index)=>{
     const planet=worldsById.get(mission.planetId);
     return planet&&systemIds.has(planet.systemId)&&Object.hasOwn(environmentDefinitions,planet.biome)&&
@@ -318,9 +321,25 @@ function sectorSystemMissions(sector,systemId){
   return sector.missions.filter(mission=>planets.has(mission.planetId));
 }
 
+function pendingSectorMission(order,completed) {
+  const last=[...completed].at(-1);
+  const previous=order.find(mission=>mission.id===last);
+  if(previous){
+    const regional=order.find(mission=>mission.planetId===previous.planetId&&!completed.has(mission.id));
+    if(regional)return regional;
+  }
+  return order.find(mission=>!completed.has(mission.id));
+}
+
+function availableSectorMission(order,completed,mission,allowLegacyOrder=false) {
+  return pendingSectorMission(order,completed)===mission||
+    (allowLegacyOrder&&order.find(item=>!completed.has(item.id))===mission);
+}
+
 function nextSectorMission(sector,systemId){
-  const completed=new Set(sector.completed);
-  return sectorSystemMissions(sector,systemId).find(mission=>!completed.has(mission.id));
+  const order=sectorSystemMissions(sector,systemId);
+  const ids=new Set(order.map(mission=>mission.id));
+  return pendingSectorMission(order,new Set(sector.completed.filter(id=>ids.has(id))));
 }
 
 function objectivesCompleted(missions,completed){
@@ -346,9 +365,13 @@ function availableCampaignView(view,sector,system,planet){
   return view;
 }
 
-function completeSectorMission(sector,mission) {
+function completeSectorMission(sector,mission,allowLegacyOrder=false) {
   const planet=sector?.planets.find(candidate=>candidate.id===mission?.planetId);
-  if(!planet||nextSectorMission(sector,planet.systemId)!==mission)return false;
+  if(!planet||sector.completed.includes(mission.id))return false;
+  const order=sectorSystemMissions(sector,planet.systemId);
+  const ids=new Set(order.map(item=>item.id));
+  const history=new Set(sector.completed.filter(id=>ids.has(id)));
+  if(!availableSectorMission(order,history,mission,allowLegacyOrder))return false;
   sector.completed.push(mission.id);
   const completed=new Set(sector.completed);
   const open=sector.missions.filter(item=>item.planetId===planet.id&&!completed.has(item.id));
@@ -574,7 +597,7 @@ function openSectorMap(view='galaxy') {
   const geography=strategySectorGeography(sector);
   const system=geography.systems.find(item=>item.id===strategySystem);
   const missionSystem=sector.systems.find(item=>item.id===strategySystem);
-  const next=missionSystem&&nextSectorMission(sector,system.id);
+  const next=missionSystem&&nextSectorMission(sector,missionSystem.id);
   if(view==='briefing'&&!strategyMission&&next?.planetId===planet?.id)strategyMission=next?.id;
   if(view==='briefing'&&(!next||planet?.id!==next.planetId||strategyMission!==next.id))view=planet?'missions':'sector';
   // Normalize routes stored by earlier builds which allowed entry into cleared destinations.
@@ -889,28 +912,49 @@ function deploySectorMission(mission=nextSectorMission(campaign.sector,strategyS
 }
 
 function sectorContinuation(sector,previous=sector.missions.find(mission=>mission.id===sector.completed.at(-1))) {
-  if(!previous)return {view:'sector'};
-  const old=sector.planets.find(target=>target.id===previous.planetId);
-  const mission=nextSectorMission(sector,old.systemId);
-  if(!mission)return {view:'system-report',systemId:old.systemId};
-  return {view:'system',planetId:mission.planetId,systemId:old.systemId};
+  if(sector.liberated)return {view:'galaxy'};
+  const old=sector.planets.find(target=>target.id===previous?.planetId);
+  const mission=old&&nextSectorMission(sector,old.systemId);
+  if(mission)return {view:mission.planetId===old.id?'missions':'system',
+    planetId:mission.planetId,systemId:old.systemId,missionId:mission.id};
+  const system=sector.systems.find(destination=>nextSectorMission(sector,destination.id));
+  return {view:'sector',systemId:system?.id};
+}
+
+function campaignResultDestination(run,mission) {
+  const destination=sectorContinuation(run.sector,mission);
+  if(destination.view==='galaxy'&&campaignLibraryLoaded&&campaignLiberationProgress(run).victory)
+    destination.view='campaign-victory';
+  return destination;
 }
 
 function continueSectorCampaign() {
+  if(!inMatch||!over)return;
   rememberCampaignChassis(units[0]);
   const sector=campaign.sector;
   const mission=activeSectorMission();
-  const refit=typeof applyPlanetaryRefit==='function'&&applyPlanetaryRefit(campaign,sector,mission);
-  const next=sectorContinuation(sector,mission);
+  const refit=applyPlanetaryRefit(campaign,sector,mission);
+  const next=campaignResultDestination(campaign,mission);
   strategySystem=next.systemId;
   strategyPlanet=next.planetId;
   strategyMission=undefined;
-  if(next.planetId)strategySelections.set('system:'+sector.id+':'+next.systemId,next.planetId);
+  const focus={
+    missions:['missions:'+sector.id+':'+next.planetId,next.missionId],
+    system:['system:'+sector.id+':'+next.systemId,next.planetId],
+    sector:['sector:'+sector.id+':',next.systemId],
+  }[next.view];
+  if(focus?.[1])strategySelections.set(...focus);
   if(sector.liberated)campaign.liberatedSectors=[...new Set([...(campaign.liberatedSectors??[]),sector.id])];
   openSectorMap(next.view);
   if(refit){
     $('strategySaveStatus').textContent='Planet secured · Full combat refit complete';
     combatComputer.announce('planet-secured:'+mission.planetId,sectorVoiceCallouts.secured,3);
     combatComputer.announce('planet-refit:'+mission.planetId,sectorVoiceCallouts.refit,3);
+  }
+  if(sector.liberated){
+    $('strategySaveStatus').textContent='Sector liberated · '+sector.name+(refit?' · Full combat refit complete':'');
+    combatComputer.announce('sector-secured:'+sector.id,sectorVoiceBriefings.liberation[0],3);
+  }else if(next.view==='sector'){
+    combatComputer.announce('system-secured:'+activeSectorPlanet()?.systemId,sectorVoiceCallouts.systemComplete,3);
   }
 }

@@ -36,9 +36,28 @@ for(const [index,id] of [null,null,null,null,null,null,'stalker','jackal','enfor
 }
 const spectre={enemyUnitId:'spectre',x:440,t:0,hp:10,angle:0,quadLost:0};
 terrain.fill(470);terrain[386]=390;terrain[387]=390;
-assert.equal(groundedMechSupport(spectre),390);
+assert.equal(groundedMechSupport(spectre),470,'one narrow edge cannot suspend the chassis');
+terrain[398]=390;
+assert.equal(groundedMechSupport(spectre),390,'two feet can support the chassis');
 spectre.quadLost=2;
 assert.equal(groundedMechSupport(spectre),470,'missing feet do not hold a mech above terrain');
+
+for(const id of ['spectre','scorpion']){
+  const quad={enemyUnitId:id,x:500,t:quadModels[id].seat,hp:60,angle:180,quadLost:0};
+  units=[quad];terrain.fill(390);
+  tickQuadrupedSupport();
+  assert.equal(quadCollisionBody(quad).y,390);
+  for(let x=410;x<=590;x++)terrain[x]=472;
+  tickQuadrupedSupport();
+  assert.ok(quadCollisionBody(quad).y>390&&quadCollisionBody(quad).y<472,'Loss of terrain support begins a descent');
+  for(let tick=0;tick<80;tick++)tickQuadrupedSupport();
+  assert.equal(quadCollisionBody(quad).y,472);
+  assert.equal(mechBaseY(quad),472);
+  quad.quadLost=15;
+  for(let tick=0;tick<80;tick++)tickQuadrupedSupport();
+  assert.equal(mechBaseY(quad),502,'A chassis without legs settles onto its belly');
+}
+terrain.fill(470);
 const player={x:400,t:0,hp:110,angle:30};
 assert.equal(mechBaseY(player),470);
 player.vanguardJump={airborne:true,height:55};

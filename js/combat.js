@@ -142,19 +142,20 @@ function ground(x) {
 // Neutral sole positions from the chassis registrations, in battlefield pixels.
 const mechSoleOffsets={
   stalker:[-24,28],jackal:[-25,27],enforcer:[-23,24],juggernaut:[-28,29],
-  hellfire:[-25,24],executor:[-25,26],leviathan:[-31,31],
-  spectre:[-42,-53,42,53],scorpion:[-22,-37,35,15]
+  hellfire:[-25,24],executor:[-25,26],leviathan:[-31,31]
 };
 const playerSoleOffsets=[[-19,23],[-21,23],[-22,26],[-19,27],[-18,20],[-24,26]];
 
 function groundedMechSoles(unit,facing=aimFacing(unit,unit.angle)){
-  const offsets=mechSoleOffsets[unit.enemyUnitId];
+  const offsets=typeof quadMech==='function'&&quadMech(unit)?quadLegRigs[unit.enemyUnitId].soles:
+    mechSoleOffsets[unit.enemyUnitId];
   if(!offsets)return playerSoleOffsets[unit.t]?.map(x=>x*facing*mechScale(unit))??[0];
   return offsets.filter((_,index)=>!(unit.quadLost&(1<<index))).map(x=>x*facing);
 }
 
 function groundedMechSupport(unit,x=unit.x,facing=aimFacing(unit,unit.angle)){
   if(unit.vehicleId)return ground(x);
+  if(typeof quadMech==='function'&&quadMech(unit))return quadMechBase(unit,x,facing);
   const soles=groundedMechSoles(unit,facing);
   if(!soles.length)return ground(x);
   // On a ledge the highest contacted sole supports the hull. The center of

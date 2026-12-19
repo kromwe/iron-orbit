@@ -47,7 +47,7 @@ Keep existing sector, system, site and stage IDs when refining geography. Curren
 
 ## Campaign completion and refits
 
-Completed planets, systems and sectors stay visible with a green completion marker. Their ownership and progress remain on the chart. Navigation skips completed destinations and restores the nearest open parent when an older checkpoint points into a completed route. All required sectors must be liberated for campaign victory.
+Completed planets, systems and sectors stay visible with a green completion marker. Their ownership and progress remain on the chart. Navigation skips completed destinations and restores the nearest open parent when an older checkpoint points into a completed route. After a battle, the map opens on the next available objective on the same planet. Completing the planet opens the system map, completing the system opens the sector map, and completing the sector opens Galactic Operations. The final required sector opens the campaign victory report. An operation with interleaved objectives stays on its current planet while that planet has work remaining. Older checkpoints retain their exact mission IDs and already deployed missions.
 
 Armour, component damage and inventory carry between missions. Completing every objective on a planet refits the surviving roster. A destroyed chassis stays unavailable across missions and manual saves. Losing the entire roster ends the campaign. Starting a new campaign restores the roster.
 

@@ -19,10 +19,11 @@ if (mode==='campaign'&&campaign?.sector&&win) {
   const sector=campaign.sector;
   const mission=activeSectorMission();
   const consequence=typeof planetaryConsequences==='undefined'?null:planetaryConsequences[mission?.aftermath?.effect];
-  const completed=completeSectorMission(sector,mission);
+  const completed=completeSectorMission(sector,mission,true);
   if(completed)units[0].credits+=100+(consequence?.credits??0);
-  const next=sectorContinuation(sector,mission);
-  $('resultAction').textContent=next.view==='system-report'?'SYSTEM REPORT':'SYSTEM MAP';
+  const next=campaignResultDestination(campaign,mission);
+  $('resultAction').textContent=({missions:'PLANETARY OPERATIONS',system:'SYSTEM MAP',sector:'SECTOR MAP',
+    galaxy:'GALACTIC OPERATIONS','campaign-victory':'CAMPAIGN REPORT'})[next.view];
   $('resultAction').onclick=continueSectorCampaign;
   $('resultDetail').textContent=consequence?.label??(sector.liberated?'Hostile command eliminated':'Objective secured');
 }
