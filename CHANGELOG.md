@@ -1,3 +1,11 @@
+## v2.21.0.2 — Planetary Operations and Tactical Interface Refinement (BUILD 0158)
+
+- Composes planetary reconnaissance from approved orbital portraits, reusable space backgrounds and live objective overlays. See [planetary reconnaissance artwork requirements](docs/planetary-reconnaissance-art.md).
+- Combines compatible missions into regional operations while preserving historical planet assignments in saved sectors and all 115 mission IDs.
+- Uses one campaign-wide operational roster so changing planets cannot restore lost reserves or erase damage. Planet liberation still grants a single full refit.
+- Shares a translucent mech lineup between deployment and reserve selection. Manual strategic saving now happens through Save and Exit in Galactic Operations.
+- Shows a distinct trajectory for the live shot during a friendly-fire warning, including predictable flak and underground detonation effects.
+
 ## v2.21.0.1 — Campaign Startup Hotfix (BUILD 0157)
 
 - Waits for the release scripts before enabling the title, Mission Control and controller input. This prevents Campaign from throwing if the combat computer script arrives after the command menu becomes available.

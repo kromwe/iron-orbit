@@ -289,15 +289,8 @@ function strategyMoveFocus(dx,dy){
   const focused=document.activeElement;
   const origin=layout.points.find(point=>point.element===focused)??
     layout.selected??layout.points.find(point=>point.available);
-  const save=$('strategySave');
-  if(focused===save){
-    if(dy<-Math.abs(dx))origin.element.focus({preventScroll:true});
-    return true;
-  }
   const next=strategyDestination(layout.points,origin,dx,dy);
   if(next)next.element.focus({preventScroll:true});
-  // Keep spatial selection on the chart until Down reaches its lower edge.
-  else if(dy>Math.abs(dx)&&save&&!save.hidden&&!save.disabled)save.focus({preventScroll:true});
   else if(focused!==origin.element)origin.element.focus({preventScroll:true});
   return true;
 }
@@ -510,34 +503,28 @@ function bindStrategyPan(panel){
   });
 }
 
-const strategySurfacePalettes={
-  Highlands:[[27,66,78],[58,91,61],[160,156,110]],
-  Desert:[[63,44,49],[143,102,70],[208,158,109]],
-  Frozen:[[30,68,92],[98,142,160],[216,230,229]],
-  Alien:[[36,43,77],[85,89,115],[164,156,169]],
-  'Ruined city':[[30,51,65],[80,91,96],[153,151,132]],
-  'Lunar frontier':[[31,34,41],[100,105,113],[184,183,174]],
-  Volcanic:[[34,31,33],[83,59,48],[167,106,70]]
+// Coordinates use a 1000 × 625 reconnaissance frame, with a circular portrait
+// extending beyond the viewport. The reference frame covers 16:10 handhelds.
+const strategyOrbitalHeadings={
+  below:[0,1], above:[0,-1], left:[-1,0], right:[1,0],
+  'lower-left':[-.8,.6], 'lower-right':[.8,.6], 'upper-right':[.8,-.6], 'upper-left':[-.8,-.6]
 };
 
 function strategyPlanetGeography(sector,planet,missions,visual){
   const seed=visual.seed??strategySeed(planet.id);
-  const noise=(x,y,level)=>{
-    x*=level;y*=level;
-    const ix=Math.floor(x),iy=Math.floor(y);
-    const blend=t=>t*t*(3-2*t);
-    const u=blend(x-ix),v=blend(y-iy);
-    const sample=(a,b)=>{
-      let n=seed^Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(level,1274126177);
-      n=Math.imul(n^(n>>>13),1274126177);
-      return ((n^(n>>>16))>>>0)/4294967296;
-    };
-    return (sample(ix,iy)*(1-u)+sample(ix+1,iy)*u)*(1-v)+(sample(ix,iy+1)*(1-u)+sample(ix+1,iy+1)*u)*v;
-  };
-  const height=(x,y)=>.48*noise(x,y,4)+.25*noise(x,y,11)+.15*noise(x,y,28)+.08*noise(x,y,60)+.04*noise(x,y,126);
-  const palette=strategySurfacePalettes[planet.biome]??strategySurfacePalettes.Highlands;
-  const tint= /turquoise|teal/i.test(visual.sky)?[0,20,15]:/violet|lavender/i.test(visual.sky)?[13,-5,21]:
-    /amber|red|gold/i.test(visual.sky)?[21,5,-7]:[0,0,0];
+  const headings=Object.keys(strategyOrbitalHeadings);
+  const operations=planet.operations??{};
+  const orientation=Object.hasOwn(strategyOrbitalHeadings,operations.orientation)?
+    operations.orientation:headings[seed%headings.length];
+  const [dx,dy]=strategyOrbitalHeadings[orientation];
+  const radius=clamp(operations.altitude??(1+((seed>>>4)%13)/100),.92,1.25)*790;
+  const span=Math.hypot(dx*500,dy*312.5);
+  const offset=radius-span*.77;
+  const view={orientation,radius,cx:500+dx*offset,cy:312.5+dy*offset,
+    portrait:operations.portrait??(planet.kind==='moon'?visual.moonPortrait??visual.portrait:visual.portrait),
+    background:operations.background,space:operations.space??sector.chart?.background??'region-violet'};
+  const landmarks=operations.landmarks??strategicOrbitalLandmarks[view.portrait];
+  const portraitWidth=view.radius*2/.90;
   const sites=[];
   for(const mission of missions){
     const purpose=((mission.briefing?.category??'')+' '+mission.title).toLowerCase();
@@ -546,74 +533,55 @@ function strategyPlanetGeography(sector,planet,missions,visual){
       /fuel|geothermal|refinery|power|industrial/.test(purpose)?'Industrial facility':
       /port|transit|cargo/.test(purpose)?'Spaceport':'Settlement';
     const random=sectorRandom(strategySeed(mission.id)^seed);
-    const authored=planet.operations?.sites?.[mission.id];
-    let point=authored,best=-Infinity;
-    if(!point)for(let i=0;i<36;i++){
-      const x=23+random()*61,y=24+random()*42;
-      const elevation=height(x/100,y/100);
-      const preferred=(role==='Fortress'||role==='Mine') ? .65 : role==='Spaceport' ? .43 : .51;
-      const spacing=Math.min(23,...sites.map(site=>Math.hypot(site.x-x,site.y-y)));
-      const score=spacing-65*Math.abs(elevation-preferred)-i*.032;
-      if(score>best){point={x,y};best=score;}
-    }
-    sites.push({id:mission.id,...point,role});
-  }
-  return {height,noise,palette,tint,sites};
-}
-
-let strategySurface;
-
-function drawStrategyPlanetSurface(stage,geography,planet,visit){
-  if(!strategySurface){
-    const canvas=strategyElement('canvas','','strategy-surface');
-    canvas.setAttribute('aria-hidden','true');
-    canvas.width=620;canvas.height=388;
-    const ctx=canvas.getContext('2d');
-    strategySurface={canvas,ctx,frame:ctx.createImageData(canvas.width,canvas.height)};
-  }
-  const {canvas,ctx,frame}=strategySurface;
-  const {width:w,height:h}=canvas;
-  const {height,noise,palette,tint,sites}=geography;
-  const ocean=['Highlands','Alien','Ruined city'].includes(planet.biome);
-  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
-    const x=col/w,y=row/h,z=height(x,y);
-    const relief=(z-height(x+.002,y+.004))*1000;
-    const grain=(noise(x,y,199)-.5)*21;
-    const water=ocean&&z<.39;
-    const mix=Math.max(0,Math.min(1,water?(z-.20)*5:(z-.35)*2.7));
-    const low=water?palette[0]:palette[1],high=water?palette[1]:palette[2];
-    const contrast=water?relief*.19:relief;
-    const edge=1-.30*Math.hypot(x-.5,y-.5);
-    const i=(row*w+col)*4;
-    for(let c=0;c<3;c++)frame.data[i+c]=(low[c]+(high[c]-low[c])*mix+tint[c]+contrast+grain)*edge;
-    frame.data[i+3]=255;
-  }
-  ctx.putImageData(frame,0,0);
-  const paintFeatures=()=>{
-    ctx.lineWidth=.65;
-    for(const site of sites){
-      const x=site.x*w/100,y=site.y*h/100;
-      const random=sectorRandom(strategySeed(site.id));
-      ctx.strokeStyle='rgba(240,225,192,.32)';
-      ctx.beginPath();
-      ctx.moveTo(x-50,y+34);ctx.quadraticCurveTo(x-22,y+4,x,y);ctx.quadraticCurveTo(x+18,y-6,x+57,y-21);ctx.stroke();
-      for(let n=0;n<22;n++){
-        const dx=(random()-.5)*37,dy=(random()-.5)*24;
-        ctx.fillStyle=n%4?'#1e282b9c':'#e4d0a496';
-        ctx.fillRect(x+dx,y+dy,2+random()*6,2+random()*4);
+    const authored=operations.sites?.[mission.id];
+    let point,best=-Infinity;
+    if(Number.isFinite(authored?.x)&&Number.isFinite(authored?.y)&&
+       authored.x>=16&&authored.x<=84&&authored.y>=20&&authored.y<=70)point={x:authored.x,y:authored.y};
+    if(!point){
+      const candidates=landmarks?.map(([u,v])=>({
+        x:(view.cx+(u-.5)*portraitWidth)/10,y:(view.cy+(v-.5)*portraitWidth)/6.25
+      }))??[];
+      const spacing=({x,y})=>Math.min(42,...sites.map(site=>Math.hypot(site.x-x,(site.y-y)*.8)));
+      for(const candidate of candidates){
+        const {x,y}=candidate;
+        if(x<18||x>83||y<25||y>68||spacing(candidate)<10)continue;
+        const score=spacing(candidate)+random()*9;
+        if(score>best){point=candidate;best=score;}
+      }
+      if(!point)for(let i=0;i<96;i++){
+        const x=18+random()*65,y=25+random()*43;
+        const clearance=radius*.90-Math.hypot(x*10-view.cx,y*6.25-view.cy);
+        if(clearance<0)continue;
+        const score=spacing({x,y})+Math.min(120,clearance)*.042;
+        if(score>best){point={x,y};best=score;}
       }
     }
-  };
-  paintFeatures();
-  stage.prepend(canvas);
-  const approved=planet.operations?.background&&strategyAsset(planet.operations.background);
-  if(approved&&typeof loadImage==='function'){
-    const asset=loadImage(approved,0);
-    asset.ready.then(()=>{
-      if(visit===strategyVisit&&canvas.isConnected)ctx.drawImage(asset.image,0,0,w,h);
-    }).catch(()=>{});
+    sites.push({id:mission.id,...(point??{x:50,y:45}),role});
   }
-  return canvas;
+  return {view,sites};
+}
+
+function drawStrategyPlanetSurface(stage,geography,visit){
+  const {view}=geography;
+  const surface=strategyElement('div','','strategy-surface');
+  surface.dataset.orientation=view.orientation;
+  surface.setAttribute('aria-hidden','true');
+  const illustration=strategyElement('img','','strategy-orbital-planet');
+  illustration.alt='';
+  const projectedWidth=view.radius*2/.90;
+  illustration.style.setProperty('--orbital-width',projectedWidth/10+'%');
+  illustration.style.setProperty('--orbital-x',view.cx/10+'%');
+  illustration.style.setProperty('--orbital-y',view.cy/6.25+'%');
+  surface.append(illustration);
+  stage.querySelector('#strategyScene').after(surface);
+  strategyImage(illustration,strategyAsset(view.portrait),'',visit);
+  if(view.background){
+    const authored=strategyElement('img','','strategy-orbital-artwork');
+    authored.alt='';
+    surface.append(authored);
+    strategyImage(authored,strategyAsset(view.background),'',visit);
+  }
+  return surface;
 }
 
 function strategyChart(view,nodes,systemLayout,connections=[]){

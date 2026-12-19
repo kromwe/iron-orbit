@@ -31,6 +31,29 @@ const campaignGalaxy = {
   }]
 };
 
+// Regional operations share an orbital world. Keys and values are existing
+// stage IDs within the sector. Each stage retains its own site purpose,
+// briefing, encounter and mission ID.
+const campaignOperationAssignments={
+  'elysian-expanse':{'oriel-downs':'meral-bloom','ione-fields':'meral-bloom','pollen-reach':'charter-rock'},
+  'shattered-veil':{'penumbral-reach':'armistice-vault'},
+  'blackstar-dominion':{'nadir-key':'blackspire','nullpoint':'blackspire'},
+  'pale-meridian':{'rimeglass':'boreal-crown'},
+  'ashen-covenant':{'basalt-narrows':'ember-well','sulfur-steppes':'ember-well','vulcan-stair':'ember-well'},
+  'iron-citadel':{'chainwell':'citadel-prime','morrow-fuelworks':'citadel-prime'}
+};
+
+// Surface positions in the approved portrait, independent of the selected
+// viewport crop. Additional artwork can supply its own approved landmarks.
+const strategicOrbitalLandmarks={
+  'highlands-earthlike':[
+    [.23,.41],[.30,.36],[.36,.39],[.38,.47],[.41,.53],[.44,.43],[.47,.49],
+    [.50,.44],[.54,.46],[.57,.51],[.58,.57],[.62,.46],[.66,.44],[.70,.39],
+    [.73,.37],[.75,.44],[.77,.48],[.54,.61],[.47,.59],[.43,.61],[.45,.64],
+    [.61,.68],[.65,.69],[.67,.72],[.69,.74],[.73,.70]
+  ]
+};
+
 const strategicArtFiles = {
   "galaxy": "backgrounds/galaxy.webp",
   "region-meridian": "backgrounds/region-meridian.webp",

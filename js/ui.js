@@ -372,7 +372,7 @@ function showMatch(restored = false){if(typeof closeSectorMap==='function')close
   } else leaveMatch();
 }
 
-function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel') {
+function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel', alternate=null) {
   const dialog = $('confirmDialog');
   if (dialog.open) return;
   const origin = document.activeElement;
@@ -387,10 +387,18 @@ function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel
   const cancel=dialog.querySelector('[value="cancel"]');
   cancel.textContent=cancelLabel;
   $('confirmAccept').textContent = button;
+  const alternative = $('confirmAlternate');
+  alternative.hidden = !alternate;
+  alternative.textContent = alternate?.label ?? '';
   const form = dialog.querySelector('form');
   const resolve = value => {
     if (!dialog.open) return;
-    const accepted = value === 'accept';
+    if (value === 'alternate' && (!alternate || !alternate.submit())) {
+      $('confirmMessage').textContent = 'Campaign could not be saved. You can retry, cancel, or exit without saving.';
+      $('confirmMessage').hidden = false;
+      return;
+    }
+    const accepted = value === 'accept' || value === 'alternate';
     form.onsubmit = dialog.oncancel = null;
     dialog.close(value);
     if (freeze) {

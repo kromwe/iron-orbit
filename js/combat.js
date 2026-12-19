@@ -688,12 +688,38 @@ function pullTowardImpact(unit, x) {
   }
 }
 
-function burstFlak(shot, bodies) {
-  shot.fragmentHits = [-42, -21, 0, 21, 42].map(dx => {
+function flakFragmentContacts(shot, shooter, bodies) {
+  return [-42, -21, 0, 21, 42].map(dx => {
     const end = {x: shot.x + dx, y: shot.y + 62, age: shot.age};
-    return traceProjectile(end, shot.x, shot.y, units[turn], bodies) ??
+    return traceProjectile(end, shot.x, shot.y, shooter, bodies) ??
       {x: clamp(end.x, 0, W - 1), y: Math.min(H, end.y)};
   });
+}
+
+function flakFuseContact(shot, fromX, fromY, hit) {
+  if(shot.mechanic !== 'flak' || shot.vy <= 0 || shot.age <= 6 || fromY >= ground(fromX) - 26) return;
+  const fuse = terrainContactTime(fromX, fromY + 26, shot.x - fromX, shot.y - fromY, 1);
+  if(fuse > 1) return;
+  const x = fromX + (shot.x - fromX) * fuse;
+  const y = fromY + (shot.y - fromY) * fuse;
+  if(x >= 0 && x < W && (!hit || Math.hypot(x-fromX,y-fromY) < Math.hypot(hit.x-fromX,hit.y-fromY)))
+    return {kind:'flak',x,y};
+}
+
+function beginProjectileBurrow(shot) {
+  shot.burrowTicks = 8;
+  shot.vx = clamp(shot.vx * .22, -3, 3);
+}
+
+function advanceProjectileBurrow(shot) {
+  shot.x = clamp(shot.x + shot.vx, 0, W - 1);
+  shot.y = Math.min(H - 9, ground(shot.x) + 22 - shot.burrowTicks * 1.5);
+  shot.age++;
+  return --shot.burrowTicks;
+}
+
+function burstFlak(shot, bodies) {
+  shot.fragmentHits = flakFragmentContacts(shot, units[turn], bodies);
   recordProjectilePoint(shot, true, true);
   impact(shot);
   return false;
@@ -721,10 +747,7 @@ function step(s) {
     }
   }
   if (s.burrowTicks) {
-    s.x = clamp(s.x + s.vx, 0, W - 1);
-    s.y = Math.min(H - 9, ground(s.x) + 22 - s.burrowTicks * 1.5);
-    s.age++;
-    if (--s.burrowTicks) {
+    if (advanceProjectileBurrow(s)) {
       recordProjectilePoint(s);
       return true;
     }
@@ -753,17 +776,11 @@ function step(s) {
   }
   const bodies = collisionBodies();
   const hit = traceProjectile(s, fromX, fromY, units[turn], bodies, -Infinity, interceptableSupply());
-  if (s.mechanic === 'flak' && s.vy > 0 && s.age > 6 && fromY < ground(fromX) - 26) {
-    const fuse = terrainContactTime(fromX, fromY + 26, s.x - fromX, s.y - fromY, 1);
-    if (fuse <= 1) {
-      const x = fromX + (s.x - fromX) * fuse;
-      const y = fromY + (s.y - fromY) * fuse;
-      if (x >= 0 && x < W && (!hit || Math.hypot(x - fromX, y - fromY) < Math.hypot(hit.x - fromX, hit.y - fromY))) {
-        s.x = x;
-        s.y = y;
-        return burstFlak(s, bodies);
-      }
-    }
+  const fuse = flakFuseContact(s, fromX, fromY, hit);
+  if (fuse) {
+    s.x = fuse.x;
+    s.y = fuse.y;
+    return burstFlak(s, bodies);
   }
   if (typeof missionState !== 'undefined' && missionState?.layoutOrder && !s.defenseId && !s.shieldContact && fortressShielded()) {
     const contact=fortressShieldContact(fortressDome(foundationBounds()),fromX,fromY,hit?.x??s.x,hit?.y??s.y);
@@ -780,8 +797,7 @@ function step(s) {
   s.x = hit.x;
   s.y = hit.y;
   if (s.mechanic === 'burrow' && hit.kind === 'terrain') {
-    s.burrowTicks = 8;
-    s.vx = clamp(s.vx * .22, -3, 3);
+    beginProjectileBurrow(s);
     recordProjectilePoint(s);
     return true;
   }

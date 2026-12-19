@@ -121,7 +121,12 @@ async function exerciseCampaignStartup(browser, engine) {
           await press(1);
           await page.locator('#strategy[data-view="'+view+'"]').waitFor();
         }
-        await page.locator('#strategySave').click();
+        await press(1);
+        await page.locator('#confirmAlternate').waitFor();
+        await press(15);
+        await page.waitForFunction(()=>document.activeElement.id==='confirmAlternate');
+        await press(0);
+        await page.locator('#commandHome').waitFor();
         const saved=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
         assert.ok(saved);
         // Reload under the real active worker with the complete Campaign
@@ -971,15 +976,16 @@ async function exerciseReserves(page,size,operation) {
   console.log('Deploying '+operation+' reserve fixture at '+size.width+'×'+size.height);
   await page.locator('#newSetup').click();
   await page.locator('[data-command-mode="'+operation+'"]').click();
-  await page.locator('#new').click();
-  await page.waitForFunction(operation=>inMatch&&mode===operation,operation);
   if(operation==='campaign'&&size.width===1112){
     await page.evaluate(()=>{
+      startLegacyCampaignFixture();
       campaign.route[0]='Lunar frontier';
       $('map').value='Lunar frontier';
       deploy(false,'campaign');
     });
-  }
+  }else if(operation==='campaign')await deployFromGalacticOperations(page);
+  else await page.locator('#new').click();
+  await page.waitForFunction(operation=>inMatch&&mode===operation,operation);
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
   if(operation==='campaign'&&size.width===1112)assert.equal(await page.evaluate(()=>hasAtmosphericWind(biome)),false);
   if(operation==='arcade'){
@@ -1210,8 +1216,8 @@ async function exerciseCampaignExit(page){
     quitPad.buttons[index]={pressed,value:pressed?1:0};
   },{index,pressed});
   const dialog=page.locator('#confirmDialog');
-  const cancel=dialog.getByRole('button',{name:'Continue Campaign'});
-  const quit=dialog.getByRole('button',{name:'Quit to Main Menu'});
+  const cancel=dialog.getByRole('button',{name:'Cancel'});
+  const quit=dialog.getByRole('button',{name:'Exit Without Saving'});
   await page.waitForTimeout(150);
   await buttonState(1,true);
   await dialog.waitFor();
@@ -1235,8 +1241,9 @@ async function exerciseCampaignExit(page){
   await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await dialog.waitFor();
+  await page.evaluate(async()=>{for(let frame=0;frame<4;frame++)await new Promise(requestAnimationFrame);});
   await buttonState(15,true);
-  await page.waitForFunction(()=>document.activeElement===$('confirmAccept'));
+  await page.waitForFunction(()=>document.activeElement===$('confirmAlternate'));
   await buttonState(15,false);
   await page.evaluate(()=>{quitPad.axes[0]=-.8;});
   await page.waitForFunction(()=>document.activeElement?.value==='cancel');
@@ -1257,10 +1264,15 @@ async function exerciseCampaignExit(page){
   await page.screenshot({path:path.join(output,'campaign-exit-confirmation-1280x800.png')});
   await cancel.click();
   await button.focus();
-  await view.locator('#strategySave').click();
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button',{name:'Save and Exit'}).click();
+  await page.locator('#commandHome').waitFor();
   const manual=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
   assert.ok(manual,'Strategic campaign saved only after explicit activation');
   assert.equal(JSON.parse(manual).campaign.strategyFocus['galaxy::'],focused);
+  await page.locator('#resume').click();
+  await view.waitFor();
+  await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await dialog.waitFor();
   assert.equal(await dialog.locator('#confirmMessage').isVisible(),false,'Saved progress needs no loss warning');
@@ -1279,100 +1291,69 @@ async function exerciseCampaignExit(page){
 async function exerciseControllerMapSaving(page){
   await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
   const tested=await page.evaluate(async()=>{
-    const save=$('strategySave');
     const originalGamepads=navigator.getGamepads;
     const originalCheckpoint=localStorage.getItem(manualSaveKey);
     const pad={id:'Campaign checkpoint test pad',index:0,mapping:'standard',connected:true,
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
     const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
     const neutral=async()=>{
-      pad.axes[1]=0;
+      pad.axes[0]=0;
       for(const button of pad.buttons){button.pressed=false;button.value=0;}
-      for(let index=0;index<4;index++)await frame();
+      for(let index=0;index<5;index++)await frame();
     };
-    const check=(passed,message)=>{if(!passed)throw Error(message);};
     const waitFor=async(predicate,message)=>{
       const deadline=performance.now()+1800;
       while(!predicate()&&performance.now()<deadline)await frame();
-      check(predicate(),message);
+      if(!predicate())throw Error(message);
     };
-    const setButton=index=>Object.assign(pad.buttons[index],{pressed:true,value:1});
+    const button=index=>Object.assign(pad.buttons[index],{pressed:true,value:1});
     const tap=async(index,predicate,message)=>{
-      setButton(index);
+      button(index);
       await waitFor(predicate,message);
       await neutral();
     };
-    const move=async(source,dy)=>{
-      const prior=document.activeElement;
-      if(source==='stick')pad.axes[1]=dy*.84;
-      else setButton(dy<0?12:13);
-      await waitFor(()=>document.activeElement!==prior,source+' could not move '+(dy<0?'up':'down')+' in '+strategyView);
-      await neutral();
-      return prior;
-    };
-    const reachSave=async source=>{
-      let last;
-      for(let step=0;document.activeElement!==save&&step<=strategyLayout.points.length;step++)last=await move(source,1);
-      check(document.activeElement===save&&last?.dataset.destination,source+' could not reach Save Campaign in '+strategyView);
-      return last.dataset.destination;
-    };
-    const activate=()=>{saveActivations++;};
-    const select=id=>[...$('strategyCards').querySelectorAll('button')]
-      .find(button=>button.dataset.destination===id).focus({preventScroll:true});
-    let saveActivations=0;
     const tested=[];
-    save.addEventListener('click',activate);
+    const destination=()=>document.activeElement?.dataset.destination;
     navigator.getGamepads=()=>[pad];
     try{
       await neutral();
-      select('breadbasket');
-      let parent;
-      for(const [view,next] of [['galaxy','sector'],['sector','system'],['system','missions'],['missions',null]]){
-        check(strategyView===view,'Expected the '+view+' map');
-        const entry=document.activeElement.dataset.destination;
-        for(const source of ['dpad','stick']){
-          select(entry);
-          const before=localStorage.getItem(manualSaveKey), count=saveActivations;
-          const selected=await reachSave(source);
-          check(localStorage.getItem(manualSaveKey)===before&&saveActivations===count,'Navigation unexpectedly saved in '+view);
-          await tap(0,()=>saveActivations>count&&$('strategySaveStatus').textContent==='Campaign saved',
-            'A did not save with '+source+' focus in '+view);
-          const saved=readCheckpoint().state;
-          check(saved?.strategic&&saved.view===view&&saveActivations===count+1,'Invalid or repeated '+view+' checkpoint');
-          await move(source,-1);
-          check(document.activeElement.dataset.destination===selected,'Up did not restore '+selected+' in '+view);
-          tested.push(view+' '+source);
-        }
-        const selected=await reachSave('dpad');
-        if(view==='galaxy'){
-          await tap(1,()=>$('confirmDialog').open,'B did not open campaign exit from the footer');
-          await tap(1,()=>!$('confirmDialog').open,'B did not dismiss campaign exit');
-          check(document.activeElement.dataset.destination===selected,'Campaign exit lost the selected destination');
-        }else{
-          const previous=strategyPrevious[view];
-          await tap(1,()=>strategyView===previous,'B did not go back from the '+view+' footer');
-          check(document.activeElement.dataset.destination===parent,'Back lost the previous map destination');
-          if(!next)break;
-          await tap(0,()=>strategyView===view,'A did not reopen '+view);
-          check(document.activeElement.dataset.destination===selected,'Reopening lost the '+view+' destination');
-        }
-        select(entry);
-        parent=entry;
-        await tap(0,()=>strategyView===next,'A did not open '+next+' after saving');
+      $('strategyCards').querySelector('[data-destination=breadbasket]').focus();
+      const selected=destination();
+      for(const source of ['dpad','stick']){
+        const before=localStorage.getItem(manualSaveKey);
+        await tap(1,()=>$('confirmDialog').open,'B did not show exit confirmation before '+source+' navigation');
+        if(document.activeElement.value!=='cancel')throw Error('Cancel is not the default');
+        if(source==='stick')pad.axes[0]=.84;
+        else button(15);
+        await waitFor(()=>document.activeElement.id==='confirmAlternate',source+' did not reach Save and Exit');
+        await neutral();
+        if(localStorage.getItem(manualSaveKey)!==before)throw Error('Selecting an option saved');
+        await tap(0,()=>$('strategy').hidden&&!$('confirmDialog').open,'A did not save and exit');
+        const saved=readCheckpoint().state;
+        if(!saved?.strategic||saved.view!=='galaxy')throw Error('Invalid checkpoint from Save and Exit');
+        $('resume').click();
+        await waitFor(()=>!$('strategy').hidden&&destination()===selected,'Reload lost map focus');
+        await neutral();
+        tested.push(source);
       }
-      await tap(1,()=>strategyView==='sector','Could not return to Sector Map');
-      await tap(1,()=>strategyView==='galaxy','Could not return to Galactic Operations');
+      for(const view of ['sector','system','missions','briefing']){
+        await tap(0,()=>strategyView===view,'A did not open '+view);
+        if($('strategy').querySelector('#strategySave'))throw Error('Obsolete save focus target in '+view);
+      }
+      for(const view of ['missions','system','sector','galaxy']){
+        await tap(1,()=>strategyView===view,'B did not return to '+view);
+        if($('confirmDialog').open)throw Error('Exit confirmation opened below Galactic Operations');
+      }
       return tested;
     }finally{
       navigator.getGamepads=originalGamepads;
-      save.removeEventListener('click',activate);
       if(originalCheckpoint===null)localStorage.removeItem(manualSaveKey);
       else localStorage.setItem(manualSaveKey,originalCheckpoint);
       refreshLoadButtons();
     }
   });
-  assert.deepEqual(tested,['galaxy','sector','system','missions'].flatMap(view=>[view+' dpad',view+' stick']));
-  console.log('Controller Save Campaign, focus restoration and B routing verified on all four maps with D-pad and stick.');
+  assert.deepEqual(tested,['dpad','stick']);
+  console.log('Controller Save and Exit, focus restoration and B routing verified from every strategic level.');
 }
 
 async function deployFromGalacticOperations(page) {
@@ -4363,15 +4344,15 @@ async function exerciseSectorCampaign(page,size) {
   await page.locator('[data-command-mode="campaign"]').tap();
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
-    if(name!=='battlefield'&&name!=='hangar'){
-      if(name==='planetary-operations'){
-        await page.locator('#strategy .strategy-surface').waitFor({state:'visible'});
+    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash'].includes(name)){
+      if(name.startsWith('planetary-operations')){
+        await page.waitForFunction(()=>document.querySelector('.strategy-orbital-planet')?.naturalWidth>0);
       }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
       await page.waitForFunction(()=>[...$('strategy').querySelectorAll('img[src]')].every(image=>image.complete&&image.naturalWidth>0));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
     const recorded=await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
-    if((size.width===1920||name==='briefing'||size.width===1280&&name==='liberation')&&name!=='battlefield'){
+    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||name==='liberation'))&&name!=='battlefield'){
       const preview=await page.evaluate(data=>new Promise(resolve=>{
         const source=new Image();
         source.onload=()=>{
@@ -4414,7 +4395,7 @@ async function exerciseSectorCampaign(page,size) {
   assert.ok(await page.evaluate(()=>{
     const nodes=[...$('strategyCards').children];
     const controls=controllerControls($('strategy'));
-    return nodes.length===3&&nodes.filter(node=>node.tagName==='BUTTON').length===2&&controls.length===3&&
+    return nodes.length===3&&nodes.filter(node=>node.tagName==='BUTTON').length===2&&controls.length===2&&
       nodes.filter(node=>node.classList.contains('strategy-unavailable')).every(node=>node.tagName!=='BUTTON'&&node.tabIndex===-1)&&
       nodes.every(node=>node.style.getPropertyValue('--faction'))&&
       [...$('strategy').querySelectorAll('canvas')].every(icon=>getComputedStyle(icon).backgroundColor==='rgba(0, 0, 0, 0)'&&
@@ -4453,17 +4434,32 @@ async function exerciseSectorCampaign(page,size) {
           const world=campaign.sector.planets.find(planet=>planet.id===strategyPlanet);
           const missions=campaign.sector.missions.filter(mission=>mission.planetId===world.id);
           const map=[...$('strategyCards').children];
-          const mapPixels=stage?.getContext('2d').getImageData(260,170,60,20).data;
-          if(!mapPixels)return false;
-          const distinct=new Set(Array.from({length:1200},(_,index)=>mapPixels[index*4])).size;
+          const frame=stage?.querySelector('.strategy-orbital-planet');
+          if(!frame)return false;
           const unlocked=map.filter(node=>node.dataset.status==='available');
-          return distinct>10&&!$('strategyScene').hasAttribute('src')&&map.length===missions.length&&
+          return !!stage.dataset.orientation&&!!$('strategyScene').getAttribute('src')&&map.length===missions.length&&
             map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===1&&
             document.activeElement===unlocked[0]&&map.filter(node=>node!==unlocked[0]).every(node=>!node.matches('button')&&node.tabIndex===-1)&&
             $('strategyProgressLabel').textContent==='Planet progress'&&
             $('strategyProgressCount').textContent==='0 / '+missions.length;
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
         await shot('planetary-operations');
+        if(size.width===1280&&size.height===800){
+          for(const orientation of ['below','above','left','right','lower-left','lower-right','upper-left','upper-right']){
+            await page.evaluate(orientation=>{
+              const planet=campaign.sector.planets.find(world=>world.id===strategyPlanet);
+              planet.operations={...planet.operations,orientation};
+              openSectorMap('missions');
+            },orientation);
+            await page.locator('.strategy-surface[data-orientation="'+orientation+'"]').waitFor();
+            await shot('planetary-operations-'+orientation);
+          }
+          await page.evaluate(()=>{
+            const planet=campaign.sector.planets.find(world=>world.id===strategyPlanet);
+            delete planet.operations;
+            openSectorMap('missions');
+          });
+        }
       }
       await press(0);
       await screen('briefing');
@@ -4481,18 +4477,21 @@ async function exerciseSectorCampaign(page,size) {
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
       await shot('briefing');
       assert.equal(await page.locator('#briefingChassis button:visible').count(),6,'Briefing displays all six chassis');
-      assert.equal(await page.locator('#strategySave:visible').count(),1,'Briefing retains manual save');
-      assert.ok(await page.evaluate(()=>{
-        const cards=[...$('briefingChassis').children];
-        return cards.every(card=>{
-          const canvas=card.querySelector('canvas');
-          const style=getComputedStyle(canvas);
-          return card.getBoundingClientRect().width>80&&Number(style.opacity)>=.65&&
-            style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.borderTopWidth==='0px'&&style.boxShadow==='none'&&
-            getComputedStyle(card).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(card).boxShadow==='none';
-        })&&
-          cards.filter(card=>card.getAttribute('aria-pressed')==='true').length===1;
+      assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
+      await page.locator('#briefingChassis button').nth(1).hover();
+      const styling=await page.evaluate(()=>[...$('briefingChassis').children].map(card=>{
+        const canvas=card.querySelector('canvas'),art=getComputedStyle(canvas),button=getComputedStyle(card);
+        return {name:card.dataset.chassis,width:card.getBoundingClientRect().width,opacity:Number(art.opacity),
+          artBackground:art.backgroundColor,artBorder:art.borderTopWidth,artShadow:art.boxShadow,
+          background:button.backgroundColor,shadow:button.boxShadow,selected:card.getAttribute('aria-pressed')==='true'};
       }));
+      for(const style of styling){
+        const expected={...style,opacity:style.selected?1:.83,artBackground:'rgba(0, 0, 0, 0)',artBorder:'0px',
+          artShadow:'none',background:'rgba(0, 0, 0, 0)',shadow:'none'};
+        assert.ok(style.width>80,JSON.stringify(style));
+        assert.deepEqual(style,expected,'Holographic chassis styling');
+      }
+      assert.equal(styling.filter(card=>card.selected).length,1);
       await page.keyboard.press('Escape');
       await screen('missions');
       assert.ok(await page.evaluate(duration=>window.sectorPlayback.some(mark=>
@@ -4520,6 +4519,40 @@ async function exerciseSectorCampaign(page,size) {
       await shot('battlefield');
       await exerciseDirectionalParity(page,'combat');
       if(size.width===1280&&size.height===800)await exerciseOrbitalDirectionalParity(page);
+      if(size.width===1280&&size.height===800){
+        for(const sample of ['direct','splash']){
+          const undo=await page.evaluate(sample=>{
+            const actor=units[0],escort=units[1],mission=activeSectorMission();
+            const saved={angle:actor.angle,power:actor.power,facing:actor.facing,x:escort.x,wind,gravity,
+              participants:mission.participants??null};
+            mission.participants=[{id:escort.factionId,relation:'friendly'}];
+            wind=0;gravity=projectileTuning.referenceGravity;
+            actor.angle=10;actor.power=75;actor.facing=1;
+            const forecast=aimPrediction(launch(actor,actor.angle,actor.power,0,1),actor,
+              collisionBodies().filter(body=>body.unit===actor)).contact;
+            if(!forecast||forecast.kind!=='terrain')throw Error('Could not locate a terrain impact for the aiming fixture');
+            const start=sample==='direct'?actor.x+70:forecast.x+25;
+            const end=sample==='direct'?forecast.x:forecast.x+110;
+            for(let x=start;x<Math.min(W-30,end);x+=3){
+              escort.x=x;
+              if(friendlyTrajectoryRisk(actor,0)&&tacticalAimCache.predicted?.contact.kind===(sample==='direct'?'mech':'terrain')){
+                sync();
+                return saved;
+              }
+            }
+            throw Error('Could not place a friendly in '+sample+' coverage');
+          },sample);
+          await page.waitForFunction(()=>friendlyAimReadout?.text.startsWith('FRIENDLY FIRE RISK'));
+          await shot('friendly-'+sample);
+          await page.evaluate(saved=>{
+            Object.assign(units[0],{angle:saved.angle,power:saved.power,facing:saved.facing});
+            units[1].x=saved.x;wind=saved.wind;gravity=saved.gravity;
+            if(saved.participants)activeSectorMission().participants=saved.participants;
+            else delete activeSectorMission().participants;
+            sync();
+          },undo);
+        }
+      }
       await page.evaluate(()=>{
         const other=units[1];
         applyMechHitPoints(units[0],units[0].hp);
@@ -4527,6 +4560,9 @@ async function exerciseSectorCampaign(page,size) {
         if(!other||!reserveDeployment)throw Error('The loss did not call the reserves');
         for(let tick=0;tick<310&&reserveDeployment?.phase==='loss';tick++)tickBattleEnding();
       });
+      assert.equal(await page.locator('#reserveCards button').count(),6);
+      assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
+      await shot('reserve');
       await page.locator('#reserveDeploy').click();
       await page.waitForFunction(()=>!reserveDeployment&&units[0].hp>0);
       survivor=await page.evaluate(()=>units[0].t);
@@ -4713,10 +4749,9 @@ async function exerciseEnvironmentPack(page,size,requests){
       const decoded=[art.background,...Object.values(art.materials),...art.weather]
         .reduce((total,{image})=>total+image.naturalWidth*image.naturalHeight*4,0);
       const x=500;
-      if(art.materials.grass){
-        terrain.fill(394);
-        terrainRevision++;
-      }
+      // Compare the same cut in every material with enough depth above the soft floor.
+      terrain.fill(394);
+      terrainRevision++;
       const floor=ground(x);
       if(!excavateTerrain(x,floor,38,0,1,'mortar','Rail Mortar'))throw Error('No crater');
       placeGroundHazard('Inferno Shell',690,ground(690));
@@ -4728,7 +4763,8 @@ async function exerciseEnvironmentPack(page,size,requests){
     assert.deepEqual(metrics.environments,[entry.biome]);
     assert.equal(metrics.gravity,metrics.expectedGravity);
     assert.equal(metrics.hasGrass,Boolean(entry.grassHeight));
-    assert.ok(metrics.fireVisible&&metrics.crater);
+    assert.ok(metrics.fireVisible,entry.id+' Fire control must fit '+size.width+'x'+size.height);
+    assert.ok(metrics.crater,entry.id+' crater must deepen the selected terrain column');
     assert.ok(metrics.decoded<16*1024*1024,'decoded asset estimate '+metrics.decoded);
     assert.ok(requests.slice(startRequests).every(url=>url.includes('/'+entry.directory+'/')));
     console.log(entry.id+' '+size.width+'x'+size.height+': '+Math.round(performance.now()-start)+

@@ -72,7 +72,9 @@ function hasUnsavedCampaignProgress(){
   if(!sectors.some(sector=>sector.started||sector.completed.length||sector.systems.some(system=>system.visited))&&
     !Object.keys(campaign.roster??{}).length&&!campaign.lostChassis?.length)return false;
   const signature=run=>JSON.stringify(run,(key,value)=>key==='strategyFocus'?undefined:value);
-  return signature(campaign)!==signature(readCheckpoint().state?.campaign);
+  const saved=readCheckpoint().state?.campaign;
+  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(saved);
+  return signature(campaign)!==signature(saved);
 }
 
 function saveStrategicCampaign(){
@@ -194,6 +196,7 @@ function applyCheckpoint({state, raw, error}) {
   if(state.strategic){
     if(inMatch)leaveMatch();
     campaign=state.campaign;
+    migrateCampaignOperations(campaign);
     round=1;
     mode='campaign';
     briefingChassisSelection=undefined;
@@ -214,6 +217,7 @@ function applyCheckpoint({state, raw, error}) {
   token++;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
+  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);

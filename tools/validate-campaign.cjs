@@ -157,7 +157,7 @@ for(const sector of campaignGalaxy.sectors){
       assert.ok(completeSectorMission(candidate,mission));
       assert.equal(completeSectorMission(candidate,mission),false);
       assert.ok(validSectorCheckpoint(JSON.parse(JSON.stringify(state))));
-      seenAlternatives.add(mission.id.split('/').at(-1)+'/'+world.id.split('/').at(-1));
+      seenAlternatives.add(mission.id.split('/').at(-1)+'/'+mission.siteId);
     }
   }
   for(const stage of sector.stages)for(const site of stage.sites)
@@ -232,6 +232,17 @@ for(const environment of environments){
   }
 }
 const enabled=environments.filter(environment=>selected.includes(environment.id));
+const operationSizes=vm.runInContext(`
+  Object.fromEntries(Object.entries(campaignGalaxy.sectors.reduce((counts,definition)=>{
+    const sector=generateSector(291,definition,phase3Forces);
+    for(const planet of sector.planets){
+      const size=sector.missions.filter(mission=>mission.planetId===planet.id).length;
+      counts[size]=(counts[size]??0)+1;
+    }
+    return counts;
+  },{})))`,context);
+assert.ok([1,2,3,4].every(size=>operationSizes[size]>0),'Expected varied planetary operation sizes');
+console.log('Planetary operation counts at seed 291: '+JSON.stringify(operationSizes));
 console.log('Verified 2,560 deterministic campaigns across 20 sectors, 115 missions, reused Kristin briefings, '+environments.length+
   ' environment manifests and '+catalog.size+' strategic artwork checksums.');
 console.log(enabled.length+' environments assigned by the current stories; '+(environments.length-enabled.length)+' retained for compatible future sites.');

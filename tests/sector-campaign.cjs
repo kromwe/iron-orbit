@@ -237,8 +237,6 @@ console.log('All 12 astronomical regions, stable orbit orientations, display-onl
 vm.runInContext(`
 {
 globalThis.document={activeElement:null};
-const saveControl={focus(){document.activeElement=this;}};
-globalThis.$=id=>id==='strategySave'?saveControl:undefined;
 const point=(x,y,available=true)=>{
   const destination={x,y,available};
   destination.element={focus(){document.activeElement=this;strategyLayout.selected=destination;}};
@@ -248,20 +246,16 @@ const start=point(200,110), below=point(220,270), left=point(85,232), survey=poi
 strategyLayout={points:[start,below,left,survey]};
 start.element.focus();
 strategyMoveFocus(0,1);
-assert.equal(document.activeElement,below.element,'Down reaches a map destination before Save Campaign');
+assert.equal(document.activeElement,below.element,'Down reaches the next available map destination');
 strategyMoveFocus(1,1);
 assert.equal(document.activeElement,below.element,'Diagonal input at a map edge does not enter the footer');
 strategyMoveFocus(0,1);
-assert.equal(document.activeElement,saveControl,'Down at the map edge reaches Save Campaign');
-strategyMoveFocus(0,1);
-assert.equal(document.activeElement,saveControl,'Holding Down keeps focus on Save Campaign');
-strategyMoveFocus(0,-1);
-assert.equal(document.activeElement,below.element,'Up from Save Campaign restores the selected destination');
+assert.equal(document.activeElement,below.element,'Repeated Down at the edge stays on the map');
 strategyMoveFocus(-1,0);
-assert.equal(document.activeElement,left.element,'Spatial navigation resumes after using the footer');
+assert.equal(document.activeElement,left.element,'Spatial navigation stays on chart points');
 }
 `,context);
-console.log('Save Campaign is reachable beyond the map edge and returns focus to the selected destination.');
+console.log('Spatial navigation stays within available map destinations.');
 
 vm.runInContext(`
 {
@@ -319,7 +313,7 @@ campaign.roster[t].hp=20;
 rememberCampaignChassis({...damaged,hp:20,energyShield:{step:5,version:2},
   ammo:damaged.ammo.map((count,slot)=>slot===2?0:count)});
 enterPlanetaryOperation(campaign,worldA.id);
-assert.equal(campaign.roster[t].hp,37);
+assert.equal(campaign.roster[t].hp,20,'Travel cannot heal damage from another planet');
 assert.equal(campaignChassisCarry(campaign,t).ammo[2],0);
 assert.equal(campaignChassisCarry(campaign,t).energyShield.step,5);
 assert.deepEqual(campaign.lostChassis,[0]);
@@ -338,5 +332,21 @@ campaign.operationEquipment.armour=0;
 assert.equal(applyPlanetaryRefit(campaign,campaign.sector,campaign.sector.missions[1]),false);
 assert.equal(campaign.operationEquipment.armour,0);
 assert.ok(validPlanetaryOperations(campaign));
+enterPlanetaryOperation(campaign,worldB.id);
+assert.equal(campaign.roster[t].hp,chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile)));
+assert.deepEqual(campaign.lostChassis,[],'A valid refit is retained after travel');
+const legacy=JSON.parse(JSON.stringify(campaign));
+delete legacy.refittedPlanets;
+delete legacy.sector.operationAssignments;
+legacy.operations={[worldA.id]:{roster:{[t]:{...legacy.roster[t],hp:27,failedSystems:['targeting']}},lostChassis:[2]}};
+const legacyMissionIds=legacy.sector.missions.map(mission=>[mission.id,mission.planetId]);
+migrateCampaignOperations(legacy);
+assert.equal(legacy.sector.operationAssignments,0);
+assert.deepEqual(legacy.sector.missions.map(mission=>[mission.id,mission.planetId]),legacyMissionIds);
+assert.deepEqual(legacy.lostChassis,[2]);
+assert.equal(legacy.roster[t].hp,27);
+assert.equal(legacy.operations,undefined);
+assert.equal(legacy.operationEquipment.armour,0);
+
 `,context);
 console.log('Planetary damage, shared supplies, archived reserves, consequences, refit and checkpoint deduplication passed.');

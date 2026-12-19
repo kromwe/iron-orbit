@@ -16,7 +16,7 @@ run(`
   }
   const $=id=>nodes.has(id)?nodes.get(id):nodes.set(id,element()).get(id);
   const document={createElement:element,querySelector:()=>arena};
-  const chassisArt=Array.from({length:6},()=>({body:'existing-art'}));
+  const holographicChassisCard=(name,t,max,hp,disabled)=>Object.assign(element(),{disabled,hp});
   let campaign={lostChassis:[]},arcade,mode='campaign',units,turn,terrain,paused=false,over=false,busy=false,
     shots=[],orbitalBeam=null,orbitalAim=null,windWarning=0,hazardPresentationTicks=0,combatRound,notice='',
     missionState=null,round=1;

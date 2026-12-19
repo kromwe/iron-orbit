@@ -126,7 +126,7 @@ function validCampaignRoster(run){
       !validAmmoUpgrades(unit))return false;
     return record.ammo.every((ammo,slot)=>Number.isInteger(ammo)&&ammo>=0&&
       ammo<=(slot===0?999:effectiveAmmoCapacity(unit,slot)))&&validEquipmentInventory(record.equipment)&&
-      (record.failedSystems===undefined||(Array.isArray(record.failedSystems)&&record.failedSystems.length<=3&&
+      (record.failedSystems===undefined||(Array.isArray(record.failedSystems)&&record.failedSystems.length<=electronicSystems.length+mountSystems.length&&
         new Set(record.failedSystems).size===record.failedSystems.length&&
         record.failedSystems.every(id=>[...electronicSystems,...mountSystems].includes(id))))&&
       (record.systemBands===undefined||(Number.isInteger(record.systemBands)&&record.systemBands>=0&&record.systemBands<=7))&&
@@ -150,26 +150,46 @@ const planetaryConsequences=Object.freeze({
   'transit-access':{label:'Supply corridor reopened',credits:25}
 });
 
-function planetaryOperation(run,planetId) {
-  if (run.operationPlanet===planetId || !run.operationPlanet) return run;
-  return run.operations?.[planetId] ?? run;
+function migratePlanetaryRoster(run) {
+  const operations=Object.values(run.operations??{});
+  if(!operations.length)return;
+  // Older saves kept a second physical roster per planet. Their archives
+  // have no refit generation, so a confirmed refit takes precedence over
+  // potentially pre-refit losses.
+  if(!run.refittedPlanets?.length){
+    const lost=new Set(run.lostChassis??[]);
+    const roster=run.roster??={};
+    for(const old of operations){
+      for(const t of old.lostChassis)lost.add(t);
+      for(const [t,record] of Object.entries(old.roster??{})){
+        const current=roster[t];
+        if(!current){roster[t]={...record};continue;}
+        current.hp=Math.min(current.hp,record.hp);
+        current.failedSystems=[...new Set([...(current.failedSystems??[]),...(record.failedSystems??[])])];
+        current.systemBands=(current.systemBands??0)|(record.systemBands??0);
+        current.jetDamage=Math.max(current.jetDamage??0,record.jetDamage??0);
+      }
+    }
+    // A legacy archive may contain a newer loss of the currently deployed
+    // chassis than its active snapshot. Keep that deployed unit playable.
+    if(run.activeChassis!==undefined&&!run.lostChassis?.includes(run.activeChassis))lost.delete(run.activeChassis);
+    run.lostChassis=[...lost];
+    for(const id of lost){
+      delete roster[id];
+      if(run.capacityRewards)delete run.capacityRewards[id];
+    }
+  }
+  delete run.operations;
 }
 
 function enterPlanetaryOperation(run,planetId) {
-  if (run.operationPlanet===planetId) return;
-  const snapshot=operation=>({
-    roster:JSON.parse(JSON.stringify(operation.roster??{})),
-    lostChassis:[...operation.lostChassis??[]],activeChassis:operation.activeChassis
-  });
-  run.operations??={};
-  const next=snapshot(planetaryOperation(run,planetId));
-  if (run.operationPlanet) run.operations[run.operationPlanet]=snapshot(run);
-  if (!run.operationEquipment) run.operationEquipment=equipmentInventory(next.roster[next.activeChassis]?.equipment);
-  run.capacityRewards??=Object.fromEntries(Object.entries(next.roster).map(([t,record])=>[t,{...record.ammoUpgrades}]));
-  run.combatStores??=Object.fromEntries(Object.entries(next.roster).map(([t,record])=>
+  migratePlanetaryRoster(run);
+  const roster=run.roster??={};
+  if(!run.operationEquipment)run.operationEquipment=equipmentInventory(roster[run.activeChassis]?.equipment);
+  run.capacityRewards??=Object.fromEntries(Object.entries(roster).map(([t,record])=>[t,{...record.ammoUpgrades}]));
+  run.combatStores??=Object.fromEntries(Object.entries(roster).map(([t,record])=>
     [t,{ammo:[...record.ammo],shield:record.energyShield??null}]));
   run.operationPlanet=planetId;
-  Object.assign(run,next);
 }
 
 function campaignChassisCarry(run,t) {

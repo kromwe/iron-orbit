@@ -77,6 +77,20 @@ jobs:
           IRON_ORBIT_CAMPAIGN_STARTUP: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify strategic maps, briefing cancellation, checkpoints and aircraft VFX
+        if: ${{ !cancelled() }}
+        env:
+          IRON_ORBIT_ENVIRONMENT_PACK: 1
+          IRON_ORBIT_ENVIRONMENT_ONLY: ${{ matrix.engine == 'webkit' && '1' || '0' }}
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Verify WebKit campaign gameplay in a fresh browser
+        if: ${{ !cancelled() && matrix.engine == 'webkit' }}
+        env:
+          IRON_ORBIT_ENVIRONMENT_PACK: 1
+          IRON_ORBIT_SECTOR_ONLY: 1
+          IRON_ORBIT_BROWSER: webkit
+        run: node tests/emergency-resupply-browser.cjs
       - name: Validate offline Kristin banks and all campaign designations
         env:
           IRON_ORBIT_KRISTIN_ONLY: 1
@@ -87,19 +101,6 @@ jobs:
           IRON_ORBIT_ENVIRONMENT_CATALOG: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
-      - name: Verify strategic maps, briefing cancellation, checkpoints and aircraft VFX
-        env:
-          IRON_ORBIT_ENVIRONMENT_PACK: 1
-          IRON_ORBIT_ENVIRONMENT_ONLY: ${{ matrix.engine == 'webkit' && '1' || '0' }}
-          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-        run: node tests/emergency-resupply-browser.cjs
-      - name: Verify WebKit campaign gameplay in a fresh browser
-        if: matrix.engine == 'webkit'
-        env:
-          IRON_ORBIT_ENVIRONMENT_PACK: 1
-          IRON_ORBIT_SECTOR_ONLY: 1
-          IRON_ORBIT_BROWSER: webkit
-        run: node tests/emergency-resupply-browser.cjs
       - name: Validate all expanded briefings and the eight artwork pairings
         env:
           IRON_ORBIT_EXPANSION_ONLY: 1
@@ -108,6 +109,9 @@ jobs:
       - name: Validate battlefield controller input
         if: matrix.engine == 'chromium'
         run: IRON_ORBIT_CONTROL_HUB_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Verify Campaign and Arcade reserve deployment
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
