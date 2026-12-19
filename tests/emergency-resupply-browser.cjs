@@ -4697,8 +4697,10 @@ async function exerciseLongbowArt(page,view) {
   await page.evaluate(()=>{
     leaveMatch();
     newCampaign();
-    selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'));
-    const mission=campaign.sector.missions[0];
+    selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='frontier-defense'));
+    const mission=campaign.sector.missions.find(mission=>mission.id.endsWith('/infrastructure'));
+    for(const earlier of campaign.sector.missions.slice(0,campaign.sector.missions.indexOf(mission)))
+      completeSectorMission(campaign.sector,earlier);
     const planet=campaign.sector.planets.find(planet=>planet.id===mission.planetId);
     strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
     campaign.lostChassis=[1];
@@ -4711,13 +4713,25 @@ async function exerciseLongbowArt(page,view) {
   await page.keyboard.press('ArrowRight');
   assert.equal(await card(2).getAttribute('aria-pressed'),'true','Directional selection skips the destroyed chassis');
   await exerciseDirectionalParity(page,'briefing');
-  await card(3).click();
+  await card(0).focus();
   await page.waitForFunction(()=>{
     const canvases=[...$('briefingChassis').querySelectorAll('canvas')];
     return canvases.length===6&&canvases.every(canvas=>canvas.getContext('2d').getImageData(62,35,96,200)
       .data.some((value,index)=>index%4===3&&value>16));
   });
-  await page.screenshot({path:path.join(output,'longbow-briefing-'+label+'.png')});
+  const referenceFrame=await page.screenshot({path:path.join(output,'dawn-ix-briefing-'+label+'.png')});
+  const referencePreview=await page.evaluate(data=>new Promise(resolve=>{
+    const image=new Image();
+    image.onload=()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=720;canvas.height=Math.round(720*image.height/image.width);
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      resolve(canvas.toDataURL('image/jpeg',.65).split(',')[1]);
+    };
+    image.src='data:image/png;base64,'+data;
+  }),referenceFrame.toString('base64'));
+  console.log('DAWN_BRIEFING_PREVIEW '+label+' '+referencePreview);
+  await card(3).click();
   await page.locator('#strategyAction').click();
   await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
   const record=async(index,title)=>page.evaluate(({index,title})=>{

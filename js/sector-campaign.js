@@ -495,8 +495,9 @@ function strategyVoice(key,text) {
 
 function strategyPlanetIntel(sector,planet,control) {
   const visual=planetVisual(sector,planet);
-  const outcomes=typeof planetaryConsequences==='undefined'?[]:[...new Set(sector.missions
-    .filter(mission=>mission.planetId===planet.id&&sector.completed.includes(mission.id))
+  const objectives=sector.missions.filter(mission=>mission.planetId===planet.id);
+  const secured=objectives.filter(mission=>sector.completed.includes(mission.id));
+  const outcomes=typeof planetaryConsequences==='undefined'?[]:[...new Set(secured
     .map(mission=>planetaryConsequences[mission.aftermath?.effect]?.label).filter(Boolean))];
   return {title:planet.name,control,rows:[
     ['Control',[strategyControlLabel(control)]],
@@ -504,6 +505,7 @@ function strategyPlanetIntel(sector,planet,control) {
     ['Atmosphere',visual.density??environmentDefinitions[planet.biome].atmosphere],
     ['Terrain',visual.geology??planet.biome],
     ['Function',visual.function??'Unclassified'],
+    ...(objectives.length?[['Objectives',secured.length+' / '+objectives.length+(secured.length===objectives.length?' · Complete':'')]]:[]),
     ...(outcomes.length?[['Operations',outcomes.join(' · ')]]:[])
   ],factions:control.presence};
 }
@@ -700,7 +702,8 @@ function openSectorMap(view='galaxy') {
   }else if(view==='liberated'){
     heading='Sector liberated';
     background=sector.chart?.background??'region-meridian';
-    context={title:sector.name,control:sectorControl,copy:sector.outcome??'Territory secured. Regional supply routes are open to friendly traffic.',
+    context={title:sector.name,control:sectorControl,copy:sector.outcome??campaignGalaxy.sectors.find(definition=>definition.id===sector.id)?.outcome??
+      'Territory secured. Regional supply routes are open to friendly traffic.',
       rows:[['Territorial control',[strategyControlLabel(sectorControl)]],
         ['Objectives secured',sector.missions.filter(mission=>sector.completed.includes(mission.id)).map(mission=>mission.title).join(' · ')]]};
     action.textContent='Ⓐ GALACTIC OPERATIONS';

@@ -6,6 +6,7 @@ const campaignGalaxy = {
   sectors:[{
     id:'breadbasket', chart:{x:20,y:31,region:'Inner Blue Arm',background:'region-meridian',frame:[1.07,61,40]}, names:['Meridian Reach','Harrow Reach','Cinder Vale'],
     synopsis:'An occupation has cut the agricultural shipments that keep neighboring colonies supplied. Restore the supply chain and break the occupying command.',
+    outcome:'With the occupation command destroyed, Veridian IV can ship food again. Reopened mines, refineries and spaceports keep neighbouring colonies supplied.',
     factions:['crimson-dominion','obsidian-syndicate','iron-marauders','helix-coalition'],
     systems:[
       {"id":"meridian","name":"Meridian","x":29,"y":51,"background":"region-violet","stellar":"G"},
