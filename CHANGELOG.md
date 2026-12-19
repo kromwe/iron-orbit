@@ -1,3 +1,12 @@
+## v2.21.0.4 — Campaign Progression and Tactical Readability (BUILD 0160)
+
+- Marks completed campaign destinations in green and moves selection to the next available route. Post-battle navigation returns directly to remaining objectives on the current planet, then moves up to the next open map level. A campaign victory report appears once all required sectors are liberated.
+- Keeps destroyed Campaign chassis permanently lost. Planetary liberation refits survivors, and mission briefings and reserve selection explain when refits occur.
+- Makes the selected Galactic Operations sector and its name pulse together once per second, with a brighter leader line and a static reduced-motion highlight.
+- Keeps Spectre and Scorpion leg joints connected with rigid articulation and lets both mechs settle when terrain support gives way.
+- Keeps enemy jump-jet failures visual and reserves Kristin’s readiness and failure callouts for the player's Vanguard in Campaign and Arcade.
+- Improves the visibility of battlefield information outlines while preserving hostile faction colors, friendly green and the player's gold outline.
+
 ## v2.21.0.3 — Planetary Orbital Artwork Quality Update (BUILD 0159)
 
 - Adds 20 native orbital reconnaissance WebPs with crop-aware mission markers. Existing system portraits and saved campaign assignments are preserved.

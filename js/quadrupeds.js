@@ -3,7 +3,7 @@
 const quadModels={spectre:{seat:0,scale:.24,width:115,height:108},
   scorpion:{seat:3,scale:.25,width:119,height:100}};
 const quadImages=new Map(), quadDamageCache=new Map(), quadDetachClock=new WeakMap(), quadLiveFrames=new WeakMap(), quadDetachedParts=new WeakMap(), quadGroundedParts=new WeakMap();
-let quadRig;
+let quadRig, quadSupportMotion=new WeakMap();
 const quadHull=[
   [[-48,-77],[48,-77],[50,-35],[-50,-35]],
   [[-45,-52],[45,-52],[55,0],[-55,0]]
@@ -118,6 +118,8 @@ function damageQuadComponent(unit,previous,x,y,direct){
   const frame=quadLiveFrames.get(unit);
   const debris={index,x:unit.x,facing:frame?.direction??aimFacing(unit,unit.angle),y:base,
     bob:frame?.bob??0,aim:frame?.aim??0};
+  const pose=frame?.legs?.[index];
+  if(pose)debris.joints=pose.map(([,x,y,,,angle])=>[x,y,angle]);
   (unit.quadDebris??=[]).push(debris);
   quadDetachClock.set(debris,typeof mechVisualTick==='number'?mechVisualTick:0);
 }
@@ -133,32 +135,96 @@ function validQuadCheckpoint(unit,index,operation){
       Number.isFinite(d.x)&&d.x>=0&&d.x<W&&[1,-1].includes(d.facing)&&
       (d.y===undefined||Number.isFinite(d.y)&&d.y>=0&&d.y<=1000)&&
       (d.bob===undefined||Number.isFinite(d.bob)&&Math.abs(d.bob)<=32)&&
-      (d.aim===undefined||Number.isFinite(d.aim)&&Math.abs(d.aim)<=Math.PI));
+      (d.aim===undefined||Number.isFinite(d.aim)&&Math.abs(d.aim)<=Math.PI)&&
+      (d.joints===undefined||d.index<4&&Array.isArray(d.joints)&&
+        d.joints.length===(unit.enemyUnitId==='spectre'?2:3)&&d.joints.every(joint=>
+          Array.isArray(joint)&&joint.length===3&&joint.every(Number.isFinite)&&
+          Math.abs(joint[0])<=500&&Math.abs(joint[1])<=500&&Math.abs(joint[2])<=Math.PI*2)));
 }
 
-function spectreLegParts(index,bob,stride=0,lift=0){
-  const side=index<2?-1:1,far=index%2===0;
-  const x=side*(far?92:137),y=-200+bob+(far?-15:12);
-  const kx=x+side*48+stride*18,ky=y+72-lift*11;
-  const fx=x+side*83+stride*40,fy=-(far?33:0)-lift*25;
-  return [
-    ['upper',x,y,104,132,Math.atan2(ky-y,kx-x)-Math.atan2(130,side*65),.72,.23,-side],
-    ['lower',kx,ky,101,150,Math.atan2(fy-ky,fx-kx)-Math.atan2(245,side*125),.84,.13,-side]
+// Normalized bearings match the visible joint centers in the two approved atlases.
+const quadLegRigs={
+  spectre:{soles:[-42,-53,42,53],hips:[[-92,-194],[-137,-182],[92,-194],[137,-182]],
+    upper:[104,132,.73,.40,.32,.85],lower:[101,150,.83,.17,.15,.97]},
+  scorpion:{soles:[-22,-37,35,15],hips:[[-85,-167],[-145,-172],[145,-167],[65,-172]],
+    upper:[146,218,.50,.34,.26,.86],lower:[110,224,.43,.11,.65,.92],
+    foot:[155,91,.46,.18]}
+};
+
+function quadSupportFloor(unit,x,facing){
+  const soles=groundedMechSoles(unit,facing);
+  const heights=soles.map(offset=>ground(x+offset)).sort((a,b)=>a-b);
+  // A narrow lip under just one foot cannot hold the whole chassis over a crater.
+  const floor=heights[Math.min(1,heights.length-1)]??ground(x)+30;
+  return Math.min(floor,ground(x-15)+31,ground(x)+31,ground(x+15)+31);
+}
+
+function quadMechBase(unit,x,facing){
+  const floor=quadSupportFloor(unit,x,facing);
+  const state=quadSupportMotion.get(unit);
+  return x===unit.x&&state?Math.min(floor,state.y):floor;
+}
+
+function tickQuadrupedSupport(){
+  for(const unit of units){
+    if(unit.hp<=0||!quadMech(unit))continue;
+    const floor=quadSupportFloor(unit,unit.x,aimFacing(unit,unit.angle));
+    const prior=quadSupportMotion.get(unit);
+    // Normal gait follows terrain immediately. Stationary terrain loss settles under gravity.
+    if(!prior||floor<=prior.y||Math.abs(prior.x-unit.x)>.001||windMotionReduced()){
+      quadSupportMotion.set(unit,{x:unit.x,y:floor,speed:0});
+      continue;
+    }
+    const speed=Math.min(6,prior.speed+Math.max(.16,gravity));
+    quadSupportMotion.set(unit,{x:unit.x,y:Math.min(floor,prior.y+speed),speed});
+  }
+}
+
+function quadLegGeometry(id,index,bob,groundX,groundY){
+  const rig=quadLegRigs[id];
+  const spectre=id==='spectre',side=index<2?-1:1,flip=spectre?-side:1;
+  const [hx,hipY]=rig.hips[index], hy=hipY+bob;
+  const scale=spectre?1:index%2?.50:.47;
+  const [uw,uh,upx,upy,ukx,uky]=rig.upper;
+  const [lw,lh,lpx,lpy,lfx,lfy]=rig.lower;
+  const upperX=(ukx-upx)*uw*scale*flip,upperY=(uky-upy)*uh*scale;
+  const lowerX=(lfx-lpx)*lw*scale*flip,lowerY=(lfy-lpy)*lh*scale;
+  const upper=Math.hypot(upperX,upperY),lower=Math.hypot(lowerX,lowerY);
+  const heading=Math.atan2(groundY-hy,groundX-hx);
+  const range=clamp(Math.hypot(groundX-hx,groundY-hy),Math.abs(upper-lower)+2,upper+lower-2);
+  const bend=Math.acos(clamp((upper*upper+range*range-lower*lower)/(2*upper*range),-1,1));
+  const knee=heading+(spectre?-side:1)*bend;
+  const kx=hx+upper*Math.cos(knee),ky=hy+upper*Math.sin(knee);
+  const fx=hx+range*Math.cos(heading),fy=hy+range*Math.sin(heading);
+  const parts=[
+    ['upper',hx,hy,uw*scale,uh*scale,knee-Math.atan2(upperY,upperX),upx,upy,flip],
+    ['lower',kx,ky,lw*scale,lh*scale,Math.atan2(fy-ky,fx-kx)-Math.atan2(lowerY,lowerX),lpx,lpy,flip]
   ];
+  if(rig.foot){
+    const [w,h,px,py]=rig.foot;
+    parts.push(['foot',fx,fy,w*scale,h*scale,0,px,py,1]);
+  }
+  return {parts,joint:[fx,fy]};
+}
+
+function quadNeutralLeg(id,index,bob){
+  const x=quadLegRigs[id].soles[index]/quadModels[id].scale;
+  return quadLegGeometry(id,index,bob,x,id==='spectre'?0:-29).parts;
 }
 
 const spectreCollapses=new WeakMap();
 
-function spectreCollapseParts(mask){
+function spectreCollapseParts(mask,frame){
   const parts=[];
   for(const index of [0,2,1,3]){
     if(mask&(1<<index))continue;
     const side=index<2?-1:1;
-    const [upper,lower]=spectreLegParts(index,0);
+    const [upper,lower]=frame?.legs?.[index]??quadNeutralLeg('spectre',index,frame?.bob??0);
     parts.push({sprite:upper,dx:side*(44+index*14),angle:side*.96,delay:index*3,duration:45});
     parts.push({sprite:lower,dx:side*(66+index*11),angle:-side*.72,delay:index*3+2,duration:41});
   }
-  parts.push({sprite:['body',0,-235,420,200,0,.5,.5,1],dx:14,angle:.38,delay:8,duration:55});
+  const bob=frame?.bob??0;
+  parts.push({sprite:['body',0,-235+bob,420,200,0,.5,.5,1],dx:14,angle:.38,delay:8,duration:55});
   if(!(mask&16))parts.push({sprite:['dish',-30,-316,145,130,0,.5,.95,1],dx:-126,angle:-1.40,delay:6,duration:45});
   parts.push(
     {sprite:['antenna',-120,-290,19,105,0,.5,1,1],dx:-74,angle:-1.48,delay:11,duration:40},
@@ -171,10 +237,10 @@ function startQuadCollapse(unit,live=true){
   if(spectreCollapses.has(unit))return spectreCollapses.get(unit);
   const id=unit.enemyUnitId, frame=quadLiveFrames.get(unit);
   const facing=frame?.direction??aimFacing(unit,unit.angle);
-  const pose={id,x:unit.x,y:ground(unit.x),facing,
+  const pose={id,x:unit.x,y:live?groundedMechSupport(unit):ground(unit.x),facing,
     tick:live?mechVisualTick:mechVisualTick-75,
-    parts:id==='spectre'?spectreCollapseParts(unit.quadLost||0):
-      scorpionCollapseParts(unit.quadLost||0,facing,frame?.bob??0,frame?.aim??0)};
+    parts:id==='spectre'?spectreCollapseParts(unit.quadLost||0,frame):
+      scorpionCollapseParts(unit.quadLost||0,facing,frame?.bob??0,frame?.aim??0,undefined,frame?.legs)};
   spectreCollapses.set(unit,pose);
   if(live){
     for(const [offset,height,radius] of [[-19,50,22],[20,30,31]]){
@@ -246,28 +312,12 @@ function drawQuadWreck(unit){
   }));
 }
 
-function scorpionLegParts(index,bob,stride=0,lift=0,reach=0){
-  const scale=index%2?.49:.43;
-  const x=[-85,-145,145,65][index], y=[-198,-185,-198,-180][index]+bob;
-  const w=146*scale,h=218*scale, dx=-.33*w,dy=.60*h;
-  const upper=Math.hypot(dx,dy),lower=Math.hypot(20*scale,170*scale);
-  const ax=x+dx+20*scale+stride*13,ay=y-bob+dy+170*scale-lift*10+reach;
-  const dist=clamp(Math.hypot(ax-x,ay-y),Math.abs(upper-lower)+.001,upper+lower-.001);
-  const bend=Math.acos(clamp((upper*upper+dist*dist-lower*lower)/(2*upper*dist),-1,1));
-  const knee=Math.atan2(ay-y,ax-x)+bend,kx=x+upper*Math.cos(knee),ky=y+upper*Math.sin(knee);
-  const thigh=['upper',x,y,w,h,knee-Math.atan2(dy,dx),.51,.31,1];
-  const [, , , , sw,sh]=quadRig.scorpion.lower;
-  const lx=.32*sw,ly=.86*sh,factor=Math.hypot(ax-kx,ay-ky)/Math.hypot(lx,ly);
-  return [thigh,['lower',kx,ky,sw*factor,sh*factor,Math.atan2(ay-ky,ax-kx)-Math.atan2(ly,lx),.40,.10,1],
-    ['foot',ax,ay,155*scale,91*scale,0,.46,.18,1]];
-}
-
-function scorpionCollapseParts(mask,facing,bob,aim,only){
+function scorpionCollapseParts(mask,facing,bob,aim,only,legs){
   const parts=[];
   for(const index of [0,2,1,3]){
     if(mask&(1<<index)||only!==undefined&&only!==index)continue;
     const side=index<2?-1:1;
-    scorpionLegParts(index,bob).forEach((sprite,j)=>parts.push({sprite,dx:side*(57+j*31+index*10),
+    (legs?.[index]??quadNeutralLeg('scorpion',index,bob)).forEach((sprite,j)=>parts.push({sprite,dx:side*(57+j*31+index*10),
       angle:side*(j===1?-.84:.72),delay:3*index+j,duration:42+j*5}));
   }
   if(only===undefined)parts.push(
@@ -279,38 +329,46 @@ function scorpionCollapseParts(mask,facing,bob,aim,only){
   return parts;
 }
 
-function quadGroundedLeg(id,index,bob,stride,lift,base,x,scaleX,scaleY,points,groundAt=ground){
-  const make=id==='spectre'?spectreLegParts:scorpionLegParts;
-  const parts=make(index,bob,stride,lift);
-  const sole=parts.at(-1);
-  const [,sx,sy,w,h,angle,px,py,flip]=sole;
-  const cos=Math.cos(angle),sin=Math.sin(angle);
-  let floor=Infinity;
-  for(const [u,v] of points){
-    const dx=(u-px)*w*flip,dy=(v-py)*h;
-    const worldX=x+(sx+dx*cos-dy*sin)*scaleX;
-    floor=Math.min(floor,groundAt(worldX)-(dx*sin+dy*cos)*scaleY);
+function quadGroundedLeg(id,index,bob,footX,lift,base,x,scaleX,scaleY,points,groundAt=ground){
+  const worldX=x+footX*scaleX;
+  let target=(groundAt(worldX)-base-lift)/scaleY-(id==='spectre'?0:29);
+  let pose;
+  // Refine contact against the visible sole after changing the ankle angle.
+  for(let pass=0;pass<3;pass++){
+    pose=quadLegGeometry(id,index,bob,footX,target);
+    const [,sx,sy,w,h,angle,px,py,flip]=pose.parts.at(-1);
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    let clearance=Infinity;
+    for(const [u,v] of points){
+      const dx=(u-px)*w*flip,dy=(v-py)*h;
+      clearance=Math.min(clearance,groundAt(x+(sx+dx*cos-dy*sin)*scaleX)
+        -base-(sy+dx*sin+dy*cos)*scaleY);
+    }
+    const error=clearance-lift;
+    if(Math.abs(error)<.2||pass===2)break;
+    target+=error/scaleY;
   }
-  const target=(floor-base)/scaleY-(id==='spectre'?25:10)*lift;
-  const adjustment=target-sy;
-  if(id==='scorpion')return make(index,bob,stride,lift,adjustment);
-  // The knee follows the planted foot. Keep the upper segment attached to
-  // both joints by rotating and extending it along its authored bearing.
-  const upper=parts[0], dx=sx-upper[1],dy=sy-upper[2];
-  upper[4]*=Math.hypot(dx,dy+adjustment)/Math.max(1,Math.hypot(dx,dy));
-  upper[5]+=Math.atan2(dy+adjustment,dx)-Math.atan2(dy,dx);
-  sole[2]=target;
-  return parts;
+  return pose.parts;
 }
 
-function drawQuadLeg(id,unit,index,bob,phase,walking,stage,base,scaleX,scaleY){
+function quadFootStep(unit,index,motion,scaleX){
+  const neutral=quadLegRigs[unit.enemyUnitId].soles[index]/quadModels[unit.enemyUnitId].scale;
+  if(!motion||motion.to===motion.from)return [neutral,0];
+  const travel=motion.to-motion.from,t=clamp((unit.x-motion.from)/travel,0,1);
+  const progress=clamp(t*2-(index===0||index===3?0:1),0,1);
+  const eased=progress*progress*(3-2*progress);
+  return [neutral+(motion.from+travel*eased-unit.x)/scaleX,Math.sin(progress*Math.PI)*3.8];
+}
+
+function drawQuadLeg(id,unit,index,bob,motion,stage,base,scaleX,scaleY,frame){
   if((unit.quadLost||0)&(1<<index))return;
-  const step=phase+(index===0||index===3?0:Math.PI);
-  const stride=walking?Math.sin(step):0,lift=walking?Math.max(0,Math.cos(step)):0;
-  const atlas=quadImages.get(id);
-  const rect=quadRig[id][id==='spectre'?'lower':'foot'].slice(0,4);
-  const sole=spriteSupportOutline(atlas,rect);
-  const parts=quadGroundedLeg(id,index,bob,stride,lift,base,unit.x,scaleX,scaleY,sole);
+  const [footX,lift]=quadFootStep(unit,index,motion,scaleX);
+  const outline=spriteSupportOutline(quadImages.get(id),quadRig[id][id==='spectre'?'lower':'foot'].slice(0,4));
+  const interval=Math.max(2,2*Math.floor(outline.length/40));
+  // Support outlines contain pairs of top and sole pixels across the atlas crop.
+  const sole=outline.filter((_,sample)=>sample%interval===1||sample===outline.length-1);
+  const parts=quadGroundedLeg(id,index,bob,footX,lift,base,unit.x,scaleX,scaleY,sole);
+  frame.legs[index]=parts;
   for(const part of parts)quadPart(id,part[0],stage,...part.slice(1));
 }
 
@@ -319,7 +377,7 @@ function drawQuadMech(unit){
   const id=unit.enemyUnitId,k=quadModels[id].scale, reduced=windMotionReduced(), tick=mechVisualTick;
   const facing=aimFacing(unit,unit.angle), aiming=typeof enemyAim!=='undefined'&&enemyAim?.unit===unit;
   const visual=firingVisual?.unit===unit?firingVisual:null;
-  const walk=!reduced&&enforcerMotion?.unit===unit;
+  const walk=!reduced&&enforcerMotion?.unit===unit?enforcerMotion:null;
   const front=aiming?enemyAim.enforcerFacing??facing:facing;
   const yaw=front===facing||reduced?1:Math.cos(Math.PI*enemyAim.age/enemyAim.duration);
   const direction=reduced?facing:front*Math.sign(yaw||1);
@@ -334,6 +392,10 @@ function drawQuadMech(unit){
     if(!parts){
       parts=id==='scorpion'?scorpionCollapseParts(0,debris.facing,debris.bob??0,debris.aim??0,debris.index):
         spectreCollapseParts(31&~(1<<debris.index)).filter(({sprite})=>['upper','lower','dish'].includes(sprite[0]));
+      if(debris.joints)parts.forEach(({sprite},i)=>{
+        const [x,y,angle]=debris.joints[i];
+        sprite[1]=x;sprite[2]=y;sprite[5]=angle;
+      });
       quadDetachedParts.set(debris,parts);
     }
     for(const [index,part] of parts.entries()){
@@ -344,12 +406,13 @@ function drawQuadMech(unit){
   if(unit.hp<=0){drawQuadWreck(unit);return true;}
   const aim=mechWeaponVisualAngle(unit,facing);
   const elevation=(facing>0?aim:180-aim)*Math.PI/180;
-  quadLiveFrames.set(unit,{direction,bob,aim:elevation});
-  const base=groundedMechSupport(unit,unit.x,direction), scaleX=direction*k*(.12+.88*Math.abs(yaw));
+  const frame={direction,bob,aim:elevation,legs:[]};
+  quadLiveFrames.set(unit,frame);
+  const base=groundedMechSupport(unit), scaleX=direction*k*(.65+.35*Math.abs(yaw));
   g.save();g.translate(unit.x,base);g.scale(scaleX,k);
   const draw=(key,...args)=>quadPart(id,key,stage,...args);
-  for(const index of [0,2])drawQuadLeg(id,unit,index,bob,phase,walk,stage,base,scaleX,k);
-  if(id==='spectre')for(const index of [1,3])drawQuadLeg(id,unit,index,bob,phase,walk,stage,base,scaleX,k);
+  for(const index of [0,2])drawQuadLeg(id,unit,index,bob,walk,stage,base,scaleX,k,frame);
+  if(id==='spectre')for(const index of [1,3])drawQuadLeg(id,unit,index,bob,walk,stage,base,scaleX,k,frame);
   draw(id==='scorpion'&&direction<0?'bodyLeft':'body',0,-235+bob,420,200);
   if(id==='spectre'){
     draw('antenna',-120,-290+bob,19,105,0,.5,1);
@@ -366,7 +429,7 @@ function drawQuadMech(unit){
       }
     }
   }else{
-    for(const index of [1,3])drawQuadLeg(id,unit,index,bob,phase,walk,stage,base,scaleX,k);
+    for(const index of [1,3])drawQuadLeg(id,unit,index,bob,walk,stage,base,scaleX,k,frame);
     draw('turret',-5,-268+bob,180,77,0,.5,1);
     if(!(lost&16)){
       g.save();g.translate(-22,-315+bob);g.rotate(-elevation);
@@ -377,8 +440,8 @@ function drawQuadMech(unit){
   g.restore();
   for(let index=0;index<5;index++)if(lost&(1<<index)){
     const socket=index===4?(id==='spectre'?[-30,-316+bob]:[-22,-315+bob]):
-      (id==='spectre'?spectreLegParts(index,bob):scorpionLegParts(index,bob))[0].slice(1,3);
-    drawComponentCombustion(g,unit.x+direction*k*(.12+.88*Math.abs(yaw))*socket[0],
+      [quadLegRigs[id].hips[index][0],quadLegRigs[id].hips[index][1]+bob];
+    drawComponentCombustion(g,unit.x+scaleX*socket[0],
       base+k*socket[1],6,index*41);
   }
   if(id==='scorpion'&&visual&&visual.age<14)drawWeaponDischarge(visual);

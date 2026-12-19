@@ -333,7 +333,7 @@ function strategySelectionScale(point,points,obstacles){
   return Math.max(1,scale);
 }
 
-function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false){
+function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false,denseGalaxy=false){
   const {x,y}=point;
   const radius=point.labelRadius??point.radius;
   const {w,h}=dimensions;
@@ -363,17 +363,23 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
   // Dense launch charts can exhaust the nearby callout positions. Find the
   // closest remaining label slot and use a subdued leader across the chart.
   let nearest=Infinity;
-  for(let top=limit.y;top+h<=limit.y+limit.h;top+=12){
-    for(let left=limit.x;left+w<=limit.x+limit.w;left+=16){
-      const box={x:left,y:top,w,h};
-      if(occupied.some(other=>strategyIntersects(box,other,6))||
-        leaders.some(line=>strategyLineHits(line.a,line.b,box)))continue;
-      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
-      const distance=Math.hypot(b.x-x,b.y-y);
-      if(distance>=nearest||distance<radius+6)continue;
-      nearest=distance;
-      fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+  for(const clearance of denseGalaxy?[6,2]:[6]){
+    const row=clearance===2?5:12,col=clearance===2?6:16;
+    for(let top=limit.y;top+h<=limit.y+limit.h;top+=row){
+      for(let left=limit.x;left+w<=limit.x+limit.w;left+=col){
+        const box={x:left,y:top,w,h};
+        if(occupied.some(other=>strategyIntersects(box,other,clearance)))continue;
+        const crosses=leaders.some(line=>strategyLineHits(line.a,line.b,box));
+        if(crosses&&!denseGalaxy)continue;
+        const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+        const distance=Math.hypot(b.x-x,b.y-y);
+        const score=distance+(crosses?limit.w:0);
+        if(score>=nearest||distance<radius+6)continue;
+        nearest=score;
+        fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+      }
     }
+    if(fallback)break;
   }
   return fallback;
 }
@@ -417,6 +423,7 @@ function strategyDrawLayout(layout){
   const sceneY=panY-height*zoom*(crop-1)*focusY/100;
   $('strategyScene').style.transform=zoom*crop===1?'':`translate(${sceneX}px,${sceneY}px) scale(${zoom*crop})`;
 
+  const galaxy=panel.dataset.view==='galaxy';
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
   const occupied=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer,.strategy-system-star')]
     .filter(element=>element.offsetWidth).map(element=>{
@@ -455,22 +462,39 @@ function strategyDrawLayout(layout){
     occupied.push(point.obstacle);
   }
   visible.sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||Number(b.available)-Number(a.available));
-  const leaders=[];
+  const dimensions=new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
+  const denseGalaxy=galaxy&&points.length>17&&zoom===1;
+  const place=order=>{
+    const slots=new Map(), obstacles=[...occupied], leaders=[];
+    for(const point of order){
+      const result=strategyCaptionPosition(point,dimensions.get(point),limit,obstacles,leaders,
+        Boolean(orbital||model||denseGalaxy),denseGalaxy);
+      if(!result)continue;
+      slots.set(point,result);
+      obstacles.push(result.box);
+      leaders.push(result);
+    }
+    return slots;
+  };
+  let slots=place(visible);
+  if(denseGalaxy&&slots.size<visible.length){
+    // Give larger labels a first choice if short labels consumed the only wide gaps.
+    const byWidth=[...visible].sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||
+      dimensions.get(b).w-dimensions.get(a).w);
+    const packed=place(byWidth);
+    if(packed.size>slots.size)slots=packed;
+  }
   layout.leaders.replaceChildren();
-  const dimensions=visible.map(({caption})=>({w:caption.offsetWidth,h:caption.offsetHeight}));
-  for(const [index,point] of visible.entries()){
+  for(const [point,{box,a,b,muted}] of slots){
     const caption=point.caption;
-    const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,
-      Boolean(orbital||model||panel.dataset.view==='galaxy'&&points.length>17&&zoom===1));
-    if(!result)continue;
-    const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';
     caption.style.top=box.y-point.box.y+'px';
     caption.classList.add('strategy-caption-placed');
-    occupied.push(box);
-    leaders.push(result);
-    layout.leaders.append(strategyVector('line',{x1:a.x*unitX,y1:a.y*unitY,x2:b.x*unitX,y2:b.y*unitY,
-      stroke:strategyColor(point.node.control.owner),class:result.muted?'strategy-leader strategy-leader-muted':'strategy-leader'}));
+    const line=strategyVector('line',{x1:a.x*unitX,y1:a.y*unitY,x2:b.x*unitX,y2:b.y*unitY,
+      stroke:strategyColor(point.node.control.owner),class:muted?'strategy-leader strategy-leader-muted':'strategy-leader'});
+    point.leader=line;
+    if(galaxy&&point===layout.selected)line.classList.add('strategy-leader-selected');
+    layout.leaders.append(line);
   }
 }
 
@@ -501,7 +525,9 @@ function strategyFocusLayout(element){
   const point=strategyLayout.points.find(candidate=>candidate.element===element);
   if(!point?.available)return;
   strategyLayout.selected?.element.removeAttribute('data-selected');
+  strategyLayout.selected?.leader?.classList.remove('strategy-leader-selected');
   strategyLayout.selected=point;
+  if(strategyLayout.panel.dataset.view==='galaxy')point.leader?.classList.add('strategy-leader-selected');
   point.element.setAttribute('data-selected','');
   if(strategyLayout.zoom>1){
     const {width,height}=strategyLayout;
@@ -664,10 +690,11 @@ function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
-function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,siteRole},visit) {
+function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,siteRole,completed=false},visit) {
   const item=strategyElement(activate?'button':'div','','strategy-node');
   const color=strategyColor(control.owner);
   item.dataset.status=control.status.toLowerCase();
+  item.toggleAttribute('data-completed',completed);
   item.style.setProperty('--point-x',x+'%');
   item.style.setProperty('--point-y',y+'%');
   item.style.setProperty('--faction',color);
@@ -711,7 +738,13 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,
   const label=strategyElement('strong',title,'strategy-label');
   const icon=strategyInsignia(control.owner);
   if(icon)label.prepend(icon);
-  caption.append(label,strategyElement('small',annotation??(activate?control.status:control.status+' · Unavailable')));
+  caption.append(label,strategyElement('small',annotation??(activate||completed?control.status:control.status+' · Unavailable')));
+  if(completed){
+    const badge=strategyElement('i','✓','strategy-completion');
+    badge.title='Objectives complete';
+    badge.setAttribute('aria-hidden','true');
+    disc.append(badge);
+  }
   item.append(disc,caption);
   return item;
 }

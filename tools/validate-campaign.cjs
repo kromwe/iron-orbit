@@ -148,7 +148,8 @@ for(const sector of campaignGalaxy.sectors){
     const run={sector:candidate,length:candidate.missions.length,
       route:candidate.missions.map(mission=>candidate.planets.find(world=>world.id===mission.planetId).biome),
       environments:candidate.missions.map(mission=>mission.artwork)};
-    for(const mission of candidate.missions){
+    while(candidate.completed.length<candidate.missions.length){
+      const mission=candidate.systems.map(system=>nextSectorMission(candidate,system.id)).find(Boolean);
       const world=candidate.planets.find(world=>world.id===mission.planetId);
       assert.ok(world&&compatiblePlanetEnvironment(world,mission,candidate),'Incompatible battle for '+mission.id);
       const control=strategyPoliticalControl([world],candidate.missions,candidate.completed);
@@ -156,7 +157,7 @@ for(const sector of campaignGalaxy.sectors){
       assert.ok(['player',...candidate.presence].includes(control.owner));
       assert.ok(mission.factions.length<=2);
       if(mission.artwork)usedArt.add(mission.artwork);
-      const state={mode:'campaign',campaign:run,round:candidate.completed.length+1,biome:world.biome,mission:mission.fortress?{}:null};
+      const state={mode:'campaign',campaign:run,round:candidate.missions.indexOf(mission)+1,biome:world.biome,mission:mission.fortress?{}:null};
       assert.ok(validSectorCheckpoint(JSON.parse(JSON.stringify(state))));
       assert.ok(completeSectorMission(candidate,mission));
       assert.equal(completeSectorMission(candidate,mission),false);

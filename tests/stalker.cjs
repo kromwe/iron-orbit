@@ -125,7 +125,7 @@ assert.equal(planStalkerJump(opponent,800,[]),null,'HUD headroom can prohibit a 
 terrain.fill(410);
 const mobilityNotices=[];
 const originalInterferenceNotice=announceInterference;
-announceInterference=(_unit,_key,line)=>mobilityNotices.push(line);
+announceInterference=(_unit,_key,line,_heading,audible)=>mobilityNotices.push([line,audible]);
 opponent.hp=Math.floor(max*.55);
 damageMobility(opponent,max,stalkerBase(opponent)-16);
 assert.equal(opponent.legDamage,1);
@@ -137,7 +137,7 @@ damageMobility(opponent,Math.floor(max*.55),stalkerBase(opponent)-55);
 assert.equal(jetMultiplier(opponent),0);
 damageMobility(opponent,Math.floor(max*.55),stalkerBase(opponent)-16);
 assert.equal(opponent.legDamage,2);
-assert.deepEqual(mobilityNotices,['Jump jets offline.']);
+assert.deepEqual(mobilityNotices,[['Jump jets offline.',false]]);
 announceInterference=originalInterferenceNotice;
 delete opponent.legDamage;
 assert.ok(validCheckpoint(JSON.parse(JSON.stringify({...fixtureSave,units:[player,opponent]}))));

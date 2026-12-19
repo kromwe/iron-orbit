@@ -1100,6 +1100,7 @@ async function exerciseReserves(page,size,operation) {
   },first);
   assert.deepEqual(restored,{fresh:true,saved:true,loaded:true});
   if(size.width!==1280)return;
+  await page.waitForFunction(()=>!battleAssetsPending);
   await page.evaluate(()=>{
     window.reservePad.connected=false;
     window.completeReserveLoss=()=>{
@@ -1148,6 +1149,7 @@ async function exerciseReserves(page,size,operation) {
       $('windWarning').hidden=true;
     });
     assert.equal(await page.evaluate(()=>round===5&&isFortressBattle()),true);
+    await page.waitForFunction(()=>!battleAssetsPending);
   }
   for(let count=4;count>=1;count--){
     const changed=await page.evaluate(()=>window.defeatReserve());
@@ -1176,9 +1178,12 @@ async function exerciseReserves(page,size,operation) {
     assert.equal(await page.evaluate(()=>round===1&&remainingReserves().length===6&&arcade.wins===0&&arcadeRecord(0)===4),true);
     return;
   }
-  const progression=await page.evaluate(()=>{
+  await page.evaluate(()=>{
     $('chassis').value='5';startLegacyCampaignFixture();
     groundArrival=groundArrivalEnd;windWarning=0;
+  });
+  await page.waitForFunction(()=>!battleAssetsPending);
+  const progression=await page.evaluate(()=>{
     const reset=remainingReserves().length===6;
     turn=0;window.losePlayer();
     window.completeReserveLoss();
@@ -4345,7 +4350,7 @@ async function exerciseSectorCampaign(page,size) {
   await page.locator('[data-command-mode="campaign"]').tap();
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
-    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash'].includes(name)){
+    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','fortress-tactical'].includes(name)){
       if(name.startsWith('planetary-operations')){
         await page.waitForFunction(()=>document.querySelector('img.strategy-surface')?.naturalWidth>0);
       }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
@@ -4353,7 +4358,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
     const recorded=await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
-    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||name==='liberation'))&&name!=='battlefield'){
+    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||['liberation','fortress-tactical','battlefield','completed-galaxy','campaign-victory'].includes(name)))){
       const preview=await page.evaluate(data=>new Promise(resolve=>{
         const source=new Image();
         source.onload=()=>{
@@ -4409,13 +4414,15 @@ async function exerciseSectorCampaign(page,size) {
   const sector=await page.evaluate(()=>JSON.parse(JSON.stringify(campaign.sector)));
   let survivor, refitVoiceVerified=false;
   for(let index=0;index<sector.missions.length;index++){
-    const mission=sector.missions[index];
+    const mission=await page.evaluate(()=>campaign.sector.systems
+      .map(system=>nextSectorMission(campaign.sector,system.id)).find(Boolean));
+    const missionRound=sector.missions.findIndex(item=>item.id===mission.id)+1;
     const destination=await page.evaluate(()=>strategyView);
     if(destination==='sector'){
       await press(0);
       await screen('system');
     }
-    if(destination!=='briefing'){
+    if(destination!=='briefing'&&destination!=='missions'){
       if(index===0){
         await shot('systems');
         assert.ok(await page.evaluate(()=>{
@@ -4446,6 +4453,10 @@ async function exerciseSectorCampaign(page,size) {
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
         await shot('planetary-operations');
       }
+      await press(0);
+      await screen('briefing');
+    }
+    if(destination==='missions'){
       await press(0);
       await screen('briefing');
     }
@@ -4490,15 +4501,20 @@ async function exerciseSectorCampaign(page,size) {
       await audible(2);
       await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
     }
+    assert.match(await page.locator('#strategyIntel .campaign-refit-notice').textContent(),/Full mech refits require every objective/);
+    if(index>0){
+      assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'DESTROYED'}).count(),1);
+    }
     await press(0);
     assert.equal(await page.locator('#commandChassis').isVisible(),false,'Campaign deploys directly from the briefing');
-    await page.waitForFunction(index=>inMatch&&round===index+1&&!windWarning&&!groundDeploymentPending(),index).catch(async error=>{
+    await page.waitForFunction(target=>inMatch&&round===target&&!windWarning&&!groundDeploymentPending(),missionRound).catch(async error=>{
       const state=await page.evaluate(()=>({round,inMatch,busy,paused,windWarning,groundDeploymentPending:groundDeploymentPending(),
         view:strategyView,screen:commandScreen,selectedChassis:briefingChassisSelection?.t,
         activeMission:activeSectorMission()?.id}));
       throw new Error('Campaign deployment did not finish for '+mission.id+': '+JSON.stringify(state),{cause:error});
     });
     assert.equal(await page.evaluate(()=>campaign.sector.missions[round-1].id),mission.id);
+    if(mission.fortress&&size.width===1280&&size.height===800)await shot('fortress-tactical');
     if(index===0){
       await page.waitForFunction(()=>environmentArt[biome]?.ready&&environmentArt[biome].background?.image.naturalWidth);
       await shot('battlefield');
@@ -4547,6 +4563,7 @@ async function exerciseSectorCampaign(page,size) {
       });
       assert.equal(await page.locator('#reserveCards button').count(),6);
       assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
+      assert.match(await page.locator('#reserveRefitNotice').textContent(),/Full mech refits require every objective/);
       await shot('reserve');
       await page.locator('#reserveDeploy').click();
       await page.waitForFunction(()=>!reserveDeployment&&units[0].hp>0);
@@ -4587,7 +4604,8 @@ async function exerciseSectorCampaign(page,size) {
     await page.locator('#resultAction').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manualBefore,'Liberation never writes an automatic checkpoint');
     if(planetComplete){
-      assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===0&&
+      assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===1&&
+        campaign.lostChassis.every(chassis=>!campaign.roster[chassis]&&!campaign.combatStores[chassis])&&
         Object.values(campaign.roster).every(record=>!record.energyShield&&!(record.failedSystems?.length)),mission.planetId));
       if(!refitVoiceVerified){
         refitVoiceVerified=true;
@@ -4605,13 +4623,26 @@ async function exerciseSectorCampaign(page,size) {
       }
     }
     const current=sector.planets.find(target=>target.id===mission.planetId);
-    const upcoming=sector.planets.find(target=>target.id===sector.missions[index+1]?.planetId);
-    if(!upcoming||current.systemId!==upcoming.systemId){
-      await screen('system-report');
-      await shot('system-report-'+index);
-      await press(0);
-      await screen(upcoming?'sector':'liberated');
-    }else await screen('system');
+    const upcoming=await page.evaluate(systemId=>{
+      const next=nextSectorMission(campaign.sector,systemId);
+      return campaign.sector.planets.find(target=>target.id===next?.planetId);
+    },current.systemId);
+    if(upcoming){
+      await screen(upcoming.id===current.id?'missions':'system');
+      const expected=await page.evaluate(()=>nextSectorMission(campaign.sector,strategySystem));
+      const selected=await page.evaluate(()=>document.activeElement?.dataset.destination);
+      assert.equal(selected,upcoming.id===current.id?expected.id:upcoming.id);
+      const completed=page.locator('#strategyCards [data-completed]').first();
+      assert.equal(await completed.evaluate(node=>node.tabIndex),-1);
+      if(upcoming.id===current.id)await shot('planetary-operations-continued');
+    }else if(index===sector.missions.length-1){
+      await screen('galaxy');
+    }else{
+      await screen('sector');
+      const completedSystem=page.locator('#strategyCards [data-completed]').first();
+      assert.equal(await completedSystem.evaluate(node=>node.tabIndex),-1);
+      assert.notEqual(await completedSystem.getAttribute('data-destination'),await page.evaluate(()=>document.activeElement?.dataset.destination));
+    }
     assert.ok(await page.evaluate(()=>{
       if(!['system','system-report'].includes(strategyView))return true;
       const missions=sectorSystemMissions(campaign.sector,strategySystem);
@@ -4621,6 +4652,9 @@ async function exerciseSectorCampaign(page,size) {
         $('strategyProgressCount').textContent===done+' / '+missions.length;
     }),'system segments count only the selected system');
     if(index===0&&size.width===1280&&size.height===800){
+      const completedPlanet=page.locator('#strategyCards [data-completed]').first();
+      assert.equal(await completedPlanet.evaluate(node=>node.tabIndex),-1);
+      assert.equal(await page.evaluate(()=>document.activeElement?.dataset.destination),upcoming.id);
       const original=await page.evaluate(()=>JSON.stringify(campaign.sector.completed));
       await press(1);
       await screen('sector');
@@ -4639,7 +4673,6 @@ async function exerciseSectorCampaign(page,size) {
     }
   }
   assert.ok(await page.evaluate(()=>campaign.sector.liberated&&campaign.sector.planets.every(planet=>planet.owner==='player')));
-  await shot('liberation');
   await page.waitForFunction(async()=>{
     if(window.liberationClipDuration===undefined){
       const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
@@ -4647,20 +4680,31 @@ async function exerciseSectorCampaign(page,size) {
     }
     return window.sectorPlayback.some(clip=>clip.audible&&Math.abs(clip.duration-window.liberationClipDuration)<.01);
   });
-  await press(0);
-  await screen('galaxy');
   await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
-  const finishedSector=page.locator('#strategyCards button[data-status="liberated"]');
-  assert.equal(await finishedSector.count(),1,'Liberated sectors remain accessible for intelligence');
-  assert.equal(await page.locator('#strategyCards button').count(),20);
-  await finishedSector.click();
-  await screen('sector');
-  await press(0);
-  await screen('system');
-  await page.locator('#strategyCards button').first().click();
-  await screen('missions');
-  assert.equal(await page.locator('#strategyCards button').count(),0,'Completed missions cannot be selected');
-  assert.equal(await page.locator('#strategyAction').isVisible(),false,'Completed worlds have no deploy action');
+  const finishedSector=page.locator('#strategyCards [data-completed]');
+  assert.equal(await finishedSector.count(),1,'Liberated sectors remain visible');
+  assert.equal(await finishedSector.evaluate(node=>node.tabIndex),-1);
+  assert.equal(await page.locator('#strategyCards button').count(),19);
+  assert.notEqual(await page.evaluate(()=>document.activeElement?.dataset.destination),await finishedSector.getAttribute('data-destination'));
+  await finishedSector.evaluate(node=>node.click());
+  await screen('galaxy');
+  if(size.width===1280&&size.height===800){
+    await shot('completed-galaxy');
+    await page.evaluate(()=>{
+      const done=campaignGalaxy.sectors.filter(item=>item.available!==false).map(item=>item.id);
+      campaign.liberatedSectors=done.filter(id=>id!==done.at(-1));
+      if(campaignLiberationProgress(campaign).victory)throw Error('Declared victory with a sector unfinished');
+      campaign.liberatedSectors=done;
+      openSectorMap(campaignResultDestination(campaign).view);
+    });
+    await screen('campaign-victory');
+    assert.equal(await page.locator('#strategyTitle').textContent(),'Campaign victory');
+    await shot('campaign-victory');
+    await press(0);
+    await screen('galaxy');
+    assert.equal(await page.locator('#strategyCards button').count(),0);
+    assert.equal(await page.locator('#strategyCards [data-completed]').count(),20);
+  }
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
 
@@ -4817,7 +4861,11 @@ async function exerciseExpandedBriefings(page) {
   await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
   const captions=page.locator('#strategyCards .strategy-caption-placed');
-  assert.equal(await captions.count(),20,'Every launch sector label is visible');
+  const missing=await page.locator('#strategyCards .strategy-node').evaluateAll(nodes=>nodes.filter(node=>
+    !node.querySelector('.strategy-caption-placed')).map(node=>({id:node.dataset.destination,
+    label:node.querySelector('.strategy-label').textContent,x:node.style.getPropertyValue('--point-x'),
+    y:node.style.getPropertyValue('--point-y')})));
+  assert.equal(await captions.count(),20,'Every launch sector label is visible '+JSON.stringify(missing));
   const overlaps=await captions.evaluateAll(labels=>{
     const boxes=labels.map(label=>label.getBoundingClientRect());
     return boxes.flatMap((box,i)=>boxes.slice(i+1).flatMap((other,j)=>
@@ -4857,8 +4905,11 @@ async function exerciseExpandedBriefings(page) {
       campaign.environmentSeed=151;
       selectCampaignSector(campaignGalaxy.sectors.find(definition=>definition.id===id));
       const sector=campaign.sector;
-      for(const mission of sector.missions.slice(0,index))completeSectorMission(sector,mission);
       const mission=sector.missions[index],planet=sector.planets.find(world=>world.id===mission.planetId);
+      while(nextSectorMission(sector,planet.systemId)!==mission){
+        const previous=nextSectorMission(sector,planet.systemId);
+        if(!previous||!completeSectorMission(sector,previous))throw Error('Cannot reach '+mission.id);
+      }
       strategySystem=planet.systemId;
       const key=combatVoiceKey(mission.briefing.text);
       expansionExpected=expansionManifest.clips[key][1];
@@ -4895,9 +4946,11 @@ async function exerciseLongbowArt(page,view) {
     newCampaign();
     selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='frontier-defense'));
     const mission=campaign.sector.missions.find(mission=>mission.id.endsWith('/infrastructure'));
-    for(const earlier of campaign.sector.missions.slice(0,campaign.sector.missions.indexOf(mission)))
-      completeSectorMission(campaign.sector,earlier);
     const planet=campaign.sector.planets.find(planet=>planet.id===mission.planetId);
+    while(nextSectorMission(campaign.sector,planet.systemId)!==mission){
+      const earlier=nextSectorMission(campaign.sector,planet.systemId);
+      if(!earlier||!completeSectorMission(campaign.sector,earlier))throw Error('Cannot reach '+mission.id);
+    }
     strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
     campaign.lostChassis=[1];
     openSectorMap('briefing');
@@ -5244,6 +5297,26 @@ async function exerciseOrbitalArtwork(browser,engine) {
   await page.locator('[data-command-mode=campaign]').tap();
   await page.waitForFunction(()=>campaignLibraryLoaded);
   assert.deepEqual(requests,[],'New campaign initialization does not preload orbital artwork');
+  await page.evaluate(()=>{
+    const saved=campaign;
+    const focus=strategySelections.get('galaxy::');
+    try{
+      for(const seed of [0,1,5,20,147,291,313,721]){
+        newCampaign();
+        campaign.environmentSeed=seed;
+        selectCampaignSector(campaignGalaxy.sectors[0]);
+        openSectorMap('galaxy');
+        const nodes=[...$('strategyCards').children];
+        const missing=nodes.filter(node=>!node.querySelector('.strategy-caption-placed'));
+        if(nodes.length!==20||missing.length)throw Error('Missing sector labels for seed '+seed+': '+
+          missing.map(node=>node.dataset.destination).join(', '));
+      }
+    }finally{
+      campaign=saved;
+      strategySelections.set('galaxy::',focus);
+      openSectorMap('galaxy');
+    }
+  });
   await exerciseControllerMapSaving(page);
   const checkSelection=async view=>{
     const selected=page.locator('#strategy[data-view="'+view+'"] #strategyCards [data-selected]');
@@ -5252,8 +5325,8 @@ async function exerciseOrbitalArtwork(browser,engine) {
       const active=document.querySelector('#strategyCards [data-selected]');
       if(!active)return false;
       const art=getComputedStyle(active.querySelector('.strategy-disc'));
-      return art.filter==='brightness(1.22)'&&Math.abs(parseFloat(art.scale)-
-        Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
+      return (active.closest('#strategy').dataset.view==='galaxy'||art.filter==='brightness(1.22)')&&
+        Math.abs(parseFloat(art.scale)-Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
     });
     const state=await selected.evaluate(button=>{
       const disc=button.querySelector('.strategy-disc');
@@ -5264,16 +5337,50 @@ async function exerciseOrbitalArtwork(browser,engine) {
         centered:Math.abs(bounds.x+bounds.width/2-wrapper.x-wrapper.width/2)<1&&
           Math.abs(bounds.y+bounds.height/2-wrapper.y-wrapper.height/2)<1,
         active:button.matches('button')&&button===document.activeElement,
-        scale:parseFloat(style.scale),brightness:style.filter,
-        ring:ring.borderTopStyle,animation:ring.animationName,
+        scale:parseFloat(style.scale),brightness:Number(style.filter.match(/[0-9.]+/)?.[0]),
+        ring:ring.borderTopStyle,animation:ring.animationName,duration:ring.animationDuration,
         reduced:matchMedia('(prefers-reduced-motion:reduce)').matches};
     });
     assert.ok(state.one&&state.centered&&state.active,view+' '+JSON.stringify(state));
     assert.ok(state.scale>=1&&state.scale<=1.226,view+' '+JSON.stringify(state));
-    assert.equal(state.brightness,'brightness(1.22)');
     assert.equal(state.ring,'solid');
-    assert.equal(state.animation,state.reduced?'none':'strategy-target');
+    if(view==='galaxy'){
+      assert.ok(state.brightness>=1.24&&state.brightness<=1.84);
+      assert.equal(state.animation,state.reduced?'none':'galaxy-selection-ring');
+      if(!state.reduced)assert.equal(state.duration,'1s');
+      const leader=page.locator('#strategyGeometry .strategy-leader-selected');
+      assert.equal(await leader.count(),1);
+      assert.ok(await leader.evaluate(line=>parseFloat(getComputedStyle(line).strokeWidth)>2));
+      assert.equal(await page.locator('#strategyCards button:not([data-selected]) .strategy-disc').evaluateAll(
+        markers=>markers.every(marker=>getComputedStyle(marker).animationName==='none'&&
+          getComputedStyle(marker,'::after').animationName==='none')),true);
+    }else{
+      assert.equal(state.brightness,1.22);
+      assert.equal(state.animation,state.reduced?'none':'strategy-target');
+    }
     if(!state.reduced)await page.screenshot({path:path.join(output,'strategic-selection-'+view+'-1280x800.png')});
+  };
+  const checkGalaxyPulse=async()=>{
+    const select=page.locator('#strategyCards button:not([data-selected])').first();
+    await select.focus();
+    const sync=await page.evaluate(()=>{
+      const selected=document.activeElement;
+      const marker=selected.querySelector('.strategy-disc'),label=selected.querySelector('.strategy-label');
+      const pulses=[marker,label].map(node=>node.getAnimations().find(item=>item.animationName?.startsWith('galaxy-selection')));
+      if(pulses.some(item=>!item))return null;
+      const began=Math.abs(pulses[0].startTime-pulses[1].startTime)<16;
+      const current=Math.max(...pulses.map(item=>item.currentTime??0));
+      const sample=time=>{
+        for(const effect of pulses){effect.pause();effect.currentTime=time;}
+        return [marker,label].map(node=>Number(getComputedStyle(node).filter.match(/[0-9.]+/)?.[0]));
+      };
+      const peak=sample(0),trough=sample(500);
+      for(const effect of pulses)effect.play();
+      return {began,current,peak,trough};
+    });
+    assert.ok(sync&&sync.began&&sync.current<750,JSON.stringify(sync));
+    assert.ok(sync.peak.every((brightness,index)=>brightness>sync.trough[index]+.35));
+    assert.ok(sync.trough[0]>=1.24&&sync.trough[1]>=1.05);
   };
   const openDestinations=async view=>{
     await page.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
@@ -5292,7 +5399,21 @@ async function exerciseOrbitalArtwork(browser,engine) {
     'An existing campaign keeps its world assignments and legacy site data');
   await page.emulateMedia({reducedMotion:'reduce'});
   await checkSelection('galaxy');
+  await page.screenshot({path:path.join(output,'galactic-selection-reduced-motion-1280x800.png')});
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await checkGalaxyPulse();
+  const selectionPreview=await page.screenshot({type:'jpeg',quality:58});
+  const selectionTile=await page.evaluate(data=>new Promise(resolve=>{
+    const capture=new Image();
+    capture.onload=()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=640;canvas.height=400;
+      canvas.getContext('2d').drawImage(capture,0,0,640,400);
+      resolve(canvas.toDataURL('image/jpeg',.68).split(',')[1]);
+    };
+    capture.src='data:image/jpeg;base64,'+data;
+  }),selectionPreview.toString('base64'));
+  for(const chunk of selectionTile.match(/.{1,1600}/g))console.log('GALAXY_SELECTION '+chunk);
   for(const view of ['galaxy','sector','system']){
     await checkSelection(view);
     await openDestinations(view);
@@ -5384,17 +5505,25 @@ async function exerciseOrbitalArtwork(browser,engine) {
   fs.writeFileSync(path.join(output,'orbital-full-catalog-contact.jpg'),Buffer.from(evidence,'base64'));
   for(const chunk of evidence.match(/.{1,1500}/g))console.log('ORBITAL_CONTACT '+chunk);
 
-  await page.evaluate(()=>leaveMatch());
-  await page.locator('#resume').click();
-  for(const view of ['galaxy','sector','system','missions'])await openDestinations(view);
-  await page.locator('#briefingChassis [data-chassis="3"]').click();
-  await page.locator('#strategyAction').click();
-  await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
-  await exerciseDirectionalParity(page,'combat');
-  await exerciseLiveLongbowAim(page);
-  assert.deepEqual(errors,[]);
-  console.log('All 20 lazy orbital artworks, crop-safe objective positions, label separation, archived campaign and deployment validated.');
+  const storageState=await page.context().storageState();
   await page.close();
+  const battle=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true,serviceWorkers:'block',storageState});
+  battle.on('pageerror',error=>errors.push(error.message));
+  try{
+    await battle.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+    await battle.locator('#titleStart').click();
+    await battle.locator('#resume').click();
+    await battle.waitForFunction(()=>campaignLibraryLoaded);
+    for(const view of ['galaxy','sector','system','missions'])
+      await battle.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
+    await battle.locator('#briefingChassis [data-chassis="3"]').click();
+    await battle.locator('#strategyAction').click();
+    await battle.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+    await exerciseDirectionalParity(battle,'combat');
+    await exerciseLiveLongbowAim(battle);
+    assert.deepEqual(errors,[]);
+    console.log('All 20 lazy orbital artworks, crop-safe objective positions, label separation, archived campaign and deployment validated.');
+  }finally{await battle.close();}
 }
 
 async function exerciseLiveLongbowAim(page){
@@ -5979,7 +6108,7 @@ async function exerciseLiveLongbowAim(page){
           await page.locator('#newSetup').click();
           await page.locator('[data-command-mode="'+id+'-test"]').click();
           await page.locator('#new').click();
-          await page.waitForFunction(id=>inMatch&&units[1]?.enemyUnitId===id&&!windWarning,id);
+          await page.waitForFunction(id=>inMatch&&mode===id+'-test'&&units[1]?.enemyUnitId===id&&!windWarning,id);
           const capture=async stage=>{
             await page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
             if(size.width!==1280||!['intact','damaged','wreck'].includes(stage))return;
@@ -6129,6 +6258,80 @@ async function exerciseLiveLongbowAim(page){
             }finally{g=previous;}
           });
           const capture=stage=>page.screenshot({path:path.join(output,id+'-'+size.width+'-'+stage+'.png')});
+          await page.waitForFunction(id=>quadRig&&quadImages.get(id)?.naturalWidth>0,id);
+          for(const surface of ['flat','uphill','downhill','shallow','deep','ledge']){
+            const poses=await page.evaluate(surface=>{
+              const unit=units[1], original={x:unit.x,angle:unit.angle,terrain:terrain.slice()};
+              const center=545;
+              const height=x=>{
+                const d=x-center;
+                switch(surface){
+                  case 'uphill':return 420-.28*d;
+                  case 'downhill':return 420+.28*d;
+                  case 'shallow':return 402+Math.max(0,24-Math.abs(d)*.30);
+                  case 'deep':return 370+Math.max(0,95-Math.abs(d)*1.1);
+                  case 'ledge':return Math.abs(d)<8?382:454;
+                  default:return 416;
+                }
+              };
+              unit.x=center;
+              for(let x=0;x<W;x++)terrain[x]=clamp(height(x),310,470);
+              terrainRevision++;
+              quadSupportMotion.delete(unit);
+              const checks=[];
+              for(const angle of [35,145]){
+                unit.angle=angle;
+                drawQuadMech(unit);
+                const frame=quadLiveFrames.get(unit);
+                const rig=quadLegRigs[unit.enemyUnitId];
+                const gaps=frame.legs.map(parts=>{
+                  const joint=(part,u,v)=>{
+                    const [,x,y,w,h,rotation,px,py,flip]=part;
+                    const dx=(u-px)*w*flip,dy=(v-py)*h;
+                    return [x+dx*Math.cos(rotation)-dy*Math.sin(rotation),y+dx*Math.sin(rotation)+dy*Math.cos(rotation)];
+                  };
+                  const [upper,lower,foot]=parts;
+                  const knee=joint(upper,rig.upper[4],rig.upper[5]);
+                  const ankle=joint(lower,rig.lower[4],rig.lower[5]);
+                  return Math.max(Math.hypot(knee[0]-lower[1],knee[1]-lower[2]),
+                    foot?Math.hypot(ankle[0]-foot[1],ankle[1]-foot[2]):0);
+                });
+                checks.push(gaps.length===4&&gaps.every(gap=>gap<.00001)&&quadCollisionBody(unit).y===mechBaseY(unit));
+              }
+              draw();
+              window.restoreQuadTerrain=()=>{
+                terrain.splice(0,terrain.length,...original.terrain);
+                unit.x=original.x;unit.angle=original.angle;
+                quadSupportMotion.delete(unit);
+                terrainRevision++;
+              };
+              return checks;
+            },surface);
+            assert.deepEqual(poses,[true,true],id+' connected on '+surface+' in both directions');
+            await capture('terrain-'+surface);
+            await page.evaluate(()=>window.restoreQuadTerrain());
+          }
+          if(size.width===1280&&process.env.CI==='true'){
+            const preview=await page.evaluate(()=>{
+              const unit=units[1],oldContext=g,oldAngle=unit.angle;
+              const sheet=document.createElement('canvas');sheet.width=600;sheet.height=170;
+              const tile=document.createElement('canvas');tile.width=W;tile.height=H;
+              const canvas=sheet.getContext('2d');
+              canvas.fillStyle='#182431';canvas.fillRect(0,0,600,170);
+              const base=mechBaseY(unit);
+              try{
+                g=tile.getContext('2d');g.imageSmoothingEnabled=true;
+                for(const [index,angle] of [35,145].entries()){
+                  unit.angle=angle;
+                  g.clearRect(0,0,W,H);drawQuadMech(unit);
+                  canvas.drawImage(tile,unit.x-72,base-100,144,110,index*300,0,260,165);
+                }
+              }finally{unit.angle=oldAngle;g=oldContext;}
+              return sheet.toDataURL('image/jpeg',.65).split(',')[1];
+            });
+            for(let offset=0;offset<preview.length;offset+=3000)console.log('QUAD_POSE '+id+' '+preview.slice(offset,offset+3000));
+          }
+
           const coverage=await page.evaluate(()=>{
             const unit=units[1], previous=g;
             const frame=document.createElement('canvas');frame.width=W;frame.height=H;
@@ -6239,10 +6442,14 @@ async function exerciseLiveLongbowAim(page){
             settleEquipmentAttack();
           }
           units[0].power=52;
-          fire(0);
-          return {before,legacy,absorbed,offline:!units[0].energyShield,shot:shots.length>0};
+          return {before,legacy,absorbed,offline:!units[0].energyShield};
         });
-        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,5/6,4/6,3/6,2/6,1/6],offline:true,shot:true});
+        assert.deepEqual(fortress,{before:true,legacy:true,absorbed:[1,5/6,4/6,3/6,2/6,1/6],offline:true});
+        await page.waitForFunction(()=>!fireBlockReason(units[0],0));
+        assert.ok(await page.evaluate(()=>{
+          fire(0);
+          return shots.length>0;
+        }),'The restored fortress accepts a real player shot after assets finish loading');
         await page.waitForFunction(()=>turn===0&&!busy&&!windWarning,null,{timeout:30000});
         await page.screenshot({path:path.join(output,'fortress-no-escorts-'+size.width+'.png')});
         await page.close();

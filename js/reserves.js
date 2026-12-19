@@ -43,6 +43,7 @@ function beginReserveDeployment(resume) {
   run.lostChassis ??= [];
   if (!run.lostChassis.includes(dead.t)) {
     run.lostChassis.push(dead.t);
+    if(mode==='campaign'&&typeof discardDestroyedCampaignChassis==='function')discardDestroyedCampaignChassis(run);
     reservePrompt('lost',run.lostChassis.length);
   }
   const available = remainingReserves(run);
@@ -68,6 +69,9 @@ function showReserveSelection() {
   const state = reserveDeployment;
   state.phase = 'selection';
   $('reserveMode').textContent = mode.toUpperCase();
+  const refit=$('reserveRefitNotice');
+  refit.hidden=mode!=='campaign'||!campaign?.sector;
+  if(!refit.hidden)refit.textContent=campaignRefitNotice;
   reservePrompt('select',state.loss);
   $('reserveCount').textContent = state.available.length + (state.available.length === 1 ? ' UNIT AVAILABLE' : ' UNITS AVAILABLE');
   $('reserveCards').replaceChildren(...types.map(([name],t) => {

@@ -4,12 +4,13 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
 const runtime=vm.createContext({assert,URLSearchParams,location:{search:''}});
-for(const name of ['config','combat','collision'])
+for(const name of ['config','combat','collision','stalker','jackal'])
   vm.runInContext(readFileSync(join(__dirname,'../js',name+'.js'),'utf8'),runtime);
 
 vm.runInContext(`
 const W=1100,terrain=Array(W).fill(420);
-const notices=[];
+const notices=[],popups=[];
+const queueTacticalInfo=(heading,line,...options)=>popups.push([heading,line,options[4]]);
 const combatComputer={tactical:(key,line)=>notices.push([key,line])};
 const $=()=>({value:0});
 const sync=()=>{};
@@ -66,6 +67,27 @@ for(const operation of ['campaign','arcade']){
   assert.equal(ready(),false);
 }
 
+
+for(const operation of ['campaign','arcade']){
+  mode=operation;combatRound=4;turn=0;
+  units=[pilot(),{...pilot(4,true),enemyUnitId:'stalker'},{...pilot(3,true),enemyUnitId:'jackal'}];
+  const before=notices.length, beforePopups=popups.length;
+  for(const unit of units){
+    unit.hp=70;
+    const hit=mechBaseY(unit)-55;
+    damageMobility(unit,270,hit);
+    damageMobility(unit,270,hit);
+    assert.equal(unit.jetDamage,2);
+    assert.equal(jetMultiplier(unit),0);
+  }
+  assert.deepEqual(notices.slice(before),[['mobility-jetDamage-2-0','Jump jets offline.']]);
+  assert.deepEqual(popups.slice(beforePopups),[
+    ['SYSTEMS INTELLIGENCE','Jump jets offline.','info'],
+    ['ENEMY SYSTEMS INTELLIGENCE','Jump jets offline.','enemy'],
+    ['ENEMY SYSTEMS INTELLIGENCE','Jump jets offline.','enemy']
+  ]);
+}
+
 mode='campaign';combatRound=5;
 for(const unit of [pilot(1),pilot(0,true),{...pilot(),jetDamage:2},{...pilot(),hp:0}]){
   unit.vanguardJump={height:80,airborne:false,readyRound:4,announceReady:true};
@@ -84,4 +106,4 @@ restoreComponentState(units[0]);
 assert.equal(ready(),false);
 combatRound=6;assert.equal(ready(),true,'an older save still cooling down announces when ready');
 `,runtime);
-console.log('Vanguard readiness, one-shot callouts, action locks and manual checkpoint compatibility passed.');
+console.log('Player jump readiness and offline callouts, silent enemy damage, visual alerts and manual checkpoints passed.');

@@ -56,6 +56,36 @@ vm.runInNewContext(source+`
   assert.ok(new Set(fallen.map(pose=>pose.angle)).size>=7);
 
   quadRig=rig;
+
+  const flat=()=>410;
+  const surfaces=[flat,x=>410+(x-550)*.20,x=>410-(x-550)*.20,
+    x=>385+Math.max(0,24-Math.abs(x-550)*.40),
+    x=>385+Math.max(0,65-Math.abs(x-550)*.80),
+    x=>Math.abs(x-550)<9?386:450];
+  for(const [id,model] of Object.entries(quadModels)){
+    const rig=quadLegRigs[id], x=550;
+    for(const face of [-1,1])for(const groundAt of surfaces)for(const index of [0,1,2,3]){
+      const length=(dx,dy)=>Math.hypot(dx,dy);
+      const end=(part,u,v)=>{
+        const [,px,py,w,h,angle,ax,ay,flip]=part;
+        const dx=(u-ax)*w*flip,dy=(v-ay)*h;
+        return [px+dx*Math.cos(angle)-dy*Math.sin(angle),py+dx*Math.sin(angle)+dy*Math.cos(angle)];
+      };
+      const sole=rig.soles[index]/model.scale, base=groundAt(x+rig.soles[index]*face);
+      const points=id==='scorpion'?[[.46,.95]]:[[rig.lower[4],rig.lower[5]]];
+      const pose=quadGroundedLeg(id,index,0,sole,0,base,x,model.scale*face,model.scale,points,groundAt);
+      const [upper,lower,foot]=pose;
+      const hinge=end(upper,rig.upper[4],rig.upper[5]);
+      const tip=end(lower,rig.lower[4],rig.lower[5]);
+      assert.ok(length(hinge[0]-lower[1],hinge[1]-lower[2])<1e-8,id+' knee remains connected');
+      if(foot)assert.ok(length(tip[0]-foot[1],tip[1]-foot[2])<1e-8,id+' ankle remains connected');
+      const [sx,sy]=end(pose.at(-1),...points[0]);
+      const error=groundAt(x+sx*face*model.scale)-base-sy*model.scale;
+      if(groundAt===flat)assert.ok(Math.abs(error)<2.5,id+' neutral foot meets flat terrain: '+error);
+      const far=quadLegGeometry(id,index,0,sole,500).parts;
+      assert.deepEqual(far.map(part=>part.slice(3,5)),pose.map(part=>part.slice(3,5)),id+' never stretches a sprite');
+    }
+  }
   const scorpion=scorpionCollapseParts(0,-1,0,.4);
   assert.equal(scorpion.length,15);
   assert.equal(scorpion.filter(part=>part.sprite[0]==='bodyLeft').length,1);

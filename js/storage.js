@@ -95,7 +95,7 @@ function validStrategicCheckpoint(state){
     !validCampaignRoster(run)||!Array.isArray(run.lostChassis)||
     new Set(run.lostChassis).size!==run.lostChassis.length||
     run.lostChassis.some(id=>!Number.isInteger(id)||id<0||id>=types.length)||
-    !['galaxy','sector','system','missions','briefing','system-report','liberated'].includes(state.view))return false;
+    !['galaxy','sector','system','missions','briefing','system-report','liberated','campaign-victory','campaign-defeat'].includes(state.view))return false;
   const mission=sector.missions.find(item=>!sector.completed.includes(item.id))??sector.missions.at(-1);
   if(!mission)return false;
   const index=sector.missions.indexOf(mission);

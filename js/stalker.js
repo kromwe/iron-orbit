@@ -133,7 +133,7 @@ function damageMobility(unit,previous,y){
   if(stage<=(unit[field]||0))return;
   unit[field]=stage;
   if(field==='jetDamage'&&stage===2)
-    announceInterference(unit,'mobility-jetDamage-2','Jump jets offline.');
+    announceInterference(unit,'mobility-jetDamage-2','Jump jets offline.',undefined,vanguardJumpChassis(unit));
 }
 
 function tickGroundedJumpJets(){
