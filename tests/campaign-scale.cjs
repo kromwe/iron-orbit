@@ -55,13 +55,12 @@ const fixture=run(`(()=>{
     assert.deepEqual(original.sites,reloaded.sites);
     assert.deepEqual(original.view,reloaded.view);
     assert.equal(original.sites.length,missions.length);
-    assert.ok(original.sites.every(site=>site.x>=18&&site.x<=83&&site.y>=25&&site.y<=68&&site.role));
-    assert.ok(original.sites.every(site=>Math.hypot(site.x*10-original.view.cx,site.y*6.25-original.view.cy)<original.view.radius));
-    const operations={orientation:'left',sites:{[missions[0].id]:{x:52,y:46}}};
+    assert.ok(original.sites.every(site=>site.u>=.10&&site.u<=.89&&site.v>=.19&&site.v<=.82&&site.role));
+    const operations={sitesAsset:original.view.assetId,sites:{[missions[0].id]:{x:.52,y:.46}}};
     const authored=strategyPlanetGeography(sample,{...world,operations},missions,visual);
-    assert.equal(authored.view.orientation,'left');
-    assert.equal(authored.sites[0].x,52);
-    assert.equal(authored.sites[0].y,46);
+    assert.equal(authored.view.assetId,original.view.assetId);
+    assert.equal(authored.sites[0].u,.52);
+    assert.equal(authored.sites[0].v,.46);
   }
   // Existing content still produces the same political summaries without an early map generation.
   for(let seed=0;seed<32;seed++){

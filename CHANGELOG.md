@@ -1,3 +1,8 @@
+## v2.21.0.3 — Planetary Orbital Artwork Quality Update (BUILD 0159)
+
+- Adds 20 native orbital reconnaissance WebPs with crop-aware mission markers. Existing system portraits and saved campaign assignments are preserved.
+- Keeps the player Longbow cannon, aiming guide, projectile origin and recoiling muzzle flash synchronized during elevation adjustments.
+
 ## v2.21.0.2 — Planetary Operations and Tactical Interface Refinement (BUILD 0158)
 
 - Composes planetary reconnaissance from approved orbital portraits, reusable space backgrounds and live objective overlays. See [planetary reconnaissance artwork requirements](docs/planetary-reconnaissance-art.md).

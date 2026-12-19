@@ -1,0 +1,1228 @@
+{
+  "version": 1,
+  "targetGameVersion": "2.21.0.3",
+  "sourceBuild": "0158",
+  "coordinateSystem": "Normalized image x,y 0..1. Use true object-fit cover transform; suggested terrain candidates, not canonical mission locations. Validate in rendered view.",
+  "portraitToOrbital": {
+    "highlands-earthlike": {
+      "assetId": "orbital-highlands-earthlike",
+      "registryPath": "orbital/highlands-earthlike.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/highlands-earthlike.webp",
+      "sourcePortraitGitBlob": "b64c98e3a3af3d75ce05449e7549f9274eac1870",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 598326,
+      "sha256": "291178dad92206a21ef0073f62a45d33c78cdb2f614395c34cdc01778b0bfcce",
+      "landmarks": [
+        [
+          0.4,
+          0.34
+        ],
+        [
+          0.5,
+          0.36
+        ],
+        [
+          0.61,
+          0.39
+        ],
+        [
+          0.39,
+          0.48
+        ],
+        [
+          0.52,
+          0.46
+        ],
+        [
+          0.65,
+          0.49
+        ],
+        [
+          0.44,
+          0.57
+        ],
+        [
+          0.58,
+          0.57
+        ],
+        [
+          0.66,
+          0.61
+        ],
+        [
+          0.34,
+          0.59
+        ],
+        [
+          0.64,
+          0.7
+        ],
+        [
+          0.55,
+          0.68
+        ]
+      ],
+      "composition": "surface below"
+    },
+    "highlands-crimson": {
+      "assetId": "orbital-highlands-crimson",
+      "registryPath": "orbital/highlands-crimson.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/highlands-crimson.webp",
+      "sourcePortraitGitBlob": "75b90f2bb4bf8fe536c388a25e185cf6d2fba1ea",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 445178,
+      "sha256": "336c001324f273ec384de7ff963b6149621cc48524cbaf876697def085f0d1c5",
+      "landmarks": [
+        [
+          0.37,
+          0.4
+        ],
+        [
+          0.48,
+          0.33
+        ],
+        [
+          0.6,
+          0.32
+        ],
+        [
+          0.7,
+          0.38
+        ],
+        [
+          0.42,
+          0.5
+        ],
+        [
+          0.55,
+          0.46
+        ],
+        [
+          0.65,
+          0.45
+        ],
+        [
+          0.76,
+          0.54
+        ],
+        [
+          0.35,
+          0.65
+        ],
+        [
+          0.52,
+          0.64
+        ],
+        [
+          0.63,
+          0.63
+        ],
+        [
+          0.7,
+          0.7
+        ]
+      ],
+      "composition": "surface below-right"
+    },
+    "highlands-golden": {
+      "assetId": "orbital-highlands-golden",
+      "registryPath": "orbital/highlands-golden.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/highlands-golden.webp",
+      "sourcePortraitGitBlob": "470014af2fce530e6b2b1f9bc9c367088be1b8a5",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 545680,
+      "sha256": "f67640a9fe5ec74858c4eb2a40dd8018968d8cbca21995b0b17e314b40170d33",
+      "landmarks": [
+        [
+          0.31,
+          0.29
+        ],
+        [
+          0.42,
+          0.3
+        ],
+        [
+          0.56,
+          0.39
+        ],
+        [
+          0.65,
+          0.4
+        ],
+        [
+          0.39,
+          0.47
+        ],
+        [
+          0.53,
+          0.48
+        ],
+        [
+          0.69,
+          0.48
+        ],
+        [
+          0.38,
+          0.58
+        ],
+        [
+          0.49,
+          0.58
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.7,
+          0.67
+        ],
+        [
+          0.55,
+          0.71
+        ]
+      ],
+      "composition": "surface below-left"
+    },
+    "frozen-blue": {
+      "assetId": "orbital-frozen-blue",
+      "registryPath": "orbital/frozen-blue.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/frozen-blue.webp",
+      "sourcePortraitGitBlob": "e8ee1ed96461e396637c6ad6f91b96aada80066e",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 518778,
+      "sha256": "06a59becf767f6708f53dee7cf0888603790f550aca9953c6a4b5cc97721b9ad",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface below-left"
+    },
+    "desert-ochre": {
+      "assetId": "orbital-desert-ochre",
+      "registryPath": "orbital/desert-ochre.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/desert-ochre.webp",
+      "sourcePortraitGitBlob": "4f73960d2d201358de75a29680d1f34e3df4b206",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 505144,
+      "sha256": "b075e8950a818b310631a0266444fd1a4bb553769ccb217f41feef6dbc8f589d",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface below-right"
+    },
+    "desert-violet": {
+      "assetId": "orbital-desert-violet",
+      "registryPath": "orbital/desert-violet.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/desert-violet.webp",
+      "sourcePortraitGitBlob": "2f572f8394db630c3647e539c46befbe23e59e2c",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 475900,
+      "sha256": "1624c53522551425d870e2e90ebe12005e0bfe4ca30194f5185c7661769f1283",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface above-left"
+    },
+    "desert-rust": {
+      "assetId": "orbital-desert-rust",
+      "registryPath": "orbital/desert-rust.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/desert-rust.webp",
+      "sourcePortraitGitBlob": "b4bf2012bbf2283b4bd5b8d4c8f3d1ec4054f6e2",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 425150,
+      "sha256": "69e6d0a70f1328c5f80edd67a4a790cf958d0e77eb2a5a04ffb3aec8d710958e",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface below-left"
+    },
+    "frozen-golden": {
+      "assetId": "orbital-frozen-golden",
+      "registryPath": "orbital/frozen-golden.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/frozen-golden.webp",
+      "sourcePortraitGitBlob": "f39b31129c12676b0e32040f839fae868ad1ff11",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 513006,
+      "sha256": "3c442329fb21decc5b459a143ebee9555f7aa0b8e7b36c38298acb66df894058",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface right"
+    },
+    "lunar-gray": {
+      "assetId": "orbital-lunar-gray",
+      "registryPath": "orbital/lunar-gray.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/lunar-gray.webp",
+      "sourcePortraitGitBlob": "00a13e1f5f36619d60d026421565d58c1b32f881",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 580038,
+      "sha256": "0c172a86d893cf5d84a523074b9b8fc6d72ee7d148375d1f09e902f45c0d9c43",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface above"
+    },
+    "lunar-metal": {
+      "assetId": "orbital-lunar-metal",
+      "registryPath": "orbital/lunar-metal.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/lunar-metal.webp",
+      "sourcePortraitGitBlob": "17070a4f7dbbce4d71912acd43b285efb595e7cb",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 502622,
+      "sha256": "ad50e5cdfe1fc04d2168f65c90ef39c535431749bc83eb5bbccf2e4cbcc28286",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface right"
+    },
+    "volcanic-basalt": {
+      "assetId": "orbital-volcanic-basalt",
+      "registryPath": "orbital/volcanic-basalt.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/volcanic-basalt.webp",
+      "sourcePortraitGitBlob": "3c387d0312a7370a006494105cab5cc4938c5029",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 441908,
+      "sha256": "b0dfbd70c9e6de085b0f00503dd64e98bef5ddce3b64beb71c8e819b3fe78928",
+      "landmarks": [
+        [
+          0.32,
+          0.3
+        ],
+        [
+          0.45,
+          0.31
+        ],
+        [
+          0.6,
+          0.3
+        ],
+        [
+          0.72,
+          0.4
+        ],
+        [
+          0.35,
+          0.48
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.62,
+          0.45
+        ],
+        [
+          0.74,
+          0.55
+        ],
+        [
+          0.32,
+          0.61
+        ],
+        [
+          0.47,
+          0.65
+        ],
+        [
+          0.63,
+          0.64
+        ],
+        [
+          0.7,
+          0.72
+        ]
+      ],
+      "composition": "surface right"
+    },
+    "volcanic-amber": {
+      "assetId": "orbital-volcanic-amber",
+      "registryPath": "orbital/volcanic-amber.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/volcanic-amber.webp",
+      "sourcePortraitGitBlob": "3e8e33a943e8cd7cda319c6dcc9294e8a203dba2",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 468072,
+      "sha256": "d56ec89029cb843f7352ec5769246c734e4fd1093492892f9cb1437a3412574f",
+      "landmarks": [
+        [
+          0.31,
+          0.36
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.61,
+          0.32
+        ],
+        [
+          0.67,
+          0.4
+        ],
+        [
+          0.34,
+          0.48
+        ],
+        [
+          0.47,
+          0.45
+        ],
+        [
+          0.63,
+          0.47
+        ],
+        [
+          0.74,
+          0.52
+        ],
+        [
+          0.33,
+          0.63
+        ],
+        [
+          0.5,
+          0.67
+        ],
+        [
+          0.62,
+          0.65
+        ],
+        [
+          0.74,
+          0.67
+        ]
+      ],
+      "composition": "surface below-left"
+    },
+    "alien-lavender": {
+      "assetId": "orbital-alien-lavender",
+      "registryPath": "orbital/alien-lavender.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/alien-lavender.webp",
+      "sourcePortraitGitBlob": "3fdda179676bde1adc42c1afbfa5e40f27a66c94",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 582680,
+      "sha256": "8eb8ddd5f516dd227f02926bdca10697e4ada5578ae10a4da029d3bfdac65f3b",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface below-right"
+    },
+    "alien-teal": {
+      "assetId": "orbital-alien-teal",
+      "registryPath": "orbital/alien-teal.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/alien-teal.webp",
+      "sourcePortraitGitBlob": "358d7095ac1c2da456b29c4cfb181eb549c4373e",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 551568,
+      "sha256": "298161ad1278635babe2acbe336687d63b23ccc99b40574525708c1abfd5da7a",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface left"
+    },
+    "urban-gray": {
+      "assetId": "orbital-urban-gray",
+      "registryPath": "orbital/urban-gray.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/urban-gray.webp",
+      "sourcePortraitGitBlob": "f72fbd883575868729cccf2a731b56e1386c6c4e",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 533258,
+      "sha256": "ddf18d92b52d1ae034685c33eff93ae41cfc6cea5a73658996394c441a15aad8",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface left"
+    },
+    "urban-amber": {
+      "assetId": "orbital-urban-amber",
+      "registryPath": "orbital/urban-amber.webp",
+      "sourcePortraitPath": "assets/images/strategic/planets/urban-amber.webp",
+      "sourcePortraitGitBlob": "b1dda48647ccc77563d13105a4d8b246e0d1211d",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 494896,
+      "sha256": "b9cd373cd197e2d520bc156e509bf7acfbbfb07e42bc6c89468774c86193425f",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface below"
+    },
+    "moon-gray": {
+      "assetId": "orbital-moon-gray",
+      "registryPath": "orbital/moon-gray.webp",
+      "sourcePortraitPath": "assets/images/strategic/moons/moon-gray.webp",
+      "sourcePortraitGitBlob": "7bce729b89a49f49be65e46a1e6b215a4a08d953",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 611232,
+      "sha256": "8250eb932673826078a5aad3c5ac87ab4efe76fcb594a17f8b343c49caf7a590",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface below"
+    },
+    "moon-rust": {
+      "assetId": "orbital-moon-rust",
+      "registryPath": "orbital/moon-rust.webp",
+      "sourcePortraitPath": "assets/images/strategic/moons/moon-rust.webp",
+      "sourcePortraitGitBlob": "1db043e9c9864e9e88b1f09a2acf2748ba348b9e",
+      "nativeWidth": 1586,
+      "nativeHeight": 992,
+      "runtimeBytes": 570168,
+      "sha256": "3539f37f255ca2a9b714df6d7a8a7e5b7e1e44e0ac04750f4460dd296170993d",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface right"
+    },
+    "moon-basalt": {
+      "assetId": "orbital-moon-basalt",
+      "registryPath": "orbital/moon-basalt.webp",
+      "sourcePortraitPath": "assets/images/strategic/moons/moon-basalt.webp",
+      "sourcePortraitGitBlob": "2e263943c51f0d1e11c880bdfdf9d7a1a220c139",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 558374,
+      "sha256": "412e50d679b539a42d330830e0446e6d7b240c720def04fbdd6f839f74cdcb22",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface above-left"
+    },
+    "moon-ice": {
+      "assetId": "orbital-moon-ice",
+      "registryPath": "orbital/moon-ice.webp",
+      "sourcePortraitPath": "assets/images/strategic/moons/moon-ice.webp",
+      "sourcePortraitGitBlob": "a71931b82a6fe26769ab5b51e44f6fefd7d7d92c",
+      "nativeWidth": 1536,
+      "nativeHeight": 1024,
+      "runtimeBytes": 667928,
+      "sha256": "35675892eaf618d98ea2557dc9db9a063fc37db633677a21a404d45cf2ad8fbe",
+      "landmarks": [
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.47,
+          0.3
+        ],
+        [
+          0.63,
+          0.3
+        ],
+        [
+          0.76,
+          0.37
+        ],
+        [
+          0.32,
+          0.46
+        ],
+        [
+          0.48,
+          0.48
+        ],
+        [
+          0.65,
+          0.5
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.34,
+          0.65
+        ],
+        [
+          0.48,
+          0.68
+        ],
+        [
+          0.61,
+          0.65
+        ],
+        [
+          0.69,
+          0.72
+        ]
+      ],
+      "composition": "surface right"
+    }
+  }
+}

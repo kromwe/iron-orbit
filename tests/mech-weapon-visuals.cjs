@@ -66,5 +66,23 @@ const savedEnemy={...units[1],ai:true,angle:137};
 units[1]=savedEnemy;
 normalizeAimAngles();
 assert.equal(savedEnemy.angle,137,'normalization does not overwrite the saved enemy mount position');
+reduced=false;
+const longbow={t:3,x:500,hp:100,ai:false,angle:5,facing:1,power:70};
+const equalMuzzle=(one,two)=>assert.ok(Math.abs(one.x-two.x)<1e-8&&Math.abs(one.y-two.y)<1e-8);
+for(const angles of [Array.from({length:171},(_,i)=>5+i),Array.from({length:171},(_,i)=>175-i)]){
+  for(const next of angles){
+    const from=visualWeaponElevation(longbow,longbow.facing);
+    setAimAngle(longbow,next,[5,175]);
+    aimMechWeapon(longbow,from);
+    const facing=longbow.facing;
+    assert.equal(mechWeaponVisualAngle(longbow,facing),next,'Longbow lagged at '+next+' degrees');
+    const rendered=mount(longbow,mechWeaponVisualAngle(longbow,facing),facing);
+    const muzzle=muzzleVector(longbow,next,facing);
+    equalMuzzle({x:rendered.x+Math.cos(rendered.r)*(rendered.len+2),
+      y:rendered.y-Math.sin(rendered.r)*(rendered.len+2)},muzzle);
+    equalMuzzle(launch(longbow,next,longbow.power,0,facing),muzzle);
+    mechVisualTick++;
+  }
+}
 console.log('Mech weapons return after the final live launch, re-aim smoothly and preserve authoritative angles and projectile ticks.');
 `,context);

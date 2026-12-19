@@ -373,6 +373,7 @@ function strategyDrawLayout(layout){
   const panY=layout.panY=Math.min(0,Math.max(minY,layout.panY));
   const unitX=1000/width,unitY=600/height;
   const model=layout.systemModel;
+  const orbital=layout.orbitalArt&&strategyOrbitalCover(layout.orbitalArt,width,height);
   const header=panel.querySelector('.strategy-header');
   const intelligence=$('strategyIntel');
   const frame=model&&strategySystemFrame(model,width,height,header.offsetTop+header.offsetHeight+28,
@@ -407,8 +408,10 @@ function strategyDrawLayout(layout){
   const visible=[];
   const diameters=points.map(point=>point.element.offsetWidth);
   for(const [index,point] of points.entries()){
-    point.x=frame?frame.x+point.node.x*frame.scale:point.node.x*width*zoom/100+panX;
-    point.y=frame?frame.y+point.node.y*frame.scale:point.node.y*height*zoom/100+panY;
+    point.x=orbital?orbital.x+point.node.u*orbital.width:
+      frame?frame.x+point.node.x*frame.scale:point.node.x*width*zoom/100+panX;
+    point.y=orbital?orbital.y+point.node.v*orbital.height:
+      frame?frame.y+point.node.y*frame.scale:point.node.y*height*zoom/100+panY;
     const diameter=diameters[index];
     point.radius=diameter/2;
     point.box={x:point.x-point.radius,y:point.y-point.radius,w:diameter,h:diameter};
@@ -429,7 +432,7 @@ function strategyDrawLayout(layout){
   for(const [index,point] of visible.entries()){
     const caption=point.caption;
     const result=strategyCaptionPosition(point,dimensions[index],limit,occupied,leaders,
-      Boolean(model||panel.dataset.view==='galaxy'&&points.length>17&&zoom===1));
+      Boolean(orbital||model||panel.dataset.view==='galaxy'&&points.length>17&&zoom===1));
     if(!result)continue;
     const {box,a,b}=result;
     caption.style.left=box.x-point.box.x+'px';
@@ -450,10 +453,10 @@ function strategyQueueLayout(layout){
   });
 }
 
-function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50],systemModel){
+function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50],systemModel,orbitalArt){
   const vector=$('strategyGeometry');
   strategyLayout=nodes.length?{
-    panel,backgroundFrame,systemModel,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
+    panel,backgroundFrame,systemModel,orbitalArt,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
     zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/24)),panX:0,panY:0,
     points:nodes.map((node,index)=>{
       const element=$('strategyCards').children[index];
@@ -503,85 +506,68 @@ function bindStrategyPan(panel){
   });
 }
 
-// Coordinates use a 1000 × 625 reconnaissance frame, with a circular portrait
-// extending beyond the viewport. The reference frame covers 16:10 handhelds.
-const strategyOrbitalHeadings={
-  below:[0,1], above:[0,-1], left:[-1,0], right:[1,0],
-  'lower-left':[-.8,.6], 'lower-right':[.8,.6], 'upper-right':[.8,-.6], 'upper-left':[-.8,-.6]
-};
+// Object-fit: cover at 50% 50%. The renderer uses the same dimensions for
+// the full-frame image and the projection of its authored source coordinates.
+function strategyOrbitalCover(art,width,height){
+  const scale=Math.max(width/art.width,height/art.height);
+  const imageWidth=art.width*scale,imageHeight=art.height*scale;
+  return {x:(width-imageWidth)/2,y:(height-imageHeight)/2,width:imageWidth,height:imageHeight};
+}
 
 function strategyPlanetGeography(sector,planet,missions,visual){
   const seed=visual.seed??strategySeed(planet.id);
-  const headings=Object.keys(strategyOrbitalHeadings);
   const operations=planet.operations??{};
-  const orientation=Object.hasOwn(strategyOrbitalHeadings,operations.orientation)?
-    operations.orientation:headings[seed%headings.length];
-  const [dx,dy]=strategyOrbitalHeadings[orientation];
-  const radius=clamp(operations.altitude??(1+((seed>>>4)%13)/100),.92,1.25)*790;
-  const span=Math.hypot(dx*500,dy*312.5);
-  const offset=radius-span*.77;
-  const view={orientation,radius,cx:500+dx*offset,cy:312.5+dy*offset,
-    portrait:operations.portrait??(planet.kind==='moon'?visual.moonPortrait??visual.portrait:visual.portrait),
-    background:operations.background,space:operations.space??sector.chart?.background??'region-violet'};
-  const landmarks=operations.landmarks??strategicOrbitalLandmarks[view.portrait];
-  const portraitWidth=view.radius*2/.90;
+  const portrait=planet.kind==='moon'?visual.moonPortrait??visual.portrait:visual.portrait;
+  const view=strategicOrbitalArtById.get(operations.background)??strategicOrbitalArt[operations.portrait]??strategicOrbitalArt[portrait];
+  // Prefer points that stay clear of the frame and intelligence panel across
+  // desktop and handheld crops. Assign in mission order including locked
+  // and completed sites so neither resizing nor progress relocates a site.
+  const landmarks=view?.landmarks??[];
+  const frames=view?[[1280,800],[1280,720],[1112,834],[1024,768],[1920,1080]]
+    .map(([w,h])=>({w,h,cover:strategyOrbitalCover(view,w,h)})): [];
+  const visible=({u,v})=>frames.every(frame=>{
+    const {cover,w,h}=frame;
+    const x=(cover.x+u*cover.width)/w;
+    const y=(cover.y+v*cover.height)/h;
+    return x>.10&&x<.89&&y>.19&&y<.82&&(x>.38||y<.64);
+  });
+  const candidates=landmarks.map(([u,v])=>({u,v}));
   const sites=[];
-  for(const mission of missions){
+  for(const [index,mission] of missions.entries()){
     const purpose=((mission.briefing?.category??'')+' '+mission.title).toLowerCase();
     const role=mission.fortress?'Fortress':/research|relay|communications|monitor/.test(purpose)?'Research station':
       /mining|mine|mineral|extraction|technology/.test(purpose)?'Mine':
       /fuel|geothermal|refinery|power|industrial/.test(purpose)?'Industrial facility':
       /port|transit|cargo/.test(purpose)?'Spaceport':'Settlement';
     const random=sectorRandom(strategySeed(mission.id)^seed);
-    const authored=operations.sites?.[mission.id];
+    const authored=view&&operations.sitesAsset===view.assetId&&operations.sites?.[mission.id];
     let point,best=-Infinity;
-    if(Number.isFinite(authored?.x)&&Number.isFinite(authored?.y)&&
-       authored.x>=16&&authored.x<=84&&authored.y>=20&&authored.y<=70)point={x:authored.x,y:authored.y};
-    if(!point){
-      const candidates=landmarks?.map(([u,v])=>({
-        x:(view.cx+(u-.5)*portraitWidth)/10,y:(view.cy+(v-.5)*portraitWidth)/6.25
-      }))??[];
-      const spacing=({x,y})=>Math.min(42,...sites.map(site=>Math.hypot(site.x-x,(site.y-y)*.8)));
-      for(const candidate of candidates){
-        const {x,y}=candidate;
-        if(x<18||x>83||y<25||y>68||spacing(candidate)<10)continue;
-        const score=spacing(candidate)+random()*9;
-        if(score>best){point=candidate;best=score;}
-      }
-      if(!point)for(let i=0;i<96;i++){
-        const x=18+random()*65,y=25+random()*43;
-        const clearance=radius*.90-Math.hypot(x*10-view.cx,y*6.25-view.cy);
-        if(clearance<0)continue;
-        const score=spacing({x,y})+Math.min(120,clearance)*.042;
-        if(score>best){point={x,y};best=score;}
-      }
+    if(authored&&Number.isFinite(authored.x)&&Number.isFinite(authored.y)&&
+       authored.x>0&&authored.x<1&&authored.y>0&&authored.y<1&&visible({u:authored.x,v:authored.y}))
+      point={u:authored.x,v:authored.y};
+    if(!point)for(const candidate of candidates){
+      const distance=Math.min(.28,...sites.map(site=>Math.hypot(site.u-candidate.u,site.v-candidate.v)));
+      if(distance<.032)continue;
+      const score=distance+(visible(candidate) ? .2 : 0)+random()*.05;
+      if(score>best){point=candidate;best=score;}
     }
-    sites.push({id:mission.id,...(point??{x:50,y:45}),role});
+    // Unknown artwork or extra objectives remain navigable on a neutral
+    // tactical map. All production layouts use the supplied landmarks.
+    sites.push({id:mission.id,...(point??{u:.28+(index%4)*.14,v:.38+Math.floor(index/4)*.15}),role});
   }
   return {view,sites};
 }
 
 function drawStrategyPlanetSurface(stage,geography,visit){
   const {view}=geography;
-  const surface=strategyElement('div','','strategy-surface');
-  surface.dataset.orientation=view.orientation;
-  surface.setAttribute('aria-hidden','true');
-  const illustration=strategyElement('img','','strategy-orbital-planet');
-  illustration.alt='';
-  const projectedWidth=view.radius*2/.90;
-  illustration.style.setProperty('--orbital-width',projectedWidth/10+'%');
-  illustration.style.setProperty('--orbital-x',view.cx/10+'%');
-  illustration.style.setProperty('--orbital-y',view.cy/6.25+'%');
-  surface.append(illustration);
-  stage.querySelector('#strategyScene').after(surface);
-  strategyImage(illustration,strategyAsset(view.portrait),'',visit);
-  if(view.background){
-    const authored=strategyElement('img','','strategy-orbital-artwork');
-    authored.alt='';
-    surface.append(authored);
-    strategyImage(authored,strategyAsset(view.background),'',visit);
-  }
-  return surface;
+  if(!view)return;
+  const image=strategyElement('img','','strategy-surface');
+  image.dataset.orientation=view.orientation;
+  image.dataset.orbitalAsset=view.assetId;
+  image.alt='';
+  image.setAttribute('aria-hidden','true');
+  stage.querySelector('#strategyScene').after(image);
+  strategyImage(image,strategyAsset(view.assetId),'',visit);
 }
 
 function strategyChart(view,nodes,systemLayout,connections=[]){

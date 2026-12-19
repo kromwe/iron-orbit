@@ -3838,7 +3838,8 @@ async function exerciseDirectionalParity(page,context) {
     };
     adjustAim=(id,value)=>{
       aim(id,value);
-      record([id,+$(id).value]);
+      const longbow=context==='combat'&&id==='angle'&&units[turn].t===3&&!units[turn].ai;
+      record([id,+$(id).value,...(longbow&&mechWeaponVisualAngle(units[turn])!==units[turn].angle?['barrel lag']:[])]);
     };
     navigator.getGamepads=()=>[pad];
     try{
@@ -4346,7 +4347,7 @@ async function exerciseSectorCampaign(page,size) {
   const shot=async name=>{
     if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash'].includes(name)){
       if(name.startsWith('planetary-operations')){
-        await page.waitForFunction(()=>document.querySelector('.strategy-orbital-planet')?.naturalWidth>0);
+        await page.waitForFunction(()=>document.querySelector('img.strategy-surface')?.naturalWidth>0);
       }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
       await page.waitForFunction(()=>[...$('strategy').querySelectorAll('img[src]')].every(image=>image.complete&&image.naturalWidth>0));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
@@ -4434,32 +4435,16 @@ async function exerciseSectorCampaign(page,size) {
           const world=campaign.sector.planets.find(planet=>planet.id===strategyPlanet);
           const missions=campaign.sector.missions.filter(mission=>mission.planetId===world.id);
           const map=[...$('strategyCards').children];
-          const frame=stage?.querySelector('.strategy-orbital-planet');
+          const frame=stage;
           if(!frame)return false;
           const unlocked=map.filter(node=>node.dataset.status==='available');
-          return !!stage.dataset.orientation&&!!$('strategyScene').getAttribute('src')&&map.length===missions.length&&
+          return !!stage.dataset.orbitalAsset&&!$('strategyScene').getAttribute('src')&&map.length===missions.length&&
             map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===1&&
             document.activeElement===unlocked[0]&&map.filter(node=>node!==unlocked[0]).every(node=>!node.matches('button')&&node.tabIndex===-1)&&
             $('strategyProgressLabel').textContent==='Planet progress'&&
             $('strategyProgressCount').textContent==='0 / '+missions.length;
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
         await shot('planetary-operations');
-        if(size.width===1280&&size.height===800){
-          for(const orientation of ['below','above','left','right','lower-left','lower-right','upper-left','upper-right']){
-            await page.evaluate(orientation=>{
-              const planet=campaign.sector.planets.find(world=>world.id===strategyPlanet);
-              planet.operations={...planet.operations,orientation};
-              openSectorMap('missions');
-            },orientation);
-            await page.locator('.strategy-surface[data-orientation="'+orientation+'"]').waitFor();
-            await shot('planetary-operations-'+orientation);
-          }
-          await page.evaluate(()=>{
-            const planet=campaign.sector.planets.find(world=>world.id===strategyPlanet);
-            delete planet.operations;
-            openSectorMap('missions');
-          });
-        }
       }
       await press(0);
       await screen('briefing');
@@ -5245,12 +5230,225 @@ async function exerciseCompleteEnvironmentCatalog(page){
   console.log('Rendered all 56 environments with paired orbital artwork, craters, terrain seams and all grass variants.');
 }
 
+async function exerciseOrbitalArtwork(browser,engine) {
+  const page=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true,serviceWorkers:'block'});
+  const errors=[],requests=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',request=>{
+    const pathname=new URL(request.url()).pathname;
+    if(pathname.includes('/strategic/orbital/'))requests.push(pathname);
+  });
+  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+  await page.locator('#titleStart').click();
+  await page.locator('#newSetup').click();
+  await page.locator('[data-command-mode=campaign]').tap();
+  await page.waitForFunction(()=>campaignLibraryLoaded);
+  assert.deepEqual(requests,[],'New campaign initialization does not preload orbital artwork');
+  await exerciseControllerMapSaving(page);
+  const openDestinations=async view=>{
+    await page.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
+  };
+  await page.evaluate(()=>{
+    const world=campaign.sector.planets.find(planet=>planet.id===campaign.sector.missions[0].planetId);
+    world.operations={orientation:'above',sites:{[campaign.sector.missions[0].id]:{x:21,y:30}}};
+  });
+  await page.keyboard.press('Escape');
+  await page.locator('#confirmAlternate').click();
+  await page.locator('#commandHome').waitFor();
+  const saved=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+  await page.locator('#resume').click();
+  await page.locator('#strategy[data-view=galaxy]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>campaign.sector),JSON.parse(saved).campaign.sector,
+    'An existing campaign keeps its world assignments and legacy site data');
+  for(const view of ['galaxy','sector'])await openDestinations(view);
+  assert.equal(await page.locator('#strategy[data-view=system] img.strategy-body[src*="/strategic/orbital/"]').count(),0);
+  await openDestinations('system');
+  await page.waitForFunction(()=>document.querySelector('.strategy-surface')?.naturalWidth>0);
+  assert.ok(await page.evaluate(()=>document.querySelector('.strategy-surface').dataset.orbitalAsset===
+    strategyPlanetGeography(campaign.sector,activeSectorPlanet()??campaign.sector.planets.find(world=>world.id===strategyPlanet),[],
+      planetVisual(campaign.sector,campaign.sector.planets.find(world=>world.id===strategyPlanet))).view.assetId));
+  const variants=await page.evaluate(()=>Object.keys(strategicOrbitalArt));
+  const shots=[];
+  for(const [index,portrait] of variants.entries()){
+    await page.evaluate(portrait=>{
+      const sector=campaign.sector,world=sector.planets.find(planet=>planet.id===strategyPlanet);
+      window.reconBase??=structuredClone(sector);
+      const base=reconBase.missions.find(mission=>mission.planetId===world.id);
+      const missions=Array.from({length:8},(_,i)=>({...base,id:base.id+'/orbital-layout-'+i,
+        title:['Secure the ridge outpost','Liberate the worker settlements','Recover the mineral relay',
+          'Reopen the commercial port','Protect the research colony','Recover reserve fuel',
+          'Clear the command garrison','Disable the defense stronghold'][i],fortress:i===7}));
+      world.operations={portrait};
+      sector.missions=[...missions,...reconBase.missions.filter(mission=>mission.planetId!==world.id)];
+      sector.completed=[missions[0].id];
+      openSectorMap('missions');
+    },portrait);
+    await page.waitForFunction(portrait=>{
+      const image=document.querySelector('.strategy-surface');
+      return image?.dataset.orbitalAsset==='orbital-'+portrait&&image.naturalWidth>0&&strategyLayout?.points.length===8;
+    },portrait);
+    const sizes=index%5===0?[[1280,800],[1280,720],[1112,834],[1920,1080]]:[[1280,800]];
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      const geometry=await page.evaluate(async()=>{
+        const stage=$('strategy').querySelector('.strategy-stage');
+        await Promise.all(stage.getAnimations().map(animation=>animation.finished));
+        await new Promise(requestAnimationFrame);
+        const img=stage.querySelector('.strategy-surface'),bounds=img.getBoundingClientRect();
+        const scale=Math.max(bounds.width/img.naturalWidth,bounds.height/img.naturalHeight);
+        const sourceWidth=img.naturalWidth*scale,sourceHeight=img.naturalHeight*scale;
+        const box=(element)=>{const {left,top,right,bottom}=element.getBoundingClientRect();return {left,top,right,bottom};};
+        const points=strategyLayout.points.map(point=>({status:point.element.dataset.status,active:point.element.matches('button'),
+          u:point.node.u,v:point.node.v,x:point.x,y:point.y,disc:box(point.element),caption:box(point.caption),
+          shown:point.caption.classList.contains('strategy-caption-placed')}));
+        return {projected:points.every(point=>Math.abs(point.x-(bounds.width-sourceWidth)/2-point.u*sourceWidth)<1&&
+          Math.abs(point.y-(bounds.height-sourceHeight)/2-point.v*sourceHeight)<1),
+          pins:points,art:img.dataset.orbitalAsset,scene:stage.querySelector('#strategyScene').getAttribute('src'),
+          intel:box($('strategyIntel')),original:img.currentSrc};
+      });
+      const label=portrait+' '+width+'×'+height;
+      const intersection=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+      assert.equal(geometry.scene,null,label+' must not use an underlaid portrait');
+      assert.match(geometry.original,/\/assets\/images\/strategic\/orbital\//,label);
+      assert.ok(geometry.projected,label+' markers must follow the actual cover transform');
+      assert.deepEqual(geometry.pins.map(pin=>pin.status),['completed','available',...Array(6).fill('locked')],label);
+      assert.equal(geometry.pins.filter(pin=>pin.active).length,1,label);
+      for(const [i,pin] of geometry.pins.entries()){
+        assert.ok(pin.shown&&pin.caption.left>=0&&pin.caption.right<=width+.5&&pin.caption.top>=0&&pin.caption.bottom<=height+.5,
+          label+' marker '+i+' must have a visible, in-bounds caption');
+        assert.ok(!intersection(pin.caption,geometry.intel),label+' caption touches intelligence panel');
+        for(const other of geometry.pins.slice(i+1)){
+          assert.ok(!intersection(pin.disc,other.disc),label+' marker overlap');
+          assert.ok(!intersection(pin.caption,other.caption),label+' caption overlap');
+        }
+      }
+      const recorded=await page.screenshot({path:path.join(output,'orbital-'+portrait+'-'+width+'x'+height+'.png')});
+      if(width===1280&&height===800)shots.push({portrait,jpeg:recorded.toString('base64')});
+    }
+  }
+  assert.equal(new Set(requests).size,20,'Only on-demand orbital sources were requested');
+  const evidence=await page.evaluate(async shots=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=1056;canvas.height=890;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#07131e';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.font='14px monospace';ctx.fillStyle='#e7f2f7';
+    for(const [index,{portrait,jpeg}] of shots.entries()){
+      const img=new Image();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src='data:image/png;base64,'+jpeg;});
+      const x=index%4*264,y=Math.floor(index/4)*178;
+      ctx.drawImage(img,x,y,256,160);
+      ctx.fillText(portrait,x+6,y+173);
+    }
+    return canvas.toDataURL('image/jpeg',.77).split(',')[1];
+  },shots);
+  fs.writeFileSync(path.join(output,'orbital-full-catalog-contact.jpg'),Buffer.from(evidence,'base64'));
+  for(const chunk of evidence.match(/.{1,1500}/g))console.log('ORBITAL_CONTACT '+chunk);
+
+  await page.evaluate(()=>leaveMatch());
+  await page.locator('#resume').click();
+  for(const view of ['galaxy','sector','system','missions'])await openDestinations(view);
+  await page.locator('#briefingChassis [data-chassis="3"]').click();
+  await page.locator('#strategyAction').click();
+  await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+  await exerciseDirectionalParity(page,'combat');
+  await exerciseLiveLongbowAim(page);
+  assert.deepEqual(errors,[]);
+  console.log('All 20 lazy orbital artworks, crop-safe objective positions, label separation, archived campaign and deployment validated.');
+  await page.close();
+}
+
+async function exerciseLiveLongbowAim(page){
+  await page.evaluate(()=>{
+    cancelAI();
+    focusCombatSurface();
+    adjustAim('angle',35);
+    adjustAim('power',65);
+    window.verifyLongbowAim=()=>{
+      const unit=units[0],angle=unit.angle;
+      const mountPoint=mount(unit,mechWeaponVisualAngle(unit),unit.facing);
+      const muzzle=mountedMuzzleVector(mountPoint);
+      const origin=referenceTrajectory(unit,0).points[0];
+      if(Math.abs(angle*Math.PI/180-mountPoint.r)>1e-8||Math.hypot(origin[0]-muzzle.x,origin[1]-muzzle.y)>1e-8)
+        throw Error('Longbow rendered aim detached from reference at '+angle);
+    };
+    window.longbowFired=[];
+    const original=fire, drawWeapon=drawChassisWeapon, discharge=drawWeaponDischarge;
+    fire=(...args)=>{
+      const unit=units[0],profile=gun(unit,0);
+      verifyLongbowAim();
+      const expected=referenceTrajectory(unit,0).points[0];
+      original(...args);
+      if(!firingVisual||profile[0]!=='Rail Mortar')return;
+      const shot=shots[0],visual=firingVisual,origAge=visual.age;
+      let mounted,painted;
+      drawChassisWeapon=(image,point,frame)=>{
+        if(Math.abs(point.x-unit.x)<95)mounted=mountedMuzzleVector(point);
+        return drawWeapon(image,point,frame);
+      };
+      drawWeaponDischarge=effect=>{painted=effect.muzzle;return discharge(effect);};
+      try{
+        const origin=shot&&Math.hypot(expected[0]-shot.x,expected[1]-shot.y)<1e-8;
+        draw();
+        const flashAtLaunch=mounted&&painted&&Math.hypot(mounted.x-painted.x,mounted.y-painted.y)<1e-8;
+        visual.age=4;painted=null;mounted=null;
+        draw();
+        const flashAtRecoil=mounted&&painted&&Math.hypot(mounted.x-painted.x,mounted.y-painted.y)<1e-8;
+        const recoilMoved=painted&&Math.hypot(expected[0]-painted.x,expected[1]-painted.y)>1;
+        longbowFired.push({origin,flashAtLaunch,flashAtRecoil,recoilMoved,facing:unit.facing});
+      }finally{
+        visual.age=origAge;
+        drawChassisWeapon=drawWeapon;
+        drawWeaponDischarge=discharge;
+      }
+    };
+  });
+  for(const [facing,angle,key] of [[1,35,'ArrowLeft'],[-1,145,'ArrowRight']]){
+    await page.evaluate(angle=>{adjustAim('angle',angle);focusCombatSurface();},angle);
+    for(let tick=0;tick<4;tick++){
+      await page.keyboard.press(key);
+      await page.evaluate(()=>verifyLongbowAim());
+    }
+    const mode=facing===1?'key':'pad';
+    if(mode==='key'){
+      await page.keyboard.down(key);
+      await page.keyboard.press('Space');
+      await page.keyboard.up(key);
+    }else{
+      await page.evaluate(async()=>{
+        const frame=()=>new Promise(requestAnimationFrame);
+        const pad={id:'Longbow live aiming',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+          buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+        navigator.getGamepads=()=>[pad];
+        for(let i=0;i<6;i++)await frame();
+        pad.buttons[13]={pressed:true,value:1};
+        const before=units[0].angle;
+        for(let i=0;i<45&&before===units[0].angle;i++)await frame();
+        if(before===units[0].angle)throw Error('D-pad did not adjust Longbow before firing');
+        pad.buttons[0]={pressed:true,value:1};
+        for(let i=0;i<15&&!busy;i++)await frame();
+        delete navigator.getGamepads;
+      });
+    }
+    const observed=await page.evaluate(()=>longbowFired.at(-1));
+    assert.deepEqual(observed,{origin:true,flashAtLaunch:true,flashAtRecoil:true,recoilMoved:true,facing});
+    if(facing===1)await page.evaluate(()=>{
+      cancelAI();busy=false;shots=[];firingVisual=null;sync(0);focusCombatSurface();
+    });
+  }
+  console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const engine=process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_ORBITAL_ART_ONLY==='1'){
+      await exerciseOrbitalArtwork(browser,engine);
+      return;
+    }
     if(process.env.IRON_ORBIT_CAMPAIGN_STARTUP==='1'){
       await exerciseCampaignStartup(browser,engine);
       return;

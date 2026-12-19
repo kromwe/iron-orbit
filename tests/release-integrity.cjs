@@ -146,10 +146,13 @@ const siegeAssets=[...['executor-v6','leviathan-v4'].flatMap(folder=>
 assert.equal(siegeAssets.length,110);
 for(const asset of siegeAssets)assert.ok(checked.has(asset),asset);
 const strategicAssets=JSON.parse(read('docs/design/galactic-interface-art-pack-01.json')).assets;
+const orbitalAssets=Object.values(JSON.parse(read('docs/design/orbital-art-pack-01.json')).portraitToOrbital);
+for(const asset of orbitalAssets)
+  assert.ok(checked.has('./assets/images/strategic/'+asset.registryPath),asset.registryPath);
 for(const asset of strategicAssets)assert.ok(checked.has('./'+asset.path),asset.path);
 const campaignLibraries=['01','02'].map(id=>'./assets/campaign/sector-story-library-'+id+'.json');
 for(const file of campaignLibraries)assert.ok(checked.has(file),file);
-assert.equal(checked.size,1 + strategicAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + campaignLibraries.length);
+assert.equal(checked.size,1 + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + campaignLibraries.length);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

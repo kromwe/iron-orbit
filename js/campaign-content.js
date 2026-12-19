@@ -43,18 +43,54 @@ const campaignOperationAssignments={
   'iron-citadel':{'chainwell':'citadel-prime','morrow-fuelworks':'citadel-prime'}
 };
 
-// Surface positions in the approved portrait, independent of the selected
-// viewport crop. Additional artwork can supply its own approved landmarks.
-const strategicOrbitalLandmarks={
-  'highlands-earthlike':[
-    [.23,.41],[.30,.36],[.36,.39],[.38,.47],[.41,.53],[.44,.43],[.47,.49],
-    [.50,.44],[.54,.46],[.57,.51],[.58,.57],[.62,.46],[.66,.44],[.70,.39],
-    [.73,.37],[.75,.44],[.77,.48],[.54,.61],[.47,.59],[.43,.61],[.45,.64],
-    [.61,.68],[.65,.69],[.67,.72],[.69,.74],[.73,.70]
-  ]
+// Approved close-orbit art and safe source-image landmarks. Keep this
+// correspondence independent of campaign seeds and system-map textures.
+const strategicOrbitalArt={
+  'highlands-earthlike':{assetId:'orbital-highlands-earthlike', file:'orbital/highlands-earthlike.webp', width:1536, height:1024,
+    orientation:'below', landmarks:[[0.4,0.34],[0.5,0.36],[0.61,0.39],[0.39,0.48],[0.52,0.46],[0.65,0.49],[0.44,0.57],[0.58,0.57],[0.66,0.61],[0.34,0.59],[0.64,0.7],[0.55,0.68]]},
+  'highlands-crimson':{assetId:'orbital-highlands-crimson', file:'orbital/highlands-crimson.webp', width:1536, height:1024,
+    orientation:'below-right', landmarks:[[0.37,0.4],[0.48,0.33],[0.6,0.32],[0.7,0.38],[0.42,0.5],[0.55,0.46],[0.65,0.45],[0.76,0.54],[0.35,0.65],[0.52,0.64],[0.63,0.63],[0.7,0.7]]},
+  'highlands-golden':{assetId:'orbital-highlands-golden', file:'orbital/highlands-golden.webp', width:1586, height:992,
+    orientation:'below-left', landmarks:[[0.31,0.29],[0.42,0.3],[0.56,0.39],[0.65,0.4],[0.39,0.47],[0.53,0.48],[0.69,0.48],[0.38,0.58],[0.49,0.58],[0.61,0.65],[0.7,0.67],[0.55,0.71]]},
+  'frozen-blue':{assetId:'orbital-frozen-blue', file:'orbital/frozen-blue.webp', width:1586, height:992,
+    orientation:'below-left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'desert-ochre':{assetId:'orbital-desert-ochre', file:'orbital/desert-ochre.webp', width:1586, height:992,
+    orientation:'below-right', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'desert-violet':{assetId:'orbital-desert-violet', file:'orbital/desert-violet.webp', width:1536, height:1024,
+    orientation:'above-left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'desert-rust':{assetId:'orbital-desert-rust', file:'orbital/desert-rust.webp', width:1586, height:992,
+    orientation:'below-left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'frozen-golden':{assetId:'orbital-frozen-golden', file:'orbital/frozen-golden.webp', width:1586, height:992,
+    orientation:'right', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'lunar-gray':{assetId:'orbital-lunar-gray', file:'orbital/lunar-gray.webp', width:1536, height:1024,
+    orientation:'above', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'lunar-metal':{assetId:'orbital-lunar-metal', file:'orbital/lunar-metal.webp', width:1536, height:1024,
+    orientation:'right', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'volcanic-basalt':{assetId:'orbital-volcanic-basalt', file:'orbital/volcanic-basalt.webp', width:1536, height:1024,
+    orientation:'right', landmarks:[[0.32,0.3],[0.45,0.31],[0.6,0.3],[0.72,0.4],[0.35,0.48],[0.48,0.48],[0.62,0.45],[0.74,0.55],[0.32,0.61],[0.47,0.65],[0.63,0.64],[0.7,0.72]]},
+  'volcanic-amber':{assetId:'orbital-volcanic-amber', file:'orbital/volcanic-amber.webp', width:1586, height:992,
+    orientation:'below-left', landmarks:[[0.31,0.36],[0.47,0.3],[0.61,0.32],[0.67,0.4],[0.34,0.48],[0.47,0.45],[0.63,0.47],[0.74,0.52],[0.33,0.63],[0.5,0.67],[0.62,0.65],[0.74,0.67]]},
+  'alien-lavender':{assetId:'orbital-alien-lavender', file:'orbital/alien-lavender.webp', width:1586, height:992,
+    orientation:'below-right', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'alien-teal':{assetId:'orbital-alien-teal', file:'orbital/alien-teal.webp', width:1586, height:992,
+    orientation:'left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'urban-gray':{assetId:'orbital-urban-gray', file:'orbital/urban-gray.webp', width:1536, height:1024,
+    orientation:'left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'urban-amber':{assetId:'orbital-urban-amber', file:'orbital/urban-amber.webp', width:1586, height:992,
+    orientation:'below', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'moon-gray':{assetId:'orbital-moon-gray', file:'orbital/moon-gray.webp', width:1536, height:1024,
+    orientation:'below', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'moon-rust':{assetId:'orbital-moon-rust', file:'orbital/moon-rust.webp', width:1586, height:992,
+    orientation:'right', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'moon-basalt':{assetId:'orbital-moon-basalt', file:'orbital/moon-basalt.webp', width:1536, height:1024,
+    orientation:'above-left', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
+  'moon-ice':{assetId:'orbital-moon-ice', file:'orbital/moon-ice.webp', width:1536, height:1024,
+    orientation:'right', landmarks:[[0.31,0.3],[0.47,0.3],[0.63,0.3],[0.76,0.37],[0.32,0.46],[0.48,0.48],[0.65,0.5],[0.75,0.6],[0.34,0.65],[0.48,0.68],[0.61,0.65],[0.69,0.72]]},
 };
+const strategicOrbitalArtById=new Map(Object.values(strategicOrbitalArt).map(art=>[art.assetId,art]));
 
 const strategicArtFiles = {
+  ...Object.fromEntries(Object.values(strategicOrbitalArt).map(art=>[art.assetId,art.file])),
   "galaxy": "backgrounds/galaxy.webp",
   "region-meridian": "backgrounds/region-meridian.webp",
   "region-frontier": "backgrounds/region-frontier.webp",
