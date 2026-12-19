@@ -90,6 +90,12 @@ function validPlanetaryOperations(run){
   const sectors=[run.sector,...(run.sectorArchive??[])];
   const worlds=new Set(sectors.flatMap(sector=>sector.planets.map(planet=>planet.id)));
   const operations=run.operations??{};
+  const stores=run.combatStores??{};
+  if(typeof stores!=='object'||Array.isArray(stores))return false;
+  if(!Object.entries(stores).every(([id,store])=>String(+id)===id&&types[+id]&&store&&
+    Array.isArray(store.ammo)&&store.ammo.length===arsenal({t:+id}).length&&
+    store.ammo.every((count,slot)=>Number.isInteger(count)&&count>=0&&count<=(slot?
+      arsenal({t:+id})[slot][3]+3:999))&&validStoredCampaignShield(store.shield)))return false;
   if(!operations||typeof operations!=='object'||Array.isArray(operations)||
     (run.operationPlanet!==undefined&&!worlds.has(run.operationPlanet))||
     (run.operationEquipment!==undefined&&!validEquipmentInventory(run.operationEquipment)))return false;
@@ -125,9 +131,13 @@ function validCampaignRoster(run){
         record.failedSystems.every(id=>[...electronicSystems,...mountSystems].includes(id))))&&
       (record.systemBands===undefined||(Number.isInteger(record.systemBands)&&record.systemBands>=0&&record.systemBands<=7))&&
       (record.jetDamage===undefined||[0,1,2].includes(record.jetDamage))&&
-      (record.energyShield===undefined||(record.energyShield?.version===2&&Number.isInteger(record.energyShield.step)&&
-        record.energyShield.step>=0&&record.energyShield.step<equipmentConfig.shield.absorption.length));
+      validStoredCampaignShield(record.energyShield);
   });
+}
+
+function validStoredCampaignShield(shield) {
+  return shield==null||(shield.version===2&&Number.isInteger(shield.step)&&
+    shield.step>=0&&shield.step<equipmentConfig.shield.absorption.length);
 }
 
 const planetaryConsequences=Object.freeze({
@@ -156,18 +166,29 @@ function enterPlanetaryOperation(run,planetId) {
   if (run.operationPlanet) run.operations[run.operationPlanet]=snapshot(run);
   if (!run.operationEquipment) run.operationEquipment=equipmentInventory(next.roster[next.activeChassis]?.equipment);
   run.capacityRewards??=Object.fromEntries(Object.entries(next.roster).map(([t,record])=>[t,{...record.ammoUpgrades}]));
+  run.combatStores??=Object.fromEntries(Object.entries(next.roster).map(([t,record])=>
+    [t,{ammo:[...record.ammo],shield:record.energyShield??null}]));
   run.operationPlanet=planetId;
   Object.assign(run,next);
 }
 
 function campaignChassisCarry(run,t) {
-  const record=run.roster?.[t], upgrades=run.capacityRewards?run.capacityRewards[t]:record?.ammoUpgrades;
-  if (!record&&!upgrades) return;
+  const record=run.roster?.[t],store=run.combatStores?.[t];
+  const upgrades=run.capacityRewards?run.capacityRewards[t]:record?.ammoUpgrades;
+  if (!record&&!upgrades&&!store) return;
   const ammoUpgrades={...upgrades};
   const unit={t,ammoUpgrades};
   return {...(record??{hp:chassisMaxHealth(t,checkpointCombatProfile(run.combatProfile)),credits:100,angle:5,power:20}),
-    ammoUpgrades,ammo:arsenal(unit).map((weapon,slot)=>slot?
-      Math.min(record?.ammo[slot]??effectiveAmmoCapacity(unit,slot),effectiveAmmoCapacity(unit,slot)):weapon[3])};
+    ammoUpgrades,energyShield:store?store.shield:record?.energyShield,
+    ammo:arsenal(unit).map((weapon,slot)=>slot?
+      Math.min(store?.ammo[slot]??record?.ammo[slot]??effectiveAmmoCapacity(unit,slot),effectiveAmmoCapacity(unit,slot)):weapon[3])};
+}
+
+function rememberCampaignStores(run,unit) {
+  if(!run.operationPlanet)return;
+  (run.combatStores??={})[unit.t]={ammo:[...unit.ammo],shield:unit.hp>0&&unit.energyShield?
+    {...unit.energyShield}:null};
+  run.operationEquipment=equipmentInventory(unit.equipment);
 }
 
 function rememberCampaignChassis(unit){
@@ -179,7 +200,7 @@ function rememberCampaignChassis(unit){
     delete campaign.capacityRewards[id];
   }
   campaign.capacityRewards[unit.t]={...unit.ammoUpgrades};
-  campaign.operationEquipment=equipmentInventory(unit.equipment);
+  rememberCampaignStores(campaign,unit);
   (campaign.roster??={})[unit.t]={hp:unit.hp,ammo:[...unit.ammo],ammoUpgrades:{...unit.ammoUpgrades},
     equipment:equipmentInventory(unit.equipment),credits:unit.credits,angle:unit.angle,power:unit.power,
     failedSystems:(unit.failedSystems??[]).filter(id=>id!=='power'||!unit.powerRecoveryRound),
@@ -205,6 +226,8 @@ function applyPlanetaryRefit(run,sector,mission) {
       ammo:arsenal(unit).map((weapon,slot)=>slot?effectiveAmmoCapacity(unit,slot):weapon[3]),
       equipment:equipmentInventory(),credits:old?.credits??100,angle:old?.angle??5,power:old?.power??20}];
   }));
+  run.combatStores=Object.fromEntries(Object.entries(run.roster).map(([t,record])=>
+    [t,{ammo:[...record.ammo],shield:null}]));
   return true;
 }
 

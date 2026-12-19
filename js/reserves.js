@@ -39,6 +39,7 @@ function beginReserveDeployment(resume) {
   const run = reserveRun();
   if (!run || units[0].hp > 0) return false;
   const dead = units[0];
+  if(mode==='campaign'&&typeof rememberCampaignStores==='function')rememberCampaignStores(run,dead);
   run.lostChassis ??= [];
   if (!run.lostChassis.includes(dead.t)) {
     run.lostChassis.push(dead.t);

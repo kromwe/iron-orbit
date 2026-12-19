@@ -316,8 +316,12 @@ assert.equal(campaignPlanetSupportDelay(operationSector,sorties[1]),1);
 assert.equal(applyPlanetaryRefit(campaign,operationSector,sorties[0]),false);
 enterPlanetaryOperation(campaign,worldB.id);
 campaign.roster[t].hp=20;
+rememberCampaignChassis({...damaged,hp:20,energyShield:{step:5,version:2},
+  ammo:damaged.ammo.map((count,slot)=>slot===2?0:count)});
 enterPlanetaryOperation(campaign,worldA.id);
 assert.equal(campaign.roster[t].hp,37);
+assert.equal(campaignChassisCarry(campaign,t).ammo[2],0);
+assert.equal(campaignChassisCarry(campaign,t).energyShield.step,5);
 assert.deepEqual(campaign.lostChassis,[0]);
 assert.equal(campaign.operationEquipment.armour,0);
 assert.deepEqual(campaign.roster[t].failedSystems,['port','targeting']);
