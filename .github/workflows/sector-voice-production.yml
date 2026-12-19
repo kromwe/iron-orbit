@@ -1,6 +1,9 @@
 name: Produce approved Kristin audio banks
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/v2.21.0-kristin-production]
+    paths: [js/voice-clips.js]
 permissions:
   contents: read
 jobs:
