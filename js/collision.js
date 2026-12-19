@@ -63,7 +63,9 @@ function collisionBodyIntersectsBand(body,left,right) {
       min=Math.min(min,worldX);
       max=Math.max(max,worldX);
     }
-    return min<=right&&max>=left;
+    // Preserve inclusive contact when adding and subtracting the beam radius
+    // round a fractional art-derived hull coordinate in opposite directions.
+    return min<=right+1e-8&&max>=left-1e-8;
   });
 }
 
