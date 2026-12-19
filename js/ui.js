@@ -385,9 +385,12 @@ function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel
   const cancel=dialog.querySelector('[value="cancel"]');
   cancel.textContent=cancelLabel;
   $('confirmAccept').textContent = button;
-  dialog.returnValue = '';
-  dialog.addEventListener('close', () => {
-    const accepted = dialog.returnValue === 'accept';
+  const form = dialog.querySelector('form');
+  const resolve = value => {
+    if (!dialog.open) return;
+    const accepted = value === 'accept';
+    form.onsubmit = dialog.oncancel = null;
+    dialog.close(value);
     if (freeze) {
       paused = false;
       last = performance.now();
@@ -395,7 +398,16 @@ function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel
     }
     if (accepted) accept();
     else origin?.focus();
-  }, {once: true});
+  };
+  // Settle this submission before a new dialog can open on another input.
+  form.onsubmit = event => {
+    event.preventDefault();
+    resolve(event.submitter?.value ?? 'cancel');
+  };
+  dialog.oncancel = event => {
+    event.preventDefault();
+    resolve('cancel');
+  };
   dialog.showModal();
   cancel.focus({preventScroll:true});
 }
