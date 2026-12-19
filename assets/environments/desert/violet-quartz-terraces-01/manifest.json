@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "desert-violet-quartz-terraces-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "patrol",
+    "recon",
+    "route-clearing"
+  ],
+  "visualFamily": "desert-violet-quartz-terraces-01",
+  "artDirection": {
+    "scene": "White quartz desert cliffs and lavender shadows, no infrastructure, remote moon in lilac sky",
+    "terrain": "pale off-white gypsum grit with faint lavender shadows; chalky gypsum and violet-weathered sandstone strata",
+    "composition": "natural"
+  },
+  "planetPortraitId": "desert-violet",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "White quartz desert cliffs and lavender shadows, no infrastructure, remote moon in lilac sky",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/desert/violet-quartz-terraces-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/violet-quartz-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/violet-quartz-terraces-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/violet-quartz-terraces-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 428490,
+      "sha256": "92b2f3dbfa4b13f6894c94a105cbedd1e5e4be7734d5a683e9e7f5d129beec02"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 276990,
+      "sha256": "7c5a794ea02656c7237a4529285d7d706f5144bee730c653de667345be942fce"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 134500,
+      "sha256": "03973f65d75307de6c210183b37ffb2d4d6feb77a45e8ab3d81ec8d04bea9f15"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 23328,
+      "sha256": "1fece0e7d98ef7673349aff9920be2c2f884dbb524206331a16dd2f552066e50"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

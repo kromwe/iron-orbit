@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "desert-violet-canyon-habitats-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "civilian",
+    "logistics"
+  ],
+  "visualFamily": "desert-violet-canyon-habitats-01",
+  "artDirection": {
+    "scene": "Ivory gypsum slot canyon and scattered low colony habitats, violet sky and delicate crescent",
+    "terrain": "pale off-white gypsum grit with faint lavender shadows; chalky gypsum and violet-weathered sandstone strata",
+    "composition": "distributed"
+  },
+  "planetPortraitId": "desert-violet",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Ivory gypsum slot canyon and scattered low colony habitats, violet sky and delicate crescent",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true,
+    "visibleSatelliteCount": 1
+  },
+  "paths": {
+    "background.webp": "assets/environments/desert/violet-canyon-habitats-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/violet-canyon-habitats-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/violet-canyon-habitats-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/violet-canyon-habitats-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 534586,
+      "sha256": "913d99470a3fb4b483a833b0df237eacd248ad58d99f49fd8a4b99658f8ca893"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 246066,
+      "sha256": "fe35cccd0bfe5b62d351a816b3e3b6874a15999134eb9520d861bf47feb4b387"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 112662,
+      "sha256": "79939d57332ed9bde5133cfab353ab42e390d04fdb709a83702c36e8c0e96d08"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 29362,
+      "sha256": "3d321eafbf9b8bff1b977f51102afbe539b6cf9cd811a0918aef724d2c0231e6"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

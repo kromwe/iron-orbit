@@ -169,7 +169,7 @@ function strategyNode({title,control,x,y,planet,art,activate},visit) {
 
   const disc=strategyElement('span','','strategy-disc');
   disc.setAttribute('aria-hidden','true');
-  const asset=art??(planet?planet.visual.portrait:'');
+  const asset=art??(planet?(planet.kind==='moon'&&planet.visual.moonPortrait||planet.visual.portrait):'');
   if(asset){
     const image=strategyElement('img','','strategy-body');
     image.alt='';

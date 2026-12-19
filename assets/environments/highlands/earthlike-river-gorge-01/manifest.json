@@ -1,0 +1,83 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "highlands-earthlike-river-gorge-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "agricultural",
+    "civilian",
+    "logistics",
+    "route-clearing"
+  ],
+  "visualFamily": "highlands-earthlike-river-gorge-01",
+  "artDirection": {
+    "terrain": "Temperate green turf, damp soil and sandstone",
+    "atmosphere": "Blue sky with a single small pale moon",
+    "landmarks": [
+      "Broad winding river gorge",
+      "Stone farm terraces",
+      "Pale distant moon"
+    ],
+    "composition": "distributed"
+  },
+  "planetPortraitId": "highlands-earthlike",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/highlands/earthlike-river-gorge-01/background.webp",
+    "geology-strip.webp": "assets/environments/highlands/earthlike-river-gorge-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/earthlike-river-gorge-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/earthlike-river-gorge-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/highlands/earthlike-river-gorge-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 482828,
+      "sha256": "ca030ed39160cf30c187f0b5695db1fa729d3998a18048620d4331e465cc9f04"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 295098,
+      "sha256": "abefa224c85b6e2a91ca39b414690519ccaf0f096b18f86b5e71617ce92204b5"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 84636,
+      "sha256": "7323ff5dd6dddc7e301c57cee4a605a3eac619655dcaffd688b5435612822134",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 226288,
+      "sha256": "c8b827f3a5276f53bbca403806b7bf82dfeedb365c8a78002b57dce75bfd82ea"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 29584,
+      "sha256": "8dc85405bd1cf1e224766249ddda6564ccc13c45d1ce71d93fafe7b149f79d57"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/earthlike-river-gorge-01/grass-edge.webp",
+      "suggestedVisibleHeightPx": 5,
+      "anchor": "terrain contour",
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  },
+  "skyIdentity": {
+    "celestialBodies": "single small pale moon",
+    "requiresCompatibleSatellite": true
+  }
+}

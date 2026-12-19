@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "lunar-gray-observatory-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "scientific-research",
+    "communications",
+    "technology-recovery"
+  ],
+  "visualFamily": "lunar-gray-observatory-01",
+  "artDirection": {
+    "terrain": "Gray regolith and fractured bedrock",
+    "atmosphere": "Airless black sky",
+    "landmarks": [
+      "Crater Observatory"
+    ],
+    "composition": "left"
+  },
+  "planetPortraitId": "lunar-gray",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/lunar/gray-observatory-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/gray-observatory-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/gray-observatory-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/gray-observatory-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 391538,
+      "sha256": "3c3425a20c9c8214a4ac8dd5f9c95ffbbac363d79205847c3759a59de1192cb0"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 277568,
+      "sha256": "27458192fb30b4d005c3741e630ef48dfccd58373bcfc60e607f594052b19a3f"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 211028,
+      "sha256": "3ed259b322218bbd517c98f4dd831dc64bcdfd0ad21ca7f9adb9135d1c9e0005"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 21282,
+      "sha256": "433abbad038092fcea11cb87c780f755c72894ff82e16189ccc7ffc8a4fd484c"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

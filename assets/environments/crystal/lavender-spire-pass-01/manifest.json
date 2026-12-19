@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "crystal-lavender-spire-pass-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "open-terrain",
+    "patrol",
+    "route-clearing",
+    "recon"
+  ],
+  "visualFamily": "crystal-lavender-spire-pass-01",
+  "artDirection": {
+    "terrain": "Mauve grit and lilac basalt",
+    "atmosphere": "Lavender sky",
+    "landmarks": [
+      "Spire Pass"
+    ],
+    "composition": "natural"
+  },
+  "planetPortraitId": "alien-lavender",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/crystal/lavender-spire-pass-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/lavender-spire-pass-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/lavender-spire-pass-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/lavender-spire-pass-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 381782,
+      "sha256": "fbc661d921cb5352e9ec265b014d149c804cb919f647120febec0e92752ff3d9"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 287380,
+      "sha256": "540e5240f924d803efec5a5e6aa6c656d75e3431b753af14f5bbee0b870e86e1"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 204310,
+      "sha256": "8f0f932028d02fa7c0e57cd171676efcec43626ea042066345b3b845c452c7c4"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 24570,
+      "sha256": "a1e113d8a60e49d4349f98f94db3d57fab470e7bafa35dfac3d16f3ea0b9137c"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

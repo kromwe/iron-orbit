@@ -7,6 +7,7 @@ const http=require('node:http');
 const {chromium,webkit}=require('playwright');
 const environmentPack=process.env.IRON_ORBIT_ENVIRONMENT_PACK==='1';
 const expansionOnly=process.env.IRON_ORBIT_EXPANSION_ONLY==='1';
+const catalogOnly=process.env.IRON_ORBIT_ENVIRONMENT_CATALOG==='1';
 const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
 fs.mkdirSync(output,{recursive:true});
@@ -3931,7 +3932,7 @@ async function exerciseBriefingArtworkFallback(page,size,catalog) {
 }
 
 async function exerciseEnvironmentPack(page,size,requests){
-  const catalog=await page.evaluate(()=>campaignEnvironmentCatalog);
+  const catalog=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>!art.roles));
   assert.deepEqual(requests,[],'title and Mission Control request no authored bitmap');
   for(const entry of catalog){
     const start=performance.now();
@@ -4172,7 +4173,7 @@ async function exerciseExpandedBattle(page,definitionId) {
 }
 
 async function exerciseExpandedPortraits(page,inspect=false) {
-  const surfaces=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>art.portrait)
+  const surfaces=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>art.portrait&&!art.roles)
     .map(({id,biome,portrait,title})=>({id,biome,portrait,title})));
   for(const surface of surfaces){
     const uri=await page.evaluate(({id,biome,portrait,title})=>{
@@ -4233,6 +4234,110 @@ async function exerciseExpandedPortraits(page,inspect=false) {
   console.log('Captured eight matching orbital portraits and eight actual battlefields after crater excavation, including the reserved Rust preview.');
 }
 
+async function exerciseCompleteEnvironmentCatalog(page){
+  const entries=await page.evaluate(()=>campaignEnvironmentCatalog.map(art=>{
+    const profile=Object.values(planetVisualProfiles).find(record=>record.surface.includes(art.id));
+    return {...art,portraitUrl:strategyAsset(profile.portrait)};
+  }));
+  assert.equal(entries.length,56);
+  for(const biomeName of new Set(entries.map(art=>art.biome))){
+    const rows=entries.filter(art=>art.biome===biomeName), captures=[];
+    assert.equal(rows.length,8);
+    for(const entry of rows){
+      await page.evaluate(({biome:world,id})=>{
+        leaveMatch();
+        newCampaign();
+        round=1;
+        campaign.route[0]=world;
+        campaign.environments[0]=id;
+        $('map').value=world;
+        deploy(false,'campaign');
+      },entry);
+      await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
+        environmentArt[biome].materials&&cachedTerrain?.materials,entry.id);
+      const appearance=await page.evaluate(()=>{
+        resetAtmosphere();
+        groundArrival=groundArrivalEnd;
+        const {definition,materials}=environmentArt[biome];
+        const layer=document.createElement('canvas');
+        layer.width=W;layer.height=H;
+        const ctx=layer.getContext('2d',{willReadFrequently:true});
+        const target=g;
+        // At the common edge of reflected tiles, neighboring texels should
+        // share the same source edge with no abrupt material seam.
+        function seam(asset,x,width) {
+          ctx.clearRect(0,0,W,H);
+          drawEnvironmentTiles(asset.image,width);
+          const pixels=ctx.getImageData(x-1,0,2,Math.min(H,250)).data;
+          let sum=0;
+          for(let i=0;i<pixels.length;i+=8)for(let channel=0;channel<3;channel++)sum+=Math.abs(pixels[i+channel]-pixels[i+4+channel]);
+          return sum/(pixels.length/8*3);
+        }
+        let grass=true, surfaceSeam, geologySeam;
+        const craterX=490,scorchX=690;
+        for(let x=0;x<W;x++)terrain[x]=398+16*Math.sin(x/82)+6*Math.cos(x/32);
+        terrainRevision++;
+        const before=ground(craterX);
+        if(!excavateTerrain(craterX,before,46,0,1,'mortar','Rail Mortar'))throw Error('No crater');
+        placeGroundHazard('Inferno Shell',scorchX,ground(scorchX));
+        try{
+          g=ctx;
+          surfaceSeam=seam(materials.surface,256,256);
+          geologySeam=seam(materials.geology,720,720);
+          if(materials.grass){
+            ctx.clearRect(0,0,W,H);
+            drawTerrainGrass(materials.grass.image,definition.grassHeight);
+            const alpha=x=>{
+              const area=ctx.getImageData(x-10,Math.round(ground(x))-26,20,52).data;
+              return area.some((value,i)=>i%4===3&&value>12);
+            };
+            grass=!alpha(craterX)&&!alpha(scorchX)&&[300,350,790].some(alpha);
+          }
+        }finally{g=target;}
+        draw();
+        const fire=$('fire').getBoundingClientRect();
+        return {height:innerHeight,surfaceSeam,geologySeam,grass,
+          crater:ground(craterX)>before,fireVisible:fire.height>0&&fire.bottom<=innerHeight+1,
+          cacheBytes:imageCacheBytes};
+      });
+      assert.ok(appearance.crater&&appearance.grass&&appearance.fireVisible,entry.id+' '+JSON.stringify(appearance));
+      assert.ok(appearance.surfaceSeam<12&&appearance.geologySeam<12,entry.id+' material seam '+JSON.stringify(appearance));
+      assert.ok(appearance.cacheBytes<=64*1024*1024,entry.id+' decoded cache limit');
+      const battlefield=await page.screenshot({type:'jpeg',quality:84});
+      captures.push({name:entry.title??entry.id,portrait:entry.portraitUrl,shot:battlefield.toString('base64')});
+      console.log('ENVIRONMENT_RENDER '+entry.id+' '+JSON.stringify(appearance));
+    }
+    const sheet=await page.evaluate(async rows=>{
+      function image(src){
+        return new Promise((resolve,reject)=>{
+          const asset=new Image();
+          asset.onload=()=>resolve(asset);
+          asset.onerror=()=>reject(Error('Contact sheet source could not be decoded'));
+          asset.src=src;
+        });
+      }
+      const canvas=document.createElement('canvas');
+      canvas.width=1152;canvas.height=1008;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#101820';ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(const [index,row] of rows.entries()){
+        const [portrait,battle]=await Promise.all([image(row.portrait),image('data:image/jpeg;base64,'+row.shot)]);
+        const x=(index%2)*576,y=Math.floor(index/2)*252;
+        const battlefieldHeight=228;
+        const width=Math.round(battle.width*battlefieldHeight/battle.height);
+        ctx.drawImage(battle,x+118+Math.floor((452-width)/2),y+20,width,battlefieldHeight);
+        ctx.drawImage(portrait,x+14,y+77,93,93);
+        ctx.fillStyle='#edf4fc';ctx.font='14px monospace';
+        ctx.fillText(row.name,x+14,y+17,548);
+      }
+      return canvas.toDataURL('image/png').split(',')[1];
+    },captures);
+    fs.writeFileSync(path.join(output,'environment-contact-'+biomeName.toLowerCase().replace(/ /g,'-')+'.png'),
+      Buffer.from(sheet,'base64'));
+  }
+  console.log('Rendered all 56 environments with paired orbital artwork, craters, terrain seams and all grass variants.');
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const engine=process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
@@ -4248,6 +4353,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(expansionOnly&&(size.width!==1280||size.height!==800))continue;
+      if(catalogOnly&&(engine===webkit?size.width!==1112:size.width!==1280||size.height!==800))continue;
       if(!expansionOnly&&environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
         ...(environmentPack?{serviceWorkers:'block'}:{})};
@@ -4278,6 +4384,12 @@ async function exerciseExpandedPortraits(page,inspect=false) {
       }
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
+      if(catalogOnly){
+        await exerciseCompleteEnvironmentCatalog(page);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        break;
+      }
       if(expansionOnly){
         await exerciseExpandedBriefings(page);
         await exerciseExpandedPortraits(page,engine===chromium);

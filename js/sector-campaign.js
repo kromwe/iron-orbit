@@ -26,21 +26,65 @@ function planetVisual(sector, planet) {
   return {...planetVisualProfiles[identity.profile],...identity};
 }
 
+function environmentSkyFits(art,planet,planets) {
+  if(!art?.satellites&&!art?.ringedSatellite&&!art?.parentClass)return true;
+  if(art.satellites||art.ringedSatellite){
+    const moons=planets.filter(body=>body.kind==='moon'&&body.systemId===planet.systemId&&body.parentId===planet.id);
+    if(moons.length<(art.satellites??1)||art.ringedSatellite&&!moons.some(moon=>moon.rings===true))return false;
+  }
+  if(art.parentClass){
+    if(planet.kind!=='moon')return false;
+    const parent=planets.find(body=>body.id===planet.parentId&&body.systemId===planet.systemId&&body.kind==='planet');
+    if(!parent)return false;
+    if(art.parentClass==='ringed')return parent.rings===true;
+    if(parent.celestialClass!==art.parentClass)return false;
+  }
+  return true;
+}
+
 function compatiblePlanetEnvironment(planet, mission, sector) {
   const visual=planetVisual(sector,planet);
   if(!visual.profile||visual.biome!==planet.biome)return false;
   if(mission.fortress)return visual.fortress===true;
-  return visual.surface.includes(mission.artwork??environmentDefinitions[planet.biome].id);
+  const id=mission.artwork??environmentDefinitions[planet.biome].id;
+  const art=campaignArt.get(id);
+  const strict=sector.artworkRules===1||art?.roles;
+  return visual.surface.includes(id)&&(!strict||environmentSkyFits(art??baseCampaignSkies[id],planet,sector.planets));
 }
 
-function expandedArtChoices(site,visual,fortressWorld) {
-  const fallback=environmentDefinitions[site.biome].id;
-  if(visual||site.profile||fortressWorld){
-    const profile=visual?.profile||(fortressWorld?null:site.profile)||planetVisualIdentity(0,{...site,profile:undefined}).profile;
-    return planetVisualProfiles[profile]?.surface??[fallback];
-  }
-  return [fallback,...(campaignArtByBiome.get(site.biome)??[])
-    .filter(art=>art.purpose.some(tag=>site.tags.includes(tag))).map(art=>art.id)];
+const strategicEnvironmentRoles={
+  agriculture:['agricultural'],
+  mining:['mining','rare-minerals','technology-resources'],
+  research:['scientific-research','research','communications','technology-recovery'],
+  refining:['fuel-production'],
+  transport:['trade','transportation','blockade'],
+  power:['energy-production','power-generation','infrastructure'],
+  open:['open-terrain','patrol','recon','route-clearing']
+};
+
+function environmentRolesFor(site) {
+  const tags=site.tags??[];
+  if(site.environmentRoles)return site.environmentRoles;
+  const specific=Object.entries(strategicEnvironmentRoles).filter(([,values])=>values.some(tag=>tags.includes(tag)));
+  if(specific.length)return specific.map(([role])=>role);
+  return [tags.includes('industrial')?'industry':'civilian'];
+}
+
+function environmentProfileChoices(site,planet,bodies,fortress,profiles) {
+  const roles=environmentRolesFor(site);
+  return new Map(profiles.flatMap(([id,profile])=>{
+    if(fortress)return profile.fortress?[[id,[]]]:[];
+    if(site.profile&&site.profile!==id)return [];
+    const surfaces=profile.surface.filter(artId=>{
+      const art=campaignArt.get(artId);
+      if(!art)return environmentSkyFits(baseCampaignSkies[artId],planet,bodies);
+      if(art.roles&&!art.roles.some(role=>roles.includes(role)))return false;
+      if(art.requiresPurpose&&!art.purpose.some(tag=>site.tags.includes(tag)))return false;
+      if(profile.bound&&!art.roles&&!site.profile&&!art.purpose.some(tag=>site.tags.includes(tag)))return false;
+      return environmentSkyFits(art,planet,bodies);
+    });
+    return surfaces.length?[[id,surfaces]]:[];
+  }));
 }
 
 function sectorRolls(seed,definition,registry) {
@@ -75,41 +119,58 @@ function generateSector(seed, definition, registry) {
   const presence=[occupier,rival].filter(Boolean);
   const visualFamilies=new Set();
   const systems=definition.systems.map(system=>({...system,id:definition.id+'/'+system.id}));
-  const fortressWorlds=new Set(definition.stages.filter(stage=>stage.fortress)
-    .flatMap(stage=>stage.sites.map(site=>definition.id+'/'+stage.system+'/'+site.id)));
-  const planets=new Map(), missions=[];
-  let composition;
-  for (const [index,stage] of definition.stages.entries()) {
-    const {site,artRoll,briefRoll,mechs}=rolls.mission(stage);
-    const systemId=definition.id+'/'+stage.system;
-    const planetId=systemId+'/'+site.id;
-    const existing=planets.get(planetId)?.visual;
-    const fortressWorld=fortressWorlds.has(planetId);
-    const defaultVisual=planetVisualIdentity(seed,{...site,id:planetId,...(fortressWorld?{profile:undefined}:{})});
-    const compatible=definition.expanded?expandedArtChoices(site,existing,fortressWorld):
-      planetVisualProfiles[defaultVisual.profile]?.surface;
+  const planets=new Map(),missions=[];
+  const planned=definition.stages.map((stage,index)=>{
+    const roll=rolls.mission(stage),{site}=roll;
+    const systemId=definition.id+'/'+stage.system,planetId=systemId+'/'+site.id;
+    if(!planets.has(planetId))planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
+      biome:site.biome,owner:occupier,contested:false,
+      ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{}),
+      ...(site.rings?{rings:true}:{}),...(site.celestialClass?{celestialClass:site.celestialClass}:{})});
+    return {stage,index,planetId,...roll};
+  });
+  const groups=new Map();
+  for(const entry of planned){
+    if(!groups.has(entry.planetId))groups.set(entry.planetId,[]);
+    groups.get(entry.planetId).push(entry);
+  }
+  const bodies=[...planets.values()];
+  for(const [id,entries] of groups){
+    const planet=planets.get(id);
+    const profiles=Object.entries(planetVisualProfiles).filter(([,profile])=>profile.biome===planet.biome);
+    for(const entry of entries){
+      entry.choices=environmentProfileChoices(entry.site,planet,bodies,entry.stage.fortress,profiles);
+    }
+    const shared=new Set(profiles.map(([key])=>key).filter(key=>entries.every(entry=>entry.choices.has(key))));
+    for(const entry of entries)for(const key of entry.choices.keys())if(!shared.has(key))entry.choices.delete(key);
+    if(!shared.size)throw Error('No compatible battlefield and orbital profile for '+id);
+  }
+  let composition,sky;
+  for(const {stage,index,planetId,site,artRoll,briefRoll,mechs,choices} of planned){
+    const planet=planets.get(planetId);
+    const options=planet.visual?[[planet.visual.profile,choices.get(planet.visual.profile)]]:[...choices];
+    const compatible=[...new Set(options.flatMap(([,assets])=>assets))];
+    const skyOf=artId=>planetVisualProfiles[options.find(([,assets])=>assets.includes(artId))?.[0]]?.sky;
     const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,artRoll,
-      compatible,definition.expanded?composition:undefined);
-    const environment=environmentArtwork(site.biome,artwork);
-    const matched=environment.portrait&&Object.keys(planetVisualProfiles)
-      .find(id=>planetVisualProfiles[id].portrait===environment.portrait);
-    const visual=existing??(matched?{...defaultVisual,profile:matched}:defaultVisual);
-    if (!stage.fortress){
+      compatible,composition,skyOf,sky);
+    if(!planet.visual){
+      const profile=stage.fortress?options[0][0]:options.find(([,assets])=>assets.includes(artwork))[0];
+      planet.visual={...planetVisualIdentity(seed,{...site,id:planetId}),profile};
+    }
+    if(!stage.fortress){
+      const environment=environmentArtwork(site.biome,artwork);
       visualFamilies.add(environment.visualFamily??environment.id);
       composition=environment.composition;
+      sky=planetVisualProfiles[planet.visual.profile].sky;
     }
     const previous=missions.at(-1)?.briefing.text;
     const {category,variant:briefing,text}=selectMissionVoiceBriefing(site,briefRoll,previous);
     const opposition=index>=2&&!stage.fortress&&rival?[occupier,rival]:[occupier];
-    if (!planets.has(planetId)) planets.set(planetId,{id:planetId,systemId,name:site.name,kind:site.kind,
-      biome:site.biome,owner:occupier,contested:false,visual,
-      ...(site.parent?{parentId:systemId+'/'+site.parent}:{}),...(site.orbit?{orbit:site.orbit}:{})});
-    if (opposition.length>1) planets.get(planetId).contested=true;
+    if(opposition.length>1)planet.contested=true;
     missions.push({id:definition.id+'/'+stage.id,planetId,title:stage.title,objective:stage.objective,
-      fortress:Boolean(stage.fortress),factions:opposition,mechs,artwork,
-      briefing:{category,variant:briefing,text}});
+      fortress:Boolean(stage.fortress),factions:opposition,mechs,artwork,briefing:{category,variant:briefing,text}});
   }
-  return {version:sectorGenerationVersion,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
+  return {version:sectorGenerationVersion,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
     chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
 }

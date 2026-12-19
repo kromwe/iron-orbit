@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "crystal-teal-crystal-cavern-approach-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "mining",
+    "recon",
+    "route-clearing"
+  ],
+  "visualFamily": "crystal-teal-crystal-cavern-approach-01",
+  "artDirection": {
+    "scene": "Immense natural turquoise crystalline cave mouth centered in distant cliffs, teal haze, no buildings",
+    "terrain": "slate turquoise mineral gravel, finely cracked cyan-tinted rock; layered muted turquoise and gray mineral-bearing slate, tiny cyan seams",
+    "composition": "central"
+  },
+  "planetPortraitId": "alien-teal",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Immense natural turquoise crystalline cave mouth centered in distant cliffs, teal haze, no buildings",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-crystal-cavern-approach-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-crystal-cavern-approach-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-crystal-cavern-approach-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-crystal-cavern-approach-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 643160,
+      "sha256": "99ce0c7c21949a677b41e1ff3991e5b85565553e4751e81bb743a8b493979874"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 296276,
+      "sha256": "45630eba3fdc4e44eae555a6abd8420dc8e4b1b8ce493c8fd8bb8860e9392f25"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 198770,
+      "sha256": "38a291f00eb654d6c0f31377a0ea4c2d5e9eae440660341737658d2ce8f21050"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 36460,
+      "sha256": "605b2a79af490ae6d6136f0545489eeaf3c01fd7bfc9f385a435652c9dc8efd7"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

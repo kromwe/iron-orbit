@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "desert-rust-canyon-pipeline-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "industrial",
+    "logistics",
+    "supply-lines"
+  ],
+  "visualFamily": "desert-rust-canyon-pipeline-01",
+  "artDirection": {
+    "scene": "Rust dunes with fixed distant elevated aqueduct/pipeline across center, salmon sky",
+    "terrain": "rust-red sand and iron-stained small sandstone chips; deep russet layered sandstone with reddish compressed gravel",
+    "composition": "central"
+  },
+  "planetPortraitId": "desert-rust",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Rust dunes with fixed distant elevated aqueduct/pipeline across center, salmon sky",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/desert/rust-canyon-pipeline-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/rust-canyon-pipeline-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/rust-canyon-pipeline-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/rust-canyon-pipeline-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 382312,
+      "sha256": "a5cd341c5d5b63581ddb49aeae481a7a77e626cfb48466012146c041cea5b4c3"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 294934,
+      "sha256": "e8370b2c362b4c6b71a891b5bf164ec96c9a4d170131472a77713b47414840c1"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 211234,
+      "sha256": "30e124d49c9368dc266dc0a8902a1c92deb1c71b2304982a6609e22d77528d17"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 20430,
+      "sha256": "c5f1efab7b870ec53973164ad0bcb41474e6ec4595eb34845d46777898e65171"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -715,5 +715,1193 @@
     "height": 229,
     "bytes": 23272,
     "sha256": "66f586e48d8e29010ad98d1b892fff672580ce212ca96d3a98609b8b815902ec"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 391538,
+    "sha256": "3c3425a20c9c8214a4ac8dd5f9c95ffbbac363d79205847c3759a59de1192cb0",
+    "file": "assets/environments/lunar/gray-observatory-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 277568,
+    "sha256": "27458192fb30b4d005c3741e630ef48dfccd58373bcfc60e607f594052b19a3f",
+    "file": "assets/environments/lunar/gray-observatory-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 211028,
+    "sha256": "3ed259b322218bbd517c98f4dd831dc64bcdfd0ad21ca7f9adb9135d1c9e0005",
+    "file": "assets/environments/lunar/gray-observatory-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 21282,
+    "sha256": "433abbad038092fcea11cb87c780f755c72894ff82e16189ccc7ffc8a4fd484c",
+    "file": "assets/environments/lunar/gray-observatory-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 491232,
+    "sha256": "48f20ca5b5bdda9cb782201d5e42bd56bf075147a50d1e01727223ef250dba52",
+    "file": "assets/environments/lunar/metal-rail-mine-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 283084,
+    "sha256": "c964af7e53392f47f265b3513b79800c696194bcb75d63f008d8c7ffbf0132ec",
+    "file": "assets/environments/lunar/metal-rail-mine-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 228458,
+    "sha256": "54eaba4cca0a8f511e719433709f20fb484417990160a00ac27071437966787c",
+    "file": "assets/environments/lunar/metal-rail-mine-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 25844,
+    "sha256": "660220a563290901a3f99a86591c6e14d77046ba9a7940d910dbdb21704ebe37",
+    "file": "assets/environments/lunar/metal-rail-mine-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 309294,
+    "sha256": "7cd2bb1ae0d330f2f9990bef6bbe44af3414c0c63a207954e87422251bd4da93",
+    "file": "assets/environments/arctic/blue-fjord-relay-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 248984,
+    "sha256": "8a976b34b399f12db6c757020bf4d98c770af8edf3ac2469d6f670aa5e2f5c80",
+    "file": "assets/environments/arctic/blue-fjord-relay-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 129244,
+    "sha256": "cba8c2117d67c7d698a6abfbdd1e086b191575eb538bca4513cf8d75074a4764",
+    "file": "assets/environments/arctic/blue-fjord-relay-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 19894,
+    "sha256": "750701ccbda1cbd1c8c66e71f103a40299693e88157627d5734170c16062136e",
+    "file": "assets/environments/arctic/blue-fjord-relay-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 381782,
+    "sha256": "fbc661d921cb5352e9ec265b014d149c804cb919f647120febec0e92752ff3d9",
+    "file": "assets/environments/crystal/lavender-spire-pass-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 287380,
+    "sha256": "540e5240f924d803efec5a5e6aa6c656d75e3431b753af14f5bbee0b870e86e1",
+    "file": "assets/environments/crystal/lavender-spire-pass-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 204310,
+    "sha256": "8f0f932028d02fa7c0e57cd171676efcec43626ea042066345b3b845c452c7c4",
+    "file": "assets/environments/crystal/lavender-spire-pass-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 24570,
+    "sha256": "a1e113d8a60e49d4349f98f94db3d57fab470e7bafa35dfac3d16f3ea0b9137c",
+    "file": "assets/environments/crystal/lavender-spire-pass-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 296786,
+    "sha256": "e54c33a6ce9d604604cfd2da37454f888bcae567acae0a26feb724a91e3f1ecb",
+    "file": "assets/environments/lunar/metal-giant-horizon-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 282684,
+    "sha256": "4df725c6dd5d592ce55b34c4c4b23f7b26655a7368f22430f1ec52b0f94d2491",
+    "file": "assets/environments/lunar/metal-giant-horizon-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 206220,
+    "sha256": "670fcc98a739e7ff0a1eeb2964c0d673a6658221023bd21f4bafeb9113e9fedb",
+    "file": "assets/environments/lunar/metal-giant-horizon-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 15578,
+    "sha256": "e4f58632cd69a67d26b0ceeb0ae0e0aa947dfb7d35a9bc2a9cb384a95a18f069",
+    "file": "assets/environments/lunar/metal-giant-horizon-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 482828,
+    "sha256": "ca030ed39160cf30c187f0b5695db1fa729d3998a18048620d4331e465cc9f04",
+    "file": "assets/environments/highlands/earthlike-river-gorge-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 295098,
+    "sha256": "abefa224c85b6e2a91ca39b414690519ccaf0f096b18f86b5e71617ce92204b5",
+    "file": "assets/environments/highlands/earthlike-river-gorge-01/geology-strip.webp"
+  },
+  {
+    "width": 1440,
+    "height": 66,
+    "bytes": 84636,
+    "sha256": "7323ff5dd6dddc7e301c57cee4a605a3eac619655dcaffd688b5435612822134",
+    "alpha": true,
+    "file": "assets/environments/highlands/earthlike-river-gorge-01/grass-edge.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 226288,
+    "sha256": "c8b827f3a5276f53bbca403806b7bf82dfeedb365c8a78002b57dce75bfd82ea",
+    "file": "assets/environments/highlands/earthlike-river-gorge-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 29584,
+    "sha256": "8dc85405bd1cf1e224766249ddda6564ccc13c45d1ce71d93fafe7b149f79d57",
+    "file": "assets/environments/highlands/earthlike-river-gorge-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 490136,
+    "sha256": "9fbd4b1ee0c3c4fde78fb48dd7cf3a388d1742a9b77278d0c97c5bba0b5e6ba2",
+    "file": "assets/environments/urban/gray-rail-terminal-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 318302,
+    "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+    "file": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 170970,
+    "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+    "file": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 28232,
+    "sha256": "77ecdf6a4d9534720bb627743d60a014c58f1e5613ac0b186c73df8fa894e59b",
+    "file": "assets/environments/urban/gray-rail-terminal-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 326808,
+    "sha256": "e135870a7e9dd59a7b349aa957cafdc29484a652c9da404364d46ede093c9ef3",
+    "file": "assets/environments/arctic/gold-ice-mine-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 267108,
+    "sha256": "5fbb3073223ce81549e0913ef88b420cfb005e0cebd91af60375de28f91273a6",
+    "file": "assets/environments/arctic/gold-ice-mine-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 102962,
+    "sha256": "92e77bce4990539bf73dac0bda2b484a0781e3484f9a6172ad224d9b735c7f59",
+    "file": "assets/environments/arctic/gold-ice-mine-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 19460,
+    "sha256": "2ddf594d5388af2f60e3a348707b20693acb2eb918d22cf87cb97696ac88e1b7",
+    "file": "assets/environments/arctic/gold-ice-mine-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 299896,
+    "sha256": "7b8be9570791eb85e4cfdee671e10dbd0ec0113aac6cb4423bdeb403d9a11c6f",
+    "file": "assets/environments/volcanic/basalt-rift-transit-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 291680,
+    "sha256": "b4365a7224b3fcec0a966c2654c11a77bfa2f743e83f60077e952389eff48928",
+    "file": "assets/environments/volcanic/basalt-rift-transit-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 199584,
+    "sha256": "06aa66a26034b6713e905aa587d772584e38bbde575f30641f409abbab8241b9",
+    "file": "assets/environments/volcanic/basalt-rift-transit-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 13960,
+    "sha256": "c07feb1456ee3e9c268f57646d8bdd6899b3b09b92f9d977224f9c0c1f3c3724",
+    "file": "assets/environments/volcanic/basalt-rift-transit-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 415696,
+    "sha256": "a536298d93991fb4c4ccb452662eb3d3a5a6cc8e20db13308fd5904b8351366c",
+    "file": "assets/environments/desert/ochre-waterworks-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 301442,
+    "sha256": "73a037ffe0f2f4f1a02a44c38b31a4f7f2bbb734ea62abbb6abc7a8a978753c2",
+    "file": "assets/environments/desert/ochre-waterworks-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 205674,
+    "sha256": "0849a62c85dc2e7bb0dfa9d5129b0ad7aa671fe2cdc43728649b1c916ba91c2b",
+    "file": "assets/environments/desert/ochre-waterworks-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 21356,
+    "sha256": "9561aa50b47cb4df290c88b77f50abe31931f69be094335d3563c74444f08949",
+    "file": "assets/environments/desert/ochre-waterworks-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 643160,
+    "sha256": "99ce0c7c21949a677b41e1ff3991e5b85565553e4751e81bb743a8b493979874",
+    "file": "assets/environments/crystal/teal-crystal-cavern-approach-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 296276,
+    "sha256": "45630eba3fdc4e44eae555a6abd8420dc8e4b1b8ce493c8fd8bb8860e9392f25",
+    "file": "assets/environments/crystal/teal-crystal-cavern-approach-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 198770,
+    "sha256": "38a291f00eb654d6c0f31377a0ea4c2d5e9eae440660341737658d2ce8f21050",
+    "file": "assets/environments/crystal/teal-crystal-cavern-approach-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 36460,
+    "sha256": "605b2a79af490ae6d6136f0545489eeaf3c01fd7bfc9f385a435652c9dc8efd7",
+    "file": "assets/environments/crystal/teal-crystal-cavern-approach-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 468874,
+    "sha256": "034776a2361fc7d5e495147fabf9a6418fa1060a00f2c0e7a605f51b081edc68",
+    "file": "assets/environments/urban/amber-residential-district-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 345786,
+    "sha256": "03e894c6f9b89f6336b8f0a14725a72573e18ab67b4a87bbd04a8daae76f0e3f",
+    "file": "assets/environments/urban/amber-residential-district-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 188934,
+    "sha256": "780ef09dc87409b2ead4a0c820148029dde6788ee4ef5fc36210aa8486daeeaa",
+    "file": "assets/environments/urban/amber-residential-district-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 28418,
+    "sha256": "9ca58b5936c59206d0d2f042b7d7dac2f942483ec708a452364fcc26b2ced545",
+    "file": "assets/environments/urban/amber-residential-district-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 602458,
+    "sha256": "a85476caefb62c926707db1de614496122c27a2ec1ca031d5df15cb3ffd91126",
+    "file": "assets/environments/highlands/crimson-highland-reservoir-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 294826,
+    "sha256": "e3157ed75377d2ca23c44b27445bf353b323ac6d8e91ba0e466d7dcc955ab99b",
+    "file": "assets/environments/highlands/crimson-highland-reservoir-01/geology-strip.webp"
+  },
+  {
+    "width": 1440,
+    "height": 66,
+    "bytes": 75540,
+    "sha256": "64f185a3fb318d98ccd7b9a820cc3603a41e0f4f45d2011d08cadf6341bf34c9",
+    "alpha": true,
+    "file": "assets/environments/highlands/crimson-highland-reservoir-01/grass-edge.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 201190,
+    "sha256": "4889aa5a381e658f28bae64af8e7f949b86c32ceb2541421176c57baf64a5e60",
+    "file": "assets/environments/highlands/crimson-highland-reservoir-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 33636,
+    "sha256": "ca3e337a9d9ef817ca25749dd312c40d2eb309e5498948258652b3388a05c56e",
+    "file": "assets/environments/highlands/crimson-highland-reservoir-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 434612,
+    "sha256": "fa2b786594779c4471e29a9198b4e657f32eebc97a0ad50a0048be5e48753e8e",
+    "file": "assets/environments/arctic/blue-icefield-transit-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 253624,
+    "sha256": "8167427f0a8f8601d2b4bec0887b3fa9b74cc6650205a3adbd20e8f9de65ed5b",
+    "file": "assets/environments/arctic/blue-icefield-transit-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 127326,
+    "sha256": "aaef06751b71db31f75e634bd26cfc92f7c32dcaf77f6404bdbc2f9aae11a743",
+    "file": "assets/environments/arctic/blue-icefield-transit-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 23652,
+    "sha256": "09706a384ea8d078adbde57984cd758275be586f54b93610e4e9a36d55c786bf",
+    "file": "assets/environments/arctic/blue-icefield-transit-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 381254,
+    "sha256": "dd7c72b47488ecaca126a4dba5f0a9a21c878db93e49d063777ea5555ed4426d",
+    "file": "assets/environments/lunar/pale-moon-apennine-ridge-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 290186,
+    "sha256": "852a22029856cd1fa5f6cafaa3038df908773a0d569b51e3b944e99dd01064c2",
+    "file": "assets/environments/lunar/pale-moon-apennine-ridge-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 200562,
+    "sha256": "1ed3c39d7bb190b6999aba48ffe9559a64a1b348433ad27a0a3d1415118dd59e",
+    "file": "assets/environments/lunar/pale-moon-apennine-ridge-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 21406,
+    "sha256": "6507557b997fc63b9a64771635fd325cad6497f7e6ccef191abf117bd8b0263a",
+    "file": "assets/environments/lunar/pale-moon-apennine-ridge-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 595302,
+    "sha256": "c9ee405a1655581760601e7858dd30e0d8332604c1f821ccab713c1eddd601f4",
+    "file": "assets/environments/volcanic/sulfur-dune-station-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 343322,
+    "sha256": "0f228b50f5190a380226e8b8a87982c244b26bc53063fdcf1d7f660919ac5970",
+    "file": "assets/environments/volcanic/sulfur-dune-station-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 245172,
+    "sha256": "5b1e07ec91464e33fae6593727f7d17cc137ece616a61a27720e4bb34450c003",
+    "file": "assets/environments/volcanic/sulfur-dune-station-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 33986,
+    "sha256": "39b64ce08238f852bb0a2305f4b834910aa318a44c484cda19da51f6584c7204",
+    "file": "assets/environments/volcanic/sulfur-dune-station-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 534586,
+    "sha256": "913d99470a3fb4b483a833b0df237eacd248ad58d99f49fd8a4b99658f8ca893",
+    "file": "assets/environments/desert/violet-canyon-habitats-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 246066,
+    "sha256": "fe35cccd0bfe5b62d351a816b3e3b6874a15999134eb9520d861bf47feb4b387",
+    "file": "assets/environments/desert/violet-canyon-habitats-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 112662,
+    "sha256": "79939d57332ed9bde5133cfab353ab42e390d04fdb709a83702c36e8c0e96d08",
+    "file": "assets/environments/desert/violet-canyon-habitats-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 29362,
+    "sha256": "3d321eafbf9b8bff1b977f51102afbe539b6cf9cd811a0918aef724d2c0231e6",
+    "file": "assets/environments/desert/violet-canyon-habitats-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 553074,
+    "sha256": "2dcff0661ccf0d2d726b05a9f85dbed7957856e31f796625680d3367739eb1b1",
+    "file": "assets/environments/crystal/lavender-extraction-works-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 257812,
+    "sha256": "9b653a884aabfaf9753485dea52c55864721764ff5c5d5cc9d44a315fd4dc0de",
+    "file": "assets/environments/crystal/lavender-extraction-works-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 215602,
+    "sha256": "2abd6be523bbb64ec0befe2bc7d0581a4b9ff8e63aaa6511d9420c66ec754be4",
+    "file": "assets/environments/crystal/lavender-extraction-works-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 29290,
+    "sha256": "576a6da3db6b55e7b0b205517616de454f25ecbe5c0c0af0c81328bcae01ce26",
+    "file": "assets/environments/crystal/lavender-extraction-works-01/thumbnail.webp"
+  },
+  {
+    "width": 1816,
+    "height": 866,
+    "bytes": 504860,
+    "sha256": "cfad45e1354b99bfb6d51a3525fe04e7149492ccbf1990c3e2455a319bce343b",
+    "file": "assets/environments/urban/gray-shipyard-dry-docks-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 303484,
+    "sha256": "266027d56affd61bc681681360e50cbbdc83d7a55dd17e4886e1a0913ed9bed2",
+    "file": "assets/environments/urban/gray-shipyard-dry-docks-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 179174,
+    "sha256": "479e854fd81dcfd0c52be572eeacaec88d2c9dae5f6e799e9c5dad4fca946a80",
+    "file": "assets/environments/urban/gray-shipyard-dry-docks-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 29804,
+    "sha256": "8c6a96643a93d47c017f21e0fefc936f40f19980bc435ee7a0fbda7371492992",
+    "file": "assets/environments/urban/gray-shipyard-dry-docks-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 470536,
+    "sha256": "cacc2ca819a5f0e5a5c3ada0d1df8eee2351aec38e3c40c8b0422145f70cdd55",
+    "file": "assets/environments/volcanic/obsidian-power-terraces-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 302520,
+    "sha256": "62ed505254d8df2c658fdbf95146c8b7acbc44b597c309b4fa008efc7515c83f",
+    "file": "assets/environments/volcanic/obsidian-power-terraces-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 196044,
+    "sha256": "187cb3c9ad9dffd0887ac2834878c64a5f176457886325c0169f3274fe0fec46",
+    "file": "assets/environments/volcanic/obsidian-power-terraces-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 26020,
+    "sha256": "748370eb49e80a8c6e52488f4cdc2ea980e0d18be40d55a48f0e6d78bded6038",
+    "file": "assets/environments/volcanic/obsidian-power-terraces-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 368164,
+    "sha256": "baee4a6d59ffa2d3fe78cf6846c46f8c15dc88b3d9b9219be38c138b3b3b9f76",
+    "file": "assets/environments/highlands/golden-windward-plain-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 336472,
+    "sha256": "65bfc950c5cffd6550be358a0c110735793597cc7d5e02d44b18ba01359ea3a4",
+    "file": "assets/environments/highlands/golden-windward-plain-01/geology-strip.webp"
+  },
+  {
+    "width": 1440,
+    "height": 66,
+    "bytes": 80994,
+    "sha256": "b86ed81da78c617f00a2013eced23aedc9a77c493fcc1bb8d3f5e2d9c3bfad20",
+    "alpha": true,
+    "file": "assets/environments/highlands/golden-windward-plain-01/grass-edge.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 251056,
+    "sha256": "0352cfe0f008159be92c3e725ed5a633e27b11dd53d8f8866e30894e0d4ac414",
+    "file": "assets/environments/highlands/golden-windward-plain-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 21134,
+    "sha256": "261bc1fe7e86efed1dac86ce884a67ef27e92e0a767e7af3295b34f60fcb3c57",
+    "file": "assets/environments/highlands/golden-windward-plain-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 363916,
+    "sha256": "61429fa36348432234876574ebef95bcc8fe0610d600421ff67dbe79c4feb9af",
+    "file": "assets/environments/arctic/golden-polar-outpost-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 260468,
+    "sha256": "5092805c73f63e1249ffae62ff484148161520253ceeb7ecd330b142491adb85",
+    "file": "assets/environments/arctic/golden-polar-outpost-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 94366,
+    "sha256": "262dc4487985dc02a4eeb5f403732366190022258d3a32058ad07cd0abdfb566",
+    "file": "assets/environments/arctic/golden-polar-outpost-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 20304,
+    "sha256": "8f0e18e0bbc4bafc1c299e34fe793c8a95e231d1bbe4a881ba62099c34506b3b",
+    "file": "assets/environments/arctic/golden-polar-outpost-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 399942,
+    "sha256": "227049b6b48a44eb2c4fb79a89e4f744c531f6d7c7ebd80dbe6316802250da10",
+    "file": "assets/environments/lunar/metal-moon-abandoned-array-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 242760,
+    "sha256": "75f0b72a12a303b717a7b3c7c4b66f6150c1ead6fb23e820bfc180707d1b2ff3",
+    "file": "assets/environments/lunar/metal-moon-abandoned-array-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 200594,
+    "sha256": "79a0f666e6f340ea1106f6e53f0481f0e802300b9f68956f3f87fce43e7e3b0e",
+    "file": "assets/environments/lunar/metal-moon-abandoned-array-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 21808,
+    "sha256": "faece66e3f32b9d0f75859b31c47f546cb0d2fe5f8b4989c989c51f1eb6da860",
+    "file": "assets/environments/lunar/metal-moon-abandoned-array-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 582890,
+    "sha256": "02ee68d0f0ac6d5bc19eac9254386995f6e69223993eb1b4c1e19aac3ee6d13c",
+    "file": "assets/environments/urban/amber-canal-district-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 330502,
+    "sha256": "b5d3916323e3273060eb7865c4c7587a58adf46a26534383bfda90aa187f24b2",
+    "file": "assets/environments/urban/amber-canal-district-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 173568,
+    "sha256": "8a36fa191d98d9f3dcc29505b0c4cd66983330e6fe7c4fe9621845463213d690",
+    "file": "assets/environments/urban/amber-canal-district-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 31196,
+    "sha256": "f893ff3518d00efbebec4bc42cb57a817c6b9dd3dde9893ad869572823efa2d3",
+    "file": "assets/environments/urban/amber-canal-district-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 382312,
+    "sha256": "a5cd341c5d5b63581ddb49aeae481a7a77e626cfb48466012146c041cea5b4c3",
+    "file": "assets/environments/desert/rust-canyon-pipeline-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 294934,
+    "sha256": "e8370b2c362b4c6b71a891b5bf164ec96c9a4d170131472a77713b47414840c1",
+    "file": "assets/environments/desert/rust-canyon-pipeline-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 211234,
+    "sha256": "30e124d49c9368dc266dc0a8902a1c92deb1c71b2304982a6609e22d77528d17",
+    "file": "assets/environments/desert/rust-canyon-pipeline-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 20430,
+    "sha256": "c5f1efab7b870ec53973164ad0bcb41474e6ec4595eb34845d46777898e65171",
+    "file": "assets/environments/desert/rust-canyon-pipeline-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 476170,
+    "sha256": "8cd141d9cb0d07b755e829a93c29c1b4de8e088cd42ddcdf075af0537f0bf839",
+    "file": "assets/environments/crystal/teal-salt-crystal-flats-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 287704,
+    "sha256": "a518338eff5e0ad1defb4de0993604bc6750a8a38251ab1cedb4e3e06dbc478e",
+    "file": "assets/environments/crystal/teal-salt-crystal-flats-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 204112,
+    "sha256": "48c0beb446221545bb4a3b4f50ad09271588a85faeceac214431c600f00d4d77",
+    "file": "assets/environments/crystal/teal-salt-crystal-flats-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 26494,
+    "sha256": "da388ca6a7af9d8d69ac48ee28fa5e7203125c6fa1de6743db34fb91052be26f",
+    "file": "assets/environments/crystal/teal-salt-crystal-flats-01/thumbnail.webp"
+  },
+  {
+    "width": 1816,
+    "height": 866,
+    "bytes": 429498,
+    "sha256": "2303c61d0f317fd57a3b0f9da2672db83ae9ca247fb27f297df1ff64bba63a7b",
+    "file": "assets/environments/volcanic/amber-black-sand-coast-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 354738,
+    "sha256": "396abd32cc51ee581570336ba83dd6dac6434bae84aa65f8a2081bdfc582d631",
+    "file": "assets/environments/volcanic/amber-black-sand-coast-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 237272,
+    "sha256": "ffac65e61fb62fc64c79d8f0e9771b3c97f0e8306c4798acbcb6ce5b03848728",
+    "file": "assets/environments/volcanic/amber-black-sand-coast-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 24832,
+    "sha256": "d450b8f357fb4af99b54e16d7a6082b637f03a8a827cf2cc17c7e7a72e2908bf",
+    "file": "assets/environments/volcanic/amber-black-sand-coast-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 548150,
+    "sha256": "1045fd7e3adaf49921e515ffd2bead9e277e9ca7a8595b83deef1f0112319283",
+    "file": "assets/environments/highlands/temperate-forest-pass-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 326076,
+    "sha256": "43853f2c73e6aa98efdd829ce6bc6897d54747319683f699a534ed20fb8e483d",
+    "file": "assets/environments/highlands/temperate-forest-pass-01/geology-strip.webp"
+  },
+  {
+    "width": 1440,
+    "height": 66,
+    "bytes": 77828,
+    "sha256": "b7f8dfbec0f1a909e48940c7373dca16087522d448f18a516fff72fae94c1c64",
+    "alpha": true,
+    "file": "assets/environments/highlands/temperate-forest-pass-01/grass-edge.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 251784,
+    "sha256": "cbbeca0be5c08dd44fe45ee7eed8cdd9bd5969e459e349d6627c37d974a31e09",
+    "file": "assets/environments/highlands/temperate-forest-pass-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 33348,
+    "sha256": "f7a7ab6765d1d096f36625160a84b7424311dabbbc7f6c6ec26bf5368fa201a2",
+    "file": "assets/environments/highlands/temperate-forest-pass-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 442514,
+    "sha256": "e2d77b7e7002eaf5763f70fcb0a2c3883376b4885e0171af264e2e55f329e854",
+    "file": "assets/environments/arctic/blue-polar-settlement-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 245028,
+    "sha256": "a603f19434daeb2726e78fffd0af60561e7c9823ee3f71ff8f456c51502c5822",
+    "file": "assets/environments/arctic/blue-polar-settlement-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 131800,
+    "sha256": "7e46a7cf78090ed29fb2e2de3e3c0f1f6f95ed34b92f1ef8f386e0c398eef8a7",
+    "file": "assets/environments/arctic/blue-polar-settlement-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 27222,
+    "sha256": "ab5ccc3fb8abdc297cfd6648b9854c408908e550234479b8347544b1e9d1666c",
+    "file": "assets/environments/arctic/blue-polar-settlement-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 425074,
+    "sha256": "b46d78dd2cd1ef1d67714aafcbcef1a5a6f28f6874d22a1b289d75895d09169f",
+    "file": "assets/environments/lunar/pale-moon-cargo-apron-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 279156,
+    "sha256": "5e82b245a11f40e359f52f5a801fdf7399ab7c96b6bff614e77c1c6bd9fa27b2",
+    "file": "assets/environments/lunar/pale-moon-cargo-apron-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 188986,
+    "sha256": "636cc7174dc9057a8912e2af4595fd8e85aede2bffcd8058c86d0bde1837ddd7",
+    "file": "assets/environments/lunar/pale-moon-cargo-apron-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 23988,
+    "sha256": "2c5efa3315127d0c197efc88be3cd92e41b5aafb206593638f1291bbe54a77be",
+    "file": "assets/environments/lunar/pale-moon-cargo-apron-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 460808,
+    "sha256": "ac901dbdfd13b557327ba82e29625582249c43931ef8788b676d66746c5312ec",
+    "file": "assets/environments/desert/ochre-dune-basin-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 276454,
+    "sha256": "6f311527ea4dd16076063a255d4bf8d3dc766de497e8b740e3b4dc84487f5e7a",
+    "file": "assets/environments/desert/ochre-dune-basin-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 192598,
+    "sha256": "320bdf6807aa39e4e350c83486cae61bde860e9cb352f5e1eda07bb9b29f7510",
+    "file": "assets/environments/desert/ochre-dune-basin-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 24516,
+    "sha256": "2994531a42e9d9510c1839769cd30b0939078d784341e4163f4a6d2735f2fed4",
+    "file": "assets/environments/desert/ochre-dune-basin-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 485742,
+    "sha256": "49eabe9088bdc3e79e93420a787ea7f049ea8ff7cb75ad2918a06860f6a26a80",
+    "file": "assets/environments/urban/gray-civic-ruins-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 348914,
+    "sha256": "27a726d7a9337b8f5ee2c2819ac4bd23fd9e0ac10219c5de522c0d8ec2735cae",
+    "file": "assets/environments/urban/gray-civic-ruins-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 194842,
+    "sha256": "d90ffbdf1fb999309eb117f5e0fe50e2d4b8e4875be81f7024d57d5285585d09",
+    "file": "assets/environments/urban/gray-civic-ruins-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 28530,
+    "sha256": "c224f964b46cb016ed002d028427b80032014355688b9793faf81674f8786f86",
+    "file": "assets/environments/urban/gray-civic-ruins-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 509418,
+    "sha256": "b51e7821a5561c40c116f1484be8fc699f029e6b81345b297a2d4eaa3eab94a3",
+    "file": "assets/environments/crystal/lavender-mineral-lake-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 261952,
+    "sha256": "af79546230636e7634e831684952fc970df88c78f488965bf7cd2e4fe30c8264",
+    "file": "assets/environments/crystal/lavender-mineral-lake-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 192764,
+    "sha256": "4ce70d41595ba684ed8078aac7c1d6be7e9fc868d2f626f7eb8d8c836675bc3a",
+    "file": "assets/environments/crystal/lavender-mineral-lake-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 30066,
+    "sha256": "163d543ef957a0cdf23baeea9403d4774715aceb9c477c8de33764035e06b45b",
+    "file": "assets/environments/crystal/lavender-mineral-lake-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 495652,
+    "sha256": "b66e2458470f6e857fcb001be055a183704dbe0e0ee4952402791903dc52ff54",
+    "file": "assets/environments/volcanic/obsidian-caldera-road-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 294096,
+    "sha256": "60fdb4739c47aacee3525e6cab527e7716170ea543d0df2e6ce7e1a069a918a9",
+    "file": "assets/environments/volcanic/obsidian-caldera-road-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 197760,
+    "sha256": "3abbc23d4efd3c538e9937af8c203973b5b071b74adb6e09a3ab6c629472e1f5",
+    "file": "assets/environments/volcanic/obsidian-caldera-road-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 26728,
+    "sha256": "d52e797c096688c77f8e76dea023936ad3946b2d2f6ef91027fd1aafded1c874",
+    "file": "assets/environments/volcanic/obsidian-caldera-road-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 555656,
+    "sha256": "254c6f0993aaab48043b3de76188f88fd67ff4346d3215b334f3cbef04d5eded",
+    "file": "assets/environments/highlands/crimson-orchard-basin-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 278548,
+    "sha256": "3d079c60d52675688c159846cb95d2da0e3367b71bd06c8b91b7f0a78ea7e380",
+    "file": "assets/environments/highlands/crimson-orchard-basin-01/geology-strip.webp"
+  },
+  {
+    "width": 1440,
+    "height": 66,
+    "bytes": 71370,
+    "sha256": "0c9e5390f0498d9d34b312ff9ef4013514e4f2cc3d81c9a03a7a48d852ab1a77",
+    "alpha": true,
+    "file": "assets/environments/highlands/crimson-orchard-basin-01/grass-edge.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 200202,
+    "sha256": "d6d65b6a7b912eade0b3ca51dc3cce9d59edfb3dbd3be42998a9363b9e6a684a",
+    "file": "assets/environments/highlands/crimson-orchard-basin-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 28476,
+    "sha256": "b86ee1fb50ae8b1e470db02a66d173882db5e1e22b82f188d628d71323121fa6",
+    "file": "assets/environments/highlands/crimson-orchard-basin-01/thumbnail.webp"
+  },
+  {
+    "width": 1816,
+    "height": 866,
+    "bytes": 500638,
+    "sha256": "b962a7b323f03771a70cf6a79ea9d39e88e5a5a473fdba096f7ba6980d21778e",
+    "file": "assets/environments/arctic/golden-glacial-research-dome-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 275572,
+    "sha256": "cd9fdd0d720836cbef05d605ebc03fa30be53dcc7604f77923a7733be9bf8250",
+    "file": "assets/environments/arctic/golden-glacial-research-dome-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 104208,
+    "sha256": "619fb3ebfb6eb72dbd09768008e467fad140c75a7833102ba87315d9aa47e984",
+    "file": "assets/environments/arctic/golden-glacial-research-dome-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 28686,
+    "sha256": "10a15a95474e0ba6c68f8d23490520b0432653208fe4bd4d7dbf27749a590169",
+    "file": "assets/environments/arctic/golden-glacial-research-dome-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 336894,
+    "sha256": "9fe04edcdba66f2547efcdbf021274a290698cf5a8a35ece6e47b49d2042610f",
+    "file": "assets/environments/lunar/metal-moon-deep-basin-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 287316,
+    "sha256": "7dbd64757a5572b39b6d0f13354af44eb6f4e4945719911b319b2e0c6fa55389",
+    "file": "assets/environments/lunar/metal-moon-deep-basin-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 210326,
+    "sha256": "7d67e6e42d3b99da6dbec285386a1611e0a2e94038a1ee23ae5d563f34bc8c8f",
+    "file": "assets/environments/lunar/metal-moon-deep-basin-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 18760,
+    "sha256": "244a11e823027f32881a97ae806e5067e3fbee9d7288c55d72e4ec3481707f00",
+    "file": "assets/environments/lunar/metal-moon-deep-basin-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 428490,
+    "sha256": "92b2f3dbfa4b13f6894c94a105cbedd1e5e4be7734d5a683e9e7f5d129beec02",
+    "file": "assets/environments/desert/violet-quartz-terraces-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 276990,
+    "sha256": "7c5a794ea02656c7237a4529285d7d706f5144bee730c653de667345be942fce",
+    "file": "assets/environments/desert/violet-quartz-terraces-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 134500,
+    "sha256": "03973f65d75307de6c210183b37ffb2d4d6feb77a45e8ab3d81ec8d04bea9f15",
+    "file": "assets/environments/desert/violet-quartz-terraces-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 23328,
+    "sha256": "1fece0e7d98ef7673349aff9920be2c2f884dbb524206331a16dd2f552066e50",
+    "file": "assets/environments/desert/violet-quartz-terraces-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 617702,
+    "sha256": "c81229901d18804c3bcb9b6de8a1173abeaf83dd08846b2a4c767b34344da2f9",
+    "file": "assets/environments/crystal/teal-mineral-transfer-depot-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 293974,
+    "sha256": "21e1ccc5c06fb58ad6ee7cbe5832a8982a3f940036d890367e8bf8542f963fa8",
+    "file": "assets/environments/crystal/teal-mineral-transfer-depot-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 194158,
+    "sha256": "d32a32a88f735da6a2338b80b5eedaa99c0ab331dbbd366ba59c7143b4f2fb02",
+    "file": "assets/environments/crystal/teal-mineral-transfer-depot-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 36018,
+    "sha256": "ef3e6861e8fec15bb916d8d6f0c63e54f2fb298c35c6c361aba135aaaf4773f6",
+    "file": "assets/environments/crystal/teal-mineral-transfer-depot-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 456574,
+    "sha256": "30bb6b3f48d8b22f341e0e8de6a541b2487fd33370b61ae4b245b24fa1a70ae8",
+    "file": "assets/environments/urban/amber-foundry-yard-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 335558,
+    "sha256": "3282f2780573fc8cb15625c165cd8ac9526a7411fd8d20d96ef009b0d9185b47",
+    "file": "assets/environments/urban/amber-foundry-yard-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 188002,
+    "sha256": "d42c2fd0061f9735f07d0e6f78e7a4141939d593a7702c8a90881314d9cd357d",
+    "file": "assets/environments/urban/amber-foundry-yard-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 25888,
+    "sha256": "6b3221719f5772254f8caac252d2521d4d6d9f1e654aa00378bcf663184dc625",
+    "file": "assets/environments/urban/amber-foundry-yard-01/thumbnail.webp"
+  },
+  {
+    "width": 1817,
+    "height": 866,
+    "bytes": 412646,
+    "sha256": "8f322d32a4df01c245369d65d6ef35fd1696d6969ea8cf962505514408e5371b",
+    "file": "assets/environments/volcanic/obsidian-lava-shelf-01/background.webp"
+  },
+  {
+    "width": 1440,
+    "height": 480,
+    "bytes": 308976,
+    "sha256": "cf50766360b9dd403d15c6774fd42930810e7267e2fce9e04d1e506ea60141c8",
+    "file": "assets/environments/volcanic/obsidian-lava-shelf-01/geology-strip.webp"
+  },
+  {
+    "width": 768,
+    "height": 768,
+    "bytes": 199288,
+    "sha256": "4f80b628831706cd3ce77687f0d9eb6dda98a63e9b491db418cc48653da039b6",
+    "file": "assets/environments/volcanic/obsidian-lava-shelf-01/surface-tile.webp"
+  },
+  {
+    "width": 480,
+    "height": 229,
+    "bytes": 20416,
+    "sha256": "2c37a438fd64fcd3e3f9ab07f40c7681f058f22f4469f1d7540c2d9bdc1529f1",
+    "file": "assets/environments/volcanic/obsidian-lava-shelf-01/thumbnail.webp"
   }
 ]

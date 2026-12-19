@@ -1,0 +1,77 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "highlands-temperate-forest-pass-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "civilian",
+    "logistics",
+    "recon"
+  ],
+  "visualFamily": "highlands-temperate-forest-pass-01",
+  "artDirection": {
+    "scene": "Thick green forest in misty mountains with fixed low rural shelters left, pale blue sky",
+    "terrain": "fine green turf and exposed earthy loam; brown topsoil and beige-gray layered sandstone",
+    "composition": "left"
+  },
+  "planetPortraitId": "highlands-earthlike",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Thick green forest in misty mountains with fixed low rural shelters left, pale blue sky",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/highlands/temperate-forest-pass-01/background.webp",
+    "geology-strip.webp": "assets/environments/highlands/temperate-forest-pass-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/temperate-forest-pass-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/temperate-forest-pass-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/highlands/temperate-forest-pass-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 548150,
+      "sha256": "1045fd7e3adaf49921e515ffd2bead9e277e9ca7a8595b83deef1f0112319283"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 326076,
+      "sha256": "43853f2c73e6aa98efdd829ce6bc6897d54747319683f699a534ed20fb8e483d"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 77828,
+      "sha256": "b7f8dfbec0f1a909e48940c7373dca16087522d448f18a516fff72fae94c1c64",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 251784,
+      "sha256": "cbbeca0be5c08dd44fe45ee7eed8cdd9bd5969e459e349d6627c37d974a31e09"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 33348,
+      "sha256": "f7a7ab6765d1d096f36625160a84b7424311dabbbc7f6c6ec26bf5368fa201a2"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/temperate-forest-pass-01/grass-edge.webp",
+      "suggestedVisibleHeightPx": 5,
+      "anchor": "terrain contour",
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  }
+}

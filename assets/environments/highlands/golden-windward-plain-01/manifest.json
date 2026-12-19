@@ -1,0 +1,78 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "highlands-golden-windward-plain-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "patrol",
+    "agricultural",
+    "route-clearing"
+  ],
+  "visualFamily": "highlands-golden-windward-plain-01",
+  "artDirection": {
+    "scene": "Open gold prairie bounded by distant rain-worn ridges, pale blue-green sky, subtle moon",
+    "terrain": "golden straw-green turf over sandy soil; warm brown loam and gray-green weathered shale",
+    "composition": "natural"
+  },
+  "planetPortraitId": "highlands-golden",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Open gold prairie bounded by distant rain-worn ridges, pale blue-green sky, subtle moon",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/highlands/golden-windward-plain-01/background.webp",
+    "geology-strip.webp": "assets/environments/highlands/golden-windward-plain-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/golden-windward-plain-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/golden-windward-plain-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/highlands/golden-windward-plain-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 368164,
+      "sha256": "baee4a6d59ffa2d3fe78cf6846c46f8c15dc88b3d9b9219be38c138b3b3b9f76"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 336472,
+      "sha256": "65bfc950c5cffd6550be358a0c110735793597cc7d5e02d44b18ba01359ea3a4"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 80994,
+      "sha256": "b86ed81da78c617f00a2013eced23aedc9a77c493fcc1bb8d3f5e2d9c3bfad20",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 251056,
+      "sha256": "0352cfe0f008159be92c3e725ed5a633e27b11dd53d8f8866e30894e0d4ac414"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 21134,
+      "sha256": "261bc1fe7e86efed1dac86ce884a67ef27e92e0a767e7af3295b34f60fcb3c57"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/golden-windward-plain-01/grass-edge.webp",
+      "suggestedVisibleHeightPx": 5,
+      "anchor": "terrain contour",
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  }
+}

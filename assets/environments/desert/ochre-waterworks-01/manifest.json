@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "desert-ochre-waterworks-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "civilian",
+    "logistics",
+    "industrial"
+  ],
+  "visualFamily": "desert-ochre-waterworks-01",
+  "artDirection": {
+    "scene": "Sandstone desert water extraction station on left; ochre dunes; pale amber sky with faint moon",
+    "terrain": "ochre fine sandstone sand, tiny rounded weathered stones; golden beige sandstone strata and ochre packed sand",
+    "composition": "left"
+  },
+  "planetPortraitId": "desert-ochre",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Sandstone desert water extraction station on left; ochre dunes; pale amber sky with faint moon",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-waterworks-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/ochre-waterworks-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/ochre-waterworks-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-waterworks-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 415696,
+      "sha256": "a536298d93991fb4c4ccb452662eb3d3a5a6cc8e20db13308fd5904b8351366c"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 301442,
+      "sha256": "73a037ffe0f2f4f1a02a44c38b31a4f7f2bbb734ea62abbb6abc7a8a978753c2"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 205674,
+      "sha256": "0849a62c85dc2e7bb0dfa9d5129b0ad7aa671fe2cdc43728649b1c916ba91c2b"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 21356,
+      "sha256": "9561aa50b47cb4df290c88b77f50abe31931f69be094335d3563c74444f08949"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

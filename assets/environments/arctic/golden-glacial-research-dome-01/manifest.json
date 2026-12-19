@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "arctic-golden-glacial-research-dome-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "scientific-research",
+    "technology-recovery"
+  ],
+  "visualFamily": "arctic-golden-glacial-research-dome-01",
+  "artDirection": {
+    "scene": "Golden ice-blue snow canyon with small isolated fixed research dome at right, clear gold skies",
+    "terrain": "ivory beige compacted snow with fine ice grains; warm glacial sediment and layered pale ice with gray stone",
+    "composition": "right"
+  },
+  "planetPortraitId": "frozen-golden",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Golden ice-blue snow canyon with small isolated fixed research dome at right, clear gold skies",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-glacial-research-dome-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-glacial-research-dome-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-glacial-research-dome-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-glacial-research-dome-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1816,
+      "height": 866,
+      "bytes": 500638,
+      "sha256": "b962a7b323f03771a70cf6a79ea9d39e88e5a5a473fdba096f7ba6980d21778e"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 275572,
+      "sha256": "cd9fdd0d720836cbef05d605ebc03fa30be53dcc7604f77923a7733be9bf8250"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 104208,
+      "sha256": "619fb3ebfb6eb72dbd09768008e467fad140c75a7833102ba87315d9aa47e984"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 28686,
+      "sha256": "10a15a95474e0ba6c68f8d23490520b0432653208fe4bd4d7dbf27749a590169"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

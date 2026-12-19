@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "desert-ochre-dune-basin-01",
+  "biome": "Desert",
+  "purposeTags": [
+    "patrol",
+    "recon",
+    "route-clearing"
+  ],
+  "visualFamily": "desert-ochre-dune-basin-01",
+  "artDirection": {
+    "scene": "Immense eroded sandstone arches behind sand basin, soft amber sky clear",
+    "terrain": "ochre fine sandstone sand, tiny rounded weathered stones; golden beige sandstone strata and ochre packed sand",
+    "composition": "natural"
+  },
+  "planetPortraitId": "desert-ochre",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Immense eroded sandstone arches behind sand basin, soft amber sky clear",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-dune-basin-01/background.webp",
+    "geology-strip.webp": "assets/environments/desert/ochre-dune-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/ochre-dune-basin-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-dune-basin-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 460808,
+      "sha256": "ac901dbdfd13b557327ba82e29625582249c43931ef8788b676d66746c5312ec"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 276454,
+      "sha256": "6f311527ea4dd16076063a255d4bf8d3dc766de497e8b740e3b4dc84487f5e7a"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 192598,
+      "sha256": "320bdf6807aa39e4e350c83486cae61bde860e9cb352f5e1eda07bb9b29f7510"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 24516,
+      "sha256": "2994531a42e9d9510c1839769cd30b0939078d784341e4163f4a6d2735f2fed4"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "lunar-metal-moon-deep-basin-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "patrol",
+    "recon"
+  ],
+  "visualFamily": "lunar-metal-moon-deep-basin-01",
+  "artDirection": {
+    "scene": "Broad iron-gray basin, distant parent planet rings above low horizon, stark black sky",
+    "terrain": "gunmetal mineral gravel with subtle metallic flecks; dark fractured ore and black basalt with sparse silver seams",
+    "composition": "natural"
+  },
+  "planetPortraitId": "lunar-metal",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Broad iron-gray basin, distant parent planet rings above low horizon, stark black sky",
+    "celestialBodies": "visible rings of parent planet",
+    "requiredDestinationKind": "moon",
+    "requiresCompatibleParentPlanet": true,
+    "requiresRingedParentPlanet": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-moon-deep-basin-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-moon-deep-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-moon-deep-basin-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-moon-deep-basin-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 336894,
+      "sha256": "9fe04edcdba66f2547efcdbf021274a290698cf5a8a35ece6e47b49d2042610f"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 287316,
+      "sha256": "7dbd64757a5572b39b6d0f13354af44eb6f4e4945719911b319b2e0c6fa55389"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 210326,
+      "sha256": "7d67e6e42d3b99da6dbec285386a1611e0a2e94038a1ee23ae5d563f34bc8c8f"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 18760,
+      "sha256": "244a11e823027f32881a97ae806e5067e3fbee9d7288c55d72e4ec3481707f00"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

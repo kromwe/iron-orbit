@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "urban-amber-canal-district-01",
+  "biome": "Ruined city",
+  "purposeTags": [
+    "trade",
+    "transportation",
+    "logistics"
+  ],
+  "visualFamily": "urban-amber-canal-district-01",
+  "artDirection": {
+    "scene": "Abandoned urban embankments and canal locks receding right, amber evening, distant moon",
+    "terrain": "weathered bronze-gray concrete and fine compacted mineral dust; brown-gray concrete aggregate and compacted gravel with industrial rubble",
+    "composition": "right"
+  },
+  "planetPortraitId": "urban-amber",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Abandoned urban embankments and canal locks receding right, amber evening, distant moon",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/urban/amber-canal-district-01/background.webp",
+    "geology-strip.webp": "assets/environments/urban/amber-canal-district-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/amber-canal-district-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/urban/amber-canal-district-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 582890,
+      "sha256": "02ee68d0f0ac6d5bc19eac9254386995f6e69223993eb1b4c1e19aac3ee6d13c"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 330502,
+      "sha256": "b5d3916323e3273060eb7865c4c7587a58adf46a26534383bfda90aa187f24b2"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 173568,
+      "sha256": "8a36fa191d98d9f3dcc29505b0c4cd66983330e6fe7c4fe9621845463213d690"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 31196,
+      "sha256": "f893ff3518d00efbebec4bc42cb57a817c6b9dd3dde9893ad869572823efa2d3"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

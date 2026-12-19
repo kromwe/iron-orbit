@@ -6,6 +6,7 @@ on:
       - 'assets/environments/**'
       - 'assets/campaign/**'
       - 'js/config.js'
+      - 'js/environment-catalog.js'
       - 'js/game.js'
       - 'js/rendering.js'
       - 'js/story.js'
@@ -53,7 +54,7 @@ jobs:
           node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -74,6 +75,11 @@ jobs:
       - name: Validate offline Kristin banks and all campaign designations
         env:
           IRON_ORBIT_KRISTIN_ONLY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Render all 56 environments and matching orbital portraits
+        env:
+          IRON_ORBIT_ENVIRONMENT_CATALOG: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - name: Verify strategic maps, briefing cancellation, checkpoints and aircraft VFX

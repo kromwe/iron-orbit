@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "urban-gray-civic-ruins-01",
+  "biome": "Ruined city",
+  "purposeTags": [
+    "civilian",
+    "resource-liberation"
+  ],
+  "visualFamily": "urban-gray-civic-ruins-01",
+  "artDirection": {
+    "scene": "Abandoned civic district with stepped plazas and no moving people, cold clouds",
+    "terrain": "weathered gray concrete and fine sparse debris; gray compacted aggregate and layered dusty urban subgrade",
+    "composition": "distributed"
+  },
+  "planetPortraitId": "urban-gray",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Abandoned civic district with stepped plazas and no moving people, cold clouds",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-civic-ruins-01/background.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-civic-ruins-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-civic-ruins-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-civic-ruins-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 485742,
+      "sha256": "49eabe9088bdc3e79e93420a787ea7f049ea8ff7cb75ad2918a06860f6a26a80"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 348914,
+      "sha256": "27a726d7a9337b8f5ee2c2819ac4bd23fd9e0ac10219c5de522c0d8ec2735cae"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 194842,
+      "sha256": "d90ffbdf1fb999309eb117f5e0fe50e2d4b8e4875be81f7024d57d5285585d09"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 28530,
+      "sha256": "c224f964b46cb016ed002d028427b80032014355688b9793faf81674f8786f86"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

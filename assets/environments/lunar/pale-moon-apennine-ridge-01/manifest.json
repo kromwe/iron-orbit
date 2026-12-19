@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "lunar-pale-moon-apennine-ridge-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "patrol",
+    "recon"
+  ],
+  "visualFamily": "lunar-pale-moon-apennine-ridge-01",
+  "artDirection": {
+    "scene": "Airless rolling chalky moonscape, distant rugged ridge, deep black sky, no parent planet",
+    "terrain": "pale gray fine regolith dust with tiny stone chips; ash-gray compressed regolith and fractured gray bedrock",
+    "composition": "natural"
+  },
+  "planetPortraitId": "lunar-gray",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Airless rolling chalky moonscape, distant rugged ridge, deep black sky, no parent planet",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/lunar/pale-moon-apennine-ridge-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/pale-moon-apennine-ridge-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/pale-moon-apennine-ridge-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/pale-moon-apennine-ridge-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 381254,
+      "sha256": "dd7c72b47488ecaca126a4dba5f0a9a21c878db93e49d063777ea5555ed4426d"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 290186,
+      "sha256": "852a22029856cd1fa5f6cafaa3038df908773a0d569b51e3b944e99dd01064c2"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 200562,
+      "sha256": "1ed3c39d7bb190b6999aba48ffe9559a64a1b348433ad27a0a3d1415118dd59e"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 21406,
+      "sha256": "6507557b997fc63b9a64771635fd325cad6497f7e6ccef191abf117bd8b0263a"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

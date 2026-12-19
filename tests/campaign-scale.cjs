@@ -8,7 +8,7 @@ const {voiceInventory,campaignVoiceInventory}=require('../tools/kristin-catalog.
 const {performance}=require('node:perf_hooks');
 
 const scope=vm.createContext({assert,URLSearchParams,location:{search:''}});
-for(const file of ['config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign']){
+for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js',file+'.js'),'utf8'),scope,{filename:file});
 }
 const run=source=>vm.runInContext(source,scope);

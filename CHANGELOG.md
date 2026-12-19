@@ -1,3 +1,9 @@
+## v2.20.6 — Campaign Environment Expansion (BUILD 0153)
+
+- Integrated 41 approved environments from Packs 04, 05 and the consolidated Packs 06–14 archive, bringing the campaign catalog to eight locations per biome.
+- Matched environments to mission roles, stable orbital profiles and authored celestial metadata. Legacy Campaign checkpoints retain their selected scenery and Arcade continues to use biome artwork.
+- Expanded offline asset integrity and added rendered terrain and orbital contact sheets for all 56 environments.
+
 ## v2.20.5 — Scalable Kristin Voice (BUILD 0152)
 
 - Loads verified lossless Kristin banks on demand and preserves all previously approved recording samples.

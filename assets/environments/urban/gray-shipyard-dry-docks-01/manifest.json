@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "urban-gray-shipyard-dry-docks-01",
+  "biome": "Ruined city",
+  "purposeTags": [
+    "trade",
+    "transportation",
+    "industrial"
+  ],
+  "visualFamily": "urban-gray-shipyard-dry-docks-01",
+  "artDirection": {
+    "scene": "Stationary dry dock cranes and empty slips, no actual ships, steel-blue overcast sky",
+    "terrain": "weathered gray concrete and fine sparse debris; gray compacted aggregate and layered dusty urban subgrade",
+    "composition": "left"
+  },
+  "planetPortraitId": "urban-gray",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Stationary dry dock cranes and empty slips, no actual ships, steel-blue overcast sky",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-shipyard-dry-docks-01/background.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-shipyard-dry-docks-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-shipyard-dry-docks-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-shipyard-dry-docks-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1816,
+      "height": 866,
+      "bytes": 504860,
+      "sha256": "cfad45e1354b99bfb6d51a3525fe04e7149492ccbf1990c3e2455a319bce343b"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 303484,
+      "sha256": "266027d56affd61bc681681360e50cbbdc83d7a55dd17e4886e1a0913ed9bed2"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 179174,
+      "sha256": "479e854fd81dcfd0c52be572eeacaec88d2c9dae5f6e799e9c5dad4fca946a80"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 29804,
+      "sha256": "8c6a96643a93d47c017f21e0fefc936f40f19980bc435ee7a0fbda7371492992"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

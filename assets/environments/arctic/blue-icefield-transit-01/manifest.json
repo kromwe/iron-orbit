@@ -1,0 +1,61 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "arctic-blue-icefield-transit-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "patrol",
+    "recon",
+    "route-clearing"
+  ],
+  "visualFamily": "arctic-blue-icefield-transit-01",
+  "artDirection": {
+    "scene": "Wind-carved ice ridges and frozen lake across center, icy blue twilight with small moon",
+    "terrain": "wind-polished pale blue packed snow and minute ice grains; blue-white ice layers and slate rock strata",
+    "composition": "natural"
+  },
+  "planetPortraitId": "frozen-blue",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Wind-carved ice ridges and frozen lake across center, icy blue twilight with small moon",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/arctic/blue-icefield-transit-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/blue-icefield-transit-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/blue-icefield-transit-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/blue-icefield-transit-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 434612,
+      "sha256": "fa2b786594779c4471e29a9198b4e657f32eebc97a0ad50a0048be5e48753e8e"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 253624,
+      "sha256": "8167427f0a8f8601d2b4bec0887b3fa9b74cc6650205a3adbd20e8f9de65ed5b"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 127326,
+      "sha256": "aaef06751b71db31f75e634bd26cfc92f7c32dcaf77f6404bdbc2f9aae11a743"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 23652,
+      "sha256": "09706a384ea8d078adbde57984cd758275be586f54b93610e4e9a36d55c786bf"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

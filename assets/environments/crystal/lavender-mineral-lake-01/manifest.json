@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "crystal-lavender-mineral-lake-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "rare-minerals",
+    "recon"
+  ],
+  "visualFamily": "crystal-lavender-mineral-lake-01",
+  "artDirection": {
+    "scene": "Broad mineral lake and irregular crystalline shores; patchy violet sky, ringed moon subtle",
+    "terrain": "muted lilac mineral dust and tiny purple rock fragments; layered dusky violet basalt with pale mauve crystal seams",
+    "composition": "left"
+  },
+  "planetPortraitId": "alien-lavender",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Broad mineral lake and irregular crystalline shores; patchy violet sky, ringed moon subtle",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/crystal/lavender-mineral-lake-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/lavender-mineral-lake-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/lavender-mineral-lake-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/lavender-mineral-lake-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 509418,
+      "sha256": "b51e7821a5561c40c116f1484be8fc699f029e6b81345b297a2d4eaa3eab94a3"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 261952,
+      "sha256": "af79546230636e7634e831684952fc970df88c78f488965bf7cd2e4fe30c8264"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 192764,
+      "sha256": "4ce70d41595ba684ed8078aac7c1d6be7e9fc868d2f626f7eb8d8c836675bc3a"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 30066,
+      "sha256": "163d543ef957a0cdf23baeea9403d4774715aceb9c477c8de33764035e06b45b"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

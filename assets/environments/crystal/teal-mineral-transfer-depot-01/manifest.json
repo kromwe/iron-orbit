@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "crystal-teal-mineral-transfer-depot-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "rare-minerals",
+    "mining",
+    "logistics"
+  ],
+  "visualFamily": "crystal-teal-mineral-transfer-depot-01",
+  "artDirection": {
+    "scene": "Central static ore processing transfer structure with teal crystals broken in distant skyline",
+    "terrain": "slate turquoise mineral gravel, finely cracked cyan-tinted rock; layered muted turquoise and gray mineral-bearing slate, tiny cyan seams",
+    "composition": "central"
+  },
+  "planetPortraitId": "alien-teal",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Central static ore processing transfer structure with teal crystals broken in distant skyline",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-mineral-transfer-depot-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-mineral-transfer-depot-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-mineral-transfer-depot-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-mineral-transfer-depot-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 617702,
+      "sha256": "c81229901d18804c3bcb9b6de8a1173abeaf83dd08846b2a4c767b34344da2f9"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 293974,
+      "sha256": "21e1ccc5c06fb58ad6ee7cbe5832a8982a3f940036d890367e8bf8542f963fa8"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 194158,
+      "sha256": "d32a32a88f735da6a2338b80b5eedaa99c0ab331dbbd366ba59c7143b4f2fb02"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 36018,
+      "sha256": "ef3e6861e8fec15bb916d8d6f0c63e54f2fb298c35c6c361aba135aaaf4773f6"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

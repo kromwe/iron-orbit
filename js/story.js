@@ -24,7 +24,7 @@ function campaignMissionWorld(index) {
   return world;
 }
 
-function chooseCampaignEnvironment(world, purpose, previous, roll, compatible, previousComposition) {
+function chooseCampaignEnvironment(world, purpose, previous, roll, compatible, previousComposition, skyOf, previousSky) {
   const fallback = environmentDefinitions[world];
   const candidates = [
     ...(campaignArtByBiome.get(world) ?? []),
@@ -34,7 +34,8 @@ function chooseCampaignEnvironment(world, purpose, previous, roll, compatible, p
   const fresh = unused.length ? unused : candidates;
   const varied=previousComposition?fresh.filter(art=>art.composition!==previousComposition):fresh;
   const eligible=varied.length?varied:fresh;
-  const weight = art => art.weight * (art.purpose.some(tag => purpose.includes(tag)) ? 2 : 1);
+  const weight = art => art.weight * (art.purpose.some(tag => purpose.includes(tag)) ? 2 : 1) *
+    (previousSky&&skyOf&&previousSky!==skyOf(art.id)?1.35:1);
   let draw = roll * eligible.reduce((total, art) => total + weight(art), 0);
   for (const art of eligible) {
     draw -= weight(art);

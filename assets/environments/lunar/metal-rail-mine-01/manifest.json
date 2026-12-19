@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "lunar-metal-rail-mine-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "mining",
+    "resource-liberation",
+    "rare-minerals",
+    "logistics"
+  ],
+  "visualFamily": "lunar-metal-rail-mine-01",
+  "artDirection": {
+    "terrain": "Gunmetal gravel and metallic mineral seams",
+    "atmosphere": "Airless black sky",
+    "landmarks": [
+      "Rail Mine"
+    ],
+    "composition": "central"
+  },
+  "planetPortraitId": "lunar-metal",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-rail-mine-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-rail-mine-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-rail-mine-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-rail-mine-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 491232,
+      "sha256": "48f20ca5b5bdda9cb782201d5e42bd56bf075147a50d1e01727223ef250dba52"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 283084,
+      "sha256": "c964af7e53392f47f265b3513b79800c696194bcb75d63f008d8c7ffbf0132ec"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 228458,
+      "sha256": "54eaba4cca0a8f511e719433709f20fb484417990160a00ac27071437966787c"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 25844,
+      "sha256": "660220a563290901a3f99a86591c6e14d77046ba9a7940d910dbdb21704ebe37"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

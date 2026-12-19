@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "volcanic-obsidian-lava-shelf-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "patrol",
+    "recon",
+    "route-clearing"
+  ],
+  "visualFamily": "volcanic-obsidian-lava-shelf-01",
+  "artDirection": {
+    "scene": "Weathered black rocky shelf overlooking distant cooled lava valley, red-gray ash sky, no buildings",
+    "terrain": "dark charcoal volcanic gravel with weathered black basalt chips and faint red-brown ash; layered dark basalt, cooled lava bands and compact reddish ash",
+    "composition": "right"
+  },
+  "planetPortraitId": "volcanic-basalt",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Weathered black rocky shelf overlooking distant cooled lava valley, red-gray ash sky, no buildings",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/obsidian-lava-shelf-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/obsidian-lava-shelf-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/obsidian-lava-shelf-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/obsidian-lava-shelf-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 412646,
+      "sha256": "8f322d32a4df01c245369d65d6ef35fd1696d6969ea8cf962505514408e5371b"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 308976,
+      "sha256": "cf50766360b9dd403d15c6774fd42930810e7267e2fce9e04d1e506ea60141c8"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 199288,
+      "sha256": "4f80b628831706cd3ce77687f0d9eb6dda98a63e9b491db418cc48653da039b6"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 20416,
+      "sha256": "2c37a438fd64fcd3e3f9ab07f40c7681f058f22f4469f1d7540c2d9bdc1529f1"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "arctic-gold-ice-mine-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "mining",
+    "resource-liberation",
+    "industrial",
+    "logistics"
+  ],
+  "visualFamily": "arctic-gold-ice-mine-01",
+  "artDirection": {
+    "terrain": "Golden-white snow and layered glacial rock",
+    "atmosphere": "Pale gold sky with a small crescent moon",
+    "landmarks": [
+      "Ice quarry on the right",
+      "Pale snow flats",
+      "Small distant crescent"
+    ],
+    "composition": "right"
+  },
+  "planetPortraitId": "frozen-golden",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/arctic/gold-ice-mine-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/gold-ice-mine-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/gold-ice-mine-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/gold-ice-mine-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 326808,
+      "sha256": "e135870a7e9dd59a7b349aa957cafdc29484a652c9da404364d46ede093c9ef3"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 267108,
+      "sha256": "5fbb3073223ce81549e0913ef88b420cfb005e0cebd91af60375de28f91273a6"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 102962,
+      "sha256": "92e77bce4990539bf73dac0bda2b484a0781e3484f9a6172ad224d9b735c7f59"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 19460,
+      "sha256": "2ddf594d5388af2f60e3a348707b20693acb2eb918d22cf87cb97696ac88e1b7"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "skyIdentity": {
+    "celestialBodies": "small crescent moon",
+    "requiresCompatibleSatellite": true
+  }
+}
