@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "lunar-metal-moon-abandoned-array-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "communications",
+    "technology-recovery"
+  ],
+  "visualFamily": "lunar-metal-moon-abandoned-array-01",
+  "artDirection": {
+    "scene": "Airless dark titanium surface, stationary abandoned antenna array spread across distant valley",
+    "terrain": "gunmetal mineral gravel with subtle metallic flecks; dark fractured ore and black basalt with sparse silver seams",
+    "composition": "distributed"
+  },
+  "planetPortraitId": "lunar-metal",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Airless dark titanium surface, stationary abandoned antenna array spread across distant valley",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-moon-abandoned-array-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-moon-abandoned-array-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-moon-abandoned-array-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-moon-abandoned-array-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 399942,
+      "sha256": "227049b6b48a44eb2c4fb79a89e4f744c531f6d7c7ebd80dbe6316802250da10"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 242760,
+      "sha256": "75f0b72a12a303b717a7b3c7c4b66f6150c1ead6fb23e820bfc180707d1b2ff3"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 200594,
+      "sha256": "79a0f666e6f340ea1106f6e53f0481f0e802300b9f68956f3f87fce43e7e3b0e"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 21808,
+      "sha256": "faece66e3f32b9d0f75859b31c47f546cb0d2fe5f8b4989c989c51f1eb6da860"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

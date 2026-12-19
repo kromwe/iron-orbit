@@ -1,7 +1,7 @@
 name: Browser performance comparison
 on:
   push:
-    branches: [codex/v2.20.2-performance, codex/v2.20.3-galactic-interface, codex/v2.20.4-campaign-expansion, codex/v2.20.5-voice-performance]
+    branches: [codex/v2.20.2-performance, codex/v2.20.3-galactic-interface, codex/v2.20.4-campaign-expansion, codex/v2.20.5-voice-performance, codex/v2.20.6-campaign-environments]
 permissions:
   contents: read
 jobs:
@@ -25,14 +25,14 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.ref_name == 'codex/v2.20.5-voice-performance' && '4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320' || github.ref_name == 'codex/v2.20.4-campaign-expansion' && '25388811a8f2a734cb16ba000765ebb8d1e4141e' || github.ref_name == 'codex/v2.20.3-galactic-interface' && 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697' || '0639d15ca9e1c14866d4da32252a99652fd1a263' }}
+          ref: ${{ github.ref_name == 'codex/v2.20.6-campaign-environments' && '2182e3c7263b98c55d07415e54f5fd882ca63a62' || github.ref_name == 'codex/v2.20.5-voice-performance' && '4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320' || github.ref_name == 'codex/v2.20.4-campaign-expansion' && '25388811a8f2a734cb16ba000765ebb8d1e4141e' || github.ref_name == 'codex/v2.20.3-galactic-interface' && 'cf6c2c9218d2acd3acdc0a66d7eb45751fa4c697' || '0639d15ca9e1c14866d4da32252a99652fd1a263' }}
           path: baseline
       - name: Record browser metrics
         env:
           PERFORMANCE_TEST: ${{ github.ref_name != 'codex/v2.20.2-performance' && 'tests/strategic-performance-browser.cjs' || 'tests/performance-browser.cjs' }}
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-          IRON_ORBIT_UPGRADE_ROOT: ${{ (github.ref_name == 'codex/v2.20.5-voice-performance' || github.ref_name == 'codex/v2.20.4-campaign-expansion') && format('{0}/baseline', github.workspace) || '' }}
+          IRON_ORBIT_UPGRADE_ROOT: ${{ (github.ref_name == 'codex/v2.20.6-campaign-environments' || github.ref_name == 'codex/v2.20.5-voice-performance' || github.ref_name == 'codex/v2.20.4-campaign-expansion') && format('{0}/baseline', github.workspace) || '' }}
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/performance-${{ matrix.engine }}.json
         run: node "$PERFORMANCE_TEST"
       - name: Measure the merged baseline with the same benchmark
@@ -44,7 +44,7 @@ jobs:
           IRON_ORBIT_PERFORMANCE_OUTPUT: ${{ runner.temp }}/baseline-${{ matrix.engine }}.json
         run: node "$PERFORMANCE_TEST"
       - name: Repeat paired voice and campaign samples
-        if: github.ref_name == 'codex/v2.20.5-voice-performance'
+        if: github.ref_name == 'codex/v2.20.6-campaign-environments' || github.ref_name == 'codex/v2.20.5-voice-performance'
         env:
           NODE_PATH: ${{ runner.temp }}/playwright/node_modules
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
@@ -107,6 +107,25 @@ jobs:
           (cd "$RUNNER_TEMP/deck" && sha256sum -c *.sha256 && stat -c "%n %s bytes" *.zip)
           unzip -q "$RUNNER_TEMP/deck/"*.zip -d "$RUNNER_TEMP/deck"
           xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/orbit-review-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$RUNNER_TEMP/deck/"Iron-Orbit-*-SteamDeck-x64/iron-orbit
+      - name: Compare distributed game size with BUILD 0152 and verify artwork inclusion
+        if: github.ref_name == 'codex/v2.20.6-campaign-environments'
+        run: |
+          git fetch --depth=1 origin 2182e3c7263b98c55d07415e54f5fd882ca63a62
+          git worktree add --detach "$RUNNER_TEMP/size-baseline" FETCH_HEAD
+          bash "$RUNNER_TEMP/size-baseline/steam-deck/build-linux.sh" "$RUNNER_TEMP/baseline-zip"
+          stat -c "%n %s bytes" "$RUNNER_TEMP/baseline-zip/"*.zip "$RUNNER_TEMP/deck/"*.zip
+          IRON_ORBIT_PACKAGE_ROOT="$(find "$RUNNER_TEMP/deck" -maxdepth 1 -type d -name 'Iron-Orbit-*' -print -quit)/resources/app/game" node -e '
+            const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
+            const root=process.env.IRON_ORBIT_PACKAGE_ROOT;
+            const files=require("./assets/environments/planetary-manifest.json");
+            for(const {file,sha256} of files){
+              const bytes=fs.readFileSync(path.join(root,file));
+              assert.equal(require("node:crypto").createHash("sha256").update(bytes).digest("hex"),sha256,file);
+            }
+            assert.ok(!fs.readdirSync(path.join(root,"assets/environments"),{recursive:true})
+              .some(file=>/contact.sheet|preview|\.zip$/i.test(file)));
+            console.log("Validated "+files.length+" exact environment image bytes in the Linux package.");
+          '
   codec-probe:
     if: github.ref_name == 'codex/v2.20.2-performance'
     runs-on: ubuntu-24.04

@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "volcanic-obsidian-caldera-road-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "patrol",
+    "route-clearing",
+    "recon"
+  ],
+  "visualFamily": "volcanic-obsidian-caldera-road-01",
+  "artDirection": {
+    "scene": "Distant eroded jagged caldera cliffs, cold dark basalt and ash-red sunset",
+    "terrain": "dark charcoal volcanic gravel with weathered black basalt chips and faint red-brown ash; layered dark basalt, cooled lava bands and compact reddish ash",
+    "composition": "natural"
+  },
+  "planetPortraitId": "volcanic-basalt",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Distant eroded jagged caldera cliffs, cold dark basalt and ash-red sunset",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/obsidian-caldera-road-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/obsidian-caldera-road-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/obsidian-caldera-road-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/obsidian-caldera-road-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 495652,
+      "sha256": "b66e2458470f6e857fcb001be055a183704dbe0e0ee4952402791903dc52ff54"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 294096,
+      "sha256": "60fdb4739c47aacee3525e6cab527e7716170ea543d0df2e6ce7e1a069a918a9"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 197760,
+      "sha256": "3abbc23d4efd3c538e9937af8c203973b5b071b74adb6e09a3ab6c629472e1f5"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 26728,
+      "sha256": "d52e797c096688c77f8e76dea023936ad3946b2d2f6ef91027fd1aafded1c874"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

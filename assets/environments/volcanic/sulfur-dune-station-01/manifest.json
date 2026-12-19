@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "volcanic-sulfur-dune-station-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "power-generation",
+    "industrial"
+  ],
+  "visualFamily": "volcanic-sulfur-dune-station-01",
+  "artDirection": {
+    "scene": "Worn ochre sulfur badlands, left power monitoring buildings and fixed piping",
+    "terrain": "sulfur-tinted ochre ash with charcoal black basalt granules; dark basalt, ochre sulfur seams and compressed gray volcanic strata",
+    "composition": "left"
+  },
+  "planetPortraitId": "volcanic-amber",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Worn ochre sulfur badlands, left power monitoring buildings and fixed piping",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/sulfur-dune-station-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/sulfur-dune-station-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/sulfur-dune-station-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/sulfur-dune-station-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 595302,
+      "sha256": "c9ee405a1655581760601e7858dd30e0d8332604c1f821ccab713c1eddd601f4"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 343322,
+      "sha256": "0f228b50f5190a380226e8b8a87982c244b26bc53063fdcf1d7f660919ac5970"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 245172,
+      "sha256": "5b1e07ec91464e33fae6593727f7d17cc137ece616a61a27720e4bb34450c003"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 33986,
+      "sha256": "39b64ce08238f852bb0a2305f4b834910aa318a44c484cda19da51f6584c7204"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

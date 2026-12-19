@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "crystal-lavender-extraction-works-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "mining",
+    "rare-minerals",
+    "industrial"
+  ],
+  "visualFamily": "crystal-lavender-extraction-works-01",
+  "artDirection": {
+    "scene": "Violet mineral canopy and quarry industry on far right, lavender daylight",
+    "terrain": "muted lilac mineral dust and tiny purple rock fragments; layered dusky violet basalt with pale mauve crystal seams",
+    "composition": "right"
+  },
+  "planetPortraitId": "alien-lavender",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Violet mineral canopy and quarry industry on far right, lavender daylight",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/crystal/lavender-extraction-works-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/lavender-extraction-works-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/lavender-extraction-works-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/lavender-extraction-works-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 553074,
+      "sha256": "2dcff0661ccf0d2d726b05a9f85dbed7957856e31f796625680d3367739eb1b1"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 257812,
+      "sha256": "9b653a884aabfaf9753485dea52c55864721764ff5c5d5cc9d44a315fd4dc0de"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 215602,
+      "sha256": "2abd6be523bbb64ec0befe2bc7d0581a4b9ff8e63aaa6511d9420c66ec754be4"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 29290,
+      "sha256": "576a6da3db6b55e7b0b205517616de454f25ecbe5c0c0af0c81328bcae01ce26"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

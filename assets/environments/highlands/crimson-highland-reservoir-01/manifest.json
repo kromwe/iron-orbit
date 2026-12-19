@@ -1,0 +1,77 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "highlands-crimson-highland-reservoir-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "agricultural",
+    "infrastructure",
+    "power-generation"
+  ],
+  "visualFamily": "highlands-crimson-highland-reservoir-01",
+  "artDirection": {
+    "scene": "Red-leaf forest around deep reservoir, stationary dam on right, coral sky",
+    "terrain": "russet loam mixed with fine muted burgundy turf; layered brown-red soil and dark basalt strata",
+    "composition": "right"
+  },
+  "planetPortraitId": "highlands-crimson",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Red-leaf forest around deep reservoir, stationary dam on right, coral sky",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/highlands/crimson-highland-reservoir-01/background.webp",
+    "geology-strip.webp": "assets/environments/highlands/crimson-highland-reservoir-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/crimson-highland-reservoir-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/crimson-highland-reservoir-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/highlands/crimson-highland-reservoir-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 602458,
+      "sha256": "a85476caefb62c926707db1de614496122c27a2ec1ca031d5df15cb3ffd91126"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 294826,
+      "sha256": "e3157ed75377d2ca23c44b27445bf353b323ac6d8e91ba0e466d7dcc955ab99b"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 75540,
+      "sha256": "64f185a3fb318d98ccd7b9a820cc3603a41e0f4f45d2011d08cadf6341bf34c9",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 201190,
+      "sha256": "4889aa5a381e658f28bae64af8e7f949b86c32ceb2541421176c57baf64a5e60"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 33636,
+      "sha256": "ca3e337a9d9ef817ca25749dd312c40d2eb309e5498948258652b3388a05c56e"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/crimson-highland-reservoir-01/grass-edge.webp",
+      "suggestedVisibleHeightPx": 5,
+      "anchor": "terrain contour",
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  }
+}

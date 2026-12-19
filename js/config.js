@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.20.5',
-  build: '0152',
-  commit: '4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320',
-  cache: 'v151',
+  version: '2.20.6',
+  build: '0153',
+  commit: '2182e3c7263b98c55d07415e54f5fd882ca63a62',
+  cache: 'v152',
 });
 
 const missileSwarm = Object.freeze({
@@ -47,7 +47,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.20.5';
+const environmentAssetVersion = '2.20.6';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -113,6 +113,7 @@ const campaignEnvironmentCatalog = [
   {"id":"highlands-golden-hamlets-01","title":"Golden Highlands — Farming Hamlets","biome":"Highlands","directory":"highlands/golden-hamlets-01","purpose":["agricultural","civilian","logistics"],"visualFamily":"golden-rolling-hills-distributed-hamlets-01","weight":4,"portrait":"highlands-golden","composition":"distributed","grassHeight":5},
   {"id":"volcanic-amber-geothermal-basin-01","title":"Amber Caldera — Geothermal Basin","biome":"Volcanic","directory":"volcanic/amber-geothermal-basin-01","purpose":["power-generation","infrastructure","industrial","logistics"],"visualFamily":"amber-caldera-horizontal-generator-line-01","weight":4,"portrait":"volcanic-amber","composition":"distributed"},
 ];
+if(typeof campaignEnvironmentExpansion!=='undefined')campaignEnvironmentCatalog.push(...campaignEnvironmentExpansion);
 const campaignArt = new Map();
 const campaignArtByBiome = new Map();
 for (const entry of campaignEnvironmentCatalog) {
@@ -215,7 +216,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.20.5';
+  return './assets/images/weapons/' + slug + '.png?v=2.20.6';
 }
 
 

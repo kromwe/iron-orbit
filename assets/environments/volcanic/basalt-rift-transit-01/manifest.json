@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "volcanic-basalt-rift-transit-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "patrol",
+    "route-clearing",
+    "recon"
+  ],
+  "visualFamily": "volcanic-basalt-rift-transit-01",
+  "artDirection": {
+    "scene": "Open black basalt plains and immense distant fissure escarpment; muted ashen red sky; no buildings; no celestial disc",
+    "terrain": "dark charcoal volcanic gravel with weathered black basalt chips and faint red-brown ash; layered dark basalt, cooled lava bands and compact reddish ash",
+    "composition": "natural"
+  },
+  "planetPortraitId": "volcanic-basalt",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Open black basalt plains and immense distant fissure escarpment; muted ashen red sky; no buildings; no celestial disc",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/basalt-rift-transit-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/basalt-rift-transit-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/basalt-rift-transit-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/basalt-rift-transit-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 299896,
+      "sha256": "7b8be9570791eb85e4cfdee671e10dbd0ec0113aac6cb4423bdeb403d9a11c6f"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 291680,
+      "sha256": "b4365a7224b3fcec0a966c2654c11a77bfa2f743e83f60077e952389eff48928"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 199584,
+      "sha256": "06aa66a26034b6713e905aa587d772584e38bbde575f30641f409abbab8241b9"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 13960,
+      "sha256": "c07feb1456ee3e9c268f57646d8bdd6899b3b09b92f9d977224f9c0c1f3c3724"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

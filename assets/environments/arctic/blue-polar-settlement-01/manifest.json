@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "arctic-blue-polar-settlement-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "civilian",
+    "logistics"
+  ],
+  "visualFamily": "arctic-blue-polar-settlement-01",
+  "artDirection": {
+    "scene": "Distant dense winter colony set into center saddle, cold ice flats; small pale moon",
+    "terrain": "wind-polished pale blue packed snow and minute ice grains; blue-white ice layers and slate rock strata",
+    "composition": "central"
+  },
+  "planetPortraitId": "frozen-blue",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Distant dense winter colony set into center saddle, cold ice flats; small pale moon",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/arctic/blue-polar-settlement-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/blue-polar-settlement-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/blue-polar-settlement-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/blue-polar-settlement-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 442514,
+      "sha256": "e2d77b7e7002eaf5763f70fcb0a2c3883376b4885e0171af264e2e55f329e854"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 245028,
+      "sha256": "a603f19434daeb2726e78fffd0af60561e7c9823ee3f71ff8f456c51502c5822"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 131800,
+      "sha256": "7e46a7cf78090ed29fb2e2de3e3c0f1f6f95ed34b92f1ef8f386e0c398eef8a7"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 27222,
+      "sha256": "ab5ccc3fb8abdc297cfd6648b9854c408908e550234479b8347544b1e9d1666c"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

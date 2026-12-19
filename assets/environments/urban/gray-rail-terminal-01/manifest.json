@@ -1,0 +1,65 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "urban-gray-rail-terminal-01",
+  "biome": "Ruined city",
+  "purposeTags": [
+    "trade",
+    "transportation",
+    "logistics",
+    "industrial"
+  ],
+  "visualFamily": "urban-gray-rail-terminal-01",
+  "artDirection": {
+    "terrain": "Weathered concrete and gray compacted rubble",
+    "atmosphere": "Blue-gray overcast sky",
+    "landmarks": [
+      "Central terminal arches",
+      "Distant ruined skyline",
+      "Open concrete apron"
+    ],
+    "composition": "central"
+  },
+  "planetPortraitId": "urban-gray",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-rail-terminal-01/background.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-rail-terminal-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 490136,
+      "sha256": "9fbd4b1ee0c3c4fde78fb48dd7cf3a388d1742a9b77278d0c97c5bba0b5e6ba2"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 318302,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 170970,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 28232,
+      "sha256": "77ecdf6a4d9534720bb627743d60a014c58f1e5613ac0b186c73df8fa894e59b"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "skyIdentity": {
+    "celestialBodies": "none"
+  }
+}

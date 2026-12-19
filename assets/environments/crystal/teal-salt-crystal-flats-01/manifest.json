@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "crystal-teal-salt-crystal-flats-01",
+  "biome": "Alien",
+  "purposeTags": [
+    "patrol",
+    "recon",
+    "rare-minerals"
+  ],
+  "visualFamily": "crystal-teal-salt-crystal-flats-01",
+  "artDirection": {
+    "scene": "Broad cyan mineral flats, turquoise stone pillars scattered far right, distant twin moons",
+    "terrain": "slate turquoise mineral gravel, finely cracked cyan-tinted rock; layered muted turquoise and gray mineral-bearing slate, tiny cyan seams",
+    "composition": "natural"
+  },
+  "planetPortraitId": "alien-teal",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Broad cyan mineral flats, turquoise stone pillars scattered far right, distant twin moons",
+    "celestialBodies": "visible natural satellite(s)",
+    "requiresCompatibleSatellite": true,
+    "visibleSatelliteCount": 2
+  },
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-salt-crystal-flats-01/background.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-salt-crystal-flats-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-salt-crystal-flats-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-salt-crystal-flats-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 476170,
+      "sha256": "8cd141d9cb0d07b755e829a93c29c1b4de8e088cd42ddcdf075af0537f0bf839"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 287704,
+      "sha256": "a518338eff5e0ad1defb4de0993604bc6750a8a38251ab1cedb4e3e06dbc478e"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 204112,
+      "sha256": "48c0beb446221545bb4a3b4f50ad09271588a85faeceac214431c600f00d4d77"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 26494,
+      "sha256": "da388ca6a7af9d8d69ac48ee28fa5e7203125c6fa1de6743db34fb91052be26f"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

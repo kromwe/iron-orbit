@@ -374,6 +374,14 @@ async function main(){
       }
       await loaded.waitForFunction(()=>$('strategyScene').naturalWidth>800);
       await loaded.waitForFunction(()=>['Transmitting','Transmission complete'].includes($('strategyVoiceState')?.textContent));
+      if(await loaded.evaluate(()=>typeof campaignEnvironmentExpansion!=='undefined')){
+        assert.ok(await loaded.evaluate(async()=>{
+          const art=campaignArt.get('highlands-earthlike-river-gorge-01');
+          const paths=[art.background,art.thumbnail,art.materials.surface,art.materials.geology,art.materials.grass];
+          const stored=await Promise.all(paths.map(url=>fetch(url)));
+          return stored.every(response=>response.ok);
+        }),'New environment assets are available without the origin');
+      }
       record.offline=true;
     }
     assert.deepEqual(errors,[]);

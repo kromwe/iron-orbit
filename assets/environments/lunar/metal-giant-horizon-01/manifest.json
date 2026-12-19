@@ -1,0 +1,67 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "lunar-metal-giant-horizon-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "open-terrain",
+    "recon",
+    "patrol",
+    "route-clearing"
+  ],
+  "visualFamily": "lunar-metal-giant-horizon-01",
+  "artDirection": {
+    "terrain": "Dark silver-gray grit and iron-gray bedrock",
+    "atmosphere": "Airless black sky with a gas giant",
+    "landmarks": [
+      "Huge distant gas giant",
+      "Low rounded metallic crater ridges"
+    ],
+    "composition": "natural"
+  },
+  "planetPortraitId": "lunar-metal",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-giant-horizon-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-giant-horizon-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-giant-horizon-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-giant-horizon-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 296786,
+      "sha256": "e54c33a6ce9d604604cfd2da37454f888bcae567acae0a26feb724a91e3f1ecb"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 282684,
+      "sha256": "4df725c6dd5d592ce55b34c4c4b23f7b26655a7368f22430f1ec52b0f94d2491"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 206220,
+      "sha256": "670fcc98a739e7ff0a1eeb2964c0d673a6658221023bd21f4bafeb9113e9fedb"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 15578,
+      "sha256": "e4f58632cd69a67d26b0ceeb0ae0e0aa947dfb7d35a9bc2a9cb384a95a18f069"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "skyIdentity": {
+    "celestialBodies": "visible banded blue-gray parent gas giant",
+    "requiredDestinationKind": "moon",
+    "requiresCompatibleParentPlanet": true,
+    "activation": "reserved until compatible parent and open-terrain story are authored"
+  }
+}

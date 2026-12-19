@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "volcanic-obsidian-power-terraces-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "power-generation",
+    "infrastructure"
+  ],
+  "visualFamily": "volcanic-obsidian-power-terraces-01",
+  "artDirection": {
+    "scene": "Stacked dense industrial geothermal platforms in black rock valley; ash red sky",
+    "terrain": "dark charcoal volcanic gravel with weathered black basalt chips and faint red-brown ash; layered dark basalt, cooled lava bands and compact reddish ash",
+    "composition": "central"
+  },
+  "planetPortraitId": "volcanic-basalt",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Stacked dense industrial geothermal platforms in black rock valley; ash red sky",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/obsidian-power-terraces-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/obsidian-power-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/obsidian-power-terraces-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/obsidian-power-terraces-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 470536,
+      "sha256": "cacc2ca819a5f0e5a5c3ada0d1df8eee2351aec38e3c40c8b0422145f70cdd55"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 302520,
+      "sha256": "62ed505254d8df2c658fdbf95146c8b7acbc44b597c309b4fa008efc7515c83f"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 196044,
+      "sha256": "187cb3c9ad9dffd0887ac2834878c64a5f176457886325c0169f3274fe0fec46"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 26020,
+      "sha256": "748370eb49e80a8c6e52488f4cdc2ea980e0d18be40d55a48f0e6d78bded6038"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -73,7 +73,7 @@ const planetVisualProfiles = {
   industrial:{biome:'Ruined city',portrait:'urban-gray',sky:'blue-gray',density:'Dense',
     geology:'Rocky crust',vegetation:'Sparse',ocean:'Limited',ice:'Sparse',clouds:'Industrial haze',
     function:'Trade and transport',surface:['urban','urban-spaceport-01']},
-  airless:{biome:'Lunar frontier',portrait:'lunar-gray',sky:'black',density:'Vacuum',
+  airless:{biome:'Lunar frontier',portrait:'lunar-gray',moonPortrait:'moon-gray',sky:'black',density:'Vacuum',
     geology:'Impact basins and exposed regolith',vegetation:'None',ocean:'None',ice:'Trace',clouds:'None',
     function:'Mining',surface:['lunar','lunar-mining-colony-01']},
   glacial:{biome:'Frozen',portrait:'frozen-blue',sky:'blue-gray',density:'Thin',atmosphereArt:'atmosphere-blue',
@@ -92,8 +92,19 @@ const planetVisualProfiles = {
   "amber-cargo":{"biome":"Ruined city","portrait":"urban-amber","sky":"amber","density":"Dense","geology":"Industrialized rocky crust","vegetation":"Sparse","ocean":"Limited","ice":"None","clouds":"Authored","function":"Trade and transport","surface":["urban-amber-cargo-district-01"],"bound":true},
   "rust-wilderness":{"biome":"Desert","portrait":"desert-rust","sky":"red","density":"Thin","geology":"Iron-rich sand and sandstone","vegetation":"None","ocean":"None","ice":"None","clouds":"Authored","function":"Wilderness","surface":["desert-rust-wilderness-01"],"bound":true},
   "golden-hamlets":{"biome":"Highlands","portrait":"highlands-golden","sky":"blue-green","density":"Earthlike","geology":"Rolling agricultural hills","vegetation":"Gold-green vegetation","ocean":"Turquoise lakes","ice":"None","clouds":"Authored","function":"Agriculture","surface":["highlands-golden-hamlets-01"],"bound":true},
-  "amber-geothermal":{"biome":"Volcanic","portrait":"volcanic-amber","sky":"amber","density":"Dense","geology":"Volcanic caldera and basalt","vegetation":"None","ocean":"None","ice":"None","clouds":"Authored","function":"Geothermal energy","surface":["volcanic-amber-geothermal-basin-01"],"bound":true}
+  "amber-geothermal":{"biome":"Volcanic","portrait":"volcanic-amber","sky":"amber","density":"Dense","geology":"Volcanic caldera and basalt","vegetation":"None","ocean":"None","ice":"None","clouds":"Authored","function":"Geothermal energy","surface":["volcanic-amber-geothermal-basin-01"],"bound":true},
+  metalRegolith:{biome:'Lunar frontier',portrait:'lunar-metal',sky:'black',density:'Vacuum',
+    geology:'Charcoal regolith and mineral veins',vegetation:'None',ocean:'None',ice:'Trace',clouds:'None',
+    function:'Mining and communications',surface:[],bound:true}
 };
+
+for(const art of campaignEnvironmentCatalog){
+  if(!art.roles)continue; // Preserve the original authored profiles and surface lists.
+  const matching=Object.values(planetVisualProfiles).filter(profile=>profile.portrait===art.portrait&&profile.biome===art.biome);
+  if(matching.length!==1)throw Error('Missing orbital profile for '+art.id);
+  matching[0].surface.push(art.id);
+}
+if(!planetVisualProfiles.metalRegolith.surface.length)delete planetVisualProfiles.metalRegolith;
 
 // The expanding catalog is fetched through the verified asset cache when
 // Galactic Operations opens, keeping its mission data out of the title shell.

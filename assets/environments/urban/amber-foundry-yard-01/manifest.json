@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "urban-amber-foundry-yard-01",
+  "biome": "Ruined city",
+  "purposeTags": [
+    "industrial",
+    "logistics"
+  ],
+  "visualFamily": "urban-amber-foundry-yard-01",
+  "artDirection": {
+    "scene": "Ancient empty industrial yard with enormous foundry halls on left, bronze overcast",
+    "terrain": "weathered bronze-gray concrete and fine compacted mineral dust; brown-gray concrete aggregate and compacted gravel with industrial rubble",
+    "composition": "left"
+  },
+  "planetPortraitId": "urban-amber",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Ancient empty industrial yard with enormous foundry halls on left, bronze overcast",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/urban/amber-foundry-yard-01/background.webp",
+    "geology-strip.webp": "assets/environments/urban/amber-foundry-yard-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/amber-foundry-yard-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/urban/amber-foundry-yard-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 456574,
+      "sha256": "30bb6b3f48d8b22f341e0e8de6a541b2487fd33370b61ae4b245b24fa1a70ae8"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 335558,
+      "sha256": "3282f2780573fc8cb15625c165cd8ac9526a7411fd8d20d96ef009b0d9185b47"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 188002,
+      "sha256": "d42c2fd0061f9735f07d0e6f78e7a4141939d593a7702c8a90881314d9cd357d"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 25888,
+      "sha256": "6b3221719f5772254f8caac252d2521d4d6d9f1e654aa00378bcf663184dc625"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

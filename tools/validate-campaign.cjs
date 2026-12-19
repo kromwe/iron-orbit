@@ -18,10 +18,14 @@ for(const asset of manifest.assets){
   catalog.set(asset.id,asset);
 }
 const expanded=JSON.parse(fs.readFileSync(path.join(root,'assets/campaign/sector-story-library-01.json')));
-const visualPacks=JSON.parse(fs.readFileSync(path.join(root,'docs/design/campaign-environment-packs-02-03.json')));
+const inventory=JSON.parse(fs.readFileSync(path.join(root,'assets/environments/planetary-manifest.json')));
+const approvedFiles=new Map(inventory.map(asset=>[asset.file,asset]));
+assert.equal(approvedFiles.size,inventory.length);
+assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'Duplicate production WebP');
+const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
-const context=vm.createContext({assert,catalog,expanded,visualPacks,voice,URLSearchParams,location:{search:''}});
-for(const file of ['config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
+const context=vm.createContext({assert,catalog,expanded,voice,URLSearchParams,location:{search:''}});
+for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
 const unique=(items,context)=>{
@@ -49,6 +53,7 @@ for(const [id,profile] of Object.entries(planetVisualProfiles)){
   assert.ok(profile.bound||profile.surface.includes(biome.id),'Missing biome fallback '+id);
   for(const surface of profile.surface)
     assert.ok(surface===biome.id||campaignArt.get(surface)?.biome===profile.biome,'Incompatible surface '+surface);
+  if(profile.moonPortrait)approved(profile.moonPortrait,'moon');
   if(profile.atmosphereArt)approved(profile.atmosphereArt,'atmosphere');
 }
 assert.equal(expanded.schemaVersion,1);
@@ -129,7 +134,28 @@ for(const sector of campaignGalaxy.sectors){
     assert.ok(seenAlternatives.has(stage.id+'/'+site.id),'Unreachable site '+site.id);
 }
 assert.equal(expandedBriefings.size,48);
-for(const entry of visualPacks)assert.equal(usedArt.has(entry.id),!campaignArt.get(entry.id).requiresPurpose,entry.id);
+assert.equal(campaignArt.size,56);
+unique(campaignEnvironmentCatalog,'campaign environments');
+for(const biome of arcadeBiomes)assert.equal(campaignArtByBiome.get(biome).length,8,biome);
+for(const entry of campaignEnvironmentExpansion){
+  const body={id:'world',systemId:'system',kind:entry.parentClass?'moon':'planet',parentId:entry.parentClass?'parent':undefined};
+  const system=[body,...Array.from({length:entry.satellites??0},(_,i)=>
+    ({id:'moon'+i,kind:'moon',parentId:'world',systemId:'system'}))];
+  if(entry.parentClass)system.push({id:'parent',kind:'planet',systemId:'system',
+    celestialClass:entry.parentClass,rings:entry.parentClass==='ringed'});
+  const profiles=Object.entries(planetVisualProfiles).filter(([,profile])=>profile.portrait===entry.portrait);
+  const testSite={biome:entry.biome,tags:entry.purpose,environmentRoles:entry.roles};
+  const choices=(site,bodies,fortress=false)=>[...environmentProfileChoices(site,body,bodies,fortress,profiles).values()].flat();
+  assert.ok(choices(testSite,system).includes(entry.id),entry.id+' should be reachable with matching authored metadata');
+  assert.ok(!choices({...testSite,environmentRoles:['incompatible']},system).includes(entry.id),entry.id+' wrong mission role');
+  assert.ok(!choices(testSite,system,true).includes(entry.id),entry.id+' fortress terrain');
+  if(entry.satellites||entry.parentClass)
+    assert.ok(!choices(testSite,[body]).includes(entry.id),entry.id+' missing required bodies');
+  if(entry.parentClass==='ringed')
+    assert.ok(!choices(testSite,system.map(world=>({...world,rings:false}))).includes(entry.id),'Unringed parent');
+  if(entry.satellites===2)
+    assert.ok(!choices(testSite,system.slice(0,2)).includes(entry.id),'One moon cannot bind a two-moon sky');
+}
 `,context);
 const dimensions=bytes=>{
   assert.equal(bytes.toString('ascii',0,4),'RIFF');
@@ -144,14 +170,28 @@ const dimensions=bytes=>{
     default:throw Error('Unknown WebP encoding');
   }
 };
-for(const environment of visualPacks){
-  const manifest=JSON.parse(fs.readFileSync(path.join(root,environment.manifest)));
+const environments=vm.runInContext('campaignEnvironmentCatalog',context);
+const selected=JSON.parse(vm.runInContext('JSON.stringify([...usedArt].sort())',context));
+for(const environment of environments){
+  const manifest=readManifest(environment.directory);
   for(const [name,file] of Object.entries(manifest.paths)){
     const bytes=fs.readFileSync(path.join(root,file));
     const record=manifest.files[name];
+    assert.equal(approvedFiles.get(file)?.sha256,record.sha256,file);
+    if(name==='grass-edge.webp'){
+      assert.ok(environment.grassHeight>0&&record.alpha,file);
+      const extended=bytes.toString('ascii',12,16)==='VP8X'&&(bytes[20]&16)!==0;
+      const lossless=bytes.toString('ascii',12,16)==='VP8L'&&(bytes.readUInt32LE(21)&0x10000000)!==0;
+      assert.ok(extended||lossless,'Missing WebP transparency '+file);
+    }
     assert.deepEqual(dimensions(bytes),[record.width,record.height],file);
     assert.equal(bytes.length,record.bytes,file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'),record.sha256,file);
   }
 }
-console.log('Verified 1,536 deterministic campaigns across 12 archetypes, 48 recordings, and 34 battlefield and '+catalog.size+' strategic artwork checksums.');
+const enabled=environments.filter(environment=>selected.includes(environment.id));
+console.log('Verified 1,536 deterministic campaigns across 12 archetypes, 48 recordings, '+environments.length+
+  ' environment manifests and '+catalog.size+' strategic artwork checksums.');
+console.log(enabled.length+' environments assigned by the current stories; '+(environments.length-enabled.length)+' retained for compatible future sites.');
+console.log('CAMPAIGN_ENVIRONMENTS '+JSON.stringify({enabled:enabled.map(art=>art.id),
+  reserved:environments.filter(art=>!selected.includes(art.id)).map(art=>art.id)}));

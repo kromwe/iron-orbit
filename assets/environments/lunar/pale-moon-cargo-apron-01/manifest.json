@@ -1,0 +1,62 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "lunar-pale-moon-cargo-apron-01",
+  "biome": "Lunar frontier",
+  "purposeTags": [
+    "trade",
+    "transportation",
+    "logistics"
+  ],
+  "visualFamily": "lunar-pale-moon-cargo-apron-01",
+  "artDirection": {
+    "scene": "Empty stationary lunar cargo complex on right, old craters left, visible compatible rocky parent planet",
+    "terrain": "pale gray fine regolith dust with tiny stone chips; ash-gray compressed regolith and fractured gray bedrock",
+    "composition": "right"
+  },
+  "planetPortraitId": "lunar-gray",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Empty stationary lunar cargo complex on right, old craters left, visible compatible rocky parent planet",
+    "celestialBodies": "visible parent planet",
+    "requiredDestinationKind": "moon",
+    "requiresCompatibleParentPlanet": true
+  },
+  "paths": {
+    "background.webp": "assets/environments/lunar/pale-moon-cargo-apron-01/background.webp",
+    "geology-strip.webp": "assets/environments/lunar/pale-moon-cargo-apron-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/pale-moon-cargo-apron-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/lunar/pale-moon-cargo-apron-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 425074,
+      "sha256": "b46d78dd2cd1ef1d67714aafcbcef1a5a6f28f6874d22a1b289d75895d09169f"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 279156,
+      "sha256": "5e82b245a11f40e359f52f5a801fdf7399ab7c96b6bff614e77c1c6bd9fa27b2"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 188986,
+      "sha256": "636cc7174dc9057a8912e2af4595fd8e85aede2bffcd8058c86d0bde1837ddd7"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 23988,
+      "sha256": "2c5efa3315127d0c197efc88be3cd92e41b5aafb206593638f1291bbe54a77be"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

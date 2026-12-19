@@ -1,0 +1,59 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative registry after v2.20.4",
+  "id": "arctic-blue-fjord-relay-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "scientific-research",
+    "communications",
+    "technology-recovery"
+  ],
+  "visualFamily": "arctic-blue-fjord-relay-01",
+  "artDirection": {
+    "terrain": "Packed snow, blue glacial ice and slate",
+    "atmosphere": "Cold pale blue-gray sky",
+    "landmarks": [
+      "Fjord Relay"
+    ],
+    "composition": "left"
+  },
+  "planetPortraitId": "frozen-blue",
+  "portraitBindingStatus": "candidate: enable only after integrated visual and binding validation",
+  "paths": {
+    "background.webp": "assets/environments/arctic/blue-fjord-relay-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/blue-fjord-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/blue-fjord-relay-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/blue-fjord-relay-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 309294,
+      "sha256": "7cd2bb1ae0d330f2f9990bef6bbe44af3414c0c63a207954e87422251bd4da93"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 248984,
+      "sha256": "8a976b34b399f12db6c757020bf4d98c770af8edf3ac2469d6f670aa5e2f5c80"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 129244,
+      "sha256": "cba8c2117d67c7d698a6abfbdd1e086b191575eb538bca4513cf8d75074a4764"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 19894,
+      "sha256": "750701ccbda1cbd1c8c66e71f103a40299693e88157627d5734170c16062136e"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

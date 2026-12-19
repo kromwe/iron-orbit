@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "volcanic-amber-black-sand-coast-01",
+  "biome": "Volcanic",
+  "purposeTags": [
+    "patrol",
+    "recon",
+    "route-clearing"
+  ],
+  "visualFamily": "volcanic-amber-black-sand-coast-01",
+  "artDirection": {
+    "scene": "Dark sulfuric shoreline, distant basalt sea cliffs, saffron haze, no facilities",
+    "terrain": "sulfur-tinted ochre ash with charcoal black basalt granules; dark basalt, ochre sulfur seams and compressed gray volcanic strata",
+    "composition": "natural"
+  },
+  "planetPortraitId": "volcanic-amber",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Dark sulfuric shoreline, distant basalt sea cliffs, saffron haze, no facilities",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-black-sand-coast-01/background.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-black-sand-coast-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-black-sand-coast-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-black-sand-coast-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1816,
+      "height": 866,
+      "bytes": 429498,
+      "sha256": "2303c61d0f317fd57a3b0f9da2672db83ae9ca247fb27f297df1ff64bba63a7b"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 354738,
+      "sha256": "396abd32cc51ee581570336ba83dd6dac6434bae84aa65f8a2081bdfc582d631"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 237272,
+      "sha256": "ffac65e61fb62fc64c79d8f0e9771b3c97f0e8306c4798acbcb6ce5b03848728"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 24832,
+      "sha256": "d450b8f357fb4af99b54e16d7a6082b637f03a8a827cf2cc17c7e7a72e2908bf"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "arctic-golden-polar-outpost-01",
+  "biome": "Frozen",
+  "purposeTags": [
+    "civilian",
+    "communications",
+    "research"
+  ],
+  "visualFamily": "arctic-golden-polar-outpost-01",
+  "artDirection": {
+    "scene": "Low isolated habitation under ice cliffs on left with open golden snow, faint stars near dusk",
+    "terrain": "ivory beige compacted snow with fine ice grains; warm glacial sediment and layered pale ice with gray stone",
+    "composition": "left"
+  },
+  "planetPortraitId": "frozen-golden",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Low isolated habitation under ice cliffs on left with open golden snow, faint stars near dusk",
+    "celestialBodies": "distant stars"
+  },
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-polar-outpost-01/background.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-polar-outpost-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-polar-outpost-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-polar-outpost-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 363916,
+      "sha256": "61429fa36348432234876574ebef95bcc8fe0610d600421ff67dbe79c4feb9af"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 260468,
+      "sha256": "5092805c73f63e1249ffae62ff484148161520253ceeb7ecd330b142491adb85"
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 94366,
+      "sha256": "262dc4487985dc02a4eeb5f403732366190022258d3a32058ad07cd0abdfb566"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 20304,
+      "sha256": "8f0e18e0bbc4bafc1c299e34fe793c8a95e231d1bbe4a881ba62099c34506b3b"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  }
+}

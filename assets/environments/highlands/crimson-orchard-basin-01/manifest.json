@@ -1,0 +1,76 @@
+{
+  "schemaStatus": "Proposed handoff; adapt to authoritative runtime registry",
+  "id": "highlands-crimson-orchard-basin-01",
+  "biome": "Highlands",
+  "purposeTags": [
+    "agricultural",
+    "civilian"
+  ],
+  "visualFamily": "highlands-crimson-orchard-basin-01",
+  "artDirection": {
+    "scene": "Low rows of wine-colored alien orchard foliage, sparse agricultural structures; coral light",
+    "terrain": "russet loam mixed with fine muted burgundy turf; layered brown-red soil and dark basalt strata",
+    "composition": "distributed"
+  },
+  "planetPortraitId": "highlands-crimson",
+  "portraitBindingStatus": "candidate: enable after integrated validation",
+  "skyIdentity": {
+    "description": "Low rows of wine-colored alien orchard foliage, sparse agricultural structures; coral light",
+    "celestialBodies": "none specified"
+  },
+  "paths": {
+    "background.webp": "assets/environments/highlands/crimson-orchard-basin-01/background.webp",
+    "geology-strip.webp": "assets/environments/highlands/crimson-orchard-basin-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/crimson-orchard-basin-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/crimson-orchard-basin-01/surface-tile.webp",
+    "thumbnail.webp": "assets/environments/highlands/crimson-orchard-basin-01/thumbnail.webp"
+  },
+  "files": {
+    "background.webp": {
+      "width": 1817,
+      "height": 866,
+      "bytes": 555656,
+      "sha256": "254c6f0993aaab48043b3de76188f88fd67ff4346d3215b334f3cbef04d5eded"
+    },
+    "geology-strip.webp": {
+      "width": 1440,
+      "height": 480,
+      "bytes": 278548,
+      "sha256": "3d079c60d52675688c159846cb95d2da0e3367b71bd06c8b91b7f0a78ea7e380"
+    },
+    "grass-edge.webp": {
+      "width": 1440,
+      "height": 66,
+      "bytes": 71370,
+      "sha256": "0c9e5390f0498d9d34b312ff9ef4013514e4f2cc3d81c9a03a7a48d852ab1a77",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "width": 768,
+      "height": 768,
+      "bytes": 200202,
+      "sha256": "d6d65b6a7b912eade0b3ca51dc3cce9d59edfb3dbd3be42998a9363b9e6a684a"
+    },
+    "thumbnail.webp": {
+      "width": 480,
+      "height": 229,
+      "bytes": 28476,
+      "sha256": "b86ee1fb50ae8b1e470db02a66d173882db5e1e22b82f188d628d71323121fa6"
+    }
+  },
+  "sharedAssets": {
+    "weather": "existing biome weather",
+    "scorch": "existing biome scorch",
+    "music": "existing biome music",
+    "physics": "unchanged"
+  },
+  "optionalTerrainLayers": {
+    "grassEdge": {
+      "asset": "assets/environments/highlands/crimson-orchard-basin-01/grass-edge.webp",
+      "suggestedVisibleHeightPx": 5,
+      "anchor": "terrain contour",
+      "removeFromExcavatedTerrain": true,
+      "visualOnly": true
+    }
+  }
+}
