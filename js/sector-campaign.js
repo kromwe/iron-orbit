@@ -323,7 +323,7 @@ const briefingSilhouettes=new Map();
 function briefingSilhouette(t) {
   if(briefingSilhouettes.has(t))return briefingSilhouettes.get(t);
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=220;canvas.height=265;
+  canvas.width=t===3?300:220;canvas.height=265;
   canvas.setAttribute('aria-hidden','true');
   briefingSilhouettes.set(t,canvas);
   const [body,weapon]=chassisPreviewAssets(t);

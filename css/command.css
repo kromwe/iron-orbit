@@ -521,8 +521,12 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #briefingChassis .briefing-chassis-art {
   display:block;width:100%;height:clamp(116px,31vh,348px);object-fit:contain;
-  object-position:center bottom;background:transparent;border:0;box-shadow:none;opacity:.71;
+  object-position:center bottom;background:transparent;border:0;box-shadow:none;opacity:.71;pointer-events:none;
   filter:drop-shadow(0 8px 5px #08132083);
+}
+/* The Longbow cannon extends into the gap without shrinking its chassis. */
+#briefingChassis [data-briefing-chassis="3"] .briefing-chassis-art {
+  width:130%;max-width:none;transform:translateX(5%);
 }
 #briefingChassis .briefing-chassis[aria-pressed=true] .briefing-chassis-art {opacity:.90}
 #briefingChassis .briefing-chassis:disabled {cursor:default;opacity:1}
@@ -547,7 +551,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   clip-path:polygon(8% 0,100% 0,100% 66%,92% 100%,0 100%,0 35%);
 }
 .briefing-chassis[aria-pressed=true] .briefing-chassis-name{color:#ffe29c;border-color:#f4be69}
-.briefing-chassis-state {font:700 clamp(9px,.77vw,12px)/1.15 system-ui;text-shadow:0 1px 4px #07111b,0 1px 2px #07111b}
+.briefing-chassis-state {font:700 clamp(10px,.86vw,14px)/1.15 system-ui;text-shadow:0 1px 4px #07111b,0 1px 2px #07111b}
 .briefing-chassis:disabled .briefing-chassis-state{color:#ffd3c8}
 .briefing-armour{width:75%;height:9px;accent-color:#65d5f1}
 .briefing-armour::-webkit-meter-bar{background:#11202ee0;border:1px solid #708796;border-radius:0}
