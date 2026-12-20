@@ -48,7 +48,10 @@ const tally=id=>{
   }
   return {heavy,light,spectre,signatures:signatures.size};
 };
-const militia=tally('local-militia'), crimson=tally('crimson-dominion');
+const fingerprints=Object.fromEntries(registry.factions.map(({id})=>[id,tally(id)]));
+const {['local-militia']:militia,['crimson-dominion']:crimson}=fingerprints;
+assert.ok(Object.values(fingerprints).every(result=>result.signatures>=3));
+assert.ok(new Set(Object.values(fingerprints).map(({heavy,light,spectre})=>[heavy,light,spectre].join(','))).size>=7);
 assert.equal(militia.heavy,0);
 assert.equal(militia.spectre,0);
 assert.ok(militia.signatures>=3&&crimson.signatures>=8);

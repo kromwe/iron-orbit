@@ -175,7 +175,10 @@ function selectArcadeFormation({level,factions,count,boss=false,history,random=M
     const aircraft=encounterAircraftPool(level);
     return factions.reduce((total,faction)=>{
       const support=factionCombatDoctrine(faction,balance).support;
-      const average=(ids,field)=>ids.length?ids.reduce((sum,id)=>sum+(support[id]??1)*balance.arcade[field][id].damage,0)/ids.length:0;
+      const average=(ids,field)=>{
+        const eligible=ids.filter(id=>registry.canField(faction,id));
+        return eligible.length?eligible.reduce((sum,id)=>sum+(support[id]??1)*balance.arcade[field][id].damage,0)/eligible.length:0;
+      };
       return total+4*average(vehicles,'vehicles')+3*average(aircraft,'aircraft');
     },0)/factions.length;
   };

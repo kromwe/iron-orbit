@@ -5967,6 +5967,14 @@ async function exerciseLiveLongbowAim(page){
               {ids:[],report:'Obsidian Syndicate and Crimson Dominion.',composed:true},
               {ids:[],report:'Helix Coalition.',composed:true}
             ];
+            const expansionNames=expansionFactionBlueprints.map(({id,name})=>{
+              const source=manifest.factions[id];
+              if(!source||!manifest.clips[source.end]||!manifest.clips[source.lead])
+                throw Error('Missing approved faction recordings for '+id);
+              return name;
+            });
+            for(const [index,name] of expansionNames.entries())
+              cases.push({ids:[],report:name+' and '+expansionNames[(index+1)%expansionNames.length]+'.',composed:true});
             const original=audio.createBufferSource;
             let check,starts=0;
             audio.createBufferSource=function(){
@@ -6060,7 +6068,7 @@ async function exerciseLiveLongbowAim(page){
               return {reports:cases.map(({report})=>report),destinations,cache:combatComputer.voiceCacheUsage()};
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.reports.length,9);
+          assert.equal(played.reports.length,14);
           assert.equal(played.destinations,48);
           assert.ok(played.cache.bytes<=8*1024*1024);
           console.log('Offline playback completed for '+played.reports.join(' ')+
