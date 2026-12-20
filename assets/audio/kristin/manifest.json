@@ -390,10 +390,17 @@
     },
     "factions-01": {
       "file": "factions-01.flac",
-      "frames": 240351,
-      "bytes": 304740,
-      "sha256": "a59db8f0ff3952ed5c959944301a7211bf87ba3ead3b3cb997e60789949a2686",
-      "pcmSha256": "7ec4ce24f6a9c3ba0b8ca0b423caf64cc6c8750725bc3cd588f3e5de7f752618"
+      "frames": 432144,
+      "bytes": 555678,
+      "sha256": "f77f4dffcdb5fdcd43c2d51fdc25a268cbc22b0f8b17a9fcd22756f5dc1182fe",
+      "pcmSha256": "ee3b119916779ba6f4d16349e868b529344eec111350f02921f61869bb7972ed"
+    },
+    "factions-02": {
+      "file": "factions-02.flac",
+      "frames": 117179,
+      "bytes": 147820,
+      "sha256": "23fa0e55d34b44163af91dd9d6181f04ff75e65e84355e63ea4632f8fd016283",
+      "pcmSha256": "2af2a03b5a188b9c8718e6789d178f5d9004ba6f4ab9a6d601695cb9875e7bc1"
     },
     "grammar-01": {
       "file": "grammar-01.flac",
@@ -1100,6 +1107,36 @@
     "helix coalition and": [
       202348,
       38003,
+      "factions-01"
+    ],
+    "axiom directorate": [
+      240351,
+      26805,
+      "factions-01"
+    ],
+    "axiom directorate and": [
+      267156,
+      36048,
+      "factions-01"
+    ],
+    "zenith ascendancy": [
+      303204,
+      29235,
+      "factions-01"
+    ],
+    "zenith ascendancy and": [
+      332439,
+      39796,
+      "factions-01"
+    ],
+    "bastion authority": [
+      372235,
+      27977,
+      "factions-01"
+    ],
+    "bastion authority and": [
+      400212,
+      31932,
       "factions-01"
     ],
     "crimson dominion and obsidian syndicate": [
@@ -2696,6 +2733,26 @@
       0,
       39865,
       "strategic-02"
+    ],
+    "frontier collective": [
+      0,
+      30079,
+      "factions-02"
+    ],
+    "frontier collective and": [
+      30079,
+      31448,
+      "factions-02"
+    ],
+    "local militia": [
+      61527,
+      25570,
+      "factions-02"
+    ],
+    "local militia and": [
+      87097,
+      30082,
+      "factions-02"
     ]
   },
   "fragments": {
@@ -2915,6 +2972,26 @@
     "helix-coalition": {
       "end": "helix coalition",
       "lead": "helix coalition and"
+    },
+    "axiom-directorate": {
+      "end": "axiom directorate",
+      "lead": "axiom directorate and"
+    },
+    "zenith-ascendancy": {
+      "end": "zenith ascendancy",
+      "lead": "zenith ascendancy and"
+    },
+    "bastion-authority": {
+      "end": "bastion authority",
+      "lead": "bastion authority and"
+    },
+    "frontier-collective": {
+      "end": "frontier collective",
+      "lead": "frontier collective and"
+    },
+    "local-militia": {
+      "end": "local militia",
+      "lead": "local militia and"
     }
   }
 }

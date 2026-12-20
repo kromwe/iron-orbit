@@ -304,5 +304,65 @@
     "spoken": "Full combat refit complete.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "a517eda478985927364a00a3479d5c3bbc0254feef6760ec3d29ea733c5c4160"
+  },
+  "axiom directorate": {
+    "file": "1ed0a88837943a245583.flac",
+    "spoken": "Axiom Directorate.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "3b96d623c5f5aeee3482b2cb9bec724779683d91228862e7d6948eeca8221296"
+  },
+  "axiom directorate and": {
+    "file": "d8d5b4996072041e1f44.flac",
+    "spoken": "Axiom Directorate and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "7ce4ed23f658f51a824cb253c51d8beb729ce654c04e56102c7106d430ca05ad"
+  },
+  "zenith ascendancy": {
+    "file": "6086a621b3d794304641.flac",
+    "spoken": "Zenith Ascendancy.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c888006ffddcde799125b6bdddacdab1e4cccb182362884ae55efd84b8bf9e86"
+  },
+  "zenith ascendancy and": {
+    "file": "65cdcd8e9f08a792ea0a.flac",
+    "spoken": "Zenith Ascendancy and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "9486eed81d7aec60662454dff7aef554067cc592693b6d4b0551808ad8e60d19"
+  },
+  "bastion authority": {
+    "file": "17e989426e9879287ed8.flac",
+    "spoken": "Bastion Authority.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c35674c6a0780762d0f6eb1323223fcc1f130c4c4ccdddabd2f224bc46f51019"
+  },
+  "bastion authority and": {
+    "file": "13edffcfcc648a19a3cd.flac",
+    "spoken": "Bastion Authority and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ba235afd01f0530d435f21757da1f3c4b50338c0a2dac239c56992434bc3fcd9"
+  },
+  "frontier collective": {
+    "file": "9791b17a03f30c4f7289.flac",
+    "spoken": "Frontier Collective.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "2188095dbc7f0ec8765f0f738890016508cb9bb122118695709ce6fe2a0c1868"
+  },
+  "frontier collective and": {
+    "file": "0f59e6a5b379c9551829.flac",
+    "spoken": "Frontier Collective and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "0eec196d3896c6e281ac3fe8de7cfaf6f520db76fddd8bf42f2a2c15485007bb"
+  },
+  "local militia": {
+    "file": "9cbde35e8a281de10605.flac",
+    "spoken": "Local Militia.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "cb69bb2afca1af5151d90278e071cca50b1676c46fdf57ed2c5a7932048d7741"
+  },
+  "local militia and": {
+    "file": "6a62538370d3ca5b980b.flac",
+    "spoken": "Local Militia and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "23ce3671b701c3ec56e98ccca83bf8147db0e6fc704a02f13d81660463547385"
   }
 }

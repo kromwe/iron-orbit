@@ -5253,6 +5253,136 @@
       "pcmSha256": "75e23c7058c7fc3bcd63cb577b96df6a2b839a1e508df552b96e5d02aa7d72ae",
       "source": "eba96582a4cea3265fe7.flac"
     },
+    "axiom directorate": {
+      "display": "Axiom Directorate.",
+      "spoken": "Axiom Directorate.",
+      "category": "factions",
+      "sources": [
+        "faction:axiom-directorate"
+      ],
+      "bank": "factions-01",
+      "frames": 26805,
+      "seconds": 1.215646,
+      "pcmSha256": "3b96d623c5f5aeee3482b2cb9bec724779683d91228862e7d6948eeca8221296",
+      "source": "1ed0a88837943a245583.flac"
+    },
+    "axiom directorate and": {
+      "display": "Axiom Directorate and",
+      "spoken": "Axiom Directorate and",
+      "category": "factions",
+      "sources": [
+        "faction:axiom-directorate"
+      ],
+      "bank": "factions-01",
+      "frames": 36048,
+      "seconds": 1.63483,
+      "pcmSha256": "7ce4ed23f658f51a824cb253c51d8beb729ce654c04e56102c7106d430ca05ad",
+      "source": "d8d5b4996072041e1f44.flac"
+    },
+    "zenith ascendancy": {
+      "display": "Zenith Ascendancy.",
+      "spoken": "Zenith Ascendancy.",
+      "category": "factions",
+      "sources": [
+        "faction:zenith-ascendancy"
+      ],
+      "bank": "factions-01",
+      "frames": 29235,
+      "seconds": 1.32585,
+      "pcmSha256": "c888006ffddcde799125b6bdddacdab1e4cccb182362884ae55efd84b8bf9e86",
+      "source": "6086a621b3d794304641.flac"
+    },
+    "zenith ascendancy and": {
+      "display": "Zenith Ascendancy and",
+      "spoken": "Zenith Ascendancy and",
+      "category": "factions",
+      "sources": [
+        "faction:zenith-ascendancy"
+      ],
+      "bank": "factions-01",
+      "frames": 39796,
+      "seconds": 1.804807,
+      "pcmSha256": "9486eed81d7aec60662454dff7aef554067cc592693b6d4b0551808ad8e60d19",
+      "source": "65cdcd8e9f08a792ea0a.flac"
+    },
+    "bastion authority": {
+      "display": "Bastion Authority.",
+      "spoken": "Bastion Authority.",
+      "category": "factions",
+      "sources": [
+        "faction:bastion-authority"
+      ],
+      "bank": "factions-01",
+      "frames": 27977,
+      "seconds": 1.268798,
+      "pcmSha256": "c35674c6a0780762d0f6eb1323223fcc1f130c4c4ccdddabd2f224bc46f51019",
+      "source": "17e989426e9879287ed8.flac"
+    },
+    "bastion authority and": {
+      "display": "Bastion Authority and",
+      "spoken": "Bastion Authority and",
+      "category": "factions",
+      "sources": [
+        "faction:bastion-authority"
+      ],
+      "bank": "factions-01",
+      "frames": 31932,
+      "seconds": 1.448163,
+      "pcmSha256": "ba235afd01f0530d435f21757da1f3c4b50338c0a2dac239c56992434bc3fcd9",
+      "source": "13edffcfcc648a19a3cd.flac"
+    },
+    "frontier collective": {
+      "display": "Frontier Collective.",
+      "spoken": "Frontier Collective.",
+      "category": "factions",
+      "sources": [
+        "faction:frontier-collective"
+      ],
+      "bank": "factions-02",
+      "frames": 30079,
+      "seconds": 1.364127,
+      "pcmSha256": "2188095dbc7f0ec8765f0f738890016508cb9bb122118695709ce6fe2a0c1868",
+      "source": "9791b17a03f30c4f7289.flac"
+    },
+    "frontier collective and": {
+      "display": "Frontier Collective and",
+      "spoken": "Frontier Collective and",
+      "category": "factions",
+      "sources": [
+        "faction:frontier-collective"
+      ],
+      "bank": "factions-02",
+      "frames": 31448,
+      "seconds": 1.426213,
+      "pcmSha256": "0eec196d3896c6e281ac3fe8de7cfaf6f520db76fddd8bf42f2a2c15485007bb",
+      "source": "0f59e6a5b379c9551829.flac"
+    },
+    "local militia": {
+      "display": "Local Militia.",
+      "spoken": "Local Militia.",
+      "category": "factions",
+      "sources": [
+        "faction:local-militia"
+      ],
+      "bank": "factions-02",
+      "frames": 25570,
+      "seconds": 1.159637,
+      "pcmSha256": "cb69bb2afca1af5151d90278e071cca50b1676c46fdf57ed2c5a7932048d7741",
+      "source": "9cbde35e8a281de10605.flac"
+    },
+    "local militia and": {
+      "display": "Local Militia and",
+      "spoken": "Local Militia and",
+      "category": "factions",
+      "sources": [
+        "faction:local-militia"
+      ],
+      "bank": "factions-02",
+      "frames": 30082,
+      "seconds": 1.364263,
+      "pcmSha256": "23ce3671b701c3ec56e98ccca83bf8147db0e6fc704a02f13d81660463547385",
+      "source": "6a62538370d3ca5b980b.flac"
+    },
     "moon selene seven": {
       "display": "Moon Selene-7.",
       "spoken": "Moon Selene seven.",
