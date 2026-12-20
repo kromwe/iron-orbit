@@ -10,11 +10,11 @@ const mediumMechReference = 1; // M-06 Marauder
 
 // Coordinates are in the supplied ground preview's local drawing space.
 const groundVehicles = Object.freeze({
-  scouter:{seat:0, scale:.27*groundVehicleScale, armour:.10, attack:.08, weapon:'Rail Mortar', label:'Scouter autocannon', width:390, height:260, base:'chassis', hull:[-197.6,-180.12,.76],
+  scouter:{seat:0, scale:.27*groundVehicleScale, armour:.10, attack:.08, weapon:'Rail Mortar', label:'Scouter autocannon', width:390, height:260, base:'chassis', hull:[-197.6,-180.12,.76,520,250],
     pivot:[53.2,-152.76], tip:[84.36,0], turret:[-101.08,-179.36,169.48,74.48],
-    barrel:[-3.8,-12.92], wheels:[[77,202,24],[130,209,18],[178,210,18],[227,210,18],[277,209,18],[319,194,18]],
+    barrel:[-3.8,-12.92,116,34], wheels:[[77,202,24],[130,209,18],[178,210,18],[227,210,18],[277,209,18],[319,194,18]],
     wreckWidth:395, deathTicks:75, stages:[0,30], extra:['turret','barrel','radar']},
-  rampart:{seat:2,scale:.25*groundVehicleScale, armour:.25, attack:.15, weapon:'Precision Shell', label:'Rampart cannon', width:465,height:242,base:'chassis',hull:[-221,-137.8,.65],
+  rampart:{seat:2,scale:.25*groundVehicleScale, armour:.25, attack:.15, weapon:'Precision Shell', label:'Rampart cannon', width:465,height:242,base:'chassis',hull:[-221,-137.8,.65,680,225],
     pivot:[112.45,-157.3],tip:[205.4,0],turret:[-159.25,-238.55,281.45,136.5],
     barrel:[-13,-18.85,221,37.05],wheels:[120,173,225,277,335].map(x=>[x,175,19]),
     wreckWidth:480,deathTicks:69,stages:[0,25,61],extra:['turret','barrel','mantlet']},
@@ -29,6 +29,54 @@ const groundVehicles = Object.freeze({
     wheelScale:670/650, legs:[[-175.75,-35,35],[6.25,-35,35]],
     wreckWidth:490,deathTicks:93,stages:[0,33,75],extra:['mount','barrel']}
 });
+
+// Convex sections traced on the opaque production layers, in percent of each
+// layer's drawn rectangle. Split tracks, gun receivers and barrels at their joints.
+const groundVehicleHitProfiles={
+  scouter:{
+    hull:[[[12,51],[33,32],[51,32],[73,39],[91,58],[92,62],[10,62]],
+      [[10,60],[92,60],[92,82],[86,93],[13,95],[7,85]]],
+    turret:[[[6,52],[22,4],[40,4],[50,38],[72,39],[100,10],[100,50],[94,89],[83,97],[11,97],[1,87]]],
+    barrel:[[[0,0],[22,0],[29,18],[29,79],[21,97],[0,97]],
+      [[28,25],[74,25],[74,75],[28,75]],[[72,18],[91,18],[96,29],[96,65],[88,76],[72,76]]],
+    radar:[[[9,21],[19,4],[34,3],[62,15],[89,44],[96,60],[96,89],[17,96],[2,76]]]
+  },
+  rampart:{
+    hull:[[[9,17],[15,6],[21,5],[52,15],[52,62],[3,62]],
+      [[50,20],[75,21],[88,29],[95,40],[97,62],[50,62]],
+      [[3,60],[97,60],[88,92],[58,95],[14,94],[6,76]]],
+    turret:[[[5,66],[9,50],[22,39],[31,15],[46,17],[55,41],[56,92],[11,86]],
+      [[48,40],[60,29],[89,44],[100,50],[100,79],[92,86],[68,92],[48,91]]],
+    barrel:[[[0,0],[28,23],[30,30],[29,88],[11,98],[0,98]],
+      [[28,30],[74,28],[74,71],[28,75]],[[72,23],[79,11],[96,9],[98,14],[99,67],[96,81],[79,84],[72,77]]],
+    mantlet:[[[2,38],[10,20],[25,7],[73,7],[88,20],[96,38],[96,61],[88,79],[65,95],[38,96],[10,79],[2,61]]]
+  },
+  barrage:{
+    hull:[[[3,41],[6,28],[23,6],[50,16],[51,84],[10,85],[3,58]],
+      [[48,15],[65,14],[87,20],[96,41],[97,50],[86,85],[48,85]]],
+    barrel:[[[6,53],[11,40],[35,23],[57,15],[89,17],[93,26],[93,69],[90,77],[69,98],[30,99],[11,94],[6,81]]],
+    mount:[[[9,0],[79,0],[64,53],[25,53],[11,12]],[[16,64],[26,50],[63,50],[78,64],[80,78],[63,83],[29,83],[14,77]]]
+  },
+  thunderbolt:{
+    hull:[[[3,37],[13,7],[22,6],[35,21],[72,24],[89,32],[96,54],[95,61],[8,61],[4,54]],
+      [[8,60],[95,60],[89,87],[69,90],[17,90],[8,75]]],
+    barrel:[[[31,33],[97,3],[99,16],[97,23],[38,57],[32,49]]],
+    mount:[[[6,48],[20,37],[44,29],[68,28],[69,94],[31,94],[9,83],[6,73]],
+      [[67,56],[83,54],[85,90],[76,94],[67,94]],
+      [[82,55],[94,55],[100,48],[99,69],[96,88],[83,89]]]
+  }
+};
+
+const groundVehicleConvexProfiles=new Map();
+const groundVehicleProjectileCache=new WeakMap();
+
+const groundVehicleWheelOutline=Array.from({length:10},(_,index)=>{
+  const angle=index*Math.PI/5;
+  return [50+48*Math.cos(angle),50+48*Math.sin(angle)];
+});
+const groundVehicleLegOutline=[[[14,85],[49,11],[55,6],[83,7],[88,13],[88,86],[47,91],[14,90]]];
+const groundVehicleRadarRect=[-60.8,-95.76,121.6,103.36];
+const groundVehicleMantletRect=[-12.35,-18.2,31.2,36.4];
 
 const groundVehicleIds = Object.keys(groundVehicles);
 const groundImages = new Map();
@@ -174,9 +222,106 @@ function groundVehicleArrivalOrigin(unit,roster) {
 
 function groundVehicleBody(unit) {
   const data=groundVehicle(unit), width=data.width*data.scale, height=data.height*data.scale;
+  // The established hull footprint remains the reference for orbital strikes
+  // and aircraft clearance. Shells clip the articulated sprite layers below.
   const polygon=[[-width*.51,-height*.04],[-width*.5,-height*.47],[-width*.21,-height*.54],
     [-width*.12,-height*.91],[width*.21,-height*.91],[width*.28,-height*.61],[width*.49,-height*.55],[width*.51,-height*.04]];
-  return {unit,x:unit.x,y:ground(unit.x),facing:aimFacing(unit,unit.angle),width,height,pieces:[polygon],scale:1};
+  let projectileGeometry;
+  return {unit,x:unit.x,y:ground(unit.x),facing:aimFacing(unit,unit.angle),width,height,pieces:[polygon],scale:1,
+    get projectileGeometry(){return projectileGeometry??=groundVehicleProjectileGeometry(unit,data);}};
+}
+
+function groundVehicleRenderPose(unit,data,reduced) {
+  const arrival=groundArrivals.get(unit);
+  const drive=reduced||!arrival?1:clamp(groundArrival/arrival.travel,0,1);
+  const origin=arrival?.origin??unit.x;
+  const x=unit.x+(origin-unit.x)*(1-drive*drive*(3-2*drive));
+  let y=ground(x), slope=0;
+  if(drive<1){
+    const foot=data.width*data.scale*.50;
+    slope=(ground(x+foot)-ground(x-foot))/(foot*2);
+    for(const delta of [-foot,-foot*.5,0,foot*.5,foot])y=Math.min(y,ground(x+delta)-delta*slope);
+  }
+  const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
+  return {x,y,slope,stabilizers,origin,facing:aimFacing(unit,unit.angle)};
+}
+
+function groundVehicleRecoil(unit,reduced,pod){
+  if(reduced||firingVisual?.unit!==unit||(unit.vehicleId==='barrage'&&firingVisual.member%2!==pod))return 0;
+  return 17*Math.exp(-firingVisual.age*.2);
+}
+
+function groundVehicleMountRect(id,pose){
+  return id==='barrage'?[pose.x-42,pose.y-17,100,34]:[pose.x-147.4,pose.y-67,435.5,152.75];
+}
+
+function groundVehicleRadarScale(reduced){
+  const tick=typeof hazardVisualTick==='number'?hazardVisualTick:0;
+  return reduced?1:.65+.35*Math.cos(tick*.047);
+}
+
+function groundVehicleLegRect(id) {
+  return id==='barrage'?[-25,-65,60,65]:[-30,-75,65,75];
+}
+
+function groundVehicleProjectileGeometry(unit,data){
+  const id=unit.vehicleId, reduced=windMotionReduced();
+  if(!groundVehicleConvexProfiles.has(id))
+    groundVehicleConvexProfiles.set(id,Object.fromEntries(Object.entries(groundVehicleHitProfiles[id])
+      .map(([layer,sections])=>[layer,sections.map(convexHull)])));
+  const profile=groundVehicleConvexProfiles.get(id);
+  const {x,y,slope,stabilizers,facing}=groundVehicleRenderPose(unit,data,reduced);
+  const scale=data.scale, angle=groundVehicleGunAngle(unit,reduced);
+  const radarScale=profile.radar?groundVehicleRadarScale(reduced):0;
+  const recoil=Array.from({length:id==='barrage'?2:1},(_,pod)=>groundVehicleRecoil(unit,reduced,pod));
+  const revision=[x,y,slope,facing,stabilizers,angle,radarScale,...recoil];
+  const cached=groundVehicleProjectileCache.get(unit);
+  if(cached&&revision.every((value,index)=>value===cached.revision[index]))return cached;
+  const pieces=[];
+  // Compose the same image rectangles, pivots and mirror transforms used by Canvas.
+  const add=(sections,[left,top,w,h],dx=0,dy=0,angle=0,sx=1)=>{
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    for(const section of sections){
+      const polygon=section.map(([u,v])=>{
+        const px=(left+w*u/100)*sx,py=top+h*v/100;
+        return [dx+px*cos-py*sin,dy+px*sin+py*cos];
+      });
+      pieces.push(sx<0?polygon.reverse():polygon);
+    }
+  };
+  const [left,top,size,w,h]=data.hull;
+  add(profile.hull,[left,top,w*size,h*size]);
+  const wheelScale=size*(data.wheelScale||1);
+  for(const [wx,wy,r] of data.wheels){
+    // The wheel rotates about its centre, so circular collision stays stable.
+    add([groundVehicleWheelOutline],[(wx-r)*wheelScale,(wy-r)*wheelScale,2*r*wheelScale,2*r*wheelScale],left,top);
+  }
+  if(data.turret)add(profile.turret,data.turret);
+  if(profile.mantlet)add(profile.mantlet,groundVehicleMantletRect,...data.pivot);
+  if(profile.radar)add(profile.radar,groundVehicleRadarRect,-49.4,-173.28,0,radarScale);
+  for(let pod=0;pod<recoil.length;pod++){
+    const pose=vehicleBarrelPose(unit,angle,facing,pod);
+    if(profile.mount)add(profile.mount,groundVehicleMountRect(id,pose));
+    const [bx,by,bw,bh]=data.barrel;
+    add(profile.barrel,[bx-recoil[pod],by,bw,bh],pose.x,pose.y,pose.rotation);
+  }
+  data.legs?.forEach(([lx,ly,travel],i)=>{
+    add(groundVehicleLegOutline,groundVehicleLegRect(id),lx,ly+stabilizers*travel,0,i?-1:1);
+  });
+  // Rotation is applied outside the sprite flip in the renderer during arrival.
+  const rotation=facing*Math.atan(slope),cos=Math.cos(rotation),sin=Math.sin(rotation);
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const polygon of pieces)for(const vertex of polygon){
+    const [px,py]=vertex;
+    vertex[0]=px*cos-py*sin;
+    vertex[1]=px*sin+py*cos;
+    const wx=x+vertex[0]*facing*scale,wy=y+vertex[1]*scale;
+    minX=Math.min(minX,wx);minY=Math.min(minY,wy);
+    maxX=Math.max(maxX,wx);maxY=Math.max(maxY,wy);
+  }
+  const geometry={x,y,scale,facing,pieces,bounds:{minX,minY,maxX,maxY},revision};
+  groundVehicleProjectileCache.set(unit,geometry);
+  return geometry;
 }
 
 function vehicleBarrelPose(unit,angle,facing,member) {
@@ -323,19 +468,7 @@ function groundVehicleGunAngle(unit, reduced) {
 function drawGroundVehicle(ctx,unit) {
   const id=unit.vehicleId, data=groundVehicles[id], death=groundDeaths.get(unit);
   const reduced=windMotionReduced();
-  const arrival=groundArrivals.get(unit);
-  const drive=reduced||!arrival?1:clamp(groundArrival/arrival.travel,0,1);
-  const ease=drive*drive*(3-2*drive);
-  const origin=arrival?.origin??unit.x;
-  const x=unit.x+(origin-unit.x)*(1-ease);
-  let y=ground(x), slope=0;
-  if(drive<1){
-    const foot=data.width*data.scale*.50;
-    slope=(ground(x+foot)-ground(x-foot))/(foot*2);
-    for(const delta of [-foot,-foot*.5,0,foot*.5,foot])y=Math.min(y,ground(x+delta)-delta*slope);
-  }
-  const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
-  const facing=aimFacing(unit,unit.angle), scale=data.scale;
+  const {x,y,slope,stabilizers,origin,facing}=groundVehicleRenderPose(unit,data,reduced), scale=data.scale;
   const image=(part)=>loadGroundImage(id,part);
   const draw=(img,left,top,width,height,mask)=>{
     if(!img.complete||!img.naturalWidth)return;
@@ -384,32 +517,32 @@ function drawGroundVehicle(ctx,unit) {
       ctx.translate(tx+110,ty+95-lift);ctx.rotate(tilt);ctx.translate(-tx-110,-ty-95);
     }
     const angle=groundVehicleGunAngle(unit,reduced);
-    const recoil=firingVisual?.unit===unit&&!reduced?17*Math.exp(-firingVisual.age*.2):0;
     for(let pod=0;pod<(id==='barrage'?2:1);pod++){
       const pose=vehicleBarrelPose(unit,angle,facing,pod);
-      if(id==='barrage')draw(image('mount'),pose.x-42,pose.y-17,100,34,'limb');
+      if(id==='barrage')draw(image('mount'),...groundVehicleMountRect(id,pose),'limb');
       ctx.save();ctx.translate(pose.x,pose.y);
       const detach=id==='barrage'&&death?clamp((death.age-(pod?49:19))/39,0,1):0;
       if(detach)ctx.translate((pod?42:-42)*detach,-48*Math.sin(Math.PI*detach)+30*detach);
       const slump=id==='thunderbolt'&&death?clamp(death.age/54,0,1)*.48:0;
       ctx.rotate(pose.rotation*(1-detach)+detach*(pod?.32:-.10)+slump);
       const barrel=data.barrel;
-      const travel=id==='barrage'&&firingVisual?.member%2!==pod?0:recoil;
+      const travel=groundVehicleRecoil(unit,reduced,pod);
       draw(image(id==='barrage'?'pod':'barrel'),barrel[0]-travel,barrel[1],barrel[2],barrel[3],id==='barrage'?'plate':'limb');
       ctx.restore();
 
-      if(id==='thunderbolt')draw(image('mount'),pose.x-147.4,pose.y-67,435.5,152.75,'limb');
+      if(id==='thunderbolt')draw(image('mount'),...groundVehicleMountRect(id,pose),'limb');
     }
     if(data.turret)draw(image('turret'),...data.turret,'plate');
-    if(id==='rampart')draw(image('mantlet'),data.pivot[0]-12.35,data.pivot[1]-18.2,31.2,36.4);
+    if(id==='rampart')draw(image('mantlet'),data.pivot[0]+groundVehicleMantletRect[0],data.pivot[1]+groundVehicleMantletRect[1],
+      ...groundVehicleMantletRect.slice(2));
     if(id==='scouter'&&!death){
-      ctx.save();ctx.translate(-49.4,-173.28);ctx.scale(reduced?1:.65+.35*Math.cos(hazardVisualTick*.047),1);
-      draw(image('radar'),-60.8,-95.76,121.6,103.36);ctx.restore();
+      ctx.save();ctx.translate(-49.4,-173.28);ctx.scale(groundVehicleRadarScale(reduced),1);
+      draw(image('radar'),...groundVehicleRadarRect);ctx.restore();
     }
     ctx.restore();
     data.legs?.forEach(([lx,ly,travel],i)=>{
       ctx.save();ctx.translate(lx,ly+stabilizers*travel);ctx.scale(i?-1:1,1);
-      draw(loadGroundImage('shared','leg'),id==='barrage'?-25:-30,id==='barrage'?-65:-75,id==='barrage'?60:65,id==='barrage'?65:75);
+      draw(loadGroundImage('shared','leg'),...groundVehicleLegRect(id));
       ctx.restore();
     });
   }

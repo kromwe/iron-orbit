@@ -1,3 +1,7 @@
+## v2.21.0.5 — Ground Vehicle Hit Detection (BUILD 0161)
+
+- Matches projectile hitboxes to the rendered hulls, running gear, turrets and moving weapons on Scouter, Rampart, Barrage and Thunderbolt. Fixes Rail Mortar shots passing through the Rampart's rear turret plate. Terrain still blocks shots before they reach a vehicle.
+
 ## v2.21.0.4 — Campaign Progression and Tactical Readability (BUILD 0160)
 
 - Marks completed campaign destinations in green and moves selection to the next available route. Post-battle navigation returns directly to remaining objectives on the current planet, then moves up to the next open map level. A campaign victory report appears once all required sectors are liberated.

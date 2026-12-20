@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 19, 2026. Latest merged release: **v2.21.0.3 / BUILD 0159**. Current review build: **v2.21.0.4 / BUILD 0160**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 19, 2026. Latest merged release: **v2.21.0.4 / BUILD 0160**. Current review build: **v2.21.0.5 / BUILD 0161**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -39,7 +39,8 @@ Roadmap snapshot: December 19, 2026. Latest merged release: **v2.21.0.3 / BUILD 
 | 4 | v2.21.0.1 | Campaign startup hotfix | Merged ([PR #168](https://github.com/kromwe/iron-orbit/pull/168), BUILD 0157) |
 | 4 | v2.21.0.2 | Planetary operations and tactical interface refinement | Merged ([PR #169](https://github.com/kromwe/iron-orbit/pull/169), BUILD 0158) |
 | 4 | v2.21.0.3 | Native orbital artwork and Longbow aiming synchronization | Merged (PR #170) |
-| 4 | v2.21.0.4 | Campaign completion, permanent roster losses and battlefield readability | In review |
+| 4 | v2.21.0.4 | Campaign completion, permanent roster losses and battlefield readability | Merged (PR #171) |
+| 4 | v2.21.0.5 | Ground vehicle projectile hit detection | In review |
 | 4 | v2.21.1 | Faction personalities, military doctrines and varied formations | Planned |
 | 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
 | 4 | v2.21.3 | Campaign economy, salvage, resupply and logistics balance | Planned |

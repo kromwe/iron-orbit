@@ -22,7 +22,9 @@ const windMotionReduced=()=>reduced;
 const effects=[],particles=[];
 let damageLabels=[];
 let turn=1,notice,enemyAim=null;
-const recordMechHit=()=>{},playWeaponSound=()=>{};
+const recordMechHit=()=>{},playWeaponSound=()=>{},interceptableSupply=()=>null;
+const hash=n=>{const value=Math.sin(n*127.1+311.8)*43758.5453;return value-Math.floor(value);};
+const fxColors=["#fff"];
 
 function pilots(aiCount=1){
   terrain=Array(W).fill(400);
@@ -133,6 +135,97 @@ for(const id of groundVehicleIds){
   assert.equal(groundDeploymentPending(),false);
   assert.equal(groundDeaths.get(unit),undefined,'restored wreck does not replay destruction');
 }
+// Points registered independently against the visible PNG layers. Segment endpoints
+// stay near the sampled part so a different part cannot satisfy the assertion.
+const vehicleHitSamples={
+  scouter:{rear:[-160,-42],turret:[-37,-151],track:[-85,-22],barrel:[70,0]},
+  rampart:{rear:[-118,-150],turret:[-42,-199],track:[-108,-24],barrel:[183,0]},
+  barrage:{rear:[-172,-46],turret:[-110,-172],track:[-138,-15],barrel:[48,-38]},
+  thunderbolt:{rear:[-165,-47],turret:[-56,-149],track:[-90,-24],barrel:[238,-46]}
+};
+const testShooter=pilots()[0];
+function testVehicle(id,facing,position=610){
+  const unit={x:position,angle:facing>0?0:180,ai:true};
+  units=[testShooter,unit];
+  setupGroundOpponents('ground-test',1,units,id,()=>0);
+  prepareGroundVehicles(units,true);
+  return unit;
+}
+const vehicleRay=(body,a,b,mirror=body.facing,age=6)=>{
+  const scale=groundVehicle(body.unit).scale;
+  return traceProjectile({x:body.x+mirror*b[0]*scale,y:body.y+b[1]*scale,age},
+    body.x+mirror*a[0]*scale,body.y+a[1]*scale,testShooter,[body]);
+};
+for(const [id,samples] of Object.entries(vehicleHitSamples)){
+  for(const facing of [1,-1]){
+    for(const surface of ['flat','slope','crater']){
+      terrain=Array.from({length:W},(_,x)=>surface==='flat'?400:surface==='slope'?398+(x-610)*.08:
+        390+Math.max(0,54-Math.max(0,Math.abs(x-610)-28)*.35));
+      const unit=testVehicle(id,facing);
+      const body=groundVehicleBody(unit);
+      for(const [layer,[x,y]] of Object.entries(samples)){
+        if(layer==='barrel')continue;
+        assert.equal(vehicleRay(body,[x-9,y],[x+9,y])?.unit,unit,id+' '+layer+' '+surface+' facing '+facing);
+      }
+      for(const elevation of [0,36]){
+        unit.angle=facing>0?elevation:180-elevation;
+        if(elevation)enemyAim={unit,age:26,duration:26,from:facing>0?0:180};
+        const [x,y]=samples.barrel;
+        const pose=vehicleBarrelPose(unit,unit.angle,facing,0);
+        const px=pose.x+x*Math.cos(pose.rotation)-y*Math.sin(pose.rotation);
+        const py=pose.y+x*Math.sin(pose.rotation)+y*Math.cos(pose.rotation);
+        assert.equal(vehicleRay(groundVehicleBody(unit),[px,py-6],[px,py+6])?.unit,unit,
+          id+' barrel '+elevation+' degrees '+surface+' facing '+facing);
+        enemyAim=null;
+      }
+      const posed=groundVehicleBody(unit), geometry=posed.projectileGeometry;
+      const above=(geometry.bounds.minY-posed.y)/geometry.scale-7;
+      assert.equal(vehicleRay(posed,[-360,above],[360,above]),null,id+' clears a near miss above the highest layer');
+    }
+    // A ridge intercepts a shell heading toward a solid rear plate.
+    terrain=Array(W).fill(410);
+    const unit=testVehicle(id,facing);
+    const [rx,ry]=samples.rear;
+    const distance=Math.round(unit.x+facing*(rx-75)*groundVehicle(unit).scale);
+    terrain.fill(370,distance-2,distance+3);
+    assert.equal(vehicleRay(groundVehicleBody(unit),[rx-130,ry],[rx+10,ry])?.kind,'terrain',
+      id+' cannot be hit through a ridge on either facing');
+  }
+}
+terrain=Array(W).fill(400);
+const rearRampart=testVehicle('rampart',1);
+let rearBody=groundVehicleBody(rearRampart);
+const from=[-142,-150],to=[-110,-150];
+// The rear turret plate is outside the original generic shell polygon.
+const {projectileGeometry:ignored,...genericBody}=rearBody;
+assert.equal(vehicleRay(genericBody,from,to),null);
+assert.equal(vehicleRay(rearBody,from,to)?.unit,rearRampart);
+const oldTop=rearBody.projectileGeometry.bounds.minY;
+assert.ok(excavateTerrain(rearRampart.x,400,24,0,1,'mortar','Rail Mortar'));
+rearBody=groundVehicleBody(rearRampart);
+assert.ok(rearBody.projectileGeometry.bounds.minY>oldTop);
+assert.equal(vehicleRay(rearBody,from,to)?.unit,rearRampart);
+rearRampart.x+=28;
+assert.equal(vehicleRay(groundVehicleBody(rearRampart),from,to)?.unit,rearRampart);
+assert.equal(vehicleRay(groundVehicleBody(rearRampart),[from[0]-170,from[1]],[to[0]-170,to[1]]),null,
+  'a shot at the old rear position misses after the unit moves');
+// Strike just inside and just outside the currently exposed Rampart muzzle.
+const data=groundVehicle(rearRampart);
+const barrelEnd=data.pivot[0]+data.barrel[0]+data.barrel[2]*.98;
+const barrelMiddle=data.pivot[1]+data.barrel[1]+data.barrel[3]*.42;
+const glancing=groundVehicleBody(rearRampart);
+assert.equal(vehicleRay(glancing,[barrelEnd+12,barrelMiddle],[barrelEnd-5,barrelMiddle])?.unit,rearRampart);
+assert.equal(vehicleRay(glancing,[barrelEnd+12,barrelMiddle],[barrelEnd+3,barrelMiddle]),null);
+const rail=launch(testShooter,10,60,0,1);
+Object.assign(rail,{x:rearRampart.x+from[0]*data.scale,y:glancing.y+from[1]*data.scale,
+  vx:(to[0]-from[0])*data.scale,vy:0,age:6});
+turn=0;
+const beforeHit=rearRampart.hp;
+assert.equal(step(rail),false,'a real Rail Mortar step resolves at the newly covered rear plate');
+assert.ok(rearRampart.hp<beforeHit,'the swept rear hit deals Rail Mortar damage');
+resetDamageLabels();turn=1;
+console.log('All four vehicle silhouettes: direct and grazing hits, near misses, mirrored aiming, craters and terrain obstruction passed.');
+
 battleProfile='standard';
 for(const mode of ['campaign','arcade']){
   for(const [battle,minimum,maximum,types] of [[1,1,2,2],[2,1,2,2],[3,1,3,3],[5,1,3,3],
