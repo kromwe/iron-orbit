@@ -4310,7 +4310,16 @@ async function exerciseCampaignMissionVariants(page,size){
       finish();
       return campaignObjective.state.outcome;
     },{kind,assets});
-    assert.equal(outcome,'victory','Expected live result for '+kind);
+    if(kind==='hold'){
+      assert.equal(outcome,'defeat','Losing the holdout relay fails the mission even after the round limit');
+      assert.ok(await page.evaluate(()=>applyCheckpoint(readCheckpoint())));
+      await page.waitForFunction(()=>!battleAssetsPending);
+      assert.equal(await page.evaluate(()=>{
+        combatRound=campaignObjective.rules.rounds+1;
+        finish();
+        return campaignObjective.state.outcome;
+      }),'victory','The intact relay wins once the final defensive round completes');
+    }else assert.equal(outcome,'victory','Expected live result for '+kind);
   }
   assert.equal(captured.size,9);
   console.log('Campaign objectives, rendered assets and manual checkpoint validation passed at '+size.width+'×'+size.height+'.');
