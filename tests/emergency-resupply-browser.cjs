@@ -3363,14 +3363,19 @@ async function exerciseFactionLiveries(page,size){
       ['spectre','quadruped',quadImages.get('spectre'),quadRig.spectre.body.slice(0,4)],
       ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.body.slice(0,4)],
       ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.bodyLeft.slice(0,4)]
-    ].filter(([, ,image,rect])=>image&&rect);
+    ];
     return frames.map(([profile,mask,image,rect])=>{
+      if(!image?.naturalWidth||!rect)throw Error('Missing armor fixture '+profile+'/'+mask);
       const faction=phase3Forces.faction('obsidian-syndicate');
       const painted=liveryOverlay(image,rect,mask,faction,profile).canvas;
       const {width:w,height:h}=painted;
       const source=Object.assign(document.createElement('canvas'),{width:w,height:h});
-      const ctx=source.getContext('2d');
+      const ctx=source.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(image,...rect,0,0,w,h);
+      // Compare the same canvas rasterization and premultiplied alpha round trip.
+      const reference=ctx.getImageData(0,0,w,h);
+      ctx.clearRect(0,0,w,h);
+      ctx.putImageData(reference,0,0);
       const original=ctx.getImageData(0,0,w,h).data;
       const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
       const imprints=armorInsigniaRegistration(profile,mask,rect)??[];
