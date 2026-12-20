@@ -1,6 +1,9 @@
 name: Produce approved Kristin audio banks
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/v2.21.1-faction-doctrines]
+    paths: [tools/kristin-catalog.cjs]
 permissions:
   contents: read
 jobs:

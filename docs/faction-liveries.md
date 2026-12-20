@@ -24,3 +24,12 @@ Run the Playwright harness with `IRON_ORBIT_LIVERY_ONLY=1`. It captures gameplay
 The reviewed BUILD 0141 armour pass preserves the approved source images. In Chromium, the selected Hellfire hull and leg, Spectre hull and both Scorpion hull views replaced all 24,408 sampled paint pixels and preserved all 23,176 sampled bare-alloy pixels. Every tested texture retained its source alpha channel. The warmed Scorpion averaged 0.16 ms on the original-art path and 0.20 ms with faction paint. The cache held 11.84 MiB of a 12 MiB budget. This measures draw submission on Linux Chromium. Physical device performance remains unverified.
 
 [Four-faction comparisons and battlefield captures](https://github.com/kromwe/iron-orbit/actions/runs/50183958217/artifacts/17175383481)
+
+
+## Faction doctrines and mission relationships
+
+`js/combat-balance.js` defines formation weights by chassis class, role multipliers, vehicle and aircraft weights, and encounter limits. Its behavior profiles control range preference, threat retaliation, coordination, accuracy, ammunition thrift, jump propensity, air dispatch and electronic interference. These values adjust the decisions of units with existing capabilities. Arcade's attack budgets and unlock tiers are unchanged. Campaign uses the same formation selector with the mission's authored count and a unit-cost ceiling.
+
+Mission participants store a relationship toward the player and a separate relationship toward the other participating faction. Friendly AI engages hostile forces. Neutral AI deploys when the mission gives it a hostile counterpart. Story-only neutral participants remain in the briefing. Player attack previews distinguish friendly and neutral units at risk, using the same yellow caution.
+
+The expansion blueprints in `js/force-registry.js` reserve five stable identities and palettes. Local Militia has an explicit allowlist: Stalker, Jackal, Enforcer, Scouter and Rampart. Local names are display aliases and do not imply planetary ownership. The expansion still requires the approved insignia concept sheet and verified Kristin name banks before the identities can enter the playable registry or campaign encounters.

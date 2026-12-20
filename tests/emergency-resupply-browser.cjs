@@ -4350,7 +4350,7 @@ async function exerciseSectorCampaign(page,size) {
   await page.locator('[data-command-mode="campaign"]').tap();
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
-    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','fortress-tactical'].includes(name)){
+    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','neutral-direct','neutral-splash','fortress-tactical'].includes(name)){
       if(name.startsWith('planetary-operations')){
         await page.waitForFunction(()=>document.querySelector('img.strategy-surface')?.naturalWidth>0);
       }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
@@ -4358,7 +4358,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
     const recorded=await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
-    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||['liberation','fortress-tactical','battlefield','completed-galaxy','campaign-victory'].includes(name)))){
+    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash','neutral-direct','neutral-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||['liberation','fortress-tactical','battlefield','completed-galaxy','campaign-victory'].includes(name)))){
       const preview=await page.evaluate(data=>new Promise(resolve=>{
         const source=new Image();
         source.onload=()=>{
@@ -4521,12 +4521,12 @@ async function exerciseSectorCampaign(page,size) {
       await exerciseDirectionalParity(page,'combat');
       if(size.width===1280&&size.height===800)await exerciseOrbitalDirectionalParity(page);
       if(size.width===1280&&size.height===800){
-        for(const sample of ['direct','splash']){
-          const undo=await page.evaluate(sample=>{
+        for(const [relation,sample] of [['friendly','direct'],['friendly','splash'],['neutral','direct'],['neutral','splash']]){
+          const undo=await page.evaluate(({relation,sample})=>{
             const actor=units[0],escort=units[1],mission=activeSectorMission();
             const saved={angle:actor.angle,power:actor.power,facing:actor.facing,x:escort.x,wind,gravity,
               participants:mission.participants??null};
-            mission.participants=[{id:escort.factionId,relation:'friendly'}];
+            mission.participants=[{id:escort.factionId,relation}];
             wind=0;gravity=projectileTuning.referenceGravity;
             actor.angle=10;actor.power=75;actor.facing=1;
             const forecast=aimPrediction(launch(actor,actor.angle,actor.power,0,1),actor,
@@ -4542,9 +4542,9 @@ async function exerciseSectorCampaign(page,size) {
               }
             }
             throw Error('Could not place a friendly in '+sample+' coverage');
-          },sample);
-          await page.waitForFunction(()=>friendlyAimReadout?.text.startsWith('FRIENDLY FIRE RISK'));
-          await shot('friendly-'+sample);
+          },{relation,sample});
+          await page.waitForFunction(expected=>friendlyAimReadout?.text.startsWith(expected.toUpperCase()+' FIRE RISK'),relation);
+          await shot(relation+'-'+sample);
           await page.evaluate(saved=>{
             Object.assign(units[0],{angle:saved.angle,power:saved.power,facing:saved.facing});
             units[1].x=saved.x;wind=saved.wind;gravity=saved.gravity;
