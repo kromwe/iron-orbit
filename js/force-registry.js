@@ -45,8 +45,7 @@ const foundingFactions = [
   preferredUnitIds:[], exclusiveUnitIds:[], campaignIds:[], territoryIds:[]
 }));
 
-// Approved palette and doctrine registrations. Promotion to the playable
-// registry follows approved insignia and offline voice integration.
+// Expansion insignias are traced from the approved concept sheet.
 const expansionFactionBlueprints=[
   ['axiom-directorate','Axiom Directorate','#59B9CE','#182B31','#B4DDE2','AX','artillery',[7,6,2]],
   ['zenith-ascendancy','Zenith Ascendancy','#7199FF','#202C51','#E3EBFF','ZA','air',[4,3,2]],
@@ -54,9 +53,9 @@ const expansionFactionBlueprints=[
   ['frontier-collective','Frontier Collective','#E6DCC3','#3D4A55','#95A9BA','FC','irregular',[3,4,2]],
   ['local-militia','Local Militia','#A8A17F','#41423B','#CBC6AE','LM','militia',[4,3,2]]
 ].map(([id,name,primary,secondary,accent,code,profile,seats])=>({
-  id,name,palette:{primary,secondary,accent},insignia:{simplified:id},
-  appearance:{code,mark:'◇',pattern:'blocks'}, doctrine:{profile,seats},
-  ...(profile==='militia'?{fieldableUnitIds:['stalker','jackal','enforcer','scouter','rampart'],
+  id,name,palette:{primary,secondary,accent},insignia:{detailed:{concept:phase3Artwork+'factions/expansion-insignias.png'},simplified:id},
+  appearance:{code,mark:'◇',pattern:({artillery:'split',air:'chevron',attrition:'blocks',irregular:'bands',militia:'split'})[profile]}, doctrine:{profile,seats},
+  ...(profile==='militia'?{standardOpposition:false,fieldableUnitIds:['stalker','jackal','enforcer','scouter','rampart'],
     localNames:['Mining Militia','Farmstead Defenders','Colonial Guard']}:{}),
   preferredUnitIds:[],exclusiveUnitIds:[],campaignIds:[],territoryIds:[]
 }));
@@ -211,10 +210,10 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
 }
 
 // A catalogue for production and tooling. Active battles still use types/loadouts.
-const phase3Forces = createForceRegistry({factions:foundingFactions,units:enemyUnitDesigns,defaultRelationship:'hostile'});
+const phase3Forces = createForceRegistry({factions:[...foundingFactions,...expansionFactionBlueprints],units:enemyUnitDesigns,defaultRelationship:'hostile'});
 
 function encounterFactions(level,count,random=Math.random,registry=phase3Forces,eligibleIds=null){
-  const available=eligibleIds?.map(id=>registry.faction(id)).filter(Boolean)??registry.factions;
+  const available=eligibleIds?.map(id=>registry.faction(id)).filter(Boolean)??registry.factions.filter(faction=>faction.standardOpposition!==false);
   const factions=[...new Set(available.map(record=>record.id))];
   if(!factions.length)return [];
   const first=factions.splice(Math.floor(random()*factions.length),1)[0];

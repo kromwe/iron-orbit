@@ -23,13 +23,14 @@ vm.runInContext(`
   assert.equal(factionContrastIssues(phase3Forces,{home:baseline.map(f=>f.id)}).length,0);
   assert.equal(factionContrastIssues(registry,{home:['sector-test-0','sector-test-4']}).length,1);
   assert.equal(factionContrastIssues(registry,{outer:['sector-test-0','sector-test-1']}).length,0);
-  assert.equal(new Set(baseline.map(f=>liveryInsignias[f.insignia.simplified])).size,4);
+  assert.ok(baseline.every(f=>Object.hasOwn(liveryInsignias,f.insignia.simplified)));
+  assert.equal(new Set(baseline.map(f=>liveryInsignias[f.insignia.simplified][0])).size,baseline.length);
 
   const luminance=hex=>factionRGB(hex).map(channel=>{
     const v=channel/255;
     return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
   }).reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0);
-  assert.equal(new Set(baseline.map(f=>factionHudStyle(f.id).color)).size,4);
+  assert.equal(new Set(baseline.map(f=>factionHudStyle(f.id).color)).size,baseline.length);
   for(const faction of baseline){
     const style=factionHudStyle(faction.id);
     assert.equal(style.code,faction.appearance.code);

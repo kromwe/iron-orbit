@@ -21,8 +21,7 @@ const fixture={id:'neutral-fixture',factions:['iron-marauders','crimson-dominion
   participants:[{id:'iron-marauders',relation:'neutral',reason:'Independent mining defense.'},
     {id:'crimson-dominion',relation:'hostile',reason:'Occupation.'}],factionStance:'hostile',securedBy:null};
 const campaign={sector:{missions:Array(8).fill(fixture)}};
-const factions=[...foundingFactions,...expansionFactionBlueprints];
-const registry=createForceRegistry({factions,units:enemyUnitDesigns,defaultRelationship:'hostile'});
+const registry=phase3Forces;
 assert.equal(registry.factions.length,9);
 assert.deepEqual(registry.factions.slice(4).map(faction=>faction.id),
   ['axiom-directorate','zenith-ascendancy','bastion-authority','frontier-collective','local-militia']);
@@ -31,6 +30,20 @@ for(const unit of registry.enemyUnits.filter(unit=>
   ['heavy','superheavy'].includes(unit.weightClass)||unit.category==='aircraft'||unit.id==='spectre'))
   assert.equal(registry.canField('local-militia',unit.id),false,unit.id);
 assert.ok(registry.canField('local-militia','scouter'));
+for(let seed=0;seed<100;seed++)
+  assert.ok(!encounterFactions(8,4,sectorRandom(seed)).includes('local-militia'));
+const independent=campaignMissionForces({assistance:{faction:'local-militia',stance:'neutral',
+  factionStance:'hostile',displayName:'Mining Militia',reason:'Independent crews protect a mine.',
+  opposition:'Occupying garrison.',securedBy:'independent'}},'crimson-dominion','iron-marauders',
+  ['crimson-dominion','iron-marauders'],0);
+assert.equal(independent.owner,'crimson-dominion');
+assert.equal(independent.securedBy,null);
+assert.deepEqual(independent.factions,['crimson-dominion','local-militia']);
+assert.equal(independent.participants[1].displayName,'Mining Militia');
+assert.equal(campaignFactionRelation(undefined,'local-militia',independent),'neutral');
+assert.equal(validCampaignParticipants(independent),true);
+independent.participants[1].displayName='Unapproved identity';
+assert.equal(validCampaignParticipants(independent),false);
 const tally=id=>{
   let heavy=0,light=0,spectre=0;
   const signatures=new Set();

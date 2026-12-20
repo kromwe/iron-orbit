@@ -72,7 +72,7 @@ function campaignVoiceInventory(){
   }
   const originals=vm.runInContext(`({
     sectors:campaignGalaxy.sectors,
-    factions:[...phase3Forces.factions,...expansionFactionBlueprints.filter(({id})=>!phase3Forces.faction(id))]
+    factions:phase3Forces.factions
       .map(({id,name})=>({id,name})),
     phrases:combatVoicePhrases(),briefings:sectorVoiceBriefings,callouts:sectorVoiceCallouts,
     number:combatVoiceNumber,key:combatVoiceKey,briefingChoices:missionVoiceChoices

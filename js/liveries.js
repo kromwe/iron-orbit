@@ -50,6 +50,11 @@ const liveryInsignias=Object.freeze({
   'obsidian-syndicate':['M12 0l3 9 8 3-8 3-3 9-3-9-8-3 8-3z M12 5l1 6 6 1-6 1-1 6-1-6-6-1 6-1z', 'evenodd'],
   'iron-marauders':['M3 5l4-2 2-2h6l2 2 4 2v9l-4 2-2 7-3-4-3 4-2-7-4-2z M6 9l5 2-1 3-4-2z M18 9l-5 2 1 3 4-2z', 'evenodd'],
   'helix-coalition':['M12 1 22 7v10l-10 6L2 17V7z M7 17c-1-5 9-6 10-11m-10 12c0-4 9-5 10-11M9 9h6m-7 3h8m-7 3h6'],
+  'axiom-directorate':['M12 1 12.4 2.9 12.9 16.1 20.8 19.4 23.5 21.8 20.1 21.8 14.3 17.7 12.9 17.7 12.5 18.6 14.2 18.6 14.8 21.1 16 21.3 16.8 22.6 7.2 22.6 8 21.3 9.2 21.1 9.8 18.6 11.5 18.6 11.1 17.7 9.7 17.7 3.9 21.8 .5 21.8 3.2 19.4 11.1 16.1 11.6 2.9Z M10.9 4.7 10.8 9.7 5.9 17.6 4 18.4 2.9 17.6Z M13.1 4.7 21.1 17.6 20 18.4 18.1 17.6 13.2 9.7Z','evenodd',.42],
+  'zenith-ascendancy':['M.5 2.7 10.4 10.8 10 13.5 2.6 8.9Z M3.2 10.7 9.8 14.5 9.2 18.2 8 15.5 4.4 13.6Z M23.5 2.7 21.4 8.9 14 13.5 13.6 10.8Z M20.8 10.7 19.6 13.6 16 15.5 14.8 18.2 14.2 14.5Z M12 7.4 13.8 18.2 12 21.1 10.2 18.2Z','evenodd',.42],
+  'bastion-authority':['M2.8 3 6.8 2 6.8 4.6 9.8 3.8 9.8 1.1 14.2 1.1 14.2 3.8 17.2 4.6 17.2 2 21.2 3 21.2 8.2 12 5.8 2.8 8.2Z M2.8 9.7 5.8 9 5.8 17.1 6.7 17.8 6.7 8.7 12 7.3 17.3 8.7 17.3 17.8 18.2 17.1 18.2 9 21.2 9.7 21.2 17.1 13.8 23 13.8 12.7 10.2 12.7 10.2 23 2.8 17.1Z','evenodd',.42],
+  'frontier-collective':['M5.4 6.5 12 2.1 18.6 6.5 18.6 11.2 12 6.8 5.4 11.2Z M.6 15.5 10.8 8.7 10.8 13.5 .6 20.4Z M23.4 15.5 13.2 8.7 13.2 13.5 23.4 20.4Z M6.4 17.7 9.8 15.4 12 16.8 14.2 15.4 17.6 17.7 12 21.4Z','evenodd',.42],
+  'local-militia':['M2 2.7 6 2.3 6 2.6 9.8 1.9 9.2 2.7 15.8 2.5 15 3.2 17.3 2.3 20.1 2.2 18.9 3.8 21 2.3 22.4 2.3 22.1 15.3 20.3 16.8 22.4 15.9 22.3 20.6 21.6 21 21.5 21.5 17.7 21.7 17.6 21.4 14.1 22.1 14.7 21.4 10.3 21.6 11.3 20.8 8.9 21.6 2.6 21.9 4.2 19.9 1.4 21.4 1.4 17 2.1 15.5 1.4 15.9 1.4 12.6 2.9 11.4 1.4 12.3 1.4 3.6Z M4 6.6 5.5 8.1 6.7 8.1 7.8 7 7.8 5.9 6.1 4.4 Q8.4 4 9.5 6.1 Q10 7 9.4 8.7 L11.7 11.1 10.5 12.3 8 9.8 Q4.2 11 4 6.6Z M13.1 12.7 18.3 17.7 18.3 18.1 17 19.4 16.6 19.4 11.9 13.9Z M5.7 17.7 15 8.1 13.8 6.5 13.8 5.8 15.3 4.3 15.8 4.3 20.1 8.3 20.1 9 19 10.2 18.3 10.2 16.7 9 7.6 19.5 7 19.5 5.7 18.4Z','evenodd',0],
   generic:['M12 2 21 7v10l-9 5-9-5V7z M7 12h10m-5-5v10', 'evenodd']
 });
 const liveryCache=new Map(),liveryImages=new WeakMap();
@@ -181,13 +186,13 @@ const factionInsigniaPaths=new Map();
 function drawFactionInsignia(ctx,faction,colour){
   const id=faction.insignia?.simplified;
   const key=Object.hasOwn(liveryInsignias,id)?id:'generic';
-  const [drawing,fillRule]=liveryInsignias[key];
+  const [drawing,fillRule,strokeWidth=1.16]=liveryInsignias[key];
   let path=factionInsigniaPaths.get(key);
   if(!path){path=new Path2D(drawing);factionInsigniaPaths.set(key,path);}
   ctx.fillStyle=ctx.strokeStyle=colour;
-  ctx.lineWidth=1.16;ctx.lineJoin='round';
+  ctx.lineJoin='round';
   if(fillRule)ctx.fill(path,fillRule);
-  ctx.stroke(path);
+  if(strokeWidth){ctx.lineWidth=strokeWidth;ctx.stroke(path);}
 }
 
 function originalRedPaint(r,g,b){

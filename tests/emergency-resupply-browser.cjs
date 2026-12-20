@@ -2362,7 +2362,7 @@ async function exerciseOfflineVoice(page, size) {
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/aircraft/viper-rotor.png?v='+gameBuild.version)));
-    assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[4,18,6]);
+    assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[9,18,6]);
     await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
     await page.locator('#titleStart').click();
     await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);
@@ -3180,6 +3180,32 @@ async function exerciseCommandAircraftWithdrawal(page){
 }
 
 
+async function exerciseFactionInsignias(page,size){
+  const marks=await page.evaluate(()=>{
+    const sheet=document.createElement('canvas');
+    sheet.width=340;sheet.height=98;
+    const ctx=sheet.getContext('2d');
+    ctx.fillStyle='#0e1827';ctx.fillRect(0,0,sheet.width,sheet.height);
+    const names=[];
+    for(const [index,{id,palette}] of expansionFactionBlueprints.entries()){
+      if(!Object.hasOwn(liveryInsignias,id))throw Error('Missing insignia '+id);
+      const faction=phase3Forces.faction(id);
+      const marker=strategyInsignia(id);
+      const pixels=marker.getContext('2d').getImageData(0,0,marker.width,marker.height).data;
+      if(pixels[3]!==0||!pixels.some((value,i)=>i%4===3&&value>225))throw Error('Invalid alpha mask '+id);
+      const x=10+index*66;
+      ctx.save();ctx.translate(x,8);ctx.scale(2,2);drawFactionInsignia(ctx,faction,palette.primary);ctx.restore();
+      ctx.drawImage(marker,x+15,58,18,18);
+      ctx.fillStyle='#edf4fc';ctx.font='12px monospace';ctx.fillText(faction.appearance.code,x+17,90);
+      names.push(id);
+    }
+    return {names,jpeg:sheet.toDataURL('image/jpeg',.90).split(',')[1]};
+  });
+  assert.equal(marks.names.length,5);
+  fs.writeFileSync(path.join(output,'faction-approved-'+size.width+'x'+size.height+'.jpg'),Buffer.from(marks.jpeg,'base64'));
+  if(process.env.CI==='true')console.log('FACTION_INSIGNIA_PREVIEW '+marks.jpeg);
+}
+
 async function exerciseFactionLiveries(page,size){
   const fixtures=[
     ['mechs',['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']],
@@ -3229,11 +3255,11 @@ async function exerciseFactionLiveries(page,size){
         const baseUnit=structuredClone(units[1]);
         if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
         if(fortress)draw();
-        const sheet=makeCanvas(tileW*columns,(tileH+19)*4), out=sheet.getContext('2d');
+        const sheet=makeCanvas(tileW*columns,(tileH+19)*phase3Forces.factions.length), out=sheet.getContext('2d');
         out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
         const detailW=230,detailH=156;
         const detailSheets=new Map(fortress?fortressStructures().map(part=>{
-          const sheet=makeCanvas(detailW*3,(detailH+19)*4);
+          const sheet=makeCanvas(detailW*3,(detailH+19)*phase3Forces.factions.length);
           const ctx=sheet.getContext('2d');
           ctx.fillStyle='#0a1723';ctx.fillRect(0,0,sheet.width,sheet.height);
           return [part,sheet];
@@ -3414,7 +3440,7 @@ async function exerciseFactionLiveries(page,size){
     if(!['#ffd19a','#c09b60'].includes(player.stroke))throw Error('Changed player gold outline');
     return results;
   });
-  assert.equal(panelChecks.length,4);
+  assert.equal(panelChecks.length,await page.evaluate(()=>phase3Forces.factions.length));
   const perf=await page.evaluate(()=>{
     $('map').value='Highlands';
     deploy(false,'scorpion-test');cancelAI();resetAtmosphere();
@@ -5199,7 +5225,11 @@ async function exerciseCompleteEnvironmentCatalog(page){
         deploy(false,'campaign');
       },entry);
       await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
-        environmentArt[biome].materials&&cachedTerrain?.materials,entry.id);
+        environmentArt[biome].materials&&cachedTerrain?.materials,entry.id).catch(async error=>{
+        const details=await page.evaluate(()=>({inMatch,biome,pending:battleAssetsPending,
+          environment:environmentArt[biome]?.definition.id??null,materials:!!cachedTerrain?.materials}));
+        throw new Error('Could not render '+entry.id+': '+JSON.stringify(details),{cause:error});
+      });
       const appearance=await page.evaluate(()=>{
         resetAtmosphere();
         groundArrival=groundArrivalEnd;
@@ -5759,8 +5789,11 @@ async function exerciseLiveLongbowAim(page){
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){
-        await exerciseFactionLiveries(page,size);
-        await page.close();break;
+        if([1280,1112,1920].includes(size.width)&&size.height!==720){
+          await exerciseFactionInsignias(page,size);
+          if(size.width===1280)await exerciseFactionLiveries(page,size);
+        }
+        await page.close();continue;
       }
       if(process.env.IRON_ORBIT_WRECK_CONTACT==='1'){
         await exerciseDestructionContact(page);

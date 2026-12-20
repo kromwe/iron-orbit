@@ -36,8 +36,8 @@ function strategyInsignia(id) {
   return icon;
 }
 
-function strategyFactionLabel(id) {
-  const label=strategyElement('span',strategyFaction(id)?.name??(id==='player'?'Player Command':'Independent'),'strategy-faction');
+function strategyFactionLabel(id,displayName) {
+  const label=strategyElement('span',displayName??strategyFaction(id)?.name??(id==='player'?'Player Command':'Independent'),'strategy-faction');
   label.style.setProperty('--faction',strategyColor(id));
   const icon=strategyInsignia(id);
   if(icon)label.prepend(icon);

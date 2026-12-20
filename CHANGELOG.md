@@ -2,7 +2,7 @@
 
 - Uses shared, doctrine-weighted Campaign formations and keeps authored enemy counts, encounter progression and ordinary-battle heavy limits.
 - Adds steel-blue neutral readouts and warnings for neutral units in the path of a shot or orbital strike. Independent mining security can fight occupying forces without becoming a player ally.
-- Prepares five faction identities and a restricted Local Militia roster. Adds their offline Kristin name recordings. Playable integration awaits the approved insignias.
+- Adds five faction identities, approved insignias, shared armor liveries and offline Kristin name recordings. Independent Local Militia use a restricted roster and support selected campaign communities.
 
 ## v2.21.0.5 — Ground Vehicle Hit Detection (BUILD 0161)
 

@@ -13,7 +13,8 @@ for(const file of ['config','force-registry'])
 run(`
 const forces=phase3Forces;
 assert.deepEqual(forces.factions.map(faction=>faction.name),[
-  'Crimson Dominion','Obsidian Syndicate','Iron Marauders','Helix Coalition'
+  'Crimson Dominion','Obsidian Syndicate','Iron Marauders','Helix Coalition',
+  'Axiom Directorate','Zenith Ascendancy','Bastion Authority','Frontier Collective','Local Militia'
 ]);
 assert.deepEqual(forces.enemyUnits.map(unit=>unit.id),[
   'stalker','jackal','raptor','enforcer','spectre','scorpion','juggernaut','hellfire','executor','leviathan',
@@ -93,5 +94,5 @@ rejects(/distance and cooldown/,data=>data.units.find(unit=>unit.id==='scorpion'
 assert.throws(()=>validateMobility('mech','heavy',mobilityDefinition('mech',{jumpJets:true})),/Jump jets require/);
 assert.throws(()=>validateMobility('mech','superheavy',mobilityDefinition('mech',{hovering:true})),/cannot hover/);
 assert.doesNotThrow(()=>validateMobility('mech','medium',mobilityDefinition('mech',{jumpJets:true})));
-console.log('4 founding factions, 18 enemy units, 6 legacy player seats, 500 synthetic factions, restrictions and invalid records passed.');
+console.log('9 playable faction records, 18 enemy units, 6 legacy player seats, 500 synthetic factions, restrictions and invalid records passed.');
 `);

@@ -104,14 +104,17 @@ function sectorRolls(seed,definition,registry) {
 function previewSector(seed,definition,registry) {
   const rolls=sectorRolls(seed,definition,registry);
   let contested=false;
+  const present=new Set();
   for(const [index,stage] of definition.stages.entries()){
     rolls.mission(stage);
-    if(index>=2&&!stage.fortress&&rolls.rival)contested=true;
+    const forces=campaignMissionForces(stage,rolls.occupier,rolls.rival,definition.factions,index);
+    for(const id of forces.factions)if(id!==rolls.occupier)present.add(id);
+    if(forces.factions.length>1&&(!forces.participants||forces.participants.every(record=>record.relation==='hostile')))contested=true;
   }
   return {id:definition.id,name:rolls.name(),chart:definition.chart,
     control:{owner:rolls.occupier,status:contested?'Contested':
       registry.relationship('player',rolls.occupier)==='allied'?'Allied':'Occupied',
-      presence:contested?[rolls.rival]:[]}};
+      presence:[...present]}};
 }
 
 function campaignMissionForces(stage,occupier,rival,available,index){
@@ -124,7 +127,8 @@ function campaignMissionForces(stage,occupier,rival,available,index){
   return {owner:enemy,securedBy:assignment.securedBy==='independent'?null:'player',
     factions:[enemy,partner],factionStance:assignment.stance==='friendly'?'hostile':assignment.factionStance??'neutral',
     participants:[{id:enemy,relation:'hostile',reason:assignment.opposition},
-      {id:partner,relation:assignment.stance,reason:assignment.reason}]};
+      {id:partner,relation:assignment.stance,reason:assignment.reason,
+        ...(assignment.displayName?{displayName:assignment.displayName}:{})}]};
 }
 
 function validCampaignParticipants(mission){
@@ -135,7 +139,8 @@ function validCampaignParticipants(mission){
   for(const participant of mission.participants){
     if(!participant||ids.has(participant.id)||!mission.factions.includes(participant.id)||
       !['hostile','neutral','friendly'].includes(participant.relation)||
-      typeof participant.reason!=='string'||participant.reason.length>180)return false;
+      typeof participant.reason!=='string'||participant.reason.length>180||
+      participant.displayName!==undefined&&!phase3Forces.faction(participant.id)?.localNames?.includes(participant.displayName))return false;
     ids.add(participant.id);
   }
   return ids.size===mission.factions.length&&
@@ -509,8 +514,8 @@ function strategyReadout({title,control,rows=[],copy='',story='',briefing=false,
     const presence=strategyElement('div','','strategy-presence');
     presence.append(strategyElement('small',participants?'Participating factions':briefing?'Hostile factions':'Other factions present'),
       ...factions.map(id=>{
-        const label=strategyFactionLabel(id);
         const participant=participants?.find(record=>record.id===id);
+        const label=strategyFactionLabel(id,participant?.displayName);
         if(participant){
           label.append(document.createTextNode(' · '+participant.relation.toUpperCase()));
           label.title=participant.reason;
