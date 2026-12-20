@@ -290,6 +290,7 @@ function armorTexture(pixels,w,h,rect,maskName,faction,profile,repairs,stamp){
   const panels=armorPanels[profile]?.[maskName];
   const primary=factionRGB(faction.palette.primary);
   const average=.213*primary[0]+.715*primary[1]+.072*primary[2];
+  const reflectance=faction.appearance?.paintLight??0;
   const accent=factionRGB(faction.palette.accent).map(channel=>Math.round(195+channel*.21));
   for(let row=0;row<h;row++)for(let col=0;col<w;col++){
     const p=(row*w+col)*4;
@@ -311,9 +312,11 @@ function armorTexture(pixels,w,h,rect,maskName,faction,profile,repairs,stamp){
     if(!paint&&!ink)continue;
     // Keep source luminance and use the faction pigment's chroma. Deep panel
     // seams and baked specular highlights retain their original tonal range.
+    // Pale paint lifts illuminated plate midtones while holding deep seams and specular detail.
+    const paintLight=reflectance?light+reflectance*(1-(2*light/255-1)**2):light;
     const chroma=Math.min(1.04,light/40,(255-light)/89);
     for(let c=0;c<3;c++){
-      const dyed=paint?light+(primary[c]-average)*chroma:[r,g,b][c];
+      const dyed=paint?paintLight+(primary[c]-average)*chroma:[r,g,b][c];
       rgba[p+c]=dyed*(1-ink)+accent[c]*(.66+light/525)*ink;
     }
   }

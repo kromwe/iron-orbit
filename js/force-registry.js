@@ -54,7 +54,8 @@ const expansionFactionBlueprints=[
   ['local-militia','Local Militia','#A8A17F','#41423B','#CBC6AE','LM','militia',[4,3,2]]
 ].map(([id,name,primary,secondary,accent,code,profile,seats])=>({
   id,name,palette:{primary,secondary,accent},insignia:{detailed:{concept:phase3Artwork+'factions/expansion-insignias.png'},simplified:id},
-  appearance:{code,mark:'◇',pattern:({artillery:'split',air:'chevron',attrition:'blocks',irregular:'bands',militia:'split'})[profile]}, doctrine:{profile,seats},
+  appearance:{code,mark:'◇',pattern:({artillery:'split',air:'chevron',attrition:'blocks',irregular:'bands',militia:'split'})[profile],
+    ...(['irregular','attrition'].includes(profile)?{paintLight:profile==='irregular'?52:16}:{})}, doctrine:{profile,seats},
   ...(profile==='militia'?{standardOpposition:false,fieldableUnitIds:['stalker','jackal','enforcer','scouter','rampart'],
     localNames:['Mining Militia','Farmstead Defenders','Colonial Guard']}:{}),
   preferredUnitIds:[],exclusiveUnitIds:[],campaignIds:[],territoryIds:[]
@@ -162,7 +163,9 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
       'Invalid faction palette: '+faction.id);
     if(faction.appearance)registryAssert(/^[A-Z0-9]{1,5}$/.test(faction.appearance.code)&&
       typeof faction.appearance.mark==='string'&&faction.appearance.mark.length<=4&&
-      ['chevron','split','bands','blocks'].includes(faction.appearance.pattern),'Invalid faction appearance: '+faction.id);
+      ['chevron','split','bands','blocks'].includes(faction.appearance.pattern)&&
+      (faction.appearance.paintLight===undefined||Number.isFinite(faction.appearance.paintLight)&&
+        faction.appearance.paintLight>=0&&faction.appearance.paintLight<=60),'Invalid faction appearance: '+faction.id);
     for(const key of ['preferredUnitIds','exclusiveUnitIds','fieldableUnitIds']){
       const roster=faction[key] ?? [];
       registryAssert(Array.isArray(roster)&&new Set(roster).size===roster.length&&
