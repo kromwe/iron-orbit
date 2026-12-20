@@ -23,10 +23,8 @@ function validateMobility(category, weightClass, movement) {
 
 // Preserve numeric checkpoint seats. No player jump-jet hardware is approved yet.
 const playerChassis = Object.freeze(types.map(([name],saveSlot)=>{
-  const [id,weightClass]=[
-    ['vanguard','medium'],['marauder','medium'],['titan','heavy'],
-    ['longbow','medium'],['phantom','light'],['behemoth','superheavy']
-  ][saveSlot];
+  const id=playerUnitIds[saveSlot];
+  const weightClass=['medium','medium','heavy','medium','light','superheavy'][saveSlot];
   const movement=mobilityDefinition('mech');
   validateMobility('mech',weightClass,movement);
   return Object.freeze({id,name,saveSlot,category:'mech',weightClass,capabilities:Object.freeze({movement:Object.freeze(movement)})});
@@ -62,32 +60,32 @@ const expansionFactionBlueprints=[
 }));
 
 const enemyUnitDesigns = [
-  ['stalker','ST-01 Stalker','mech','light reconnaissance',1],
-  ['jackal','JK-02 Jackal','mech','light skirmisher',2],
-  ['raptor','Raptor','mech','medium attack',3],
-  ['enforcer','EF-04 Enforcer','mech','frontline assault',4],
-  ['spectre','SP-05 Spectre','mech','electronic warfare',5],
-  ['scorpion','SC-06 Scorpion','mech','artillery',6],
-  ['juggernaut','JG-07 Juggernaut','mech','heavy siege',7],
-  ['hellfire','HF-08 Hellfire','mech','heavy missile platform',8],
-  ['executor','EX-09 Executor','mech','elite assault',9],
-  ['leviathan','Leviathan','mech','superheavy command and boss',10],
-  ['scouter','R-01 Scouter','ground-vehicle','reconnaissance tank',1],
-  ['rampart','A-02 Rampart','ground-vehicle','assault tank',2],
-  ['barrage','M-03 Barrage','ground-vehicle','missile carrier',3],
-  ['thunderbolt','S-04 Thunderbolt','ground-vehicle','mobile artillery',4],
-  ['talon','F-01 Talon','aircraft','fighter',1],
-  ['wraith','F-02 Wraith','aircraft','advanced strike fighter',2],
-  ['harbinger','B-03 Harbinger','aircraft','heavy bomber',3],
-  ['viper','H-04 Viper','aircraft','attack helicopter',4]
-].map(([id,name,category,role,number]) => {
+  ['stalker','mech','light reconnaissance',1],
+  ['jackal','mech','light skirmisher',2],
+  ['raptor','mech','medium attack',3],
+  ['enforcer','mech','frontline assault',4],
+  ['spectre','mech','electronic warfare',5],
+  ['scorpion','mech','artillery',6],
+  ['juggernaut','mech','heavy siege',7],
+  ['hellfire','mech','heavy missile platform',8],
+  ['executor','mech','elite assault',9],
+  ['leviathan','mech','superheavy command and boss',10],
+  ['scouter','ground-vehicle','reconnaissance tank',1],
+  ['rampart','ground-vehicle','assault tank',2],
+  ['barrage','ground-vehicle','missile carrier',3],
+  ['thunderbolt','ground-vehicle','mobile artillery',4],
+  ['talon','aircraft','fighter',1],
+  ['wraith','aircraft','advanced strike fighter',2],
+  ['harbinger','aircraft','heavy bomber',3],
+  ['viper','aircraft','attack helicopter',4]
+].map(([id,category,role,number]) => {
   const weightClass=category==='mech'?['light','light','medium','medium','medium','medium','heavy','heavy','heavy','superheavy'][number-1]:null;
   const movement=mobilityDefinition(category,{jumpJets:id==='jackal'||id==='stalker',hovering:id==='viper'||id==='stalker'||id==='jackal'});
   if(id==='stalker')Object.assign(movement,{jumpDistance:108,jumpCooldownTurns:3});
   if(id==='jackal')Object.assign(movement,{jumpDistance:133,jumpCooldownTurns:4});
   const folder = {mech:'mechs','ground-vehicle':'vehicles',aircraft:'aircraft'}[category];
   return {
-    id, name, category, role, weightClass, readiness:['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].includes(id)?'production':'concept',
+    id, name:unitDisplayName(id), category, role, weightClass, readiness:['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].includes(id)?'production':'concept',
     conceptArt:id==='executor'?'assets/images/executor-v6/core.webp':phase3Artwork+folder+'/'+String(number).padStart(2,'0')+'-'+id+'.png',
     physical:{lengthMetres:id==='viper'?14.9:null,widthMetres:null,
       heightMetres:({stalker:7.6,jackal:8.4,executor:14.6,leviathan:18.9})[id]??null},

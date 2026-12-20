@@ -293,6 +293,12 @@ All targeting inputs acquire through the existing guarded setter. The strike lau
 
 The command screens write to the previous configuration inputs before deploying. Controller arming resets on screen changes. The title uses independently animated CSS masks and lighting over provided artwork. The two menu images and command stylesheet and script are integrity-checked in cache v57.
 
+## Unit identity and checkpoint stability
+
+`js/config.js` owns the public unit identity table and its formatter. Player chassis retain their numeric seat and stable ID order. The force registry combines the same names with existing enemy, vehicle and aircraft definitions. Command cards, the Field Manual and Combat Balance Lab resolve labels from that table. The balance configuration and Toolkit retain stable ID keys for presets and commands.
+
+Checkpoint records store seats and IDs. The identity table changes their presentation on load without rewriting damage, equipment, ammunition, campaign progress or loss records. Keep weapon keys, animation identifiers and asset paths stable when updating public labels. See the [IP review](docs/IP-REVIEW.md) for release decisions.
+
 ## Galactic campaign
 
 `js/sector-campaign.js` defines authored sector templates and resolves them through a versioned seeded generator. The checkpoint stores the resulting sector, system and planet IDs, ownership, missions, selected briefing text and artwork IDs, plus the existing combat save. Loading restores those records directly. Chapter-era checkpoints retain their original campaign flow.

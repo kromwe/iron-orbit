@@ -1,3 +1,9 @@
+## v2.21.1.1 — IP Review and Unit Identity Cleanup (BUILD 0163)
+
+- Centralizes the public unit names used in briefings, reserves, battlefield labels and development controls while preserving checkpoint seats, unit IDs and asset paths.
+- Updates the Field Manual to cover nine doctrines and documents preliminary name, logo, artwork, and licensing findings.
+- Retains the existing combat, campaign content, voice recordings and artwork.
+
 ## v2.21.1 — Faction Expansion, Military Doctrines and Combat Diversity (BUILD 0162)
 
 - Uses shared, doctrine-weighted Campaign formations and keeps authored enemy counts, encounter progression and ordinary-battle heavy limits.

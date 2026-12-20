@@ -538,6 +538,8 @@ async function exerciseGroundVehicles(page) {
     if (index===0) await page.setViewportSize({width:1112,height:834});
     const choices=page.locator('#commandGroundVehicle [data-ground-vehicle]');
     assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(node=>node.dataset.groundVehicle)),ids);
+    assert.ok(await choices.evaluateAll(nodes=>nodes.every(node=>
+      node.querySelector('strong').textContent===unitIdentities[node.dataset.groundVehicle].callSign)));
     assert.ok(await choices.evaluateAll(nodes=>nodes.every(node=>{
       const rect=node.getBoundingClientRect();
       return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight;
@@ -567,6 +569,7 @@ async function exerciseGroundVehicles(page) {
     if (index===0) await page.setViewportSize({width:1280,height:800});
     await page.locator('#new').click();
     await page.waitForFunction(id=>inMatch&&units[1]?.vehicleId===id,id);
+    assert.ok(await page.evaluate(id=>combatUnitName(units[1])===unitDisplayName(id),id));
     const opening=await page.evaluate(()=>({
       id:units[1].vehicleId,pending:groundDeploymentPending(),briefing:!!windWarning,locked:$('fire').disabled,
       rejectedSave:!saveCheckpoint()
@@ -972,6 +975,22 @@ async function exerciseStandardArcade(page) {
 
 }
 
+async function verifyPublicChassisLabels(page,selector){
+  const rows=await page.locator(selector+' button[data-chassis]').evaluateAll(cards=>cards.map(card=>{
+    const name=card.querySelector('.briefing-chassis-name');
+    const labelBounds=name.getBoundingClientRect(),cardBounds=card.getBoundingClientRect();
+    return {name:name.textContent,expected:types[Number(card.dataset.chassis)][0],
+      accessible:card.getAttribute('aria-label'),fits:name.scrollWidth<=name.clientWidth+1&&
+        labelBounds.left>=cardBounds.left-1&&labelBounds.right<=cardBounds.right+1&&
+        labelBounds.bottom<=cardBounds.bottom};
+  }));
+  assert.equal(rows.length,6);
+  for(const {name,expected,accessible,fits} of rows){
+    assert.equal(name,expected);
+    assert.ok(accessible.startsWith(name+' · ')&&fits,'Name fits and is accessible: '+name);
+  }
+}
+
 async function exerciseReserves(page,size,operation) {
   console.log('Deploying '+operation+' reserve fixture at '+size.width+'×'+size.height);
   await page.locator('#newSetup').click();
@@ -1024,6 +1043,7 @@ async function exerciseReserves(page,size,operation) {
   assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
   assert.equal(await page.locator('#reserveMode').textContent(),operation.toUpperCase());
   assert.equal(await page.locator('#reserveCards button').count(),6);
+  await verifyPublicChassisLabels(page,'#reserveCards');
   assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
   assert.match(await page.locator('#reserveCards button:disabled').innerText(),/DESTROYED/);
   const deployButton=page.locator('#reserveDeploy');
@@ -4519,6 +4539,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
       await shot('briefing');
       assert.equal(await page.locator('#briefingChassis button:visible').count(),6,'Briefing displays all six chassis');
+      await verifyPublicChassisLabels(page,'#briefingChassis');
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
       await page.locator('#briefingChassis button').nth(1).hover();
       const styling=await page.evaluate(()=>[...$('briefingChassis').children].map(card=>{

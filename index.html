@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.21.1"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.21.1 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
-<link rel="stylesheet" href="./css/game.css?v=2.21.1" integrity="sha256-FCx6vVnBkOaPiogtw97S9qGVqWCadHb8J9+c0AvfYdM=">
+<meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.21.1.1"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.21.1.1 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
+<link rel="stylesheet" href="./css/game.css?v=2.21.1.1" integrity="sha256-FCx6vVnBkOaPiogtw97S9qGVqWCadHb8J9+c0AvfYdM=">
 <script>
   document.addEventListener('error', event => {
     if (!event.target.integrity) return;
@@ -21,20 +21,20 @@
     else document.addEventListener('DOMContentLoaded', showFailure, {once: true});
   }, true);
 </script>
-<link rel="stylesheet" href="./css/command.css?v=2.21.1" integrity="sha256-MhdWHVIXoqXztRLlY8swyH/7J7uvBXSva5qkQ+hkJnQ="></head>
+<link rel="stylesheet" href="./css/command.css?v=2.21.1.1" integrity="sha256-MhdWHVIXoqXztRLlY8swyH/7J7uvBXSva5qkQ+hkJnQ="></head>
 <body>
 <main>
 <section id="titleScreen" aria-labelledby="titleName">
   <h1 id="titleName" class="hud-accessible">Iron Orbit</h1>
   <div class="title-space" aria-hidden="true">
-    <img src="./assets/images/command/title-background.webp?v=2.21.1" width="1648" height="928" alt="">
+    <img src="./assets/images/command/title-background.webp?v=2.21.1.1" width="1648" height="928" alt="">
     <div class="title-surface"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
   <div class="title-carrier" aria-hidden="true">
-    <img src="./assets/images/command/title-carrier.png?v=2.21.1" width="1648" height="928" alt="">
+    <img src="./assets/images/command/title-carrier.png?v=2.21.1.1" width="1648" height="928" alt="">
     <i></i><i></i><i></i>
   </div>
-  <img class="title-logo" src="./assets/images/command/title-logo.png?v=2.21.1" width="1135" height="280" alt="">
+  <img class="title-logo" src="./assets/images/command/title-logo.png?v=2.21.1.1" width="1135" height="280" alt="">
   <small id="titleBuild"></small>
   <button id="titleStart" type="button" disabled aria-label="Start Iron Orbit. Controller A, Enter, click or tap."><span aria-hidden="true">Ⓐ</span> START</button>
 </section>
@@ -57,14 +57,14 @@
         <button type="button" data-command-mode="arcade"><strong>Arcade</strong><small>Survive escalating battles and fortress assaults.</small></button>
         <button type="button" data-command-mode="ground-test" hidden><strong>Ground Vehicle Test</strong><small>Deploy against one selected vehicle.</small></button>
         <button type="button" data-command-mode="aircraft-test" hidden><strong>Aircraft Test</strong><small>Test one selected aircraft.</small></button>
-        <button type="button" data-command-mode="spectre-test" hidden><strong>Spectre Test</strong><small>Deploy against one SP-05.</small></button>
-        <button type="button" data-command-mode="scorpion-test" hidden><strong>Scorpion Test</strong><small>Deploy against one SC-06.</small></button>
-        <button type="button" data-heavy-test data-command-mode="executor-test" hidden><strong>Executor Test</strong><small>Deploy against one EX-09.</small></button>
-        <button type="button" data-heavy-test data-command-mode="leviathan-test" hidden><strong>Leviathan Test</strong><small>Deploy against one LV-10.</small></button>
-        <button type="button" data-heavy-test data-command-mode="juggernaut-test"  hidden><strong>Juggernaut Test</strong><small>Deploy against one JG-07.</small></button>
-        <button type="button" data-heavy-test data-command-mode="hellfire-test" hidden><strong>Hellfire Test</strong><small>Deploy against one HF-08.</small></button>
-        <button type="button" data-command-mode="jackal-test"  hidden><strong>Jackal Test</strong><small>Deploy against one JK-02 Jackal.</small></button>
-        <button type="button" data-command-mode="stalker-test" hidden><strong>Stalker Test</strong><small>Deploy against one ST-01 Stalker.</small></button>
+        <button type="button" data-command-mode="spectre-test" hidden><strong data-unit-name="spectre" data-unit-style="test"></strong><small>Deploy against one <span data-unit-name="spectre"></span>.</small></button>
+        <button type="button" data-command-mode="scorpion-test" hidden><strong data-unit-name="scorpion" data-unit-style="test"></strong><small>Deploy against one <span data-unit-name="scorpion"></span>.</small></button>
+        <button type="button" data-heavy-test data-command-mode="executor-test" hidden><strong data-unit-name="executor" data-unit-style="test"></strong><small>Deploy against one EX-09.</small></button>
+        <button type="button" data-heavy-test data-command-mode="leviathan-test" hidden><strong data-unit-name="leviathan" data-unit-style="test"></strong><small>Deploy against one LV-10.</small></button>
+        <button type="button" data-heavy-test data-command-mode="juggernaut-test"  hidden><strong data-unit-name="juggernaut" data-unit-style="test"></strong><small>Deploy against one <span data-unit-name="juggernaut"></span>.</small></button>
+        <button type="button" data-heavy-test data-command-mode="hellfire-test" hidden><strong data-unit-name="hellfire" data-unit-style="test"></strong><small>Deploy against one <span data-unit-name="hellfire"></span>.</small></button>
+        <button type="button" data-command-mode="jackal-test"  hidden><strong data-unit-name="jackal" data-unit-style="test"></strong><small>Deploy against one <span data-unit-name="jackal"></span>.</small></button>
+        <button type="button" data-command-mode="stalker-test" hidden><strong data-unit-name="stalker" data-unit-style="test"></strong><small>Deploy against one <span data-unit-name="stalker"></span>.</small></button>
         <button type="button" id="openBalanceLab" hidden><strong>Balance Lab</strong><small>Dev-only seeded Arcade tests.</small></button>
         <button type="button" data-command-mode="fortress-test" hidden><strong>Fortress Test</strong><small>Deploy directly into a fortress assault without saving progress.</small></button>
       </div>
@@ -104,19 +104,19 @@
     <section id="commandGroundVehicle" class="command-screen" hidden aria-labelledby="groundVehicleHeading">
       <header><h2 id="groundVehicleHeading"><button type="button" class="command-heading-return" data-command-back tabindex="-1" aria-label="Choose ground opponent. Tap to go back.">Choose Ground Opponent</button></h2></header>
       <div class="command-choices">
-        <button type="button" data-ground-vehicle="scouter"><strong>Scouter</strong><small>Light scout vehicle</small></button>
-        <button type="button" data-ground-vehicle="rampart"><strong>Rampart</strong><small>Armoured tank</small></button>
-        <button type="button" data-ground-vehicle="barrage"><strong>Barrage</strong><small>Twin rocket launcher</small></button>
-        <button type="button" data-ground-vehicle="thunderbolt"><strong>Thunderbolt</strong><small>Heavy artillery vehicle</small></button>
+        <button type="button" data-ground-vehicle="scouter"><strong data-unit-name="scouter" data-unit-style="call"></strong><small>Light scout vehicle</small></button>
+        <button type="button" data-ground-vehicle="rampart"><strong data-unit-name="rampart" data-unit-style="call"></strong><small>Armoured tank</small></button>
+        <button type="button" data-ground-vehicle="barrage"><strong data-unit-name="barrage" data-unit-style="call"></strong><small>Twin rocket launcher</small></button>
+        <button type="button" data-ground-vehicle="thunderbolt"><strong data-unit-name="thunderbolt" data-unit-style="call"></strong><small>Heavy artillery vehicle</small></button>
       </div>
     </section>
     <section id="commandAircraft" class="command-screen" hidden aria-labelledby="aircraftHeading">
       <header><h2 id="aircraftHeading"><button type="button" class="command-heading-return" data-command-back tabindex="-1" aria-label="Choose aircraft. Tap to go back.">Choose Aircraft</button></h2></header>
       <div class="command-choices">
-        <button type="button" data-combat-aircraft="talon"><strong>F-01 Talon</strong><small>Strafing fighter</small></button>
-        <button type="button" data-combat-aircraft="wraith"><strong>F-02 Wraith</strong><small>Missile strike fighter</small></button>
-        <button type="button" data-combat-aircraft="harbinger"><strong>B-03 Harbinger</strong><small>Heavy bomber</small></button>
-        <button type="button" data-combat-aircraft="viper"><strong>H-04 Viper</strong><small>Attack helicopter</small></button>
+        <button type="button" data-combat-aircraft="talon"><strong data-unit-name="talon"></strong><small>Strafing fighter</small></button>
+        <button type="button" data-combat-aircraft="wraith"><strong data-unit-name="wraith"></strong><small>Missile strike fighter</small></button>
+        <button type="button" data-combat-aircraft="harbinger"><strong data-unit-name="harbinger"></strong><small>Heavy bomber</small></button>
+        <button type="button" data-combat-aircraft="viper"><strong data-unit-name="viper"></strong><small>Attack helicopter</small></button>
       </div>
     </section>
     <section id="commandChassis" class="command-screen" hidden aria-labelledby="hangarHeading">
@@ -154,7 +154,7 @@
     <p id="menuStatus" role="status"></p><p id="menuUpdate" role="status" hidden></p>
   </div>
   <div hidden>
-    <label>Mode<select id="mode"><option value="campaign">Campaign</option><option value="arcade">Arcade</option><option value="fortress-test" hidden>Fortress Test</option><option value="ground-test" hidden>Ground Vehicle Test</option><option value="aircraft-test" hidden>Aircraft Test</option><option value="stalker-test" hidden>Stalker Test</option><option value="jackal-test" hidden>Jackal Test</option><option value="juggernaut-test" hidden>Juggernaut Test</option><option value="hellfire-test" hidden>Hellfire Test</option><option value="spectre-test" hidden>Spectre Test</option><option value="scorpion-test" hidden>Scorpion Test</option><option value="executor-test" hidden>Executor Test</option><option value="leviathan-test" hidden>Leviathan Test</option></select></label>
+    <label>Mode<select id="mode"><option value="campaign">Campaign</option><option value="arcade">Arcade</option><option value="fortress-test" hidden>Fortress Test</option><option value="ground-test" hidden>Ground Vehicle Test</option><option value="aircraft-test" hidden>Aircraft Test</option><option value="stalker-test" data-unit-name="stalker" data-unit-style="test" hidden></option><option value="jackal-test" data-unit-name="jackal" data-unit-style="test" hidden></option><option value="juggernaut-test" data-unit-name="juggernaut" data-unit-style="test" hidden></option><option value="hellfire-test" data-unit-name="hellfire" data-unit-style="test" hidden></option><option value="spectre-test" data-unit-name="spectre" data-unit-style="test" hidden></option><option value="scorpion-test" data-unit-name="scorpion" data-unit-style="test" hidden></option><option value="executor-test" data-unit-name="executor" data-unit-style="test" hidden></option><option value="leviathan-test" data-unit-name="leviathan" data-unit-style="test" hidden></option></select></label>
     <label>Combatants<select id="count"></select></label><label>Chassis<select id="chassis"></select></label>
     <input type="hidden" id="aircraftSelect" value="talon">
     <input type="hidden" id="groundVehicleSelect" value="scouter">
@@ -388,49 +388,49 @@
     <button value="cancel" autofocus>CANCEL</button><button id="confirmAlternate" value="alternate" hidden></button><button id="confirmAccept" value="accept"></button>
   </form>
 </dialog>
-<script src="./js/environment-catalog.js?v=2.21.1" integrity="sha256-YYh93HVNU0ITQDcXFL0ek3ropRyQajFfpzbICuYxfIk="></script>
-<script src="./js/config.js?v=2.21.1" integrity="sha256-HnxBGht90hFtOnVdI0cj1kThAeTgwRMWcGLomP9PZzA="></script>
-<script src="./js/combat-balance.js?v=2.21.1" integrity="sha256-gg1I6q/CRYap3WOl6U15Mr6kDYrr/lIbFo0b2w8lC/w="></script>
-<script src="./js/campaign-content.js?v=2.21.1" integrity="sha256-Kxrj0/77lWCbNiop+AvqLizQv+Old/dohWkxs8RAWmo="></script>
-<script src="./js/strategic-chart.js?v=2.21.1" integrity="sha256-AVeAmpRoIXA1IG6l5/WBjKydqpY9K/BlC7ttuBS8UTg="></script>
-<script src="./js/sector-campaign.js?v=2.21.1" integrity="sha256-VzEA5kf8O/inEojPKTkdSGh2fpeGTWQp2NTEBZGSH8A="></script>
-<script src="./js/story.js?v=2.21.1" integrity="sha256-+hNrWDTfki5VgSq00n4x2itn4//kHxJsGS9ZbL8m8MM="></script>
-<script src="./js/storage.js?v=2.21.1" integrity="sha256-OAa/bgPadnahMSn8bC19oBEQVIUCuivy3OyOKjqjKPc="></script>
-<script src="./js/collision.js?v=2.21.1" integrity="sha256-I3VBOvi7mqTxX8g0sxrmLubmox+9bwDIcl+WXNuWGGY="></script>
-<script src="./js/atmosphere.js?v=2.21.1" integrity="sha256-7lPbJycqA5z7YvAQ11+MSggMGTEYZDIUihcidi3KhVc="></script>
-<script src="./js/terrain.js?v=2.21.1" integrity="sha256-zjFftL7aVHX4RogmIA4/yniHyahu45nX6iEa5WYeRtM="></script>
-<script src="./js/combat.js?v=2.21.1" integrity="sha256-qA0kijrdrcWAfa3AkxYgwdXYw0wf9OT/E36jU/WOk4Q="></script>
-<script src="./js/ai.js?v=2.21.1" integrity="sha256-hHmod9Aos1NmNfB97hOoPt12OBhl8fTUQMVnS0kmZQk="></script>
-<script src="./js/mech-damage.js?v=2.21.1" integrity="sha256-CwqG071uW1gXL//BUGaHl8NL6seplspdoFxj7A1MqKo="></script>
-<script src="./js/asset-loading.js?v=2.21.1" integrity="sha256-bSE9WRbAexJkT4qa+qm57/0OReSBkWX0bVh4sPE0k+o="></script>
-<script src="./js/rendering.js?v=2.21.1" integrity="sha256-RJGOZ9AEumM3zuj1vyyhIPhn3v1hriByYWt/Rz1IiDo="></script>
-<script src="./js/supply.js?v=2.21.1" integrity="sha256-rhOXbcGppbQqjAeFNSFD18QU6GZLs+A1RFsn1RSp7Ko="></script>
-<script src="./js/ui.js?v=2.21.1" integrity="sha256-dwjm9OO7O8kx8eh1ybeUV8xYNoS6VWlhcwSDOMMTmHY="></script>
-<script src="./js/field-manual.js?v=2.21.1" integrity="sha256-XnjZnRqiKjaJlAmbXAeBJ1oO8WQxdSp8GLWG4DAZ748="></script>
-<script src="./js/fortress-visuals.js?v=2.21.1" integrity="sha256-uv1O07uYW+udA6zV5tqIYggmO8b5SDf7RiIjb2jLczs="></script>
-<script src="./js/missions.js?v=2.21.1" integrity="sha256-SB9pBjBxCiEEZl6ojYDrwOAHfj06a7iKcGmm092vBwM="></script>
-<script src="./js/command.js?v=2.21.1" integrity="sha256-kd7OB9IxtUvY7bGq9MQF5fEkBXMxxEyFw5mCmQDLlCg="></script>
-<script src="./js/controller.js?v=2.21.1" integrity="sha256-zeh7O9+/99CQaFdmAqiHi2uMbyNsOHU8fZ5ajhj31sM="></script>
-<script src="./js/deployment.js?v=2.21.1" integrity="sha256-nAmVijwmUJyoE8vug6WlkvVuMXLuybBeAoQvnHZ0Fhs="></script>
-<script src="./js/force-registry.js?v=2.21.1" integrity="sha256-RTzUi/R7dd/PzRxFRpKWUYV/7OJ+lUXHO0IozgmM7ng="></script>
-<script src="./js/liveries.js?v=2.21.1" integrity="sha256-dBRFWFJu/RGoUc+VHFi5B0SifFaOnZNwC0Nsv8/fa1k="></script>
-<script src="./js/ground-vehicles.js?v=2.21.1" integrity="sha256-us7Apb31hIeIqVzfigc1JPPQdrkhCWFwnIoq+npHSKE="></script>
-<script src="./js/aircraft.js?v=2.21.1" integrity="sha256-kpBZctc2i4TaJlYcvoHzr5L81M1d8zHaUIu3l3iSdig="></script>
-<script src="./js/aircraft-visuals.js?v=2.21.1" integrity="sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI="></script>
-<script src="./js/stalker.js?v=2.21.1" integrity="sha256-0zwYO72OtO0SrUutSrwy/51CJJS0RJ94dv8YZ3Wgrx4="></script>
-<script src="./js/jackal.js?v=2.21.1" integrity="sha256-2nw2fpiLbgixYMnYHqcbS5oTMJSRsrSTTCzZwZjAxBQ="></script>
-<script src="./js/reserve-pod.js?v=2.21.1" integrity="sha256-hidcABB9c291lE2dXx0AlSJi7IVRuPimkfCfZ4PLv8E="></script>
-<script src="./js/reserves.js?v=2.21.1" integrity="sha256-NkG16/De4aIwZMSBevih9o8x37C4DqfjU4GrXbPZoe4="></script>
-<script src="./js/enforcer.js?v=2.21.1" integrity="sha256-Pp5bhMbnJoIRZr50aURKS1GJLnqYrBpESkoY1intatk="></script>
-<script src="./js/heavy-mechs.js?v=2.21.1" integrity="sha256-hz/ZOhCA8YcXAgXOtZNmwXawzOM/q9oLogcivpxASLk="></script>
-<script src="./js/siege-mechs.js?v=2.21.1" integrity="sha256-lkQ7p5v79yebsNSAr5KmGs83ydKMtlbieCoFbE+io64="></script>
-  <script src="./js/quadrupeds.js?v=2.21.1" integrity="sha256-KBnUcSUeg5nKFyrke+t/uS9aw90AqdOF4QPI7Uopriw="></script>
-<script src="./js/balance-lab.js?v=2.21.1" integrity="sha256-lDga3QdWN7F4CnFejCtgf6CXD4sslcL8RZqfiPhdRIY="></script>
-<script src="./js/game.js?v=2.21.1" integrity="sha256-sZv4SB/GCRDhOcyvwZz9WhV+TIqDzQJ9o+g64O1T9oY="></script>
-<script src="./js/audio.js?v=2.21.1" integrity="sha256-5EKsrZMncn+KHoQow+xi+eOmiijkmRSgkiwgTEAUse0="></script>
-<script src="./js/voice-clips.js?v=2.21.1" integrity="sha256-Tp+4VVabPB5TtNq4bDpXQyoq+aAYv9QNUZlPs5y/o14="></script>
-<script src="./js/combat-computer.js?v=2.21.1" integrity="sha256-KKurDhiCFJr/ukbjelF+gkZak2ou2GsKoa5Y8EFUCTg="></script>
-<script src="./js/register-sw.js?v=2.21.1" integrity="sha256-6AweZZkZw2xb2UTvjQQIXMvsmL9/Glu7tRjyHqf2dvo="></script>
+<script src="./js/environment-catalog.js?v=2.21.1.1" integrity="sha256-YYh93HVNU0ITQDcXFL0ek3ropRyQajFfpzbICuYxfIk="></script>
+<script src="./js/config.js?v=2.21.1.1" integrity="sha256-nkq1t3kfysBCaPDyEXlMRHpihUMuxio0+DyMquPB36E="></script>
+<script src="./js/combat-balance.js?v=2.21.1.1" integrity="sha256-gg1I6q/CRYap3WOl6U15Mr6kDYrr/lIbFo0b2w8lC/w="></script>
+<script src="./js/campaign-content.js?v=2.21.1.1" integrity="sha256-Kxrj0/77lWCbNiop+AvqLizQv+Old/dohWkxs8RAWmo="></script>
+<script src="./js/strategic-chart.js?v=2.21.1.1" integrity="sha256-AVeAmpRoIXA1IG6l5/WBjKydqpY9K/BlC7ttuBS8UTg="></script>
+<script src="./js/sector-campaign.js?v=2.21.1.1" integrity="sha256-VzEA5kf8O/inEojPKTkdSGh2fpeGTWQp2NTEBZGSH8A="></script>
+<script src="./js/story.js?v=2.21.1.1" integrity="sha256-+hNrWDTfki5VgSq00n4x2itn4//kHxJsGS9ZbL8m8MM="></script>
+<script src="./js/storage.js?v=2.21.1.1" integrity="sha256-OAa/bgPadnahMSn8bC19oBEQVIUCuivy3OyOKjqjKPc="></script>
+<script src="./js/collision.js?v=2.21.1.1" integrity="sha256-I3VBOvi7mqTxX8g0sxrmLubmox+9bwDIcl+WXNuWGGY="></script>
+<script src="./js/atmosphere.js?v=2.21.1.1" integrity="sha256-7lPbJycqA5z7YvAQ11+MSggMGTEYZDIUihcidi3KhVc="></script>
+<script src="./js/terrain.js?v=2.21.1.1" integrity="sha256-zjFftL7aVHX4RogmIA4/yniHyahu45nX6iEa5WYeRtM="></script>
+<script src="./js/combat.js?v=2.21.1.1" integrity="sha256-qA0kijrdrcWAfa3AkxYgwdXYw0wf9OT/E36jU/WOk4Q="></script>
+<script src="./js/ai.js?v=2.21.1.1" integrity="sha256-hHmod9Aos1NmNfB97hOoPt12OBhl8fTUQMVnS0kmZQk="></script>
+<script src="./js/mech-damage.js?v=2.21.1.1" integrity="sha256-CwqG071uW1gXL//BUGaHl8NL6seplspdoFxj7A1MqKo="></script>
+<script src="./js/asset-loading.js?v=2.21.1.1" integrity="sha256-bSE9WRbAexJkT4qa+qm57/0OReSBkWX0bVh4sPE0k+o="></script>
+<script src="./js/rendering.js?v=2.21.1.1" integrity="sha256-VRkVXvxh/5w7kdjz2FU69m2aVSD6dQG43hymz5qXP8o="></script>
+<script src="./js/supply.js?v=2.21.1.1" integrity="sha256-rhOXbcGppbQqjAeFNSFD18QU6GZLs+A1RFsn1RSp7Ko="></script>
+<script src="./js/ui.js?v=2.21.1.1" integrity="sha256-dwjm9OO7O8kx8eh1ybeUV8xYNoS6VWlhcwSDOMMTmHY="></script>
+<script src="./js/field-manual.js?v=2.21.1.1" integrity="sha256-Dl9fz0VWYiLO2O7Zs1LC4CsRhdUqro5pTYNjKVbF/yY="></script>
+<script src="./js/fortress-visuals.js?v=2.21.1.1" integrity="sha256-uv1O07uYW+udA6zV5tqIYggmO8b5SDf7RiIjb2jLczs="></script>
+<script src="./js/missions.js?v=2.21.1.1" integrity="sha256-SB9pBjBxCiEEZl6ojYDrwOAHfj06a7iKcGmm092vBwM="></script>
+<script src="./js/command.js?v=2.21.1.1" integrity="sha256-4RwZVERpeZjA/KZflnfSP3d32W0inOPIfdLQt9LLhzo="></script>
+<script src="./js/controller.js?v=2.21.1.1" integrity="sha256-zeh7O9+/99CQaFdmAqiHi2uMbyNsOHU8fZ5ajhj31sM="></script>
+<script src="./js/deployment.js?v=2.21.1.1" integrity="sha256-nAmVijwmUJyoE8vug6WlkvVuMXLuybBeAoQvnHZ0Fhs="></script>
+<script src="./js/force-registry.js?v=2.21.1.1" integrity="sha256-FOdOqTpRGZ12TaLHeD5mEGOB/6eijkntNkomOsf/EaI="></script>
+<script src="./js/liveries.js?v=2.21.1.1" integrity="sha256-dBRFWFJu/RGoUc+VHFi5B0SifFaOnZNwC0Nsv8/fa1k="></script>
+<script src="./js/ground-vehicles.js?v=2.21.1.1" integrity="sha256-Vdsmx5vJkLCH63eTx6PntbjxUQH4dLWC1slQlsEhmA0="></script>
+<script src="./js/aircraft.js?v=2.21.1.1" integrity="sha256-kpBZctc2i4TaJlYcvoHzr5L81M1d8zHaUIu3l3iSdig="></script>
+<script src="./js/aircraft-visuals.js?v=2.21.1.1" integrity="sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI="></script>
+<script src="./js/stalker.js?v=2.21.1.1" integrity="sha256-0zwYO72OtO0SrUutSrwy/51CJJS0RJ94dv8YZ3Wgrx4="></script>
+<script src="./js/jackal.js?v=2.21.1.1" integrity="sha256-2nw2fpiLbgixYMnYHqcbS5oTMJSRsrSTTCzZwZjAxBQ="></script>
+<script src="./js/reserve-pod.js?v=2.21.1.1" integrity="sha256-hidcABB9c291lE2dXx0AlSJi7IVRuPimkfCfZ4PLv8E="></script>
+<script src="./js/reserves.js?v=2.21.1.1" integrity="sha256-NkG16/De4aIwZMSBevih9o8x37C4DqfjU4GrXbPZoe4="></script>
+<script src="./js/enforcer.js?v=2.21.1.1" integrity="sha256-Pp5bhMbnJoIRZr50aURKS1GJLnqYrBpESkoY1intatk="></script>
+<script src="./js/heavy-mechs.js?v=2.21.1.1" integrity="sha256-hz/ZOhCA8YcXAgXOtZNmwXawzOM/q9oLogcivpxASLk="></script>
+<script src="./js/siege-mechs.js?v=2.21.1.1" integrity="sha256-lkQ7p5v79yebsNSAr5KmGs83ydKMtlbieCoFbE+io64="></script>
+  <script src="./js/quadrupeds.js?v=2.21.1.1" integrity="sha256-KBnUcSUeg5nKFyrke+t/uS9aw90AqdOF4QPI7Uopriw="></script>
+<script src="./js/balance-lab.js?v=2.21.1.1" integrity="sha256-UcjV+tjaE8QqggBuid5i5T8XbL9jvAgYawbkdIGax1M="></script>
+<script src="./js/game.js?v=2.21.1.1" integrity="sha256-sZv4SB/GCRDhOcyvwZz9WhV+TIqDzQJ9o+g64O1T9oY="></script>
+<script src="./js/audio.js?v=2.21.1.1" integrity="sha256-LxPTMw7Hhy0Fy+N14GWetBDHXXxR3qp9lv4AmUtzwLQ="></script>
+<script src="./js/voice-clips.js?v=2.21.1.1" integrity="sha256-Tp+4VVabPB5TtNq4bDpXQyoq+aAYv9QNUZlPs5y/o14="></script>
+<script src="./js/combat-computer.js?v=2.21.1.1" integrity="sha256-KKurDhiCFJr/ukbjelF+gkZak2ou2GsKoa5Y8EFUCTg="></script>
+<script src="./js/register-sw.js?v=2.21.1.1" integrity="sha256-6AweZZkZw2xb2UTvjQQIXMvsmL9/Glu7tRjyHqf2dvo="></script>
 </body>
 </html>
 
