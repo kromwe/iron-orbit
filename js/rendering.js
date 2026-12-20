@@ -1785,7 +1785,12 @@ function prepareTacticalLabels(visibleUnits) {
   tacticalMechBounds.length = 0;
   tacticalAircraftClearance=typeof aircraftPanelClearance==='function'?aircraftPanelClearance():null;
   for (const unit of visibleUnits) {
-    if (unit.hp <= 0) continue;
+    if (unit.hp <= 0||unit.objectiveEscaped||unit.objectiveWithdrawn) continue;
+    if(unit.objectiveObject&&typeof missionObjectPose==='function'){
+      const body=missionObjectPose(unit);
+      tacticalMechBounds.push({x:body.x-body.width/2,y:body.y-body.height,width:body.width,height:body.height});
+      continue;
+    }
     const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
     const scale=vehicle?.scale??mechScale(unit);
     const siege=typeof siegeMech==='function'&&siegeMech(unit);

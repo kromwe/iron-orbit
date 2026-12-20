@@ -4269,7 +4269,19 @@ async function exerciseCampaignMissionVariants(page,size){
       return fixtures.map(unit=>unit.objectiveObject).filter(Boolean);
     });
     assets.forEach(id=>captured.add(id));
-    await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
+    const live=await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
+    if(process.env.CI==='true'&&size.width===1280&&['rescue','convoy','infrastructure'].includes(kind)){
+      const preview=await page.evaluate(async data=>{
+        const source=new Image();
+        source.src='data:image/png;base64,'+data;
+        await source.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=690;canvas.height=Math.round(source.height*690/source.width);
+        canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+        return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+      },live.toString('base64'));
+      console.log('MISSION_PREVIEW '+kind+' '+preview);
+    }
     if(assets.length){
       const armour=await page.evaluate(()=>{
         const props=units.filter(unit=>unit.objectiveObject);

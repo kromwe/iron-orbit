@@ -56,7 +56,8 @@ function campaignMissionObjectBody(unit){
       const localX=(u-.5)*width*facing,localY=(v-1)*height;
       return [localX*cos-localY*sin,localX*sin+localY*cos];
     }));
-  return {unit,x,y,facing:1,pieces};
+  return {unit,x,y,facing:1,pieces,width:width*cos+2*height*Math.abs(sin),
+    height:height*cos+width*.5*Math.abs(sin)};
 }
 
 function drawCampaignMissionObject(unit){

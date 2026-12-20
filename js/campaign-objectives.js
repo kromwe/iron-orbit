@@ -67,10 +67,6 @@ function missionUnitLive(unit){
   return unit.hp>0&&!unit.objectiveEscaped&&!unit.objectiveWithdrawn;
 }
 
-function missionUnitAppearance(unit){
-  return campaignMissionArt[unit.objectiveObject];
-}
-
 function missionObjectiveSide(unit){
   if(unit?.objectiveAsset==='protected'||unit?.objectiveAsset==='rescue')return 'friendly';
   if(unit?.objectiveAsset==='convoy'||unit?.objectiveAsset==='relay')return 'hostile';
@@ -158,10 +154,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
       const offset=(right-left)*(index+1)/(enemies.length+1);
       unit.x=Math.round(left+offset+(random()-.5)*Math.min(32,(right-left)/(enemies.length+1)*.22));
     });
-    terrain=applyDeploymentPads(terrain,units,unit=>{
-      const art=missionUnitAppearance(unit);
-      return art?Math.ceil(art.worldWidth/2)+2:deploymentFooting(unit);
-    });
+    terrain=applyDeploymentPads(terrain,units);
   }
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
 }

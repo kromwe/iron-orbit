@@ -64,7 +64,7 @@ for(const kind of ['colony','infrastructure']){
   deploy(kind);
   const site=units.find(unit=>unit.objectiveAsset==='protected');
   const body=campaignMissionObjectBody(site);
-  assert.ok(body.pieces.length>=7);
+  assert.ok(body.pieces.length>=7&&body.width>60&&body.height>20);
   const hull=body.pieces[Math.floor(body.pieces.length/2)];
   const localX=hull.reduce((sum,point)=>sum+point[0],0)/hull.length;
   const contact=traceProjectile({x:site.x+localX,y:425,age:10},site.x+localX,280,units[0],[body]);
