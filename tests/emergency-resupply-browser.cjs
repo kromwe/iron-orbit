@@ -3244,7 +3244,8 @@ async function exerciseFactionLiveries(page,size){
           if(group==='mechs'&&id==='enforcer')await loadEnemyArt(id);
           if(group==='aircraft'){
             preloadCombatAircraft(id);
-            await Promise.all([combatAircraftImage(id+'-body').decode(),combatAircraftImage(id+'-wreck').decode()]);
+            const pieces=[id+'-body',id+'-wreck',id==='viper'?'viper-rotor':'engine-exhaust'];
+            await Promise.all(pieces.map(layer=>imageReady.get(combatAircraftImage(layer))));
           }
           if(group==='vehicles'){
             const spec=groundVehicles[id];
@@ -3252,7 +3253,7 @@ async function exerciseFactionLiveries(page,size){
             if(id!=='barrage')parts.push('wreck');
             const images=parts.map(part=>loadGroundImage(id,part));
             if(spec.legs)images.push(loadGroundImage('shared','leg'));
-            await Promise.all(images.map(image=>image.decode()));
+            await Promise.all(images.map(image=>imageReady.get(image)));
           }
           const fortress=group==='fortress',tileW=fortress?750:178;
           const tileH=fortress?190:group==='mechs'?205:group==='aircraft'?146:109;
@@ -3341,7 +3342,7 @@ async function exerciseFactionLiveries(page,size){
           };
           addSheet(id,sheet,group==='fortress'?1080:820);
           for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
-        }catch(error){throw Error('Faction render for '+id+': '+error.stack,{cause:error});}
+        }catch(error){throw Error('Faction render for '+id+': '+(error.stack??String(error)),{cause:error});}
       }
       return output;
     },{group,ids});
@@ -3354,7 +3355,8 @@ async function exerciseFactionLiveries(page,size){
       }
     }
   }
-  const replacement=await page.evaluate(()=>{
+  const replacement=await page.evaluate(async()=>{
+    await Promise.all(['hellfire','spectre','scorpion','juggernaut'].map(loadEnemyArt));
     const frames=[
       ['hellfire','hull',heavyImages.get('hellfire0'),[638,425,319,425]],
       ['hellfire','limb',heavyImages.get('hellfire3'),[0,425,319,425]],
@@ -3491,7 +3493,7 @@ async function exerciseFactionLiveries(page,size){
       const aircraft=spawnCombatAircraft('viper',battleProfile,W,faction);
       Object.assign(aircraft,{x:240,y:205,legs:1});
       preloadCombatAircraft(aircraft.aircraftId);
-      await combatAircraftImage('viper-body').decode();
+      await imageReady.get(combatAircraftImage('viper-body'));
       aircraftSupport.active=aircraft;
       prepareTacticalLabels(units);
       draw();
