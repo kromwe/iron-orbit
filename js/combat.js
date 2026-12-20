@@ -443,13 +443,14 @@ function validVanguardJump(unit,index,mode,round) {
 }
 
 function mechBaseY(unit) {
+  if(unit.objectiveObject&&typeof missionObjectPose==='function')return missionObjectPose(unit).y;
   if(typeof isJackal==='function'&&isJackal(unit))return jackalBase(unit);
   return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):(vanguardAltitude(unit)?ground(unit.x):groundedMechSupport(unit))-vanguardAltitude(unit);
 }
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
   if (direct) return damage;
-  const distance = Math.hypot(unit.x - x, mechBaseY(unit) - (unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
+  const distance = Math.hypot(unit.x - x, mechBaseY(unit) - (unit.objectiveObject&&typeof missionObjectPose==='function'?missionObjectPose(unit).height*.46:unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
   const reach = fractional ? splashReach(radius / groundVehicleBlastScale) * groundVehicleBlastScale : splashReach(radius);
   const falloff = distance >= reach ? 0 : damage * splash * (1 - distance / reach);
   return fractional ? roundVehicleDamage(falloff) : Math.round(falloff);
@@ -594,7 +595,7 @@ function applyMechHitPoints(unit, damage) {
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
-    if(typeof rememberMechDestruction==='function')rememberMechDestruction(unit);
+    if(!unit.objectiveObject&&typeof rememberMechDestruction==='function')rememberMechDestruction(unit);
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     if(typeof destroyJackal==='function')destroyJackal(unit);
     if(typeof destroyStalker==='function')destroyStalker(unit);
@@ -685,6 +686,7 @@ function projectileExpired(s) {
 }
 
 function pullTowardImpact(unit, x) {
+  if(unit.objectiveAsset)return;
   const start = unit.x;
   const direction = Math.sign(x - start);
   const distance = Math.min(12, Math.floor(Math.abs(x - start)));
@@ -1161,7 +1163,7 @@ function validPlayerPowerRecovery(unit,index,mode,round) {
 }
 
 function applyComponentDamage(unit, previousHP, x, y, direct) {
-  if (unit.vehicleId || unit.hp <= 0 || unit.hp >= previousHP) return;
+  if (unit.vehicleId || unit.objectiveObject || unit.hp <= 0 || unit.hp >= previousHP) return;
   if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
   if(typeof heavyMech==='function'&&heavyMech(unit))damageHeavyMounts(unit,previousHP,x,y,direct);
   if(unit.hp<=0)return;
@@ -1258,7 +1260,7 @@ function planScavengerRecovery(pilot, wreck, random) {
     operation.outcome=choice<ammunition?'ammunition':choice<ammunition+repair?'repair':'combined';
   }
   operation.weaponRoll = random();
-  operation.rounds = Math.min(random()<.5?1:2,wreck.aircraftId||wreck.vehicleId?1:2);
+  operation.rounds = Math.min(random()<.5?1:2,wreck.aircraftId||wreck.vehicleId||wreck.objectiveAsset==='convoy'?1:2);
   operation.systemRoll = random();
   return operation;
 }
@@ -1431,7 +1433,7 @@ function resolveBattleSalvage(attacker, random = salvageRandom) {
   if(pilot&&!pilot.ai&&pilot.hp>0&&defeatedThisAttack.size){
     const ready=[];
     for(const wreck of defeatedThisAttack){
-      if(wreck===pilot||typeof battleFactionRelation==='function'&&
+      if(wreck===pilot||(wreck.objectiveAsset&&wreck.objectiveAsset!=='convoy')||typeof battleFactionRelation==='function'&&
         ['friendly','neutral'].includes(battleFactionRelation(pilot,wreck)))continue;
       if(wreck.jackalCrash)wreck.jackalCrash.pilot=units.indexOf(pilot);
       else ready.push(wreck);

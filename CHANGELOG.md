@@ -1,3 +1,9 @@
+## v2.21.2 — Campaign Mission Variety (BUILD 0164)
+
+- Adds ten campaign objective profiles with rescue, civilian and industrial protection, convoy interception, commander elimination, defensive holdouts, allied offensives, ambushes and contested battles.
+- Adds nine approved mission objects with paired intact and wrecked art, objective targeting, checkpoint persistence and concise progress reporting.
+- Retains the 20 sectors, 115 missions, permanent chassis losses and planetary refits. Existing campaign checkpoints preserve their assigned objectives.
+
 ## v2.21.1.1 — IP Review and Unit Identity Cleanup (BUILD 0163)
 
 - Centralizes the public unit names used in briefings, reserves, battlefield labels and development controls while preserving checkpoint seats, unit IDs and asset paths.

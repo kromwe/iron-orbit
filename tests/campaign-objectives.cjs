@@ -1,0 +1,127 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
+  libraries:['01','02'].map(id=>require('../assets/campaign/sector-story-library-'+id+'.json'))});
+for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives',
+  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','ai']){
+  vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
+}
+vm.runInContext(`
+const W=1100,H=510,mode='campaign';
+let terrain=Array(W).fill(416),units,active,combatRound=1,busy=false,paused=false,round=1,finishes=0;
+campaign={sector:{missions:[]}};
+const applyDeploymentPads=(surface,roster)=>surface;
+const deploymentFooting=()=>44;
+const queueTacticalInfo=()=>{};
+const finish=()=>finishes++;
+const windMotionReduced=()=>false;
+const sample=(value)=>()=>value;
+const sampleUnit=(x,factionId)=>({x,t:4,ai:true,hp:200,max:200,angle:180,factionId,ammo:[999,2,2,2,1]});
+function deploy(kind,overrides={}){
+  units=[{x:120,t:0,ai:false,hp:330,max:330,angle:5},sampleUnit(690,'crimson-dominion'),sampleUnit(910,'iron-marauders')];
+  active={id:'test/'+kind,operation:{kind,...overrides},factions:['crimson-dominion','iron-marauders']};
+  campaign.sector.missions=[active];
+  combatRound=1;
+  resetCampaignObjective(active,null,sample(.3));
+}
+const kinds=new Set();
+for(const library of libraries)for(const definition of library.sectors){
+  for(const stage of definition.stages){
+    if(stage.operation){assert.ok(validObjectiveAssignment(stage.operation),definition.id+'/'+stage.id);kinds.add(stage.operation.kind);}
+    if(stage.fortress)assert.equal(stage.operation,undefined);
+  }
+}
+assert.deepEqual([...kinds].sort(),Object.keys(campaignObjectiveProfiles).sort());
+assert.equal(validObjectiveAssignment({kind:'rescue',rescueCount:[0,3]}),false);
+assert.equal(validObjectiveAssignment({kind:'hold',rounds:3,reinforcements:[2,2]}),false);
+assert.equal(validObjectiveAssignment({kind:'convoy',required:5}),false);
+
+for(const kind of ['assault','joint','ambush','contested']){
+  deploy(kind);
+  assert.equal(campaignObjectiveResult(campaignObjective.rules,campaignObjectiveProgress()),null);
+  for(const unit of units.slice(1))unit.hp=0;
+  assert.equal(settleCampaignObjective(),'victory',kind);
+}
+deploy('ambush');
+assert.ok(units[1].x<units[0].x&&units[2].x>units[0].x);
+deploy('rescue');
+const rescues=units.filter(unit=>unit.objectiveAsset==='rescue');
+assert.equal(rescues.length,2);
+assert.ok(rescues.every(unit=>unit.x<units[0].x&&unit.hp<unit.max&&missionUnitPassive(unit)));
+assert.equal(battleFactionStatus(rescues[0]),'friendly');
+assert.equal(combatHostile(units[0],rescues[0]),false);
+assert.equal(combatHostile(units[1],rescues[0]),true);
+assert.ok(missionObjectiveTargetScore(units[1],rescues[0])>0);
+units[1].hp=units[2].hp=rescues[0].hp=0;
+assert.equal(settleCampaignObjective(),'victory');
+deploy('rescue');
+units.filter(missionUnitPassive).forEach(unit=>unit.hp=0);
+assert.equal(settleCampaignObjective(),'defeat');
+
+for(const kind of ['colony','infrastructure']){
+  deploy(kind);
+  const site=units.find(unit=>unit.objectiveAsset==='protected');
+  const body=campaignMissionObjectBody(site);
+  assert.ok(body.pieces.length>=7);
+  const hull=body.pieces[Math.floor(body.pieces.length/2)];
+  const localX=hull.reduce((sum,point)=>sum+point[0],0)/hull.length;
+  const contact=traceProjectile({x:site.x+localX,y:425,age:10},site.x+localX,280,units[0],[body]);
+  assert.equal(contact.unit,site,'Swept projectile hits the visible '+kind+' structure');
+  assert.notEqual(traceProjectile({x:site.x+100,y:425,age:10},site.x+100,280,units[0],[body])?.unit,site);
+  assert.equal(analyzeOrbitalTarget(site.x,units[0]).friendly[0].unit,site);
+  assert.equal(ballisticImpactDamage(site,site.x,body.y-14,70,48,.7,false)>0,true);
+  assert.equal(combatHostile(units[0],site),false);
+  if(kind==='infrastructure'){site.hp=0;assert.equal(settleCampaignObjective(),'defeat');}
+  else{
+    site.hp=0;units[1].hp=units[2].hp=0;
+    assert.equal(settleCampaignObjective(),'victory');
+  }
+}
+deploy('commander');
+assert.equal(units[1].objectiveCommander,true);
+units[1].hp=0;
+assert.equal(settleCampaignObjective(),'victory');
+assert.ok(units[2].hp>0);
+assert.ok(campaignObjectiveWithdraw());
+for(let i=0;i<120;i++)tickCampaignObjectiveMotion();
+assert.equal(units[2].objectiveWithdrawn,true);
+assert.equal(units[2].hp,200,'Retreat is not death or salvage');
+
+deploy('convoy');
+let trucks=units.filter(missionUnitPassive);
+assert.equal(beginCampaignConvoyTurn(trucks[0]),false);
+combatRound=2;
+trucks.at(-1).x=1090;
+assert.equal(beginCampaignConvoyTurn(trucks[0]),true);
+for(let i=0;i<74;i++)tickCampaignObjectiveMotion();
+assert.equal(finishes,1);
+assert.equal(trucks.at(-1).objectiveEscaped,true);
+assert.equal(settleCampaignObjective(),'defeat');
+assert.equal(beginCampaignConvoyTurn(trucks[1]),false,'One move per round');
+deploy('convoy');
+trucks=units.filter(missionUnitPassive);
+trucks.forEach(unit=>unit.hp=0);
+assert.equal(settleCampaignObjective(),'victory');
+
+deploy('hold');
+const persistence=()=>JSON.parse(JSON.stringify({mode,round,combatRound,campaign,units,campaignObjective:campaignObjective.state,over:false}));
+assert.equal(validCampaignObjectiveCheckpoint(persistence()),true);
+combatRound=2;
+advanceCampaignObjectiveRound();
+advanceCampaignObjectiveRound();
+assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,1);
+const checkpoint=persistence();
+units=checkpoint.units;
+resetCampaignObjective(active,checkpoint.campaignObjective);
+advanceCampaignObjectiveRound();
+assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,1,'Checkpoint restore cannot add a wave twice');
+combatRound=4;
+assert.equal(settleCampaignObjective(),undefined);
+combatRound=5;
+assert.equal(settleCampaignObjective(),'victory');
+resetCampaignObjective();
+assert.equal(campaignObjective,null);
+`,context);
+console.log('Ten authored operation types, rescue, protected structures, swept collisions, convoy escape, commander retreat, scheduled reinforcements and restored objectives passed.');

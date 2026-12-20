@@ -1,0 +1,82 @@
+'use strict';
+
+// Bounds are traced from the extracted intact alpha silhouette.
+const campaignMissionArt=Object.freeze({
+  colony_greenhouse:{name:'Agricultural Greenhouse',worldWidth:108,armour:153,aspect:140/410,
+    panels:[[0,0.5,0.1,0.993],[0.1,0.414,0.2,0.993],[0.2,0.414,0.3,0.993],[0.3,0.336,0.4,0.993],[0.4,0.336,0.5,0.993],[0.5,0.264,0.6,0.993],[0.6,0.229,0.7,0.993],[0.7,0.407,0.8,0.993],[0.8,0.407,0.9,0.993],[0.9,0.471,1,0.993]]},
+  colony_habitat:{name:'Civilian Habitat',worldWidth:104,armour:176,aspect:129/410,
+    panels:[[0,0.372,0.1,0.992],[0.1,0.302,0.2,0.992],[0.2,0.302,0.3,0.992],[0.3,0.256,0.4,0.992],[0.4,0.295,0.5,0.992],[0.5,0.372,0.6,0.992],[0.6,0.271,0.7,0.992],[0.7,0.279,0.8,0.992],[0.8,0.186,0.9,0.992],[0.9,0.326,1,0.992]]},
+  colony_grain_storage:{name:'Food Processing Facility',worldWidth:112,armour:163,aspect:127/410,
+    panels:[[0,0.165,0.1,0.992],[0.1,0.039,0.2,0.992],[0.2,0.031,0.3,0.992],[0.3,0.039,0.4,0.992],[0.4,0.031,0.5,0.992],[0.5,0.244,0.6,0.992],[0.6,0.22,0.7,0.992],[0.7,0.094,0.8,0.992],[0.8,0.181,0.9,0.992],[0.9,0.339,1,0.992]]},
+  industrial_ore_processor:{name:'Ore Processor',worldWidth:123,armour:187,aspect:161/410,
+    panels:[[0,0.255,0.1,0.994],[0.1,0.186,0.2,0.994],[0.2,0.186,0.3,0.994],[0.3,0.261,0.4,0.994],[0.4,0.118,0.5,0.994],[0.5,0.118,0.6,0.994],[0.6,0.012,0.7,0.994],[0.7,0.46,0.8,0.994],[0.8,0.621,0.9,0.994],[0.9,0.702,1,0.994]]},
+  industrial_fuel_refinery:{name:'Fuel Refinery',worldWidth:123,armour:198,aspect:167/410,
+    panels:[[0,0.749,0.1,0.994],[0.1,0.234,0.2,0.994],[0.2,0.138,0.3,0.994],[0.3,0.138,0.4,0.994],[0.4,0.138,0.5,0.994],[0.5,0.389,0.6,0.994],[0.6,0.389,0.7,0.994],[0.7,0.024,0.8,0.994],[0.8,0.126,0.9,0.994],[0.9,0.743,1,0.994]]},
+  industrial_comms_relay:{name:'Communications Relay',worldWidth:89,armour:153,aspect:234/410,
+    panels:[[0,0.855,0.1,0.996],[0.1,0.474,0.2,0.996],[0.2,0.41,0.3,0.996],[0.3,0.423,0.4,0.996],[0.4,0.594,0.5,0.996],[0.5,0.611,0.6,0.996],[0.6,0.145,0.7,0.996],[0.7,0.154,0.8,0.996],[0.8,0.782,0.9,0.996],[0.9,0.816,1,0.996]]},
+  convoy_cargo_truck:{name:'Covered Cargo Truck',worldWidth:75,armour:59,aspect:146/410,
+    panels:[[0,0.322,0.1,0.781],[0.1,0.116,0.2,0.911],[0.2,0.082,0.3,0.993],[0.3,0.007,0.4,0.911],[0.4,0.014,0.5,0.849],[0.5,0.014,0.6,0.877],[0.6,0.014,0.7,0.993],[0.7,0.014,0.8,0.979],[0.8,0.014,0.9,0.993],[0.9,0.007,1,0.747]]},
+  convoy_fuel_tanker:{name:'Fuel Tanker',worldWidth:77,armour:64,aspect:141/410,
+    panels:[[0,0.319,0.1,0.794],[0.1,0.121,0.2,0.936],[0.2,0.092,0.3,0.993],[0.3,0.035,0.4,0.851],[0.4,0.014,0.5,0.872],[0.5,0.007,0.6,0.858],[0.6,0.014,0.7,0.993],[0.7,0.014,0.8,0.986],[0.8,0.007,0.9,0.993],[0.9,0.021,1,0.851]]},
+  convoy_mining_truck:{name:'Mining Supply Truck',worldWidth:80,armour:70,aspect:137/410,
+    panels:[[0,0.292,0.1,0.803],[0.1,0.058,0.2,0.92],[0.2,0.051,0.3,0.993],[0.3,0.007,0.4,0.891],[0.4,0.088,0.5,0.839],[0.5,0.088,0.6,0.869],[0.6,0.088,0.7,0.993],[0.7,0.088,0.8,0.978],[0.8,0.088,0.9,0.993],[0.9,0.073,1,0.708]]},
+});
+
+const missionSpriteHandles=new Map();
+
+function loadCampaignMissionArt(roster){
+  const ids=new Set(roster.map(unit=>unit.objectiveObject).filter(Boolean));
+  for(const id of missionSpriteHandles.keys())if(!ids.has(id))missionSpriteHandles.delete(id);
+  const ready=[];
+  for(const id of ids){
+    if(!missionSpriteHandles.has(id)){
+      missionSpriteHandles.set(id,['intact','wreck'].map(frame=>
+        loadImage('./assets/images/mission/'+id+'_'+frame+'.png?v='+gameBuild.version)));
+    }
+    ready.push(...missionSpriteHandles.get(id).map(asset=>asset.ready));
+  }
+  return ready;
+}
+
+function missionObjectPose(unit){
+  const art=campaignMissionArt[unit.objectiveObject],width=art.worldWidth,height=width*art.aspect;
+  const x=unit.x,foot=width*.37;
+  const track=unit.objectiveAsset==='convoy';
+  const left=ground(clamp(x-foot,0,W-1)),right=ground(clamp(x+foot,0,W-1));
+  const y=track?(left+right)/2:ground(clamp(x,0,W-1));
+  const angle=track?clamp(Math.atan2(right-left,foot*2),-.39,.39):0;
+  return {x,y,width,height,angle,facing:track?-1:1};
+}
+
+function campaignMissionObjectBody(unit){
+  const {x,y,width,height,angle,facing}=missionObjectPose(unit);
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  const pieces=campaignMissionArt[unit.objectiveObject].panels.map(([l,t,r,b])=>
+    [[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>{
+      const localX=(u-.5)*width*facing,localY=(v-1)*height;
+      return [localX*cos-localY*sin,localX*sin+localY*cos];
+    }));
+  return {unit,x,y,facing:1,pieces};
+}
+
+function drawCampaignMissionObject(unit){
+  const pose=missionObjectPose(unit);
+  const {x,y,width,height,angle,facing}=pose;
+  const frame=missionSpriteHandles.get(unit.objectiveObject)?.[unit.hp>0?0:1]?.image;
+  if(frame?.naturalWidth){
+    g.save();g.translate(x,y);g.rotate(angle);g.scale(facing,1);
+    g.drawImage(frame,-width/2,-height,width,height);g.restore();
+  }
+  if(unit.hp<=0||unit.hp<unit.max*.30){
+    drawWreckCombustion(g,x+width*.14,y-height*.34,width*.44,true);
+  }
+}
+
+function drawCampaignObjectiveLabel(unit){
+  const {x,y,height}=unit.objectiveObject?missionObjectPose(unit):
+    {x:unit.x,y:mechBaseY(unit),height:mechSpriteHeight*mechScale(unit)};
+  const name=(unit.objectiveAsset==='rescue'?'DISABLED '+unitIdentities[playerUnitIds[unit.t]].callSign:
+    campaignMissionArt[unit.objectiveObject].name).toUpperCase();
+  drawTacticalLabel(unit,x,y-height-8,name,unit.hp,unit.max,false,false,false,
+    missionObjectiveSide(unit)==='friendly'?'FRIENDLY':'HOSTILE',false,unit.factionId);
+}

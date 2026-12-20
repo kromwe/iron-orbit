@@ -211,7 +211,9 @@ function combatVoicePhrases() {
   // composable fallback for supported values beyond the full-phrase set.
   phrases.push('Gravity','Wind','Power','Kilometers per hour, moving left.','Kilometers per hour, moving right.');
   return [...phrases,...Object.values(sectorVoiceBriefings).flat(),...Object.values(sectorVoiceCallouts),...pendingKristinPhrases,...Object.values(reserveVoicePhrases),
-    'Weapon power reduced.','Weapon power disrupted.','Weapon power restored.','Jump jets ready.'];
+    'Weapon power reduced.','Weapon power disrupted.','Weapon power restored.','Jump jets ready.',
+    ...(typeof campaignObjectiveProfiles==='undefined'?[]:Object.values(campaignObjectiveProfiles)
+      .slice(1).map(profile=>profile.order))];
 }
 
 const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');

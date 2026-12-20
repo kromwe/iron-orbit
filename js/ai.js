@@ -203,6 +203,10 @@ function tickEnemyAim() {
 function takeAITurn(u, animate = false, afterMovement = false) {
   if (enemyAim) return;
   if(u.hp<=0){finish();return;}
+  if(u.objectiveAsset){
+    if(typeof beginCampaignConvoyTurn==='function'&&beginCampaignConvoyTurn(u)){sync();return;}
+    finish();return;
+  }
   const liveAircraft=typeof aircraftSupport!=='undefined'&&aircraftSupport.active;
   const contactUnits=liveAircraft?[...units,liveAircraft]:units;
   const threatTargets=contactUnits.filter(target=>target.hp>0&&target!==u&&

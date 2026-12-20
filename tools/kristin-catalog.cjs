@@ -67,7 +67,7 @@ function voiceInventory({sectors,factions,phrases,briefings,callouts,number,key,
 
 function campaignVoiceInventory(){
   const scope=vm.createContext({location:{search:''},URLSearchParams});
-  for(const file of ['config','campaign-content','force-registry','voice-clips']){
+  for(const file of ['config','campaign-content','force-registry','campaign-objectives','voice-clips']){
     vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),scope,{filename:file});
   }
   const originals=vm.runInContext(`({

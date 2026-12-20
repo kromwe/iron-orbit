@@ -30,7 +30,7 @@ assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'
 const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
 const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchParams,location:{search:''}});
-for(const file of ['environment-catalog','config','force-registry','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
+for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
 const unique=(items,context)=>{

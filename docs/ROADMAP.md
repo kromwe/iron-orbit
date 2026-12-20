@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1 / BUILD 0162**. Current development build: **v2.21.1.1 / BUILD 0163**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1.1 / BUILD 0163**. Current development build: **v2.21.2 / BUILD 0164**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -42,8 +42,8 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1 / BUILD 01
 | 4 | v2.21.0.4 | Campaign completion, permanent roster losses and battlefield readability | Merged (PR #171) |
 | 4 | v2.21.0.5 | Ground vehicle projectile hit detection | Merged (PR #172) |
 | 4 | v2.21.1 | Faction expansion, military doctrines and varied formations | Merged (PR #173) |
-| 4 | v2.21.1.1 | IP review and unit identity cleanup | In development |
-| 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
+| 4 | v2.21.1.1 | IP review and unit identity cleanup | Merged (PR #174) |
+| 4 | v2.21.2 | Expanded mission objectives and battlefield variety | In development |
 | 4 | v2.21.3 | Campaign economy, salvage, resupply and logistics balance | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
@@ -143,7 +143,7 @@ Separate public unit names from persistent IDs. Preserve artwork, checkpoints an
 
 ### v2.21.2 — Mission objectives and battlefield variety
 
-Build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
+Use the [mission authoring guide](campaign-mission-objectives.md) to build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
 
 ### v2.21.3 — Campaign economy and logistics
 

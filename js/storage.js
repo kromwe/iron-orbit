@@ -17,6 +17,7 @@ function checkpoint() {
     ...(typeof reserveWrecks !== 'undefined' && reserveWrecks.length ? {reserveWrecks} : {}),
     weapon: +$('weapon').value,
     ...(mode === 'arcade' ? {arcade} : {}),
+    ...(typeof campaignObjective!=='undefined'&&campaignObjective?{campaignObjective:campaignObjective.state}:{}),
     ...(typeof missionState !== 'undefined' && missionState ? {mission: missionState} : {}),
   };
 }
@@ -37,6 +38,7 @@ function canSavePendingSalvageUpgrade() {
 
 function saveCheckpoint() {
   if(typeof arcade!=='undefined'&&arcade?.lab)return false;
+  if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion)return false;
   if(typeof heavyMotion!=='undefined'&&heavyMotion)return false;
   if(typeof enforcerMotion!=='undefined'&&enforcerMotion)return false;
   if (typeof reserveDeployment !== 'undefined' && reserveDeployment) return false;
@@ -122,6 +124,7 @@ function validCheckpoint(state) {
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
   if (state.campaign?.sector && !validSectorCheckpoint(state)) return false;
+  if(typeof validCampaignObjectiveCheckpoint==='function'&&!validCampaignObjectiveCheckpoint(state))return false;
   if (typeof validReserveCheckpoint === 'function' && !validReserveCheckpoint(state)) return false;
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
   if ((state.mode === 'fortress' || state.mode === 'arcade' || state.mission != null) && !validMissionCheckpoint(state)) return false;
@@ -219,6 +222,8 @@ function applyCheckpoint({state, raw, error}) {
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
+  if(typeof resetCampaignObjective==='function')resetCampaignObjective(
+    state.campaignObjective?activeSectorMission():null,state.campaignObjective);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);
   if (typeof resetMission === 'function') {
@@ -239,7 +244,7 @@ function applyCheckpoint({state, raw, error}) {
   }
   if(typeof phase3Forces!=='undefined'&&['campaign','arcade','fortress'].includes(mode)){
     const inherited=units.find(unit=>unit.factionId)?.factionId??'crimson-dominion';
-    for(const unit of units)if(unit.ai)unit.factionId??=inherited;
+    for(const unit of units)if(unit.ai&&!unit.objectiveAsset)unit.factionId??=inherited;
   }
   units[0].equipment = equipmentInventory(units[0].equipment);
   delete units[0].targetingBoost;

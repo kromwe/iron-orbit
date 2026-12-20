@@ -118,8 +118,9 @@ function prepareCurrentBattleAssets(){
   const ticket=++battleAssetTicket;
   battleAssetsPending=true;
   $('match').dataset.assetsLoading='true';
-  const ready=[];
+  const ready=typeof loadCampaignMissionArt==='function'?loadCampaignMissionArt(units):[];
   for(const unit of units){
+    if(unit.objectiveObject)continue;
     const assets=battleChassisAssets(unit.t);
     ready.push(assets[0].ready,assets[1].ready);
     if(unit.hp<=0)ready.push(assets[2].ready);

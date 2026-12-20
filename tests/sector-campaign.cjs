@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json'), library02:require('../assets/campaign/sector-story-library-02.json')});
-for(const file of ['environment-catalog','config','force-registry','voice-clips','story','combat','campaign-content','strategic-chart','sector-campaign'])
+for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','combat','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
 const template=campaignGalaxy.sectors[0];
