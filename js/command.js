@@ -164,6 +164,11 @@ function animateTitleBattles() {
 }
 
 function bindCommandInterface() {
+  for(const label of document.querySelectorAll('[data-unit-name]')){
+    const {unitName:id,unitStyle}=label.dataset;
+    label.textContent=unitStyle==='test'?unitIdentities[id].callSign+' Test':
+      unitStyle==='call'?unitIdentities[id].callSign:unitDisplayName(id);
+  }
   const buildLabel = 'v' + gameBuild.version + ' | BUILD ' + gameBuild.build;
   $('titleBuild').textContent = buildLabel;
   $('pauseBuild').textContent = buildLabel;

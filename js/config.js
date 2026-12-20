@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.21.1',
-  build: '0162',
-  commit: '06798266d8f10d6e7ddedc857d05b85f6c4e5b28',
-  cache: 'v161',
+  version: '2.21.1.1',
+  build: '0163',
+  commit: '67381e5286b1721be0524dc415cf55f8d56fb9a5',
+  cache: 'v162',
 });
 
 const missileSwarm = Object.freeze({
@@ -17,7 +17,49 @@ const missileSwarm = Object.freeze({
 const signatureAmmoCapacity = 1;
 const railMortar = Object.freeze(['Rail Mortar',40,48,999,0]);
 
-const types=[['XR-01 Vanguard',110,'#c5d9e1'],['M-06 Marauder',100,'#809b65'],['H-09 Titan',145,'#a99bbd'],['A-77 Longbow',95,'#d7a45e'],['S-13 Phantom',85,'#69b9c6'],['D-88 Behemoth',155,'#b66e59']];const guns=[['Rail mortar',40,48,0],['Siege rocket',65,80,2],['Scatter pod',28,32,2],['Plasma charge',85,95,1],['Bunker breaker',120,42,1]];const loadouts=[
+// Public names resolve from permanent unit IDs. Saves and asset paths use the IDs and seats.
+const unitIdentities=Object.freeze({
+  vanguard:Object.freeze({designation:'XR-01',callSign:'Vanguard'}),
+  marauder:Object.freeze({designation:'M-06',callSign:'Ridgehammer'}),
+  titan:Object.freeze({designation:'H-09',callSign:'Gravemast'}),
+  longbow:Object.freeze({designation:'A-77',callSign:'Horizon Pike'}),
+  phantom:Object.freeze({designation:'S-13',callSign:'Shiverveil'}),
+  behemoth:Object.freeze({designation:'D-88',callSign:'Dreadmass'}),
+  stalker:Object.freeze({designation:'ST-01',callSign:'Dustneedle'}),
+  jackal:Object.freeze({designation:'JK-02',callSign:'Riftspur'}),
+  raptor:Object.freeze({designation:'',callSign:'Razorvane'}),
+  enforcer:Object.freeze({designation:'EF-04',callSign:'Breachhound'}),
+  spectre:Object.freeze({designation:'SP-05',callSign:'Signalbane'}),
+  scorpion:Object.freeze({designation:'SC-06',callSign:'Siegeback'}),
+  juggernaut:Object.freeze({designation:'JG-07',callSign:'Platecrusher'}),
+  hellfire:Object.freeze({designation:'HF-08',callSign:'Flarebank'}),
+  executor:Object.freeze({designation:'',callSign:'Executor'}),
+  leviathan:Object.freeze({designation:'',callSign:'Leviathan'}),
+  scouter:Object.freeze({designation:'R-01',callSign:'Scouter'}),
+  rampart:Object.freeze({designation:'A-02',callSign:'Rampart'}),
+  barrage:Object.freeze({designation:'M-03',callSign:'Barrage'}),
+  thunderbolt:Object.freeze({designation:'S-04',callSign:'Stormcarriage'}),
+  talon:Object.freeze({designation:'F-01',callSign:'Galehook'}),
+  wraith:Object.freeze({designation:'F-02',callSign:'Shadejet'}),
+  harbinger:Object.freeze({designation:'B-03',callSign:'Harbinger'}),
+  viper:Object.freeze({designation:'H-04',callSign:'Rotorhook'}),
+});
+
+function unitDisplayName(id){
+  const {designation,callSign}=unitIdentities[id];
+  return designation?designation+' '+callSign:callSign;
+}
+
+const playerUnitIds=Object.freeze(['vanguard','marauder','titan','longbow','phantom','behemoth']);
+const types = [
+  [110,'#c5d9e1'],
+  [100,'#809b65'],
+  [145,'#a99bbd'],
+  [95,'#d7a45e'],
+  [85,'#69b9c6'],
+  [155,'#b66e59'],
+].map(([armour,color],seat)=>[unitDisplayName(playerUnitIds[seat]),armour,color]);
+const guns=[['Rail mortar',40,48,0],['Siege rocket',65,80,2],['Scatter pod',28,32,2],['Plasma charge',85,95,1],['Bunker breaker',120,42,1]];const loadouts=[
 [['Pulse Rifle',58,38,2,3],['Nova Grenade',72,75,2,1],['Ion Lance',100,32,signatureAmmoCapacity,4],['Burrowing Torpedo',68,46,2,4]],
 [['Hydra Rockets',25,38,2,2],['Fragmentation Bomb',70,82,2,1],['Inferno Shell',83,90,2,1],['Missile Swarm',13,24,signatureAmmoCapacity,missileSwarm.category]],
 [['Twin Siege Cannons',32,45,2,2],['Thunder Missile',90,65,2,1],['Graviton Bomb',110,48,signatureAmmoCapacity,4],['Bunker Buster',105,52,2,4]],
@@ -47,7 +89,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.21.1';
+const environmentAssetVersion = '2.21.1.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -223,7 +265,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.21.1';
+  return './assets/images/weapons/' + slug + '.png?v=2.21.1.1';
 }
 
 

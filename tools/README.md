@@ -1,6 +1,7 @@
 # Developer Toolkit v1.0
 Run from a checkout with Node 24 and Git. No dependencies or AI services.
 - node tools/dev.cjs status — version/build/cache and git status.
+- node tools/dev.cjs units — list stable unit IDs and their public display names.
 - node tools/dev.cjs find SYMBOL — bounded literal search of runtime source.
 - node tools/dev.cjs test controller|weapons|terrain|campaign|audio|all — existing targeted tests; all runs standalone regressions and excludes comparison/simulation utilities. To also run Phase 1 against its historical source, pass `test all --baseline /path/to/v2.8.4-checkout`. Without the checkout, the command reports an explicit skip.
 - node tools/dev.cjs campaign-content — validate the campaign graph, faction references, visual compatibility and strategic art checksums.

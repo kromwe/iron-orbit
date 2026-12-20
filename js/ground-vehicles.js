@@ -23,7 +23,7 @@ const groundVehicles = Object.freeze({
     wheels:[[103,175,58],[232,183,57],[373,183,59]],
     legs:[[-175.75,-39,39], [97.25,-39,39]],
     wreckWidth:410,deathTicks:89,stages:[0,19,49,83],extra:['mount','pod','wreck-hull','wreck-pod0','wreck-pod1']},
-  thunderbolt:{seat:5,scale:.25*groundVehicleScale, armour:.20, attack:.25, weapon:'Thunder Missile', label:'Thunderbolt cannon', width:460,height:250,base:'thunderbolt',hull:[-218,-157.45,.65,670,254],
+  thunderbolt:{seat:5,scale:.25*groundVehicleScale, armour:.20, attack:.25, weapon:'Thunder Missile', get label(){return unitIdentities.thunderbolt.callSign+' cannon';}, width:460,height:250,base:'thunderbolt',hull:[-218,-157.45,.65,670,254],
     pivot:[-29.5,-194.35],tip:[281.4,-53.6],barrel:[-147.4,-67,435.5,152.75],angleOffset:15,
     wheels:[[93,168,24],[143,188,21],[198,188,20],[250,188,20],[312,188,21],[365,188,21],[419,168,24]],
     wheelScale:670/650, legs:[[-175.75,-35,35],[6.25,-35,35]],

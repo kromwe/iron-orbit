@@ -136,6 +136,8 @@ function balancePresetList(){
 
 function bindBalanceLab(){
   const status=$('balanceStatus');
+  $('balanceFormation').title=Object.keys(officialCombatBalance.arcade.mechs)
+    .map(id=>unitDisplayName(id)+' ('+id+')').join(', ');
   const attempt=callback=>()=>{try{callback();}catch(error){status.textContent=error.message;}};
   $('openBalanceLab').onclick=()=>{
     if(menuCombatProfile()!=='development')return;

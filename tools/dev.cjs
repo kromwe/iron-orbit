@@ -144,6 +144,11 @@ try {
   if (command === 'status' && !value) {
     console.log(read('js/config.js').match(/const gameBuild = Object.freeze\(\{[\s\S]*?\}\);/)?.[0] || 'Build metadata unavailable');
     run('git', ['status', '--short', '--branch']);
+  } else if (command === 'units' && !value) {
+    const vm = require('node:vm');
+    const context=vm.createContext({console});
+    vm.runInContext(read('js/config.js'),context);
+    vm.runInContext('for(const id of Object.keys(unitIdentities)) console.log(id+\'  \'+unitDisplayName(id));',context);
   } else if (command === 'find' && value && !extra.length) {
     findSource(value);
   } else if (command === 'test' && value &&
