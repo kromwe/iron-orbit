@@ -143,14 +143,20 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
     const minY = Math.min(fromY, s.y), maxY = Math.max(fromY, s.y);
     for (const body of bodies) {
       if (s.age <= 5 && body.unit && body.unit === shooter) continue;
-      const scale = body.scale || 1;
-      const halfWidth = (body.width || mechSpriteWidths[body.type]) * scale / 2;
-      if (maxX < body.x - halfWidth || minX > body.x + halfWidth ||
-          maxY < body.y - (body.height || mechSpriteHeight) * scale || minY > body.y) continue;
-      const localX = (fromX - body.x) * body.facing / scale;
-      const localDX = dx * body.facing / scale;
-      for (const polygon of (body.pieces || mechHitPieces[body.type])) {
-        const candidate = segmentPolygonTime(localX, (fromY - body.y) / scale, localDX, dy / scale, polygon, Math.min(time, limit));
+      const geometry = body.projectileGeometry ?? body;
+      const scale = geometry.scale || 1;
+      if (geometry.bounds) {
+        const bounds = geometry.bounds;
+        if (maxX < bounds.minX || minX > bounds.maxX || maxY < bounds.minY || minY > bounds.maxY) continue;
+      } else {
+        const halfWidth = (body.width || mechSpriteWidths[body.type]) * scale / 2;
+        if (maxX < body.x - halfWidth || minX > body.x + halfWidth ||
+            maxY < body.y - (body.height || mechSpriteHeight) * scale || minY > body.y) continue;
+      }
+      const localX = (fromX - geometry.x) * geometry.facing / scale;
+      const localDX = dx * geometry.facing / scale;
+      for (const polygon of (geometry.pieces || mechHitPieces[body.type])) {
+        const candidate = segmentPolygonTime(localX, (fromY - geometry.y) / scale, localDX, dy / scale, polygon, Math.min(time, limit));
         if (candidate < time) {
           time = candidate;
           unit = body.unit;
@@ -185,7 +191,8 @@ function drawCollisionGeometry() {
   g.strokeStyle = '#55f4ea';
   g.fillStyle = '#55f4ea22';
   g.lineWidth = 1.5;
-  for (const body of collisionBodies()) {
+  for (const target of collisionBodies()) {
+    const body=target.projectileGeometry??target;
     g.save();
     g.translate(body.x, body.y);
     g.scale(body.facing * (body.scale || 1), body.scale || 1);
