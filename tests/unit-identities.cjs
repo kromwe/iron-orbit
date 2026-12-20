@@ -13,18 +13,18 @@ vm.runInContext(`
   const expectedPlayers=[
     ['vanguard','XR-01 Vanguard',110],['marauder','M-06 Ridgehammer',100],
     ['titan','H-09 Gravemast',145],['longbow','A-77 Horizon Pike',95],
-    ['phantom','S-13 Phantom',85],['behemoth','D-88 Dreadmass',155]
+    ['phantom','S-13 Shiverveil',85],['behemoth','D-88 Dreadmass',155]
   ];
   assert.deepEqual(playerChassis.map(({id,name,saveSlot})=>[id,name,types[saveSlot][1]]),expectedPlayers);
   assert.deepEqual(playerChassis.map(({saveSlot})=>saveSlot),[0,1,2,3,4,5]);
 
   const expectedOpponents=[
-    ['stalker','ST-01 Dustneedle'],['jackal','JK-02 Jackal'],['raptor','Razorvane'],
+    ['stalker','ST-01 Dustneedle'],['jackal','JK-02 Riftspur'],['raptor','Razorvane'],
     ['enforcer','EF-04 Breachhound'],['spectre','SP-05 Signalbane'],['scorpion','SC-06 Siegeback'],
     ['juggernaut','JG-07 Platecrusher'],['hellfire','HF-08 Flarebank'],
     ['executor','Executor'],['leviathan','Leviathan'],
     ['scouter','R-01 Scouter'],['rampart','A-02 Rampart'],['barrage','M-03 Barrage'],
-    ['thunderbolt','S-04 Thunderbolt'],['talon','F-01 Galehook'],['wraith','F-02 Shadejet'],
+    ['thunderbolt','S-04 Stormcarriage'],['talon','F-01 Galehook'],['wraith','F-02 Shadejet'],
     ['harbinger','B-03 Harbinger'],['viper','H-04 Rotorhook']
   ];
   assert.deepEqual(phase3Forces.enemyUnits.map(({id,name})=>[id,name]),expectedOpponents);

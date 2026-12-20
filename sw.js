@@ -736,7 +736,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   './assets/audio/kristin/strategic-02.flac': 'sha256-y6eEXAtf8IjVV7BElAlWYwSk6pOAzaPVJQFpDO50X6U=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-mZ2bftmOLhFnLm9FQJxDD9mYdtz87uv3ESjL1RBC23U=',
+  './index.html': 'sha256-1O1guCv3ldwNJ3VW00DFxHEMMQCs3MdJd5NyTDt/rwg=',
   './manifest.webmanifest': 'sha256-1TR9tlB+IM3p6RqSPL5qrbH8eDIaCBV7nNU5hSN3DRY=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
@@ -875,7 +875,7 @@ const CHECKED_FILES = {
   './css/command.css': 'sha256-MhdWHVIXoqXztRLlY8swyH/7J7uvBXSva5qkQ+hkJnQ=',
   './js/combat-balance.js': 'sha256-gg1I6q/CRYap3WOl6U15Mr6kDYrr/lIbFo0b2w8lC/w=',
   './js/balance-lab.js': 'sha256-UcjV+tjaE8QqggBuid5i5T8XbL9jvAgYawbkdIGax1M=',
-  './js/config.js': 'sha256-nkq1t3kfysBCaPDyEXlMRHpihUMuxio0+DyMquPB36E=',
+  './js/config.js': 'sha256-bvBs1fx1iyQgus6EKOAXZMXbWZOW6Hub9sIffCupbXo=',
   './js/story.js': 'sha256-+hNrWDTfki5VgSq00n4x2itn4//kHxJsGS9ZbL8m8MM=',
   './js/storage.js': 'sha256-OAa/bgPadnahMSn8bC19oBEQVIUCuivy3OyOKjqjKPc=',
   './js/collision.js': 'sha256-I3VBOvi7mqTxX8g0sxrmLubmox+9bwDIcl+WXNuWGGY=',
