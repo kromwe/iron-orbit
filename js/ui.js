@@ -955,8 +955,9 @@ function syncOrbitalTacticalMap() {
   const aircraft=typeof aircraftCollisionBody==='function'?aircraftCollisionBody()?.unit:null;
   if(aircraft)mechs.push(aircraft);
   const structures = fortress ? fortressStructures() : [];
+  const affiliation=unit=>orbitalNeutral(units[turn],unit)?'neutral':orbitalFriendly(units[turn],unit)?'friendly':'hostile';
   const contactKey = JSON.stringify([
-    mechs.map(unit => [unit.x,unit.y,unit.t,unit.aircraftId,unit.vehicleId,orbitalFriendly(units[turn],unit)]),
+    mechs.map(unit => [unit.x,unit.y,unit.t,unit.aircraftId,unit.vehicleId,affiliation(unit)]),
     structures.map(part => [part.id,fortressHP(part.id) > 0])
   ]);
   if (orbitalMapContacts !== contactKey) {
@@ -967,7 +968,7 @@ function syncOrbitalTacticalMap() {
       const marker=unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
         unit.vehicleId?'Vehicle':'Mech';
       icon.setAttribute('href','#orbital'+marker+'Marker');
-      icon.setAttribute('class',orbitalFriendly(units[turn],unit) ? 'friendly' : 'hostile');
+      icon.setAttribute('class',affiliation(unit));
       icon.setAttribute('width',size);
       icon.setAttribute('height',size*19/16);
       icon.setAttribute('x',orbitalMapX(unit.x)-size/2);
@@ -1065,20 +1066,23 @@ function updateOrbitalIntelligence() {
   $('orbitalLinkStatus').textContent = acquired ? 'LINK ONLINE · TARGET ACQUIRED' : 'LINK ONLINE · SEEKING TARGET';
   const console = $('orbitalConsole');
   console.dataset.acquired = String(!!acquired);
-  console.dataset.risk = analysis.friendly.length ? 'friendly' : 'clear';
+  const bystanders=analysis.friendly.concat(analysis.neutral);
+  const riskLabel=analysis.neutral.length?(analysis.friendly.length?'FRIENDLY / NEUTRAL':'NEUTRAL'):'FRIENDLY';
+  console.dataset.risk = bystanders.length ? 'friendly' : 'clear';
   $('orbitalCommandCharge').textContent = 'CHARGE ' + units[turn].orbitalCharge + '%';
   orbitalAim.color = orbitalCrosshairColor(analysis);
   $('orbitalMapReticle').style.stroke = orbitalAim.color;
   syncOrbitalTacticalMap();
-  orbitalContactDetails = [...contacts,...analysis.friendly.map(contact => 'FRIENDLY DAMAGE · ' + impact(contact))];
+  orbitalContactDetails = [...contacts,...analysis.friendly.map(contact => 'FRIENDLY DAMAGE · ' + impact(contact)),
+    ...analysis.neutral.map(contact => 'NEUTRAL DAMAGE · ' + impact(contact))];
   const details = $('orbitalContacts');
   details.hidden = !orbitalContactDetails.length;
   details.textContent = 'CONTACTS ' + orbitalContactDetails.length;
-  const targets = contacts[0] || (analysis.friendly.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
+  const targets = contacts[0] || (bystanders.length ? 'NO HOSTILE CONTACTS' : 'UNOCCUPIED TERRAIN');
   const friendly = $('orbitalFriendlyStatus');
-  orbitalAim.friendlyRisk = analysis.friendly.length > 0;
-  const warning = orbitalAim.friendlyRisk ? 'FRIENDLY DAMAGE · ' +
-    Math.round(analysis.friendly.reduce((total,contact) => total + contact.damage,0)) + ' DMG' : 'FRIENDLY CLEAR';
+  orbitalAim.friendlyRisk = bystanders.length > 0;
+  const warning = orbitalAim.friendlyRisk ? riskLabel+' DAMAGE · ' +
+    Math.round(bystanders.reduce((total,contact) => total + contact.damage,0)) + ' DMG' : 'FRIENDLY CLEAR';
   if ($('orbitalTargetStatus').textContent !== targets) $('orbitalTargetStatus').textContent = targets;
   if (friendly.textContent !== warning) friendly.textContent = warning;
   friendly.dataset.risk = String(orbitalAim.friendlyRisk);
@@ -1088,7 +1092,7 @@ function updateOrbitalIntelligence() {
   const hostile = analysis.hostile.length > 0 || analysis.structures.some(contact => contact.damage > 0);
   authorize.dataset.risk = orbitalAim.friendlyRisk ? 'friendly' : hostile ? 'hostile' : 'clear';
   authorize.disabled = !acquired || !orbitalAvailable(units[turn]);
-  authorize.setAttribute('aria-label',orbitalAim.friendlyRisk ? 'Authorize Strike · Caution, friendly damage' : 'Authorize Strike');
+  authorize.setAttribute('aria-label',orbitalAim.friendlyRisk ? 'Authorize Strike · Caution, '+riskLabel.toLowerCase()+' damage' : 'Authorize Strike');
 }
 
 function cancelOrbitalTargeting() {

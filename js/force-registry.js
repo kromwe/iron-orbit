@@ -45,6 +45,22 @@ const foundingFactions = [
   preferredUnitIds:[], exclusiveUnitIds:[], campaignIds:[], territoryIds:[]
 }));
 
+// Expansion insignias are traced from the approved concept sheet.
+const expansionFactionBlueprints=[
+  ['axiom-directorate','Axiom Directorate','#59B9CE','#182B31','#B4DDE2','AX','artillery',[7,6,2]],
+  ['zenith-ascendancy','Zenith Ascendancy','#7199FF','#202C51','#E3EBFF','ZA','air',[4,3,2]],
+  ['bastion-authority','Bastion Authority','#CD7389','#30232D','#D4B7BE','BA','attrition',[2,5,8]],
+  ['frontier-collective','Frontier Collective','#E6DCC3','#3D4A55','#95A9BA','FC','irregular',[3,4,2]],
+  ['local-militia','Local Militia','#A8A17F','#41423B','#CBC6AE','LM','militia',[4,3,2]]
+].map(([id,name,primary,secondary,accent,code,profile,seats])=>({
+  id,name,palette:{primary,secondary,accent},insignia:{detailed:{concept:phase3Artwork+'factions/expansion-insignias.png'},simplified:id},
+  appearance:{code,mark:'◇',pattern:({artillery:'split',air:'chevron',attrition:'blocks',irregular:'bands',militia:'split'})[profile],
+    ...(['irregular','attrition'].includes(profile)?{paintLight:profile==='irregular'?52:16}:{})}, doctrine:{profile,seats},
+  ...(profile==='militia'?{standardOpposition:false,fieldableUnitIds:['stalker','jackal','enforcer','scouter','rampart'],
+    localNames:['Mining Militia','Farmstead Defenders','Colonial Guard']}:{}),
+  preferredUnitIds:[],exclusiveUnitIds:[],campaignIds:[],territoryIds:[]
+}));
+
 const enemyUnitDesigns = [
   ['stalker','ST-01 Stalker','mech','light reconnaissance',1],
   ['jackal','JK-02 Jackal','mech','light skirmisher',2],
@@ -147,8 +163,10 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
       'Invalid faction palette: '+faction.id);
     if(faction.appearance)registryAssert(/^[A-Z0-9]{1,5}$/.test(faction.appearance.code)&&
       typeof faction.appearance.mark==='string'&&faction.appearance.mark.length<=4&&
-      ['chevron','split','bands','blocks'].includes(faction.appearance.pattern),'Invalid faction appearance: '+faction.id);
-    for(const key of ['preferredUnitIds','exclusiveUnitIds']){
+      ['chevron','split','bands','blocks'].includes(faction.appearance.pattern)&&
+      (faction.appearance.paintLight===undefined||Number.isFinite(faction.appearance.paintLight)&&
+        faction.appearance.paintLight>=0&&faction.appearance.paintLight<=60),'Invalid faction appearance: '+faction.id);
+    for(const key of ['preferredUnitIds','exclusiveUnitIds','fieldableUnitIds']){
       const roster=faction[key] ?? [];
       registryAssert(Array.isArray(roster)&&new Set(roster).size===roster.length&&
         roster.every(id=>unitIndex.has(id)),'Invalid faction roster: '+faction.id);
@@ -177,6 +195,7 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
     faction:id=>factionIndex.get(id),
     enemyUnit:id=>unitIndex.get(id),
     canField:(faction,id)=>factionIndex.has(faction)&&unitIndex.has(id)&&
+      (!factionIndex.get(faction).fieldableUnitIds||factionIndex.get(faction).fieldableUnitIds.includes(id))&&
       (!exclusiveOwners.has(id)||exclusiveOwners.get(id)===faction),
     relationship:(from,to)=>{
       if(!factionIndex.has(from)||!factionIndex.has(to))return undefined;
@@ -194,10 +213,10 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
 }
 
 // A catalogue for production and tooling. Active battles still use types/loadouts.
-const phase3Forces = createForceRegistry({factions:foundingFactions,units:enemyUnitDesigns,defaultRelationship:'hostile'});
+const phase3Forces = createForceRegistry({factions:[...foundingFactions,...expansionFactionBlueprints],units:enemyUnitDesigns,defaultRelationship:'hostile'});
 
 function encounterFactions(level,count,random=Math.random,registry=phase3Forces,eligibleIds=null){
-  const available=eligibleIds?.map(id=>registry.faction(id)).filter(Boolean)??registry.factions;
+  const available=eligibleIds?.map(id=>registry.faction(id)).filter(Boolean)??registry.factions.filter(faction=>faction.standardOpposition!==false);
   const factions=[...new Set(available.map(record=>record.id))];
   if(!factions.length)return [];
   const first=factions.splice(Math.floor(random()*factions.length),1)[0];
@@ -245,21 +264,23 @@ function recordHostileThreat(victim,attacker,damage,previousHP){
 
 function factionTargetScore(unit,target){
   const doctrine=phase3Forces.faction(unit.factionId)?.doctrine;
+  const behavior=typeof factionCombatBehavior==='function'?factionCombatBehavior(unit):null;
   const key=tacticalUnitKey(target),entry=unit.tacticalThreat?.[key];
   const retaliation=entry?entry.points*.68**Math.max(0,tacticalRound()-entry.round):0;
   const distance=Math.abs(target.x-unit.x)/W;
   const preferred=unit.tacticalTarget===key?13:0;
   const impairment=target.electronicJam&&!target.electronicJam.recovered?(doctrine?.ew??0):0;
-  const aggression=(1-distance)*(doctrine?.close??0);
-  const coordinated=doctrine?.coordinated?Math.min(12,units.filter(ally=>
-    ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*doctrine.coordinated):0;
-  return retaliation*(doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
-    Math.max(0,1-target.hp/target.max)*8-12*Math.abs(distance-(doctrine?.range??.45));
+  const aggression=(1-distance)*(behavior?.aggression??doctrine?.close??0);
+  const coordination=behavior?.coordination??doctrine?.coordinated??0;
+  const coordinated=coordination?Math.min(12,units.filter(ally=>
+    ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*coordination):0;
+  return retaliation*(behavior?.retaliation??doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
+    Math.max(0,1-target.hp/target.max)*8-12*Math.abs(distance-(behavior?.range??doctrine?.range??.45));
 }
 
 function chooseFactionTarget(unit,targets,random=Math.random){
   if(!targets.length){delete unit.tacticalTarget;return null;}
-  const ranked=targets.map(target=>({target,score:factionTargetScore(unit,target)+random()*3}))
+  const ranked=targets.map(target=>({target,score:factionTargetScore(unit,target)+random()*(typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.variation??3):3)}))
     .sort((a,b)=>b.score-a.score);
   return ranked[0].target;
 }

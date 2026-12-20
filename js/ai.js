@@ -207,6 +207,8 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   const contactUnits=liveAircraft?[...units,liveAircraft]:units;
   const threatTargets=contactUnits.filter(target=>target.hp>0&&target!==u&&
     (typeof combatHostile!=='function'||combatHostile(u,target)));
+  const fortress=typeof missionState!=='undefined'&&missionState;
+  if(!threatTargets.length&&!(fortress&&u===units[1])){finish();return;}
   if(!afterMovement&&u.factionId&&typeof chooseFactionTarget==='function'){
     const preferred=chooseFactionTarget(u,threatTargets);
     if(preferred)u.tacticalTarget=tacticalUnitKey(preferred);
@@ -216,7 +218,6 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   if(!afterMovement&&typeof beginEnforcerTurn==='function'&&beginEnforcerTurn(u))return;
   if(!afterMovement&&typeof beginJackalTurn==='function'&&beginJackalTurn(u))return;
   if(!afterMovement&&typeof beginStalkerTurn==='function'&&beginStalkerTurn(u))return;
-  const fortress=typeof missionState!=='undefined'&&missionState;
   if(fortress&&u===units[1])return takeFortressTurn(u);
   const living=units.filter((unit,index)=>unit.hp>0&&(!fortress||index!==1));
   const enemies = (liveAircraft?[...living,liveAircraft]:living).filter(unit =>
@@ -231,7 +232,9 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   const baseProfile = aiDifficulty();
   const relief = campaignOpeningRelief();
   const correction = 1 - .30 * relief;
-  const profile = relief ? {...baseProfile, error:baseProfile.error / correction, correction} : baseProfile;
+  const behavior=typeof factionCombatBehavior==='function'?factionCombatBehavior(u):null;
+  const profile = relief||behavior ? {...baseProfile,
+    error:baseProfile.error*(behavior?.error??1)/correction,thrift:baseProfile.thrift*(behavior?.weaponEconomy??1),correction} : baseProfile;
   const [min, max] = aimRange(u);
   const powerLimit = maxFiringPower(u);
   const attack = chooseBallisticAttack({unit:u, living, enemies, preferred, profile, min, max, powerLimit,

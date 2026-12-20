@@ -178,7 +178,9 @@ function selectGroundVehicle(eligible,selected,random,faction) {
   const available=eligible.filter(id=>!selected.has(id));
   const duplicate=selected.size>0&&available.length>0&&random()<.10;
   const pool=!available.length?eligible:duplicate?eligible.filter(id=>selected.has(id)):available;
-  if(faction&&typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()){
+  if(faction&&typeof arcadeSupportWeight==='function'&&
+     (typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()||
+      typeof mode==='string'&&mode==='campaign'&&typeof campaign!=='undefined'&&campaign?.sector)){
     return weightedBalanceChoice(pool,id=>arcadeSupportWeight(id,faction),random);
   }
   return pool[Math.floor(random()*pool.length)];
@@ -199,7 +201,9 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   const eligible=groundVehicleIds.slice(0,types), selected=new Set();
   for(let index=0;index<count;index++){
     const faction=factions[index%factions.length]??'crimson-dominion';
-    const id=selectGroundVehicle(eligible,selected,random,faction);
+    const pool=eligible.filter(id=>phase3Forces.canField(faction,id));
+    if(!pool.length)continue;
+    const id=selectGroundVehicle(pool,selected,random,faction);
     selected.add(id);
     const vehicle=configureGroundOpponent({ai:true,angle:180,power:65,credits:100},id);
     vehicle.factionId=faction;

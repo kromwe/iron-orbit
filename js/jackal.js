@@ -110,7 +110,8 @@ function beginJackalTurn(unit,random=Math.random) {
   const airborne=!!unit.jackalAltitude, limp=systemOffline(unit,'power');
   const capabilities=phase3Forces.enemyUnit('jackal').capabilities.movement;
   const eligible=capabilities.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!airborne&&!limp&&combatRound>=(unit.jackalNextJump??3);
-  const jump=eligible&&random()<.55?jackalJump(unit,random):null;
+  const jumpBias=typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.jump??1):1;
+  const jump=eligible&&random()<.55*jumpBias?jackalJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
   const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?14:32)*mobilityMultiplier(unit),jackalWidth);
   if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;

@@ -142,6 +142,12 @@ jobs:
       - name: Validate quadruped articulation, terrain support and destruction
         if: ${{ !cancelled() && matrix.engine == 'chromium' }}
         run: IRON_ORBIT_QUADRUPEDS_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Render faction insignias, liveries and battlefield panels
+        if: ${{ !cancelled() }}
+        env:
+          IRON_ORBIT_LIVERY_ONLY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

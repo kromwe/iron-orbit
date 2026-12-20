@@ -28,7 +28,11 @@ function validateBalanceConfig(input) {
       return values;
     }
     if(typeof defaultValue==='number'){
-      const limits=path.includes('.cooldown')?[1,12]:path.endsWith('.armour')&&!path.includes('equipment')?[.25,3]:
+      const behavior=path.startsWith('behavior.');
+      const limits=behavior?(path.endsWith('.variation')?[0,12]:
+        path.endsWith('.coordination')||path.endsWith('.aggression')?[0,12]:
+        path.endsWith('.range')||path.endsWith('.ew')?[0,1]:[0,1.5]):
+        path.includes('.cooldown')?[1,12]:path.endsWith('.armour')&&!path.includes('equipment')?[.25,3]:
         path.endsWith('.attack')?[1,250]:path.endsWith('.candidates')?[8,80]:
         /weights/i.test(path)||path.includes('intensity')||path.includes('.profiles.')?[0,100]:
         path.includes('orbital')||path.includes('refitBeacon')||path.includes('equipment')||path.includes('salvageChance')||
@@ -56,7 +60,9 @@ function validateBalanceConfig(input) {
     return Object.fromEntries(Object.entries(defaultValue).map(([key,value])=>
       [key,read(source[key],value,path?path+'.'+key:key)]));
   }
-  const settings=read(input,officialCombatBalance,'');
+  const settings=read({...input,
+    doctrines:{militia:officialCombatBalance.doctrines.militia,...input?.doctrines},
+    behavior:input?.behavior??officialCombatBalance.behavior},officialCombatBalance,'');
   const {shared,arcade:rules}=settings;
   const weighted=[...rules.ai.profiles,rules.intensity.opening,rules.intensity.early,
     rules.intensity.established,rules.intensity.postFortress,rules.salvage.weights,rules.salvage.emergencyWeights];

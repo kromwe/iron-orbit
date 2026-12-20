@@ -23,13 +23,14 @@ vm.runInContext(`
   assert.equal(factionContrastIssues(phase3Forces,{home:baseline.map(f=>f.id)}).length,0);
   assert.equal(factionContrastIssues(registry,{home:['sector-test-0','sector-test-4']}).length,1);
   assert.equal(factionContrastIssues(registry,{outer:['sector-test-0','sector-test-1']}).length,0);
-  assert.equal(new Set(baseline.map(f=>liveryInsignias[f.insignia.simplified])).size,4);
+  assert.ok(baseline.every(f=>Object.hasOwn(liveryInsignias,f.insignia.simplified)));
+  assert.equal(new Set(baseline.map(f=>liveryInsignias[f.insignia.simplified][0])).size,baseline.length);
 
   const luminance=hex=>factionRGB(hex).map(channel=>{
     const v=channel/255;
     return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
   }).reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0);
-  assert.equal(new Set(baseline.map(f=>factionHudStyle(f.id).color)).size,4);
+  assert.equal(new Set(baseline.map(f=>factionHudStyle(f.id).color)).size,baseline.length);
   for(const faction of baseline){
     const style=factionHudStyle(faction.id);
     assert.equal(style.code,faction.appearance.code);
@@ -57,6 +58,12 @@ vm.runInContext(`
     if(faction.id==='obsidian-syndicate')assert.ok(data[2]>data[0]&&data[14]>data[12]);
     if(faction.id==='helix-coalition')assert.ok(data[1]>data[0]&&data[13]>data[12]);
   }
+  const testPigment=id=>{
+    const data=new Uint8ClampedArray([190,67,54,255]);
+    armorTexture({data},1,1,[0,0,1,1],'limb',phase3Forces.faction(id),'hellfire',[],null);
+    return [...data.slice(0,3)].reduce((sum,channel)=>sum+channel,0);
+  };
+  assert.ok(testPigment('frontier-collective')-testPigment('local-militia')>120,'ivory paint is visibly lighter than militia drab');
   assert.equal(armorInsigniaRegistration('hellfire','hull',[638,425,319,425])[0][0],.304);
   assert.equal(armorInsigniaRegistration('juggernaut','hull',[65,260,263,237])[0][0],.902);
   const pigment=new Uint8ClampedArray(24*24*4);

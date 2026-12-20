@@ -49,10 +49,26 @@ const officialCombatBalance = {
     artillery:{weights:[.85,1.55,1.38],roles:{artillery:2},support:{thunderbolt:2,harbinger:1.5}},
     air:{weights:[1.55,1.18,.67],roles:{skirmisher:1.25},support:{talon:1.8,wraith:1.4,viper:1.3}},
     attrition:{weights:[1.05,1.48,1.3],roles:{'frontline assault':1.4},support:{rampart:1.45,thunderbolt:1.4}},
-    irregular:{weights:[1.8,1.06,.72],roles:{skirmisher:1.7},support:{scouter:1.4,viper:1.5}}
+    irregular:{weights:[1.8,1.06,.72],roles:{skirmisher:1.7},support:{scouter:1.4,viper:1.5}},
+    militia:{weights:[2.2,1.25,0],roles:{reconnaissance:1.5},support:{scouter:2.3,rampart:.65}}
+  },
+  behavior: {
+    // Range/accuracy/retaliation are tuning only. Zero chance never adds an
+    // ability to units that lack the relevant hardware in the force registry.
+    assault:{range:.59,aggression:10,retaliation:1.12,coordination:4,error:1,jump:1,ew:1,air:1,weaponEconomy:.85,variation:3},
+    electronic:{range:.62,aggression:4,retaliation:1.20,coordination:4,error:.90,jump:1.12,ew:1,air:1,weaponEconomy:1.15,variation:3},
+    reconnaissance:{range:.32,aggression:10,retaliation:1.40,coordination:2,error:1.12,jump:1.22,ew:.85,air:1,weaponEconomy:.95,variation:6},
+    conventional:{range:.48,aggression:6,retaliation:1.10,coordination:6,error:1,jump:1,ew:.92,air:1,weaponEconomy:1,variation:3},
+    artillery:{range:.78,aggression:2,retaliation:1.12,coordination:4,error:.92,jump:.85,ew:.82,air:.90,weaponEconomy:.85,variation:4},
+    air:{range:.51,aggression:8,retaliation:1.08,coordination:4,error:1,jump:1.15,ew:.88,air:1.22,weaponEconomy:1,variation:4},
+    attrition:{range:.66,aggression:3,retaliation:1.16,coordination:4,error:1.08,jump:.80,ew:.80,air:.86,weaponEconomy:1.25,variation:3},
+    irregular:{range:.40,aggression:7,retaliation:1.22,coordination:2,error:1.09,jump:1.12,ew:.82,air:.90,weaponEconomy:1.12,variation:7},
+    militia:{range:.36,aggression:3,retaliation:1.02,coordination:0,error:1.24,jump:.78,ew:0,air:0,weaponEconomy:1.30,variation:9}
   },
   factions:{'crimson-dominion':'assault','obsidian-syndicate':'electronic',
-    'iron-marauders':'reconnaissance','helix-coalition':'conventional'}
+    'iron-marauders':'reconnaissance','helix-coalition':'conventional',
+    'axiom-directorate':'artillery','zenith-ascendancy':'air','bastion-authority':'attrition',
+    'frontier-collective':'irregular','local-militia':'militia'}
 };
 
 function freezeCombatBalance(value){
@@ -87,20 +103,29 @@ function factionCombatDoctrine(id,rules=combatBalanceRules()){
   return rules.doctrines[rules.factions[id]??faction?.doctrine?.profile]??rules.doctrines.irregular;
 }
 
+function factionCombatBehavior(unit){
+  if(!unit?.ai||!unit.factionId||typeof mode==='undefined'||
+     (mode!=='campaign'&&mode!=='arcade')||typeof missionState!=='undefined'&&missionState||
+     mode==='arcade'&&!arcadeEncounterBalance())return null;
+  const rules=combatBalanceRules();
+  return rules.behavior[rules.factions[unit.factionId]??phase3Forces.faction(unit.factionId)?.doctrine?.profile]??null;
+}
+
 function selectArcadeFormation({level,factions,count,boss=false,history,random=Math.random,
-    balance=combatBalanceRules(),forced}){
+    balance=combatBalanceRules(),forced,formationBudget=Infinity,unitCost=()=>1,registry=phase3Forces}){
   const {formation,intensity,mechs}=balance.arcade;
-  const heavy=id=>['heavy','superheavy'].includes(phase3Forces.enemyUnit(id).weightClass);
-  const ew=id=>phase3Forces.enemyUnit(id).role==='electronic warfare';
+  if(!factions.length||count<1)return null;
+  const heavy=id=>['heavy','superheavy'].includes(registry.enemyUnit(id).weightClass);
+  const ew=id=>registry.enemyUnit(id).role==='electronic warfare';
   const available=Object.keys(mechs).filter(id=>id!=='leviathan'&&mechs[id].battle<=level);
   const odds=level<=2?intensity.opening:level%5===1?intensity.postFortress:level<=4?intensity.early:intensity.established;
   let band=weightedBalanceChoice([0,1,2,3,4],i=>i===4&&history?.intensity===4?0:odds[i],random);
-  const possible=(id,roster,faction)=>available.includes(id)&&phase3Forces.canField(faction,id)&&
+  const possible=(id,roster,faction)=>available.includes(id)&&registry.canField(faction,id)&&
     (!heavy(id)||roster.filter(heavy).length<formation.heavy)&&(!ew(id)||roster.filter(ew).length<formation.electronicWarfare);
   const weightedUnit=(pool,roster,faction)=>{
     const doctrine=factionCombatDoctrine(faction,balance);
     return weightedBalanceChoice(pool,id=>{
-      const unit=phase3Forces.enemyUnit(id);
+      const unit=registry.enemyUnit(id);
       const rating=doctrine.weights[['light','medium','heavy'].indexOf(unit.weightClass)];
       const role=Object.entries(doctrine.roles).find(([role])=>unit.role.includes(role))?.[1]??1;
       const copies=roster.filter(member=>member===id).length;
@@ -110,13 +135,16 @@ function selectArcadeFormation({level,factions,count,boss=false,history,random=M
   const candidates=[],variants=[];
   const build=template=>{
     const roster=boss?['leviathan']:[];
+    let spent=boss?unitCost('leviathan'):0;
     while(roster.length<count){
       const faction=factions[roster.length%factions.length];
       const weight=template?.[roster.length-(boss?1:0)];
-      const pool=available.filter(id=>possible(id,roster,faction)&&
-        (!weight||phase3Forces.enemyUnit(id).weightClass===weight));
+      const pool=available.filter(id=>spent+unitCost(id)+count-roster.length-1<=formationBudget&&possible(id,roster,faction)&&
+        (!weight||registry.enemyUnit(id).weightClass===weight));
       if(!pool.length)return;
-      roster.push(weightedUnit(pool,roster,faction));
+      const selected=weightedUnit(pool,roster,faction);
+      roster.push(selected);
+      spent+=unitCost(selected);
     }
     return roster;
   };
@@ -147,14 +175,17 @@ function selectArcadeFormation({level,factions,count,boss=false,history,random=M
     const aircraft=encounterAircraftPool(level);
     return factions.reduce((total,faction)=>{
       const support=factionCombatDoctrine(faction,balance).support;
-      const average=(ids,field)=>ids.length?ids.reduce((sum,id)=>sum+(support[id]??1)*balance.arcade[field][id].damage,0)/ids.length:0;
+      const average=(ids,field)=>{
+        const eligible=ids.filter(id=>registry.canField(faction,id));
+        return eligible.length?eligible.reduce((sum,id)=>sum+(support[id]??1)*balance.arcade[field][id].damage,0)/eligible.length:0;
+      };
       return total+4*average(vehicles,'vehicles')+3*average(aircraft,'aircraft');
     },0)/factions.length;
   };
   const support=supportPotential();
   const score=roster=>roster.reduce((sum,id)=>{
     const unit=mechs[id];
-    const scout=phase3Forces.enemyUnit(id).weightClass==='light';
+    const scout=registry.enemyUnit(id).weightClass==='light';
     return sum+unit.attack*.7+unit.armour*12+(ew(id)?10:0)+(heavy(id)?14:0)+(scout?support:0);
   },0);
   const signature=roster=>roster.slice().sort().join(',');

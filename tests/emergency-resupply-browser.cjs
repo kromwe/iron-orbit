@@ -2362,7 +2362,7 @@ async function exerciseOfflineVoice(page, size) {
     assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
     assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/aircraft/viper-rotor.png?v='+gameBuild.version)));
-    assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[4,18,6]);
+    assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[9,18,6]);
     await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
     await page.locator('#titleStart').click();
     await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);
@@ -3180,6 +3180,32 @@ async function exerciseCommandAircraftWithdrawal(page){
 }
 
 
+async function exerciseFactionInsignias(page,size){
+  const marks=await page.evaluate(()=>{
+    const sheet=document.createElement('canvas');
+    sheet.width=340;sheet.height=98;
+    const ctx=sheet.getContext('2d');
+    ctx.fillStyle='#0e1827';ctx.fillRect(0,0,sheet.width,sheet.height);
+    const names=[];
+    for(const [index,{id,palette}] of expansionFactionBlueprints.entries()){
+      if(!Object.hasOwn(liveryInsignias,id))throw Error('Missing insignia '+id);
+      const faction=phase3Forces.faction(id);
+      const marker=strategyInsignia(id);
+      const pixels=marker.getContext('2d').getImageData(0,0,marker.width,marker.height).data;
+      if(pixels[3]!==0||!pixels.some((value,i)=>i%4===3&&value>225))throw Error('Invalid alpha mask '+id);
+      const x=10+index*66;
+      ctx.save();ctx.translate(x,8);ctx.scale(2,2);drawFactionInsignia(ctx,faction,palette.primary);ctx.restore();
+      ctx.drawImage(marker,x+15,58,18,18);
+      ctx.fillStyle='#edf4fc';ctx.font='12px monospace';ctx.fillText(faction.appearance.code,x+17,90);
+      names.push(id);
+    }
+    return {names,jpeg:sheet.toDataURL('image/jpeg',.90).split(',')[1]};
+  });
+  assert.equal(marks.names.length,5);
+  fs.writeFileSync(path.join(output,'faction-approved-'+size.width+'x'+size.height+'.jpg'),Buffer.from(marks.jpeg,'base64'));
+  if(process.env.CI==='true')console.log('FACTION_INSIGNIA_PREVIEW '+marks.jpeg);
+}
+
 async function exerciseFactionLiveries(page,size){
   const fixtures=[
     ['mechs',['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']],
@@ -3208,108 +3234,115 @@ async function exerciseFactionLiveries(page,size){
       };
       const environments=['Highlands','Ruined city','Desert','Frozen','Lunar frontier'];
       for(const [index,id] of ids.entries()){
-        $('map').value=environments[index%environments.length];
-        deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
-        cancelAI();
-        if(group==='aircraft'){
-          preloadCombatAircraft(id);
-          await Promise.all([combatAircraftImage(id+'-body').decode(),combatAircraftImage(id+'-wreck').decode()]);
-        }
-        if(group==='vehicles'){
-          const spec=groundVehicles[id];
-          const parts=[spec.base,...spec.extra,...spec.wheels.map((_,index)=>'wheel'+index)];
-          if(id!=='barrage')parts.push('wreck');
-          const images=parts.map(part=>loadGroundImage(id,part));
-          if(spec.legs)images.push(loadGroundImage('shared','leg'));
-          await Promise.all(images.map(image=>image.decode()));
-        }
-        const fortress=group==='fortress',tileW=fortress?750:178;
-        const tileH=fortress?190:group==='mechs'?205:group==='aircraft'?146:109;
-        const columns=fortress?3:6;
-        const baseUnit=structuredClone(units[1]);
-        if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
-        if(fortress)draw();
-        const sheet=makeCanvas(tileW*columns,(tileH+19)*4), out=sheet.getContext('2d');
-        out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
-        const detailW=230,detailH=156;
-        const detailSheets=new Map(fortress?fortressStructures().map(part=>{
-          const sheet=makeCanvas(detailW*3,(detailH+19)*4);
-          const ctx=sheet.getContext('2d');
-          ctx.fillStyle='#0a1723';ctx.fillRect(0,0,sheet.width,sheet.height);
-          return [part,sheet];
-        }):[]);
-        for(const [row,faction] of phase3Forces.factions.entries()){
-          for(let stage=0;stage<columns;stage++){
-            const facing=stage>=3?1:-1,damage=stage%3,x=690;
-            let unit;
-            if(group==='aircraft'){
-              unit=spawnCombatAircraft(id,battleProfile,W,faction.id,facing);
-              Object.assign(unit,{x,y:186,legs:1});
-              aircraftSupport.active=damage===2?null:unit;
-              if(damage===1)unit.hp=Math.ceil(unit.max*.35);
-              aircraftSupport.wrecks=damage===2?[{aircraftId:id,factionId:faction.id,
-                fromX:x,fromY:186,x,facing,ticks:combatAircraft[id].crash[0]+20}]:[];
-            }else if(fortress){
-              units[1].factionId=faction.id;
-              for(const part of fortressStructures()){
-                const max=fortressMaxHealth(part);
-                missionState.health[part.id]=damage===0?max:damage===1?Math.ceil(max*.40):0;
-              }
-            }else{
-              unit=Object.assign(structuredClone(baseUnit),{x,angle:facing===1?20:160,facing,factionId:faction.id,ai:true});
-              if(group==='mechs'&&id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
-              if(group==='vehicles'){
-                configureGroundOpponent(unit,id);
-                unit.factionId=faction.id;
-                prepareGroundVehicles([unit],true);
-              }
-              unit.hp=unit.max;
-              units=[units[0],unit];
-              terrain.fill(393);terrainRevision++;
-              effects=[];particles=[];damageLabels=[];
-              mechVisualTick+=120;
-              draw();
-              if(damage===1 && group==='mechs'){
-                if(id==='enforcer')enforcerShieldDamage(unit,60,x+facing*33,ground(x)-52);
-                unit.hp=Math.ceil(unit.max*.35);
-                const height=siegeMech(unit)?80:36;
-                applyComponentDamage(unit,unit.max,x+23,ground(x)-height,true);
-                if(unit.hp<=0)throw Error('Damaged fixture became a wreck: '+id);
-              }
-              if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
-              if(damage===2){
-                applyMechHitPoints(unit,unit.hp);
+        try{
+          $('map').value=environments[index%environments.length];
+          deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
+          cancelAI();
+          while(battleAssetsPending)await new Promise(requestAnimationFrame);
+          const [player,opponent]=units;
+          await Promise.all([player,opponent].flatMap(unit=>unit?battleChassisAssets(unit.t).map(asset=>asset.ready):[]));
+          if(group==='mechs'&&id==='enforcer')await loadEnemyArt(id);
+          if(group==='aircraft'){
+            preloadCombatAircraft(id);
+            const pieces=[id+'-body',id+'-wreck',id==='viper'?'viper-rotor':'engine-exhaust'];
+            await Promise.all(pieces.map(layer=>imageReady.get(combatAircraftImage(layer))));
+          }
+          if(group==='vehicles'){
+            const spec=groundVehicles[id];
+            const parts=[spec.base,...spec.extra,...spec.wheels.map((_,index)=>'wheel'+index)];
+            if(id!=='barrage')parts.push('wreck');
+            const images=parts.map(part=>loadGroundImage(id,part));
+            if(spec.legs)images.push(loadGroundImage('shared','leg'));
+            await Promise.all(images.map(image=>imageReady.get(image)));
+          }
+          const fortress=group==='fortress',tileW=fortress?750:178;
+          const tileH=fortress?190:group==='mechs'?205:group==='aircraft'?146:109;
+          const columns=fortress?3:6;
+          const baseUnit=structuredClone(units[1]);
+          if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
+          if(fortress)draw();
+          const sheet=makeCanvas(tileW*columns,(tileH+19)*phase3Forces.factions.length), out=sheet.getContext('2d');
+          out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
+          const detailW=230,detailH=156;
+          const detailSheets=new Map(fortress?fortressStructures().map(part=>{
+            const sheet=makeCanvas(detailW*3,(detailH+19)*phase3Forces.factions.length);
+            const ctx=sheet.getContext('2d');
+            ctx.fillStyle='#0a1723';ctx.fillRect(0,0,sheet.width,sheet.height);
+            return [part,sheet];
+          }):[]);
+          for(const [row,faction] of phase3Forces.factions.entries()){
+            for(let stage=0;stage<columns;stage++){
+              const facing=stage>=3?1:-1,damage=stage%3,x=690;
+              let unit;
+              if(group==='aircraft'){
+                unit=spawnCombatAircraft(id,battleProfile,W,faction.id,facing);
+                Object.assign(unit,{x,y:186,legs:1});
+                aircraftSupport.active=damage===2?null:unit;
+                if(damage===1)unit.hp=Math.ceil(unit.max*.35);
+                aircraftSupport.wrecks=damage===2?[{aircraftId:id,factionId:faction.id,
+                  fromX:x,fromY:186,x,facing,ticks:combatAircraft[id].crash[0]+20}]:[];
+              }else if(fortress){
+                units[1].factionId=faction.id;
+                for(const part of fortressStructures()){
+                  const max=fortressMaxHealth(part);
+                  missionState.health[part.id]=damage===0?max:damage===1?Math.ceil(max*.40):0;
+                }
+              }else{
+                unit=Object.assign(structuredClone(baseUnit),{x,angle:facing===1?20:160,facing,factionId:faction.id,ai:true});
+                if(group==='mechs'&&id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
+                if(group==='vehicles'){
+                  configureGroundOpponent(unit,id);
+                  unit.factionId=faction.id;
+                  prepareGroundVehicles([unit],true);
+                }
+                unit.hp=unit.max;
+                units=[units[0],unit];
+                terrain.fill(393);terrainRevision++;
+                effects=[];particles=[];damageLabels=[];
+                mechVisualTick+=120;
                 draw();
-                if(group==='vehicles')for(let age=0;age<groundVehicles[id].deathTicks+1;age++)tickGroundVehicles();
-                for(let age=0;age<5;age++){mechVisualTick+=30;draw();}
-                effects=[];particles=[];
+                if(damage===1 && group==='mechs'){
+                  if(id==='enforcer')enforcerShieldDamage(unit,60,x+facing*33,ground(x)-52);
+                  unit.hp=Math.ceil(unit.max*.35);
+                  const height=siegeMech(unit)?80:36;
+                  applyComponentDamage(unit,unit.max,x+23,ground(x)-height,true);
+                  if(unit.hp<=0)throw Error('Damaged fixture became a wreck: '+id);
+                }
+                if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
+                if(damage===2){
+                  applyMechHitPoints(unit,unit.hp);
+                  draw();
+                  if(group==='vehicles')for(let age=0;age<groundVehicles[id].deathTicks+1;age++)tickGroundVehicles();
+                  for(let age=0;age<5;age++){mechVisualTick+=30;draw();}
+                  effects=[];particles=[];
+                }
               }
-            }
-            drawWithoutLabels();
-            const bottom=ground(x);
-            const y=fortress?H-220:group==='aircraft'?damage===2?bottom-93:104:bottom-tileH+19;
-            const captionText=faction.appearance.code+' '+(fortress?'':facing===1?'R ':'L ')+['intact','damaged','wreck'][damage];
-            sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
-            caption(sheet,captionText,stage*tileW+4,row*(tileH+19)+tileH+13);
-            for(const [part,detail] of detailSheets){
-              const art=fortressComponentArt(part,damage!==2);
-              const frame=fortressFrame(part,damage===2?art:null);
-              const left=clamp(frame.x+(frame.width-detailW)/2,0,W-detailW);
-              const top=clamp(frame.y+frame.height-detailH+19,0,H-detailH);
-              const dx=stage*detailW,dy=row*(detailH+19);
-              sample(detail,left,top,detailW,detailH,dx,dy);
-              caption(detail,captionText,dx+4,dy+detailH+13);
+              drawWithoutLabels();
+              const bottom=ground(x);
+              const y=fortress?H-220:group==='aircraft'?damage===2?bottom-93:104:bottom-tileH+19;
+              const captionText=faction.appearance.code+' '+(fortress?'':facing===1?'R ':'L ')+['intact','damaged','wreck'][damage];
+              sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
+              caption(sheet,captionText,stage*tileW+4,row*(tileH+19)+tileH+13);
+              for(const [part,detail] of detailSheets){
+                const art=fortressComponentArt(part,damage!==2);
+                const frame=fortressFrame(part,damage===2?art:null);
+                const left=clamp(frame.x+(frame.width-detailW)/2,0,W-detailW);
+                const top=clamp(frame.y+frame.height-detailH+19,0,H-detailH);
+                const dx=stage*detailW,dy=row*(detailH+19);
+                sample(detail,left,top,detailW,detailH,dx,dy);
+                caption(detail,captionText,dx+4,dy+detailH+13);
+              }
             }
           }
-        }
-        const addSheet=(name,frame,previewWidth)=>{
-          const preview=makeCanvas(previewWidth,Math.ceil(frame.height*previewWidth/frame.width));
-          preview.getContext('2d').drawImage(frame,0,0,preview.width,preview.height);
-          output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1],
-            preview.toDataURL('image/jpeg',.64).split(',')[1]]);
-        };
-        addSheet(id,sheet,group==='fortress'?1080:820);
-        for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
+          const addSheet=(name,frame,previewWidth)=>{
+            const preview=makeCanvas(previewWidth,Math.ceil(frame.height*previewWidth/frame.width));
+            preview.getContext('2d').drawImage(frame,0,0,preview.width,preview.height);
+            output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1],
+              preview.toDataURL('image/jpeg',.64).split(',')[1]]);
+          };
+          addSheet(id,sheet,group==='fortress'?1080:820);
+          for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
+        }catch(error){throw Error('Faction render for '+id+': '+(error.stack??String(error)),{cause:error});}
       }
       return output;
     },{group,ids});
@@ -3322,21 +3355,27 @@ async function exerciseFactionLiveries(page,size){
       }
     }
   }
-  const replacement=await page.evaluate(()=>{
+  const replacement=await page.evaluate(async()=>{
+    await Promise.all(['hellfire','spectre','scorpion','juggernaut'].map(loadEnemyArt));
     const frames=[
       ['hellfire','hull',heavyImages.get('hellfire0'),[638,425,319,425]],
       ['hellfire','limb',heavyImages.get('hellfire3'),[0,425,319,425]],
       ['spectre','quadruped',quadImages.get('spectre'),quadRig.spectre.body.slice(0,4)],
       ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.body.slice(0,4)],
       ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.bodyLeft.slice(0,4)]
-    ].filter(([, ,image,rect])=>image&&rect);
+    ];
     return frames.map(([profile,mask,image,rect])=>{
+      if(!image?.naturalWidth||!rect)throw Error('Missing armor fixture '+profile+'/'+mask);
       const faction=phase3Forces.faction('obsidian-syndicate');
       const painted=liveryOverlay(image,rect,mask,faction,profile).canvas;
       const {width:w,height:h}=painted;
       const source=Object.assign(document.createElement('canvas'),{width:w,height:h});
-      const ctx=source.getContext('2d');
+      const ctx=source.getContext('2d',{willReadFrequently:true});
       ctx.drawImage(image,...rect,0,0,w,h);
+      // Compare the same canvas rasterization and premultiplied alpha round trip.
+      const reference=ctx.getImageData(0,0,w,h);
+      ctx.clearRect(0,0,w,h);
+      ctx.putImageData(reference,0,0);
       const original=ctx.getImageData(0,0,w,h).data;
       const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
       const imprints=armorInsigniaRegistration(profile,mask,rect)??[];
@@ -3414,7 +3453,7 @@ async function exerciseFactionLiveries(page,size){
     if(!['#ffd19a','#c09b60'].includes(player.stroke))throw Error('Changed player gold outline');
     return results;
   });
-  assert.equal(panelChecks.length,4);
+  assert.equal(panelChecks.length,await page.evaluate(()=>phase3Forces.factions.length));
   const perf=await page.evaluate(()=>{
     $('map').value='Highlands';
     deploy(false,'scorpion-test');cancelAI();resetAtmosphere();
@@ -3453,13 +3492,14 @@ async function exerciseFactionLiveries(page,size){
   for(const faction of factions){
     const preview=await page.evaluate(async faction=>{
       deploy(false,'fortress-test');cancelAI();resetAtmosphere();
+      while(battleAssetsPending)await new Promise(requestAnimationFrame);
       units[1].factionId=faction;
       const part=fortressStructures().find(entry=>entry.id==='command');
       units[0].x=110;
       const aircraft=spawnCombatAircraft('viper',battleProfile,W,faction);
       Object.assign(aircraft,{x:240,y:205,legs:1});
       preloadCombatAircraft(aircraft.aircraftId);
-      await combatAircraftImage('viper-body').decode();
+      await imageReady.get(combatAircraftImage('viper-body'));
       aircraftSupport.active=aircraft;
       prepareTacticalLabels(units);
       draw();
@@ -3467,9 +3507,15 @@ async function exerciseFactionLiveries(page,size){
       if(!outline||outline.y<0||outline.x<0||outline.x+outline.width>W||outline.height!==tacticalLabelHeight)
         throw Error('Fortress command window clipped for '+faction);
       const labels=tacticalLabelBounds.filter(box=>fortressStructures().includes(box.owner));
-      for(const [index,a] of labels.entries())for(const b of labels.slice(index+1)){
-        if(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y)
-          throw Error('Fortress labels overlap for '+faction);
+      for(const [index,label] of labels.entries()){
+        if(label.x<0||label.x+label.width>W||label.y<0||label.y+label.height>H)
+          throw Error('Fortress label leaves the battlefield for '+faction);
+        for(const earlier of labels.slice(0,index)){
+          const width=Math.max(0,Math.min(label.x+label.width,earlier.x+earlier.width)-Math.max(label.x,earlier.x));
+          const height=Math.max(0,Math.min(label.y+label.height,earlier.y+earlier.height)-Math.max(label.y,earlier.y));
+          if(width*height>label.width*label.height*.22&&label.opacity>.66)
+            throw Error('Fortress label overlap was not faded for '+faction);
+        }
       }
       const preview=document.createElement('canvas');
       preview.width=1000;preview.height=Math.round(H*1000/W);
@@ -4350,7 +4396,7 @@ async function exerciseSectorCampaign(page,size) {
   await page.locator('[data-command-mode="campaign"]').tap();
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
-    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','fortress-tactical'].includes(name)){
+    if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','neutral-direct','neutral-splash','fortress-tactical'].includes(name)){
       if(name.startsWith('planetary-operations')){
         await page.waitForFunction(()=>document.querySelector('img.strategy-surface')?.naturalWidth>0);
       }else await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
@@ -4358,7 +4404,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
     }
     const recorded=await page.screenshot({path:path.join(output,'sector-'+name+'-'+tag+'.png')});
-    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||['liberation','fortress-tactical','battlefield','completed-galaxy','campaign-victory'].includes(name)))){
+    if((size.width===1920||['briefing','reserve','friendly-direct','friendly-splash','neutral-direct','neutral-splash'].includes(name)||size.width===1280&&(name.startsWith('planetary-operations')||['liberation','fortress-tactical','battlefield','completed-galaxy','campaign-victory'].includes(name)))){
       const preview=await page.evaluate(data=>new Promise(resolve=>{
         const source=new Image();
         source.onload=()=>{
@@ -4521,12 +4567,12 @@ async function exerciseSectorCampaign(page,size) {
       await exerciseDirectionalParity(page,'combat');
       if(size.width===1280&&size.height===800)await exerciseOrbitalDirectionalParity(page);
       if(size.width===1280&&size.height===800){
-        for(const sample of ['direct','splash']){
-          const undo=await page.evaluate(sample=>{
+        for(const [relation,sample] of [['friendly','direct'],['friendly','splash'],['neutral','direct'],['neutral','splash']]){
+          const undo=await page.evaluate(({relation,sample})=>{
             const actor=units[0],escort=units[1],mission=activeSectorMission();
             const saved={angle:actor.angle,power:actor.power,facing:actor.facing,x:escort.x,wind,gravity,
               participants:mission.participants??null};
-            mission.participants=[{id:escort.factionId,relation:'friendly'}];
+            mission.participants=[{id:escort.factionId,relation}];
             wind=0;gravity=projectileTuning.referenceGravity;
             actor.angle=10;actor.power=75;actor.facing=1;
             const forecast=aimPrediction(launch(actor,actor.angle,actor.power,0,1),actor,
@@ -4542,9 +4588,9 @@ async function exerciseSectorCampaign(page,size) {
               }
             }
             throw Error('Could not place a friendly in '+sample+' coverage');
-          },sample);
-          await page.waitForFunction(()=>friendlyAimReadout?.text.startsWith('FRIENDLY FIRE RISK'));
-          await shot('friendly-'+sample);
+          },{relation,sample});
+          await page.waitForFunction(expected=>friendlyAimReadout?.text.startsWith(expected.toUpperCase()+' FIRE RISK'),relation);
+          await shot(relation+'-'+sample);
           await page.evaluate(saved=>{
             Object.assign(units[0],{angle:saved.angle,power:saved.power,facing:saved.facing});
             units[1].x=saved.x;wind=saved.wind;gravity=saved.gravity;
@@ -5199,7 +5245,11 @@ async function exerciseCompleteEnvironmentCatalog(page){
         deploy(false,'campaign');
       },entry);
       await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
-        environmentArt[biome].materials&&cachedTerrain?.materials,entry.id);
+        environmentArt[biome].materials&&cachedTerrain?.materials,entry.id).catch(async error=>{
+        const details=await page.evaluate(()=>({inMatch,biome,pending:battleAssetsPending,
+          environment:environmentArt[biome]?.definition.id??null,materials:!!cachedTerrain?.materials}));
+        throw new Error('Could not render '+entry.id+': '+JSON.stringify(details),{cause:error});
+      });
       const appearance=await page.evaluate(()=>{
         resetAtmosphere();
         groundArrival=groundArrivalEnd;
@@ -5759,8 +5809,11 @@ async function exerciseLiveLongbowAim(page){
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){
-        await exerciseFactionLiveries(page,size);
-        await page.close();break;
+        if([1280,1112,1920].includes(size.width)&&size.height!==720){
+          await exerciseFactionInsignias(page,size);
+          if(size.width===1280)await exerciseFactionLiveries(page,size);
+        }
+        await page.close();continue;
       }
       if(process.env.IRON_ORBIT_WRECK_CONTACT==='1'){
         await exerciseDestructionContact(page);
@@ -5967,6 +6020,14 @@ async function exerciseLiveLongbowAim(page){
               {ids:[],report:'Obsidian Syndicate and Crimson Dominion.',composed:true},
               {ids:[],report:'Helix Coalition.',composed:true}
             ];
+            const expansionNames=expansionFactionBlueprints.map(({id,name})=>{
+              const source=manifest.factions[id];
+              if(!source||!manifest.clips[source.end]||!manifest.clips[source.lead])
+                throw Error('Missing approved faction recordings for '+id);
+              return name;
+            });
+            for(const [index,name] of expansionNames.entries())
+              cases.push({ids:[],report:name+' and '+expansionNames[(index+1)%expansionNames.length]+'.',composed:true});
             const original=audio.createBufferSource;
             let check,starts=0;
             audio.createBufferSource=function(){
@@ -6060,7 +6121,7 @@ async function exerciseLiveLongbowAim(page){
               return {reports:cases.map(({report})=>report),destinations,cache:combatComputer.voiceCacheUsage()};
             }finally{audio.createBufferSource=original;}
           });
-          assert.equal(played.reports.length,9);
+          assert.equal(played.reports.length,14);
           assert.equal(played.destinations,48);
           assert.ok(played.cache.bytes<=8*1024*1024);
           console.log('Offline playback completed for '+played.reports.join(' ')+

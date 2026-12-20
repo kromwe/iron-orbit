@@ -630,8 +630,10 @@ function impact(shot, directHit = null, structure = null) {
     applyMechHitPoints(unit, actual);
     if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,actual,priorHP);
     applyComponentDamage(unit, priorHP, x, y, unit === directHit);
-    if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0)
-      applyElectronicInterference(unit);
+    if(attacker.enemyUnitId==='spectre'&&unit===directHit&&unit!==attacker&&unit.hp>0){
+      const chance=typeof factionCombatBehavior==='function'?(factionCombatBehavior(attacker)?.ew??1):1;
+      if(chance===1||chance>0&&Math.random()<chance)applyElectronicInterference(unit);
+    }
     chargeOrbital(attacker, unit, unit === directHit, actual);
     total += actual;
     if (actual > 0) {
@@ -949,6 +951,10 @@ function orbitalDamageAt(unit,x,attacker) {
   return Math.min(unit.hp,campaignEnemyDamage(attacker,raw));
 }
 
+function orbitalNeutral(attacker,unit) {
+  return attacker!==unit&&typeof battleFactionRelation==='function'&&battleFactionRelation(attacker,unit)==='neutral';
+}
+
 function orbitalFriendly(attacker,unit) {
   return unit===attacker||(typeof combatHostile==='function'&&!combatHostile(attacker,unit));
 }
@@ -964,16 +970,16 @@ function orbitalUnitContacts(x,attacker) {
 }
 
 function analyzeOrbitalTarget(x, attacker = units[turn]) {
-  const friendly=[],hostile=[];
+  const friendly=[],neutral=[],hostile=[];
   for(const contact of orbitalUnitContacts(x,attacker)){
-    (orbitalFriendly(attacker,contact.unit)?friendly:hostile).push(contact);
+    (orbitalNeutral(attacker,contact.unit)?neutral:orbitalFriendly(attacker,contact.unit)?friendly:hostile).push(contact);
   }
   const fortress=typeof missionState!=='undefined'&&missionState;
-  return {friendly,hostile,structures:fortress ? fortressOrbitalContacts(x) : []};
+  return {friendly,neutral,hostile,structures:fortress ? fortressOrbitalContacts(x) : []};
 }
 
-function orbitalCrosshairColor({friendly,hostile,structures}) {
-  if (friendly.length) return '#ffe275';
+function orbitalCrosshairColor({friendly,neutral=[],hostile,structures}) {
+  if (friendly.length||neutral.length) return '#ffe275';
   return hostile.length || structures.length ? '#ff777e' : '#a5f3ff';
 }
 

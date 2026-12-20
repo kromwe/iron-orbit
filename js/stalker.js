@@ -227,7 +227,8 @@ function beginStalkerTurn(unit,random=Math.random) {
   const limp=systemOffline(unit,'power');
   const airborne=!!unit.stalkerAltitude;
   const ready=mobility.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
-  const jump=ready?selectStalkerJump(unit,random):null;
+  const jumpBias=typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.jump??1):1;
+  const jump=ready&&(jumpBias>=1||random()<jumpBias)?selectStalkerJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
   const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?9:19)*mobilityMultiplier(unit));
   if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;

@@ -32,7 +32,9 @@ let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[]
 
 function randomEnemyChassis(operation,level=1,faction,budget=Infinity,heavyAllowed=true) {
   const pool = operation === 'campaign' || operation === 'arcade' ? [4,3,2,...(level>=4?[5]:[]),...(level>=6?[1]:[]),...(level>=3?[6]:[]),...(level>=5?[7]:[]),...(level>=7?[8]:[])] : [0,1,2,3,4,5];
-  const available=heavyAllowed?pool:pool.filter(seat=>![1,5,7,8,9].includes(seat));
+  const unitsBySeat=['vanguard','hellfire','enforcer','jackal','stalker','juggernaut','spectre','scorpion','executor'];
+  const available=pool.filter(seat=>(heavyAllowed||![1,5,8,9].includes(seat))&&
+    (!faction||phase3Forces.canField(faction,unitsBySeat[seat])));
   const affordable=available.filter(seat=>formationMechCost[seat]<=budget);
   const options=affordable.length?affordable:available;
   const doctrine=faction?phase3Forces.faction(faction)?.doctrine:null;
@@ -102,7 +104,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   else if (missionState) count = 1;
   else if (sectorMission) count=1+sectorMission.mechs;
   else if (mode === 'campaign' || isArcade) count = 1+encounterMechCount(mode,round,campaign?.choices[round-1]==='strike');
-  const aid=sectorMission?.participants?.find(participant=>participant.relation!=='hostile');
+  const aid=sectorMission?.participants?.find(participant=>participant.relation==='friendly'||
+    participant.relation==='neutral'&&sectorMission.factionStance==='hostile');
   const hostileCount=count-1;
   if(aid)count++;
   const budgeted=mode==='campaign'||isArcade;
@@ -117,14 +120,20 @@ function start(advance = false, selectedMode = $('mode').value) {
     selectArcadeFormation({level:round,factions,count:count-1,boss,history:arcade.encounter,
       forced:arcade.lab?balanceLabEncounter?.formation:null}):null;
   if(encounter)arcade.encounter={...encounter,ai:arcadeEncounterBalance()?arcadeAILevel(round):null};
+  // Mission IDs and force ownership are already saved. Select the new
+  // formation only when deploying a battle, using the authored mech count.
+  const campaignEncounter=sectorMission&&!missionState&&typeof selectArcadeFormation==='function'?
+    selectArcadeFormation({level:round,factions,count:hostileCount,
+      history:campaign.formationHistory,formationBudget,unitCost:id=>formationMechCost[combatBalanceRules().arcade.mechs[id].seat]}):null;
+  if(campaignEncounter)campaign.formationHistory={intensity:campaignEncounter.intensity,formation:campaignEncounter.formation};
   const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
-    const planned=encounter?.roster[i-1];
+    const planned=(encounter??campaignEncounter)?.roster[i-1];
     const support=aid&&i===count-1;
     const faction=i===0?undefined:support?aid.id:testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : support ? 0 : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),!sectorMission||!heavyInFormation);
-    if(i>0&&sectorMission&&[1,5,7,8,9].includes(chassis))heavyInFormation=true;
+    const chassis = i === 0 ? +$('chassis').value : support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
+    if(i>0&&budgeted&&[1,5,8,9].includes(chassis))heavyInFormation=true;
     if(i>0&&budgeted&&!support){
       formationBudget-=formationMechCost[chassis];
       formationCost+=formationMechCost[chassis];
