@@ -124,4 +124,20 @@ assert.equal(settleCampaignObjective(),'victory');
 resetCampaignObjective();
 assert.equal(campaignObjective,null);
 `,context);
+const manifest=require('../assets/audio/kristin/manifest.json');
+const artPath=__dirname+'/../assets/images/mission/';
+const art=fs.readdirSync(artPath);
+assert.equal(art.length,18);
+for(const filename of art){
+  const png=fs.readFileSync(artPath+filename);
+  assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.equal(png[25],6,'RGBA mission artwork');
+  assert.equal(png.readUInt32BE(16),410);
+  if(filename.endsWith('_intact.png')){
+    const wreck=fs.readFileSync(artPath+filename.replace('_intact','_wreck'));
+    assert.deepEqual(png.subarray(16,24),wreck.subarray(16,24),'Match intact and wreck canvas anchors');
+  }
+}
+for(const phrase of vm.runInContext('Object.values(campaignObjectiveProfiles).slice(1).map(rule=>combatVoiceKey(rule.order))',context))
+  assert.ok(manifest.clips[phrase],'Missing offline objective order '+phrase);
 console.log('Ten authored operation types, rescue, protected structures, swept collisions, convoy escape, commander retreat, scheduled reinforcements and restored objectives passed.');

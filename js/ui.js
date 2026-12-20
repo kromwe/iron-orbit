@@ -7,17 +7,13 @@ function isFortressBattle() {
 
 function hud(){$('planetHUD').textContent=battlefieldPlanetName(biome);$('gravHUD').textContent=gravityReadout();updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function activeCampaignObjective(){
-  return typeof campaignObjective==='undefined'?null:campaignObjective;
-}
-
 function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if (wasHidden !== el.hidden) {
   document.querySelector('#match .arena').inert = !el.hidden;
   $('combatConsole').inert = !el.hidden;
   $('missionPanel').inert = !el.hidden;
   if (!el.hidden) $('resultDetails').scrollTop = 0;
 }
-if(el.hidden)return;let alive=units.filter(u=>u.hp>0),objective=activeCampaignObjective(),winner=objective?objective.state.outcome==='victory'?units[0]:null:strategicGroundVictory()?units[0]:alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));const campaignDefeated=mode==='campaign'&&!win&&typeof reservesExhausted==='function'&&reservesExhausted();let title=campaignDefeated?'CAMPAIGN DEFEATED':mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(campaignDefeated?'No reserves remaining · campaign lost':draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):(typeof reservesExhausted==='function'&&reservesExhausted())?'No reserves remaining · mission lost':'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
+if(el.hidden)return;let alive=units.filter(u=>u.hp>0),objective=typeof campaignObjective==='undefined'?null:campaignObjective,winner=objective?objective.state.outcome==='victory'?units[0]:null:strategicGroundVictory()?units[0]:alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));const campaignDefeated=mode==='campaign'&&!win&&typeof reservesExhausted==='function'&&reservesExhausted();let title=campaignDefeated?'CAMPAIGN DEFEATED':mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(campaignDefeated?'No reserves remaining · campaign lost':draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):(typeof reservesExhausted==='function'&&reservesExhausted())?'No reserves remaining · mission lost':'Combat unit destroyed');renderAfterAction(winner);$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = win && (mode === 'campaign' || mode === 'arcade');
 if(objective?.state.outcome==='defeat'&&!campaignDefeated){
   $('resultTitle').textContent='MISSION DEFEAT';
@@ -171,7 +167,7 @@ function sync(selected = +$('weapon').value){
   updateOrbitalControl();
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
   if($('campaignObjectiveHUD')){
-    const objective=activeCampaignObjective();
+    const objective=typeof campaignObjective==='undefined'?null:campaignObjective;
     $('campaignObjectiveHUD').hidden=!objective;
     if(objective){
       const text=campaignObjectiveReadout()+(objective.rules.relay?
@@ -303,7 +299,7 @@ function finish(resumeHazards = false, settledAttack = null) {
       (typeof vanguardJumpMotion!=='undefined'&&vanguardJumpMotion)) return;
   busy = false;
   if(fortressWon&&typeof beginFortressAircraftWithdrawal==='function')beginFortressAircraftWithdrawal();
-  const objective=activeCampaignObjective();
+  const objective=typeof campaignObjective==='undefined'?null:campaignObjective;
   const attacker = settledAttack?.attacker ?? units[turn];
   if (!settledAttack && !resumeHazards) {
     settleEquipmentAttack();

@@ -4206,6 +4206,116 @@ async function exerciseSpatialChart(page,size){
   console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
 }
 
+async function exerciseCampaignMissionVariants(page,size){
+  const kinds=size.width===1280?Object.keys(await page.evaluate(()=>campaignObjectiveProfiles)):
+    ['rescue','colony','convoy','infrastructure'];
+  const captured=new Set();
+  for(const kind of kinds){
+    const data=await page.evaluate(async kind=>{
+      leaveMatch();
+      await loadCampaignSectorLibrary();
+      const definition=campaignGalaxy.sectors.find(sector=>sector.stages.some(stage=>
+        stage.operation?.kind===kind&&(kind!=='infrastructure'||stage.operation.relay)));
+      if(!definition)throw Error('Mission kind is not authored: '+kind);
+      newCampaign();campaign.environmentSeed=147;
+      selectCampaignSector(definition);
+      const sector=campaign.sector;
+      const mission=sector.missions.find(mission=>mission.operation?.kind===kind&&
+        (kind!=='infrastructure'||mission.operation.relay));
+      const planet=sector.planets.find(planet=>planet.id===mission.planetId);
+      for(const prerequisite of sectorSystemMissions(sector,planet.systemId)){
+        if(prerequisite===mission)break;
+        completeSectorMission(sector,prerequisite,true);
+      }
+      strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
+      openSectorMap('briefing');
+      return {id:mission.id,order:campaignObjectiveProfiles[kind].order};
+    },kind);
+    await page.locator('#briefingChassis button:enabled').first().waitFor();
+    assert.ok((await page.locator('#strategyIntel').innerText()).includes(data.order));
+    if(kind==='rescue')await page.screenshot({path:path.join(output,'mission-rescue-briefing-'+size.width+'.png')});
+    await page.locator('#strategyAction').click();
+    await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&!windWarning&&
+      !groundDeploymentPending()&&campaignObjective?.state.missionId===id,data.id);
+    assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),true);
+    const assets=await page.evaluate(()=>{
+      const fixtures=units.filter(unit=>unit.objectiveAsset);
+      const {rules}=campaignObjective;
+      if(rules.kind==='joint'&&!units.some(unit=>unit.ai&&battleFactionStatus(unit)==='friendly'))
+        throw Error('Joint operation has no allied combatant');
+      if(rules.kind==='contested'&&new Set(units.flatMap(unit=>unit.factionId?[unit.factionId]:[])).size!==2)
+        throw Error('Contested operation has fewer than two participating factions');
+      if(rules.kind==='rescue'&&fixtures.some(unit=>unit.x>=units[0].x))
+        throw Error('Disabled mechs are not behind the player');
+      for(const unit of fixtures){
+        if(unit.objectiveObject){
+          const frames=missionSpriteHandles.get(unit.objectiveObject);
+          if(!frames?.every(frame=>frame.image.naturalWidth>0))throw Error('Missing decoded mission sprite: '+unit.objectiveObject);
+          if(!collisionBodies().some(body=>body.unit===unit&&body.pieces.length>4))
+            throw Error('Missing objective collision geometry');
+        }
+        if(battleFactionStatus(unit)==='friendly'&&!analyzeOrbitalTarget(unit.x,units[0]).friendly.some(contact=>contact.unit===unit))
+          throw Error('Missing protected objective strike warning');
+      }
+      if(!saveCheckpoint())throw Error('Could not save settled mission');
+      const saved=readCheckpoint();
+      if(!saved.state||saved.state.campaignObjective?.missionId!==activeSectorMission().id)
+        throw Error('Could not validate saved mission: '+saved.error);
+      if(['rescue','hold'].includes(rules.kind)){
+        const before=JSON.stringify(campaignObjectiveProgress());
+        if(!applyCheckpoint(saved)||before!==JSON.stringify(campaignObjectiveProgress()))
+          throw Error('Mission objective did not survive checkpoint restore');
+      }
+      return fixtures.map(unit=>unit.objectiveObject).filter(Boolean);
+    });
+    assets.forEach(id=>captured.add(id));
+    await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
+    if(assets.length){
+      const armour=await page.evaluate(()=>{
+        const props=units.filter(unit=>unit.objectiveObject);
+        const saved=props.map(unit=>unit.hp);
+        props.forEach(unit=>{unit.hp=0;});
+        draw();
+        return saved;
+      });
+      await page.screenshot({path:path.join(output,'mission-'+kind+'-wreck-'+size.width+'.png')});
+      await page.evaluate(armour=>units.filter(unit=>unit.objectiveObject).forEach((unit,index)=>{unit.hp=armour[index];}),armour);
+    }
+    await page.waitForFunction(()=>!battleAssetsPending);
+    const outcome=await page.evaluate(({kind,assets})=>{
+      if(assets.length){
+        const target=units.find(unit=>unit.objectiveObject);
+        const {x,y,height}=missionObjectPose(target);
+        target.hp=1;
+        impact({x,y:y-height*.48,w:0,slot:0,damage:40},target);
+        if(target.hp>0)throw Error('Projectile did not destroy '+target.objectiveObject);
+      }
+      const {rules}=campaignObjective;
+      if(kind==='hold')combatRound=rules.rounds+1;
+      else if(kind==='rescue'){
+        const other=units.filter(unit=>unit.objectiveAsset==='rescue').slice(1);
+        for(const unit of other)applyMechHitPoints(unit,unit.hp);
+      }else if(kind==='colony'||kind==='infrastructure'){
+        // Restore the first protected asset if the authored threshold requires all.
+        const protectedUnits=units.filter(unit=>unit.objectiveAsset==='protected');
+        if(protectedUnits.filter(unit=>unit.hp>0).length<rules.survivors)
+          protectedUnits[0].hp=protectedUnits[0].max;
+      }
+      for(const unit of units.slice(1)){
+        if(!missionUnitLive(unit)||!combatHostile(units[0],unit))continue;
+        if(kind==='commander'&&!unit.objectiveCommander||kind==='hold'||
+           unit.objectiveAsset==='relay')continue;
+        applyMechHitPoints(unit,unit.hp);
+      }
+      finish();
+      return campaignObjective.state.outcome;
+    },{kind,assets});
+    assert.equal(outcome,'victory','Expected live result for '+kind);
+  }
+  assert.equal(captured.size,9);
+  console.log('Campaign objectives, rendered assets and manual checkpoint validation passed at '+size.width+'×'+size.height+'.');
+}
+
 async function exerciseSectorAtlas(page,includeSectors=true){
   const definitions=await page.evaluate(()=>{
     window.atlasReturn={
@@ -5827,6 +5937,11 @@ async function exerciseLiveLongbowAim(page){
       }
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'){
         await exerciseShieldAttacks(page,size);
+        await page.close();continue;
+      }
+      if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
+        if(size.height===800||size.width===1112)await exerciseCampaignMissionVariants(page,size);
+        assert.deepEqual(errors,[]);
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){

@@ -103,12 +103,6 @@ function missionObjectiveSupportLimit(mission){
   return Math.max(0,Math.min(2,9-units.length-reserved));
 }
 
-function campaignObjectiveAlly(mission){
-  if(!mission?.operation||!['joint','contested'].includes(mission.operation.kind))return;
-  const relation=campaignObjectiveProfiles[mission.operation.kind].relation;
-  return mission.participants?.find(participant=>participant.relation===relation);
-}
-
 function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
   const max=object ? campaignMissionArt[object].armour : chassisMaxHealth(t,battleProfile);
   return {x,t,max,hp:armour===undefined?max:Math.max(1,Math.round(max*armour)),ai:true,
