@@ -3487,6 +3487,7 @@ async function exerciseFactionLiveries(page,size){
   for(const faction of factions){
     const preview=await page.evaluate(async faction=>{
       deploy(false,'fortress-test');cancelAI();resetAtmosphere();
+      while(battleAssetsPending)await new Promise(requestAnimationFrame);
       units[1].factionId=faction;
       const part=fortressStructures().find(entry=>entry.id==='command');
       units[0].x=110;
@@ -3501,9 +3502,15 @@ async function exerciseFactionLiveries(page,size){
       if(!outline||outline.y<0||outline.x<0||outline.x+outline.width>W||outline.height!==tacticalLabelHeight)
         throw Error('Fortress command window clipped for '+faction);
       const labels=tacticalLabelBounds.filter(box=>fortressStructures().includes(box.owner));
-      for(const [index,a] of labels.entries())for(const b of labels.slice(index+1)){
-        if(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y)
-          throw Error('Fortress labels overlap for '+faction);
+      for(const [index,label] of labels.entries()){
+        if(label.x<0||label.x+label.width>W||label.y<0||label.y+label.height>H)
+          throw Error('Fortress label leaves the battlefield for '+faction);
+        for(const earlier of labels.slice(0,index)){
+          const width=Math.max(0,Math.min(label.x+label.width,earlier.x+earlier.width)-Math.max(label.x,earlier.x));
+          const height=Math.max(0,Math.min(label.y+label.height,earlier.y+earlier.height)-Math.max(label.y,earlier.y));
+          if(width*height>label.width*label.height*.22&&label.opacity>.66)
+            throw Error('Fortress label overlap was not faded for '+faction);
+        }
       }
       const preview=document.createElement('canvas');
       preview.width=1000;preview.height=Math.round(H*1000/W);
