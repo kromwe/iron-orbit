@@ -631,7 +631,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   isolation:isolate;
 }
 .holo-lineup::before {
-  content:'';position:absolute;inset:-8px -10px -12px;z-index:-1;pointer-events:none;
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
   --grid:#72cfeb14;
   background:
     linear-gradient(90deg,transparent,#72cfeb44 12% 88%,transparent) center top/100% 1px no-repeat,
