@@ -91,6 +91,8 @@ for(let sample=0;sample<stats.seeds;sample++){
       const heavy=plan.roster.filter(unit=>phase3Forces.enemyUnit(unit.id).weightClass==='heavy').length;
       const ew=plan.roster.filter(unit=>phase3Forces.enemyUnit(unit.id).role==='electronic warfare').length;
       assert.ok(heavy<=1&&ew<=1,mission.id);
+      if(mission.operation?.kind==='ambush')assert.ok(plan.roster.length+plan.vehicles.length<=6,mission.id);
+      if(mission.operation?.kind==='convoy')assert.ok(plan.vehicles.length<=1,mission.id);
       const world=sector.planets.find(planet=>planet.id===mission.planetId);
       if(!mission.fortress&&world.biome==='Lunar frontier')assert.deepEqual(plan.air,{});
       const label=campaignThreatRating(scores[offset]).label;

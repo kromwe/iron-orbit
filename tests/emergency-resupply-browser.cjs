@@ -6257,6 +6257,7 @@ async function exerciseLiveLongbowAim(page){
     // its hostiles deployed. Put living opponents on both sides for this
     // visual test so each facing uses the real allowed angle range.
     units[0].x=W/2;
+    if(!units[2])units.push({...units[1],ammo:[...units[1].ammo]});
     units[1].x=220;
     units[2].x=W-220;
     focusCombatSurface();

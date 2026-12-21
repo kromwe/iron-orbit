@@ -6,13 +6,13 @@ BUILD 0169 samples 128 reproducible campaign seeds, 2,560 sector assignments and
 
 | Rating | Overall sectors | Average per campaign | Target | Peak sectors | Missions |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| LOW | 572 | 4.47 | 4 | 65 | 3307 |
-| MODERATE | 673 | 5.26 | 6 | 213 | 2104 |
-| HIGH | 573 | 4.48 | 5 | 937 | 3879 |
-| SEVERE | 479 | 3.74 | 3 | 345 | 1930 |
-| EXTREME | 263 | 2.05 | 2 | 1000 | 3500 |
+| LOW | 572 | 4.47 | 4 | 65 | 3310 |
+| MODERATE | 677 | 5.29 | 6 | 213 | 2127 |
+| HIGH | 573 | 4.48 | 5 | 959 | 3983 |
+| SEVERE | 519 | 4.05 | 3 | 335 | 1929 |
+| EXTREME | 219 | 1.71 | 2 | 988 | 3371 |
 
-Each campaign had 7–12 immediately selectable LOW or MODERATE sectors. All 20 sectors remained selectable regardless of rating. Peak exceeded overall in 2116 of 2,560 sectors. The mean score represents regular operations and the peak captures the strongest remaining configuration. Both fall as qualifying objectives are secured where the remaining scores warrant it.
+Each campaign had 7–12 immediately selectable LOW or MODERATE sectors. All 20 sectors remained selectable regardless of rating. Peak exceeded overall in 2153 of 2,560 sectors. The mean score represents regular operations and the peak captures the strongest remaining configuration. Both fall as qualifying objectives are secured where the remaining scores warrant it.
 
 | Example | Seed | Sector |
 | --- | ---: | --- |
@@ -45,19 +45,19 @@ Air dispatch averages are per eligible round. Fortification is the multiplier on
 | Group | Missions | Chassis per mission | Heavy | Electronic | Vehicles per mission | Air eligible | Air dispatch | Reinforcements per mission | Fortification |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Regional tier 1 | 2048 | 1.19 | 0.2% | 1.8% | 0.06 | 50.0% | 2.9% | 0.00 | 0.24× |
-| Regional tier 2 | 3584 | 1.29 | 0.3% | 7.2% | 0.38 | 57.1% | 10.2% | 0.00 | 0.46× |
-| Regional tier 3 | 3328 | 1.46 | 11.6% | 13.4% | 1.01 | 57.7% | 19.3% | 0.07 | 0.79× |
-| Regional tier 4 | 2688 | 1.60 | 40.6% | 13.1% | 2.52 | 66.7% | 36.6% | 0.18 | 1.10× |
-| Regional tier 5 | 3072 | 1.92 | 37.9% | 11.3% | 3.33 | 75.0% | 41.7% | 0.00 | 1.36× |
-| Axiom Directorate | 640 | 1.50 | 22.9% | 16.8% | 2.38 | 60.0% | 26.3% | 0.37 | 1.01× |
+| Regional tier 2 | 3584 | 1.29 | 0.3% | 7.2% | 0.37 | 57.1% | 10.2% | 0.00 | 0.46× |
+| Regional tier 3 | 3328 | 1.46 | 11.6% | 13.4% | 1.00 | 57.7% | 19.3% | 0.07 | 0.79× |
+| Regional tier 4 | 2688 | 1.60 | 40.6% | 13.1% | 2.36 | 66.7% | 36.6% | 0.18 | 1.10× |
+| Regional tier 5 | 3072 | 1.92 | 37.9% | 11.3% | 3.17 | 75.0% | 41.7% | 0.00 | 1.36× |
+| Axiom Directorate | 640 | 1.50 | 22.9% | 16.8% | 1.98 | 60.0% | 26.3% | 0.37 | 1.01× |
 | Bastion Authority | 640 | 1.50 | 8.4% | 23.3% | 1.21 | 60.0% | 19.8% | 0.00 | 0.84× |
-| Crimson Dominion | 5376 | 1.62 | 37.5% | 11.9% | 2.20 | 64.3% | 38.2% | 0.09 | 0.95× |
+| Crimson Dominion | 5376 | 1.62 | 37.5% | 11.9% | 2.12 | 64.3% | 38.2% | 0.09 | 0.95× |
 | Frontier Collective | 512 | 1.25 | 0.0% | 0.0% | 0.03 | 50.0% | 0.9% | 0.01 | 0.20× |
 | Helix Coalition | 1024 | 1.25 | 2.8% | 6.9% | 0.49 | 50.0% | 13.2% | 0.00 | 0.58× |
-| Iron Marauders | 3584 | 1.64 | 16.1% | 7.8% | 1.73 | 67.9% | 20.2% | 0.00 | 0.66× |
-| Obsidian Syndicate | 2432 | 1.24 | 0.2% | 8.0% | 0.35 | 57.9% | 9.3% | 0.00 | 0.41× |
+| Iron Marauders | 3584 | 1.64 | 16.1% | 7.8% | 1.66 | 67.9% | 20.2% | 0.00 | 0.66× |
+| Obsidian Syndicate | 2432 | 1.24 | 0.2% | 8.0% | 0.34 | 57.9% | 9.3% | 0.00 | 0.41× |
 | Zenith Ascendancy | 512 | 1.25 | 0.3% | 7.8% | 0.28 | 50.0% | 14.3% | 0.00 | 0.48× |
 
-Against a configured force-pressure comparison, LOW missions averaged 14.50 and EXTREME missions averaged 62.66. The comparison uses generated chassis, ground and air support and fortress supply. It omits objective complexity to check whether threat reflects the opposing force as well as mission rules.
+Against a configured force-pressure comparison, LOW missions averaged 14.51 and EXTREME missions averaged 62.32 The comparison uses generated chassis, ground and air support and fortress supply. It omits objective complexity to check whether threat reflects the opposing force as well as mission rules.
 
-All sampled lowest-tier opening encounters deploy one light hostile chassis with no supplemental vehicles or air dispatch. The same Vanguard can enter higher-tier operations. The browser fixture plays the low-threat opener with no reserve and checks deployment and round progression against a stronger seeded force. Physical-device and human balance acceptance remain separate.
+All sampled lowest-tier opening encounters deploy one light hostile chassis with no supplemental vehicles or air dispatch. The same Vanguard can enter higher-tier operations. The browser fixture won the low-threat opener with no reserve in three live attacks in both Chromium and WebKit. It also checks deployment and round progression against a stronger seeded force. Physical-device and human balance acceptance remain separate.

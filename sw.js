@@ -163,10 +163,10 @@ const PREVIOUS_CACHES = [
 ];
 const RELEASE = '2.21.2.5';
 const CHECKED_FILES = {
-  './js/campaign-regions.js': 'sha256-APpl0nrOAhQRh2q35sJrr5mOsYqtKHXIonW9DM/gv6E=',
+  './js/campaign-regions.js': 'sha256-dc5SCRFnDyxoKqsaOGL/jNPnJqzWqbqkeJTAbbtQDEQ=',
   './js/campaign-threat.js': 'sha256-rdNEPsNF+YBQ0eFrEgUfI9bHlWZK3NT+oR8sGugExZ8=',
   './js/campaign-mission-art.js': 'sha256-Mh3uin1MzHuyCttvS0TYju8mMCNOxQZDlNyHWSMzBBc=',
-  './js/campaign-objectives.js': 'sha256-KzsfBuMIW8zxDtjhf5CW+1xldbSdTJYS57stX0l2X74=',
+  './js/campaign-objectives.js': 'sha256-Naj0BWpXqEOZIPTaeEODyS8rBTN7NMQfX0QI+eJX8yU=',
   './assets/images/mission/colony_grain_storage_intact.png': 'sha256-J7h067+U3UuDfy1mSYNhFnX5SgLc+JOnjT6EtEYLf3c=',
   './assets/images/mission/colony_grain_storage_wreck.png': 'sha256-/4Tj9aREpCYiMkefKWcbtapWr1mlymFZgApJXIm0ObA=',
   './assets/images/mission/colony_greenhouse_intact.png': 'sha256-AcYrHeNstXgmcyLu53i0qmFBd8B4WhRYnV1Gr34uV1k=',
@@ -767,7 +767,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   './assets/audio/kristin/strategic-02.flac': 'sha256-y6eEXAtf8IjVV7BElAlWYwSk6pOAzaPVJQFpDO50X6U=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-DOeNrfPqsGHXYJEWUA6glj7Hj+M6CDqSpavDid3ytzI=',
+  './index.html': 'sha256-OVuGMIU2G/0kkMLUpr334r6I4KWu0yJ5IIoeHjUjw50=',
   './manifest.webmanifest': 'sha256-raNluRILAdWo3tPVRQ9FSuREoOjCMSDmkTNFV5eikP8=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',

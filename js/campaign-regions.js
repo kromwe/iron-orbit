@@ -132,8 +132,9 @@ function campaignRegionalPlan(mission,battle,biome,territory,seed){
   const aid=mission.participants?.some(entry=>entry.relation==='friendly'||entry.relation==='neutral'&&mission.factionStance==='hostile');
   const reserved=(rules?.rescueCount?.[1]??rules?.props?.length??rules?.transports?.length??0)+
     (rules?.reinforcements?.length??0)+(rules?.relay?1:0);
+  const occupied=1+mission.mechs+Number(Boolean(aid));
   const cap=mission.fortress||opening?0:Math.max(0,Math.min(reinforcedEntry?2:profile.vehicles,
-    rules?.transports?1:Infinity,8-mission.mechs-reserved-Number(Boolean(aid))));
+    missionObjectiveSupportLimit(mission,occupied),9-occupied-reserved));
   for(let i=0;i<cap&&random()<(reinforcedEntry?1:Math.min(1,profile.ground*strength.ground*(readiness.ground??1)));i++){
     const faction=roster[i%roster.length]?.faction??primary;
     const types=groundSupportTier(Math.max(1,battle+profile.access+campaignFactionStrength(faction).access)).types;
