@@ -2815,10 +2815,15 @@ async function exerciseOrbitalUnitSymbols(page,size){
       sync();
       $('orbitalControl').click();
       setOrbitalTarget(260);
-      return [...$('orbitalMapContacts').querySelectorAll('use')].map(icon=>({
-        name:icon.getAttribute('href'),y:Number(icon.getAttribute('y')),team:icon.getAttribute('class')
-      }));
+      return [...$('orbitalMapContacts').querySelectorAll('use')].map(icon=>{
+        const name=icon.getAttribute('href');
+        const symbol=name?.startsWith('#')&&document.getElementById(name.slice(1));
+        return {name,y:Number(icon.getAttribute('y')),team:icon.getAttribute('class'),
+          resolves:symbol?.namespaceURI==='http://www.w3.org/2000/svg'&&symbol.localName==='symbol'};
+      });
     },type);
+    assert.deepEqual(markers.filter(icon=>!icon.resolves).map(icon=>icon.name),[],
+      'Every tactical map contact must reference an existing SVG symbol');
     const air=markers.find(icon=>icon.name==='#orbital'+marker+'Marker');
     const vehicle=markers.find(icon=>icon.name==='#orbitalVehicleMarker');
     assert.ok(air?.team==='hostile'&&vehicle?.team==='hostile'&&air.y<vehicle.y,JSON.stringify(markers));
@@ -6226,6 +6231,7 @@ async function exerciseLiveLongbowAim(page){
       }
       if(process.env.IRON_ORBIT_ORBITAL_SYMBOLS==='1'){
         if(size.height===800||size.width===1112)await exerciseOrbitalUnitSymbols(page,size);
+        assert.deepEqual(errors,[]);
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_FACTIONS_ONLY==='1'){

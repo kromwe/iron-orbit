@@ -988,7 +988,7 @@ function syncOrbitalTacticalMap() {
       const size = unit.aircraftId?13:13*mechScale(unit);
       const icon = document.createElementNS(orbitalMapSVG,'use');
       const marker=unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
-        unit.vehicleId?'Vehicle':'Combat chassis';
+        unit.vehicleId?'Vehicle':'Mech';
       icon.setAttribute('href','#orbital'+marker+'Marker');
       icon.setAttribute('class',affiliation(unit));
       icon.setAttribute('width',size);
