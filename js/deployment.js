@@ -16,6 +16,8 @@ function deploymentSeparation(enemyCount) {
 }
 
 function deploymentFooting(unit,scale=1) {
+  if(unit.objectiveObject&&typeof campaignMissionArt!=='undefined')
+    return Math.ceil(campaignMissionArt[unit.objectiveObject].worldWidth/2)+3;
   const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
   if(typeof isJackal==='function'&&isJackal(unit))return jackalWidth/2+3;
   if(typeof isStalker==='function'&&isStalker(unit))return stalkerWidth/2+3;

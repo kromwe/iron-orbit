@@ -150,9 +150,12 @@ const orbitalAssets=Object.values(JSON.parse(read('docs/design/orbital-art-pack-
 for(const asset of orbitalAssets)
   assert.ok(checked.has('./assets/images/strategic/'+asset.registryPath),asset.registryPath);
 for(const asset of strategicAssets)assert.ok(checked.has('./'+asset.path),asset.path);
+const missionArt=[...checked.keys()].filter(file=>file.startsWith('./assets/images/mission/'));
+assert.equal(missionArt.length,18);
+assert.ok(missionArt.every(path=>/_(?:intact|wreck)\.png$/.test(path)));
 const campaignLibraries=['01','02'].map(id=>'./assets/campaign/sector-story-library-'+id+'.json');
 for(const file of campaignLibraries)assert.ok(checked.has(file),file);
-assert.equal(checked.size,1 + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + campaignLibraries.length);
+assert.equal(checked.size,1 + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

@@ -113,8 +113,10 @@ function start(advance = false, selectedMode = $('mode').value) {
   let formationBudget=budgeted?encounterFormationBudget(mode,round,count-1):Infinity;
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0, heavyInFormation=false;
+  const missionFactions=sectorMission?.participants?.filter(faction=>faction.relation==='hostile').map(faction=>faction.id)??sectorMission?.factions;
   const factions=mode==='campaign'||isArcade?
-    (sectorMission?encounterFactions(round,hostileCount,Math.random,phase3Forces,sectorMission.participants?.filter(faction=>faction.relation==='hostile').map(faction=>faction.id)??sectorMission.factions):
+    (sectorMission?sectorMission.operation?.kind==='contested'&&hostileCount>1?missionFactions:
+      encounterFactions(round,hostileCount,Math.random,phase3Forces,missionFactions):
       encounterFactions(round,count-1)):[];
   const encounter=isArcade&&!missionState&&typeof selectArcadeFormation==='function'?
     selectArcadeFormation({level:round,factions,count:count-1,boss,history:arcade.encounter,
@@ -172,7 +174,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
   const supportMaximum=!budgeted?Infinity:round<=2?1:
     round<=5||formationCost>=4.5?2:3;
-  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),aid?Math.min(supportMaximum,9-units.length):supportMaximum);
+  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
+      typeof missionObjectiveSupportLimit==='function'?missionObjectiveSupportLimit(sectorMission):Infinity));
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
   if(!randomDeployment&&!missionState){
     for(const unit of units){
@@ -190,7 +193,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   over = false;
   initializeWind();
   if(randomDeployment)placeStandardDeployment();
-  for(const unit of units)initializeEnemyWeaponOrientation(unit,units[0]);
+  if(typeof resetCampaignObjective==='function')resetCampaignObjective(sectorMission);
+  for(const unit of units)if(!unit.objectiveAsset)initializeEnemyWeaponOrientation(unit,units[0]);
   prepareGroundVehicles(units);
   if(typeof prepareCurrentBattleAssets==='function')prepareCurrentBattleAssets();
   resetSupply();
@@ -225,6 +229,9 @@ function sampleCombatStall(){
 }
 
 function tickCombatAction(){
+  // The objective tick owns movement and settlement, including the final frame.
+  if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion)
+    return tickCampaignObjectiveMotion();
   if(vanguardJumpMotion)return tickVanguardJump();
   if(!busy||reserveDeployment)return;
   if(typeof aircraftAction!=='undefined'&&aircraftAction)return tickAircraftAction();

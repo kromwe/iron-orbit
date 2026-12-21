@@ -306,10 +306,24 @@
     },
     "core-10": {
       "file": "core-10.flac",
-      "frames": 143273,
-      "bytes": 189764,
-      "sha256": "f35faac89630211b65fb4c4c3aa598ab52f10df0717de3898c9072328192d203",
-      "pcmSha256": "ed2ce3d9bee030c0561e3b44544fd9fad4432219ceb6b36a30b4981cd44ab79a"
+      "frames": 387391,
+      "bytes": 509180,
+      "sha256": "93c082fe4a6e6a2101a991eb713606f317836ef63e5cf2bd1e56df3a7684021b",
+      "pcmSha256": "49f4576949c73a468279cef2b576f7ba08cfd062c5f2da674e5b5eefbb56b2f5"
+    },
+    "core-11": {
+      "file": "core-11.flac",
+      "frames": 394828,
+      "bytes": 525095,
+      "sha256": "fde40ae20f6a2f28190273f454a0ae7ab2a5167baed63773235947f23b553712",
+      "pcmSha256": "9fdcc2f6df647d79ecc52f1a58915fe08b214396accea52544306255e3d5b68c"
+    },
+    "core-12": {
+      "file": "core-12.flac",
+      "frames": 93035,
+      "bytes": 130594,
+      "sha256": "f895397e9f0dd78be1faf1cac122c8065912d45b9554f006c6dd0ee4eb32db3f",
+      "pcmSha256": "acb3941c444fdaf86efa6df7f4371c264410d8c5033f8cebb8065eca7f91421a"
     },
     "environment-01": {
       "file": "environment-01.flac",
@@ -2539,6 +2553,21 @@
       36408,
       "core-10"
     ],
+    "protect at least one disabled mech and eliminate the attackers": [
+      143273,
+      88888,
+      "core-10"
+    ],
+    "protect the civilian facilities and eliminate the attackers": [
+      232161,
+      85158,
+      "core-10"
+    ],
+    "destroy every transport before it escapes to the right": [
+      317319,
+      70072,
+      "core-10"
+    ],
     "weapon power restored": [
       0,
       29264,
@@ -2753,6 +2782,36 @@
       87097,
       30082,
       "factions-02"
+    ],
+    "destroy the marked hostile commander surviving forces will withdraw": [
+      0,
+      88583,
+      "core-11"
+    ],
+    "eliminate the occupying forces and preserve the designated facilities": [
+      88583,
+      96712,
+      "core-11"
+    ],
+    "protect the relay until the defensive rounds are complete": [
+      185295,
+      67339,
+      "core-11"
+    ],
+    "fight alongside the friendly force and eliminate the shared enemy": [
+      252634,
+      74585,
+      "core-11"
+    ],
+    "eliminate the attackers on both sides of your position": [
+      327219,
+      67609,
+      "core-11"
+    ],
+    "eliminate forces hostile to command respect neutral forces": [
+      0,
+      93035,
+      "core-12"
     ]
   },
   "fragments": {

@@ -272,7 +272,8 @@ function factionTargetScore(unit,target){
   const coordination=behavior?.coordination??doctrine?.coordinated??0;
   const coordinated=coordination?Math.min(12,units.filter(ally=>
     ally!==unit&&ally.hp>0&&ally.factionId===unit.factionId&&ally.tacticalTarget===key).length*coordination):0;
-  return retaliation*(behavior?.retaliation??doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
+  const objective=typeof missionObjectiveTargetScore==='function'?missionObjectiveTargetScore(unit,target):0;
+  return objective+retaliation*(behavior?.retaliation??doctrine?.retaliation??1)+preferred+impairment+aggression+coordinated+
     Math.max(0,1-target.hp/target.max)*8-12*Math.abs(distance-(behavior?.range??doctrine?.range??.45));
 }
 

@@ -39,7 +39,7 @@ const mechHitPieces = chassisSections.map((sections, type) => sections.map(secti
 
 function collisionBodies() {
   const mission = typeof missionState !== 'undefined' && missionState;
-  const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index !== 1)).map(unit => typeof groundVehicle==='function'&&groundVehicle(unit) ? groundVehicleBody(unit) :
+  const mechs = units.filter((unit, index) => unit.hp > 0 && (!mission || index !== 1)).map(unit => unit.objectiveObject&&typeof campaignMissionObjectBody==='function'?campaignMissionObjectBody(unit):typeof groundVehicle==='function'&&groundVehicle(unit) ? groundVehicleBody(unit) :
     typeof quadMech==='function'&&quadMech(unit)?quadCollisionBody(unit):
     typeof heavyMech==='function'&&heavyMech(unit)?heavyCollisionBody(unit):
     typeof isEnforcer==='function'&&isEnforcer(unit)?enforcerCollisionBody(unit):

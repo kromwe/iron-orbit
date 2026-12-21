@@ -1,4 +1,12 @@
 # Decision log — recovered baseline
+
+The original entries below are historical, including their original scope and provisional details. For current rules see the [game guide](../GAME_DESIGN.md), [current status](PROJECT_STATUS.md) and [master roadmap](ROADMAP.md).
+
+## BUILD 0164 documentation decision
+
+Each release PR must update the affected player instructions, technical guides, roadmaps and changelog before review. Documentation distinguishes implemented work, planned work and pending validation. Campaign economy and logistics precede fortress and boss redesign.
+
+## Historical decisions
 | Status | Decision | Evidence |
 |---|---|---|
 | Approved | Manual-only saves, one latest slot | Dec 3 user direction |
@@ -24,7 +32,7 @@
 | Implemented on main in BUILD 0104 | Use the approved Highlands WAV byte-for-byte through existing biome playback and precache | 44.1 kHz, 24-bit stereo, 21.386 s; independent listening acceptance pending |
 | Implemented on main in BUILD 0105 | Randomize standard enemy seats only. Preserve minimum separation, player x, and authored layouts | 12 bounded random attempts, then compact seats on original, half-relief, or level procedural terrain. Mandatory distances never decrease. |
 | Approved visual reference | Founding insignia sheet is authoritative; use the selected second Wraith rendering | [Phase 3 design archive](design/phase-3/README.md) |
-| Architecture direction | Stable faction and chassis IDs, reusable palettes and insignias, optional exclusive units, sparse relationships; support hundreds of factions | [Game design](GAME_DESIGN.md#faction-architecture-direction) |
+| Architecture direction | Stable faction and chassis IDs, reusable palettes and insignias, optional exclusive units, sparse relationships; support hundreds of factions | [Faction guide](faction-liveries.md) |
 | Provisional | Combat roles, statistics and capabilities shown on concept sheets require balancing; Viper flight threshold remains open | [Phase 3 design archive](design/phase-3/README.md) |
 
 

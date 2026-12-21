@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1 / BUILD 0162**. Current development build: **v2.21.1.1 / BUILD 0163**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1.1 / BUILD 0163**. Current development build: **v2.21.2 / BUILD 0164**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -44,8 +44,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.21.0.4 | Campaign completion, permanent roster losses and battlefield readability | Merged (PR #171) |
 | 4 | v2.21.0.5 | Ground vehicle projectile hit detection | Merged (PR #172) |
 | 4 | v2.21.1 | Faction expansion, military doctrines and varied formations | Merged (PR #173) |
-| 4 | v2.21.1.1 | IP review and unit identity cleanup | In development |
-| 4 | v2.21.2 | Expanded mission objectives and battlefield variety | Planned |
+| 4 | v2.21.1.1 | IP review and unit identity cleanup | Merged (PR #174) |
+| 4 | v2.21.2 | [Mission objectives and battlefield variety](docs/campaign-mission-objectives.md) | Implemented in [PR #175](https://github.com/kromwe/iron-orbit/pull/175), pending review |
 | 4 | v2.21.3 | Campaign economy, salvage, resupply and logistics balance | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
@@ -71,7 +71,7 @@ Campaign economy and combat logistics come first in v2.21.3. Use its validated w
 - Base and fortress stages have no supplemental ground vehicles; fixed defenses and aircraft remain eligible.
 - Preserve manual-only checkpoints, the reserve system, approved assets and human-composed audio. Physical-device acceptance and Steam Deck packaging remain separate; package only with explicit authorization.
 
-Faction liveries use reusable armor masks, palettes, patterns and insignias with the existing shared chassis. Start with the four founding factions and scale through data rather than creating separate art for every faction/unit combination. Refer to the master roadmap for details.
+Faction liveries use reusable armor masks, palettes, patterns and insignias with the existing shared chassis. Nine registered factions share those assets. Add future factions through data and approved insignias without creating separate art for every faction and unit pairing. Refer to the master roadmap for details.
 
 The Vanguard-only v2.19.9 milestone adds a rechargeable one-round vertical hover that preserves the player's attack, with a yellow penultimate JUMP weapon-bar control and two unavailable player turns before becoming ready on the third. The master roadmap defines its acceptance criteria.
 

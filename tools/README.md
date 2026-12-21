@@ -14,6 +14,11 @@ Run from a checkout with Node 24 and Git. No dependencies or AI services.
 ## Navigation
 controller.js: gamepad polling, context, controllerButton; ui.js: weapon inspection, selectCombatWeapon, controls; command.js: title/menu/hangar; combat.js: fire, fireBlockReason, battlefield salvage; config.js: chassis, weapons, gameBuild; collision.js/terrain.js: projectile/terrain; rendering.js: visuals; ai.js: tactics; atmosphere.js: wind and HUD; supply.js: aircraft resupply; mech-damage.js: components; missions.js/story.js: campaign; storage.js: saves; audio.js: soundtrack/SFX. All runtime scripts above are under `js/`. See `index.html` for markup, `css/game.css` for combat styling, `css/command.css` for menu styling and `js/field-manual.js` for player guidance. Read `ARCHITECTURE.md` selectively for deeper context.
 
-## Release
-Explicitly update version/build/cache, source commit stamp, runtime asset query versions, manifest, service worker RELEASE/CACHE/PREVIOUS_CACHES, packaging identifiers and relevant documentation. Run hashes after edits, then integrity. Automatic version bump is deliberately deferred until all release naming rules can be tested. No packaging from this toolkit.
+## Release checklist
+
+1. Update version, build and cache, the source commit stamp, URL query versions, web manifest, worker cache retirement and package metadata together. Check generated asset manifests and stable save IDs.
+2. In the same PR, update affected player instructions and Field Manual, README or game design, technical and authoring guides, both roadmaps, project status and changelog. Preserve older changelog entries. Separate implemented behavior, plans and pending physical validation. Review controls, migration, assets and offline behavior where affected.
+3. Run `node tools/dev.cjs hashes` to preview and `node tools/dev.cjs hashes --write` to apply. Review the resulting `index.html` and `sw.js` diff and run `node tools/dev.cjs integrity`.
+4. Run targeted tests for touched systems. For documentation and instruction changes, check links and use the existing `combat-profiles` Field Manual test. For campaign changes, run `campaign-content`, the objective and save tests, and the required Chromium and WebKit CI jobs. Use `test all` for the configured suite. The historical Phase 1 comparison needs its separate baseline checkout.
+5. Verify the clean install, prior-cache upgrade and manual checkpoint continuity. Report actual job results and pending physical-device tests. Steam Deck packaging is manual and needs authorization.
 

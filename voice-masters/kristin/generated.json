@@ -364,5 +364,59 @@
     "spoken": "Local Militia and",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "23ce3671b701c3ec56e98ccca83bf8147db0e6fc704a02f13d81660463547385"
+  },
+  "protect at least one disabled mech and eliminate the attackers": {
+    "file": "af5f44f59b4f131115eb.flac",
+    "spoken": "Protect at least one disabled mech and eliminate the attackers.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f0e284ad4b2550c36283035d94c713bfb22b67ddf0474f4e03949f08d8274381"
+  },
+  "protect the civilian facilities and eliminate the attackers": {
+    "file": "99a5e2d0c2232864cedb.flac",
+    "spoken": "Protect the civilian facilities and eliminate the attackers.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b910e40ef1e0b58ffa817bf7d7e779792ca3b5d5985a12d82623bf6e09e7bf2a"
+  },
+  "destroy every transport before it escapes to the right": {
+    "file": "f7ec03f0cfe6e5d17d62.flac",
+    "spoken": "Destroy every transport before it escapes to the right.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c51ffd6908789ea8e477a43dd61edcf805952357d372f72128158f0da3692eb6"
+  },
+  "destroy the marked hostile commander surviving forces will withdraw": {
+    "file": "8ec463ef212ca393be26.flac",
+    "spoken": "Destroy the marked hostile commander. Surviving forces will withdraw.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "382e405388be960f4ff8bf33f7be16b9db00b6eaa47f1b8a6e3e8e952312ac47"
+  },
+  "eliminate the occupying forces and preserve the designated facilities": {
+    "file": "795e1c59c41e8e8dc9c0.flac",
+    "spoken": "Eliminate the occupying forces and preserve the designated facilities.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c37835dc5dceb7c48580ca2c9e3e3c07699bc1f49aa9aa1bf15b8093895142bb"
+  },
+  "protect the relay until the defensive rounds are complete": {
+    "file": "99872c58a54179f58c51.flac",
+    "spoken": "Protect the relay until the defensive rounds are complete.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "99093e13553e70b52e6c3567ad0431b20331867b4b78211e3dc9efcae6a71bcc"
+  },
+  "fight alongside the friendly force and eliminate the shared enemy": {
+    "file": "a377c2d6a604722489c6.flac",
+    "spoken": "Fight alongside the friendly force and eliminate the shared enemy.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "18a61f5de1fcff07e1e115b5d123077b4acdd4c9e6d7c23a157509f4dcd947f1"
+  },
+  "eliminate the attackers on both sides of your position": {
+    "file": "56a2ec8435401c9341fe.flac",
+    "spoken": "Eliminate the attackers on both sides of your position.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "bf1e3f3dbc7f0711b5d5e5b841bb80c87d7fc416d50dc499240d302efeea0dd0"
+  },
+  "eliminate forces hostile to command respect neutral forces": {
+    "file": "e050892968f070b71c86.flac",
+    "spoken": "Eliminate forces hostile to Command. Respect neutral forces.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "acb3941c444fdaf86efa6df7f4371c264410d8c5033f8cebb8065eca7f91421a"
   }
 }

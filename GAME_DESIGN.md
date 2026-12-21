@@ -1,14 +1,51 @@
 # Game design
 
-This document describes the implemented v2.9.7 game. Planned mechanics are in [Roadmap](ROADMAP.md).
+## Current game · v2.21.2 / BUILD 0164
 
-## Battles and controls
+Iron Orbit is turn-based artillery. Use elevation, power and weapon choice to exploit terrain and read the neutral-condition 1.00 g, zero-wind reference. Live projectiles use local gravity and wind. The red previous-shot path records the actual salvo. Cyan is the ordinary aiming guide. Yellow warns when a predicted path or splash can hit a friendly or neutral unit. Friendly AI trajectories are green and hostile ones red.
 
-Choose a chassis, aim with the angle and power controls, select a weapon, and fire. On desktop, the arrow keys adjust aim and power and Space fires when focus is outside a form control. Local multiplayer supports two to eight combatants on the same device, with per-opponent chassis selection and optional AI. Its battlefields are Highlands, Desert, Ruined city, and Lunar frontier.
+### Campaign, Arcade and Local Multiplayer
 
-The six chassis are Vanguard, Marauder, Titan, Longbow, Phantom, and Behemoth. They have distinct maximum armour, art, muzzle geometry, and loadouts. Each has Rail Mortar and three chassis-specific weapons. The three specials use limited ammunition. Weapon data governs blast radius, damage, and shot category, including three spread shots for the multi-projectile category.
+The campaign has 20 sectors and 115 missions. Galactic Operations leads to a Sector Map, then a Star System Map and the Planetary Operations surface chart. The selected mission opens a briefing with Kristin and chassis selection. Choose any accessible sector or star system. Within a system, authored mission order determines which objective is unlocked. Finished locations stay visible in green and cannot be re-entered. Reports return to the next objective on the current planet, then to the system map, sector map or galaxy as each parent is secured. Securing all required sectors wins the campaign.
 
-World gravity and wind affect projectile flight. Hits apply distance-based blast damage, can affect nearby units including the shooter, and can carve terrain. Turns advance among surviving units after projectiles resolve, with wind changing when play wraps into the next combat round. A local battle ends when at most one unit remains. AI searches candidate shots and applies difficulty-dependent aiming error and weapon choice.
+Campaign and Arcade begin with six player chassis. A destroyed chassis stays lost for that run. After the destruction sequence, Select a Reserve lets the player choose a surviving chassis, even when only one remains. An armored drop pod lands the replacement at the previous position with full armour and its standard starting loadout. Deployment does not cost a turn. It preserves battlefield terrain, enemies, round, wind and Orbital Strike charge. Destroyed chassis cannot be refitted. Losing the last chassis ends the run.
+
+Armour, damaged components and supplies carry between campaign missions. The campaign remembers parked roster condition per visited planet while shared supplies remain spent. Completing all required objectives on a planet refits surviving mechs once. The corresponding state, reserves, inventory, completed objectives and environment assignments survive manual saves. In battle, save from Pause between resolved actions. On Galactic Operations, use the exit dialog's Save and Exit after a sector is selected. Strategic and battle checkpoints share one manual slot. Older campaign snapshots retain their assigned missions and environment artwork.
+
+Arcade continues indefinitely and stages Fortress Assault every fifth battle. It retains its own difficulty progression and records. The legacy Local Multiplayer runtime supports two to eight same-device players or CPU opponents and keeps its own turn and victory rules. Current Mission Control has no Local Multiplayer entry. DEV mode exposes Fortress Test for direct fortress deployment without saving progress.
+
+### Campaign objectives
+
+| Operation | Victory | Failure condition |
+| --- | --- | --- |
+| Standard Assault | Clear required hostile combat units, including any remaining hostile aircraft threat. | The player has no deployable chassis left. |
+| Rescue Operation | Clear the opposition and keep the required number of disabled friendly mechs alive. | Too few disabled units survive. |
+| Colony Defense | Clear the attackers and keep the configured number of civilian facilities intact. | Too few protected facilities survive. |
+| Convoy Interception | Destroy the required number of transports before they cross the exit. Escorts withdraw when the target is met. | Enough transports escape to make the interception target unreachable. |
+| Commander Elimination | Destroy the marked commander. Other hostiles withdraw. | The player has no deployable chassis left. |
+| Infrastructure Liberation | Clear the occupying force while the required industrial sites remain intact. | Too few protected sites survive. |
+| Hold the Line | Protect the position through the configured number of completed rounds. | Too few protected assets survive before the hold completes. |
+| Joint Offensive | Defeat the shared hostile force with active allied support. | The player has no deployable chassis left. Allied losses do not independently fail the standard joint profile. |
+| Ambush | Defeat the attacking force, which can deploy on both sides. | The player has no deployable chassis left. |
+| Contested Battlefield | Defeat the units hostile to the player under the mission's relationships. | The player has no deployable chassis left. Neutral survival is independent of the standard contested victory condition. |
+
+Reserve loss applies to all operations. In applicable missions, destroying the optional communications relay prevents further air dispatch while a current sortie can continue. [Mission authoring and balance](docs/campaign-mission-objectives.md) lists tunable thresholds and the effect of objective failure on campaign progress.
+
+### Forces and battlefield systems
+
+- Player roster: XR-01 Vanguard, M-06 Ridgehammer, H-09 Gravemast, A-77 Horizon Pike, S-13 Shiverveil and D-88 Dreadmass. Enemy production mechs are Dustneedle, Riftspur, Breachhound, Signalbane, Siegeback, Platecrusher, Flarebank, Executor and Leviathan. Razorvane remains a concept. Vehicle and aircraft identities are listed in the [faction guide](docs/faction-liveries.md).
+- Faction ownership controls livery and insignia. Mission relationships determine whom units engage. Green FRIENDLY windows mark allies, steel-blue NEUTRAL windows mark independent units, and hostile windows use their faction colour. Local Militia can be allies, rivals or story-only participants depending on the mission.
+- Each player chassis has five weapon slots. Rail Mortar is unlimited, three finite specialist slots start at 2/2, and Signature starts at 1/1. A capacity upgrade adds one current and maximum round to an eligible finite weapon, up to three upgrades. Damaged mounts can disable their weapons. Five weapons also leave terrain hazards that can damage later occupants at the start of their turns.
+- Tactical Stores opens from Equipment. Use an item without spending a turn. An item with no useful effect remains unavailable. The starting loadout includes one Energy Shield and one Armor Repair Kit. An active Energy Shield blocks hostile impacts. Mechs, fighters, bombers and fixed defences spend one of six stages per successful salvo. Ground vehicles and helicopters spend none. The HUD shows 100%, 83%, 67%, 50%, 33% and 17% before depletion. Armour kits restore 20% of maximum, Systems Recovery Kits repair one failed electronic system, and Orbital Power Cells add 25 charge points.
+- Eligible hostile wrecks include mechs, grounded vehicles and crashed aircraft. R-7 Scavenger discovers rewards during scans and delivers them on docking. Allied kills can earn player salvage. Final recovery restricts ordinary cargo to ammunition, with separate capacity and equipment bonus rolls. No repair or beacon comes from final-kill salvage. An eligible mid-battle beacon can unlock one ER-81 request for that battle.
+- Emergency Resupply is available in boss and fortress battles or through a beacon. At 60% armour or below, authorize one request without spending a turn. The ER-81 travels for one or two rounds, restores 5% of maximum armour on landing, then refits after one full round. Completed refit restores actual supplies within their caps and raises armour to at least 50%. Authorization is committed. Checkpoints preserve rewards already applied.
+- Each chassis can authorize one ready Orbital Strike per battle. The full beam threatens every intersecting unit and applicable structure at any altitude. Player and allied units trigger the caution. Cyan means no contact, red means hostile contact, and yellow warns of possible friendly or neutral harm. Authorization consumes the firing turn. Conventional enemy aircraft operate only on atmospheric worlds. Enemy air support replaces enemy orbital attacks.
+
+Read [input and platform instructions](README.md#controls) or the in-game Field Manual for controls. [Architecture](ARCHITECTURE.md), [campaign authoring](docs/campaign-authoring.md), [environment artwork](docs/campaign-environments.md) and [Kristin production](docs/kristin-voice.md) document implementation boundaries. [Roadmap](ROADMAP.md) separates planned work from production behavior.
+
+## Historical design notes
+
+The sections below record tuning and features at their named releases. The current rules above supersede those snapshots.
 
 ## v2.9 Phase 1 physics and aiming
 

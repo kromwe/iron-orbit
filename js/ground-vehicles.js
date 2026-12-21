@@ -133,16 +133,20 @@ function restoreGroundVehicle(unit, profile) {
 }
 
 function combatUnitName(unit) {
+  if(unit.objectiveObject&&typeof campaignMissionArt!=='undefined')return campaignMissionArt[unit.objectiveObject].name;
   const id=unit.vehicleId??unit.aircraftId??unit.enemyUnitId;
   return id ? phase3Forces.enemyUnit(id).name : types[unit.t][0];
 }
 
 function battleFactionRelation(one,two){
+  const objective=typeof campaignObjectiveRelation==='function'&&campaignObjectiveRelation(one,two);
+  if(objective)return objective;
   if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorMission==='function'&&typeof campaignFactionRelation==='function')
     return campaignFactionRelation(one.factionId,two.factionId,activeSectorMission());
 }
 
 function battleFactionStatus(unit){
+  if(unit?.objectiveAsset&&typeof missionObjectiveSide==='function')return missionObjectiveSide(unit)??'';
   if(!unit?.factionId)return '';
   return battleFactionRelation({factionId:undefined},unit)??'';
 }

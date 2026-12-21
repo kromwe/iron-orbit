@@ -4206,6 +4206,269 @@ async function exerciseSpatialChart(page,size){
   console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
 }
 
+async function exerciseConvoyCombatTurns(page){
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    const convoy=units.filter(unit=>unit.objectiveAsset==='convoy');
+    // Isolate convoy scheduling while keeping the authored objective and real turn queue.
+    units.slice(1).filter(unit=>!convoy.includes(unit)).forEach(unit=>{unit.hp=0;});
+    convoy.forEach((unit,index)=>{unit.x=W-370+index*65;});
+    combatRound=campaignObjective.rules.graceRounds+1;
+    const finishTurn=finish, tickMotion=tickCampaignObjectiveMotion;
+    const state=()=>({
+      turn, round:combatRound, busy,
+      positions:convoy.map(unit=>unit.x)
+    });
+    const probe=window.convoyTurnProbe={state, movements:[], settlements:[], pausedAt:null, attempts:0, salvo:null};
+    finish=(...args)=>{
+      const before=state();
+      const start=probe.movements.at(-1)?.start;
+      const ownsMovement=start?.turn===turn&&start.round===combatRound;
+      const result=finishTurn(...args);
+      if(ownsMovement&&(before.turn!==turn||before.round!==combatRound||over))
+        probe.settlements.push({before,after:state(),motion:!!campaignObjectiveMotion});
+      return result;
+    };
+    tickCampaignObjectiveMotion=()=>{
+      const motion=campaignObjectiveMotion;
+      if(paused||!motion?.turn)return tickMotion();
+      let travel=probe.movements.at(-1);
+      if(!travel||travel.complete){
+        travel={start:state(),samples:[],complete:false};
+        probe.movements.push(travel);
+      }
+      tickMotion();
+      travel.complete=!campaignObjectiveMotion;
+      travel.samples.push(state());
+      if(probe.movements.length===1&&motion.age===12&&!probe.pausedAt){
+        // A second settlement path must also be blocked during movement.
+        probe.attempts++;
+        finish();
+        $('menuBack').click();
+        probe.pausedAt={...state(),age:motion.age};
+      }
+    };
+    const fireSalvo=fire;
+    fire=(...args)=>{
+      const before=state();
+      const previousShots=shots;
+      const result=fireSalvo(...args);
+      if(before.turn===0&&previousShots!==shots&&shots.length)probe.salvo=before;
+      return result;
+    };
+    probe.restore=()=>{
+      finish=finishTurn;
+      tickCampaignObjectiveMotion=tickMotion;
+      fire=fireSalvo;
+    };
+    adjustAim('angle',5);
+    adjustAim('power',minimumFiringPower);
+  });
+  try{
+    await page.locator('#fire').click();
+    await page.locator('#pauseMenu').waitFor();
+    assert.equal(await page.locator('#fire').isDisabled(),true);
+    await page.evaluate(async()=>{
+      for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);
+    });
+    const pause=await page.evaluate(()=>{
+      const probe=window.convoyTurnProbe;
+      return {expected:probe.pausedAt,actual:{...probe.state(),age:campaignObjectiveMotion?.age},
+        settled:probe.settlements.length,attempts:probe.attempts,salvo:probe.salvo};
+    });
+    assert.equal(pause.attempts,1);
+    assert.equal(pause.settled,0,'The active convoy must block both finish paths');
+    assert.deepEqual(pause.actual,pause.expected,'Pause must freeze position, turn, round and movement age');
+    assert.equal(pause.salvo.turn,0,'Started with a real player shot');
+    await page.locator('#pauseResume').click();
+
+    async function assertPlayerTurn(index){
+      await page.waitForFunction(index=>window.convoyTurnProbe.movements[index]?.complete&&
+        !busy&&!units[turn]?.ai&&!$('fire').disabled,index);
+      const {travel,settlements,current}=await page.evaluate(index=>{
+        const probe=window.convoyTurnProbe;
+        return {travel:probe.movements[index],settlements:probe.settlements,current:probe.state()};
+      },index);
+      assert.equal(settlements.length,index+1,'Exactly one convoy settlement per completed move');
+      for(const sample of travel.samples.slice(0,-1)){
+        assert.equal(sample.turn,travel.start.turn,'Convoy retains the active turn while moving');
+        assert.equal(sample.round,travel.start.round,'The round stays fixed while moving');
+        assert.equal(sample.busy,true,'Combat remains locked while moving');
+      }
+      assert.equal(settlements[index].motion,false,'Movement is cleared before settlement');
+      assert.equal(settlements[index].before.turn,travel.start.turn);
+      assert.equal(settlements[index].before.round,travel.start.round);
+      assert.equal(current.turn,0);
+      assert.equal(current.round,travel.start.round+1);
+      const distance=await page.evaluate(()=>campaignObjective.rules.travel);
+      travel.start.positions.forEach((position,i)=>assert.equal(current.positions[i],position+distance));
+      return travel.samples.length;
+    }
+
+    assert.equal(await assertPlayerTurn(0),72,'The animated convoy runs to completion');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>windMotionReduced());
+    await page.locator('#fire').click();
+    assert.equal(await assertPlayerTurn(1),1,'Reduced motion settles in one simulation tick');
+    const phase=await page.evaluate(()=>{
+      const probe=window.convoyTurnProbe;
+      return {first:probe.movements[0].start.round,second:probe.movements[1].start.round,shot:probe.salvo};
+    });
+    assert.equal(phase.second,phase.first+1);
+    assert.equal(phase.shot.turn,0,'The next player turn accepted a real shot');
+    assert.equal(phase.shot.round,phase.second);
+  }finally{
+    await page.evaluate(()=>{
+      window.convoyTurnProbe.restore();
+      delete window.convoyTurnProbe;
+      if(!applyCheckpoint(readCheckpoint()))throw Error('Could not restore convoy after combat test');
+    });
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
+  console.log('Live convoy turn scheduling passed for normal motion, pause/resume and reduced motion.');
+}
+
+async function exerciseCampaignMissionVariants(page,size){
+  await page.locator('#openManual').click();
+  const contents=page.locator('#manualSection');
+  await contents.selectOption({label:'Campaign Mission Objectives'});
+  const operations=await page.locator('#manualPage dt').allTextContents();
+  assert.deepEqual([...operations].sort(),await page.evaluate(()=>
+    Object.values(campaignObjectiveProfiles).map(({label})=>label).sort()));
+  await contents.selectOption({label:'Manual Saves and Offline Play'});
+  assert.match(await page.locator('#manualPage').innerText(),/Save and Exit/);
+  await page.locator('#closeManual').click();
+  const kinds=size.width===1280?Object.keys(await page.evaluate(()=>campaignObjectiveProfiles)):
+    ['rescue','colony','convoy','infrastructure'];
+  const captured=new Set();
+  for(const kind of kinds){
+    const data=await page.evaluate(async kind=>{
+      leaveMatch();
+      await loadCampaignSectorLibrary();
+      const definition=campaignGalaxy.sectors.find(sector=>sector.stages.some(stage=>
+        stage.operation?.kind===kind&&(kind!=='infrastructure'||stage.operation.relay)));
+      if(!definition)throw Error('Mission kind is not authored: '+kind);
+      newCampaign();campaign.environmentSeed=147;
+      selectCampaignSector(definition);
+      const sector=campaign.sector;
+      const mission=sector.missions.find(mission=>mission.operation?.kind===kind&&
+        (kind!=='infrastructure'||mission.operation.relay));
+      const planet=sector.planets.find(planet=>planet.id===mission.planetId);
+      for(const prerequisite of sectorSystemMissions(sector,planet.systemId)){
+        if(prerequisite===mission)break;
+        completeSectorMission(sector,prerequisite,true);
+      }
+      strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
+      openSectorMap('briefing');
+      return {id:mission.id,order:campaignObjectiveProfiles[kind].order};
+    },kind);
+    await page.locator('#briefingChassis button:enabled').first().waitFor();
+    assert.ok((await page.locator('#strategyIntel').innerText()).includes(data.order));
+    if(kind==='rescue')await page.screenshot({path:path.join(output,'mission-rescue-briefing-'+size.width+'.png')});
+    await page.locator('#strategyAction').click();
+    await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&!windWarning&&
+      !groundDeploymentPending()&&campaignObjective?.state.missionId===id,data.id);
+    assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),true);
+    const assets=await page.evaluate(()=>{
+      const fixtures=units.filter(unit=>unit.objectiveAsset);
+      const {rules}=campaignObjective;
+      if(rules.kind==='joint'&&!units.some(unit=>unit.ai&&battleFactionStatus(unit)==='friendly'))
+        throw Error('Joint operation has no allied combatant');
+      if(rules.kind==='contested'&&new Set(units.flatMap(unit=>unit.factionId?[unit.factionId]:[])).size!==2)
+        throw Error('Contested operation has fewer than two participating factions');
+      if(rules.kind==='rescue'&&fixtures.some(unit=>unit.x>=units[0].x))
+        throw Error('Disabled mechs are not behind the player');
+      for(const unit of fixtures){
+        if(unit.objectiveObject){
+          const frames=missionSpriteHandles.get(unit.objectiveObject);
+          if(!frames?.every(frame=>frame.image.naturalWidth>0))throw Error('Missing decoded mission sprite: '+unit.objectiveObject);
+          if(!collisionBodies().some(body=>body.unit===unit&&body.pieces.length>4))
+            throw Error('Missing objective collision geometry');
+        }
+        if(battleFactionStatus(unit)==='friendly'&&!analyzeOrbitalTarget(unit.x,units[0]).friendly.some(contact=>contact.unit===unit))
+          throw Error('Missing protected objective strike warning');
+      }
+      if(!saveCheckpoint())throw Error('Could not save settled mission');
+      const saved=readCheckpoint();
+      if(!saved.state||saved.state.campaignObjective?.missionId!==activeSectorMission().id)
+        throw Error('Could not validate saved mission: '+saved.error);
+      if(['rescue','hold'].includes(rules.kind)){
+        const before=JSON.stringify(campaignObjectiveProgress());
+        if(!applyCheckpoint(saved)||before!==JSON.stringify(campaignObjectiveProgress()))
+          throw Error('Mission objective did not survive checkpoint restore');
+      }
+      return fixtures.map(unit=>unit.objectiveObject).filter(Boolean);
+    });
+    assets.forEach(id=>captured.add(id));
+    const live=await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
+    if(process.env.CI==='true'&&size.width===1280&&['rescue','convoy','infrastructure'].includes(kind)){
+      const preview=await page.evaluate(async data=>{
+        const source=new Image();
+        source.src='data:image/png;base64,'+data;
+        await source.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=690;canvas.height=Math.round(source.height*690/source.width);
+        canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+        return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+      },live.toString('base64'));
+      console.log('MISSION_PREVIEW '+kind+' '+preview);
+    }
+    if(assets.length){
+      const armour=await page.evaluate(()=>{
+        const props=units.filter(unit=>unit.objectiveObject);
+        const saved=props.map(unit=>unit.hp);
+        props.forEach(unit=>{unit.hp=0;});
+        draw();
+        return saved;
+      });
+      await page.screenshot({path:path.join(output,'mission-'+kind+'-wreck-'+size.width+'.png')});
+      await page.evaluate(armour=>units.filter(unit=>unit.objectiveObject).forEach((unit,index)=>{unit.hp=armour[index];}),armour);
+    }
+    if(kind==='convoy'&&size.width===1280)await exerciseConvoyCombatTurns(page);
+    await page.waitForFunction(()=>!battleAssetsPending);
+    const outcome=await page.evaluate(({kind,assets})=>{
+      if(assets.length){
+        const target=units.find(unit=>unit.objectiveObject);
+        const {x,y,height}=missionObjectPose(target);
+        target.hp=1;
+        impact({x,y:y-height*.48,w:0,slot:0,damage:40},target);
+        if(target.hp>0)throw Error('Projectile did not destroy '+target.objectiveObject);
+      }
+      const {rules}=campaignObjective;
+      if(kind==='hold')combatRound=rules.rounds+1;
+      else if(kind==='rescue'){
+        const other=units.filter(unit=>unit.objectiveAsset==='rescue').slice(1);
+        for(const unit of other)applyMechHitPoints(unit,unit.hp);
+      }else if(kind==='colony'||kind==='infrastructure'){
+        // Restore the first protected asset if the authored threshold requires all.
+        const protectedUnits=units.filter(unit=>unit.objectiveAsset==='protected');
+        if(protectedUnits.filter(unit=>unit.hp>0).length<rules.survivors)
+          protectedUnits[0].hp=protectedUnits[0].max;
+      }
+      for(const unit of units.slice(1)){
+        if(!missionUnitLive(unit)||!combatHostile(units[0],unit))continue;
+        if(kind==='commander'&&!unit.objectiveCommander||kind==='hold'||
+           unit.objectiveAsset==='relay')continue;
+        applyMechHitPoints(unit,unit.hp);
+      }
+      finish();
+      return campaignObjective.state.outcome;
+    },{kind,assets});
+    if(kind==='hold'){
+      assert.equal(outcome,'defeat','Losing the holdout relay fails the mission even after the round limit');
+      assert.ok(await page.evaluate(()=>applyCheckpoint(readCheckpoint())));
+      await page.waitForFunction(()=>!battleAssetsPending);
+      assert.equal(await page.evaluate(()=>{
+        combatRound=campaignObjective.rules.rounds+1;
+        finish();
+        return campaignObjective.state.outcome;
+      }),'victory','The intact relay wins once the final defensive round completes');
+    }else assert.equal(outcome,'victory','Expected live result for '+kind);
+  }
+  assert.equal(captured.size,9);
+  console.log('Campaign objectives, rendered assets and manual checkpoint validation passed at '+size.width+'×'+size.height+'.');
+}
+
 async function exerciseSectorAtlas(page,includeSectors=true){
   const definitions=await page.evaluate(()=>{
     window.atlasReturn={
@@ -5827,6 +6090,11 @@ async function exerciseLiveLongbowAim(page){
       }
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'){
         await exerciseShieldAttacks(page,size);
+        await page.close();continue;
+      }
+      if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
+        if(size.height===800||size.width===1112)await exerciseCampaignMissionVariants(page,size);
+        assert.deepEqual(errors,[]);
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_LIVERY_ONLY==='1'){

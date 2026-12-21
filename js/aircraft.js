@@ -394,7 +394,8 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   const test=mode==='aircraft-test';
   let unit=aircraftSupport.active;
   if(!unit){
-    const eligible=units.filter(pilot=>pilot.ai&&pilot.hp>0&&(mode!=='campaign'||
+    if(typeof campaignObjective!=='undefined'&&campaignObjective?.rules.relay&&campaignObjectiveProgress().relay)return false;
+    const eligible=units.filter(pilot=>pilot.ai&&pilot.hp>0&&!pilot.objectiveAsset&&(mode!=='campaign'||
       typeof combatHostile!=='function'||combatHostile(units[0],pilot)));
     if(!eligible.length)return false;
     const weighted=mode==='campaign'||mode==='arcade';
