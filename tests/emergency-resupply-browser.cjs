@@ -4230,7 +4230,7 @@ async function exerciseConvoyCombatTurns(page){
     };
     tickCampaignObjectiveMotion=()=>{
       const motion=campaignObjectiveMotion;
-      if(!motion?.turn)return tickMotion();
+      if(paused||!motion?.turn)return tickMotion();
       let travel=probe.movements.at(-1);
       if(!travel||travel.complete){
         travel={start:state(),samples:[],complete:false};
