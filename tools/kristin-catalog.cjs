@@ -81,7 +81,12 @@ function campaignVoiceInventory(){
   const sectors=[...originals.sectors,...library.sectors];
   scope.operations=sectors.flatMap(sector=>sector.stages.flatMap(stage=>stage.operation?[stage.operation]:[]));
   const requirements=vm.runInContext('operations.map(operation=>campaignObjectiveRequirement(campaignObjectiveRules(operation))).filter(Boolean)',scope);
-  return voiceInventory({...originals,sectors,phrases:[...originals.phrases,...new Set(requirements)]});
+  // Keep published masters and bank ranges addressable while the game uses the replacement lines.
+  const retiredRescueLines=[
+    'Protect at least one disabled mech and eliminate the attackers.',
+    'At least one disabled friendly mech must survive.'
+  ];
+  return voiceInventory({...originals,sectors,phrases:[...originals.phrases,...new Set(requirements),...retiredRescueLines]});
 }
 
 if(require.main===module)console.log(JSON.stringify(campaignVoiceInventory()));
