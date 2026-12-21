@@ -306,10 +306,10 @@
     },
     "core-10": {
       "file": "core-10.flac",
-      "frames": 387391,
-      "bytes": 509180,
-      "sha256": "93c082fe4a6e6a2101a991eb713606f317836ef63e5cf2bd1e56df3a7684021b",
-      "pcmSha256": "49f4576949c73a468279cef2b576f7ba08cfd062c5f2da674e5b5eefbb56b2f5"
+      "frames": 421514,
+      "bytes": 555086,
+      "sha256": "ba3fe2b06e594a0450b2d5ad82f0faff066fe1caebe1391f57d1d01912c7ad3c",
+      "pcmSha256": "08d43f59190e87dd53e27985b0b189dd5702315c48dbd9613855acc216f21672"
     },
     "core-11": {
       "file": "core-11.flac",
@@ -320,10 +320,17 @@
     },
     "core-12": {
       "file": "core-12.flac",
-      "frames": 93035,
-      "bytes": 130594,
-      "sha256": "f895397e9f0dd78be1faf1cac122c8065912d45b9554f006c6dd0ee4eb32db3f",
-      "pcmSha256": "acb3941c444fdaf86efa6df7f4371c264410d8c5033f8cebb8065eca7f91421a"
+      "frames": 421237,
+      "bytes": 567273,
+      "sha256": "1fe5ed10c61d47f8a260999e8357281fbac41973df61a56463f5c9f061a76082",
+      "pcmSha256": "ac00dafe4ee73bce313293545714167ff3d41217f96590177d4e341f4b8c0df1"
+    },
+    "core-13": {
+      "file": "core-13.flac",
+      "frames": 120092,
+      "bytes": 169807,
+      "sha256": "83c53e6725fea1e1c130c5072cf16f60c0b4600f2b1ee1d8ef72a01c8abe904d",
+      "pcmSha256": "b8ab5e147e6f5a41f1e9efefbe2a07e5203521350fb0647c9eacfd11475bd0e7"
     },
     "environment-01": {
       "file": "environment-01.flac",
@@ -2568,6 +2575,11 @@
       70072,
       "core-10"
     ],
+    "mission objective lost": [
+      387391,
+      34123,
+      "core-10"
+    ],
     "weapon power restored": [
       0,
       29264,
@@ -2812,6 +2824,41 @@
       0,
       93035,
       "core-12"
+    ],
+    "all remaining protected assets must survive": [
+      93035,
+      58838,
+      "core-12"
+    ],
+    "at least one disabled friendly mech must survive": [
+      151873,
+      69152,
+      "core-12"
+    ],
+    "destroy at least three transports before they escape": [
+      221025,
+      76036,
+      "core-12"
+    ],
+    "at least two industrial facilities must survive": [
+      297061,
+      73072,
+      "core-12"
+    ],
+    "protect the facility for three rounds": [
+      370133,
+      51104,
+      "core-12"
+    ],
+    "protect the facility for four rounds": [
+      0,
+      49106,
+      "core-13"
+    ],
+    "at least two civilian structures must survive": [
+      49106,
+      70986,
+      "core-13"
     ]
   },
   "fragments": {
