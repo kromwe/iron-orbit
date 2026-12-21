@@ -11,7 +11,7 @@ Add an `operation` object to an ordinary stage in the existing campaign story li
 | `assault` | All required hostile combatants, including active hostile aircraft, must be cleared. |
 | `rescue` | Keep the required number of disabled friendly units alive and clear the field. Configure `rescueCount`, `rescueSeats`, `rescueArmour` and `survivors`. Rescue units never take an attack turn or enter reserves. |
 | `colony` | Clear the field and protect the required `survivors` from configured `props`. |
-| `convoy` | Intercept at least `required` vehicles from `transports`. `travel` controls movement per round and `graceRounds` lets artillery deploy before the convoy moves. Loss is immediate when the threshold becomes impossible. Escorts provide cover and retreat when the objective is secured. |
+| `convoy` | Intercept at least `required` vehicles from `transports`. `travel` is the authored movement value, halved when the battle resolves its rules and `graceRounds` lets artillery deploy before the convoy moves. Loss is immediate when the threshold becomes impossible. Escorts provide cover and retreat when the objective is secured. |
 | `commander` | Destroy the marked commander. Remaining hostiles withdraw. |
 | `infrastructure` | Clear the field and keep the required `survivors` among configured industrial `props`. |
 | `hold` | Protect the configured facility for `rounds` complete rounds. `reinforcements` lists unique round numbers for one light hostile reinforcement each. |
@@ -33,7 +33,7 @@ The delivered `Iron-Orbit-Campaign-Mission-Art-Pack-01.zip` remains the source m
 | `industrial_ore_processor`, `industrial_fuel_refinery`, `industrial_comms_relay` | `industrial-facilities.png` |
 | `convoy_cargo_truck`, `convoy_fuel_tanker`, `convoy_mining_truck` | `convoy-vehicles.png` |
 
-Protected facility armour starts at 153–198, convoy armour at 59–70 and rescue armour at 42–64% of chassis maximum. The default convoy advances 66 logical pixels per round after one grace round. The default hold lasts four rounds, with light reinforcement opportunities in rounds two and three. These are provisional values for playtesting.
+Protected facility armour starts at 153–198, convoy armour at 59–70 and rescue armour at 42–64% of chassis maximum. The default convoy advances 33 logical pixels per round after one grace round. Authored overrides remain unmodified in saves and are halved at runtime. New convoy battlefields smooth the seeded terrain along the route to the exit. Existing checkpoints retain their terrain. The objective display estimates the next escape from the lead surviving transport and the rounds of grace remaining. Tune travel, starting positions, armour and route gradient in `campaignConvoyBalance` in `js/campaign-objectives.js`. The default hold lasts four rounds, with light reinforcement opportunities in rounds two and three. These are provisional values for playtesting.
 
 ## Kristin
 

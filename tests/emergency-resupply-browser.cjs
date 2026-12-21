@@ -4540,7 +4540,22 @@ async function exerciseCampaignMissionVariants(page,size){
       await page.screenshot({path:path.join(output,'mission-'+kind+'-wreck-'+size.width+'.png')});
       await page.evaluate(armour=>units.filter(unit=>unit.objectiveObject).forEach((unit,index)=>{unit.hp=armour[index];}),armour);
     }
-    if(kind==='convoy'&&size.width===1280)await exerciseConvoyCombatTurns(page);
+    if(kind==='convoy'){
+      try{
+        for(const viewport of size.width===1280?[size,{width:1920,height:1080}]:[size]){
+          await page.setViewportSize(viewport);
+          const layout=await page.locator('#campaignObjectiveHUD').evaluate(hud=>{
+            const marker=hud.getBoundingClientRect(),canvas=$('c').getBoundingClientRect();
+            return {clears:marker.top>=canvas.top+(tacticalHUD.top+tacticalHUD.height)/H*canvas.height,
+              fits:marker.right<=canvas.right&&hud.scrollWidth<=hud.clientWidth,text:hud.textContent};
+          });
+          assert.ok(layout.clears&&layout.fits,JSON.stringify(layout));
+          assert.match(layout.text,/0\/3 REQUIRED · NEXT ESCAPE ~12 ROUNDS/);
+          await page.screenshot({path:path.join(output,'convoy-objective-'+viewport.width+'.png')});
+        }
+      }finally{await page.setViewportSize(size);}
+      if(size.width===1280)await exerciseConvoyCombatTurns(page);
+    }
     await page.waitForFunction(()=>!battleAssetsPending);
     const outcome=await page.evaluate(({kind,assets})=>{
       if(assets.length){

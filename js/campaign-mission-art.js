@@ -14,11 +14,11 @@ const campaignMissionArt=Object.freeze({
     panels:[[0,0.749,0.1,0.994],[0.1,0.234,0.2,0.994],[0.2,0.138,0.3,0.994],[0.3,0.138,0.4,0.994],[0.4,0.138,0.5,0.994],[0.5,0.389,0.6,0.994],[0.6,0.389,0.7,0.994],[0.7,0.024,0.8,0.994],[0.8,0.126,0.9,0.994],[0.9,0.743,1,0.994]]},
   industrial_comms_relay:{name:'Communications Relay',worldWidth:89,armour:153,aspect:234/410,
     panels:[[0,0.855,0.1,0.996],[0.1,0.474,0.2,0.996],[0.2,0.41,0.3,0.996],[0.3,0.423,0.4,0.996],[0.4,0.594,0.5,0.996],[0.5,0.611,0.6,0.996],[0.6,0.145,0.7,0.996],[0.7,0.154,0.8,0.996],[0.8,0.782,0.9,0.996],[0.9,0.816,1,0.996]]},
-  convoy_cargo_truck:{name:'Covered Cargo Truck',worldWidth:75,armour:59,aspect:146/410,
+  convoy_cargo_truck:{name:'Covered Cargo Truck',worldWidth:75,aspect:146/410,
     panels:[[0,0.322,0.1,0.781],[0.1,0.116,0.2,0.911],[0.2,0.082,0.3,0.993],[0.3,0.007,0.4,0.911],[0.4,0.014,0.5,0.849],[0.5,0.014,0.6,0.877],[0.6,0.014,0.7,0.993],[0.7,0.014,0.8,0.979],[0.8,0.014,0.9,0.993],[0.9,0.007,1,0.747]]},
-  convoy_fuel_tanker:{name:'Fuel Tanker',worldWidth:77,armour:64,aspect:141/410,
+  convoy_fuel_tanker:{name:'Fuel Tanker',worldWidth:77,aspect:141/410,
     panels:[[0,0.319,0.1,0.794],[0.1,0.121,0.2,0.936],[0.2,0.092,0.3,0.993],[0.3,0.035,0.4,0.851],[0.4,0.014,0.5,0.872],[0.5,0.007,0.6,0.858],[0.6,0.014,0.7,0.993],[0.7,0.014,0.8,0.986],[0.8,0.007,0.9,0.993],[0.9,0.021,1,0.851]]},
-  convoy_mining_truck:{name:'Mining Supply Truck',worldWidth:80,armour:70,aspect:137/410,
+  convoy_mining_truck:{name:'Mining Supply Truck',worldWidth:80,aspect:137/410,
     panels:[[0,0.292,0.1,0.803],[0.1,0.058,0.2,0.92],[0.2,0.051,0.3,0.993],[0.3,0.007,0.4,0.891],[0.4,0.088,0.5,0.839],[0.5,0.088,0.6,0.869],[0.6,0.088,0.7,0.993],[0.7,0.088,0.8,0.978],[0.8,0.088,0.9,0.993],[0.9,0.073,1,0.708]]},
 });
 
@@ -43,8 +43,11 @@ function missionObjectPose(unit){
   const x=unit.x,foot=width*.37;
   const track=unit.objectiveAsset==='convoy';
   const left=ground(clamp(x-foot,0,W-1)),right=ground(clamp(x+foot,0,W-1));
-  const y=track?(left+right)/2:ground(clamp(x,0,W-1));
-  const angle=track?clamp(Math.atan2(right-left,foot*2),-.39,.39):0;
+  const maxPitch=track?campaignConvoyBalance.terrain.maxPitch:0;
+  const angle=clamp(Math.atan2(right-left,foot*2),-maxPitch,maxPitch);
+  const axleRise=Math.tan(angle)*foot;
+  // A rigid wheelbase bridges a sharp crater lip instead of sinking into it.
+  const y=track?Math.min(left+axleRise,right-axleRise):ground(clamp(x,0,W-1));
   return {x,y,width,height,angle,facing:track?-1:1};
 }
 

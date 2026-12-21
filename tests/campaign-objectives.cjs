@@ -105,13 +105,54 @@ for(let i=0;i<120;i++)tickCampaignObjectiveMotion();
 assert.equal(units[2].objectiveWithdrawn,true);
 assert.equal(units[2].hp,200,'Retreat is not death or salvage');
 
+const savedAssignment={kind:'convoy',travel:81,graceRounds:2};
+assert.equal(campaignObjectiveRules(savedAssignment).travel,40.5);
+assert.equal(campaignObjectiveRules(savedAssignment).travel,40.5);
+assert.equal(savedAssignment.travel,81);
+for(const biome of Object.keys(environmentDefinitions)){
+  for(let seed=0;seed<16;seed++){
+    const source=Array.from({length:W},(_,x)=>clamp(345+65*Math.sin(x/125+seed)
+      +36*Math.sin(x/53+seed*.31)+15*Math.sin(x/23),175,455));
+    terrain=source;
+    deploy('convoy');
+    const convoy=units.filter(missionUnitPassive);
+    assert.deepEqual(convoy.map(unit=>unit.hp),[59,64,70]);
+    assert.ok(convoy.every((unit,index)=>!index||unit.x-convoy[index-1].x>=
+      (campaignMissionArt[unit.objectiveObject].worldWidth+campaignMissionArt[convoy[index-1].objectiveObject].worldWidth)/2));
+    const {start,transition,maxGradient}=campaignConvoyBalance.terrain;
+    assert.deepEqual(terrain.slice(0,start-transition),source.slice(0,start-transition),biome);
+    assert.ok(terrain.slice(start+1).every((y,index)=>Math.abs(y-terrain[start+index])<=maxGradient+1e-9),biome);
+    assert.ok(Math.max(...terrain.slice(start))-Math.min(...terrain.slice(start))>10,biome);
+    const savedTerrain=terrain.slice(), saved={...campaignObjective.state};
+    resetCampaignObjective(active,saved);
+    assert.equal(campaignObjective.rules.travel,33);
+    assert.deepEqual(terrain,savedTerrain,'restoring does not reshape terrain');
+  }
+}
+terrain=Array(W).fill(416);
 deploy('convoy');
 let trucks=units.filter(missionUnitPassive);
+assert.equal(campaignObjectiveRules(active.operation).travel,33);
+assert.equal(campaignConvoyRoundsRemaining(campaignObjective.rules,campaignObjective.state),12);
+const oldWindow=Math.ceil((campaignConvoyEscapeBoundary()-trucks.at(-1).x)/66);
+assert.equal(oldWindow,6);
+assert.ok(campaignObjectiveReadout().includes('0/3 REQUIRED · NEXT ESCAPE ~12 ROUNDS'));
+
 assert.equal(beginCampaignConvoyTurn(trucks[0]),false);
 combatRound=2;
-trucks.at(-1).x=1090;
+trucks.at(-1).x=campaignConvoyEscapeBoundary()-20;
 assert.equal(beginCampaignConvoyTurn(trucks[0]),true);
-for(let i=0;i<74;i++)tickCampaignObjectiveMotion();
+const position=trucks[0].x;
+terrain=terrain.map((y,x)=>y+Math.max(0,85-Math.abs(x-position-22)*3));
+paused=true;tickCampaignObjectiveMotion();
+assert.equal(trucks[0].x,position);
+paused=false;
+for(let i=0;i<74;i++){
+  tickCampaignObjectiveMotion();
+  const pose=missionObjectPose(trucks[0]);
+  assert.ok(Number.isFinite(pose.y)&&Math.abs(pose.angle)<=campaignConvoyBalance.terrain.maxPitch);
+}
+assert.equal(trucks[0].x,position+33,'crater traversal does not stall the convoy');
 assert.equal(finishes,1);
 assert.equal(trucks.at(-1).objectiveEscaped,true);
 assert.equal(settleCampaignObjective(),'defeat');

@@ -1210,5 +1210,11 @@ body:has(#match:not([hidden])) main{padding:0}
   letter-spacing: .05em;
   text-align: center;
 }
+.campaign-objective-hud[data-convoy] {
+  top: calc(var(--objective-hud-top, 10%) + env(safe-area-inset-top) + 4px);
+  right: max(8px, env(safe-area-inset-right));
+  max-width: calc(100% - 16px);
+  padding-inline: 9px;
+}
 .campaign-objective-hud[data-at-minimum] { color: #ffe1a4; border-color: #e8af6380; }
 .campaign-objective-hud[hidden] { display: none; }
