@@ -1210,4 +1210,5 @@ body:has(#match:not([hidden])) main{padding:0}
   letter-spacing: .05em;
   text-align: center;
 }
+.campaign-objective-hud[data-at-minimum] { color: #ffe1a4; border-color: #e8af6380; }
 .campaign-objective-hud[hidden] { display: none; }

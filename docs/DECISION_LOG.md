@@ -6,6 +6,10 @@ The original entries below are historical, including their original scope and pr
 
 Each release PR must update the affected player instructions, technical guides, roadmaps and changelog before review. Documentation distinguishes implemented work, planned work and pending validation. Campaign economy and logistics precede fortress and boss redesign.
 
+## BUILD 0165 campaign persistence decision
+
+Campaign uses an isolated automatic checkpoint with an explicit mid-battle save path. A resolved mission commits its outcome, rewards and next destination together. Failed objectives stay open. Other modes keep their manual save rules.
+
 ## Historical decisions
 | Status | Decision | Evidence |
 |---|---|---|

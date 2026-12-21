@@ -17,6 +17,8 @@ const deploymentFooting=()=>44;
 const queueTacticalInfo=()=>{};
 const finish=()=>finishes++;
 const windMotionReduced=()=>false;
+const objectiveAlerts=[];
+const combatComputer={announce:(key,text)=>objectiveAlerts.push([key,text])};
 const sample=(value)=>()=>value;
 const sampleUnit=(x,factionId)=>({x,t:4,ai:true,hp:200,max:200,angle:180,factionId,ammo:[999,2,2,2,1]});
 function deploy(kind,overrides={}){
@@ -44,6 +46,20 @@ for(const kind of ['assault','joint','ambush','contested']){
   for(const unit of units.slice(1))unit.hp=0;
   assert.equal(settleCampaignObjective(),'victory',kind);
 }
+deploy('rescue');
+const protectedRescues=units.filter(unit=>unit.objectiveAsset==='rescue');
+assert.match(campaignObjectiveRequirement(campaignObjective.rules),/one disabled friendly mech/);
+protectedRescues[0].hp=0;
+updateCampaignObjectiveAlerts();
+updateCampaignObjectiveAlerts();
+assert.deepEqual(objectiveAlerts.map(([key])=>key),['objective-minimum']);
+const savedThreshold={...campaignObjective.state};
+resetCampaignObjective(active,savedThreshold);
+assert.equal(objectiveAlerts.length,1,'restoring a threshold does not replay the warning');
+protectedRescues[1].hp=0;
+updateCampaignObjectiveAlerts();
+updateCampaignObjectiveAlerts();
+assert.deepEqual(objectiveAlerts.map(([key])=>key),['objective-minimum','objective-lost']);
 deploy('ambush');
 assert.ok(units[1].x<units[0].x&&units[2].x>units[0].x);
 deploy('rescue');
@@ -140,4 +156,11 @@ for(const filename of art){
 }
 for(const phrase of vm.runInContext('Object.values(campaignObjectiveProfiles).slice(1).map(rule=>combatVoiceKey(rule.order))',context))
   assert.ok(manifest.clips[phrase],'Missing offline objective order '+phrase);
+const configuredVoice=vm.runInContext(`
+  [...new Set(libraries.flatMap(library=>library.sectors.flatMap(sector=>sector.stages
+    .map(stage=>campaignObjectiveRequirement(campaignObjectiveRules(stage.operation))).filter(Boolean)))),
+    ...Object.values(campaignObjectiveAlerts)].map(combatVoiceKey)
+`,context);
+assert.equal(configuredVoice.length,8);
+for(const phrase of configuredVoice)assert.ok(manifest.clips[phrase],'Missing offline mission requirement '+phrase);
 console.log('Ten authored operation types, rescue, protected structures, swept collisions, convoy escape, commander retreat, scheduled reinforcements and restored objectives passed.');

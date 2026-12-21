@@ -35,7 +35,30 @@ assert.equal(turn,1);
 resumeReserve();
 assert.equal(finishCalls,1,'ground initiative resumes after the reserve arrives');
 beginReserveDeployment=undefined;
-const runAction=()=>{for(let i=0;aircraftAction&&i<420;i++)tickAircraftAction();assert.equal(aircraftAction,null);};
+const runAction=()=>{for(let i=0;aircraftAction&&i<800;i++)tickAircraftAction();assert.equal(aircraftAction,null);};
+for(const [x,draw,direction] of [[110,.1,-1],[550,.1,-1],[550,.9,1],[990,.1,1]]){
+  units=[make(x),{...make(800,true),factionId:'crimson-dominion'}];
+  selected='talon';combatRound=1;resetAircraftSupport();
+  assert.ok(beginAircraftTurn(()=>draw));
+  const craft=aircraftSupport.active;
+  assert.equal(craft.travelDirection,direction);
+  assert.equal(craft.runTarget,0);
+  runAction();
+  const shot=aircraftAttackSolution(craft);
+  assert.ok(shot&&shot.vx*direction>0);
+  units[0].x=craft.x-direction*150;
+  assert.equal(aircraftAttackSolution(craft),null,'a target crossing the nose cannot be attacked from behind');
+  combatRound=2;
+  const saved=JSON.parse(JSON.stringify(aircraftSupport));
+  assert.ok(validAircraftSupport(saved,biome,battleProfile,combatRound));
+  resetAircraftSupport(saved);
+  assert.ok(beginAircraftTurn(()=>.5));
+  assert.ok(aircraftAction.departing);
+  const before=units[0].hp;
+  runAction();
+  assert.equal(units[0].hp,before);
+  assert.equal(aircraftSupport.active,null);
+}
 for(const id of combatAircraftIds){
   selected=id;resetAircraftSupport();scavengerQueue.length=0;units=[make(110),make(880,true)];combatRound=1;finishCalls=0;
   const spec=combatAircraft[id];
@@ -79,20 +102,31 @@ for(const id of combatAircraftIds){
     assert.ok(aircraftSupport.active);
     assert.equal(units[0].hp,110-9*spec.damage,'Viper keeps one attack per round');
   }else{
+    let sawReturn=false;
     for(combatRound=2;aircraftSupport.active&&combatRound<=12;combatRound++){
       const current=aircraftSupport.active;
-      const from=current.x;
+      const before=units[0].hp;
       assert.ok(beginAircraftTurn(()=>.50));
-      const {to,duration,departing}=aircraftAction;
-      assert.ok((from-Math.max(spec.width*.5+7,to))<=spec.stride[1]+1);
-      assert.ok(Math.abs(to-from)/duration<=spec.speed[1], 'final exit keeps the same speed cap');
-      if(departing)assert.ok(to<-spec.width*.5);
+      const {from,to,duration,departing}=aircraftAction;
+      assert.ok(Math.abs(to-from)/duration<=spec.speed[1], 'return to the entry side keeps the speed cap');
+      if(departing){
+        assert.ok(to>W+spec.width*.5,'return to the right-hand entry edge');
+        assert.equal(aircraftAction.phase,'turn');
+        tickAircraftAction();
+        assert.ok(aircraftBankPose(current).yaw<1&&aircraftBankPose(current).yaw>0);
+        assert.equal(current.facing,-1,'the jet does not flip at the start of its bank');
+        sawReturn=true;
+      }else {
+        assert.ok(from-to>0&&from-to<=spec.stride[1]+1);
+        assert.ok(to>=units[0].x+fixedWingRun[id].turnDistance);
+      }
       runAction();
+      if(departing)assert.equal(units[0].hp,before,'the return leg never fires');
+      else assert.ok(before-units[0].hp<=spec.damage,'at most one attack per round');
     }
-    assert.ok(combatRound>=7&&combatRound<=11);
+    assert.ok(sawReturn);
     assert.equal(aircraftSupport.active,null,'fixed wing passes leave without wreckage');
     assert.equal(aircraftSupport.wrecks.length,0);
-    assert.equal(units[0].hp,110-(combatRound-2)*spec.damage,'one attack per active round and none on departure');
   }
   resetAircraftSupport(JSON.parse(JSON.stringify(saved)));
   const active=aircraftSupport.active;

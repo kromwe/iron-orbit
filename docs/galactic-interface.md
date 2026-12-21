@@ -2,7 +2,7 @@
 
 ## Current navigation
 
-The 20-sector, 115-mission campaign uses four map levels: Galactic Operations, Sector Map, Star System Map and Planetary Operations. The selected mission opens one combined briefing and chassis selection screen. Players can choose any unlocked sector or system. Authored objectives unlock in order within each system. Completed and unavailable nodes are visible context and do not receive focus. D-pad and left joystick use the same spatial selection logic. A or Enter confirms, and B or Escape goes back. On Galactic Operations the back action opens the confirmation with Cancel, Exit Without Saving and Save and Exit. Touch and mouse select destinations directly, while strategic back currently requires B or Escape.
+The 20-sector, 115-mission campaign uses four map levels: Galactic Operations, Sector Map, Star System Map and Planetary Operations. The selected mission opens one combined briefing and chassis selection screen. Players can choose any unlocked sector or system. Authored objectives unlock in order within each system. Completed and unavailable nodes are visible context and do not receive focus. D-pad and left joystick use the same spatial selection logic. A or Enter confirms, and B or Escape goes back. On Galactic Operations the back action opens Cancel or Save and Exit. Keyboard Escape and the touch-friendly chart heading use the same route. All four charts share the faction-coloured selected marker pulse. Reduced motion uses the static highlight.
 
 ## Historical milestones
 

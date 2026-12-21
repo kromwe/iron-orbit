@@ -3,7 +3,7 @@
 const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
-      'Tap a destination, briefing chassis or weapon card to select it. Weapon descriptions are in the Hangar and Field Manual. Strategic back and exit use controller B or an attached keyboard’s Escape.',
+      'Tap a destination, briefing chassis or weapon card to select it. Weapon descriptions are in the Hangar and Field Manual. Tap the strategic heading to go back. On Galactic Operations it opens the save and exit confirmation.',
       'Touch or drag the Elevation dial and Weapon Power segments, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
@@ -111,7 +111,7 @@ function manualCampaignObjectives() {
   ];
   return manualFacts(objectives.map(([kind, detail]) => [campaignObjectiveProfiles[kind].label, detail])) +
     manualParagraphs([
-      'Losing your last available chassis ends the campaign. Failure of a protected objective or convoy interception returns you to Planetary Operations with your damage and supplies carried forward.',
+      'Losing your last available chassis ends the campaign. Failure of a protected objective or convoy interception lets you retry from Planetary Operations with damage, supplies and chassis losses carried forward. The briefing and live objective display list the exact requirement. Kristin warns when all remaining protected assets must survive.',
       'If the HUD lists an optional communications relay, destroying it prevents new aircraft dispatch. An aircraft already on a sortie can continue.'
     ]);
 }
@@ -126,7 +126,7 @@ const fieldManualSections = [
     ${Object.entries(controlProfiles).map(([key, profile]) => `<option value="${key}">${profile.label}</option>`).join('')}
     </select></label><div id="manualControlDetails"></div>`],
   ['Campaign and Arcade', () => manualParagraphs([
-    'In Campaign and Arcade, a destroyed chassis is lost for the rest of the run. Campaign refits restore surviving mechs after every objective on the planet is complete. Select a reserve with the left stick, D-pad, mouse or touch, then Deploy. The new unit arrives with full armour and a standard loadout while the battlefield and Orbital Strike charge carry on. The run ends when no reserves remain. Save through Pause after deployment to record the losses.',
+    'In Campaign and Arcade, a destroyed chassis is lost for the rest of the run. Campaign refits restore surviving mechs after every objective on the planet is complete. Select a reserve with the left stick, D-pad, mouse or touch, then Deploy. The new unit arrives with full armour and a standard loadout while the battlefield and Orbital Strike charge carry on. The run ends when no reserves remain. Campaign autosaves reserve losses after the mission. You can save from Pause once deployment is complete.',
     'Campaign has 20 sectors and 115 missions. Galactic Operations leads to the Sector Map, Star System Map, Planetary Operations and the combined mission briefing and chassis selection. Choose any accessible sector or system. Objectives unlock in authored order within a system. A or Enter selects, and controller B or Escape returns one level. Locked and completed destinations remain visible and cannot be selected.',
     'After completing a mission, continue to the next available objective on that planet. The next map opens when its child location is fully secured. Liberated locations are marked green. Secure every required sector to win. Armour, damaged systems and supplies persist until planetary refit. The strategic chart retains each planet’s progress and saved artwork.',
     'Arcade is an endless survival run with a fortress on every fifth battle. Select NEXT MISSION after each victory. Losing all six chassis ends the run. Personal bests are stored separately for DEV and Standard. Use a manual checkpoint to resume a run.',
@@ -168,8 +168,8 @@ const fieldManualSections = [
     'The upper stack reports enemy events. Player faults, resupply and private R-7 reports use separate lower channels. During final recovery, victory waits for the discovery reports and docking and the destruction cinematic.'
   ])],
   ['Manual Saves and Offline Play', () => manualParagraphs([
-    'Pause between resolved actions and select Save Game to create a manual checkpoint. In Campaign, open the Galactic Operations exit dialog after choosing a sector and select Save and Exit to save from the map. Exit Without Saving leaves the existing checkpoint untouched. Each save replaces the previous checkpoint.',
-    'Use Load Game in Mission Control or the pause menu to load the latest manual checkpoint. It restores the saved combat or strategic state, including objective progress, armour, inventory and reserve losses when recorded. Older checkpoints retain their saved campaign assignments. Progression does not write automatic saves.',
+    'Campaign saves automatically on creation, after each battle and its rewards, and when you confirm Save and Exit on Galactic Operations. Use Pause → Save Game between resolved actions for a mid-battle checkpoint. The most recent successful Campaign save replaces the previous Campaign checkpoint.',
+    'Choose Resume Campaign in Mission Control when available. It restores the latest Campaign battle or map checkpoint. Load Game in Pause stays with the current operation. Arcade uses a separate manual slot. Confirm before replacing a saved campaign with a new one.',
     'Open the web game online and use Settings → Download for Offline Play to cache optional art and audio. Keep browser or Home Screen website data to preserve the manual checkpoint. To pick up a downloaded update, close all open game pages and reopen.'
   ])],
   ['Settings and Development Mode', () => manualParagraphs([

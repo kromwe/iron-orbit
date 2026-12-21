@@ -110,6 +110,7 @@ function refreshCampaignObjectiveHUD(){
   const text=campaignObjectiveReadout(progress)+(rules.relay?
     (progress.relay?' · RELAY DISABLED':' · OPTIONAL: DISABLE RELAY'):'');
   if(hud.textContent!==text)hud.textContent=text;
+  hud.toggleAttribute('data-at-minimum',Boolean(rules.survivors&&progress.survivors===rules.survivors));
 }
 
 function tickCampaignObjectiveStatus(){
@@ -267,7 +268,7 @@ function campaignObjectiveReadout(progress=campaignObjectiveProgress()){
   const survival=' · MINIMUM '+rules.survivors+(progress.survivors===rules.survivors?' · ALL MUST SURVIVE':'');
   if(rules.rescueCount)return 'RESCUE UNITS SURVIVING · '+progress.survivors+'/'+total+survival;
   if(rules.transports)return 'CONVOY VEHICLES INTERCEPTED · '+progress.intercepted+'/'+rules.required+' REQUIRED';
-  if(rules.rounds)return 'HOLDOUT · '+Math.min(rules.rounds,progress.round-1)+'/'+rules.rounds+' ROUNDS COMPLETE'+survival;
+  if(rules.rounds)return 'HOLDOUT · '+Math.min(rules.rounds,progress.round-1)+'/'+rules.rounds+' ROUNDS COMPLETE · ASSETS '+progress.survivors+'/'+total+survival;
   if(rules.designate)return 'ELIMINATE THE ENEMY COMMANDER';
   if(rules.props)return (rules.kind==='colony'?'COLONY FACILITIES':'INDUSTRIAL FACILITIES')+' SURVIVING · '+progress.survivors+'/'+total+survival;
   return 'HOSTILE GROUND UNITS REMAINING · '+progress.hostiles;

@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2.1') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2.1')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2.1') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -494,26 +494,26 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategy.strategy-dense[data-view=galaxy] .strategy-caption small {text-shadow:0 1px 4px #020812}
 
-/* Galactic selection uses the existing marker size and a one-second brightness pulse. */
-#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc {
+/* The four mission maps share the same one-second brightness pulse. */
+#strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-disc {
   filter:brightness(1.55);
   animation:galaxy-selection-marker 1s ease-in-out infinite;
 }
-#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc::after {
+#strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-disc::after {
   border:2px solid color-mix(in srgb,var(--faction) 78%,#fff);
   box-shadow:0 0 0 2px #05101de8,0 0 17px color-mix(in srgb,var(--faction) 78%,transparent);
   opacity:1;
   animation:galaxy-selection-ring 1s ease-in-out infinite;
 }
-#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-caption {
+#strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-caption {
   background:#06101df5;
   color:color-mix(in srgb,var(--faction) 70%,#fff);
 }
-#strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-label {
+#strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-label {
   filter:brightness(1.4);
   animation:galaxy-selection-name 1s ease-in-out infinite;
 }
-#strategy[data-view=galaxy] .strategy-leader-selected {
+#strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-leader-selected {
   stroke-width:2.15;
   stroke-dasharray:none;
   opacity:1;
@@ -523,9 +523,9 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 @keyframes galaxy-selection-ring {0%,100%{opacity:1}50%{opacity:.76}}
 @keyframes galaxy-selection-name {0%,100%{filter:brightness(1.56)}50%{filter:brightness(1.05)}}
 @media(prefers-reduced-motion:reduce) {
-  #strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc,
-  #strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-disc::after,
-  #strategy[data-view=galaxy] .strategy-node[data-selected] .strategy-label {animation:none}
+  #strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-disc,
+  #strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-disc::after,
+  #strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) .strategy-node[data-selected] .strategy-label {animation:none}
 }
 
 
@@ -631,3 +631,5 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);
   box-shadow:none;border-color:#92b2c3;
 }
+
+#strategyBack {font:inherit;color:inherit;text-align:left}

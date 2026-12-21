@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1.1 / BUILD 0163**. Current development build: **v2.21.2 / BUILD 0164**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2 / BUILD 0164**. Current development build: **v2.21.2.1 / BUILD 0165**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -43,8 +43,9 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1.1 / BUILD 
 | 4 | v2.21.0.5 | Ground vehicle projectile hit detection | Merged (PR #172) |
 | 4 | v2.21.1 | Faction expansion, military doctrines and varied formations | Merged (PR #173) |
 | 4 | v2.21.1.1 | IP review and unit identity cleanup | Merged (PR #174) |
-| 4 | v2.21.2 | [Mission objectives and battlefield variety](campaign-mission-objectives.md) | Implemented in [PR #175](https://github.com/kromwe/iron-orbit/pull/175), pending review |
-| 4 | v2.21.3 | Campaign economy, salvage, resupply and logistics balance | Planned |
+| 4 | v2.21.2 | [Mission objectives and battlefield variety](campaign-mission-objectives.md) | Merged ([PR #175](https://github.com/kromwe/iron-orbit/pull/175)) |
+| 4 | v2.21.2.1 | Campaign persistence, navigation and combat polish | In review |
+| 4 | v2.21.3 | Campaign progression, economy and logistics | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
@@ -57,7 +58,7 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1.1 / BUILD 
 - A single battlefield contains at most two hostile factions in addition to the player. A sector with three factions does not imply three hostile factions in every encounter.
 - Dedicated anti-aircraft weapons, dedicated air-defense equipment and new anti-air units are out of scope. Existing weapons and Orbital Strike can still engage aircraft.
 - Base and fortress stages have no supplemental ground vehicles; fixed defenses and aircraft remain eligible.
-- Preserve manual-only checkpoints, the reserve system, approved assets and human-composed audio. Physical-device acceptance and Steam Deck packaging remain separate; package only with explicit authorization.
+- Preserve Campaign autosaves and mid-battle manual checkpoints, the reserve system, approved assets and human-composed audio. Physical-device acceptance and Steam Deck packaging remain separate; package only with explicit authorization.
 
 ## Phase 3 — Combat stabilization
 
@@ -94,7 +95,7 @@ PRs #163–165 establish independent sector and system progression, mission-spec
 - Distinguish the strategic sector roster from an active encounter. Most sectors have two or three factions; keep battlefield faction limits and local roster constraints. Do not increase enemy counts simply because multiple factions are present.
 - Model sectors, systems, planets, faction presence, contested regions and territorial ownership as persistent data. Factions may operate across sectors. Use locally relevant friendly, neutral and hostile roles; preserve eligible friendly-kill salvage.
 - Player freely chooses available sectors and systems; mission progression within a system is ordered. Each sector is a self-contained story with distinct stakes, a resolution and consequences, without requiring a player-character backstory. Broader narrative can emerge from the linked conflicts.
-- Preserve seed stability, original mission IDs, existing campaign saves, manual-only checkpoint semantics and controller accessibility. Do not make unavailable destinations selectable.
+- Preserve seed stability, original mission IDs, existing campaign saves, Campaign autosaves and mid-battle manual checkpoints and controller accessibility. Do not make unavailable destinations selectable.
 
 ### Launch content — 20 sectors
 
@@ -145,7 +146,9 @@ Separate public unit names from persistent IDs. Preserve artwork, checkpoints an
 
 Use the [mission authoring guide](campaign-mission-objectives.md) to build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
 
-### v2.21.3 — Campaign economy and logistics
+### v2.21.3 — Campaign progression, economy and logistics
+
+Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole initial chassis, a second mech on completion or skip, and progressive chassis acquisition through campaign rewards. Add sector and planetary rewards. Design configurable encounter threat and player readiness assessments for Planetary Operations and briefings, using enemy composition, objectives, weapons, armour, aircraft, support and environmental conditions. These features are planned for v2.21.3.
 
 Tune weapons and damage, salvage, shields, repairs, ammunition, equipment, reserves, resupply and campaign logistics centrally. Make battles difficult but achievable, with rewarding victories and meaningful tactical decisions. Validate deterministic outcomes, manual save compatibility and resistance to reward duplication.
 

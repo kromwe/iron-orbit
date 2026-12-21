@@ -110,7 +110,34 @@ async function exerciseCampaignStartup(browser, engine) {
     const {ctx,page,enter,activate,press}=await make(input);
     try{
       await page.goto(url,{waitUntil:'load'});
+      assert.equal(await page.locator('#resume').isVisible(),false);
       await enter();
+      assert.ok(await page.evaluate(()=>readCheckpoint('campaign').state?.strategic),
+        'Creating a campaign writes its initial strategic checkpoint');
+      if(input==='mouse'){
+        const original=await page.evaluate(()=>readCheckpoint('campaign').raw);
+        await page.locator('#strategyBack').click();
+        const exit=page.locator('#confirmAccept');
+        await page.evaluate(()=>{
+          window.checkpointWrite=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(key,value){
+            if(key===campaignSaveKey)throw new DOMException('Fixture storage failure','QuotaExceededError');
+            return window.checkpointWrite.call(this,key,value);
+          };
+        });
+        await exit.click();
+        assert.match(await page.locator('#confirmMessage').textContent(),/could not be saved/);
+        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original);
+        await page.evaluate(()=>{Storage.prototype.setItem=window.checkpointWrite;});
+        await exit.click();
+        await page.locator('#resume').waitFor();
+        const beforeReplacement=await page.evaluate(()=>readCheckpoint('campaign').raw);
+        await page.locator('#newSetup').click();
+        await page.locator(campaignCard).click();
+        await page.getByRole('heading',{name:'START NEW CAMPAIGN?'}).waitFor();
+        await page.locator('#confirmDialog [value=cancel]').click();
+        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
+      }
       if(input==='gamepad'){
         for(const view of ['sector','system','missions','briefing']){
           await press(0);
@@ -122,12 +149,12 @@ async function exerciseCampaignStartup(browser, engine) {
           await page.locator('#strategy[data-view="'+view+'"]').waitFor();
         }
         await press(1);
-        await page.locator('#confirmAlternate').waitFor();
+        await page.locator('#confirmAccept').waitFor();
         await press(15);
-        await page.waitForFunction(()=>document.activeElement.id==='confirmAlternate');
+        await page.waitForFunction(()=>document.activeElement.id==='confirmAccept');
         await press(0);
         await page.locator('#commandHome').waitFor();
-        const saved=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+        const saved=await page.evaluate(()=>localStorage.getItem(campaignSaveKey));
         assert.ok(saved);
         // Reload under the real active worker with the complete Campaign
         // catalogue already present in its verified content cache.
@@ -159,7 +186,7 @@ async function exerciseCampaignStartup(browser, engine) {
           await activate('#resume');
           await page.locator(galaxy).waitFor();
           await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
-          assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),saved);
+          assert.equal(await page.evaluate(()=>localStorage.getItem(campaignSaveKey)),saved);
           assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
         }finally{serverOffline=false;}
       }
@@ -1242,7 +1269,7 @@ async function exerciseCampaignExit(page){
   },{index,pressed});
   const dialog=page.locator('#confirmDialog');
   const cancel=dialog.getByRole('button',{name:'Cancel'});
-  const quit=dialog.getByRole('button',{name:'Exit Without Saving'});
+  const quit=dialog.getByRole('button',{name:'Save and Exit'});
   await page.waitForTimeout(150);
   await buttonState(1,true);
   await dialog.waitFor();
@@ -1268,7 +1295,7 @@ async function exerciseCampaignExit(page){
   await dialog.waitFor();
   await page.evaluate(async()=>{for(let frame=0;frame<4;frame++)await new Promise(requestAnimationFrame);});
   await buttonState(15,true);
-  await page.waitForFunction(()=>document.activeElement===$('confirmAlternate'));
+  await page.waitForFunction(()=>document.activeElement===$('confirmAccept'));
   await buttonState(15,false);
   await page.evaluate(()=>{quitPad.axes[0]=-.8;});
   await page.waitForFunction(()=>document.activeElement?.value==='cancel');
@@ -1285,14 +1312,14 @@ async function exerciseCampaignExit(page){
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  assert.equal(await dialog.locator('#confirmMessage').textContent(),'Any unsaved progress will be lost.');
+  assert.equal(await dialog.locator('#confirmMessage').textContent(),'Campaign progress will be saved before exiting.');
   await page.screenshot({path:path.join(output,'campaign-exit-confirmation-1280x800.png')});
   await cancel.click();
   await button.focus();
   await page.keyboard.press('Escape');
   await dialog.getByRole('button',{name:'Save and Exit'}).click();
   await page.locator('#commandHome').waitFor();
-  const manual=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+  const manual=await page.evaluate(()=>localStorage.getItem(campaignSaveKey));
   assert.ok(manual,'Strategic campaign saved only after explicit activation');
   assert.equal(JSON.parse(manual).campaign.strategyFocus['galaxy::'],focused);
   await page.locator('#resume').click();
@@ -1300,13 +1327,13 @@ async function exerciseCampaignExit(page){
   await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await dialog.waitFor();
-  assert.equal(await dialog.locator('#confirmMessage').isVisible(),false,'Saved progress needs no loss warning');
+  assert.equal(await dialog.locator('#confirmMessage').isVisible(),false,'An already saved map needs no progress message');
   await cancel.click();
   await waitForSelectedSector();
   await page.keyboard.press('Escape');
   await quit.click();
   await page.locator('#commandHome').waitFor();
-  assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manual,'Quit cannot save or change a checkpoint');
+  assert.equal(await page.evaluate(()=>localStorage.getItem(campaignSaveKey)),manual,'Saving the same map is idempotent');
   await page.locator('#resume').click();
   await view.waitFor();
   await waitForSelectedSector();
@@ -1317,7 +1344,7 @@ async function exerciseControllerMapSaving(page){
   await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
   const tested=await page.evaluate(async()=>{
     const originalGamepads=navigator.getGamepads;
-    const originalCheckpoint=localStorage.getItem(manualSaveKey);
+    const originalCheckpoint=localStorage.getItem(campaignSaveKey);
     const pad={id:'Campaign checkpoint test pad',index:0,mapping:'standard',connected:true,
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
     const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -1345,14 +1372,14 @@ async function exerciseControllerMapSaving(page){
       $('strategyCards').querySelector('[data-destination=breadbasket]').focus();
       const selected=destination();
       for(const source of ['dpad','stick']){
-        const before=localStorage.getItem(manualSaveKey);
+        const before=localStorage.getItem(campaignSaveKey);
         await tap(1,()=>$('confirmDialog').open,'B did not show exit confirmation before '+source+' navigation');
         if(document.activeElement.value!=='cancel')throw Error('Cancel is not the default');
         if(source==='stick')pad.axes[0]=.84;
         else button(15);
-        await waitFor(()=>document.activeElement.id==='confirmAlternate',source+' did not reach Save and Exit');
+        await waitFor(()=>document.activeElement.id==='confirmAccept',source+' did not reach Save and Exit');
         await neutral();
-        if(localStorage.getItem(manualSaveKey)!==before)throw Error('Selecting an option saved');
+        if(localStorage.getItem(campaignSaveKey)!==before)throw Error('Selecting an option saved');
         await tap(0,()=>$('strategy').hidden&&!$('confirmDialog').open,'A did not save and exit');
         const saved=readCheckpoint().state;
         if(!saved?.strategic||saved.view!=='galaxy')throw Error('Invalid checkpoint from Save and Exit');
@@ -1372,8 +1399,8 @@ async function exerciseControllerMapSaving(page){
       return tested;
     }finally{
       navigator.getGamepads=originalGamepads;
-      if(originalCheckpoint===null)localStorage.removeItem(manualSaveKey);
-      else localStorage.setItem(manualSaveKey,originalCheckpoint);
+      if(originalCheckpoint===null)localStorage.removeItem(campaignSaveKey);
+      else localStorage.setItem(campaignSaveKey,originalCheckpoint);
       refreshLoadButtons();
     }
   });
@@ -4206,6 +4233,50 @@ async function exerciseSpatialChart(page,size){
   console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
 }
 
+async function exerciseFailedCampaignAutosave(page){
+  const lastGood=await page.evaluate(()=>readCheckpoint('campaign').raw);
+  assert.ok(lastGood);
+  const expected=await page.evaluate(()=>{
+    const pilot=units[0];
+    const lost=pilot.t===0?1:0;
+    campaign.lostChassis=[lost];
+    pilot.hp-=17;
+    pilot.ammo[1]=0;
+    pilot.equipment={...pilot.equipment,shield:0};
+    const {missionId}=campaignObjective.state;
+    for(const survivor of units.filter(unit=>unit.objectiveAsset==='rescue'))applyMechHitPoints(survivor,survivor.hp);
+    finish();
+    return {missionId,lost,hp:pilot.hp,t:pilot.t,planet:activeSectorMission().planetId};
+  });
+  const result=page.locator('#resultAction');
+  await result.waitFor();
+  assert.equal(await page.locator('#resultMenu').isVisible(),false);
+  const failed=await page.evaluate(()=>readCheckpoint('campaign').state);
+  assert.equal(failed.view,'missions');
+  assert.equal(failed.planet,expected.planet);
+  assert.equal(failed.missionId,expected.missionId);
+  assert.deepEqual(failed.campaign.lostChassis,[expected.lost]);
+  assert.ok(!failed.campaign.sector.completed.includes(expected.missionId));
+  assert.ok(!failed.campaign.refittedPlanets?.includes(expected.planet));
+  assert.equal(failed.campaign.roster[expected.t].hp,expected.hp);
+  assert.equal(failed.campaign.roster[expected.t].ammo[1],0);
+  assert.equal(failed.campaign.operationEquipment.shield,0);
+  await result.click();
+  const retry=page.locator('#strategy[data-view=missions] #strategyCards button');
+  await retry.waitFor();
+  assert.equal(await retry.getAttribute('data-destination'),expected.missionId);
+  await retry.click();
+  await page.locator('#strategyAction').click();
+  await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+  assert.deepEqual(await page.evaluate(()=>[units[0].hp,units[0].ammo[1],units[0].equipment.shield,campaign.lostChassis]),
+    [expected.hp,0,0,[expected.lost]]);
+  assert.ok(await page.evaluate(raw=>{
+    localStorage.setItem(campaignSaveKey,raw);
+    return applyCheckpoint(readCheckpoint('campaign'));
+  },lastGood));
+  await page.waitForFunction(()=>!battleAssetsPending);
+}
+
 async function exerciseConvoyCombatTurns(page){
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>{
@@ -4399,6 +4470,7 @@ async function exerciseCampaignMissionVariants(page,size){
       }
       return fixtures.map(unit=>unit.objectiveObject).filter(Boolean);
     });
+    if(kind==='rescue'&&size.width===1280)await exerciseFailedCampaignAutosave(page);
     assets.forEach(id=>captured.add(id));
     const live=await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
     if(process.env.CI==='true'&&size.width===1280&&['rescue','convoy','infrastructure'].includes(kind)){
@@ -4927,12 +4999,14 @@ async function exerciseSectorCampaign(page,size) {
     const reward=page.locator('#ammoUpgradeCards button:not(:disabled)').first();
     if(await reward.isVisible())await reward.click();
     assert.equal(await page.evaluate(()=>campaign.sector.completed.length),index+1);
-    const manualBefore=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+    const manualBefore=await page.evaluate(()=>localStorage.getItem(campaignSaveKey));
     const playbackStart=await page.evaluate(()=>window.sectorPlayback.length);
     const planetComplete=await page.evaluate(planetId=>campaign.sector.missions.filter(mission=>mission.planetId===planetId)
       .every(mission=>campaign.sector.completed.includes(mission.id)),mission.planetId);
     await page.locator('#resultAction').click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem(manualSaveKey)),manualBefore,'Liberation never writes an automatic checkpoint');
+    const resumed=await page.evaluate(()=>readCheckpoint('campaign').state);
+    assert.ok(resumed?.strategic&&resumed.campaign.sector.completed.includes(mission.id),'Battle resolution autosaves the completed mission');
+    assert.equal(JSON.stringify(resumed),manualBefore,'Continuing after the result does not reapply rewards');
     if(planetComplete){
       assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===1&&
         campaign.lostChassis.every(chassis=>!campaign.roster[chassis]&&!campaign.combatStores[chassis])&&
@@ -5659,8 +5733,7 @@ async function exerciseOrbitalArtwork(browser,engine) {
       const active=document.querySelector('#strategyCards [data-selected]');
       if(!active)return false;
       const art=getComputedStyle(active.querySelector('.strategy-disc'));
-      return (active.closest('#strategy').dataset.view==='galaxy'||art.filter==='brightness(1.22)')&&
-        Math.abs(parseFloat(art.scale)-Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
+      return Math.abs(parseFloat(art.scale)-Number(active.style.getPropertyValue('--strategy-selected-scale')))<.001;
     });
     const state=await selected.evaluate(button=>{
       const disc=button.querySelector('.strategy-disc');
@@ -5678,19 +5751,15 @@ async function exerciseOrbitalArtwork(browser,engine) {
     assert.ok(state.one&&state.centered&&state.active,view+' '+JSON.stringify(state));
     assert.ok(state.scale>=1&&state.scale<=1.226,view+' '+JSON.stringify(state));
     assert.equal(state.ring,'solid');
-    if(view==='galaxy'){
+    {
       assert.ok(state.brightness>=1.24&&state.brightness<=1.84);
       assert.equal(state.animation,state.reduced?'none':'galaxy-selection-ring');
       if(!state.reduced)assert.equal(state.duration,'1s');
       const leader=page.locator('#strategyGeometry .strategy-leader-selected');
-      assert.equal(await leader.count(),1);
-      assert.ok(await leader.evaluate(line=>parseFloat(getComputedStyle(line).strokeWidth)>2));
+      if(await leader.count())assert.ok(await leader.evaluate(line=>parseFloat(getComputedStyle(line).strokeWidth)>2));
       assert.equal(await page.locator('#strategyCards button:not([data-selected]) .strategy-disc').evaluateAll(
         markers=>markers.every(marker=>getComputedStyle(marker).animationName==='none'&&
           getComputedStyle(marker,'::after').animationName==='none')),true);
-    }else{
-      assert.equal(state.brightness,1.22);
-      assert.equal(state.animation,state.reduced?'none':'strategy-target');
     }
     if(!state.reduced)await page.screenshot({path:path.join(output,'strategic-selection-'+view+'-1280x800.png')});
   };
@@ -5724,9 +5793,9 @@ async function exerciseOrbitalArtwork(browser,engine) {
     world.operations={orientation:'above',sites:{[campaign.sector.missions[0].id]:{x:21,y:30}}};
   });
   await page.keyboard.press('Escape');
-  await page.locator('#confirmAlternate').click();
+  await page.locator('#confirmAccept').click();
   await page.locator('#commandHome').waitFor();
-  const saved=await page.evaluate(()=>localStorage.getItem(manualSaveKey));
+  const saved=await page.evaluate(()=>localStorage.getItem(campaignSaveKey));
   await page.locator('#resume').click();
   await page.locator('#strategy[data-view=galaxy]').waitFor();
   assert.deepEqual(await page.evaluate(()=>campaign.sector),JSON.parse(saved).campaign.sector,

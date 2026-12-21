@@ -1,8 +1,8 @@
 # Project status
 
-- **Merged baseline** is v2.21.1.1 · BUILD 0163 · cache v162, [PR #174](https://github.com/kromwe/iron-orbit/pull/174).
-- **Review build** is v2.21.2 · BUILD 0164 · cache v163, [PR #175](https://github.com/kromwe/iron-orbit/pull/175). It adds ten configurable Campaign operations, nine approved mission-object sprite pairs, objective-aware AI and manual checkpoint state. The launch campaign retains 20 sectors and 115 missions. Existing campaign snapshots retain their original assignments.
-- **Next milestones** are v2.21.3 for campaign economy, salvage, resupply and logistics, then v2.21.4 for fortress and boss redesign. See the [master roadmap](ROADMAP.md).
+- **Merged baseline** is v2.21.2 · BUILD 0164 · cache v163, [PR #175](https://github.com/kromwe/iron-orbit/pull/175).
+- **Review build** is v2.21.2.1 · BUILD 0165 · cache v164. It adds Campaign autosaves and safe exits, shared strategic selection highlighting, forward-only fixed-wing attack runs and numerical objective callouts.
+- **Next milestones** are v2.21.3 Campaign Progression, Economy and Logistics, then v2.21.4 Fortress and Boss Battle Redesign and Balancing. See the [master roadmap](ROADMAP.md).
 - **Pending physical acceptance** includes iPad touch and Home Screen offline upgrades and Steam Deck input, legibility, audio and frame pacing. CI browser measurements cover software and scripted inputs. Mission pacing and balance remain subject to playtesting.
 
 The [changelog](../CHANGELOG.md) retains release history. The [Phase 3 archive](design/phase-3/README.md) records approved artwork provenance. [Game design](../GAME_DESIGN.md) and [Architecture](../ARCHITECTURE.md) describe current production behavior.

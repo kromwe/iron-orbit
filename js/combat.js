@@ -601,6 +601,7 @@ function applyMechHitPoints(unit, damage) {
     if(typeof destroyStalker==='function')destroyStalker(unit);
     if(typeof startQuadCollapse==='function'&&quadMech(unit))startQuadCollapse(unit);
     defeatedThisAttack.add(unit);
+    if(unit.objectiveAsset&&typeof campaignObjectiveDirty!=='undefined')campaignObjectiveDirty=true;
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
   }
 }
