@@ -1,4 +1,15 @@
-# Chassis assets and visual testing
+# Runtime assets and visual testing
+
+## Current asset families · BUILD 0164
+
+- Player chassis retain their approved art. Public designations are maintained separately from paths in [the unit registry](js/config.js). The original names in the historical notes below identify source sheets.
+- Enemy mechs, vehicles, aircraft and fixed defenses use the approved production sprites with reusable faction masks, replacement paint and insignias. Use the [faction rendering guide](docs/faction-liveries.md) when adding a livery.
+- Campaign has [56 registered environments](docs/campaign-environments.md) and [20 native orbital backgrounds](docs/planetary-reconnaissance-art.md). Artwork must match the saved orbital profile and compatible environment. Include runtime WebP only. Keep master images, preview GIFs and contact sheets outside runtime registration.
+- BUILD 0164 adds nine mission objects, each with intact and wrecked PNGs, shared ground anchors and collision derived from intact alpha. See the [asset IDs and source archive](docs/campaign-mission-objectives.md#approved-artwork).
+- Kristin uses [on-demand lossless FLAC banks](docs/kristin-voice.md). Keep voice-generation tooling and master audio out of installed game packages. Preserve approved music files.
+- Include the verified runtime bytes in the service-worker integrity map and in manual package staging. Use `node tools/dev.cjs hashes` and the [release checklist](tools/README.md#release-checklist).
+
+## Historical production notes
 
 ## Production assets
 
@@ -19,7 +30,7 @@ The generator prompts asked for transparent right-facing hard-surface game art, 
 
 ## Physical device checklist
 
-- Start online using the v2.9.6.1 installation with an existing damaged or destroyed manual checkpoint and a saved music level. Save if needed and close all game pages before reopening. Check the new version, offline launch, restored wrecks and retained settings.
+- Start with the previous released build, an existing damaged manual checkpoint and a saved music level. Save if needed and close all game pages before reopening. Check the new version, offline launch, restored wrecks and retained settings.
 - Test landscape and portrait at physical iPad and iPhone scale. Select all six chassis, preview each weapon, then aim through vertical and the allowed limits in local and campaign battles. Check the guide and live shots at the barrel.
 - Verify every damage band, wind-driven drift in opposite directions, repair, destruction, HUD removal, and persistent wreck burning. Pause during heavy effects and confirm that motion resumes without a jump while music continues.
 - Repeat battles with eight combatants, several critical mechs and wrecks. Check frame pacing, battery and memory over an extended session. Local browser measurements cover Canvas submission and bounded caches; they do not measure iPad GPU presentation.

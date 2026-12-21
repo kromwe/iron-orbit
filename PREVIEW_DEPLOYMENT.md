@@ -1,5 +1,7 @@
 # Experimental preview deployment
 
+This is a historical proposal for a separate experimental preview. It is not the BUILD 0164 release procedure. Use the [current release checklist](tools/README.md#release-checklist) for production validation.
+
 Production GitHub Pages publishes from the root of `kromwe/iron-orbit` on `main`, with no custom domain. Keep those settings in place. The recovery point is the `v2.12.0.10` tag at `e5bfbec989fa16dfca994d09e0d4567f4f101ba2`.
 
 ## Hosting and isolation

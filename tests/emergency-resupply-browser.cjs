@@ -4329,6 +4329,15 @@ async function exerciseConvoyCombatTurns(page){
 }
 
 async function exerciseCampaignMissionVariants(page,size){
+  await page.locator('#openManual').click();
+  const contents=page.locator('#manualSection');
+  await contents.selectOption({label:'Campaign Mission Objectives'});
+  const operations=await page.locator('#manualPage dt').allTextContents();
+  assert.deepEqual([...operations].sort(),await page.evaluate(()=>
+    Object.values(campaignObjectiveProfiles).map(({label})=>label).sort()));
+  await contents.selectOption({label:'Manual Saves and Offline Play'});
+  assert.match(await page.locator('#manualPage').innerText(),/Save and Exit/);
+  await page.locator('#closeManual').click();
   const kinds=size.width===1280?Object.keys(await page.evaluate(()=>campaignObjectiveProfiles)):
     ['rescue','colony','convoy','infrastructure'];
   const captured=new Set();

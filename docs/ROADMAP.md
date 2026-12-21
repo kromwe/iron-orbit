@@ -43,7 +43,7 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.1.1 / BUILD 
 | 4 | v2.21.0.5 | Ground vehicle projectile hit detection | Merged (PR #172) |
 | 4 | v2.21.1 | Faction expansion, military doctrines and varied formations | Merged (PR #173) |
 | 4 | v2.21.1.1 | IP review and unit identity cleanup | Merged (PR #174) |
-| 4 | v2.21.2 | Expanded mission objectives and battlefield variety | In development |
+| 4 | v2.21.2 | [Mission objectives and battlefield variety](campaign-mission-objectives.md) | Implemented in [PR #175](https://github.com/kromwe/iron-orbit/pull/175), pending review |
 | 4 | v2.21.3 | Campaign economy, salvage, resupply and logistics balance | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
@@ -190,4 +190,4 @@ The original dedicated anti-aircraft milestone is canceled, not deferred. The hi
 
 - See the [combat balance and validation report](combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.
 
-Dedicated fortress and boss balance, Arcade scoring and achievements remain future work.
+Dedicated fortress and boss balancing, expanded Arcade replayability and achievements remain future work. Current Arcade runs already record battle and personal-best results.

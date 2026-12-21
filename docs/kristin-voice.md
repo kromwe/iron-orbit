@@ -21,6 +21,10 @@ BUILD 0151's 51,128,888-byte approved WAV remains in the immutable source commit
 
 There are separate bank groups for core alerts, number grammar, environmental conditions, logistics, faction names, destinations, reusable briefings and strategic callouts. Banks cap at 440,000 samples each. The runtime shares concurrent requests, limits decode work to three banks at a time and retains at most eight banks or 8 MiB of decoded bank buffers. The assembled active speech has its own lifetime, so bank eviction and pause/resume leave it intact. A selected mission warms its own briefing, designation and core deployment bank. On a cold visit the full audio library is never required. The service worker includes the banks when the player prepares all offline assets. Stable bank files and hashes allow unchanged verified content to be reused across updates.
 
+## Mission objectives in BUILD 0164
+
+Ordinary Campaign operations append one reusable order to the existing narrative briefing when available. The nine specialized lines are registered through `campaignObjectiveProfiles` and use the same bank pipeline as other briefings. Standard Assault uses its existing recording. The visual briefing and objective HUD remain readable if a clip is unavailable. Voice production checks the approved source PCM and preserves existing recordings when generating missing phrases. See [mission objectives](campaign-mission-objectives.md#kristin).
+
 ## Add a destination, faction or briefing
 
 1. Follow [campaign content authoring](galactic-interface.md) to add or update a sector. A destination ID comes from `sector/system/site`; keep it stable. The production catalog scans every candidate site and uses `Planet ...` or `Moon ...` from its kind. Terminal Roman numerals and numbered designations expand to words. Add an exact-ID override to `tools/kristin-pronunciation.json` if needed. Changing pronunciation does not change the displayed name. An unrecorded new destination is omitted in deployment speech.

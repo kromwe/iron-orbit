@@ -1,5 +1,11 @@
 # Galactic campaign content
 
+## Current navigation
+
+The 20-sector, 115-mission campaign uses four map levels: Galactic Operations, Sector Map, Star System Map and Planetary Operations. The selected mission opens one combined briefing and chassis selection screen. Players can choose any unlocked sector or system. Authored objectives unlock in order within each system. Completed and unavailable nodes are visible context and do not receive focus. D-pad and left joystick use the same spatial selection logic. A or Enter confirms, and B or Escape goes back. On Galactic Operations the back action opens the confirmation with Cancel, Exit Without Saving and Save and Exit. Touch and mouse select destinations directly, while strategic back currently requires B or Escape.
+
+## Historical milestones
+
 BUILD 0150 uses the existing faction, campaign and biome registries to draw four levels. Galactic Operations shows sector control, the Sector Map shows systems and travel routes, the Star System Map shows orbital destinations, and the mission briefing contains the operation text, Kristin transmission and Deploy control. Disabled chart objects are display-only. Campaign advancement resumes at the appropriate level for the next objective. A completed campaign opens a liberation report before returning to the galaxy.
 
 ## Add campaign content

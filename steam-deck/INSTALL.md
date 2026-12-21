@@ -11,7 +11,7 @@
 
 3. In Steam, add a non-Steam game. For the example above, set Target to `/home/deck/Games/Iron-Orbit-v2.21.2-SteamDeck-x64/iron-orbit` and Start In to `/home/deck/Games/Iron-Orbit-v2.21.2-SteamDeck-x64`. Adjust both if you extracted elsewhere. Leave forced compatibility tools disabled.
 4. Return to Gaming Mode, select a standard **Gamepad** Steam Input template and launch. The right trackpad can optionally use **As Mouse**. The touchscreen continues to work.
-5. Pause and choose **Save Game** between shots. Return to Mission Control and select **Exit Game**, or use Steam's exit action. F10 also quits and F11 toggles fullscreen.
+5. Pause and choose **Save Game** between resolved actions. For a strategic checkpoint, use B on Galactic Operations after selecting a sector and choose **Save and Exit**. Return to Mission Control and select **Exit Game**, or use Steam's exit action. F10 also quits and F11 toggles fullscreen.
 
 For SteamOS Devkit Client, upload the **extracted folder** containing the executable and resources. Enter **`./iron-orbit`** in the Start Command field before transferring. The command runs from the uploaded folder.
 
@@ -19,6 +19,14 @@ The app opens fullscreen and runs offline. For a window, launch with `./iron-orb
 
 
 The desktop runtime starts the title theme automatically. Press A to open Mission Control, then navigate with the D-pad or left stick. Menu settings and checkpoints continue to use the existing application data directory.
+
+## Gamepad controls
+
+- Press A at the title. On maps, use the D-pad or left stick to move spatially. A enters a destination, selects a menu action or deploys from the briefing. B goes back one level. On Galactic Operations, B opens the exit confirmation and Cancel returns to the same selection.
+- In combat the D-pad and left stick adjust elevation. The right stick adjusts weapon power. Hold LT for precision. LB/RB cycles usable weapons, Equipment and Vanguard JUMP when available. A fires or interacts with the selected combat action. X authorizes eligible resupply. Y opens a charged Orbital Strike. Menu pauses.
+- On the Equipment panel, use Up/Down to choose, A to use and B to close. During reserve selection, choose a surviving chassis with the D-pad or left stick and press A to deploy. In Orbital Strike targeting, move the reticle with the left stick or D-pad, use A to authorize and B to cancel.
+
+Browser checkpoints are separate from the packaged app. Packaging is manual. BUILD 0164 physical Steam Deck acceptance is pending.
 
 ## Custom library artwork
 

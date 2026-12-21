@@ -8,7 +8,7 @@ const storage = new Map();
 const context = vm.createContext({assert, URLSearchParams, location:{search:''}, matchMedia:()=>({matches:false}),
   localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}});
 const run = script => vm.runInContext(script, context);
-const modules = ['config','atmosphere','collision','terrain','combat','mech-damage','rendering','supply','field-manual'];
+const modules = ['config','atmosphere','collision','terrain','combat','mech-damage','rendering','supply','campaign-objectives','field-manual'];
 for (const file of modules) run(readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
 run(`
 const W=1100,H=510;
@@ -34,6 +34,12 @@ for(const [name,weapon] of manual) {
   assert.equal(weapon.length,5);
 }
 assert.ok(fieldManualSections.some(([title])=>title==='Fortress Assault'));
+const handbook=new Map(fieldManualSections);
+const objectiveGuide=handbook.get('Campaign Mission Objectives')();
+for(const {label} of Object.values(campaignObjectiveProfiles))assert.ok(objectiveGuide.includes('<dt>'+label+'</dt>'),label);
+assert.match(handbook.get('Campaign and Arcade')(), /20 sectors and 115 missions/);
+assert.match(handbook.get('Manual Saves and Offline Play')(), /Save and Exit/);
+assert.match(handbook.get('Manual Saves and Offline Play')(), /Download for Offline Play/);
 assert.deepEqual(Object.keys(controlProfiles).sort(),['gamepad','web-desktop','web-touch']);
 const chassisGuide=manualChassis();
 for(let t=0;t<types.length;t++){
@@ -64,5 +70,5 @@ for(let t=0;t<types.length;t++){
   }
 }
 `);
-console.log('Combat profile preference and migration, 6 chassis, 25 weapons, damage thresholds and proportional resupply passed.');
+console.log('Combat profiles, 6 chassis, 25 weapons, damage thresholds, resupply and Field Manual coverage passed.');
 

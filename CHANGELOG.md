@@ -3,6 +3,8 @@
 - Adds ten campaign objective profiles with rescue, civilian and industrial protection, convoy interception, commander elimination, defensive holdouts, allied offensives, ambushes and contested battles.
 - Adds nine approved mission objects with paired intact and wrecked art, objective targeting, checkpoint persistence and concise progress reporting.
 - Retains the 20 sectors, 115 missions, permanent chassis losses and planetary refits. Existing campaign checkpoints preserve their assigned objectives.
+- Keeps the active convoy turn locked until motion completes, then settles it once. Pause freezes the convoy, and reduced motion completes the same action in one tick.
+- Synchronizes the Field Manual, player guides and developer documentation with the current game. Adds same-PR documentation maintenance to the release checklist.
 
 ## v2.21.1.1 — IP Review and Unit Identity Cleanup (BUILD 0163)
 

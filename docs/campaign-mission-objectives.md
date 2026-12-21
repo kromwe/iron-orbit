@@ -21,7 +21,7 @@ Add an `operation` object to an ordinary stage in the existing campaign story li
 
 Set `relay: true` on an applicable operation to add an optional communications target. Destroying it prevents further air dispatch while allowing an existing sortie to finish. Optional objectives do not gate mission completion. `targetPriority` adjusts AI interest in protected assets. Mission-specific presets live in `js/campaign-objectives.js`, while enemy roster size, ownership, relationships and mission consequences retain their existing fields. Objective losses return to Planetary Operations, carry damage and inventory, and grant no completion or refit.
 
-The manual checkpoint records generated units and object armour, escape flags, the last convoy movement round, released reinforcement count and any resolved outcome. It can be taken between settled actions. Movement and result animations cannot duplicate progress on reload. No automatic saves were added.
+The manual checkpoint records generated units and object armour, escape flags, the last convoy movement round, released reinforcement count and any resolved outcome. It can be taken between settled actions. Movement and result animations cannot duplicate progress on reload. The convoy owns its turn until movement ends, then settles once. Pause freezes the movement. Reduced motion applies the same position and outcome in one tick. No automatic saves were added.
 
 ## Approved artwork
 
@@ -37,7 +37,7 @@ Protected facility armour starts at 153–198, convoy armour at 59–70 and resc
 
 ## Kristin
 
-Reuse the established authored briefing and mission result clips. The new operations append one reusable order using the existing briefing queue and cancellation behavior. Standard Assault uses the existing briefing alone. No per-planet or per-variant speech is generated, and the visual objective remains available when speech is disabled or missing.
+Reuse the established authored briefing and mission result clips. The new operations append one reusable order using the existing briefing queue and cancellation behavior. Standard Assault uses the existing briefing alone. The nine specialized orders cover protecting disabled units, protecting civilian infrastructure, convoy interception, commander elimination, protecting industrial facilities, holding position, supporting friendlies, responding to an ambush and identifying hostile forces on a contested battlefield. No per-planet or per-variant speech is generated, and the visual objective remains available when speech is disabled or missing.
 
 ## Playtesting
 

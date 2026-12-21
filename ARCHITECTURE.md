@@ -1,50 +1,37 @@
 # Architecture
 
-Iron Orbit serves static HTML, CSS, classic scripts, and image assets. The scripts share the browser's classic-script global environment. Each match uses one set of mutable state. Files define systems, and the core calls them in the existing order.
+Current implementation: v2.21.2 / BUILD 0164. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
-| File | Responsibility and dependencies |
+| Paths | Responsibility |
 | --- | --- |
-| `js/config.js` | Chassis and loadout tables, biome definitions, projectile tuning, and numeric helpers used by the engine, combat, AI, and rendering. |
-| `js/game.js` | Canvas references, active match state, deployment and terrain generation, turn completion, and the animation loop. Calls combat, AI, rendering, UI, supply, and storage. |
-| `js/combat.js` | Arsenal lookup, muzzle geometry, wind, terrain sampling, firing, flight, collisions, damage, and craters. Reads and updates match state, checks supply interceptions, emits audiovisual effects, and synchronizes the UI. |
-| `js/ai.js` | Schedules the computer's turn, searches launch angles and powers, applies difficulty-dependent error and weapon selection, and calls combat to fire. The match token guards its delayed callback. |
-| `js/rendering.js` | Loads mech sprites and biome images, renders the arena and its Canvas HUD, and draws menu previews, briefings, and effects. Reads match state and uses shared muzzle and terrain geometry. Briefing and preview rendering temporarily swap drawing context and terrain and restore both afterward. |
-| `js/story.js` | Owns campaign state, generates the chapter sequence and briefing choices, and hands off to deployment. Uses the biome table, UI, and scene renderer. |
-| `js/supply.js` | Owns supply state and artwork. The combat tick can spawn or move the aircraft. A qualified projectile interception restores health and special ammunition and updates the HUD and effects. |
-| `js/storage.js` | Serializes and restores the manual `ironOrbit2Manual` save. Restoration rebuilds transient state, updates UI, and schedules a saved AI turn if applicable. |
-| `js/ui.js` | Binds menus, weapon cards, aim and power controls, keyboard input, and DOM HUD. Sends user actions to deployment, story, combat, and storage. |
-| `js/audio.js` | Owns the Web Audio context, synthesized effects, and the pointer activation listener. The match UI also attempts to resume the same context when entering a match. |
-| `js/register-sw.js`, `sw.js` | Register the service worker on secure origins. Verify and precache one release before activation retires the named previous Iron Orbit caches. |
+| `js/config.js`, `js/combat-balance.js`, `js/force-registry.js` | Public unit names, stable seats, arsenal and equipment data, formation weights, doctrines, faction identities and relations. |
+| `js/game.js`, `js/ui.js`, `js/ai.js` | Deployment, the fixed-step combat loop, action settlement, HUD and input routing, and scheduled enemy actions. |
+| `js/combat.js`, `js/collision.js`, `js/terrain.js`, `js/atmosphere.js` | Launch and swept contact, damage and salvage, excavation, gravity and wind, and the neutral-conditions aim preview. |
+| `js/campaign-content.js`, `js/sector-campaign.js`, `js/strategic-chart.js`, `assets/campaign/` | Authored sector libraries, deterministic campaign snapshots, map layout and navigation, dispatch, ownership and progression. |
+| `js/campaign-objectives.js`, `js/campaign-mission-art.js` | Ordinary Campaign mission rules, passive targets, reinforcement and convoy motion, display and collision geometry derived from mission art. |
+| `js/rendering.js`, `js/deployment.js`, `js/ground-vehicles.js`, `js/aircraft.js` | Battlefield drawing, world-space placement and terrain clearance, support unit action and wreckage. |
+| `js/supply.js`, `js/field-manual.js`, `js/controller.js` | ER-81 state and rendering, player instructions, input scopes and gamepad parity. |
+| `js/storage.js` | Validates and reads or writes one manual battle or strategic save. |
+| `js/audio.js`, `js/combat-computer.js`, `js/voice-clips.js` | Web Audio activation and gain, prioritized Kristin announcements, reusable phrase IDs and lossless bank playback. |
+| `js/register-sw.js`, `sw.js` | Verified release shell, on-demand content-addressed media and explicit offline preparation. |
 
-Weapon behavior, flight, unit damage, and cratering share a combat file because a single impact updates them together. The renderer and combat share muzzle geometry so art and projectile origins stay aligned. The core retains initial terrain generation because it also positions units and levels their starting pads. Supply retains aircraft drawing beside its state machine.
+## Runtime and persistence
 
-## Startup and execution order
+The HTML order defines classic-script dependencies. Title and Mission Control load before optional campaign libraries and media. Campaign briefing warms the selected battlefield, relevant sprite families and voice banks. Full terrain and strategic views use lazy loading and bounded caches. Keep source artwork and recordings out of runtime manifests.
 
-1. The document creates the game DOM and loads the stylesheet.
-2. Blocking classic scripts declare configuration, story, storage, combat, AI, mech damage, rendering, supply, and UI in that order. Their functions can reference shared state at call time. The earlier scripts do not use the game DOM at evaluation time.
-3. `game.js` gets the canvas and populates the combatant and chassis selectors. It starts loading mech and biome art, binds the controls, starts loading supply art, and initializes the local setup. Chassis selection and battle controls wait for the image promises. Load Game also requires a valid manual save.
-4. `audio.js` installs pointer activation, then `register-sw.js` registers the worker in a secure context. When the images are ready, the core renders the preview, enables the controls, and starts the frame loop.
-5. The loop accumulates time in 60 Hz simulation steps and caps each frame's elapsed contribution at 100 ms. During a shot it ticks supply, steps the active projectiles, and completes the turn when the last projectile ends. It also advances effects and draws once per animation frame.
+The simulation runs at 60 Hz with a capped elapsed contribution per frame. Projectile, movement or scripted action owns its tick until settled. Convoy movement retains its active turn. The final motion tick clears the motion state and settles exactly once before ordinary combat can resume. A pause freezes simulation and preserves the AI's remaining delay. Resume resets the frame anchor and rearms that delay. Reserve deployments and pending recovery stay within the current match.
 
-Keep declarations, random calls, and mutations in their existing execution order during structural changes. Keep document-relative asset URLs and update both the HTML load list and service-worker precache when moving runtime files.
+Live projectiles and AI predictions share muzzle geometry, ballistic integration and swept collision. The central aiming reference uses 1.00 g and zero wind. The last salvo uses actual recorded points. Mission objects participate in the same collision and impact paths. Their intact alpha silhouette supplies the segmented hit geometry, and the wreck sprite retains the ground anchor.
 
+The manual slot stores resolved battle state or the strategic chart and campaign snapshot. In-flight salvos and convoy movement are not saved. Completed settlements record turn and round, hazards, damage, objective outcomes, deployed units, terrain and pending rewards where supported. Existing saves without mission objectives retain the original objective state. The service worker never writes checkpoints. A player chooses Save Game from Pause between actions or Save and Exit from Galactic Operations after selecting a sector.
 
-## Projectile simulation
+Use the [in-game manual](js/field-manual.js) and [game design](GAME_DESIGN.md) for current rules, [campaign authoring](docs/campaign-authoring.md) for schemas and the [Toolkit release checklist](tools/README.md#release-checklist) for verification and documentation maintenance.
 
-Combat supplies shared muzzle geometry, projectile integration, expiry, and terrain/unit collision predicates to the live simulation and the AI search. The AI evaluates candidate shots without running impact effects or mutating units or supply. Its nearest-target policy, search grid, difficulty error, and weapon-selection probabilities are retained. Live shots check for a supply interception before expiry and ordinary collisions.
+## Historical architecture notes
 
-Rendering uses the same muzzle geometry for a straight, power-scaled aiming reference. The reference reads the active unit and match status and uses only Canvas draw operations. It has no simulation or persistence state. The gravity HUD reports the multiplier of Highlands gravity. Wind reports the acceleration used by each tick in pixels per tick squared. Storage identifies legacy tuning through the existing biome and gravity fields and normalizes wind when restoring a v2.8.4 save.
-
-## Pause and checkpoints
-
-The native modal in `index.html` keeps focus inside the pause menu. The game loop tracks the current frame timestamp while paused and skips simulation and drawing. Resume resets the clock anchor and retains the sub-tick remainder. The AI owns one pending job and its remaining delay. Pause clears its timer, Resume rearms it, and deployment, restore, and exit discard it. The callback checks both the match token and its own timer before taking a turn.
-
-Only the explicit Save Game command writes `ironOrbit2Manual`. Both Load Game controls validate that slot. The legacy `ironOrbit2` entry is ignored and remains in storage. The current match token and a serialized snapshot of savable state determine whether leaving would discard progress. A successful save or load establishes the comparison snapshot. In-flight shots remain unsavable. Facing and selected weapon are part of the checkpoint. Older manual saves remain readable.
-
-Combat determines each live unit's angle range from surviving opponent positions. Input handlers and the AI clamp to that range. On impact, the engine updates those ranges after applying damage. The muzzle, mech renderer, and guide share the active facing. At exactly 90° a two-sided unit keeps its previous facing.
-
+The dated sections below describe implementation at the named build. Use the current overview and focused subsystem guides for production behavior.
 
 ## Mech damage rendering
 
@@ -293,40 +280,44 @@ All targeting inputs acquire through the existing guarded setter. The strike lau
 
 The command screens write to the previous configuration inputs before deploying. Controller arming resets on screen changes. The title uses independently animated CSS masks and lighting over provided artwork. The two menu images and command stylesheet and script are integrity-checked in cache v57.
 
-## Unit identity and checkpoint stability
+## Current subsystem references
+
+### Unit identity and checkpoint stability
 
 `js/config.js` owns the public unit identity table and its formatter. Player chassis retain their numeric seat and stable ID order. The force registry combines the same names with existing enemy, vehicle and aircraft definitions. Command cards, the Field Manual and Combat Balance Lab resolve labels from that table. The balance configuration and Toolkit retain stable ID keys for presets and commands.
 
 Checkpoint records store seats and IDs. The identity table changes their presentation on load without rewriting damage, equipment, ammunition, campaign progress or loss records. Keep weapon keys, animation identifiers and asset paths stable when updating public labels. See the [IP review](docs/IP-REVIEW.md) for release decisions.
 
-## Galactic campaign
+### Galactic campaign
 
-`js/sector-campaign.js` defines authored sector templates and resolves them through a versioned seeded generator. The checkpoint stores the resulting sector, system and planet IDs, ownership, missions, selected briefing text and artwork IDs, plus the existing combat save. Loading restores those records directly. Chapter-era checkpoints retain their original campaign flow.
+The [sector story libraries](assets/campaign/) define authored templates. `js/sector-campaign.js` resolves them through a versioned seeded generator. The checkpoint stores the resulting sector, system and planet IDs, ownership, missions, selected briefing text and artwork IDs, plus the existing combat save. Loading restores those records directly. Chapter-era checkpoints retain their original campaign flow.
 
 Mission dispatch passes the already assigned biome, enemy-faction pool and formation size to the existing battle engine. Fortress missions use the existing fortress encounter. Results commit each objective once before returning to the strategic map. Reserves, inventory and aiming state follow existing campaign carryover rules.
 
-Strategic maps render the star field, territorial markers and orbits separately from selectable location controls. A planet view requests at most one thumbnail, and its briefing requests one full mission panorama. Combat artwork stays behind the environment loader, and strategic speech uses the same prioritized Kristin queue as tactical speech. [Campaign authoring](docs/campaign-authoring.md) describes the data and validation boundaries.
+Strategic maps render the star field, territorial markers and orbits separately from selectable location controls. Planetary Operations requests the selected native orbital composition, and its briefing requests the matching battlefield image and warms deployment. Combat artwork stays behind the environment loader, and strategic speech uses the same prioritized Kristin queue as tactical speech. [Campaign authoring](docs/campaign-authoring.md) describes the data and validation boundaries.
 
 
-## Aircraft crash presentation
+### Aircraft crash presentation
 
 Destroyed aircraft reuse their saved crash origin, facing, elapsed ticks and wreck coordinates. The renderer anchors smoke and combustion to transformed engine or fuselage positions. Aircraft-specific roll and descent run within the existing crash lifecycle. Grounded wrecks use cached support samples from the approved sprite and refresh their resting pose when the terrain changes. Bounded, time-derived trails, debris and smoke leave combat scheduling and salvage to the existing aircraft engine.
 
 
-## Asset loading and offline storage
+### Asset loading and offline storage
 
 The browser starts with the title, Mission Control and script dependencies. The strategic briefing warms the assigned battlefield and chassis. The active roster selects enemy art, builds fallback chassis handles and queues reserve resources. The ground scan runs alongside resource loading and waits for combat resources before releasing the turn and retains the existing asset fallbacks when a request fails. Completed loads use a bounded decoded-image index. Active siege and enemy maps release inactive families between encounters. Battlefield rendering caches the scaled panorama at canvas size and leaves the approved source artwork intact.
 
 The service worker atomically installs the release-specific shell plus required title artwork. Checked artwork and audio use separate SHA-256 content keys. A later worker can reuse unchanged content and removes retired keys only after activation. Settings can download the remaining checked content in batches of three for full browser offline play. The packaged application ships all battlefield and music assets and continues to serve them locally through its secured Electron protocol.
 
-Kristin's approved mono PCM master is retained in memory as signed 16-bit samples. Only the active announcement becomes a Web Audio buffer. Music still decodes on demand through the established Web Audio path. The [performance methodology and codec notes](docs/performance-0149.md) describe the measurement boundaries. The performance workflow measures the release and the pinned BUILD 0148 baseline and runs a scratch codec comparison.
+Kristin decodes approved lossless FLAC banks on demand under an eight-bank or 8 MiB budget. Only active assembled speech becomes a Web Audio source. Music decodes on demand through the established Web Audio path. The [performance methodology and codec notes](docs/performance-0149.md) describe the measurement boundaries. The performance workflow measures the release and the pinned BUILD 0148 baseline and runs a scratch codec comparison.
 
-## Galactic Interface in BUILD 0150
+## Strategic development history
+
+### Galactic Interface in BUILD 0150
 
 `campaign-content.js` holds campaign templates and the approved reusable visuals. Generated sector snapshots retain the selected world, orbital profile and battle environment. `strategic-chart.js` composes artwork, responsive SVG trajectories and registry-derived insignia, while `sector-campaign.js` routes accessible destinations and Kristin briefings. The existing release-worker content cache covers strategic art without adding it to shell installation. See [campaign content and expansion](docs/galactic-interface.md).
 
-## Campaign Expansion in BUILD 0151
+### Campaign Expansion in BUILD 0151
 
 The existing generator resolves the on-demand sector library in `assets/campaign` into version-one snapshots. Each selected world keeps its seeded orbital profile and compatible surface selection. Fortress worlds restrict those choices to the established ochre profile. Completed sectors are archived inside the ongoing campaign and remain visible with their resolved names and ownership.
 
-The production workflow uses the pinned Kristin model and keeps existing clip PCM unchanged. The expanded atlas is loaded on the first voice request, and the existing runtime converts only the active clip. See [campaign authoring](docs/galactic-interface.md) and [voice provenance](docs/kristin-voice.md).
+The production workflow uses the pinned Kristin model and keeps existing clip PCM unchanged. That release loaded the expanded atlas on the first voice request. Later releases moved to the banked runtime described above. See [campaign authoring](docs/galactic-interface.md) and [voice provenance](docs/kristin-voice.md).

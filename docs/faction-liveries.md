@@ -1,6 +1,6 @@
 # Faction liveries
 
-Faction IDs, relationships, rosters, doctrine and appearance live in the existing force registry. Checkpoints continue to store faction IDs. The four founding marks follow the [approved Phase 3 insignias](design/phase-3/README.md). Campaign and Arcade encounters can choose up to two hostile factions. Dedicated DEV encounters use Crimson Dominion.
+Faction IDs, relationships, rosters, doctrine and appearance live in the [force registry](../js/force-registry.js). The four founding factions are Crimson Dominion, Obsidian Syndicate, Iron Marauders and Helix Coalition. The five expansion identities are Axiom Directorate, Zenith Ascendancy, Bastion Authority, Frontier Collective and Local Militia. Checkpoints continue to store faction IDs. The four founding marks follow the [approved Phase 3 insignias](design/phase-3/README.md). Campaign and Arcade encounters can choose up to two hostile factions. Dedicated DEV encounters use Crimson Dominion.
 
 - Add one faction record with a stable ID, three palette colours, a short uppercase code, a HUD mark, an existing pattern and an insignia key. Add a simplified vector path to the shared insignia set when the faction has an approved symbol. A generic mark is available for provisional records.
 - Register low-chroma armour faces and protected hardware in normalized sprite coordinates in `js/liveries.js`. Existing coloured plates are selected by their source pigment across every relevant sprite layer, including limbs and wreck fragments. Register the original crest and the new stencil on the same panel. Original chassis serials, joints, optics, weapon mechanisms and safety markings belong to separate materials.
@@ -11,7 +11,7 @@ The renderer generates replacement textures lazily from the approved sprites. It
 
 ## Battlefield identity
 
-Tactical windows derive a readable colour from each faction’s primary palette. The outline, pointer, abbreviation and insignia use that colour. For fortress structures, the existing shallow window pairs the faction line with the shorter existing text row, adding width only as needed to keep the original text sizes. The command centre retains its red vulnerability halo.
+Tactical windows place the faction insignia immediately before the unit or structure name. Hostile outlines and pointers use the faction colour. Friendly windows show FRIENDLY in green and neutral windows show NEUTRAL in steel blue, independent of their owning faction. The player keeps a separate PLAYER window. The command centre retains its red vulnerability halo. Painted armour and insignias keep the owning faction even when a relationship changes.
 
 The command centre and foundation banners reuse their original fabric surfaces. Palette compositing changes the dyed regions and replaces the old crest while keeping folds, shadows and damage marks.
 
@@ -32,4 +32,8 @@ The reviewed BUILD 0141 armour pass preserves the approved source images. In Chr
 
 Mission participants store a relationship toward the player and a separate relationship toward the other participating faction. Friendly AI engages hostile forces. Neutral AI deploys when the mission gives it a hostile counterpart. Story-only neutral participants remain in the briefing. Player attack previews distinguish friendly and neutral units at risk, using the same yellow caution.
 
-The [approved expansion sheet](design/phase-3/artwork/factions/expansion-insignias.png) defines five shared vector insignias. Local Militia has an explicit allowlist: Stalker, Jackal, Enforcer, Scouter and Rampart. Local names are display aliases and do not imply planetary ownership. The existing Kristin production workflow generated their offline name clips. Mining Militia and Farmstead Defenders are mission display names. Normal random opposition excludes Local Militia unless a campaign mission explicitly assigns them.
+The [approved expansion sheet](design/phase-3/artwork/factions/expansion-insignias.png) defines five shared vector insignias. Local Militia has an explicit allowlist: Stalker, Jackal, Enforcer, Scouter and Rampart. Local names are display aliases and do not imply planetary ownership. The existing Kristin production workflow generated their offline name clips. Mining Militia and Farmstead Defenders are mission display names. Normal random opposition excludes Local Militia unless a campaign mission explicitly assigns them. Colonial Guard is also an authored display alias.
+
+## Public unit identities
+
+The [runtime identity table](../js/config.js) maps existing stable IDs and checkpoint seats to public names. The player roster is Vanguard, Ridgehammer, Gravemast, Horizon Pike, Shiverveil and Dreadmass. Production enemy mechs are Dustneedle, Riftspur, Breachhound, Signalbane, Siegeback, Platecrusher, Flarebank, Executor and Leviathan. Razorvane is concept-only. Ground vehicles are Scouter, Rampart, Barrage and Stormcarriage. Aircraft are Galehook, Shadejet, Harbinger and Rotorhook. Keep stable artwork paths and gameplay IDs when changing a public label.
