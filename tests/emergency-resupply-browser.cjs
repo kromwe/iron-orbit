@@ -4166,7 +4166,7 @@ async function exerciseSpatialChart(page,size){
         return {left,top,right,bottom};
       };
       const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(box);
-      const hud=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer')].filter(e=>e.offsetWidth).map(box);
+      const hud=[...panel.querySelectorAll('.strategy-header > *,#strategyIntel,.strategy-footer')].filter(e=>e.offsetWidth).map(box);
       const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
       return {labelCount:captions.length,panel:box(panel),zoom:strategyLayout.zoom,
         labelsFit:captions.every((label,index)=>label.left>=1&&label.top>=1&&label.right<=innerWidth-1&&label.bottom<=innerHeight-1&&
@@ -4443,7 +4443,7 @@ async function verifyStrategyCallouts(page,view){
       point.x,point.y,point.caption.offsetLeft,point.caption.offsetTop,point.caption.offsetWidth,point.caption.offsetHeight,
       ...['x1','y1','x2','y2'].map(attribute=>point.leader?.getAttribute(attribute))]);
     const before=snapshot(),lines=layout.points.map(point=>point.leader);
-    const hud=[panel.querySelector('.strategy-header'),$('strategyIntel'),panel.querySelector('.strategy-footer')].map(rect);
+    const hud=[...panel.querySelectorAll('.strategy-header > *,#strategyIntel,.strategy-footer')].map(rect);
     const visible=layout.points.filter(shown);
     const labels=visible.map(point=>rect(point.caption));
     const overlaps=([a,b,c,d],[x,y,z,w])=>a<z-.5&&c>x+.5&&b<w-.5&&d>y+.5;
@@ -4469,18 +4469,25 @@ async function verifyStrategyCallouts(page,view){
         point.caption.scrollWidth>point.caption.clientWidth+1||
         [...hud,...labels.slice(0,index)].some(box=>overlaps(label,box));
     }).map(point=>point.node.id);
-    const unlabeled=layout.points.filter(point=>point.node.intel?.threat&&!shown(point)).map(point=>point.node.id);
+    const unlabeled=layout.points.filter(point=>point.node.intel?.threat&&!shown(point)).map(point=>[
+      point.node.id,Math.round(point.x),Math.round(point.y),point.caption.offsetWidth,point.caption.offsetHeight]);
     const focus=document.activeElement;
     const choices=layout.points.filter(point=>point.available);
     // Change both the contents and the height of the intelligence panel,
     // then send focus through the same handlers used by the controller.
     $('strategyIntel').append(Object.assign(document.createElement('p'),{textContent:'Operations intelligence. '.repeat(100)}));
-    for(const {element} of choices.slice(0,5))if(element!==focus)element.focus({preventScroll:true});
+    const unchanged=async()=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      return JSON.stringify(snapshot())===JSON.stringify(before)&&lines.every((line,index)=>line===layout.points[index].leader);
+    };
+    let stable=await unchanged();
+    for(const {element} of choices.slice(0,5))if(element!==focus){
+      element.focus({preventScroll:true});
+      stable=(await unchanged())&&stable;
+    }
     focus.blur();
     focus.focus({preventScroll:true});
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    return {ratings,disconnected,clipped,unlabeled,
-      stable:JSON.stringify(snapshot())===JSON.stringify(before)&&lines.every((line,index)=>line===layout.points[index].leader)};
+    return {ratings,disconnected,clipped,unlabeled,stable:(await unchanged())&&stable};
   });
   const viewport=page.viewportSize();
   assert.deepEqual(result,{ratings:[],disconnected:[],clipped:[],unlabeled:[],stable:true},
@@ -4811,7 +4818,7 @@ async function exerciseSectorAtlas(page,includeSectors=true){
       const record=await page.evaluate(()=>{
         const panel=$('strategy');
         const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(caption=>caption.getBoundingClientRect());
-        const panels=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer')]
+        const panels=[...panel.querySelectorAll('.strategy-header > *,#strategyIntel,.strategy-footer')]
           .filter(element=>element.offsetWidth).map(element=>element.getBoundingClientRect());
         const fits=(a,b)=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1;
         return {
@@ -4867,7 +4874,7 @@ async function exerciseSectorAtlas(page,includeSectors=true){
           const stars=boxes('.strategy-system-star'), bodies=boxes('.strategy-disc');
           const labels=boxes('.strategy-caption-placed');
           const controls=[...panel.querySelectorAll('#strategyCards button')];
-          const hud=boxes('.strategy-header,#strategyIntel,.strategy-footer');
+          const hud=boxes('.strategy-header > *,#strategyIntel,.strategy-footer');
           const fits=box=>box.left>=1&&box.top>=1&&box.right<=innerWidth-1&&box.bottom<=innerHeight-1;
           const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
           const framed=[...panel.querySelectorAll('.strategy-orbit')].every(orbit=>{

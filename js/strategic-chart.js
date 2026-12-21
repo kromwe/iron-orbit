@@ -333,6 +333,14 @@ function strategySelectionScale(point,points,obstacles){
   return Math.max(1,scale);
 }
 
+function strategyCaptionBlocked(box,obstacle,padding){
+  if(!obstacle.marker)return strategyIntersects(box,obstacle,padding);
+  const {x,y,radius}=obstacle.marker;
+  const dx=Math.max(box.x-x,x-box.x-box.w,0);
+  const dy=Math.max(box.y-y,y-box.y-box.h,0);
+  return dx*dx+dy*dy<(radius+padding)**2;
+}
+
 function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false,denseGalaxy=false){
   const {x,y}=point;
   const radius=point.labelRadius??point.radius;
@@ -347,7 +355,7 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
       const top=y+dy*edge-(dy<0?h:dy>0?0:h/2);
       const box={x:Math.max(limit.x,Math.min(left,limit.x+limit.w-w)),
         y:Math.max(limit.y,Math.min(top,limit.y+limit.h-h)),w,h};
-      if(occupied.some(other=>strategyIntersects(box,other,6))||
+      if(occupied.some(other=>strategyCaptionBlocked(box,other,6))||
         leaders.some(line=>strategyLineHits(line.a,line.b,box)))continue;
       const b={x:Math.max(box.x,Math.min(x,box.x+w)),y:Math.max(box.y,Math.min(y,box.y+h))};
       const distance=Math.hypot(b.x-x,b.y-y);
@@ -369,7 +377,7 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
     for(let top=limit.y;top+h<=limit.y+limit.h;top+=row){
       for(let left=limit.x;left+w<=limit.x+limit.w;left+=col){
         const box={x:left,y:top,w,h};
-        if(occupied.some(other=>strategyIntersects(box,other,clearance)))continue;
+        if(occupied.some(other=>strategyCaptionBlocked(box,other,clearance)))continue;
         const crosses=leaders.some(line=>strategyLineHits(line.a,line.b,box));
         if(crosses&&!denseGalaxy)continue;
         const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
@@ -381,6 +389,23 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
       }
     }
     if(fallback)break;
+  }
+  if(!fallback&&denseGalaxy){
+    // A narrow slot between two rectangles can fall between grid samples.
+    // Snap to obstacle edges before giving up on a playable callout.
+    const clearance=1;
+    const xs=[limit.x,limit.x+limit.w-w,...occupied.flatMap(box=>[box.x-w-clearance,box.x+box.w+clearance])];
+    const ys=[limit.y,limit.y+limit.h-h,...occupied.flatMap(box=>[box.y-h-clearance,box.y+box.h+clearance])];
+    for(const left of xs)for(const top of ys){
+      if(left<limit.x||top<limit.y||left+w>limit.x+limit.w||top+h>limit.y+limit.h)continue;
+      const box={x:left,y:top,w,h};
+      if(occupied.some(other=>strategyCaptionBlocked(box,other,clearance)))continue;
+      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+      const distance=Math.hypot(b.x-x,b.y-y);
+      if(distance>=nearest||distance<radius+6)continue;
+      nearest=distance;
+      fallback={box,b,a:{x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance},muted:true};
+    }
   }
   return fallback;
 }
@@ -429,12 +454,15 @@ function strategyDrawLayout(layout){
   const galaxy=panel.dataset.view==='galaxy';
   panel.removeAttribute('data-compact-callouts');
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
-  const occupied=[...panel.querySelectorAll('.strategy-header,.strategy-footer,.strategy-system-star')]
+  const occupied=[...panel.querySelectorAll('.strategy-header > *, .strategy-footer, .strategy-system-star')]
     .filter(element=>element.offsetWidth).map(element=>{
       const box=rectangle(element);
       if(element.classList.contains('strategy-system-star')){
         box.x-=box.w/2;
         box.y-=box.h/2;
+      }else if(element.parentElement===header){
+        box.x+=header.offsetLeft;
+        box.y+=header.offsetTop;
       }
       return box;
     });
@@ -465,7 +493,8 @@ function strategyDrawLayout(layout){
     point.element.style.setProperty('--strategy-selected-scale',scale);
     const extent=Math.max(point.radius,point.visualRadius*scale);
     point.labelRadius=extent;
-    point.obstacle={x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2};
+    point.obstacle={x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2,
+      marker:{x:point.x,y:point.y,radius:extent}};
     occupied.push(point.obstacle);
   }
   const important=point=>Boolean(point.available||point.node.intel?.threat);

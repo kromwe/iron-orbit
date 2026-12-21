@@ -493,7 +493,7 @@ const CHECKED_FILES = {
   './assets/environments/volcanic/amber-geothermal-basin-01/manifest.json': 'sha256-fo8OzsDbYOEc4T0sfU58TagkbuA8k6WkL1TO4QZqzG8=',
   './assets/campaign/sector-story-library-02.json': 'sha256-HsGSSjCO8R4yvc+5c0lI/KKN+UZ32UhiLZiTIzUnLhE=',
   './assets/campaign/sector-story-library-01.json': 'sha256-HHQLy3xdr4A9F6d1qMcNexdLro8TEGjVB5OG8kLnSU0=',
-  './js/strategic-chart.js': 'sha256-T7hWaijVeAgPA2xtDo2crh46Vi4xGvH23ZourS7sFJQ=',
+  './js/strategic-chart.js': 'sha256-XoeHs29JZGCLwPZ8q71iGoxTspa4rzNXwwwsPrnHGs4=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
   './js/sector-campaign.js': 'sha256-fKmDVtQ6wLk+we+3wc3QODCsLANnSL6hZ35wbrymOYQ=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
@@ -765,7 +765,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   './assets/audio/kristin/strategic-02.flac': 'sha256-y6eEXAtf8IjVV7BElAlWYwSk6pOAzaPVJQFpDO50X6U=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-nZs3Pxl6JRQL6wpg1I08GEMJazZIKewYDfKhKr+RqpE=',
+  './index.html': 'sha256-21peyg7QqVa3bpcENyrBQ7f6BMKDScTMVbQG20BDkoA=',
   './manifest.webmanifest': 'sha256-jES7Q5UGfRU7GirUoP+11ZXo9HnNTzSN9TSsUf77E2A=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
