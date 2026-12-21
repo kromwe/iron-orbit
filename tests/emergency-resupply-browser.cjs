@@ -6563,6 +6563,7 @@ async function exerciseLiveLongbowAim(page){
     for(const size of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1024,height:768},{width:1920,height:1080}]){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_VIEWPORT_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
@@ -6688,10 +6689,14 @@ async function exerciseLiveLongbowAim(page){
         await exerciseShieldAttacks(page,size);
         await page.close();continue;
       }
+      if(process.env.IRON_ORBIT_VIEWPORT_ONLY==='1'){
+        await exerciseZeroScrollMenus(page,size);
+        await exerciseCampaignThreatReadouts(page,size);
+        assert.deepEqual(errors,[]);
+        await page.close();continue;
+      }
       if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
         if(size.height===800||size.width===1112){
-          await exerciseZeroScrollMenus(page,size);
-          await exerciseCampaignThreatReadouts(page,size);
           if(size.width===1280)await exerciseRegionalCampaignCombat(page);
           await exerciseCampaignMissionVariants(page,size);
           await exerciseDustneedleLegRendering(page,size);

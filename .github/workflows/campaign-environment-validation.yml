@@ -121,6 +121,29 @@ jobs:
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
             ${{ runner.temp }}/campaign-environments/*.jpg
+  viewport-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - *install-isolated-browser
+      - name: Verify handheld readability, map placement and Field Manual paging
+        env:
+          IRON_ORBIT_VIEWPORT_ONLY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: viewport-layout-${{ matrix.engine }}
+          path: ${{ runner.temp }}/campaign-environments/*.png
   orbital-ui:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
