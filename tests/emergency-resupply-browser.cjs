@@ -4445,9 +4445,11 @@ async function assertUnscrolled(page,selector){
       const controls=[...element.querySelectorAll('button:not([disabled]), select, input:not([type=hidden])')]
         .filter(control=>control.getClientRects().length&&getComputedStyle(control).visibility==='visible');
       for(const control of controls){
-        const {left,right,top,bottom}=control.getBoundingClientRect();
+        // The transparent keyboard range delegates pointer input to the elevation dial.
+        const hitRegion=control.id==='angle'?control.closest('.angle-surface'):control;
+        const {left,right,top,bottom}=hitRegion.getBoundingClientRect();
         const x=(left+right)/2,y=(top+bottom)/2;
-        if(!control.contains(document.elementFromPoint(x,y)))failures.push((control.id||control.textContent.trim())+' is covered');
+        if(!hitRegion.contains(document.elementFromPoint(x,y)))failures.push((control.id||control.textContent.trim())+' is covered');
       }
     }
     return failures;
@@ -6692,12 +6694,12 @@ async function exerciseLiveLongbowAim(page){
       if(process.env.IRON_ORBIT_VIEWPORT_ONLY==='1'){
         await exerciseZeroScrollMenus(page,size);
         await exerciseCampaignThreatReadouts(page,size);
+        if(size.width===1280)await exerciseRegionalCampaignCombat(page);
         assert.deepEqual(errors,[]);
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
         if(size.height===800||size.width===1112){
-          if(size.width===1280)await exerciseRegionalCampaignCombat(page);
           await exerciseCampaignMissionVariants(page,size);
           await exerciseDustneedleLegRendering(page,size);
         }

@@ -134,7 +134,7 @@ jobs:
         with:
           node-version: 24
       - *install-isolated-browser
-      - name: Verify handheld readability, map placement and Field Manual paging
+      - name: Verify viewport fit, Field Manual paging and live regional encounters
         env:
           IRON_ORBIT_VIEWPORT_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
