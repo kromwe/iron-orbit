@@ -29,6 +29,8 @@ Ordinary Campaign operations append one reusable order to the existing narrative
 
 The production inventory resolves the authored mission profiles and records the six distinct requirement sentences and two critical alerts. The briefing and deployment use the same recordings, and saved alert states suppress replay. Keep the existing objective orders and recording identifiers when extending mission configuration.
 
+Use unit, combat chassis or a role such as friendly unit in new spoken lines. Preserve existing recording IDs and archived masters. When replacing a phrase, register the approved wording as a new clip and update its playback call site.
+
 ## Add a destination, faction or briefing
 
 1. Follow [campaign content authoring](galactic-interface.md) to add or update a sector. A destination ID comes from `sector/system/site`; keep it stable. The production catalog scans every candidate site and uses `Planet ...` or `Moon ...` from its kind. Terminal Roman numerals and numbered designations expand to words. Add an exact-ID override to `tools/kristin-pronunciation.json` if needed. Changing pronunciation does not change the displayed name. An unrecorded new destination is omitted in deployment speech.

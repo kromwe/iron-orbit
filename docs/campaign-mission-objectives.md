@@ -9,7 +9,7 @@ Add an `operation` object to an ordinary stage in the existing campaign story li
 | Kind | Resolution and tunables |
 | --- | --- |
 | `assault` | All required hostile combatants, including active hostile aircraft, must be cleared. |
-| `rescue` | Keep the required number of disabled mechs alive and clear the field. Configure `rescueCount`, `rescueSeats`, `rescueArmour` and `survivors`. Rescue units never take an attack turn or enter reserves. |
+| `rescue` | Keep the required number of disabled friendly units alive and clear the field. Configure `rescueCount`, `rescueSeats`, `rescueArmour` and `survivors`. Rescue units never take an attack turn or enter reserves. |
 | `colony` | Clear the field and protect the required `survivors` from configured `props`. |
 | `convoy` | Intercept at least `required` vehicles from `transports`. `travel` controls movement per round and `graceRounds` lets artillery deploy before the convoy moves. Loss is immediate when the threshold becomes impossible. Escorts provide cover and retreat when the objective is secured. |
 | `commander` | Destroy the marked commander. Remaining hostiles withdraw. |

@@ -4942,7 +4942,7 @@ async function exerciseSectorCampaign(page,size) {
       await audible(2);
       await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
     }
-    assert.match(await page.locator('#strategyIntel .campaign-refit-notice').textContent(),/Full mech refits require every objective/);
+    assert.match(await page.locator('#strategyIntel .campaign-refit-notice').textContent(),/A full refit requires securing every objective/);
     if(index>0){
       assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'DESTROYED'}).count(),1);
     }
@@ -5004,7 +5004,7 @@ async function exerciseSectorCampaign(page,size) {
       });
       assert.equal(await page.locator('#reserveCards button').count(),6);
       assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
-      assert.match(await page.locator('#reserveRefitNotice').textContent(),/Full mech refits require every objective/);
+      assert.match(await page.locator('#reserveRefitNotice').textContent(),/A full refit requires securing every objective/);
       await shot('reserve');
       await page.locator('#reserveDeploy').click();
       await page.waitForFunction(()=>!reserveDeployment&&units[0].hp>0);

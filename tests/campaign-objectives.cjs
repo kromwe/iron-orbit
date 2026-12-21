@@ -48,7 +48,7 @@ for(const kind of ['assault','joint','ambush','contested']){
 }
 deploy('rescue');
 const protectedRescues=units.filter(unit=>unit.objectiveAsset==='rescue');
-assert.match(campaignObjectiveRequirement(campaignObjective.rules),/one disabled friendly mech/);
+assert.match(campaignObjectiveRequirement(campaignObjective.rules),/one disabled friendly unit/);
 protectedRescues[0].hp=0;
 updateCampaignObjectiveAlerts();
 updateCampaignObjectiveAlerts();

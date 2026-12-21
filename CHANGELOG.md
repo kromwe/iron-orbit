@@ -5,6 +5,7 @@
 - Shares the Galactic Operations selection pulse across all four strategic charts, including static reduced-motion highlighting.
 - Gives fixed-wing aircraft forward-only attack runs and banked returns to their entry side. Rotorhook retains its existing behavior.
 - Displays and announces the exact resolved mission requirements, with one-time Kristin warnings for protected-asset losses.
+- Uses consistent unit and chassis terminology throughout player-facing text and the rescue briefing recordings.
 
 ## v2.21.2 — Campaign Mission Variety (BUILD 0164)
 

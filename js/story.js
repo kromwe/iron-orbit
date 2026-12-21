@@ -80,7 +80,7 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
-const campaignRefitNotice='Full mech refits require every objective on this planet. Destroyed chassis stay lost.';
+const campaignRefitNotice='A full refit requires securing every objective on this planet. Destroyed chassis stay lost.';
 
 function discardDestroyedCampaignChassis(run) {
   for(const id of run.lostChassis??[]){

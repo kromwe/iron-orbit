@@ -5,6 +5,10 @@ Developer Toolkit v1.0. Start with tools/README.md and only the relevant source 
 
 Every release PR must update affected player instructions and Field Manual topics, technical and authoring guides, both roadmaps, project status and the changelog. Verify claims against the runtime and configured tests. Clearly label features as implemented, planned or awaiting validation. Preserve historical changelog entries. Follow the [release checklist](tools/README.md#release-checklist) before requesting review.
 
+## Player-facing terminology
+
+Avoid “mech” and “mechs” in visible copy, player guides and spoken lines. Use chassis for the hardware, unit for a battlefield actor, and friendly, hostile or reserve unit where the role matters. Preserve stable code, asset and save identifiers.
+
 ## Controller design requirement
 
 Route D-pad and left-stick directions through the same input resolver, context handler and repeat timer. Coalesce simultaneous input so each direction produces one action. Require neutral input when changing screens or input contexts. Preserve right-stick and action-button mappings. Validate both directional sources in combat and interface regressions.

@@ -134,7 +134,7 @@ function renderAfterAction(winner) {
   if (mode === 'arcade') summary.push(
     ['Arcade battle', round + ' · ' + arcadeCycle(round) + ' / 5'],
     ['Battles won', arcade.wins], ['Fortresses destroyed', arcade.fortresses],
-    ['Enemy mechs destroyed', arcade.enemies], ['Personal best', arcadeRecord(arcade.wins)]
+    ['Enemy combat chassis destroyed', arcade.enemies], ['Personal best', arcadeRecord(arcade.wins)]
   );
   $('resultStats').replaceChildren(...summary.flatMap(([label, value]) => {
     const term = document.createElement('dt'), detail = document.createElement('dd');
@@ -988,7 +988,7 @@ function syncOrbitalTacticalMap() {
       const size = unit.aircraftId?13:13*mechScale(unit);
       const icon = document.createElementNS(orbitalMapSVG,'use');
       const marker=unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
-        unit.vehicleId?'Vehicle':'Mech';
+        unit.vehicleId?'Vehicle':'Combat chassis';
       icon.setAttribute('href','#orbital'+marker+'Marker');
       icon.setAttribute('class',affiliation(unit));
       icon.setAttribute('width',size);

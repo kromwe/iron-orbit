@@ -1,12 +1,12 @@
 # Iron Orbit
 
-Iron Orbit is turn-based mech artillery for desktop browsers, iPad and Steam Deck. The game uses Canvas 2D, Web Audio and manual checkpoints. This branch is **v2.21.2.1 · BUILD 0165 · cache v164**. See the [roadmap](ROADMAP.md) for merged releases, development and planned work.
+Iron Orbit is a turn-based artillery game with armoured combat chassis for desktop browsers, iPad and Steam Deck. The game uses Canvas 2D, Web Audio and manual checkpoints. This branch is **v2.21.2.1 · BUILD 0165 · cache v164**. See the [roadmap](ROADMAP.md) for merged releases, development and planned work.
 
 ## Play
 
 - **Campaign** has 20 sectors and 115 missions. Choose any available sector or system and complete each system's objectives in order. Galactic Operations, Sector Map and Star System Map lead to Planetary Operations, then the combined mission briefing and chassis selection. The map marks completed locations in green and skips them when selecting a destination.
 - **Arcade** is an endless run with a fortress on every fifth battle. The legacy **Local Multiplayer** runtime remains in the code and checkpoint tests. Current Mission Control offers Campaign and Arcade. Enable DEV mode to use **Fortress Test**. Campaign objective variants apply to ordinary Campaign battles.
-- **Campaign and Arcade** permanently lose a destroyed chassis for the current run. Pick an available reserve and deploy from a drop pod into the same battle. In Campaign, armour, component damage and supplies persist. Surviving mechs receive a full refit after every required objective on that planet is complete.
+- **Campaign and Arcade** permanently lose a destroyed chassis for the current run. Pick an available reserve and deploy from a drop pod into the same battle. In Campaign, armour, component damage and supplies persist. Surviving chassis receive a full refit after every required objective on that planet is complete.
 - **Campaign saves** automatically on creation, after battle resolution and rewards, and on confirmed exit from Galactic Operations. Use **Pause → Save Game** for a settled mid-battle checkpoint. **Resume Campaign** restores the latest valid Campaign save. Arcade uses a separate manual slot.
 
 The [game guide](GAME_DESIGN.md) covers all ten mission variants, faction relations, weapons, shields, salvage, resupply and Orbital Strike. In game, open **FIELD MANUAL** for the offline Field Manual, weapon guide and input profiles.

@@ -10,7 +10,7 @@ const armorBlockedMessage = 'Command center. Neutralize the supporting defenses 
 // Collision bands are fractions of the intact sprite, with transparent margins and antennae excluded.
 const turretShape = [[.20,.14,.66,.40],[.40,.40,.60,.57],[.12,.57,.82,.89]];
 const missionDefinitions = {
-  skirmish: {objective: 'Defeat the opposing mechs'},
+  skirmish: {objective: 'Defeat the opposing units'},
   fortress: {
     title: 'Khepri IX · Fortress Assault',
     biome: 'Desert',

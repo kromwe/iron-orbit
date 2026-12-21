@@ -4,7 +4,7 @@
 // An objective profile specifies the units that drive mission resolution.
 const campaignObjectiveProfiles=Object.freeze({
   assault:{label:'Standard Assault',order:'Eliminate all hostile combat units.'},
-  rescue:{label:'Rescue Operation',order:'Protect at least one disabled mech and eliminate the attackers.',
+  rescue:{label:'Rescue Operation',order:'Protect the disabled units and eliminate the attackers.',
     survivors:1,rescueCount:[2,3],rescueSeats:[0,1,3,4],rescueArmour:[.42,.64],targetPriority:32},
   colony:{label:'Colony Defense',order:'Protect the civilian facilities and eliminate the attackers.',
     survivors:2,props:['colony_greenhouse','colony_habitat','colony_grain_storage'],targetPriority:32},
@@ -69,7 +69,7 @@ function campaignObjectiveRequirement(rules){
   const count=value=>combatVoiceNumber(value);
   const atLeast=(value,singular,plural=singular+'s')=>'At least '+count(value)+' '+(value===1?singular:plural)+' must survive.';
   switch(rules.kind){
-    case 'rescue':return atLeast(rules.survivors,'disabled friendly mech');
+    case 'rescue':return atLeast(rules.survivors,'disabled friendly unit');
     case 'colony':return atLeast(rules.survivors,'civilian structure');
     case 'infrastructure':return atLeast(rules.survivors,'industrial facility','industrial facilities');
     case 'hold':return 'Protect the facility for '+count(rules.rounds)+' rounds.';
