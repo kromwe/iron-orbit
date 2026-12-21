@@ -145,6 +145,12 @@ async function exerciseCampaignStartup(browser, engine) {
         await page.getByRole('heading',{name:'START NEW CAMPAIGN?'}).waitFor();
         await page.locator('#confirmDialog [value=cancel]').click();
         assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
+        await page.locator('[data-command-mode="arcade"]').click();
+        await page.locator('#new').click();
+        await page.waitForFunction(()=>inMatch&&mode==='arcade'&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending);
+        assert.ok(await page.evaluate(()=>saveCheckpoint()));
+        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
+        assert.equal(await page.evaluate(()=>readCheckpoint('arcade').state?.mode),'arcade');
       }
       if(input==='gamepad'){
         for(const view of ['sector','system','missions','briefing']){
@@ -4259,6 +4265,19 @@ async function exerciseFailedCampaignAutosave(page){
   const result=page.locator('#resultAction');
   await result.waitFor();
   assert.equal(await page.locator('#resultMenu').isVisible(),false);
+  assert.ok(await page.evaluate(async()=>{
+    const original=navigator.getGamepads;
+    const pad={id:'Campaign result guard',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+      buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+    navigator.getGamepads=()=>[pad];
+    const frames=async()=>{for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);};
+    try{
+      await frames();
+      pad.buttons[1]={pressed:true,value:1};
+      await frames();
+      return inMatch&&!$('result').hidden&&!$('confirmDialog').open;
+    }finally{navigator.getGamepads=original;}
+  }), 'Holding B cannot leave a campaign result');
   const failed=await page.evaluate(()=>readCheckpoint('campaign').state);
   assert.equal(failed.view,'missions');
   assert.equal(failed.planet,expected.planet);
@@ -4478,7 +4497,19 @@ async function exerciseCampaignMissionVariants(page,size){
       }
       return fixtures.map(unit=>unit.objectiveObject).filter(Boolean);
     });
-    if(kind==='rescue'&&size.width===1280)await exerciseFailedCampaignAutosave(page);
+    if(kind==='rescue'&&size.width===1280){
+      await page.setViewportSize({width:1920,height:1080});
+      try{
+        const fits=await page.locator('#campaignObjectiveHUD').evaluate(hud=>{
+          const label=hud.getBoundingClientRect(),arena=hud.closest('.arena').getBoundingClientRect();
+          return label.width>0&&label.left>=arena.left&&label.right<=arena.right&&
+            hud.scrollWidth<=hud.clientWidth&&hud.textContent.includes('MINIMUM');
+        });
+        assert.ok(fits,'The exact survivor requirement fits at 1920×1080');
+        await page.screenshot({path:path.join(output,'mission-objective-desktop.png')});
+      }finally{await page.setViewportSize(size);}
+      await exerciseFailedCampaignAutosave(page);
+    }
     assets.forEach(id=>captured.add(id));
     const live=await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
     if(process.env.CI==='true'&&size.width===1280&&['rescue','convoy','infrastructure'].includes(kind)){
