@@ -4507,9 +4507,10 @@ async function verifyStrategyCallouts(page,view){
       return [left,top,right,bottom];
     };
     const shown=point=>point.caption.classList.contains('strategy-caption-placed');
-    const snapshot=()=>layout.points.map(point=>[point.caption.textContent,shown(point),
+    const snapshot=()=>[...layout.points.map(point=>[point.caption.textContent,shown(point),
       point.x,point.y,point.caption.offsetLeft,point.caption.offsetTop,point.caption.offsetWidth,point.caption.offsetHeight,
-      ...['x1','y1','x2','y2'].map(attribute=>point.leader?.getAttribute(attribute))]);
+      ...['x1','y1','x2','y2'].map(attribute=>point.leader?.getAttribute(attribute))]),
+      [$('strategyIntel').style.left,$('strategyIntel').style.bottom]];
     const before=snapshot(),lines=layout.points.map(point=>point.leader);
     const hud=[...panel.querySelectorAll('.strategy-header > *,#strategyIntel,.strategy-footer')].map(rect);
     const visible=layout.points.filter(shown);

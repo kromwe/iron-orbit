@@ -76,7 +76,7 @@ function manualWeapons() {
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
     <p>The Orbital Strike button glows when the strike is ready and available. In targeting, cyan marks a clear beam, red marks hostile contacts, and yellow warns that a friendly or neutral unit may take damage. Reduced motion keeps the colors static.</p>
     <p>Green FRIENDLY windows mark allies. Steel-blue NEUTRAL windows mark independent units pursuing their own objectives. The mission determines which forces and facilities must survive or be defeated. A yellow aim warning identifies friendly or neutral units at risk from the predicted shot or strike.</p>
-  <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your unit. Move it with the slider, controller stick, keyboard or battlefield pointer. Deliberate movement acquires the position, while firing still requires explicit authorization. A battlefield click can hold the chosen point while you move the pointer to Authorize. Orbital Weapons Command shows the current terrain, friendly and hostile contacts, the strike footprint and the satellite tracking line. The X coordinate is the reticle position and Y is the terrain impact position. A dashed line previews the target. An acquired target uses a bright link. The console keeps friendly-damage caution visible and shows the strike radius and acquisition state. Open Contacts to review every affected target, damage estimate and protected structure. The satellite display does not affect the strike. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the Orbital Weapons Command heading, to cancel and preserve the charge and turn. The beam strikes every intersecting unit or fortress structure at any altitude, with damage strongest near its center. Aircraft cannot evade it. A central strike destroys a fully exposed Scouter and removes about 95% of the maximum armour of other vehicles and aircraft. In Arcade, light chassis take more central strike damage than heavy chassis. The strike excavates terrain. Gravity and wind do not affect it.</p>
+  <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your unit. Move it with the slider, controller stick, keyboard or battlefield pointer. Deliberate movement acquires the position, while firing still requires explicit authorization. A battlefield click can hold the chosen point while you move the pointer to Authorize.</p><p>Orbital Weapons Command shows the current terrain, friendly and hostile contacts, the strike footprint and the satellite tracking line. The X coordinate is the reticle position and Y is the terrain impact position. A dashed line previews the target. An acquired target uses a bright link. The console keeps friendly-damage caution visible and shows the strike radius and acquisition state. Open Contacts to review every affected target, damage estimate and protected structure. The satellite display does not affect the strike.</p><p>Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the Orbital Weapons Command heading, to cancel and preserve the charge and turn. The beam strikes every intersecting unit or fortress structure at any altitude, with damage strongest near its center. Aircraft cannot evade it. A central strike destroys a fully exposed Scouter and removes about 95% of the maximum armour of other vehicles and aircraft. In Arcade, light chassis take more central strike damage than heavy chassis. The strike excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
 
@@ -232,17 +232,36 @@ function bindFieldManual(){
     const template=document.createElement('template');
     template.innerHTML=content();
     const instructions=template.content.querySelector('#manualControlDetails');
-    if(instructions)instructions.outerHTML=manualParagraphs(controlProfiles[selectedControlProfile].instructions);
+    if(instructions){
+      instructions.innerHTML=manualParagraphs(controlProfiles[selectedControlProfile].instructions);
+      instructions.replaceWith(...instructions.children);
+    }
     const blocks=[...template.content.children];
+    const overflows=()=>body.scrollHeight>body.clientHeight+1;
     manualPages=[];
     body.replaceChildren();
     let current=[];
     for(const block of blocks){
       body.append(block);
-      if(current.length&&body.scrollHeight>body.clientHeight+1){
+      if(current.length&&overflows()){
         manualPages.push(current);
         current=[];
         body.replaceChildren(block);
+      }
+      if(overflows()&&block.matches('.manual-card')){
+        const details=block.lastElementChild;
+        const [heading,...content]=details.children;
+        let filled=false;
+        details.replaceChildren(heading);
+        for(const part of content){
+          details.append(part);
+          if(filled&&overflows()){
+            part.remove();
+            manualPages.push([block.cloneNode(true)]);
+            details.replaceChildren(heading,part);
+          }
+          filled=true;
+        }
       }
       current.push(block);
     }

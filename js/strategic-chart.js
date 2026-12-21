@@ -456,8 +456,33 @@ function strategyDrawLayout(layout){
   // Reserve the whole panel envelope. Its contents can change while the
   // plotted positions, clearance and packing order stay fixed.
   const intelHeight=parseFloat(intelStyle.maxHeight);
+  intelligence.style.removeProperty('left');
+  intelligence.style.removeProperty('bottom');
   const intelBounds={x:intelligence.offsetLeft,y:height-parseFloat(intelStyle.bottom)-intelHeight,
     w:intelligence.offsetWidth,h:intelHeight};
+  if(panel.dataset.view==='sector'||panel.dataset.view==='missions'){
+    // Pick the panel corner from the whole chart, independent of focus and copy.
+    const farX=width-intelBounds.x-intelBounds.w;
+    const upperY=header.offsetTop+header.offsetHeight+14;
+    const candidates=[
+      intelBounds,
+      {...intelBounds,x:farX,y:intelBounds.y-34},
+      {...intelBounds,y:upperY},
+      {...intelBounds,x:farX,y:upperY}
+    ];
+    const markers=points.map(({node,element,available})=>{
+      const radius=element.offsetWidth*.64+8;
+      const x=orbital?orbital.x+node.u*orbital.width:node.x*width*zoom/100+panX;
+      const y=orbital?orbital.y+node.v*orbital.height:node.y*height*zoom/100+panY;
+      return {x:x-radius,y:y-radius,w:2*radius,h:2*radius,available};
+    });
+    const rank=box=>markers.reduce((sum,marker)=>sum+
+      (strategyIntersects(box,marker)?(marker.available?points.length+1:1):0),0);
+    const best=candidates.reduce((best,box)=>rank(box)<rank(best)?box:best);
+    intelligence.style.left=best.x+'px';
+    intelligence.style.bottom=height-best.y-best.h+'px';
+    Object.assign(intelBounds,best);
+  }
   const frame=model&&strategySystemFrame(model,width,height,header.offsetTop+header.offsetHeight+28,
     Math.min(height*.76,intelBounds.y-16));
   layout.geometry.setAttribute('transform',frame?
@@ -591,6 +616,8 @@ function strategyQueueLayout(layout){
 
 function strategyPrepareLayout(view,nodes,panel,backgroundFrame=[1,50,50],systemModel,orbitalArt){
   const vector=$('strategyGeometry');
+  $('strategyIntel').style.removeProperty('left');
+  $('strategyIntel').style.removeProperty('bottom');
   strategyLayout=nodes.length?{
     panel,backgroundFrame,systemModel,orbitalArt,geometry:vector.firstElementChild,leaders:vector.lastElementChild,
     zoom:view==='system'?1:Math.max(1,Math.sqrt(nodes.length/24)),panX:0,panY:0,

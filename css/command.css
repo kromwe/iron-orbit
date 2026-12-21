@@ -317,15 +317,19 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 @media (prefers-reduced-motion:no-preference){
   #strategy[data-view=system]:not([hidden]) .strategy-star-surface {
+    will-change:transform;
     animation:stellar-surface-turn var(--stellar-rotation) linear var(--stellar-rotation-phase) infinite;
   }
   #strategy[data-view=system]:not([hidden]) .strategy-system-star::before {
+    will-change:opacity,transform;
     animation:stellar-corona var(--stellar-cycle) ease-in-out var(--stellar-phase) infinite;
   }
   #strategy[data-view=system]:not([hidden]) .strategy-star-activity {
+    will-change:opacity;
     animation:stellar-luminosity var(--stellar-cycle) ease-in-out var(--stellar-phase) infinite;
   }
   #strategy[data-view=system]:not([hidden]) .strategy-system-star::after {
+    will-change:opacity;
     animation:stellar-prominence var(--stellar-flare-cycle) ease-in-out var(--stellar-flare-phase) infinite;
   }
 }
