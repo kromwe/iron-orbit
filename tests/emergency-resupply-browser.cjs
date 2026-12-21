@@ -4639,7 +4639,10 @@ async function exerciseCampaignThreatReadouts(page,size) {
 
 async function exerciseRegionalCampaignCombat(page){
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.evaluate(()=>{Math.random=sectorRandom(291);});
+  await page.evaluate(async()=>{
+    await loadCampaignSectorLibrary();
+    Math.random=sectorRandom(291);
+  });
   async function deployRegion(id,hard){
     const plan=await page.evaluate(({id,hard})=>{
       leaveMatch();
