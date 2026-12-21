@@ -4462,6 +4462,12 @@ async function exerciseZeroScrollMenus(page,size){
   for(const viewport of size.width===1280?[size,...wideStrategyViewports]:[size]){
     await page.setViewportSize(viewport);
     await assertUnscrolled(page,'#commandHome');
+    await page.locator('#newSetup').click();
+    await assertUnscrolled(page,'#commandMode');
+    await page.locator('[data-command-mode="arcade"]').click();
+    await assertUnscrolled(page,'#commandChassis');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await page.locator('#settingsSetup').click();
     await assertUnscrolled(page,'#commandSettings');
     await page.locator('#commandSettings [data-command-back]').click();
@@ -4535,6 +4541,13 @@ async function verifyStrategyCallouts(page,view){
       point.node.id,Math.round(point.x),Math.round(point.y),point.caption.offsetWidth,point.caption.offsetHeight]);
     const focus=document.activeElement;
     const choices=layout.points.filter(point=>point.available);
+    const overflowing=[];
+    const intelligence=$('strategyIntel');
+    const checkIntelligence=({element,node})=>{
+      element.focus({preventScroll:true});
+      if(intelligence.scrollHeight>intelligence.clientHeight+2||intelligence.scrollWidth>intelligence.clientWidth+2)
+        overflowing.push([node.id,intelligence.scrollHeight,intelligence.clientHeight]);
+    };
     // Change both the contents and the height of the intelligence panel,
     // then send focus through the same handlers used by the controller.
     $('strategyIntel').append(Object.assign(document.createElement('p'),{textContent:'Operations intelligence. '.repeat(100)}));
@@ -4543,16 +4556,16 @@ async function verifyStrategyCallouts(page,view){
       return JSON.stringify(snapshot())===JSON.stringify(before)&&lines.every((line,index)=>line===layout.points[index].leader);
     };
     let stable=await unchanged();
-    for(const {element} of choices.slice(0,5))if(element!==focus){
-      element.focus({preventScroll:true});
+    for(const choice of choices)if(choice.element!==focus){
+      checkIntelligence(choice);
       stable=(await unchanged())&&stable;
     }
     focus.blur();
     focus.focus({preventScroll:true});
-    return {ratings,disconnected,clipped,unlabeled,stable:(await unchanged())&&stable};
+    return {ratings,disconnected,clipped,unlabeled,overflowing,stable:(await unchanged())&&stable};
   });
   const viewport=page.viewportSize();
-  assert.deepEqual(result,{ratings:[],disconnected:[],clipped:[],unlabeled:[],stable:true},
+  assert.deepEqual(result,{ratings:[],disconnected:[],clipped:[],unlabeled:[],overflowing:[],stable:true},
     view+' callouts at '+viewport.width+'×'+viewport.height);
 }
 
@@ -4578,7 +4591,7 @@ async function exerciseCampaignThreatReadouts(page,size) {
       await page.waitForFunction(()=>!strategyLayout?.frame&&(!strategyLayout||
         strategyLayout.width===$('strategy').clientWidth&&strategyLayout.height===$('strategy').clientHeight));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
-      await assertUnscrolled(page,'#strategyIntel');
+      await assertUnscrolled(page,view==='briefing'?'#strategyIntel,#briefingChassis,.strategy-footer':'#strategyIntel');
       if(view!=='briefing')await verifyStrategyCallouts(page,view);
       const result=await map.locator('.strategy-threat:not(.strategy-peak-threat)').evaluate(badge=>{
         const {top,bottom,left,right}=badge.getBoundingClientRect();
@@ -4649,11 +4662,20 @@ async function exerciseRegionalCampaignCombat(page){
     },{id,hard});
     await page.locator('#strategyAction').click();
     await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending()&&turn===0);
-    for(const viewport of [page.viewportSize(),...wideStrategyViewports]){
-      await page.setViewportSize(viewport);
-      await assertUnscrolled(page,'#combatConsole,#weaponCards');
+    if(!hard){
+      const original=page.viewportSize();
+      for(const viewport of [original,{width:1112,height:834},...wideStrategyViewports]){
+        await page.setViewportSize(viewport);
+        await assertUnscrolled(page,'#combatConsole,#weaponCards');
+        await page.locator('#equipmentCard').click();
+        await assertUnscrolled(page,'#equipmentInventory');
+        await page.keyboard.press('Escape');
+        await page.locator('#menuBack').click();
+        await assertUnscrolled(page,'#pauseMenu');
+        await page.keyboard.press('Escape');
+      }
+      await page.setViewportSize(original);
     }
-    await page.setViewportSize({width:1280,height:800});
     const deployed=await page.evaluate(()=>{
       const hostile=units.filter(unit=>unit.ai&&combatHostile(units[0],unit)&&!unit.objectiveAsset);
       return {roster:hostile.filter(unit=>unit.enemyUnitId&&!unit.objectiveReinforcement).map(unit=>({id:unit.enemyUnitId,faction:unit.factionId})),
@@ -4798,6 +4820,7 @@ async function exerciseCampaignMissionVariants(page,size){
       return {id:mission.id,order:campaignObjectiveProfiles[kind].order};
     },kind);
     await page.locator('#briefingChassis button:enabled').first().waitFor();
+    await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
     assert.ok((await page.locator('#strategyIntel').innerText()).includes(data.order));
     if(kind==='rescue')await page.screenshot({path:path.join(output,'mission-rescue-briefing-'+size.width+'.png')});
     await page.locator('#strategyAction').click();

@@ -690,9 +690,32 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=briefing] .strategy-stage::after {
   background:linear-gradient(180deg,#03101ba8 0,transparent 18%,transparent 71%,#040b1470 100%);
 }
-#strategy[data-view=briefing] #strategyIntel {
-  width:min(720px,65vw);background:linear-gradient(112deg,#0b1726f0,#111d29d5);
+#strategy[data-view=briefing]:not([hidden]) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  column-gap:16px;row-gap:clamp(8px,2vh,24px);
+  padding:var(--chart-top) var(--chart-side) var(--chart-bottom);
 }
+#strategy[data-view=briefing] .strategy-header,
+#strategy[data-view=briefing] #briefingChassis,
+#strategy[data-view=briefing] #strategyIntel,
+#strategy[data-view=briefing] .strategy-footer {position:relative;inset:auto}
+#strategy[data-view=briefing] .strategy-header {grid-area:1 / 1 / 2 / -1}
+#strategy[data-view=briefing] #briefingChassis {
+  grid-area:2 / 1 / 3 / -1;height:auto;min-height:0;align-items:stretch;
+  max-height:clamp(150px,49vh,425px);
+}
+#strategy[data-view=briefing] .briefing-chassis {
+  grid-template-rows:minmax(0,1fr) repeat(3,auto);
+  align-content:stretch;min-height:0;
+}
+#strategy[data-view=briefing] .briefing-chassis-art {height:100%;min-height:0}
+#strategy[data-view=briefing] #strategyIntel {
+  grid-area:3 / 1;align-self:end;
+  width:min(720px,100%);background:linear-gradient(112deg,#0b1726f0,#111d29d5);
+}
+#strategy[data-view=briefing] .strategy-footer {grid-area:3 / 2;align-self:end}
 #strategy[data-view=briefing] #strategyAction {
   clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);
   box-shadow:none;border-color:#92b2c3;
@@ -702,9 +725,16 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 @media (max-height:850px) {
   #menu #commandSettings {
-    gap:9px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:center;
+    gap:9px 22px;
     padding:20px 28px;
   }
+  #commandSettings :is(header,.build-details,p,[data-command-back]) {grid-column:1 / -1}
   #commandSettings h2 {font-size:clamp(27px,5vh,40px)}
   #commandSettings p {margin:3px 0}
+}
+
+@media (max-width:640px) {
+  #menu #commandSettings {grid-template-columns:minmax(0,1fr)}
 }
