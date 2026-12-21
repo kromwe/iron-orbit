@@ -65,16 +65,41 @@ function strategyPoliticalControl(worlds,missions=[],completed=[]) {
 }
 
 const strategicStellarTypes={
-  A:{name:'A-type blue-white star',art:'star-blue-white',scale:1.14},
-  G:{name:'G-type yellow dwarf',art:'star-yellow-white',scale:1},
-  K:{name:'K-type orange dwarf',art:'star-orange',scale:.88},
-  M:{name:'M-type red dwarf',art:'star-red',scale:.70},
-  giant:{name:'Orange giant',art:'star-orange',scale:1.34}
+  A:{name:'A-type blue-white star',art:'star-blue-white',scale:1.14,activity:['#a8d1ff',.68,140,24,.32]},
+  G:{name:'G-type yellow dwarf',art:'star-yellow-white',scale:1,activity:['#ffcf80',.52,240,30,.45]},
+  K:{name:'K-type orange dwarf',art:'star-orange',scale:.88,activity:['#ffae68',.45,275,34,.38]},
+  M:{name:'M-type red dwarf',art:'star-red',scale:.70,activity:['#ff7758',.38,315,38,.23]},
+  giant:{name:'Orange giant',art:'star-orange',scale:1.34,activity:['#ff9a58',.62,365,42,.54]}
 };
 
 function strategyStellarType(system){
   return strategicStellarTypes[system.stellar]??Object.values(strategicStellarTypes)
     .find(type=>type.art===system.star)??strategicStellarTypes.G;
+}
+
+function strategySystemStar(star,systemId,index,visit){
+  const [color,intensity,rotation,cycle,flare]=star.activity;
+  // A separate visual seed leaves orbits, campaign generation and gameplay
+  // random streams untouched. Binary partners have independent phases.
+  const random=sectorRandom(strategySeed(systemId+'/stellar-activity/'+index));
+  const marker=strategyElement('span','','strategy-system-star');
+  const surface=strategyElement('img','','strategy-star-surface');
+  surface.alt=star.name;
+  const style=marker.style;
+  style.setProperty('--stellar-color',color);
+  style.setProperty('--stellar-intensity',intensity);
+  style.setProperty('--stellar-flare',flare);
+  style.setProperty('--stellar-rotation',(rotation*(.85+.3*random())).toFixed(2)+'s');
+  style.setProperty('--stellar-cycle',(cycle*(.82+.36*random())).toFixed(2)+'s');
+  style.setProperty('--stellar-phase',(-cycle*random()).toFixed(2)+'s');
+  style.setProperty('--stellar-rotation-phase',(-rotation*random()).toFixed(2)+'s');
+  style.setProperty('--stellar-flare-cycle',(cycle*(2.2+random())).toFixed(2)+'s');
+  style.setProperty('--stellar-flare-phase',(-cycle*random()*2).toFixed(2)+'s');
+  style.setProperty('--stellar-flare-angle',Math.round(random()*360)+'deg');
+  if(index%2)style.setProperty('--stellar-turn','-1turn');
+  marker.append(surface,strategyElement('i','','strategy-star-activity'));
+  strategyImage(surface,strategyAsset(star.art),'',visit);
+  return marker;
 }
 
 function strategySectorGeography(sector){

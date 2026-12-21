@@ -750,15 +750,7 @@ function openSectorMap(view='galaxy') {
     systemLayout=strategySystemPositions(sector,system);
     $('strategyObjective').textContent=systemLayout.stars.length===2?'Binary system':systemLayout.stars[0].name;
     panel.style.setProperty('--heading-faction',strategicNeutral);
-    for(const star of systemLayout.stars){
-      const sprite=strategyElement('img','','strategy-system-star');
-      sprite.alt=star.name;
-      sprite.style.left=star.x+'%';
-      sprite.style.top=star.y+'%';
-      sprite.style.setProperty('--stellar-scale',star.scale);
-      strategyImage(sprite,strategyAsset(star.art),'',visit);
-      objects.append(sprite);
-    }
+    systemLayout.stars.forEach((star,index)=>objects.append(strategySystemStar(star,system.id,index,visit)));
     const completedMissions=new Set(sector.completed);
     for(const point of systemLayout.centers){
       const target=point.planet;

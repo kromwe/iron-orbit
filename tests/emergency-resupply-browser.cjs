@@ -6250,6 +6250,116 @@ async function exerciseOrbitalArtwork(browser,engine) {
   }finally{await battle.close();}
 }
 
+async function exerciseStellarActivity(browser){
+  const page=await browser.newPage({viewport:{width:1280,height:800},serviceWorkers:'block',reducedMotion:'no-preference'});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  try{
+    await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+    await page.locator('#titleStart').click();
+    await page.waitForFunction(()=>$('titleScreen').hidden);
+    await page.evaluate(async()=>{
+      await loadCampaignSectorLibrary();
+      newCampaign();
+      campaign.environmentSeed=291;
+      const definition=campaignGalaxy.sectors.find(sector=>sector.id==='mining-conflict');
+      selectCampaignSector(definition);
+      const binary=campaign.sector.systems.find(system=>system.companion);
+      if(!binary)throw Error('Missing playable binary system');
+      strategySystem=binary.id;
+      openSectorMap('system');
+      window.stellarSample=async()=>{
+        const elements=[...document.querySelectorAll('.strategy-system-star')];
+        const location=()=>JSON.stringify([...elements,...document.querySelectorAll('.strategy-node,.strategy-caption-placed')]
+          .map(element=>{const box=element.getBoundingClientRect();return [box.x,box.y,box.width,box.height];}));
+        const vectors=()=> $('strategyGeometry').innerHTML;
+        const style=()=>elements.map(element=>{
+          const marker=getComputedStyle(element);
+          const surface=getComputedStyle(element.querySelector('.strategy-star-surface'));
+          return {rotation:surface.transform,angleDuration:surface.animationDuration,
+            surface:surface.animationName,corona:getComputedStyle(element,'::before').animationName,
+            prominence:getComputedStyle(element,'::after').animationName,
+            flareOpacity:getComputedStyle(element,'::after').opacity,
+            light:getComputedStyle(element.querySelector('.strategy-star-activity')).animationName,
+            phase:marker.getPropertyValue('--stellar-phase'),color:marker.getPropertyValue('--stellar-color')};
+        });
+        const original=strategyDrawLayout;
+        let layouts=0;
+        strategyDrawLayout=(...args)=>{layouts++;return original(...args);};
+        const before={location:location(),vectors:vectors(),style:style()};
+        const frames=[];
+        try{
+          const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+          let last=await frame();
+          for(let i=0;i<24;i++){
+            const now=await frame();
+            frames.push(now-last);last=now;
+          }
+        }finally{strategyDrawLayout=original;}
+        frames.sort((a,b)=>a-b);
+        return {layouts,stable:before.location===location()&&before.vectors===vectors(),
+          before:before.style,after:style(),median:frames[12],p95:frames[22]};
+      };
+    });
+    for(const viewport of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1920,height:1080}]){
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.waitForFunction(()=>strategyLayout?.width===$('strategy').clientWidth&&
+        strategyLayout?.height===$('strategy').clientHeight&&!strategyLayout.frame&&
+        $('strategyScene').naturalWidth>0&&[...document.querySelectorAll('.strategy-star-surface')].every(image=>image.naturalWidth>0)&&
+        !$('strategy').querySelector('.strategy-stage').getAnimations().length);
+      const active=await page.evaluate(()=>window.stellarSample());
+      assert.equal(active.layouts,0);
+      assert.equal(active.stable,true);
+      assert.equal(active.before.length,2);
+      assert.notEqual(active.before[0].angleDuration,active.before[1].angleDuration);
+      assert.notEqual(active.before[0].phase,active.before[1].phase);
+      for(const [index,star] of active.before.entries()){
+        assert.match(star.color,/^#[0-9a-f]{6}$/i);
+        assert.deepEqual([star.surface,star.corona,star.light,star.prominence],
+          ['stellar-surface-turn','stellar-corona','stellar-luminosity','stellar-prominence']);
+        assert.notEqual(active.after[index].rotation,star.rotation);
+      }
+      const size=viewport.width+'x'+viewport.height;
+      await page.screenshot({path:path.join(output,'stellar-binary-'+size+'.png')});
+      if(size==='1280x800'){
+        const clip=await page.evaluate(()=>{
+          const boxes=[...document.querySelectorAll('.strategy-system-star')].map(star=>star.getBoundingClientRect());
+          const x=Math.max(0,Math.floor(Math.min(...boxes.map(box=>box.left))-24));
+          const y=Math.max(0,Math.floor(Math.min(...boxes.map(box=>box.top))-24));
+          return {x,y,width:Math.ceil(Math.max(...boxes.map(box=>box.right))+24)-x,
+            height:Math.ceil(Math.max(...boxes.map(box=>box.bottom))+24)-y};
+        });
+        const crop=await page.screenshot({clip,type:'jpeg',quality:70});
+        console.log('STELLAR_PREVIEW '+crop.toString('base64'));
+        const originalPhase=await page.evaluate(()=>{
+          const star=document.querySelector('.strategy-system-star');
+          const previous=star.style.getPropertyValue('--stellar-flare-phase');
+          const cycle=parseFloat(star.style.getPropertyValue('--stellar-flare-cycle'));
+          star.style.setProperty('--stellar-flare-phase',(-cycle*.77)+'s');
+          return previous;
+        });
+        await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.strategy-system-star'),'::after').opacity)>.05);
+        const prominence=await page.screenshot({clip,type:'jpeg',quality:70,path:path.join(output,'stellar-prominence-'+size+'.jpg')});
+        console.log('STELLAR_PROMINENCE '+prominence.toString('base64'));
+        await page.evaluate(previous=>document.querySelector('.strategy-system-star').style.setProperty('--stellar-flare-phase',previous),originalPhase);
+      }
+      await page.emulateMedia({reducedMotion:'reduce'});
+      const reduced=await page.evaluate(()=>window.stellarSample());
+      assert.equal(reduced.layouts,0);
+      assert.equal(reduced.stable,true);
+      assert.ok(reduced.after.every(star=>[star.surface,star.corona,star.light,star.prominence].every(name=>name==='none')&&
+        star.rotation==='none'&&star.flareOpacity==='0'));
+      console.log('STELLAR_PERF '+JSON.stringify({size,animated:{median:active.median,p95:active.p95},
+        reduced:{median:reduced.median,p95:reduced.p95}}));
+    }
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.evaluate(()=>openSectorMap('sector'));
+    assert.equal(await page.locator('.strategy-system-star').count(),0);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+}
+
 async function exerciseLiveLongbowAim(page){
   await page.evaluate(()=>{
     cancelAI();
@@ -6349,6 +6459,7 @@ async function exerciseLiveLongbowAim(page){
   try {
     if(process.env.IRON_ORBIT_ORBITAL_ART_ONLY==='1'){
       await exerciseOrbitalArtwork(browser,engine);
+      await exerciseStellarActivity(browser);
       return;
     }
     if(process.env.IRON_ORBIT_CAMPAIGN_STARTUP==='1'){
