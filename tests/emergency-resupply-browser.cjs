@@ -4482,7 +4482,9 @@ async function verifyStrategyCallouts(page,view){
     return {ratings,disconnected,clipped,unlabeled,
       stable:JSON.stringify(snapshot())===JSON.stringify(before)&&lines.every((line,index)=>line===layout.points[index].leader)};
   });
-  assert.deepEqual(result,{ratings:[],disconnected:[],clipped:[],unlabeled:[],stable:true},view+' callouts');
+  const viewport=page.viewportSize();
+  assert.deepEqual(result,{ratings:[],disconnected:[],clipped:[],unlabeled:[],stable:true},
+    view+' callouts at '+viewport.width+'×'+viewport.height);
 }
 
 async function exerciseCampaignThreatReadouts(page,size) {

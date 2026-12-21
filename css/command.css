@@ -430,6 +430,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   max-height:min(38vh,270px);
   max-height:min(38dvh,270px);
 }
+#strategy[data-view=galaxy] #strategyIntel {max-height:220px}
 #strategyIntel h2 {
   margin:0;display:flex;align-items:center;gap:7px;
   color:var(--faction);font:750 clamp(15px,1.5vw,22px)/1.12 system-ui;
@@ -503,9 +504,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 #strategy.strategy-dense[data-view=galaxy] .strategy-node {--disc:clamp(20px,2.5vw,34px)}
 #strategy.strategy-dense[data-view=galaxy] .strategy-caption {
-  max-width:min(20vw,240px);
+  max-width:min(20vw,190px);
   padding:2px 5px;background:linear-gradient(90deg,#03101ce6,#03101c57);
 }
+#strategy.strategy-dense[data-view=galaxy][data-compact-callouts] .strategy-caption {max-width:min(20vw,152px)}
 #strategy.strategy-dense[data-view=galaxy] .strategy-caption small {text-shadow:0 1px 4px #020812}
 
 /* The four mission maps share the same one-second brightness pulse. */

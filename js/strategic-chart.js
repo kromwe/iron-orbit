@@ -427,6 +427,7 @@ function strategyDrawLayout(layout){
   $('strategyScene').style.transform=zoom*crop===1?'':`translate(${sceneX}px,${sceneY}px) scale(${zoom*crop})`;
 
   const galaxy=panel.dataset.view==='galaxy';
+  panel.removeAttribute('data-compact-callouts');
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
   const occupied=[...panel.querySelectorAll('.strategy-header,.strategy-footer,.strategy-system-star')]
     .filter(element=>element.offsetWidth).map(element=>{
@@ -467,9 +468,10 @@ function strategyDrawLayout(layout){
     point.obstacle={x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2};
     occupied.push(point.obstacle);
   }
-  const priority=point=>point.available||point.node.intel?.threat?1:0;
-  const dimensions=new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
-  visible.sort((a,b)=>priority(b)-priority(a));
+  const important=point=>Boolean(point.available||point.node.intel?.threat);
+  const measure=()=>new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
+  let dimensions=measure();
+  visible.sort((a,b)=>Number(important(b))-Number(important(a)));
   const denseGalaxy=galaxy&&points.length>17&&zoom===1;
   const place=order=>{
     const slots=new Map(), obstacles=[...occupied], leaders=[];
@@ -483,15 +485,33 @@ function strategyDrawLayout(layout){
     }
     return slots;
   };
-  let slots=place(visible);
-  if(zoom===1&&slots.size<visible.length){
-    // Give larger labels a first choice if short labels consumed the only wide gaps.
-    const byWidth=[...visible].sort((a,b)=>priority(b)-priority(a)||
+  const value=placements=>[...placements.keys()].reduce((sum,point)=>sum+(important(point)?visible.length+1:1),0);
+  const pack=()=>{
+    let slots=place(visible);
+    if(zoom!==1||slots.size===visible.length)return slots;
+    // Retry constrained labels first, then wide labels. Both orders are
+    // independent of focus and keep chart text at its existing font size.
+    const crowded=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+      Number(slots.has(a))-Number(slots.has(b)));
+    const wide=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
       dimensions.get(b).w-dimensions.get(a).w);
-    const packed=place(byWidth);
-    const score=placements=>[...placements.keys()].reduce((total,point)=>
-      total+(priority(point)?visible.length+1:1),0);
-    if(score(packed)>score(slots))slots=packed;
+    for(const order of [crowded,wide]){
+      const alternative=place(order);
+      if(value(alternative)>value(slots))slots=alternative;
+      if(slots.size===visible.length)break;
+    }
+    return slots;
+  };
+  let slots=pack();
+  if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
+    panel.setAttribute('data-compact-callouts','');
+    const regular=slots;
+    dimensions=measure();
+    slots=pack();
+    if(value(regular)>=value(slots)){
+      panel.removeAttribute('data-compact-callouts');
+      slots=regular;
+    }
   }
   layout.leaders.replaceChildren();
   for(const [point,{box,a,b,muted}] of slots){
