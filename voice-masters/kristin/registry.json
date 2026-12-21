@@ -5201,18 +5201,18 @@
       "pcmSha256": "7691afb76a505ad7a546b35f844a9f8cc537b11a1250b19b648272963363ed45",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
-    "protect at least one disabled mech and eliminate the attackers": {
-      "display": "Protect at least one disabled mech and eliminate the attackers.",
-      "spoken": "Protect at least one disabled mech and eliminate the attackers.",
+    "protect the disabled units and eliminate the attackers": {
+      "display": "Protect the disabled units and eliminate the attackers.",
+      "spoken": "Protect the disabled units and eliminate the attackers.",
       "category": "core",
       "sources": [
         "voice-clips.js"
       ],
-      "bank": "core-10",
-      "frames": 88888,
-      "seconds": 4.031202,
-      "pcmSha256": "f0e284ad4b2550c36283035d94c713bfb22b67ddf0474f4e03949f08d8274381",
-      "source": "af5f44f59b4f131115eb.flac"
+      "bank": "core-13",
+      "frames": 68270,
+      "seconds": 3.096145,
+      "pcmSha256": "ff59456282184cb1d55931ffa4da83684ab02ffff6cdff0c90758656c98b9815",
+      "source": "414eac26a68fe1ef5420.flac"
     },
     "protect the civilian facilities and eliminate the attackers": {
       "display": "Protect the civilian facilities and eliminate the attackers.",
@@ -5344,18 +5344,18 @@
       "pcmSha256": "fac702deaf485120834e1eaebe0acfc7a8564c9ee4759c58d20417339da4348e",
       "source": "4c290ae7e2b79d59991a.flac"
     },
-    "at least one disabled friendly mech must survive": {
-      "display": "At least one disabled friendly mech must survive.",
-      "spoken": "At least one disabled friendly mech must survive.",
+    "at least one disabled friendly unit must survive": {
+      "display": "At least one disabled friendly unit must survive.",
+      "spoken": "At least one disabled friendly unit must survive.",
       "category": "core",
       "sources": [
         "voice-clips.js"
       ],
-      "bank": "core-12",
-      "frames": 69152,
-      "seconds": 3.136145,
-      "pcmSha256": "30f8ce8289057414aed53117d24bfccdf4d404b83cf6adb061da0f1a8e54fc2a",
-      "source": "9d29b6dea1c7a72359ca.flac"
+      "bank": "core-13",
+      "frames": 66574,
+      "seconds": 3.019229,
+      "pcmSha256": "1442ffcc37ed2ded204e5f2c4774298b0d7074d1ecb3b5c92e2b99bc1791a64e",
+      "source": "b24d185c1bc524ad7dc4.flac"
     },
     "destroy at least three transports before they escape": {
       "display": "Destroy at least three transports before they escape.",
@@ -5421,6 +5421,32 @@
       "seconds": 3.21932,
       "pcmSha256": "508beb6d649260b43ad4ea6917e43cfa085d052cf0bb49ae4e2fd70b9c4cd830",
       "source": "708eef7451d87891eeb8.flac"
+    },
+    "protect at least one disabled mech and eliminate the attackers": {
+      "display": "Protect at least one disabled mech and eliminate the attackers.",
+      "spoken": "Protect at least one disabled mech and eliminate the attackers.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-10",
+      "frames": 88888,
+      "seconds": 4.031202,
+      "pcmSha256": "f0e284ad4b2550c36283035d94c713bfb22b67ddf0474f4e03949f08d8274381",
+      "source": "af5f44f59b4f131115eb.flac"
+    },
+    "at least one disabled friendly mech must survive": {
+      "display": "At least one disabled friendly mech must survive.",
+      "spoken": "At least one disabled friendly mech must survive.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-12",
+      "frames": 69152,
+      "seconds": 3.136145,
+      "pcmSha256": "30f8ce8289057414aed53117d24bfccdf4d404b83cf6adb061da0f1a8e54fc2a",
+      "source": "9d29b6dea1c7a72359ca.flac"
     },
     "crimson dominion and": {
       "display": "Crimson Dominion and",

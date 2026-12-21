@@ -466,5 +466,17 @@
     "spoken": "At least two civilian structures must survive.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "508beb6d649260b43ad4ea6917e43cfa085d052cf0bb49ae4e2fd70b9c4cd830"
+  },
+  "protect the disabled units and eliminate the attackers": {
+    "file": "414eac26a68fe1ef5420.flac",
+    "spoken": "Protect the disabled units and eliminate the attackers.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ff59456282184cb1d55931ffa4da83684ab02ffff6cdff0c90758656c98b9815"
+  },
+  "at least one disabled friendly unit must survive": {
+    "file": "b24d185c1bc524ad7dc4.flac",
+    "spoken": "At least one disabled friendly unit must survive.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "1442ffcc37ed2ded204e5f2c4774298b0d7074d1ecb3b5c92e2b99bc1791a64e"
   }
 }

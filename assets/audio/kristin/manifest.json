@@ -327,10 +327,10 @@
     },
     "core-13": {
       "file": "core-13.flac",
-      "frames": 120092,
-      "bytes": 169807,
-      "sha256": "83c53e6725fea1e1c130c5072cf16f60c0b4600f2b1ee1d8ef72a01c8abe904d",
-      "pcmSha256": "b8ab5e147e6f5a41f1e9efefbe2a07e5203521350fb0647c9eacfd11475bd0e7"
+      "frames": 254936,
+      "bytes": 349958,
+      "sha256": "76b326303ee07e9f3f1fa0c54a7341c17b9851a691dce137aa5374da4049cbcc",
+      "pcmSha256": "59787498bb7ae4b92b52c1a0f4128509c0434baad161d8b15892d954eb1954fd"
     },
     "environment-01": {
       "file": "environment-01.flac",
@@ -2858,6 +2858,16 @@
     "at least two civilian structures must survive": [
       49106,
       70986,
+      "core-13"
+    ],
+    "protect the disabled units and eliminate the attackers": [
+      120092,
+      68270,
+      "core-13"
+    ],
+    "at least one disabled friendly unit must survive": [
+      188362,
+      66574,
       "core-13"
     ]
   },
