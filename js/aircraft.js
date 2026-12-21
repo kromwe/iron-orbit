@@ -450,14 +450,18 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
       typeof combatHostile!=='function'||combatHostile(units[0],pilot)));
     if(!eligible.length)return false;
     const weighted=mode==='campaign'||mode==='arcade';
-    const pool=weighted ? encounterAircraftPool(round) : combatAircraftIds;
     const delay=mode==='campaign'&&typeof campaignPlanetSupportDelay==='function'&&campaign?.sector?
       campaignPlanetSupportDelay(campaign.sector,activeSectorMission()):0;
     const firstRound=Math.max(aircraftSupportRules.firstRound+delay,aircraftSupport.nextRound);
     const dispatcher=!eligible.includes(units[turn])?eligible[0]:units[turn];
     const influence=typeof factionCombatBehavior==='function'?factionCombatBehavior(dispatcher)?.air??1:1;
-    if(test ? combatRound!==1 : !pool.length||combatRound<firstRound||random()>=aircraftSupportRules.chance*influence) return false;
     const factionId=dispatcher?.factionId ?? 'crimson-dominion';
+    const regional=mode==='campaign'&&typeof activeSectorMission==='function'&&campaign?.sector?
+      activeSectorMission()?.regional:null;
+    const policy=regional?.air[factionId];
+    const pool=regional?(policy?.pool??[]):weighted?encounterAircraftPool(round):combatAircraftIds;
+    const chance=regional?(policy?.chance??0):aircraftSupportRules.chance*influence;
+    if(test ? combatRound!==1 : !pool.length||combatRound<firstRound||random()>=chance) return false;
     const selected=test ? $('aircraftSelect').value : null;
     const id=weighted ? selectAircraftSupport(pool,factionId,random) :
       Object.hasOwn(combatAircraft,selected) ? selected : pool[Math.floor(random()*pool.length)];

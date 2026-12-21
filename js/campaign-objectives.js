@@ -187,7 +187,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjectiveMotion=null;
   campaignObjectiveDirty=false;
   if(!mission||mission.fortress)return;
-  const rules=campaignObjectiveRules(mission.operation);
+  const rules=mission.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation);
   if(!rules)return;
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
   if(snapshot){updateCampaignObjectiveAlerts(true);return;}
@@ -386,7 +386,7 @@ function tickCampaignObjectiveMotion(){
 
 function validCampaignObjectiveCheckpoint(saved){
   const mission=saved.campaign?.sector?.missions?.[saved.round-1];
-  const rules=campaignObjectiveRules(mission?.operation);
+  const rules=mission?.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission?.operation);
   const state=saved.campaignObjective;
   const assets=saved.units.filter(unit=>unit?.objectiveAsset||unit?.objectiveCommander||unit?.objectiveReinforcement);
   if(!state)return assets.length===0;

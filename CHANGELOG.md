@@ -1,3 +1,8 @@
+## v2.21.2.5 — Galactic Territories and Regional Difficulty (BUILD 0169)
+
+- New campaigns resolve regional faction ownership and seed local encounter plans with military capability, formations, support and fortress supply. Existing campaign territories and battles retain their saved rules.
+- Strategic intelligence shows typical remaining threat and the toughest remaining mission separately. All accessible sectors remain open regardless of difficulty.
+
 ## v2.21.2.4 — Strategic Map Label Stability and Threat Visibility (BUILD 0168)
 
 - Keeps strategic map labels and leaders in place when selection or intelligence changes.

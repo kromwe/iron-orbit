@@ -4498,6 +4498,8 @@ async function exerciseCampaignThreatReadouts(page,size) {
   await page.evaluate(async()=>{
     await loadCampaignSectorLibrary();
     newCampaign();
+    campaign.environmentSeed=291;
+    campaign.territorialRules=campaignTerritoryVersion;
     selectCampaignSector(campaignGalaxy.sectors[0]);
     openSectorMap('galaxy');
   });
@@ -4515,7 +4517,7 @@ async function exerciseCampaignThreatReadouts(page,size) {
         strategyLayout.width===$('strategy').clientWidth&&strategyLayout.height===$('strategy').clientHeight));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
       if(view!=='briefing')await verifyStrategyCallouts(page,view);
-      const result=await map.locator('.strategy-threat').evaluate(badge=>{
+      const result=await map.locator('.strategy-threat:not(.strategy-peak-threat)').evaluate(badge=>{
         const {top,bottom,left,right}=badge.getBoundingClientRect();
         const panel=$('strategyIntel').getBoundingClientRect(),owner=badge.querySelector('strong');
         const {sector}=campaign;
@@ -4524,13 +4526,20 @@ async function exerciseCampaignThreatReadouts(page,size) {
           strategyView==='system'?sector.missions.filter(mission=>mission.planetId===focus):
           strategyView==='missions'||strategyView==='briefing'?sector.missions.filter(mission=>
             mission.id===(focus??strategyMission)):sector.missions;
+        const aggregate=['galaxy','sector','system'].includes(strategyView);
+        const peak=$('strategyIntel').querySelector('.strategy-peak-threat');
+        const rect=peak?.getBoundingClientRect();
         return {shown:owner.textContent,expected:campaignRemainingThreat(sector,missions)?.label,
           label:badge.textContent.trim(),color:getComputedStyle(owner).color,
-          fits:top>=panel.top&&bottom<=panel.bottom&&left>=panel.left&&right<=panel.right&&bottom<=innerHeight};
+          shownPeak:peak?.querySelector('strong').textContent,
+          expectedPeak:aggregate?campaignThreatIntel(sector,missions).peakThreat?.label:undefined,
+          fits:top>=panel.top&&bottom<=panel.bottom&&left>=panel.left&&right<=panel.right&&bottom<=innerHeight&&
+            (!rect||rect.bottom<=panel.bottom&&rect.right<=panel.right)};
       });
       assert.ok(result.fits&&result.color!=='rgba(0, 0, 0, 0)',JSON.stringify(result));
       assert.match(result.label,/^THREAT LEVEL (LOW|MODERATE|HIGH|SEVERE|EXTREME)$/);
       assert.equal(result.shown,result.expected,view+' intelligence follows the selected destination');
+      assert.equal(result.shownPeak,result.expectedPeak,view+' peak is shown only for locations');
       await page.screenshot({path:path.join(output,'threat-'+view+'-'+viewport.width+'x'+viewport.height+'.png')});
     }
     if(view!=='briefing')await page.evaluate(()=>controllerButton(0,controllerScope(),controllerContext(controllerScope())));
@@ -4547,6 +4556,82 @@ async function exerciseCampaignThreatReadouts(page,size) {
   assert.match(await secured.textContent(),/SECURED/);
   assert.equal(await secured.evaluate(element=>element.tagName),'DIV');
   await page.evaluate(()=>leaveMatch());
+}
+
+async function exerciseRegionalCampaignCombat(page){
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(()=>{window.regionalOriginalRandom=Math.random;Math.random=sectorRandom(291);});
+  async function deployRegion(id,hard){
+    const plan=await page.evaluate(({id,hard})=>{
+      leaveMatch();
+      setMenuCombatProfile(false);
+      newCampaign();
+      campaign.environmentSeed=291;
+      campaign.territorialRules=campaignTerritoryVersion;
+      campaign.lostChassis=[1,2,3,4,5];
+      selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id===id));
+      const {sector}=campaign;
+      const mission=hard?sector.missions.find(stage=>!stage.fortress&&stage.regional.roster.length>=2&&
+        stage.regional.roster.some(({id})=>phase3Forces.enemyUnit(id).weightClass==='heavy')&&
+        campaignRemainingThreat(sector,[stage]).minimum>=campaignThreatBalance.ratings[3].minimum):sector.missions[0];
+      if(!mission)throw Error('Missing seeded encounter for '+id);
+      const planet=sector.planets.find(world=>world.id===mission.planetId);
+      for(const prerequisite of sectorSystemMissions(sector,planet.systemId)){
+        if(prerequisite===mission)break;
+        completeSectorMission(sector,prerequisite,true);
+      }
+      strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
+      openSectorMap('briefing');
+      return {roster:mission.regional.roster,vehicles:mission.regional.vehicles};
+    },{id,hard});
+    await page.locator('#strategyAction').click();
+    await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending()&&turn===0);
+    const deployed=await page.evaluate(()=>{
+      const hostile=units.filter(unit=>unit.ai&&combatHostile(units[0],unit)&&!unit.objectiveAsset);
+      return {roster:hostile.filter(unit=>unit.enemyUnitId&&!unit.objectiveReinforcement).map(unit=>({id:unit.enemyUnitId,faction:unit.factionId})),
+        vehicles:hostile.filter(unit=>unit.vehicleId).map(unit=>({id:unit.vehicleId,faction:unit.factionId})),
+        player:units[0].t,checkpoint:saveCheckpoint()};
+    });
+    assert.deepEqual(deployed,{...plan,player:0,checkpoint:true});
+    return plan;
+  }
+  async function playerAttack(){
+    await page.evaluate(()=>{
+      const unit=units[0],living=units.filter(unit=>unit.hp>0);
+      const enemies=living.filter(target=>combatHostile(unit,target));
+      const [min,max]=aimRange(unit);
+      const shot=chooseBallisticAttack({unit,living,enemies,profile:aiProfiles.Hard,min,max,
+        powerLimit:maxFiringPower(unit),weapons:arsenal(unit),bodies:collisionBodies(),terrainTop:Math.min(...terrain)});
+      selectCombatWeapon(unit,shot.slot);
+      setAimAngle(unit,shot.angle);
+      unit.power=shot.power;
+      sync(shot.slot);
+    });
+    await page.locator('#fire').click();
+    await page.waitForFunction(()=>over||!busy&&turn===0&&shots.length===0&&!windWarning,
+      null,{timeout:40000});
+  }
+  try{
+    const low=await deployRegion('breadbasket',false);
+    assert.equal(low.roster.length,1);
+    assert.equal(low.vehicles.length,0);
+    let shotsFired=0;
+    while(shotsFired<6&&!await page.evaluate(()=>over)){
+      await playerAttack();
+      shotsFired++;
+    }
+    assert.ok(await page.evaluate(()=>over&&units[0].hp>0&&!units.some(unit=>unit.ai&&unit.hp>0&&combatHostile(units[0],unit))),
+      'Vanguard won the low-threat opening without a reserve');
+    console.log('Standard Vanguard won the low-threat regional fixture in '+shotsFired+' live attacks.');
+    const hard=await deployRegion('blackstar-dominion',true);
+    assert.ok(hard.roster.length>low.roster.length);
+    await playerAttack();
+    assert.ok(await page.evaluate(()=>over||combatRound>=2),'The higher-threat formation resolved its opening round');
+    await page.screenshot({path:path.join(output,'regional-high-threat-battle.png')});
+  }finally{
+    await page.evaluate(()=>{Math.random=window.regionalOriginalRandom;delete window.regionalOriginalRandom;leaveMatch();});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
 }
 
 async function exerciseDustneedleLegRendering(page,size) {
@@ -6400,6 +6485,7 @@ async function exerciseLiveLongbowAim(page){
       if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
         if(size.height===800||size.width===1112){
           await exerciseCampaignThreatReadouts(page,size);
+          if(size.width===1280)await exerciseRegionalCampaignCombat(page);
           await exerciseCampaignMissionVariants(page,size);
           await exerciseDustneedleLegRendering(page,size);
         }

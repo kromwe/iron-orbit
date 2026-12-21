@@ -31,7 +31,7 @@ assert.ok(score({...assault,operation:{kind:'hold',reinforcements:[2,3]}})>
 assert.ok(score({...assault,operation:{kind:'convoy',travel:90}})>
   score({...assault,operation:{kind:'convoy',travel:45}}));
 assert.ok(score({...assault,participants:[{id:'crimson-dominion',relation:'hostile'},{id:'helix-coalition',relation:'friendly'}]})<score());
-assert.equal(campaignThreatAggregate([low.minimum,low.minimum,extreme.minimum+10]),severe);
+assert.equal(campaignThreatAggregate([low.minimum,low.minimum,extreme.minimum+10]),low);
 assert.equal(campaignThreatAggregate([]),campaignThreatSecured);
 
 const beforeRandom=Math.random;

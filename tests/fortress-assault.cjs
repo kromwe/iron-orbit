@@ -972,3 +972,19 @@ run(`{
   assert.equal(cases,45);
 }`);
 console.log('Stable identity across all 45 legal component/slot combinations passed.');
+
+run(`{
+  setBattle(0,'standard');
+  const stock=missionState.health.command;
+  resetMission('fortress',null,false,.42);
+  const weaker=JSON.parse(JSON.stringify(missionState));
+  assert.equal(weaker.health.command,Math.round(stock*.42));
+  assert.equal(fortressMaxHealth(fortressStructures().find(part=>part.id==='command')),weaker.health.command);
+  assert.equal(fortressShielded(),true);
+  assert.equal(commandThresholdReached(),false);
+  resetMission('fortress',weaker);
+  assert.equal(missionState.health.command,weaker.health.command);
+  resetMission('fortress');
+  assert.equal(missionState.health.command,stock,'Legacy and Arcade fortress supply stays unchanged');
+}`);
+console.log('Regional fortress supply changes structure capacity and restores without changing command protection.');
