@@ -4248,15 +4248,18 @@ async function exerciseConvoyCombatTurns(page){
         probe.pausedAt={...state(),age:motion.age};
       }
     };
-    const launchShot=launch;
-    launch=(...args)=>{
-      if(args[0]===units[0])probe.salvo=state();
-      return launchShot(...args);
+    const fireSalvo=fire;
+    fire=(...args)=>{
+      const before=state();
+      const previousShots=shots;
+      const result=fireSalvo(...args);
+      if(before.turn===0&&previousShots!==shots&&shots.length)probe.salvo=before;
+      return result;
     };
     probe.restore=()=>{
       finish=finishTurn;
       tickCampaignObjectiveMotion=tickMotion;
-      launch=launchShot;
+      fire=fireSalvo;
     };
     adjustAim('angle',5);
     adjustAim('power',minimumFiringPower);
