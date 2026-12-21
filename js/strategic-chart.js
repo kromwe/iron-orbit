@@ -333,9 +333,18 @@ function strategySelectionScale(point,points,obstacles){
   return Math.max(1,scale);
 }
 
+function strategyCaptionBlocked(box,obstacle,padding){
+  if(!obstacle.marker)return strategyIntersects(box,obstacle,padding);
+  const {x,y,radius}=obstacle.marker;
+  const dx=Math.max(box.x-x,x-box.x-box.w,0);
+  const dy=Math.max(box.y-y,y-box.y-box.h,0);
+  return dx*dx+dy*dy<(radius+padding)**2;
+}
+
 function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false,denseGalaxy=false){
   const {x,y}=point;
   const radius=point.labelRadius??point.radius;
+  const anchor=point.leaderRadius??point.radius;
   const {w,h}=dimensions;
   let fallback;
   for(const gap of [17,32,57,87,123,168,220]){
@@ -346,12 +355,12 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
       const top=y+dy*edge-(dy<0?h:dy>0?0:h/2);
       const box={x:Math.max(limit.x,Math.min(left,limit.x+limit.w-w)),
         y:Math.max(limit.y,Math.min(top,limit.y+limit.h-h)),w,h};
-      if(occupied.some(other=>strategyIntersects(box,other,6))||
+      if(occupied.some(other=>strategyCaptionBlocked(box,other,6))||
         leaders.some(line=>strategyLineHits(line.a,line.b,box)))continue;
       const b={x:Math.max(box.x,Math.min(x,box.x+w)),y:Math.max(box.y,Math.min(y,box.y+h))};
       const distance=Math.hypot(b.x-x,b.y-y);
       if(distance<radius+6)continue;
-      const a={x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance};
+      const a={x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance};
       if(occupied.some(other=>other!==point.box&&other!==point.obstacle&&strategyLineHits(a,b,other))){
         if(orbital)fallback??={box,a,b,muted:true};
         continue;
@@ -368,7 +377,7 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
     for(let top=limit.y;top+h<=limit.y+limit.h;top+=row){
       for(let left=limit.x;left+w<=limit.x+limit.w;left+=col){
         const box={x:left,y:top,w,h};
-        if(occupied.some(other=>strategyIntersects(box,other,clearance)))continue;
+        if(occupied.some(other=>strategyCaptionBlocked(box,other,clearance)))continue;
         const crosses=leaders.some(line=>strategyLineHits(line.a,line.b,box));
         if(crosses&&!denseGalaxy)continue;
         const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
@@ -376,10 +385,27 @@ function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital
         const score=distance+(crosses?limit.w:0);
         if(score>=nearest||distance<radius+6)continue;
         nearest=score;
-        fallback={box,b,a:{x:x+(b.x-x)*(radius+3)/distance,y:y+(b.y-y)*(radius+3)/distance},muted:true};
+        fallback={box,b,a:{x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance},muted:true};
       }
     }
     if(fallback)break;
+  }
+  if(!fallback&&denseGalaxy){
+    // A narrow slot between two rectangles can fall between grid samples.
+    // Snap to obstacle edges before giving up on a playable callout.
+    const clearance=1;
+    const xs=[limit.x,limit.x+limit.w-w,...occupied.flatMap(box=>[box.x-w-clearance,box.x+box.w+clearance])];
+    const ys=[limit.y,limit.y+limit.h-h,...occupied.flatMap(box=>[box.y-h-clearance,box.y+box.h+clearance])];
+    for(const left of xs)for(const top of ys){
+      if(left<limit.x||top<limit.y||left+w>limit.x+limit.w||top+h>limit.y+limit.h)continue;
+      const box={x:left,y:top,w,h};
+      if(occupied.some(other=>strategyCaptionBlocked(box,other,clearance)))continue;
+      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+      const distance=Math.hypot(b.x-x,b.y-y);
+      if(distance>=nearest||distance<radius+6)continue;
+      nearest=distance;
+      fallback={box,b,a:{x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance},muted:true};
+    }
   }
   return fallback;
 }
@@ -401,12 +427,14 @@ function strategyDrawLayout(layout){
   const orbital=layout.orbitalArt&&strategyOrbitalCover(layout.orbitalArt,width,height);
   const header=panel.querySelector('.strategy-header');
   const intelligence=$('strategyIntel');
-  if(model&&(!layout.systemViewport||layout.systemViewport.width!==width||layout.systemViewport.height!==height)){
-    layout.systemViewport={width,height,bottom:Math.min(height*.76,
-      intelligence.offsetHeight?intelligence.offsetTop-26:height*.76)};
-  }
+  const intelStyle=getComputedStyle(intelligence);
+  // Reserve the whole panel envelope. Its contents can change while the
+  // plotted positions, clearance and packing order stay fixed.
+  const intelHeight=parseFloat(intelStyle.maxHeight);
+  const intelBounds={x:intelligence.offsetLeft,y:height-parseFloat(intelStyle.bottom)-intelHeight,
+    w:intelligence.offsetWidth,h:intelHeight};
   const frame=model&&strategySystemFrame(model,width,height,header.offsetTop+header.offsetHeight+28,
-    layout.systemViewport.bottom);
+    Math.min(height*.76,intelBounds.y-16));
   layout.geometry.setAttribute('transform',frame?
     `translate(${frame.x*unitX} ${frame.y*unitY}) scale(${frame.scale*unitX} ${frame.scale*unitY})`:
     `translate(${panX*unitX} ${panY*unitY}) scale(${zoom})`);
@@ -415,7 +443,7 @@ function strategyDrawLayout(layout){
     const element=starElements[index];
     element.style.left=frame.x+star.x*frame.scale+'px';
     element.style.top=frame.y+star.y*frame.scale+'px';
-    element.style.width=star.diameter*frame.scale+'px';
+    element.style.width=element.style.height=star.diameter*frame.scale+'px';
   });
   if(frame)for(const point of points)
     point.element.style.setProperty('--disc',point.node.diameter*frame.scale+'px');
@@ -424,16 +452,21 @@ function strategyDrawLayout(layout){
   $('strategyScene').style.transform=zoom*crop===1?'':`translate(${sceneX}px,${sceneY}px) scale(${zoom*crop})`;
 
   const galaxy=panel.dataset.view==='galaxy';
+  panel.removeAttribute('data-compact-callouts');
   const rectangle=element=>({x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight});
-  const occupied=[...panel.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer,.strategy-system-star')]
+  const occupied=[...panel.querySelectorAll('.strategy-header > *, .strategy-footer, .strategy-system-star')]
     .filter(element=>element.offsetWidth).map(element=>{
       const box=rectangle(element);
       if(element.classList.contains('strategy-system-star')){
         box.x-=box.w/2;
         box.y-=box.h/2;
+      }else if(element.parentElement===header){
+        box.x+=header.offsetLeft;
+        box.y+=header.offsetTop;
       }
       return box;
     });
+  occupied.push(intelBounds);
   const limit={x:22,y:18,w:width-44,h:height-36};
   const visible=[];
   const diameters=points.map(point=>point.element.offsetWidth);
@@ -448,8 +481,10 @@ function strategyDrawLayout(layout){
     point.element.style.setProperty('--point-x',point.x+'px');
     point.element.style.setProperty('--point-y',point.y+'px');
     point.caption.classList.remove('strategy-caption-placed');
-    const discRadius=frame?point.node.radius*frame.scale:point.radius;
-    point.visualRadius=discRadius+6;
+    point.leader=undefined;
+    const discRadius=frame?point.node.diameter*frame.scale/2:point.radius;
+    point.leaderRadius=discRadius+6;
+    point.visualRadius=(frame?point.node.radius*frame.scale:point.radius)+8;
     if(strategyIntersects(limit,point.box))visible.push(point);
   }
   const fixedObstacles=[...occupied];
@@ -458,17 +493,20 @@ function strategyDrawLayout(layout){
     point.element.style.setProperty('--strategy-selected-scale',scale);
     const extent=Math.max(point.radius,point.visualRadius*scale);
     point.labelRadius=extent;
-    point.obstacle={x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2};
+    point.obstacle={x:point.x-extent,y:point.y-extent,w:extent*2,h:extent*2,
+      marker:{x:point.x,y:point.y,radius:extent}};
     occupied.push(point.obstacle);
   }
-  visible.sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||Number(b.available)-Number(a.available));
-  const dimensions=new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
+  const important=point=>Boolean(point.available||point.node.intel?.threat);
+  const measure=()=>new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
+  let dimensions=measure();
+  visible.sort((a,b)=>Number(important(b))-Number(important(a)));
   const denseGalaxy=galaxy&&points.length>17&&zoom===1;
   const place=order=>{
     const slots=new Map(), obstacles=[...occupied], leaders=[];
     for(const point of order){
       const result=strategyCaptionPosition(point,dimensions.get(point),limit,obstacles,leaders,
-        Boolean(orbital||model||denseGalaxy),denseGalaxy);
+        zoom===1,denseGalaxy);
       if(!result)continue;
       slots.set(point,result);
       obstacles.push(result.box);
@@ -476,13 +514,33 @@ function strategyDrawLayout(layout){
     }
     return slots;
   };
-  let slots=place(visible);
-  if(denseGalaxy&&slots.size<visible.length){
-    // Give larger labels a first choice if short labels consumed the only wide gaps.
-    const byWidth=[...visible].sort((a,b)=>Number(b===layout.selected)-Number(a===layout.selected)||
+  const value=placements=>[...placements.keys()].reduce((sum,point)=>sum+(important(point)?visible.length+1:1),0);
+  const pack=()=>{
+    let slots=place(visible);
+    if(zoom!==1||slots.size===visible.length)return slots;
+    // Retry constrained labels first, then wide labels. Both orders are
+    // independent of focus and keep chart text at its existing font size.
+    const crowded=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+      Number(slots.has(a))-Number(slots.has(b)));
+    const wide=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
       dimensions.get(b).w-dimensions.get(a).w);
-    const packed=place(byWidth);
-    if(packed.size>slots.size)slots=packed;
+    for(const order of [crowded,wide]){
+      const alternative=place(order);
+      if(value(alternative)>value(slots))slots=alternative;
+      if(slots.size===visible.length)break;
+    }
+    return slots;
+  };
+  let slots=pack();
+  if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
+    panel.setAttribute('data-compact-callouts','');
+    const regular=slots;
+    dimensions=measure();
+    slots=pack();
+    if(value(regular)>=value(slots)){
+      panel.removeAttribute('data-compact-callouts');
+      slots=regular;
+    }
   }
   layout.leaders.replaceChildren();
   for(const [point,{box,a,b,muted}] of slots){
@@ -529,11 +587,13 @@ function strategyFocusLayout(element){
   strategyLayout.selected=point;
   if(strategyLayout.panel.dataset.view==='galaxy')point.leader?.classList.add('strategy-leader-selected');
   point.element.setAttribute('data-selected','');
-  if(strategyLayout.zoom>1){
-    const {width,height}=strategyLayout;
-    strategyLayout.aimAtSelection=!width||point.x<width*.18||point.x>width*.84||point.y<height*.17||point.y>height*.82;
+  const {width,height,zoom}=strategyLayout;
+  if(zoom>1&&(!width||point.x<0||point.x>width||point.y<0||point.y>height)){
+    // Reveal offscreen destinations on zoomed charts. Ordinary focus changes
+    // within the viewport only switch the marker and leader emphasis.
+    strategyLayout.aimAtSelection=true;
+    if(width)strategyQueueLayout(strategyLayout);
   }
-  strategyQueueLayout(strategyLayout);
 }
 
 function bindStrategyPan(panel){
@@ -690,9 +750,10 @@ function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
-function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,siteRole,completed=false},visit) {
+function strategyNode({title,control,x,y,planet,art,activate,annotation,intel,scale=1,siteRole,completed=false},visit) {
   const item=strategyElement(activate?'button':'div','','strategy-node');
   const color=strategyColor(control.owner);
+  const threat=completed?null:intel?.threat;
   item.dataset.status=control.status.toLowerCase();
   item.toggleAttribute('data-completed',completed);
   item.style.setProperty('--point-x',x+'%');
@@ -703,7 +764,7 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,
   else{
     item.type='button';
     item.onclick=activate;
-    item.setAttribute('aria-label',title+' · '+control.status);
+    item.setAttribute('aria-label',title+' · '+control.status+(threat?' · Threat: '+threat.label:''));
     // A newly opened chart can appear under a stationary pointer.
     item.addEventListener('pointermove',event=>{
       if(event.pointerType==='mouse'&&document.activeElement!==item)item.focus({preventScroll:true});
@@ -738,7 +799,14 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,scale=1,
   const label=strategyElement('strong',title,'strategy-label');
   const icon=strategyInsignia(control.owner);
   if(icon)label.prepend(icon);
-  caption.append(label,strategyElement('small',annotation??(activate||completed?control.status:control.status+' · Unavailable')));
+  const status=strategyElement('small',annotation??(activate||completed?control.status:control.status+' · Unavailable'));
+  if(threat){
+    status.append(document.createTextNode(' · '));
+    const rating=strategyElement('strong','THREAT: '+threat.label,'strategy-caption-threat');
+    rating.style.setProperty('--threat',threat.color);
+    status.append(rating);
+  }
+  caption.append(label,status);
   if(completed){
     const badge=strategyElement('i','✓','strategy-completion');
     badge.title='Objectives complete';

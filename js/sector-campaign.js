@@ -736,9 +736,6 @@ function openSectorMap(view='galaxy') {
       sprite.style.left=star.x+'%';
       sprite.style.top=star.y+'%';
       sprite.style.setProperty('--stellar-scale',star.scale);
-      sprite.addEventListener('load',()=>{
-        if(strategyVisit===visit&&strategyLayout)strategyQueueLayout(strategyLayout);
-      },{once:true});
       strategyImage(sprite,strategyAsset(star.art),'',visit);
       objects.append(sprite);
     }

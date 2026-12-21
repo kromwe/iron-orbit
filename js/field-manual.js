@@ -111,7 +111,7 @@ function manualCampaignObjectives() {
   ];
   return manualFacts(objectives.map(([kind, detail]) => [campaignObjectiveProfiles[kind].label, detail])) +
     manualParagraphs([
-      'Campaign maps and mission briefings show estimated threat from LOW through EXTREME. A location weighs its hardest remaining missions more heavily. SECURED means its objectives are complete. The estimate does not change the battle or depend on your roster.',
+      'Campaign destination labels and mission briefings show estimated threat from LOW through EXTREME. A location weighs its hardest remaining missions more heavily. SECURED means its objectives are complete. The estimate does not change the battle or depend on your roster.',
       'Losing your last available chassis ends the campaign. Failure of a protected objective or convoy interception lets you retry from Planetary Operations with damage, supplies and chassis losses carried forward. The briefing and live objective display list the exact requirement. Kristin warns when all remaining protected assets must survive.',
       'If the HUD lists an optional communications relay, destroying it prevents new aircraft dispatch. An aircraft already on a sortie can continue.'
     ]);
