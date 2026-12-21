@@ -4221,10 +4221,11 @@ async function exerciseConvoyCombatTurns(page){
     });
     const probe=window.convoyTurnProbe={state, movements:[], settlements:[], pausedAt:null, attempts:0, salvo:null};
     finish=(...args)=>{
-      const active=units[turn]?.objectiveAsset==='convoy';
       const before=state();
+      const start=probe.movements.at(-1)?.start;
+      const ownsMovement=start?.turn===turn&&start.round===combatRound;
       const result=finishTurn(...args);
-      if(active&&(before.turn!==turn||before.round!==combatRound||over))
+      if(ownsMovement&&(before.turn!==turn||before.round!==combatRound||over))
         probe.settlements.push({before,after:state(),motion:!!campaignObjectiveMotion});
       return result;
     };
