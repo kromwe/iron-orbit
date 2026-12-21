@@ -4206,6 +4206,124 @@ async function exerciseSpatialChart(page,size){
   console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
 }
 
+async function exerciseConvoyCombatTurns(page){
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    const convoy=units.filter(unit=>unit.objectiveAsset==='convoy');
+    // Isolate convoy scheduling while keeping the authored objective and real turn queue.
+    units.slice(1).filter(unit=>!convoy.includes(unit)).forEach(unit=>{unit.hp=0;});
+    convoy.forEach((unit,index)=>{unit.x=W-370+index*65;});
+    combatRound=campaignObjective.rules.graceRounds+1;
+    const finishTurn=finish, tickMotion=tickCampaignObjectiveMotion;
+    const state=()=>({
+      turn, round:combatRound, busy,
+      positions:convoy.map(unit=>unit.x)
+    });
+    const probe=window.convoyTurnProbe={state, movements:[], settlements:[], pausedAt:null, attempts:0, salvo:null};
+    finish=(...args)=>{
+      const active=units[turn]?.objectiveAsset==='convoy';
+      const before=state();
+      const result=finishTurn(...args);
+      if(active&&(before.turn!==turn||before.round!==combatRound||over))
+        probe.settlements.push({before,after:state(),motion:!!campaignObjectiveMotion});
+      return result;
+    };
+    tickCampaignObjectiveMotion=()=>{
+      const motion=campaignObjectiveMotion;
+      if(!motion?.turn)return tickMotion();
+      let travel=probe.movements.at(-1);
+      if(!travel||travel.complete){
+        travel={start:state(),samples:[],complete:false};
+        probe.movements.push(travel);
+      }
+      tickMotion();
+      travel.complete=!campaignObjectiveMotion;
+      travel.samples.push(state());
+      if(probe.movements.length===1&&motion.age===12&&!probe.pausedAt){
+        // A second settlement path must also be blocked during movement.
+        probe.attempts++;
+        finish();
+        $('menuBack').click();
+        probe.pausedAt={...state(),age:motion.age};
+      }
+    };
+    const launchShot=launch;
+    launch=(...args)=>{
+      if(args[0]===units[0])probe.salvo=state();
+      return launchShot(...args);
+    };
+    probe.restore=()=>{
+      finish=finishTurn;
+      tickCampaignObjectiveMotion=tickMotion;
+      launch=launchShot;
+    };
+    adjustAim('angle',5);
+    adjustAim('power',minimumFiringPower);
+  });
+  try{
+    await page.locator('#fire').click();
+    await page.locator('#pauseMenu').waitFor();
+    assert.equal(await page.locator('#fire').isDisabled(),true);
+    await page.evaluate(async()=>{
+      for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);
+    });
+    const pause=await page.evaluate(()=>{
+      const probe=window.convoyTurnProbe;
+      return {expected:probe.pausedAt,actual:{...probe.state(),age:campaignObjectiveMotion?.age},
+        settled:probe.settlements.length,attempts:probe.attempts,salvo:probe.salvo};
+    });
+    assert.equal(pause.attempts,1);
+    assert.equal(pause.settled,0,'The active convoy must block both finish paths');
+    assert.deepEqual(pause.actual,pause.expected,'Pause must freeze position, turn, round and movement age');
+    assert.equal(pause.salvo.turn,0,'Started with a real player shot');
+    await page.locator('#pauseResume').click();
+
+    async function assertPlayerTurn(index){
+      await page.waitForFunction(index=>window.convoyTurnProbe.movements[index]?.complete&&
+        !busy&&!units[turn]?.ai&&!$('fire').disabled,index);
+      const {travel,settlements,current}=await page.evaluate(index=>{
+        const probe=window.convoyTurnProbe;
+        return {travel:probe.movements[index],settlements:probe.settlements,current:probe.state()};
+      },index);
+      assert.equal(settlements.length,index+1,'Exactly one convoy settlement per completed move');
+      for(const sample of travel.samples.slice(0,-1)){
+        assert.equal(sample.turn,travel.start.turn,'Convoy retains the active turn while moving');
+        assert.equal(sample.round,travel.start.round,'The round stays fixed while moving');
+        assert.equal(sample.busy,true,'Combat remains locked while moving');
+      }
+      assert.equal(settlements[index].motion,false,'Movement is cleared before settlement');
+      assert.equal(settlements[index].before.turn,travel.start.turn);
+      assert.equal(settlements[index].before.round,travel.start.round);
+      assert.equal(current.turn,0);
+      assert.equal(current.round,travel.start.round+1);
+      const distance=await page.evaluate(()=>campaignObjective.rules.travel);
+      travel.start.positions.forEach((position,i)=>assert.equal(current.positions[i],position+distance));
+      return travel.samples.length;
+    }
+
+    assert.equal(await assertPlayerTurn(0),72,'The animated convoy runs to completion');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>windMotionReduced());
+    await page.locator('#fire').click();
+    assert.equal(await assertPlayerTurn(1),1,'Reduced motion settles in one simulation tick');
+    const phase=await page.evaluate(()=>{
+      const probe=window.convoyTurnProbe;
+      return {first:probe.movements[0].start.round,second:probe.movements[1].start.round,shot:probe.salvo};
+    });
+    assert.equal(phase.second,phase.first+1);
+    assert.equal(phase.shot.turn,0,'The next player turn accepted a real shot');
+    assert.equal(phase.shot.round,phase.second);
+  }finally{
+    await page.evaluate(()=>{
+      window.convoyTurnProbe.restore();
+      delete window.convoyTurnProbe;
+      if(!applyCheckpoint(readCheckpoint()))throw Error('Could not restore convoy after combat test');
+    });
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
+  console.log('Live convoy turn scheduling passed for normal motion, pause/resume and reduced motion.');
+}
+
 async function exerciseCampaignMissionVariants(page,size){
   const kinds=size.width===1280?Object.keys(await page.evaluate(()=>campaignObjectiveProfiles)):
     ['rescue','colony','convoy','infrastructure'];
@@ -4293,6 +4411,7 @@ async function exerciseCampaignMissionVariants(page,size){
       await page.screenshot({path:path.join(output,'mission-'+kind+'-wreck-'+size.width+'.png')});
       await page.evaluate(armour=>units.filter(unit=>unit.objectiveObject).forEach((unit,index)=>{unit.hp=armour[index];}),armour);
     }
+    if(kind==='convoy'&&size.width===1280)await exerciseConvoyCombatTurns(page);
     await page.waitForFunction(()=>!battleAssetsPending);
     const outcome=await page.evaluate(({kind,assets})=>{
       if(assets.length){

@@ -286,6 +286,7 @@ function strategicGroundVictory(){
 }
 
 function finish(resumeHazards = false, settledAttack = null) {
+  if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion?.turn)return;
   const fortressWon=isFortressBattle()&&missionOutcome()==='victory';
   if(fortressWon&&typeof cancelFortressAircraftAttacks==='function')cancelFortressAircraftAttacks();
   if ((typeof reserveDeployment !== 'undefined' && reserveDeployment) || over || paused || hazardPresentationTicks || shots.length || orbitalBeam || windWarning ||
