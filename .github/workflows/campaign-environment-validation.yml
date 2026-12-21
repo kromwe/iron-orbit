@@ -134,9 +134,15 @@ jobs:
         with:
           node-version: 24
       - *install-isolated-browser
-      - name: Verify viewport fit, Field Manual paging and live regional encounters
+      - name: Verify viewport fit, strategic maps and Field Manual paging
         env:
           IRON_ORBIT_VIEWPORT_ONLY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Verify live regional encounters and combat viewport fit in a fresh browser
+        if: ${{ !cancelled() }}
+        env:
+          IRON_ORBIT_REGIONAL_COMBAT_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6

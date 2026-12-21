@@ -4639,7 +4639,7 @@ async function exerciseCampaignThreatReadouts(page,size) {
 
 async function exerciseRegionalCampaignCombat(page){
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.evaluate(()=>{window.regionalOriginalRandom=Math.random;Math.random=sectorRandom(291);});
+  await page.evaluate(()=>{Math.random=sectorRandom(291);});
   async function deployRegion(id,hard){
     const plan=await page.evaluate(({id,hard})=>{
       leaveMatch();
@@ -4704,29 +4704,24 @@ async function exerciseRegionalCampaignCombat(page){
     await page.waitForFunction(()=>over||!busy&&turn===0&&shots.length===0&&!windWarning,
       null,{timeout:40000});
   }
-  try{
-    const low=await deployRegion('breadbasket',false);
-    assert.equal(low.roster.length,1);
-    assert.equal(low.vehicles.length,0);
-    let shotsFired=0;
-    while(shotsFired<6&&!await page.evaluate(()=>over)){
-      await playerAttack();
-      shotsFired++;
-    }
-    assert.ok(await page.evaluate(()=>over&&units[0].hp>0&&!units.some(unit=>unit.ai&&unit.hp>0&&combatHostile(units[0],unit))),
-      'Vanguard won the low-threat opening without a reserve');
-    await page.locator('#resultPanel').waitFor();
-    await assertUnscrolled(page,'#resultPanel,#resultDetails');
-    console.log('Standard Vanguard won the low-threat regional fixture in '+shotsFired+' live attacks.');
-    const hard=await deployRegion('blackstar-dominion',true);
-    assert.ok(hard.roster.length>low.roster.length);
+  const low=await deployRegion('breadbasket',false);
+  assert.equal(low.roster.length,1);
+  assert.equal(low.vehicles.length,0);
+  let shotsFired=0;
+  while(shotsFired<6&&!await page.evaluate(()=>over)){
     await playerAttack();
-    assert.ok(await page.evaluate(()=>over||combatRound>=2),'The higher-threat formation resolved its opening round');
-    await page.screenshot({path:path.join(output,'regional-high-threat-battle.png')});
-  }finally{
-    await page.evaluate(()=>{Math.random=window.regionalOriginalRandom;delete window.regionalOriginalRandom;leaveMatch();});
-    await page.emulateMedia({reducedMotion:'no-preference'});
+    shotsFired++;
   }
+  assert.ok(await page.evaluate(()=>over&&units[0].hp>0&&!units.some(unit=>unit.ai&&unit.hp>0&&combatHostile(units[0],unit))),
+    'Vanguard won the low-threat opening without a reserve');
+  await page.locator('#resultPanel').waitFor();
+  await assertUnscrolled(page,'#resultPanel,#resultDetails');
+  console.log('Standard Vanguard won the low-threat regional fixture in '+shotsFired+' live attacks.');
+  const hard=await deployRegion('blackstar-dominion',true);
+  assert.ok(hard.roster.length>low.roster.length);
+  await playerAttack();
+  assert.ok(await page.evaluate(()=>over||combatRound>=2),'The higher-threat formation resolved its opening round');
+  await page.screenshot({path:path.join(output,'regional-high-threat-battle.png')});
 }
 
 async function exerciseDustneedleLegRendering(page,size) {
@@ -6566,6 +6561,7 @@ async function exerciseLiveLongbowAim(page){
       if((process.env.IRON_ORBIT_PROGRESSION_ONLY==='1'||process.env.IRON_ORBIT_QUADRUPEDS_ONLY==='1'||process.env.IRON_ORBIT_SIEGE_ONLY==='1'||process.env.IRON_ORBIT_MOBILITY_ONLY==='1'||process.env.IRON_ORBIT_VFX_ONLY==='1'||process.env.IRON_ORBIT_FACTIONS_ONLY==='1')&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_RESERVES_ONLY==='1' && size.height!==800 && size.width!==1112)continue;
       if(process.env.IRON_ORBIT_VIEWPORT_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
+      if(process.env.IRON_ORBIT_REGIONAL_COMBAT_ONLY==='1'&&size.height!==800)continue;
       if(process.env.IRON_ORBIT_VANGUARD_POWER_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_BALANCE_LAB_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
@@ -6694,7 +6690,11 @@ async function exerciseLiveLongbowAim(page){
       if(process.env.IRON_ORBIT_VIEWPORT_ONLY==='1'){
         await exerciseZeroScrollMenus(page,size);
         await exerciseCampaignThreatReadouts(page,size);
-        if(size.width===1280)await exerciseRegionalCampaignCombat(page);
+        assert.deepEqual(errors,[]);
+        await page.close();continue;
+      }
+      if(process.env.IRON_ORBIT_REGIONAL_COMBAT_ONLY==='1'){
+        await exerciseRegionalCampaignCombat(page);
         assert.deepEqual(errors,[]);
         await page.close();continue;
       }
