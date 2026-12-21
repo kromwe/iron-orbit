@@ -1,7 +1,8 @@
 # Project status
 
 - **Merged baseline** is v2.21.2 · BUILD 0164 · cache v163, [PR #175](https://github.com/kromwe/iron-orbit/pull/175).
-- **Review build** is v2.21.2.1 · BUILD 0165 · cache v164. It adds Campaign autosaves and safe exits, shared strategic selection highlighting, forward-only fixed-wing attack runs and numerical objective callouts.
+- **Review build** is v2.21.2.2 · BUILD 0166 · cache v165. It slows convoy travel, generates gentler routes and displays an escape estimate.
+- **Merged release** is v2.21.2.1 · BUILD 0165 · cache v164. It adds Campaign autosaves and safe exits, shared strategic selection highlighting, forward-only fixed-wing attack runs and numerical objective callouts.
 - **Next milestones** are v2.21.3 Campaign Progression, Economy and Logistics, then v2.21.4 Fortress and Boss Battle Redesign and Balancing. See the [master roadmap](ROADMAP.md).
 - **Pending physical acceptance** includes iPad touch and Home Screen offline upgrades and Steam Deck input, legibility, audio and frame pacing. CI browser measurements cover software and scripted inputs. Mission pacing and balance remain subject to playtesting.
 

@@ -1,3 +1,9 @@
+## v2.21.2.2 — Convoy Interception Balance and Terrain (BUILD 0166)
+
+- Halves convoy travel per combat round, including authored overrides in existing campaigns.
+- Generates gentler, seeded convoy routes with terrain-aligned transport art and collision.
+- Moves the compact convoy objective below the round display and shows the estimated rounds until the next escape.
+
 ## v2.21.2.1 — Campaign Persistence, Navigation and Combat Polish (BUILD 0165)
 
 - Adds one Campaign autosave with dedicated storage, Resume Campaign, overwrite confirmation and settled mid-battle saves.

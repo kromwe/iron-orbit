@@ -1,5 +1,12 @@
 'use strict';
 
+const campaignConvoyBalance=Object.freeze({
+  travel:33, authoredTravelScale:.5, graceRounds:1, required:3,
+  startRange:[583,599], spacing:105, escapeOffset:50,
+  armour:{convoy_cargo_truck:59,convoy_fuel_tanker:64,convoy_mining_truck:70},
+  terrain:{start:530,transition:72,smoothingRadius:38,maxGradient:.21,maxPitch:.33}
+});
+
 // Ordinary encounters use the same units, swept collision and turn scheduler.
 // An objective profile specifies the units that drive mission resolution.
 const campaignObjectiveProfiles=Object.freeze({
@@ -10,7 +17,8 @@ const campaignObjectiveProfiles=Object.freeze({
     survivors:2,props:['colony_greenhouse','colony_habitat','colony_grain_storage'],targetPriority:32},
   convoy:{label:'Convoy Interception',order:'Destroy every transport before it escapes to the right.',
     transports:['convoy_cargo_truck','convoy_fuel_tanker','convoy_mining_truck'],
-    required:3,travel:66,graceRounds:1,targetPriority:0},
+    required:campaignConvoyBalance.required,travel:campaignConvoyBalance.travel,
+    graceRounds:campaignConvoyBalance.graceRounds,targetPriority:0},
   commander:{label:'Commander Elimination',order:'Destroy the marked hostile commander. Surviving forces will withdraw.',
     designate:true},
   infrastructure:{label:'Infrastructure Liberation',order:'Eliminate the occupying forces and preserve the designated facilities.',
@@ -53,7 +61,11 @@ function validObjectiveAssignment(assignment){
 function campaignObjectiveRules(assignment){
   if(!validObjectiveAssignment(assignment))return null;
   const profile={...campaignObjectiveProfiles[assignment.kind],...assignment};
-  if(profile.transports)profile.required=Math.min(profile.required,profile.transports.length);
+  if(profile.transports){
+    profile.required=Math.min(profile.required,profile.transports.length);
+    // Stored assignments retain the authored, pre-adjustment distance.
+    if(assignment.travel!==undefined)profile.travel=assignment.travel*campaignConvoyBalance.authoredTravelScale;
+  }
   if(profile.props)profile.survivors=Math.min(profile.survivors,profile.props.length);
   if(profile.rescueCount)profile.survivors=Math.min(profile.survivors,profile.rescueCount[0]);
   return profile;
@@ -110,6 +122,9 @@ function refreshCampaignObjectiveHUD(){
   const text=campaignObjectiveReadout(progress)+(rules.relay?
     (progress.relay?' · RELAY DISABLED':' · OPTIONAL: DISABLE RELAY'):'');
   if(hud.textContent!==text)hud.textContent=text;
+  hud.toggleAttribute('data-convoy',Boolean(rules.transports));
+  if(rules.transports)hud.style.setProperty('--objective-hud-top',
+    ((tacticalHUD.top+tacticalHUD.height)/H*100)+'%');
   hud.toggleAttribute('data-at-minimum',Boolean(rules.survivors&&progress.survivors===rules.survivors));
 }
 
@@ -161,7 +176,7 @@ function missionObjectiveSupportLimit(mission){
 }
 
 function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
-  const max=object ? campaignMissionArt[object].armour : chassisMaxHealth(t,battleProfile);
+  const max=object ? campaignConvoyBalance.armour[object]??campaignMissionArt[object].armour : chassisMaxHealth(t,battleProfile);
   return {x,t,max,hp:armour===undefined?max:Math.max(1,Math.round(max*armour)),ai:true,
     angle:object?.startsWith('convoy_')?0:180,power:0,credits:0,ammo:[0,0,0,0,0],
     objectiveAsset:role,...(object?{objectiveObject:object}:{}),...(factionId?{factionId}:{})};
@@ -194,8 +209,10 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     player.x=behind?Math.max(230,140+rules.props.length*105):140;
   }else if(rules.transports){
     player.x=102;
+    const {startRange:[left,right],spacing}=campaignConvoyBalance;
+    const start=Math.round(left+random()*(right-left));
     rules.transports.forEach((object,index)=>units.push(missionAssetUnit('convoy',
-      591+index*105,{object,factionId:mission.factions[0]})));
+      start+index*spacing,{object,factionId:mission.factions[0]})));
   }else if(closeFormation)player.x=Math.round(W*.49);
   if(rules.relay)units.push(missionAssetUnit('relay',rules.rescueCount?492:596,{object:'industrial_comms_relay',factionId:mission.factions[0]}));
 
@@ -216,7 +233,8 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
       const offset=(right-left)*(index+1)/(enemies.length+1);
       unit.x=Math.round(left+offset+(random()-.5)*Math.min(32,(right-left)/(enemies.length+1)*.22));
     });
-    terrain=applyDeploymentPads(terrain,units);
+    terrain=rules.transports?shapeCampaignConvoyTerrain(applyDeploymentPads(terrain,[player,...combatants])):
+      applyDeploymentPads(terrain,units);
   }
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
   updateCampaignObjectiveAlerts(true);
@@ -259,6 +277,34 @@ function settleCampaignObjective(){
   return state.outcome??=(campaignObjectiveResult(rules,campaignObjectiveProgress())??undefined);
 }
 
+function shapeCampaignConvoyTerrain(surface){
+  const {start,transition,smoothingRadius,maxGradient}=campaignConvoyBalance.terrain;
+  const result=surface.slice();
+  const prefix=[0];
+  for(const height of surface)prefix.push(prefix.at(-1)+height);
+  for(let x=start-transition;x<surface.length;x++){
+    const first=Math.max(0,x-smoothingRadius),last=Math.min(surface.length,x+smoothingRadius+1);
+    const average=(prefix[last]-prefix[first])/(last-first);
+    const blend=Math.min(1,(x-start+transition)/transition);
+    const shaped=surface[x]+(average-surface[x])*blend;
+    result[x]=x>start?clamp(shaped,result[x-1]-maxGradient,result[x-1]+maxGradient):shaped;
+  }
+  return result;
+}
+
+function campaignConvoyEscapeBoundary(){
+  return W+campaignConvoyBalance.escapeOffset;
+}
+
+function campaignConvoyRoundsRemaining(rules,state){
+  const moving=campaignObjectiveMotion?.turn?campaignObjectiveMotion.moving:null;
+  const lead=Math.max(...units.filter(unit=>unit.objectiveAsset==='convoy'&&missionUnitLive(unit))
+    .map(unit=>moving?.find(entry=>entry.unit===unit)?.from??unit.x));
+  if(!Number.isFinite(lead))return 0;
+  const nextMove=Math.max(combatRound,rules.graceRounds+1,moving?combatRound:state.convoyRound+1);
+  return nextMove-combatRound+Math.max(1,Math.ceil((campaignConvoyEscapeBoundary()-lead)/rules.travel));
+}
+
 function campaignObjectiveReadout(progress=campaignObjectiveProgress()){
   if(!campaignObjective)return '';
   const {rules,state}=campaignObjective;
@@ -267,7 +313,11 @@ function campaignObjectiveReadout(progress=campaignObjectiveProgress()){
   const total=units.filter(unit=>['rescue','protected'].includes(unit.objectiveAsset)).length;
   const survival=' · MINIMUM '+rules.survivors+(progress.survivors===rules.survivors?' · ALL MUST SURVIVE':'');
   if(rules.rescueCount)return 'RESCUE UNITS SURVIVING · '+progress.survivors+'/'+total+survival;
-  if(rules.transports)return 'CONVOY VEHICLES INTERCEPTED · '+progress.intercepted+'/'+rules.required+' REQUIRED';
+  if(rules.transports){
+    const remaining=campaignConvoyRoundsRemaining(rules,state);
+    return 'CONVOY INTERCEPTED '+progress.intercepted+'/'+rules.required+' REQUIRED · NEXT ESCAPE ~'+
+      remaining+' '+(remaining===1?'ROUND':'ROUNDS');
+  }
   if(rules.rounds)return 'HOLDOUT · '+Math.min(rules.rounds,progress.round-1)+'/'+rules.rounds+' ROUNDS COMPLETE · ASSETS '+progress.survivors+'/'+total+survival;
   if(rules.designate)return 'ELIMINATE THE ENEMY COMMANDER';
   if(rules.props)return (rules.kind==='colony'?'COLONY FACILITIES':'INDUSTRIAL FACILITIES')+' SURVIVING · '+progress.survivors+'/'+total+survival;
@@ -300,7 +350,7 @@ function beginCampaignConvoyTurn(unit){
   if(combatRound<=rules.graceRounds||state.convoyRound===combatRound)return false;
   state.convoyRound=combatRound;
   const moving=units.filter(target=>target.objectiveAsset==='convoy'&&missionUnitLive(target))
-    .sort((a,b)=>b.x-a.x).map(target=>({unit:target,from:target.x,to:Math.min(W+52,target.x+rules.travel)}));
+    .sort((a,b)=>b.x-a.x).map(target=>({unit:target,from:target.x,to:Math.min(campaignConvoyEscapeBoundary(),target.x+rules.travel)}));
   if(!moving.length)return false;
   campaignObjectiveMotion={age:0,turn:true,moving};
   busy=true;
@@ -325,12 +375,12 @@ function tickCampaignObjectiveMotion(){
   for(const {unit,from,to} of motion.moving){
     unit.x=from+(to-from)*eased;
     if(!motion.turn)unit.facing=to>from?1:-1;
-    if(progress===1&&motion.turn&&to>=W+50){unit.objectiveEscaped=true;unit.hp=0;campaignObjectiveDirty=true;}
+    if(progress===1&&motion.turn&&to>=campaignConvoyEscapeBoundary()){unit.objectiveEscaped=true;unit.hp=0;campaignObjectiveDirty=true;}
     if(progress===1&&!motion.turn)unit.objectiveWithdrawn=true;
   }
   if(progress===1){
     campaignObjectiveMotion=null;
-    if(motion.turn){busy=false;finish();}
+    if(motion.turn){campaignObjectiveDirty=true;busy=false;finish();}
   }
 }
 

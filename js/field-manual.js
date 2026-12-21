@@ -101,7 +101,7 @@ function manualCampaignObjectives() {
     ['assault', 'Eliminate the required hostile combat units, including remaining hostile aircraft.'],
     ['rescue', 'Clear the field and keep the required number of disabled friendly units alive. The mission fails if too few units survive.'],
     ['colony', 'Clear the attackers and keep the required civilian facilities intact. Falling below the survival target fails the mission.'],
-    ['convoy', 'Destroy the required transports before they escape. The operation fails if too many escape.'],
+    ['convoy', 'Destroy the required transports before they escape. The objective display estimates the rounds before the next transport escapes. The operation fails if too many escape.'],
     ['commander', 'Destroy the marked commander. Surviving hostile forces withdraw.'],
     ['infrastructure', 'Clear the occupying force and keep the required industrial sites intact. Falling below the survival target fails the mission.'],
     ['hold', 'Defend the position for the displayed rounds. Losing the required facilities fails the mission.'],

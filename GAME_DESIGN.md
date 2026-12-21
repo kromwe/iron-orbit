@@ -1,6 +1,6 @@
 # Game design
 
-## Current game · v2.21.2.1 / BUILD 0165
+## Current game · v2.21.2.2 / BUILD 0166
 
 Iron Orbit is turn-based artillery. Use elevation, power and weapon choice to exploit terrain and read the neutral-condition 1.00 g, zero-wind reference. Live projectiles use local gravity and wind. The red previous-shot path records the actual salvo. Cyan is the ordinary aiming guide. Yellow warns when a predicted path or splash can hit a friendly or neutral unit. Friendly AI trajectories are green and hostile ones red.
 
@@ -23,7 +23,7 @@ Arcade continues indefinitely and stages Fortress Assault every fifth battle. It
 | Standard Assault | Clear required hostile combat units, including any remaining hostile aircraft threat. | The player has no deployable chassis left. |
 | Rescue Operation | Clear the opposition and keep the required number of disabled friendly units alive. | Too few disabled units survive. |
 | Colony Defense | Clear the attackers and keep the configured number of civilian facilities intact. | Too few protected facilities survive. |
-| Convoy Interception | Destroy the required number of transports before they cross the exit. Escorts withdraw when the target is met. | Enough transports escape to make the interception target unreachable. |
+| Convoy Interception | Destroy the required number of transports before they cross the exit. Escorts withdraw when the target is met. The convoy advances along a gentler route after its grace period. The objective display estimates the next escape. | Enough transports escape to make the interception target unreachable. |
 | Commander Elimination | Destroy the marked commander. Other hostiles withdraw. | The player has no deployable chassis left. |
 | Infrastructure Liberation | Clear the occupying force while the required industrial sites remain intact. | Too few protected sites survive. |
 | Hold the Line | Protect the position through the configured number of completed rounds. | Too few protected assets survive before the hold completes. |
