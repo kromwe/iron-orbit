@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.2.3 / BUILD 0167. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.21.2.4 / BUILD 0168. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -18,7 +18,7 @@ Current implementation: v2.21.2.3 / BUILD 0167. Iron Orbit uses static HTML and 
 | `js/audio.js`, `js/combat-computer.js`, `js/voice-clips.js` | Web Audio activation and gain, prioritized Kristin announcements, reusable phrase IDs and lossless bank playback. |
 | `js/register-sw.js`, `sw.js` | Verified release shell, on-demand content-addressed media and explicit offline preparation. |
 
-Campaign threat is derived when strategic panels open. It shares the seeded mission inputs used by the galactic preview and needs no checkpoint fields. See [threat assessment](docs/campaign-authoring.md#threat-assessment).
+Campaign threat is derived when strategic panels open and shared by destination labels and intelligence readouts. Strategic charts reserve the intelligence panel envelope and selected-marker clearance when placing labels. Changing focus updates styling. Layout runs when a chart opens, its viewport changes, or the player pans to reveal offscreen destinations. It shares the seeded mission inputs used by the galactic preview and needs no checkpoint fields. See [threat assessment](docs/campaign-authoring.md#threat-assessment).
 
 ## Runtime and persistence
 

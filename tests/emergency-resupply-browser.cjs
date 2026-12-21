@@ -4431,6 +4431,60 @@ async function exerciseConvoyCombatTurns(page){
   console.log('Live convoy turn scheduling passed for normal motion, pause/resume and reduced motion.');
 }
 
+async function verifyStrategyCallouts(page,view){
+  const result=await page.evaluate(async()=>{
+    const panel=$('strategy'),layout=strategyLayout;
+    const rect=element=>{
+      const {left,top,right,bottom}=element.getBoundingClientRect();
+      return [left,top,right,bottom];
+    };
+    const shown=point=>point.caption.classList.contains('strategy-caption-placed');
+    const snapshot=()=>layout.points.map(point=>[point.caption.textContent,shown(point),
+      point.x,point.y,point.caption.offsetLeft,point.caption.offsetTop,point.caption.offsetWidth,point.caption.offsetHeight,
+      ...['x1','y1','x2','y2'].map(attribute=>point.leader?.getAttribute(attribute))]);
+    const before=snapshot(),lines=layout.points.map(point=>point.leader);
+    const hud=[panel.querySelector('.strategy-header'),$('strategyIntel'),panel.querySelector('.strategy-footer')].map(rect);
+    const visible=layout.points.filter(shown);
+    const labels=visible.map(point=>rect(point.caption));
+    const overlaps=([a,b,c,d],[x,y,z,w])=>a<z-.5&&c>x+.5&&b<w-.5&&d>y+.5;
+    const ratings=layout.points.flatMap(point=>{
+      const expected=point.node.completed?null:point.node.intel?.threat;
+      const badge=point.caption.querySelector('.strategy-caption-threat');
+      if(badge?.textContent!==(expected?'THREAT: '+expected.label:undefined)||
+         (badge&&badge.style.getPropertyValue('--threat')!==expected?.color))return [point.node.id];
+      return [];
+    });
+    const svg=rect($('strategyGeometry'));
+    const disconnected=visible.filter((point,index)=>{
+      const line=point.leader,[left,top,right,bottom]=labels[index];
+      if(!line)return true;
+      const x=svg[0]+Number(line.getAttribute('x2'))*(svg[2]-svg[0])/1000;
+      const y=svg[1]+Number(line.getAttribute('y2'))*(svg[3]-svg[1])/600;
+      return x<left-1.5||x>right+1.5||y<top-1.5||y>bottom+1.5||
+        Math.min(Math.abs(x-left),Math.abs(x-right),Math.abs(y-top),Math.abs(y-bottom))>1.5;
+    }).map(point=>point.node.id);
+    const clipped=visible.filter((point,index)=>{
+      const label=labels[index];
+      return label[0]<0||label[1]<0||label[2]>innerWidth||label[3]>innerHeight||
+        point.caption.scrollWidth>point.caption.clientWidth+1||
+        [...hud,...labels.slice(0,index)].some(box=>overlaps(label,box));
+    }).map(point=>point.node.id);
+    const unlabeled=layout.points.filter(point=>point.node.intel?.threat&&!shown(point)).map(point=>point.node.id);
+    const focus=document.activeElement;
+    const choices=layout.points.filter(point=>point.available);
+    // Change both the contents and the height of the intelligence panel,
+    // then send focus through the same handlers used by the controller.
+    $('strategyIntel').append(Object.assign(document.createElement('p'),{textContent:'Operations intelligence. '.repeat(100)}));
+    for(const {element} of choices.slice(0,5))if(element!==focus)element.focus({preventScroll:true});
+    focus.blur();
+    focus.focus({preventScroll:true});
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {ratings,disconnected,clipped,unlabeled,
+      stable:JSON.stringify(snapshot())===JSON.stringify(before)&&lines.every((line,index)=>line===layout.points[index].leader)};
+  });
+  assert.deepEqual(result,{ratings:[],disconnected:[],clipped:[],unlabeled:[],stable:true},view+' callouts');
+}
+
 async function exerciseCampaignThreatReadouts(page,size) {
   await page.evaluate(async()=>{
     await loadCampaignSectorLibrary();
@@ -4448,6 +4502,10 @@ async function exerciseCampaignThreatReadouts(page,size) {
     },view);
     for(const viewport of viewports){
       await page.setViewportSize(viewport);
+      await page.waitForFunction(()=>!strategyLayout?.frame&&(!strategyLayout||
+        strategyLayout.width===$('strategy').clientWidth&&strategyLayout.height===$('strategy').clientHeight));
+      await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+      if(view!=='briefing')await verifyStrategyCallouts(page,view);
       const result=await map.locator('.strategy-threat').evaluate(badge=>{
         const {top,bottom,left,right}=badge.getBoundingClientRect();
         const panel=$('strategyIntel').getBoundingClientRect(),owner=badge.querySelector('strong');

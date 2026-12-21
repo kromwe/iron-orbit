@@ -1,3 +1,8 @@
+## v2.21.2.4 — Strategic Map Label Stability and Threat Visibility (BUILD 0168)
+
+- Keeps strategic map labels and leaders in place when selection or intelligence changes.
+- Shows the existing threat rating on every applicable sector, system, planet and mission label.
+
 ## v2.21.2.3 — Campaign Threat Assessment and Dustneedle Visual Correction (BUILD 0167)
 
 - Adds consistent five-band threat estimates to the Campaign charts and briefing. Completed objectives no longer contribute to remaining threat.

@@ -1,6 +1,6 @@
 # Game design
 
-## Current game · v2.21.2.3 / BUILD 0167
+## Current game · v2.21.2.4 / BUILD 0168
 
 Iron Orbit is turn-based artillery. Use elevation, power and weapon choice to exploit terrain and read the neutral-condition 1.00 g, zero-wind reference. Live projectiles use local gravity and wind. The red previous-shot path records the actual salvo. Cyan is the ordinary aiming guide. Yellow warns when a predicted path or splash can hit a friendly or neutral unit. Friendly AI trajectories are green and hostile ones red.
 
@@ -18,7 +18,7 @@ Arcade continues indefinitely and stages Fortress Assault every fifth battle. It
 
 ### Campaign intelligence
 
-The selection readout on every chart and in the briefing estimates threat as LOW, MODERATE, HIGH, SEVERE or EXTREME. Location ratings reflect remaining operations and favor the hardest encounters. A secured destination stays visible with a completion indicator. Your roster and supplies do not affect the estimate.
+Each destination label, its intelligence readout and the mission briefing show estimated threat as LOW, MODERATE, HIGH, SEVERE or EXTREME. Location ratings reflect remaining operations and favor the hardest encounters. A secured destination stays visible with a completion indicator. Your roster and supplies do not affect the estimate. Labels and their connecting lines stay anchored while focus moves between destinations.
 
 ### Campaign objectives
 
