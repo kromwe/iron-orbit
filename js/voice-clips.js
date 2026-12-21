@@ -213,7 +213,8 @@ function combatVoicePhrases() {
   return [...phrases,...Object.values(sectorVoiceBriefings).flat(),...Object.values(sectorVoiceCallouts),...pendingKristinPhrases,...Object.values(reserveVoicePhrases),
     'Weapon power reduced.','Weapon power disrupted.','Weapon power restored.','Jump jets ready.',
     ...(typeof campaignObjectiveProfiles==='undefined'?[]:Object.values(campaignObjectiveProfiles)
-      .slice(1).map(profile=>profile.order))];
+      .slice(1).map(profile=>profile.order)),
+    ...(typeof campaignObjectiveAlerts==='undefined'?[]:Object.values(campaignObjectiveAlerts))];
 }
 
 const combatVoiceKey=text=>text.toLowerCase().replace(/[^a-z ]/g,' ').trim().replace(/ +/g,' ');
