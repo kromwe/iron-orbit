@@ -454,13 +454,14 @@ function returnFromStrategy() {
     const selected=buttons.find(button=>button.dataset.destination===strategySelections.get('galaxy::'));
     (selected??buttons[0]??$('strategy')).focus({preventScroll:true});
     confirmBattleAction('Are you sure you want to quit the campaign?',
-      hasUnsavedCampaignProgress()?'Any unsaved progress will be lost.':'',
-      'Exit Without Saving',leaveMatch,'Cancel',{label:'Save and Exit',submit:saveStrategicCampaign});
+      hasUnsavedCampaignProgress()?'Campaign progress will be saved before exiting.':'',
+      'Save and Exit',leaveMatch,'Cancel',()=>saveStrategicCampaign());
   }else openSectorMap(strategyPrevious[strategyView]);
 }
 
 if(typeof document!=='undefined'){
 const strategyPanel=document.getElementById('strategy');
+document.getElementById('strategyBack').onclick=returnFromStrategy;
 bindStrategyPan(strategyPanel);
 strategyPanel.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
@@ -636,6 +637,7 @@ function openSectorMap(view='galaxy') {
   strategyView=view;
   panel.hidden=false;
   panel.dataset.view=view;
+  $('strategyBack').setAttribute('aria-label',view==='galaxy'?'Exit campaign':'Return to the previous campaign map');
   if(missionSystem&&(view==='system'||view==='missions'||view==='briefing'))missionSystem.visited=true;
   $('strategySaveStatus').textContent='';
   scene.removeAttribute('src');
@@ -777,15 +779,16 @@ function openSectorMap(view='galaxy') {
     if(icon)$('strategyHeadingMark').append(icon);
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
     strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
-    context={title:next.title,control:{...control,status:''},copy:next.operation&&typeof campaignObjectiveRules==='function'?
-      next.objective+' '+campaignObjectiveRules(next.operation).order:next.objective,story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
+    const rules=typeof campaignObjectiveRules==='function'?campaignObjectiveRules(next.operation):null;
+    const requirement=rules?campaignObjectiveRequirement(rules):'';
+    context={title:next.title,control:{...control,status:''},
+      copy:[next.objective,rules?.order,requirement].filter(Boolean).join(' '),story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
     renderBriefingChassis(next);
     action.textContent='Ⓐ DEPLOY';
     action.onclick=()=>deploySectorMission(next);
     action.hidden=false;
     combatComputer.prefetch?.(next.briefing.text,planet);
-    if(next.operation?.kind!=='assault'&&next.operation)
-      combatComputer.prefetch?.(campaignObjectiveRules(next.operation).order);
+    if(rules&&rules.kind!=='assault')combatComputer.prefetch?.(requirement||rules.order);
     if(typeof warmMissionAssets==='function')warmMissionAssets(next,planet.biome);
     try{
       audio??=new (window.AudioContext||window.webkitAudioContext)();
@@ -872,7 +875,8 @@ function openSectorMap(view='galaxy') {
       {duration:340,easing:'cubic-bezier(.2,.72,.26,1)'});
   }
   if(view==='briefing')strategyVoice('strategy:briefing:'+next.id+':'+visit,next.briefing.text,
-    next.operation&&next.operation.kind!=='assault'?campaignObjectiveRules(next.operation).order:undefined);
+    next.operation&&next.operation.kind!=='assault'?
+      (campaignObjectiveRequirement(campaignObjectiveRules(next.operation))||campaignObjectiveRules(next.operation).order):undefined);
   if(view==='system-report')strategyVoice('strategy:system:'+visit,sectorVoiceCallouts.systemComplete);
   if(view==='liberated')strategyVoice('strategy:liberation:'+visit,sectorVoiceBriefings.liberation[0]);
 }
@@ -943,44 +947,64 @@ function campaignResultDestination(run,mission) {
   return destination;
 }
 
-function returnFromFailedObjective(){
-  if(!inMatch||!over||!campaign?.sector)return;
-  rememberCampaignChassis(units[0]);
-  const mission=activeSectorMission(),planet=activeSectorPlanet();
-  strategySystem=planet.systemId;
-  strategyPlanet=planet.id;
-  strategyMission=undefined;
-  strategySelections.set('missions:'+campaign.sector.id+':'+planet.id,mission.id);
-  openSectorMap('missions');
+let settledSectorBattle;
+
+function settleSectorBattle(win){
+  if(settledSectorBattle?.token!==token)settledSectorBattle={token};
+  const record=settledSectorBattle;
+  const sector=campaign.sector, mission=activeSectorMission(), planet=activeSectorPlanet();
+  if(win&&units[0].pendingAmmoUpgrade&&ammoUpgradeSlots(units[0]).length){
+    // Resume the final reward choice if the player closes the game before making it.
+    if(!record.pendingSaved)record.pendingSaved=writeCampaignCheckpoint(checkpoint());
+    return {pending:true,saved:record.pendingSaved};
+  }
+  if(!record.destination){
+    const consequence=planetaryConsequences[mission?.aftermath?.effect];
+    if(win&&completeSectorMission(sector,mission,true))units[0].credits+=100+(consequence?.credits??0);
+    if(units[0].hp>0)rememberCampaignChassis(units[0]);
+    else{
+      rememberCampaignStores(campaign,units[0]);
+      discardDestroyedCampaignChassis(campaign);
+    }
+    record.refit=win&&applyPlanetaryRefit(campaign,sector,mission);
+    if(sector.liberated)campaign.liberatedSectors=[...new Set([...(campaign.liberatedSectors??[]),sector.id])];
+    record.destination=win?campaignResultDestination(campaign,mission):
+      campaign.lostChassis?.length===types.length?{view:'campaign-defeat'}:
+      {view:'missions',systemId:planet.systemId,planetId:planet.id,missionId:mission.id};
+    const next=record.destination;
+    const focus={
+      missions:['missions:'+sector.id+':'+next.planetId,next.missionId],
+      system:['system:'+sector.id+':'+next.systemId,next.planetId],
+      sector:['sector:'+sector.id+':',next.systemId]
+    }[next.view];
+    if(focus?.[1]){
+      strategySelections.set(...focus);
+      (campaign.strategyFocus??={})[focus[0]]=focus[1];
+    }
+  }
+  if(!record.saved)record.saved=saveStrategicCampaign(record.destination);
+  return record;
 }
 
-function continueSectorCampaign() {
+function continueSectorCampaign(win=true) {
   if(!inMatch||!over)return;
-  rememberCampaignChassis(units[0]);
-  const sector=campaign.sector;
-  const mission=activeSectorMission();
-  const refit=applyPlanetaryRefit(campaign,sector,mission);
-  const next=campaignResultDestination(campaign,mission);
+  const {destination:next,refit,saved}=settleSectorBattle(win);
+  if(!next)return;
+  const sector=campaign.sector, mission=activeSectorMission();
   strategySystem=next.systemId;
   strategyPlanet=next.planetId;
   strategyMission=undefined;
-  const focus={
-    missions:['missions:'+sector.id+':'+next.planetId,next.missionId],
-    system:['system:'+sector.id+':'+next.systemId,next.planetId],
-    sector:['sector:'+sector.id+':',next.systemId],
-  }[next.view];
-  if(focus?.[1])strategySelections.set(...focus);
-  if(sector.liberated)campaign.liberatedSectors=[...new Set([...(campaign.liberatedSectors??[]),sector.id])];
   openSectorMap(next.view);
   if(refit){
     $('strategySaveStatus').textContent='Planet secured · Full combat refit complete';
     combatComputer.announce('planet-secured:'+mission.planetId,sectorVoiceCallouts.secured,3);
     combatComputer.announce('planet-refit:'+mission.planetId,sectorVoiceCallouts.refit,3);
   }
-  if(sector.liberated){
+  if(win&&sector.liberated){
     $('strategySaveStatus').textContent='Sector liberated · '+sector.name+(refit?' · Full combat refit complete':'');
     combatComputer.announce('sector-secured:'+sector.id,sectorVoiceBriefings.liberation[0],3);
-  }else if(next.view==='sector'){
+  }else if(win&&next.view==='sector'){
     combatComputer.announce('system-secured:'+activeSectorPlanet()?.systemId,sectorVoiceCallouts.systemComplete,3);
   }
+  if(!saved)$('strategySaveStatus').textContent='Campaign checkpoint could not be saved. The previous save is intact.';
 }

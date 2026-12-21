@@ -9,7 +9,7 @@ Add an `operation` object to an ordinary stage in the existing campaign story li
 | Kind | Resolution and tunables |
 | --- | --- |
 | `assault` | All required hostile combatants, including active hostile aircraft, must be cleared. |
-| `rescue` | Keep the required number of disabled mechs alive and clear the field. Configure `rescueCount`, `rescueSeats`, `rescueArmour` and `survivors`. Rescue units never take an attack turn or enter reserves. |
+| `rescue` | Keep the required number of disabled friendly units alive and clear the field. Configure `rescueCount`, `rescueSeats`, `rescueArmour` and `survivors`. Rescue units never take an attack turn or enter reserves. |
 | `colony` | Clear the field and protect the required `survivors` from configured `props`. |
 | `convoy` | Intercept at least `required` vehicles from `transports`. `travel` controls movement per round and `graceRounds` lets artillery deploy before the convoy moves. Loss is immediate when the threshold becomes impossible. Escorts provide cover and retreat when the objective is secured. |
 | `commander` | Destroy the marked commander. Remaining hostiles withdraw. |
@@ -21,7 +21,7 @@ Add an `operation` object to an ordinary stage in the existing campaign story li
 
 Set `relay: true` on an applicable operation to add an optional communications target. Destroying it prevents further air dispatch while allowing an existing sortie to finish. Optional objectives do not gate mission completion. `targetPriority` adjusts AI interest in protected assets. Mission-specific presets live in `js/campaign-objectives.js`, while enemy roster size, ownership, relationships and mission consequences retain their existing fields. Objective losses return to Planetary Operations, carry damage and inventory, and grant no completion or refit.
 
-The manual checkpoint records generated units and object armour, escape flags, the last convoy movement round, released reinforcement count and any resolved outcome. It can be taken between settled actions. Movement and result animations cannot duplicate progress on reload. The convoy owns its turn until movement ends, then settles once. Pause freezes the movement. Reduced motion applies the same position and outcome in one tick. No automatic saves were added.
+The manual checkpoint records generated units and object armour, escape flags, the last convoy movement round, released reinforcement count and any resolved outcome. It can be taken between settled actions. Movement and result animations cannot duplicate progress on reload. The convoy owns its turn until movement ends, then settles once. Pause freezes the movement. Reduced motion applies the same position and outcome in one tick. BUILD 0165 autosaves after mission settlement, reward selection and refits. Failed objectives remain playable and do not award refits. Mid-battle Pause saves still preserve settled combat.
 
 ## Approved artwork
 
@@ -38,6 +38,10 @@ Protected facility armour starts at 153–198, convoy armour at 59–70 and resc
 ## Kristin
 
 Reuse the established authored briefing and mission result clips. The new operations append one reusable order using the existing briefing queue and cancellation behavior. Standard Assault uses the existing briefing alone. The nine specialized orders cover protecting disabled units, protecting civilian infrastructure, convoy interception, commander elimination, protecting industrial facilities, holding position, supporting friendlies, responding to an ambush and identifying hostile forces on a contested battlefield. No per-planet or per-variant speech is generated, and the visual objective remains available when speech is disabled or missing.
+
+## Numerical requirements
+
+The briefing and deployment announcement use the resolved survivor, transport or round requirement. The HUD shows progress and the required minimum. Crossing into the minimum survivor state or making the objective impossible triggers one alert. The checkpoint records those alerts to avoid replay.
 
 ## Playtesting
 

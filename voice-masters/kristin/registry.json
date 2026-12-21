@@ -5201,18 +5201,18 @@
       "pcmSha256": "7691afb76a505ad7a546b35f844a9f8cc537b11a1250b19b648272963363ed45",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
-    "protect at least one disabled mech and eliminate the attackers": {
-      "display": "Protect at least one disabled mech and eliminate the attackers.",
-      "spoken": "Protect at least one disabled mech and eliminate the attackers.",
+    "protect the disabled units and eliminate the attackers": {
+      "display": "Protect the disabled units and eliminate the attackers.",
+      "spoken": "Protect the disabled units and eliminate the attackers.",
       "category": "core",
       "sources": [
         "voice-clips.js"
       ],
-      "bank": "core-10",
-      "frames": 88888,
-      "seconds": 4.031202,
-      "pcmSha256": "f0e284ad4b2550c36283035d94c713bfb22b67ddf0474f4e03949f08d8274381",
-      "source": "af5f44f59b4f131115eb.flac"
+      "bank": "core-13",
+      "frames": 68270,
+      "seconds": 3.096145,
+      "pcmSha256": "ff59456282184cb1d55931ffa4da83684ab02ffff6cdff0c90758656c98b9815",
+      "source": "414eac26a68fe1ef5420.flac"
     },
     "protect the civilian facilities and eliminate the attackers": {
       "display": "Protect the civilian facilities and eliminate the attackers.",
@@ -5317,6 +5317,136 @@
       "seconds": 4.219274,
       "pcmSha256": "acb3941c444fdaf86efa6df7f4371c264410d8c5033f8cebb8065eca7f91421a",
       "source": "e050892968f070b71c86.flac"
+    },
+    "all remaining protected assets must survive": {
+      "display": "All remaining protected assets must survive.",
+      "spoken": "All remaining protected assets must survive.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-12",
+      "frames": 58838,
+      "seconds": 2.66839,
+      "pcmSha256": "2ad7be921c21bf5bfba4dc2c52aa40e76b6059c6566ed065d61f3aef76950cb8",
+      "source": "011f372ae906f4c4b5a1.flac"
+    },
+    "mission objective lost": {
+      "display": "Mission objective lost.",
+      "spoken": "Mission objective lost.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-10",
+      "frames": 34123,
+      "seconds": 1.547528,
+      "pcmSha256": "fac702deaf485120834e1eaebe0acfc7a8564c9ee4759c58d20417339da4348e",
+      "source": "4c290ae7e2b79d59991a.flac"
+    },
+    "at least one disabled friendly unit must survive": {
+      "display": "At least one disabled friendly unit must survive.",
+      "spoken": "At least one disabled friendly unit must survive.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-13",
+      "frames": 66574,
+      "seconds": 3.019229,
+      "pcmSha256": "1442ffcc37ed2ded204e5f2c4774298b0d7074d1ecb3b5c92e2b99bc1791a64e",
+      "source": "b24d185c1bc524ad7dc4.flac"
+    },
+    "destroy at least three transports before they escape": {
+      "display": "Destroy at least three transports before they escape.",
+      "spoken": "Destroy at least three transports before they escape.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-12",
+      "frames": 76036,
+      "seconds": 3.448345,
+      "pcmSha256": "46f45df8cacdbdabd17b5f10bfb8bce8239be6e465a6d8626902e152e93de2c2",
+      "source": "0ac6ab6534889b3590ff.flac"
+    },
+    "at least two industrial facilities must survive": {
+      "display": "At least two industrial facilities must survive.",
+      "spoken": "At least two industrial facilities must survive.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-12",
+      "frames": 73072,
+      "seconds": 3.313923,
+      "pcmSha256": "6a31203fbebcfdeb7917437d031c07a3afcd12a18e50312e4a82a8d928dea4ea",
+      "source": "8350b9484affd2ea901d.flac"
+    },
+    "protect the facility for three rounds": {
+      "display": "Protect the facility for three rounds.",
+      "spoken": "Protect the facility for three rounds.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-12",
+      "frames": 51104,
+      "seconds": 2.317642,
+      "pcmSha256": "82e9afbe91c11853486b597c097bde9da5737897fd86ef5f296f948bd0e5dce7",
+      "source": "a75b2a4e73255a2baaf8.flac"
+    },
+    "protect the facility for four rounds": {
+      "display": "Protect the facility for four rounds.",
+      "spoken": "Protect the facility for four rounds.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-13",
+      "frames": 49106,
+      "seconds": 2.227029,
+      "pcmSha256": "e71e348863e8196b32dce07be8234b85765bac592f3c552d2f702c5e6803073e",
+      "source": "b5457a01bd37a578b1fd.flac"
+    },
+    "at least two civilian structures must survive": {
+      "display": "At least two civilian structures must survive.",
+      "spoken": "At least two civilian structures must survive.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-13",
+      "frames": 70986,
+      "seconds": 3.21932,
+      "pcmSha256": "508beb6d649260b43ad4ea6917e43cfa085d052cf0bb49ae4e2fd70b9c4cd830",
+      "source": "708eef7451d87891eeb8.flac"
+    },
+    "protect at least one disabled mech and eliminate the attackers": {
+      "display": "Protect at least one disabled mech and eliminate the attackers.",
+      "spoken": "Protect at least one disabled mech and eliminate the attackers.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-10",
+      "frames": 88888,
+      "seconds": 4.031202,
+      "pcmSha256": "f0e284ad4b2550c36283035d94c713bfb22b67ddf0474f4e03949f08d8274381",
+      "source": "af5f44f59b4f131115eb.flac"
+    },
+    "at least one disabled friendly mech must survive": {
+      "display": "At least one disabled friendly mech must survive.",
+      "spoken": "At least one disabled friendly mech must survive.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-12",
+      "frames": 69152,
+      "seconds": 3.136145,
+      "pcmSha256": "30f8ce8289057414aed53117d24bfccdf4d404b83cf6adb061da0f1a8e54fc2a",
+      "source": "9d29b6dea1c7a72359ca.flac"
     },
     "crimson dominion and": {
       "display": "Crimson Dominion and",

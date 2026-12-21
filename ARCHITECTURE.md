@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.2 / BUILD 0164. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.21.2.1 / BUILD 0165. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -13,7 +13,7 @@ Current implementation: v2.21.2 / BUILD 0164. Iron Orbit uses static HTML and CS
 | `js/campaign-objectives.js`, `js/campaign-mission-art.js` | Ordinary Campaign mission rules, passive targets, reinforcement and convoy motion, display and collision geometry derived from mission art. |
 | `js/rendering.js`, `js/deployment.js`, `js/ground-vehicles.js`, `js/aircraft.js` | Battlefield drawing, world-space placement and terrain clearance, support unit action and wreckage. |
 | `js/supply.js`, `js/field-manual.js`, `js/controller.js` | ER-81 state and rendering, player instructions, input scopes and gamepad parity. |
-| `js/storage.js` | Validates and reads or writes one manual battle or strategic save. |
+| `js/storage.js` | Validates automatic and manual Campaign checkpoints separately from other operations. |
 | `js/audio.js`, `js/combat-computer.js`, `js/voice-clips.js` | Web Audio activation and gain, prioritized Kristin announcements, reusable phrase IDs and lossless bank playback. |
 | `js/register-sw.js`, `sw.js` | Verified release shell, on-demand content-addressed media and explicit offline preparation. |
 
@@ -25,7 +25,7 @@ The simulation runs at 60 Hz with a capped elapsed contribution per frame. Proje
 
 Live projectiles and AI predictions share muzzle geometry, ballistic integration and swept collision. The central aiming reference uses 1.00 g and zero wind. The last salvo uses actual recorded points. Mission objects participate in the same collision and impact paths. Their intact alpha silhouette supplies the segmented hit geometry, and the wreck sprite retains the ground anchor.
 
-The manual slot stores resolved battle state or the strategic chart and campaign snapshot. In-flight salvos and convoy movement are not saved. Completed settlements record turn and round, hazards, damage, objective outcomes, deployed units, terrain and pending rewards where supported. Existing saves without mission objectives retain the original objective state. The service worker never writes checkpoints. A player chooses Save Game from Pause between actions or Save and Exit from Galactic Operations after selecting a sector.
+Campaign stores one verified snapshot under `ironOrbitCampaign`. Automatic checkpoints capture the initial chart, the settled post-result destination and confirmed strategic exit. A mandatory capacity reward choice is saved as a settled combat result until the player makes the selection. Mission completion and the planetary refit ledger are committed after rewards. A manual save between actions writes the same slot. Existing Campaign records in `ironOrbit2Manual` remain readable and are migrated before a non-Campaign operation replaces that legacy slot. Writes validate the new snapshot before replacing the previous valid value. Failed writes leave the previous checkpoint intact, and exit confirmation stays open for a retry or cancel. The service worker never accesses these saves.
 
 Use the [in-game manual](js/field-manual.js) and [game design](GAME_DESIGN.md) for current rules, [campaign authoring](docs/campaign-authoring.md) for schemas and the [Toolkit release checklist](tools/README.md#release-checklist) for verification and documentation maintenance.
 

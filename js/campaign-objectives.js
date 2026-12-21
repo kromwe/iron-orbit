@@ -4,7 +4,7 @@
 // An objective profile specifies the units that drive mission resolution.
 const campaignObjectiveProfiles=Object.freeze({
   assault:{label:'Standard Assault',order:'Eliminate all hostile combat units.'},
-  rescue:{label:'Rescue Operation',order:'Protect at least one disabled mech and eliminate the attackers.',
+  rescue:{label:'Rescue Operation',order:'Protect the disabled units and eliminate the attackers.',
     survivors:1,rescueCount:[2,3],rescueSeats:[0,1,3,4],rescueArmour:[.42,.64],targetPriority:32},
   colony:{label:'Colony Defense',order:'Protect the civilian facilities and eliminate the attackers.',
     survivors:2,props:['colony_greenhouse','colony_habitat','colony_grain_storage'],targetPriority:32},
@@ -22,7 +22,7 @@ const campaignObjectiveProfiles=Object.freeze({
   contested:{label:'Contested Battlefield',order:'Eliminate forces hostile to Command. Respect neutral forces.',relation:'neutral'}
 });
 
-let campaignObjective=null, campaignObjectiveMotion=null;
+let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty=false;
 
 function validObjectiveAssignment(assignment){
   if(!assignment||typeof assignment!=='object'||!Object.hasOwn(campaignObjectiveProfiles,assignment.kind))return false;
@@ -57,6 +57,67 @@ function campaignObjectiveRules(assignment){
   if(profile.props)profile.survivors=Math.min(profile.survivors,profile.props.length);
   if(profile.rescueCount)profile.survivors=Math.min(profile.survivors,profile.rescueCount[0]);
   return profile;
+}
+
+const campaignObjectiveAlerts=Object.freeze({
+  minimum:'All remaining protected assets must survive.',
+  lost:'Mission objective lost.'
+});
+
+function campaignObjectiveRequirement(rules){
+  if(!rules)return '';
+  const count=value=>combatVoiceNumber(value);
+  const atLeast=(value,singular,plural=singular+'s')=>'At least '+count(value)+' '+(value===1?singular:plural)+' must survive.';
+  switch(rules.kind){
+    case 'rescue':return atLeast(rules.survivors,'disabled friendly unit');
+    case 'colony':return atLeast(rules.survivors,'civilian structure');
+    case 'infrastructure':return atLeast(rules.survivors,'industrial facility','industrial facilities');
+    case 'hold':return 'Protect the facility for '+count(rules.rounds)+' rounds.';
+    case 'convoy':return 'Destroy at least '+count(rules.required)+' transport'+
+      (rules.required===1?'':'s')+' before '+(rules.required===1?'it escapes.':'they escape.');
+    default:return '';
+  }
+}
+
+function missionObjectiveImpossible(rules,progress){
+  return Boolean(rules.survivors&&progress.survivors<rules.survivors||
+    rules.transports&&progress.intercepted+progress.transports<rules.required);
+}
+
+function updateCampaignObjectiveAlerts(restored=false){
+  if(!campaignObjective)return;
+  const {rules,state}=campaignObjective, progress=campaignObjectiveProgress();
+  const impossible=missionObjectiveImpossible(rules,progress);
+  const minimum=rules.survivors&&progress.survivors===rules.survivors;
+  if(impossible&&!state.lostAlert){
+    state.lostAlert=true;
+    if(!restored&&typeof combatComputer!=='undefined')
+      combatComputer.announce('objective-lost',campaignObjectiveAlerts.lost,5);
+  }else if(!impossible&&minimum&&!state.minimumAlert){
+    state.minimumAlert=true;
+    if(!restored&&typeof combatComputer!=='undefined')
+      combatComputer.announce('objective-minimum',campaignObjectiveAlerts.minimum,4);
+  }
+}
+
+function refreshCampaignObjectiveHUD(){
+  if(typeof $!=='function')return;
+  const hud=$('campaignObjectiveHUD');
+  if(!hud)return;
+  hud.hidden=!campaignObjective;
+  if(!campaignObjective)return;
+  const {rules}=campaignObjective,progress=campaignObjectiveProgress();
+  const text=campaignObjectiveReadout(progress)+(rules.relay?
+    (progress.relay?' · RELAY DISABLED':' · OPTIONAL: DISABLE RELAY'):'');
+  if(hud.textContent!==text)hud.textContent=text;
+  hud.toggleAttribute('data-at-minimum',Boolean(rules.survivors&&progress.survivors===rules.survivors));
+}
+
+function tickCampaignObjectiveStatus(){
+  if(!campaignObjectiveDirty)return;
+  campaignObjectiveDirty=false;
+  updateCampaignObjectiveAlerts();
+  refreshCampaignObjectiveHUD();
 }
 
 function missionUnitPassive(unit){
@@ -109,11 +170,12 @@ function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjective=null;
   campaignObjectiveMotion=null;
+  campaignObjectiveDirty=false;
   if(!mission||mission.fortress)return;
   const rules=campaignObjectiveRules(mission.operation);
   if(!rules)return;
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
-  if(snapshot)return;
+  if(snapshot){updateCampaignObjectiveAlerts(true);return;}
   const state=campaignObjective.state,player=units[0];
   const closeFormation=rules.kind==='ambush';
   if(rules.rescueCount){
@@ -157,6 +219,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     terrain=applyDeploymentPads(terrain,units);
   }
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
+  updateCampaignObjectiveAlerts(true);
 }
 
 function campaignObjectiveResult(rules,progress){
@@ -192,20 +255,22 @@ function campaignObjectiveProgress(){
 function settleCampaignObjective(){
   if(!campaignObjective)return null;
   const {rules,state}=campaignObjective;
+  tickCampaignObjectiveStatus();
   return state.outcome??=(campaignObjectiveResult(rules,campaignObjectiveProgress())??undefined);
 }
 
-function campaignObjectiveReadout(){
+function campaignObjectiveReadout(progress=campaignObjectiveProgress()){
   if(!campaignObjective)return '';
-  const {rules,state}=campaignObjective,progress=campaignObjectiveProgress();
+  const {rules,state}=campaignObjective;
   if(state.outcome==='defeat')return 'OBJECTIVE FAILED';
   if(state.outcome==='victory')return 'OBJECTIVE SECURED';
   const total=units.filter(unit=>['rescue','protected'].includes(unit.objectiveAsset)).length;
-  if(rules.rescueCount)return 'RESCUE UNITS SURVIVING · '+progress.survivors+'/'+total;
-  if(rules.transports)return 'CONVOY VEHICLES INTERCEPTED · '+progress.intercepted+'/'+rules.required;
-  if(rules.rounds)return 'DEFENSIVE ROUNDS REMAINING · '+Math.max(0,rules.rounds-progress.round+1);
+  const survival=' · MINIMUM '+rules.survivors+(progress.survivors===rules.survivors?' · ALL MUST SURVIVE':'');
+  if(rules.rescueCount)return 'RESCUE UNITS SURVIVING · '+progress.survivors+'/'+total+survival;
+  if(rules.transports)return 'CONVOY VEHICLES INTERCEPTED · '+progress.intercepted+'/'+rules.required+' REQUIRED';
+  if(rules.rounds)return 'HOLDOUT · '+Math.min(rules.rounds,progress.round-1)+'/'+rules.rounds+' ROUNDS COMPLETE · ASSETS '+progress.survivors+'/'+total+survival;
   if(rules.designate)return 'ELIMINATE THE ENEMY COMMANDER';
-  if(rules.props)return (rules.kind==='colony'?'COLONY FACILITIES':'INDUSTRIAL FACILITIES')+' SURVIVING · '+progress.survivors+'/'+total;
+  if(rules.props)return (rules.kind==='colony'?'COLONY FACILITIES':'INDUSTRIAL FACILITIES')+' SURVIVING · '+progress.survivors+'/'+total+survival;
   return 'HOSTILE GROUND UNITS REMAINING · '+progress.hostiles;
 }
 
@@ -260,7 +325,7 @@ function tickCampaignObjectiveMotion(){
   for(const {unit,from,to} of motion.moving){
     unit.x=from+(to-from)*eased;
     if(!motion.turn)unit.facing=to>from?1:-1;
-    if(progress===1&&motion.turn&&to>=W+50){unit.objectiveEscaped=true;unit.hp=0;}
+    if(progress===1&&motion.turn&&to>=W+50){unit.objectiveEscaped=true;unit.hp=0;campaignObjectiveDirty=true;}
     if(progress===1&&!motion.turn)unit.objectiveWithdrawn=true;
   }
   if(progress===1){
@@ -279,6 +344,7 @@ function validCampaignObjectiveCheckpoint(saved){
     !Number.isInteger(state.convoyRound)||state.convoyRound<0||state.convoyRound>(saved.combatRound??1)||
     !Number.isInteger(state.released)||state.released<0||state.released>(rules.reinforcements?.length??0)||
     !Number.isInteger(state.initialTargets)||state.initialTargets<0||state.initialTargets>5||
+    ['minimumAlert','lostAlert'].some(key=>state[key]!==undefined&&typeof state[key]!=='boolean')||
     (state.outcome!==undefined&&(!saved.over||!['victory','defeat'].includes(state.outcome))))return false;
   const expected={protected:rules.props??[],convoy:rules.transports??[],relay:rules.relay?['industrial_comms_relay']:[]};
   for(const [role,ids] of Object.entries(expected)){

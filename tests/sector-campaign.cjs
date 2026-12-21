@@ -393,3 +393,43 @@ vm.runInContext(`
 }
 `,context);
 console.log('Completed navigation tiers normalize legacy routes, and victory requires all playable sectors.');
+
+vm.runInContext(fs.readFileSync(__dirname+'/../js/storage.js','utf8'),context);
+vm.runInContext(`
+const stored=new Map();
+let writeDenied=false;
+const localStorage={
+  getItem:key=>stored.get(key)??null,
+  setItem:(key,value)=>{if(writeDenied)throw Error('storage quota');stored.set(key,value);}
+};
+const start=generateSector(147,campaignGalaxy.sectors[0],phase3Forces);
+const destinations=new Map(start.planets.map(world=>[world.id,world]));
+const initial={environmentSeed:147,length:start.missions.length,sector:start,route:start.missions.map(mission=>destinations.get(mission.planetId).biome),
+  environments:start.missions.map(mission=>mission.artwork),choices:[],lostChassis:[]};
+campaign=initial;
+assert.equal(readCheckpoint('campaign').state,undefined);
+assert.ok(saveStrategicCampaign({view:'galaxy'}));
+const firstSave=readCheckpoint('campaign').raw;
+assert.equal(readCheckpoint('campaign').state.view,'galaxy');
+assert.ok(!stored.has(manualSaveKey));
+initial.lostChassis.push(3);
+assert.equal(completeSectorMission(start,start.missions[0]),true);
+const result=campaignResultDestination(initial,start.missions[0]);
+assert.ok(saveStrategicCampaign(result));
+assert.deepEqual(readCheckpoint('campaign').state.campaign.lostChassis,[3]);
+assert.equal(readCheckpoint('campaign').state.view,result.view);
+assert.equal(readCheckpoint('campaign').state.system,result.systemId);
+const good=readCheckpoint('campaign').raw;
+writeDenied=true;
+assert.equal(saveStrategicCampaign({view:'galaxy'}),false);
+assert.equal(readCheckpoint('campaign').raw,good);
+writeDenied=false;
+assert.equal(writeCampaignCheckpoint({mode:'campaign',strategic:true}),false);
+assert.equal(readCheckpoint('campaign').raw,good);
+stored.set(manualSaveKey,firstSave);
+assert.equal(readCheckpoint('campaign').raw,good);
+stored.set(campaignSaveKey,'{unavailable');
+assert.equal(readCheckpoint('campaign').raw,firstSave);
+assert.equal(readCheckpoint('arcade').state,undefined);
+`,context);
+console.log('Campaign creation, next-map persistence, destroyed roster, legacy recovery and failed-write protection passed.');

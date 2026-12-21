@@ -1,3 +1,12 @@
+## v2.21.2.1 — Campaign Persistence, Navigation and Combat Polish (BUILD 0165)
+
+- Adds one Campaign autosave with dedicated storage, Resume Campaign, overwrite confirmation and settled mid-battle saves.
+- Saves victory rewards and refits once, persists losses and supplies after defeat, and returns to the next eligible campaign map.
+- Shares the Galactic Operations selection pulse across all four strategic charts, including static reduced-motion highlighting.
+- Gives fixed-wing aircraft forward-only attack runs and banked returns to their entry side. Rotorhook retains its existing behavior.
+- Displays and announces the exact resolved mission requirements, with one-time Kristin warnings for protected-asset losses.
+- Uses consistent unit and chassis terminology throughout player-facing text and the rescue briefing recordings.
+
 ## v2.21.2 — Campaign Mission Variety (BUILD 0164)
 
 - Adds ten campaign objective profiles with rescue, civilian and industrial protection, convoy interception, commander elimination, defensive holdouts, allied offensives, ambushes and contested battles.

@@ -134,6 +134,11 @@ jobs:
         with:
           node-version: 24
       - *install-isolated-browser
+      - name: Verify live Orbital Strike contact symbols
+        env:
+          IRON_ORBIT_ORBITAL_SYMBOLS: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - name: Validate orbital artwork and Longbow aiming
         env:
           IRON_ORBIT_ORBITAL_ART_ONLY: 1

@@ -80,7 +80,7 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
-const campaignRefitNotice='Full mech refits require every objective on this planet. Destroyed chassis stay lost.';
+const campaignRefitNotice='A full refit requires securing every objective on this planet. Destroyed chassis stay lost.';
 
 function discardDestroyedCampaignChassis(run) {
   for(const id of run.lostChassis??[]){
@@ -265,11 +265,32 @@ function campaignPlanetSupportDelay(sector,mission) {
 }
 
 function startCampaign() {
-  combatComputer.clear();
-  strategySelections.clear();
-  newCampaign();
-  selectCampaignSector(campaignGalaxy.sectors[0]);
-  openSectorMap();
+  const previous=readCheckpoint('campaign').state;
+  const create=()=>{
+    const existing=campaign;
+    const previousSelections=[...strategySelections];
+    const lastRoute=[strategySystem,strategyPlanet,strategyMission];
+    strategySelections.clear();
+    newCampaign();
+    selectCampaignSector(campaignGalaxy.sectors[0]);
+    if(previous&&!saveStrategicCampaign({view:'galaxy'})){
+      campaign=existing;
+      [strategySystem,strategyPlanet,strategyMission]=lastRoute;
+      for(const entry of previousSelections)strategySelections.set(...entry);
+      const message='Campaign could not be saved. The previous checkpoint is intact.';
+      $('menuStatus').textContent=message;
+      $('strategySaveStatus').textContent=message;
+      return;
+    }
+    strategySystem=strategyPlanet=strategyMission=undefined;
+    mode='campaign';
+    combatComputer.clear();
+    openSectorMap();
+    if(!previous&&!saveStrategicCampaign())$('strategySaveStatus').textContent='Campaign save unavailable. Keep this session open.';
+  };
+  if(previous)confirmBattleAction('START NEW CAMPAIGN?', 'This replaces the saved campaign.',
+    'START NEW CAMPAIGN',create);
+  else create();
 }
 
 let arcade = null;

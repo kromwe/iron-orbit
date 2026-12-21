@@ -418,5 +418,65 @@
     "spoken": "Eliminate forces hostile to Command. Respect neutral forces.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "acb3941c444fdaf86efa6df7f4371c264410d8c5033f8cebb8065eca7f91421a"
+  },
+  "all remaining protected assets must survive": {
+    "file": "011f372ae906f4c4b5a1.flac",
+    "spoken": "All remaining protected assets must survive.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "2ad7be921c21bf5bfba4dc2c52aa40e76b6059c6566ed065d61f3aef76950cb8"
+  },
+  "mission objective lost": {
+    "file": "4c290ae7e2b79d59991a.flac",
+    "spoken": "Mission objective lost.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "fac702deaf485120834e1eaebe0acfc7a8564c9ee4759c58d20417339da4348e"
+  },
+  "at least one disabled friendly mech must survive": {
+    "file": "9d29b6dea1c7a72359ca.flac",
+    "spoken": "At least one disabled friendly mech must survive.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "30f8ce8289057414aed53117d24bfccdf4d404b83cf6adb061da0f1a8e54fc2a"
+  },
+  "destroy at least three transports before they escape": {
+    "file": "0ac6ab6534889b3590ff.flac",
+    "spoken": "Destroy at least three transports before they escape.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "46f45df8cacdbdabd17b5f10bfb8bce8239be6e465a6d8626902e152e93de2c2"
+  },
+  "at least two industrial facilities must survive": {
+    "file": "8350b9484affd2ea901d.flac",
+    "spoken": "At least two industrial facilities must survive.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "6a31203fbebcfdeb7917437d031c07a3afcd12a18e50312e4a82a8d928dea4ea"
+  },
+  "protect the facility for three rounds": {
+    "file": "a75b2a4e73255a2baaf8.flac",
+    "spoken": "Protect the facility for three rounds.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "82e9afbe91c11853486b597c097bde9da5737897fd86ef5f296f948bd0e5dce7"
+  },
+  "protect the facility for four rounds": {
+    "file": "b5457a01bd37a578b1fd.flac",
+    "spoken": "Protect the facility for four rounds.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "e71e348863e8196b32dce07be8234b85765bac592f3c552d2f702c5e6803073e"
+  },
+  "at least two civilian structures must survive": {
+    "file": "708eef7451d87891eeb8.flac",
+    "spoken": "At least two civilian structures must survive.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "508beb6d649260b43ad4ea6917e43cfa085d052cf0bb49ae4e2fd70b9c4cd830"
+  },
+  "protect the disabled units and eliminate the attackers": {
+    "file": "414eac26a68fe1ef5420.flac",
+    "spoken": "Protect the disabled units and eliminate the attackers.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ff59456282184cb1d55931ffa4da83684ab02ffff6cdff0c90758656c98b9815"
+  },
+  "at least one disabled friendly unit must survive": {
+    "file": "b24d185c1bc524ad7dc4.flac",
+    "spoken": "At least one disabled friendly unit must survive.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "1442ffcc37ed2ded204e5f2c4774298b0d7074d1ecb3b5c92e2b99bc1791a64e"
   }
 }

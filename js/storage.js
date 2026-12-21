@@ -1,6 +1,7 @@
 'use strict';
 
 const manualSaveKey = 'ironOrbit2Manual';
+const campaignSaveKey = 'ironOrbitCampaign';
 let savedBattle = null;
 
 function checkpoint() {
@@ -28,7 +29,7 @@ function rememberCheckpoint(raw) {
 
 function hasUnsavedProgress() {
   return busy || !savedBattle || savedBattle.token !== token ||
-    savedBattle.snapshot !== JSON.stringify(checkpoint()) || readCheckpoint().raw !== savedBattle.raw;
+    savedBattle.snapshot !== JSON.stringify(checkpoint()) || readCheckpoint(mode).raw !== savedBattle.raw;
 }
 
 function canSavePendingSalvageUpgrade() {
@@ -46,8 +47,17 @@ function saveCheckpoint() {
   if(typeof stalkerMotion!=='undefined'&&stalkerMotion)return false;
   if ((typeof aircraftAction!=='undefined' && (aircraftAction||aircraftEvasion)) || mode === 'fortress-test' || (typeof groundDeploymentPending==='function'&&groundDeploymentPending()) || (typeof hazardPresentationTicks!=='undefined' && hazardPresentationTicks) || (battlePresentationActive() && !canSavePendingSalvageUpgrade())) return false;
   try {
-    const raw = JSON.stringify(checkpoint());
-    localStorage.setItem(manualSaveKey, raw);
+    const state = checkpoint();
+    const raw = JSON.stringify(state);
+    if(mode==='campaign'){
+      if(!writeCampaignCheckpoint(state))return false;
+    }else{
+      // A pre-upgrade campaign can still occupy the shared legacy slot.
+      const legacy=readStoredCheckpoint(manualSaveKey);
+      if(legacy.state?.mode==='campaign'&&readStoredCheckpoint(campaignSaveKey).state?.mode!=='campaign'&&
+         !writeCampaignCheckpoint(legacy.state))return false;
+      localStorage.setItem(manualSaveKey,raw);
+    }
     rememberCheckpoint(raw);
     return true;
   } catch {
@@ -55,39 +65,49 @@ function saveCheckpoint() {
   }
 }
 
-function readCheckpoint() {
+function readStoredCheckpoint(key) {
   try {
-    const raw = localStorage.getItem(manualSaveKey);
-    if (raw === null) return {error: 'No manual save available.'};
-
+    const raw = localStorage.getItem(key);
+    if (raw === null) return {error:'No save available.', missing:true};
     const state = JSON.parse(raw);
-    if (!validCheckpoint(state)) return {error: 'The manual save is invalid.'};
+    if (!validCheckpoint(state)) return {error:'The saved checkpoint is invalid.'};
     return {state, raw};
-  } catch (error) {
-    return {error: error instanceof SyntaxError ? 'The manual save is invalid.' : 'Save storage is unavailable.'};
+  } catch(error) {
+    return {error:error instanceof SyntaxError?'The saved checkpoint is invalid.':'Save storage is unavailable.'};
   }
+}
+
+function readCheckpoint(saveMode=typeof mode==='undefined'?'campaign':mode) {
+  if(saveMode==='campaign'){
+    const current=readStoredCheckpoint(campaignSaveKey);
+    if(current.state?.mode==='campaign')return current;
+    const legacy=readStoredCheckpoint(manualSaveKey);
+    if(legacy.state?.mode==='campaign')return legacy;
+    return {error:current.missing?(legacy.state?'No campaign save available.':legacy.error):current.error??'The campaign save is invalid.'};
+  }
+  const legacy=readStoredCheckpoint(manualSaveKey);
+  return legacy.state?.mode==='campaign'?{error:'No manual save available for this operation.'}:legacy;
 }
 
 function hasUnsavedCampaignProgress(){
   if(!campaign?.sector)return false;
-  const sectors=[campaign.sector,...(campaign.sectorArchive??[])];
-  if(!sectors.some(sector=>sector.started||sector.completed.length||sector.systems.some(system=>system.visited))&&
-    !Object.keys(campaign.roster??{}).length&&!campaign.lostChassis?.length)return false;
   const signature=run=>JSON.stringify(run,(key,value)=>key==='strategyFocus'?undefined:value);
-  const saved=readCheckpoint().state?.campaign;
+  const saved=readCheckpoint('campaign').state?.campaign;
   if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(saved);
   return signature(campaign)!==signature(saved);
 }
 
-function saveStrategicCampaign(){
-  if(!campaign?.sector||$('strategy').hidden||inMatch)return false;
-  const state={strategic:true,mode:'campaign',campaign,view:strategyView,system:strategySystem,
-    planet:strategyPlanet,missionId:strategyMission};
-  if(!validStrategicCheckpoint(state))return false;
+function writeCampaignCheckpoint(state){
   try{
-    localStorage.setItem(manualSaveKey,JSON.stringify(state));
+    if(state.mode!=='campaign'||!validCheckpoint(state))return false;
+    localStorage.setItem(campaignSaveKey,JSON.stringify(state));
     return true;
   }catch{return false;}
+}
+
+function saveStrategicCampaign(destination={view:strategyView,systemId:strategySystem,planetId:strategyPlanet,missionId:strategyMission}){
+  return writeCampaignCheckpoint({strategic:true,mode:'campaign',campaign,view:destination.view,
+    system:destination.systemId,planet:destination.planetId,missionId:destination.missionId});
 }
 
 function validStrategicCheckpoint(state){
@@ -207,7 +227,10 @@ function applyCheckpoint({state, raw, error}) {
     strategyPlanet=state.planet;
     strategyMission=state.missionId;
     restoreStrategySelections(campaign);
-    openSectorMap(state.view);
+    if(state.view==='campaign-victory'&&!campaignLibraryLoaded){
+      const restored=campaign;
+      loadCampaignSectorLibrary().then(()=>{if(campaign===restored&&!inMatch)openSectorMap(state.view);});
+    }else openSectorMap(state.view);
     return true;
   }
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;

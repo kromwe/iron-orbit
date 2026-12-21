@@ -1,13 +1,13 @@
 # Iron Orbit
 
-Iron Orbit is turn-based mech artillery for desktop browsers, iPad and Steam Deck. The game uses Canvas 2D, Web Audio and manual checkpoints. This branch is **v2.21.2 · BUILD 0164 · cache v163**. See the [roadmap](ROADMAP.md) for merged releases, development and planned work.
+Iron Orbit is a turn-based artillery game with armoured combat chassis for desktop browsers, iPad and Steam Deck. The game uses Canvas 2D, Web Audio and manual checkpoints. This branch is **v2.21.2.1 · BUILD 0165 · cache v164**. See the [roadmap](ROADMAP.md) for merged releases, development and planned work.
 
 ## Play
 
 - **Campaign** has 20 sectors and 115 missions. Choose any available sector or system and complete each system's objectives in order. Galactic Operations, Sector Map and Star System Map lead to Planetary Operations, then the combined mission briefing and chassis selection. The map marks completed locations in green and skips them when selecting a destination.
 - **Arcade** is an endless run with a fortress on every fifth battle. The legacy **Local Multiplayer** runtime remains in the code and checkpoint tests. Current Mission Control offers Campaign and Arcade. Enable DEV mode to use **Fortress Test**. Campaign objective variants apply to ordinary Campaign battles.
-- **Campaign and Arcade** permanently lose a destroyed chassis for the current run. Pick an available reserve and deploy from a drop pod into the same battle. In Campaign, armour, component damage and supplies persist. Surviving mechs receive a full refit after every required objective on that planet is complete.
-- **Manual checkpoints** replace one slot in the current browser or app. In combat, choose **Pause → Save Game** between resolved actions. On Galactic Operations, open the exit confirmation and choose **Save and Exit** to save the campaign map after choosing a sector. Cancel returns to the map. Exit Without Saving leaves the checkpoint intact. **Load Game** restores the latest valid checkpoint. Progression never writes an automatic save.
+- **Campaign and Arcade** permanently lose a destroyed chassis for the current run. Pick an available reserve and deploy from a drop pod into the same battle. In Campaign, armour, component damage and supplies persist. Surviving chassis receive a full refit after every required objective on that planet is complete.
+- **Campaign saves** automatically on creation, after battle resolution and rewards, and on confirmed exit from Galactic Operations. Use **Pause → Save Game** for a settled mid-battle checkpoint. **Resume Campaign** restores the latest valid Campaign save. Arcade uses a separate manual slot.
 
 The [game guide](GAME_DESIGN.md) covers all ten mission variants, faction relations, weapons, shields, salvage, resupply and Orbital Strike. In game, open **FIELD MANUAL** for the offline Field Manual, weapon guide and input profiles.
 
@@ -17,7 +17,7 @@ The [game guide](GAME_DESIGN.md) covers all ten mission variants, faction relati
 | --- | --- | --- |
 | Controller | Press A at the title. D-pad or left stick moves focus, A selects, B returns one level. On Galactic Operations, B opens the campaign exit dialog. | Left stick or D-pad adjusts elevation. Right stick adjusts power. Hold LT for precision. LB/RB cycles usable weapons and other available cards. A fires or uses the focused action. X authorizes eligible resupply. Y opens a ready Orbital Strike. Menu pauses. |
 | Keyboard and mouse | Click a destination or use arrows and Enter. Escape returns one level or opens the Galactic Operations exit dialog. | Click the instruments and a weapon card. Outside form controls, Left/Right adjusts angle, Up/Down adjusts power and Space fires. Escape pauses. |
-| iPad touch | Use landscape and tap available destinations, a briefing chassis and Deploy. | Tap cards and use the elevation and power instruments. Tap Fire, the ready Resupply or Orbital control, or the battlefield pause icon. Returning through strategic levels uses controller B or an attached keyboard's Escape. |
+| iPad touch | Use landscape and tap available destinations, a briefing chassis and Deploy. | Tap cards and use the elevation and power instruments. Tap Fire, the ready Resupply or Orbital control, or the battlefield pause icon. Tap the strategic heading to go back or open the Galactic Operations exit confirmation. |
 
 Use a standard-mapped controller. For Steam Deck, use the Gamepad Steam Input template and optionally set the right trackpad to Mouse. See the [Steam Deck installation and controls](steam-deck/INSTALL.md).
 

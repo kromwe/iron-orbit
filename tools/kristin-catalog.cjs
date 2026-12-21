@@ -67,7 +67,7 @@ function voiceInventory({sectors,factions,phrases,briefings,callouts,number,key,
 
 function campaignVoiceInventory(){
   const scope=vm.createContext({location:{search:''},URLSearchParams});
-  for(const file of ['config','campaign-content','force-registry','campaign-objectives','voice-clips']){
+  for(const file of ['config','campaign-content','force-registry','campaign-mission-art','campaign-objectives','voice-clips']){
     vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),scope,{filename:file});
   }
   const originals=vm.runInContext(`({
@@ -78,7 +78,15 @@ function campaignVoiceInventory(){
     number:combatVoiceNumber,key:combatVoiceKey,briefingChoices:missionVoiceChoices
   })`,scope);
   const library=require('../assets/campaign/sector-story-library-01.json');
-  return voiceInventory({...originals,sectors:[...originals.sectors,...library.sectors]});
+  const sectors=[...originals.sectors,...library.sectors];
+  scope.operations=sectors.flatMap(sector=>sector.stages.flatMap(stage=>stage.operation?[stage.operation]:[]));
+  const requirements=vm.runInContext('operations.map(operation=>campaignObjectiveRequirement(campaignObjectiveRules(operation))).filter(Boolean)',scope);
+  // Keep published masters and bank ranges addressable while the game uses the replacement lines.
+  const retiredRescueLines=[
+    'Protect at least one disabled mech and eliminate the attackers.',
+    'At least one disabled friendly mech must survive.'
+  ];
+  return voiceInventory({...originals,sectors,phrases:[...originals.phrases,...new Set(requirements),...retiredRescueLines]});
 }
 
 if(require.main===module)console.log(JSON.stringify(campaignVoiceInventory()));

@@ -1,8 +1,10 @@
 # Game design
 
-## Current game · v2.21.2 / BUILD 0164
+## Current game · v2.21.2.1 / BUILD 0165
 
 Iron Orbit is turn-based artillery. Use elevation, power and weapon choice to exploit terrain and read the neutral-condition 1.00 g, zero-wind reference. Live projectiles use local gravity and wind. The red previous-shot path records the actual salvo. Cyan is the ordinary aiming guide. Yellow warns when a predicted path or splash can hit a friendly or neutral unit. Friendly AI trajectories are green and hostile ones red.
+
+In player-facing text and speech, use chassis for a hardware model and unit for a battlefield actor. Use friendly unit, hostile unit or reserve unit when the role matters. Historical data and implementation identifiers keep their original names.
 
 ### Campaign, Arcade and Local Multiplayer
 
@@ -10,7 +12,7 @@ The campaign has 20 sectors and 115 missions. Galactic Operations leads to a Sec
 
 Campaign and Arcade begin with six player chassis. A destroyed chassis stays lost for that run. After the destruction sequence, Select a Reserve lets the player choose a surviving chassis, even when only one remains. An armored drop pod lands the replacement at the previous position with full armour and its standard starting loadout. Deployment does not cost a turn. It preserves battlefield terrain, enemies, round, wind and Orbital Strike charge. Destroyed chassis cannot be refitted. Losing the last chassis ends the run.
 
-Armour, damaged components and supplies carry between campaign missions. The campaign remembers parked roster condition per visited planet while shared supplies remain spent. Completing all required objectives on a planet refits surviving mechs once. The corresponding state, reserves, inventory, completed objectives and environment assignments survive manual saves. In battle, save from Pause between resolved actions. On Galactic Operations, use the exit dialog's Save and Exit after a sector is selected. Strategic and battle checkpoints share one manual slot. Older campaign snapshots retain their assigned missions and environment artwork.
+Armour, damaged components and supplies carry between campaign missions. The campaign remembers parked roster condition per visited planet while shared supplies remain spent. Completing all required objectives on a planet refits surviving chassis once. The corresponding state, reserves, inventory, completed objectives and environment assignments survive manual saves. Campaign autosaves on creation, after resolved results and rewards, and on confirmed exit. A manual Pause save can record a settled battle in the same Campaign slot. Resume Campaign restores the latest valid checkpoint. Arcade keeps its separate manual save. Failed objectives remain open with damage, inventory and chassis losses carried forward. Older snapshots retain their assigned missions and environment artwork.
 
 Arcade continues indefinitely and stages Fortress Assault every fifth battle. It retains its own difficulty progression and records. The legacy Local Multiplayer runtime supports two to eight same-device players or CPU opponents and keeps its own turn and victory rules. Current Mission Control has no Local Multiplayer entry. DEV mode exposes Fortress Test for direct fortress deployment without saving progress.
 
@@ -19,7 +21,7 @@ Arcade continues indefinitely and stages Fortress Assault every fifth battle. It
 | Operation | Victory | Failure condition |
 | --- | --- | --- |
 | Standard Assault | Clear required hostile combat units, including any remaining hostile aircraft threat. | The player has no deployable chassis left. |
-| Rescue Operation | Clear the opposition and keep the required number of disabled friendly mechs alive. | Too few disabled units survive. |
+| Rescue Operation | Clear the opposition and keep the required number of disabled friendly units alive. | Too few disabled units survive. |
 | Colony Defense | Clear the attackers and keep the configured number of civilian facilities intact. | Too few protected facilities survive. |
 | Convoy Interception | Destroy the required number of transports before they cross the exit. Escorts withdraw when the target is met. | Enough transports escape to make the interception target unreachable. |
 | Commander Elimination | Destroy the marked commander. Other hostiles withdraw. | The player has no deployable chassis left. |
@@ -33,13 +35,13 @@ Reserve loss applies to all operations. In applicable missions, destroying the o
 
 ### Forces and battlefield systems
 
-- Player roster: XR-01 Vanguard, M-06 Ridgehammer, H-09 Gravemast, A-77 Horizon Pike, S-13 Shiverveil and D-88 Dreadmass. Enemy production mechs are Dustneedle, Riftspur, Breachhound, Signalbane, Siegeback, Platecrusher, Flarebank, Executor and Leviathan. Razorvane remains a concept. Vehicle and aircraft identities are listed in the [faction guide](docs/faction-liveries.md).
+- Player roster: XR-01 Vanguard, M-06 Ridgehammer, H-09 Gravemast, A-77 Horizon Pike, S-13 Shiverveil and D-88 Dreadmass. Production enemy chassis are Dustneedle, Riftspur, Breachhound, Signalbane, Siegeback, Platecrusher, Flarebank, Executor and Leviathan. Razorvane remains a concept. Vehicle and aircraft identities are listed in the [faction guide](docs/faction-liveries.md).
 - Faction ownership controls livery and insignia. Mission relationships determine whom units engage. Green FRIENDLY windows mark allies, steel-blue NEUTRAL windows mark independent units, and hostile windows use their faction colour. Local Militia can be allies, rivals or story-only participants depending on the mission.
 - Each player chassis has five weapon slots. Rail Mortar is unlimited, three finite specialist slots start at 2/2, and Signature starts at 1/1. A capacity upgrade adds one current and maximum round to an eligible finite weapon, up to three upgrades. Damaged mounts can disable their weapons. Five weapons also leave terrain hazards that can damage later occupants at the start of their turns.
-- Tactical Stores opens from Equipment. Use an item without spending a turn. An item with no useful effect remains unavailable. The starting loadout includes one Energy Shield and one Armor Repair Kit. An active Energy Shield blocks hostile impacts. Mechs, fighters, bombers and fixed defences spend one of six stages per successful salvo. Ground vehicles and helicopters spend none. The HUD shows 100%, 83%, 67%, 50%, 33% and 17% before depletion. Armour kits restore 20% of maximum, Systems Recovery Kits repair one failed electronic system, and Orbital Power Cells add 25 charge points.
-- Eligible hostile wrecks include mechs, grounded vehicles and crashed aircraft. R-7 Scavenger discovers rewards during scans and delivers them on docking. Allied kills can earn player salvage. Final recovery restricts ordinary cargo to ammunition, with separate capacity and equipment bonus rolls. No repair or beacon comes from final-kill salvage. An eligible mid-battle beacon can unlock one ER-81 request for that battle.
+- Tactical Stores opens from Equipment. Use an item without spending a turn. An item with no useful effect remains unavailable. The starting loadout includes one Energy Shield and one Armor Repair Kit. An active Energy Shield blocks hostile impacts. Combat chassis, fighters, bombers and fixed defences spend one of six stages per successful salvo. Ground vehicles and helicopters spend none. The HUD shows 100%, 83%, 67%, 50%, 33% and 17% before depletion. Armour kits restore 20% of maximum, Systems Recovery Kits repair one failed electronic system, and Orbital Power Cells add 25 charge points.
+- Eligible hostile wrecks include combat chassis, grounded vehicles and crashed aircraft. R-7 Scavenger discovers rewards during scans and delivers them on docking. Allied kills can earn player salvage. Final recovery restricts ordinary cargo to ammunition, with separate capacity and equipment bonus rolls. No repair or beacon comes from final-kill salvage. An eligible mid-battle beacon can unlock one ER-81 request for that battle.
 - Emergency Resupply is available in boss and fortress battles or through a beacon. At 60% armour or below, authorize one request without spending a turn. The ER-81 travels for one or two rounds, restores 5% of maximum armour on landing, then refits after one full round. Completed refit restores actual supplies within their caps and raises armour to at least 50%. Authorization is committed. Checkpoints preserve rewards already applied.
-- Each chassis can authorize one ready Orbital Strike per battle. The full beam threatens every intersecting unit and applicable structure at any altitude. Player and allied units trigger the caution. Cyan means no contact, red means hostile contact, and yellow warns of possible friendly or neutral harm. Authorization consumes the firing turn. Conventional enemy aircraft operate only on atmospheric worlds. Enemy air support replaces enemy orbital attacks.
+- Each chassis can authorize one ready Orbital Strike per battle. The full beam threatens every intersecting unit and applicable structure at any altitude. Player and allied units trigger the caution. Cyan means no contact, red means hostile contact, and yellow warns of possible friendly or neutral harm. Authorization consumes the firing turn. Conventional enemy aircraft operate only on atmospheric worlds. Fixed-wing craft approach from the side determined by the target’s position, attack forward, then bank back to their entry edge. The Rotorhook helicopter retains its hover and attack behaviour. Enemy air support replaces enemy orbital attacks.
 
 Read [input and platform instructions](README.md#controls) or the in-game Field Manual for controls. [Architecture](ARCHITECTURE.md), [campaign authoring](docs/campaign-authoring.md), [environment artwork](docs/campaign-environments.md) and [Kristin production](docs/kristin-voice.md) document implementation boundaries. [Roadmap](ROADMAP.md) separates planned work from production behavior.
 
@@ -49,7 +51,7 @@ The sections below record tuning and features at their named releases. The curre
 
 ## v2.9 Phase 1 physics and aiming
 
-The dotted reference extends straight from the same muzzle point and direction used for launching a shot. Its length follows power. It appears only for the active human mech while aiming. Gravity, wind, terrain, and spread have no effect on the line, which shows the central direction and has no impact marker.
+The dotted reference extends straight from the same muzzle point and direction used for launching a shot. Its length follows power. It appears only for the active player-controlled unit while aiming. Gravity, wind, terrain, and spread have no effect on the line, which shows the central direction and has no impact marker.
 
 | Tuning | v2.8.4 | v2.9 Phase 1 |
 | --- | ---: | ---: |
@@ -80,11 +82,11 @@ A distant target still requires an appropriate angle and power. For example, a f
 
 A new campaign generates eight to twelve chapters, selecting biomes with no immediate repeats. Chapter briefings offer a convoy protection or interception choice. The route and choices affect later briefings and deployment. Campaign victories unlock the next chapter until the final battle. Clearing a chapter carries forward the player's ammunition and awards credits based on the prior choice. Losing the player unit ends the campaign battle in defeat.
 
-When a living human-controlled mech drops to 35% armour or lower, the supply delay can count down during active projectile simulation. The aircraft flies across the field. A human projectile interception can restore armour and replenish special ammunition up to each weapon's limit.
+When a living player-controlled unit drops to 35% armour or lower, the supply delay can count down during active projectile simulation. The aircraft flies across the field. A human projectile interception can restore armour and replenish special ammunition up to each weapon's limit.
 
 ## Presentation and saves
 
-Canvas draws the battle, terrain, mech and weapon art, HUD, previews, and briefing scenes. Web Audio synthesizes effects. Only Save Game writes progress to browser storage. Returning to the menu with unsaved progress requires confirmation.
+Canvas draws the battle, terrain, chassis and weapon art, HUD, previews, and briefing scenes. Web Audio synthesizes effects. Only Save Game writes progress to browser storage. Returning to the menu with unsaved progress requires confirmation.
 
 
 ### Legacy wind tuning in save data
@@ -111,10 +113,10 @@ Press **MENU** or **Escape** to pause a battle. The battle and any pending compu
 | Left only | 90°–180° |
 | Both sides | 0°–180° |
 
-A two-sided mech keeps its last facing when the aim reaches exactly 90°. A one-sided mech faces its opponents at 90°. Destroyed opponents stop affecting the range. Spread weapons still launch three pellets from the current weapon's facing, with the central pellet following the dotted reference. An outer pellet that would leave the allowed range clamps to its edge and may overlap another pellet there.
+A two-sided unit keeps its last facing when the aim reaches exactly 90°. A one-sided unit faces its opponents at 90°. Destroyed opponents stop affecting the range. Spread weapons still launch three pellets from the current weapon's facing, with the central pellet following the dotted reference. An outer pellet that would leave the allowed range clamps to its edge and may overlap another pellet there.
 
 
-## v2.9.2 mech damage and loading
+## v2.9.2 chassis damage and loading
 
 | HP remaining | Battle appearance |
 | --- | --- |
@@ -125,7 +127,7 @@ A two-sided mech keeps its last facing when the aim reaches exactly 90°. A one-
 | Above 0% through 25% | Severe damage, heavy smoke, sustained flame, and embers |
 | 0% | Destruction burst followed by a burning wreck and no overhead status |
 
-Successful hits flash at the damaged mech and retain the floating damage number. Resupply can move a surviving mech into a lighter wear stage. Destroyed mechs stay visible as wreckage without blocking shots. Loaded wreckage shows smoke and fire without replaying the burst.
+Successful hits flash at the damaged unit and retain the floating damage number. Resupply can move a surviving unit into a lighter wear stage. Destroyed units stay visible as wreckage without blocking shots. Loaded wreckage shows smoke and fire without replaying the burst.
 
 **Load Game** restores the single valid manual checkpoint. Save Game replaces that checkpoint only after the storage write succeeds. A missing or invalid checkpoint disables Load Game. Progress may be saved between shots, and loading over an active battle requires confirmation. Existing v2.9.1 and v2.9.2 manual saves remain compatible. An update preserves the save and waits for the game pages to close.
 
@@ -133,7 +135,7 @@ Successful hits flash at the damaged mech and retain the floating damage number.
 
 Shells sweep between their 60 Hz simulation positions. The first terrain, living body, or eligible supply aircraft contact resolves the shot. The collision silhouettes cover each chassis's major plates and legs. Narrow ornaments and some small gaps are approximated. A shell that enters an armor section deals its weapon's listed direct damage. Blast-only victims retain the existing distance falloff. Wrecks remain visual only.
 
-Crater depth and width follow the existing blast settings. Bowls blend into slopes and previous excavation without filling them. High airbursts can deal damage without reaching the ground. Terrain impacts leave brief debris, dust, and surface scorching. Mechs remain anchored to their current ground height. Add `?debugCollision=1` to the game URL to inspect body geometry while testing.
+Crater depth and width follow the existing blast settings. Bowls blend into slopes and previous excavation without filling them. High airbursts can deal damage without reaching the ground. Terrain impacts leave brief debris, dust, and surface scorching. Chassis remain anchored to their current ground height. Add `?debugCollision=1` to the game URL to inspect body geometry while testing.
 
 ## v2.9.5 Vanguard prototype
 
@@ -192,7 +194,7 @@ The HUD displays rounded `30 × |step| / 18` simulated km/h. Direction shows the
 | Strong | 10–14 | 17–23 | Orange |
 | Severe | 15–18 | 25–30 | Red |
 
-The reference reticle shows terrain contact in standardized conditions. It ignores mechs, aircraft and local weather. Spread weapons use the middle trajectory for the reference. AI continues to use actual gravity and wind.
+The reference reticle shows terrain contact in standardized conditions. It ignores ground units, aircraft and local weather. Spread weapons use the middle trajectory for the reference. AI continues to use actual gravity and wind.
 
 ## v2.9.10 extended combat
 
@@ -241,7 +243,7 @@ The desktop browser fixture verified the manual at five viewport sizes and upgra
 
 ### Reference accuracy investigation
 
-Run `node tests/trajectory-comparison.cjs` to reproduce 63,936 reference/live terrain trials. The matrix covers 19 weapon names in 24 chassis/slot combinations, all four gravity settings, all 37 signed wind steps, both facings, three angles and three powers. It samples flat and sloped ground and groups distances by the terrain reference impact. Mechs and aircraft are omitted so their interception does not obscure the underlying terrain drift. Spread slot entries compare their middle projectile, which matches the guide’s center launch. The matrix is uniformly sampled and does not model a player's shot choices or per-battle weather frequency.
+Run `node tests/trajectory-comparison.cjs` to reproduce 63,936 reference/live terrain trials. The matrix covers 19 weapon names in 24 chassis/slot combinations, all four gravity settings, all 37 signed wind steps, both facings, three angles and three powers. It samples flat and sloped ground and groups distances by the terrain reference impact. Combat chassis and aircraft are omitted so their interception does not obscure the underlying terrain drift. Spread slot entries compare their middle projectile, which matches the guide’s center launch. The matrix is uniformly sampled and does not model a player's shot choices or per-battle weather frequency.
 
 All 1,728 neutral gravity/zero-wind controls agreed with the live solver to within 0.0000001 Canvas px. Changing live wind or gravity never altered the cached reference. Among actual-weather trials, 48,553 had two terrain impacts, 5,823 had one exit, and 9,560 had two exits. Displacement below is horizontal; a near pair is at most 25 Canvas px apart, a descriptive threshold rather than a hit guarantee.
 
@@ -267,13 +269,13 @@ A candidate reference-only gravity of 0.25 would keep actual shot physics intact
 
 The full guide retains zero reference wind and uses fixed reference gravity of 0.25. Actual gravity, wind, launch speed, and angle/power controls keep their previous tuning. The v2.9.10 comparison estimated 20.06 Canvas px median Highlands calm drift, up from zero, while Ruined City calm becomes more precise (12.74 px instead of 32.86 px). The 5–8 round wind interval is unchanged.
 
-Longbow's former Orbital Strike is now Titan Breaker with the same asset and ammunition slot. The new Orbital Strike is a universal special. A projectile attack grants at most one base award (20% direct, otherwise 10% splash). Each opponent destroyed adds 25% once. Misses, self-damage, extra pellets and orbital damage cannot generate another base award. At 100% one strike is available per mech each battle.
+Longbow's former Orbital Strike is now Titan Breaker with the same asset and ammunition slot. The new Orbital Strike is a universal special. A projectile attack grants at most one base award (20% direct, otherwise 10% splash). Each opponent destroyed adds 25% once. Misses, self-damage, extra pellets and orbital damage cannot generate another base award. At 100% one strike is available per chassis each battle.
 
 Select ORBITAL and tap or click a target column. The strike takes the turn, warns before the beam fires, and uses horizontal distance from the beam for damage. The center deals at most 48% of a unit’s maximum HP, capped at 170 Standard or 90 DEV MODE. Damage decreases beyond a 14 px core and ends at 76 px. Nearby friendly units can also be hit. Existing terrain excavation and impact visuals handle the ground strike.
 
 ### v2.9.12 component damage
 
-Each surviving mech can suffer one failure at 50%, 25%, and 10% remaining HP in either combat profile. A direct hit prefers the component nearest the impact zone and uses facing for side mounts. Splash uses a deterministic spatial sample without consuming wind or AI randomness. Rail Mortar retains an independent backup mount. A targeting fault hides reference/history overlays and makes AI use a rough range estimate. Power faults cap aim power at 75%. Communications faults suspend earned Orbital Strike charge. Supply drops repair electronics. Weapon mounts and consumed armour bands remain damaged or spent for the battle.
+Each surviving unit can suffer one failure at 50%, 25%, and 10% remaining HP in either combat profile. A direct hit prefers the component nearest the impact zone and uses facing for side mounts. Splash uses a deterministic spatial sample without consuming wind or AI randomness. Rail Mortar retains an independent backup mount. A targeting fault hides reference/history overlays and makes AI use a rough range estimate. Power faults cap aim power at 75%. Communications faults suspend earned Orbital Strike charge. Supply drops repair electronics. Weapon mounts and consumed armour bands remain damaged or spent for the battle.
 
 Red dots replay the previous ballistic salvo on each player’s next turn. Each path stores the muzzle, every sixth simulated point rounded to Canvas pixels, and the end point. A contact only has a ring when the swept solver registered a hit. Wind changes and orbital strikes preserve that history.
 
@@ -321,9 +323,9 @@ Test Hydra Rockets at 28 direct HP per rocket instead of 25 if human playtests c
 
 ### Fortress Assault
 
-Destroy the command center on Khepri IX before losing your mech. In DEV, the radar has 55 HP, the two turrets, shield and power generator each have 65 HP, artillery has 80 HP, and the command center has 120 HP. Standard doubles structure HP while retaining the existing triple-armour mech profile. The shield reduces damage by 28% until the shield generator or power generator is destroyed. Losing power reduces defense damage to 64% of normal. Losing radar multiplies aim error by 1.65.
+Destroy the command center on Khepri IX before losing your unit. In DEV, the radar has 55 HP, the two turrets, shield and power generator each have 65 HP, artillery has 80 HP, and the command center has 120 HP. Standard doubles structure HP while retaining the existing triple-armour chassis profile. The shield reduces damage by 28% until the shield generator or power generator is destroyed. Losing power reduces defense damage to 64% of normal. Losing radar multiplies aim error by 1.65.
 
-Each turret deals up to 16 HP per hit with a 43 px blast radius. Artillery deals up to 25 HP with a 56 px radius. Only one surviving gun fires per defense turn. Orbital damage falls off horizontally, capped at 44% of each structure's maximum armour and 53 HP in DEV or 118 HP in Standard before shield reduction. The Rail Mortar remains unlimited and mech weapon statistics are unchanged.
+Each turret deals up to 16 HP per hit with a 43 px blast radius. Artillery deals up to 25 HP with a 56 px radius. Only one surviving gun fires per defense turn. Orbital damage falls off horizontally, capped at 44% of each structure's maximum armour and 53 HP in DEV or 118 HP in Standard before shield reduction. The Rail Mortar remains unlimited and chassis weapon statistics are unchanged.
 
 v2.12.0.1 gives the installation a common foundation and exclusive assault backdrop. The shield layer flickers and collapses when the shield generator or power is lost. Foundation wear reflects total remaining structure armour and changes again on command destruction. Decals persist through manual saves. These layers do not create new collision surfaces. The revised chassis size, structure silhouettes and muzzle coordinates can affect hit rates while all combat statistics remain at v2.12 values.
 

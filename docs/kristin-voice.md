@@ -25,6 +25,12 @@ There are separate bank groups for core alerts, number grammar, environmental co
 
 Ordinary Campaign operations append one reusable order to the existing narrative briefing when available. The nine specialized lines are registered through `campaignObjectiveProfiles` and use the same bank pipeline as other briefings. Standard Assault uses its existing recording. The visual briefing and objective HUD remain readable if a clip is unavailable. Voice production checks the approved source PCM and preserves existing recordings when generating missing phrases. See [mission objectives](campaign-mission-objectives.md#kristin).
 
+## BUILD 0165 requirement announcements
+
+The production inventory resolves the authored mission profiles and records the six distinct requirement sentences and two critical alerts. The briefing and deployment use the same recordings, and saved alert states suppress replay. Keep the existing objective orders and recording identifiers when extending mission configuration.
+
+Use unit, combat chassis or a role such as friendly unit in new spoken lines. Preserve existing recording IDs and archived masters. When replacing a phrase, register the approved wording as a new clip and update its playback call site.
+
 ## Add a destination, faction or briefing
 
 1. Follow [campaign content authoring](galactic-interface.md) to add or update a sector. A destination ID comes from `sector/system/site`; keep it stable. The production catalog scans every candidate site and uses `Planet ...` or `Moon ...` from its kind. Terminal Roman numerals and numbered designations expand to words. Add an exact-ID override to `tools/kristin-pronunciation.json` if needed. Changing pronunciation does not change the displayed name. An unrecorded new destination is omitted in deployment speech.
