@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset=utf-8><link rel="manifest" href="./manifest.webmanifest?v=2.21.2.5"><link rel="apple-touch-icon" href="icon.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IRON ORBIT // 2.21.2.5 iPad</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101820">
-<link rel="stylesheet" href="./css/game.css?v=2.21.2.5" integrity="sha256-2NKfNzwepZ55qpe40FJzLmbb/sFnoYSdNRpWAQq93Is=">
+<link rel="stylesheet" href="./css/game.css?v=2.21.2.5" integrity="sha256-IH35xZ5DnPb0fbMtczJuet+7gfxwrunAhnmhjmP4AHQ=">
 <script>
   document.addEventListener('error', event => {
     if (!event.target.integrity) return;
@@ -21,7 +21,7 @@
     else document.addEventListener('DOMContentLoaded', showFailure, {once: true});
   }, true);
 </script>
-<link rel="stylesheet" href="./css/command.css?v=2.21.2.5" integrity="sha256-2K7ZkNQCuI/zauqF7dJQKGt4iAERf10VKTN5K8HpEXE="></head>
+<link rel="stylesheet" href="./css/command.css?v=2.21.2.5" integrity="sha256-rtoietA3oW9dYhH3lnRPYUpV3n0LOGTnume9IRMymuw="></head>
 <body>
 <main>
 <section id="titleScreen" aria-labelledby="titleName">
@@ -97,7 +97,10 @@
           <button type="button" id="balanceSave">Save preset</button>
           <button type="button" id="balanceLoad">Load preset</button>
         </div>
-        <pre id="balanceDiff" aria-label="Changes from official defaults"></pre>
+        <div class="balance-comparison">
+          <pre id="balanceDiff" aria-label="Changes from official defaults"></pre>
+          <button id="balanceDiffNext" type="button" hidden>NEXT CHANGES</button>
+        </div>
         <p id="balanceStatus" role="status"></p>
       </div>
     </section>
@@ -212,7 +215,7 @@
 <div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
   <div class="result-panel" id="resultPanel">
     <header><small>IRON ORBIT // COMBAT REPORT</small><div id="resultIcon"></div><h2 id="resultTitle"></h2><p id="resultDetail"></p></header>
-    <div id="resultDetails" tabindex="0" aria-label="Combat report details"><dl id="resultStats"></dl>
+    <div id="resultDetails" aria-label="Combat report details"><dl id="resultStats"></dl>
       <section id="ammoUpgradePanel" hidden aria-label="Ammunition capacity reward">
         <h3>SELECT CAPACITY UPGRADE</h3><div id="ammoUpgradeCards"></div>
       </section></div>
@@ -354,11 +357,16 @@
 <dialog id="fieldManual" aria-labelledby="manualTitle">
   <header class="manual-header"><h2 id="manualTitle">IRON ORBIT — FIELD MANUAL</h2><button type="button" id="closeManual" autofocus>BACK</button></header>
   <label class="manual-contents" for="manualSection">Contents <select id="manualSection"></select></label>
-  <article id="manualPage" tabindex="0" aria-labelledby="manualHeading"></article>
+  <article id="manualPage" tabindex="0" aria-labelledby="manualHeading"><h3 id="manualHeading"></h3><div id="manualBody"></div></article>
+  <nav class="manual-pages" aria-label="Field Manual pages">
+    <button id="manualPrevious" type="button">PREVIOUS PAGE</button>
+    <output id="manualPageNumber" aria-live="polite"></output>
+    <button id="manualNext" type="button">NEXT PAGE</button>
+  </nav>
 </dialog>
 <dialog id="orbitalContactsDialog" aria-labelledby="orbitalContactsTitle">
   <header><h2 id="orbitalContactsTitle">IMPACT CONTACTS</h2><button type="button" id="orbitalContactsClose" autofocus>BACK</button></header>
-  <ul id="orbitalContactList" tabindex="0" aria-label="Affected targets and estimated damage"></ul>
+  <ul id="orbitalContactList" aria-label="Affected targets and estimated damage"></ul>
 </dialog>
 <dialog id="pauseMenu" aria-labelledby="pauseTitle" aria-describedby="pauseSubtitle">
   <h2 id="pauseTitle">IRON ORBIT</h2>
@@ -405,12 +413,12 @@
 <script src="./js/asset-loading.js?v=2.21.2.5" integrity="sha256-z3z8xixXVaOi/orOelDzPHsoanOJQ8I3PeP9d+wEAfE="></script>
 <script src="./js/rendering.js?v=2.21.2.5" integrity="sha256-fe57ZNATOXIgZ74udqVHafpSv+u9PMl0kn6MQZ3fQeM="></script>
 <script src="./js/supply.js?v=2.21.2.5" integrity="sha256-rhOXbcGppbQqjAeFNSFD18QU6GZLs+A1RFsn1RSp7Ko="></script>
-<script src="./js/ui.js?v=2.21.2.5" integrity="sha256-fM8AJXRvqBqxMy1qSW4FwGDUdy7y0fR+koD0A7s01bU="></script>
-<script src="./js/field-manual.js?v=2.21.2.5" integrity="sha256-fSY5/+nj3yn58LeXUGuH/6v+9R+lo6QdFmDI5eNtM0U="></script>
+<script src="./js/ui.js?v=2.21.2.5" integrity="sha256-tu/63i6A76xxCsAKDGFH8DEDRmZi0UVzbKJ66wTutBI="></script>
+<script src="./js/field-manual.js?v=2.21.2.5" integrity="sha256-9kTSRV4XFkD/qO+tSKaE+cnDzmnuErcJOlawqlo6LqY="></script>
 <script src="./js/fortress-visuals.js?v=2.21.2.5" integrity="sha256-uv1O07uYW+udA6zV5tqIYggmO8b5SDf7RiIjb2jLczs="></script>
 <script src="./js/missions.js?v=2.21.2.5" integrity="sha256-WLQpLnCaNNpbVq8OD4e+tFy3e+I1BZg+FxDyAfsriBE="></script>
 <script src="./js/command.js?v=2.21.2.5" integrity="sha256-4RwZVERpeZjA/KZflnfSP3d32W0inOPIfdLQt9LLhzo="></script>
-<script src="./js/controller.js?v=2.21.2.5" integrity="sha256-zeh7O9+/99CQaFdmAqiHi2uMbyNsOHU8fZ5ajhj31sM="></script>
+<script src="./js/controller.js?v=2.21.2.5" integrity="sha256-uyz37M4nwJpb4lT7glmyeK34zvslwMNYbdbOrGnwtiY="></script>
 <script src="./js/deployment.js?v=2.21.2.5" integrity="sha256-btzvqJKzS+Ar71QomHj22FQCOeq44jukHWBvZzRi5Uo="></script>
 <script src="./js/force-registry.js?v=2.21.2.5" integrity="sha256-tReLEYf2CNIChD13RXsz9vY12WIn2XTHfAxS5R2H+Eg="></script>
 <script src="./js/liveries.js?v=2.21.2.5" integrity="sha256-dBRFWFJu/RGoUc+VHFi5B0SifFaOnZNwC0Nsv8/fa1k="></script>
@@ -425,7 +433,7 @@
 <script src="./js/heavy-mechs.js?v=2.21.2.5" integrity="sha256-hz/ZOhCA8YcXAgXOtZNmwXawzOM/q9oLogcivpxASLk="></script>
 <script src="./js/siege-mechs.js?v=2.21.2.5" integrity="sha256-lkQ7p5v79yebsNSAr5KmGs83ydKMtlbieCoFbE+io64="></script>
   <script src="./js/quadrupeds.js?v=2.21.2.5" integrity="sha256-KBnUcSUeg5nKFyrke+t/uS9aw90AqdOF4QPI7Uopriw="></script>
-<script src="./js/balance-lab.js?v=2.21.2.5" integrity="sha256-UcjV+tjaE8QqggBuid5i5T8XbL9jvAgYawbkdIGax1M="></script>
+<script src="./js/balance-lab.js?v=2.21.2.5" integrity="sha256-waVwXC/ET8KtmCwv/H/lCim4bgBo9e97i1vlwf9hLyI="></script>
 <script src="./js/campaign-mission-art.js?v=2.21.2.5" integrity="sha256-Mh3uin1MzHuyCttvS0TYju8mMCNOxQZDlNyHWSMzBBc="></script>
 <script src="./js/campaign-objectives.js?v=2.21.2.5" integrity="sha256-Naj0BWpXqEOZIPTaeEODyS8rBTN7NMQfX0QI+eJX8yU="></script>
 <script src="./js/campaign-regions.js?v=2.21.2.5" integrity="sha256-dc5SCRFnDyxoKqsaOGL/jNPnJqzWqbqkeJTAbbtQDEQ="></script>

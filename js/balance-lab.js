@@ -120,10 +120,25 @@ function runBalanceLabEncounter(encounter){
   }finally{Math.random=random;}
 }
 
+let balanceDiffPage=0,balanceDiffLines=[];
+function showBalanceDiffPage(){
+  const perPage=4,pages=Math.max(1,Math.ceil(balanceDiffLines.length/perPage));
+  $('balanceDiff').textContent=balanceDiffLines.slice(balanceDiffPage*perPage,(balanceDiffPage+1)*perPage).join('\n');
+  $('balanceDiffNext').hidden=pages===1;
+  $('balanceDiffNext').textContent='NEXT CHANGES · '+(balanceDiffPage+1)+' / '+pages;
+  $('balanceDiffNext').onclick=()=>{
+    balanceDiffPage=(balanceDiffPage+1)%pages;
+    showBalanceDiffPage();
+  };
+}
+
 function showBalanceDraft(settings){
   balanceLabDraft=settings;
   $('balanceJSON').value=JSON.stringify(settings,null,2);
-  $('balanceDiff').textContent=balanceConfigDiff(settings).join('\n')||'Official defaults';
+  const changes=balanceConfigDiff(settings);
+  balanceDiffLines=changes.length?changes:['Official defaults'];
+  balanceDiffPage=0;
+  showBalanceDiffPage();
 }
 
 function balancePresetList(){

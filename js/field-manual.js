@@ -11,7 +11,7 @@ const controlProfiles = {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
       'On a Campaign briefing, use Left or Right to select an available chassis. A deploys and B returns to the planetary map. Damage and supplies persist between sorties until the planet is secured.',
-      'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
+      'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to turn pages. A activates the focused button. B backs out and Menu pauses or resumes.',
       'Vanguard has a JUMP card in Campaign and Arcade. Tap it or highlight it with LB/RB and press A. It lifts straight up, leaves your shot available and lands before your next turn. After two cooldown turns, JUMP is ready again. Destroyed jump jets disable the card.',
       'Weapon power damage limits maximum output to 75% for the next two player turns. Normal output returns before the third turn. A fresh weapon power fault restarts the timer. Electronic warfare disruption lasts one round.',
       'In combat, use the left stick for elevation and the right stick for weapon power. Up or right increases the value. Down or left decreases it. The stronger direction is used on diagonals. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X authorizes Emergency Resupply when ready.',
@@ -193,39 +193,77 @@ const fieldManualSections = [
   ])]
 ];
 
-let selectedControlProfile = 'web-touch';
+let selectedControlProfile='web-touch';
+let manualPages=[],manualIndex=0;
 
-function bindFieldManual() {
-  const dialog = $('fieldManual');
-  const contents = $('manualSection');
-  const page = $('manualPage');
-  const positions = new Map();
-  let previousSection;
-  for (const [i, [title]] of fieldManualSections.entries()) contents.add(new Option(title, i));
-  function render() {
-    if (previousSection !== undefined) positions.set(previousSection, page.scrollTop);
-    const [title, content] = fieldManualSections[+contents.value];
-    page.innerHTML = `<h3 id="manualHeading">${title}</h3>${content()}`;
-    previousSection = contents.value;
-    page.scrollTop = positions.get(previousSection) || 0;
-    const control = $('manualControlProfile');
-    if (control) {
-      control.value = selectedControlProfile;
-      const update = () => {
-        selectedControlProfile = control.value;
-        $('manualControlDetails').innerHTML = manualParagraphs(controlProfiles[selectedControlProfile].instructions);
-      };
-      control.onchange = update;
-      update();
-    }
+function showManualPage(index){
+  if(!manualPages.length)return;
+  const body=$('manualBody');
+  manualIndex=clamp(index,0,manualPages.length-1);
+  body.replaceChildren(...manualPages[manualIndex]);
+  const profile=$('manualControlProfile');
+  if(profile){
+    profile.value=selectedControlProfile;
+    profile.onchange=()=>{
+      selectedControlProfile=profile.value;
+      $('manualSection').dispatchEvent(new Event('change',{bubbles:true}));
+      $('manualControlProfile')?.focus({preventScroll:true});
+    };
   }
-  contents.onchange = render;
-  $('openManual').onclick = () => {
-    dialog.showModal();
-    if (previousSection === undefined) render();
+  $('manualPageNumber').textContent='PAGE '+(manualIndex+1)+' OF '+manualPages.length;
+  for(const [id,disabled] of [['manualPrevious',manualIndex===0],['manualNext',manualIndex===manualPages.length-1]]){
+    const button=$(id);
+    if(disabled&&document.activeElement===button)$('manualPage').focus({preventScroll:true});
+    button.disabled=disabled;
+  }
+}
+
+function changeManualPage(delta){
+  showManualPage(manualIndex+delta);
+}
+
+function bindFieldManual(){
+  const dialog=$('fieldManual'),contents=$('manualSection'),page=$('manualPage'),body=$('manualBody');
+  for(const [index,[title]] of fieldManualSections.entries())contents.add(new Option(title,index));
+  function paginate(index=0){
+    if(!dialog.open)return;
+    const [title,content]=fieldManualSections[+contents.value];
+    $('manualHeading').textContent=title;
+    const template=document.createElement('template');
+    template.innerHTML=content();
+    const instructions=template.content.querySelector('#manualControlDetails');
+    if(instructions)instructions.outerHTML=manualParagraphs(controlProfiles[selectedControlProfile].instructions);
+    const blocks=[...template.content.children];
+    manualPages=[];
+    body.replaceChildren();
+    let current=[];
+    for(const block of blocks){
+      body.append(block);
+      if(current.length&&body.scrollHeight>body.clientHeight+1){
+        manualPages.push(current);
+        current=[];
+        body.replaceChildren(block);
+      }
+      current.push(block);
+    }
+    if(current.length)manualPages.push(current);
+    showManualPage(index);
+  }
+  contents.onchange=()=>paginate();
+  $('manualPrevious').onclick=()=>changeManualPage(-1);
+  $('manualNext').onclick=()=>changeManualPage(1);
+  page.onkeydown=event=>{
+    if(event.target!==page||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    changeManualPage(event.key==='ArrowLeft'?-1:1);
   };
-  $('closeManual').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => $('openManual').focus());
+  $('openManual').onclick=()=>{
+    dialog.showModal();
+    paginate(manualIndex);
+  };
+  $('closeManual').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>$('openManual').focus());
+  window.addEventListener('resize',()=>paginate(manualIndex));
 }
 
 function bindDevMode() {

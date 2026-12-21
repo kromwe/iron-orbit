@@ -1,5 +1,6 @@
 ## v2.21.2.5 — Galactic Territories and Regional Difficulty (BUILD 0169)
 
+- Improved strategic intelligence typography, kept map label placement independent of panel content, and replaced scrolling in the Field Manual with controller-accessible pages. Established a game-wide zero-scroll standard.
 - New campaigns resolve regional faction ownership and seed local encounter plans with military capability, formations, support and fortress supply. Existing campaign territories and battles retain their saved rules.
 - Strategic intelligence shows typical remaining threat and the toughest remaining mission separately. All accessible sectors remain open regardless of difficulty.
 - Animates system-map star surfaces and coronae in place, with classification-specific activity and reduced-motion support.

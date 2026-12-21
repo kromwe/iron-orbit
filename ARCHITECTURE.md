@@ -325,3 +325,7 @@ Kristin decodes approved lossless FLAC banks on demand under an eight-bank or 8 
 The existing generator resolves the on-demand sector library in `assets/campaign` into version-one snapshots. Each selected world keeps its seeded orbital profile and compatible surface selection. Fortress worlds restrict those choices to the established ochre profile. Completed sectors are archived inside the ongoing campaign and remain visible with their resolved names and ownership.
 
 The production workflow uses the pinned Kristin model and keeps existing clip PCM unchanged. That release loaded the expanded atlas on the first voice request. Later releases moved to the banked runtime described above. See [campaign authoring](docs/galactic-interface.md) and [voice provenance](docs/kristin-voice.md).
+
+### Viewport layout and pagination
+
+Player screens are viewport-bound. Strategic labels reserve a fixed intelligence-panel envelope for each viewport; changing focus replaces text in that envelope while existing labels and leader lines hold their positions. Map panning remains part of intentional chart navigation. The Field Manual paginates its content against the available article height and keeps the contents selector and page controls visible. It rebuilds the page boundaries when the viewport or control profile changes. See AGENTS.md for the shared readability targets and required viewport checks.

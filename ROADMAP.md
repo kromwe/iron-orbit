@@ -54,7 +54,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.21.3 | Campaign Tutorial and Progressive Unit Acquisition | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
-| 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
+| 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

@@ -64,3 +64,7 @@ Completed planets, systems and sectors stay visible with a green completion mark
 Armour, component damage and inventory carry between missions. Completing every objective on a planet refits the surviving roster. A destroyed chassis stays unavailable across missions and manual saves. Losing the entire roster ends the campaign. Starting a new campaign restores the roster.
 
 Checkpoints retain all recorded losses, including legacy planetary roster records where available. If an older build already cleared a chassis loss and left no record, loading cannot recover that loss.
+
+## Readability and viewport layout
+
+Strategic intelligence and mission briefings must fit within the visible layout. Reserve the maximum intelligence-panel envelope during label placement and keep it independent of focus, faction count and text changes. Use the type and viewport targets in [AGENTS.md](../AGENTS.md). Preserve campaign map panning, faction identity, threat colors and the distinction between overall and peak threat. Test the longest destination names and descriptions, multiple factions, available and locked objectives, and liberated destinations.

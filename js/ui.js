@@ -11,7 +11,6 @@ function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||
   document.querySelector('#match .arena').inert = !el.hidden;
   $('combatConsole').inert = !el.hidden;
   $('missionPanel').inert = !el.hidden;
-  if (!el.hidden) $('resultDetails').scrollTop = 0;
 }
 if(el.hidden)return;let alive=units.filter(u=>u.hp>0),objective=typeof campaignObjective==='undefined'?null:campaignObjective,winner=objective?objective.state.outcome==='victory'?units[0]:null:strategicGroundVictory()?units[0]:alive.length===1?alive[0]:null,draw=alive.length===0,win=isFortressBattle()?missionOutcome()==='victory':mode==='local'?!!winner:winner===units[0],advance=win&&(mode==='arcade'||mode==='campaign'&&round<(campaign?.length||8));const campaignDefeated=mode==='campaign'&&!win&&typeof reservesExhausted==='function'&&reservesExhausted();let title=campaignDefeated?'CAMPAIGN DEFEATED':mode==='arcade'&&!win?'ARCADE RUN COMPLETE':isFortressBattle()?(win?'MISSION VICTORY':'MISSION DEFEAT'):draw?'DRAW':mode==='local'?'PLAYER '+(units.indexOf(winner)+1)+' WINS':win?'YOU WON':'YOU LOST';$('resultTitle').textContent=title;$('resultPanel').style.setProperty('--accent',draw?'#e9bd75':win?'#75e5c4':'#ff8277');$('resultIcon').innerHTML=win?'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 82 17 78 53 50 83 22 53 18 17Z"/><path d="m30 42 14 14 28-30"/><path d="M12 25 3 42 12 59M88 25 97 42 88 59"/></svg>':'<svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4"><path d="M50 4 94 77H6Z"/><path d="M50 28v24m0 9v5"/></svg>';$('resultDetail').textContent=(campaignDefeated?'No reserves remaining · campaign lost':draw?'Mutual destruction':advance?(mode==='arcade'?'Battle secured · Arcade continues':'Mission secured · campaign continues'):win&&mode==='campaign'?'Campaign complete':win?(isFortressBattle()?'Command center destroyed':'Battlefield secured'):(typeof reservesExhausted==='function'&&reservesExhausted())?'No reserves remaining · mission lost':'Combat unit destroyed');$('resultAction').textContent=advance?'NEXT MISSION':'PLAY AGAIN';$('resultAction').onclick=()=>{if(mode==='arcade'){if(advance)advanceArcade();else startArcade()}else if(advance)advanceCampaign();else if(mode==='campaign')startCampaign();else if(mode==='fortress-test')deploy(false,mode);else if(isFortressBattle())fortressBriefing();else deploy(false,mode)};
 $('resultMenu').hidden = mode==='campaign'||win&&mode==='arcade';
@@ -589,11 +588,6 @@ function selectCombatWeapon(unit, slot) {
   $('weapon').value = slot;
   renderCards();
   const cards = $('weaponCards');
-  if (cards.scrollWidth > cards.clientWidth) {
-    const card = combatWeaponCard(slot).getBoundingClientRect();
-    const strip = cards.getBoundingClientRect();
-    cards.scrollLeft += Math.max(0, card.right - strip.right) + Math.min(0, card.left - strip.left);
-  }
   updateFireControl();
   updateCombatStatus();
   return true;

@@ -4431,6 +4431,68 @@ async function exerciseConvoyCombatTurns(page){
   console.log('Live convoy turn scheduling passed for normal motion, pause/resume and reduced motion.');
 }
 
+async function assertUnscrolled(page,selector){
+  const issues=await page.locator(selector).evaluateAll(elements=>{
+    const root=document.scrollingElement;
+    const failures=[];
+    if(root.scrollWidth>innerWidth+1||root.scrollHeight>innerHeight+1||scrollX||scrollY)failures.push('document scrolls');
+    for(const element of elements){
+      if(!element.getClientRects().length||getComputedStyle(element).visibility==='hidden')continue;
+      const box=element.getBoundingClientRect(),name=element.id||element.className;
+      if(box.top< -1||box.left< -1||box.right>innerWidth+1||box.bottom>innerHeight+1)failures.push(name+' outside viewport');
+      if(element.scrollHeight>element.clientHeight+2||element.scrollWidth>element.clientWidth+2)
+        failures.push(name+' content '+element.scrollWidth+'×'+element.scrollHeight+' within '+element.clientWidth+'×'+element.clientHeight);
+      const controls=[...element.querySelectorAll('button:not([disabled]), select, input:not([type=hidden])')]
+        .filter(control=>control.getClientRects().length&&getComputedStyle(control).visibility==='visible');
+      for(const control of controls){
+        const {left,right,top,bottom}=control.getBoundingClientRect();
+        const x=(left+right)/2,y=(top+bottom)/2;
+        if(!control.contains(document.elementFromPoint(x,y)))failures.push((control.id||control.textContent.trim())+' is covered');
+      }
+    }
+    return failures;
+  });
+  const {width,height}=page.viewportSize();
+  assert.deepEqual(issues,[],selector+' at '+width+'×'+height);
+}
+
+const wideStrategyViewports=[{width:1280,height:720},{width:1920,height:1080},{width:2560,height:1440}];
+
+async function exerciseZeroScrollMenus(page,size){
+  for(const viewport of size.width===1280?[size,...wideStrategyViewports]:[size]){
+    await page.setViewportSize(viewport);
+    await assertUnscrolled(page,'#commandHome');
+    await page.locator('#settingsSetup').click();
+    await assertUnscrolled(page,'#commandSettings');
+    await page.locator('#commandSettings [data-command-back]').click();
+    await page.locator('#openManual').click();
+    const section=page.locator('#manualSection'),pageNumber=page.locator('#manualPageNumber');
+    const options=viewport.height===720?await section.locator('option').count():1;
+    for(let index=0;index<options;index++){
+      await section.selectOption({index});
+      await assertUnscrolled(page,'#fieldManual,#manualPage,#manualBody');
+      const next=page.locator('#manualNext');
+      if(await next.isEnabled()){
+        await page.locator('#manualPage').focus();
+        await page.keyboard.press('ArrowRight');
+        assert.match(await pageNumber.textContent(),/^PAGE 2 OF /);
+        await page.evaluate(()=>navigateController($('fieldManual'),14));
+        assert.match(await pageNumber.textContent(),/^PAGE 1 OF /);
+        await next.tap();
+        assert.match(await pageNumber.textContent(),/^PAGE 2 OF /);
+        await assertUnscrolled(page,'#fieldManual,#manualPage,#manualBody');
+        while(await next.isEnabled()){
+          await next.click();
+          await assertUnscrolled(page,'#fieldManual,#manualPage,#manualBody');
+        }
+      }
+    }
+    await page.screenshot({path:path.join(output,'field-manual-'+viewport.width+'x'+viewport.height+'.png')});
+    await page.locator('#closeManual').click();
+  }
+  await page.setViewportSize(size);
+}
+
 async function verifyStrategyCallouts(page,view){
   const result=await page.evaluate(async()=>{
     const panel=$('strategy'),layout=strategyLayout;
@@ -4503,7 +4565,7 @@ async function exerciseCampaignThreatReadouts(page,size) {
     selectCampaignSector(campaignGalaxy.sectors[0]);
     openSectorMap('galaxy');
   });
-  const viewports=size.width===1280?[size,{width:1280,height:720},{width:1920,height:1080}]:[size];
+  const viewports=size.width===1280?[size,...wideStrategyViewports]:[size];
   for(const view of ['galaxy','sector','system','missions','briefing']){
     const map=page.locator('#strategy[data-view="'+view+'"]');
     await map.waitFor();
@@ -4516,6 +4578,7 @@ async function exerciseCampaignThreatReadouts(page,size) {
       await page.waitForFunction(()=>!strategyLayout?.frame&&(!strategyLayout||
         strategyLayout.width===$('strategy').clientWidth&&strategyLayout.height===$('strategy').clientHeight));
       await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+      await assertUnscrolled(page,'#strategyIntel');
       if(view!=='briefing')await verifyStrategyCallouts(page,view);
       const result=await map.locator('.strategy-threat:not(.strategy-peak-threat)').evaluate(badge=>{
         const {top,bottom,left,right}=badge.getBoundingClientRect();
@@ -4586,6 +4649,11 @@ async function exerciseRegionalCampaignCombat(page){
     },{id,hard});
     await page.locator('#strategyAction').click();
     await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending()&&turn===0);
+    for(const viewport of [page.viewportSize(),...wideStrategyViewports]){
+      await page.setViewportSize(viewport);
+      await assertUnscrolled(page,'#combatConsole,#weaponCards');
+    }
+    await page.setViewportSize({width:1280,height:800});
     const deployed=await page.evaluate(()=>{
       const hostile=units.filter(unit=>unit.ai&&combatHostile(units[0],unit)&&!unit.objectiveAsset);
       return {roster:hostile.filter(unit=>unit.enemyUnitId&&!unit.objectiveReinforcement).map(unit=>({id:unit.enemyUnitId,faction:unit.factionId})),
@@ -4622,6 +4690,8 @@ async function exerciseRegionalCampaignCombat(page){
     }
     assert.ok(await page.evaluate(()=>over&&units[0].hp>0&&!units.some(unit=>unit.ai&&unit.hp>0&&combatHostile(units[0],unit))),
       'Vanguard won the low-threat opening without a reserve');
+    await page.locator('#resultPanel').waitFor();
+    await assertUnscrolled(page,'#resultPanel,#resultDetails');
     console.log('Standard Vanguard won the low-threat regional fixture in '+shotsFired+' live attacks.');
     const hard=await deployRegion('blackstar-dominion',true);
     assert.ok(hard.roster.length>low.roster.length);
@@ -6301,7 +6371,7 @@ async function exerciseStellarActivity(browser){
           before:before.style,after:style(),median:frames[12],p95:frames[22]};
       };
     });
-    for(const viewport of [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},{width:1920,height:1080}]){
+    for(const viewport of [{width:1280,height:800},{width:1112,height:834},...wideStrategyViewports]){
       await page.setViewportSize(viewport);
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.waitForFunction(()=>strategyLayout?.width===$('strategy').clientWidth&&
@@ -6596,6 +6666,7 @@ async function exerciseLiveLongbowAim(page){
       }
       if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
         if(size.height===800||size.width===1112){
+          await exerciseZeroScrollMenus(page,size);
           await exerciseCampaignThreatReadouts(page,size);
           if(size.width===1280)await exerciseRegionalCampaignCombat(page);
           await exerciseCampaignMissionVariants(page,size);
