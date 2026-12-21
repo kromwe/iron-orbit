@@ -182,7 +182,7 @@ function aircraftClearanceCeiling(x, spec, bodies) {
   return ceiling-4;
 }
 
-function planAircraftRoute(fromX, toX, fromY, spec, cruiseY, bodies) {
+function planAircraftRoute(fromX, toX, fromY, spec, cruiseY, bodies, departing=false) {
   // Two passes make a slope-limited local envelope: ascend before obstacles and descend afterward.
   const segments=Math.max(1,Math.ceil(Math.abs(toX-fromX)/3));
   const step=(toX-fromX)/segments;
@@ -197,7 +197,8 @@ function planAircraftRoute(fromX, toX, fromY, spec, cruiseY, bodies) {
   for(let i=1;i<points.length;i++)points[i]=Math.min(points[i],points[i-1]+gradient);
   for(let i=points.length-2;i>=0;i--)points[i]=Math.min(points[i],points[i+1]+gradient);
   const route=points.slice(lead,lead+segments+1);
-  return route.every(y=>y>=aircraftMinimumCenter(spec)) ? route : null;
+  const upperLimit=departing?-H:aircraftMinimumCenter(spec);
+  return route.every(y=>y>=upperLimit) ? route : null;
 }
 
 function aircraftRoutePose(action, progress) {
@@ -269,7 +270,11 @@ function fixedWingDeparture(unit,spec,random){
   const to=unit.travelDirection<0?W+spec.width*.55:-spec.width*.55;
   const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
   const cruise=aircraftBetween(spec.cruiseY,random);
-  const route=planAircraftRoute(unit.x,to,unit.y,spec,reachableCruiseY(to,cruise),bodies);
+  const altitude=reachableCruiseY(to,cruise);
+  // A blocked retreat may climb above the combat band. The same terrain and
+  // hull clearance constraints still apply while it leaves the battlefield.
+  const route=planAircraftRoute(unit.x,to,unit.y,spec,altitude,bodies)??
+    planAircraftRoute(unit.x,to,unit.y,spec,altitude,bodies,true);
   if(!route)return null;
   return {unit,from:unit.x,to,route,bodies,departing:true,tick:0,phase:'flight',
     duration:Math.max(36,Math.ceil(Math.abs(to-unit.x)/aircraftBetween(spec.speed,random)))};

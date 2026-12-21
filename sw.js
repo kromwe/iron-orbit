@@ -682,7 +682,7 @@ const CHECKED_FILES = {
   './assets/images/aircraft/viper-wreck.png': 'sha256-wTyLaMzNfI2aUl4tj7aeRTo/CdVi5DpjbIUaHiUN+Ms=',
   './assets/images/aircraft/wraith-body.png': 'sha256-5IMFGIbWefMSl/qSnhduJKJh/+IudbKpKhryX66YU6I=',
   './assets/images/aircraft/wraith-wreck.png': 'sha256-dZwBEdvFB7sl0Zz3YhPm35btOxmkbVe0UQe+Ad9vV9k=',
-  './js/aircraft.js': 'sha256-asNShDnnhgvSyBCvYpxwnvSbsFSlt/UqCpx2VlEJdbs=',
+  './js/aircraft.js': 'sha256-Piw+MuDQL2Em+jbSuDb6umUd0JlhxGGplkJPYy+Z6Io=',
   './js/aircraft-visuals.js': 'sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI=',
   './assets/audio/kristin/manifest.json': 'sha256-psSDXWxqQOtd20E30wg/7dKgIDSOxvIcYRFK8p4MsTc=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
@@ -761,7 +761,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/strategic-01.flac': 'sha256-XbB29NPtdWWn2lhuAOXGl/6iLCXu1q2Zc0um6O0f5OY=',
   './assets/audio/kristin/strategic-02.flac': 'sha256-y6eEXAtf8IjVV7BElAlWYwSk6pOAzaPVJQFpDO50X6U=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-bmVMB0KhKylOTXEmHeoQsp6+8VSLPKIFdhh1slSD5F8=',
+  './index.html': 'sha256-DR6gudfYS6srZUbVzTK+IdKE2M/nBZykgfQ+G09aJbk=',
   './manifest.webmanifest': 'sha256-ufazfiBsrFCDS5ZDa+oI3hY81u9dPIn2kD7GtBby7A0=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',
