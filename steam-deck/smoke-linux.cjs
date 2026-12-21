@@ -2,20 +2,21 @@
 
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
-const {mkdtemp, rm} = require('node:fs/promises');
+const {mkdir, mkdtemp, rm, writeFile} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {once} = require('node:events');
 const {setTimeout: delay} = require('node:timers/promises');
 
 const executable = path.resolve(process.argv[2] || '');
-async function until(probe, label) {
+async function until(probe, label, diagnose) {
   for (let n = 0; n < 150; n++) {
     const result = await probe();
     if (result) return result;
     await delay(100);
   }
-  throw Error('Timed out: ' + label);
+  const detail = diagnose ? '\n' + JSON.stringify(await diagnose(),null,2) : '';
+  throw Error('Timed out: ' + label + detail);
 }
 
 async function launch(home, label, check) {
@@ -45,11 +46,21 @@ async function launch(home, label, check) {
       closed.then(([code, signal]) => { throw Error('Electron exited before CDP attached: ' + (signal || code)); })
     ]);
     let id = 0;
+    const rendererErrors = [];
     const pending = new Map();
     const disconnected = Error('DevTools WebSocket closed');
     ws.addEventListener('message', ({data}) => {
       const message = JSON.parse(data);
       pending.get(message.id)?.(message);
+      if (message.method === 'Runtime.exceptionThrown') {
+        const detail = message.params.exceptionDetails;
+        rendererErrors.push(detail.exception?.description || detail.text);
+      }
+      if (message.method === 'Network.responseReceived' && message.params.response.status >= 400 &&
+          message.params.response.url.startsWith('orbit://game/')) {
+        const {status,url} = message.params.response;
+        rendererErrors.push(status + ' ' + url);
+      }
     });
     ws.addEventListener('close', () => {
       for (const complete of pending.values()) complete(null);
@@ -86,7 +97,6 @@ async function launch(home, label, check) {
     async function click(selector, {quit = false} = {}) {
       stage('Click ' + selector);
       const query = JSON.stringify(selector);
-      await evaluate(`document.querySelector(${query})?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
       const [x, y] = await until(() => evaluate(`(() => {
         const element=document.querySelector(${query});
         if (!document.hasFocus() || !element || element.matches(':disabled') || !element.getClientRects().length) return false;
@@ -117,6 +127,12 @@ async function launch(home, label, check) {
       assert.equal(code, 0, 'Quit button exits successfully');
       stage('Electron exited with code 0');
     }
+    async function screenshot(clip) {
+      const {data} = await call('Page.captureScreenshot',{format:'png',...(clip?{clip:{...clip,scale:1}}:{})});
+      return data;
+    }
+    await call('Runtime.enable');
+    await call('Network.enable');
     stage('Checking renderer readiness and focus');
     await call('Page.bringToFront');
     await until(() => evaluate("document.readyState==='complete' && document.hasFocus()"), 'focused renderer');
@@ -125,7 +141,8 @@ async function launch(home, label, check) {
     assert.equal(await evaluate("navigator.serviceWorker?.controller == null"), true);
     assert.equal(await evaluate("fetch('https://example.com/').then(()=>false,()=>true)"), true);
     stage('Renderer ready; isolation and offline checks passed');
-    await check(evaluate,click,stage);
+    await check(evaluate,click,stage,screenshot,rendererErrors);
+    assert.deepEqual(rendererErrors,[],'No packaged renderer errors or failed local assets');
   } catch (error) {
     console.error('[' + label + '] Electron stderr tail: ' + stderr.slice(-4000));
     throw error;
@@ -135,15 +152,133 @@ async function launch(home, label, check) {
   }
 }
 
+const screenshotDirectory = global.process.env.IRON_ORBIT_SMOKE_SCREENSHOTS;
+
+function strategicArtworkState(view) {
+  const screen = $('strategy');
+  const selector = view === 'missions' ? '.strategy-stage > .strategy-surface' : '#strategyScene';
+  const image = screen.querySelector(selector);
+  const system = strategySectorGeography(campaign.sector).systems.find(item => item.id === strategySystem);
+  const planet = campaign.sector.planets.find(item => item.id === strategyPlanet);
+  const mission = campaign.sector.missions.find(item => item.id === strategyMission);
+  const source = {
+    galaxy: () => strategyAsset('galaxy'),
+    sector: () => strategyAsset(strategySectorGeography(campaign.sector).chart?.background ?? 'region-meridian'),
+    system: () => strategyAsset(system?.background ?? 'region-violet'),
+    missions: () => {
+      if (!planet) return '';
+      const missions = campaign.sector.missions.filter(item => item.planetId === planet.id);
+      const orbital = strategyPlanetGeography(campaign.sector,planet,missions,planetVisual(campaign.sector,planet)).view;
+      return orbital ? strategyAsset(orbital.assetId) : '';
+    },
+    briefing: () => planet && mission ? strategyBattleArtwork(planet.biome,mission.artwork,mission.fortress) : ''
+  }[view]();
+  const expected = source ? new URL(source,location.href).href : '';
+  const actual = image?.currentSrc || image?.getAttribute('src') || '';
+  const picture = image?.getBoundingClientRect();
+  const visibility = image?.checkVisibility({opacityProperty:true,visibilityProperty:true}) ?? false;
+  const transition = screen.querySelector('.strategy-stage').getAnimations().length;
+  return {
+    view, actualView:screen.dataset.view, title:$('strategyTitle').textContent,
+    sector:campaign.sector.id, selector, expected, actual, complete:image?.complete ?? false,
+    naturalWidth:image?.naturalWidth ?? 0, naturalHeight:image?.naturalHeight ?? 0,
+    box:picture?.toJSON(), viewport:[innerWidth,innerHeight], visible:!screen.hidden && visibility, transition,
+    ready:screen.dataset.view === view && !screen.hidden && visibility && !transition &&
+      image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0 &&
+      picture?.left <= 1 && picture?.top <= 1 && picture?.right >= innerWidth-1 && picture?.bottom >= innerHeight-1 &&
+      actual === expected && actual.startsWith('orbit://game/assets/') &&
+      (view !== 'missions' || !$('strategyScene').hasAttribute('src'))
+  };
+}
+
+function strategicLayoutIssues() {
+  const strategy = $('strategy');
+  const issues = [];
+  const root = document.scrollingElement;
+  if (scrollX || scrollY || root.scrollWidth > innerWidth+1 || root.scrollHeight > innerHeight+1)
+    issues.push('The document scrolls');
+  const view = strategy.dataset.view;
+  const visible = element => element.checkVisibility({visibilityProperty:true}) && element.getClientRects().length;
+  const inside = ({left,right,top,bottom}) => left >= -1 && top >= -1 && right <= innerWidth+1 && bottom <= innerHeight+1;
+  const panels = [...strategy.querySelectorAll('.strategy-header,#strategyIntel,.strategy-footer,#briefingChassis')].filter(visible);
+  for (const panel of panels) {
+    if (!inside(panel.getBoundingClientRect()) || panel.scrollWidth > panel.clientWidth+2 || panel.scrollHeight > panel.clientHeight+2)
+      issues.push('Clipped panel: ' + (panel.id || panel.className));
+  }
+  const labels = [...strategy.querySelectorAll('.strategy-caption-placed')].filter(visible);
+  for (const label of labels) {
+    if (!inside(label.getBoundingClientRect()) || label.scrollWidth > label.clientWidth+1 ||
+        label.scrollHeight > label.clientHeight+1) issues.push('Clipped label: ' + label.textContent);
+  }
+  for (const control of strategy.querySelectorAll('#strategyCards button,#briefingChassis button,#strategyAction')) {
+    if (!visible(control)) continue;
+    const bounds = control.getBoundingClientRect();
+    const hit = document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+    if (!inside(bounds) || (!control.disabled && !control.contains(hit)))
+      issues.push('Clipped or covered control: ' + (control.dataset.destination || control.getAttribute('aria-label') || control.textContent));
+  }
+  const intel = $('strategyIntel');
+  if (!intel.querySelector('h2')?.textContent.trim() || parseFloat(getComputedStyle(intel.querySelector('h2')).fontSize) < 19)
+    issues.push('Missing or undersized intelligence heading');
+  for (const line of intel.querySelectorAll('dd,.strategy-threat strong,.strategy-copy')) {
+    if (parseFloat(getComputedStyle(line).fontSize) < 14) issues.push('Undersized intelligence: ' + line.textContent);
+  }
+  return {view, issues};
+}
+
+async function verifyStrategicScreen(view, evalIn, screenshot, stage, rendererErrors) {
+  const probe = () => evalIn('(' + strategicArtworkState + ')(' + JSON.stringify(view) + ')');
+  const artwork = await until(async() => {
+    const state = await probe();
+    return state.ready && state;
+  }, 'visible ' + view + ' strategic artwork', async() => ({...await probe(), rendererErrors}));
+  const query = JSON.stringify(artwork.selector);
+  await evalIn('document.querySelector(' + query + ').decode()');
+  const layout = await evalIn('(' + strategicLayoutIssues + ')()');
+  assert.deepEqual(layout.issues,[],view + ' viewport at 1280×800');
+  if (screenshotDirectory)
+    await writeFile(path.join(screenshotDirectory,'strategic-' + view + '.png'),await screenshot(),'base64');
+  // Verify composition at the top centre between the heading and progress readouts.
+  // Pausing animations keeps the two captures comparable without changing chart geometry.
+  const clip = {x:520,y:6,width:220,height:160};
+  await evalIn(`window.smokeAnimations = $('strategy').getAnimations({subtree:true})
+    .filter(animation => animation.playState === 'running');
+    smokeAnimations.forEach(animation => animation.pause());`);
+  try {
+    const painted = await screenshot(clip);
+    await evalIn('document.querySelector(' + query + ').style.visibility="hidden"');
+    assert.notEqual(await screenshot(clip),painted,view + ' artwork contributes visible pixels: ' + artwork.actual);
+  } finally {
+    await evalIn('document.querySelector(' + query + ').style.removeProperty("visibility"); ' +
+      'smokeAnimations.forEach(animation => animation.play()); delete window.smokeAnimations');
+  }
+  stage(view + ' rendered at 1280×800 with ' + artwork.actual);
+}
+
+async function audible(evalIn, analyser, label) {
+  const peak = await until(() => evalIn(`(() => {
+    const analyser=window[${JSON.stringify(analyser)}];
+    if (!analyser || audio?.state !== 'running') return false;
+    const samples=new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(samples);
+    const peak=Math.max(...samples.map(Math.abs));
+    return peak>0.0001 && peak;
+  })()`),label);
+  assert.ok(Number.isFinite(peak),label);
+}
+
 (async() => {
   const home = await mkdtemp(path.join(tmpdir(), 'iron-orbit-smoke-'));
   try {
+    if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
-    await launch(home,'first launch',async(evalIn, click, stage) => {
+    await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
       assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.2.5')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
+      await evalIn('window.smokeMusicAnalyser=audio.createAnalyser(); themeGain.connect(smokeMusicAnalyser)');
+      await audible(evalIn,'smokeMusicAnalyser','nonzero main theme samples');
       await click('#titleStart');
       await until(() => evalIn("!$('menu').hidden"), 'Mission Control after title transition');
       await click('#openManual');
@@ -158,33 +293,110 @@ async function launch(home, label, check) {
       stage('Starting Arcade');
       await deploy('arcade');
       await until(() => evalIn("inMatch && mode==='arcade' && !!themeSource && themeSource.loop && audio.state==='running'"), 'Arcade and local audio');
+      await audible(evalIn,'smokeMusicAnalyser','nonzero Arcade soundtrack samples');
       await click('#menuBack');
       await click('#pauseMain');
       if (await evalIn("$('confirmDialog').open")) await click('#confirmAccept');
       await until(() => evalIn('!inMatch'), 'main menu');
       stage('Starting an expanded Campaign sector');
       await deploy('campaign');
-      await until(()=>evalIn("campaignLibraryLoaded && $('strategyCards').querySelectorAll('button').length===20"),
-        'local campaign library with twelve sectors');
-      for(const view of ['galaxy','sector','system','missions','briefing']){
-        await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==="+JSON.stringify(view)+
-          " && $('strategyScene').naturalWidth>800"),'visible '+view+' strategic artwork');
-        if(view==='briefing'){
-          stage('Playing the expanded Kristin briefing from the local atlas');
-          await until(()=>evalIn("campaign.sector.id==='trade-blockade' && $('strategyVoiceState')?.textContent==='Transmitting'"),
-            'local Kristin briefing playback');
-        }
-        const selector=view==='galaxy'?'#strategyCards button:nth-child(3)':view==='briefing'?'#strategyAction':'#strategyCards button';
-        await click(selector);
-      }
-      await click('#new');
-      await until(() => evalIn("inMatch && mode==='campaign' && !$('fire').disabled"), 'Campaign ready');
-      stage('Checking controller orbital targeting');
-      await evalIn(`window.smokePad={id:'Smoke test',index:0,mapping:'standard',connected:true,
+      await until(()=>evalIn("campaignLibraryLoaded && $('strategy').dataset.view==='galaxy' && ! $('strategy').hidden"),
+        'packaged Campaign library and Galactic Operations');
+      assert.deepEqual(await evalIn(`[campaignGalaxy.sectors.length,
+        $('strategyCards').querySelectorAll('button[data-destination]').length,
+        readCheckpoint('campaign').state?.view]`),[20,20,'galaxy'],
+        'All twenty sectors are selectable and a new Campaign autosaves');
+
+      await evalIn(`window.smokePad={id:'Steam Deck smoke test',index:0,mapping:'standard',connected:true,
         buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[0,0,0,0]};
-        Object.defineProperty(navigator,'getGamepads',{value:()=>[smokePad]});
-        units[0].orbitalCharge=100;sync();`);
-      await until(() => evalIn("controllerOrdnanceMode"), 'controller weapon mode');
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[smokePad]});`);
+      await until(()=>evalIn('controllerOrdnanceMode'),'controller detected');
+      const pad = (button, axes = [0,0]) => evalIn(`(async() => {
+        const frames=async()=>{for (let n=0;n<4;n++) await new Promise(requestAnimationFrame);};
+        const button=${JSON.stringify(button)};
+        if (button!==null) smokePad.buttons[button]={pressed:true,value:1};
+        smokePad.axes.splice(0,2,...${JSON.stringify(axes)});
+        await frames();
+        if (button!==null) smokePad.buttons[button]={pressed:false,value:0};
+        smokePad.axes.fill(0);
+        await frames();
+      })()`);
+      const screen = view => verifyStrategicScreen(view,evalIn,screenshot,stage,rendererErrors);
+      await screen('galaxy');
+      const direction = await evalIn(`(() => {
+        const {points,selected}=strategyLayout;
+        for(const [button,x,y] of [[12,0,-1],[13,0,1],[14,-1,0],[15,1,0]]) {
+          const destination=strategyDestination(points,selected,x,y);
+          if(destination)return {button,x,y,from:selected.node.id,to:destination.node.id};
+        }
+      })()`);
+      assert.ok(direction,'A cardinal controller move is available from the initial sector');
+      await pad(direction.button);
+      assert.equal(await evalIn('document.activeElement.dataset.destination'),direction.to,'D-pad focuses the spatial neighbour');
+      await evalIn(`$('strategyCards').querySelector('[data-destination="'+${JSON.stringify(direction.from)}+'"]').focus({preventScroll:true})`);
+      await pad(null,[direction.x*.85,direction.y*.85]);
+      assert.equal(await evalIn('document.activeElement.dataset.destination'),direction.to,'Left stick focuses the same spatial neighbour');
+
+      await click('#strategyCards button[data-destination="trade-blockade"]');
+      await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==='sector' && campaign.sector.id==='trade-blockade'"),
+        'named Trade Blockade sector');
+      await pad(1);
+      await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==='galaxy'"), 'controller B returns to the galaxy');
+      assert.equal(await evalIn('document.activeElement.dataset.destination'),'trade-blockade','The previous sector retains focus');
+      await pad(1);
+      await until(()=>evalIn("$('confirmDialog').open"), 'Galactic Operations exit confirmation');
+      assert.deepEqual(await evalIn(`[$('confirmTitle').textContent,$('confirmAccept').textContent,document.activeElement.value]`),
+        ['Are you sure you want to quit the campaign?','Save and Exit','cancel']);
+      await pad(1);
+      assert.equal(await evalIn("!$('confirmDialog').open && document.activeElement.dataset.destination==='trade-blockade'"),
+        true,'Controller B dismisses the confirmation and restores sector focus');
+      await pad(1);
+      await click('#confirmAccept');
+      await until(()=>evalIn("!$('menu').hidden && !$('resume').hidden && !$('resume').disabled"), 'Resume Campaign after Save and Exit');
+      assert.deepEqual(await evalIn(`[readCheckpoint('campaign').state?.view,readCheckpoint('campaign').state?.campaign.sector.id]`),
+        ['galaxy','trade-blockade'],'Confirmed map exit persists the chosen Campaign sector');
+      await click('#resume');
+      await until(()=>evalIn("!$('strategy').hidden && $('strategy').dataset.view==='galaxy'"), 'Resume Campaign reopens Galactic Operations');
+      assert.equal(await evalIn('document.activeElement.dataset.destination'),'trade-blockade','Resuming restores the saved sector selection');
+
+      await pad(0);
+      await screen('sector');
+      await pad(0);
+      await screen('system');
+      await pad(0);
+      await screen('missions');
+      await evalIn(`window.smokeVoiceAnalyser=audio.createAnalyser();
+        window.smokeVoiceStart=AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start=function(...args){
+          if (strategyView==='briefing' && combatMusicDucked && this.buffer && this!==themeSource)
+            this.connect(smokeVoiceAnalyser);
+          return smokeVoiceStart.apply(this,args);
+        };`);
+      await pad(0);
+      stage('Playing the expanded Kristin briefing from the local atlas');
+      await until(()=>evalIn("campaign.sector.id==='trade-blockade' && $('strategyVoiceState')?.textContent==='Transmitting'"),
+        'local Kristin briefing playback',()=>evalIn(`({state:$('strategyVoiceState')?.textContent, context:audio?.state,
+          voiceCache:combatComputer.voiceCacheUsage(), view:strategyView, mission:strategyMission})`));
+      await audible(evalIn,'smokeVoiceAnalyser','nonzero Kristin briefing samples');
+      assert.ok(await evalIn('combatComputer.voiceCacheUsage().banks>0'),'Playback used packaged voice banks');
+      await evalIn('AudioBufferSourceNode.prototype.start=smokeVoiceStart');
+      await screen('briefing');
+      const first = await evalIn(`(() => {
+        const cards=[...$('briefingChassis').querySelectorAll('button:not(:disabled)')];
+        const focused=document.activeElement.dataset.briefingChassis;
+        return {count:cards.length,focused,selected:cards.find(card=>card.getAttribute('aria-pressed')==='true')?.dataset.briefingChassis};
+      })()`);
+      assert.equal(first.count,6);
+      assert.equal(first.focused,first.selected,'The integrated briefing focuses its selected chassis');
+      await pad(15);
+      const selected = await evalIn('briefingChassisSelection.t');
+      assert.notEqual(selected,Number(first.selected),'Controller right selects another chassis in the briefing');
+      await pad(0);
+      await until(() => evalIn(`inMatch && mode==='campaign' && !$('fire').disabled && $('strategy').hidden &&
+        $('commandChassis').hidden && units[0].t===${selected}`), 'direct Campaign deployment with the selected chassis');
+      await audible(evalIn,'smokeMusicAnalyser','nonzero Campaign soundtrack samples');
+      stage('Checking controller orbital targeting');
+      await evalIn('units[0].orbitalCharge=100;sync();');
       stage('Checking mouse weapon selection with a connected controller');
       await click('#weaponCards [data-weapon-slot="1"]');
       assert.equal(await evalIn(`$('weapon').value==='1' &&
@@ -212,29 +424,39 @@ async function launch(home, label, check) {
       stage('Saving the Campaign checkpoint');
       await click('#pauseSave');
       assert.equal(await evalIn("$('pauseStatus').textContent"), 'GAME SAVED');
-      checkpoint = await evalIn('localStorage.getItem(manualSaveKey)');
-      assert.ok(checkpoint);
+      checkpoint = await evalIn(`({raw:readCheckpoint('campaign').raw,legacy:localStorage.getItem(manualSaveKey),
+        sector:campaign.sector.id,chassis:units[0].t})`);
+      assert.ok(checkpoint.raw && !JSON.parse(checkpoint.raw).strategic,'A manual battle checkpoint replaces the map autosave');
+      assert.equal(checkpoint.legacy,null,'Campaign checkpoints use the Campaign slot');
       await click('#pauseMain');
       await until(() => evalIn('!inMatch'), 'saved exit to main menu');
       await click('#steamDeckExit',{quit:true});
     });
     await launch(home,'restart',async(evalIn, click, stage) => {
       stage('Checking persisted checkpoint and music volume');
-      assert.equal(await evalIn('localStorage.getItem(manualSaveKey)'),checkpoint);
+      assert.equal(await evalIn("readCheckpoint('campaign').raw"),checkpoint.raw);
       assert.equal(await evalIn("$('menuMusicPercent').textContent"),'36%');
       await until(() => evalIn("!$('titleStart').disabled"), 'title prompt');
       await click('#titleStart');
       await until(() => evalIn("!$('menu').hidden"), 'Mission Control after title transition');
       stage('Restoring the saved Campaign battle');
       await click('#resume');
-      await until(() => evalIn("inMatch && mode==='campaign' && turn===0"), 'restored saved battle');
+      await until(() => evalIn("inMatch && mode==='campaign' && turn===0 && !battleAssetsPending"), 'restored saved battle');
+      assert.deepEqual(await evalIn('[campaign.sector.id,units[0].t]'),[checkpoint.sector,checkpoint.chassis]);
       await click('#menuBack');
       await click('#pauseMain');
       if (await evalIn("$('confirmDialog').open")) await click('#confirmAccept');
       await until(() => evalIn('!inMatch'), 'main menu after restore');
+      await click('#newSetup');
+      await click('[data-command-mode="campaign"]');
+      await until(()=>evalIn("$('confirmDialog').open && $('confirmTitle').textContent==='START NEW CAMPAIGN?'"),
+        'replace Campaign confirmation');
+      await click('#confirmDialog [value="cancel"]');
+      assert.equal(await evalIn("readCheckpoint('campaign').raw"),checkpoint.raw,'Cancelling a new Campaign preserves the save');
+      await click('#commandMode [data-command-back]');
       await click('#steamDeckExit',{quit:true});
     });
-    console.log('Linux package passed local startup with DNS disabled, renderer isolation, blocked remote fetch, audio, Arcade and Campaign, controller orbital targeting, save, restart, and touch-accessible exit.');
+    console.log('Linux package passed offline startup, all five Campaign screens at 1280×800, audible music and Kristin, Arcade and Campaign deployment, controller navigation and orbital targeting, map autosave, battle checkpoint restart, and pointer exit.');
   } finally {
     await rm(home,{recursive:true,force:true});
   }
