@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.21.2.2 | BUILD 0166');
+assert.equal($('titleBuild').textContent,'v2.21.2.3 | BUILD 0167');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v165');
+assert.equal($('settingsCache').textContent,'v166');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],350,'title artwork time overlaps deferred startup');
@@ -145,10 +145,10 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{
   const listeners = {};
-  const previousCache='iron-orbit-22121-ipad-v164';
-  const currentCache='iron-orbit-22122-ipad-v165';
+  const previousCache='iron-orbit-22122-ipad-v165';
+  const currentCache='iron-orbit-22123-ipad-v166';
   const sharedCache='iron-orbit-content-v1';
-  const oldVersion='2.21.2.1', release='2.21.2.2';
+  const oldVersion='2.21.2.2', release='2.21.2.3';
   const oldShell=new Map(), shell=new Map(), content=new Map();
   const stores=new Map([[previousCache,oldShell],[currentCache,shell],[sharedCache,content]]);
   const deleted = [];
@@ -188,12 +188,12 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
     if(pending)return Promise.all([pending,...background]).then(([response])=>response);
   }
 
-  // Recreate BUILD 0165's cache routing with the preceding shell identifiers.
+  // Recreate BUILD 0166's cache routing with the preceding shell identifiers.
   // The unchanged terrain artwork has the same digest in both releases.
-  const route0165=worker.replace("const CACHE = '"+currentCache+"';","const CACHE = '"+previousCache+"';")
+  const route0166=worker.replace("const CACHE = '"+currentCache+"';","const CACHE = '"+previousCache+"';")
     .replace("const RELEASE = '"+release+"';","const RELEASE = '"+oldVersion+"';")
     .replace("  '"+previousCache+"',\n",'');
-  vm.runInNewContext(route0165,{...context});
+  vm.runInNewContext(route0166,{...context});
   await lifecycle('install');
   assert.ok(oldShell.has(scope+'js/collision.js?v='+oldVersion));
   assert.equal([...content.keys()].some(url=>url.includes(lazyPath)),false);
@@ -212,12 +212,12 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   const obsolete=scope+'assets/audio/obsolete.wav?content=old';
   content.set(obsolete,new Response('obsolete'));
   await lifecycle('activate');
-  assert.ok(deleted.includes(previousCache),'activation retires the BUILD 0165 shell');
+  assert.ok(deleted.includes(previousCache),'activation retires the BUILD 0166 shell');
   assert.equal(stores.has(previousCache),false);
   assert.ok(stores.has(currentCache)&&stores.has(sharedCache));
   online=false;
   assert.match(await (await requestPath('index.html',release,'navigate')).text(),/installed .*index\.html/);
-  assert.match(await (await requestPath('js/collision.js')).text(),/v=2\.21\.2\.2$/);
+  assert.match(await (await requestPath('js/collision.js')).text(),/v=2\.21\.2\.3$/);
   assert.match(await (await requestPath(lazyPath)).text(),/verified/);
   assert.equal(requestLog.filter(name=>name.endsWith(lazyPath)).length,1,'unchanged art survives the upgrade');
   assert.equal(content.has(obsolete),false);
@@ -272,6 +272,6 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.ok(deleted.includes('iron-orbit-215113-ipad-v99'));
   assert.ok(deleted.includes('iron-orbit-215112-ipad-v98'));
   assert.ok(deleted.includes('iron-orbit-215111-ipad-v97'));
-  console.log('Title gating, controller start, focus restoration and BUILD 0165 to 0166 offline cache upgrade passed.');
+  console.log('Title gating, controller start, focus restoration and BUILD 0166 to 0167 offline cache upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

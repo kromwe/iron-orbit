@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.1 / BUILD 0165**. Current development build: **v2.21.2.2 / BUILD 0166**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.2 / BUILD 0166**. Current development build: **v2.21.2.3 / BUILD 0167**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -45,8 +45,9 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.1 / BUILD 
 | 4 | v2.21.1.1 | IP review and unit identity cleanup | Merged (PR #174) |
 | 4 | v2.21.2 | [Mission objectives and battlefield variety](campaign-mission-objectives.md) | Merged ([PR #175](https://github.com/kromwe/iron-orbit/pull/175)) |
 | 4 | v2.21.2.1 | Campaign persistence, navigation and combat polish | Merged |
-| 4 | v2.21.2.2 | Convoy interception balance and traversable battlefield routes | In review |
-| 4 | v2.21.3 | Campaign progression, economy and logistics | Planned |
+| 4 | v2.21.2.2 | Convoy interception balance and traversable battlefield routes | Merged ([PR #177](https://github.com/kromwe/iron-orbit/pull/177)) |
+| 4 | v2.21.2.3 | Campaign threat assessment and Dustneedle visual correction | In review |
+| 4 | v2.21.3 | Campaign Tutorial and Progressive Unit Acquisition | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
@@ -147,19 +148,17 @@ Separate public unit names from persistent IDs. Preserve artwork, checkpoints an
 
 Use the [mission authoring guide](campaign-mission-objectives.md) to build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
 
-### v2.21.3 — Campaign progression, economy and logistics
+### v2.21.3 — Campaign Tutorial and Progressive Unit Acquisition
 
-Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole initial chassis, a second mech on completion or skip, and progressive chassis acquisition through campaign rewards. Add sector and planetary rewards. Design configurable encounter threat and player readiness assessments for Planetary Operations and briefings, using enemy composition, objectives, weapons, armour, aircraft, support and environmental conditions. These features are planned for v2.21.3.
+Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole initial chassis, a second mech on completion or skip, and progressive chassis acquisition through campaign rewards. Add sector and planetary rewards. Use the encounter threat estimates introduced in v2.21.2.3 when planning progressive acquisition. Player readiness assessment remains planned.
 
-Tune weapons and damage, salvage, shields, repairs, ammunition, equipment, reserves, resupply and campaign logistics centrally. Make battles difficult but achievable, with rewarding victories and meaningful tactical decisions. Validate deterministic outcomes, manual save compatibility and resistance to reward duplication.
-
-The accepted balance and recovery rules from this milestone are prerequisites for v2.21.4. Verify resource carryover, capacity limits and one-time rewards across connected missions before using those rules to tune climactic encounters.
+Validate tutorial completion and skipping, deterministic chassis rewards, resource carryover and older saves. Confirm that players cannot receive a chassis reward twice. Use the resulting acquisition rules when balancing climactic encounters in v2.21.4.
 
 ### v2.21.4 — Fortress and boss battles
 
 Design distinct climactic encounters; not every sector needs a fortress finale. Tune challenge, pacing, destruction effects and victory conditions. Preserve the command center victory rule, immediate aircraft withdrawal, and no supplemental ground vehicles on base stages unless the owner explicitly changes scope.
 
-Use the v2.21.3 balance baseline to validate viable loadouts, encounter pacing, resource use and victory across representative player rosters. Retain the established command center, aircraft withdrawal and base deployment rules in saved and restored encounters.
+Use the established weapons and logistics rules and the v2.21.3 acquisition baseline to validate loadouts, encounter pacing, resource use and victory across representative player rosters. Retain the established command center, aircraft withdrawal and base deployment rules in saved and restored encounters.
 
 ### v2.22.0 — Full campaign validation and Arcade replayability
 

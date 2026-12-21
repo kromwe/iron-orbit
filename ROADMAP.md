@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.1 / BUILD 0165**. Current development build: **v2.21.2.2 / BUILD 0166**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.2 / BUILD 0166**. Current development build: **v2.21.2.3 / BUILD 0167**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -47,15 +47,16 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.21.1.1 | IP review and unit identity cleanup | Merged (PR #174) |
 | 4 | v2.21.2 | [Mission objectives and battlefield variety](docs/campaign-mission-objectives.md) | Merged ([PR #175](https://github.com/kromwe/iron-orbit/pull/175)) |
 | 4 | v2.21.2.1 | Campaign persistence, navigation and combat polish | Merged |
-| 4 | v2.21.2.2 | Convoy interception balance and traversable battlefield routes | In review |
-| 4 | v2.21.3 | Campaign progression, economy and logistics | Planned |
+| 4 | v2.21.2.2 | Convoy interception balance and traversable battlefield routes | Merged ([PR #177](https://github.com/kromwe/iron-orbit/pull/177)) |
+| 4 | v2.21.2.3 | Campaign threat assessment and Dustneedle visual correction | In review |
+| 4 | v2.21.3 | Campaign Tutorial and Progressive Unit Acquisition | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 
-Campaign economy and combat logistics come first in v2.21.3. Use its validated weapons, damage, salvage, shields, repairs, ammunition, equipment, reserves and resupply rules as the balance baseline for fortress and boss encounters in v2.21.4.
+v2.21.3 uses the new threat estimates to support the Campaign Tutorial and Progressive Unit Acquisition. Fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline.
 
 ## Launch scope
 

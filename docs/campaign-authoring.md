@@ -9,3 +9,11 @@ Iron Orbit's launch catalogue contains **20 sectors and 115 missions**. Authored
 5. Run `node tools/dev.cjs campaign-content` and `node tests/sector-campaign.cjs`. Run the focused mission-objective tests when changing an operation. Validate map reachability, briefings, available and completed markers, and save or restore in isolated Chromium and WebKit.
 
 Resolved snapshots persist seeds, selected environments, factions, mission IDs and progress. Old snapshots without objective profiles retain the prior objectives. Keep existing save readers compatible. Campaign automatically saves creation, resolved mission results and rewards, and confirmed Galactic Operations exits. Manual Pause saves cover settled battles. The resolved result records the exact next strategic view.
+
+## Threat assessment
+
+Campaign charts and briefings use the same intelligence estimate. A mission's score uses its authored enemy count and the eligible chassis pool at its campaign position. It weights light, medium and heavy combatants by faction doctrine and estimates armour and attack pressure from the production chassis and encounter tables. Ground vehicles, possible air support, electronic warfare, fortress defenses, friendly support, environmental conditions and operation requirements contribute where applicable. Protection requirements, time pressure and expected reinforcements affect the overall estimate. The readout reveals only the rating.
+
+Planet, system and sector estimates include every unfinished objective, including locked prerequisites. The score is 72% of the highest remaining score and 28% of the mean. SECURED replaces the rating when all objectives are complete. Ratings are derived from the saved assignments and completion list. They require no migration, consume no gameplay randomness and do not depend on the player's inventory or roster.
+
+Adjust the coefficients, peak share and five thresholds in `campaignThreatBalance` in [campaign-threat.js](../js/campaign-threat.js). Use ascending thresholds starting at zero and a peak share between zero and one. Run `node tests/campaign-threat.cjs` to check threshold boundaries, all 20 sectors and saved assignments before retuning. Reuse existing mission and combat tables when authoring new content.

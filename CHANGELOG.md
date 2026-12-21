@@ -1,3 +1,8 @@
+## v2.21.2.3 — Campaign Threat Assessment and Dustneedle Visual Correction (BUILD 0167)
+
+- Adds consistent five-band threat estimates to the Campaign charts and briefing. Completed objectives no longer contribute to remaining threat.
+- Joins terrain-deformed Dustneedle leg strips at their shared edges, removing cross-leg gaps while preserving the approved sprites and liveries.
+
 ## v2.21.2.2 — Convoy Interception Balance and Terrain (BUILD 0166)
 
 - Halves convoy travel per combat round, including authored overrides in existing campaigns.

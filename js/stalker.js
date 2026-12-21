@@ -294,24 +294,42 @@ function paintStalker(layer,x,y,width,height) {
   else g.drawImage(image,x,y,width,height);
 }
 
-function stalkerLeg(layer,phase,blend,crouch,limp,settle=()=>0) {
-  const image=stalkerImages.get(layer);
-  if(!image?.complete||!image.naturalWidth)return;
+function stalkerLegWarp(phase,blend,crouch,limp,settle) {
   const knee=limp ? .18 : 1;
   const stride=-Math.cos(phase)*24*blend*knee;
   const lift=Math.max(0,Math.sin(phase))*16*blend*(limp ? .12 : 1);
   const follow=settle(stride);
-  // Sample the supplied full-canvas layer in bands, like the approved articulated gait.
+  return fraction=>{
+    const bend=clamp((fraction-.39)/.58,0,1);
+    return {
+      x:220+stride*bend+Math.sin(phase)*9*Math.sin(bend*Math.PI)*blend*knee,
+      y:28+fraction*454.72+(follow-lift)*bend+crouch*(1-bend)
+    };
+  };
+}
+
+function stalkerLeg(layer,phase,blend,crouch,limp,settle=()=>0) {
+  const image=stalkerImages.get(layer);
+  if(!image?.complete||!image.naturalWidth)return;
   const rect=[0,0,image.naturalWidth,image.naturalHeight];
   const sprite=typeof factionPaintedSprite==='function'&&factionPaintedSprite(g,image,'limb',rect)||image;
   const width=sprite.naturalWidth||sprite.width,height=sprite.naturalHeight||sprite.height;
-  const bands=26;
+  const warp=stalkerLegWarp(phase,blend,crouch,limp,settle);
+  const bands=26,bleed=2;
+  let start=warp(0);
   for(let i=0;i<bands;i++){
-    const top=i*height/bands,end=(i+1)*height/bands;
-    const bend=clamp((i/bands-.39)/.58,0,1);
-    g.drawImage(sprite,0,top,width,end-top,
-      220+stride*bend+Math.sin(phase)*9*Math.sin(bend*Math.PI)*blend*knee,
-      28+i*454.72/bands+(follow-lift)*bend+crouch*(1-bend),311.36,454.72/bands+.34);
+    const end=warp((i+1)/bands);
+    const top=i*height/bands,bottom=(i+1)*height/bands;
+    const sampleTop=Math.max(0,top-bleed),sampleBottom=Math.min(height,bottom+bleed);
+    const sourceHeight=bottom-top;
+    // Adjacent bands share the same deformed edge. Sample beyond that edge
+    // to cover subpixel rasterization while retaining the source alpha.
+    g.save();
+    g.transform(1,0,(end.x-start.x)/sourceHeight,(end.y-start.y)/sourceHeight,start.x,start.y);
+    g.drawImage(sprite,0,sampleTop,width,sampleBottom-sampleTop,
+      0,sampleTop-top,311.36,sampleBottom-sampleTop);
+    g.restore();
+    start=end;
   }
 }
 

@@ -1,6 +1,6 @@
 # Game design
 
-## Current game · v2.21.2.2 / BUILD 0166
+## Current game · v2.21.2.3 / BUILD 0167
 
 Iron Orbit is turn-based artillery. Use elevation, power and weapon choice to exploit terrain and read the neutral-condition 1.00 g, zero-wind reference. Live projectiles use local gravity and wind. The red previous-shot path records the actual salvo. Cyan is the ordinary aiming guide. Yellow warns when a predicted path or splash can hit a friendly or neutral unit. Friendly AI trajectories are green and hostile ones red.
 
@@ -15,6 +15,10 @@ Campaign and Arcade begin with six player chassis. A destroyed chassis stays los
 Armour, damaged components and supplies carry between campaign missions. The campaign remembers parked roster condition per visited planet while shared supplies remain spent. Completing all required objectives on a planet refits surviving chassis once. The corresponding state, reserves, inventory, completed objectives and environment assignments survive manual saves. Campaign autosaves on creation, after resolved results and rewards, and on confirmed exit. A manual Pause save can record a settled battle in the same Campaign slot. Resume Campaign restores the latest valid checkpoint. Arcade keeps its separate manual save. Failed objectives remain open with damage, inventory and chassis losses carried forward. Older snapshots retain their assigned missions and environment artwork.
 
 Arcade continues indefinitely and stages Fortress Assault every fifth battle. It retains its own difficulty progression and records. The legacy Local Multiplayer runtime supports two to eight same-device players or CPU opponents and keeps its own turn and victory rules. Current Mission Control has no Local Multiplayer entry. DEV mode exposes Fortress Test for direct fortress deployment without saving progress.
+
+### Campaign intelligence
+
+The selection readout on every chart and in the briefing estimates threat as LOW, MODERATE, HIGH, SEVERE or EXTREME. Location ratings reflect remaining operations and favor the hardest encounters. A secured destination stays visible with a completion indicator. Your roster and supplies do not affect the estimate.
 
 ### Campaign objectives
 

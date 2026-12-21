@@ -1,6 +1,6 @@
 # Iron Orbit
 
-Iron Orbit is a turn-based artillery game with armoured combat chassis for desktop browsers, iPad and Steam Deck. The game uses Canvas 2D, Web Audio and manual checkpoints. This branch is **v2.21.2.2 · BUILD 0166 · cache v165**. See the [roadmap](ROADMAP.md) for merged releases, development and planned work.
+Iron Orbit is a turn-based artillery game with armoured combat chassis for desktop browsers, iPad and Steam Deck. The game uses Canvas 2D, Web Audio and manual checkpoints. This branch is **v2.21.2.3 · BUILD 0167 · cache v166**. Campaign charts and briefings show estimated threat before deployment. See the [roadmap](ROADMAP.md) for merged releases, development and planned work.
 
 ## Play
 
