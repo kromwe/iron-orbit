@@ -4500,7 +4500,9 @@ async function exerciseDustneedleLegRendering(page,size) {
       stalkerImages.set('near-leg',opaque);
       g=canvas.getContext('2d');
       stalkerLeg('near-leg',.9,1,0,false,()=>76);
-      const pixels=g.getImageData(365,29,1,528).data;
+      // Stay inside the deformed strip. This gait lifts the bottom by
+      // sin(.9)*16 stage pixels, even with the maximum downward follow.
+      const pixels=g.getImageData(365,32,1,505).data;
       for(let offset=3;offset<pixels.length;offset+=4)if(pixels[offset]<240)gaps++;
     }finally{g=battle;stalkerImages.set('near-leg',layer);}
     const factions=phase3Forces.factions.filter(faction=>phase3Forces.canField(faction.id,'stalker'));
