@@ -24,6 +24,14 @@ const server=http.createServer((req,res)=>{
   });
 });
 
+async function chooseNewCampaign(page, touch=false){
+  const card=page.locator('[data-command-mode="campaign"]');
+  if(touch)await card.tap();
+  else await card.click();
+  await page.locator('#confirmDialog[open], #strategy:not([hidden])').first().waitFor();
+  if(await page.locator('#confirmDialog').isVisible())await page.locator('#confirmAccept').click();
+}
+
 async function exerciseCampaignStartup(browser, engine) {
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
   const title='#titleStart', home='#newSetup', campaignCard='[data-command-mode="campaign"]';
@@ -1418,7 +1426,7 @@ async function deployFromGalacticOperations(page) {
 async function exerciseCombinedCampaign(page) {
   await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
   await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="campaign"]').click();
+  await chooseNewCampaign(page);
   await deployFromGalacticOperations(page);
   await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
   assert.equal(await page.evaluate(()=>battleProfile),'standard');
@@ -4748,7 +4756,7 @@ async function exerciseSectorCampaign(page,size) {
     };
   });
   await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="campaign"]').tap();
+  await chooseNewCampaign(page,true);
   const tag=size.width+'x'+size.height;
   const shot=async name=>{
     if(!['battlefield','hangar','reserve','friendly-direct','friendly-splash','neutral-direct','neutral-splash','fortress-tactical'].includes(name)){
@@ -5259,7 +5267,7 @@ async function exerciseEnvironmentPack(page,size,requests){
 
 async function exerciseExpandedBriefings(page) {
   await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="campaign"]').click();
+  await chooseNewCampaign(page);
   await page.waitForFunction(()=>campaignLibraryLoaded&&$('strategyCards').children.length===20);
   assert.equal(await page.locator('#strategyCards button').count(),20);
   await page.waitForFunction(()=>$('strategyScene').naturalWidth>0);
@@ -5702,7 +5710,7 @@ async function exerciseOrbitalArtwork(browser,engine) {
   await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
   await page.locator('#titleStart').click();
   await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode=campaign]').tap();
+  await chooseNewCampaign(page,true);
   await page.waitForFunction(()=>campaignLibraryLoaded);
   assert.deepEqual(requests,[],'New campaign initialization does not preload orbital artwork');
   await page.evaluate(()=>{
@@ -6075,7 +6083,7 @@ async function exerciseLiveLongbowAim(page){
       await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden,{timeout:5000});
       if(catalogOnly){
         await page.locator('#newSetup').click();
-        await page.locator('[data-command-mode="campaign"]').click();
+        await chooseNewCampaign(page);
         await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
         await exerciseControllerMapSaving(page);
         await exerciseSectorAtlas(page,engine===chromium);
@@ -6916,7 +6924,7 @@ async function exerciseLiveLongbowAim(page){
       }
       if(process.env.IRON_ORBIT_ENFORCER_ONLY==='1'){
         await page.locator('#newSetup').click();
-        await page.locator('[data-command-mode="campaign"]').click();
+        await chooseNewCampaign(page);
         await deployFromGalacticOperations(page);
         await page.waitForFunction(()=>inMatch&&!groundDeploymentPending()&&!windWarning);
         const original=await page.evaluate(()=>{

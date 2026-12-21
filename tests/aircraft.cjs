@@ -59,6 +59,28 @@ for(const [x,draw,direction] of [[110,.1,-1],[550,.1,-1],[550,.9,1],[990,.1,1]])
   assert.equal(units[0].hp,before);
   assert.equal(aircraftSupport.active,null);
 }
+for(const phase of ['approach','bank','departure']){
+  units=[make(110),{...make(800,true),factionId:'crimson-dominion'}];
+  selected='talon';combatRound=1;resetAircraftSupport();
+  assert.ok(beginAircraftTurn(()=>.4));
+  if(phase!=='approach'){
+    runAction();
+    units[0].x=aircraftSupport.active.x+65;
+    combatRound=2;
+    assert.ok(beginAircraftTurn(()=>.4));
+    assert.equal(aircraftAction.phase,'turn');
+    if(phase==='departure')for(let i=0;i<aircraftBankTicks;i++)tickAircraftAction();
+  }else{
+    for(let i=0;aircraftSupport.active.x>=W&&i<100;i++)tickAircraftAction();
+  }
+  const airframe=aircraftSupport.active;
+  const before=finishCalls;
+  assert.ok(applyAircraftDamage(units[0],airframe,airframe.hp,true));
+  assert.equal(aircraftSupport.wrecks.length,1,phase+' creates exactly one wreck');
+  tickAircraftAction();
+  assert.equal(aircraftAction,null);
+  assert.equal(finishCalls,before+1,phase+' settles the interrupted action once');
+}
 for(const id of combatAircraftIds){
   selected=id;resetAircraftSupport();scavengerQueue.length=0;units=[make(110),make(880,true)];combatRound=1;finishCalls=0;
   const spec=combatAircraft[id];

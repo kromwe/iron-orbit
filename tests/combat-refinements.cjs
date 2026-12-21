@@ -11,7 +11,8 @@ vm.runInContext(code+`
  assert.equal(randomEnemyChassis('arcade'),2);
  assert.equal(randomEnemyChassis('local'),4);
 `,ctx);
-vm.runInContext(air.slice(air.indexOf('function startAircraftAttack'))+`
+const bankTiming=air.match(/^const aircraftBankTicks=\d+;/m)[0];
+vm.runInContext(bankTiming+air.slice(air.indexOf('function startAircraftAttack'))+`
  let paused=false, shots=0, notice='';
  const phase3Forces={enemyUnit:()=>({name:'Viper'})};
  const combatAircraft={viper:{profile:'gun'}},weaponProfiles={gun:{}};
