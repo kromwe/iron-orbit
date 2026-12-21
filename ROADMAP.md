@@ -56,7 +56,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 
-Campaign economy and combat logistics come first in v2.21.3. Use its validated weapons, damage, salvage, shields, repairs, ammunition, equipment, reserves and resupply rules as the balance baseline for fortress and boss encounters in v2.21.4.
+v2.21.3 uses the new threat estimates to support the Campaign Tutorial and Progressive Unit Acquisition. Fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline.
 
 ## Launch scope
 

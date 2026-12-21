@@ -152,15 +152,13 @@ Use the [mission authoring guide](campaign-mission-objectives.md) to build varie
 
 Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole initial chassis, a second mech on completion or skip, and progressive chassis acquisition through campaign rewards. Add sector and planetary rewards. Use the encounter threat estimates introduced in v2.21.2.3 when planning progressive acquisition. Player readiness assessment remains planned.
 
-Tune weapons and damage, salvage, shields, repairs, ammunition, equipment, reserves, resupply and campaign logistics centrally. Make battles difficult but achievable, with rewarding victories and meaningful tactical decisions. Validate deterministic outcomes, manual save compatibility and resistance to reward duplication.
-
-The accepted balance and recovery rules from this milestone are prerequisites for v2.21.4. Verify resource carryover, capacity limits and one-time rewards across connected missions before using those rules to tune climactic encounters.
+Validate tutorial completion and skipping, deterministic chassis rewards, resource carryover and older saves. Confirm that players cannot receive a chassis reward twice. Use the resulting acquisition rules when balancing climactic encounters in v2.21.4.
 
 ### v2.21.4 — Fortress and boss battles
 
 Design distinct climactic encounters; not every sector needs a fortress finale. Tune challenge, pacing, destruction effects and victory conditions. Preserve the command center victory rule, immediate aircraft withdrawal, and no supplemental ground vehicles on base stages unless the owner explicitly changes scope.
 
-Use the v2.21.3 balance baseline to validate viable loadouts, encounter pacing, resource use and victory across representative player rosters. Retain the established command center, aircraft withdrawal and base deployment rules in saved and restored encounters.
+Use the established weapons and logistics rules and the v2.21.3 acquisition baseline to validate loadouts, encounter pacing, resource use and victory across representative player rosters. Retain the established command center, aircraft withdrawal and base deployment rules in saved and restored encounters.
 
 ### v2.22.0 — Full campaign validation and Arcade replayability
 
