@@ -388,8 +388,8 @@ function navigateController(scope,direction) {
       focused.dispatchEvent(new Event('input',{bubbles:true}));
       return;
     }
-    if (focused === $('manualPage') || focused === $('orbitalContactList') || focused === $('resultDetails')) {
-      focused.scrollTop += delta * 120;
+    if(focused===$('manualPage')&&typeof changeManualPage==='function'){
+      changeManualPage(delta);
       return;
     }
   }

@@ -106,7 +106,7 @@ function fortressHP(id) {
 }
 
 function fortressMaxHealth(structure, definition = missionDefinition()) {
-  return structure.hp * definition.healthMultipliers[battleProfile];
+  return Math.round(structure.hp*definition.healthMultipliers[battleProfile]*(missionState?.fortification??1));
 }
 
 function fortressShielded() {
@@ -156,7 +156,7 @@ function showArmorBlock(part, x, y) {
   playWeaponSound(fortressEffect, 'impact');
 }
 
-function resetMission(type = 'skirmish', saved = null, randomize = false) {
+function resetMission(type = 'skirmish', saved = null, randomize = false, fortification = saved?.fortification??1) {
   protectedHitPending = false;
   missionEvents.clear();
   missionWarning = false;
@@ -169,13 +169,14 @@ function resetMission(type = 'skirmish', saved = null, randomize = false) {
   placedFortressParts = definition.structures ? placeFortressParts(definition,layoutOrder) : [];
   missionState = definition.structures ? {
     layoutOrder, nextGunId: saved?.nextGunId ?? placedFortressParts.filter(part=>part.attack)[saved?.nextGun ?? 0]?.id,
-    type,
+    type,...(fortification!==1?{fortification}:{}),
     restingGunAngles:Object.fromEntries(placedFortressParts.filter(part=>part.attack).map(part=>
       [part.id,saved?.restingGunAngles?.[part.id]??(saved?part.attack.standby:180)])),
     commandUnlocked: false,
     armorNoticeSeen: false,
     marks: [],
-    health: Object.fromEntries(definition.structures.map(part => [part.id, fortressMaxHealth(part, definition)]))
+    health: Object.fromEntries(definition.structures.map(part => [part.id,
+      Math.round(part.hp*definition.healthMultipliers[battleProfile]*fortification)]))
   } : null;
   fortressCollisionBodies = placedFortressParts.map(makeFortressCollisionBody);
   if (layoutOrder) fortressDome(foundationBounds());
@@ -633,7 +634,9 @@ function validMissionCheckpoint(state) {
   const nextGun = state.mission?.nextGun;
   if (nextGun !== undefined && (!Number.isInteger(nextGun) || nextGun < 0 || nextGun >= 3)) return false;
   const healthMultiplier = definition.healthMultipliers[checkpointCombatProfile(state.combatProfile)];
-  return state.biome === definition.biome && state.mission?.type === 'fortress' &&
+  const regional=state.mode==='campaign'?state.campaign?.sector?.missions?.[state.round-1]?.regional:null;
+  const fortification=regional?.fortification??1;
+  return (state.mission?.fortification??1)===fortification&&state.biome === definition.biome && state.mission?.type === 'fortress' &&
     state.units.length<=6&&state.units.slice(2).every(unit=>typeof groundVehicle==='function'&&groundVehicle(unit)) &&
     state.units[0]?.ai === false && state.units[1]?.ai === true &&
     (state.units[1].hp===1||(state.units[1].hp===0&&state.mission.health?.command===0)) &&
@@ -641,6 +644,6 @@ function validMissionCheckpoint(state) {
     (state.mission.armorNoticeSeen === undefined || typeof state.mission.armorNoticeSeen === 'boolean') &&
     definition.structures.every(part => {
       const hp = state.mission.health?.[part.id];
-      return Number.isInteger(hp) && hp >= 0 && hp <= part.hp * healthMultiplier;
+      return Number.isInteger(hp) && hp >= 0 && hp <= Math.round(part.hp*healthMultiplier*fortification);
     });
 }

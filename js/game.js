@@ -82,7 +82,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   const sectorMission=campaignBattle?.sector ? activeSectorMission() : null;
   const fortress=mode==='campaign'?Boolean(campaignBattle&&
     (sectorMission?sectorMission.fortress:round===campaignFortressChapter(campaign.length))):isFortressBattle();
-  resetMission(fortress?'fortress':'skirmish',null,true);
+  const regional=sectorMission?.regional;
+  resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification);
   const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test'||['juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode);
   if ((missionState && !campaignBattle) || forceTest) campaign = null;
   if (forceTest) arcade=null;
@@ -114,7 +115,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(boss)formationBudget=Math.max(formationBudget,formationMechCost[9]+count-2);
   let formationCost=0, heavyInFormation=false;
   const missionFactions=sectorMission?.participants?.filter(faction=>faction.relation==='hostile').map(faction=>faction.id)??sectorMission?.factions;
-  const factions=mode==='campaign'||isArcade?
+  const factions=regional?missionFactions:mode==='campaign'||isArcade?
     (sectorMission?sectorMission.operation?.kind==='contested'&&hostileCount>1?missionFactions:
       encounterFactions(round,hostileCount,Math.random,phase3Forces,missionFactions):
       encounterFactions(round,count-1)):[];
@@ -124,15 +125,16 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(encounter)arcade.encounter={...encounter,ai:arcadeEncounterBalance()?arcadeAILevel(round):null};
   // Mission IDs and force ownership are already saved. Select the new
   // formation only when deploying a battle, using the authored mech count.
-  const campaignEncounter=sectorMission&&!missionState&&typeof selectArcadeFormation==='function'?
+  const campaignEncounter=!regional&&sectorMission&&!missionState&&typeof selectArcadeFormation==='function'?
     selectArcadeFormation({level:round,factions,count:hostileCount,
       history:campaign.formationHistory,formationBudget,unitCost:id=>formationMechCost[combatBalanceRules().arcade.mechs[id].seat]}):null;
   if(campaignEncounter)campaign.formationHistory={intensity:campaignEncounter.intensity,formation:campaignEncounter.formation};
   const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
-    const planned=(encounter??campaignEncounter)?.roster[i-1];
+    const regionalUnit=regional?.roster[i-1];
+    const planned=regionalUnit?.id??(encounter??campaignEncounter)?.roster[i-1];
     const support=aid&&i===count-1;
-    const faction=i===0?undefined:support?aid.id:testFaction??factions[(i-1)%factions.length];
+    const faction=i===0?undefined:support?aid.id:regionalUnit?.faction??testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
     const chassis = i === 0 ? +$('chassis').value : support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
     if(i>0&&budgeted&&[1,5,8,9].includes(chassis))heavyInFormation=true;
@@ -175,7 +177,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   const supportMaximum=!budgeted?Infinity:round<=2?1:
     round<=5||formationCost>=4.5?2:3;
   const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
-      typeof missionObjectiveSupportLimit==='function'?missionObjectiveSupportLimit(sectorMission):Infinity));
+      typeof missionObjectiveSupportLimit==='function'?missionObjectiveSupportLimit(sectorMission):Infinity),regional?.vehicles);
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
   if(!randomDeployment&&!missionState){
     for(const unit of units){

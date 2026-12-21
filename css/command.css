@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2.4') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2.5') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2.4')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2.4')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2.5')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2.5')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2.4') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2.5') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -242,7 +242,9 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .balance-editor textarea, #balanceDiff { font: .83rem/1.35 monospace; }
 .balance-lab textarea { resize: vertical; min-height: 90px; }
 .balance-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; }
-#balanceDiff { overflow: auto; max-height: 5.4em; white-space: pre-wrap; margin: 0; }
+#balanceDiff {white-space:pre-wrap;overflow-wrap:anywhere;margin:0;min-width:0}
+.balance-comparison {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.balance-lab textarea {resize:none}
 #balanceStatus { margin: 0; min-height: 1.25em; }
 @media (max-width: 650px) {
   .balance-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -292,7 +294,60 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-orbit {stroke:#c6d8ea3d;stroke-width:1}
 .strategy-route {stroke:#bed8df99;stroke-width:1.3;stroke-dasharray:1 7;stroke-linecap:round}
 .strategy-territory {opacity:.36;stroke-width:1.1;stroke-dasharray:1 5}
-.strategy-system-star {position:absolute;transform:translate(-50%,-50%);width:0;aspect-ratio:1;object-fit:contain;height:auto;pointer-events:none}
+.strategy-system-star {
+  position:absolute;transform:translate(-50%,-50%);width:0;height:0;pointer-events:none;isolation:isolate;
+}
+.strategy-system-star::before,.strategy-system-star::after,.strategy-star-activity,.strategy-star-surface {
+  position:absolute;inset:0;pointer-events:none;
+}
+.strategy-star-surface {width:100%;height:100%;object-fit:contain;transform-origin:center}
+.strategy-system-star::before {
+  content:"";inset:-10%;opacity:var(--stellar-intensity);
+  background:radial-gradient(circle,transparent 39%,color-mix(in srgb,var(--stellar-color) 32%,transparent) 48%,transparent 66%);
+}
+.strategy-star-activity {
+  border-radius:50%;opacity:calc(var(--stellar-intensity)*.20);
+  background:radial-gradient(ellipse at 47% 42%,color-mix(in srgb,var(--stellar-color) 52%,white) 0%,transparent 58%);
+}
+.strategy-system-star::after {
+  content:"";inset:-5%;opacity:0;transform:rotate(var(--stellar-flare-angle));
+  background:
+    radial-gradient(ellipse 13% 11% at 13% 42%,transparent 37%,color-mix(in srgb,var(--stellar-color) 62%,transparent) 52%,transparent 77%),
+    radial-gradient(ellipse 10% 8% at 82% 68%,transparent 29%,color-mix(in srgb,var(--stellar-color) 38%,transparent) 52%,transparent 79%);
+}
+@media (prefers-reduced-motion:no-preference){
+  #strategy[data-view=system]:not([hidden]) .strategy-star-surface {
+    will-change:transform;
+    animation:stellar-surface-turn var(--stellar-rotation) linear var(--stellar-rotation-phase) infinite;
+  }
+  #strategy[data-view=system]:not([hidden]) .strategy-system-star::before {
+    will-change:opacity,transform;
+    animation:stellar-corona var(--stellar-cycle) ease-in-out var(--stellar-phase) infinite;
+  }
+  #strategy[data-view=system]:not([hidden]) .strategy-star-activity {
+    will-change:opacity;
+    animation:stellar-luminosity var(--stellar-cycle) ease-in-out var(--stellar-phase) infinite;
+  }
+  #strategy[data-view=system]:not([hidden]) .strategy-system-star::after {
+    will-change:opacity;
+    animation:stellar-prominence var(--stellar-flare-cycle) ease-in-out var(--stellar-flare-phase) infinite;
+  }
+}
+@keyframes stellar-surface-turn {to{transform:rotate(var(--stellar-turn,1turn))}}
+@keyframes stellar-corona {
+  0%,100%{opacity:calc(var(--stellar-intensity)*.82);transform:scale(.99)}
+  42%{opacity:var(--stellar-intensity);transform:scale(1.035)}
+  73%{opacity:calc(var(--stellar-intensity)*.91);transform:scale(1.012)}
+}
+@keyframes stellar-luminosity {
+  0%,100%{opacity:calc(var(--stellar-intensity)*.13)}
+  42%{opacity:calc(var(--stellar-intensity)*.28)}
+  73%{opacity:calc(var(--stellar-intensity)*.18)}
+}
+@keyframes stellar-prominence {
+  0%,68%,87%,100%{opacity:0}
+  77%{opacity:var(--stellar-flare)}
+}
 
 .strategy-frame {
   position:absolute;inset:12px;pointer-events:none;z-index:4;opacity:.81;
@@ -384,9 +439,9 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-label {
   display:flex;align-items:center;gap:5px;padding-bottom:3px;
   border-bottom:1px solid color-mix(in srgb,var(--faction),transparent 29%);
-  font:750 clamp(12px,1.25vw,17px)/1.12 system-ui;text-transform:uppercase;text-wrap:balance;
+  font:750 clamp(12px,1.22vw,17px)/1.12 system-ui;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere;
 }
-.strategy-caption small {margin-top:3px;font:650 9px/1.2 ui-monospace,monospace;color:inherit;text-transform:uppercase;letter-spacing:.1em}
+.strategy-caption small {margin-top:2px;font:650 clamp(10px,.94vw,12px)/1.1 ui-monospace,monospace;color:inherit;text-transform:uppercase;letter-spacing:0}
 /* Keep the rating legible when a mission or planet is still locked. */
 .strategy-caption-threat {display:inline-block;white-space:nowrap;color:var(--threat);font-weight:800;letter-spacing:.025em}
 .strategy-unavailable .strategy-disc,.strategy-unavailable .strategy-caption:not(:has(.strategy-caption-threat)) {opacity:.68}
@@ -416,8 +471,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategyIntel {
   --bevel:14px;
   position:absolute;z-index:4;left:var(--chart-side);bottom:var(--chart-bottom);
-  width:min(366px,35vw);padding:14px 16px;max-height:53%;overflow:auto;
-  isolation:isolate;
+  width:min(450px,39vw);padding:13px 15px;isolation:isolate;
   clip-path:polygon(var(--bevel) 0,calc(100% - var(--bevel)) 0,100% var(--bevel),100% calc(100% - var(--bevel)),calc(100% - var(--bevel)) 100%,0 100%,0 var(--bevel));
   background:#7ba7bb96;
 }
@@ -427,49 +481,49 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategyIntel:empty {visibility:hidden}
 #strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) #strategyIntel {
-  max-height:min(38vh,270px);
-  max-height:min(38dvh,270px);
+  max-height:min(42vh,305px);
+  max-height:min(42dvh,305px);
 }
-#strategy[data-view=galaxy] #strategyIntel {max-height:220px}
+#strategy[data-view=galaxy] #strategyIntel {width:min(450px,40vw);max-height:264px}
 #strategyIntel h2 {
   margin:0;display:flex;align-items:center;gap:7px;
-  color:var(--faction);font:750 clamp(15px,1.5vw,22px)/1.12 system-ui;
-  letter-spacing:.065em;text-transform:uppercase;
+  color:var(--faction);font:750 clamp(19px,1.72vw,24px)/1.12 system-ui;
+  letter-spacing:.035em;text-transform:uppercase;
 }
 #strategyIntel .strategy-status {
-  margin:5px 0 0;color:var(--faction);font:700 10px/1.3 ui-monospace,monospace;
-  text-transform:uppercase;letter-spacing:.13em;
+  margin:5px 0 0;color:var(--faction);font:700 12px/1.22 ui-monospace,monospace;
+  text-transform:uppercase;letter-spacing:.045em;
 }
 #strategyIntel .strategy-status-line {display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-top:5px}
 #strategyIntel .strategy-status-line:empty {display:none}
 #strategyIntel .strategy-status-line .strategy-status {margin:0}
 #strategyIntel .strategy-threat {
   display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap;
-  color:#bdd7e6;font:650 10px/1.3 ui-monospace,monospace;letter-spacing:.08em;
+  color:#bdd7e6;font:650 13px/1.22 ui-monospace,monospace;letter-spacing:0;
 }
-#strategyIntel .strategy-threat strong {color:var(--threat);font-weight:800}
+#strategyIntel .strategy-threat strong {color:var(--threat);font-size:14px;font-weight:800}
 #strategyIntel dl {
-  margin:9px 0 0;padding:8px 0 0;border-top:1px solid #bbdbef49;
-  display:grid;grid-template-columns:max-content 1fr;gap:5px 11px;align-items:center;
+  margin:7px 0 0;padding:6px 0 0;border-top:1px solid #bbdbef49;
+  display:grid;grid-template-columns:minmax(max-content,.35fr) minmax(0,1fr);gap:3px 9px;align-items:baseline;
 }
 #strategyIntel dt,.strategy-presence small,.strategy-transmission-label {
-  color:#bdd7e6;font:650 10px/1.25 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em;
+  color:#bdd7e6;font:650 13px/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:0;
 }
-#strategyIntel dd {margin:0;color:#e3f1f7;font-size:12px;line-height:1.25}
+#strategyIntel dd {margin:0;color:#e3f1f7;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .strategy-faction {display:inline-flex;align-items:center;gap:5px;color:var(--faction);font-weight:720}
 #strategyIntel .strategy-copy,#strategyIntel .strategy-story {
-  margin:8px 0 0;color:#e4f1f8;font-size:14px;line-height:1.4;
+  margin:7px 0 0;color:#e4f1f8;font-size:15px;line-height:1.28;overflow-wrap:anywhere;
 }
-#strategyIntel .strategy-story {color:#b7cbd5;font-size:12px}
+#strategyIntel .strategy-story {color:#c3d6df}
 .strategy-presence,.strategy-transmission {
-  margin-top:10px;padding-top:8px;border-top:1px solid #bbdbef49;display:flex;flex-wrap:wrap;gap:6px 9px;
+  margin-top:7px;padding-top:6px;border-top:1px solid #bbdbef49;display:flex;flex-wrap:wrap;gap:3px 9px;
 }
 .strategy-presence small {width:100%;margin:0}
-.strategy-presence .strategy-faction {font-size:12px}
-.campaign-refit-notice {font:700 11px/1.35 system-ui;color:#bee8d9;margin:6px 0 0}
+.strategy-presence .strategy-faction {font-size:13px}
+.campaign-refit-notice {font:700 13px/1.23 system-ui;color:#bee8d9;margin:5px 0 0}
 .strategy-transmission {display:grid;grid-template-columns:1fr auto;align-items:center;color:#b4d3e2}
 .strategy-voice-state {font:650 10px/1.2 ui-monospace,monospace;text-transform:uppercase}
-.strategy-wave {grid-column:1/-1;display:flex;gap:2px;align-items:center;height:16px}
+.strategy-wave {grid-column:1/-1;display:flex;gap:2px;align-items:center;height:12px}
 .strategy-wave i {width:2px;height:12px;transform:scaleY(.13);background:#87c0d8}
 .strategy-transmission[data-voice=playing] .strategy-wave i {
   animation:strategy-signal .48s ease-in-out infinite alternate;animation-delay:calc(var(--bar) * -65ms);
@@ -492,9 +546,9 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background:linear-gradient(180deg,#03101bee 0,transparent 30%),
     linear-gradient(90deg,#040b14a4 0,transparent 54%);
 }
-#strategy[data-view=briefing] #strategyIntel {width:min(408px,40vw)}
+
 #strategy[data-view=briefing] #strategyObjective {font-size:13px}
-@media(max-height:740px){#strategyIntel {max-height:52%;padding-block:11px}}
+@media(max-height:740px){#strategyIntel {padding-block:10px}}
 @media(max-width:760px){#strategy {--chart-side:16px}#strategyIntel,#strategy[data-view=briefing] #strategyIntel{width:min(375px,57vw)}}
 @media(prefers-reduced-motion:reduce) {
   #strategy .strategy-node[data-selected] .strategy-disc::after,.strategy-transmission[data-voice=playing] .strategy-wave i {animation:none}
@@ -577,7 +631,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   isolation:isolate;
 }
 .holo-lineup::before {
-  content:'';position:absolute;inset:-8px -10px -12px;z-index:-1;pointer-events:none;
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
   --grid:#72cfeb14;
   background:
     linear-gradient(90deg,transparent,#72cfeb44 12% 88%,transparent) center top/100% 1px no-repeat,
@@ -640,12 +694,51 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=briefing] .strategy-stage::after {
   background:linear-gradient(180deg,#03101ba8 0,transparent 18%,transparent 71%,#040b1470 100%);
 }
-#strategy[data-view=briefing] #strategyIntel {
-  width:min(485px,46vw);max-height:31%;background:linear-gradient(112deg,#0b1726f0,#111d29d5);
+#strategy[data-view=briefing]:not([hidden]) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  column-gap:16px;row-gap:clamp(8px,2vh,24px);
+  padding:var(--chart-top) var(--chart-side) var(--chart-bottom);
 }
+#strategy[data-view=briefing] .strategy-header,
+#strategy[data-view=briefing] #briefingChassis,
+#strategy[data-view=briefing] #strategyIntel,
+#strategy[data-view=briefing] .strategy-footer {position:relative;inset:auto}
+#strategy[data-view=briefing] .strategy-header {grid-area:1 / 1 / 2 / -1}
+#strategy[data-view=briefing] #briefingChassis {
+  grid-area:2 / 1 / 3 / -1;height:auto;min-height:0;align-items:stretch;
+  max-height:clamp(150px,49vh,425px);
+}
+#strategy[data-view=briefing] .briefing-chassis {
+  grid-template-rows:minmax(0,1fr) repeat(3,auto);
+  align-content:stretch;min-height:0;
+}
+#strategy[data-view=briefing] .briefing-chassis-art {height:100%;min-height:0}
+#strategy[data-view=briefing] #strategyIntel {
+  grid-area:3 / 1;align-self:end;
+  width:min(720px,100%);background:linear-gradient(112deg,#0b1726f0,#111d29d5);
+}
+#strategy[data-view=briefing] .strategy-footer {grid-area:3 / 2;align-self:end}
 #strategy[data-view=briefing] #strategyAction {
   clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);
   box-shadow:none;border-color:#92b2c3;
 }
 
 #strategyBack {pointer-events:auto;min-height:0;max-width:100%;text-align:left}
+
+@media (max-height:850px) {
+  #menu #commandSettings {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:center;
+    gap:9px 22px;
+    padding:20px 28px;
+  }
+  #commandSettings :is(header,.build-details,p,[data-command-back]) {grid-column:1 / -1}
+  #commandSettings h2 {font-size:clamp(27px,5vh,40px)}
+  #commandSettings p {margin:3px 0}
+}
+
+@media (max-width:640px) {
+  #menu #commandSettings {grid-template-columns:minmax(0,1fr)}
+}

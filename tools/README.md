@@ -4,6 +4,7 @@ Run from a checkout with Node 24 and Git. No dependencies or AI services.
 - node tools/dev.cjs units — list stable unit IDs and their public display names.
 - node tools/dev.cjs find SYMBOL — bounded literal search of runtime source.
 - node tools/dev.cjs test controller|weapons|terrain|campaign|audio|all — existing targeted tests; all runs standalone regressions and excludes comparison/simulation utilities. To also run Phase 1 against its historical source, pass `test all --baseline /path/to/v2.8.4-checkout`. Without the checkout, the command reports an explicit skip.
+- node tests/campaign-regions.cjs --report — deterministic regional force, territorial and threat distribution across 128 campaigns.
 - node tools/dev.cjs campaign-content — validate the campaign graph, faction references, visual compatibility and strategic art checksums.
 - python3 tools/generate-kristin.py audit|generate|build|validate — inspect and extend the lossless voice catalog. See [Kristin production](../docs/kristin-voice.md) for the pinned sources and prerequisites.
 - node tools/dev.cjs integrity — existing release validator.
@@ -20,5 +21,6 @@ controller.js: gamepad polling, context, controllerButton; ui.js: weapon inspect
 2. In the same PR, update affected player instructions and Field Manual, README or game design, technical and authoring guides, both roadmaps, project status and changelog. Preserve older changelog entries. Separate implemented behavior, plans and pending physical validation. Review controls, migration, assets and offline behavior where affected.
 3. Run `node tools/dev.cjs hashes` to preview and `node tools/dev.cjs hashes --write` to apply. Review the resulting `index.html` and `sw.js` diff and run `node tools/dev.cjs integrity`.
 4. Run targeted tests for touched systems. For documentation and instruction changes, check links and use the existing `combat-profiles` Field Manual test. For campaign changes, run `campaign-content`, the objective and save tests, and the required Chromium and WebKit CI jobs. Use `test all` for the configured suite. The historical Phase 1 comparison needs its separate baseline checkout.
-5. Verify the clean install, prior-cache upgrade and manual checkpoint continuity. Report actual job results and pending physical-device tests. Steam Deck packaging is manual and needs authorization.
+5. For UI changes, verify the five viewport sizes in AGENTS.md. Use Chromium and WebKit with controller, keyboard, mouse and touch. Check maximum-content states for scrolling, clipping, overlapping controls and access to every page.
+6. Verify the clean install, prior-cache upgrade and manual checkpoint continuity. Report actual job results and pending physical-device tests. Steam Deck packaging is manual and needs authorization.
 

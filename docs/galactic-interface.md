@@ -4,6 +4,12 @@
 
 The 20-sector, 115-mission campaign uses four map levels: Galactic Operations, Sector Map, Star System Map and Planetary Operations. The selected mission opens one combined briefing and chassis selection screen. Players can choose any unlocked sector or system. Authored objectives unlock in order within each system. Completed and unavailable nodes are visible context and do not receive focus. D-pad and left joystick use the same spatial selection logic. A or Enter confirms, and B or Escape goes back. On Galactic Operations the back action opens Cancel or Save and Exit. Keyboard Escape and the touch-friendly chart heading use the same route. All four charts share the faction-coloured selected marker pulse. Reduced motion uses the static highlight.
 
+## Stellar activity
+
+Only the Star System Map animates stars. The approved portrait rotates slowly inside its fixed chart marker. The corona and surface brightness use separate opacity layers. Restrained prominences appear during brief portions of longer cycles. Classification controls tint, activity and timing through `strategicStellarTypes` in [strategic-chart.js](../js/strategic-chart.js). A visual seed based on the system ID and star index offsets each star's rotation and activity in a binary.
+
+The activity layers do not alter the positions or dimensions used by orbital framing, labels, leaders or directional navigation. They use only transforms and opacity once drawn. Reduced motion shows the static portrait and corona. Leaving the system map removes its stars and stops the animations. No new artwork or runtime libraries are required.
+
 ## Historical milestones
 
 BUILD 0150 uses the existing faction, campaign and biome registries to draw four levels. Galactic Operations shows sector control, the Sector Map shows systems and travel routes, the Star System Map shows orbital destinations, and the mission briefing contains the operation text, Kristin transmission and Deploy control. Disabled chart objects are display-only. Campaign advancement resumes at the appropriate level for the next objective. A completed campaign opens a liberation report before returning to the galaxy.
@@ -58,3 +64,7 @@ Completed planets, systems and sectors stay visible with a green completion mark
 Armour, component damage and inventory carry between missions. Completing every objective on a planet refits the surviving roster. A destroyed chassis stays unavailable across missions and manual saves. Losing the entire roster ends the campaign. Starting a new campaign restores the roster.
 
 Checkpoints retain all recorded losses, including legacy planetary roster records where available. If an older build already cleared a chassis loss and left no record, loading cannot recover that loss.
+
+## Readability and viewport layout
+
+Strategic intelligence and mission briefings must fit within the visible layout. Reserve the maximum intelligence-panel envelope during label placement and keep it independent of focus, faction count and text changes. Sector and planetary maps choose a clear panel corner from the chart geometry so the panel leaves the destination controls accessible. Use the type and viewport targets in [AGENTS.md](../AGENTS.md). Preserve campaign map panning, faction identity, threat colors and the distinction between overall and peak threat. Test the longest destination names and descriptions, multiple factions, available and locked objectives, and liberated destinations.

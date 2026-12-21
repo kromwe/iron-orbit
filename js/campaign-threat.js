@@ -5,19 +5,19 @@
 const campaignThreatBalance=freezeCombatBalance({
   ratings:[
     {minimum:0,label:'LOW',color:'#8eeeaf'},
-    {minimum:19,label:'MODERATE',color:'#75edff'},
-    {minimum:33,label:'HIGH',color:'#ffe58a'},
-    {minimum:47,label:'SEVERE',color:'#ffb078'},
-    {minimum:61,label:'EXTREME',color:'#ff8994'}
+    {minimum:27,label:'MODERATE',color:'#75edff'},
+    {minimum:35,label:'HIGH',color:'#ffe58a'},
+    {minimum:53,label:'SEVERE',color:'#ffb078'},
+    {minimum:64,label:'EXTREME',color:'#ff8994'}
   ],
-  peakShare:.72,
   unit:{count:7,armour:.017,attack:.11,weight:{light:0,medium:2,heavy:5,superheavy:8},electronic:5},
   ground:{armour:12,attack:11},
   air:{armour:.05,attack:.48},
   fortress:{base:22,armour:.027,attack:.18,shield:5,boss:12},
   objective:{assault:0,rescue:5,colony:4,convoy:5,commander:3,infrastructure:5,hold:6,joint:1,ambush:6,contested:3},
   protection:5,reinforcement:2.5,timePressure:34,holdRound:1,
-  friendlySupport:6,gravity:3,wind:1.5
+  friendlySupport:6,gravity:3,wind:1.5,
+  regional:{airExposure:2.5,fortressDuration:1.35,vehicleInitiative:1.45}
 });
 
 const campaignThreatSecured=Object.freeze({label:'SECURED',color:'#8eeeaf'});
@@ -36,13 +36,34 @@ function campaignThreatWeighted(entries,weight,value){
   return total?weighted/total:0;
 }
 
+function campaignPlannedForceThreat(plan,balance){
+  const roster=plan.roster.reduce((sum,{id})=>{
+    const unit=phase3Forces.enemyUnit(id),spec=officialCombatBalance.arcade.mechs[id];
+    const healthSeat=id==='enforcer'||id==='spectre'?0:id==='hellfire'||id==='scorpion'?2:id==='executor'?5:spec.seat;
+    const armoured=types[healthSeat][1]*(id==='executor'&&typeof siegeSpecs!=='undefined'?siegeSpecs.executor.armourMultiplier:1);
+    return sum+balance.unit.count+armoured*balance.unit.armour+spec.attack*balance.unit.attack+
+      balance.unit.weight[unit.weightClass]+(unit.role==='electronic warfare'?balance.unit.electronic:0);
+  },0);
+  const vehicles=plan.vehicles.reduce((sum,{id})=>{
+    const spec=groundVehicles[id];
+    return sum+balance.regional.vehicleInitiative+spec.armour*balance.ground.armour+spec.attack*balance.ground.attack;
+  },0);
+  const sorties=Object.entries(plan.air).map(([id,{pool,chance}])=>{
+    const doctrine=factionCombatDoctrine(id,officialCombatBalance);
+    return chance*campaignThreatWeighted(pool,kind=>aircraftSupportWeights[kind]*(doctrine.support[kind]??1),kind=>
+      combatAircraft[kind].health*balance.air.armour+combatAircraft[kind].damage*balance.air.attack);
+  });
+  const air=sorties.reduce((sum,value)=>sum+value,0)/Math.max(1,sorties.length);
+  return roster+vehicles+air*balance.regional.airExposure;
+}
+
 function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBalance) {
-  const registry=phase3Forces,official=officialCombatBalance;
+  const registry=phase3Forces,official=officialCombatBalance,plan=mission.regional;
   const factions=mission.participants?.filter(entry=>entry.relation==='hostile').map(entry=>entry.id)??mission.factions;
   const hostile=factions?.length?factions:['crimson-dominion'];
   const count=mission.fortress?0:mission.mechs??1;
   const world=environmentDefinitions[mission.fortress?missionDefinitions.fortress.biome:biome];
-  const rules=campaignObjectiveRules(mission.operation)??campaignObjectiveProfiles.assault;
+  const rules=(plan?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation))??campaignObjectiveProfiles.assault;
   const familiar=Object.keys(official.arcade.mechs).filter(id=>id!=='leviathan'&&official.arcade.mechs[id].battle<=sequence);
   const unitWeight=(id,doctrine)=>{
     const unit=registry.enemyUnit(id);
@@ -50,7 +71,7 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
     const role=Object.entries(doctrine.roles).find(([name])=>unit.role.includes(name))?.[1]??1;
     return weight*role;
   };
-  const groups=hostile.map(faction=>{
+  const groups=plan?[]:hostile.map(faction=>{
     const doctrine=factionCombatDoctrine(faction,official);
     const available=familiar.filter(id=>registry.canField(faction,id));
     const expected=(value)=>campaignThreatWeighted(available,id=>unitWeight(id,doctrine),value);
@@ -73,7 +94,7 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
       ground,air
     };
   });
-  const average=key=>groups.reduce((sum,group)=>sum+group[key],0)/groups.length;
+  const average=key=>groups.reduce((sum,group)=>sum+group[key],0)/Math.max(1,groups.length);
   const unitScore=count*(balance.unit.count+average('unit'))+
     Math.min(official.arcade.formation.heavy,count*average('heavy'))*balance.unit.weight.heavy+
     Math.min(official.arcade.formation.electronicWarfare,count*average('electronic'))*balance.unit.electronic;
@@ -81,10 +102,12 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
   const groundCount=sequence<=2||rules.transports?1:sequence<=5?2:(tier.minimum+tier.maximum)/2;
   const supportScore=(mission.fortress?0:groundCount*average('ground'))+aircraftSupportRules.chance*average('air');
   const structures=mission.fortress?missionDefinitions.fortress.structures:[];
-  const fortified=mission.fortress?balance.fortress.base+
+  const fortification=plan?.fortification??1;
+  const fortified=mission.fortress?(balance.fortress.base+
     structures.reduce((total,defense)=>total+defense.hp*balance.fortress.armour+
       (defense.attack?.damage??0)*balance.fortress.attack,0)+
-    (structures.some(defense=>defense.id==='shield')?balance.fortress.shield:0):0;
+    (structures.some(defense=>defense.id==='shield')?balance.fortress.shield:0))*
+    (plan?fortification*balance.regional.fortressDuration:1):0;
   const protectedCount=rules.props?.length??rules.rescueCount?.[0]??1;
   const protection=(rules.survivors??0)/protectedCount*balance.protection;
   const convoy=rules.transports?campaignConvoyInterceptionPressure(rules,balance):0;
@@ -92,7 +115,8 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
   const reinforcement=(rules.reinforcements?.length??0)*balance.reinforcement;
   const friendly=mission.participants?.some(entry=>entry.relation==='friendly')?balance.friendlySupport:0;
   const environment=world?Math.abs(world.gravity-1)*balance.gravity+(world.wind==='dynamic'?balance.wind:0):0;
-  return Math.max(0,unitScore+supportScore+fortified+(mission.boss?balance.fortress.boss:0)+
+  const forceScore=plan?campaignPlannedForceThreat(plan,balance):unitScore+supportScore;
+  return Math.max(0,forceScore+fortified+(mission.boss?balance.fortress.boss:0)+
     (balance.objective[rules.kind??'assault']??0)+protection+timing+reinforcement+environment-friendly);
 }
 
@@ -107,15 +131,24 @@ function campaignConvoyInterceptionPressure(rules,balance){
 function campaignThreatAggregate(scores,balance=campaignThreatBalance){
   if(!scores.length)return campaignThreatSecured;
   const mean=scores.reduce((sum,score)=>sum+score,0)/scores.length;
-  const peak=Math.max(...scores);
-  return campaignThreatRating(peak*balance.peakShare+mean*(1-balance.peakShare),balance);
+  return campaignThreatRating(mean,balance);
 }
 
-function campaignRemainingThreat(sector,missions=sector.missions,balance=campaignThreatBalance){
-  if(!missions.length)return null;
+function campaignRemainingThreatScores(sector,missions,balance){
   const completed=new Set(sector.completed);
   const planets=new Map(sector.planets?.map(planet=>[planet.id,planet.biome]));
   const sequence=new Map(sector.missions.map((mission,index)=>[mission.id,index+1]));
-  return campaignThreatAggregate(missions.filter(mission=>!completed.has(mission.id)).map(mission=>
-    campaignMissionThreat(mission,sequence.get(mission.id),planets.get(mission.planetId)??mission.biome,balance)),balance);
+  return missions.filter(mission=>!completed.has(mission.id)).map(mission=>
+    campaignMissionThreat(mission,sequence.get(mission.id),planets.get(mission.planetId)??mission.biome,balance));
+}
+
+function campaignRemainingThreat(sector,missions=sector.missions,balance=campaignThreatBalance){
+  return missions.length?campaignThreatAggregate(campaignRemainingThreatScores(sector,missions,balance),balance):null;
+}
+
+function campaignThreatIntel(sector,missions=sector.missions,balance=campaignThreatBalance){
+  if(!missions.length)return {};
+  const scores=campaignRemainingThreatScores(sector,missions,balance);
+  return {threat:campaignThreatAggregate(scores,balance),
+    peakThreat:scores.length?campaignThreatRating(Math.max(...scores),balance):undefined};
 }

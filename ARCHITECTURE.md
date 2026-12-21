@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.2.4 / BUILD 0168. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.21.2.5 / BUILD 0169. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -10,6 +10,7 @@ Current implementation: v2.21.2.4 / BUILD 0168. Iron Orbit uses static HTML and 
 | `js/game.js`, `js/ui.js`, `js/ai.js` | Deployment, the fixed-step combat loop, action settlement, HUD and input routing, and scheduled enemy actions. |
 | `js/combat.js`, `js/collision.js`, `js/terrain.js`, `js/atmosphere.js` | Launch and swept contact, damage and salvage, excavation, gravity and wind, and the neutral-conditions aim preview. |
 | `js/campaign-content.js`, `js/sector-campaign.js`, `js/strategic-chart.js`, `assets/campaign/` | Authored sector libraries, deterministic campaign snapshots, map layout and navigation, dispatch, ownership and progression. |
+| `js/campaign-regions.js` | Seeded faction territories and persisted Campaign encounter plans. |
 | `js/campaign-threat.js` | Deterministic predeployment intelligence derived from mission assignments, fleet data and pending objectives. |
 | `js/campaign-objectives.js`, `js/campaign-mission-art.js` | Ordinary Campaign mission rules, passive targets, reinforcement and convoy motion, display and collision geometry derived from mission art. |
 | `js/rendering.js`, `js/deployment.js`, `js/ground-vehicles.js`, `js/aircraft.js` | Battlefield drawing, world-space placement and terrain clearance, support unit action and wreckage. |
@@ -18,7 +19,7 @@ Current implementation: v2.21.2.4 / BUILD 0168. Iron Orbit uses static HTML and 
 | `js/audio.js`, `js/combat-computer.js`, `js/voice-clips.js` | Web Audio activation and gain, prioritized Kristin announcements, reusable phrase IDs and lossless bank playback. |
 | `js/register-sw.js`, `sw.js` | Verified release shell, on-demand content-addressed media and explicit offline preparation. |
 
-Campaign threat is derived when strategic panels open and shared by destination labels and intelligence readouts. Strategic charts reserve the intelligence panel envelope and selected-marker clearance when placing labels. Changing focus updates styling. Layout runs when a chart opens, its viewport changes, or the player pans to reveal offscreen destinations. It shares the seeded mission inputs used by the galactic preview and needs no checkpoint fields. See [threat assessment](docs/campaign-authoring.md#threat-assessment).
+Stellar activity uses CSS-only rotation and opacity layers inside each fixed system-map star. The viewport geometry pass never runs from the stellar animation. Campaign threat is derived when strategic panels open and shared by destination labels and intelligence readouts. Strategic charts reserve the intelligence panel envelope and selected-marker clearance when placing labels. Changing focus updates styling. Layout runs when a chart opens, its viewport changes, or the player pans to reveal offscreen destinations. The galactic preview and battle deployment share the seeded regional plan. New snapshots persist ownership, force choices, support policies and fortress supply. Old snapshots keep their original encounter generation. Threat ratings are derived from pending objectives and are never stored. See [threat assessment](docs/campaign-authoring.md#threat-assessment).
 
 ## Runtime and persistence
 
@@ -324,3 +325,7 @@ Kristin decodes approved lossless FLAC banks on demand under an eight-bank or 8 
 The existing generator resolves the on-demand sector library in `assets/campaign` into version-one snapshots. Each selected world keeps its seeded orbital profile and compatible surface selection. Fortress worlds restrict those choices to the established ochre profile. Completed sectors are archived inside the ongoing campaign and remain visible with their resolved names and ownership.
 
 The production workflow uses the pinned Kristin model and keeps existing clip PCM unchanged. That release loaded the expanded atlas on the first voice request. Later releases moved to the banked runtime described above. See [campaign authoring](docs/galactic-interface.md) and [voice provenance](docs/kristin-voice.md).
+
+### Viewport layout and pagination
+
+Player screens are viewport-bound. Strategic labels reserve a fixed intelligence-panel envelope for each viewport. Sector and planetary maps select a clear corner using chart geometry. Changing focus replaces text in that envelope while existing labels and leader lines hold their positions. Map panning remains part of intentional chart navigation. The Field Manual paginates its content against the available article height and keeps the contents selector and page controls visible. It rebuilds the page boundaries when the viewport or control profile changes. See AGENTS.md for the shared readability targets and required viewport checks.

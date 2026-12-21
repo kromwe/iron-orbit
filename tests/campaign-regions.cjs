@@ -1,0 +1,155 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
+  report:process.argv.includes('--report'),
+  definitions:['01','02'].flatMap(id=>require('../assets/campaign/sector-story-library-'+id+'.json').sectors)});
+for(const file of ['environment-catalog','config','force-registry','combat-balance','campaign-mission-art',
+  'campaign-objectives','voice-clips','story','campaign-content','sector-campaign','strategic-chart',
+  'ground-vehicles','aircraft','missions','campaign-regions','campaign-threat']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file});
+}
+vm.runInContext(`
+const W=1100;
+const labels=campaignThreatBalance.ratings.map(rating=>rating.label);
+const bucket=()=>Object.fromEntries(labels.map(label=>[label,0]));
+const stats={seeds:128,sectors:bucket(),missions:bucket(),peak:bucket(),starts:{min:20,max:0},
+  threatAgreement:{higherPeak:0,samePeak:0,lowMissions:0,extremeMissions:0,lowForce:0,extremeForce:0},
+  firstMissions:bucket(),startingFactions:{},multiple:{border:0,deep:0,authoredBorder:0,authoredDeep:0,cooperative:0,single:0},
+  territories:{},factions:{},tiers:{},examples:{low:null,moderate:null,mixed:null},bySector:{}};
+const accumulate=(map,name)=>map[name]??={missions:0,units:0,heavy:0,electronic:0,vehicles:0,
+  sorties:0,airChance:0,fortresses:0,fortification:0,reinforcements:0};
+const means=entry=>{
+  const {missions,units,heavy,electronic,vehicles,sorties,airChance,fortresses,fortification,reinforcements}=entry;
+  const n=(value,count)=>count?Number((value/count).toFixed(3)):0;
+  return {missions,unitsPerMission:n(units,missions),heavyShare:n(heavy,units),electronicShare:n(electronic,units),
+    vehiclesPerMission:n(vehicles,missions),airEligible:n(sorties,missions),dispatchChanceWhenEligible:n(airChance,sorties),
+    reinforcementsPerMission:n(reinforcements,missions),fortification:n(fortification,fortresses)};
+};
+campaignGalaxy.sectors.push(...definitions);
+const reference=campaignGalaxy.sectors.map(definition=>generateSector(291,definition,phase3Forces));
+const originalRandom=Math.random;
+Math.random=()=>{throw Error('Regional generation must use the campaign seed');};
+for(let sample=0;sample<stats.seeds;sample++){
+  const seed=Math.imul(sample+1,0x9e3779b9)>>>0;
+  let accessible=0;
+  for(const [index,definition] of campaignGalaxy.sectors.entries()){
+    const sector=generateSector(seed,definition,phase3Forces,true);
+    const baseline=generateSector(seed,definition,phase3Forces);
+    const preview=previewSector(seed,definition,phase3Forces,true,true);
+    assert.deepEqual(sector.missions.map(mission=>[mission.id,mission.planetId,mission.mechs,mission.operation,mission.briefing,mission.artwork]),
+      baseline.missions.map(mission=>[mission.id,mission.planetId,mission.mechs,mission.operation,mission.briefing,mission.artwork]));
+    assert.deepEqual(sector.territory,preview.territory);
+    assert.equal(JSON.stringify(sector.missions.map(mission=>mission.regional)),JSON.stringify(preview.missions.map(mission=>mission.regional)));
+    const restored=JSON.parse(JSON.stringify(sector));
+    const intel=campaignThreatIntel(sector);
+    assert.deepEqual(intel,campaignThreatIntel(restored));
+    const {threat,peakThreat}=intel;
+    stats.sectors[threat.label]++;stats.peak[peakThreat.label]++;
+    stats.threatAgreement[peakThreat.minimum>threat.minimum?'higherPeak':'samePeak']++;
+    if(definition.available!==false&&['LOW','MODERATE'].includes(threat.label))accessible++;
+    const record=stats.bySector[sector.id]??={scores:[],ratings:bucket()};
+    record.ratings[threat.label]++;
+    const scores=campaignRemainingThreatScores(sector,sector.missions,campaignThreatBalance);
+    record.scores.push(scores.reduce((sum,score)=>sum+score,0)/scores.length);
+    const onset=campaignRemainingThreat(sector,[sector.missions[0]]);
+    stats.firstMissions[onset.label]++;
+    if(['LOW','MODERATE'].includes(threat.label)){
+      assert.ok(['LOW','MODERATE'].includes(onset.label)||sector.territory.tier>=2);
+      if(definition.available!==false)stats.startingFactions[sector.territory.occupier]=(stats.startingFactions[sector.territory.occupier]??0)+1;
+    }
+    const territoryKey=sector.territory.owner??'independent';
+    const territory=stats.territories[territoryKey]??={sectors:0,interior:0,border:0,stronghold:0,frontier:0,outpost:0,withinInfluence:0};
+    territory.sectors++;territory[sector.territory.kind.toLowerCase()]++;
+    const center=campaignFactionStrength(territoryKey).center,point=campaignTerritoryPositions.get(sector.id);
+    if(center&&Math.hypot(center[0]-point.x,center[1]-point.y)<=campaignRegions.adjacency+campaignRegions.borderMargin)
+      territory.withinInfluence++;
+    if(peakThreat.label==='LOW')stats.examples.low??={seed,sector:sector.id};
+    if(threat.label==='MODERATE'&&peakThreat.label==='MODERATE'&&scores.every(score=>campaignThreatRating(score).label==='MODERATE'))
+      stats.examples.moderate??={seed,sector:sector.id};
+    if(threat.label==='MODERATE'&&['HIGH','SEVERE','EXTREME'].includes(peakThreat.label))
+      stats.examples.mixed??={seed,sector:sector.id,peak:peakThreat.label};
+    const weakest=sector.missions[0];
+    if(sector.territory.tier===0){
+      assert.equal(weakest.regional.roster.length,1);
+      assert.equal(phase3Forces.enemyUnit(weakest.regional.roster[0].id).weightClass,'light');
+      assert.deepEqual(weakest.regional.vehicles,[]);
+      assert.deepEqual(weakest.regional.air,{});
+    }
+    for(const [offset,mission] of sector.missions.entries()){
+      const plan=mission.regional;
+      assert.ok(validCampaignRegionalPlan(mission),mission.id);
+      assert.ok(mission.factions.every(id=>definition.factions.includes(id)||
+        id===definition.stages[offset].assistance?.faction),mission.id);
+      const scripted=definition.stages[offset].assistance||mission.operation?.kind==='contested';
+      if(mission.factions.length===1)stats.multiple.single++;
+      else if(mission.participants?.some(participant=>participant.relation!=='hostile'))stats.multiple.cooperative++;
+      else if(scripted)stats.multiple[sector.territory.border?'authoredBorder':'authoredDeep']++;
+      else stats.multiple[sector.territory.border?'border':'deep']++;
+      const heavy=plan.roster.filter(unit=>phase3Forces.enemyUnit(unit.id).weightClass==='heavy').length;
+      const ew=plan.roster.filter(unit=>phase3Forces.enemyUnit(unit.id).role==='electronic warfare').length;
+      assert.ok(heavy<=1&&ew<=1,mission.id);
+      if(mission.operation?.kind==='ambush')assert.ok(plan.roster.length+plan.vehicles.length<=6,mission.id);
+      if(mission.operation?.kind==='convoy')assert.ok(plan.vehicles.length<=1,mission.id);
+      const world=sector.planets.find(planet=>planet.id===mission.planetId);
+      if(!mission.fortress&&world.biome==='Lunar frontier')assert.deepEqual(plan.air,{});
+      const label=campaignThreatRating(scores[offset]).label;
+      stats.missions[label]++;
+      if(label==='LOW'||label==='EXTREME'){
+        const name=label.toLowerCase();
+        stats.threatAgreement[name+'Missions']++;
+        stats.threatAgreement[name+'Force']+=campaignPlannedForceThreat(plan,campaignThreatBalance)+plan.fortification*Number(mission.fortress)*30;
+      }
+      const owning=mission.participants?.find(record=>record.relation==='hostile')?.id??mission.factions[0];
+      const counts=[accumulate(stats.factions,owning),accumulate(stats.tiers,sector.territory.tier)];
+      for(const entry of counts){
+        entry.missions++;entry.units+=plan.roster.length;entry.heavy+=heavy;entry.electronic+=ew;
+        entry.vehicles+=plan.vehicles.length;
+        const value=plan.air[owning]?.chance??0;
+        if(value){entry.sorties++;entry.airChance+=value;}
+        if(mission.fortress){entry.fortresses++;entry.fortification+=plan.fortification;}
+        entry.reinforcements+=plan.reinforcements.length;
+      }
+    }
+    const peak=sector.missions[scores.indexOf(Math.max(...scores))];
+    restored.completed.push(peak.id);
+    assert.ok(campaignThreatIntel(restored).peakThreat.minimum<=peakThreat.minimum);
+    restored.completed=restored.missions.map(mission=>mission.id);
+    assert.equal(campaignThreatIntel(restored).threat.label,'SECURED');
+    if(sample===0){
+      assert.deepEqual(sector,generateSector(seed,definition,phase3Forces,true));
+      const first=sector.missions[0],world=sector.planets.find(planet=>planet.id===first.planetId);
+      const run={sector,territorialRules:campaignTerritoryVersion,length:sector.missions.length,route:sector.missions.map(item=>
+        sector.planets.find(planet=>planet.id===item.planetId).biome),environments:sector.missions.map(item=>item.artwork)};
+      assert.ok(validSectorCheckpoint({mode:'campaign',round:1,biome:world.biome,campaign:run}),first.id);
+      first.regional.roster[0].id='not-a-unit';
+      assert.equal(validSectorCheckpoint({mode:'campaign',round:1,biome:world.biome,campaign:run}),false);
+    }
+    assert.deepEqual(reference[index],generateSector(291,definition,phase3Forces));
+  }
+  stats.starts.min=Math.min(stats.starts.min,accessible);
+  stats.starts.max=Math.max(stats.starts.max,accessible);
+}
+Math.random=originalRandom;
+assert.equal(Object.values(stats.sectors).reduce((a,b)=>a+b),128*20);
+assert.equal(Object.values(stats.missions).reduce((a,b)=>a+b),128*115);
+assert.ok(stats.starts.min>=6,JSON.stringify(stats.starts));
+assert.ok(stats.multiple.border>stats.multiple.deep*3);
+assert.ok(stats.examples.low&&stats.examples.moderate&&stats.examples.mixed);
+assert.ok(stats.tiers[4].vehicles/stats.tiers[4].missions>stats.tiers[0].vehicles/stats.tiers[0].missions);
+assert.ok(stats.tiers[4].fortification/stats.tiers[4].fortresses>4*stats.tiers[0].fortification/stats.tiers[0].fortresses);
+assert.ok(stats.threatAgreement.extremeForce/stats.threatAgreement.extremeMissions>
+  2*stats.threatAgreement.lowForce/stats.threatAgreement.lowMissions);
+for(const key of ['factions','tiers'])stats[key]=Object.fromEntries(Object.entries(stats[key]).map(([id,entry])=>[id,means(entry)]));
+for(const record of Object.values(stats.bySector)){
+  record.mean=Number((record.scores.reduce((sum,score)=>sum+score,0)/record.scores.length).toFixed(2));
+  record.range=[Math.min(...record.scores),Math.max(...record.scores)].map(value=>Number(value.toFixed(2)));
+  delete record.scores;
+}
+for(const name of ['low','extreme'])stats.threatAgreement[name+'Force']=Number((
+  stats.threatAgreement[name+'Force']/stats.threatAgreement[name+'Missions']).toFixed(2));
+if(report)console.log(JSON.stringify(stats,null,2));
+console.log('128 seeded regional campaigns preserve authored missions, saves, force limits and accessible starting routes.');
+`,context);

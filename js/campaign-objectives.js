@@ -166,13 +166,13 @@ function missionObjectiveTargetScore(actor,target){
   return 0;
 }
 
-function missionObjectiveSupportLimit(mission){
+function missionObjectiveSupportLimit(mission,rosterSize=units.length){
   const rules=campaignObjectiveRules(mission?.operation);
   if(!rules||rules.kind==='assault'||rules.kind==='joint'||rules.kind==='contested')return Infinity;
-  if(rules.transports)return Math.max(0,Math.min(1,3-(units.length-1)));
+  if(rules.transports)return Math.max(0,Math.min(1,3-(rosterSize-1)));
   const reserved=(rules.rescueCount?.[1]??rules.props?.length??rules.transports?.length??0)+
     (rules.reinforcements?.length??0)+(rules.relay?1:0);
-  return Math.max(0,Math.min(2,9-units.length-reserved));
+  return Math.max(0,Math.min(2,9-rosterSize-reserved));
 }
 
 function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
@@ -187,7 +187,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjectiveMotion=null;
   campaignObjectiveDirty=false;
   if(!mission||mission.fortress)return;
-  const rules=campaignObjectiveRules(mission.operation);
+  const rules=mission.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation);
   if(!rules)return;
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
   if(snapshot){updateCampaignObjectiveAlerts(true);return;}
@@ -386,7 +386,7 @@ function tickCampaignObjectiveMotion(){
 
 function validCampaignObjectiveCheckpoint(saved){
   const mission=saved.campaign?.sector?.missions?.[saved.round-1];
-  const rules=campaignObjectiveRules(mission?.operation);
+  const rules=mission?.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission?.operation);
   const state=saved.campaignObjective;
   const assets=saved.units.filter(unit=>unit?.objectiveAsset||unit?.objectiveCommander||unit?.objectiveReinforcement);
   if(!state)return assets.length===0;

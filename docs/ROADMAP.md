@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.3 / BUILD 0167**. Current development build: **v2.21.2.4 / BUILD 0168**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.4 / BUILD 0168**. Current development build: **v2.21.2.5 / BUILD 0169**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -47,11 +47,12 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.3 / BUILD 
 | 4 | v2.21.2.1 | Campaign persistence, navigation and combat polish | Merged |
 | 4 | v2.21.2.2 | Convoy interception balance and traversable battlefield routes | Merged ([PR #177](https://github.com/kromwe/iron-orbit/pull/177)) |
 | 4 | v2.21.2.3 | Campaign threat assessment and Dustneedle visual correction | Merged ([PR #178](https://github.com/kromwe/iron-orbit/pull/178)) |
-| 4 | v2.21.2.4 | Strategic map label stability and threat visibility | In review |
+| 4 | v2.21.2.4 | Strategic map label stability and threat visibility | Merged ([PR #179](https://github.com/kromwe/iron-orbit/pull/179)) |
+| 4 | v2.21.2.5 | Galactic territories and regional difficulty | In review |
 | 4 | v2.21.3 | Campaign Tutorial and Progressive Unit Acquisition | Planned |
 | 4 | v2.21.4 | Fortress and boss battle redesign and balancing | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
-| 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance | Planned |
+| 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

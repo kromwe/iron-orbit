@@ -190,13 +190,18 @@ function selectGroundVehicle(eligible,selected,random,faction) {
   return pool[Math.floor(random()*pool.length)];
 }
 
-function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.random,fortress=false,supportMaximum=Infinity) {
+function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.random,fortress=false,supportMaximum=Infinity,planned) {
   if(mode==='ground-test'){
     if(!groundVehicle({vehicleId:selection})||!roster[1])return false;
     configureGroundOpponent(roster[1],selection);
     return true;
   }
   if(fortress||(mode!=='campaign'&&mode!=='arcade'))return false;
+  if(mode==='campaign'&&planned){
+    for(const {id,faction} of planned)roster.push({...configureGroundOpponent({ai:true,angle:180,power:65,credits:100},id),
+      factionId:faction});
+    return planned.length>0;
+  }
   const {minimum,maximum,types}=groundSupportTier(round);
   const limit=Math.max(minimum,Math.min(maximum,supportMaximum));
   const count=minimum+Math.floor(random()*(limit-minimum+1));

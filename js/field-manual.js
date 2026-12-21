@@ -11,7 +11,7 @@ const controlProfiles = {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
       'On a Campaign briefing, use Left or Right to select an available chassis. A deploys and B returns to the planetary map. Damage and supplies persist between sorties until the planet is secured.',
-      'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to scroll. A activates the focused button. B backs out and Menu pauses or resumes.',
+      'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to turn pages. A activates the focused button. B backs out and Menu pauses or resumes.',
       'Vanguard has a JUMP card in Campaign and Arcade. Tap it or highlight it with LB/RB and press A. It lifts straight up, leaves your shot available and lands before your next turn. After two cooldown turns, JUMP is ready again. Destroyed jump jets disable the card.',
       'Weapon power damage limits maximum output to 75% for the next two player turns. Normal output returns before the third turn. A fresh weapon power fault restarts the timer. Electronic warfare disruption lasts one round.',
       'In combat, use the left stick for elevation and the right stick for weapon power. Up or right increases the value. Down or left decreases it. The stronger direction is used on diagonals. Hold LT for single-step precision. A fires when combat has focus and no other control is selected. LB and RB cycle usable weapons. X authorizes Emergency Resupply when ready.',
@@ -76,7 +76,7 @@ function manualWeapons() {
     <p>Every chassis can authorize one satellite strike per battle. A direct hit earns 20% charge and splash-only earns 10%, once per attack. Each opponent destroyed adds 25%. Self-damage earns nothing.</p>
     <p>The Orbital Strike button glows when the strike is ready and available. In targeting, cyan marks a clear beam, red marks hostile contacts, and yellow warns that a friendly or neutral unit may take damage. Reduced motion keeps the colors static.</p>
     <p>Green FRIENDLY windows mark allies. Steel-blue NEUTRAL windows mark independent units pursuing their own objectives. The mission determines which forces and facilities must survive or be defeated. A yellow aim warning identifies friendly or neutral units at risk from the predicted shot or strike.</p>
-  <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your unit. Move it with the slider, controller stick, keyboard or battlefield pointer. Deliberate movement acquires the position, while firing still requires explicit authorization. A battlefield click can hold the chosen point while you move the pointer to Authorize. Orbital Weapons Command shows the current terrain, friendly and hostile contacts, the strike footprint and the satellite tracking line. The X coordinate is the reticle position and Y is the terrain impact position. A dashed line previews the target. An acquired target uses a bright link. The console keeps friendly-damage caution visible and shows the strike radius and acquisition state. Open Contacts to review every affected target, damage estimate and protected structure. The satellite display does not affect the strike. Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the Orbital Weapons Command heading, to cancel and preserve the charge and turn. The beam strikes every intersecting unit or fortress structure at any altitude, with damage strongest near its center. Aircraft cannot evade it. A central strike destroys a fully exposed Scouter and removes about 95% of the maximum armour of other vehicles and aircraft. In Arcade, light chassis take more central strike damage than heavy chassis. The strike excavates terrain. Gravity and wind do not affect it.</p>
+  <p>At STRIKE READY, select the orbital instrument to open targeting. The reticle starts ahead of your unit. Move it with the slider, controller stick, keyboard or battlefield pointer. Deliberate movement acquires the position, while firing still requires explicit authorization. A battlefield click can hold the chosen point while you move the pointer to Authorize.</p><p>Orbital Weapons Command shows the current terrain, friendly and hostile contacts, the strike footprint and the satellite tracking line. The X coordinate is the reticle position and Y is the terrain impact position. A dashed line previews the target. An acquired target uses a bright link. The console keeps friendly-damage caution visible and shows the strike radius and acquisition state. Open Contacts to review every affected target, damage estimate and protected structure. The satellite display does not affect the strike.</p><p>Select Authorize Strike to fire and consume the turn. Press B or Escape, or tap the Orbital Weapons Command heading, to cancel and preserve the charge and turn. The beam strikes every intersecting unit or fortress structure at any altitude, with damage strongest near its center. Aircraft cannot evade it. A central strike destroys a fully exposed Scouter and removes about 95% of the maximum armour of other vehicles and aircraft. In Arcade, light chassis take more central strike damage than heavy chassis. The strike excavates terrain. Gravity and wind do not affect it.</p>
   </div></section>`;
 }
 
@@ -111,7 +111,7 @@ function manualCampaignObjectives() {
   ];
   return manualFacts(objectives.map(([kind, detail]) => [campaignObjectiveProfiles[kind].label, detail])) +
     manualParagraphs([
-      'Campaign destination labels and mission briefings show estimated threat from LOW through EXTREME. A location weighs its hardest remaining missions more heavily. SECURED means its objectives are complete. The estimate does not change the battle or depend on your roster.',
+      'Campaign destination labels and mission briefings show estimated threat from LOW through EXTREME. THREAT LEVEL summarizes the remaining encounters. PEAK THREAT shows the hardest remaining encounter. SECURED means every objective there is complete. You can choose any available sector, whatever its rating. The estimate does not change the battle or depend on your roster.',
       'Losing your last available chassis ends the campaign. Failure of a protected objective or convoy interception lets you retry from Planetary Operations with damage, supplies and chassis losses carried forward. The briefing and live objective display list the exact requirement. Kristin warns when all remaining protected assets must survive.',
       'If the HUD lists an optional communications relay, destroying it prevents new aircraft dispatch. An aircraft already on a sortie can continue.'
     ]);
@@ -180,7 +180,7 @@ const fieldManualSections = [
     'Nine factions use distinct military doctrines. ▰ CD Crimson Dominion favors heavy armor and siege fire. ◆ OS Obsidian Syndicate favors precision, electronic warfare and repositioning. ▲ IM Iron Marauders pursue aggressive retaliation. ✚ HC Helix Coalition fields balanced support. These preferences preserve campaign unlocks.',
     'Identify enemy factions by their painted insignias, armour patterns and colour-matched battlefield windows. Axiom favours artillery, Zenith favours air support, Bastion favours sustained fire, and Frontier favours flexible forces. Local Militia use salvaged light and medium equipment and may fight alongside you or pursue their own objectives.',
     'Some battles feature two rival factions. Allies coordinate their attacks and avoid friendly fire. Recent damage can draw retaliation, and hostility fades over subsequent rounds. The mission briefing determines whether you must eliminate all hostile forces or secure a specific objective.',
-    `Enable DEV in Settings, then choose New Game → Ground Vehicle Test and select a ground opponent before entering the hangar. Campaign and Arcade formations include supplemental ground vehicles from the first battle. Scouter and Rampart deploy early, Barrage joins in battle three and ${unitIdentities.thunderbolt.callSign} in battle six. Vehicles occupy gaps in mixed formations and usually deploy in distinct types. New base and fortress stages contain fixed defenses and may include aircraft. They have no supplemental ground vehicles.`,
+    `Enable DEV in Settings, then choose New Game → Ground Vehicle Test and select a ground opponent before entering the hangar. Campaign encounters can include supplemental ground vehicles according to regional threat, mission role and faction capabilities. In Arcade, Scouter and Rampart can deploy from battle one, Barrage from battle three and ${unitIdentities.thunderbolt.callSign} from battle six. Vehicles occupy gaps in mixed formations and usually deploy in distinct types. New base and fortress stages contain fixed defenses and may include aircraft. They have no supplemental ground vehicles.`,
     `${unitIdentities.stalker.callSign} and ${unitIdentities.jackal.callSign} can jump vertically to hover, land at a new firing position, or hover after relocating. They land by their next attack. Light jumper relocation targets 220–550 logical pixels on the standard battlefield. Terrain and damage can shorten or prevent jumps.`,
     `A direct ${unitIdentities.spectre.callSign} EMP hit can temporarily jam targeting, communications, power or the active Energy Shield for one combat round. A system gets a recovery window before it can be jammed again. Permanent damage requires repairs.`,
     `${unitIdentities.jackal.callSign} Test deploys a single JK-02. Early Campaign and Arcade formations can use ${unitIdentities.jackal.callSign}, ${unitIdentities.stalker.callSign} and the ${unitIdentities.enforcer.callSign}. ${unitIdentities.enforcer.callSign} uses a heavy precision cannon and a destructible directional shield and stays grounded. ${unitIdentities.jackal.callSign} uses the existing ${unitIdentities.longbow.callSign}-derived armour, weapons and ammunition. Twin cannons share one attack per turn. The ${unitIdentities.jackal.callSign} favors forward movement and jumps less frequently than ${unitIdentities.stalker.callSign}.`,
@@ -188,44 +188,101 @@ const fieldManualSections = [
     'Executor enters at battle seven. Leviathan leads the final Campaign battle and late Arcade waves. Its shield generator and command radar can be disabled independently. Both are grounded and have separate DEV encounters.',
     `${unitIdentities.spectre.callSign} enters Campaign and Arcade at battle three and briefly disrupts enemy targeting with EMP. ${unitIdentities.scorpion.callSign} enters at battle five and braces before firing. Both are grounded, and DEV offers a separate test for each chassis.`,
     `${unitIdentities.juggernaut.callSign} and ${unitIdentities.hellfire.callSign} are grounded heavy enemy chassis. ${unitIdentities.juggernaut.callSign} enters Campaign and Arcade from battle four, and ${unitIdentities.hellfire.callSign} from battle six. Their weapons can be disabled independently. DEV offers a separate test for each chassis.`,
-    `Aircraft Test lets you select ${unitIdentities.talon.callSign}, ${unitIdentities.wraith.callSign}, Harbinger or ${unitIdentities.viper.callSign}. On atmospheric Campaign and Arcade missions, ${unitIdentities.talon.callSign} and ${unitIdentities.viper.callSign} can arrive from battle three, ${unitIdentities.wraith.callSign} from battle six and Harbinger from battle eight. Support can arrive starting in combat round two. Fixed-wing aircraft pass through the area over several rounds. ${unitIdentities.viper.callSign} stays and repositions until destroyed or the battle ends. Fire at airborne targets between their attack runs. Clear-the-field missions require remaining hostile aircraft to be destroyed or to leave. Command Center destruction and other objective-specific victories use their own end conditions. Your Orbital Strike remains available.`,
+    `Aircraft Test lets you select ${unitIdentities.talon.callSign}, ${unitIdentities.wraith.callSign}, Harbinger or ${unitIdentities.viper.callSign}. Air support requires an atmosphere. In Campaign, eligible aircraft vary with the territory and faction. In Arcade, ${unitIdentities.talon.callSign} and ${unitIdentities.viper.callSign} can arrive from battle three, ${unitIdentities.wraith.callSign} from battle six and Harbinger from battle eight. Support can arrive starting in combat round two. Fixed-wing aircraft pass through the area over several rounds. ${unitIdentities.viper.callSign} stays and repositions until destroyed or the battle ends. Fire at airborne targets between their attack runs. Clear-the-field missions require remaining hostile aircraft to be destroyed or to leave. Command Center destruction and other objective-specific victories use their own end conditions. Your Orbital Strike remains available.`,
     'The setting is stored on this device. New Arcade runs and campaigns use the menu preference. A campaign keeps its selected profile through later missions. Loading a checkpoint uses its saved profile.'
   ])]
 ];
 
-let selectedControlProfile = 'web-touch';
+let selectedControlProfile='web-touch';
+let manualPages=[],manualIndex=0;
 
-function bindFieldManual() {
-  const dialog = $('fieldManual');
-  const contents = $('manualSection');
-  const page = $('manualPage');
-  const positions = new Map();
-  let previousSection;
-  for (const [i, [title]] of fieldManualSections.entries()) contents.add(new Option(title, i));
-  function render() {
-    if (previousSection !== undefined) positions.set(previousSection, page.scrollTop);
-    const [title, content] = fieldManualSections[+contents.value];
-    page.innerHTML = `<h3 id="manualHeading">${title}</h3>${content()}`;
-    previousSection = contents.value;
-    page.scrollTop = positions.get(previousSection) || 0;
-    const control = $('manualControlProfile');
-    if (control) {
-      control.value = selectedControlProfile;
-      const update = () => {
-        selectedControlProfile = control.value;
-        $('manualControlDetails').innerHTML = manualParagraphs(controlProfiles[selectedControlProfile].instructions);
-      };
-      control.onchange = update;
-      update();
-    }
+function showManualPage(index){
+  if(!manualPages.length)return;
+  const body=$('manualBody');
+  manualIndex=clamp(index,0,manualPages.length-1);
+  body.replaceChildren(...manualPages[manualIndex]);
+  const profile=$('manualControlProfile');
+  if(profile){
+    profile.value=selectedControlProfile;
+    profile.onchange=()=>{
+      selectedControlProfile=profile.value;
+      $('manualSection').dispatchEvent(new Event('change',{bubbles:true}));
+      $('manualControlProfile')?.focus({preventScroll:true});
+    };
   }
-  contents.onchange = render;
-  $('openManual').onclick = () => {
-    dialog.showModal();
-    if (previousSection === undefined) render();
+  $('manualPageNumber').textContent='PAGE '+(manualIndex+1)+' OF '+manualPages.length;
+  for(const [id,disabled] of [['manualPrevious',manualIndex===0],['manualNext',manualIndex===manualPages.length-1]]){
+    const button=$(id);
+    if(disabled&&document.activeElement===button)$('manualPage').focus({preventScroll:true});
+    button.disabled=disabled;
+  }
+}
+
+function changeManualPage(delta){
+  showManualPage(manualIndex+delta);
+}
+
+function bindFieldManual(){
+  const dialog=$('fieldManual'),contents=$('manualSection'),page=$('manualPage'),body=$('manualBody');
+  for(const [index,[title]] of fieldManualSections.entries())contents.add(new Option(title,index));
+  function paginate(index=0){
+    if(!dialog.open)return;
+    const [title,content]=fieldManualSections[+contents.value];
+    $('manualHeading').textContent=title;
+    const template=document.createElement('template');
+    template.innerHTML=content();
+    const instructions=template.content.querySelector('#manualControlDetails');
+    if(instructions){
+      instructions.innerHTML=manualParagraphs(controlProfiles[selectedControlProfile].instructions);
+      instructions.replaceWith(...instructions.children);
+    }
+    const blocks=[...template.content.children];
+    const overflows=()=>body.scrollHeight>body.clientHeight+1;
+    manualPages=[];
+    body.replaceChildren();
+    let current=[];
+    for(const block of blocks){
+      body.append(block);
+      if(current.length&&overflows()){
+        manualPages.push(current);
+        current=[];
+        body.replaceChildren(block);
+      }
+      if(overflows()&&block.matches('.manual-card')){
+        const details=block.lastElementChild;
+        const [heading,...content]=details.children;
+        let filled=false;
+        details.replaceChildren(heading);
+        for(const part of content){
+          details.append(part);
+          if(filled&&overflows()){
+            part.remove();
+            manualPages.push([block.cloneNode(true)]);
+            details.replaceChildren(heading,part);
+          }
+          filled=true;
+        }
+      }
+      current.push(block);
+    }
+    if(current.length)manualPages.push(current);
+    showManualPage(index);
+  }
+  contents.onchange=()=>paginate();
+  $('manualPrevious').onclick=()=>changeManualPage(-1);
+  $('manualNext').onclick=()=>changeManualPage(1);
+  page.onkeydown=event=>{
+    if(event.target!==page||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    changeManualPage(event.key==='ArrowLeft'?-1:1);
   };
-  $('closeManual').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => $('openManual').focus());
+  $('openManual').onclick=()=>{
+    dialog.showModal();
+    paginate(manualIndex);
+  };
+  $('closeManual').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>$('openManual').focus());
+  window.addEventListener('resize',()=>paginate(manualIndex));
 }
 
 function bindDevMode() {

@@ -13,6 +13,14 @@ Avoid “mech” and “mechs” in visible copy, player guides and spoken lines
 
 Route D-pad and left-stick directions through the same input resolver, context handler and repeat timer. Coalesce simultaneous input so each direction produces one action. Require neutral input when changing screens or input contexts. Preserve right-stick and action-button mappings. Validate both directional sources in combat and interface regressions.
 
+## Zero-scroll and handheld readability
+
+All player-facing screens must fit within the viewport, including menus, settings, maps, briefings, roster and reserves, combat HUD and dialogs, equipment, resupply, results, Field Manual and tutorials. Keep all essential content and controls visible, readable and unobstructed. Use controller-accessible pages for long collections. Preserve intentional strategic map panning. Reserve a stable intelligence-panel footprint so changes in map focus or copy never move labels.
+
+Use 1280 × 800 as the handheld design reference. Target 20–24 px for strategic headings, 13–14 px for labels, 14–16 px for values, 14 px for threat ratings, 15–16 px for mission copy and about 12 px for map status. Adapt spacing and layout before reducing readable text sizes. Preserve the cinematic military interface, insignia and faction and threat colors.
+
+Validate at 1280 × 800, 1280 × 720, 1112 × 834, 1920 × 1080 and 2560 × 1440 in Chromium and WebKit. Exercise controller, keyboard, mouse and touch. Check long names, maximum information content and different progression states. Assert that content and controls fit, remain accessible and do not overlap or scroll. Record comprehensive physical-device readability acceptance under v2.23.0.
+
 ## Design standards
 
 All weapons must have unique, high-quality artwork, firing behavior, launch animations, projectile effects, impact animations, damage characteristics, crater profiles, tactical purposes and sound identities. Generic recolouring is insufficient.
