@@ -28,6 +28,12 @@ The desktop runtime starts the title theme automatically. Press A to open Missio
 
 Browser checkpoints are separate from the packaged app. Packaging is manual. BUILD 0169 physical Steam Deck acceptance is pending.
 
+## Build validation
+
+In GitHub Actions, open **Steam Deck Edition**, select **Run workflow**, and choose the branch to validate. The workflow builds the Linux x86-64 ZIP, checks its SHA-256 and launches the unpacked Electron app in an isolated 1280 × 800 Xvfb session. The ZIP and its checksum are uploaded after the smoke test passes. The workflow also uploads screenshots of the strategic screens it reaches.
+
+The smoke test checks the locally rendered sky for Galactic Operations, Sector Map and Star System Map, the orbital surface on Planetary Operations, and the battlefield panorama and chassis selection in the mission briefing. It exercises controller navigation, direct deployment, Campaign autosave, Resume Campaign, manual checkpoints, Arcade and actual music and Kristin audio samples. Artwork failures report the screen, expected packaged URL, actual source, decode dimensions, visibility and renderer errors. Physical Steam Input, audio output and display acceptance still require a Steam Deck.
+
 ## Custom library artwork
 
 The ZIP includes `library-artwork/`. Add the existing game shortcut first. In Desktop Steam, open the shortcut's Properties to select `icon.png`. In the library grid, right-click the shortcut and use **Manage > Set Custom Artwork**. Use `library-cover.png` for the portrait tile and `library-capsule.png` for the horizontal tile when it appears. On the game's library details page, right-click the header to set `library-hero.png` as the custom background and `library-logo.png` as the custom logo. The artwork is selected manually in Steam. The shortcut deployment procedure is unchanged.
