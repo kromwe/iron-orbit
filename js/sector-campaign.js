@@ -101,17 +101,19 @@ function sectorRolls(seed,definition,registry) {
 
 // A location on the galactic chart needs ownership and a seeded name. It
 // doesn't need to generate visual identities, terrain choices or briefings.
-function previewSector(seed,definition,registry) {
+function previewSector(seed,definition,registry,includeThreat=false) {
   const rolls=sectorRolls(seed,definition,registry);
   let contested=false;
-  const present=new Set();
+  const present=new Set(), missions=[];
   for(const [index,stage] of definition.stages.entries()){
-    rolls.mission(stage);
+    const {site,mechs}=rolls.mission(stage);
     const forces=campaignMissionForces(stage,rolls.occupier,rolls.rival,definition.factions,index);
+    if(includeThreat)missions.push({id:stage.id,biome:site.biome,mechs,fortress:stage.fortress,operation:stage.operation,...forces});
     for(const id of forces.factions)if(id!==rolls.occupier)present.add(id);
     if(forces.factions.length>1&&(!forces.participants||forces.participants.every(record=>record.relation==='hostile')))contested=true;
   }
   return {id:definition.id,name:rolls.name(),chart:definition.chart,
+    ...(includeThreat?{missions,completed:[]}:{}),
     control:{owner:rolls.occupier,status:contested?'Contested':
       registry.relationship('player',rolls.occupier)==='allied'?'Allied':'Occupied',
       presence:[...present]}};
@@ -478,13 +480,22 @@ strategyPanel.addEventListener('keydown',event=>{
 });
 }
 
-function strategyReadout({title,control,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
+function strategyReadout({title,control,threat,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
   const panel=$('strategyIntel');
   panel.style.setProperty('--faction',strategyColor(control.owner));
   const heading=strategyElement('h2',title);
   const icon=strategyInsignia(control.owner);
   if(icon)heading.prepend(icon);
-  panel.replaceChildren(heading,strategyElement('p',control.status,'strategy-status'));
+  const status=strategyElement('div','','strategy-status-line');
+  if(control.status)status.append(strategyElement('span',control.status,'strategy-status'));
+  if(threat){
+    const rating=strategyElement('strong',threat.label);
+    const assessment=strategyElement('span','THREAT LEVEL ','strategy-threat');
+    assessment.style.setProperty('--threat',threat.color);
+    assessment.append(rating);
+    status.append(assessment);
+  }
+  panel.replaceChildren(heading,status);
   if(rows.length){
     const facts=strategyElement('dl');
     for(const [label,value] of rows){
@@ -582,7 +593,7 @@ function strategyPlanetIntel(sector,planet,control) {
   const secured=objectives.filter(mission=>sector.completed.includes(mission.id));
   const outcomes=typeof planetaryConsequences==='undefined'?[]:[...new Set(secured
     .map(mission=>planetaryConsequences[mission.aftermath?.effect]?.label).filter(Boolean))];
-  return {title:planet.name,control,rows:[
+  return {title:planet.name,control,threat:campaignRemainingThreat(sector,objectives),rows:[
     ['Control',[strategyControlLabel(control)]],
     ['Biome',planet.biome],
     ['Atmosphere',visual.density??environmentDefinitions[planet.biome].atmosphere],
@@ -674,13 +685,13 @@ function openSectorMap(view='galaxy') {
       const active=definition.id===sector.id;
       const archived=archives.get(definition.id);
       const saved=active?sector:archived;
-      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces);
+      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces,true);
       const control=chart.control??strategyPoliticalControl(saved.planets,saved.missions,saved.completed);
       const completed=liberated.has(chart.id);
       if(completed)control.status=control.owner==='player'?'Liberated':'Secured';
       const missions=saved?.missions??definition.stages;
-      nodes.push({id:definition.id,title:chart.name,control,completed,
-        intel:{title:chart.name,control,rows:[['Control',[strategyControlLabel(control)]],
+      nodes.push({id:definition.id,title:chart.name,control,completed,annotation:completed?'SECURED':undefined,
+        intel:{title:chart.name,control,threat:completed?campaignThreatSecured:campaignRemainingThreat(chart),rows:[['Control',[strategyControlLabel(control)]],
           ['Star systems',String(definition.systems.length)],...(definition.chart?.region?[['Region',definition.chart.region]]:[]),['Sector progress',(saved?.completed.length??0)+' / '+missions.length+' objectives']],
           factions:control.presence},
         prefetch:strategyAsset(chart.chart?.background??'region-meridian'),
@@ -704,8 +715,8 @@ function openSectorMap(view='galaxy') {
       if(completed)control.status=control.owner==='player'?'Liberated':'Secured';
       const primary=strategyStellarType(destination), companion=strategicStellarTypes[destination.companion];
       nodes.push({id:destination.id,title:destination.name,control,completed,x:destination.x,y:destination.y,
-        art:primary.art,scale:primary.scale,annotation:playable?(companion?control.status+' · Binary':control.status):'Survey only',
-        intel:{title:destination.name,control,copy:sector.synopsis,
+        art:primary.art,scale:primary.scale,annotation:completed?'SECURED':playable?(companion?control.status+' · Binary':control.status):'Survey only',
+        intel:{title:destination.name,control,threat:campaignRemainingThreat(sector,missions),copy:sector.synopsis,
           rows:[['Control',[strategyControlLabel(control)]],
             ['Stellar class',companion?primary.name+' + '+companion.name:primary.name],
             ['Destinations',worlds.map(world=>world.name).join(' · ')||'No charted worlds'],
@@ -742,7 +753,7 @@ function openSectorMap(view='galaxy') {
       const control=opinion([target]);
       const completed=objectivesCompleted(sector.missions.filter(mission=>mission.planetId===target.id),completedMissions);
       if(completed)control.status=control.owner==='player'?'Liberated':'Secured';
-      nodes.push({...point,id:target.id,title:target.name,control,completed,planet:{...target,visual:planetVisual(sector,target),
+      nodes.push({...point,id:target.id,title:target.name,control,completed,annotation:completed?'SECURED':undefined,planet:{...target,visual:planetVisual(sector,target),
         lightFromRight:point.x<systemLayout.center.x},
         intel:strategyPlanetIntel(sector,target,control),
         prefetch:target.id===next?.planetId?strategyBattleArtwork(target.biome,next.artwork,next.fortress):'',
@@ -763,12 +774,13 @@ function openSectorMap(view='galaxy') {
     orbitalArt=geography.view;
     drawStrategyPlanetSurface(panel.querySelector('.strategy-stage'),geography,visit);
     for(const [index,mission] of missions.entries()){
-      const status=sector.completed.includes(mission.id)?'Completed':mission===next?'Available':'Locked';
-      const missionControl={...control,owner:status==='Completed'?planet.owner:mission.owner??mission.factions[0],status};
-      nodes.push({id:mission.id,title:mission.title,control:missionControl,completed:status==='Completed',...geography.sites[index],
+      const completed=sector.completed.includes(mission.id);
+      const status=completed?'Completed':mission===next?'Available':'Locked';
+      const missionControl={...control,owner:completed?planet.owner:mission.owner??mission.factions[0],status};
+      nodes.push({id:mission.id,title:mission.title,control:missionControl,completed,...geography.sites[index],
         x:geography.sites[index].u*100,y:geography.sites[index].v*100,
-        siteRole:geography.sites[index].role,annotation:geography.sites[index].role+' · '+status,
-        intel:{title:mission.title,control:missionControl,copy:mission.objective},
+        siteRole:geography.sites[index].role,annotation:geography.sites[index].role+' · '+(completed?'SECURED':status),
+        intel:{title:mission.title,control:missionControl,threat:campaignRemainingThreat(sector,[mission]),copy:mission.objective},
         activate:mission===next?()=>{strategyMission=mission.id;openSectorMap('briefing');}:null});
     }
   }else if(view==='briefing'){
@@ -781,7 +793,7 @@ function openSectorMap(view='galaxy') {
     strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
     const rules=typeof campaignObjectiveRules==='function'?campaignObjectiveRules(next.operation):null;
     const requirement=rules?campaignObjectiveRequirement(rules):'';
-    context={title:next.title,control:{...control,status:''},
+    context={title:next.title,control:{...control,status:''},threat:campaignRemainingThreat(sector,[next]),
       copy:[next.objective,rules?.order,requirement].filter(Boolean).join(' '),story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
     renderBriefingChassis(next);
     action.textContent='Ⓐ DEPLOY';
@@ -800,7 +812,7 @@ function openSectorMap(view='galaxy') {
     const missions=sectorSystemMissions(sector,system.id);
     const control=opinion(sector.planets.filter(world=>world.systemId===system.id));
     control.status=control.owner==='player'?'Liberated':'Objectives complete';
-    context={title:system.name,control,copy:system.outcome??'Operations complete. Local control has been restored.',
+    context={title:system.name,control,threat:campaignThreatSecured,copy:system.outcome??'Operations complete. Local control has been restored.',
       rows:[['Territorial control',[strategyControlLabel(control)]],['Objectives secured',missions.map(mission=>mission.title).join(' · ')]]};
     action.textContent=sector.liberated?'Ⓐ SECTOR REPORT':'Ⓐ SECTOR MAP';
     action.onclick=()=>{
@@ -812,7 +824,7 @@ function openSectorMap(view='galaxy') {
   }else if(view==='liberated'){
     heading='Sector liberated';
     background=sector.chart?.background??'region-meridian';
-    context={title:sector.name,control:sectorControl,copy:sector.outcome??campaignGalaxy.sectors.find(definition=>definition.id===sector.id)?.outcome??
+    context={title:sector.name,control:sectorControl,threat:campaignThreatSecured,copy:sector.outcome??campaignGalaxy.sectors.find(definition=>definition.id===sector.id)?.outcome??
       'Territory secured. Regional supply routes are open to friendly traffic.',
       rows:[['Territorial control',[strategyControlLabel(sectorControl)]],
         ['Objectives secured',sector.missions.filter(mission=>sector.completed.includes(mission.id)).map(mission=>mission.title).join(' · ')]]};

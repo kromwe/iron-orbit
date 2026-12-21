@@ -4431,6 +4431,114 @@ async function exerciseConvoyCombatTurns(page){
   console.log('Live convoy turn scheduling passed for normal motion, pause/resume and reduced motion.');
 }
 
+async function exerciseCampaignThreatReadouts(page,size) {
+  await page.evaluate(async()=>{
+    await loadCampaignSectorLibrary();
+    newCampaign();
+    selectCampaignSector(campaignGalaxy.sectors[0]);
+    openSectorMap('galaxy');
+  });
+  const viewports=size.width===1280?[size,{width:1280,height:720},{width:1920,height:1080}]:[size];
+  for(const view of ['galaxy','sector','system','missions','briefing']){
+    const map=page.locator('#strategy[data-view="'+view+'"]');
+    await map.waitFor();
+    await page.waitForFunction(view=>{
+      const scene=view==='missions'?document.querySelector('.strategy-surface'):$('strategyScene');
+      return scene?.naturalWidth>0;
+    },view);
+    for(const viewport of viewports){
+      await page.setViewportSize(viewport);
+      const result=await map.locator('.strategy-threat').evaluate(badge=>{
+        const {top,bottom,left,right}=badge.getBoundingClientRect();
+        const panel=$('strategyIntel').getBoundingClientRect(),owner=badge.querySelector('strong');
+        const {sector}=campaign;
+        const focus=document.activeElement.dataset.destination;
+        const missions=strategyView==='sector'?sectorSystemMissions(sector,focus):
+          strategyView==='system'?sector.missions.filter(mission=>mission.planetId===focus):
+          strategyView==='missions'||strategyView==='briefing'?sector.missions.filter(mission=>
+            mission.id===(focus??strategyMission)):sector.missions;
+        return {shown:owner.textContent,expected:campaignRemainingThreat(sector,missions)?.label,
+          label:badge.textContent.trim(),color:getComputedStyle(owner).color,
+          fits:top>=panel.top&&bottom<=panel.bottom&&left>=panel.left&&right<=panel.right&&bottom<=innerHeight};
+      });
+      assert.ok(result.fits&&result.color!=='rgba(0, 0, 0, 0)',JSON.stringify(result));
+      assert.match(result.label,/^THREAT LEVEL (LOW|MODERATE|HIGH|SEVERE|EXTREME)$/);
+      assert.equal(result.shown,result.expected,view+' intelligence follows the selected destination');
+      await page.screenshot({path:path.join(output,'threat-'+view+'-'+viewport.width+'x'+viewport.height+'.png')});
+    }
+    if(view!=='briefing')await page.evaluate(()=>controllerButton(0,controllerScope(),controllerContext(controllerScope())));
+  }
+  await page.setViewportSize(size);
+  // The finished site stays visible and non-selectable while the pending site retains focus.
+  await page.evaluate(()=>{
+    const {sector}=campaign;
+    sector.completed.push(...sectorSystemMissions(sector,strategySystem).map(mission=>mission.id));
+    openSectorMap('sector');
+  });
+  const secured=page.locator('#strategyCards [data-completed]').first();
+  assert.ok(await secured.count());
+  assert.match(await secured.textContent(),/SECURED/);
+  assert.equal(await secured.evaluate(element=>element.tagName),'DIV');
+  await page.evaluate(()=>leaveMatch());
+}
+
+async function exerciseDustneedleLegRendering(page,size) {
+  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);showCommandScreen('commandMode');});
+  await page.locator('[data-command-mode="stalker-test"]').click();
+  await page.locator('#new').click();
+  await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&stalkerLayers.every(key=>stalkerImages.get(key)?.naturalWidth));
+  const proof=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas'),sheet=document.createElement('canvas');
+    canvas.width=canvas.height=570;
+    const opaque=document.createElement('canvas');
+    opaque.width=279;opaque.height=408;
+    Object.assign(opaque,{complete:true,naturalWidth:opaque.width,naturalHeight:opaque.height});
+    opaque.getContext('2d').fillRect(0,0,opaque.width,opaque.height);
+    const layer=stalkerImages.get('near-leg'),battle=g;
+    let gaps=0;
+    try{
+      stalkerImages.set('near-leg',opaque);
+      g=canvas.getContext('2d');
+      stalkerLeg('near-leg',.9,1,0,false,()=>76);
+      const pixels=g.getImageData(365,29,1,528).data;
+      for(let offset=3;offset<pixels.length;offset+=4)if(pixels[offset]<240)gaps++;
+    }finally{g=battle;stalkerImages.set('near-leg',layer);}
+    const factions=phase3Forces.factions.filter(faction=>phase3Forces.canField(faction.id,'stalker'));
+    const cases=['Stand','Walk right','Walk left','Jump','Land','Uphill','Downhill','Crater','Damaged'];
+    sheet.width=cases.length*106;
+    sheet.height=factions.length*114;
+    const target=sheet.getContext('2d'),unit=units.find(isStalker);
+    unit.x=730;
+    try{
+      for(const [row,faction] of factions.entries()){
+        unit.factionId=faction.id;
+        for(const [column,label] of cases.entries()){
+          unit.angle=column===2||column===6?145:35;
+          unit.facing=unit.angle>90?-1:1;
+          unit.hp=label==='Damaged'?Math.floor(unit.max*.23):unit.max;
+          unit.failedSystems=label==='Damaged'?['power']:undefined;
+          unit.stalkerAltitude=label==='Jump'?100:0;
+          stalkerMotion=label.startsWith('Walk')?{unit,phase:'walk',ticks:19,duration:50}:null;
+          stalkerVisual(unit).landing=label==='Land'?mechVisualTick-8:undefined;
+          terrain=Array.from({length:W},(_,x)=>410+(label==='Uphill'?-1:label==='Downhill'?1:0)*
+            clamp((x-unit.x)*.55,-38,38)+(label==='Crater'?Math.max(0,26-Math.abs(x-unit.x)*.72):0));
+          terrainRevision++;
+          draw();
+          const y=stalkerBase(unit);
+          target.drawImage(C,unit.x-79,y-133,158,150,column*106,row*114,106,100);
+          target.fillStyle='#bfe8f5';
+          target.font='8px monospace';
+          target.fillText(label+' · '+faction.appearance.code,column*106+2,row*114+110,102);
+        }
+      }
+    }finally{leaveMatch();}
+    return {gaps,count:factions.length,cases:cases.length,sheet:sheet.toDataURL('image/png').split(',')[1]};
+  });
+  assert.equal(proof.gaps,0,'No transparent horizontal gaps in the stretched leg');
+  assert.ok(proof.count>=4&&proof.cases===9);
+  fs.writeFileSync(path.join(output,'dustneedle-articulation-'+size.width+'.png'),Buffer.from(proof.sheet,'base64'));
+}
+
 async function exerciseCampaignMissionVariants(page,size){
   await page.locator('#openManual').click();
   const contents=page.locator('#manualSection');
@@ -6221,7 +6329,11 @@ async function exerciseLiveLongbowAim(page){
         await page.close();continue;
       }
       if(process.env.IRON_ORBIT_MISSION_VARIANTS==='1'){
-        if(size.height===800||size.width===1112)await exerciseCampaignMissionVariants(page,size);
+        if(size.height===800||size.width===1112){
+          await exerciseCampaignThreatReadouts(page,size);
+          await exerciseCampaignMissionVariants(page,size);
+          await exerciseDustneedleLegRendering(page,size);
+        }
         assert.deepEqual(errors,[]);
         await page.close();continue;
       }
