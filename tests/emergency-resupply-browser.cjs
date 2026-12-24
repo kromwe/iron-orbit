@@ -4298,7 +4298,7 @@ async function exerciseFailedCampaignAutosave(page){
   await retry.waitFor();
   assert.equal(await retry.getAttribute('data-destination'),expected.missionId);
   await retry.click();
-  await page.locator('#strategyAction').click();
+  await page.locator('#strategyAction').click({timeout:45000});
   await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
   assert.deepEqual(await page.evaluate(()=>[units[0].hp,units[0].ammo[1],units[0].equipment.shield,campaign.lostChassis]),
     [expected.hp,0,0,[expected.lost]]);
@@ -4666,7 +4666,7 @@ async function exerciseRegionalCampaignCombat(page){
       openSectorMap('briefing');
       return {roster:mission.regional.roster,vehicles:mission.regional.vehicles};
     },{id,hard});
-    await page.locator('#strategyAction').click();
+    await page.locator('#strategyAction').click({timeout:45000});
     await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending()&&turn===0);
     if(!hard){
       const original=page.viewportSize();
@@ -4824,7 +4824,7 @@ async function exerciseCampaignMissionVariants(page,size){
     await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
     assert.ok((await page.locator('#strategyIntel').innerText()).includes(data.order));
     if(kind==='rescue')await page.screenshot({path:path.join(output,'mission-rescue-briefing-'+size.width+'.png')});
-    await page.locator('#strategyAction').click();
+    await page.locator('#strategyAction').click({timeout:45000});
     await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&!windWarning&&
       !groundDeploymentPending()&&campaignObjective?.state.missionId===id,data.id);
     assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),true);
@@ -5322,6 +5322,14 @@ async function exerciseSectorCampaign(page,size) {
     if(index>0){
       assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'DESTROYED'}).count(),1);
     }
+    if(index===0){
+      assert.equal(await page.locator('#strategyAction').isDisabled(),true);
+      await press(0);
+      await page.keyboard.press('Enter');
+      await page.evaluate(()=>$('strategyAction').click());
+      assert.equal(await page.evaluate(()=>!inMatch&&strategyView==='briefing'),true);
+    }
+    await page.waitForFunction(()=>$('strategyAction').disabled===false,null,{timeout:45000});
     await press(0);
     assert.equal(await page.locator('#commandChassis').isVisible(),false,'Campaign deploys directly from the briefing');
     await page.waitForFunction(target=>inMatch&&round===target&&!windWarning&&!groundDeploymentPending(),missionRound).catch(async error=>{
@@ -5802,7 +5810,7 @@ async function exerciseLongbowArt(page,view) {
   }),referenceFrame.toString('base64'));
   console.log('DAWN_BRIEFING_PREVIEW '+label+' '+referencePreview);
   await card(3).click();
-  await page.locator('#strategyAction').click();
+  await page.locator('#strategyAction').click({timeout:45000});
   await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
   const record=async(index,title)=>page.evaluate(({index,title})=>{
     const sheet=window.longbowEvidence??=document.createElement('canvas');
@@ -5887,7 +5895,7 @@ async function exerciseExpandedBattle(page,definitionId) {
       return play.apply(this,args);
     };
   });
-  await page.locator('#strategyAction').click();
+  await page.locator('#strategyAction').click({timeout:45000});
   await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending&&!busy&&turn===0);
   await page.waitForFunction(()=>testSpokenDestination===activeSectorPlanet().id);
   if(definitionId==='trade-blockade'){
@@ -5967,7 +5975,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
     const orbit=await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});
     await page.locator('#strategyCards button').first().click();
     await page.locator('#strategy[data-view="missions"] #strategyCards button').click();
-    await page.locator('#strategyAction').click();
+    await page.locator('#strategyAction').click({timeout:45000});
     await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
       environmentArt[biome]?.materials&&cachedTerrain?.materials&&!windWarning&&!groundDeploymentPending(), surface.id);
     assert.equal(await page.evaluate(()=>battlefieldPlanetName(biome)),surface.title);

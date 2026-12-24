@@ -72,7 +72,7 @@ run(`
   assert.deepEqual(units.slice(1),enemies);
   assert.equal(terrain,originalTerrain);
   assert.equal(units[0].x,200);assert.equal(units[0].orbitalCharge,48);
-  assert.deepEqual([units[0].angle,units[0].power],[20,42]);
+  assert.deepEqual([units[0].angle,units[0].power],[5,20]);
   assert.equal(turn,2);assert.equal(combatRound,2);
   assert.equal(settled,1);assert.equal(scheduled,1);
   assert.deepEqual(events.map(event=>event[0]),['lost','select','inbound','online']);

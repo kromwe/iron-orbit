@@ -9,8 +9,8 @@ const {once} = require('node:events');
 const {setTimeout: delay} = require('node:timers/promises');
 
 const executable = path.resolve(process.argv[2] || '');
-async function until(probe, label, diagnose) {
-  for (let n = 0; n < 150; n++) {
+async function until(probe, label, diagnose, attempts = 150) {
+  for (let n = 0; n < attempts; n++) {
     const result = await probe();
     if (result) return result;
     await delay(100);
@@ -273,7 +273,7 @@ async function audible(evalIn, analyser, label) {
     if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.2.5')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.2.6')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -391,6 +391,11 @@ async function audible(evalIn, analyser, label) {
       await pad(15);
       const selected = await evalIn('briefingChassisSelection.t');
       assert.notEqual(selected,Number(first.selected),'Controller right selects another chassis in the briefing');
+      assert.equal(await evalIn("!inMatch && $('strategyAction').disabled"),true,'Briefing locks deployment');
+      await pad(0);
+      assert.equal(await evalIn("!inMatch && strategyView==='briefing'"),true,'A cannot skip the briefing');
+      await until(()=>evalIn("!$('strategyAction').disabled && $('strategyVoiceState').textContent==='Transmission complete'"),
+        'briefing and objective audio complete',null,450);
       await pad(0);
       await until(() => evalIn(`inMatch && mode==='campaign' && !$('fire').disabled && $('strategy').hidden &&
         $('commandChassis').hidden && units[0].t===${selected}`), 'direct Campaign deployment with the selected chassis');

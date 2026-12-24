@@ -157,8 +157,7 @@ function resetCombatWeaponSelection() {
 }
 
 function sync(selected = +$('weapon').value){
-  normalizeAimAngles();
-  const [min, max] = aimRange(controlUnit());
+  const [min, max] = selectedAimRange(controlUnit());
   $('angle').min = parkedAim(controlUnit()) ? 0 : min;
   $('angle').max = max;
   updateOrbitalControl();
@@ -248,10 +247,11 @@ function adjustAim(id, value) {
   } else {
     unit.power = value < minimumFiringPower && value <= unit.power ? 0 :
       clamp(value, minimumFiringPower, maxFiringPower(unit));
-    if (!parkedAim(unit)) setAimAngle(unit, unit.angle);
   }
   aimMechWeapon(unit,from);
-  $('angle').min = parkedAim(unit) ? 0 : aimRange(unit)[0];
+  const [min,max] = selectedAimRange(unit);
+  $('angle').min = parkedAim(unit) ? 0 : min;
+  $('angle').max = max;
   $('angle').value = unit.angle;
   $('power').value = unit.power;
   readouts();

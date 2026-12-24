@@ -66,6 +66,18 @@ assert.equal(traceProjectile({x:opponent.x+85,y:sweepY,age:20},opponent.x-85,swe
 const anchor=opponent.x;
 tickStalkerMotion();
 assert.equal(opponent.x,anchor,'hover remains a stable targeting position');
+// The drawn legs move independently of the planted silhouette.
+stalkerImages.set('torso',{naturalWidth:100});
+for(const angle of [23,157]){
+  opponent.angle=angle;
+  const body=stalkerCollisionBody(opponent), geometry=body.projectileGeometry;
+  assert.notDeepEqual(geometry.pieces,stalkerHitPieces);
+  const above=geometry.bounds.minY-2;
+  assert.equal(traceProjectile({x:opponent.x+85,y:above,age:20},opponent.x-85,above,player,[body]),null);
+  assert.equal(traceProjectile({x:opponent.x+85,y:body.y-60,age:20},opponent.x-85,body.y-60,player,[body]).unit,opponent);
+}
+stalkerImages.clear();
+opponent.angle=145;
 const fixtureSave={mode,round,terrain,units,turn,biome,over,combatProfile:'development'};
 assert.ok(validCheckpoint(JSON.parse(JSON.stringify(fixtureSave))));
 assert.ok(validCheckpoint({...fixtureSave,units:[player,{...opponent,factionId:'crimson-dominion'}]}));

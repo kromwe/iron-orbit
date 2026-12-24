@@ -580,29 +580,56 @@ function strategyProgress(sector,view,systemId,planetId) {
     strategyElement('i','',completed.has(mission.id)?'secured':'')));
 }
 
+function setBriefingDeployment(ready) {
+  const action=$('strategyAction');
+  action.disabled=!ready||!briefingChassisSelection;
+  action.textContent=ready?'Ⓐ DEPLOY':'BRIEFING IN PROGRESS';
+  action.toggleAttribute('data-briefing-in-progress',!ready);
+}
+
 function strategyVoice(key,text,followup) {
-  if(!text)return;
-  combatComputer.announce(key,text,2);
-  const followupKey=key+':objective';
-  if(followup)combatComputer.announce(followupKey,followup,2);
+  const briefing=key.startsWith('strategy:briefing:');
+  const lines=[text,followup].filter(Boolean);
   const visit=strategyVisit;
-  let previous;
+  let index=0, currentKey, previous, waitingSince=performance.now(), usedText=false;
+  const update=state=>{
+    if(previous===state)return;
+    previous=state;
+    const label=$('strategyVoiceState');
+    if(label){
+      label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
+      label.parentElement.dataset.voice=state;
+    }
+  };
+  const next=()=>{
+    if(visit!==strategyVisit)return;
+    if(index===lines.length){
+      update(usedText?'unavailable':'complete');
+      if(briefing)setBriefingDeployment(true);
+      return;
+    }
+    currentKey=index===0?key:key+':objective';
+    combatComputer.announce(currentKey,lines[index],2);
+    waitingSince=performance.now();
+    monitor();
+  };
   const monitor=()=>{
     if(visit!==strategyVisit)return;
-    const first=combatComputer.announcementState(key);
-    const state=followup&&(first==='complete'||first==='unavailable')?
-      combatComputer.announcementState(followupKey):first;
-    if(previous!==state){
-      previous=state;
-      const label=$('strategyVoiceState');
-      if(label){
-        label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
-        label.parentElement.dataset.voice=state;
-      }
+    const state=combatComputer.announcementState(currentKey);
+    if(state==='playing'||document.hidden)waitingSince=performance.now();
+    // A missing bank or blocked audio device must leave the full text usable.
+    const stalled=state==='queued'&&performance.now()-waitingSince>12000;
+    if(state==='complete'||state==='unavailable'||stalled){
+      if(stalled)combatComputer.discard(currentKey);
+      usedText||=state!=='complete';
+      index++;
+      next();
+      return;
     }
-    if(state==='queued'||state==='playing')setTimeout(monitor,80);
+    update(state);
+    setTimeout(monitor,80);
   };
-  monitor();
+  next();
 }
 
 function strategyPlanetIntel(sector,planet,control) {
@@ -681,6 +708,7 @@ function openSectorMap(view='galaxy') {
   const action=$('strategyAction');
   action.hidden=true;
   action.disabled=false;
+  action.removeAttribute('data-briefing-in-progress');
   const nodes=[];
   const opinion=worlds=>strategyPoliticalControl(worlds,sector.missions,sector.completed);
   const sectorControl=opinion(sector.planets);
@@ -805,8 +833,14 @@ function openSectorMap(view='galaxy') {
     context={title:next.title,control:{...control,status:''},threat:campaignRemainingThreat(sector,[next]),
       copy:[next.objective,rules?.order,requirement].filter(Boolean).join(' '),story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
     renderBriefingChassis(next);
-    action.textContent='Ⓐ DEPLOY';
-    action.onclick=()=>deploySectorMission(next);
+    setBriefingDeployment(false);
+    let armedPointer=false;
+    action.onpointerdown=()=>{armedPointer=!action.disabled;};
+    action.onclick=event=>{
+      if(event.detail&& !armedPointer)return;
+      armedPointer=false;
+      deploySectorMission(next);
+    };
     action.hidden=false;
     combatComputer.prefetch?.(next.briefing.text,planet);
     if(rules&&rules.kind!=='assault')combatComputer.prefetch?.(requirement||rules.order);
@@ -922,12 +956,6 @@ function renderBriefingChassis(mission) {
     };
     card.addEventListener('focus',select);
     card.onclick=()=>{select();card.focus({preventScroll:true});};
-    card.addEventListener('keydown',event=>{
-      if(event.key==='Enter'||event.key===' '){
-        event.preventDefault();
-        if(!event.repeat)deploySectorMission(mission);
-      }
-    });
     return card;
   }));
   $('strategyAction').disabled=!available.length;
@@ -936,7 +964,8 @@ function renderBriefingChassis(mission) {
 function deploySectorMission(mission=nextSectorMission(campaign.sector,strategySystem)) {
   const sector=campaign.sector;
   const selected=briefingChassisSelection;
-  if(!mission||!sector||strategyView!=='briefing'||$('strategy').hidden||nextSectorMission(sector,strategySystem)!==mission||
+  if(!mission||!sector||strategyView!=='briefing'||$('strategy').hidden||$('strategyAction').disabled||
+    nextSectorMission(sector,strategySystem)!==mission||
     selected?.missionId!==mission.id||!Number.isInteger(selected.t)||
     campaign.lostChassis?.includes(selected.t))return false;
   briefingChassisSelection=undefined;

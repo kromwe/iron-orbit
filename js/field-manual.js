@@ -10,7 +10,7 @@ const controlProfiles = {
   'gamepad': {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
-      'On a Campaign briefing, use Left or Right to select an available chassis. A deploys and B returns to the planetary map. Damage and supplies persist between sorties until the planet is secured.',
+      'On a Campaign briefing, use Left or Right to select an available chassis. After Kristin finishes the briefing, press A to deploy. B returns to the planetary map. Damage and supplies persist between sorties until the planet is secured.',
       'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to turn pages. A activates the focused button. B backs out and Menu pauses or resumes.',
       'Vanguard has a JUMP card in Campaign and Arcade. Tap it or highlight it with LB/RB and press A. It lifts straight up, leaves your shot available and lands before your next turn. After two cooldown turns, JUMP is ready again. Destroyed jump jets disable the card.',
       'Weapon power damage limits maximum output to 75% for the next two player turns. Normal output returns before the third turn. A fresh weapon power fault restarts the timer. Electronic warfare disruption lasts one round.',
@@ -120,7 +120,7 @@ function manualCampaignObjectives() {
 const fieldManualSections = [
   ['Getting Started', () => `<ol>
     <li>Choose Campaign to open Galactic Operations. Choose Arcade for its own setup flow. DEV mode provides a direct Fortress Test. Select an available chassis before deploying.</li>
-    <li>Review the mission briefing when shown, then deploy. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
+    <li>Review the mission briefing and choose your chassis. Deploy becomes available after Kristin finishes, or when the full text briefing is available without audio. Read the planet classification, starting gravity and wind in the Environmental Scan before the first turn.</li>
     <li>Select a weapon, set angle and power, and read the dotted reference arc and terrain crosshair at 1.00 g and zero wind. Use the previous salvo to adjust for actual conditions. The guide shows the central ballistic path for spread and special-effect weapons.</li>
     <li>Fire. The turn passes after all projectiles and the current action resolve. Complete the objective in the briefing and follow its progress in the battlefield HUD.</li></ol>`],
   ['Controls', () => `<label for="manualControlProfile">Control guide <select id="manualControlProfile">
@@ -136,7 +136,7 @@ const fieldManualSections = [
   ['Campaign Mission Objectives', manualCampaignObjectives],
   ['Aiming and Firing', () => manualParagraphs([
     'Angle sets the firing direction and power sets launch speed. Available angles depend on which sides have surviving opponents. Each weapon fires from the mounted weapon muzzle. Your previous ballistic angle and power appear in the combat console on your next turn.',
-    'A fresh player chassis starts at 5° and 20% weapon power before directional adjustments. Returning Campaign units can retain their previous aim. If opponents are only to the left, the game clamps elevation to the legal range. The cockpit gauge places 0° on the left, 90° at the top and 180° on the right. Ballistic direction still follows the firing model.',
+    'Every new battle and reserve deployment starts at 5° elevation, 20% weapon power and Rail Mortar. Mid-battle checkpoints restore the saved aim and weapon. If opponents are only to the left, adjust elevation to face them. The cockpit gauge places 0° on the left, 90° at the top and 180° on the right. Ballistic direction still follows the firing model.',
     'The cockpit runs from Elevation and Weapon Power through Tactical Status, Orbital Strike and Fire. Tactical Status shows readiness, component faults and the previous salvo. The Fire control depresses and flashes when a valid shot launches. Weapon Power uses progressive segments and shows unavailable output after power damage. The orbital ring shows charge and link status over the animated planet. The dedicated targeting display uses bright red for an acquired hostile target and faster yellow illumination for friendly damage risk. Targeting damage leaves manual aim available. The dotted arc uses fixed reference gravity and zero wind. The crosshair marks its first terrain contact. Hills and crater walls intercept it. When the reference leaves the battlefield, the crosshair is absent.',
     'Actual shots respond to local gravity and wind. On your next turn the red dotted lines replay your last ballistic salvo, with rings at contacts. Each spread projectile is recorded separately. Orbital Strike leaves that history intact. Its targeting view shows the blast radius and can be canceled before firing.'
   ])],
@@ -174,7 +174,7 @@ const fieldManualSections = [
     'Open the web game online and use Settings → Download for Offline Play to cache optional art and audio. Keep browser or Home Screen website data to preserve the manual checkpoint. To pick up a downloaded update, close all open game pages and reopen.'
   ])],
   ['Settings and Development Mode', () => manualParagraphs([
-    'Music Volume controls the soundtrack in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible. Lunar Frontier, Ruined City and Volcanic have their own battle tracks.',
+    'Default music volume is 30% and Kristin voice volume is 50%. Your saved preferences take precedence. Music Volume controls the soundtrack in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible. Lunar Frontier, Ruined City and Volcanic have their own battle tracks.',
     'In setup, use B or Escape to go back. On a touchscreen, tap the operation or chassis heading to return to the previous screen.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
     'Nine factions use distinct military doctrines. ▰ CD Crimson Dominion favors heavy armor and siege fire. ◆ OS Obsidian Syndicate favors precision, electronic warfare and repositioning. ▲ IM Iron Marauders pursue aggressive retaliation. ✚ HC Helix Coalition fields balanced support. These preferences preserve campaign unlocks.',
