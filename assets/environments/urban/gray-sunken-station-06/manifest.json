@@ -1,0 +1,39 @@
+{
+  "id": "urban-gray-sunken-station-06",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-sunken-station-06/background.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-sunken-station-06/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 280094,
+      "width": 1672,
+      "height": 941,
+      "sha256": "22884f08014e6d05938af0066d61d21ed402013c4614d9d340288b2adf72279b",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23648,
+      "width": 480,
+      "height": 270,
+      "sha256": "6cd140dcc20d3cd90cada5523bc9d3299330bd4bc1337fab44b16ebcdf34c4d2",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 318302,
+      "width": 1440,
+      "height": 480,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 170970,
+      "width": 768,
+      "height": 768,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+      "alpha": false
+    }
+  }
+}

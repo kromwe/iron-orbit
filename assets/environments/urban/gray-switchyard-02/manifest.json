@@ -1,0 +1,39 @@
+{
+  "id": "urban-gray-switchyard-02",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-switchyard-02/background.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-switchyard-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 270198,
+      "width": 1672,
+      "height": 941,
+      "sha256": "a65d3a6015eeac30e203eae779c4a37bd1087a3015321d2ffc67e21bf6d20db9",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 22338,
+      "width": 480,
+      "height": 270,
+      "sha256": "da5946854497af475baa8fdd697af81e9f20d8ebeba8c9fc79c3980c15b6c64f",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 318302,
+      "width": 1440,
+      "height": 480,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 170970,
+      "width": 768,
+      "height": 768,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+      "alpha": false
+    }
+  }
+}

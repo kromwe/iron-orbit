@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-basin-distillery-03",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-basin-distillery-03/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-basin-distillery-03/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 269066,
+      "width": 1672,
+      "height": 941,
+      "sha256": "5aab227fc4cceae14ed299749b742bc410dfd16298a1271fbefc1af81a2f05a0",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23418,
+      "width": 480,
+      "height": 270,
+      "sha256": "a155122ee2ed31f0613fe80781156b2264637c8de0cc2c50f089abf74ceca97e",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

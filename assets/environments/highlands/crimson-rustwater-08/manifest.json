@@ -1,0 +1,47 @@
+{
+  "id": "highlands-crimson-rustwater-08",
+  "paths": {
+    "background.webp": "assets/environments/highlands/crimson-rustwater-08/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/crimson-rustwater-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/crimson-terraces-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/crimson-terraces-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/crimson-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 388348,
+      "width": 1672,
+      "height": 941,
+      "sha256": "5813889ff8ab10cb1610d2aa70442582412ac0313ce062654d01b7d80406626f",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 30460,
+      "width": 480,
+      "height": 270,
+      "sha256": "4e103125c53826ae68098bff394cf522faf25370b97f7a151736319bbc91ccb6",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 278038,
+      "width": 1440,
+      "height": 480,
+      "sha256": "5ae565dff3dad13bf6b28fe8f1a33298602ff20da4d92fce5d166bbccb44499f",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 78682,
+      "width": 1440,
+      "height": 66,
+      "sha256": "cf5707ef1598c7aaa6882a9c05a9e1c46bde98fceb1a359c876bd769981ec215",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 182972,
+      "width": 768,
+      "height": 768,
+      "sha256": "dedef618124d5c3a4671a30c737b09ce771672438528658a7aa1ec7042d1d060",
+      "alpha": false
+    }
+  }
+}

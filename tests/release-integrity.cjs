@@ -38,8 +38,8 @@ assert.ok(checked.has(planetaryManifest));
 const planetary = JSON.parse(read(planetaryManifest));
 const packManifests = [...checked.keys()].filter(file =>
   /^\.\/assets\/environments\/[^/]+\/[^/]+\/manifest\.json$/.test(file));
-assert.equal(packManifests.length,56);
-assert.equal(planetary.length,271);
+assert.equal(packManifests.length,197);
+assert.equal(planetary.length,553);
 for (const manifest of packManifests) {
   const approved=JSON.parse(read(manifest));
   for(const [name,file] of Object.entries(approved.paths)){

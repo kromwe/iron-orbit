@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-crater-fuel-08",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-crater-fuel-08/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-crater-fuel-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 255116,
+      "width": 1672,
+      "height": 941,
+      "sha256": "f1e03a0bdd4ac3badd80680908067af6a9ed1a16e45c6b1da993fbf57b7aaadc",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 18932,
+      "width": 480,
+      "height": 270,
+      "sha256": "757c3fe7fe01a16d318303be2a048e697a78e43626827aef948b42fdbe3633a7",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

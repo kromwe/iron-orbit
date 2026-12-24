@@ -1,0 +1,39 @@
+{
+  "id": "urban-amber-canal-crossing-04",
+  "paths": {
+    "background.webp": "assets/environments/urban/amber-canal-crossing-04/background.webp",
+    "thumbnail.webp": "assets/environments/urban/amber-canal-crossing-04/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/amber-cargo-district-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/amber-cargo-district-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 263430,
+      "width": 1672,
+      "height": 941,
+      "sha256": "b814314ed286311100d1611ee1ff5c8aea87130d710c62fde560503744471595",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23854,
+      "width": 480,
+      "height": 270,
+      "sha256": "27f31faa8946ebd96ce0937b50aef0378fe42b498bdd9263a153a42c6777c566",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 295496,
+      "width": 1440,
+      "height": 480,
+      "sha256": "2d68c92899cfdc549b307601e3f1336bbc2202dcd860866b2e5fb07e53d9762a",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 155260,
+      "width": 768,
+      "height": 768,
+      "sha256": "d0a934eba3e1e8dad27c66629da6ed7623ad9ca89ec8144c79c253dfa59fd4e0",
+      "alpha": false
+    }
+  }
+}

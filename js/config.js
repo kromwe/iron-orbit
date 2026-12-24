@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.21.2.6',
-  build: '0170',
-  commit: '61931301c6551ec13ef1fcb1e84747da07de26be',
-  cache: 'v169',
+  version: '2.21.2.6.1',
+  build: '0171',
+  commit: '96d65010058eee428e47029d4e6020db7aac7feb',
+  cache: 'v170',
 });
 const startingPlayerAim = Object.freeze({angle:5,power:20,facing:1});
 
@@ -91,7 +91,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.21.2.6';
+const environmentAssetVersion = '2.21.2.6.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -170,10 +170,11 @@ const campaignArtByBiome = new Map();
 for (const entry of campaignEnvironmentCatalog) {
   const base = environmentDefinitions[entry.biome];
   const asset = name => environmentAsset(entry.directory, name);
+  const material = name => environmentAsset(entry.materialDirectory??entry.directory, name);
   const definition = {
     ...base, ...entry, background:asset('background.webp'), thumbnail:asset('thumbnail.webp'),
-    materials:{...base.materials, surface:asset('surface-tile.webp'), geology:asset('geology-strip.webp'),
-      ...(entry.grassHeight ? {grass:asset('grass-edge.webp')} : {})}
+    materials:{...base.materials, surface:material('surface-tile.webp'), geology:material('geology-strip.webp'),
+      ...(entry.grassHeight ? {grass:material('grass-edge.webp')} : {})}
   };
   campaignArt.set(entry.id, definition);
   if (!campaignArtByBiome.has(entry.biome)) campaignArtByBiome.set(entry.biome, []);
@@ -267,7 +268,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.21.2.6';
+  return './assets/images/weapons/' + slug + '.png?v=2.21.2.6.1';
 }
 
 

@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-twilight-stills-15",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-twilight-stills-15/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-twilight-stills-15/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 270816,
+      "width": 1672,
+      "height": 941,
+      "sha256": "ca10bd856a7d387f5cf133442cfe9e40c93ddc9e9d80250f0808e0347a43e09b",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 22630,
+      "width": 480,
+      "height": 270,
+      "sha256": "97fcf0425331ae0ef96a72adb6fc86df725812844508633b82d149f3a961e7d4",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

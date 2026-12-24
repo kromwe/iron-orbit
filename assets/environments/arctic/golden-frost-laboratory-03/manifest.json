@@ -1,0 +1,39 @@
+{
+  "id": "arctic-golden-frost-laboratory-03",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-frost-laboratory-03/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-frost-laboratory-03/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 190912,
+      "width": 1672,
+      "height": 941,
+      "sha256": "28efae861adad8a5e7f62749b7b2cb29ddcf4bc957f3e71bf85ae77443244e07",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 19666,
+      "width": 480,
+      "height": 270,
+      "sha256": "3473603e6e255a21001f964c214e10add5ba3493f12fd07099ef3616f4991261",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 216444,
+      "width": 1440,
+      "height": 480,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 130464,
+      "width": 768,
+      "height": 768,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c",
+      "alpha": false
+    }
+  }
+}

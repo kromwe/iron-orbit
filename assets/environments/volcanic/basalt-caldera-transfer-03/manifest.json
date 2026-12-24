@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-basalt-caldera-transfer-03",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/basalt-caldera-transfer-03/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/basalt-caldera-transfer-03/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/geothermal-station-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/geothermal-station-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 209362,
+      "width": 1672,
+      "height": 941,
+      "sha256": "36eb6a597930d491b1f60a32a6dc9a5f3d46e51bfba75a3e67993901fb4bc73f",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 19066,
+      "width": 480,
+      "height": 270,
+      "sha256": "affb06004265c1e53909f093d36cceab9f8686b7dc31fc10b455b4a24e9a105a",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 217400,
+      "width": 1440,
+      "height": 480,
+      "sha256": "da3ec94757f559f81ffcbbdd6b699b1a00c73446ef2b9289d0762b35fca60dcd",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 226204,
+      "width": 768,
+      "height": 768,
+      "sha256": "68e2a70e45005747a9c083a247f415cb0aa264bb0db5acdd4150ad90ea516443",
+      "alpha": false
+    }
+  }
+}

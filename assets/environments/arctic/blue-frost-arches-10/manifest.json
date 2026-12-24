@@ -1,0 +1,39 @@
+{
+  "id": "arctic-blue-frost-arches-10",
+  "paths": {
+    "background.webp": "assets/environments/arctic/blue-frost-arches-10/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/blue-frost-arches-10/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/research-colony-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/research-colony-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 311956,
+      "width": 1672,
+      "height": 941,
+      "sha256": "40bed4768b35747f71a5f0793151f4d345ed1a987d964711bf9ca2920874862e",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 30250,
+      "width": 480,
+      "height": 270,
+      "sha256": "870959231ad8efc11c2c5e5e769cc724363a4eb0e78c13236699e69dc7cfd4a0",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 188492,
+      "width": 1440,
+      "height": 480,
+      "sha256": "1580cc4815c1576e377447a9da29824f1f9db4c0be20f4d307730c8c7162f266",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 212612,
+      "width": 768,
+      "height": 768,
+      "sha256": "1ca98d665efd809e4d4bf8b1a35a988fc90cdd736325b0470ba22331b7de023c",
+      "alpha": false
+    }
+  }
+}

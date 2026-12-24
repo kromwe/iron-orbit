@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-basalt-blue-hour-grid-05",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/basalt-blue-hour-grid-05/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/basalt-blue-hour-grid-05/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/geothermal-station-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/geothermal-station-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 230132,
+      "width": 1672,
+      "height": 941,
+      "sha256": "2dd78125ba5779641b54699499efa6d3ef9d14a95838d8400114d14a78e68b3c",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 19612,
+      "width": 480,
+      "height": 270,
+      "sha256": "089d173429fa5c13c8ba174a616fdff4e4039cde96a036464fc810b178e47a5d",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 217400,
+      "width": 1440,
+      "height": 480,
+      "sha256": "da3ec94757f559f81ffcbbdd6b699b1a00c73446ef2b9289d0762b35fca60dcd",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 226204,
+      "width": 768,
+      "height": 768,
+      "sha256": "68e2a70e45005747a9c083a247f415cb0aa264bb0db5acdd4150ad90ea516443",
+      "alpha": false
+    }
+  }
+}

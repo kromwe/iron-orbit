@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-amber-fumarole-grid-04",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-fumarole-grid-04/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-fumarole-grid-04/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-geothermal-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-geothermal-basin-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 276642,
+      "width": 1672,
+      "height": 941,
+      "sha256": "b732fe2d05d2416b96d36f9505cb8b060df6aa462e77ca642e759bfe5e480f46",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23306,
+      "width": 480,
+      "height": 270,
+      "sha256": "379376adf919135a512d14f7ca2efc1aa740fd2e1e6c1f6b0997a2a57369388e",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 254290,
+      "width": 1440,
+      "height": 480,
+      "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 176908,
+      "width": 768,
+      "height": 768,
+      "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee",
+      "alpha": false
+    }
+  }
+}

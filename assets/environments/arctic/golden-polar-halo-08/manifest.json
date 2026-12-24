@@ -1,0 +1,39 @@
+{
+  "id": "arctic-golden-polar-halo-08",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-polar-halo-08/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-polar-halo-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 259484,
+      "width": 1672,
+      "height": 941,
+      "sha256": "abbdf656afa72c52f482df0c2c844e4877c58d95ee5d1bf3a8387798960df696",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 22924,
+      "width": 480,
+      "height": 270,
+      "sha256": "0b0b1920c3aca3e987ccbfc6e19e29b6e418b922efc9b1c7622fba4e5a4207d6",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 216444,
+      "width": 1440,
+      "height": 480,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 130464,
+      "width": 768,
+      "height": 768,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c",
+      "alpha": false
+    }
+  }
+}

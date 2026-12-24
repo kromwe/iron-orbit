@@ -1,0 +1,39 @@
+{
+  "id": "urban-gray-hanging-harbor-12",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-hanging-harbor-12/background.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-hanging-harbor-12/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 266160,
+      "width": 1672,
+      "height": 941,
+      "sha256": "18171a8570e498a6a6a08f5a6f36c5641541e310de1685bace8ca6bbb2275b60",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 25558,
+      "width": 480,
+      "height": 270,
+      "sha256": "8d6b9c063f709b4c1bdb65e376a2448214301ff69ade308378a02fde1eeddc9e",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 318302,
+      "width": 1440,
+      "height": 480,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 170970,
+      "width": 768,
+      "height": 768,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+      "alpha": false
+    }
+  }
+}

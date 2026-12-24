@@ -4,7 +4,7 @@
 
 - Player chassis retain their approved art. Public designations are maintained separately from paths in [the unit registry](js/config.js). The original names in the historical notes below identify source sheets.
 - Enemy mechs, vehicles, aircraft and fixed defenses use the approved production sprites with reusable faction masks, replacement paint and insignias. Use the [faction rendering guide](docs/faction-liveries.md) when adding a livery.
-- Campaign has [56 registered environments](docs/campaign-environments.md) and [20 native orbital backgrounds](docs/planetary-reconnaissance-art.md). Artwork must match the saved orbital profile and compatible environment. Include runtime WebP only. Keep master images, preview GIFs and contact sheets outside runtime registration.
+- Campaign has [197 registered environments](docs/campaign-environments.md) and [20 native orbital backgrounds](docs/planetary-reconnaissance-art.md). Artwork must match the saved orbital profile and compatible environment. Include runtime WebP only. Keep master images, preview GIFs and contact sheets outside runtime registration.
 - BUILD 0164 adds nine mission objects, each with intact and wrecked PNGs, shared ground anchors and collision derived from intact alpha. See the [asset IDs and source archive](docs/campaign-mission-objectives.md#approved-artwork).
 - Kristin uses [on-demand lossless FLAC banks](docs/kristin-voice.md). Keep voice-generation tooling and master audio out of installed game packages. Preserve approved music files.
 - Include the verified runtime bytes in the service-worker integrity map and in manual package staging. Use `node tools/dev.cjs hashes` and the [release checklist](tools/README.md#release-checklist).

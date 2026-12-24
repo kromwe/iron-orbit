@@ -70,7 +70,7 @@ function environmentRolesFor(site) {
   return [tags.includes('industrial')?'industry':'civilian'];
 }
 
-function environmentProfileChoices(site,planet,bodies,fortress,profiles) {
+function environmentProfileChoices(site,planet,bodies,fortress,profiles,expanded=true) {
   const roles=environmentRolesFor(site);
   return new Map(profiles.flatMap(([id,profile])=>{
     if(fortress)return profile.fortress?[[id,[]]]:[];
@@ -78,6 +78,7 @@ function environmentProfileChoices(site,planet,bodies,fortress,profiles) {
     const surfaces=profile.surface.filter(artId=>{
       const art=campaignArt.get(artId);
       if(!art)return environmentSkyFits(baseCampaignSkies[artId],planet,bodies);
+      if(!expanded&&art.allocationOnly)return false;
       if(art.roles&&!art.roles.some(role=>roles.includes(role)))return false;
       if(art.requiresPurpose&&!art.purpose.some(tag=>site.tags.includes(tag)))return false;
       if(profile.bound&&!art.roles&&!site.profile&&!art.purpose.some(tag=>site.tags.includes(tag)))return false;
@@ -165,7 +166,144 @@ function campaignFactionRelation(one,two,mission){
     ?mission.factionStance:undefined;
 }
 
-function generateSector(seed, definition, registry,territorial=false) {
+const campaignArtworkPlanVersion=1;
+
+// An augmenting path can reassign an earlier mission to free its panorama.
+// Candidates in the same visual family share a single allocation slot.
+function matchCampaignArtwork(options,keyFor){
+  const occupied=new Map(), order=options.map((_,index)=>index);
+  order.sort((a,b)=>options[a].length-options[b].length);
+  const augment=(index,seen)=>{
+    for(const artwork of options[index]){
+      const key=keyFor(artwork);
+      if(seen.has(key))continue;
+      seen.add(key);
+      const conflict=occupied.get(key);
+      if(!conflict||augment(conflict.index,seen)){
+        occupied.set(key,{index,artwork});
+        return true;
+      }
+    }
+    return false;
+  };
+  for(const index of order)augment(index,new Set());
+  return new Map([...occupied.values()].map(({index,artwork})=>[index,artwork]));
+}
+
+function allocateCampaignArtwork(groups,seed,keyFor,maxEvaluations=3000){
+  const random=sectorRandom(seed);
+  const count=groups.reduce((total,group)=>total+group.missions.length,0);
+  const assignment=groups.map(group=>Math.max(0,group.choices.findIndex(choice=>choice.profile===group.planet.visual.profile)));
+  const optionsFor=choices=>groups.flatMap((group,index)=>group.choices[choices[index]].options);
+  let best=assignment.slice(), match=matchCampaignArtwork(optionsFor(best),keyFor), evaluated=1, exhausted=false;
+  const check=choices=>{
+    evaluated++;
+    const result=matchCampaignArtwork(optionsFor(choices),keyFor);
+    if(result.size>match.size){
+      best=choices.slice();
+      match=result;
+    }
+    return result.size;
+  };
+  const flexible=groups.map((_,index)=>index).filter(index=>groups[index].choices.length>1);
+  // Stop as soon as we have a witness. On a future larger catalogue, cap the
+  // work independently of the number of possible profile combinations.
+  for(let pass=0;pass<8&&match.size<count&&evaluated<maxEvaluations;pass++){
+    const choices=pass?groups.map(group=>Math.floor(random()*group.choices.length)):assignment.slice();
+    let current=pass?check(choices):match.size;
+    while(current<count&&evaluated<maxEvaluations){
+      let improved=current, next;
+      for(const index of flexible){
+        const before=choices[index];
+        for(let choice=0;choice<groups[index].choices.length&&evaluated<maxEvaluations;choice++){
+          if(choice===before)continue;
+          choices[index]=choice;
+          const size=check(choices);
+          if(size>improved){improved=size;next=[index,choice];}
+          if(size===count)break;
+        }
+        choices[index]=before;
+        if(improved===count)break;
+      }
+      if(!next)break;
+      choices[next[0]]=next[1];
+      current=improved;
+    }
+  }
+  if(match.size<count){
+    // Prove shortages with an optimistic bound, then search profile choices
+    // exactly where needed. Report a budget limit separately from exhaustion.
+    const union=groups.map(group=>group.missions.map((_,index)=>
+      [...new Set(group.choices.flatMap(choice=>choice.options[index]))]));
+    const search=(depth,choices)=>{
+      if(match.size===count)return;
+      if(evaluated>=maxEvaluations){exhausted=true;return;}
+      if(depth===flexible.length){check(choices);return;}
+      const undecided=new Set(flexible.slice(depth));
+      const optimistic=groups.flatMap((group,index)=>undecided.has(index)?union[index]:group.choices[choices[index]].options);
+      evaluated++;
+      if(matchCampaignArtwork(optimistic,keyFor).size<=match.size)return;
+      const index=flexible[depth];
+      for(let choice=0;choice<groups[index].choices.length&&!exhausted&&match.size<count;choice++){
+        choices[index]=choice;
+        search(depth+1,choices);
+      }
+    };
+    search(0,best.slice());
+  }
+  const options=optionsFor(best);
+  const missionIds=groups.flatMap(group=>group.missions);
+  const shortages=missionIds.flatMap((mission,index)=>match.has(index)?[]:[{mission,candidates:options[index]}]);
+  return {profiles:Object.fromEntries(groups.map((group,index)=>[group.planet.id,group.choices[best[index]].profile])),
+    missions:Object.fromEntries(missionIds.map((mission,index)=>[mission,match.get(index)??options[index][0]])),
+    shortages,evaluated,exhausted};
+}
+
+function planCampaignArtwork(seed,definitions,registry){
+  const groups=[];
+  // Territorial rules change opponents and briefing intelligence, while
+  // the seeded site and astronomical rolls are shared with older saves.
+  for(const definition of definitions)generateSector(seed,definition,registry,false,undefined,groups);
+  const byBiome=new Map();
+  for(const group of groups){
+    const biome=group.planet.biome;
+    if(!byBiome.has(biome))byBiome.set(biome,[]);
+    byBiome.get(biome).push(group);
+  }
+  const plan={version:campaignArtworkPlanVersion,profiles:{},missions:{}};
+  const keyFor=id=>campaignArt.get(id)?.visualFamily??id;
+  for(const [biome,worlds] of byBiome){
+    // Seed candidate preference without using the gameplay RNG.
+    const random=sectorRandom(seed^worlds[0].planet.visual.seed);
+    for(const world of worlds)for(const choice of world.choices){
+      choice.options=choice.options.map(options=>{
+        const start=Math.floor(random()*options.length);
+        return [...options.slice(start),...options.slice(0,start)];
+      });
+    }
+    const result=allocateCampaignArtwork(worlds,seed,keyFor);
+    Object.assign(plan.profiles,result.profiles);
+    Object.assign(plan.missions,result.missions);
+    if(result.shortages.length){
+      (plan.shortages??=[]).push({biome,reason:result.exhausted?'profile search budget':'compatible artwork shortage',
+        missions:result.shortages});
+    }
+  }
+  if(plan.shortages)console.warn('Campaign artwork allocation',seed,plan.shortages);
+  return plan;
+}
+
+function validCampaignArtworkPlan(plan){
+  if(plan===undefined)return true;
+  const validMap=map=>map&&typeof map==='object'&&!Array.isArray(map);
+  if(!plan||plan.version!==campaignArtworkPlanVersion||!validMap(plan.profiles)||!validMap(plan.missions))return false;
+  const bases=new Set(Object.values(environmentDefinitions).map(art=>art.id));
+  return Object.values(plan.profiles).every(profile=>Object.hasOwn(planetVisualProfiles,profile))&&
+    Object.values(plan.missions).every(id=>campaignArt.has(id)||bases.has(id))&&
+    (plan.shortages===undefined||Array.isArray(plan.shortages));
+}
+
+function generateSector(seed, definition, registry,territorial=false,artworkPlan,collectArtwork) {
   const rolls=sectorRolls(seed,definition,registry);
   const territory=territorial?campaignTerritorialAssignment(seed,definition,registry):null;
   const {occupier,rival}=territory??rolls;
@@ -205,20 +343,31 @@ function generateSector(seed, definition, registry,territorial=false) {
     const planet=planets.get(id);
     const profiles=Object.entries(planetVisualProfiles).filter(([,profile])=>profile.biome===planet.biome);
     for(const entry of entries){
-      entry.choices=environmentProfileChoices(entry.site,planet,bodies,entry.stage.fortress,profiles);
+      entry.choices=environmentProfileChoices(entry.site,planet,bodies,entry.stage.fortress,profiles,Boolean(artworkPlan));
     }
     const shared=new Set(profiles.map(([key])=>key).filter(key=>entries.every(entry=>entry.choices.has(key))));
     for(const entry of entries)for(const key of entry.choices.keys())if(!shared.has(key))entry.choices.delete(key);
     if(!shared.size)throw Error('No compatible battlefield and orbital profile for '+id);
+    if(collectArtwork){
+      const standard=entries.filter(entry=>!entry.stage.fortress);
+      if(standard.length){
+        const expanded=entries.map(entry=>environmentProfileChoices(entry.site,planet,bodies,entry.stage.fortress,profiles));
+        const choices=profiles.flatMap(([profile])=>expanded.every(options=>options.has(profile))?
+          [{profile,options:entries.flatMap((entry,index)=>entry.stage.fortress?[]:[expanded[index].get(profile)])}]:[]);
+        collectArtwork.push({planet,missions:standard.map(({stage})=>definition.id+'/'+stage.id),choices});
+      }
+    }
   }
   let composition,sky;
   for(const {stage,index,planetId,site,world,artRoll,briefRoll,mechs,choices} of planned){
     const planet=planets.get(planetId);
-    const options=planet.visual?[[planet.visual.profile,choices.get(planet.visual.profile)]]:[...choices];
+    const profile=planet.visual?.profile??artworkPlan?.profiles[planetId];
+    const options=profile&&choices.has(profile)?[[profile,choices.get(profile)]]:[...choices];
     const compatible=[...new Set(options.flatMap(([,assets])=>assets))];
     const skyOf=artId=>planetVisualProfiles[options.find(([,assets])=>assets.includes(artId))?.[0]]?.sky;
-    const artwork=stage.fortress?null:chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,artRoll,
-      compatible,composition,skyOf,sky);
+    const assigned=artworkPlan?.missions[definition.id+'/'+stage.id];
+    const artwork=stage.fortress?null:compatible.includes(assigned)?assigned:
+      chooseCampaignEnvironment(site.biome,site.tags,visualFamilies,artRoll,compatible,composition,skyOf,sky);
     if(!planet.visual){
       const profile=stage.fortress?options[0][0]:options.find(([,assets])=>assets.includes(artwork))[0];
       planet.visual={...planetVisualIdentity(seed,{...world,id:planetId}),profile};
@@ -262,6 +411,7 @@ function migrateCampaignOperations(run) {
 function validSectorCheckpoint(state) {
   const sector=state.campaign?.sector;
   if (!sector) return true; // Legacy chapter campaigns keep their original route and progress.
+  if(!validCampaignArtworkPlan(state.campaign.artworkPlan))return false;
   const ids=(records)=>Array.isArray(records)&&records.every(record=>typeof record?.id==='string')&&
     new Set(records.map(record=>record.id)).size===records.length;
   const factionIds=ids=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&

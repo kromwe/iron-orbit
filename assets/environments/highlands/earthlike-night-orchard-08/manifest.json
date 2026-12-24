@@ -1,0 +1,47 @@
+{
+  "id": "highlands-earthlike-night-orchard-08",
+  "paths": {
+    "background.webp": "assets/environments/highlands/earthlike-night-orchard-08/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/earthlike-night-orchard-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/agricultural-valley-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/agricultural-valley-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/agricultural-valley-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 322406,
+      "width": 1672,
+      "height": 941,
+      "sha256": "14aef1f0842367e07654da0a75d83b4b030f1b757cc5938807bbdd929370c3c8",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 22610,
+      "width": 480,
+      "height": 270,
+      "sha256": "36f958bde2dc03e1b60b8884e708ed4cec522b1cb6683621815bfe089569a8b8",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 291554,
+      "width": 1440,
+      "height": 480,
+      "sha256": "367a83ab0e9487f179005bc6f614994262b9021e8ffa770deedfc225a4651325",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 77012,
+      "width": 1440,
+      "height": 66,
+      "sha256": "a9f6149f20ffc550ab2f8305119e466b108d65e51912a31bee4489ad87c629b2",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 313310,
+      "width": 768,
+      "height": 768,
+      "sha256": "4e53fa1522057c6ed002325bae642eedf69b876d8c89f6bb0c4610c1b6fde266",
+      "alpha": false
+    }
+  }
+}

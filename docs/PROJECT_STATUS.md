@@ -1,7 +1,7 @@
 # Project status
 
-- **Merged baseline** is v2.21.2.5 · BUILD 0169 · cache v168, including the packaged Campaign smoke corrections from PR #181.
-- **Review build** is v2.21.2.6 · BUILD 0170 · cache v169. It addresses Steam Deck playtesting and includes the read-only [Campaign artwork audit](campaign-artwork-audit.md).
+- **Merged baseline** is v2.21.2.6 · BUILD 0170 · cache v169, including the Steam Deck playtesting corrections from PR #182.
+- **Review build** is v2.21.2.6.1 · BUILD 0171 · cache v170. The [standard environment catalogue](campaign-environments.md) has 197 scenes and new campaigns save their allocation at creation. All 1,024 reference seeds resolved without duplicates. The 19 fortress candidates remain outside the runtime.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.
 - **Merged release** is v2.21.2.2 · BUILD 0166 · cache v165. It slows convoy travel, generates gentler routes and displays an escape estimate.

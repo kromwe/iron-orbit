@@ -1,0 +1,39 @@
+{
+  "id": "lunar-metal-rim-rail-08",
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-rim-rail-08/background.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-rim-rail-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-rail-mine-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-rail-mine-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 402132,
+      "width": 1672,
+      "height": 941,
+      "sha256": "67cdc95c4d65ee85d5d4068e97aafaec7149f98b48ea402f18eb348b88a72bb6",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 31610,
+      "width": 480,
+      "height": 270,
+      "sha256": "30b3c42d51a2e00d848372528f35adda7c9e831a4c2b6778346ccf2a9002616f",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 283084,
+      "width": 1440,
+      "height": 480,
+      "sha256": "c964af7e53392f47f265b3513b79800c696194bcb75d63f008d8c7ffbf0132ec",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 228458,
+      "width": 768,
+      "height": 768,
+      "sha256": "54eaba4cca0a8f511e719433709f20fb484417990160a00ac27071437966787c",
+      "alpha": false
+    }
+  }
+}

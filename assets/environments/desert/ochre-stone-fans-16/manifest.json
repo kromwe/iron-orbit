@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-stone-fans-16",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-stone-fans-16/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-stone-fans-16/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 465624,
+      "width": 1672,
+      "height": 941,
+      "sha256": "aabc668b4d74bee5c5e993eededbd63e605ae2153c607d00ee10652b29336d8e",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 38270,
+      "width": 480,
+      "height": 270,
+      "sha256": "a3322b0f7b1c2fc8ce1af1a9219e39cfcc50b4a38fe7ba2601fd7258a16ad0ce",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "crystal-teal-salt-pillar-mine-03",
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-salt-pillar-mine-03/background.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-salt-pillar-mine-03/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-mineral-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-mineral-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 181410,
+      "width": 1672,
+      "height": 941,
+      "sha256": "79b4b5ec3893fb499c3cc9e0e4c982c687452ab00f5338d9afd0fb739e6fa12e",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 15788,
+      "width": 480,
+      "height": 270,
+      "sha256": "78a91df3b1a594cd22e946e4ba604332e1bf1452a4965a1b196527218f69dca3",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 267898,
+      "width": 1440,
+      "height": 480,
+      "sha256": "ba9ff7521dcb906ff1363137455e6d99ae36f743f21af4eecdd22a3fbeedfe88",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 188482,
+      "width": 768,
+      "height": 768,
+      "sha256": "ad98f849b2150b1b082d88942d75f17e50e6e56bc29317ad6fdc84ef28399974",
+      "alpha": false
+    }
+  }
+}

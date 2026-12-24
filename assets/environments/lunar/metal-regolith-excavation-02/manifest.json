@@ -1,0 +1,39 @@
+{
+  "id": "lunar-metal-regolith-excavation-02",
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-regolith-excavation-02/background.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-regolith-excavation-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-rail-mine-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-rail-mine-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 220648,
+      "width": 1672,
+      "height": 941,
+      "sha256": "84e33bdd0bdcfdc702f61d3e400deddd1a8bea072c54dbb5759ce64ae9ab5d7a",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 17748,
+      "width": 480,
+      "height": 270,
+      "sha256": "4f05cf49b6f2b3804099997a7f1ab290d43ae7eeecca9862d05f35ceedea8162",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 283084,
+      "width": 1440,
+      "height": 480,
+      "sha256": "c964af7e53392f47f265b3513b79800c696194bcb75d63f008d8c7ffbf0132ec",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 228458,
+      "width": 768,
+      "height": 768,
+      "sha256": "54eaba4cca0a8f511e719433709f20fb484417990160a00ac27071437966787c",
+      "alpha": false
+    }
+  }
+}

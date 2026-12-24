@@ -273,7 +273,7 @@ async function audible(evalIn, analyser, label) {
     if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.2.6')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.2.6.1')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -302,6 +302,10 @@ async function audible(evalIn, analyser, label) {
       await deploy('campaign');
       await until(()=>evalIn("campaignLibraryLoaded && $('strategy').dataset.view==='galaxy' && ! $('strategy').hidden"),
         'packaged Campaign library and Galactic Operations');
+      assert.equal(await evalIn(`Boolean(campaign.artworkPlan) &&
+        Object.keys(campaign.artworkPlan.missions).length===95 &&
+        new Set(Object.values(campaign.artworkPlan.missions)).size===95 &&
+        !campaign.artworkPlan.shortages`),true);
       assert.deepEqual(await evalIn(`[campaignGalaxy.sectors.length,
         $('strategyCards').querySelectorAll('button[data-destination]').length,
         readCheckpoint('campaign').state?.view]`),[20,20,'galaxy'],

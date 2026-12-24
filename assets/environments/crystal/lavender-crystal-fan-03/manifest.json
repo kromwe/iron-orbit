@@ -1,0 +1,39 @@
+{
+  "id": "crystal-lavender-crystal-fan-03",
+  "paths": {
+    "background.webp": "assets/environments/crystal/lavender-crystal-fan-03/background.webp",
+    "thumbnail.webp": "assets/environments/crystal/lavender-crystal-fan-03/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/crystal/lavender-extraction-works-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/lavender-extraction-works-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 267612,
+      "width": 1672,
+      "height": 941,
+      "sha256": "f2b8eadec654e6a0bf840b4dd6932106b5bee6474ee65901b264f6918739e523",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 20712,
+      "width": 480,
+      "height": 270,
+      "sha256": "2417a4a03e6f0399226630e947359c731ff283f6bb4f3b4546b96d6022b6a00b",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 257812,
+      "width": 1440,
+      "height": 480,
+      "sha256": "9b653a884aabfaf9753485dea52c55864721764ff5c5d5cc9d44a315fd4dc0de",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 215602,
+      "width": 768,
+      "height": 768,
+      "sha256": "2abd6be523bbb64ec0befe2bc7d0581a4b9ff8e63aaa6511d9420c66ec754be4",
+      "alpha": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-amber-night-rift-07",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-night-rift-07/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-night-rift-07/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-geothermal-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-geothermal-basin-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 370870,
+      "width": 1672,
+      "height": 941,
+      "sha256": "f507420f539976d5c6ac6985ee4ba651880748d238ff5f7e82e0382e7a92eea0",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 32648,
+      "width": 480,
+      "height": 270,
+      "sha256": "2ee9c18e82e0dde077856419b52640e6399c76287fdf208390fcd7c8d4f27b3a",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 254290,
+      "width": 1440,
+      "height": 480,
+      "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 176908,
+      "width": 768,
+      "height": 768,
+      "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee",
+      "alpha": false
+    }
+  }
+}

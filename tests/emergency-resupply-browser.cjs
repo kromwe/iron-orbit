@@ -6175,14 +6175,30 @@ async function exerciseExpandedPortraits(page,inspect=false) {
 }
 
 async function exerciseCompleteEnvironmentCatalog(page){
-  const entries=await page.evaluate(()=>campaignEnvironmentCatalog.map(art=>{
-    const profile=Object.values(planetVisualProfiles).find(record=>record.surface.includes(art.id));
-    return {...art,portraitUrl:strategyAsset(profile.portrait)};
-  }));
-  assert.equal(entries.length,56);
+  const entries=await page.evaluate(async()=>{
+    const entries=[...campaignArt.values()];
+    // Decode every new panorama and thumbnail with at most two live images.
+    for(const art of entries.filter(entry=>entry.allocationOnly)){
+      for(const [url,width,height] of [[art.background,1672,941],[art.thumbnail,480,270]]){
+        const image=new Image();
+        image.src=url;
+        await image.decode();
+        if(image.naturalWidth!==width||image.naturalHeight!==height)throw Error('Artwork resolution '+url);
+      }
+    }
+    return entries.map(art=>{
+      const profile=Object.values(planetVisualProfiles).find(record=>record.surface.includes(art.id));
+      return {id:art.id,biome:art.biome,title:art.title,allocationOnly:art.allocationOnly,
+        portraitUrl:strategyAsset(profile.portrait)};
+    });
+  });
+  assert.equal(entries.length,197);
   for(const biomeName of new Set(entries.map(art=>art.biome))){
-    const rows=entries.filter(art=>art.biome===biomeName), captures=[];
-    assert.equal(rows.length,8);
+    const legacy=entries.filter(art=>art.biome===biomeName&&!art.allocationOnly);
+    const added=entries.filter(art=>art.biome===biomeName&&art.allocationOnly);
+    const scenes=[added.find(art=>/night|twilight|dusk|aurora|moonlit/i.test(art.id))??added[0],added.at(-1)];
+    const rows=[...legacy,...new Set(scenes)], captures=[];
+    assert.equal(legacy.length,8);
     for(const entry of rows){
       await page.evaluate(({biome:world,id})=>{
         leaveMatch();
@@ -6261,7 +6277,7 @@ async function exerciseCompleteEnvironmentCatalog(page){
         });
       }
       const canvas=document.createElement('canvas');
-      canvas.width=1152;canvas.height=1008;
+      canvas.width=1152;canvas.height=Math.ceil(rows.length/2)*252;
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#101820';ctx.fillRect(0,0,canvas.width,canvas.height);
       for(const [index,row] of rows.entries()){
@@ -6279,7 +6295,7 @@ async function exerciseCompleteEnvironmentCatalog(page){
     fs.writeFileSync(path.join(output,'environment-contact-'+biomeName.toLowerCase().replace(/ /g,'-')+'.png'),
       Buffer.from(sheet,'base64'));
   }
-  console.log('Rendered all 56 environments with paired orbital artwork, craters, terrain seams and all grass variants.');
+  console.log('Decoded all 197 environment panoramas and thumbnails. Rendered the original 56 and new samples in every biome with paired portraits, craters, terrain seams and grass.');
 }
 
 async function exerciseOrbitalArtwork(browser,engine) {

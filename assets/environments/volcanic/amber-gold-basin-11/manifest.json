@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-amber-gold-basin-11",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-gold-basin-11/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-gold-basin-11/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-geothermal-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-geothermal-basin-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 419324,
+      "width": 1672,
+      "height": 941,
+      "sha256": "6298cf804207a6492aa1c4d9c500cdeb086464e1cb5c2d3cd68eb46dd55ad255",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 33902,
+      "width": 480,
+      "height": 270,
+      "sha256": "202ed578ccea4fa0378fe35611055919eab3eb171850cf401b77e881fb367381",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 254290,
+      "width": 1440,
+      "height": 480,
+      "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 176908,
+      "width": 768,
+      "height": 768,
+      "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee",
+      "alpha": false
+    }
+  }
+}

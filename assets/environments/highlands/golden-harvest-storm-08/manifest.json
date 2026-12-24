@@ -1,0 +1,47 @@
+{
+  "id": "highlands-golden-harvest-storm-08",
+  "paths": {
+    "background.webp": "assets/environments/highlands/golden-harvest-storm-08/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/golden-harvest-storm-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/golden-hamlets-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/golden-hamlets-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/golden-hamlets-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 329524,
+      "width": 1672,
+      "height": 941,
+      "sha256": "8f618235e826bc80d5903af0fac6dd83170fd37542986f78554907700db34c03",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 26770,
+      "width": 480,
+      "height": 270,
+      "sha256": "133ad4dd450cf3586742e2957033b2b2fafe4d6b6e381291daa1b9076a224d93",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 280752,
+      "width": 1440,
+      "height": 480,
+      "sha256": "d13180ccf63c0254d264317748b754b83b66768051c87634e7a2dda8fe472403",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 79568,
+      "width": 1440,
+      "height": 66,
+      "sha256": "e5d21652c3b1f6f50c7d2f7ffd360ae54c32f886c26495bf7e2a6c9e7691597c",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 225200,
+      "width": 768,
+      "height": 768,
+      "sha256": "8cab03a6ec34c58f1e0de392260264d8a2cf133294645d69caaed1af249f59a1",
+      "alpha": false
+    }
+  }
+}

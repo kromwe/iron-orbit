@@ -1,0 +1,39 @@
+{
+  "id": "urban-amber-freight-viaduct-02",
+  "paths": {
+    "background.webp": "assets/environments/urban/amber-freight-viaduct-02/background.webp",
+    "thumbnail.webp": "assets/environments/urban/amber-freight-viaduct-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/amber-cargo-district-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/amber-cargo-district-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 345932,
+      "width": 1672,
+      "height": 941,
+      "sha256": "c486864877b7f3cd864d0645cc4263d03bc342bf31b52d4537b9a3b28720d2d7",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 31796,
+      "width": 480,
+      "height": 270,
+      "sha256": "13c4556721309617f9591abe61113726b02264ecfc8fa86de4cbd4c3ef864e91",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 295496,
+      "width": 1440,
+      "height": 480,
+      "sha256": "2d68c92899cfdc549b307601e3f1336bbc2202dcd860866b2e5fb07e53d9762a",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 155260,
+      "width": 768,
+      "height": 768,
+      "sha256": "d0a934eba3e1e8dad27c66629da6ed7623ad9ca89ec8144c79c253dfa59fd4e0",
+      "alpha": false
+    }
+  }
+}

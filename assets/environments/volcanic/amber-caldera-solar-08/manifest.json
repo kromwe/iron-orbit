@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-amber-caldera-solar-08",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-caldera-solar-08/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-caldera-solar-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-geothermal-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-geothermal-basin-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 358866,
+      "width": 1672,
+      "height": 941,
+      "sha256": "b0dbad953eea8194c76fa4cf909afc2454125d7a41a4c7df2370df2453a11e7a",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 29604,
+      "width": 480,
+      "height": 270,
+      "sha256": "1d1a3b6ffe91d22bf7c76274663b51d153cd029741497661a170e8e20b148069",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 254290,
+      "width": 1440,
+      "height": 480,
+      "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 176908,
+      "width": 768,
+      "height": 768,
+      "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee",
+      "alpha": false
+    }
+  }
+}
