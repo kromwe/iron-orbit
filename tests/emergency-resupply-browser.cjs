@@ -1084,16 +1084,21 @@ async function exerciseTerminalCampaignDefeat(page,size) {
   assert.equal(await page.locator('#strategy').isVisible(),false);
   assert.equal(await page.locator('#pauseMenu').isVisible(),false);
 
-  await page.reload({waitUntil:'load'});
-  await page.locator('#titleStart').click();
-  await page.locator('#newSetup').waitFor();
-  assert.equal(await page.locator('#resume').isVisible(),false,'Restarting does not restore the older save');
-  assert.ok(await page.evaluate(()=>readCheckpoint('campaign').defeated));
-  await page.locator('#newSetup').click();
-  await chooseNewCampaign(page,size.width!==1280);
-  await page.locator('#strategy[data-view="galaxy"]').waitFor();
-  assert.ok(await page.evaluate(()=>remainingReserves(campaign).length===6&&readCheckpoint('campaign').state?.view==='galaxy'));
-  await page.evaluate(()=>leaveMatch());
+  // A second page uses the same saved data with a completely fresh game instance.
+  const restarted=await page.context().newPage();
+  try{
+    await restarted.goto(page.url(),{waitUntil:'load'});
+    await restarted.locator('#titleStart').click();
+    await restarted.locator('#newSetup').waitFor();
+    assert.equal(await restarted.locator('#resume').isVisible(),false,'Restarting does not restore the older save');
+    assert.ok(await restarted.evaluate(()=>readCheckpoint('campaign').defeated));
+    await restarted.locator('#newSetup').click();
+    await chooseNewCampaign(restarted,size.width!==1280);
+    await restarted.locator('#strategy[data-view="galaxy"]').waitFor();
+    assert.ok(await restarted.evaluate(()=>remainingReserves(campaign).length===6&&readCheckpoint('campaign').state?.view==='galaxy'));
+  }finally{
+    await restarted.close();
+  }
 }
 
 async function exerciseReserves(page,size,operation) {
