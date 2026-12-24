@@ -456,9 +456,31 @@ function strategyPackCallouts(points,dimensions,limit,occupied,important,scan){
     const alternative=place(order);
     if(score(alternative)>score(best))best=alternative;
   }
-  if(scan)for(const point of constrained)if(!best.has(point)){
-    const slot=strategyCaptionPosition(point,dimensions.get(point),limit,occupied,[...best.values()],true);
-    if(slot)best.set(point,slot);
+  // Reassign neighbours around a blocked marker before looking far away.
+  for(const point of constrained)if(!best.has(point)){
+    let budget=450;
+    const relocate=(item,slots,locked,depth)=>{
+      if(--budget<0)return;
+      for(const candidate of nearby.get(item)){
+        const conflicts=[...slots].filter(([,slot])=>strategyCalloutsConflict(candidate,slot));
+        if(conflicts.length>depth||conflicts.some(([other])=>locked.has(other)))continue;
+        const next=new Map(slots);
+        for(const [other] of conflicts)next.delete(other);
+        next.set(item,candidate);
+        let layout=next;
+        for(const [other] of conflicts){
+          layout=relocate(other,layout,new Set([...locked,item]),depth-1);
+          if(!layout)break;
+        }
+        if(layout)return layout;
+      }
+    };
+    const rearranged=relocate(point,best,new Set(),3);
+    if(rearranged)best=rearranged;
+    else if(scan){
+      const slot=strategyCaptionPosition(point,dimensions.get(point),limit,occupied,[...best.values()],true);
+      if(slot)best.set(point,slot);
+    }
   }
   // Release distant placements first so their neighbours can reclaim space.
   for(const [point,slot] of [...best].sort((a,b)=>b[1].length-a[1].length)){
@@ -600,6 +622,34 @@ function strategyDrawLayout(layout){
     if(value(regular)>=value(slots)){
       panel.removeAttribute('data-compact-callouts');
       slots=regular;
+    }
+  }
+  // Keep labels accessible when a particularly dense chart exhausts clear
+  // straight paths. Prefer an unobstructed leader, then mute any crossing.
+  if(zoom===1&&visible.some(point=>important(point)&&!slots.has(point))){
+    const used=[...occupied,...[...slots.values()].map(slot=>slot.box)];
+    for(const point of visible)if(important(point)&&!slots.has(point)){
+      const {w,h}=dimensions.get(point);
+      let fallback,score=Infinity;
+      for(let y=limit.y;y+h<=limit.y+limit.h;y+=5)for(let x=limit.x;x+w<=limit.x+limit.w;x+=6){
+        const box={x,y,w,h};
+        if(used.some(other=>strategyCaptionBlocked(box,other,1)))continue;
+        const b={x:Math.max(x,Math.min(point.x,x+w)),y:Math.max(y,Math.min(point.y,y+h))};
+        const distance=Math.hypot(b.x-point.x,b.y-point.y);
+        if(distance<point.labelRadius+5)continue;
+        const a={x:point.x+(b.x-point.x)*point.leaderRadius/distance,
+          y:point.y+(b.y-point.y)*point.leaderRadius/distance};
+        const length=distance-point.leaderRadius;
+        if(length>=score)continue;
+        const slot={box,a,b,length,muted:true};
+        const crossing=[...slots.values()].reduce((total,other)=>total+Number(strategyCalloutsConflict(slot,other)),0);
+        const blockers=occupied.reduce((total,other)=>total+Number(other!==point.obstacle&&strategyConnectorBlocked(a,b,other)),0);
+        const penalty=length+40*crossing+28*blockers;
+        if(penalty>=score)continue;
+        score=penalty;
+        fallback=slot;
+      }
+      if(fallback){slots.set(point,fallback);used.push(fallback.box);}
     }
   }
   layout.leaders.replaceChildren();
