@@ -7,10 +7,6 @@ function isFortressBattle() {
 
 function hud(){$('planetHUD').textContent=battlefieldPlanetName(biome);$('gravHUD').textContent=gravityReadout();updateWindIndicator();$('roundHUD').textContent=String(combatRound).padStart(2,'0')}
 
-function terminalCampaignDefeat(){
-  return mode==='campaign'&&typeof reservesExhausted==='function'&&reservesExhausted();
-}
-
 function resultScreen(){let el=$('result'),wasHidden=el.hidden;el.hidden=!over||!!windWarning||battlePresentationActive();if (wasHidden !== el.hidden) {
   document.querySelector('#match .arena').inert = !el.hidden;
   $('combatConsole').inert = !el.hidden;
@@ -283,6 +279,10 @@ function cinematicDefeatedMechs(alive) {
 function strategicGroundVictory(){
   return mode==='campaign'&&Boolean(campaign?.sector)&&units[0]?.hp>0&&
     units.slice(1).every(unit=>unit.hp<=0||!combatHostile(units[0],unit));
+}
+
+function terminalCampaignDefeat(){
+  return mode==='campaign'&&typeof reservesExhausted==='function'&&reservesExhausted();
 }
 
 function finish(resumeHazards = false, settledAttack = null) {
