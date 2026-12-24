@@ -1,0 +1,47 @@
+{
+  "id": "highlands-crimson-delta-11",
+  "paths": {
+    "background.webp": "assets/environments/highlands/crimson-delta-11/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/crimson-delta-11/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/crimson-terraces-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/crimson-terraces-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/crimson-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 351698,
+      "width": 1672,
+      "height": 941,
+      "sha256": "124f8570e03f33a90d00117271271905263cbacfbdbd15cba07e10fbc14c6552",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 27968,
+      "width": 480,
+      "height": 270,
+      "sha256": "842d8116967ca5fa4d84fc05e731ff71dbed946ccd25ddfda142387e6fa93496",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 278038,
+      "width": 1440,
+      "height": 480,
+      "sha256": "5ae565dff3dad13bf6b28fe8f1a33298602ff20da4d92fce5d166bbccb44499f",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 78682,
+      "width": 1440,
+      "height": 66,
+      "sha256": "cf5707ef1598c7aaa6882a9c05a9e1c46bde98fceb1a359c876bd769981ec215",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 182972,
+      "width": 768,
+      "height": 768,
+      "sha256": "dedef618124d5c3a4671a30c737b09ce771672438528658a7aa1ec7042d1d060",
+      "alpha": false
+    }
+  }
+}

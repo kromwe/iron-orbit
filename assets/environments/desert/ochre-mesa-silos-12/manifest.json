@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-mesa-silos-12",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-mesa-silos-12/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-mesa-silos-12/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 367758,
+      "width": 1672,
+      "height": 941,
+      "sha256": "3ce497e3d5f05b664c16b6a1b06c875dfbdb0fb4674a770d3b07206bd292c560",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 31486,
+      "width": 480,
+      "height": 270,
+      "sha256": "ca62a54a67e3aaf84e24bad0f25c356eb7af34f317c2e93918ebb8d7415c6b0a",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "urban-gray-broken-bridge-07",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-broken-bridge-07/background.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-broken-bridge-07/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 213160,
+      "width": 1672,
+      "height": 941,
+      "sha256": "5993992f073f3315dbeda8f3e585cff4a7a65bd320a0cce667a4a6f76acefad1",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 20628,
+      "width": 480,
+      "height": 270,
+      "sha256": "3cb92b05458324601daf4baf04254491d0cf73c09dcea16d43b4c0f6f19f2788",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 318302,
+      "width": 1440,
+      "height": 480,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 170970,
+      "width": 768,
+      "height": 768,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+      "alpha": false
+    }
+  }
+}

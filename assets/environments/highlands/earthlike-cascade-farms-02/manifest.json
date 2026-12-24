@@ -1,0 +1,47 @@
+{
+  "id": "highlands-earthlike-cascade-farms-02",
+  "paths": {
+    "background.webp": "assets/environments/highlands/earthlike-cascade-farms-02/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/earthlike-cascade-farms-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/agricultural-valley-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/agricultural-valley-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/agricultural-valley-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 353966,
+      "width": 1672,
+      "height": 941,
+      "sha256": "9457f9291d47702db88b9a5f9be2b7d3a37f19e5d201c18ed99cb75969edd1e6",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 29224,
+      "width": 480,
+      "height": 270,
+      "sha256": "83cf4b8e3d2eea037512428ebae279ffa3eb98c66d3f68e83b0b78e2873b4f24",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 291554,
+      "width": 1440,
+      "height": 480,
+      "sha256": "367a83ab0e9487f179005bc6f614994262b9021e8ffa770deedfc225a4651325",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 77012,
+      "width": 1440,
+      "height": 66,
+      "sha256": "a9f6149f20ffc550ab2f8305119e466b108d65e51912a31bee4489ad87c629b2",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 313310,
+      "width": 768,
+      "height": 768,
+      "sha256": "4e53fa1522057c6ed002325bae642eedf69b876d8c89f6bb0c4610c1b6fde266",
+      "alpha": false
+    }
+  }
+}

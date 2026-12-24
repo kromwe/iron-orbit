@@ -1,0 +1,39 @@
+{
+  "id": "crystal-lavender-amethyst-quarry-02",
+  "paths": {
+    "background.webp": "assets/environments/crystal/lavender-amethyst-quarry-02/background.webp",
+    "thumbnail.webp": "assets/environments/crystal/lavender-amethyst-quarry-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/crystal/lavender-extraction-works-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/lavender-extraction-works-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 390236,
+      "width": 1672,
+      "height": 941,
+      "sha256": "7d8e20c516c267384de92ac973aac744a1b06136d8020fc838c1bc8c1a94e745",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 35426,
+      "width": 480,
+      "height": 270,
+      "sha256": "4ff8e0f52f93e56f9b43a7de3a826eae2729377e2c7c6128dd4895a84b985c65",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 257812,
+      "width": 1440,
+      "height": 480,
+      "sha256": "9b653a884aabfaf9753485dea52c55864721764ff5c5d5cc9d44a315fd4dc0de",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 215602,
+      "width": 768,
+      "height": 768,
+      "sha256": "2abd6be523bbb64ec0befe2bc7d0581a4b9ff8e63aaa6511d9420c66ec754be4",
+      "alpha": false
+    }
+  }
+}

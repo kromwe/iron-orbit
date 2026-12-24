@@ -1,0 +1,39 @@
+{
+  "id": "crystal-teal-twin-moons-07",
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-twin-moons-07/background.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-twin-moons-07/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-mineral-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-mineral-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 423250,
+      "width": 1672,
+      "height": 941,
+      "sha256": "8a513d456a3f14da1c991296d451110d99511b0c98fe3a421c21a05a412f0f65",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 33474,
+      "width": 480,
+      "height": 270,
+      "sha256": "154d5d81e7495831c75552f1dc1cf1e93e383ba79adcd8d7f0fcc777272efd05",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 267898,
+      "width": 1440,
+      "height": 480,
+      "sha256": "ba9ff7521dcb906ff1363137455e6d99ae36f743f21af4eecdd22a3fbeedfe88",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 188482,
+      "width": 768,
+      "height": 768,
+      "sha256": "ad98f849b2150b1b082d88942d75f17e50e6e56bc29317ad6fdc84ef28399974",
+      "alpha": false
+    }
+  }
+}

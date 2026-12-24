@@ -1,3 +1,10 @@
+## v2.21.2.6.1 — Campaign Environment Expansion and Artwork Allocation (BUILD 0171)
+
+- Integrated Packs 15–19, adding 141 distinct standard panoramas to the 197-environment catalogue.
+- New campaigns save compatible profiles and background assignments across the entire launch route. Existing campaigns retain their visual assignments.
+- Share approved terrain and grass materials by path. Load new artwork on demand and register it for offline preparation.
+- Preserve 19 fortress scenery candidates outside the runtime for the fortress redesign.
+
 ## v2.21.2.6 — Steam Deck Playtesting Corrections (BUILD 0170)
 
 - Set new music and Kristin defaults to 30% and 50% and preserved saved preferences.

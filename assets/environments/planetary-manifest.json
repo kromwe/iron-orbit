@@ -1903,5 +1903,2543 @@
     "bytes": 20416,
     "sha256": "2c37a438fd64fcd3e3f9ab07f40c7681f058f22f4469f1d7540c2d9bdc1529f1",
     "file": "assets/environments/volcanic/obsidian-lava-shelf-01/thumbnail.webp"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-cascade-farms-02/background.webp",
+    "bytes": 353966,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9457f9291d47702db88b9a5f9be2b7d3a37f19e5d201c18ed99cb75969edd1e6",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-cascade-farms-02/thumbnail.webp",
+    "bytes": 29224,
+    "width": 480,
+    "height": 270,
+    "sha256": "83cf4b8e3d2eea037512428ebae279ffa3eb98c66d3f68e83b0b78e2873b4f24",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-sunfield-hamlet-02/background.webp",
+    "bytes": 242618,
+    "width": 1672,
+    "height": 941,
+    "sha256": "3dde230265f1983ca658ebcad6da7df4e0aff9fbc77effc88b96bafa5faf16a6",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-sunfield-hamlet-02/thumbnail.webp",
+    "bytes": 17090,
+    "width": 480,
+    "height": 270,
+    "sha256": "1893795a7e4ff69b8d40c88fed01eedebea304e016780e566d5e652c4508f9d0",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-salt-refinery-02/background.webp",
+    "bytes": 219470,
+    "width": 1672,
+    "height": 941,
+    "sha256": "423f803406e577dab8ad3c877ecda5a5c4003eb503d9b46af654c6648de68478",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-salt-refinery-02/thumbnail.webp",
+    "bytes": 16690,
+    "width": 480,
+    "height": 270,
+    "sha256": "bb0aa5f8b4c95867b4d15ea6a0788c8dcb7cbd0df2ab966bc2fcb62a24a24648",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/violet-brine-refinery-02/background.webp",
+    "bytes": 216036,
+    "width": 1672,
+    "height": 941,
+    "sha256": "3fe0e843e28056268081ad643cb932731efdcb3905f7493e07ec5dd509880ade",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/violet-brine-refinery-02/thumbnail.webp",
+    "bytes": 18646,
+    "width": 480,
+    "height": 270,
+    "sha256": "f12dca9ad1f104863578c8eb727d4098b5f733244e8b598612150d679cd17fa8",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-aurora-relay-02/background.webp",
+    "bytes": 235928,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f0d9223dbe7a9bc9708716d910f9cf88bbfcae4533e10ca5e658878d069cdad1",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-aurora-relay-02/thumbnail.webp",
+    "bytes": 22068,
+    "width": 480,
+    "height": 270,
+    "sha256": "4bd11c4d95a7dd92727c8a421eace4821b9a072f150097397392bfb90ff00184",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-regolith-excavation-02/background.webp",
+    "bytes": 220648,
+    "width": 1672,
+    "height": 941,
+    "sha256": "84e33bdd0bdcfdc702f61d3e400deddd1a8bea072c54dbb5759ce64ae9ab5d7a",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-regolith-excavation-02/thumbnail.webp",
+    "bytes": 17748,
+    "width": 480,
+    "height": 270,
+    "sha256": "4f05cf49b6f2b3804099997a7f1ab290d43ae7eeecca9862d05f35ceedea8162",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-switchyard-02/background.webp",
+    "bytes": 270198,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a65d3a6015eeac30e203eae779c4a37bd1087a3015321d2ffc67e21bf6d20db9",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-switchyard-02/thumbnail.webp",
+    "bytes": 22338,
+    "width": 480,
+    "height": 270,
+    "sha256": "da5946854497af475baa8fdd697af81e9f20d8ebeba8c9fc79c3980c15b6c64f",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-emerald-extraction-02/background.webp",
+    "bytes": 347774,
+    "width": 1672,
+    "height": 941,
+    "sha256": "446e0254918dc223b40efc2d3ab4b2a5f03f5be04d27950eb218523702eb3506",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-emerald-extraction-02/thumbnail.webp",
+    "bytes": 33570,
+    "width": 480,
+    "height": 270,
+    "sha256": "e451941bd721a0f8b844965d373da23082fe20afb78f96ceda9fd655a3405df5",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-turbine-field-02/background.webp",
+    "bytes": 319144,
+    "width": 1672,
+    "height": 941,
+    "sha256": "1d12289131172638cc7599f280afa0bb1c6d96d9d7dedbc8ebbe064c3402c47c",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-turbine-field-02/thumbnail.webp",
+    "bytes": 28140,
+    "width": 480,
+    "height": 270,
+    "sha256": "b756adfb14be3260648a984ccc96505a256b140a9cf77dcae5a042af9cf18c2c",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-ringed-extraction-02/background.webp",
+    "bytes": 402332,
+    "width": 1672,
+    "height": 941,
+    "sha256": "40a07ac67e9c61110a5a34c98207680a699fa349be29bf2e521611ec619f3a50",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-ringed-extraction-02/thumbnail.webp",
+    "bytes": 33072,
+    "width": 480,
+    "height": 270,
+    "sha256": "c4da1dafb097f098baf0267cca6c69e422216064c2e0f6d7ba746d812c16a048",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-amethyst-quarry-02/background.webp",
+    "bytes": 390236,
+    "width": 1672,
+    "height": 941,
+    "sha256": "7d8e20c516c267384de92ac973aac744a1b06136d8020fc838c1bc8c1a94e745",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-amethyst-quarry-02/thumbnail.webp",
+    "bytes": 35426,
+    "width": 480,
+    "height": 270,
+    "sha256": "4ff8e0f52f93e56f9b43a7de3a826eae2729377e2c7c6128dd4895a84b985c65",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-polar-array-02/background.webp",
+    "bytes": 307040,
+    "width": 1672,
+    "height": 941,
+    "sha256": "23d3dba3eec487d8b71f41918bba73cc6f4a5a4a4c1853ad58e910a5ede49464",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-polar-array-02/thumbnail.webp",
+    "bytes": 31050,
+    "width": 480,
+    "height": 270,
+    "sha256": "faf372b25c94998079f50a4458ae629b1e19e040f1961515138bc917978daa53",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-freight-viaduct-02/background.webp",
+    "bytes": 345932,
+    "width": 1672,
+    "height": 941,
+    "sha256": "c486864877b7f3cd864d0645cc4263d03bc342bf31b52d4537b9a3b28720d2d7",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-freight-viaduct-02/thumbnail.webp",
+    "bytes": 31796,
+    "width": 480,
+    "height": 270,
+    "sha256": "13c4556721309617f9591abe61113726b02264ecfc8fa86de4cbd4c3ef864e91",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-glasshouse-02/background.webp",
+    "bytes": 354130,
+    "width": 1672,
+    "height": 941,
+    "sha256": "bcc4e7562c4e60cb697ebac7b544351bf4742a2bc02cf7dd0272e3fe2b35a8ae",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-glasshouse-02/thumbnail.webp",
+    "bytes": 29448,
+    "width": 480,
+    "height": 270,
+    "sha256": "be3fe82ca53e7a69d1ebf719b3b36c5ea745f573d6eef5e57aca3efe6e2c6669",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-rift-grid-02/background.webp",
+    "bytes": 276216,
+    "width": 1672,
+    "height": 941,
+    "sha256": "4db454d6d378891689d457639c61c4c187cb4be81fd0fb71a77912794e5b242f",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-rift-grid-02/thumbnail.webp",
+    "bytes": 25646,
+    "width": 480,
+    "height": 270,
+    "sha256": "ee3890d5e4c1f5b02b38bd9899778bcc23b6cbb5156623ada99bec783eb86300",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-ridge-granaries-03/background.webp",
+    "bytes": 364164,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5e911a01f2b23138ca733870d1cab0a51f3fc9fb9504561a1da9e2c87b7f5b68",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-ridge-granaries-03/thumbnail.webp",
+    "bytes": 31606,
+    "width": 480,
+    "height": 270,
+    "sha256": "5306ac1a9765d7303c8309f69c0c076b11d22d39309d5416d7ca54c6e869b599",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-container-gantry-03/background.webp",
+    "bytes": 176296,
+    "width": 1672,
+    "height": 941,
+    "sha256": "34dc25f9144bc80d3a8d66fbd802aa177e57eb11481572961ae8ae3d774dbd31",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-container-gantry-03/thumbnail.webp",
+    "bytes": 17338,
+    "width": 480,
+    "height": 270,
+    "sha256": "ff499bdc2c96fc944532d0555da1004050f20bb12e74434e56f361caee4112f4",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-frost-laboratory-03/background.webp",
+    "bytes": 190912,
+    "width": 1672,
+    "height": 941,
+    "sha256": "28efae861adad8a5e7f62749b7b2cb29ddcf4bc957f3e71bf85ae77443244e07",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-frost-laboratory-03/thumbnail.webp",
+    "bytes": 19666,
+    "width": 480,
+    "height": 270,
+    "sha256": "3473603e6e255a21001f964c214e10add5ba3493f12fd07099ef3616f4991261",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-basin-distillery-03/background.webp",
+    "bytes": 269066,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5aab227fc4cceae14ed299749b742bc410dfd16298a1271fbefc1af81a2f05a0",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-basin-distillery-03/thumbnail.webp",
+    "bytes": 23418,
+    "width": 480,
+    "height": 270,
+    "sha256": "a155122ee2ed31f0613fe80781156b2264637c8de0cc2c50f089abf74ceca97e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-undercity-interchange-04/background.webp",
+    "bytes": 227530,
+    "width": 1672,
+    "height": 941,
+    "sha256": "8fd59db69221e45c865e47950648dad38e2959c3385f6e68c3157429d66ea384",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-undercity-interchange-04/thumbnail.webp",
+    "bytes": 23320,
+    "width": 480,
+    "height": 270,
+    "sha256": "59f66f084acd3dea552aaf0eca90f5f91eb60f22c6a0e52d53e95e7053f4621c",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-red-river-03/background.webp",
+    "bytes": 284998,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9887ff1bfb11c5426b8531820148f009186d857f04edaab4bcf6e76cbfabe954",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-red-river-03/thumbnail.webp",
+    "bytes": 24872,
+    "width": 480,
+    "height": 270,
+    "sha256": "f0ea9814a0ad91c07df03b0e44f9a2d3858c74e6b94191e10f95e265f4f86c48",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-dark-crater-mine-03/background.webp",
+    "bytes": 412926,
+    "width": 1672,
+    "height": 941,
+    "sha256": "489973295a4453589784d807fa1f4aee5d105cef174f471ceb07f65e28220edb",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-dark-crater-mine-03/thumbnail.webp",
+    "bytes": 34426,
+    "width": 480,
+    "height": 270,
+    "sha256": "eec72d00dad4c5379423f7b11a472f4045d8d9c1608b13c240d9246f507f1f5c",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-night-fractionation-04/background.webp",
+    "bytes": 252770,
+    "width": 1672,
+    "height": 941,
+    "sha256": "50a0128c24595791d066a7938b92661a9c347a4a9d4e04ebf3c5b2681d8b5e58",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-night-fractionation-04/thumbnail.webp",
+    "bytes": 23186,
+    "width": 480,
+    "height": 270,
+    "sha256": "a5617dd2bc60b3cfb3a1b513d7704c968da2846e28b4e966d90377d0f8f0658e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-floodgate-terminal-05/background.webp",
+    "bytes": 297794,
+    "width": 1672,
+    "height": 941,
+    "sha256": "22281dc12945bbc056c5a68931c8ef55452ba1a7a6b94150a10d5fd8424fc4fd",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-floodgate-terminal-05/thumbnail.webp",
+    "bytes": 25396,
+    "width": 480,
+    "height": 270,
+    "sha256": "ba76459ff6df544d6b09be699042b9cc35f41e8df3f6d6c4c336f6e31544934b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-sunken-station-06/background.webp",
+    "bytes": 280094,
+    "width": 1672,
+    "height": 941,
+    "sha256": "22884f08014e6d05938af0066d61d21ed402013c4614d9d340288b2adf72279b",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-sunken-station-06/thumbnail.webp",
+    "bytes": 23648,
+    "width": 480,
+    "height": 270,
+    "sha256": "6cd140dcc20d3cd90cada5523bc9d3299330bd4bc1337fab44b16ebcdf34c4d2",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-desert-port-03/background.webp",
+    "bytes": 232664,
+    "width": 1672,
+    "height": 941,
+    "sha256": "3f46f6cb3b5cff4666dbf0e0d6dcda7b3c5b7d5c76daa757ed2d729cf3507708",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-desert-port-03/thumbnail.webp",
+    "bytes": 22940,
+    "width": 480,
+    "height": 270,
+    "sha256": "70c181f6e2e72f87dd86e3d548f73c25843fc050efb593d4b93a013c4129d90d",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-canal-crossing-04/background.webp",
+    "bytes": 263430,
+    "width": 1672,
+    "height": 941,
+    "sha256": "b814314ed286311100d1611ee1ff5c8aea87130d710c62fde560503744471595",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-canal-crossing-04/thumbnail.webp",
+    "bytes": 23854,
+    "width": 480,
+    "height": 270,
+    "sha256": "27f31faa8946ebd96ce0937b50aef0378fe42b498bdd9263a153a42c6777c566",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-dune-fuel-05/background.webp",
+    "bytes": 172156,
+    "width": 1672,
+    "height": 941,
+    "sha256": "fb4c2ba4f56fad2ff1a2e0ea4bae04f4f62dfadb50bd467c00bd75543be5dd54",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-dune-fuel-05/thumbnail.webp",
+    "bytes": 15408,
+    "width": 480,
+    "height": 270,
+    "sha256": "15ae147a302ad09901def30db8ff0c277ce64ce24ffdd1045276be35197bf346",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-red-mesa-pipeline-06/background.webp",
+    "bytes": 195754,
+    "width": 1672,
+    "height": 941,
+    "sha256": "53418170c64856dfa9667a32c7be4b831542d5d793b1cdeba53ed63234f81b90",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-red-mesa-pipeline-06/thumbnail.webp",
+    "bytes": 17392,
+    "width": 480,
+    "height": 270,
+    "sha256": "081ce555e500a03f284598a6927b7009a111ac1aa39455efdc78b1266a9d9e89",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-prairie-cooperative-03/background.webp",
+    "bytes": 324942,
+    "width": 1672,
+    "height": 941,
+    "sha256": "4aa511799e3997c5d5e98af44bcb95d528fe51d0a3325941391c6d6684b0710d",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-prairie-cooperative-03/thumbnail.webp",
+    "bytes": 28736,
+    "width": 480,
+    "height": 270,
+    "sha256": "788d6cdee6452fef4fc9a0200ca056905b521cd5ee95529c2a94600d396e6b17",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-scarlet-orchards-04/background.webp",
+    "bytes": 340772,
+    "width": 1672,
+    "height": 941,
+    "sha256": "645fe48e295ba58869e6f1e216751a9b173760722cfe0a9af9110e5fe9ddadaa",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-scarlet-orchards-04/thumbnail.webp",
+    "bytes": 24568,
+    "width": 480,
+    "height": 270,
+    "sha256": "b2e64158e3839bedebf2e70d7f9d854563b23c03af971662a9f59ed3c21d74b6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-frozen-lake-array-03/background.webp",
+    "bytes": 197752,
+    "width": 1672,
+    "height": 941,
+    "sha256": "69da9b75e97571b82a05c2d37fe0d88197268f30ce9626468864af5b2f747961",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-frozen-lake-array-03/thumbnail.webp",
+    "bytes": 17406,
+    "width": 480,
+    "height": 270,
+    "sha256": "51072406da64d34e9d34b3850ea8db6712a37da02224a32941780bc1aa6a8367",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-canyon-station-04/background.webp",
+    "bytes": 247146,
+    "width": 1672,
+    "height": 941,
+    "sha256": "d0d77fe70170e15339dfdc222992b3643795b88a86fbbdfa6c1ff3d4b860ff88",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-canyon-station-04/thumbnail.webp",
+    "bytes": 23056,
+    "width": 480,
+    "height": 270,
+    "sha256": "10dbe2b12116b951e80d4f54a142906f1544e9e2893d0a3eca1a1b8c29257261",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-caldera-transfer-03/background.webp",
+    "bytes": 209362,
+    "width": 1672,
+    "height": 941,
+    "sha256": "36eb6a597930d491b1f60a32a6dc9a5f3d46e51bfba75a3e67993901fb4bc73f",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-caldera-transfer-03/thumbnail.webp",
+    "bytes": 19066,
+    "width": 480,
+    "height": 270,
+    "sha256": "affb06004265c1e53909f093d36cceab9f8686b7dc31fc10b455b4a24e9a105a",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-sulfur-power-03/background.webp",
+    "bytes": 197708,
+    "width": 1672,
+    "height": 941,
+    "sha256": "26023fe7d0f3043bd8469890233c7473e05c65fc5cc698a1d28d74b4ac7904c6",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-sulfur-power-03/thumbnail.webp",
+    "bytes": 16458,
+    "width": 480,
+    "height": 270,
+    "sha256": "45904426e94350ddaf8251cf00ffee9180e2b1061eebb20ea037305dba948b4a",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-shard-mine-04/background.webp",
+    "bytes": 347670,
+    "width": 1672,
+    "height": 941,
+    "sha256": "6fb44ed17d01084420aa99d979f5f2a584fc4d97ac1527055328a69ebdeb0a41",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-shard-mine-04/thumbnail.webp",
+    "bytes": 27148,
+    "width": 480,
+    "height": 270,
+    "sha256": "ddd9f84742f484e9f78d789421039a5c998311cc137ab1168565a90122d5d608",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-crystal-fan-03/background.webp",
+    "bytes": 267612,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f2b8eadec654e6a0bf840b4dd6932106b5bee6474ee65901b264f6918739e523",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-crystal-fan-03/thumbnail.webp",
+    "bytes": 20712,
+    "width": 480,
+    "height": 270,
+    "sha256": "2417a4a03e6f0399226630e947359c731ff283f6bb4f3b4546b96d6022b6a00b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-salt-pillar-mine-03/background.webp",
+    "bytes": 181410,
+    "width": 1672,
+    "height": 941,
+    "sha256": "79b4b5ec3893fb499c3cc9e0e4c982c687452ab00f5338d9afd0fb739e6fa12e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-salt-pillar-mine-03/thumbnail.webp",
+    "bytes": 15788,
+    "width": 480,
+    "height": 270,
+    "sha256": "78a91df3b1a594cd22e946e4ba604332e1bf1452a4965a1b196527218f69dca3",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-lake-farms-04/background.webp",
+    "bytes": 299470,
+    "width": 1672,
+    "height": 941,
+    "sha256": "2477c88594849f9927fc2083c91207999b118250e172ec5cc16b1ebb56629e97",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-lake-farms-04/thumbnail.webp",
+    "bytes": 22778,
+    "width": 480,
+    "height": 270,
+    "sha256": "86f46be0c6db8bd5854f6ab42e80fc6ec5afb9d191ae5b1e273a9e2d49044bfa",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-broken-bridge-07/background.webp",
+    "bytes": 213160,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5993992f073f3315dbeda8f3e585cff4a7a65bd320a0cce667a4a6f76acefad1",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-broken-bridge-07/thumbnail.webp",
+    "bytes": 20628,
+    "width": 480,
+    "height": 270,
+    "sha256": "3cb92b05458324601daf4baf04254491d0cf73c09dcea16d43b4c0f6f19f2788",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-rail-depot-05/background.webp",
+    "bytes": 175748,
+    "width": 1672,
+    "height": 941,
+    "sha256": "1961c7d5084a248366514b673db703fdd5ce9a22c94a2b1ffb7a657cecc66a8e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-rail-depot-05/thumbnail.webp",
+    "bytes": 14398,
+    "width": 480,
+    "height": 270,
+    "sha256": "e696984809d95a006bf483974f413c44d595c4ed0caeccd1585c2214a5a549d9",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-ravine-processing-07/background.webp",
+    "bytes": 243370,
+    "width": 1672,
+    "height": 941,
+    "sha256": "ef61b30239a8bc1fe8d7e97411dbefcda2fb8599ff313c5350bad773faecf91a",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-ravine-processing-07/thumbnail.webp",
+    "bytes": 18850,
+    "width": 480,
+    "height": 270,
+    "sha256": "b63e61447c0987ddfb9bc6b4313477946ee07c1fa835abd7eaa00ab1f3b92319",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-orchard-ridge-04/background.webp",
+    "bytes": 305796,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a463e217b9f40b77ff69664c98a287b30c2b90ed698e502f9b42ef2b0b529e06",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-orchard-ridge-04/thumbnail.webp",
+    "bytes": 24082,
+    "width": 480,
+    "height": 270,
+    "sha256": "acaf08b3f724737a71efab2bb7c70bc7f01dd52f2087c572e8564fbce160c0d5",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-red-field-deltas-05/background.webp",
+    "bytes": 190096,
+    "width": 1672,
+    "height": 941,
+    "sha256": "d2e49a694637c6465d48917b74adb069f446a308d4e420ca6106a7143d860f37",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-red-field-deltas-05/thumbnail.webp",
+    "bytes": 13716,
+    "width": 480,
+    "height": 270,
+    "sha256": "b40811403cac091b78ef47d3456e8bc08b3d9c3b4adef057ec5984e8efd0eb70",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-glacier-lab-04/background.webp",
+    "bytes": 156194,
+    "width": 1672,
+    "height": 941,
+    "sha256": "294776839071b5ed09597b77723b6e67d51acac6a3276e1a6171ef8d3a97c9c4",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-glacier-lab-04/thumbnail.webp",
+    "bytes": 15258,
+    "width": 480,
+    "height": 270,
+    "sha256": "ad36f59bf2ec594e3584d7c1f884511e9f26259ced7ea8bde1036060783e7908",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-black-spires-04/background.webp",
+    "bytes": 126390,
+    "width": 1672,
+    "height": 941,
+    "sha256": "58cac595876962270b672f5d8a0bca65d2592c7d86ccf63452522104d28dfc9c",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-black-spires-04/thumbnail.webp",
+    "bytes": 11080,
+    "width": 480,
+    "height": 270,
+    "sha256": "ad8d742d107e3840cb10a2fb3b64ec16992d0d633d6b926bfafa3a8e61844160",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-eclipse-oreworks-05/background.webp",
+    "bytes": 236120,
+    "width": 1672,
+    "height": 941,
+    "sha256": "326182c11503306f53cf21251c6c2ce6b78fe5f9e86681bc5d1165b5756f0b9e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-eclipse-oreworks-05/thumbnail.webp",
+    "bytes": 15612,
+    "width": 480,
+    "height": 270,
+    "sha256": "9802181fd073c1a11eebeebf26965ab31aee19197de4636c7628d43d957716ad",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-flooded-arcology-08/background.webp",
+    "bytes": 275426,
+    "width": 1672,
+    "height": 941,
+    "sha256": "2284e482ba399e04f61ede2a0689b9fe8ba5a8a40f2ae6a35e9d6aeb250256a7",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-flooded-arcology-08/thumbnail.webp",
+    "bytes": 22304,
+    "width": 480,
+    "height": 270,
+    "sha256": "bcff7aaf665be1374e6025ff8ed93990c2a5793472922a060ce30eef90bf734b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-quay-locks-09/background.webp",
+    "bytes": 201920,
+    "width": 1672,
+    "height": 941,
+    "sha256": "e29753e2e949690f0af723656946b0aaaceed2d7cf4d47ea8af8bf0b5265f317",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-quay-locks-09/thumbnail.webp",
+    "bytes": 18600,
+    "width": 480,
+    "height": 270,
+    "sha256": "f2e3e1a5d355065be04fc38af367bbf90b6e05ff5ec6d388dd0dbc1c0a9d3af8",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-monorail-10/background.webp",
+    "bytes": 372872,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a343bf45f8988e99cd2af42da9b492e37a32bed7e30fad8f7c52eb61b8a24b0d",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-monorail-10/thumbnail.webp",
+    "bytes": 34344,
+    "width": 480,
+    "height": 270,
+    "sha256": "dc9058c3c11e081e7b5b17079e48ee500e97d0f50ebb6a65a5686c51d7da2e57",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-sunburst-rail-06/background.webp",
+    "bytes": 284884,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f38e62413f99d4f131b3f632a1aaba97bb8b49b20dd4bad95e27bcf8a4516509",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-sunburst-rail-06/thumbnail.webp",
+    "bytes": 26680,
+    "width": 480,
+    "height": 270,
+    "sha256": "c63c8de4c4225df8481e50d8070695498efe2f72cb71c7fffa321935d9ed0d47",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-seawall-07/background.webp",
+    "bytes": 201034,
+    "width": 1672,
+    "height": 941,
+    "sha256": "eea4eddeaca1068b878fbcb980093a63ebd922f4a875519696583b04b9bb0288",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-seawall-07/thumbnail.webp",
+    "bytes": 18306,
+    "width": 480,
+    "height": 270,
+    "sha256": "612c885466088cc79aba6e46181773f0bc999745e1fb9bf2ff5bc8fbc8a0e152",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-crater-fuel-08/background.webp",
+    "bytes": 255116,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f1e03a0bdd4ac3badd80680908067af6a9ed1a16e45c6b1da993fbf57b7aaadc",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-crater-fuel-08/thumbnail.webp",
+    "bytes": 18932,
+    "width": 480,
+    "height": 270,
+    "sha256": "757c3fe7fe01a16d318303be2a048e697a78e43626827aef948b42fdbe3633a7",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-night-pump-09/background.webp",
+    "bytes": 266086,
+    "width": 1672,
+    "height": 941,
+    "sha256": "db379875311b09d5d9dee7fdcaf9719e4ee026b34223f7c58c43f213ef7a1c6e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-night-pump-09/thumbnail.webp",
+    "bytes": 19704,
+    "width": 480,
+    "height": 270,
+    "sha256": "6c96071b4583a0ac646ff7fb0f86d932ef2267499cd4b5f527772fe553f10fe9",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-coastal-grain-05/background.webp",
+    "bytes": 316586,
+    "width": 1672,
+    "height": 941,
+    "sha256": "37a34f71bd5e08ea662a0221be992b59c35c2fa85d214adda8aaaa9c48a3f505",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-coastal-grain-05/thumbnail.webp",
+    "bytes": 26572,
+    "width": 480,
+    "height": 270,
+    "sha256": "adb10abc96c01a51347778ca68b159d1c5ee51903af3797a943f336566f7fd12",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-windbreak-farms-06/background.webp",
+    "bytes": 336010,
+    "width": 1672,
+    "height": 941,
+    "sha256": "019f547f887a9ec22abf19a6d1f30c7d84e181f345c83126c39d37bb17c6f8dc",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-windbreak-farms-06/thumbnail.webp",
+    "bytes": 28410,
+    "width": 480,
+    "height": 270,
+    "sha256": "77495e5812493db9adb3e6bfd94eb7e69dc02a8aab52a72d40b30216646aab4b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-moonlit-vineyard-06/background.webp",
+    "bytes": 323310,
+    "width": 1672,
+    "height": 941,
+    "sha256": "cb399ae5bfc377e2ddd7b5eae48d3c86c04f3ad0ba57aff3269916628f453f5f",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-moonlit-vineyard-06/thumbnail.webp",
+    "bytes": 24378,
+    "width": 480,
+    "height": 270,
+    "sha256": "a7d86b1ceb9af7cc5234bd280e7587bee8dfc767d5c30f1798ec1f69bb43dcc1",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-canyon-farms-07/background.webp",
+    "bytes": 287768,
+    "width": 1672,
+    "height": 941,
+    "sha256": "190dc8fd0a2a2c2ac3b94b01aa8fb06684c0ce68440c5add57912a66fc1b03ec",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-canyon-farms-07/thumbnail.webp",
+    "bytes": 23230,
+    "width": 480,
+    "height": 270,
+    "sha256": "2ef3e6110fc2d61a3d4a4d8cd963e28faa9388a3f8625185b98d54f97caed4a2",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-grassland-haven-05/background.webp",
+    "bytes": 318234,
+    "width": 1672,
+    "height": 941,
+    "sha256": "fa0d4d77ddff8c7900e78a91ec62e0d611749eacd5de6a2e95c40cf127222f91",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-grassland-haven-05/thumbnail.webp",
+    "bytes": 23878,
+    "width": 480,
+    "height": 270,
+    "sha256": "31fc4f817d78006e685c0d2ae618d5e9e1c39abd6fe26f2c53712812eb8c91c4",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-autumn-lake-06/background.webp",
+    "bytes": 347954,
+    "width": 1672,
+    "height": 941,
+    "sha256": "98a25931339ce83f48e769490a1b41b038fded41000fa4c07907b4641e7166fe",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-autumn-lake-06/thumbnail.webp",
+    "bytes": 30138,
+    "width": 480,
+    "height": 270,
+    "sha256": "c69d43b901ce0b8cd726fd121d99e812a5e0ae8a9f980126623751c58770896c",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-polar-night-observatory-05/background.webp",
+    "bytes": 195280,
+    "width": 1672,
+    "height": 941,
+    "sha256": "237628c7abefd61e7fd68685c599bfd9cb489851232802bfe3a9fae91de41388",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-polar-night-observatory-05/thumbnail.webp",
+    "bytes": 20386,
+    "width": 480,
+    "height": 270,
+    "sha256": "0f84ee167466faac992d4533865f7c8bc099a5699a5f4d397514f389469e718c",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-ice-shelf-array-05/background.webp",
+    "bytes": 292846,
+    "width": 1672,
+    "height": 941,
+    "sha256": "1282433aa496436a83f777775600529144ba2d3eea37578e6b41dc9c1815b527",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-ice-shelf-array-05/thumbnail.webp",
+    "bytes": 23506,
+    "width": 480,
+    "height": 270,
+    "sha256": "7ceff27ee9b7d5f761d2764e3ed81aaa77ad9be3869277f31ad0ee50e3556065",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-moonlit-station-06/background.webp",
+    "bytes": 179550,
+    "width": 1672,
+    "height": 941,
+    "sha256": "4552aaa722a462eb9f099fbbd03a5df033992795e18dc938ff03afbd5d25b0fd",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-moonlit-station-06/thumbnail.webp",
+    "bytes": 16856,
+    "width": 480,
+    "height": 270,
+    "sha256": "3556a1f2088c6484c2dbe6bfe6c3d7953fa8707b83b849725794597b9083c9c6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-needle-plateau-10/background.webp",
+    "bytes": 215902,
+    "width": 1672,
+    "height": 941,
+    "sha256": "577370ce1b8e3d130d0e8f1d65f8b0d809159fd1b435157a9668d715da427daa",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-needle-plateau-10/thumbnail.webp",
+    "bytes": 19648,
+    "width": 480,
+    "height": 270,
+    "sha256": "45ce0f1e14a6cce5e046230767e93ae0ef0daa6fe1eb52891c767c6255b888b3",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-blue-hour-grid-05/background.webp",
+    "bytes": 230132,
+    "width": 1672,
+    "height": 941,
+    "sha256": "2dd78125ba5779641b54699499efa6d3ef9d14a95838d8400114d14a78e68b3c",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-blue-hour-grid-05/thumbnail.webp",
+    "bytes": 19612,
+    "width": 480,
+    "height": 270,
+    "sha256": "089d173429fa5c13c8ba174a616fdff4e4039cde96a036464fc810b178e47a5d",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-black-basin-06/background.webp",
+    "bytes": 235120,
+    "width": 1672,
+    "height": 941,
+    "sha256": "964075df9c769cbab2d960c92b920b4563f2c72ec9c3b47061f2d4f4813ec876",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-black-basin-06/thumbnail.webp",
+    "bytes": 22846,
+    "width": 480,
+    "height": 270,
+    "sha256": "f768813cdf0c955a1c2e70e49a95cd26163fcbddf9032caba14e58304f53632c",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-fumarole-grid-04/background.webp",
+    "bytes": 276642,
+    "width": 1672,
+    "height": 941,
+    "sha256": "b732fe2d05d2416b96d36f9505cb8b060df6aa462e77ca642e759bfe5e480f46",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-fumarole-grid-04/thumbnail.webp",
+    "bytes": 23306,
+    "width": 480,
+    "height": 270,
+    "sha256": "379376adf919135a512d14f7ca2efc1aa740fd2e1e6c1f6b0997a2a57369388e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-red-sunset-05/background.webp",
+    "bytes": 321000,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5c86a5c0b5281b6dadf6efba1299c9ce98e2ea07bdd3fd0b1bd3f4341a3a77ce",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-red-sunset-05/thumbnail.webp",
+    "bytes": 26154,
+    "width": 480,
+    "height": 270,
+    "sha256": "530bf6f2c2bc3e09e9282448896f70e628725bf97980e7299aa140ed4aac66ab",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-asteroid-ridge-06/background.webp",
+    "bytes": 299074,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a7bbec8e6aab2792e67f2deeb6f038401c573182b2501a17538eb5c2ca50325c",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-asteroid-ridge-06/thumbnail.webp",
+    "bytes": 26144,
+    "width": 480,
+    "height": 270,
+    "sha256": "562dd016b49dacc7e1e983f9954981a3bcc1a796443c35caaa0609bbae0e58ea",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-dusk-mine-04/background.webp",
+    "bytes": 299506,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9610d00edbadb92a2c0736591e2754db463c2e2c6a646360339c338b6c0ab5d5",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-dusk-mine-04/thumbnail.webp",
+    "bytes": 28808,
+    "width": 480,
+    "height": 270,
+    "sha256": "b3aa67f41244bfed75f87161e613af2d3ba33b4cf7d3ce087367f98e263c1628",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-glass-ridge-04/background.webp",
+    "bytes": 320084,
+    "width": 1672,
+    "height": 941,
+    "sha256": "c01210de0d1b8397a9017defa4bbb2c0a30821da93aa6ad7bca751f8d846a621",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-glass-ridge-04/thumbnail.webp",
+    "bytes": 24248,
+    "width": 480,
+    "height": 270,
+    "sha256": "0df09e058e7438d061eacfa6e5996fb9ed23efa068d2758b70c0ef4c026ce008",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-slot-canyon-11/background.webp",
+    "bytes": 376972,
+    "width": 1672,
+    "height": 941,
+    "sha256": "65fc851d0785b9cd8289093d45fdc9e985be5cefdae68ce885c7339af76784fd",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-slot-canyon-11/thumbnail.webp",
+    "bytes": 30204,
+    "width": 480,
+    "height": 270,
+    "sha256": "f055047883675c2d8bfc8265c8058c5d6109f7ad3633c58e22dc22b87485b55e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-mesa-silos-12/background.webp",
+    "bytes": 367758,
+    "width": 1672,
+    "height": 941,
+    "sha256": "3ce497e3d5f05b664c16b6a1b06c875dfbdb0fb4674a770d3b07206bd292c560",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-mesa-silos-12/thumbnail.webp",
+    "bytes": 31486,
+    "width": 480,
+    "height": 270,
+    "sha256": "ca62a54a67e3aaf84e24bad0f25c356eb7af34f317c2e93918ebb8d7415c6b0a",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-dry-sea-13/background.webp",
+    "bytes": 247802,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a24f25c2c5ad23e2d05a1dd0b692d206dd27f30dc38a2f70e7ab2321c88c504d",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-dry-sea-13/thumbnail.webp",
+    "bytes": 23552,
+    "width": 480,
+    "height": 270,
+    "sha256": "c91bc3353860498a65ccd1002adddf756041856abea64c43c718502b8324bbfd",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-observatory-freight-11/background.webp",
+    "bytes": 280056,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f30eba7cee56d47553c5ccfecc2091a8f05e275a4a413609b3b1747bc7486d48",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-observatory-freight-11/thumbnail.webp",
+    "bytes": 25724,
+    "width": 480,
+    "height": 270,
+    "sha256": "009db4ed58008b0ad81c8a69f1b6ed4cf35924cec8fe305b2ae711472b984b82",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-hanging-harbor-12/background.webp",
+    "bytes": 266160,
+    "width": 1672,
+    "height": 941,
+    "sha256": "18171a8570e498a6a6a08f5a6f36c5641541e310de1685bace8ca6bbb2275b60",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-hanging-harbor-12/thumbnail.webp",
+    "bytes": 25558,
+    "width": 480,
+    "height": 270,
+    "sha256": "8d6b9c063f709b4c1bdb65e376a2448214301ff69ade308378a02fde1eeddc9e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-night-viaduct-13/background.webp",
+    "bytes": 260090,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9432da498f9ba9b03deb2c4e7f5f9d4f981d70bf699511cb725b2868aad7eee9",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-night-viaduct-13/thumbnail.webp",
+    "bytes": 21470,
+    "width": 480,
+    "height": 270,
+    "sha256": "5ba84e7ecaaf7bf2ccde0f40c30bccce2ecab2d764c5a38bd1b221e1a9a3ec68",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-hillside-terminal-08/background.webp",
+    "bytes": 377682,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5c6a6689354b3460c051520111322ec8ddf620d7ec1e23f44b53acb88cf79a69",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-hillside-terminal-08/thumbnail.webp",
+    "bytes": 33546,
+    "width": 480,
+    "height": 270,
+    "sha256": "4bc0d2fb00f813bcd964a77663330be8a3e2cb17714e29951efa9b22918b8e06",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-storm-bridge-09/background.webp",
+    "bytes": 239010,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a4511f3a6dcb18511e6950b356daf1a99a2402a72467c28cd25ae0cbccc03931",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-storm-bridge-09/thumbnail.webp",
+    "bytes": 24198,
+    "width": 480,
+    "height": 270,
+    "sha256": "ab5d626d5bf5a2b6158877f30ddd691888a3564d0017df938752feb76d6163bb",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-icefall-vault-06/background.webp",
+    "bytes": 369562,
+    "width": 1672,
+    "height": 941,
+    "sha256": "0c60397db2f0a5b94421d31330b75f836ca6824d49f320d0674717e1c6551d53",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-icefall-vault-06/thumbnail.webp",
+    "bytes": 32174,
+    "width": 480,
+    "height": 270,
+    "sha256": "bdcf2ab812ab9f4874bbdf36b940f68b68fd910665df54dc3c2a69bf3ae155da",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-midnight-lagoon-07/background.webp",
+    "bytes": 282182,
+    "width": 1672,
+    "height": 941,
+    "sha256": "182b864b945ed6236ca2afc932787c7d63bffdfadc7c9587cf7cd94673771354",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-midnight-lagoon-07/thumbnail.webp",
+    "bytes": 27446,
+    "width": 480,
+    "height": 270,
+    "sha256": "8715f68afd3247b282f248b70e7aef5a76594991ce3b8203d112f78cf5b290fe",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-needle-glacier-08/background.webp",
+    "bytes": 238392,
+    "width": 1672,
+    "height": 941,
+    "sha256": "8f182aa9a3bc9b34b31ccf91cf789edcff119ae391a5046837f217cb144dcdd2",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-needle-glacier-08/thumbnail.webp",
+    "bytes": 23948,
+    "width": 480,
+    "height": 270,
+    "sha256": "200b43a39699b0ceed1bd38dc3fec40ccb2fd3f67630549aadb68c495b379306",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-ice-cave-relay-07/background.webp",
+    "bytes": 229700,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9513b0696692c97728421943240b040267a0d30b68144f5b118b0705338db92d",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-ice-cave-relay-07/thumbnail.webp",
+    "bytes": 24032,
+    "width": 480,
+    "height": 270,
+    "sha256": "1887f7cddb03853c73bea1ce0e1e5e0e2d4e09da0c5463e8a1a9460ade0cdcb6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-polar-halo-08/background.webp",
+    "bytes": 259484,
+    "width": 1672,
+    "height": 941,
+    "sha256": "abbdf656afa72c52f482df0c2c844e4877c58d95ee5d1bf3a8387798960df696",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-polar-halo-08/thumbnail.webp",
+    "bytes": 22924,
+    "width": 480,
+    "height": 270,
+    "sha256": "0b0b1920c3aca3e987ccbfc6e19e29b6e418b922efc9b1c7622fba4e5a4207d6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-frost-delta-09/background.webp",
+    "bytes": 244246,
+    "width": 1672,
+    "height": 941,
+    "sha256": "46940c152a3930dec69d888f39298d33aeaa3d9b548e4b37b64d9a5c97d622b3",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-frost-delta-09/thumbnail.webp",
+    "bytes": 24308,
+    "width": 480,
+    "height": 270,
+    "sha256": "e3972a6447b9dd9208faf813f82e9b04c33683de23f07d6b5aedde005aad5c96",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-sulfur-fans-06/background.webp",
+    "bytes": 417204,
+    "width": 1672,
+    "height": 941,
+    "sha256": "cfcb1a08f6dacc4d69af1fbda03a9c999daa17f60da76bfa715ca473ec58d002",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-sulfur-fans-06/thumbnail.webp",
+    "bytes": 33790,
+    "width": 480,
+    "height": 270,
+    "sha256": "1013546d94ff7367354571b85b78cf144e8a3730060e87b911aaba6104882aba",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-night-rift-07/background.webp",
+    "bytes": 370870,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f507420f539976d5c6ac6985ee4ba651880748d238ff5f7e82e0382e7a92eea0",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-night-rift-07/thumbnail.webp",
+    "bytes": 32648,
+    "width": 480,
+    "height": 270,
+    "sha256": "2ee9c18e82e0dde077856419b52640e6399c76287fdf208390fcd7c8d4f27b3a",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-column-coast-07/background.webp",
+    "bytes": 239380,
+    "width": 1672,
+    "height": 941,
+    "sha256": "e82bd67248d84ccab30346eacb7f215f8cac27ddbd849c7d233e0e880bd4300f",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-column-coast-07/thumbnail.webp",
+    "bytes": 23122,
+    "width": 480,
+    "height": 270,
+    "sha256": "5226f46eaf2c32c168594568e3b662abcd7f82412a3cb642cd7c2005bdbc3de8",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-eruption-08/background.webp",
+    "bytes": 241766,
+    "width": 1672,
+    "height": 941,
+    "sha256": "6dd56a8c73ccdefb5045d9049f4a4bcbe849745a0ad3c7928e2d75cb8e197cf8",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-eruption-08/thumbnail.webp",
+    "bytes": 22526,
+    "width": 480,
+    "height": 270,
+    "sha256": "e24ada2455211bc3cef0e33574a092d815ee2d88518c835757a888902f76ef90",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-river-meadow-07/background.webp",
+    "bytes": 401156,
+    "width": 1672,
+    "height": 941,
+    "sha256": "59f48537857535c27e25f7f4ac743822921c35f131cc42216c0348d198718fcf",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-river-meadow-07/thumbnail.webp",
+    "bytes": 33756,
+    "width": 480,
+    "height": 270,
+    "sha256": "1aed9d8ccf191c7f5ef6355dde4c0df4c2dfbcb01c1015cd4c5b1dec875e1364",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-night-orchard-08/background.webp",
+    "bytes": 322406,
+    "width": 1672,
+    "height": 941,
+    "sha256": "14aef1f0842367e07654da0a75d83b4b030f1b757cc5938807bbdd929370c3c8",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-night-orchard-08/thumbnail.webp",
+    "bytes": 22610,
+    "width": 480,
+    "height": 270,
+    "sha256": "36f958bde2dc03e1b60b8884e708ed4cec522b1cb6683621815bfe089569a8b8",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-rustwater-08/background.webp",
+    "bytes": 388348,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5813889ff8ab10cb1610d2aa70442582412ac0313ce062654d01b7d80406626f",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-rustwater-08/thumbnail.webp",
+    "bytes": 30460,
+    "width": 480,
+    "height": 270,
+    "sha256": "4e103125c53826ae68098bff394cf522faf25370b97f7a151736319bbc91ccb6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-sunshower-09/background.webp",
+    "bytes": 278988,
+    "width": 1672,
+    "height": 941,
+    "sha256": "3d91ae4a9d1d52984189087efc9a0ba7f17ef64b8cbf55e9037636e2a320eb13",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-sunshower-09/thumbnail.webp",
+    "bytes": 21208,
+    "width": 480,
+    "height": 270,
+    "sha256": "6fe6ac8eb1a29bb33fc3e963accbf297568045616f617fa62d31ca879d19a1a4",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-evening-barns-07/background.webp",
+    "bytes": 331062,
+    "width": 1672,
+    "height": 941,
+    "sha256": "1f70d4a226e52a03277fdcc7eb035f5dd7a4539e1062524e8c4a2828cc2617b9",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-evening-barns-07/thumbnail.webp",
+    "bytes": 28348,
+    "width": 480,
+    "height": 270,
+    "sha256": "49616b5764991a9f4817853b36c5d36c976ef1a44fa9182a19ea67e224de3cf2",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-harvest-storm-08/background.webp",
+    "bytes": 329524,
+    "width": 1672,
+    "height": 941,
+    "sha256": "8f618235e826bc80d5903af0fac6dd83170fd37542986f78554907700db34c03",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-harvest-storm-08/thumbnail.webp",
+    "bytes": 26770,
+    "width": 480,
+    "height": 270,
+    "sha256": "133ad4dd450cf3586742e2957033b2b2fafe4d6b6e381291daa1b9076a224d93",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-shadow-crater-07/background.webp",
+    "bytes": 376106,
+    "width": 1672,
+    "height": 941,
+    "sha256": "829cc9cdd4d2871b1c4e9dd60b776e55b3479ddc1489bda9fd10ebaa11fba0bf",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-shadow-crater-07/thumbnail.webp",
+    "bytes": 29498,
+    "width": 480,
+    "height": 270,
+    "sha256": "c167d1f84cedaf206c9002de07e62889e3b0ccfbc9206a182a55243e562997f2",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-rim-rail-08/background.webp",
+    "bytes": 402132,
+    "width": 1672,
+    "height": 941,
+    "sha256": "67cdc95c4d65ee85d5d4068e97aafaec7149f98b48ea402f18eb348b88a72bb6",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-rim-rail-08/thumbnail.webp",
+    "bytes": 31610,
+    "width": 480,
+    "height": 270,
+    "sha256": "30b3c42d51a2e00d848372528f35adda7c9e831a4c2b6778346ccf2a9002616f",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/violet-indigo-brine-03/background.webp",
+    "bytes": 271288,
+    "width": 1672,
+    "height": 941,
+    "sha256": "da433605788b254736f8f28da559ebf8c92d991c94ca6cb052065a6cd80c3c05",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/violet-indigo-brine-03/thumbnail.webp",
+    "bytes": 24848,
+    "width": 480,
+    "height": 270,
+    "sha256": "c25ed72fb0cbef2bc93e88242164fc1e50a3cec6b4493a0b89d732304d02bfe1",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-twin-moon-harvest-09/background.webp",
+    "bytes": 281244,
+    "width": 1672,
+    "height": 941,
+    "sha256": "81a9d0ca89e084c80469b46ce7e94dde5e991762c62245bcf17b734a1019b4d4",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-twin-moon-harvest-09/thumbnail.webp",
+    "bytes": 23086,
+    "width": 480,
+    "height": 270,
+    "sha256": "151aa43730729d75f6ddb6474c10bcea75070ec15bd6b8fd6385d666d67bcdc2",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-moon-aurora-09/background.webp",
+    "bytes": 197228,
+    "width": 1672,
+    "height": 941,
+    "sha256": "e27b89852543710f2258bb163d3e86a9883f77a0e8c44ab478ddbead0d10382d",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-moon-aurora-09/thumbnail.webp",
+    "bytes": 19252,
+    "width": 480,
+    "height": 270,
+    "sha256": "811707647dca70d45619bd9a6ec04118dc2a61abe1e2b5d0eab32d706653feb7",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-giant-ringfall-09/background.webp",
+    "bytes": 321014,
+    "width": 1672,
+    "height": 941,
+    "sha256": "7d7345c487f0f2502ebaa8bc06b833949a434006886a4ef996018bf876ac4813",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-giant-ringfall-09/thumbnail.webp",
+    "bytes": 27824,
+    "width": 480,
+    "height": 270,
+    "sha256": "4a08864d73e852c2c6509b38941111f23dbf8737defaba222ffe98a7989549d4",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-mesa-freight-10/background.webp",
+    "bytes": 376758,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a541a1c51624b2306c2998755a5b7772298f756051ba25b840144a19c276ff69",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-mesa-freight-10/thumbnail.webp",
+    "bytes": 34530,
+    "width": 480,
+    "height": 270,
+    "sha256": "2ec85866a1a1a3c458f477835d18898b0bfe33ced083b0e2f64556117724099b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-rail-cut-11/background.webp",
+    "bytes": 368658,
+    "width": 1672,
+    "height": 941,
+    "sha256": "92e53a715acea61af93243ac6e4f5ec0a6fcc673128d09ce2e3c746b61bdaa37",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-rail-cut-11/thumbnail.webp",
+    "bytes": 32376,
+    "width": 480,
+    "height": 270,
+    "sha256": "76712ba6b904ca122a4792025741754067e5b7f2d6dc6e1344dcd5e2c244789b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-gold-arcade-12/background.webp",
+    "bytes": 286992,
+    "width": 1672,
+    "height": 941,
+    "sha256": "09d0983232e2d1159045d5f4a91b0338a2f5e92382edd4bce764ac097b95973e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-gold-arcade-12/thumbnail.webp",
+    "bytes": 26314,
+    "width": 480,
+    "height": 270,
+    "sha256": "26dc083ecde2280b773bb8cf013ba9bef6969f5f6b2f947c8f46444250d7624b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-dusk-drydock-13/background.webp",
+    "bytes": 304008,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9a8ce3fa72abc98e9504edc17917a8a1b91682478ae30071464dbe645fe3ab4e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-dusk-drydock-13/thumbnail.webp",
+    "bytes": 25074,
+    "width": 480,
+    "height": 270,
+    "sha256": "f3beff93d156f4a1c7017ad2cbfb0fe13abd7aec6015e54f40c1d81f5d992b9e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-red-causeway-14/background.webp",
+    "bytes": 291864,
+    "width": 1672,
+    "height": 941,
+    "sha256": "638e3f2b87cbc3c32eb2bdcf7d6031853dc9e08005d61398f6aa165cb37d2c89",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/amber-red-causeway-14/thumbnail.webp",
+    "bytes": 23972,
+    "width": 480,
+    "height": 270,
+    "sha256": "c4afca004d3676520ae517228b2f89489ed26eaeb848f5f54f9c905c1962b59d",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-canyon-rail-14/background.webp",
+    "bytes": 342688,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9e6ac71b1d04d6996ecc73f82e9761bff160005d61252a56d344257b9939ed15",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-canyon-rail-14/thumbnail.webp",
+    "bytes": 29234,
+    "width": 480,
+    "height": 270,
+    "sha256": "b676c61a5630943f3ca9d368f8012bbd6d30df3763c51ec510a5a56dc6da5e60",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-terminal-snow-15/background.webp",
+    "bytes": 252208,
+    "width": 1672,
+    "height": 941,
+    "sha256": "7561231edd4d809364f1b023afd1e405bf143ed7cfc43d5cfc8871fc3526c5e7",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-terminal-snow-15/thumbnail.webp",
+    "bytes": 23752,
+    "width": 480,
+    "height": 270,
+    "sha256": "fdfe36d1d452c09d37ab7d6dd618e426cf6e0b2d4d4ee318a74abbe7b1d029a9",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-river-crossing-16/background.webp",
+    "bytes": 281682,
+    "width": 1672,
+    "height": 941,
+    "sha256": "bedb16713d497f06e8365f5d174a393e82ccdb7bd76901f5c8606e5f23f09ca9",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-river-crossing-16/thumbnail.webp",
+    "bytes": 27872,
+    "width": 480,
+    "height": 270,
+    "sha256": "17b5bccfda7a87e126f955b4ececcae62cf7ebdaf53c013dde92c037d2beefb6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-metro-vault-17/background.webp",
+    "bytes": 336998,
+    "width": 1672,
+    "height": 941,
+    "sha256": "dda331005b4e51568044940f2af177127feda32da1c8ad299e5bfe48c044216a",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/urban/gray-metro-vault-17/thumbnail.webp",
+    "bytes": 28644,
+    "width": 480,
+    "height": 270,
+    "sha256": "4cb7f340abd223ffcd825496e5af3364c3c4834e5a92df3a9d71c3f36a5323bc",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-terrace-silos-10/background.webp",
+    "bytes": 392774,
+    "width": 1672,
+    "height": 941,
+    "sha256": "53f6363ab23ae536b581a67e5db46659f98570b41960e85b625502f64512d176",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-terrace-silos-10/thumbnail.webp",
+    "bytes": 34874,
+    "width": 480,
+    "height": 270,
+    "sha256": "80727ef4d0ba3f261bb8e8fe3c419a3a01cd8a0846a7755c2275df7e042db08e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-river-arc-11/background.webp",
+    "bytes": 355358,
+    "width": 1672,
+    "height": 941,
+    "sha256": "188c3becec3a5231cc88edc0bb2532c381a3150fe23bc10c8235cd8ed5b73ad9",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-river-arc-11/thumbnail.webp",
+    "bytes": 29148,
+    "width": 480,
+    "height": 270,
+    "sha256": "6bf13aac9a48252f3f08339c074bddb8c3c48778b104eb805f3e48bdbe126145",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-brown-hills-12/background.webp",
+    "bytes": 325554,
+    "width": 1672,
+    "height": 941,
+    "sha256": "f3cc415ec0ac59e9a43edbc01ac5064c331866d5c1e50bf29bfab73f4be6d8c1",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-brown-hills-12/thumbnail.webp",
+    "bytes": 26304,
+    "width": 480,
+    "height": 270,
+    "sha256": "7f605b1ff6d2378ebd6e5f8f9d4caf9a0988cbd39a4075c8ac1d42012fcdad3a",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-starlit-silos-13/background.webp",
+    "bytes": 249582,
+    "width": 1672,
+    "height": 941,
+    "sha256": "3a233652e95db33ab2048ee5bb83dcceeb246b64122ca122e0f630fc6f0ae596",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/golden-starlit-silos-13/thumbnail.webp",
+    "bytes": 19644,
+    "width": 480,
+    "height": 270,
+    "sha256": "589040018486b6a8a8e9b730c51390d87f8c8b462e3372646fbe7daea45b0268",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-mountain-farms-10/background.webp",
+    "bytes": 369272,
+    "width": 1672,
+    "height": 941,
+    "sha256": "4283748d221374bd51cfe0015ad4d13ceb9e4f3f46f639383fae5d519e94db04",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-mountain-farms-10/thumbnail.webp",
+    "bytes": 32590,
+    "width": 480,
+    "height": 270,
+    "sha256": "3d9e3e83140f41814b4eca81e16ef3ea4f00b9310ca4157d13a6a407dc9dbbbb",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-delta-11/background.webp",
+    "bytes": 351698,
+    "width": 1672,
+    "height": 941,
+    "sha256": "124f8570e03f33a90d00117271271905263cbacfbdbd15cba07e10fbc14c6552",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-delta-11/thumbnail.webp",
+    "bytes": 27968,
+    "width": 480,
+    "height": 270,
+    "sha256": "842d8116967ca5fa4d84fc05e731ff71dbed946ccd25ddfda142387e6fa93496",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-evening-vault-12/background.webp",
+    "bytes": 313714,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a91599039169e5445d487ade2055a07ea5f0d6fc5212ff071eb050321a89eb07",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-evening-vault-12/thumbnail.webp",
+    "bytes": 23536,
+    "width": 480,
+    "height": 270,
+    "sha256": "3e4d2011005d3bbafcc7f8aad0f823265ff4d83dd35c451e168ce907d58e541e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-rose-sky-13/background.webp",
+    "bytes": 279850,
+    "width": 1672,
+    "height": 941,
+    "sha256": "5645d15bb7d068b3a2600b4b92b440e1721c31ae1f8ba82600d104d5844d2f54",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/crimson-rose-sky-13/thumbnail.webp",
+    "bytes": 21070,
+    "width": 480,
+    "height": 270,
+    "sha256": "c7cdcfd813c1bb8d7d37d1b4e50a4e2e7f4cc4eb8c9656498afafa69ad03779b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-white-cliffs-09/background.webp",
+    "bytes": 456146,
+    "width": 1672,
+    "height": 941,
+    "sha256": "33edbae3f3c57f8f29370781a62548bf9e369d84286ac44af946af8215fada2a",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-white-cliffs-09/thumbnail.webp",
+    "bytes": 37752,
+    "width": 480,
+    "height": 270,
+    "sha256": "5d52eb82d140c4e81401c979ee706eb034cd0e1fb6a6f12acc407b5fec8709f4",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-lakeside-farm-10/background.webp",
+    "bytes": 313120,
+    "width": 1672,
+    "height": 941,
+    "sha256": "1d25ae52eed9499154e99e8c43ca020859b8c41da2d40c971809aadd968ec6b0",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/highlands/earthlike-lakeside-farm-10/thumbnail.webp",
+    "bytes": 27950,
+    "width": 480,
+    "height": 270,
+    "sha256": "50466a394911b8e5067ab37559c7f3b0f5b93f8d956bcd77a1bde7f25ef7b1fb",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-polar-oasis-10/background.webp",
+    "bytes": 227458,
+    "width": 1672,
+    "height": 941,
+    "sha256": "432dfb1a6107ede25da8bd6e5120be252d1800d9321d6c89cd79ce7e77e29e7f",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-polar-oasis-10/thumbnail.webp",
+    "bytes": 23226,
+    "width": 480,
+    "height": 270,
+    "sha256": "096dd860b5c01c7e981ba144dab126b93ddf07dad91cb0e0f1bb7463586a5266",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-valley-vault-11/background.webp",
+    "bytes": 268488,
+    "width": 1672,
+    "height": 941,
+    "sha256": "ce7bba3e1de65b2a7530746b1b698f990c94083d00ac8eaae89471718f490256",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-valley-vault-11/thumbnail.webp",
+    "bytes": 26860,
+    "width": 480,
+    "height": 270,
+    "sha256": "90a309b47315526334805ecc6dc6cd0c5209fc03b9bced04f254c3c4ee89ed2b",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-aurora-12/background.webp",
+    "bytes": 243360,
+    "width": 1672,
+    "height": 941,
+    "sha256": "d0bec9575e22d313107aae6e7ea3193ecd71976aba469f2b835db2e997948a20",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-aurora-12/thumbnail.webp",
+    "bytes": 24564,
+    "width": 480,
+    "height": 270,
+    "sha256": "2f8e42a792a68095b0f7e334bf4346f0911740c31a4dfd4f891ae8d3b10681da",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-sunrise-array-13/background.webp",
+    "bytes": 284492,
+    "width": 1672,
+    "height": 941,
+    "sha256": "b397c0b8a674997daebaeb7f6cf795f63d17d5755cad6bb4db076e5a88e765ea",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/golden-sunrise-array-13/thumbnail.webp",
+    "bytes": 26164,
+    "width": 480,
+    "height": 270,
+    "sha256": "72f29a9815851cea916b7547dd3eb533a406ebdc84f65e88fdb780ea8b16cbb0",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-frost-arches-10/background.webp",
+    "bytes": 311956,
+    "width": 1672,
+    "height": 941,
+    "sha256": "40bed4768b35747f71a5f0793151f4d345ed1a987d964711bf9ca2920874862e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-frost-arches-10/thumbnail.webp",
+    "bytes": 30250,
+    "width": 480,
+    "height": 270,
+    "sha256": "870959231ad8efc11c2c5e5e769cc724363a4eb0e78c13236699e69dc7cfd4a0",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-violet-glacier-11/background.webp",
+    "bytes": 273308,
+    "width": 1672,
+    "height": 941,
+    "sha256": "75fb6c69b25406e524ccda1a2fb2c347030f3f8b09247bc31854d22b1b69d167",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/arctic/blue-violet-glacier-11/thumbnail.webp",
+    "bytes": 27516,
+    "width": 480,
+    "height": 270,
+    "sha256": "dbeb66b890a753670599b70eb8762bcb0503c738b29468cb3287e88f3f415353",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-caldera-solar-08/background.webp",
+    "bytes": 358866,
+    "width": 1672,
+    "height": 941,
+    "sha256": "b0dbad953eea8194c76fa4cf909afc2454125d7a41a4c7df2370df2453a11e7a",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-caldera-solar-08/thumbnail.webp",
+    "bytes": 29604,
+    "width": 480,
+    "height": 270,
+    "sha256": "1d1a3b6ffe91d22bf7c76274663b51d153cd029741497661a170e8e20b148069",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-sulfur-canyon-09/background.webp",
+    "bytes": 397270,
+    "width": 1672,
+    "height": 941,
+    "sha256": "c9e912152c84424c6edbef5b7fa84f6b8111af9242c9520505c4d694fb670f87",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-sulfur-canyon-09/thumbnail.webp",
+    "bytes": 35408,
+    "width": 480,
+    "height": 270,
+    "sha256": "ab844705a83f9eed66cd8351fb19f4df6b9c0bba8ad52d7dc34d4e33c8b6d1c6",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-indigo-fumaroles-10/background.webp",
+    "bytes": 284804,
+    "width": 1672,
+    "height": 941,
+    "sha256": "4ce1d09850e4b72072f21dc70f1d4a9324ff4e74ebc5c10f675116c40d0231c0",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-indigo-fumaroles-10/thumbnail.webp",
+    "bytes": 24204,
+    "width": 480,
+    "height": 270,
+    "sha256": "27d00f849df00471d1800ff771decf8082786ab8df5393d95bb48cddc6a66b54",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-gold-basin-11/background.webp",
+    "bytes": 419324,
+    "width": 1672,
+    "height": 941,
+    "sha256": "6298cf804207a6492aa1c4d9c500cdeb086464e1cb5c2d3cd68eb46dd55ad255",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/amber-gold-basin-11/thumbnail.webp",
+    "bytes": 33902,
+    "width": 480,
+    "height": 270,
+    "sha256": "202ed578ccea4fa0378fe35611055919eab3eb171850cf401b77e881fb367381",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-obsidian-09/background.webp",
+    "bytes": 242678,
+    "width": 1672,
+    "height": 941,
+    "sha256": "53bfc1ab9b2140eb24e50bc270179611d419845d6e09b2824993ab9c017247fd",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-obsidian-09/thumbnail.webp",
+    "bytes": 23314,
+    "width": 480,
+    "height": 270,
+    "sha256": "e872fecdbf5e3e6f79a03df0cfd1b714b01094959f1d44dbb4fe9c79f3b928ce",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-red-ridge-10/background.webp",
+    "bytes": 254430,
+    "width": 1672,
+    "height": 941,
+    "sha256": "467b16b0f562533cc2a90469cce48cf7273ca58f12606e6764d84309f39b978c",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/volcanic/basalt-red-ridge-10/thumbnail.webp",
+    "bytes": 21100,
+    "width": 480,
+    "height": 270,
+    "sha256": "6c2e0e62653843eee42f7a15036cf1874cf2d318b19fb15060f1d77ae372ee5f",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-pipe-plateau-14/background.webp",
+    "bytes": 393472,
+    "width": 1672,
+    "height": 941,
+    "sha256": "8794b825d4f02b8802de5f53f453cbcc53f2e819d5daa45ef7066f3c7e9227bd",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-pipe-plateau-14/thumbnail.webp",
+    "bytes": 29856,
+    "width": 480,
+    "height": 270,
+    "sha256": "73697b2b22e1738343b60da09fd123024ef013932a084f369a5b57a3cc1e0710",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-twilight-stills-15/background.webp",
+    "bytes": 270816,
+    "width": 1672,
+    "height": 941,
+    "sha256": "ca10bd856a7d387f5cf133442cfe9e40c93ddc9e9d80250f0808e0347a43e09b",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-twilight-stills-15/thumbnail.webp",
+    "bytes": 22630,
+    "width": 480,
+    "height": 270,
+    "sha256": "97fcf0425331ae0ef96a72adb6fc86df725812844508633b82d149f3a961e7d4",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-stone-fans-16/background.webp",
+    "bytes": 465624,
+    "width": 1672,
+    "height": 941,
+    "sha256": "aabc668b4d74bee5c5e993eededbd63e605ae2153c607d00ee10652b29336d8e",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/desert/ochre-stone-fans-16/thumbnail.webp",
+    "bytes": 38270,
+    "width": 480,
+    "height": 270,
+    "sha256": "a3322b0f7b1c2fc8ce1af1a9219e39cfcc50b4a38fe7ba2601fd7258a16ad0ce",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-emerald-basin-05/background.webp",
+    "bytes": 347636,
+    "width": 1672,
+    "height": 941,
+    "sha256": "4dd9c1169a7248fa4d1fff67075709df17c5a72a7d7a68e654eb399701cc198c",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-emerald-basin-05/thumbnail.webp",
+    "bytes": 31000,
+    "width": 480,
+    "height": 270,
+    "sha256": "72c618288ba63ca12ae713f80d200f78f64a64b308fb03c35331e3aa869e303a",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-iceglass-06/background.webp",
+    "bytes": 431658,
+    "width": 1672,
+    "height": 941,
+    "sha256": "a5f348b059130aefa5e00705682294171d2403abd9034838c6cf6fa568b7df35",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-iceglass-06/thumbnail.webp",
+    "bytes": 35554,
+    "width": 480,
+    "height": 270,
+    "sha256": "7a99d824ccc9e97e4cdf90dd34a3ca5552cc008b6dc001ed2d958e0aeaa5bb13",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-rose-quarry-05/background.webp",
+    "bytes": 380376,
+    "width": 1672,
+    "height": 941,
+    "sha256": "9e1613228b83734aefba33c84a5fc46b9692a9fa1cef6ba16fe3e3293d558bec",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/lavender-rose-quarry-05/thumbnail.webp",
+    "bytes": 30556,
+    "width": 480,
+    "height": 270,
+    "sha256": "49bf7a9fc0df9a2670c0a27b006d600d7cbf65ecb93725224d14e9221d301565",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-black-gorge-10/background.webp",
+    "bytes": 301780,
+    "width": 1672,
+    "height": 941,
+    "sha256": "ddcecb8d3187b70ad77f195c960e78accda6523fa0192605631b730d391497fb",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-black-gorge-10/thumbnail.webp",
+    "bytes": 27470,
+    "width": 480,
+    "height": 270,
+    "sha256": "3c15d15566c57252c6fad70d4436aa1ad144bfc62903dde0c818fd6116a2313e",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-twin-moons-07/background.webp",
+    "bytes": 423250,
+    "width": 1672,
+    "height": 941,
+    "sha256": "8a513d456a3f14da1c991296d451110d99511b0c98fe3a421c21a05a412f0f65",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/crystal/teal-twin-moons-07/thumbnail.webp",
+    "bytes": 33474,
+    "width": 480,
+    "height": 270,
+    "sha256": "154d5d81e7495831c75552f1dc1cf1e93e383ba79adcd8d7f0fcc777272efd05",
+    "alpha": false,
+    "provenance": "derived from new panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-blue-giant-11/background.webp",
+    "bytes": 297254,
+    "width": 1672,
+    "height": 941,
+    "sha256": "b25d348f24e7e84e7499da932c787ff400b964a310a83cfcc61dbeb3696c6a3d",
+    "alpha": false,
+    "provenance": "new original panorama"
+  },
+  {
+    "file": "assets/environments/lunar/metal-blue-giant-11/thumbnail.webp",
+    "bytes": 25002,
+    "width": 480,
+    "height": 270,
+    "sha256": "58f4d71631d3f64721c21a7385f33a158369fcd845a01ad46b1cb60c348bbf84",
+    "alpha": false,
+    "provenance": "derived from new panorama"
   }
 ]

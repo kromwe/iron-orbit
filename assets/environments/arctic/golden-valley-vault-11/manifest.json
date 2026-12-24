@@ -1,0 +1,39 @@
+{
+  "id": "arctic-golden-valley-vault-11",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-valley-vault-11/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-valley-vault-11/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 268488,
+      "width": 1672,
+      "height": 941,
+      "sha256": "ce7bba3e1de65b2a7530746b1b698f990c94083d00ac8eaae89471718f490256",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 26860,
+      "width": 480,
+      "height": 270,
+      "sha256": "90a309b47315526334805ecc6dc6cd0c5209fc03b9bced04f254c3c4ee89ed2b",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 216444,
+      "width": 1440,
+      "height": 480,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 130464,
+      "width": 768,
+      "height": 768,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c",
+      "alpha": false
+    }
+  }
+}

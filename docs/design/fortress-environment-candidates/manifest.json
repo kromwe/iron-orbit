@@ -1,0 +1,625 @@
+[
+  {
+    "pack": 15,
+    "id": "fortress-ochre-scarp-01",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Not a standard environment catalog entry. Confirm siege layout, parent/moon compatibility, foreground material and fortress renderer before use.",
+    "images": [
+      {
+        "file": "fortress-ochre-scarp-01/background.webp",
+        "bytes": 365526,
+        "width": 1672,
+        "height": 941,
+        "sha256": "d47caab6cb926234c3fef3a6c35db4daa26769ca2f01b479b707d6e04668210d",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-scarp-01/thumbnail.webp",
+        "bytes": 29128,
+        "width": 480,
+        "height": 270,
+        "sha256": "a35397ae3108be9c35c93e48f49010785bada2db4c634369b28e20d75d7bb92c",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 15,
+    "id": "fortress-ochre-monsoon-01",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Not a standard environment catalog entry. Confirm siege layout, parent/moon compatibility, foreground material and fortress renderer before use.",
+    "images": [
+      {
+        "file": "fortress-ochre-monsoon-01/background.webp",
+        "bytes": 228194,
+        "width": 1672,
+        "height": 941,
+        "sha256": "728097264495328321868d0ad5f8a551d58325abd1597f4285e741a3d6e4b652",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-monsoon-01/thumbnail.webp",
+        "bytes": 19264,
+        "width": 480,
+        "height": 270,
+        "sha256": "865cbf1034eb32d8943c311265b083e9fc197fe2967e1ddc2ca71b1bf9488651",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 15,
+    "id": "fortress-ochre-eclipse-01",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 1,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Not a standard environment catalog entry. Confirm siege layout, parent/moon compatibility, foreground material and fortress renderer before use.",
+    "images": [
+      {
+        "file": "fortress-ochre-eclipse-01/background.webp",
+        "bytes": 281082,
+        "width": 1672,
+        "height": 941,
+        "sha256": "d058007196e9d3cdd3fadd9b6ec0720edfebfec2d6e420364b2c06edd1d101c8",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-eclipse-01/thumbnail.webp",
+        "bytes": 23438,
+        "width": 480,
+        "height": 270,
+        "sha256": "e1da6c1079c0a5743c2aba6cff9cd7d2523841ab2f6d6f67ff64242558f5e01b",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 15,
+    "id": "fortress-ochre-dust-basin-01",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Not a standard environment catalog entry. Confirm siege layout, parent/moon compatibility, foreground material and fortress renderer before use.",
+    "images": [
+      {
+        "file": "fortress-ochre-dust-basin-01/background.webp",
+        "bytes": 268162,
+        "width": 1672,
+        "height": 941,
+        "sha256": "a17ee9c425576fa0e7065552f4b596dc510876f806ba561e309bc67c1fec6ccf",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-dust-basin-01/thumbnail.webp",
+        "bytes": 20586,
+        "width": 480,
+        "height": 270,
+        "sha256": "d0025ee6b1f6e1707ad23aed223b3b6f76704d7fe816d17ca2738eeb48fc1aa2",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 16,
+    "id": "fortress-ochre-basin-cliffs-02",
+    "title": "Desert Basin Cliffs",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Ochre desert battlefield approach framed by enormous sculpted rounded sandstone cliffs in far left, open distant plains on right, sparse retaining walls and weathered fixed ground installations along the horizon, bright clear high sun with pale blue sky.",
+    "images": [
+      {
+        "file": "fortress-ochre-basin-cliffs-02/background.webp",
+        "bytes": 213982,
+        "width": 1672,
+        "height": 941,
+        "sha256": "499541cc7de3553187f15544a085de58ffc1ca356a272fb030f44a25b6103019",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-basin-cliffs-02/thumbnail.webp",
+        "bytes": 17972,
+        "width": 480,
+        "height": 270,
+        "sha256": "9153352711254abe4b1a27f1a2fe725f92b09e6005ec94a1b61d6bbb445f2ad3",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 16,
+    "id": "fortress-ochre-night-rampart-02",
+    "title": "Night Rampart",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Ochre desert at midnight, broad open level ochre sand approach foreground, distant scattered restrained warm perimeter lights at horizon and silhouetted low, rough dark desert hills, starry navy sky and atmospheric dust. Keep ground light enough to read sprites. No moon.",
+    "images": [
+      {
+        "file": "fortress-ochre-night-rampart-02/background.webp",
+        "bytes": 139890,
+        "width": 1672,
+        "height": 941,
+        "sha256": "6a9e757994ca3f6ec294aa9b67a0962b4181be4345ea941ebb5937c5a126dd26",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-night-rampart-02/thumbnail.webp",
+        "bytes": 7964,
+        "width": 480,
+        "height": 270,
+        "sha256": "f89ceff0282d76f054d895c6661b26dff4bb12e4117ccf157690a5b3e7153f65",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 16,
+    "id": "fortress-urban-harbor-wall-01",
+    "title": "Harbor Wall",
+    "profile": "industrial",
+    "biome": "Ruined city",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "urban-gray",
+    "textureSource": "assets/environments/urban/gray-rail-terminal-01",
+    "notes": "Cool gray ruined coastal megacity, distant shattered sea wall and shipping terminals on left, abandoned high-rise skyline on right, deep blue evening clouds, foreground wide empty horizontal weathered concrete apron, strong visual silhouette and ground readability.",
+    "images": [
+      {
+        "file": "fortress-urban-harbor-wall-01/background.webp",
+        "bytes": 164140,
+        "width": 1672,
+        "height": 941,
+        "sha256": "dc38c616306c9fdb9b0f3e3a483424658e90f413b0163297e4a77d6f0fb2573a",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-urban-harbor-wall-01/thumbnail.webp",
+        "bytes": 15176,
+        "width": 480,
+        "height": 270,
+        "sha256": "265eabab790c2b26c105b97690f04927338db70a4edf054e9796b0346d7ae7e7",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 16,
+    "id": "fortress-volcanic-obsidian-01",
+    "title": "Obsidian Shelf",
+    "profile": "igneous",
+    "biome": "Volcanic",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "volcanic-basalt",
+    "textureSource": "assets/environments/volcanic/geothermal-station-01",
+    "notes": "Black basalt volcanic plateau with distant dramatic obsidian ridges, distant volcano glow and thin orange lava rivers behind, stormy bronze-red clouds, broad flat solid dark basalt approach in lower half, minimal distant fixed industrial structures at edges.",
+    "images": [
+      {
+        "file": "fortress-volcanic-obsidian-01/background.webp",
+        "bytes": 149472,
+        "width": 1672,
+        "height": 941,
+        "sha256": "709000d303b77e2fd1f94323967e9c0a27b9465fbe78b960946c3e78e4860f59",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-volcanic-obsidian-01/thumbnail.webp",
+        "bytes": 14452,
+        "width": 480,
+        "height": 270,
+        "sha256": "0bec07d2665f56905de421a8a823c60aaa7ff2a5ad4d0462fe39d0d74c18200c",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 16,
+    "id": "fortress-frozen-ice-wall-01",
+    "title": "Ice Wall",
+    "profile": "glacial",
+    "biome": "Frozen",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "arctic-blue",
+    "textureSource": "assets/environments/arctic/research-colony-01",
+    "notes": "A monumental alpine glacier valley, frozen blue wall of ice and ragged rugged peaks in far distance, a tiny abandoned research transport structure far right, pale cold dawn sky, long unobstructed broad flat blue-white snow and ice approach.",
+    "images": [
+      {
+        "file": "fortress-frozen-ice-wall-01/background.webp",
+        "bytes": 145414,
+        "width": 1672,
+        "height": 941,
+        "sha256": "2bb12fb7439af952724b7f70ac0d8031c0ecda068b18d8bdf96da07134cc2e56",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-frozen-ice-wall-01/thumbnail.webp",
+        "bytes": 13712,
+        "width": 480,
+        "height": 270,
+        "sha256": "679116316c64f89a84cb5ac0eb207e5771056eb4c93872c94daca3597dddca67",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 16,
+    "id": "fortress-lunar-regolith-01",
+    "title": "Regolith Bastion",
+    "profile": "metalRegolith",
+    "biome": "Lunar frontier",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "lunar-metal",
+    "textureSource": "assets/environments/lunar/metal-rail-mine-01",
+    "notes": "Airless lunar environment rich in silvery gray metallic mineral dust, vast distant crater walls and sharp jagged low ridge on right, sparse distant grounded industrial installations near far horizon, pure black sky with tiny stars, broad empty level regolith approach. No visible parent planet.",
+    "images": [
+      {
+        "file": "fortress-lunar-regolith-01/background.webp",
+        "bytes": 215632,
+        "width": 1672,
+        "height": 941,
+        "sha256": "c987900bac56c1df37dc1a893b75a293f2364e22c61760699038fa180bacf30b",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-lunar-regolith-01/thumbnail.webp",
+        "bytes": 17572,
+        "width": 480,
+        "height": 270,
+        "sha256": "99234995c8f91228d831d45956b6e7420ce09601edf451db369baea80d84368a",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 17,
+    "id": "fortress-ochre-salt-plain-03",
+    "title": "Salt Plain Approach",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Huge open ochre sandy salt plain with distant fluted orange cliffs at both edges, golden sunlight breaking through dusky clouds, flat foreground at least 50% of image, no fortress or large buildings: runtime fortress sprite goes here.",
+    "images": [
+      {
+        "file": "fortress-ochre-salt-plain-03/background.webp",
+        "bytes": 283666,
+        "width": 1672,
+        "height": 941,
+        "sha256": "f821d97a6a42de5db75d58f2407e89910726affede068c3efbf544e2ba774a14",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-salt-plain-03/thumbnail.webp",
+        "bytes": 23870,
+        "width": 480,
+        "height": 270,
+        "sha256": "0b87eb23e809dae5f09fbcae2a8ec531a8ccddc7677d58bc7a15b519aa65cfae",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 17,
+    "id": "fortress-ochre-red-night-03",
+    "title": "Red Night Approach",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Ochre desert in clear blue-black night, bright star field and distant red rock silhouettes, warm artificial ground-level illumination, broad level sandy foreground at least 50% image; no fortress, only distant topography.",
+    "images": [
+      {
+        "file": "fortress-ochre-red-night-03/background.webp",
+        "bytes": 243028,
+        "width": 1672,
+        "height": 941,
+        "sha256": "0165cff03e1fc2ecbd0d5a84fc3f053707b5c19eeb1196d70c39e7dfe69bde2b",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-red-night-03/thumbnail.webp",
+        "bytes": 18108,
+        "width": 480,
+        "height": 270,
+        "sha256": "16a2d7461075537c827cf4bbeb4b2cead07f6fa0f4d1a3d946b633155f6ce87e",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 17,
+    "id": "fortress-urban-amber-citadel-01",
+    "title": "Amber Ruins Approach",
+    "profile": "amber-cargo",
+    "biome": "Ruined city",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "urban-amber",
+    "textureSource": "assets/environments/urban/amber-cargo-district-01",
+    "notes": "Amber ruined city with far distant weathered skyline and broken elevated roads on far left and right, golden-hour dust, wide unobstructed weathered concrete plaza lower half; no actual fortress, no foreground debris.",
+    "images": [
+      {
+        "file": "fortress-urban-amber-citadel-01/background.webp",
+        "bytes": 178318,
+        "width": 1672,
+        "height": 941,
+        "sha256": "544028f3f524ba09895a55601839da23c41dbfab5cabf1bdd6fd5cd2daba3631",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-urban-amber-citadel-01/thumbnail.webp",
+        "bytes": 15718,
+        "width": 480,
+        "height": 270,
+        "sha256": "88f530c8534a968d171e766bc08b231939661cb265fb6eedd65c903870dd564f",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 17,
+    "id": "fortress-highlands-green-01",
+    "title": "Verdant Plateau Approach",
+    "profile": "temperate",
+    "biome": "Highlands",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "highlands-earthlike",
+    "textureSource": "assets/environments/highlands/agricultural-valley-01",
+    "notes": "Expansive temperate green highlands, distant lake and misty hills, soft copper dawn, broad flat grass lower 50%, a few tiny distant abandoned farm structures on far left, no actual fortress.",
+    "images": [
+      {
+        "file": "fortress-highlands-green-01/background.webp",
+        "bytes": 294552,
+        "width": 1672,
+        "height": 941,
+        "sha256": "62678d14be644066a555eccadd0673f23d5922a74e63da232336d83c02f424b8",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-highlands-green-01/thumbnail.webp",
+        "bytes": 22708,
+        "width": 480,
+        "height": 270,
+        "sha256": "3b722f7c063a295de7383fc28455b56b4e1e9de94bc53f5e5cece1d53d501135",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 17,
+    "id": "fortress-arctic-golden-01",
+    "title": "Golden Ice Approach",
+    "profile": "golden-relay",
+    "biome": "Frozen",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "arctic-golden",
+    "textureSource": "assets/environments/arctic/golden-relay-01",
+    "notes": "Golden frozen research world, windswept ochre-gray snow valley, far distant pale glacial cliff and frosted tan hills, twilight purple and gold sky, lower half almost flat snowy ice, no fortress.",
+    "images": [
+      {
+        "file": "fortress-arctic-golden-01/background.webp",
+        "bytes": 200200,
+        "width": 1672,
+        "height": 941,
+        "sha256": "6235de3a64889384efc40470d4272fb4d4ed0bb039e9cb7e4e024fb547cd6732",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-arctic-golden-01/thumbnail.webp",
+        "bytes": 17992,
+        "width": 480,
+        "height": 270,
+        "sha256": "0c88982eb6f5bce89869697ecc12c58ef46c01220062afa162bd48b810dba221",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 17,
+    "id": "fortress-crystal-lavender-01",
+    "title": "Lavender Gorge Approach",
+    "profile": "crystalline",
+    "biome": "Alien",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "crystal-lavender",
+    "textureSource": "assets/environments/crystal/lavender-extraction-works-01",
+    "notes": "Alien lavender mineral landscape with distant sharp purple crystal ridge and softly lit rock plateaus, dawn violet haze, wide level lavender gravel foreground lower half; no actual fortress.",
+    "images": [
+      {
+        "file": "fortress-crystal-lavender-01/background.webp",
+        "bytes": 263816,
+        "width": 1672,
+        "height": 941,
+        "sha256": "e4d973677efd307c7d49cae873276ef95f7234419d336362f9fec512c576a7dd",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-crystal-lavender-01/thumbnail.webp",
+        "bytes": 21888,
+        "width": 480,
+        "height": 270,
+        "sha256": "c8c5bbbb975ae44c39622ac393da097f7afe98da1c3d91e3e20a659cd791ec9b",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 18,
+    "id": "fortress-volcanic-amber-01",
+    "title": "Sulfur Barrens Approach",
+    "profile": "amber-geothermal",
+    "biome": "Volcanic",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "volcanic-amber",
+    "textureSource": "assets/environments/volcanic/amber-geothermal-basin-01",
+    "notes": "Wide empty rust-black volcanic plain, yellow sulfur mountains in distance and deep amber volcanic sky, glowing fumaroles far beyond empty battlefield.",
+    "images": [
+      {
+        "file": "fortress-volcanic-amber-01/background.webp",
+        "bytes": 251386,
+        "width": 1672,
+        "height": 941,
+        "sha256": "3b46579c64f65a79da8217880fbce2f12c87f2e3400e8f70935cd9e8fdb88d82",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-volcanic-amber-01/thumbnail.webp",
+        "bytes": 23730,
+        "width": 480,
+        "height": 270,
+        "sha256": "d943d3102d7fcad6f3ec65d5fde25980d731028037df845f25bf70d8ee249f8e",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 18,
+    "id": "fortress-highlands-crimson-01",
+    "title": "Crimson Steppe Approach",
+    "profile": "crimson-terraces",
+    "biome": "Highlands",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "highlands-crimson",
+    "textureSource": "assets/environments/highlands/crimson-terraces-01",
+    "notes": "Huge red grassy open plain bordered by distant scarlet mountains, under pale lavender dawn sky with strong sunlight, flat central/right area completely empty for dynamic fortress.",
+    "images": [
+      {
+        "file": "fortress-highlands-crimson-01/background.webp",
+        "bytes": 296328,
+        "width": 1672,
+        "height": 941,
+        "sha256": "07e2463e0bc349c9e583781f91b8bead744158fa1544a7e85bcc94a8a86fda04",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-highlands-crimson-01/thumbnail.webp",
+        "bytes": 23198,
+        "width": 480,
+        "height": 270,
+        "sha256": "126562e666be5c71d3fc552afc415fd5efe8539eb81d1e106359ae6f53de4475",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  },
+  {
+    "pack": 18,
+    "id": "fortress-ochre-dune-04",
+    "title": "Dune Sea Approach",
+    "profile": "ochre",
+    "biome": "Desert",
+    "purpose": "fortress-candidate",
+    "satellites": 0,
+    "composition": "open-approach",
+    "textureKey": "desert-ochre",
+    "textureSource": "assets/environments/desert/industrial-refinery-01",
+    "notes": "Wide open ochre sand battlefield, low distant dunes and sweeping sandstone ridge, brilliant turquoise sky and wispy white clouds; no buildings whatsoever.",
+    "images": [
+      {
+        "file": "fortress-ochre-dune-04/background.webp",
+        "bytes": 243824,
+        "width": 1672,
+        "height": 941,
+        "sha256": "284ec9dc48f5af61e9d4200ada366ca516ba22e5c2d88592ec0d6d913882c885",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      },
+      {
+        "file": "fortress-ochre-dune-04/thumbnail.webp",
+        "bytes": 22014,
+        "width": 480,
+        "height": 270,
+        "sha256": "d8d228bfffb873d6aba2248976e7f0b681c9b4c137beaf70de42671918ca9572",
+        "alpha": false,
+        "provenance": "new original fortress approach candidate"
+      }
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "id": "crystal-teal-emerald-extraction-02",
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-emerald-extraction-02/background.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-emerald-extraction-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-mineral-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-mineral-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 347774,
+      "width": 1672,
+      "height": 941,
+      "sha256": "446e0254918dc223b40efc2d3ab4b2a5f03f5be04d27950eb218523702eb3506",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 33570,
+      "width": 480,
+      "height": 270,
+      "sha256": "e451941bd721a0f8b844965d373da23082fe20afb78f96ceda9fd655a3405df5",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 267898,
+      "width": 1440,
+      "height": 480,
+      "sha256": "ba9ff7521dcb906ff1363137455e6d99ae36f743f21af4eecdd22a3fbeedfe88",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 188482,
+      "width": 768,
+      "height": 768,
+      "sha256": "ad98f849b2150b1b082d88942d75f17e50e6e56bc29317ad6fdc84ef28399974",
+      "alpha": false
+    }
+  }
+}

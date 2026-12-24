@@ -1,0 +1,47 @@
+{
+  "id": "highlands-golden-autumn-lake-06",
+  "paths": {
+    "background.webp": "assets/environments/highlands/golden-autumn-lake-06/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/golden-autumn-lake-06/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/golden-hamlets-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/golden-hamlets-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/golden-hamlets-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 347954,
+      "width": 1672,
+      "height": 941,
+      "sha256": "98a25931339ce83f48e769490a1b41b038fded41000fa4c07907b4641e7166fe",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 30138,
+      "width": 480,
+      "height": 270,
+      "sha256": "c69d43b901ce0b8cd726fd121d99e812a5e0ae8a9f980126623751c58770896c",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 280752,
+      "width": 1440,
+      "height": 480,
+      "sha256": "d13180ccf63c0254d264317748b754b83b66768051c87634e7a2dda8fe472403",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 79568,
+      "width": 1440,
+      "height": 66,
+      "sha256": "e5d21652c3b1f6f50c7d2f7ffd360ae54c32f886c26495bf7e2a6c9e7691597c",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 225200,
+      "width": 768,
+      "height": 768,
+      "sha256": "8cab03a6ec34c58f1e0de392260264d8a2cf133294645d69caaed1af249f59a1",
+      "alpha": false
+    }
+  }
+}

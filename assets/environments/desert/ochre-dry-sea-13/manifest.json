@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-dry-sea-13",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-dry-sea-13/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-dry-sea-13/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 247802,
+      "width": 1672,
+      "height": 941,
+      "sha256": "a24f25c2c5ad23e2d05a1dd0b692d206dd27f30dc38a2f70e7ab2321c88c504d",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23552,
+      "width": 480,
+      "height": 270,
+      "sha256": "c91bc3353860498a65ccd1002adddf756041856abea64c43c718502b8324bbfd",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

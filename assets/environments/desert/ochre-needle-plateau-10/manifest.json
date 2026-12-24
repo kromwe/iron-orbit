@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-needle-plateau-10",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-needle-plateau-10/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-needle-plateau-10/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 215902,
+      "width": 1672,
+      "height": 941,
+      "sha256": "577370ce1b8e3d130d0e8f1d65f8b0d809159fd1b435157a9668d715da427daa",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 19648,
+      "width": 480,
+      "height": 270,
+      "sha256": "45ce0f1e14a6cce5e046230767e93ae0ef0daa6fe1eb52891c767c6255b888b3",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

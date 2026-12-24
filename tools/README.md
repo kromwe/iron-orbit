@@ -6,7 +6,8 @@ Run from a checkout with Node 24 and Git. No dependencies or AI services.
 - node tools/dev.cjs test controller|weapons|terrain|campaign|audio|all — existing targeted tests; all runs standalone regressions and excludes comparison/simulation utilities. To also run Phase 1 against its historical source, pass `test all --baseline /path/to/v2.8.4-checkout`. Without the checkout, the command reports an explicit skip.
 - node tests/campaign-regions.cjs --report — deterministic regional force, territorial and threat distribution across 128 campaigns.
 - node tools/dev.cjs campaign-content — validate the campaign graph, faction references, briefing programs, visual compatibility and strategic art checksums.
-- node tools/audit-campaign-art.cjs — report a read-only inventory of environment assignments and compatibility gaps across 32 campaign seeds.
+- node tools/audit-campaign-art.cjs — report per-biome and per-profile catalogue coverage, repeated art, missing files and shortages across 32 seeds.
+- node tests/campaign-artwork.cjs — exercise production assignment, content hashes, save stability and fallback across all 1,024 reference seeds.
 - python3 tools/generate-kristin.py audit|generate|build|validate — inspect and extend the lossless voice catalog. See [Kristin production](../docs/kristin-voice.md) for the pinned sources and prerequisites.
 - node tools/dev.cjs integrity — existing release validator.
 - node tools/dev.cjs hashes — preview refreshed SRI and service worker digests; append --write to apply. Review `git diff -- index.html sw.js` and run integrity. Preview never writes files. Asset manifests still require explicit updates when assets change.

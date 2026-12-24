@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-red-mesa-pipeline-06",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-red-mesa-pipeline-06/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-red-mesa-pipeline-06/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 195754,
+      "width": 1672,
+      "height": 941,
+      "sha256": "53418170c64856dfa9667a32c7be4b831542d5d793b1cdeba53ed63234f81b90",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 17392,
+      "width": 480,
+      "height": 270,
+      "sha256": "081ce555e500a03f284598a6927b7009a111ac1aa39455efdc78b1266a9d9e89",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

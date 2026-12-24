@@ -1,0 +1,47 @@
+{
+  "id": "highlands-crimson-rose-sky-13",
+  "paths": {
+    "background.webp": "assets/environments/highlands/crimson-rose-sky-13/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/crimson-rose-sky-13/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/crimson-terraces-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/crimson-terraces-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/crimson-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 279850,
+      "width": 1672,
+      "height": 941,
+      "sha256": "5645d15bb7d068b3a2600b4b92b440e1721c31ae1f8ba82600d104d5844d2f54",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 21070,
+      "width": 480,
+      "height": 270,
+      "sha256": "c7cdcfd813c1bb8d7d37d1b4e50a4e2e7f4cc4eb8c9656498afafa69ad03779b",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 278038,
+      "width": 1440,
+      "height": 480,
+      "sha256": "5ae565dff3dad13bf6b28fe8f1a33298602ff20da4d92fce5d166bbccb44499f",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 78682,
+      "width": 1440,
+      "height": 66,
+      "sha256": "cf5707ef1598c7aaa6882a9c05a9e1c46bde98fceb1a359c876bd769981ec215",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 182972,
+      "width": 768,
+      "height": 768,
+      "sha256": "dedef618124d5c3a4671a30c737b09ce771672438528658a7aa1ec7042d1d060",
+      "alpha": false
+    }
+  }
+}

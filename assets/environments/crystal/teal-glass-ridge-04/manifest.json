@@ -1,0 +1,39 @@
+{
+  "id": "crystal-teal-glass-ridge-04",
+  "paths": {
+    "background.webp": "assets/environments/crystal/teal-glass-ridge-04/background.webp",
+    "thumbnail.webp": "assets/environments/crystal/teal-glass-ridge-04/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/crystal/teal-mineral-terraces-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/crystal/teal-mineral-terraces-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 320084,
+      "width": 1672,
+      "height": 941,
+      "sha256": "c01210de0d1b8397a9017defa4bbb2c0a30821da93aa6ad7bca751f8d846a621",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 24248,
+      "width": 480,
+      "height": 270,
+      "sha256": "0df09e058e7438d061eacfa6e5996fb9ed23efa068d2758b70c0ef4c026ce008",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 267898,
+      "width": 1440,
+      "height": 480,
+      "sha256": "ba9ff7521dcb906ff1363137455e6d99ae36f743f21af4eecdd22a3fbeedfe88",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 188482,
+      "width": 768,
+      "height": 768,
+      "sha256": "ad98f849b2150b1b082d88942d75f17e50e6e56bc29317ad6fdc84ef28399974",
+      "alpha": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "urban-gray-night-viaduct-13",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-night-viaduct-13/background.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-night-viaduct-13/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 260090,
+      "width": 1672,
+      "height": 941,
+      "sha256": "9432da498f9ba9b03deb2c4e7f5f9d4f981d70bf699511cb725b2868aad7eee9",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 21470,
+      "width": 480,
+      "height": 270,
+      "sha256": "5ba84e7ecaaf7bf2ccde0f40c30bccce2ecab2d764c5a38bd1b221e1a9a3ec68",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 318302,
+      "width": 1440,
+      "height": 480,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 170970,
+      "width": 768,
+      "height": 768,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+      "alpha": false
+    }
+  }
+}

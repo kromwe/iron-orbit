@@ -1,0 +1,47 @@
+{
+  "id": "highlands-earthlike-coastal-grain-05",
+  "paths": {
+    "background.webp": "assets/environments/highlands/earthlike-coastal-grain-05/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/earthlike-coastal-grain-05/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/agricultural-valley-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/agricultural-valley-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/agricultural-valley-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 316586,
+      "width": 1672,
+      "height": 941,
+      "sha256": "37a34f71bd5e08ea662a0221be992b59c35c2fa85d214adda8aaaa9c48a3f505",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 26572,
+      "width": 480,
+      "height": 270,
+      "sha256": "adb10abc96c01a51347778ca68b159d1c5ee51903af3797a943f336566f7fd12",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 291554,
+      "width": 1440,
+      "height": 480,
+      "sha256": "367a83ab0e9487f179005bc6f614994262b9021e8ffa770deedfc225a4651325",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 77012,
+      "width": 1440,
+      "height": 66,
+      "sha256": "a9f6149f20ffc550ab2f8305119e466b108d65e51912a31bee4489ad87c629b2",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 313310,
+      "width": 768,
+      "height": 768,
+      "sha256": "4e53fa1522057c6ed002325bae642eedf69b876d8c89f6bb0c4610c1b6fde266",
+      "alpha": false
+    }
+  }
+}

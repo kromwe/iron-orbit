@@ -1,0 +1,39 @@
+{
+  "id": "arctic-golden-polar-oasis-10",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-polar-oasis-10/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-polar-oasis-10/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 227458,
+      "width": 1672,
+      "height": 941,
+      "sha256": "432dfb1a6107ede25da8bd6e5120be252d1800d9321d6c89cd79ce7e77e29e7f",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23226,
+      "width": 480,
+      "height": 270,
+      "sha256": "096dd860b5c01c7e981ba144dab126b93ddf07dad91cb0e0f1bb7463586a5266",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 216444,
+      "width": 1440,
+      "height": 480,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 130464,
+      "width": 768,
+      "height": 768,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c",
+      "alpha": false
+    }
+  }
+}

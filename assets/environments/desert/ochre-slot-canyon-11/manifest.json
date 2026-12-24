@@ -1,0 +1,39 @@
+{
+  "id": "desert-ochre-slot-canyon-11",
+  "paths": {
+    "background.webp": "assets/environments/desert/ochre-slot-canyon-11/background.webp",
+    "thumbnail.webp": "assets/environments/desert/ochre-slot-canyon-11/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/industrial-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/industrial-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 376972,
+      "width": 1672,
+      "height": 941,
+      "sha256": "65fc851d0785b9cd8289093d45fdc9e985be5cefdae68ce885c7339af76784fd",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 30204,
+      "width": 480,
+      "height": 270,
+      "sha256": "f055047883675c2d8bfc8265c8058c5d6109f7ad3633c58e22dc22b87485b55e",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 211824,
+      "width": 1440,
+      "height": 480,
+      "sha256": "a2fd89fe757aa884987e2684e0ea5789f2ff83312c42d4de6ee8eea284c19e5f",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 235736,
+      "width": 768,
+      "height": 768,
+      "sha256": "5fe3e1885effa866f0995c8199670999aeb066573375c886856adf07bc013729",
+      "alpha": false
+    }
+  }
+}

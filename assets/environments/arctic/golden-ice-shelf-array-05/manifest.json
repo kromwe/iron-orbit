@@ -1,0 +1,39 @@
+{
+  "id": "arctic-golden-ice-shelf-array-05",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-ice-shelf-array-05/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-ice-shelf-array-05/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 292846,
+      "width": 1672,
+      "height": 941,
+      "sha256": "1282433aa496436a83f777775600529144ba2d3eea37578e6b41dc9c1815b527",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 23506,
+      "width": 480,
+      "height": 270,
+      "sha256": "7ceff27ee9b7d5f761d2764e3ed81aaa77ad9be3869277f31ad0ee50e3556065",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 216444,
+      "width": 1440,
+      "height": 480,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 130464,
+      "width": 768,
+      "height": 768,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c",
+      "alpha": false
+    }
+  }
+}

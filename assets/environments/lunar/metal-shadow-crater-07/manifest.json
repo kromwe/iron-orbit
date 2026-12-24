@@ -1,0 +1,39 @@
+{
+  "id": "lunar-metal-shadow-crater-07",
+  "paths": {
+    "background.webp": "assets/environments/lunar/metal-shadow-crater-07/background.webp",
+    "thumbnail.webp": "assets/environments/lunar/metal-shadow-crater-07/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/lunar/metal-rail-mine-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/lunar/metal-rail-mine-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 376106,
+      "width": 1672,
+      "height": 941,
+      "sha256": "829cc9cdd4d2871b1c4e9dd60b776e55b3479ddc1489bda9fd10ebaa11fba0bf",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 29498,
+      "width": 480,
+      "height": 270,
+      "sha256": "c167d1f84cedaf206c9002de07e62889e3b0ccfbc9206a182a55243e562997f2",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 283084,
+      "width": 1440,
+      "height": 480,
+      "sha256": "c964af7e53392f47f265b3513b79800c696194bcb75d63f008d8c7ffbf0132ec",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 228458,
+      "width": 768,
+      "height": 768,
+      "sha256": "54eaba4cca0a8f511e719433709f20fb484417990160a00ac27071437966787c",
+      "alpha": false
+    }
+  }
+}

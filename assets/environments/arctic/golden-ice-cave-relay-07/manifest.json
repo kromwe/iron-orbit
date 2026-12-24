@@ -1,0 +1,39 @@
+{
+  "id": "arctic-golden-ice-cave-relay-07",
+  "paths": {
+    "background.webp": "assets/environments/arctic/golden-ice-cave-relay-07/background.webp",
+    "thumbnail.webp": "assets/environments/arctic/golden-ice-cave-relay-07/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/arctic/golden-relay-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/arctic/golden-relay-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 229700,
+      "width": 1672,
+      "height": 941,
+      "sha256": "9513b0696692c97728421943240b040267a0d30b68144f5b118b0705338db92d",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 24032,
+      "width": 480,
+      "height": 270,
+      "sha256": "1887f7cddb03853c73bea1ce0e1e5e0e2d4e09da0c5463e8a1a9460ade0cdcb6",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 216444,
+      "width": 1440,
+      "height": 480,
+      "sha256": "420523073cacf25cee394a124451669b695c7fed587c80c8643e395cd04d0e5d",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 130464,
+      "width": 768,
+      "height": 768,
+      "sha256": "766722e61879fabebb9737127498cb3a4ec82c3039fd7afc4af09276483b360c",
+      "alpha": false
+    }
+  }
+}

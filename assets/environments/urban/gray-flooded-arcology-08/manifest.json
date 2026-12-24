@@ -1,0 +1,39 @@
+{
+  "id": "urban-gray-flooded-arcology-08",
+  "paths": {
+    "background.webp": "assets/environments/urban/gray-flooded-arcology-08/background.webp",
+    "thumbnail.webp": "assets/environments/urban/gray-flooded-arcology-08/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/urban/gray-rail-terminal-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/urban/gray-rail-terminal-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 275426,
+      "width": 1672,
+      "height": 941,
+      "sha256": "2284e482ba399e04f61ede2a0689b9fe8ba5a8a40f2ae6a35e9d6aeb250256a7",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 22304,
+      "width": 480,
+      "height": 270,
+      "sha256": "bcff7aaf665be1374e6025ff8ed93990c2a5793472922a060ce30eef90bf734b",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 318302,
+      "width": 1440,
+      "height": 480,
+      "sha256": "990c749e92fd10b14366e65992a70f1a0ac87bfe4d0f495d67a2368cc67058b6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 170970,
+      "width": 768,
+      "height": 768,
+      "sha256": "16e268b258d1f6695b756b0bfdb57b85d59ef52bc650fcce161e88d7e258c25c",
+      "alpha": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "desert-violet-brine-refinery-02",
+  "paths": {
+    "background.webp": "assets/environments/desert/violet-brine-refinery-02/background.webp",
+    "thumbnail.webp": "assets/environments/desert/violet-brine-refinery-02/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/desert/violet-salt-refinery-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/desert/violet-salt-refinery-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 216036,
+      "width": 1672,
+      "height": 941,
+      "sha256": "3fe0e843e28056268081ad643cb932731efdcb3905f7493e07ec5dd509880ade",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 18646,
+      "width": 480,
+      "height": 270,
+      "sha256": "f12dca9ad1f104863578c8eb727d4098b5f733244e8b598612150d679cd17fa8",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 276708,
+      "width": 1440,
+      "height": 480,
+      "sha256": "8632e0c6f18d3a8102c588b31012de1b3448bea1ccc40a484e16d429f25a38c6",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 193902,
+      "width": 768,
+      "height": 768,
+      "sha256": "d0ce5e8118ef81064f26aa46c3ca1cc6a093bea41f140993f6916a82945e3f4c",
+      "alpha": false
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "highlands-golden-brown-hills-12",
+  "paths": {
+    "background.webp": "assets/environments/highlands/golden-brown-hills-12/background.webp",
+    "thumbnail.webp": "assets/environments/highlands/golden-brown-hills-12/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/highlands/golden-hamlets-01/geology-strip.webp",
+    "grass-edge.webp": "assets/environments/highlands/golden-hamlets-01/grass-edge.webp",
+    "surface-tile.webp": "assets/environments/highlands/golden-hamlets-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 325554,
+      "width": 1672,
+      "height": 941,
+      "sha256": "f3cc415ec0ac59e9a43edbc01ac5064c331866d5c1e50bf29bfab73f4be6d8c1",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 26304,
+      "width": 480,
+      "height": 270,
+      "sha256": "7f605b1ff6d2378ebd6e5f8f9d4caf9a0988cbd39a4075c8ac1d42012fcdad3a",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 280752,
+      "width": 1440,
+      "height": 480,
+      "sha256": "d13180ccf63c0254d264317748b754b83b66768051c87634e7a2dda8fe472403",
+      "alpha": false
+    },
+    "grass-edge.webp": {
+      "bytes": 79568,
+      "width": 1440,
+      "height": 66,
+      "sha256": "e5d21652c3b1f6f50c7d2f7ffd360ae54c32f886c26495bf7e2a6c9e7691597c",
+      "alpha": true
+    },
+    "surface-tile.webp": {
+      "bytes": 225200,
+      "width": 768,
+      "height": 768,
+      "sha256": "8cab03a6ec34c58f1e0de392260264d8a2cf133294645d69caaed1af249f59a1",
+      "alpha": false
+    }
+  }
+}

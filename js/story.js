@@ -27,7 +27,7 @@ function campaignMissionWorld(index) {
 function chooseCampaignEnvironment(world, purpose, previous, roll, compatible, previousComposition, skyOf, previousSky) {
   const fallback = environmentDefinitions[world];
   const candidates = [
-    ...(campaignArtByBiome.get(world) ?? []),
+    ...(campaignArtByBiome.get(world) ?? []).filter(entry=>compatible||!entry.allocationOnly),
     {id:fallback.id, visualFamily:fallback.visualFamily ?? fallback.id, purpose:[], weight:1}
   ].filter(art=>compatible?compatible.includes(art.id):!art.portrait);
   const unused = candidates.filter(art => !previous.has(art.visualFamily));
@@ -71,7 +71,7 @@ function selectCampaignSector(definition) {
   const saved=campaign.sectorArchive.find(sector=>sector.id===definition.id);
   campaign.sectorArchive=campaign.sectorArchive.filter(sector=>sector.id!==definition.id);
   if(previous)campaign.sectorArchive.push(previous);
-  campaign.sector=saved??generateSector(campaign.environmentSeed,definition,phase3Forces,Boolean(campaign.territorialRules));
+  campaign.sector=saved??generateSector(campaign.environmentSeed,definition,phase3Forces,Boolean(campaign.territorialRules),campaign.artworkPlan);
   campaign.length=campaign.sector.missions.length;
   const planets=new Map(campaign.sector.planets.map(planet=>[planet.id,planet]));
   campaign.route=campaign.sector.missions.map(mission=>planets.get(mission.planetId).biome);
@@ -264,15 +264,28 @@ function campaignPlanetSupportDelay(sector,mission) {
     .map(item=>planetaryConsequences[item.aftermath?.effect]?.supportDelay??0));
 }
 
+let campaignStartPending=false;
 function startCampaign() {
   const {state:previous,defeated}=readCheckpoint('campaign');
-  const create=()=>{
+  const create=async()=>{
+    if(campaignStartPending)return;
+    if(!campaignLibraryLoaded){
+      campaignStartPending=true;
+      try{await loadCampaignSectorLibrary();}
+      finally{campaignStartPending=false;}
+      if(!campaignLibraryLoaded){
+        $('menuStatus').textContent='Campaign library unavailable. Prepare the offline assets or try again.';
+        return;
+      }
+      if(commandScreen!=='commandMode'||$('menu').hidden)return;
+    }
     const existing=campaign;
     const previousSelections=[...strategySelections];
     const lastRoute=[strategySystem,strategyPlanet,strategyMission];
     strategySelections.clear();
     newCampaign();
     if(typeof campaignTerritoryVersion!=='undefined')campaign.territorialRules=campaignTerritoryVersion;
+    campaign.artworkPlan=planCampaignArtwork(campaign.environmentSeed,campaignGalaxy.sectors,phase3Forces);
     selectCampaignSector(campaignGalaxy.sectors[0]);
     if((previous||defeated)&&!saveStrategicCampaign({view:'galaxy'},defeated)){
       campaign=existing;

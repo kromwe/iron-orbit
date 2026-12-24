@@ -73,6 +73,7 @@ campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
 assert.equal(campaignGalaxy.sectors.length,20);
 assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
+const artworkPlans=Array.from({length:128},(_,seed)=>planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces));
 const expandedBriefings=new Set(), missionBriefingKinds=new Set();
 const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();
 let catalogueOnly=0,binaries=0;
@@ -142,9 +143,9 @@ for(const sector of campaignGalaxy.sectors){
     if(site.parent)assert.ok(knownBodies.has(key.split('/')[0]+'/'+site.parent),'Unknown parent of '+key);
   }
   for(let seed=0;seed<128;seed++){
-    const candidate=generateSector(seed,sector,phase3Forces);
+    const candidate=generateSector(seed,sector,phase3Forces,false,artworkPlans[seed]);
     assert.equal(candidate.missions.length,sector.stages.length);
-    assert.deepEqual(candidate,generateSector(seed,sector,phase3Forces));
+    assert.deepEqual(candidate,generateSector(seed,sector,phase3Forces,false,artworkPlans[seed]));
     assert.ok(candidate.missions.at(-1).fortress&&candidate.missions.slice(0,-1).every(mission=>!mission.fortress));
     const run={sector:candidate,length:candidate.missions.length,
       route:candidate.missions.map(mission=>candidate.planets.find(world=>world.id===mission.planetId).biome),
@@ -201,9 +202,9 @@ assert.ok(!compatiblePlanetEnvironment(oldSite,{artwork:'lunar-mining-colony-01'
   'A new route cannot use a ringed sky without its authored parent');
 assert.equal(oldLunar.artworkRules,1);
 
-assert.equal(campaignArt.size,56);
+assert.equal(campaignArt.size,197);
 unique(campaignEnvironmentCatalog,'campaign environments');
-for(const biome of arcadeBiomes)assert.equal(campaignArtByBiome.get(biome).length,8,biome);
+for(const biome of arcadeBiomes)assert.equal(campaignArtByBiome.get(biome).filter(art=>!art.allocationOnly).length,8,biome);
 for(const entry of campaignEnvironmentExpansion){
   const body={id:'world',systemId:'system',kind:entry.parentClass?'moon':'planet',parentId:entry.parentClass?'parent':undefined};
   const system=[body,...Array.from({length:entry.satellites??0},(_,i)=>

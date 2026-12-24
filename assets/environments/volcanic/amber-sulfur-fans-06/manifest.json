@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-amber-sulfur-fans-06",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/amber-sulfur-fans-06/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/amber-sulfur-fans-06/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/amber-geothermal-basin-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/amber-geothermal-basin-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 417204,
+      "width": 1672,
+      "height": 941,
+      "sha256": "cfcb1a08f6dacc4d69af1fbda03a9c999daa17f60da76bfa715ca473ec58d002",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 33790,
+      "width": 480,
+      "height": 270,
+      "sha256": "1013546d94ff7367354571b85b78cf144e8a3730060e87b911aaba6104882aba",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 254290,
+      "width": 1440,
+      "height": 480,
+      "sha256": "8d9bb8964e76fa6442f0304659bfc14175ddaf540effd7a2c512c890e0d01274",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 176908,
+      "width": 768,
+      "height": 768,
+      "sha256": "0dd6eb33a6e8d86b4a7b1ceb36240c27f7f607c30bc3713c499f5a5673c325ee",
+      "alpha": false
+    }
+  }
+}

@@ -146,11 +146,28 @@ jobs:
       - name: Verify Campaign and Arcade reserve deployment
         if: ${{ !cancelled() && matrix.engine == 'chromium' }}
         run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Check out BUILD 0170 for paired loading measurements
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        uses: actions/checkout@v5
+        with:
+          ref: 96d65010058eee428e47029d4e6020db7aac7feb
+          path: artwork-baseline
+          persist-credentials: false
+      - name: Compare title and Campaign loading against BUILD 0170
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        env:
+          IRON_ORBIT_CAMPAIGN_ART_TIMING: 1
+          IRON_ORBIT_BROWSER: chromium
+        run: |
+          IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/artwork-baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0170.json" node tests/performance-browser.cjs
+          IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0171.json" node tests/performance-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: viewport-layout-${{ matrix.engine }}
-          path: ${{ runner.temp }}/campaign-environments/*.png
+          path: |
+            ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/loading-*.json
   orbital-ui:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -196,3 +213,36 @@ jobs:
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
             ${{ runner.temp }}/campaign-environments/*.jpg
+  linux-electron-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Exercise the Steam Deck application from source at 1280 × 800
+        env:
+          IRON_ORBIT_SMOKE_SCREENSHOTS: ${{ runner.temp }}/steam-deck-smoke
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends xvfb xauth openbox libgtk-3-0 libasound2
+          scratch="$RUNNER_TEMP/orbit-electron-smoke"
+          mkdir -p "$scratch/electron" "$scratch/app"
+          version="$(sed -n 's/^version=//p' steam-deck/build-linux.sh)"
+          checksum="$(sed -n 's/^checksum=//p' steam-deck/build-linux.sh)"
+          curl --fail --location --retry 3 "https://github.com/electron/electron/releases/download/v$version/electron-v$version-linux-x64.zip" -o "$scratch/runtime.zip"
+          printf '%s  %s\n' "$checksum" "$scratch/runtime.zip" | sha256sum -c -
+          unzip -q "$scratch/runtime.zip" -d "$scratch/electron"
+          cp steam-deck/main.cjs steam-deck/preload.cjs "$scratch/app/"
+          printf '%s\n' '{"name":"iron-orbit-source-smoke","main":"main.cjs","private":true}' > "$scratch/app/package.json"
+          ln -s "$GITHUB_WORKSPACE" "$scratch/app/game"
+          printf '#!/bin/bash\nexec "%s/electron/electron" "%s/app" "$@"\n' "$scratch" "$scratch" > "$scratch/launch"
+          chmod +x "$scratch/launch"
+          xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox >/tmp/iron-orbit-openbox.log 2>&1 & wm=$!; trap "kill $wm" EXIT; sleep 1; node steam-deck/smoke-linux.cjs "$1"' smoke "$scratch/launch"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: steam-deck-source-smoke
+          path: ${{ runner.temp }}/steam-deck-smoke/*.png
+          if-no-files-found: ignore

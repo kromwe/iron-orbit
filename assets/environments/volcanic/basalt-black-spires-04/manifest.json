@@ -1,0 +1,39 @@
+{
+  "id": "volcanic-basalt-black-spires-04",
+  "paths": {
+    "background.webp": "assets/environments/volcanic/basalt-black-spires-04/background.webp",
+    "thumbnail.webp": "assets/environments/volcanic/basalt-black-spires-04/thumbnail.webp",
+    "geology-strip.webp": "assets/environments/volcanic/geothermal-station-01/geology-strip.webp",
+    "surface-tile.webp": "assets/environments/volcanic/geothermal-station-01/surface-tile.webp"
+  },
+  "files": {
+    "background.webp": {
+      "bytes": 126390,
+      "width": 1672,
+      "height": 941,
+      "sha256": "58cac595876962270b672f5d8a0bca65d2592c7d86ccf63452522104d28dfc9c",
+      "alpha": false
+    },
+    "thumbnail.webp": {
+      "bytes": 11080,
+      "width": 480,
+      "height": 270,
+      "sha256": "ad8d742d107e3840cb10a2fb3b64ec16992d0d633d6b926bfafa3a8e61844160",
+      "alpha": false
+    },
+    "geology-strip.webp": {
+      "bytes": 217400,
+      "width": 1440,
+      "height": 480,
+      "sha256": "da3ec94757f559f81ffcbbdd6b699b1a00c73446ef2b9289d0762b35fca60dcd",
+      "alpha": false
+    },
+    "surface-tile.webp": {
+      "bytes": 226204,
+      "width": 768,
+      "height": 768,
+      "sha256": "68e2a70e45005747a9c083a247f415cb0aa264bb0db5acdd4150ad90ea516443",
+      "alpha": false
+    }
+  }
+}
