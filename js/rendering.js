@@ -189,44 +189,44 @@ const chassisAssets=[];
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.21.2.5',
-    weapon: './assets/images/vanguard-weapon.png?v=2.21.2.5',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.21.2.5',
+    body: './assets/images/vanguard-body.png?v=2.21.2.6',
+    weapon: './assets/images/vanguard-weapon.png?v=2.21.2.6',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.21.2.6',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.21.2.5',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.21.2.5',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.21.2.5',
+    body: './assets/images/chassis/marauder-body.png?v=2.21.2.6',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.21.2.6',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.21.2.6',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.21.2.5',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.21.2.5',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.21.2.5',
+    body: './assets/images/chassis/titan-body.png?v=2.21.2.6',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.21.2.6',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.21.2.6',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.21.2.5',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.21.2.5',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.21.2.5',
+    body: './assets/images/chassis/longbow-body.png?v=2.21.2.6',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.21.2.6',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.21.2.6',
     pivot: [69/2132,111/235], muzzle: [2099/2132,114/235],
     bodyAnchor: [.50,1], wear: [[.45,.35],[.57,.52]], wreckOrigin: [.48,.56], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.21.2.5',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.21.2.5',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.21.2.5',
+    body: './assets/images/chassis/phantom-body.png?v=2.21.2.6',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.21.2.6',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.21.2.6',
     pivot: [.30,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.21.2.5',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.21.2.5',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.21.2.5',
+    body: './assets/images/chassis/behemoth-body.png?v=2.21.2.6',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.21.2.6',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.21.2.6',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -272,10 +272,10 @@ function drawChassisWeapon(image, m, frame) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.21.2.5', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.21.2.5', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.21.2.5', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.21.2.5', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.21.2.6', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.21.2.6', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.21.2.6', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.21.2.6', anchor:[222,155]}
 };
 
 function loadScavengerArt(priority=0) {
@@ -1509,6 +1509,7 @@ if (scavengerQueue.length) {
 }
 battleHUD();prepareTacticalLabels(visibleUnits);if(typeof drawCombatAircraftStatus==='function')drawCombatAircraftStatus();visibleUnits.forEach(unit=>healthHUD(unit,units.indexOf(unit)));drawPlayerShieldStatus(units[0]);if(fortress)drawFortressStatus();damageLabels.forEach(d=>{g.save();g.globalAlpha=Math.min(1,d.life/25);g.font="bold 19px monospace";g.textAlign="center";g.lineJoin='round';g.lineWidth=6;g.strokeStyle="#080d14";g.fillStyle=d.color||"#ffad82";let label="-"+Math.round(d.hit);g.strokeText(label,d.x,d.y);g.fillText(label,d.x,d.y);g.restore()});drawSupply();drawTacticalShotPaths();shots.forEach(drawAmmo);drawCollisionGeometry();drawFriendlyAimWarning();}
 const friendlyTacticalColor = '#70ed9c';
+const neutralTacticalColor = '#b6cbdc';
 const hostileTacticalColor = '#ff5565';
 let tacticalAimCache;
 const tacticalShotPaths = new WeakMap();
@@ -1562,7 +1563,7 @@ function friendlyTrajectoryRisk(unit, slot) {
   const supply = interceptableSupply();
   const [name, damage, radius, , category] = gun(unit, slot);
   const power = Math.min(unit.power, maxFiringPower(unit));
-  const range = aimRange(unit);
+  const range = selectedAimRange(unit);
   const key = JSON.stringify([slot, unit.angle, unit.facing, power, range, wind, gravity, terrainRevision,
     supply && [supply.x, supply.y], friendlyFortress,
     friendlyFortress&&[fortressShielded(),missionState.commandUnlocked],
@@ -1886,11 +1887,11 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
   const health = Math.round(hp) + ' / ' + Math.round(max) + ' ARMOUR';
   const faction=typeof factionHudStyle==='function'?factionHudStyle(factionId):null;
   const player=identity==='PLAYER'||identity.startsWith('PLAYER ');
-  const friendly=!player&&(identity==='FRIENDLY'||tacticalFriendly({factionId}));
-  const neutral=!player&&!friendly&&(identity==='NEUTRAL'||
-    typeof battleFactionStatus==='function'&&battleFactionStatus({factionId})==='neutral');
-  if(friendly)identity='FRIENDLY';
-  else if(neutral)identity='NEUTRAL';
+  if(!player&&typeof battleFactionStatus==='function'){
+    const relationship=battleFactionStatus(key.factionId===factionId?key:{...key,factionId});
+    if(relationship==='friendly'||relationship==='neutral')identity=relationship.toUpperCase();
+  }
+  const friendly=identity==='FRIENDLY', neutral=identity==='NEUTRAL';
   const chassis=Boolean(identity), hostile=identity==='HOSTILE';
   const playerRole=identity&&!hostile?identity+(ratio<=.25?' · CRITICAL':''):'';
   const critical=hostile&&ratio<=.25?' · CRITICAL':'';
@@ -1933,14 +1934,14 @@ function drawTacticalLabel(key, anchor, preferredBottom, heading, hp, max, activ
     g.shadowBlur=7+12*pulse;
     g.lineWidth=3+2*pulse;
   }
-  const outline = player ? (active ? '#ffd19a' : '#c09b60') : friendly ? friendlyTacticalColor : neutral ? '#83BACA' :
+  const outline = player ? (active ? '#ffd19a' : '#c09b60') : friendly ? friendlyTacticalColor : neutral ? neutralTacticalColor :
     faction?.color ?? (vulnerable ? '#ff5366' : identity ? hostile ? active ? '#ff958c' : '#c86869' : active ? '#ffd19a' : '#c09b60' :
     active || locked ? '#ffd19a' : '#84a8b9');
   poly(tacticalLabelContour(box,anchor,key.y),
     vulnerable || ratio <= .25 ? '#311620eb' : '#081721e9', outline);
   if (vulnerable) g.shadowBlur=0;
   if(playerRole) {
-    g.textAlign='center';g.font=roleFont;g.fillStyle=friendly ? friendlyTacticalColor : neutral ? '#83BACA' : '#f7c978';
+    g.textAlign='center';g.font=roleFont;g.fillStyle=friendly ? friendlyTacticalColor : neutral ? neutralTacticalColor : '#f7c978';
     if('letterSpacing' in g)g.letterSpacing='0.7px';
     g.fillText(playerRole,center,y+10);
     if('letterSpacing' in g)g.letterSpacing='0px';
@@ -1993,8 +1994,7 @@ function healthHUD(unit, index) {
   if(unit.objectiveAsset&&typeof drawCampaignObjectiveLabel==='function')return drawCampaignObjectiveLabel(unit);
   const name=typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0];
   const chassis=name.replace(/^[A-Z]+-\d+\s+/,'').toUpperCase();
-  const relationship=typeof battleFactionStatus==='function'?battleFactionStatus(unit):'';
-  const identity = unit.ai ? (relationship==='friendly'||relationship==='neutral'?relationship.toUpperCase():'HOSTILE') :
+  const identity = unit.ai ? 'HOSTILE' :
     mode === 'local' ? 'PLAYER '+(index+1) : 'PLAYER';
   const siege=typeof siegeMech==='function'&&siegeMech(unit);
   const vehicle=typeof groundVehicle==='function'&&groundVehicle(unit);

@@ -66,6 +66,34 @@ assert.equal(traceProjectile({x:opponent.x+85,y:sweepY,age:20},opponent.x-85,swe
 const anchor=opponent.x;
 tickStalkerMotion();
 assert.equal(opponent.x,anchor,'hover remains a stable targeting position');
+// The drawn legs move independently of the planted silhouette.
+stalkerImages.set('torso',{naturalWidth:100});
+for(const angle of [23,157]){
+  opponent.angle=angle;
+  const body=stalkerCollisionBody(opponent), geometry=body.projectileGeometry;
+  assert.notDeepEqual(geometry.pieces,stalkerHitPieces);
+  const above=geometry.bounds.minY-2;
+  assert.equal(traceProjectile({x:opponent.x+85,y:above,age:20},opponent.x-85,above,player,[body]),null);
+  assert.equal(traceProjectile({x:opponent.x+85,y:body.y-60,age:20},opponent.x-85,body.y-60,player,[body]).unit,opponent);
+  const standing={...body};
+  const changed=[];
+  for(let x=Math.floor(geometry.bounds.minX);x<geometry.bounds.maxX;x+=.5){
+    for(let y=body.y-45;y<geometry.bounds.maxY;y+=.75){
+      const trace=target=>traceProjectile({x:x+.25,y,age:20},x,y,player,[target]);
+      if(trace(body)?.unit===opponent&&!trace(standing))changed.push([x,y]);
+    }
+  }
+  assert.ok(changed.length>0,'An articulated leg can occupy pixels outside the old standing polygons');
+}
+stalkerImages.clear();
+opponent.angle=145;
+// The reported volcanic settings specify a trajectory, but omit coordinates.
+const live=launch(player,23,79,0,1), guide={...live};
+for(let tick=0;tick<24;tick++){
+  advanceProjectile(live,-17*projectileTuning.windStep,1.15*projectileTuning.referenceGravity);
+  advanceProjectile(guide,0,projectileTuning.referenceGravity);
+}
+assert.ok(live.x<guide.x&&live.y>guide.y,'A left wind and 1.15 g displace the live Rail Mortar from the reference guide');
 const fixtureSave={mode,round,terrain,units,turn,biome,over,combatProfile:'development'};
 assert.ok(validCheckpoint(JSON.parse(JSON.stringify(fixtureSave))));
 assert.ok(validCheckpoint({...fixtureSave,units:[player,{...opponent,factionId:'crimson-dominion'}]}));

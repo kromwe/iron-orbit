@@ -73,13 +73,19 @@ function kristinBanks(asset, decode, maxBytes=8*1024*1024, maxEntries=8) {
   return {load,get,usage:()=>({bytes,banks:cache.size,pending:pending.size})};
 }
 
-function kristinSequence(manifest,text,destination){
+function kristinSequence(manifest,text,destination,separateRewards=false){
   const contains=key=>Object.hasOwn(manifest.clips,key)||Object.hasOwn(manifest.fragments??{},key);
   const key=combatVoiceKey(text);
-  let sequence=contains(key)?[{key,gap:0}]:
-    (text.match(/[^.!?]+[.!?]?/g)??[]).flatMap(sentence=>combatVoiceSequence(sentence,contains));
+  const sequence=contains(key)?[{key,gap:0}]:(text.match(/[^.!?]+[.!?]?/g)??[]).flatMap(sentence=>{
+    const clips=combatVoiceSequence(sentence,contains);
+    if(!separateRewards)return clips;
+    // Numbers and reward suffixes are separate recordings. Leave a word
+    // boundary between them and a full pause before the next reward.
+    return clips.map((clip,index)=>({...clip,gap:index===clips.length-1?.23:Math.max(.085,clip.gap)}));
+  });
   const name=destination&&manifest.destinations[destination.id];
   if(name&&name.name===destination.name&&contains(name.key)){
+    if(sequence[0])sequence[0].gap=Math.max(sequence[0].gap,.13);
     sequence.splice(1,0,{key:name.key,gap:.13});
   }
   return sequence;
@@ -87,7 +93,7 @@ function kristinSequence(manifest,text,destination){
 
 const combatComputer=(()=>{
   const preferenceKey='ironOrbitCombatVoice';
-  const settings={enabled:true,volume:40};
+  const settings={enabled:true,volume:50};
   let volumeCustomized=false;
   try {
     const saved=JSON.parse(localStorage.getItem(preferenceKey));
@@ -120,8 +126,8 @@ const combatComputer=(()=>{
       }).finally(()=>{indexRequest=null;}));
   }
 
-  function recordingPlan(text,destination){
-    const clips=kristinSequence(manifest,text,destination).map(({key,gap})=>{
+  function recordingPlan(item){
+    const clips=kristinSequence(manifest,item.text,item.destination,item.key.startsWith('salvage-')).map(({key,gap})=>{
       const range=manifest.clips[key]??manifest.fragments[key];
       if(!range)throw Error('Missing Kristin recording: '+key);
       return {start:range[0],length:range[1],bank:range[2],gap:Math.round(gap*manifest.sampleRate)};
@@ -146,7 +152,7 @@ const combatComputer=(()=>{
   }
 
   function prepare(item){
-    const plan=recordingPlan(item.text,item.destination);
+    const plan=recordingPlan(item);
     const cached=plan.required.map(key=>banks.get(key));
     if(cached.every(Boolean)){
       item.buffer=assemble(plan,cached);
@@ -380,7 +386,8 @@ const combatComputer=(()=>{
     if(unit.ai)return;
     const details=[];
     if(reward.ammo)details.push(combatVoiceQuantity(reward.ammo,'round recovered','rounds recovered'));
-    if(reward.armour)details.push(number(reward.armour)+' armor recovered.');
+    const armour=Math.round(reward.armour||0);
+    if(armour)details.push(number(armour)+' armor recovered.');
     if(reward.systems)details.push(combatVoiceQuantity(reward.systems,'system recovered','systems recovered'));
     if(reward.beacon)details.push('Emergency refit beacon recovered.');
     if(reward.upgrade)details.push('Capacity upgrade recovered.');

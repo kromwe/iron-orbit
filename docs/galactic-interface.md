@@ -68,3 +68,5 @@ Checkpoints retain all recorded losses, including legacy planetary roster record
 ## Readability and viewport layout
 
 Strategic intelligence and mission briefings must fit within the visible layout. Reserve the maximum intelligence-panel envelope during label placement and keep it independent of focus, faction count and text changes. Sector and planetary maps choose a clear panel corner from the chart geometry so the panel leaves the destination controls accessible. Use the type and viewport targets in [AGENTS.md](../AGENTS.md). Preserve campaign map panning, faction identity, threat colors and the distinction between overall and peak threat. Test the longest destination names and descriptions, multiple factions, available and locked objectives, and liberated destinations.
+
+Galactic callouts reserve clearance around the chart geometry and prefer short leaders. The placement pass considers constrained labels first and checks leader crossings. Mission briefing chassis are selectable while Kristin speaks. Deploy becomes available after the required speech completes or the full text takes over when audio is unavailable.

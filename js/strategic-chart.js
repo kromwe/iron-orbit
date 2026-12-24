@@ -366,7 +366,202 @@ function strategyCaptionBlocked(box,obstacle,padding){
   return dx*dx+dy*dy<(radius+padding)**2;
 }
 
-function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,orbital=false,denseGalaxy=false){
+function strategyConnectorCrosses(ab, cd) {
+  const side=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+  const {a,b}=ab, {a:c,b:d}=cd;
+  if(Math.max(a.x,b.x)<Math.min(c.x,d.x)||Math.max(c.x,d.x)<Math.min(a.x,b.x)||
+     Math.max(a.y,b.y)<Math.min(c.y,d.y)||Math.max(c.y,d.y)<Math.min(a.y,b.y))return false;
+  return side(a,b,c)*side(a,b,d)<=0&&side(c,d,a)*side(c,d,b)<=0;
+}
+
+function strategyConnectorBlocked(a,b,obstacle){
+  if(!obstacle.marker)return strategyLineHits(a,b,obstacle);
+  const {x,y,radius}=obstacle.marker;
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy)));
+  return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<radius+1;
+}
+
+function strategyLabelCandidate(point,box,occupied,padding=5){
+  const {x,y}=point, {x:left,y:top,w,h}=box;
+  if(occupied.some(other=>strategyCaptionBlocked(box,other,padding)))return;
+  const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+  const distance=Math.hypot(b.x-x,b.y-y);
+  if(distance<(point.labelRadius??point.radius)+5)return;
+  const anchor=point.leaderRadius??point.radius;
+  const a={x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance};
+  if(occupied.some(other=>other!==point.box&&other!==point.obstacle&&strategyConnectorBlocked(a,b,other)))return;
+  return {box,a,b,length:distance-anchor};
+}
+
+function strategyNearbyCallouts(point,{w,h},limit,occupied){
+  const {x,y}=point,radius=point.labelRadius??point.radius;
+  const seen=new Set(), options=[];
+  for(const gap of [8,16,28,45,68,99,137,182]){
+    const edge=radius+gap;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,-.5],[-1,-.5],[1,.5],[-1,.5],
+      [.42,-1],[-.42,-1],[.42,1],[-.42,1]]){
+      const left=Math.round(Math.max(limit.x,Math.min(x+dx*edge-(dx>0?0:dx<0?w:w/2),limit.x+limit.w-w)));
+      const top=Math.round(Math.max(limit.y,Math.min(y+dy*edge-(dy<0?h:dy>0?0:h/2),limit.y+limit.h-h)));
+      const key=left+','+top;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const candidate=strategyLabelCandidate(point,{x:left,y:top,w,h},occupied);
+      if(candidate)options.push(candidate);
+    }
+  }
+  return options.sort((a,b)=>a.length-b.length);
+}
+
+function strategyCalloutsConflict(a,b){
+  return strategyIntersects(a.box,b.box,4)||strategyLineHits(a.a,a.b,b.box)||
+    strategyLineHits(b.a,b.b,a.box)||strategyConnectorCrosses(a,b);
+}
+
+function strategyCaptionPosition(point,dimensions,limit,occupied,leaders,scan=false){
+  const nearby=strategyNearbyCallouts(point,dimensions,limit,occupied);
+  const fit=candidate=>!leaders.some(leader=>strategyCalloutsConflict(candidate,leader));
+  const close=nearby.find(fit);
+  if(close||!scan)return close;
+  const {w,h}=dimensions;
+  let nearest;
+  for(let y=limit.y;y+h<=limit.y+limit.h;y+=8){
+    for(let x=limit.x;x+w<=limit.x+limit.w;x+=10){
+      const candidate=strategyLabelCandidate(point,{x,y,w,h},occupied,2);
+      if(candidate&&(!nearest||candidate.length<nearest.length)&&fit(candidate))nearest=candidate;
+    }
+  }
+  return nearest;
+}
+
+function strategyPackCallouts(points,dimensions,limit,occupied,important,scan){
+  const nearby=new Map(points.map(point=>[point,strategyNearbyCallouts(point,dimensions.get(point),limit,occupied)]));
+  const rank=(a,b)=>Number(important(b))-Number(important(a));
+  const constraints=point=>nearby.get(point).filter(slot=>slot.length<55).length;
+  const scarcity=new Map(points.map(point=>[point,constraints(point)]));
+  const constrained=[...points].sort((a,b)=>rank(a,b)||scarcity.get(a)-scarcity.get(b));
+  const wide=[...points].sort((a,b)=>rank(a,b)||dimensions.get(b).w-dimensions.get(a).w);
+  const place=order=>{
+    const slots=new Map();
+    for(const point of order){
+      const result=nearby.get(point).find(candidate=>![...slots.values()].some(slot=>strategyCalloutsConflict(candidate,slot)));
+      if(result)slots.set(point,result);
+    }
+    return slots;
+  };
+  const score=slots=>[...slots].reduce((sum,[point,slot])=>
+    sum+(important(point)?100000:1000)-slot.length*slot.length/300,0);
+  let best=place(constrained);
+  for(const order of [wide,points,[...points].reverse().sort(rank)]){
+    const alternative=place(order);
+    if(score(alternative)>score(best))best=alternative;
+  }
+  // Reassign neighbours around a blocked marker before looking far away.
+  for(const point of constrained)if(!best.has(point)){
+    let budget=450;
+    const relocate=(item,slots,locked,depth)=>{
+      if(--budget<0)return;
+      for(const candidate of nearby.get(item)){
+        const conflicts=[...slots].filter(([,slot])=>strategyCalloutsConflict(candidate,slot));
+        if(conflicts.length>depth||conflicts.some(([other])=>locked.has(other)))continue;
+        const next=new Map(slots);
+        for(const [other] of conflicts)next.delete(other);
+        next.set(item,candidate);
+        let layout=next;
+        for(const [other] of conflicts){
+          layout=relocate(other,layout,new Set([...locked,item]),depth-1);
+          if(!layout)break;
+        }
+        if(layout)return layout;
+      }
+    };
+    const rearranged=relocate(point,best,new Set(),3);
+    if(rearranged)best=rearranged;
+    else if(scan){
+      const slot=strategyCaptionPosition(point,dimensions.get(point),limit,occupied,[...best.values()],true);
+      if(slot)best.set(point,slot);
+    }
+  }
+  // Release distant placements first so their neighbours can reclaim space.
+  for(const [point,slot] of [...best].sort((a,b)=>b[1].length-a[1].length)){
+    for(const option of nearby.get(point)){
+      if(option.length>=slot.length)break;
+      if([...best].some(([other,position])=>other!==point&&strategyCalloutsConflict(option,position)))continue;
+      best.set(point,option);
+      break;
+    }
+  }
+  return best;
+}
+
+function strategyImproveDenseCallouts(slots,dimensions,limit,occupied){
+  const length=(point,{box})=>{
+    const dx=Math.max(box.x-point.x,point.x-box.x-box.w,0);
+    const dy=Math.max(box.y-point.y,point.y-box.y-box.h,0);
+    return Math.max(0,Math.hypot(dx,dy)-point.leaderRadius);
+  };
+  const score=layout=>[...layout].reduce((total,[point,slot])=>
+    total+length(point,slot)**2+(slot.blocked?800:0),0);
+  const distant=[...slots.keys()].sort((a,b)=>length(b,slots.get(b))-length(a,slots.get(a)));
+  if(!distant.length||length(distant[0],slots.get(distant[0]))<110)return slots;
+  const options=new Map();
+  const nearby=point=>{
+    if(options.has(point))return options.get(point);
+    const {w,h}=dimensions.get(point), search=270;
+    const candidates=[];
+    const maxY=Math.min(point.y+search,limit.y+limit.h-h);
+    const maxX=Math.min(point.x+search,limit.x+limit.w-w);
+    for(let y=Math.max(limit.y,Math.floor(point.y-h-search));y<=maxY;y+=9){
+      for(let x=Math.max(limit.x,Math.floor(point.x-w-search));x<=maxX;x+=12){
+        const box={x,y,w,h};
+        if(occupied.some(other=>strategyCaptionBlocked(box,other,3)))continue;
+        const b={x:Math.max(x,Math.min(point.x,x+w)),y:Math.max(y,Math.min(point.y,y+h))};
+        const distance=Math.hypot(b.x-point.x,b.y-point.y);
+        if(distance<point.labelRadius+5||distance>search)continue;
+        const a={x:point.x+(b.x-point.x)*point.leaderRadius/distance,y:point.y+(b.y-point.y)*point.leaderRadius/distance};
+        const length=distance-point.leaderRadius;
+        const blocked=occupied.some(other=>other!==point.obstacle&&strategyConnectorBlocked(a,b,other));
+        candidates.push({box,a,b,length,blocked});
+      }
+    }
+    const result=candidates.sort((a,b)=>a.length+Number(a.blocked)*12-b.length-Number(b.blocked)*12).slice(0,90);
+    options.set(point,result);
+    return result;
+  };
+  for(const point of distant){
+    if(length(point,slots.get(point))<80)continue;
+    let best=slots,bestScore=score(slots),budget=240;
+    const move=(item,layout,locked,depth)=>{
+      if(--budget<0)return;
+      for(const candidate of nearby(item)){
+        const conflicts=[...layout].filter(([other,slot])=>other!==item&&strategyIntersects(candidate.box,slot.box,3));
+        if(conflicts.length>depth||conflicts.some(([other])=>locked.has(other)))continue;
+        const next=new Map(layout);
+        for(const [other] of conflicts)next.delete(other);
+        next.set(item,candidate);
+        let arranged=next;
+        for(const [other] of conflicts){
+          arranged=move(other,arranged,new Set([...locked,item]),depth-1);
+          if(!arranged)break;
+        }
+        if(locked.size&&arranged)return arranged;
+        if(arranged&&score(arranged)<bestScore){
+          best=arranged;
+          bestScore=score(arranged);
+        }
+      }
+    };
+    move(point,slots,new Set(),2);
+    slots=best;
+  }
+  for(const [point,slot] of slots){
+    if(slot.blocked===undefined)continue;
+    slot.muted=slot.blocked||[...slots].some(([other,position])=>other!==point&&strategyCalloutsConflict(slot,position));
+  }
+  return slots;
+}
+
+function strategyDenseCallout(point,dimensions,limit,occupied,leaders,orbital=false,denseGalaxy=false){
   const {x,y}=point;
   const radius=point.labelRadius??point.radius;
   const anchor=point.leaderRadius??point.radius;
@@ -549,49 +744,86 @@ function strategyDrawLayout(layout){
   }
   const important=point=>Boolean(point.available||point.node.intel?.threat);
   const measure=()=>new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
-  let dimensions=measure();
-  visible.sort((a,b)=>Number(important(b))-Number(important(a)));
+  const priority=(a,b)=>Number(important(b))-Number(important(a));
+  visible.sort(priority);
   const denseGalaxy=galaxy&&points.length>17&&zoom===1;
-  const place=order=>{
-    const slots=new Map(), obstacles=[...occupied], leaders=[];
-    for(const point of order){
-      const result=strategyCaptionPosition(point,dimensions.get(point),limit,obstacles,leaders,
-        zoom===1,denseGalaxy);
-      if(!result)continue;
-      slots.set(point,result);
-      obstacles.push(result.box);
-      leaders.push(result);
-    }
-    return slots;
-  };
+  const missing=slots=>visible.some(point=>important(point)&&!slots.has(point));
   const value=placements=>[...placements.keys()].reduce((sum,point)=>sum+(important(point)?visible.length+1:1),0);
-  const pack=()=>{
-    let slots=place(visible);
-    if(zoom!==1||slots.size===visible.length)return slots;
-    // Retry constrained labels first, then wide labels. Both orders are
-    // independent of focus and keep chart text at its existing font size.
-    const crowded=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
-      Number(slots.has(a))-Number(slots.has(b)));
-    const wide=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
-      dimensions.get(b).w-dimensions.get(a).w);
-    for(const order of [crowded,wide]){
-      const alternative=place(order);
-      if(value(alternative)>value(slots))slots=alternative;
-      if(slots.size===visible.length)break;
+  const pack=dimensions=>strategyPackCallouts(visible,dimensions,limit,occupied,important,zoom===1);
+  const regular=measure();
+  let slots=pack(regular);
+  if(denseGalaxy&&missing(slots)){
+    // Straight leaders get first choice at both widths. If neither width
+    // fits every destination, compare the dense layouts after packing.
+    panel.setAttribute('data-compact-callouts','');
+    const compact=measure(), compactSlots=pack(compact);
+    if(!missing(compactSlots))slots=compactSlots;
+    else{
+      const regularSlots=completeLayout(slots,regular);
+      const filledCompact=completeLayout(compactSlots,compact);
+      if(value(filledCompact)>value(regularSlots))slots=filledCompact;
+      else{
+        panel.removeAttribute('data-compact-callouts');
+        slots=regularSlots;
+      }
+    }
+  }else if(zoom===1&&missing(slots))slots=completeLayout(slots,regular);
+
+  function completeLayout(slots,dimensions){
+    // Keep labels accessible when a particularly dense chart exhausts clear
+    // straight paths. Prefer an unobstructed leader, then mute any crossing.
+    if(zoom===1&&visible.some(point=>important(point)&&!slots.has(point))){
+      const used=[...occupied,...[...slots.values()].map(slot=>slot.box)];
+      for(const point of visible)if(important(point)&&!slots.has(point)){
+        const {w,h}=dimensions.get(point);
+        let fallback,score=Infinity;
+        for(let y=limit.y;y+h<=limit.y+limit.h;y+=5)for(let x=limit.x;x+w<=limit.x+limit.w;x+=6){
+          const box={x,y,w,h};
+          if(used.some(other=>strategyCaptionBlocked(box,other,1)))continue;
+          const b={x:Math.max(x,Math.min(point.x,x+w)),y:Math.max(y,Math.min(point.y,y+h))};
+          const distance=Math.hypot(b.x-point.x,b.y-point.y);
+          if(distance<point.labelRadius+5)continue;
+          const a={x:point.x+(b.x-point.x)*point.leaderRadius/distance,
+            y:point.y+(b.y-point.y)*point.leaderRadius/distance};
+          const length=distance-point.leaderRadius;
+          if(length>=score)continue;
+          const slot={box,a,b,length,muted:true};
+          const crossing=[...slots.values()].reduce((total,other)=>total+Number(strategyCalloutsConflict(slot,other)),0);
+          const blockers=occupied.reduce((total,other)=>total+Number(other!==point.obstacle&&strategyConnectorBlocked(a,b,other)),0);
+          const penalty=length+40*crossing+28*blockers;
+          if(penalty>=score)continue;
+          score=penalty;
+          fallback=slot;
+        }
+        if(fallback){slots.set(point,fallback);used.push(fallback.box);}
+      }
+    }
+    if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
+      const choose=order=>{
+        const result=new Map(), boxes=[...occupied], leaders=[];
+        for(const point of order){
+          const callout=strategyDenseCallout(point,dimensions.get(point),limit,boxes,leaders,true,true);
+          if(!callout)continue;
+          result.set(point,callout);
+          boxes.push(callout.box);
+          leaders.push(callout);
+        }
+        return result;
+      };
+      const byWidth=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+        dimensions.get(b).w-dimensions.get(a).w);
+      const byCenter=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+        Math.abs(a.x-width/2)-Math.abs(b.x-width/2));
+      const byRow=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||a.y-b.y);
+      for(const order of [visible,byWidth,byCenter,byRow,[...byRow].reverse().sort(priority)]){
+        const fallback=choose(order);
+        if(value(fallback)>value(slots))slots=fallback;
+        if(!missing(slots))break;
+      }
     }
     return slots;
-  };
-  let slots=pack();
-  if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
-    panel.setAttribute('data-compact-callouts','');
-    const regular=slots;
-    dimensions=measure();
-    slots=pack();
-    if(value(regular)>=value(slots)){
-      panel.removeAttribute('data-compact-callouts');
-      slots=regular;
-    }
   }
+  if(denseGalaxy)slots=strategyImproveDenseCallouts(slots,panel.hasAttribute('data-compact-callouts')?measure():regular,limit,occupied);
   layout.leaders.replaceChildren();
   for(const [point,{box,a,b,muted}] of slots){
     const caption=point.caption;

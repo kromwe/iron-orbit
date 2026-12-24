@@ -168,8 +168,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ...(enforcer?{enemyUnitId:'enforcer',ammo:[railMortar[3],loadouts[3][0][3]]}:{}),
       ...(ai&&!quad&&t===3&&['campaign','arcade','jackal-test'].includes(mode)?{enemyUnitId:'jackal'}:{}),
       ...(faction?{factionId:faction}:{}),
-      ai, angle:ai?180:i===0?(carry?.angle??5):5,
-      power:ai?65:i===0?(carry?.power??20):20
+      ai,...(ai?{angle:180,power:65}:startingPlayerAim)
     });
   }
   if(missionState)units.push({...fortressTurnSlot(),factionId:sectorMission?.factions[0]??'crimson-dominion'});
@@ -205,7 +204,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(typeof combatComputer!=='undefined'){
     combatComputer.deploy();
     const requirement=typeof campaignObjective!=='undefined'&&campaignObjective&&campaignObjectiveRequirement(campaignObjective.rules);
-    if(requirement)combatComputer.announce('objective-briefing',requirement,1);
+    if(requirement&&!strategic)combatComputer.announce('objective-briefing',requirement,1);
   }
   initializeTurn();
 }

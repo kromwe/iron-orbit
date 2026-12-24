@@ -42,6 +42,7 @@ assert.equal(validObjectiveAssignment({kind:'convoy',required:5}),false);
 
 for(const kind of ['assault','joint','ambush','contested']){
   deploy(kind);
+  assert.deepEqual(campaignObjectiveReadout(),[],'Elimination has no redundant hostile counter');
   assert.equal(campaignObjectiveResult(campaignObjective.rules,campaignObjectiveProgress()),null);
   for(const unit of units.slice(1))unit.hp=0;
   assert.equal(settleCampaignObjective(),'victory',kind);
@@ -66,6 +67,7 @@ deploy('rescue');
 const rescues=units.filter(unit=>unit.objectiveAsset==='rescue');
 assert.equal(rescues.length,2);
 assert.ok(rescues.every(unit=>unit.x<units[0].x&&unit.hp<unit.max&&missionUnitPassive(unit)));
+assert.deepEqual(campaignObjectiveReadout(),['RESCUE UNITS SURVIVING · 2/2','MINIMUM 1']);
 assert.equal(battleFactionStatus(rescues[0]),'friendly');
 assert.equal(combatHostile(units[0],rescues[0]),false);
 assert.equal(combatHostile(units[1],rescues[0]),true);
@@ -136,7 +138,7 @@ assert.equal(campaignObjectiveRules(active.operation).travel,33);
 assert.equal(campaignConvoyRoundsRemaining(campaignObjective.rules,campaignObjective.state),12);
 const oldWindow=Math.ceil((campaignConvoyEscapeBoundary()-trucks.at(-1).x)/66);
 assert.equal(oldWindow,6);
-assert.ok(campaignObjectiveReadout().includes('0/3 REQUIRED · NEXT ESCAPE ~12 ROUNDS'));
+assert.deepEqual(campaignObjectiveReadout(),['CONVOY · 0/3 INTERCEPTED','NEXT ESCAPE ~12 ROUNDS']);
 
 assert.equal(beginCampaignConvoyTurn(trucks[0]),false);
 combatRound=2;
@@ -163,6 +165,9 @@ trucks.forEach(unit=>unit.hp=0);
 assert.equal(settleCampaignObjective(),'victory');
 
 deploy('hold');
+assert.deepEqual(campaignObjectiveReadout(),['HOLDOUT · 4 ROUNDS LEFT','ASSETS 1/1 · MINIMUM 1']);
+assert.deepEqual(campaignObjectiveReadout({...campaignObjectiveProgress(),round:4}),
+  ['HOLDOUT · 1 ROUND LEFT','ASSETS 1/1 · MINIMUM 1']);
 const persistence=()=>JSON.parse(JSON.stringify({mode,round,combatRound,campaign,units,campaignObjective:campaignObjective.state,over:false}));
 assert.equal(validCampaignObjectiveCheckpoint(persistence()),true);
 combatRound=2;

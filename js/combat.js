@@ -243,6 +243,13 @@ function initializeEnemyWeaponOrientation(unit, player) {
 
 const minimumFiringPower = 5;
 
+// Show and fire the selected solution exactly. Directional input still
+// respects the current side limits, including when opponents are behind us.
+function selectedAimRange(unit) {
+  const [min,max] = aimRange(unit);
+  return unit.ai ? [min,max] : [Math.min(min,unit.angle),Math.max(max,unit.angle)];
+}
+
 function parkedAim(unit) {
   return !unit.ai && unit.angle === 0 && unit.power === 0;
 }
@@ -319,7 +326,7 @@ function fire(w = +$('weapon').value) {
   busy = true;
   u.hasFired = true;
   if (w) u.ammo[w]--;
-  const range = aimRange(u);
+  const range = selectedAimRange(u);
   setAimAngle(u, u.angle, range);
   if(typeof markArcadeWeaponFired==='function')markArcadeWeaponFired(u,w);
   if (u.vehicleId) groundGunFired(u);
@@ -650,6 +657,9 @@ function impact(shot, directHit = null, structure = null) {
     beginFortressAircraftWithdrawal();
   normalizeAimAngles();
   notice = (vehicle?.label || name) + ' · ' + Math.round(total) + ' damage';
+  if(!attacker.ai&&typeof recordInputDiagnostic==='function')
+    recordInputDiagnostic('impact '+(directHit?.enemyUnitId??directHit?.vehicleId??(directHit?'unit':structure?.id??'terrain'))+
+      ' at '+Math.round(x)+','+Math.round(y)+' · '+Math.round(total)+' total damage');
   kickCombatShake([1,3,2,2,4,.7][w] * (vehicle ? groundVehicleScale : 1));
   if (!vehicle) placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
   const terrainType = weaponTerrainType[name];

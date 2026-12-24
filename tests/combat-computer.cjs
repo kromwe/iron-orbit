@@ -112,6 +112,10 @@ const settle=async()=>{
   assert.equal(requests.filter(url=>url.endsWith('core-01.flac?v=2.20.10')).length,1,'The prioritized bank is fetched once');
   assert.ok(requests.length<8,'A brief announcement never loads unrelated banks');
   assert.equal(sources.length,1);
+  const rewardPlan=run(`kristinSequence(${JSON.stringify(manifest)},
+    'One round recovered. Twenty three armor recovered. Two systems recovered.',null,true)`);
+  assert.equal(rewardPlan.find(clip=>clip.key==='round recovered').gap,.23);
+  assert.ok(rewardPlan.filter(clip=>['one','twenty','three'].includes(clip.key)).every(clip=>clip.gap>=.085));
   const duration=manifest.clips['orbital strike ready'][1]/22050;
   assert.equal(sources[0].buffer.duration,duration,'priority recording starts first');
   assert.equal(duck.at(-1),true);
@@ -255,7 +259,7 @@ const settle=async()=>{
   await settle();
   assert.equal(sources.length,beforeBriefing+2,'explicit replay may repeat a recording');
 
-  assert.equal(slider.value,40);
+  assert.equal(slider.value,50);
   slider.value='42';slider.input();
   assert.deepEqual(JSON.parse(preferences.get('ironOrbitCombatVoice')),{enabled:true,volume:42});
   toggle.checked=false;toggle.change();

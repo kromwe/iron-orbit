@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2.5') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2.6') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2.5')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2.5')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2.6')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2.6')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2.5') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2.6') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -741,4 +741,49 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 @media (max-width:640px) {
   #menu #commandSettings {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Selection illumination stays inside the existing card footprints. */
+.holo-lineup .briefing-chassis:not(:disabled)[aria-pressed=true]::before {
+  inset:3px 4px 0;
+  --bracket:#ffdb8f;
+  background:
+    linear-gradient(var(--bracket),var(--bracket)) top left/22px 3px,
+    linear-gradient(var(--bracket),var(--bracket)) top right/22px 3px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom left/22px 3px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom right/22px 3px,
+    linear-gradient(var(--bracket),var(--bracket)) top left/3px 19px,
+    linear-gradient(var(--bracket),var(--bracket)) top right/3px 19px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom left/3px 19px,
+    linear-gradient(var(--bracket),var(--bracket)) bottom right/3px 19px,
+    radial-gradient(ellipse at 50% 62%,#f5bb5538,transparent 72%);
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 0 5px #ffc266);
+}
+.holo-lineup .briefing-chassis[aria-pressed=true] .briefing-chassis-name {
+  color:#fff1cb;
+  background:#382817f2;
+  text-shadow:0 0 7px #edb7549e;
+}
+#menu #hangarThumbnails button:not([aria-pressed=true]) img {opacity:.76}
+#menu #hangarThumbnails button[aria-pressed=true] {
+  border-color:#ffdb8f;
+  background:radial-gradient(ellipse at 50% 62%,#625039,#212f42 75%);
+  box-shadow:inset 0 0 0 1px #ffcf7d,0 0 8px #e8aa667a;
+}
+#commandChassis #hangarName {color:#ffdfa5;text-shadow:0 0 9px #ecab5d6e}
+#strategy[data-view=briefing] #strategyAction {
+  min-width:clamp(176px,22vw,305px);
+}
+#strategyAction[data-briefing-in-progress] {
+  color:#b7ccd8;background:#122333;border-color:#637d8b;
+  font-size:clamp(12px,1.14vw,17px);letter-spacing:.055em;cursor:default;
+}
+@media(prefers-reduced-motion:no-preference){
+  .holo-lineup .briefing-chassis:not(:disabled)[aria-pressed=true]::before,
+  #menu #hangarThumbnails button[aria-pressed=true] {animation:chassis-selection-glow 2.4s ease-in-out infinite}
+}
+@keyframes chassis-selection-glow {
+  0%,100% {filter:brightness(.91)}
+  50% {filter:brightness(1.18)}
 }

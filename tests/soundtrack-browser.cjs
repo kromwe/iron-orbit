@@ -60,7 +60,7 @@ async function audible(page,track,label){
     const uncached=await browser.newContext({serviceWorkers:'block'});
     const fresh=await uncached.newPage();
     await title(fresh,url);
-    assert.equal(await fresh.evaluate(()=>musicVolume),20);
+    assert.equal(await fresh.evaluate(()=>musicVolume),30);
     await audible(fresh,'main-theme','fresh/uncached main theme');
     await fresh.evaluate(()=>{
       $('mode').value='campaign';

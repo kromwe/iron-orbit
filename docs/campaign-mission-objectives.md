@@ -33,15 +33,15 @@ The delivered `Iron-Orbit-Campaign-Mission-Art-Pack-01.zip` remains the source m
 | `industrial_ore_processor`, `industrial_fuel_refinery`, `industrial_comms_relay` | `industrial-facilities.png` |
 | `convoy_cargo_truck`, `convoy_fuel_tanker`, `convoy_mining_truck` | `convoy-vehicles.png` |
 
-Protected facility armour starts at 153–198, convoy armour at 59–70 and rescue armour at 42–64% of chassis maximum. The default convoy advances 33 logical pixels per round after one grace round. Authored overrides remain unmodified in saves and are halved at runtime. New convoy battlefields smooth the seeded terrain along the route to the exit. Existing checkpoints retain their terrain. The objective display estimates the next escape from the lead surviving transport and the rounds of grace remaining. Tune travel, starting positions, armour and route gradient in `campaignConvoyBalance` in `js/campaign-objectives.js`. The default hold lasts four rounds, with light reinforcement opportunities in rounds two and three. These are provisional values for playtesting.
+Protected facility armour starts at 153–198, convoy armour at 59–70 and rescue armour at 42–64% of chassis maximum. The default convoy advances 33 logical pixels per round after one grace round. Authored overrides remain unmodified in saves and are halved at runtime. New convoy battlefields smooth the seeded terrain along the route to the exit. Existing checkpoints retain their terrain. The central Control Hub estimates the next escape from the lead surviving transport and the rounds of grace remaining. Tune travel, starting positions, armour and route gradient in `campaignConvoyBalance` in `js/campaign-objectives.js`. The default hold lasts four rounds, with light reinforcement opportunities in rounds two and three. These are provisional values for playtesting.
 
 ## Kristin
 
-Reuse the established authored briefing and mission result clips. The new operations append one reusable order using the existing briefing queue and cancellation behavior. Standard Assault uses the existing briefing alone. The nine specialized orders cover protecting disabled units, protecting civilian infrastructure, convoy interception, commander elimination, protecting industrial facilities, holding position, supporting friendlies, responding to an ambush and identifying hostile forces on a contested battlefield. No per-planet or per-variant speech is generated, and the visual objective remains available when speech is disabled or missing.
+Standard Assault uses the approved site recording. Fortress Assault uses the command-center narrative and protection warning. Specialized operations take their spoken instructions from the saved operation, with a location designation when recorded. Briefings reuse approved audio, and the written briefing shows the full instructions at all times.
 
-## Numerical requirements
+The briefing announces the resolved survivor, transport or round requirement. The Control Hub shows live survivors, intercepted transports, defensive rounds remaining and other specialized progress within the existing console footprint. Standard elimination missions do not show a remaining-hostile counter. Crossing into the minimum survivor state or making the objective impossible triggers one alert. The checkpoint records those alerts to avoid replay.
 
-The briefing and deployment announcement use the resolved survivor, transport or round requirement. The HUD shows progress and the required minimum. Crossing into the minimum survivor state or making the objective impossible triggers one alert. The checkpoint records those alerts to avoid replay.
+Battlefield windows retain the unit’s faction insignia. Neutrals have a pale blue-gray outline and a NEUTRAL heading, allies have green FRIENDLY windows, and the player keeps the gold indicator. Ballistic and Orbital Strike warnings include neutral contacts within predicted damage.
 
 ## Playtesting
 

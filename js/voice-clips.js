@@ -161,6 +161,39 @@ function selectMissionVoiceBriefing(site,roll,previous) {
   return alternatives[Math.floor(roll*alternatives.length)];
 }
 
+const fortressBriefingProtection='Command center protected. Neutralize enemy defenses first.';
+
+function campaignBriefingVoiceManifest(){
+  return Object.fromEntries([
+    ...Object.entries(campaignObjectiveProfiles).map(([kind,rules])=>[kind,{
+      source:kind==='assault'?'authored-site':['hold','convoy'].includes(kind)?'objective-threshold':'objective-order',
+      ...(!['assault','hold','convoy'].includes(kind)?{order:combatVoiceKey(rules.order)}:{})
+    }]),
+    ['fortress',{source:'authored-fortress',followup:combatVoiceKey(fortressBriefingProtection)}]
+  ]);
+}
+
+function campaignMissionBriefing(sector,mission,planet){
+  const rules=mission.operation?campaignObjectiveRules(mission.operation):null;
+  const kind=mission.fortress?'fortress':rules?.kind??'assault';
+  const requirement=campaignObjectiveRequirement(rules);
+  if(kind==='assault')return {kind,order:campaignObjectiveProfiles.assault.order,requirement:'',
+    story:mission.briefing.text,lines:[mission.briefing.text]};
+  if(kind==='fortress'){
+    const recorded=mission.briefing.category==='fortress'?sectorVoiceBriefings.fortress[0]:mission.briefing.text;
+    return {kind,order:'Destroy the command center. Damage the supporting structures to remove its protection.',
+      requirement:'',story:recorded,lines:[recorded,fortressBriefingProtection]};
+  }
+  const names=mission.participants?.filter(entry=>entry.relation==='hostile').map(entry=>entry.displayName||
+    phase3Forces.faction(entry.id)?.name).filter(Boolean)??mission.factions.map(id=>phase3Forces.faction(id)?.name).filter(Boolean);
+  const setting=sector.synopsis?.match(/^[^.!?]+[.!?]/)?.[0]??'';
+  const story=[planet.name+'.',setting,names.length?'Opposing forces include '+[...new Set(names)].join(' and ')+'.':''].filter(Boolean).join(' ');
+  // Convoy and hold thresholds carry the instruction as well as the count.
+  const order=(kind==='convoy'||kind==='hold')?requirement:rules.order;
+  return {kind,order,requirement:order===requirement?'':requirement,story,
+    destination:{id:planet.id,name:planet.name},lines:[...new Set([order,requirement].filter(Boolean))]};
+}
+
 const sectorVoiceCallouts = Object.freeze({
   enter:'Entering sector.', intelligence:'Sector intelligence received.', available:'New mission available.',
   confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', refit:'Full combat refit complete.', objectives:'New objectives available.',

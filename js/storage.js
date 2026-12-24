@@ -4,6 +4,21 @@ const manualSaveKey = 'ironOrbit2Manual';
 const campaignSaveKey = 'ironOrbitCampaign';
 let savedBattle = null;
 
+function persistCampaignDefeat() {
+  try {
+    const terminal=JSON.stringify({mode:'campaign',defeated:true});
+    if(localStorage.getItem(campaignSaveKey)!==terminal)localStorage.setItem(campaignSaveKey,terminal);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function defeatedCampaignCheckpoint(state) {
+  return state?.mode==='campaign'&&state.campaign?.lostChassis?.length===types.length;
+}
+
+
 function checkpoint() {
   const vegetation=typeof terrainVegetationLoss==='function'?terrainVegetationLoss(terrain):[];
   return {
@@ -54,7 +69,9 @@ function saveCheckpoint() {
     }else{
       // A pre-upgrade campaign can still occupy the shared legacy slot.
       const legacy=readStoredCheckpoint(manualSaveKey);
-      if(legacy.state?.mode==='campaign'&&readStoredCheckpoint(campaignSaveKey).state?.mode!=='campaign'&&
+      const current=readStoredCheckpoint(campaignSaveKey);
+      if(legacy.defeated&&!current.state&&!current.defeated&&!persistCampaignDefeat())return false;
+      if(legacy.state?.mode==='campaign'&&!current.defeated&&current.state?.mode!=='campaign'&&
          !writeCampaignCheckpoint(legacy.state))return false;
       localStorage.setItem(manualSaveKey,raw);
     }
@@ -70,8 +87,10 @@ function readStoredCheckpoint(key) {
     const raw = localStorage.getItem(key);
     if (raw === null) return {error:'No save available.', missing:true};
     const state = JSON.parse(raw);
+    const defeated={defeated:true,error:'No campaign save available.'};
+    if(key===campaignSaveKey&&state?.mode==='campaign'&&state.defeated===true)return defeated;
     if (!validCheckpoint(state)) return {error:'The saved checkpoint is invalid.'};
-    return {state, raw};
+    return defeatedCampaignCheckpoint(state)?defeated:{state,raw};
   } catch(error) {
     return {error:error instanceof SyntaxError?'The saved checkpoint is invalid.':'Save storage is unavailable.'};
   }
@@ -80,9 +99,9 @@ function readStoredCheckpoint(key) {
 function readCheckpoint(saveMode=typeof mode==='undefined'?'campaign':mode) {
   if(saveMode==='campaign'){
     const current=readStoredCheckpoint(campaignSaveKey);
-    if(current.state?.mode==='campaign')return current;
+    if(current.defeated||current.state?.mode==='campaign')return current;
     const legacy=readStoredCheckpoint(manualSaveKey);
-    if(legacy.state?.mode==='campaign')return legacy;
+    if(legacy.defeated||legacy.state?.mode==='campaign')return legacy;
     return {error:current.missing?(legacy.state?'No campaign save available.':legacy.error):current.error??'The campaign save is invalid.'};
   }
   const legacy=readStoredCheckpoint(manualSaveKey);
@@ -97,17 +116,19 @@ function hasUnsavedCampaignProgress(){
   return signature(campaign)!==signature(saved);
 }
 
-function writeCampaignCheckpoint(state){
+function writeCampaignCheckpoint(state,replacingDefeat=false){
   try{
-    if(state.mode!=='campaign'||!validCheckpoint(state))return false;
+    if(state.mode!=='campaign'||defeatedCampaignCheckpoint(state)||!validCheckpoint(state))return false;
+    if(!replacingDefeat&&readCheckpoint('campaign').defeated)return false;
     localStorage.setItem(campaignSaveKey,JSON.stringify(state));
     return true;
   }catch{return false;}
 }
 
-function saveStrategicCampaign(destination={view:strategyView,systemId:strategySystem,planetId:strategyPlanet,missionId:strategyMission}){
+function saveStrategicCampaign(destination={view:strategyView,systemId:strategySystem,planetId:strategyPlanet,missionId:strategyMission},
+  replacingDefeat=false){
   return writeCampaignCheckpoint({strategic:true,mode:'campaign',campaign,view:destination.view,
-    system:destination.systemId,planet:destination.planetId,missionId:destination.missionId});
+    system:destination.systemId,planet:destination.planetId,missionId:destination.missionId},replacingDefeat);
 }
 
 function validStrategicCheckpoint(state){
@@ -211,6 +232,9 @@ function restore() {
 }
 
 function applyCheckpoint({state, raw, error}) {
+  if(state?.mode==='campaign'&&(defeatedCampaignCheckpoint(state)||readCheckpoint('campaign').defeated)){
+    return false;
+  }
   if (!state) {
     $(paused ? 'pauseStatus' : 'menuStatus').textContent = error;
     return false;

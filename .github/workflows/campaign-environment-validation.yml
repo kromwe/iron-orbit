@@ -55,7 +55,8 @@ jobs:
           node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Includes full briefing playback, the artwork catalogue and live combat.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -111,9 +112,6 @@ jobs:
       - name: Validate battlefield controller input
         if: matrix.engine == 'chromium'
         run: IRON_ORBIT_CONTROL_HUB_ONLY=1 node tests/emergency-resupply-browser.cjs
-      - name: Verify Campaign and Arcade reserve deployment
-        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
-        run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -145,6 +143,9 @@ jobs:
           IRON_ORBIT_REGIONAL_COMBAT_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify Campaign and Arcade reserve deployment
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

@@ -79,15 +79,21 @@ function stalkerMuzzle(unit,angle,facing,barrelAngle=angle) {
 }
 
 // Solid armour traced from the registered V7 sprite. The weapons and antennae are decorative.
-const stalkerHitPieces=[
+const stalkerArmourTrace=[
   [[269,107],[318,77],[446,73],[478,106],[506,128],[499,157],[451,179],[366,193],[281,163]],
   [[299,165],[364,177],[368,248],[319,311],[316,361],[282,421],[296,465],[271,480],[231,477],[239,439],[261,397],[253,345],[264,307],[289,258],[270,218]],
   [[371,182],[429,185],[466,235],[454,286],[421,331],[432,373],[472,417],[518,463],[517,480],[469,478],[432,448],[396,409],[384,375],[371,329],[393,275],[376,226]],
-].map(points=>convexHull(points.map(([x,y])=>[(x-365)*stalkerScale,(y-483)*stalkerScale])));
+];
+const stalkerHitPieces=stalkerArmourTrace.map(points=>convexHull(
+  points.map(([x,y])=>[(x-365)*stalkerScale,(y-483)*stalkerScale])));
+const stalkerProjectileCache=new WeakMap();
 
 function stalkerCollisionBody(unit) {
-  return {unit,x:unit.x,y:stalkerBase(unit),width:stalkerWidth,height:stalkerHeight,
+  const body={unit,x:unit.x,y:stalkerBase(unit),width:stalkerWidth,height:stalkerHeight,
     facing:aimFacing(unit,unit.angle),pieces:stalkerHitPieces};
+  if(stalkerImages.get('torso')?.naturalWidth)
+    Object.defineProperty(body,'projectileGeometry',{get:()=>stalkerProjectileGeometry(unit,body)});
+  return body;
 }
 
 function stalkerDestination(unit, distance, width=stalkerWidth) {
@@ -378,6 +384,55 @@ function drawStalkerWreck(unit,facing) {
   });
 }
 
+function stalkerArmourPose(unit,feet,facing,visual,reduced){
+  const motion=stalkerMotion?.unit===unit?stalkerMotion:null;
+  const q=motion?clamp(motion.ticks/motion.duration,0,1):1;
+  const walking=motion?.phase==='walk'&&!reduced;
+  const hovering=(unit.stalkerAltitude||0)>.1;
+  const limp=systemOffline(unit,'power');
+  const landing=mechVisualTick-(visual.landing??-100);
+  const crouch=reduced?0:motion?.phase==='jump'&&q<.18?16*Math.sin(Math.PI*q/.18):
+    landing<26?19*Math.sin(Math.PI*landing/26)*(1-landing/28):0;
+  const follow=offset=>stride=>{
+    if(hovering||motion?.phase==='jump'||motion?.phase==='land')return 0;
+    const x=unit.x+(offset+stride*stalkerScale)*facing;
+    const soil=Math.min(ground(x-2),ground(x),ground(x+2));
+    return clamp((soil-feet)/stalkerScale,-54,76);
+  };
+  const layered=walking||hovering||crouch>0||limp||mechSoleOffsets.stalker.some(x=>Math.abs(follow(x)(0))>2);
+  const gait=motion?motion.ticks*(limp ? .30 : .48):0;
+  const blend=walking?Math.sin(Math.PI*q)*.9:hovering ? .45 : 0;
+  return {motion,hovering,limp,landing,crouch,layered,far:[hovering?1.1:gait+Math.PI,blend,crouch,false,follow(-24)],
+    near:[hovering?2.1:gait,blend,crouch,limp,follow(28)]};
+}
+
+function stalkerProjectileGeometry(unit,body){
+  const reduced=windMotionReduced();
+  const pose=stalkerArmourPose(unit,body.y,body.facing,stalkerVisual(unit),reduced);
+  if(!pose.layered)return body;
+  const revision=[body.x,body.y,body.facing,pose.crouch,typeof terrainRevision==='number'?terrainRevision:0,
+    pose.motion?.ticks,pose.motion?.phase,pose.limp,reduced];
+  const previous=stalkerProjectileCache.get(unit);
+  if(previous&&revision.every((value,index)=>value===previous.revision[index]))return previous.geometry;
+  const warps=[null,stalkerLegWarp(...pose.near),stalkerLegWarp(...pose.far)];
+  const pieces=stalkerArmourTrace.map((piece,index)=>convexHull(piece.map(([x,y])=>{
+    if(!index)return [(x-365)*stalkerScale,(y-483+pose.crouch)*stalkerScale];
+    const fraction=clamp((y-28)/454.72,0,1);
+    const band=Math.min(25,Math.floor(fraction*26));
+    const lower=warps[index](band/26),upper=warps[index]((band+1)/26);
+    const t=fraction*26-band;
+    return [(x-220+lower.x+(upper.x-lower.x)*t-365)*stalkerScale,
+      (lower.y+(upper.y-lower.y)*t-483)*stalkerScale];
+  })));
+  const world=pieces.flat().map(([x,y])=>[body.x+x*body.facing,body.y+y]);
+  const geometry={revision,x:body.x,y:body.y,facing:body.facing,pieces,bounds:{
+    minX:Math.min(...world.map(([x])=>x)),maxX:Math.max(...world.map(([x])=>x)),
+    minY:Math.min(...world.map(([,y])=>y)),maxY:Math.max(...world.map(([,y])=>y))
+  }};
+  stalkerProjectileCache.set(unit,{revision,geometry});
+  return geometry;
+}
+
 function drawStalker(unit) {
   if(!stalkerImages.get('chassis')?.naturalWidth)return false;
   const visual=stalkerVisual(unit), reduced=windMotionReduced();
@@ -398,20 +453,13 @@ function drawStalker(unit) {
     drawComponentCombustion(g,pose.x,y,7,17);
   }
   if(unit.hp<=0){drawStalkerWreck(unit,facing);return true;}
-  const motion=stalkerMotion?.unit===unit?stalkerMotion:null;
-  const q=motion?clamp(motion.ticks/motion.duration,0,1):1;
-  const walking=motion?.phase==='walk'&&!reduced;
-  const hovering=(unit.stalkerAltitude||0)>.1;
-  const limp=systemOffline(unit,'power');
+  const feet=stalkerBase(unit);
+  const {motion,hovering,limp,landing,crouch,layered,far,near}=stalkerArmourPose(unit,feet,facing,visual,reduced);
   const lost=stalkerArmLost(unit);
   const recoil=firingVisual?.unit===unit&&!reduced?8*Math.sin(Math.PI*clamp(firingVisual.age/14,0,1)):0;
   const angle=mechWeaponVisualAngle(unit,facing);
   const pose=stalkerAimPose(angle,facing);
-  const landing=mechVisualTick-(visual.landing??-100);
-  const crouch=reduced?0:motion?.phase==='jump'&&q<.18?16*Math.sin(Math.PI*q/.18):
-    landing<26?19*Math.sin(Math.PI*landing/26)*(1-landing/28):0;
   const stage=damageLevel(unit);
-  const feet=stalkerBase(unit);
 
   if(landing<24&&!reduced&&hasAtmosphericWind(biome)){
     g.save();g.globalAlpha=(1-landing/24)*.35;
@@ -421,18 +469,9 @@ function drawStalker(unit) {
   if(hovering)drawJumpExhaust(unit,feet,facing,stalkerScale,[[-45,-237],[40,-235]],motion);
   g.save();
   g.translate(unit.x,feet);g.scale(facing*stalkerScale,stalkerScale);g.translate(-365,-483);
-  const follow=offset=>stride=>{
-    if(hovering||motion?.phase==='jump'||motion?.phase==='land')return 0;
-    const x=unit.x+(offset+stride*stalkerScale)*facing;
-    const soil=Math.min(ground(x-2),ground(x),ground(x+2));
-    return clamp((soil-feet)/stalkerScale,-54,76);
-  };
-  const layered=walking||hovering||crouch>0||limp||mechSoleOffsets.stalker.some(x=>Math.abs(follow(x)(0))>2);
   if(layered&&['torso','near-leg','far-leg'].every(key=>stalkerImages.get(key)?.naturalWidth)){
-    const gait=motion?motion.ticks*(limp ? .30 : .48):0;
-    const blend=walking?Math.sin(Math.PI*q)*.9:hovering ? .45 : 0;
-    stalkerLeg('far-leg',hovering?1.1:gait+Math.PI,blend,crouch,false,follow(-24));
-    stalkerLeg('near-leg',hovering?2.1:gait,blend,crouch,limp,follow(28));
+    stalkerLeg('far-leg',...far);
+    stalkerLeg('near-leg',...near);
     g.translate(0,crouch);
     paintStalker('torso',220,28,311.36,454.72);
   }else paintStalker('chassis',220,28,311.36,454.72);

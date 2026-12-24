@@ -1,3 +1,14 @@
+## v2.21.2.6 — Steam Deck Playtesting Corrections (BUILD 0170)
+
+- Set new music and Kristin defaults to 30% and 50% and preserved saved preferences.
+- Packed strategic callouts around their own markers and strengthened chassis selection lighting.
+- Matched briefing instructions and thresholds to all Campaign operation types. Deployment waits for the complete briefing, with a text fallback when audio is unavailable.
+- Reset launch settings for new battles and reserves while retaining exact mid-battle checkpoint settings.
+- Matched Dustneedle projectile armour to its articulated pose and separated recorded salvage rewards with distinct pauses.
+- Identified neutral battlefield units with pale blue-gray windows and moved specialized objective progress into the Control Hub.
+- Made Campaign defeat permanent on the last chassis loss and limited the final screen to returning to Mission Control.
+- Audited Campaign environment assignments across 32 seeds.
+
 ## v2.21.2.5 — Galactic Territories and Regional Difficulty (BUILD 0169)
 
 - Improved strategic intelligence typography, kept map label placement independent of panel content, and replaced scrolling in the Field Manual with controller-accessible pages. Established a game-wide zero-scroll standard.

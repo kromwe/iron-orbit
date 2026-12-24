@@ -86,7 +86,8 @@ function campaignVoiceInventory(){
     'Protect at least one disabled mech and eliminate the attackers.',
     'At least one disabled friendly mech must survive.'
   ];
-  return voiceInventory({...originals,sectors,phrases:[...originals.phrases,...new Set(requirements),...retiredRescueLines]});
+  return {...voiceInventory({...originals,sectors,phrases:[...originals.phrases,...new Set(requirements),...retiredRescueLines]}),
+    missionBriefings:vm.runInContext('campaignBriefingVoiceManifest()',scope)};
 }
 
 if(require.main===module)console.log(JSON.stringify(campaignVoiceInventory()));
