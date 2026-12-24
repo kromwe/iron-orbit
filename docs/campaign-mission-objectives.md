@@ -37,11 +37,9 @@ Protected facility armour starts at 153–198, convoy armour at 59–70 and resc
 
 ## Kristin
 
-Reuse the established authored briefing and mission result clips. The new operations append one reusable order using the existing briefing queue and cancellation behavior. Standard Assault uses the existing briefing alone. The nine specialized orders cover protecting disabled units, protecting civilian infrastructure, convoy interception, commander elimination, protecting industrial facilities, holding position, supporting friendlies, responding to an ambush and identifying hostile forces on a contested battlefield. No per-planet or per-variant speech is generated, and the visual objective remains available when speech is disabled or missing.
+Standard Assault uses the approved site recording. Fortress Assault uses the command-center narrative and protection warning. Specialized operations take their spoken instructions from the saved operation, with a location designation when recorded. Briefings reuse approved audio, and the written briefing shows the full instructions at all times.
 
-## Numerical requirements
-
-The briefing and deployment announcement use the resolved survivor, transport or round requirement. The HUD shows progress and the required minimum. Crossing into the minimum survivor state or making the objective impossible triggers one alert. The checkpoint records those alerts to avoid replay.
+The briefing announces the resolved survivor, transport or round requirement. The HUD shows the same rule and live progress. Crossing into the minimum survivor state or making the objective impossible triggers one alert. The checkpoint records those alerts to avoid replay.
 
 ## Playtesting
 
