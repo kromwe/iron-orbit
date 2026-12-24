@@ -4810,6 +4810,35 @@ async function exerciseDustneedleLegRendering(page,size) {
   fs.writeFileSync(path.join(output,'dustneedle-articulation-'+size.width+'.png'),Buffer.from(proof.sheet,'base64'));
 }
 
+async function assertCampaignControlHub(page) {
+  const layout=await page.locator('#combatReadouts').evaluate(hub=>{
+    const hud=$('campaignObjectiveHUD');
+    const rect=element=>element.getBoundingClientRect();
+    const inside=(outer,inner)=>inner.left>=outer.left-.5&&inner.right<=outer.right+.5&&
+      inner.top>=outer.top-.5&&inner.bottom<=outer.bottom+.5;
+    const items=[...hub.children].filter(child=>!child.hidden);
+    const overlaps=items.some((item,index)=>items.slice(index+1).some(other=>rect(item).bottom>rect(other).top+.5));
+    const textFits=items.flatMap(item=>item===hud?[...hud.children].filter(child=>!child.hidden):[item]).every(item=>{
+      const range=document.createRange();
+      range.selectNodeContents(item);
+      const bounds=rect(item);
+      return [...range.getClientRects()].every(text=>text.left>=bounds.left-.5&&text.right<=bounds.right+.5&&
+        inside(rect(hub),text));
+    });
+    const heights=()=>[$('combatConsole').offsetHeight,$('c').getBoundingClientRect().height];
+    const before=heights();
+    if(!hud.hidden){
+      hud.hidden=true;
+      const after=heights();
+      hud.hidden=false;
+      if(after.some((size,index)=>size!==before[index]))return {expanded:true};
+    }
+    return {inHub:hud.parentElement===hub&&!hud.closest('.arena'),overlaps,textFits};
+  });
+  assert.deepEqual(layout,{inHub:true,overlaps:false,textFits:true});
+  await assertUnscrolled(page,'#combatConsole,#combatReadouts');
+}
+
 async function exerciseCampaignMissionVariants(page,size){
   await page.locator('#openManual').click();
   const contents=page.locator('#manualSection');
@@ -4851,7 +4880,10 @@ async function exerciseCampaignMissionVariants(page,size){
     await page.locator('#strategyAction').click({timeout:45000});
     await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&!windWarning&&
       !groundDeploymentPending()&&campaignObjective?.state.missionId===id,data.id);
-    assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),true);
+    const tracksProgress=['rescue','colony','convoy','commander','infrastructure','hold'].includes(kind)||
+      await page.evaluate(()=>Boolean(campaignObjective.rules.relay));
+    assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),tracksProgress);
+    if(tracksProgress)await assertCampaignControlHub(page);
     const assets=await page.evaluate(()=>{
       const fixtures=units.filter(unit=>unit.objectiveAsset);
       const {rules}=campaignObjective;
@@ -4885,12 +4917,8 @@ async function exerciseCampaignMissionVariants(page,size){
     if(kind==='rescue'&&size.width===1280){
       await page.setViewportSize({width:1920,height:1080});
       try{
-        const fits=await page.locator('#campaignObjectiveHUD').evaluate(hud=>{
-          const label=hud.getBoundingClientRect(),arena=hud.closest('.arena').getBoundingClientRect();
-          return label.width>0&&label.left>=arena.left&&label.right<=arena.right&&
-            hud.scrollWidth<=hud.clientWidth&&hud.textContent.includes('MINIMUM');
-        });
-        assert.ok(fits,'The exact survivor requirement fits at 1920×1080');
+        await assertCampaignControlHub(page);
+        assert.match(await page.locator('#campaignObjectiveHUD').innerText(),/MINIMUM/);
         await page.screenshot({path:path.join(output,'mission-objective-desktop.png')});
       }finally{await page.setViewportSize(size);}
       await exerciseFailedCampaignAutosave(page);
@@ -4922,15 +4950,11 @@ async function exerciseCampaignMissionVariants(page,size){
     }
     if(kind==='convoy'){
       try{
-        for(const viewport of size.width===1280?[size,{width:1920,height:1080}]:[size]){
+        for(const viewport of size.width===1280?[size,{width:1112,height:834},...wideStrategyViewports]:[size]){
           await page.setViewportSize(viewport);
-          const layout=await page.locator('#campaignObjectiveHUD').evaluate(hud=>{
-            const marker=hud.getBoundingClientRect(),canvas=$('c').getBoundingClientRect();
-            return {clears:marker.top>=canvas.top+(tacticalHUD.top+tacticalHUD.height)/H*canvas.height,
-              fits:marker.right<=canvas.right&&hud.scrollWidth<=hud.clientWidth,text:hud.textContent};
-          });
-          assert.ok(layout.clears&&layout.fits,JSON.stringify(layout));
-          assert.match(layout.text,/0\/3 REQUIRED · NEXT ESCAPE ~12 ROUNDS/);
+          await assertCampaignControlHub(page);
+          const readout=await page.locator('#campaignObjectiveHUD').innerText();
+          assert.match(readout,/CONVOY · 0\/3 INTERCEPTED\s+NEXT ESCAPE ~12 ROUNDS/);
           await page.screenshot({path:path.join(output,'convoy-objective-'+viewport.width+'.png')});
         }
       }finally{await page.setViewportSize(size);}
@@ -5397,6 +5421,48 @@ async function exerciseSectorCampaign(page,size) {
             throw Error('Could not place a friendly in '+sample+' coverage');
           },{relation,sample});
           await page.waitForFunction(expected=>friendlyAimReadout?.text.startsWith(expected.toUpperCase()+' FIRE RISK'),relation);
+          if(relation==='neutral'&&sample==='direct'){
+            const labels=await page.evaluate(()=>{
+              const actor=units[0], unit=units[1], factionId=unit.factionId;
+              const vehicle={t:2,x:unit.x,hp:50,max:50,ai:true,factionId,vehicleId:'rampart'};
+              const aircraft={x:Math.max(60,Math.min(W-60,unit.x)),y:145,hp:50,max:50,ai:true,
+                aircraftId:'talon',factionId,facing:1};
+              const drawPoly=poly,drawText=g.fillText,drawInsignia=drawFactionInsignia;
+              const previousAircraft=aircraftSupport.active, previousAim=orbitalAim;
+              let captured;
+              poly=function(points,fill,stroke){captured.outline=stroke;drawPoly(points,fill,stroke);};
+              g.fillText=function(text,...args){captured.text.push(text);drawText.call(this,text,...args);};
+              drawFactionInsignia=function(...args){captured.insignia=true;return drawInsignia(...args);};
+              const record=draw=>{
+                prepareTacticalLabels(units);
+                captured={text:[],insignia:false};
+                draw();
+                return captured;
+              };
+              try{
+                const groundUnit=record(()=>healthHUD(unit,1));
+                const tank=record(()=>healthHUD(vehicle,2));
+                aircraftSupport.active=aircraft;
+                const plane=record(()=>drawCombatAircraftStatus());
+                aircraftSupport.active=previousAircraft;
+                orbitalAim={x:unit.x,acquired:true};
+                const strike=analyzeOrbitalTarget(unit.x,actor);
+                updateOrbitalIntelligence();
+                return {groundUnit,tank,plane,expected:neutralTacticalColor,
+                  orbitalRisk:orbitalAim.friendlyRisk,orbitalColor:orbitalAim.color,
+                  warned:strike.neutral.some(contact=>contact.unit===unit)&&$('orbitalFriendlyStatus').textContent.includes('NEUTRAL')};
+              }finally{
+                poly=drawPoly;g.fillText=drawText;drawFactionInsignia=drawInsignia;
+                aircraftSupport.active=previousAircraft;orbitalAim=previousAim;
+              }
+            });
+            for(const label of [labels.groundUnit,labels.tank,labels.plane]){
+              assert.ok(label.text.includes('NEUTRAL')&&label.insignia,JSON.stringify(label));
+              assert.equal(label.outline,labels.expected);
+            }
+            assert.ok(labels.warned&&labels.orbitalRisk);
+            assert.equal(labels.orbitalColor,'#ffe275');
+          }
           await shot(relation+'-'+sample);
           await page.evaluate(saved=>{
             Object.assign(units[0],{angle:saved.angle,power:saved.power,facing:saved.facing});

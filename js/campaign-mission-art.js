@@ -81,6 +81,5 @@ function drawCampaignObjectiveLabel(unit){
     {x:unit.x,y:mechBaseY(unit),height:mechSpriteHeight*mechScale(unit)};
   const name=(unit.objectiveAsset==='rescue'?'DISABLED '+unitIdentities[playerUnitIds[unit.t]].callSign:
     campaignMissionArt[unit.objectiveObject].name).toUpperCase();
-  drawTacticalLabel(unit,x,y-height-8,name,unit.hp,unit.max,false,false,false,
-    missionObjectiveSide(unit)==='friendly'?'FRIENDLY':'HOSTILE',false,unit.factionId);
+  drawTacticalLabel(unit,x,y-height-8,name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

@@ -5,6 +5,7 @@
 - Matched briefing instructions and thresholds to all Campaign operation types. Deployment waits for the complete briefing, with a text fallback when audio is unavailable.
 - Reset launch settings for new battles and reserves while retaining exact mid-battle checkpoint settings.
 - Matched Dustneedle projectile armour to its articulated pose and separated recorded salvage rewards with distinct pauses.
+- Identified neutral battlefield units with pale blue-gray windows and moved specialized objective progress into the Control Hub.
 - Audited Campaign environment assignments across 32 seeds.
 
 ## v2.21.2.5 — Galactic Territories and Regional Difficulty (BUILD 0169)

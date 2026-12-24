@@ -116,16 +116,15 @@ function refreshCampaignObjectiveHUD(){
   if(typeof $!=='function')return;
   const hud=$('campaignObjectiveHUD');
   if(!hud)return;
-  hud.hidden=!campaignObjective;
-  if(!campaignObjective)return;
-  const {rules}=campaignObjective,progress=campaignObjectiveProgress();
-  const text=campaignObjectiveReadout(progress)+(rules.relay?
-    (progress.relay?' · RELAY DISABLED':' · OPTIONAL: DISABLE RELAY'):'');
-  if(hud.textContent!==text)hud.textContent=text;
-  hud.toggleAttribute('data-convoy',Boolean(rules.transports));
-  if(rules.transports)hud.style.setProperty('--objective-hud-top',
-    ((tacticalHUD.top+tacticalHUD.height)/H*100)+'%');
-  hud.toggleAttribute('data-at-minimum',Boolean(rules.survivors&&progress.survivors===rules.survivors));
+  const progress=campaignObjective?campaignObjectiveProgress():null;
+  const [primary='',detail='']=progress?campaignObjectiveReadout(progress):[];
+  hud.hidden=!primary;
+  if(hud.hidden)return;
+  if(hud.firstElementChild.textContent!==primary)hud.firstElementChild.textContent=primary;
+  if(hud.lastElementChild.textContent!==detail)hud.lastElementChild.textContent=detail;
+  hud.lastElementChild.hidden=!detail;
+  hud.toggleAttribute('data-at-minimum',Boolean(campaignObjective.rules.survivors&&
+    progress.survivors===campaignObjective.rules.survivors));
 }
 
 function tickCampaignObjectiveStatus(){
@@ -305,23 +304,31 @@ function campaignConvoyRoundsRemaining(rules,state){
   return nextMove-combatRound+Math.max(1,Math.ceil((campaignConvoyEscapeBoundary()-lead)/rules.travel));
 }
 
-function campaignObjectiveReadout(progress=campaignObjectiveProgress()){
-  if(!campaignObjective)return '';
+function campaignObjectiveReadout(progress){
+  if(!campaignObjective)return [];
+  progress??=campaignObjectiveProgress();
   const {rules,state}=campaignObjective;
-  if(state.outcome==='defeat')return 'OBJECTIVE FAILED';
-  if(state.outcome==='victory')return 'OBJECTIVE SECURED';
-  const total=units.filter(unit=>['rescue','protected'].includes(unit.objectiveAsset)).length;
-  const survival=' · MINIMUM '+rules.survivors+(progress.survivors===rules.survivors?' · ALL MUST SURVIVE':'');
-  if(rules.rescueCount)return 'RESCUE UNITS SURVIVING · '+progress.survivors+'/'+total+survival;
+  if(state.outcome==='defeat')return ['OBJECTIVE FAILED'];
+  if(state.outcome==='victory')return ['OBJECTIVE SECURED'];
   if(rules.transports){
     const remaining=campaignConvoyRoundsRemaining(rules,state);
-    return 'CONVOY INTERCEPTED '+progress.intercepted+'/'+rules.required+' REQUIRED · NEXT ESCAPE ~'+
-      remaining+' '+(remaining===1?'ROUND':'ROUNDS');
+    return ['CONVOY · '+progress.intercepted+'/'+rules.required+' INTERCEPTED',
+      'NEXT ESCAPE ~'+remaining+' '+(remaining===1?'ROUND':'ROUNDS')];
   }
-  if(rules.rounds)return 'HOLDOUT · '+Math.min(rules.rounds,progress.round-1)+'/'+rules.rounds+' ROUNDS COMPLETE · ASSETS '+progress.survivors+'/'+total+survival;
-  if(rules.designate)return 'ELIMINATE THE ENEMY COMMANDER';
-  if(rules.props)return (rules.kind==='colony'?'COLONY FACILITIES':'INDUSTRIAL FACILITIES')+' SURVIVING · '+progress.survivors+'/'+total+survival;
-  return 'HOSTILE GROUND UNITS REMAINING · '+progress.hostiles;
+  const relay=rules.relay?(progress.relay?'RELAY DISABLED':'OPTIONAL RELAY'):'';
+  if(rules.survivors){
+    const total=units.filter(unit=>['rescue','protected'].includes(unit.objectiveAsset)).length;
+    const survival=progress.survivors+'/'+total;
+    if(rules.rounds){
+      const remaining=Math.max(0,rules.rounds-progress.round+1);
+      return ['HOLDOUT · '+remaining+' '+(remaining===1?'ROUND':'ROUNDS')+' LEFT',
+        'ASSETS '+survival+' · MINIMUM '+rules.survivors];
+    }
+    const name=rules.rescueCount?'RESCUE UNITS':'FACILITIES';
+    return [name+' SURVIVING · '+survival,['MINIMUM '+rules.survivors,relay].filter(Boolean).join(' · ')];
+  }
+  if(rules.designate)return ['COMMANDER · '+(progress.commanderAlive?'ACTIVE':'ELIMINATED'),relay];
+  return relay?[relay]:[];
 }
 
 function advanceCampaignObjectiveRound(){
