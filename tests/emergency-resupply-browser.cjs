@@ -2396,7 +2396,7 @@ async function exerciseOfflineVoice(page, size) {
   const voice=page.locator('#combatVoiceEnabled');
   const slider=page.locator('#combatVoiceVolume');
   assert.ok(await voice.isVisible());
-  assert.equal(await slider.inputValue(),'40');
+  assert.equal(await slider.inputValue(),'50');
   const bounds=await slider.boundingBox();
   assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height);
   await slider.fill('42');
@@ -4634,6 +4634,28 @@ async function exerciseCampaignThreatReadouts(page,size) {
   assert.ok(await secured.count());
   assert.match(await secured.textContent(),/SECURED/);
   assert.equal(await secured.evaluate(element=>element.tagName),'DIV');
+  if(size.width===1280)for(const seed of [57,2026]){
+    await page.evaluate(seed=>{
+      newCampaign();
+      campaign.environmentSeed=seed;
+      campaign.territorialRules=campaignTerritoryVersion;
+      const completed=campaignGalaxy.sectors.find(sector=>sector.id==='blackstar-dominion');
+      selectCampaignSector(completed);
+      if(seed===2026)for(const mission of campaign.sector.missions)completeSectorMission(campaign.sector,mission,true);
+      openSectorMap('galaxy');
+    },seed);
+    await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+    await verifyStrategyCallouts(page,'galaxy seed '+seed);
+    const leaders=await page.evaluate(()=>{
+      const vector=$('strategyGeometry'), toX=innerWidth/1000,toY=innerHeight/600;
+      return strategyLayout.points.filter(point=>point.leader).map(point=>{
+        const coordinate=end=>({x:Number(point.leader.getAttribute('x'+end))*toX,y:Number(point.leader.getAttribute('y'+end))*toY});
+        return {id:point.node.id,a:coordinate(1),b:coordinate(2)};
+      });
+    });
+    const longest=Math.max(...leaders.map(({a,b})=>Math.hypot(a.x-b.x,a.y-b.y)));
+    assert.ok(longest<180,'Longest galactic leader is '+longest+'px at seed '+seed);
+  }
   await page.evaluate(()=>leaveMatch());
 }
 
@@ -4686,9 +4708,9 @@ async function exerciseRegionalCampaignCombat(page){
       const hostile=units.filter(unit=>unit.ai&&combatHostile(units[0],unit)&&!unit.objectiveAsset);
       return {roster:hostile.filter(unit=>unit.enemyUnitId&&!unit.objectiveReinforcement).map(unit=>({id:unit.enemyUnitId,faction:unit.factionId})),
         vehicles:hostile.filter(unit=>unit.vehicleId).map(unit=>({id:unit.vehicleId,faction:unit.factionId})),
-        player:units[0].t,checkpoint:saveCheckpoint()};
+        player:units[0].t,aim:[units[0].angle,units[0].power,+$('weapon').value],checkpoint:saveCheckpoint()};
     });
-    assert.deepEqual(deployed,{...plan,player:0,checkpoint:true});
+    assert.deepEqual(deployed,{...plan,player:0,aim:[5,20,0],checkpoint:true});
     return plan;
   }
   async function playerAttack(){
@@ -6899,8 +6921,8 @@ async function exerciseLiveLongbowAim(page){
               .catch(error=>{throw Error('Offline Kristin index could not be read: '+error.message);});
             const decoder=new OfflineAudioContext(1,1,manifest.sampleRate);
             const reference=new Map();
-            async function expectedSpeech(phrase,destination){
-              const parts=await Promise.all(kristinSequence(manifest,phrase,destination).map(async ({key,gap})=>{
+            async function expectedSpeech(phrase,destination,salvage=false){
+              const parts=await Promise.all(kristinSequence(manifest,phrase,destination,salvage).map(async ({key,gap})=>{
                 const [start,length,bank]=manifest.clips[key]??manifest.fragments[key];
                 if(!reference.has(bank))reference.set(bank,fetch(root+manifest.banks[bank].file+version).then(r=>{
                   if(!r.ok)throw Error('Missing offline bank: '+bank);
@@ -6927,6 +6949,7 @@ async function exerciseLiveLongbowAim(page){
               {ids:[],report:'Weapon power disrupted.',powerDisrupted:true},
               {ids:[],report:'Weapon power restored.',powerRecovery:true},
               {ids:[],report:'Jump jets ready.',jumpReady:true},
+              {ids:[],report:'One round recovered. Twenty three armor recovered. Two systems recovered.',salvage:true},
               {ids:[],report:'Obsidian Syndicate and Crimson Dominion.',composed:true},
               {ids:[],report:'Helix Coalition.',composed:true}
             ];
@@ -6971,13 +6994,13 @@ async function exerciseLiveLongbowAim(page){
               return source;
             };
             try{
-              for(const {ids,report,powerReduced,powerDisrupted,powerRecovery,jumpReady,composed} of cases){
+              for(const {ids,report,powerReduced,powerDisrupted,powerRecovery,jumpReady,composed,salvage} of cases){
                 biome='Highlands';wind=0;mode='campaign';campaign=null;
                 units=[{hp:100,ai:false},...ids.map(factionId=>({hp:100,ai:true,factionId})),
                   {hp:0,ai:true,factionId:'helix-coalition'}];
-                const phrase=powerReduced||powerDisrupted||powerRecovery||jumpReady||composed?report:
+                const phrase=powerReduced||powerDisrupted||powerRecovery||jumpReady||composed||salvage?report:
                   'Computer online. Planet Veridian four. Gravity one gee. Atmosphere detected. Wind calm. '+report;
-                const expected=await expectedSpeech(phrase);
+                const expected=await expectedSpeech(phrase,undefined,salvage);
                 const before=starts;
                 await new Promise((resolve,reject)=>{
                   const timeout=setTimeout(()=>reject(Error('No completed playback: '+phrase)),22000);
@@ -7004,7 +7027,8 @@ async function exerciseLiveLongbowAim(page){
                       announceVanguardJumpReady(pilot);
                       announceVanguardJumpReady(pilot);
                     }finally{inMatch=wasInMatch;}
-                  }else if(composed)combatComputer.announce('composed:'+report,report,2);
+                  }else if(salvage)combatComputer.cargo(units[0],{ammo:1,armour:23,systems:2});
+                  else if(composed)combatComputer.announce('composed:'+report,report,2);
                   else combatComputer.deploy();
                 });
                 await new Promise(resolve=>setTimeout(resolve,350));

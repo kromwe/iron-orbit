@@ -425,7 +425,7 @@ function stalkerProjectileGeometry(unit,body){
       (lower.y+(upper.y-lower.y)*t-483)*stalkerScale];
   })));
   const world=pieces.flat().map(([x,y])=>[body.x+x*body.facing,body.y+y]);
-  const geometry={x:body.x,y:body.y,facing:body.facing,pieces,bounds:{
+  const geometry={revision,x:body.x,y:body.y,facing:body.facing,pieces,bounds:{
     minX:Math.min(...world.map(([x])=>x)),maxX:Math.max(...world.map(([x])=>x)),
     minY:Math.min(...world.map(([,y])=>y)),maxY:Math.max(...world.map(([,y])=>y))
   }};

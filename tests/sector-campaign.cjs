@@ -167,6 +167,22 @@ const hud={x:1077,y:85,w:180,h:95};
 const placed=strategyCaptionPosition(point,{w:188,h:38},limit,[point.box,hud],[]);
 assert.ok(placed&&placed.box.x+placed.box.w<=limit.x+limit.w&&!strategyIntersects(placed.box,hud));
 assert.ok(!strategyLineHits(placed.a,placed.b,hud));
+const clustered=[
+  {x:461,y:341,radius:22},{x:606,y:346,radius:22},{x:565,y:436,radius:22},
+  {x:525,y:502,radius:22},{x:709,y:434,radius:22}
+];
+const clusterObstacles=clustered.map(point=>{
+  point.obstacle={x:point.x-26,y:point.y-26,w:52,h:52,marker:{x:point.x,y:point.y,radius:26}};
+  return point.obstacle;
+});
+const dimensions=new Map(clustered.map((point,index)=>[point,{w:150+index*10,h:42}]));
+const packed=strategyPackCallouts(clustered,dimensions,limit,[hud,...clusterObstacles],()=>true,true);
+assert.equal(packed.size,clustered.length);
+const leaders=[...packed.values()];
+assert.ok(leaders.every((leader,index)=>leader.length<65&&
+  leaders.slice(index+1).every(other=>!strategyCalloutsConflict(leader,other))));
+assert.deepEqual(strategyPackCallouts(clustered,dimensions,limit,[hud,...clusterObstacles],()=>true,true),packed);
+
 `,context);
 console.log('Irregular cardinal and diagonal destinations, unavailable markers, no wrapping, stable placement, label bounds and reachability at 12, 50 and 100 sectors passed.');
 

@@ -427,10 +427,11 @@ async function audible(evalIn, analyser, label) {
         'controller opens Pause');
       await evalIn("smokePad.buttons[9].pressed=false");
       stage('Saving the Campaign checkpoint');
+      await evalIn("setAimAngle(units[0],36); units[0].power=61; sync(chassisWeaponSlots[units[0].t][1]);");
       await click('#pauseSave');
       assert.equal(await evalIn("$('pauseStatus').textContent"), 'GAME SAVED');
       checkpoint = await evalIn(`({raw:readCheckpoint('campaign').raw,legacy:localStorage.getItem(manualSaveKey),
-        sector:campaign.sector.id,chassis:units[0].t})`);
+        sector:campaign.sector.id,chassis:units[0].t,aim:[units[0].angle,units[0].power,+$('weapon').value]})`);
       assert.ok(checkpoint.raw && !JSON.parse(checkpoint.raw).strategic,'A manual battle checkpoint replaces the map autosave');
       assert.equal(checkpoint.legacy,null,'Campaign checkpoints use the Campaign slot');
       await click('#pauseMain');
@@ -448,6 +449,8 @@ async function audible(evalIn, analyser, label) {
       await click('#resume');
       await until(() => evalIn("inMatch && mode==='campaign' && turn===0 && !battleAssetsPending"), 'restored saved battle');
       assert.deepEqual(await evalIn('[campaign.sector.id,units[0].t]'),[checkpoint.sector,checkpoint.chassis]);
+      assert.deepEqual(await evalIn("[units[0].angle,units[0].power,+$('weapon').value]"),checkpoint.aim,
+        'Resuming restores the exact aiming settings and weapon');
       await click('#menuBack');
       await click('#pauseMain');
       if (await evalIn("$('confirmDialog').open")) await click('#confirmAccept');
