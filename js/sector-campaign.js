@@ -587,9 +587,9 @@ function setBriefingDeployment(ready) {
   action.toggleAttribute('data-briefing-in-progress',!ready);
 }
 
-function strategyVoice(key,text,followup) {
+function strategyVoice(key,text) {
   const briefing=key.startsWith('strategy:briefing:');
-  const lines=[text,followup].filter(Boolean);
+  const lines=(Array.isArray(text)?text:[text]).filter(Boolean);
   const visit=strategyVisit;
   let index=0, currentKey, previous, waitingSince=performance.now(), usedText=false;
   const update=state=>{
@@ -608,8 +608,9 @@ function strategyVoice(key,text,followup) {
       if(briefing)setBriefingDeployment(true);
       return;
     }
-    currentKey=index===0?key:key+':objective';
-    combatComputer.announce(currentKey,lines[index],2);
+    currentKey=index===0?key:key+':objective:'+index;
+    const line=lines[index];
+    combatComputer.announce(currentKey,line.text??line,2,false,false,line.destination);
     waitingSince=performance.now();
     monitor();
   };
@@ -712,7 +713,7 @@ function openSectorMap(view='galaxy') {
   const nodes=[];
   const opinion=worlds=>strategyPoliticalControl(worlds,sector.missions,sector.completed);
   const sectorControl=opinion(sector.planets);
-  let heading, background, context, systemLayout, orbitalArt;
+  let heading, background, context, systemLayout, orbitalArt, briefingProgram;
   if(!campaignLibraryLoaded&&(view==='galaxy'||sector.id!==campaignGalaxy.sectors[0].id)){
     loadCampaignSectorLibrary().then(added=>{
       if(added&&strategyVisit===visit&&['galaxy','sector','system','system-report','liberated'].includes(view))openSectorMap(view);
@@ -828,10 +829,10 @@ function openSectorMap(view='galaxy') {
     if(icon)$('strategyHeadingMark').append(icon);
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
     strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
-    const rules=typeof campaignObjectiveRules==='function'?campaignObjectiveRules(next.operation):null;
-    const requirement=rules?campaignObjectiveRequirement(rules):'';
+    briefingProgram=campaignMissionBriefing(sector,next,planet);
+    const {order,requirement,story}=briefingProgram;
     context={title:next.title,control:{...control,status:''},threat:campaignRemainingThreat(sector,[next]),
-      copy:[next.objective,rules?.order,requirement].filter(Boolean).join(' '),story:next.briefing.text,briefing:true,factions:next.factions,participants:next.participants};
+      copy:[order,requirement].filter(Boolean).join(' '),story,briefing:true,factions:next.factions,participants:next.participants};
     renderBriefingChassis(next);
     setBriefingDeployment(false);
     let armedPointer=false;
@@ -842,8 +843,7 @@ function openSectorMap(view='galaxy') {
       deploySectorMission(next);
     };
     action.hidden=false;
-    combatComputer.prefetch?.(next.briefing.text,planet);
-    if(rules&&rules.kind!=='assault')combatComputer.prefetch?.(requirement||rules.order);
+    for(const line of briefingProgram.lines)combatComputer.prefetch?.(line);
     if(typeof warmMissionAssets==='function')warmMissionAssets(next,planet.biome);
     try{
       audio??=new (window.AudioContext||window.webkitAudioContext)();
@@ -929,9 +929,11 @@ function openSectorMap(view='galaxy') {
     stage.animate([{opacity:.6,transform:'scale('+(backward?'1.06':'.94')+')'},{opacity:1,transform:'scale(1)'}],
       {duration:340,easing:'cubic-bezier(.2,.72,.26,1)'});
   }
-  if(view==='briefing')strategyVoice('strategy:briefing:'+next.id+':'+visit,next.briefing.text,
-    next.operation&&next.operation.kind!=='assault'?
-      (campaignObjectiveRequirement(campaignObjectiveRules(next.operation))||campaignObjectiveRules(next.operation).order):undefined);
+  if(briefingProgram){
+    const {destination,lines}=briefingProgram;
+    const transmission=destination?[{text:sectorVoiceCallouts.confirmed,destination},...lines]:lines;
+    strategyVoice('strategy:briefing:'+next.id+':'+visit,transmission);
+  }
   if(view==='system-report')strategyVoice('strategy:system:'+visit,sectorVoiceCallouts.systemComplete);
   if(view==='liberated')strategyVoice('strategy:liberation:'+visit,sectorVoiceBriefings.liberation[0]);
 }

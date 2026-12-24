@@ -33,6 +33,7 @@ const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchPa
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
+assert.deepEqual(JSON.stringify(voice.missionBriefings),JSON.stringify(campaignBriefingVoiceManifest()));
 const unique=(items,context)=>{
   const ids=items.map(item=>item.id);
   assert.equal(new Set(ids).size,ids.length,'Duplicate identifier in '+context);
@@ -152,6 +153,21 @@ for(const sector of campaignGalaxy.sectors){
       const mission=candidate.systems.map(system=>nextSectorMission(candidate,system.id)).find(Boolean);
       const world=candidate.planets.find(world=>world.id===mission.planetId);
       assert.ok(world&&compatiblePlanetEnvironment(world,mission,candidate),'Incompatible battle for '+mission.id);
+      const briefing=campaignMissionBriefing(candidate,mission,world);
+      const restored=JSON.parse(JSON.stringify(mission));
+      assert.deepEqual(campaignMissionBriefing(candidate,restored,world),briefing,'Saved briefing '+mission.id);
+      for(const line of briefing.lines)assert.ok(voice.clips[combatVoiceKey(line)],mission.id+' missing recording '+line);
+      const rules=campaignObjectiveRules(mission.operation);
+      const requirement=campaignObjectiveRequirement(rules);
+      if(requirement)assert.ok(briefing.lines.includes(requirement),mission.id+' omitted its actual threshold');
+      if(rules&&!['assault','hold','convoy'].includes(rules.kind))assert.ok(briefing.lines.includes(rules.order));
+      if(rules&&rules.kind!=='assault')assert.ok(briefing.story.startsWith(world.name+'.'));
+      if(briefing.destination){
+        const matched=voice.destinations[briefing.destination.id];
+        if(matched)assert.ok(voice.clips[matched.key]);
+        assert.ok(voice.clips[combatVoiceKey(sectorVoiceCallouts.confirmed)]);
+      }
+      if(mission.fortress)assert.ok(briefing.lines.includes(fortressBriefingProtection));
       const control=strategyPoliticalControl([world],candidate.missions,candidate.completed);
       assert.ok(['Occupied','Contested','Liberated'].includes(control.status));
       assert.ok(['player',...candidate.presence].includes(control.owner));

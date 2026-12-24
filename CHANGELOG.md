@@ -2,7 +2,7 @@
 
 - Set new music and Kristin defaults to 30% and 50% and preserved saved preferences.
 - Packed strategic callouts around their own markers and strengthened chassis selection lighting.
-- Required audio briefing completion before deployment, with a text fallback when audio is unavailable.
+- Matched briefing instructions and thresholds to all Campaign operation types. Deployment waits for the complete briefing, with a text fallback when audio is unavailable.
 - Reset launch settings for new battles and reserves while retaining exact mid-battle checkpoint settings.
 - Matched Dustneedle projectile armour to its articulated pose and separated recorded salvage rewards with distinct pauses.
 - Audited Campaign environment assignments across 32 seeds.

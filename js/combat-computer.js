@@ -85,6 +85,7 @@ function kristinSequence(manifest,text,destination,separateRewards=false){
   });
   const name=destination&&manifest.destinations[destination.id];
   if(name&&name.name===destination.name&&contains(name.key)){
+    if(sequence[0])sequence[0].gap=Math.max(sequence[0].gap,.13);
     sequence.splice(1,0,{key:name.key,gap:.13});
   }
   return sequence;

@@ -494,6 +494,75 @@ function strategyPackCallouts(points,dimensions,limit,occupied,important,scan){
   return best;
 }
 
+function strategyDenseCallout(point,dimensions,limit,occupied,leaders,orbital=false,denseGalaxy=false){
+  const {x,y}=point;
+  const radius=point.labelRadius??point.radius;
+  const anchor=point.leaderRadius??point.radius;
+  const {w,h}=dimensions;
+  let fallback;
+  for(const gap of [17,32,57,87,123,168,220]){
+    for(const [dx,dy] of [[1,-.55],[-1,-.55],[1,.55],[-1,.55],[0,-1],[0,1],[1,0],[-1,0],
+      [.4,-1],[-.4,-1],[.4,1],[-.4,1]]){
+      const edge=radius+gap;
+      const left=x+dx*edge-(dx>0?0:dx<0?w:w/2);
+      const top=y+dy*edge-(dy<0?h:dy>0?0:h/2);
+      const box={x:Math.max(limit.x,Math.min(left,limit.x+limit.w-w)),
+        y:Math.max(limit.y,Math.min(top,limit.y+limit.h-h)),w,h};
+      if(occupied.some(other=>strategyCaptionBlocked(box,other,6))||
+        leaders.some(line=>strategyLineHits(line.a,line.b,box)))continue;
+      const b={x:Math.max(box.x,Math.min(x,box.x+w)),y:Math.max(box.y,Math.min(y,box.y+h))};
+      const distance=Math.hypot(b.x-x,b.y-y);
+      if(distance<radius+6)continue;
+      const a={x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance};
+      if(occupied.some(other=>other!==point.box&&other!==point.obstacle&&strategyLineHits(a,b,other))){
+        if(orbital)fallback??={box,a,b,muted:true};
+        continue;
+      }
+      return {box,a,b};
+    }
+  }
+  if(fallback||!orbital)return fallback;
+  // Dense launch charts can exhaust the nearby callout positions. Find the
+  // closest remaining label slot and use a subdued leader across the chart.
+  let nearest=Infinity;
+  for(const clearance of denseGalaxy?[6,2]:[6]){
+    const row=clearance===2?5:12,col=clearance===2?6:16;
+    for(let top=limit.y;top+h<=limit.y+limit.h;top+=row){
+      for(let left=limit.x;left+w<=limit.x+limit.w;left+=col){
+        const box={x:left,y:top,w,h};
+        if(occupied.some(other=>strategyCaptionBlocked(box,other,clearance)))continue;
+        const crosses=leaders.some(line=>strategyLineHits(line.a,line.b,box));
+        if(crosses&&!denseGalaxy)continue;
+        const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+        const distance=Math.hypot(b.x-x,b.y-y);
+        const score=distance+(crosses?limit.w:0);
+        if(score>=nearest||distance<radius+6)continue;
+        nearest=score;
+        fallback={box,b,a:{x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance},muted:true};
+      }
+    }
+    if(fallback)break;
+  }
+  if(!fallback&&denseGalaxy){
+    // A narrow slot between two rectangles can fall between grid samples.
+    // Snap to obstacle edges before giving up on a playable callout.
+    const clearance=1;
+    const xs=[limit.x,limit.x+limit.w-w,...occupied.flatMap(box=>[box.x-w-clearance,box.x+box.w+clearance])];
+    const ys=[limit.y,limit.y+limit.h-h,...occupied.flatMap(box=>[box.y-h-clearance,box.y+box.h+clearance])];
+    for(const left of xs)for(const top of ys){
+      if(left<limit.x||top<limit.y||left+w>limit.x+limit.w||top+h>limit.y+limit.h)continue;
+      const box={x:left,y:top,w,h};
+      if(occupied.some(other=>strategyCaptionBlocked(box,other,clearance)))continue;
+      const b={x:Math.max(left,Math.min(x,left+w)),y:Math.max(top,Math.min(y,top+h))};
+      const distance=Math.hypot(b.x-x,b.y-y);
+      if(distance>=nearest||distance<radius+6)continue;
+      nearest=distance;
+      fallback={box,b,a:{x:x+(b.x-x)*anchor/distance,y:y+(b.y-y)*anchor/distance},muted:true};
+    }
+  }
+  return fallback;
+}
+
 function strategyDrawLayout(layout){
   const {panel,points,zoom,backgroundFrame:[crop,focusX,focusY]}=layout;
   const width=layout.width=panel.clientWidth,height=layout.height=panel.clientHeight;
@@ -621,6 +690,7 @@ function strategyDrawLayout(layout){
     slots=pack();
     if(value(regular)>=value(slots)){
       panel.removeAttribute('data-compact-callouts');
+      dimensions=measure();
       slots=regular;
     }
   }
@@ -650,6 +720,25 @@ function strategyDrawLayout(layout){
         fallback=slot;
       }
       if(fallback){slots.set(point,fallback);used.push(fallback.box);}
+    }
+  }
+  if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
+    const choose=order=>{
+      const result=new Map(), boxes=[...occupied], leaders=[];
+      for(const point of order){
+        const callout=strategyDenseCallout(point,dimensions.get(point),limit,boxes,leaders,true,true);
+        if(!callout)continue;
+        result.set(point,callout);
+        boxes.push(callout.box);
+        leaders.push(callout);
+      }
+      return result;
+    };
+    const byWidth=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+      dimensions.get(b).w-dimensions.get(a).w);
+    for(const order of [visible,byWidth]){
+      const fallback=choose(order);
+      if(value(fallback)>value(slots))slots=fallback;
     }
   }
   layout.leaders.replaceChildren();

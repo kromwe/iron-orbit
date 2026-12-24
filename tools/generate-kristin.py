@@ -202,7 +202,8 @@ def build(original, inventory, clips, stored, validate_only=False):
         assets[bank] = {"file": file, "frames": len(pcm) // 2, "bytes": target.stat().st_size,
                         "sha256": digest(target.read_bytes()), "pcmSha256": digest(pcm)}
     manifest = {"schema": 2, "codec": "flac", "sampleRate": RATE, "banks": assets, "clips": ranges,
-                "fragments": {}, "destinations": inventory["destinations"], "factions": inventory["factions"]}
+                "fragments": {}, "destinations": inventory["destinations"], "factions": inventory["factions"],
+                "missionBriefings": inventory["missionBriefings"]}
     for key, (start, length) in original.get("fragments", {}).items():
         owner = next(source for source, (offset, count) in original["clips"].items()
                      if offset <= start and start + length <= offset + count)

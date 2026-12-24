@@ -408,12 +408,12 @@ function stalkerArmourPose(unit,feet,facing,visual,reduced){
 
 function stalkerProjectileGeometry(unit,body){
   const reduced=windMotionReduced();
-  const revision=[body.x,body.y,body.facing,mechVisualTick,typeof terrainRevision==='number'?terrainRevision:0,
-    stalkerMotion?.ticks,reduced,systemOffline(unit,'power')];
-  const previous=stalkerProjectileCache.get(unit);
-  if(previous&&revision.every((value,index)=>value===previous.revision[index]))return previous.geometry;
   const pose=stalkerArmourPose(unit,body.y,body.facing,stalkerVisual(unit),reduced);
   if(!pose.layered)return body;
+  const revision=[body.x,body.y,body.facing,pose.crouch,typeof terrainRevision==='number'?terrainRevision:0,
+    pose.motion?.ticks,pose.motion?.phase,pose.limp,reduced];
+  const previous=stalkerProjectileCache.get(unit);
+  if(previous&&revision.every((value,index)=>value===previous.revision[index]))return previous.geometry;
   const warps=[null,stalkerLegWarp(...pose.near),stalkerLegWarp(...pose.far)];
   const pieces=stalkerArmourTrace.map((piece,index)=>convexHull(piece.map(([x,y])=>{
     if(!index)return [(x-365)*stalkerScale,(y-483+pose.crouch)*stalkerScale];

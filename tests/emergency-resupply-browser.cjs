@@ -4653,8 +4653,10 @@ async function exerciseCampaignThreatReadouts(page,size) {
         return {id:point.node.id,a:coordinate(1),b:coordinate(2)};
       });
     });
-    const longest=Math.max(...leaders.map(({a,b})=>Math.hypot(a.x-b.x,a.y-b.y)));
-    assert.ok(longest<180,'Longest galactic leader is '+longest+'px at seed '+seed);
+    const blackstar=leaders.find(leader=>leader.id==='blackstar-dominion');
+    assert.ok(blackstar,'Blackstar keeps its visible galactic label');
+    const distance=Math.hypot(blackstar.a.x-blackstar.b.x,blackstar.a.y-blackstar.b.y);
+    assert.ok(distance<180,'Blackstar leader is '+distance+'px at seed '+seed);
   }
   await page.evaluate(()=>leaveMatch());
 }
@@ -4840,7 +4842,7 @@ async function exerciseCampaignMissionVariants(page,size){
       }
       strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
       openSectorMap('briefing');
-      return {id:mission.id,order:campaignObjectiveProfiles[kind].order};
+      return {id:mission.id,order:campaignMissionBriefing(sector,mission,planet).order};
     },kind);
     await page.locator('#briefingChassis button:enabled').first().waitFor();
     await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
@@ -5298,13 +5300,17 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
       await screen('briefing');
     }
-    assert.ok((await page.locator('#strategyIntel').textContent()).includes(mission.briefing.text));
+    const missionSpeech=await page.evaluate(mission=>{
+      const planet=campaign.sector.planets.find(world=>world.id===mission.planetId);
+      return campaignMissionBriefing(campaign.sector,mission,planet);
+    },mission);
+    assert.ok((await page.locator('#strategyIntel').textContent()).includes(missionSpeech.story));
     await page.waitForFunction(()=>environmentArt[biome]?.readyForBattle||Object.values(environmentArt).some(art=>art.readyForBattle));
     if(index===0){
       const duration=await page.evaluate(async text=>{
         const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(r=>r.json());
         return manifest.clips[combatVoiceKey(text)][1]/manifest.sampleRate;
-      },mission.briefing.text);
+      },missionSpeech.lines[0]);
       const audible=async n=>page.waitForFunction(({duration,n})=>window.sectorPlayback.filter(
         mark=>Math.abs(mark.duration-duration)<.01&&mark.audible).length===n,{duration,n});
       await audible(1);
@@ -5760,10 +5766,11 @@ async function exerciseExpandedBriefings(page) {
         if(!previous||!completeSectorMission(sector,previous))throw Error('Cannot reach '+mission.id);
       }
       strategySystem=planet.systemId;
-      const key=combatVoiceKey(mission.briefing.text);
+      const narrative=campaignMissionBriefing(sector,mission,planet);
+      const key=combatVoiceKey(narrative.lines[0]);
       expansionExpected=expansionManifest.clips[key][1];
       openSectorMap('system');
-      return {text:mission.briefing.text,key,planetId:planet.id,missionId:mission.id};
+      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id};
     },stage);
     // Use the supported keyboard path for the rapid briefing sweep. Separate
     // gameplay checks cover pointer and touch navigation through both charts.

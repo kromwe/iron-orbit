@@ -54,3 +54,9 @@ node tools/dev.cjs integrity
 ```
 
 Use `audit` for a dry run. The Toolkit registers the bank filenames from the runtime index and refreshes the checked-file digests. The branch-only Kristin production workflow can run the same audio steps. Keep inference tooling, downloads and masters outside runtime asset paths. For a codec comparison run `python3 tools/generate-kristin.py codecs`; it reports encoded size, decoded sample count and PCM equivalence against the same approved excerpts.
+
+## Campaign briefing programs
+
+Every briefing resolves its spoken instructions from the saved operation kind. Standard assaults retain the approved site narrative and fortress briefings retain the approved command-center objective with the protection warning. Other operation types combine existing order and threshold recordings with available location designations. The written briefing names the destination and opposing forces and uses the sector context. It remains the source of information when audio cannot play.
+
+Use the same objective rules for briefing and battlefield outcomes. The Campaign content validator checks the voice manifest's mission programs, recorded lines, legacy snapshots and configured counts across all 115 missions and 128 seeds. Add reusable order or threshold recordings through the pinned production pipeline when introducing a requirement that the existing banks cannot cover.

@@ -204,7 +204,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(typeof combatComputer!=='undefined'){
     combatComputer.deploy();
     const requirement=typeof campaignObjective!=='undefined'&&campaignObjective&&campaignObjectiveRequirement(campaignObjective.rules);
-    if(requirement)combatComputer.announce('objective-briefing',requirement,1);
+    if(requirement&&!strategic)combatComputer.announce('objective-briefing',requirement,1);
   }
   initializeTurn();
 }

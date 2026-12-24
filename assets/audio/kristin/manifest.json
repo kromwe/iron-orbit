@@ -3110,4 +3110,4 @@
       "lead": "local militia and"
     }
   }
-}
+,"missionBriefings":{"assault":{"source":"authored-site"},"rescue":{"source":"objective-order","order":"protect the disabled units and eliminate the attackers"},"colony":{"source":"objective-order","order":"protect the civilian facilities and eliminate the attackers"},"convoy":{"source":"objective-threshold"},"commander":{"source":"objective-order","order":"destroy the marked hostile commander surviving forces will withdraw"},"infrastructure":{"source":"objective-order","order":"eliminate the occupying forces and preserve the designated facilities"},"hold":{"source":"objective-threshold"},"joint":{"source":"objective-order","order":"fight alongside the friendly force and eliminate the shared enemy"},"ambush":{"source":"objective-order","order":"eliminate the attackers on both sides of your position"},"contested":{"source":"objective-order","order":"eliminate forces hostile to command respect neutral forces"},"fortress":{"source":"authored-fortress","followup":"command center protected neutralize enemy defenses first"}}}
