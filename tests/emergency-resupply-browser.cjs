@@ -6752,7 +6752,9 @@ async function exerciseLiveLongbowAim(page){
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
         ...(environmentPack?{serviceWorkers:'block'}:{})};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
-      const page=audioContext?await audioContext.newPage():await browser.newPage(options);
+      const reserveContext=process.env.IRON_ORBIT_RESERVES_ONLY==='1'?await browser.newContext(options):null;
+      const browserContext=audioContext??reserveContext;
+      const page=browserContext?await browserContext.newPage():await browser.newPage(options);
       const environmentRequests=[];
       if(environmentPack)page.on('request',request=>{
         if(/assets\/environments\/[^/]+\/[^/]+\/[^/]+\.webp/.test(request.url()))
@@ -7675,7 +7677,7 @@ async function exerciseLiveLongbowAim(page){
         await page.evaluate(()=>{leaveMatch();});
         await exerciseReserves(page,size,'campaign');
         console.log('Arcade and Campaign reserves passed '+size.width+'×'+size.height);
-        await page.close();
+        await reserveContext.close();
         continue;
       }
       if(process.env.IRON_ORBIT_COMBINED_ARMS_ONLY==='1'){
