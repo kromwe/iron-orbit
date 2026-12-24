@@ -55,7 +55,8 @@ jobs:
           node tools/dev.cjs test all
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Includes full briefing playback, the artwork catalogue and live combat.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
