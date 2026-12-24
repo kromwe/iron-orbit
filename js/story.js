@@ -265,7 +265,7 @@ function campaignPlanetSupportDelay(sector,mission) {
 }
 
 function startCampaign() {
-  const previous=readCheckpoint('campaign').state;
+  const {state:previous,defeated}=readCheckpoint('campaign');
   const create=()=>{
     const existing=campaign;
     const previousSelections=[...strategySelections];
@@ -274,7 +274,7 @@ function startCampaign() {
     newCampaign();
     if(typeof campaignTerritoryVersion!=='undefined')campaign.territorialRules=campaignTerritoryVersion;
     selectCampaignSector(campaignGalaxy.sectors[0]);
-    if(previous&&!saveStrategicCampaign({view:'galaxy'})){
+    if((previous||defeated)&&!saveStrategicCampaign({view:'galaxy'},defeated)){
       campaign=existing;
       [strategySystem,strategyPlanet,strategyMission]=lastRoute;
       for(const entry of previousSelections)strategySelections.set(...entry);
@@ -287,7 +287,7 @@ function startCampaign() {
     mode='campaign';
     combatComputer.clear();
     openSectorMap();
-    if(!previous&&!saveStrategicCampaign())$('strategySaveStatus').textContent='Campaign save unavailable. Keep this session open.';
+    if(!previous&&!defeated&&!saveStrategicCampaign())$('strategySaveStatus').textContent='Campaign save unavailable. Keep this session open.';
   };
   if(previous)confirmBattleAction('START NEW CAMPAIGN?', 'This replaces the saved campaign.',
     'START NEW CAMPAIGN',create);
@@ -363,6 +363,7 @@ function validArcadeCheckpoint(state) {
 }
 
 function advanceCampaign() {
+  if(campaign?.lostChassis?.length===types.length)return;
   if (!campaign) newCampaign();
   round++;
   $('map').value = campaignMissionWorld(round);

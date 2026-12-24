@@ -1032,6 +1032,70 @@ async function verifyPublicChassisLabels(page,selector){
   }
 }
 
+async function exerciseTerminalCampaignDefeat(page,size) {
+  const controls=await page.evaluate(handheld=>{
+    const earlier=readCheckpoint('campaign');
+    if(!earlier.state||!earlier.raw)throw Error('Missing playable save before the final loss');
+    localStorage.setItem(manualSaveKey,earlier.raw);
+    if(handheld)campaign.lostChassis=types.map((_,index)=>index).filter(index=>index!==units[0].t);
+    else{
+      reservePad.connected=true;
+      reservePad.buttons[0]={pressed:true,value:1};
+    }
+    cancelAI();turn=0;
+    window.losePlayer();
+    const recorded=readCheckpoint('campaign').defeated&&!readCheckpoint('campaign').state;
+    const retired=!applyCheckpoint(earlier);
+    for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
+    const guard=!deploySectorMission();
+    openSectorMap('galaxy');
+    returnFromStrategy();
+    return {recorded,retired,guard,reserves:reserveDeployment===null};
+  },size.width!==1280);
+  assert.deepEqual(controls,{recorded:true,retired:true,guard:true,reserves:true});
+  await page.locator('#resultPanel').waitFor();
+  assert.equal(await page.locator('#resultTitle').textContent(),'CAMPAIGN DEFEATED');
+  assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
+  const action=page.locator('#resultAction');
+  assert.deepEqual(await page.locator('#result button:visible').allTextContents(),['Ⓐ RETURN TO MISSION CONTROL']);
+  await page.keyboard.press('Escape');
+  if(size.width===1280){
+    await page.mouse.click(8,8);
+    await page.waitForTimeout(120);
+    assert.ok(await action.isVisible(),'A held across defeat cannot dismiss it');
+    const button=(index,pressed)=>page.evaluate(({index,pressed})=>{
+      reservePad.buttons[index]={pressed,value:pressed?1:0};
+    },{index,pressed});
+    await button(0,false);
+    await page.waitForTimeout(90);
+    await button(1,true);
+    await page.waitForTimeout(90);
+    assert.ok(await action.isVisible(),'B cannot back out of terminal defeat');
+    await button(1,false);
+    await page.waitForTimeout(90);
+    await button(0,true);
+  }else{
+    await page.touchscreen.tap(8,8);
+    assert.ok(await action.isVisible(),'Touch outside the result cannot back out of terminal defeat');
+    await action.tap();
+  }
+  await page.locator('#newSetup').waitFor();
+  assert.equal(await page.locator('#resume').isVisible(),false);
+  assert.equal(await page.locator('#strategy').isVisible(),false);
+  assert.equal(await page.locator('#pauseMenu').isVisible(),false);
+
+  await page.reload({waitUntil:'load'});
+  await page.locator('#titleStart').click();
+  await page.locator('#newSetup').waitFor();
+  assert.equal(await page.locator('#resume').isVisible(),false,'Restarting does not restore the older save');
+  assert.ok(await page.evaluate(()=>readCheckpoint('campaign').defeated));
+  await page.locator('#newSetup').click();
+  await chooseNewCampaign(page,size.width!==1280);
+  await page.locator('#strategy[data-view="galaxy"]').waitFor();
+  assert.ok(await page.evaluate(()=>remainingReserves(campaign).length===6&&readCheckpoint('campaign').state?.view==='galaxy'));
+  await page.evaluate(()=>leaveMatch());
+}
+
 async function exerciseReserves(page,size,operation) {
   console.log('Deploying '+operation+' reserve fixture at '+size.width+'×'+size.height);
   await page.locator('#newSetup').click();
@@ -1160,7 +1224,10 @@ async function exerciseReserves(page,size,operation) {
     return {fresh,saved,loaded};
   },first);
   assert.deepEqual(restored,{fresh:true,saved:true,loaded:true});
-  if(size.width!==1280)return;
+  if(size.width!==1280){
+    if(operation==='campaign')await exerciseTerminalCampaignDefeat(page,size);
+    return;
+  }
   await page.waitForFunction(()=>!battleAssetsPending);
   await page.evaluate(()=>{
     window.reservePad.connected=false;
@@ -1224,14 +1291,14 @@ async function exerciseReserves(page,size,operation) {
     await page.evaluate(()=>{window.completeReserveDrop();});
     assert.equal(await page.evaluate(()=>over),false);
   }
-  await page.evaluate(()=>{
-    window.defeatReserve();
-    window.completeReserveLoss();
-  });
-  assert.equal(await selection.isVisible(),false);
-  assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
-  assert.equal(await page.evaluate(()=>new Set(reserveRun().lostChassis).size),6);
   if(operation==='arcade'){
+    await page.evaluate(()=>{
+      window.defeatReserve();
+      window.completeReserveLoss();
+    });
+    assert.equal(await selection.isVisible(),false);
+    assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
+    assert.equal(await page.evaluate(()=>new Set(reserveRun().lostChassis).size),6);
     assert.equal(await page.locator('#resultTitle').textContent(),'ARCADE RUN COMPLETE');
     const final=await page.evaluate(()=>({wins:arcade.wins,fortresses:arcade.fortresses,best:arcadeRecord(0)}));
     assert.deepEqual(final,{wins:4,fortresses:0,best:4});
@@ -1239,6 +1306,7 @@ async function exerciseReserves(page,size,operation) {
     assert.equal(await page.evaluate(()=>round===1&&remainingReserves().length===6&&arcade.wins===0&&arcadeRecord(0)===4),true);
     return;
   }
+  await exerciseTerminalCampaignDefeat(page,size);
   await page.evaluate(()=>{
     $('chassis').value='5';startLegacyCampaignFixture();
     groundArrival=groundArrivalEnd;windWarning=0;

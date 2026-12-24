@@ -447,7 +447,7 @@ function restoreStrategySelections(run){
   for(const [key,id] of Object.entries(run?.strategyFocus??{}).slice(0,500))
     if(typeof id==='string')strategySelections.set(key,id);
 }
-const strategyPrevious={sector:'galaxy',system:'sector',missions:'system',briefing:'missions','system-report':'sector',liberated:'galaxy','campaign-victory':'galaxy','campaign-defeat':'galaxy'};
+const strategyPrevious={sector:'galaxy',system:'sector',missions:'system',briefing:'missions','system-report':'sector',liberated:'galaxy','campaign-victory':'galaxy'};
 
 function closeSectorMap() {
   const panel=$('strategy');
@@ -466,6 +466,7 @@ function closeSectorMap() {
 }
 
 function returnFromStrategy() {
+  if(campaign?.lostChassis?.length===types.length)return;
   if(strategyView==='galaxy'){
     if($('confirmDialog').open)return;
     const buttons=[...$('strategyCards').querySelectorAll('button')];
@@ -650,16 +651,15 @@ function strategyPlanetIntel(sector,planet,control) {
   ],factions:control.presence};
 }
 
-function campaignOutcomeIntel(defeat,{count,total}){
-  return {title:defeat?'Campaign defeated':'Campaign victory',
-    control:{owner:defeat?null:'player',status:defeat?'No reserves remaining':'All required sectors liberated'},
-    copy:defeat?'All player chassis have been destroyed. Start a new campaign to deploy a fresh roster.':
-      'Every required sector has been secured. The campaign is complete.',
+function campaignOutcomeIntel({count,total}){
+  return {title:'Campaign victory',control:{owner:'player',status:'All required sectors liberated'},
+    copy:'Every required sector has been secured. The campaign is complete.',
     rows:[['Sectors liberated',count+' / '+total],
       ['Surviving chassis',String(types.length-(campaign.lostChassis?.length??0))]]};
 }
 
 function openSectorMap(view='galaxy') {
+  if(campaign?.lostChassis?.length===types.length)return;
   const sector=campaign.sector;
   if(!sector)return;
   const planet=sector.planets.find(item=>item.id===strategyPlanet);
@@ -674,9 +674,7 @@ function openSectorMap(view='galaxy') {
   if(view==='system-report'&&!system)view=availableCampaignView('sector',sector);
   const progress=campaignLiberationProgress(campaign);
   const victory=campaignLibraryLoaded&&progress.victory;
-  const defeat=campaign.lostChassis?.length===types.length;
-  if(defeat&&view!=='galaxy')view='campaign-defeat';
-  else if(view==='campaign-defeat'||view==='campaign-victory'&&!victory)view='galaxy';
+  if(view==='campaign-defeat'||view==='campaign-victory'&&!victory)view='galaxy';
   combatComputer.discard('strategy:');
   const visit=++strategyVisit;
   cancelAI();
@@ -723,7 +721,7 @@ function openSectorMap(view='galaxy') {
     heading='Galactic Operations';
     background='galaxy';
     const {liberated}=progress;
-    if(defeat||victory)context=campaignOutcomeIntel(defeat,progress);
+    if(victory)context=campaignOutcomeIntel(progress);
     const definitions=campaignGalaxy.sectors.some(definition=>definition.id===sector.id)?campaignGalaxy.sectors:
       [...campaignGalaxy.sectors,sector];
     panel.classList.toggle('strategy-dense',definitions.length>4);
@@ -744,7 +742,7 @@ function openSectorMap(view='galaxy') {
           ['Star systems',String(definition.systems.length)],...(chart.territory?[['Territory',chart.territory.kind]]:[]),...(definition.chart?.region?[['Region',definition.chart.region]]:[]),['Sector progress',(saved?.completed.length??0)+' / '+missions.length+' objectives']],
           factions:control.presence},
         prefetch:strategyAsset(chart.chart?.background??'region-meridian'),
-        activate:!defeat&&!completed&&definition.available!==false?()=>{
+        activate:!completed&&definition.available!==false?()=>{
           if(!active)selectCampaignSector(definition);
           openSectorMap('sector');
         }:null});
@@ -874,12 +872,12 @@ function openSectorMap(view='galaxy') {
     action.textContent=victory?'Ⓐ CAMPAIGN REPORT':'Ⓐ GALACTIC OPERATIONS';
     action.onclick=()=>openSectorMap(victory?'campaign-victory':'galaxy');
     action.hidden=false;
-  }else if(view==='campaign-victory'||view==='campaign-defeat'){
-    context=campaignOutcomeIntel(defeat,progress);
+  }else if(view==='campaign-victory'){
+    context=campaignOutcomeIntel(progress);
     heading=context.title;
     background='galaxy';
-    action.textContent=defeat?'Ⓐ NEW CAMPAIGN':'Ⓐ GALACTIC OPERATIONS';
-    action.onclick=defeat?startCampaign:()=>openSectorMap('galaxy');
+    action.textContent='Ⓐ GALACTIC OPERATIONS';
+    action.onclick=()=>openSectorMap('galaxy');
     action.hidden=false;
   }
 
@@ -963,10 +961,12 @@ function renderBriefingChassis(mission) {
   $('strategyAction').disabled=!available.length;
 }
 
-function deploySectorMission(mission=nextSectorMission(campaign.sector,strategySystem)) {
-  const sector=campaign.sector;
+function deploySectorMission(mission) {
+  const sector=campaign?.sector;
+  if(!sector||campaign.lostChassis?.length===types.length)return false;
+  if(mission===undefined)mission=nextSectorMission(sector,strategySystem);
   const selected=briefingChassisSelection;
-  if(!mission||!sector||strategyView!=='briefing'||$('strategy').hidden||$('strategyAction').disabled||
+  if(!mission||strategyView!=='briefing'||$('strategy').hidden||$('strategyAction').disabled||
     nextSectorMission(sector,strategySystem)!==mission||
     selected?.missionId!==mission.id||!Number.isInteger(selected.t)||
     campaign.lostChassis?.includes(selected.t))return false;
@@ -1021,7 +1021,6 @@ function settleSectorBattle(win){
     record.refit=win&&applyPlanetaryRefit(campaign,sector,mission);
     if(sector.liberated)campaign.liberatedSectors=[...new Set([...(campaign.liberatedSectors??[]),sector.id])];
     record.destination=win?campaignResultDestination(campaign,mission):
-      campaign.lostChassis?.length===types.length?{view:'campaign-defeat'}:
       {view:'missions',systemId:planet.systemId,planetId:planet.id,missionId:mission.id};
     const next=record.destination;
     const focus={
@@ -1039,7 +1038,7 @@ function settleSectorBattle(win){
 }
 
 function continueSectorCampaign(win=true) {
-  if(!inMatch||!over)return;
+  if(!inMatch||!over||campaign.lostChassis?.length===types.length)return;
   const {destination:next,refit,saved}=settleSectorBattle(win);
   if(!next)return;
   const sector=campaign.sector, mission=activeSectorMission();

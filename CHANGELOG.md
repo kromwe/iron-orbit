@@ -6,6 +6,7 @@
 - Reset launch settings for new battles and reserves while retaining exact mid-battle checkpoint settings.
 - Matched Dustneedle projectile armour to its articulated pose and separated recorded salvage rewards with distinct pauses.
 - Identified neutral battlefield units with pale blue-gray windows and moved specialized objective progress into the Control Hub.
+- Made Campaign defeat permanent on the last chassis loss and limited the final screen to returning to Mission Control.
 - Audited Campaign environment assignments across 32 seeds.
 
 ## v2.21.2.5 — Galactic Territories and Regional Difficulty (BUILD 0169)

@@ -338,6 +338,7 @@ function combatInputLock() {
 
 function controllerContext(scope) {
   if (scope && scope === $('reserveOverlay')) return 'reserve';
+  if (scope === $('result') && terminalCampaignDefeat()) return 'campaign-defeat';
   if (scope === $('result') && $('ammoUpgradePanel') && $('resultAction').disabled) return 'capacity-reward';
   if (scope !== $('combatConsole')) return 'menu';
   if (combatInputLock()) return 'locked';
@@ -414,6 +415,10 @@ function navigateController(scope,direction) {
 }
 
 function controllerButton(button,scope,context) {
+  if(context==='campaign-defeat'){
+    if(button===0)$('resultAction').click();
+    return;
+  }
   if (context === 'reserve') {
     if (button === 0) authorizeReserve();
     return;

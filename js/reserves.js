@@ -49,6 +49,7 @@ function beginReserveDeployment(resume) {
   const available = remainingReserves(run);
   const loss = run.lostChassis.length;
   if (!available.length) {
+    if(mode==='campaign'&&typeof persistCampaignDefeat==='function')persistCampaignDefeat();
     reservePrompt('exhausted',loss);
     notice = 'NO RESERVES REMAINING';
     return false;
