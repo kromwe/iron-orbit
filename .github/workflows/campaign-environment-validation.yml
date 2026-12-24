@@ -146,11 +146,28 @@ jobs:
       - name: Verify Campaign and Arcade reserve deployment
         if: ${{ !cancelled() && matrix.engine == 'chromium' }}
         run: IRON_ORBIT_RESERVES_ONLY=1 node tests/emergency-resupply-browser.cjs
+      - name: Check out BUILD 0170 for paired loading measurements
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        uses: actions/checkout@v5
+        with:
+          ref: 96d65010058eee428e47029d4e6020db7aac7feb
+          path: artwork-baseline
+          persist-credentials: false
+      - name: Compare title and Campaign loading against BUILD 0170
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        env:
+          IRON_ORBIT_CAMPAIGN_ART_TIMING: 1
+          IRON_ORBIT_BROWSER: chromium
+        run: |
+          IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/artwork-baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0170.json" node tests/performance-browser.cjs
+          IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0171.json" node tests/performance-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: viewport-layout-${{ matrix.engine }}
-          path: ${{ runner.temp }}/campaign-environments/*.png
+          path: |
+            ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/loading-*.json
   orbital-ui:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

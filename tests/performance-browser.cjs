@@ -92,6 +92,38 @@ async function main(){
         loadedImages:window.imageTimings.slice(0,20),titleImages:[...document.querySelectorAll('#titleScreen img')].map(image=>[image.currentSrc,image.complete])}));
       return {menuReadyMs,interactiveMs:round(performance.now()-nav),traffic:traffic(),memory:await memory(),phases};
     };
+    if(process.env.IRON_ORBIT_CAMPAIGN_ART_TIMING==='1'){
+      const cold=await start();
+      const startupBattlefieldRequests=requests.filter(({name})=>name.endsWith('/background.webp')&&name.startsWith('/assets/environments/')).length;
+      assert.equal(startupBattlefieldRequests,0);
+      await page.evaluate(()=>{
+        const create=newCampaign;
+        newCampaign=()=>{create();campaign.environmentSeed=291;};
+        const voice=$('combatVoiceEnabled');
+        voice.checked=false;
+        voice.dispatchEvent(new Event('change'));
+      });
+      const campaignStart=performance.now();
+      await page.locator('#newSetup').click();
+      await page.locator('[data-command-mode="campaign"]').click();
+      await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy'&&!$('strategy').hidden);
+      const galaxyMs=round(performance.now()-campaignStart);
+      for(const view of ['galaxy','sector','system','missions'])
+        await page.locator('#strategy[data-view="'+view+'"] #strategyCards button').first().click();
+      await page.waitForFunction(()=>strategyView==='briefing'&&$('strategyScene').naturalWidth>0);
+      const launch=performance.now();
+      await page.locator('#strategyAction').click();
+      await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.background?.image.naturalWidth);
+      const missionReadyMs=round(performance.now()-launch);
+      const mission=await page.evaluate(()=>({id:activeSectorMission().id,artwork:activeSectorMission().artwork,
+        cacheBytes:imageCacheBytes}));
+      const result={engine,viewport:'1280x800',menuReadyMs:cold.menuReadyMs,interactiveMs:cold.interactiveMs,
+        startupTraffic:cold.traffic,startupBattlefieldRequests,galaxyMs,missionReadyMs,mission,missionMemory:await memory()};
+      assert.deepEqual(errors,[]);
+      console.log('CAMPAIGN_ART_TIMING '+JSON.stringify(result));
+      if(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT)fs.writeFileSync(process.env.IRON_ORBIT_PERFORMANCE_OUTPUT,JSON.stringify(result,null,2));
+      return;
+    }
     const swStart=performance.now();
     const cold=await start();
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
