@@ -677,69 +677,84 @@ function strategyDrawLayout(layout){
   }
   const important=point=>Boolean(point.available||point.node.intel?.threat);
   const measure=()=>new Map(visible.map(point=>[point,{w:point.caption.offsetWidth,h:point.caption.offsetHeight}]));
-  let dimensions=measure();
-  visible.sort((a,b)=>Number(important(b))-Number(important(a)));
+  const priority=(a,b)=>Number(important(b))-Number(important(a));
+  visible.sort(priority);
   const denseGalaxy=galaxy&&points.length>17&&zoom===1;
+  const missing=slots=>visible.some(point=>important(point)&&!slots.has(point));
   const value=placements=>[...placements.keys()].reduce((sum,point)=>sum+(important(point)?visible.length+1:1),0);
-  const pack=()=>strategyPackCallouts(visible,dimensions,limit,occupied,important,zoom===1);
-  let slots=pack();
-  if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
+  const pack=dimensions=>strategyPackCallouts(visible,dimensions,limit,occupied,important,zoom===1);
+  const regular=measure();
+  let slots=pack(regular);
+  if(denseGalaxy&&missing(slots)){
+    // Straight leaders get first choice at both widths. If neither width
+    // fits every destination, compare the dense layouts after packing.
     panel.setAttribute('data-compact-callouts','');
-    const regular=slots;
-    dimensions=measure();
-    slots=pack();
-    if(value(regular)>=value(slots)){
-      panel.removeAttribute('data-compact-callouts');
-      dimensions=measure();
-      slots=regular;
-    }
-  }
-  // Keep labels accessible when a particularly dense chart exhausts clear
-  // straight paths. Prefer an unobstructed leader, then mute any crossing.
-  if(zoom===1&&visible.some(point=>important(point)&&!slots.has(point))){
-    const used=[...occupied,...[...slots.values()].map(slot=>slot.box)];
-    for(const point of visible)if(important(point)&&!slots.has(point)){
-      const {w,h}=dimensions.get(point);
-      let fallback,score=Infinity;
-      for(let y=limit.y;y+h<=limit.y+limit.h;y+=5)for(let x=limit.x;x+w<=limit.x+limit.w;x+=6){
-        const box={x,y,w,h};
-        if(used.some(other=>strategyCaptionBlocked(box,other,1)))continue;
-        const b={x:Math.max(x,Math.min(point.x,x+w)),y:Math.max(y,Math.min(point.y,y+h))};
-        const distance=Math.hypot(b.x-point.x,b.y-point.y);
-        if(distance<point.labelRadius+5)continue;
-        const a={x:point.x+(b.x-point.x)*point.leaderRadius/distance,
-          y:point.y+(b.y-point.y)*point.leaderRadius/distance};
-        const length=distance-point.leaderRadius;
-        if(length>=score)continue;
-        const slot={box,a,b,length,muted:true};
-        const crossing=[...slots.values()].reduce((total,other)=>total+Number(strategyCalloutsConflict(slot,other)),0);
-        const blockers=occupied.reduce((total,other)=>total+Number(other!==point.obstacle&&strategyConnectorBlocked(a,b,other)),0);
-        const penalty=length+40*crossing+28*blockers;
-        if(penalty>=score)continue;
-        score=penalty;
-        fallback=slot;
+    const compact=measure(), compactSlots=pack(compact);
+    if(!missing(compactSlots))slots=compactSlots;
+    else{
+      const regularSlots=completeLayout(slots,regular);
+      const filledCompact=completeLayout(compactSlots,compact);
+      if(value(filledCompact)>value(regularSlots))slots=filledCompact;
+      else{
+        panel.removeAttribute('data-compact-callouts');
+        slots=regularSlots;
       }
-      if(fallback){slots.set(point,fallback);used.push(fallback.box);}
     }
-  }
-  if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
-    const choose=order=>{
-      const result=new Map(), boxes=[...occupied], leaders=[];
-      for(const point of order){
-        const callout=strategyDenseCallout(point,dimensions.get(point),limit,boxes,leaders,true,true);
-        if(!callout)continue;
-        result.set(point,callout);
-        boxes.push(callout.box);
-        leaders.push(callout);
+  }else if(zoom===1&&missing(slots))slots=completeLayout(slots,regular);
+
+  function completeLayout(slots,dimensions){
+    // Keep labels accessible when a particularly dense chart exhausts clear
+    // straight paths. Prefer an unobstructed leader, then mute any crossing.
+    if(zoom===1&&visible.some(point=>important(point)&&!slots.has(point))){
+      const used=[...occupied,...[...slots.values()].map(slot=>slot.box)];
+      for(const point of visible)if(important(point)&&!slots.has(point)){
+        const {w,h}=dimensions.get(point);
+        let fallback,score=Infinity;
+        for(let y=limit.y;y+h<=limit.y+limit.h;y+=5)for(let x=limit.x;x+w<=limit.x+limit.w;x+=6){
+          const box={x,y,w,h};
+          if(used.some(other=>strategyCaptionBlocked(box,other,1)))continue;
+          const b={x:Math.max(x,Math.min(point.x,x+w)),y:Math.max(y,Math.min(point.y,y+h))};
+          const distance=Math.hypot(b.x-point.x,b.y-point.y);
+          if(distance<point.labelRadius+5)continue;
+          const a={x:point.x+(b.x-point.x)*point.leaderRadius/distance,
+            y:point.y+(b.y-point.y)*point.leaderRadius/distance};
+          const length=distance-point.leaderRadius;
+          if(length>=score)continue;
+          const slot={box,a,b,length,muted:true};
+          const crossing=[...slots.values()].reduce((total,other)=>total+Number(strategyCalloutsConflict(slot,other)),0);
+          const blockers=occupied.reduce((total,other)=>total+Number(other!==point.obstacle&&strategyConnectorBlocked(a,b,other)),0);
+          const penalty=length+40*crossing+28*blockers;
+          if(penalty>=score)continue;
+          score=penalty;
+          fallback=slot;
+        }
+        if(fallback){slots.set(point,fallback);used.push(fallback.box);}
       }
-      return result;
-    };
-    const byWidth=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
-      dimensions.get(b).w-dimensions.get(a).w);
-    for(const order of [visible,byWidth]){
-      const fallback=choose(order);
-      if(value(fallback)>value(slots))slots=fallback;
     }
+    if(denseGalaxy&&visible.some(point=>important(point)&&!slots.has(point))){
+      const choose=order=>{
+        const result=new Map(), boxes=[...occupied], leaders=[];
+        for(const point of order){
+          const callout=strategyDenseCallout(point,dimensions.get(point),limit,boxes,leaders,true,true);
+          if(!callout)continue;
+          result.set(point,callout);
+          boxes.push(callout.box);
+          leaders.push(callout);
+        }
+        return result;
+      };
+      const byWidth=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+        dimensions.get(b).w-dimensions.get(a).w);
+      const byCenter=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||
+        Math.abs(a.x-width/2)-Math.abs(b.x-width/2));
+      const byRow=[...visible].sort((a,b)=>Number(important(b))-Number(important(a))||a.y-b.y);
+      for(const order of [visible,byWidth,byCenter,byRow,[...byRow].reverse().sort(priority)]){
+        const fallback=choose(order);
+        if(value(fallback)>value(slots))slots=fallback;
+        if(!missing(slots))break;
+      }
+    }
+    return slots;
   }
   layout.leaders.replaceChildren();
   for(const [point,{box,a,b,muted}] of slots){

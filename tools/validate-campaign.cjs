@@ -73,7 +73,7 @@ campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
 assert.equal(campaignGalaxy.sectors.length,20);
 assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
-const expandedBriefings=new Set();
+const expandedBriefings=new Set(), missionBriefingKinds=new Set();
 const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();
 let catalogueOnly=0,binaries=0;
 for(const sector of campaignGalaxy.sectors){
@@ -154,6 +154,7 @@ for(const sector of campaignGalaxy.sectors){
       const world=candidate.planets.find(world=>world.id===mission.planetId);
       assert.ok(world&&compatiblePlanetEnvironment(world,mission,candidate),'Incompatible battle for '+mission.id);
       const briefing=campaignMissionBriefing(candidate,mission,world);
+      missionBriefingKinds.add(briefing.kind);
       const restored=JSON.parse(JSON.stringify(mission));
       assert.deepEqual(campaignMissionBriefing(candidate,restored,world),briefing,'Saved briefing '+mission.id);
       for(const line of briefing.lines)assert.ok(voice.clips[combatVoiceKey(line)],mission.id+' missing recording '+line);
@@ -161,7 +162,11 @@ for(const sector of campaignGalaxy.sectors){
       const requirement=campaignObjectiveRequirement(rules);
       if(requirement)assert.ok(briefing.lines.includes(requirement),mission.id+' omitted its actual threshold');
       if(rules&&!['assault','hold','convoy'].includes(rules.kind))assert.ok(briefing.lines.includes(rules.order));
-      if(rules&&rules.kind!=='assault')assert.ok(briefing.story.startsWith(world.name+'.'));
+      if(rules&&rules.kind!=='assault'){
+        assert.ok(briefing.story.startsWith(world.name+'.'));
+        const legacy={...restored,briefing:{category:'fortress',variant:0,text:sectorVoiceBriefings.fortress[0]}};
+        assert.deepEqual(campaignMissionBriefing(candidate,legacy,world),briefing,'Stale site script '+mission.id);
+      }
       if(briefing.destination){
         const matched=voice.destinations[briefing.destination.id];
         if(matched)assert.ok(voice.clips[matched.key]);
@@ -187,6 +192,7 @@ for(const sector of campaignGalaxy.sectors){
 assert.equal(regionalFrames.size,campaignGalaxy.sectors.length);
 assert.ok(surveyBackgrounds.size>=4&&systemCounts.size>=4&&catalogueOnly>0&&binaries>0);
 assert.equal(expandedBriefings.size,48);
+assert.deepEqual([...missionBriefingKinds].sort(),[...Object.keys(campaignObjectiveProfiles),'fortress'].sort());
 const oldLunar=generateSector(13,campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'),phase3Forces);
 const oldSite={id:'fixture/lunar',kind:'moon',systemId:'fixture',biome:'Lunar frontier'};
 assert.ok(compatiblePlanetEnvironment(oldSite,{artwork:'lunar-mining-colony-01'},{seed:1,planets:[oldSite]}),
