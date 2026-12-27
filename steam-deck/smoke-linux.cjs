@@ -394,7 +394,7 @@ async function audible(evalIn, analyser, label) {
         const focused=document.activeElement.dataset.briefingChassis;
         return {count:cards.length,focused,selected:cards.find(card=>card.getAttribute('aria-pressed')==='true')?.dataset.briefingChassis};
       })()`);
-      assert.equal(first.count,6);
+      assert.equal(first.count,2);
       assert.equal(first.focused,first.selected,'The integrated briefing focuses its selected chassis');
       await pad(15);
       const selected = await evalIn('briefingChassisSelection.t');

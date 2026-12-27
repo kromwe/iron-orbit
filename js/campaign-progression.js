@@ -297,7 +297,8 @@ function renderCommandReport(win,terminal,settled,first){
     stats.push(['Battles won',arcade.wins],['Hostile units eliminated',arcade.enemies]);
   }else{
     $('resultTitle').textContent='ARCADE GAME OVER';
-    detail.textContent=arcade.wins>(arcade.previousBest??arcade.wins)?'NEW PERSONAL BEST':'Iron Orbit reserves exhausted.';
+    detail.textContent='No reserves remaining.'+
+      (arcade.wins>(arcade.previousBest??arcade.wins)?' · NEW PERSONAL BEST':'');
     $('resultMenu').hidden=true;
     action.textContent='START NEW RUN';
     return [['Battles won',arcade.wins],['Fortresses destroyed',arcade.fortresses],

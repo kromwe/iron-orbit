@@ -29,3 +29,7 @@ Adjust the score coefficients and five thresholds in `campaignThreatBalance` in 
 ### Briefing accuracy
 
 Keep site narratives in the approved assault and fortress pools. Rescue, defense, interception, commander, infrastructure, hold, joint, ambush and contested operations get their directive and threshold from the objective profiles. The authored sector context and actual participating factions frame those orders on screen. Reuse the same mission and destination IDs in legacy saves, and run the Campaign content validator whenever an authored objective or threshold changes.
+
+## Assault prerequisites
+
+Ordinary operations need no earlier mission. A base, fortress or designated final assault can specify `prerequisites: {scope, objectives}`, with scope set to `planet`, `system` or `sector`. Optional `objectives` are stable stage IDs inside that scope. Without IDs the gate uses ordinary operations in scope. Bases default to their planet. Existing command fortresses have sector or system scope according to their role. A failed one-time opportunity satisfies resolution but grants no victory credit. Check all gates for missing references and cycles.

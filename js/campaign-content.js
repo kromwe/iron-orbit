@@ -1,5 +1,16 @@
 'use strict';
 
+// Most existing command fortresses end an entire occupation. These targets
+// direct operations within their own systems, so unrelated systems stay free.
+const campaignAssaultScopes=Object.freeze({
+  'trade-blockade/command':'system',
+  'frontier-defense/command':'system',
+  'energy-crisis/command':'system',
+  'military-expansion/command':'system',
+  'pale-meridian/winterlock':'system'
+});
+
+
 // Campaign templates and approved reusable strategic art.
 const campaignGalaxy = {
   id:'frontier', name:'Frontier Command',

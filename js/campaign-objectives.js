@@ -124,7 +124,7 @@ function refreshCampaignObjectiveHUD(){
   if(hud.firstElementChild.textContent!==primary)hud.firstElementChild.textContent=primary;
   if(hud.lastElementChild.textContent!==detail)hud.lastElementChild.textContent=detail;
   hud.lastElementChild.hidden=!detail;
-  hud.toggleAttribute('data-at-minimum',Boolean(campaignObjective.rules.survivors&&
+  hud.toggleAttribute('data-at-minimum',Boolean(campaignObjective?.rules.survivors&&
     progress.survivors===campaignObjective.rules.survivors));
 }
 

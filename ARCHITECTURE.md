@@ -24,7 +24,7 @@ Stellar activity uses CSS-only rotation and opacity layers inside each fixed sys
 
 ## Campaign progression
 
-`js/campaign-progression.js` owns progression rules, tutorial state, material costs, reward claims, faction report data and recommissioning. Campaign combat uses the existing runtime. The introductory battle has one ordinary hostile on a registered Highlands battlefield and is excluded from sector liberation. `sector.completed` records successes. When a one-time opportunity fails, `sector.resolved` records ordered terminal outcomes and `sector.failed` records failures. Strategic navigation uses resolution order and victory rewards use success. The separate arrays preserve old saves. Strategic saves commit the roster, resulting destination, materials and claims together.
+`js/campaign-progression.js` owns progression rules, tutorial state, material costs, reward claims, faction report data and recommissioning. Campaign combat uses the existing runtime. The introductory battle has one ordinary hostile on a registered Highlands battlefield and is excluded from sector liberation. `sector.completed` records successes. When a one-time opportunity fails, `sector.resolved` records ordered terminal outcomes and `sector.failed` records failures. Map focus and deployment share one eligibility rule. Mission order is a display preference. Scoped assault gates count successful mandatory operations and resolved optional opportunities. Victory rewards use success. The separate arrays preserve old saves. Strategic saves commit the roster, resulting destination, materials and claims together.
 
 ## Runtime and persistence
 

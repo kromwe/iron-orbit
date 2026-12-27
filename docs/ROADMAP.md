@@ -53,7 +53,7 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.7 / BUILD 
 | 4 | v2.21.2.6.1 | [Standard campaign artwork and allocation](campaign-environments.md) | Merged (PR #183) |
 | 4 | v2.21.2.7 | Rotating combat turns | Merged (PR #184) |
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](campaign-artwork-audit.md) | Planned |
-| 4 | v2.21.3 | Campaign progression and Iron Orbit faction identity | In review |
+| 4 | v2.21.3 | Campaign freedom, progression and Iron Orbit faction identity | In review |
 | 4 | v2.21.4 | Fortress and boss redesign, durability balance and fortress environments | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |

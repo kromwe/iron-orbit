@@ -45,7 +45,9 @@ for(const unit of forces.enemyUnits){
     assert.equal(unit.capabilities.movement.hovering,false);
   }
 }
-assert.ok(forces.factions.every(faction=>assetExists(faction.insignia.detailed.concept)));
+assert.ok(forces.factions.every(faction=>faction.commanded?
+  [faction.insignia.tactical,faction.insignia.cinematic].every(url=>assetExists(url.split('?')[0].slice(2))):
+  assetExists(faction.insignia.detailed.concept)));
 assert.deepEqual(forces.enemyUnits.filter(unit=>unit.capabilities.movement.jumpJets).map(unit=>unit.id),['stalker','jackal']);
 assert.equal(forces.canOperate('viper',{atmosphere:'air',relativeDensity:1}),false,'uncalibrated rotorcraft stays ineligible');
 const clone=value=>JSON.parse(JSON.stringify(value));

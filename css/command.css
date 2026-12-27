@@ -812,3 +812,6 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #resultPanel[data-outcome=opportunity] {--accent:#ffc878!important}
 #resultPanel[data-outcome] #resultStats {grid-template-columns:repeat(2,minmax(0,1fr))}
 #resultPanel[data-outcome] #resultStats dd {overflow-wrap:anywhere}
+
+.briefing-chassis[data-roster-status=locked] .briefing-chassis-state {color:#b3c5d3}
+.briefing-chassis[data-roster-status=damaged] .briefing-chassis-state {color:#ffcf92}

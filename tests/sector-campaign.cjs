@@ -21,7 +21,8 @@ const run={sector:original,length:5,route:original.missions.map(mission=>sites.g
 const save=(index)=>({campaign:run,mode:'campaign',round:index+1,biome:run.route[index],
   mission:original.missions[index].fortress?{type:'fortress'}:undefined});
 assert.equal(validSectorCheckpoint({campaign:{route:['Highlands']}}),true);
-assert.equal(completeSectorMission(original,original.missions[1]),false);
+assert.ok(sectorMissionAvailable(original,original.missions[1]));
+assert.equal(sectorMissionAvailable(original,original.missions.at(-1)),false);
 for(const [index,mission] of original.missions.entries()){
   const snapshot=save(index);
   assert.ok(validSectorCheckpoint(snapshot));
@@ -56,12 +57,13 @@ assert.equal(sectorContinuation(route).view,'sector');
 
 const branch=generateSector(291,template,phase3Forces);
 assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[2]);
-assert.equal(completeSectorMission(branch,branch.missions[3]),false);
+assert.ok(sectorMissionAvailable(branch,branch.missions[3]));
+assert.equal(completeSectorMission(branch,branch.missions[3]),true);
 assert.equal(completeSectorMission(branch,branch.missions[2]),true);
 assert.equal(nextSectorMission(branch,branch.systems[0].id),branch.missions[0]);
-assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[3]);
+assert.equal(nextSectorMission(branch,branch.systems[1].id),undefined);
 assert.equal(completeSectorMission(branch,branch.missions[0]),true);
-assert.deepEqual(branch.completed,[branch.missions[2].id,branch.missions[0].id]);
+assert.deepEqual(branch.completed,[branch.missions[3].id,branch.missions[2].id,branch.missions[0].id]);
 campaign={environmentSeed:291};
 selectCampaignSector(template);
 const saved=campaign.sector;
@@ -327,10 +329,10 @@ assert.deepEqual(sectorContinuation(operationSector),{
   view:'missions',planetId:worldA.id,systemId:worldA.systemId,missionId:sorties[1].id
 });
 const interleaved={...operationSector,missions:[sorties[0],sorties[2],sorties[1]],completed:[sorties[0].id]};
-assert.equal(nextSectorMission(interleaved,worldA.systemId),sorties[1]);
-assert.equal(completeSectorMission(interleaved,sorties[2]),false);
-assert.ok(completeSectorMission(interleaved,sorties[1]));
+assert.equal(nextSectorMission(interleaved,worldA.systemId),sorties[2]);
 assert.ok(completeSectorMission(interleaved,sorties[2]));
+assert.ok(completeSectorMission(interleaved,sorties[1]));
+assert.equal(completeSectorMission(interleaved,sorties[2]),false);
 assert.equal(sectorContinuation(interleaved).view,'galaxy');
 enterPlanetaryOperation(campaign,worldB.id);
 campaign.roster[t].hp=20;
@@ -489,7 +491,7 @@ vm.runInContext(`
   }
   finishCampaignTutorial(plan,'completed');
   assert.ok(campaignChassisAvailable(plan,4));
-  assert.equal(completeSectorMission(sector,first,true,false),true);
+  assert.equal(completeSectorMission(sector,first,false),true);
   assert.deepEqual(sector.failed,[first.id]);
   assert.deepEqual(sector.completed,[]);
   assert.equal(completeSectorMission(sector,first,true),false);
@@ -529,6 +531,53 @@ vm.runInContext(`
   assert.equal(legacy.progression.partialHistory,true);
   assert.equal(campaignChassisAvailable(legacy,4),false);
   assert.ok(validCampaignProgression(legacy));
+  // A local base only needs its own planet's required assault and convoy
+  // opportunity. Another system and planet can be played independently.
+  const worldA={id:'scope/a',systemId:'scope/one'};
+  const worldB={id:'scope/b',systemId:'scope/one'};
+  const worldC={id:'scope/c',systemId:'scope/two'};
+  const systemA={id:worldA.systemId},systemB={id:worldC.systemId};
+  const mission=(id,world,other={})=>({id:'scope/'+id,planetId:world.id,factions:['crimson-dominion'],...other});
+  const local=mission('local',worldA),convoy=mission('convoy',worldA,{operation:{kind:'convoy'}});
+  const base=mission('base',worldA,{base:true}),offworld=mission('offworld',worldB),distant=mission('distant',worldC);
+  const finale=mission('finale',worldC,{finalAssault:true,prerequisites:{scope:'sector',objectives:[base.id,distant.id]}});
+  const mock={id:'scope',planets:[worldA,worldB,worldC],systems:[systemA,systemB],completed:[],
+    missions:[base,offworld,local,finale,convoy,distant],liberated:false};
+  assert.ok(validSectorAssaultGraph(mock));
+  assert.equal(availableCampaignView('system',mock,systemA), 'system');
+  assert.equal(availableCampaignView('system',mock,systemB), 'system');
+  assert.ok(sectorMissionAvailable(mock,local));
+  assert.ok(sectorMissionAvailable(mock,offworld));
+  assert.ok(sectorMissionAvailable(mock,distant));
+  assert.equal(completeSectorMission(mock,base),false);
+  assert.equal(completeSectorMission(mock,finale),false);
+  assert.ok(completeSectorMission(mock,convoy,false));
+  assert.equal(sectorMissionAvailable(mock,base),false);
+  assert.ok(completeSectorMission(mock,local));
+  assert.ok(sectorMissionAvailable(mock,base),'Base opens despite unresolved unrelated planets');
+  assert.ok(completeSectorMission(mock,base));
+  assert.equal(sectorMissionAvailable(mock,convoy),false);
+  assert.notEqual(availableCampaignView('missions',mock,systemA,worldA),'missions');
+  assert.ok(completeSectorMission(mock,distant));
+  assert.ok(sectorMissionAvailable(mock,finale));
+  assert.ok(completeSectorMission(mock,finale));
+  assert.equal(mock.liberated,false);
+  assert.ok(completeSectorMission(mock,offworld));
+  assert.equal(mock.liberated,true);
+  assert.equal(completeSectorMission(mock,offworld),false);
+  assert.deepEqual(mock.failed,[convoy.id]);
+
+  // Every shipped sector remains finishable in reverse available order,
+  // even when all time-sensitive opportunities end in failure.
+  for(const definition of [template,...library.sectors,...library02.sectors]){
+    const target=generateSector(291,definition,phase3Forces);
+    assert.ok(validSectorAssaultGraph(target),target.id);
+    while(!target.liberated){
+      const available=target.missions.findLast(item=>sectorMissionAvailable(target,item));
+      assert.ok(available,target.id+' has no reachable remaining operation');
+      assert.ok(completeSectorMission(target,available,!campaignOperationPolicy(available)));
+    }
+  }
 }
 `,context);
 console.log('Tutorial parity, progressive roster, one-time failure, reward claims, recommissioning and legacy migration passed.');

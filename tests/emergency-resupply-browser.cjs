@@ -138,6 +138,22 @@ async function exerciseCampaignStartup(browser, engine) {
         'Creating a campaign writes its initial strategic checkpoint');
       if(input==='mouse'){
         const original=await page.evaluate(()=>readCheckpoint('campaign').raw);
+        await page.locator('#strategyCards button[data-destination="breadbasket"]').click();
+        const systems=page.locator('#strategyCards button[data-destination]');
+        assert.ok(await systems.count()>=2,'Both unfinished systems are available');
+        await systems.last().click();
+        const worlds=page.locator('#strategyCards button[data-destination]');
+        assert.ok(await worlds.count()>=2,'Playable planets in the same system remain available');
+        const fortress=await page.evaluate(()=>campaign.sector.missions.find(item=>item.fortress));
+        await worlds.and(page.locator('[data-destination="'+fortress.planetId+'"]')).click();
+        const gate=page.locator('#strategyCards [data-destination="'+fortress.id+'"]');
+        assert.equal(await gate.getAttribute('data-status'),'locked');
+        assert.equal(await gate.evaluate(el=>el.tagName),'DIV','A locked fortress has no focus or activation');
+        await page.locator('#strategyBack').click();
+        await page.locator('#strategyBack').click();
+        await page.locator('#strategyBack').click();
+        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original,
+          'Navigation cannot change the saved roster, ammo or rewards');
         await page.locator('#strategyBack').click();
         const exit=page.locator('#confirmAccept');
         await page.evaluate(()=>{
@@ -5551,12 +5567,12 @@ async function exerciseSectorCampaign(page,size) {
       await page.locator('#briefingChassis button').nth(1).hover();
       const styling=await page.evaluate(()=>[...$('briefingChassis').children].map(card=>{
         const canvas=card.querySelector('canvas'),art=getComputedStyle(canvas),button=getComputedStyle(card);
-        return {name:card.dataset.chassis,width:card.getBoundingClientRect().width,opacity:Number(art.opacity),
+        return {name:card.dataset.chassis,width:card.getBoundingClientRect().width,opacity:Number(art.opacity),disabled:card.disabled,
           artBackground:art.backgroundColor,artBorder:art.borderTopWidth,artShadow:art.boxShadow,
           background:button.backgroundColor,shadow:button.boxShadow,selected:card.getAttribute('aria-pressed')==='true'};
       }));
       for(const style of styling){
-        const expected={...style,opacity:style.selected?1:.83,artBackground:'rgba(0, 0, 0, 0)',artBorder:'0px',
+        const expected={...style,opacity:style.selected?1:style.disabled ? .31 : .83,artBackground:'rgba(0, 0, 0, 0)',artBorder:'0px',
           artShadow:'none',background:'rgba(0, 0, 0, 0)',shadow:'none'};
         assert.ok(style.width>80,JSON.stringify(style));
         assert.deepEqual(style,expected,'Holographic chassis styling');
