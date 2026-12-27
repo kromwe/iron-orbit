@@ -6971,7 +6971,7 @@ async function exerciseModularFortresses(browser, engine) {
   for (const size of sizes) {
     const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
     const errors=[];
-    page.on('pageerror',error=>errors.push(error.message));
+    page.on('pageerror',error=>{errors.push(error.stack??error.message);console.error(error.stack);});
     page.on('response',response=>{
       if (response.status()>=400&&response.url().includes('/assets/fortress/')) errors.push(response.url());
     });
@@ -6980,6 +6980,18 @@ async function exerciseModularFortresses(browser, engine) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       const archetypes=await page.evaluate(()=>Object.keys(fortressArchetypes));
+      if (size.width===1280) {
+        const lines=await page.evaluate(()=>[...Object.values(modularFortressBriefings),...Object.values(modularFortressWarnings)]);
+        for (const [index,line] of lines.entries()) {
+          const key='fortress-recording-'+index;
+          await page.evaluate(({key,line})=>{
+            combatComputer.clear();
+            combatComputer.announce(key,line,4,true);
+          },{key,line});
+          await page.waitForFunction(key=>combatComputer.announcementState(key)==='playing'&&combatMusicDucked,key);
+        }
+        await page.evaluate(()=>combatComputer.clear());
+      }
       for (const archetype of archetypes) {
         await page.evaluate(archetype=>{
           if(inMatch)leaveMatch();

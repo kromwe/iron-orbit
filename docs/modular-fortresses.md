@@ -22,3 +22,5 @@ The asset manifest inventories installed runtime files and lists the separate co
 Run visual playthroughs of every archetype and mounted assembly, reconcile actual compatibility and artwork repetition across the release seed matrix, verify Kristin playback in the browser, exercise loaded Campaign and Arcade fortress battles, tune pacing with the final progression baseline, and run the full configured suite after PR #185 merges. Physical Steam Deck and iPad playtesting remain separate acceptance steps.
 
 The current campaign artwork audit covers 20 siege missions over 12 seeds. Eight of the 19 candidates match their ochre Desert profiles, requiring 12 repeat assignments. The original DEV Fortress Test remains the regression entry point for the seven-structure Khepri IX encounter.
+
+The current Rail Mortar proxy won 36 of 36 seeded exchanges across the six archetypes, three threat tiers and two chassis, including a damaged heavy-configuration fixture. Command-center paths took 5 to 16 player attacks. The proxy omits aircraft and reserve deployments and does not establish human difficulty.

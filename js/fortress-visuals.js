@@ -11,6 +11,7 @@ const fortressVictoryBlasts = [
   [122,'power',52], [140,'turretB',45], [158,'artillery',58], [180,'command',146]
 ];
 let fortressVictoryStart = null;
+let activeFortressVictoryBlasts = fortressVictoryBlasts;
 let shieldGeometry;
 const shieldRipples = [];
 const fortressBursts = [];
@@ -19,6 +20,7 @@ function resetFortressVisuals() {
   shieldGeometry = undefined;
   fortressShieldCollapse = null;
   fortressVictoryStart = null;
+  activeFortressVictoryBlasts = fortressVictoryBlasts;
   shieldRipples.length = 0;
   fortressBursts.length = 0;
   if (foundationCache) foundationCache.dirty = true;
@@ -94,6 +96,12 @@ function paintFoundation(stage, bounds) {
 function startFortressVictory() {
   if (fortressVictoryStart !== null) return;
   fortressVictoryStart = mechVisualTime();
+  if (missionState?.plan) {
+    const disabled=fortressStructures().filter(part=>part.id!=='command'&&fortressHP(part.id)===0);
+    activeFortressVictoryBlasts = [[0,'command',77],
+      ...disabled.map((part,index)=>[62+index*19,part.id,Math.min(58,part.width*.63)]),
+      [180,'command',146]];
+  }
   fortressAiming = null;
   cancelAI();
   missionEvents.clear();
@@ -120,7 +128,7 @@ function tickFortressVisuals() {
   if (fortressVictoryStart === null) return;
   const age = tick - fortressVictoryStart;
   if (age === fortressVictoryTicks) resultScreen();
-  const blast = fortressVictoryBlasts.find(([time]) => time === age);
+  const blast = activeFortressVictoryBlasts.find(([time]) => time === age);
   if (blast && age > 0) playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
 }
 
@@ -597,12 +605,13 @@ function drawFortressVictory() {
   if (!fortressVictoryAnimating()) return;
   const age = mechVisualTime() - fortressVictoryStart;
   const reduced = windMotionReduced();
-  for (const [time,id,r] of fortressVictoryBlasts) {
-    const part=fortressStructures().find(component=>component.id===id);
-    const center=fortressDamageCenter(part);
-    const x=center.x, y=r>100?fortressDeck+45:center.y;
+  for (const [time,id,r] of activeFortressVictoryBlasts) {
     const phase = age - time;
     if (phase < 0 || phase >= 94) continue;
+    const part=fortressStructures().find(component=>component.id===id);
+    if (!part) continue;
+    const center=fortressDamageCenter(part);
+    const x=center.x,y=r>100?fortressDeck+45:center.y;
     const size = r * (reduced ? .65 : 1) * (.48 + .52 * Math.min(1,phase / 13));
     g.save();
     if (!reduced && hasAtmosphericWind(biome) && phase >= 17) {
@@ -666,7 +675,8 @@ function drawFortressVictory() {
   if (!reduced && age < 60) {
     g.save();
     g.globalAlpha = Math.max(0,1 - age / 22) * .34;
-    g.drawImage(victoryFireTexture(1),622,290,224,137);
+    const command=missionState?.plan?fortressStructures().find(part=>part.id==='command'):null;
+    g.drawImage(victoryFireTexture(1),command?command.x-112:622,command?fortressFrame(command).y-68:290,224,137);
     g.restore();
     for (let i = 0; i < 6; i++) drawFoundationArc(444 + i * 103, fortressDeck + 19, age + i * 6, '#abedff');
   }

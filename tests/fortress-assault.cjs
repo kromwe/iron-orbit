@@ -1111,5 +1111,72 @@ for(const archetype of Object.keys(fortressArchetypes)){
 }
 assert.equal(fired.size,7);
 assert.equal(reachable.size,18);
+const commandPlan=buildFortressPlan('airbase',2,3942);
+resetMission('fortress',null,true,1,commandPlan,'Desert');
+missionState.health.command=0;
+missionState.health[fortressStructures().find(part=>part.rule.role==='ammo').id]=0;
+startFortressVictory();
+assert.ok(activeFortressVictoryBlasts.every(([,id])=>fortressStructures().some(part=>part.id===id)));
+assert.equal(activeFortressVictoryBlasts.length,3);
 console.log('Modular fortress ballistic checks: Vanguard command access across 72 layouts, swept hulls for all 18 installations, and all seven defense launches.');
+}`);
+
+if(process.argv.includes('--simulate-modular'))run(`{
+const rows=[];
+const settle=finish;
+try{
+  // Isolate the gun exchange from AI scheduling, reserves, aircraft and logistics.
+  finish=()=>{};
+  for(const archetype of Object.keys(fortressArchetypes)){
+    for(const threat of [0,2,4]){
+      for(const chassis of [0,5]){
+        setBattle(chassis,'standard',291+threat*17+chassis);
+        const plan=buildFortressPlan(archetype,threat,fortressSeed(archetype+threat+chassis));
+        resetMission('fortress',null,true,threat===0?.34:1.01,plan,'Desert');
+        terrain=fortressTerrain();
+        const actor=units[0];
+        units[1]=fortressTurnSlot();
+        actor.hp=Math.round(actor.hp*(chassis===0?1:.68));
+        let attacks=0,received=0,rounds=0;
+        let offense=0;
+        for(;rounds<32&&missionOutcome()==='active';rounds++){
+          const target=fortressStructures().find(part=>part.id==='shield'&&fortressPartOperational(part))??
+            fortressStructures().find(part=>part.id==='command');
+          turn=0;busy=false;
+          const aim=playerAim(actor,target);
+          if(!aim)break;
+          setAimAngle(actor,aim.angle);
+          actor.power=aim.power;
+          offense+=fire(0)===false?0:1;
+          while(shots.length)shots=shots.filter(step);
+          settleFortressAttack();
+          if(missionOutcome()!=='active')break;
+          turn=1;busy=false;combatRound=rounds+1;
+          const before=actor.hp;
+          takeFortressTurn(units[1]);
+          while(fortressAiming)tickFortressAim();
+          attacks+=shots.length;
+          while(shots.length)shots=shots.filter(step);
+          while(orbitalBeam)tickOrbital();
+          settleFortressAttack();
+          received+=Math.max(0,before-actor.hp);
+          updateElectronicInterference(actor);
+          effects=[]; particles=[]; damageLabels=[]; missionEvents.clear(); systemsFailures.clear(); clearCombatNotices();
+          completeWindRound();windWarning=0;$('windWarning').hidden=true;
+        }
+        rows.push({archetype,threat,chassis,rounds,damageReceived:received,defenseProjectiles:attacks,
+          playerAttacks:offense,outcome:missionOutcome()});
+      }
+    }
+  }
+}finally{finish=settle;}
+const summary=rows.reduce((result,row)=>{
+  const entry=result[row.archetype]??={victories:0,defeats:0,active:0,min:Infinity,max:0,received:0};
+  entry[row.outcome==='victory'?'victories':row.outcome==='defeat'?'defeats':'active']++;
+  entry.min=Math.min(entry.min,row.rounds);
+  entry.max=Math.max(entry.max,row.rounds);
+  entry.received+=row.damageReceived;
+  return result;
+},{});
+console.log(JSON.stringify({summary,rows}));
 }`);
