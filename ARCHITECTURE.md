@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.2.7 / BUILD 0172. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.21.3 / BUILD 0173. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -21,6 +21,10 @@ Current implementation: v2.21.2.7 / BUILD 0172. Iron Orbit uses static HTML and 
 | `js/register-sw.js`, `sw.js` | Verified release shell, on-demand content-addressed media and explicit offline preparation. |
 
 Stellar activity uses CSS-only rotation and opacity layers inside each fixed system-map star. The viewport geometry pass never runs from the stellar animation. Campaign threat is derived when strategic panels open and shared by destination labels and intelligence readouts. Strategic charts reserve the intelligence panel envelope and selected-marker clearance when placing labels. Changing focus updates styling. Layout runs when a chart opens, its viewport changes, or the player pans to reveal offscreen destinations. The galactic preview and battle deployment share the seeded regional plan. New snapshots persist ownership, force choices, support policies and fortress supply. Old snapshots keep their original encounter generation. Threat ratings are derived from pending objectives and are never stored. See [threat assessment](docs/campaign-authoring.md#threat-assessment).
+
+## Campaign progression
+
+`js/campaign-progression.js` owns progression rules, tutorial state, material costs, reward claims, faction report data and recommissioning. Campaign combat uses the existing runtime. The introductory battle has one ordinary hostile on a registered Highlands battlefield and is excluded from sector liberation. `sector.completed` records successes. When a one-time opportunity fails, `sector.resolved` records ordered terminal outcomes and `sector.failed` records failures. Strategic navigation uses resolution order and victory rewards use success. The separate arrays preserve old saves. Strategic saves commit the roster, resulting destination, materials and claims together.
 
 ## Runtime and persistence
 

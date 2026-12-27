@@ -182,8 +182,19 @@ function onBannerFabric(profile,u,v){
   return insideArmorPolygon(contour,u,v);
 }
 
-const factionInsigniaPaths=new Map();
+const factionInsigniaPaths=new Map(),factionInsigniaImages=new Map();
 function drawFactionInsignia(ctx,faction,colour){
+  const source=faction.insignia?.tactical;
+  if(source&&typeof Image!=='undefined'){
+    let image=factionInsigniaImages.get(source);
+    if(!image){
+      image=new Image();
+      image.src=source;
+      factionInsigniaImages.set(source,image);
+    }
+    if(image.complete&&image.naturalWidth)ctx.drawImage(image,0,0,24,24);
+    return;
+  }
   const id=faction.insignia?.simplified;
   const key=Object.hasOwn(liveryInsignias,id)?id:'generic';
   const [drawing,fillRule,strokeWidth=1.16]=liveryInsignias[key];

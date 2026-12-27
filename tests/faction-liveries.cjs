@@ -8,7 +8,7 @@ for(const name of ['config','force-registry','liveries']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8'),context);
 }
 vm.runInContext(`
-  const baseline=phase3Forces.factions;
+  const baseline=phase3Forces.factions.filter(faction=>!faction.commanded);
   const synthetic=Array.from({length:120},(_,i)=>({
     ...baseline[i%4],id:'sector-test-'+i,name:'Sector Test '+i,
     appearance:{...baseline[i%4].appearance,code:'S'+i}

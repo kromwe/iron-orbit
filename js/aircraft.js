@@ -438,6 +438,7 @@ function selectAircraftSupport(pool, factionId, random) {
 }
 
 function aircraftDispatchPolicy(test=false,seat=turn){
+  if(typeof tutorialBattle!=='undefined'&&tutorialBattle)return null;
   if(typeof campaignObjective!=='undefined'&&campaignObjective?.rules.relay&&campaignObjectiveProgress().relay)return null;
   const eligible=units.filter(pilot=>pilot.ai&&pilot.hp>0&&!pilot.objectiveAsset&&(mode!=='campaign'||
     typeof combatHostile!=='function'||combatHostile(units[0],pilot)));

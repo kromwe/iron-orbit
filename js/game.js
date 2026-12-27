@@ -79,8 +79,10 @@ function start(advance = false, selectedMode = $('mode').value) {
   battleProfile = isArcade ? arcade.combatProfile :
     mode === 'campaign' && campaign ? checkpointCombatProfile(campaign.combatProfile) : menuCombatProfile();
   const campaignBattle=mode==='campaign'&&campaign;
-  const sectorMission=campaignBattle?.sector ? activeSectorMission() : null;
-  const fortress=mode==='campaign'?Boolean(campaignBattle&&
+  const training=campaignBattle&&typeof tutorialBattle!=='undefined'&&tutorialBattle;
+  if(isArcade&&Number.isSafeInteger(arcade.deployments))arcade.deployments++;
+  const sectorMission=!training&&campaignBattle?.sector ? activeSectorMission() : null;
+  const fortress=training?false:mode==='campaign'?Boolean(campaignBattle&&
     (sectorMission?sectorMission.fortress:round===campaignFortressChapter(campaign.length))):isFortressBattle();
   const regional=sectorMission?.regional;
   resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification);
@@ -90,7 +92,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
   if(mode==='aircraft-test'&&!hasAtmosphericWind(biome))biome='Highlands';
   selectBattleSoundtrack(biome, Boolean(missionState));
-  requestEnvironmentMaterials(biome,campaignBattle&&!missionState ? assignCampaignEnvironment(biome,round) : undefined);
+  requestEnvironmentMaterials(biome,training?campaignTutorialArt:campaignBattle&&!missionState ? assignCampaignEnvironment(biome,round) : undefined);
   gravity = biomeGravity(biome);
   combatRound = 1;
   resetEnvironmentWeather();
@@ -101,7 +103,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
   units = [];
   let count = +$('count').value;
-  if (forceTest) count=2;
+  if (forceTest||training) count=2;
   else if (missionState) count = 1;
   else if (sectorMission) count=1+sectorMission.mechs;
   else if (mode === 'campaign' || isArcade) count = 1+encounterMechCount(mode,round,campaign?.choices[round-1]==='strike');
@@ -136,7 +138,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     const support=aid&&i===count-1;
     const faction=i===0?undefined:support?aid.id:regionalUnit?.faction??testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
+    const chassis = i === 0 ? +$('chassis').value : training?4:support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
     if(i>0&&budgeted&&[1,5,8,9].includes(chassis))heavyInFormation=true;
     if(i>0&&budgeted&&!support){
       formationBudget-=formationMechCost[chassis];
@@ -151,7 +153,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
     const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
-    const max = Math.round(baseHealth * armour * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
+    const max = training&&i>0?95:Math.round(baseHealth * armour * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:i===0&&strategic&&carry?Math.min(max,carry.hp):max, max,
@@ -175,7 +177,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
   const supportMaximum=!budgeted?Infinity:round<=2?1:
     round<=5||formationCost>=4.5?2:3;
-  const supplemented=setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
+  const supplemented=!training&&setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
       typeof missionObjectiveSupportLimit==='function'?missionObjectiveSupportLimit(sectorMission):Infinity),regional?.vehicles);
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
   if(!randomDeployment&&!missionState){
@@ -195,6 +197,11 @@ function start(advance = false, selectedMode = $('mode').value) {
   over = false;
   initializeWind();
   if(randomDeployment)placeStandardDeployment();
+  if(training){
+    units[0].x=160;
+    units[1].x=600;
+    terrain=terrain.map((_,x)=>400+12*Math.sin(x/130));
+  }
   if(typeof resetCampaignObjective==='function')resetCampaignObjective(sectorMission);
   for(const unit of units)if(!unit.objectiveAsset)initializeEnemyWeaponOrientation(unit,units[0]);
   prepareGroundVehicles(units);
@@ -204,6 +211,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   notice = 'Deployment complete';
   if(typeof combatComputer!=='undefined'){
     combatComputer.deploy();
+    if(training)combatComputer.announce('tutorial-aim',sectorVoiceCallouts.tutorialAim,1);
     const requirement=typeof campaignObjective!=='undefined'&&campaignObjective&&campaignObjectiveRequirement(campaignObjective.rules);
     if(requirement&&!strategic)combatComputer.announce('objective-briefing',requirement,1);
   }

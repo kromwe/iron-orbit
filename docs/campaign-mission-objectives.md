@@ -46,3 +46,7 @@ Battlefield windows retain the unit’s faction insignia. Neutrals have a pale b
 ## Playtesting
 
 Verify early rescue trajectories, convoy time remaining on steep terrain, mine/refinery splash warnings, mixed-faction fire and salvage, and holdout pacing before commercial balance sign-off. Save during an active objective after a completed action, restore it, and compare armour, escapes and reinforcement counts. Recheck small text and aiming clearance on physical Steam Deck and iPad hardware.
+
+## Resolution and opportunity policy
+
+Convoy interception, rescue, colony defense, infrastructure protection and defensive hold are one-time operations. They remain resolved on success or failure. Failure records an opportunity lost, advances authored system order and grants no recovery materials, success credit or chassis award. Mandatory assaults and fortress objectives require success. A world with only failed opportunities closes its available operations without a planetary refit. The optional opportunities must not be authored as permanent prerequisites for unrelated story branches.

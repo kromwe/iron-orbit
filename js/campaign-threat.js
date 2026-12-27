@@ -135,7 +135,7 @@ function campaignThreatAggregate(scores,balance=campaignThreatBalance){
 }
 
 function campaignRemainingThreatScores(sector,missions,balance){
-  const completed=new Set(sector.completed);
+  const completed=new Set(sector.resolved??sector.completed);
   const planets=new Map(sector.planets?.map(planet=>[planet.id,planet.biome]));
   const sequence=new Map(sector.missions.map((mission,index)=>[mission.id,index+1]));
   return missions.filter(mission=>!completed.has(mission.id)).map(mission=>

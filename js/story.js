@@ -80,7 +80,16 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
-const campaignRefitNotice='A full refit requires securing every objective on this planet. Destroyed chassis stay lost.';
+const campaignRefitNotice='Full refits follow planetary liberation. Destroyed chassis require strategic recommissioning.';
+
+function campaignChassisAvailable(run,t){
+  return (!run?.progression||run.progression.owned.includes(t))&&!run?.lostChassis?.includes(t);
+}
+
+function campaignRosterExhausted(run){
+  return Boolean(run&&!(run.progression?.tutorial==='briefing')&&
+    (run.progression?.owned??types.map((_,t)=>t)).every(t=>run.lostChassis?.includes(t)));
+}
 
 function discardDestroyedCampaignChassis(run) {
   for(const id of run.lostChassis??[]){
@@ -113,7 +122,7 @@ function validPlanetaryOperations(run){
   if(!Array.isArray(refitted)||new Set(refitted).size!==refitted.length||
     refitted.some(id=>!sectors.some(sector=>{
       const missions=sector.missions.filter(mission=>mission.planetId===id);
-      return missions.length&&missions.every(mission=>sector.completed.includes(mission.id));
+      return missions.some(mission=>sector.completed.includes(mission.id))&&missions.every(mission=>(sector.resolved??sector.completed).includes(mission.id));
     })))return false;
   return Object.entries(operations).every(([id,record])=>worlds.has(id)&&record&&
     validOperationalRoster({...record,combatProfile:run.combatProfile}))&&
@@ -201,7 +210,7 @@ function enterPlanetaryOperation(run,planetId) {
 }
 
 function campaignChassisCarry(run,t) {
-  if(run.lostChassis?.includes(t))return;
+  if(!campaignChassisAvailable(run,t))return;
   const record=run.roster?.[t],store=run.combatStores?.[t];
   const upgrades=run.capacityRewards?run.capacityRewards[t]:record?.ammoUpgrades;
   if (!record&&!upgrades&&!store) return;
@@ -235,8 +244,10 @@ function rememberCampaignChassis(unit){
 }
 
 function applyPlanetaryRefit(run,sector,mission) {
-  if(run.lostChassis?.length===types.length||!mission||!sector.completed.includes(mission.id)||
-    sector.missions.some(item=>item.planetId===mission.planetId&&!sector.completed.includes(item.id)))return false;
+  if(campaignRosterExhausted(run)||!mission)return false;
+  const objectives=sector.missions.filter(item=>item.planetId===mission.planetId);
+  const resolved=new Set(sector.resolved??sector.completed);
+  if(!objectives.some(item=>sector.completed.includes(item.id))||objectives.some(item=>!resolved.has(item.id)))return false;
   run.refittedPlanets??=[];
   if(run.refittedPlanets.includes(mission.planetId))return false;
   run.refittedPlanets.push(mission.planetId);
@@ -245,7 +256,7 @@ function applyPlanetaryRefit(run,sector,mission) {
   discardDestroyedCampaignChassis(run);
   run.operationEquipment=equipmentInventory();
   run.roster=Object.fromEntries(types.flatMap((_,t)=>{
-    if(run.lostChassis?.includes(t))return [];
+    if(!campaignChassisAvailable(run,t))return [];
     const old=previous[t];
     const ammoUpgrades={...run.capacityRewards?.[t]};
     const unit={t,ammoUpgrades};
@@ -266,7 +277,8 @@ function campaignPlanetSupportDelay(sector,mission) {
 
 let campaignStartPending=false;
 function startCampaign() {
-  const {state:previous,defeated}=readCheckpoint('campaign');
+  const {state:previous,defeated,completed}=readCheckpoint('campaign');
+  const introduction=typeof createCampaignProgression==='function'?'tutorial':'galaxy';
   const create=async()=>{
     if(campaignStartPending)return;
     if(!campaignLibraryLoaded){
@@ -284,10 +296,11 @@ function startCampaign() {
     const lastRoute=[strategySystem,strategyPlanet,strategyMission];
     strategySelections.clear();
     newCampaign();
+    if(introduction==='tutorial')createCampaignProgression(campaign);
     if(typeof campaignTerritoryVersion!=='undefined')campaign.territorialRules=campaignTerritoryVersion;
     campaign.artworkPlan=planCampaignArtwork(campaign.environmentSeed,campaignGalaxy.sectors,phase3Forces);
     selectCampaignSector(campaignGalaxy.sectors[0]);
-    if((previous||defeated)&&!saveStrategicCampaign({view:'galaxy'},defeated)){
+    if((previous||defeated||completed)&&!saveStrategicCampaign({view:introduction},Boolean(defeated||completed))){
       campaign=existing;
       [strategySystem,strategyPlanet,strategyMission]=lastRoute;
       for(const entry of previousSelections)strategySelections.set(...entry);
@@ -299,8 +312,8 @@ function startCampaign() {
     strategySystem=strategyPlanet=strategyMission=undefined;
     mode='campaign';
     combatComputer.clear();
-    openSectorMap();
-    if(!previous&&!defeated&&!saveStrategicCampaign())$('strategySaveStatus').textContent='Campaign save unavailable. Keep this session open.';
+    openSectorMap(introduction);
+    if(!previous&&!defeated&&!completed&&!saveStrategicCampaign())$('strategySaveStatus').textContent='Campaign save unavailable. Keep this session open.';
   };
   if(previous)confirmBattleAction('START NEW CAMPAIGN?', 'This replaces the saved campaign.',
     'START NEW CAMPAIGN',create);
@@ -312,7 +325,7 @@ const arcadeCycle = battle => (battle - 1) % 5 + 1;
 
 function createArcadeRun(){
   return {combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:[],
-    wins:0,fortresses:0,enemies:0,lostChassis:[]};
+    wins:0,fortresses:0,enemies:0,lostChassis:[],deployments:0};
 }
 
 function startArcade() {
@@ -320,6 +333,7 @@ function startArcade() {
   $('diff').value = normalDifficulty;
   campaign = null;
   arcade = createArcadeRun();
+  arcade.previousBest=arcadeRecord(0,arcade.combatProfile);
   deploy();
 }
 
@@ -337,9 +351,9 @@ function selectArcadeBiome() {
   return chosen;
 }
 
-function arcadeRecord(wins) {
+function arcadeRecord(wins,profile=battleProfile) {
   if(arcade?.lab)return wins;
-  const key = 'ironOrbitArcadeBest.' + battleProfile;
+  const key = 'ironOrbitArcadeBest.' + profile;
   try {
     const saved = Number(localStorage.getItem(key)) || 0;
     if (wins > saved) localStorage.setItem(key, String(wins));
@@ -350,7 +364,8 @@ function arcadeRecord(wins) {
 }
 
 function recordArcadeOutcome(won, fortress) {
-  if (!fortress) arcade.enemies += units.slice(1).filter(unit => unit.hp <= 0).length;
+  arcade.enemies += typeof campaignBattleEliminations==='function'?campaignBattleEliminations():
+    !fortress?units.slice(1).filter(unit=>unit.hp<=0).length:0;
   if (won) {
     arcade.wins++;
     if (fortress) arcade.fortresses++;

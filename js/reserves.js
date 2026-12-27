@@ -10,11 +10,12 @@ function reserveRun() {
 }
 
 function reservesExhausted() {
-  return reserveRun()?.lostChassis?.length === types.length;
+  const run=reserveRun();
+  return Boolean(run&&run.progression?.tutorial!=='briefing'&&!remainingReserves(run).length);
 }
 
 function remainingReserves(run = reserveRun()) {
-  return types.map((_, index) => index).filter(index => !run?.lostChassis?.includes(index));
+  return types.map((_, index) => index).filter(index => !run?.lostChassis?.includes(index)&&(!run?.progression||run.progression.owned.includes(index)));
 }
 
 function validReserveCheckpoint(state) {
@@ -32,17 +33,19 @@ function validReserveCheckpoint(state) {
 }
 
 function reservePrompt(stage, loss) {
+  if(stage==='exhausted'&&mode==='campaign'&&typeof campaignReportTotals==='function')return;
   if (typeof combatComputer !== 'undefined') combatComputer.reserve(stage, loss);
 }
 
 function beginReserveDeployment(resume) {
   const run = reserveRun();
-  if (!run || units[0].hp > 0) return false;
+  if (!run || units[0].hp > 0||run.progression?.tutorial==='briefing') return false;
   const dead = units[0];
   if(mode==='campaign'&&typeof rememberCampaignStores==='function')rememberCampaignStores(run,dead);
   run.lostChassis ??= [];
   if (!run.lostChassis.includes(dead.t)) {
     run.lostChassis.push(dead.t);
+    if(run.progression)run.progression.losses++;
     if(mode==='campaign'&&typeof discardDestroyedCampaignChassis==='function')discardDestroyedCampaignChassis(run);
     reservePrompt('lost',run.lostChassis.length);
   }
@@ -70,6 +73,11 @@ function showReserveSelection() {
   const state = reserveDeployment;
   state.phase = 'selection';
   $('reserveMode').textContent = mode.toUpperCase();
+  const mark=$('reserveInsignia');
+  if(mark&&typeof commandedFaction==='function'){
+    mark.src=commandedFaction(mode).insignia.tactical;
+    mark.hidden=false;
+  }
   const refit=$('reserveRefitNotice');
   refit.hidden=mode!=='campaign'||!campaign?.sector;
   if(!refit.hidden)refit.textContent=campaignRefitNotice;
@@ -78,7 +86,7 @@ function showReserveSelection() {
   $('reserveCards').replaceChildren(...types.map(([name],t) => {
     const max=chassisMaxHealth(t,battleProfile);
     const hp=mode==='campaign'?campaign?.roster?.[t]?.hp??max:max;
-    const card=holographicChassisCard(name,t,max,hp,!state.available.includes(t));
+    const card=holographicChassisCard(name,t,max,hp,!state.available.includes(t),campaign?.progression&&!campaign.progression.owned.includes(t));
     card.dataset.reserveChassis=t;
     card.onclick = () => selectReserveChassis(t);
     card.onfocus = () => selectReserveChassis(t,false);
@@ -178,6 +186,7 @@ function tickReserveDeployment() {
     if(collapse)mechanicalWrecks.set(wreck,collapse);
     reserveWrecks.push(wreck);
     units[0] = state.next;
+    if(mode==='arcade'&&Number.isSafeInteger(arcade.deployments))arcade.deployments++;
     $('chassis').value = String(state.next.t);
     notice = 'RESERVE DEPLOYING';
     updateCombatStatus();

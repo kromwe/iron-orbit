@@ -14,8 +14,13 @@ run(`
 const forces=phase3Forces;
 assert.deepEqual(forces.factions.map(faction=>faction.name),[
   'Crimson Dominion','Obsidian Syndicate','Iron Marauders','Helix Coalition',
-  'Axiom Directorate','Zenith Ascendancy','Bastion Authority','Frontier Collective','Local Militia'
+  'Axiom Directorate','Zenith Ascendancy','Bastion Authority','Frontier Collective','Local Militia','Iron Orbit'
 ]);
+assert.equal(commandedFaction('campaign').id,'iron-orbit');
+assert.equal(commandedFaction('arcade').id,'iron-orbit');
+assert.equal(commandedFaction('local'),undefined);
+assert.equal(forces.canField('iron-orbit','stalker'),false);
+assert.deepEqual(encounterFactions(8,3,()=>0,forces,['iron-orbit']),[]);
 assert.deepEqual(forces.enemyUnits.map(unit=>unit.id),[
   'stalker','jackal','raptor','enforcer','spectre','scorpion','juggernaut','hellfire','executor','leviathan',
   'scouter','rampart','barrage','thunderbolt','talon','wraith','harbinger','viper'

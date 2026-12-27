@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.6.1 / BUILD 0171** (PR #183). Current development build: **v2.21.2.7 / BUILD 0172**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.7 / BUILD 0172** (PR #184). Current development build: **v2.21.3 / BUILD 0173**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -53,18 +53,18 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.21.2.5 | Galactic territories and regional difficulty | Merged (PR #180) |
 | 4 | v2.21.2.6 | Steam Deck playtesting corrections | Merged |
 | 4 | v2.21.2.6.1 | [Standard campaign artwork and allocation](docs/campaign-environments.md) | Merged (PR #183) |
-| 4 | v2.21.2.7 | Rotating combat turns | In review |
+| 4 | v2.21.2.7 | Rotating combat turns | Merged (PR #184) |
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](docs/campaign-artwork-audit.md) | Planned |
-| 4 | v2.21.3 | Campaign tutorial, progressive chassis acquisition and sector liberation reconstruction rewards | Planned |
+| 4 | v2.21.3 | Campaign progression and Iron Orbit faction identity | In review |
 | 4 | v2.21.4 | Fortress and boss redesign, durability balance and fortress environments | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 
-v2.21.3 uses the new threat estimates to support the Campaign Tutorial and Progressive Unit Acquisition. Fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline.
+v2.21.3 uses the new threat estimates to support the Campaign Progression and Faction Identity. Fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline.
 
-v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, chassis acquisition and reconstruction rewards for sector liberation. v2.21.4 will redesign fortress and boss encounters, balance durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
+v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, progressive chassis acquisition, Iron Orbit faction identity, Salvage & Recommissioning, one-time operations and After Action Reports. v2.21.4 will redesign fortress and boss encounters, balance durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
 
 ## Launch scope
 

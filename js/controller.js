@@ -338,7 +338,7 @@ function combatInputLock() {
 
 function controllerContext(scope) {
   if (scope && scope === $('reserveOverlay')) return 'reserve';
-  if (scope === $('result') && terminalCampaignDefeat()) return 'campaign-defeat';
+  if (scope === $('result') && (terminalCampaignDefeat()||mode==='arcade'&&over&&units[0]?.hp<=0)) return 'campaign-defeat';
   if (scope === $('result') && $('ammoUpgradePanel') && $('resultAction').disabled) return 'capacity-reward';
   if (scope !== $('combatConsole')) return 'menu';
   if (combatInputLock()) return 'locked';
@@ -429,9 +429,10 @@ function controllerButton(button,scope,context) {
 
     return;
   }
-  if(button===0&&scope===$('strategy')&&strategyView==='briefing'&&
+  if(button===0&&scope===$('strategy')&&['briefing','tutorial'].includes(strategyView)&&
     (document.activeElement?.matches('[data-briefing-chassis]')||document.activeElement===$('strategyAction'))){
-    deploySectorMission();
+    if(strategyView==='tutorial')deployCampaignTutorial();
+    else deploySectorMission();
     return;
   }
   if (handleCommandController(button,scope)) return;

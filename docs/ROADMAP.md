@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.6.1 / BUILD 0171** (PR #183). Current development build: **v2.21.2.7 / BUILD 0172**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.7 / BUILD 0172** (PR #184). Current development build: **v2.21.3 / BUILD 0173**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -51,9 +51,9 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.6.1 / BUIL
 | 4 | v2.21.2.5 | Galactic territories and regional difficulty | Merged (PR #180) |
 | 4 | v2.21.2.6 | Steam Deck playtesting corrections | Merged |
 | 4 | v2.21.2.6.1 | [Standard campaign artwork and allocation](campaign-environments.md) | Merged (PR #183) |
-| 4 | v2.21.2.7 | Rotating combat turns | In review |
+| 4 | v2.21.2.7 | Rotating combat turns | Merged (PR #184) |
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](campaign-artwork-audit.md) | Planned |
-| 4 | v2.21.3 | Campaign tutorial, progressive chassis acquisition and sector liberation reconstruction rewards | Planned |
+| 4 | v2.21.3 | Campaign progression and Iron Orbit faction identity | In review |
 | 4 | v2.21.4 | Fortress and boss redesign, durability balance and fortress environments | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
@@ -154,11 +154,11 @@ Separate public unit names from persistent IDs. Preserve artwork, checkpoints an
 
 Use the [mission authoring guide](campaign-mission-objectives.md) to build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
 
-v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, chassis acquisition and reconstruction rewards for sector liberation. v2.21.4 will redesign fortress and boss encounters, balance durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
+v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, progressive chassis acquisition, Iron Orbit faction identity, Salvage & Recommissioning, one-time operations and After Action Reports. v2.21.4 will redesign fortress and boss encounters, balance durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
 
-### v2.21.3 — Campaign Tutorial and Progressive Unit Acquisition
+### v2.21.3 — Campaign Progression and Faction Identity
 
-Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole initial chassis, a second mech on completion or skip, and progressive chassis acquisition through campaign rewards. Add sector and planetary rewards. Use the encounter threat estimates introduced in v2.21.2.3 when planning progressive acquisition. Player readiness assessment remains planned.
+Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole initial chassis, a second chassis on completion or skip, and progressive chassis acquisition through campaign rewards. Add sector and planetary rewards. Use the encounter threat estimates introduced in v2.21.2.3 when planning progressive acquisition. Player readiness assessment remains planned.
 
 Validate tutorial completion and skipping, deterministic chassis rewards, resource carryover and older saves. Confirm that players cannot receive a chassis reward twice. Use the resulting acquisition rules when balancing climactic encounters in v2.21.4.
 

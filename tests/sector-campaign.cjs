@@ -465,3 +465,70 @@ assert.ok(writeCampaignCheckpoint(playable,true),'Starting a fresh run replaces 
 assert.deepEqual(readCheckpoint('campaign').state.campaign.lostChassis,[]);
 `,context);
 console.log('Campaign creation, next-map persistence, terminal defeat, legacy recovery and failed-write protection passed.');
+
+vm.runInContext(fs.readFileSync(__dirname+'/../js/campaign-progression.js','utf8'),context);
+vm.runInContext(`
+{
+  const sector=generateSector(308,campaignGalaxy.sectors[0],phase3Forces);
+  const plan={sector,lostChassis:[],combatProfile:'standard',length:sector.missions.length,
+    route:sector.missions.map(mission=>sector.planets.find(planet=>planet.id===mission.planetId).biome),
+    environments:sector.missions.map(mission=>mission.artwork)};
+  const first=sector.missions[0];
+  first.operation={kind:'convoy'};
+  createCampaignProgression(plan);
+  assert.deepEqual(plan.progression.owned,[0]);
+  assert.equal(campaignTutorialPending(plan),true);
+  assert.equal(finishCampaignTutorial(plan,'failed'),false);
+  assert.equal(campaignTutorialPending(plan),true);
+  assert.equal(campaignChassisAvailable(plan,4),false);
+  for(const outcome of ['completed','skipped']){
+    const candidate=JSON.parse(JSON.stringify(plan));
+    assert.equal(finishCampaignTutorial(candidate,outcome),true);
+    assert.equal(finishCampaignTutorial(candidate,outcome),false);
+    assert.deepEqual(candidate.progression.owned,[0,4]);
+  }
+  finishCampaignTutorial(plan,'completed');
+  assert.ok(campaignChassisAvailable(plan,4));
+  assert.equal(completeSectorMission(sector,first,true,false),true);
+  assert.deepEqual(sector.failed,[first.id]);
+  assert.deepEqual(sector.completed,[]);
+  assert.equal(completeSectorMission(sector,first,true),false);
+  assert.deepEqual(awardCampaignProgression(plan,first,false,false),{materials:0,chassis:[]});
+  assert.equal(campaignProgressTotals(plan).missions,0);
+  assert.ok(validSectorResolution(sector));
+  const firstWorld=sector.planets.find(planet=>planet.id===first.planetId);
+  const next=nextSectorMission(sector,firstWorld.systemId)??sector.systems.map(system=>nextSectorMission(sector,system.id)).find(Boolean);
+  const save={mode:'campaign',campaign:plan,round:sector.missions.indexOf(next)+1,biome:plan.route[sector.missions.indexOf(next)],
+    mission:next.fortress?{}:undefined};
+  assert.equal(validSectorCheckpoint(JSON.parse(JSON.stringify(save))),true);
+  assert.equal(completeSectorMission(sector,next,true),true);
+  const reward=awardCampaignProgression(plan,next,true,true);
+  assert.ok(reward.materials>=3);
+  assert.ok(reward.chassis.includes(1));
+  assert.equal(awardCampaignProgression(plan,next,true,true).materials,0);
+  plan.lostChassis=[0];
+  assert.equal(campaignChassisAvailable(plan,0),false);
+  plan.progression.materials=8;
+  assert.equal(recommissionCampaignChassis(plan,0),false);
+  plan.progression.materials=12;
+  assert.equal(recommissionCampaignChassis(plan,0),true);
+  assert.equal(plan.progression.materials,3);
+  assert.equal(recommissionCampaignChassis(plan,0),false);
+  assert.deepEqual(plan.progression.recommissioned,[0]);
+  plan.lostChassis=[0];
+  plan.progression.materials=50;
+  plan.progression.terminal='defeat';
+  assert.equal(recommissionCampaignChassis(plan,0),false);
+  migrateCampaignProgression(plan);
+  assert.equal(plan.progression.terminal,'defeat');
+  const legacy={lostChassis:[4]};
+  migrateCampaignProgression(legacy);
+  migrateCampaignProgression(legacy);
+  assert.equal(legacy.progression.tutorial,'legacy');
+  assert.equal(legacy.progression.owned.length,6);
+  assert.equal(legacy.progression.partialHistory,true);
+  assert.equal(campaignChassisAvailable(legacy,4),false);
+  assert.ok(validCampaignProgression(legacy));
+}
+`,context);
+console.log('Tutorial parity, progressive roster, one-time failure, reward claims, recommissioning and legacy migration passed.');

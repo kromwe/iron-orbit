@@ -273,7 +273,7 @@ async function audible(evalIn, analyser, label) {
     if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.2.7')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.21.3')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -300,6 +300,10 @@ async function audible(evalIn, analyser, label) {
       await until(() => evalIn('!inMatch'), 'main menu');
       stage('Starting an expanded Campaign sector');
       await deploy('campaign');
+      await until(()=>evalIn("strategyView==='tutorial' && ! $('strategyAux').hidden"),'introductory briefing');
+      assert.deepEqual(await evalIn('campaign.progression.owned'),[0]);
+      await click('#strategyAux');
+      assert.deepEqual(await evalIn('campaign.progression.owned'),[0,4]);
       await until(()=>evalIn("campaignLibraryLoaded && $('strategy').dataset.view==='galaxy' && ! $('strategy').hidden"),
         'packaged Campaign library and Galactic Operations');
       assert.equal(await evalIn(`Boolean(campaign.artworkPlan) &&

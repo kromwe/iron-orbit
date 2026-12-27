@@ -37,3 +37,7 @@ The [approved expansion sheet](design/phase-3/artwork/factions/expansion-insigni
 ## Public unit identities
 
 The [runtime identity table](../js/config.js) maps existing stable IDs and checkpoint seats to public names. The player roster is Vanguard, Ridgehammer, Gravemast, Horizon Pike, Shiverveil and Dreadmass. Production enemy chassis are Dustneedle, Riftspur, Breachhound, Signalbane, Siegeback, Platecrusher, Flarebank, Executor and Leviathan. Razorvane is concept-only. Ground vehicles are Scouter, Rampart, Barrage and Stormcarriage. Aircraft are Galehook, Shadejet, Harbinger and Rotorhook. Keep stable artwork paths and gameplay IDs when changing a public label.
+
+## Iron Orbit
+
+Iron Orbit is the independent commander faction for Campaign and Arcade. The IO registry entry uses platinum and gold and an empty enemy fielding list. Its tactical and cinematic insignias are loaded on demand. Existing tactical allegiance colors and Local Multiplayer participant labels remain in use.

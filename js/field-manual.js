@@ -10,7 +10,9 @@ const controlProfiles = {
   'gamepad': {
     label: 'Xbox / Steam Deck', instructions: [
       'Use a standard-mapped controller. On Steam Deck, choose a Steam Input gamepad layout and map the right trackpad to Mouse if you prefer a pointer. Touch and mouse still work.',
-      'On a Campaign briefing, use Left or Right to select an available chassis. After Kristin finishes the briefing, press A to deploy. B returns to the planetary map. Damage and supplies persist between sorties until the planet is secured.',
+      'A new Campaign starts with Vanguard. Complete or skip the introductory operation to receive Shiverveil. Later missions, liberated planets and sectors unlock the rest of the Iron Orbit roster.',
+      'Galactic Operations opens Salvage & Recommissioning. Spend strategic recovery materials to return destroyed chassis to service. Tactical Scavenger rewards are separate. A failed time-sensitive operation closes permanently.',
+      'On a Campaign briefing, use Left or Right to select an available chassis. After Kristin finishes the briefing, press A to deploy. B returns to the planetary map. Damage and supplies persist until planetary liberation. Only acquired, operational chassis can deploy.',
       'Press A on the opening title. Use the D-pad or left stick to move through Mission Control. Left and Right change a focused selector or slider. In this manual, focus the page and use Left or Right to turn pages. A activates the focused button. B backs out and Menu pauses or resumes.',
       'Vanguard has a JUMP card in Campaign and Arcade. Tap it or highlight it with LB/RB and press A. It lifts straight up, leaves your shot available and lands before your next turn. After two cooldown turns, JUMP is ready again. Destroyed jump jets disable the card.',
       'Weapon power damage limits maximum output to 75% for the next two player turns. Normal output returns before the third turn. A fresh weapon power fault restarts the timer. Electronic warfare disruption lasts through the affected unit’s next turn.',

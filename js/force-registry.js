@@ -215,8 +215,8 @@ const ironOrbitFactionDefinition={
   id:ironOrbitFactionId,name:'Iron Orbit',alignment:'independent',commanded:true,standardOpposition:false,
   palette:{primary:'#E4E4E7',secondary:'#282B35',accent:'#FFD289'},
   appearance:{code:'IO',mark:'✦',pattern:'split'},fieldableUnitIds:[],
-  insignia:{simplified:ironOrbitFactionId,tactical:'./assets/images/factions/iron-orbit-tactical.png',
-    cinematic:'./assets/images/factions/iron-orbit-cinematic.png'}
+  insignia:{simplified:ironOrbitFactionId,tactical:'./assets/images/factions/iron-orbit-tactical.png?v='+gameBuild.version,
+    cinematic:'./assets/images/factions/iron-orbit-cinematic.png?v='+gameBuild.version}
 };
 
 function commandedFaction(operation){
