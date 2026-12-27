@@ -86,11 +86,14 @@ function start(advance = false, selectedMode = $('mode').value) {
     (sectorMission?sectorMission.fortress:round===campaignFortressChapter(campaign.length))):isFortressBattle();
   const regional=sectorMission?.regional;
   const fortressPlanet=fortress&&sectorMission ? activeSectorPlanet() : null;
-  const installationPlan=fortress&&mode!=='fortress-test' ? (fortressPlanet ? sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
-    fortressPlanForMission(null,round,fortressSeed(mode+':'+round))) : null;
-  const fortressBiome=fortressPlanet?.biome??missionDefinitions.fortress.biome;
+  const siege=fortress&&isArcade ? nextArcadeFortress(arcade,round) : null;
+  const installationPlan=fortress&&mode!=='fortress-test' ? (fortressPlanet ?
+    sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
+    siege ? buildFortressPlan(siege.archetype,siege.threat,siege.planSeed) :
+      fortressPlanForMission(null,round,fortressSeed(mode+':'+round))) : null;
+  const fortressBiome=fortressPlanet?.biome??fortressEnvironmentArt.get(siege?.artwork)?.biome??missionDefinitions.fortress.biome;
   const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet,campaign.artworkPlan) :
-    arcadeFortressEnvironment(installationPlan,fortressBiome);
+    siege?.artwork??arcadeFortressEnvironment(installationPlan,fortressBiome);
   resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification,installationPlan,fortressBiome,fortressEnvironment);
   const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test'||['juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode);
   if ((missionState && !campaignBattle) || forceTest) campaign = null;
@@ -179,7 +182,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ai,...(ai?{angle:180,power:65}:startingPlayerAim)
     });
   }
-  if(missionState)units.push({...fortressTurnSlot(),factionId:sectorMission?.factions[0]??'crimson-dominion'});
+  if(missionState)units.push({...fortressTurnSlot(),factionId:sectorMission?.factions[0]??siege?.factionId??'crimson-dominion'});
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
   const supportMaximum=!budgeted?Infinity:round<=2?1:
     round<=5||formationCost>=4.5?2:3;

@@ -659,7 +659,7 @@ vm.runInContext(`{
   const definitions=[template,...library.sectors,...library02.sectors];
   assert.equal(fortressEnvironmentArt.size,19);
   assert.equal(campaignArt.size,197);
-  const archetypes=new Set();
+  const archetypes=new Set(),installedTypes=new Set();
   const allUsed=new Set();
   const examples=[];
   for (let seed=0;seed<12;seed++) {
@@ -680,6 +680,7 @@ vm.runInContext(`{
       assert.ok(candidates.includes(id),mission.id+' '+id);
       const plan=sectorFortressPlan(sector,mission,planet);
       archetypes.add(plan.archetype);
+      plan.types.forEach(type=>installedTypes.add(type));
       const restored=JSON.parse(JSON.stringify(mission));
       assert.deepEqual(campaignMissionBriefing(sector,restored,planet),campaignMissionBriefing(sector,mission,planet));
       assert.deepEqual(campaignMissionBriefing(sector,mission,planet).lines,[modularFortressBriefings[plan.archetype]]);
@@ -689,6 +690,7 @@ vm.runInContext(`{
     if (!seed) examples.push(...Object.entries(art.fortresses));
   }
   assert.equal(archetypes.size,6);
+  assert.equal(installedTypes.size,18);
   assert.equal(allUsed.size,8);
   reportFortressAudit({available:fortressEnvironmentArt.size,used:allUsed.size,missionCount:examples.length,
     repeated:examples.length-new Set(examples.map(([,id])=>id)).size,examples});

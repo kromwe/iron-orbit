@@ -11,6 +11,12 @@ BUILD 0174 is based on merged BUILD 0173, including the legacy fortress checkpoi
 - The fortress seat still owns one combat opportunity at a time. Artillery and missile weapons use the existing swept projectile path. Support actions use their installation budgets. Command center destruction ends the battle and surviving aircraft use the existing withdrawal sequence.
 - The registry offers six templates. A deterministic seed lays out installations. The threat tier changes optional installations, armour and attack damage. These numbers are initial gameplay tuning and need playtesting with damaged chassis and limited supplies.
 
+## Arcade fortress rotation
+
+Every fifth battle is a siege. Arcade uses the shared installation registry, hulls, effects, support links, battle scheduler and command center objective. A run chooses a seed at its first siege and saves the active selection. The first siege draws from Communications Station, Airbase and Manufacturing Installation. Power Complex unlocks at battle 10, Command Fortress at battle 15 and Orbital Control Facility at battle 20. The threat tier rises once per siege through battle 25, then caps at Extreme. The missile silo can appear in higher-threat Command Fortresses.
+
+The rotation draws unused eligible archetypes before repeating one and never uses the same archetype twice in succession. It also rotates standard opposing factions and scenes appropriate to the installation's biome. Airbases use atmospheric scenery. Rotation state has no effect on the four ordinary battle draws, scoring, reserves or loadouts. Older Arcade saves without rotation data use the existing battle snapshot and start the rotation at their next new siege.
+
 ## Artwork and compatibility
 
 The reserved fortress backgrounds are matched by biome, visual profile and sky requirements. Compatible choices avoid reuse within each sector when possible. A compatible ordinary surface environment supplies the fallback. The ordinary campaign catalog is unchanged. Active legacy fortress checkpoints keep the original terrain, artwork, layout and command protection logic.

@@ -30,6 +30,7 @@ const fortressArchetypes = {
     name:'Communications Station',
     required:['communications_relay','radar_array','electronic_warfare_station','twin_gun_turret'],
     extra:['missile_launcher','armored_bunker'],
+    optionalLinks:[['communications_relay','missile_launcher']],
     links:[['radar_array','twin_gun_turret'],['radar_array','missile_launcher'],
       ['communications_relay','electronic_warfare_station'],['communications_relay','twin_gun_turret']]
   },
@@ -37,6 +38,7 @@ const fortressArchetypes = {
     name:'Power Complex',
     required:['power_generator','shield_generator','plasma_cannon','twin_gun_turret'],
     extra:['shielded_emplacement','armored_bunker'],
+    optionalLinks:[['power_generator','twin_gun_turret'],['shield_generator','armored_bunker']],
     links:[['power_generator','plasma_cannon'],['power_generator','shield_generator'],
       ['shield_generator','command_center'],['shield_generator','plasma_cannon']]
   },
@@ -50,12 +52,14 @@ const fortressArchetypes = {
     name:'Manufacturing Installation',
     required:['repair_facility','ammunition_depot','armored_bunker','heavy_artillery'],
     extra:['missile_launcher','fuel_storage_facility'],
+    optionalLinks:[['repair_facility','missile_launcher']],
     links:[['repair_facility','armored_bunker'],['repair_facility','heavy_artillery'],['ammunition_depot','missile_launcher']]
   },
   orbital: {
     name:'Orbital Control Facility',
     required:['orbital_uplink','power_generator','shield_generator','plasma_cannon'],
     extra:['missile_launcher','twin_gun_turret'],
+    optionalLinks:[['shield_generator','missile_launcher'],['power_generator','twin_gun_turret']],
     links:[['power_generator','orbital_uplink'],['power_generator','plasma_cannon'],
       ['shield_generator','command_center'],['shield_generator','orbital_uplink']]
   },
@@ -63,6 +67,7 @@ const fortressArchetypes = {
     name:'Command Fortress',
     required:['radar_array','shielded_emplacement','heavy_artillery'],
     extra:['shield_generator','buried_missile_silo','communications_relay','missile_launcher'],
+    optionalLinks:[['shield_generator','heavy_artillery'],['communications_relay','heavy_artillery']],
     links:[['radar_array','heavy_artillery'],['radar_array','buried_missile_silo'],
       ['shield_generator','command_center'],['communications_relay','buried_missile_silo']]
   }
@@ -104,7 +109,9 @@ function buildFortressPlan(archetype, threat, seed) {
   const types = [...template.required,...optional,'command_center'].sort((a,b) => rank(a) - rank(b));
   const firstWeapon = types.findIndex(id => fortressInstallationRules[id].weapon);
   types.unshift(...types.splice(firstWeapon,1));
-  const links = template.links.filter(([from,to]) => types.includes(from) && types.includes(to));
+  const additional=(template.optionalLinks??[]).filter(([from,to])=>
+    threat>=2&&fortressSeed(seed+':link:'+from+':'+to)%5<3);
+  const links = [...template.links,...additional].filter(([from,to]) => types.includes(from) && types.includes(to));
   const protectedTypes=links.filter(([from])=>from==='shield_generator').map(([,to])=>to);
   if (protectedTypes.length>1) {
     const protectedIndices=protectedTypes.map(id=>types.indexOf(id));
@@ -125,7 +132,8 @@ function validFortressPlan(plan) {
 }
 
 function validateFortressTemplates() {
-  for (const {required,extra,links} of Object.values(fortressArchetypes)) {
+  for (const {required,extra,links:requiredLinks,optionalLinks=[]} of Object.values(fortressArchetypes)) {
+    const links=[...requiredLinks,...optionalLinks];
     const all = [...required,...extra,'command_center'];
     if (new Set(all).size !== all.length || all.some(id => !Object.hasOwn(fortressInstallationRules,id)) ||
         !all.some(id => fortressInstallationRules[id].weapon)) return false;
@@ -304,6 +312,68 @@ function arcadeFortressEnvironment(plan, world) {
     art.biome===world&&art.profile===fallbackProfile&&!art.satellites);
   const index=Object.keys(fortressArchetypes).indexOf(plan.archetype);
   return options[(plan.seed+index)%options.length]?.id;
+}
+
+// Arcade unlocks new installation roles by siege number, independent of the
+// number of turns or the player chassis. Generation never samples mid-combat.
+const arcadeFortressUnlock = {
+  communications:0,airbase:0,manufacturing:0,power:1,command:2,orbital:3
+};
+
+const arcadeFortressBiomes = {
+  communications:['Desert','Frozen','Highlands','Lunar frontier','Alien'],
+  airbase:['Desert','Highlands','Ruined city'],
+  manufacturing:['Desert','Ruined city','Alien','Volcanic','Lunar frontier'],
+  power:['Desert','Volcanic','Alien'],
+  command:['Desert','Ruined city','Frozen','Lunar frontier','Highlands'],
+  orbital:['Desert','Lunar frontier','Alien','Frozen']
+};
+
+function arcadeFortressArtChoices(archetype) {
+  return [...fortressEnvironmentArt.values()].filter(art=>
+    arcadeFortressBiomes[archetype].includes(art.biome)&&!art.satellites);
+}
+
+function nextArcadeFortress(run, battle, random=Math.random) {
+  if(battle<5||battle%5!==0)return null;
+  const previous=run.fortressRotation;
+  if(previous?.battle===battle)return previous;
+  const threat=Math.min(fortressThreatLevels.length-1,battle/5-1);
+  const seed=previous?.seed??Math.floor(random()*0x100000000);
+  const roll=key=>fortressSeed(seed+':siege:'+battle+':'+key);
+  const available=Object.keys(arcadeFortressUnlock).filter(id=>arcadeFortressUnlock[id]<=threat);
+  const priorCycle=previous?.seen??[];
+  let choices=available.filter(id=>!priorCycle.includes(id)&&id!==previous?.archetype);
+  const seen=choices.length?priorCycle:[];
+  if(!choices.length)choices=available.filter(id=>id!==previous?.archetype);
+  const archetype=choices[roll('archetype')%choices.length];
+  const factions=phase3Forces.factions.filter(faction=>
+    !faction.commanded&&faction.standardOpposition!==false&&faction.id!==previous?.factionId);
+  const factionId=factions[roll('ownership')%factions.length].id;
+  const scenes=arcadeFortressArtChoices(archetype).filter(art=>art.id!==previous?.artwork);
+  const artwork=scenes[roll('environment')%scenes.length].id;
+  return run.fortressRotation={seed,battle,archetype,threat,planSeed:roll('layout'),factionId,artwork,seen:[...seen,archetype]};
+}
+
+function validArcadeFortressRotation(state) {
+  const rotation=state.arcade?.fortressRotation;
+  if(rotation===undefined)return true;
+  if(!rotation||!Number.isSafeInteger(rotation.battle)||rotation.battle<5||rotation.battle>state.round||rotation.battle%5||
+    !Number.isSafeInteger(rotation.seed)||rotation.seed<0||rotation.seed>0xffffffff||
+    !Number.isSafeInteger(rotation.planSeed)||rotation.planSeed<0||rotation.planSeed>0xffffffff||
+    rotation.threat!==Math.min(fortressThreatLevels.length-1,rotation.battle/5-1)||
+    !Object.hasOwn(arcadeFortressUnlock,rotation.archetype)||arcadeFortressUnlock[rotation.archetype]>rotation.threat||
+    !Array.isArray(rotation.seen)||rotation.seen.at(-1)!==rotation.archetype||
+    new Set(rotation.seen).size!==rotation.seen.length||
+    rotation.seen.some(id=>!Object.hasOwn(arcadeFortressUnlock,id)||arcadeFortressUnlock[id]>rotation.threat))return false;
+  const faction=fieldableFaction(phase3Forces,rotation.factionId);
+  const scene=arcadeFortressArtChoices(rotation.archetype).find(art=>art.id===rotation.artwork);
+  if(!faction||faction.standardOpposition===false||!scene)return false;
+  if(rotation.battle!==state.round)return true;
+  if(state.mission?.plan?.archetype!==rotation.archetype||state.mission.plan.seed!==rotation.planSeed||
+    state.mission.plan.threat!==rotation.threat||state.mission.background!==rotation.artwork||
+    state.biome!==scene.biome||state.units[1]?.factionId!==rotation.factionId)return false;
+  return true;
 }
 
 function fortressEnvironmentCandidates(sector, mission, planet, profile) {
