@@ -2,10 +2,10 @@
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.21.3',
-  build: '0173',
-  commit: 'bab4c27d550a4502d0b076b8424075c4b3f9eb6e',
-  cache: 'v172',
+  version: '2.21.4',
+  build: '0174',
+  commit: 'dfae5f9bf9bacbbcee27dfa5c2800eaf07f83018',
+  cache: 'v173',
 });
 const rotatingHostileTurns=2;
 const startingPlayerAim = Object.freeze({angle:5,power:20,facing:1});
@@ -92,7 +92,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.21.3';
+const environmentAssetVersion = '2.21.4';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -270,7 +270,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.21.3';
+  return './assets/images/weapons/' + slug + '.png?v=2.21.4';
 }
 
 

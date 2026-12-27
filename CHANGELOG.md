@@ -1,3 +1,11 @@
+## v2.21.4 — Fortress & Boss Combat Overhaul (BUILD 0174)
+
+- Add 18 independently damageable military installations in six layouts. Support links govern radar, coordination, power, shielding, repair, ammunition and aircraft deployment.
+- Give fixed defenses distinct attacks, cooldowns, ammunition limits and warning sequences. Retain command center victory, animated aircraft withdrawal and the existing fortress turn cadence.
+- Add distinct operational, damaged and destroyed artwork, shared aiming and hit geometry, and compatible siege scenery. Keep the 197 standard Campaign environments unchanged.
+- Use six reusable Kristin fortress briefings and four tactical warnings. Preserve active legacy fortress checkpoints and existing Campaign progression.
+- Advance the offline cache to v173 and retain content-addressed caching for unchanged artwork and audio.
+
 ## v2.21.3 — Campaign Progression & Faction Identity (BUILD 0173)
 
 - Establish Iron Orbit as the independent force commanded in Campaign and Arcade, with approved platinum-and-gold insignias.

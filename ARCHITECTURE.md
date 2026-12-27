@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.3 / BUILD 0173. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.21.4 / BUILD 0174. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -207,6 +207,8 @@ Orbital Strike resolves damage and excavation once at tick 42. The existing beam
 ### Interface and cinematic effects in v2.12.0.10
 
 Tactical cards use simulation-driven entrance and exit phases around 240 fully readable ticks. The 75-tick post-attack delay and the total atmospheric lock remain the same. The scan computes separate wind and gravity destinations from the arena layout every frame during the transition. Reduced motion skips combat card transitions and fades the scan in place.
+
+Modular fortresses keep the existing synthetic defense seat and use a separate installation action clock. The [installation registry and authoring guide](docs/modular-fortresses.md) documents dependency edges, terrain anchors, shared aiming geometry, resource limits and the legacy checkpoint path. Ordinary rotating turns continue to use their original clocks.
 
 Orbital authorization and firing audio remain at tick 42. At tick 108 a single branch resolves damage, component failures and terrain excavation alongside the main impact effects. The strike still ends at tick 240 and a winning fortress hit starts its destruction sequence after that point. The renderer keeps the 1100 × 510 world and uses localized Canvas gradients, deterministic sparks, and cached 256 px procedural fire and smoke. Fortress victory shares the fire cache.
 

@@ -1,6 +1,6 @@
 # Modular fortresses
 
-This development branch is based on the review head of v2.21.3. Merge the corrected v2.21.3 baseline before stamping and validating v2.21.4.
+BUILD 0174 is based on merged BUILD 0173, including the legacy fortress checkpoint settlement correction in PR #185.
 
 ## Authoring an installation
 
@@ -17,9 +17,9 @@ The reserved fortress backgrounds are matched by biome, visual profile and sky r
 
 The asset manifest inventories installed runtime files and lists the separate components reserved for further registration. The authoring ZIP, concept sheets and preview remain outside the game package. New runtime files are requested per encounter and use the content cache for offline play.
 
-## Validation still required
+## Validation
 
-Run visual playthroughs of every archetype and mounted assembly, reconcile actual compatibility and artwork repetition across the release seed matrix, verify Kristin playback in the browser, exercise loaded Campaign and Arcade fortress battles, tune pacing with the final progression baseline, and run the full configured suite after PR #185 merges. Physical Steam Deck and iPad playtesting remain separate acceptance steps.
+The isolated browser suite covers each archetype, actual command center hits, Kristin playback, and modular Campaign and Arcade checkpoint restoration. Physical Steam Deck and iPad playtesting and human pacing acceptance remain separate steps.
 
 The current campaign artwork audit covers 20 siege missions over 12 seeds. Eight of the 19 candidates match their ochre Desert profiles, requiring 12 repeat assignments. The original DEV Fortress Test remains the regression entry point for the seven-structure Khepri IX encounter.
 

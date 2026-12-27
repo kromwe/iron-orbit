@@ -1,6 +1,6 @@
 # Game design
 
-## Current game · v2.21.3 / BUILD 0173
+## Current game · v2.21.4 / BUILD 0174
 
 Iron Orbit is turn-based artillery. Use elevation, power and weapon choice to exploit terrain and read the neutral-condition 1.00 g, zero-wind reference. Live projectiles use local gravity and wind. The red previous-shot path records the actual salvo. Cyan is the ordinary aiming guide. Yellow warns when a predicted path or splash can hit a friendly or neutral unit. Friendly AI trajectories are green and hostile ones red.
 
@@ -328,6 +328,10 @@ All 19 ballistic weapons were selected. Rail Mortar remained most used (185 of 3
 Test Hydra Rockets at 28 direct HP per rocket instead of 25 if human playtests confirm the low value signal. Hold ammunition and chassis armour for now. Re-run randomized Titan/Behemoth and Marauder matchups before making an armor recommendation. No damage, ammunition or armour proposal is applied in v2.11.
 
 ### Fortress Assault
+
+New Campaign and Arcade sieges use six template types. Destroy the command center to win. You can also cut power or shielding, interrupt radar or communications, stop launches at the hangar, or exhaust enemy repair and ammunition supplies. Shield sources provide partial protection to linked structures. Independent defenses still work when a neighbouring installation fails. Defenses act through one fortress seat and can spend that opportunity on a burst, a warning-backed orbital strike or electronic warfare. Surviving aircraft depart on command center destruction. See the [installation and balance guide](docs/modular-fortresses.md).
+
+#### Original Khepri IX encounter and legacy saves
 
 Destroy the command center on Khepri IX before losing your unit. In DEV, the radar has 55 HP, the two turrets, shield and power generator each have 65 HP, artillery has 80 HP, and the command center has 120 HP. Standard doubles structure HP while retaining the existing triple-armour chassis profile. The shield reduces damage by 28% until the shield generator or power generator is destroyed. Losing power reduces defense damage to 64% of normal. Losing radar multiplies aim error by 1.65.
 

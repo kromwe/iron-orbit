@@ -1,6 +1,6 @@
 # Campaign environment artwork
 
-BUILD 0171 registers 197 standard environments. New campaigns select one compatible profile per planet and reserve distinct scenery across all 95 standard missions before the first briefing. The 20 fortress missions retain their existing battlefield. The original 56 environments and legacy assignments remain available.
+BUILD 0171 registers 197 standard environments. New campaigns select one compatible profile per planet and reserve distinct scenery across all 95 standard missions before the first briefing. BUILD 0174 adds a separate compatibility allocation for the 20 fortress missions. The original 56 environments and legacy assignments remain available.
 
 The Planetary Operations chart uses native orbital artwork for all 16 planet sprites and four moon sprites. The mission briefing uses its assigned battlefield artwork or the original biome panorama if dedicated art is unavailable. Combat loads the scene on demand, with authored terrain textures and optional approved grass. Fortress profiles remain separate. See [orbital artwork](planetary-reconnaissance-art.md) for marker placement and cropping.
 
