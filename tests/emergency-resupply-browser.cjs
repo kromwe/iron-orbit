@@ -1135,6 +1135,14 @@ async function exerciseReserves(page,size,operation) {
     terrainRevision++;
     window.reserveSnapshot=()=>JSON.stringify({terrain,wind,gravity,combatRound,turn,
       enemies:units.slice(1),missionState,score:mode==='arcade'?[arcade.wins,arcade.fortresses,arcade.enemies]:null});
+    window.openHostileReserveTurn=()=>{
+      if(!rotatingTurns||turn!==0)return;
+      finish();
+      cancelAI();
+      if(!isRotatingHostileSeat(turn)||rotatingTurns.active!==turn)
+        throw Error('Reserve fixture did not reach a hostile turn');
+    };
+    window.openHostileReserveTurn();
     const snapshot=window.reserveSnapshot();
     window.losePlayer=()=>{
       cancelAI();
@@ -1219,7 +1227,13 @@ async function exerciseReserves(page,size,operation) {
     const u=units[0];
     const fresh=u.hp===u.max&&u.x===old.x&&u.orbitalCharge===64&&
       !Object.keys(u.ammoUpgrades).length&&arsenal(u).every((weapon,i)=>weapon[3]===u.ammo[i]);
-    cancelAI();turn=0;sync();
+    cancelAI();
+    if(rotatingTurns){
+      if(turn!==0||rotatingTurns.active!==0)throw Error('Reserve did not restore the player opportunity');
+    }else{
+      turn=0;
+      sync();
+    }
     openPause();
     saveManualCheckpoint();
     closePause(false);
@@ -1249,7 +1263,8 @@ async function exerciseReserves(page,size,operation) {
       if(reserveDeployment||units[0].t!==selected)throw Error('Reserve drop did not complete with the selected chassis');
     };
     window.defeatReserve=()=>{
-      cancelAI();turn=0;
+      if(rotatingTurns)window.openHostileReserveTurn();
+      else{cancelAI();turn=0;}
       const before=JSON.parse(window.reserveSnapshot());
       window.losePlayer();
       if(reserveDeployment)window.completeReserveLoss();
@@ -3931,15 +3946,17 @@ async function exerciseVanguardPower(page,size){
     assert.deepEqual([airborne.turn,airborne.power,airborne.angle],[0,92,before.angle]);
     await page.screenshot({path:path.join(output,'vanguard-jump-'+operation+'-'+size.width+'.png')});
     const damaged=await page.evaluate(()=>{
-      const player=units[0],enemy=units[1];
-      turn=1;
+      finish();
+      cancelAI();
+      const player=units[0],enemy=units[turn];
+      if(!enemy.ai||rotatingTurns.active!==turn)throw Error('Power fixture did not reach a hostile turn');
       player.hp=Math.ceil(player.max*.5)+1;
       impact({x:player.x,y:mechBaseY(player)-23,slot:0,w:gun(enemy,0)[4]},player);
       flushSystemsWarning();
       const before=player.powerRecoveryRound;
       if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Power checkpoint failed');
       cancelAI();
-      return {deadline:before,current:combatRound,max:maxFiringPower(units[0]),power:units[0].power};
+      return {deadline:before,current:actorTurnClock(units[0]),max:maxFiringPower(units[0]),power:units[0].power};
     });
     assert.equal(damaged.deadline,damaged.current+3);
     assert.deepEqual([damaged.max,damaged.power],[75,92]);
@@ -3983,7 +4000,6 @@ async function exerciseVanguardPower(page,size){
     await nextPlayerTurn();
     assert.deepEqual(await page.evaluate(()=>[maxFiringPower(units[0]),units[0].power,powerRecoveryLines.length]),[75,92,0]);
     assert.equal(await card.isDisabled(),true);
-    await page.evaluate(()=>{turn=1;});
     await nextPlayerTurn();
     const restored=await page.evaluate(()=>{
       const player=units[0];
@@ -4847,10 +4863,15 @@ async function exerciseRegionalCampaignCombat(page){
       assert.ok(await page.locator('#fire').isEnabled(),'Fire is available after the hostile interval');
       if(i===0){
         const checkpoint=await page.evaluate(()=>{
+          const before=JSON.stringify(rotatingTurns);
           const saved=saveCheckpoint();
-          return {saved,match:JSON.stringify(readCheckpoint().state?.rotation)===JSON.stringify(rotatingTurns)};
+          const record=readCheckpoint();
+          const matched=JSON.stringify(record.state?.rotation)===before;
+          const loaded=applyCheckpoint(record)&&JSON.stringify(rotatingTurns)===before;
+          return {saved,matched,loaded};
         });
-        assert.deepEqual(checkpoint,{saved:true,match:true},'The current cursor and turn allowance were saved');
+        assert.deepEqual(checkpoint,{saved:true,matched:true,loaded:true},'The cursor and turn allowance survived checkpoint restoration');
+        await page.waitForFunction(()=>!battleAssetsPending);
       }
     }
     const trace=await page.evaluate(()=>window.rotationProof.history);
