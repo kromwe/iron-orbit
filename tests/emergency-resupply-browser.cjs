@@ -368,7 +368,86 @@ async function exerciseCampaignStartup(browser, engine) {
     await page.waitForFunction(()=>units[0].hasFired);
     assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
     console.log('Existing Local Multiplayer engine entry and gamepad firing passed.');
+    await exerciseLegacyFortressSettlement(page,engine);
   }finally{await ctx.close();}
+}
+
+async function exerciseLegacyFortressSettlement(page,engine) {
+  const id='breadbasket/command';
+  const result=await page.evaluate(id=>{
+    leaveMatch();
+    newCampaign();
+    selectCampaignSector(campaignGalaxy.sectors[0]);
+    const sector=campaign.sector;
+    sector.completed=['breadbasket/power','breadbasket/port'];
+    sector.started=true;
+    round=sector.missions.findIndex(mission=>mission.id===id)+1;
+    const mission=activeSectorMission(),planet=activeSectorPlanet();
+    enterPlanetaryOperation(campaign,planet.id);
+    $('chassis').value='0';
+    deploy(true,'campaign');
+    cancelAI();
+    resetAtmosphere();
+    units[0].hp=Math.floor(units[0].max/2);
+    const legacy=JSON.parse(JSON.stringify(checkpoint()));
+    delete legacy.campaign.progression;
+    delete legacy.campaign.inventoryVersion;
+    localStorage.setItem(campaignSaveKey,JSON.stringify(legacy));
+    const validated=Boolean(readCheckpoint('campaign').state);
+    const locked=!sectorMissionAvailable(sector,mission);
+    const blocked=completeSectorMission(sector,mission)===false;
+    const restored=restore();
+    const marked=checkpoint().legacyFortressSettlement===id;
+    const reSaved=saveCheckpoint();
+    const restoredAgain=restore();
+    const markerSurvived=checkpoint().legacyFortressSettlement===id;
+    const unrelated=JSON.parse(JSON.stringify(checkpoint()));
+    unrelated.legacyFortressSettlement='breadbasket/ore';
+    const rejectUnrelated=!validCheckpoint(unrelated);
+    return {validated,locked,blocked,restored,marked,reSaved,restoredAgain,markerSurvived,rejectUnrelated};
+  },id);
+  assert.deepEqual(result,{validated:true,locked:true,blocked:true,restored:true,marked:true,
+    reSaved:true,restoredAgain:true,markerSurvived:true,rejectUnrelated:true});
+  await page.waitForFunction(()=>!battleAssetsPending);
+  await page.evaluate(()=>{
+    cancelAI();
+    resetAtmosphere();
+    turn=0;
+    units[0].ammoUpgrades=Object.fromEntries(arsenal(units[0]).flatMap(([,,,ammo],slot)=>slot&&ammo!==999?[[slot,3]]:[]));
+    const command=fortressStructures().find(part=>part.id==='command');
+    missionState.commandUnlocked=true;
+    missionState.health.command=1;
+    const {x,y}=fortressDamageCenter(command);
+    impact({x,y,w:0,slot:0,age:18},null,command);
+    finish();
+  });
+  await page.waitForFunction(()=>$('result').hidden===false&&!$('resultAction').disabled);
+  const settled=await page.evaluate(id=>{
+    const saved=readCheckpoint('campaign').state;
+    const mission=activeSectorMission();
+    const final=settleSectorBattle(true);
+    const duplicate=settleSectorBattle(true);
+    const planet=saved?.campaign.sector.planets.find(body=>body.id===mission.planetId);
+    return {
+      count:saved?.campaign.sector.completed.filter(value=>value===id).length,
+      offSystemPending:['breadbasket/harvest','breadbasket/ore'].every(value=>!saved?.campaign.sector.completed.includes(value)),
+      refit:final.refit&&saved?.campaign.refittedPlanets.filter(value=>value===planet.id).length===1,
+      claim:saved?.campaign.progression.claims.filter(value=>value==='planet:'+planet.id).length,
+      materials:saved?.campaign.progression.materials,
+      refittedArmour:saved?.campaign.roster[0].hp===units[0].max,
+      sameSettlement:final===duplicate,
+      view:saved?.view,
+      settlementCarried:Object.hasOwn(saved,'legacyFortressSettlement')
+    };
+  },id);
+  assert.equal(settled.count,1);
+  assert.ok(settled.offSystemPending&&settled.refit&&settled.refittedArmour&&settled.sameSettlement,JSON.stringify(settled));
+  assert.equal(settled.claim,1);
+  assert.ok(settled.materials>=3);
+  assert.equal(settled.view,'sector');
+  assert.equal(settled.settlementCarried,false);
+  await page.screenshot({path:path.join(output,'legacy-fortress-settlement-'+(engine===webkit?'webkit':'chromium')+'.png')});
+  console.log('BUILD 0172 deployed fortress checkpoint: restored and re-saved, command victory resolved once, refit and rewards persisted, new deployment gate stayed locked.');
 }
 
 async function exerciseFortressCombat(page, targetId) {

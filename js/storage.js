@@ -25,9 +25,12 @@ function defeatedCampaignCheckpoint(state) {
 
 
 function checkpoint() {
+  const legacyFortress=typeof restoredLegacyFortressMission==='function'&&mode==='campaign'&&missionState?.type==='fortress'?
+    restoredLegacyFortressMission(campaign,activeSectorMission()):undefined;
   const vegetation=typeof terrainVegetationLoss==='function'?terrainVegetationLoss(terrain):[];
   return {
     ...(vegetation.length?{vegetation}:{}),
+    ...(legacyFortress?{legacyFortressSettlement:legacyFortress}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, ...(typeof tutorialBattle!=='undefined'&&tutorialBattle?{tutorialBattle:true}:{}), ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
@@ -156,7 +159,7 @@ function validStrategicCheckpoint(state){
 }
 
 function validCheckpoint(state) {
-  if(state?.strategic===true)return validStrategicCheckpoint(state);
+  if(state?.strategic===true)return state.legacyFortressSettlement===undefined&&validStrategicCheckpoint(state);
   if(state?.vegetation!==undefined&&(!environmentArtwork(state.biome,state.mode==='campaign' ? savedCampaignEnvironment(state.campaign,state.round) : undefined)?.materials?.grass||
      !validTerrainVegetation(state.vegetation)))return false;
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
@@ -174,6 +177,8 @@ function validCheckpoint(state) {
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
   if (state.campaign?.sector && !validSectorCheckpoint(state)) return false;
+  if (state.legacyFortressSettlement!==undefined&&(typeof legacyFortressCheckpointMission!=='function'||
+      legacyFortressCheckpointMission(state)!==state.legacyFortressSettlement))return false;
   if(typeof validTurnRotation==='function'&&!validTurnRotation(state))return false;
   if(typeof validCampaignObjectiveCheckpoint==='function'&&!validCampaignObjectiveCheckpoint(state))return false;
   if (typeof validReserveCheckpoint === 'function' && !validReserveCheckpoint(state)) return false;
@@ -278,7 +283,10 @@ function applyCheckpoint({state, raw, error}) {
   if (paused) closePause(false);
   token++;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
+  const legacyFortress=typeof legacyFortressCheckpointMission==='function'?legacyFortressCheckpointMission(state):undefined;
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
+  if(typeof legacyFortressCheckpointMission==='function')
+    restoredLegacyFortress=legacyFortress&&validCheckpoint(state)?{token,run:campaign,missionId:legacyFortress}:undefined;
   if(typeof tutorialBattle!=='undefined')tutorialBattle=state.tutorialBattle===true;
   if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign,units[0]);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);

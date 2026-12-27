@@ -26,3 +26,5 @@ The Campaign snapshot saves tutorial status, ownership, losses, recovery balance
 - Win one opportunity and fail another. Check the report, destination returned to, material balance and unavailable failed marker after restart.
 - Lose a chassis and liberate a planet. Verify refit repairs surviving chassis only. Collect sufficient materials and confirm one paid recommission in Galactic Operations.
 - Inspect Campaign victory and defeat, Arcade intermediate and final reports at 1280 × 800. Verify controller confirmation, terminal B guards and Resume behavior.
+
+A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.
