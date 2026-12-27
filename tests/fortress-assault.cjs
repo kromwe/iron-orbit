@@ -6,7 +6,7 @@ const {join} = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({assert, console, performance, matchMedia:()=>({matches:false}), runSimulation: process.argv.includes('--simulate'), URLSearchParams, location:{search:''}});
 const run = script => vm.runInContext(script, context);
-for (const name of ['config','collision','terrain','combat','rendering','mech-damage','atmosphere','ai','supply','fortress-visuals','missions','storage','ui']) {
+for (const name of ['config','collision','terrain','combat','rendering','mech-damage','atmosphere','ai','supply','fortress-installation-art','fortress-installations','fortress-visuals','missions','storage','ui']) {
   run(readFileSync(join(__dirname, '../js', name + '.js'), 'utf8'));
 }
 run(`
@@ -988,3 +988,128 @@ run(`{
   assert.equal(missionState.health.command,stock,'Legacy and Arcade fortress supply stays unchanged');
 }`);
 console.log('Regional fortress supply changes structure capacity and restores without changing command protection.');
+
+run(`{
+assert.ok(validateFortressTemplates());
+const allTypes=new Set();
+const orders=new Set();
+for(const archetype of Object.keys(fortressArchetypes)){
+  for(let threat=0;threat<5;threat++){
+    for(let seed=0;seed<12;seed++){
+      const plan=buildFortressPlan(archetype,threat,fortressSeed(seed));
+      assert.ok(validFortressPlan(plan));
+      assert.deepEqual(plan,buildFortressPlan(archetype,threat,fortressSeed(seed)));
+      assert.ok(!validFortressPlan({...plan,links:[...plan.links,['command_center','command_center']]}));
+      assert.ok(plan.types.length<9);
+      orders.add(plan.types.join(','));
+      plan.types.forEach(type=>allTypes.add(type));
+      const state=createFortressModuleState(plan);
+      assert.ok(validFortressModuleState(plan,JSON.parse(JSON.stringify(state))));
+      const parts=fortressPlanParts(plan);
+      const placed=placeFortressParts({...missionDefinitions.fortress,structures:parts},parts.map(part=>part.id));
+      const frames=placed.map(part=>fortressModuleFrame(part,'operational',fortressDeck));
+      assert.ok(frames.every((frame,index)=>index===0||frame.x>frames[index-1].x+frames[index-1].width));
+    }
+  }
+}
+assert.equal(allTypes.size,18);
+assert.ok(orders.size>30);
+setBattle();
+const powerPlan=buildFortressPlan('power',1,7);
+resetMission('fortress',null,true,1,powerPlan,'Desert');
+const powerParts=fortressStructures();
+const shieldedCommand=powerParts.find(part=>part.id==='command');
+const shieldSource=powerParts.find(part=>part.id==='shield');
+const plasma=powerParts.find(part=>part.type==='plasma_cannon');
+const conventional=powerParts.find(part=>part.type==='twin_gun_turret');
+assert.ok(fortressPartShielded(shieldedCommand));
+assert.ok(!fortressPartShielded(shieldSource));
+assert.ok(!fortressPartProtected(shieldedCommand));
+const health=missionState.health[shieldedCommand.id];
+assert.equal(damageFortress(units[0],0,0,part=>({amount:part===shieldedCommand?20:0,direct:true})),14);
+assert.equal(missionState.health[shieldedCommand.id],health-14);
+damageFortress(units[0],0,0,part=>({amount:part.id==='power'?500:0,direct:true}));
+assert.ok(!fortressPartOperational(plasma));
+assert.ok(!fortressPartShielded(shieldedCommand));
+assert.ok(fortressPartOperational(conventional));
+assert.equal(damageFortress(units[0],0,0,part=>({amount:part===shieldedCommand?20:0,direct:true})),20);
+const save=JSON.parse(JSON.stringify(missionState));
+assert.ok(validMissionCheckpoint({mode:'fortress',combatProfile:'development',biome:'Desert',mission:save,units}));
+assert.ok(!validMissionCheckpoint({mode:'fortress',combatProfile:'development',biome:'Frozen',mission:save,units}));
+resetMission('fortress',save);
+missionState.health={...save.health};
+assert.deepEqual(JSON.parse(JSON.stringify(missionState.modules)),save.modules);
+assert.ok(!fortressPartOperational(fortressStructures().find(part=>part.type==='plasma_cannon')));
+assert.equal(fortressHP('power'),0);
+const plan=buildFortressPlan('manufacturing',0,42);
+const repairs=fortressPlanParts(plan);
+const bunker=repairs.find(part=>part.type==='armored_bunker');
+const supply=createFortressModuleState(plan);
+const maximum=part=>fortressModuleMaxHealth(part,plan,'standard');
+const healthById=Object.fromEntries(repairs.map(part=>[part.id,maximum(part)]));
+healthById[bunker.id]=1;
+healthById.artillery=0;
+for(let tick=0;tick<18;tick++)advanceFortressModules(plan,repairs,healthById,supply,maximum);
+assert.equal(healthById[bunker.id],55);
+assert.equal(healthById.artillery,0);
+assert.equal(supply.nodes.repair_facility.reserves,0);
+const airPlan=buildFortressPlan('airbase',2,13);
+const airParts=fortressPlanParts(airPlan);
+const airState=createFortressModuleState(airPlan);
+const airHealth=Object.fromEntries(airParts.map(part=>[part.id,part.hp]));
+airState.nodes.missile_launcher.ammo=0;
+for(let tick=0;tick<18;tick++)advanceFortressModules(airPlan,airParts,airHealth,airState,part=>part.hp);
+assert.equal(airState.nodes.missile_launcher.ammo,5);
+assert.equal(airState.nodes.ammunition_depot.reserves,0);
+assert.ok(validFortressModuleState(airPlan,airState));
+airState.nodes.missile_launcher.ammo++;
+airState.nodes.ammunition_depot.reserves=6;
+assert.ok(!validFortressModuleState(airPlan,airState));
+console.log('Modular fortress: all installation IDs, seeded templates, packing, finite supply, power and shield links, and checkpoint state passed.');
+}`);
+
+run(`{
+const reachable=new Set();
+const fired=new Set();
+for(const archetype of Object.keys(fortressArchetypes)){
+  for(let seed=0;seed<12;seed++){
+    setBattle(0,'standard',seed);
+    const plan=buildFortressPlan(archetype,seed%5,fortressSeed(archetype+seed));
+    resetMission('fortress',null,true,1,plan,'Desert');
+    terrain=fortressTerrain();
+    units[1]=fortressTurnSlot();
+    const command=fortressStructures().find(part=>part.id==='command');
+    const solution=playerAim(units[0],command);
+    assert.ok(solution?.direct,archetype+' Vanguard command access '+seed);
+    for(const body of structureBodies()){
+      const part=body.structure;
+      for(const piece of body.pieces){
+        const [x,y]=piece.reduce(([x,y],[px,py])=>[x+px/piece.length,y+py/piece.length],[body.x,body.y]);
+        const hit=traceProjectile({x:x+.05,y,age:7},x,y,units[0],[body]);
+        if(hit?.structure===part){reachable.add(part.type);break;}
+      }
+      if (!part.attack) continue;
+      turn=1;
+      busy=false;
+      shots=[];
+      missionState.nextGunId=part.id;
+      const attack=chooseFortressAttack(units[1]);
+      assert.equal(attack.part,part,part.name+' ready in rotation');
+      const muzzle=fortressMuzzle(part,attack.angle);
+      const initial=fortressLaunch(part,attack.angle,attack.power);
+      assert.equal(initial.x,muzzle.x);
+      assert.equal(initial.y,muzzle.y);
+      assert.notEqual(traceProjectile({...initial,x:initial.x+initial.vx,y:initial.y+initial.vy,age:1},
+        initial.x,initial.y,units[1],structureBodies())?.structure,part,part.name+' muzzle clearance');
+      fortressAiming={part,target:attack.angle,power:attack.power};
+      launchFortressAttack();
+      assert.equal(shots.length,part.rule.muzzles.length);
+      assert.equal(shots[0].x,muzzle.x);
+      fired.add(part.type);
+    }
+  }
+}
+assert.equal(fired.size,7);
+assert.equal(reachable.size,18);
+console.log('Modular fortress ballistic checks: Vanguard command access across 72 layouts, swept hulls for all 18 installations, and all seven defense launches.');
+}`);

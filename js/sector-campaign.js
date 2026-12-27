@@ -112,7 +112,7 @@ function previewSector(seed,definition,registry,includeThreat=false,territorial=
     const forces=territory?campaignTerritorialForces(stage,territory,definition.factions,index,seed,definition.id):
       campaignMissionForces(stage,rolls.occupier,rolls.rival,definition.factions,index);
     if(includeThreat){
-      const mission={id:definition.id+'/'+stage.id,biome:site.biome,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...forces};
+      const mission={id:definition.id+'/'+stage.id,biome:site.biome,siteId:site.id,title:stage.title,objective:stage.objective,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...forces};
       if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed);
       missions.push(mission);
     }
@@ -1056,7 +1056,10 @@ function openSectorMap(view='galaxy') {
       nodes.push({...point,id:target.id,title:target.name,control,completed:secured,annotation:completed?(secured?'SECURED':'OPERATIONS CLOSED'):undefined,planet:{...target,visual:planetVisual(sector,target),
         lightFromRight:point.x<systemLayout.center.x},
         intel:strategyPlanetIntel(sector,target,control),
-        prefetch:offered?strategyBattleArtwork(target.biome,offered.artwork,offered.fortress):'',
+        prefetch:offered?strategyBattleArtwork(target.biome,
+          offered.fortress&&typeof fortressEnvironmentForMission==='function'?
+            fortressEnvironmentForMission(sector,offered,target)??offered.artwork:offered.artwork,
+          offered.fortress&&typeof fortressEnvironmentForMission!=='function'):'',
         activate:!completed&&missions.length?()=>{
           strategyPlanet=target.id;
           strategyMission=undefined;
@@ -1095,11 +1098,15 @@ function openSectorMap(view='galaxy') {
     const icon=strategyInsignia(control.owner);
     if(icon)$('strategyHeadingMark').append(icon);
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
-    strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
+    const siegeArt=next.fortress&&typeof fortressEnvironmentForMission==='function' ?
+      fortressEnvironmentForMission(sector,next,planet) : undefined;
+    strategyPanorama(planet.biome,siegeArt??next.artwork,next.fortress&&!siegeArt,visit);
     briefingProgram=campaignMissionBriefing(sector,next,planet);
     const {order,requirement,story}=briefingProgram;
+    const siegePlan=next.fortress&&typeof sectorFortressPlan==='function' ? sectorFortressPlan(sector,next,planet) : null;
     context={title:next.title,control:{...control,status:''},threat:campaignRemainingThreat(sector,[next]),
-      copy:[order,requirement].filter(Boolean).join(' '),story,briefing:true,factions:next.factions,participants:next.participants};
+      copy:[order,requirement].filter(Boolean).join(' '),story,briefing:true,factions:next.factions,participants:next.participants,
+      ...(siegePlan?{rows:[['Installation',fortressArchetypes[siegePlan.archetype].name]]}:{})};
     renderBriefingChassis(next);
     const commandIcon=strategyInsignia('player');
     if(commandIcon){

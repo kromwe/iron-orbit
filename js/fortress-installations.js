@@ -1,0 +1,310 @@
+'use strict';
+
+// Armour values are standard-profile maxima at the lowest threat. Readiness is
+// counted on the fortress seat's own opportunities, including skipped actions.
+const fortressInstallationRules = {
+  radar_array: {id:'radar', name:'Radar Array', hp:104, role:'radar'},
+  communications_relay: {name:'Communications Relay', hp:113, role:'comms'},
+  power_generator: {id:'power', name:'Power Generator', hp:142, role:'power'},
+  shield_generator: {id:'shield', name:'Shield Generator', hp:132, role:'shield'},
+  repair_facility: {name:'Repair Facility', hp:128, role:'repair', reserves:3, cooldown:3},
+  ammunition_depot: {name:'Ammunition Depot', hp:113, role:'ammo', reserves:5},
+  electronic_warfare_station: {name:'Electronic Warfare Station', hp:103, role:'ew', reserves:3, cooldown:4},
+  orbital_uplink: {name:'Orbital Uplink', hp:132, role:'orbital', reserves:2, cooldown:7},
+  aircraft_hangar: {name:'Aircraft Hangar', hp:130, role:'hangar', reserves:2},
+  fuel_storage_facility: {name:'Fuel Storage Facility', hp:119, role:'fuel'},
+  command_center: {id:'command', name:'Command Center', hp:220, role:'command'},
+  heavy_artillery: {id:'artillery', name:'Heavy Artillery', hp:148, weapon:'Rail Mortar', damage:24, radius:53, cooldown:3, muzzles:[[.064,.115]], rig:{pivot:[.673,.505],bearing:155,seam:.715}},
+  missile_launcher: {name:'Missile Launcher', hp:113, weapon:'Phantom Missile', damage:10, radius:34, ammo:8, cooldown:3, muzzles:[[.25,.162],[.210,.504]], rig:{pivot:[.78,.582],bearing:158,seam:.71,mountCut:.40}},
+  twin_gun_turret: {name:'Twin-Gun Turret', hp:104, weapon:'Rail Mortar', damage:9, radius:27, cooldown:2, muzzles:[[.032,.259],[.033,.471]], rig:{pivot:[.55,.61],bearing:180,seam:.61,mountCut:.39}},
+  armored_bunker: {name:'Armored Bunker', hp:160, weapon:'Rail Mortar', damage:13, radius:26, cooldown:2, muzzles:[[.246,.60]], armour:.82},
+  plasma_cannon: {name:'Plasma Cannon', hp:121, weapon:'Ion Lance', damage:25, radius:45, cooldown:3, muzzles:[[.062,.305]], rig:{pivot:[.735,.658],bearing:154,seam:.733}, windup:54},
+  shielded_emplacement: {name:'Shielded Emplacement', hp:110, weapon:'Rail Mortar', damage:14, radius:35, cooldown:2, muzzles:[[.146,.116]], rig:{pivot:[.514,.351],bearing:154,seam:.62}, barrier:44},
+  buried_missile_silo: {name:'Buried Missile Silo', hp:117, weapon:'Phantom Missile', damage:28, radius:53, ammo:2, cooldown:5, muzzles:[[.51,.19]], windup:72}
+};
+
+// Edges point from the provider to its targets. A shared part may remain
+// independent in another template simply by omitting the appropriate edge.
+const fortressArchetypes = {
+  communications: {
+    name:'Communications Station',
+    required:['communications_relay','radar_array','electronic_warfare_station','twin_gun_turret'],
+    extra:['missile_launcher','armored_bunker'],
+    links:[['radar_array','twin_gun_turret'],['radar_array','missile_launcher'],
+      ['communications_relay','electronic_warfare_station'],['communications_relay','twin_gun_turret']]
+  },
+  power: {
+    name:'Power Complex',
+    required:['power_generator','shield_generator','plasma_cannon','twin_gun_turret'],
+    extra:['shielded_emplacement','armored_bunker'],
+    links:[['power_generator','plasma_cannon'],['power_generator','shield_generator'],
+      ['shield_generator','command_center'],['shield_generator','plasma_cannon']]
+  },
+  airbase: {
+    name:'Airbase',
+    required:['aircraft_hangar','fuel_storage_facility','ammunition_depot','missile_launcher'],
+    extra:['twin_gun_turret','shielded_emplacement'],
+    links:[['fuel_storage_facility','aircraft_hangar'],['ammunition_depot','missile_launcher']]
+  },
+  manufacturing: {
+    name:'Manufacturing Installation',
+    required:['repair_facility','ammunition_depot','armored_bunker','heavy_artillery'],
+    extra:['missile_launcher','fuel_storage_facility'],
+    links:[['repair_facility','armored_bunker'],['repair_facility','heavy_artillery'],['ammunition_depot','missile_launcher']]
+  },
+  orbital: {
+    name:'Orbital Control Facility',
+    required:['orbital_uplink','power_generator','shield_generator','plasma_cannon'],
+    extra:['missile_launcher','twin_gun_turret'],
+    links:[['power_generator','orbital_uplink'],['power_generator','plasma_cannon'],
+      ['shield_generator','command_center'],['shield_generator','orbital_uplink']]
+  },
+  command: {
+    name:'Command Fortress',
+    required:['radar_array','shielded_emplacement','heavy_artillery'],
+    extra:['shield_generator','buried_missile_silo','communications_relay','missile_launcher'],
+    links:[['radar_array','heavy_artillery'],['radar_array','buried_missile_silo'],
+      ['shield_generator','command_center'],['communications_relay','buried_missile_silo']]
+  }
+};
+const fortressDoorRigs = {
+  aircraft_hangar:{base:'hangar_open',doors:[
+    {part:'left_door',box:[.256,.417,.340,.530],travel:-.21},
+    {part:'right_door',box:[.589,.417,.354,.530],travel:.21}
+  ]},
+  buried_missile_silo:{base:'collar_open',doors:[
+    {part:'left_hatch',box:[.210,.041,.311,.716],travel:-.18},
+    {part:'right_hatch',box:[.493,.041,.301,.716],travel:.18}
+  ]}
+};
+
+const fortressThreatLevels = ['LOW','MODERATE','HIGH','SEVERE','EXTREME'];
+const fortressModuleVersion = 1;
+
+function fortressSeed(key) {
+  let hash = 2166136261;
+  for (const character of String(key)) hash = Math.imul(hash ^ character.codePointAt(0), 16777619);
+  return hash >>> 0;
+}
+
+function buildFortressPlan(archetype, threat, seed) {
+  const template = fortressArchetypes[archetype];
+  if (!template || !Number.isInteger(threat) || threat < 0 || threat >= fortressThreatLevels.length) return null;
+  const rank = id => fortressSeed(seed + ':' + id);
+  const extras = template.extra.filter(id => id !== 'buried_missile_silo' || threat >= 2);
+  const optional = extras.sort((a,b) => rank(a) - rank(b)).slice(0,Math.floor((threat+1)/2));
+  const types = [...template.required,...optional,'command_center'].sort((a,b) => rank(a) - rank(b));
+  const firstWeapon = types.findIndex(id => fortressInstallationRules[id].weapon);
+  types.unshift(...types.splice(firstWeapon,1));
+  const links = template.links.filter(([from,to]) => types.includes(from) && types.includes(to));
+  return {version:fortressModuleVersion,archetype,threat,seed,types,links};
+}
+
+function validFortressPlan(plan) {
+  if (!plan || plan.version !== fortressModuleVersion || !Object.hasOwn(fortressArchetypes,plan.archetype) ||
+      !Number.isSafeInteger(plan.seed) || plan.seed < 0 || plan.seed > 0xffffffff) return false;
+  const canonical = buildFortressPlan(plan.archetype,plan.threat,plan.seed);
+  return !!canonical && JSON.stringify(plan.types) === JSON.stringify(canonical.types) &&
+    JSON.stringify(plan.links) === JSON.stringify(canonical.links);
+}
+
+function validateFortressTemplates() {
+  for (const {required,extra,links} of Object.values(fortressArchetypes)) {
+    const all = [...required,...extra,'command_center'];
+    if (new Set(all).size !== all.length || all.some(id => !Object.hasOwn(fortressInstallationRules,id)) ||
+        !all.some(id => fortressInstallationRules[id].weapon)) return false;
+    if (new Set(links.map(link => link.join(':'))).size !== links.length ||
+        links.some(([from,to]) => from === to || !all.includes(from) || !all.includes(to))) return false;
+    const visiting = new Set();
+    const visited = new Set();
+    function walk(id) {
+      if (visiting.has(id)) return false;
+      if (visited.has(id)) return true;
+      visiting.add(id);
+      if (!links.filter(([from]) => from === id).every(([,to]) => walk(to))) return false;
+      visiting.delete(id);
+      visited.add(id);
+      return true;
+    }
+    if (!all.every(walk)) return false;
+  }
+  return true;
+}
+
+function fortressPlanParts(plan) {
+  const widthFor = (type,height) => {
+    const [[width,sizeHeight]] = fortressInstallationArt[type].operational;
+    return Math.min(164,height*width/sizeHeight);
+  };
+  const heights = {
+    communications_relay:132, orbital_uplink:135, command_center:112, aircraft_hangar:46,
+    armored_bunker:55, buried_missile_silo:36, fuel_storage_facility:76
+  };
+  return plan.types.map(type => {
+    const rule = fortressInstallationRules[type];
+    const art = fortressInstallationArt[type];
+    const [[width,height],[anchor,ground],,bands] = art.operational;
+    const [wreckSource,wreckAnchor,wreckScale] = art.destroyed;
+    const worldWidth = widthFor(type,heights[type] ?? 86);
+    return {
+      id:rule.id ?? type, name:rule.name, type, rule, hp:rule.hp, width:worldWidth,
+      source:[width,height], seat:[anchor/width,ground/height],
+      wreckWidth:worldWidth*wreckSource[0]*wreckScale/width,
+      wreckSource, wreckSeat:[wreckAnchor[0]/wreckSource[0],wreckAnchor[1]/wreckSource[1]],
+      shape:bands.map(([l,t,r,b]) => [l/24,t/16,r/24,b/16]),
+      ...(rule.weapon ? {attack:{damage:rule.damage,radius:rule.radius,standby:180}} : {})
+    };
+  });
+}
+
+function fortressModuleMaxHealth(part, plan, profile, fortification=1) {
+  return Math.round(part.hp*(1+plan.threat*.16)*(profile === 'development' ? .65 : 1)*fortification);
+}
+
+function createFortressModuleState(plan) {
+  return {tick:0,nodes:Object.fromEntries(fortressPlanParts(plan).map(part => [part.id,{
+    ready:0,ammo:part.rule.ammo??0,reserves:part.rule.reserves??0,barrier:part.rule.barrier??0,
+    barrierReady:0,mounts:(1 << (part.rule.muzzles?.length??0))-1
+  }])),orbital:null};
+}
+
+function validFortressModuleState(plan, state) {
+  if (!state || !Number.isSafeInteger(state.tick) || state.tick < 0 || !state.nodes) return false;
+  const original = createFortressModuleState(plan).nodes;
+  const within = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+  if (Object.keys(state.nodes).length !== Object.keys(original).length) return false;
+  for (const [id, limits] of Object.entries(original)) {
+    const node = state.nodes[id];
+    if (!node || !within(node.ready,state.tick+7) || !within(node.barrierReady,state.tick+5) ||
+        !within(node.ammo,limits.ammo) || !within(node.reserves,limits.reserves) ||
+        !within(node.barrier,limits.barrier) || !within(node.mounts,limits.mounts)) return false;
+  }
+  return state.orbital === null || !!(plan.types.includes('orbital_uplink') &&
+    within(state.orbital.due,state.tick+1) && within(state.orbital.x,1100));
+}
+
+function fortressLinkedParts(plan, parts, part, providers) {
+  const endpoint = providers ? 1 : 0;
+  const connected = plan.links.filter(link => link[endpoint] === part.type).map(link => link[1-endpoint]);
+  return parts.filter(candidate => connected.includes(candidate.type));
+}
+
+function fortressModuleOperational(plan, parts, health, part) {
+  if (!(health[part.id] > 0)) return false;
+  const supplier = fortressLinkedParts(plan,parts,part,true).find(node => node.rule.role === 'power');
+  return !supplier || health[supplier.id] > 0;
+}
+
+function fortressModuleShieldSupply(plan, parts, health, part) {
+  return fortressLinkedParts(plan,parts,part,true).some(node => node.rule.role === 'shield' &&
+    fortressModuleOperational(plan,parts,health,node));
+}
+
+function fortressModuleReady(part, state) {
+  const node = state.nodes[part.id];
+  return state.tick >= node.ready && !!node.mounts && (!part.rule.ammo || node.ammo > 0);
+}
+
+function advanceFortressModules(plan, parts, health, state, maxHealth) {
+  state.tick++;
+  for (const part of parts) {
+    const rule = part.rule;
+    const node = state.nodes[part.id];
+    if (!fortressModuleOperational(plan,parts,health,part)) continue;
+    if (rule.barrier && node.barrier < rule.barrier && state.tick >= node.barrierReady) node.barrier = rule.barrier;
+    if (!node.reserves || node.ready > state.tick) continue;
+    const targets = fortressLinkedParts(plan,parts,part,false).filter(target => health[target.id] > 0);
+    if (rule.role === 'repair') {
+      const target = targets.sort((a,b) => health[a.id]/maxHealth(a)-health[b.id]/maxHealth(b))[0];
+      if (!target || health[target.id] >= maxHealth(target)) continue;
+      health[target.id] = Math.min(maxHealth(target),health[target.id]+18+plan.threat*3);
+      node.ready = state.tick+rule.cooldown;
+      node.reserves--;
+    } else if (rule.role === 'ammo') {
+      const target = targets.find(candidate => candidate.rule.ammo && state.nodes[candidate.id].ammo < candidate.rule.ammo);
+      if (!target) continue;
+      state.nodes[target.id].ammo++;
+      node.reserves--;
+    }
+  }
+}
+
+function fortressPlanForMission(mission, battle, seed, threatLabel) {
+  const subject = [mission?.title,mission?.siteId,mission?.objective].join(' ').toLowerCase();
+  const qualified = [
+    ['orbital',/orbital|uplink/],['airbase',/airbase|hangar|airfield/],
+    ['communications',/signal|radar|communications|relay/],['power',/power|reactor|generator|energy/],
+    ['manufacturing',/industrial|manufactur|refiner|factor|depot/]
+  ].find(([,pattern]) => pattern.test(subject))?.[0];
+  const selection = fortressSeed(seed+':'+(mission?.id??battle));
+  const unqualified = mission ? 'command' : Object.keys(fortressArchetypes)[selection%6];
+  const assessed = fortressThreatLevels.indexOf(threatLabel);
+  const threat = assessed >= 0 ? assessed : Math.min(4,Math.floor((battle-1)/5));
+  return buildFortressPlan(qualified??unqualified,threat,selection);
+}
+
+function fortressModuleHealthState(part, health, maximum) {
+  return !health ? 'destroyed' : health <= maximum*.60 ? 'damaged' : 'operational';
+}
+
+function fortressModuleFrame(part, state, floor) {
+  const [source,anchor,relative] = fortressInstallationArt[part.type][state];
+  const scale = part.width/part.source[0]*relative;
+  return {x:part.x-anchor[0]*scale,y:floor-anchor[1]*scale,width:source[0]*scale,height:source[1]*scale};
+}
+
+const fortressEnvironmentArt = new Map(fortressEnvironmentCatalog.map(([id,biome,profile,satellites,materials]) => {
+  const base = environmentDefinitions[biome];
+  return [id,{...base,id,biome,profile,satellites,directory:'fortress/'+id,
+    background:'./assets/fortress/environments/'+id+'/background.webp',
+    thumbnail:'./assets/fortress/environments/'+id+'/thumbnail.webp',
+    materials:{...base.materials,surface:environmentAsset(materials,'surface-tile.webp'),
+      geology:environmentAsset(materials,'geology-strip.webp')}}];
+}));
+
+function fortressEnvironmentForMission(sector, mission, planet) {
+  if (!sector || !mission || !planet) return undefined;
+  const missions = sector.missions.filter(item => item.fortress);
+  const candidates = missions.map(item => {
+    const world = sector.planets.find(body => body.id === item.planetId);
+    if (!world) return [];
+    const profile = planetVisual(sector,world).profile;
+    return [...fortressEnvironmentArt.values()].filter(art => art.biome === world.biome &&
+      art.profile === profile && environmentSkyFits(art,world,sector.planets))
+      .sort((a,b) => fortressSeed(sector.seed+item.id+a.id)-fortressSeed(sector.seed+item.id+b.id))
+      .map(art => art.id);
+  });
+  const index = missions.indexOf(mission);
+  const unique = matchCampaignArtwork(candidates,id=>id);
+  const selected = unique.get(index)??candidates[index]?.[0];
+  if (selected) return selected;
+  const profile = planetVisual(sector,planet);
+  return profile.surface.find(id => environmentSkyFits(campaignArt.get(id)??baseCampaignSkies[id],planet,sector.planets));
+}
+
+function sectorFortressPlan(sector, mission, planet) {
+  const battle = sector.missions.indexOf(mission)+1;
+  const score = campaignMissionThreat(mission,battle,planet.biome,campaignThreatBalance,true);
+  return fortressPlanForMission(mission,battle,sector.seed,campaignThreatRating(score).label);
+}
+
+function validModularFortressCheckpoint(state) {
+  const mission=state.mission;
+  const plan=mission.plan;
+  if (!validFortressPlan(plan) || !validFortressModuleState(plan,mission.modules) ||
+      mission.type!=='fortress' || state.biome!==mission.world || mission.commandUnlocked!==true ||
+      (mission.background!==undefined && environmentArtwork(state.biome,mission.background)?.id!==mission.background) ||
+      state.units.length!==2 || state.units[0]?.ai!==false || state.units[1]?.ai!==true ||
+      !(state.units[1].hp===1 || state.units[1].hp===0 && mission.health?.command===0)) return false;
+  const regional=state.mode==='campaign'?state.campaign?.sector?.missions?.[state.round-1]?.regional:null;
+  const fortification=regional?.fortification??1;
+  if ((mission.fortification??1)!==fortification) return false;
+  const parts=fortressPlanParts(plan);
+  const profile=checkpointCombatProfile(state.combatProfile);
+  if (JSON.stringify(mission.layoutOrder)!==JSON.stringify(parts.map(part=>part.id))) return false;
+  if (!parts.some(part=>part.attack&&part.id===mission.nextGunId)) return false;
+  return parts.every(part=>{
+    const hp=mission.health?.[part.id];
+    return Number.isInteger(hp)&&hp>=0&&hp<=fortressModuleMaxHealth(part,plan,profile,fortification);
+  });
+}

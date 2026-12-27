@@ -188,7 +188,7 @@ environmentDefinitions[agriculturalValley] = {
 const campaignBiomes = Object.keys(environmentDefinitions);
 
 function environmentArtwork(biome, id) {
-  const art = campaignArt.get(id);
+  const art = campaignArt.get(id) ?? (typeof fortressEnvironmentArt!=='undefined' ? fortressEnvironmentArt.get(id) : undefined);
   return art?.biome === biome ? art : environmentDefinitions[biome];
 }
 

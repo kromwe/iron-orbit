@@ -85,14 +85,19 @@ function start(advance = false, selectedMode = $('mode').value) {
   const fortress=training?false:mode==='campaign'?Boolean(campaignBattle&&
     (sectorMission?sectorMission.fortress:round===campaignFortressChapter(campaign.length))):isFortressBattle();
   const regional=sectorMission?.regional;
-  resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification);
+  const fortressPlanet=fortress&&sectorMission ? activeSectorPlanet() : null;
+  const installationPlan=fortress ? (fortressPlanet ? sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
+    fortressPlanForMission(null,round,fortressSeed(mode+':'+round))) : null;
+  const fortressBiome=fortressPlanet?.biome??missionDefinitions.fortress.biome;
+  const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet) : undefined;
+  resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification,installationPlan,fortressBiome,fortressEnvironment);
   const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test'||['juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode);
   if ((missionState && !campaignBattle) || forceTest) campaign = null;
   if (forceTest) arcade=null;
   biome = missionState ? missionDefinition().biome : isArcade ? selectArcadeBiome() : $('map').value;
   if(mode==='aircraft-test'&&!hasAtmosphericWind(biome))biome='Highlands';
   selectBattleSoundtrack(biome, Boolean(missionState));
-  requestEnvironmentMaterials(biome,training?campaignTutorialArt:campaignBattle&&!missionState ? assignCampaignEnvironment(biome,round) : undefined);
+  requestEnvironmentMaterials(biome,missionState?.background??(training?campaignTutorialArt:campaignBattle&&!missionState ? assignCampaignEnvironment(biome,round) : undefined));
   gravity = biomeGravity(biome);
   combatRound = 1;
   resetEnvironmentWeather();

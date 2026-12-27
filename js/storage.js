@@ -320,7 +320,7 @@ function applyCheckpoint({state, raw, error}) {
   }
   restoreTerrainScars(terrain, state.terrainScars);
   if(typeof restoreTerrainVegetation==='function')restoreTerrainVegetation(terrain,state.vegetation);
-  requestEnvironmentMaterials(biome,mode==='campaign'&&!missionState ? (typeof tutorialBattle!=='undefined'&&tutorialBattle?campaignTutorialArt:savedCampaignEnvironment(campaign,round)) : undefined);
+  requestEnvironmentMaterials(biome,missionState?.background??(mode==='campaign'&&!missionState ? (typeof tutorialBattle!=='undefined'&&tutorialBattle?campaignTutorialArt:savedCampaignEnvironment(campaign,round)) : undefined));
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   resetAtmosphere();

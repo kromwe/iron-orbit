@@ -181,6 +181,21 @@ function campaignMissionBriefing(sector,mission,planet){
     story:mission.briefing.text,lines:[mission.briefing.text]};
   if(kind==='fortress'){
     const recorded=mission.briefing.category==='fortress'?sectorVoiceBriefings.fortress[0]:mission.briefing.text;
+    if (typeof sectorFortressPlan==='function' && sector?.missions?.includes(mission) && planet) {
+      const plan=sectorFortressPlan(sector,mission,planet);
+      const installation=fortressArchetypes[plan.archetype].name.toLowerCase();
+      const effects={
+        communications:'The station coordinates hostile defenses and electronic interference.',
+        power:'Generators feed the linked weapons and shields.',
+        airbase:'Strike the hangar or fuel storage to prevent further launches.',
+        manufacturing:'A repair facility keeps some defenses in service.',
+        orbital:'The uplink can authorize limited orbital strikes.',
+        command:'The command center directs the local garrison.'
+      };
+      return {kind,order:'Destroy the command center at the '+installation+'.',requirement:effects[plan.archetype],
+        story:sector.synopsis?.match(/^[^.!?]+[.!?]/)?.[0]??'',
+        lines:[recorded]};
+    }
     return {kind,order:'Destroy the command center. Damage the supporting structures to remove its protection.',
       requirement:'',story:recorded,lines:[recorded,fortressBriefingProtection]};
   }

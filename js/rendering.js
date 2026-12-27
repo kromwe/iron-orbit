@@ -1482,7 +1482,7 @@ function drawBattleBackdrop(image,cover) {
   g.drawImage(cachedBackdrop.layer,0,0);
 }
 
-function draw(){componentEffectsRemaining=40;let world=worlds[biome],fortress=typeof missionState!=='undefined'&&missionState,art=environmentArt[biome],bg=fortress?fortressArt.get('khepri-assault-background'):art?.background?.image;g.fillStyle=world[2];g.fillRect(0,0,W,H);g.save();applyCombatShake();if(bg?.complete&&bg.naturalWidth)drawBattleBackdrop(bg,Boolean(!fortress&&art?.definition.directory));
+function draw(){componentEffectsRemaining=40;let world=worlds[biome],fortress=typeof missionState!=='undefined'&&missionState,art=environmentArt[biome],bg=fortress&&!fortress.plan?fortressArt.get('khepri-assault-background'):art?.background?.image??(fortress?fortressArt.get('khepri-assault-background'):null);g.fillStyle=world[2];g.fillRect(0,0,W,H);g.save();applyCombatShake();if(bg?.complete&&bg.naturalWidth)drawBattleBackdrop(bg,Boolean((!fortress||fortress.plan)&&art?.definition.directory));
 if(fortress)g.globalAlpha=.74;
 drawGround();
 g.globalAlpha=1;
@@ -1587,7 +1587,7 @@ function friendlyTrajectoryRisk(unit, slot) {
       const {x,y}=fortressDamageCenter(structure);
       const amount=contact.structure===structure?damage:
         damage*splash*Math.max(0,1-Math.hypot(x-contact.x,y-contact.y)/splashReach(radius));
-      return fortressAdjustedDamage(structure,amount,fortressShielded())>0;
+      return fortressAdjustedDamage(structure,amount,fortressPartShielded(structure))>0;
     })){
       risks.add(friendlyFortress);
       found=true;
