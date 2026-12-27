@@ -283,7 +283,7 @@ function fortressEnvironmentForMission(sector, mission, planet) {
 }
 
 function sectorFortressPlan(sector, mission, planet) {
-  const battle = sector.missions.indexOf(mission)+1;
+  const battle = sector.missions.findIndex(item=>item.id===mission.id)+1;
   const score = campaignMissionThreat(mission,battle,planet.biome,campaignThreatBalance,true);
   return fortressPlanForMission(mission,battle,sector.seed,campaignThreatRating(score).label);
 }

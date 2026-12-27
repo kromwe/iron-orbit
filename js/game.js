@@ -86,7 +86,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     (sectorMission?sectorMission.fortress:round===campaignFortressChapter(campaign.length))):isFortressBattle();
   const regional=sectorMission?.regional;
   const fortressPlanet=fortress&&sectorMission ? activeSectorPlanet() : null;
-  const installationPlan=fortress ? (fortressPlanet ? sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
+  const installationPlan=fortress&&mode!=='fortress-test' ? (fortressPlanet ? sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
     fortressPlanForMission(null,round,fortressSeed(mode+':'+round))) : null;
   const fortressBiome=fortressPlanet?.biome??missionDefinitions.fortress.biome;
   const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet) : undefined;

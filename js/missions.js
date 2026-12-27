@@ -359,8 +359,13 @@ function recordFortressDestruction(ids, shieldLost) {
       const message = part.name+(part.id==='command'?'. Fortress objective complete.':' destroyed.');
       missionEvents.add(message);
       if (part.rule.role === 'orbital') missionState.modules.orbital = null;
-      if (part.rule.role === 'shield' && typeof combatComputer!=='undefined')
-        combatComputer.tactical('fortress-shield','Enemy shields offline.',4);
+      if (typeof combatComputer!=='undefined') {
+        const line={
+          shield:'Enemy shields offline.',radar:'Enemy targeting accuracy reduced.',power:'Enemy firepower reduced.',
+          orbital:modularFortressWarnings.uplink,hangar:modularFortressWarnings.hangar
+        }[part.rule.role];
+        if (line) combatComputer.tactical('fortress-'+part.id,line,4);
+      }
     }
     return;
   }
@@ -707,6 +712,8 @@ function takeModularFortressSupport() {
       node.ready = modules.tick+uplink.rule.cooldown;
       modules.orbital = {x,due:modules.tick+1};
       queueTacticalInfo('ORBITAL STRIKE INCOMING','Destroy the orbital uplink or prepare to absorb the strike.','#ffb477');
+      if (typeof combatComputer!=='undefined')
+        combatComputer.tactical('fortress-orbital-'+modules.tick,modularFortressWarnings.orbital,5);
       return false;
     }
   }
@@ -753,6 +760,8 @@ function takeFortressTurn(defense) {
   fortressAiming = {part,initial,target,power:shotPower,age:0};
   busy = true;
   notice = part.type && part.rule.windup ? part.name+' · '+(part.rule.ammo===2?'Launch detected':'Charging') : part.name+' · Aiming';
+  if (part.type==='buried_missile_silo' && typeof combatComputer!=='undefined')
+    combatComputer.tactical('fortress-silo-'+missionState.modules.tick,modularFortressWarnings.silo,4);
   if (windMotionReduced() && !part.rule?.windup) launchFortressAttack();
   sync();
 }
