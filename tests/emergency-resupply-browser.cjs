@@ -6966,12 +6966,86 @@ async function exerciseLiveLongbowAim(page){
   console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
 }
 
+async function exerciseModularFortresses(browser, engine) {
+  const sizes=[{width:1280,height:800},{width:1112,height:834}];
+  for (const size of sizes) {
+    const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('response',response=>{
+      if (response.status()>=400&&response.url().includes('/assets/fortress/')) errors.push(response.url());
+    });
+    try {
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+      await page.locator('#titleStart').click();
+      const archetypes=await page.evaluate(()=>Object.keys(fortressArchetypes));
+      for (const archetype of archetypes) {
+        await page.evaluate(archetype=>{
+          if(inMatch)leaveMatch();
+          setMenuCombatProfile(false);
+          $('chassis').value='0';
+          const original=fortressPlanForMission;
+          try {
+            fortressPlanForMission=()=>buildFortressPlan(archetype,archetype==='command'?4:2,3942);
+            deploy(false,'fortress');
+          } finally { fortressPlanForMission=original; }
+        },archetype);
+        await page.waitForFunction(()=>missionState?.plan&&!battleAssetsPending);
+        const rendered=await page.evaluate(()=>{
+          cancelAI();
+          resetAtmosphere();
+          draw();
+          const assets=[...modularFortressArt.entries()].flatMap(([type,records])=>
+            Object.entries(records).map(([state,{image}])=>[type,state,image.naturalWidth,image.complete]));
+          const parts=fortressStructures();
+          return {assets,labels:tacticalLabelBounds.filter(label=>parts.includes(label.owner)).length,installed:parts.length};
+        });
+        assert.ok(rendered.assets.length>=rendered.installed*3);
+        assert.ok(rendered.assets.every(([, ,width,complete])=>width>0&&complete),JSON.stringify(rendered));
+        assert.ok(rendered.labels>=1,'Combat bubbles must render in '+archetype);
+        await assertUnscrolled(page,'#match,#hub');
+        await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-intact.png')});
+        const fired=await page.evaluate(()=>{
+          const command=fortressStructures().find(part=>part.id==='command');
+          const actor=units[0];
+          missionState.health.command=1;
+          windWarning=0;
+          $('windWarning').hidden=true;
+          turn=0;
+          initializeTurn();
+          const bodies=collisionBodies();
+          const options={unit:actor,min:12,max:89,terrainTop:Math.min(...terrain),bodies};
+          for(let angle=21;angle<=81;angle+=2){
+            for(let power=30;power<=maxFiringPower(actor);power++){
+              if(predictAIContact(options,angle,power).structure!==command)continue;
+              actor.power=power;
+              setAimAngle(actor,angle);
+              fire(0);
+              return shots.length>0;
+            }
+          }
+          return false;
+        });
+        assert.ok(fired,'No real Vanguard shot to '+archetype);
+        await page.waitForFunction(()=>missionOutcome()==='victory'&&fortressVictoryStart!==null);
+        await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-impact.png')});
+        assert.deepEqual(errors,[]);
+      }
+    } finally { await page.close(); }
+  }
+  console.log('Six modular fortress archetypes rendered and real command-center hits ended the battle in '+(engine===webkit?'WebKit':'Chromium')+'.');
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const engine=process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_MODULAR_FORTRESSES==='1'){
+      await exerciseModularFortresses(browser,engine);
+      return;
+    }
     if(process.env.IRON_ORBIT_ORBITAL_ART_ONLY==='1'){
       await exerciseOrbitalArtwork(browser,engine);
       await exerciseStellarActivity(browser);

@@ -114,7 +114,7 @@ function warmMissionAssets(mission,world){
       const planet=campaign.sector.planets.find(body=>body.id===mission.planetId);
       if (planet) {
         loadFortressInstallationArt(sectorFortressPlan(campaign.sector,mission,planet)).forEach(task=>task.catch(()=>{}));
-        requestEnvironmentMaterials(world,fortressEnvironmentForMission(campaign.sector,mission,planet),1);
+        requestEnvironmentMaterials(world,fortressEnvironmentForMission(campaign.sector,mission,planet,campaign.artworkPlan),1);
       }
     }
   }

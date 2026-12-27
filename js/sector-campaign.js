@@ -264,7 +264,7 @@ function planCampaignArtwork(seed,definitions,registry){
   const groups=[];
   // Territorial rules change opponents and briefing intelligence, while
   // the seeded site and astronomical rolls are shared with older saves.
-  for(const definition of definitions)generateSector(seed,definition,registry,false,undefined,groups);
+  const sectors=definitions.map(definition=>generateSector(seed,definition,registry,false,undefined,groups));
   const byBiome=new Map();
   for(const group of groups){
     const biome=group.planet.biome;
@@ -290,6 +290,7 @@ function planCampaignArtwork(seed,definitions,registry){
         missions:result.shortages});
     }
   }
+  if(typeof allocateFortressEnvironments==='function')plan.fortresses=allocateFortressEnvironments(sectors,plan);
   if(plan.shortages)console.warn('Campaign artwork allocation',seed,plan.shortages);
   return plan;
 }
@@ -301,6 +302,8 @@ function validCampaignArtworkPlan(plan){
   const bases=new Set(Object.values(environmentDefinitions).map(art=>art.id));
   return Object.values(plan.profiles).every(profile=>Object.hasOwn(planetVisualProfiles,profile))&&
     Object.values(plan.missions).every(id=>campaignArt.has(id)||bases.has(id))&&
+    (plan.fortresses===undefined||typeof fortressEnvironmentArt!=='undefined'&&validMap(plan.fortresses)&&
+      Object.values(plan.fortresses).every(id=>fortressEnvironmentArt.has(id)))&&
     (plan.shortages===undefined||Array.isArray(plan.shortages));
 }
 
@@ -390,7 +393,7 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
     for(const id of forces.factions)if(!presence.includes(id))presence.push(id);
     const mission={id:definition.id+'/'+stage.id,planetId,siteId:site.id,title:stage.title,objective:stage.objective,
       fortress:Boolean(stage.fortress),...forces,mechs,artwork,
-      ...(stage.base?{base:true}:{}),...(stage.finalAssault?{finalAssault:true}:{}),
+      ...(stage.fortressArchetype?{fortressArchetype:stage.fortressArchetype}:{}),...(stage.base?{base:true}:{}),...(stage.finalAssault?{finalAssault:true}:{}),
       ...(stage.prerequisites?{prerequisites:{...stage.prerequisites,
         ...(stage.prerequisites.objectives?{objectives:stage.prerequisites.objectives.map(id=>definition.id+'/'+id)}:{})}}:{}),
       ...(stage.operation?{operation:JSON.parse(JSON.stringify(stage.operation))}:{}),...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}};
@@ -1058,7 +1061,7 @@ function openSectorMap(view='galaxy') {
         intel:strategyPlanetIntel(sector,target,control),
         prefetch:offered?strategyBattleArtwork(target.biome,
           offered.fortress&&typeof fortressEnvironmentForMission==='function'?
-            fortressEnvironmentForMission(sector,offered,target)??offered.artwork:offered.artwork,
+            fortressEnvironmentForMission(sector,offered,target,campaign.artworkPlan)??offered.artwork:offered.artwork,
           offered.fortress&&typeof fortressEnvironmentForMission!=='function'):'',
         activate:!completed&&missions.length?()=>{
           strategyPlanet=target.id;
@@ -1099,7 +1102,7 @@ function openSectorMap(view='galaxy') {
     if(icon)$('strategyHeadingMark').append(icon);
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
     const siegeArt=next.fortress&&typeof fortressEnvironmentForMission==='function' ?
-      fortressEnvironmentForMission(sector,next,planet) : undefined;
+      fortressEnvironmentForMission(sector,next,planet,campaign.artworkPlan) : undefined;
     strategyPanorama(planet.biome,siegeArt??next.artwork,next.fortress&&!siegeArt,visit);
     briefingProgram=campaignMissionBriefing(sector,next,planet);
     const {order,requirement,story}=briefingProgram;

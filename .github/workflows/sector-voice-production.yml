@@ -1,8 +1,5 @@
 name: Produce approved Kristin audio banks
 on:
-  push:
-    branches: [codex/v2.21.4-fortress-overhaul]
-    paths: ['js/voice-clips.js']
   workflow_dispatch:
 permissions:
   contents: read

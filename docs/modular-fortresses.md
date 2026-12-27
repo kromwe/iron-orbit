@@ -19,4 +19,6 @@ The asset manifest inventories installed runtime files and lists the separate co
 
 ## Validation still required
 
-Run visual playthroughs of every archetype and mounted assembly, reconcile actual compatibility and artwork repetition across the release seed matrix, complete Kristin bank production, exercise loaded Campaign and Arcade fortress battles, tune pacing with the final progression baseline, and run the full configured suite after PR #185 merges. Physical Steam Deck and iPad playtesting remain separate acceptance steps.
+Run visual playthroughs of every archetype and mounted assembly, reconcile actual compatibility and artwork repetition across the release seed matrix, verify Kristin playback in the browser, exercise loaded Campaign and Arcade fortress battles, tune pacing with the final progression baseline, and run the full configured suite after PR #185 merges. Physical Steam Deck and iPad playtesting remain separate acceptance steps.
+
+The current campaign artwork audit covers 20 siege missions over 12 seeds. Eight of the 19 candidates match their ochre Desert profiles, requiring 12 repeat assignments. The original DEV Fortress Test remains the regression entry point for the seven-structure Khepri IX encounter.

@@ -229,6 +229,18 @@ function advanceFortressModules(plan, parts, health, state, maxHealth) {
   }
 }
 
+// Campaign geography remains fixed. These authored roles describe what the
+// sector's final defensive installation does without changing its mission ID.
+const siegeRolesBySector = {
+  'breadbasket':'command','mining-conflict':'manufacturing','trade-blockade':'airbase',
+  'industrial-occupation':'manufacturing','frontier-defense':'communications',
+  'corporate-exploitation':'manufacturing','civil-war':'communications','pirate-stronghold':'airbase',
+  'energy-crisis':'power','lost-colony':'communications','strategic-territory':'orbital',
+  'military-expansion':'command','silent-frontier':'communications','hollow-crown':'orbital',
+  'elysian-expanse':'airbase','shattered-veil':'communications','blackstar-dominion':'orbital',
+  'pale-meridian':'power','ashen-covenant':'power','iron-citadel':'command'
+};
+
 function fortressPlanForMission(mission, battle, seed, threatLabel) {
   const subject = [mission?.title,mission?.siteId,mission?.objective].join(' ').toLowerCase();
   const qualified = [
@@ -240,7 +252,8 @@ function fortressPlanForMission(mission, battle, seed, threatLabel) {
   const unqualified = mission ? 'command' : Object.keys(fortressArchetypes)[selection%6];
   const assessed = fortressThreatLevels.indexOf(threatLabel);
   const threat = assessed >= 0 ? assessed : Math.min(4,Math.floor((battle-1)/5));
-  return buildFortressPlan(qualified??unqualified,threat,selection);
+  const authored = mission?.fortressArchetype??siegeRolesBySector[mission?.id?.split('/')[0]];
+  return buildFortressPlan(authored??qualified??unqualified,threat,selection);
 }
 
 function fortressModuleHealthState(part, health, maximum) {
@@ -262,21 +275,38 @@ const fortressEnvironmentArt = new Map(fortressEnvironmentCatalog.map(([id,biome
       geology:environmentAsset(materials,'geology-strip.webp')}}];
 }));
 
-function fortressEnvironmentForMission(sector, mission, planet) {
+function fortressEnvironmentCandidates(sector, mission, planet, profile) {
+  if (!planet) return [];
+  const identity = profile??planetVisual(sector,planet).profile;
+  const seed = sector.seed+mission.id;
+  return [...fortressEnvironmentArt.values()].filter(art => art.biome === planet.biome &&
+    art.profile === identity && environmentSkyFits(art,planet,sector.planets))
+    .sort((a,b) => fortressSeed(seed+a.id)-fortressSeed(seed+b.id))
+    .map(art => art.id);
+}
+
+function allocateFortressEnvironments(sectors, artworkPlan) {
+  const entries=sectors.flatMap(sector=>sector.missions.filter(mission=>mission.fortress).map(mission=>{
+    const planet=sector.planets.find(body=>body.id===mission.planetId);
+    return {mission,options:fortressEnvironmentCandidates(sector,mission,planet,artworkPlan.profiles[planet?.id])};
+  }));
+  const unique=matchCampaignArtwork(entries.map(entry=>entry.options),id=>id);
+  const uses=new Map([...unique.values()].map(id=>[id,1]));
+  return Object.fromEntries(entries.flatMap(({mission,options},index)=>{
+    const selected=unique.get(index)??options.reduce((least,id)=>
+      !least||(uses.get(id)??0)<(uses.get(least)??0)?id:least,undefined);
+    if (!selected) return [];
+    if (!unique.has(index)) uses.set(selected,(uses.get(selected)??0)+1);
+    return [[mission.id,selected]];
+  }));
+}
+
+function fortressEnvironmentForMission(sector, mission, planet, artworkPlan) {
   if (!sector || !mission || !planet) return undefined;
-  const missions = sector.missions.filter(item => item.fortress);
-  const candidates = missions.map(item => {
-    const world = sector.planets.find(body => body.id === item.planetId);
-    if (!world) return [];
-    const profile = planetVisual(sector,world).profile;
-    return [...fortressEnvironmentArt.values()].filter(art => art.biome === world.biome &&
-      art.profile === profile && environmentSkyFits(art,world,sector.planets))
-      .sort((a,b) => fortressSeed(sector.seed+item.id+a.id)-fortressSeed(sector.seed+item.id+b.id))
-      .map(art => art.id);
-  });
-  const index = missions.indexOf(mission);
-  const unique = matchCampaignArtwork(candidates,id=>id);
-  const selected = unique.get(index)??candidates[index]?.[0];
+  const available=fortressEnvironmentCandidates(sector,mission,planet);
+  const planned=artworkPlan?.fortresses?.[mission.id];
+  if (available.includes(planned)) return planned;
+  const selected=allocateFortressEnvironments([sector],{profiles:{}})[mission.id];
   if (selected) return selected;
   const profile = planetVisual(sector,planet);
   return profile.surface.find(id => environmentSkyFits(campaignArt.get(id)??baseCampaignSkies[id],planet,sector.planets));
