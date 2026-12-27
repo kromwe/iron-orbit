@@ -556,5 +556,65 @@
     "spoken": "Iron Orbit and",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "cc4b54a8e6827e6c0f202b6ff46aab5d9a6358d0bf37d76e4b1edfd9c7605fd8"
+  },
+  "the hostile communications station coordinates local defenses and electronic interference destroy its command center to secure the installation": {
+    "file": "c14a1164af90c4599cd3.flac",
+    "spoken": "The hostile communications station coordinates local defenses and electronic interference. Destroy its command center to secure the installation.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "adf6b64db79ea4360ac6c44e0267ab21ff3022a87f282b10213127018b040858"
+  },
+  "the power complex supplies linked defenses and shielding destroy its command center to end hostile control": {
+    "file": "cd05951196bd24e3b0c7.flac",
+    "spoken": "The power complex supplies linked defenses and shielding. Destroy its command center to end hostile control.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "121f2e7f756cb02a4d9f3424ca2d40a22f62a1c42b7ebf35fc98e831fe42587f"
+  },
+  "this airbase supports hostile aircraft disabling its hangar or fuel storage prevents further launches your objective is the command center": {
+    "file": "7a594c3e8acbc348409d.flac",
+    "spoken": "This airbase supports hostile aircraft. Disabling its hangar or fuel storage prevents further launches. Your objective is the command center.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "7f89bbb66da986df5b99916720e7c312955f8598244d262bbe18fa62fb49d91e"
+  },
+  "the manufacturing installation can repair and resupply selected defenses destroy its command center to secure the site": {
+    "file": "ca98fffefe4236ab5857.flac",
+    "spoken": "The manufacturing installation can repair and resupply selected defenses. Destroy its command center to secure the site.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b45f598fd1eea1c5a480437e14faa82381847c0f30b527cbaa8e26130bc88ed6"
+  },
+  "this orbital control facility can authorize a strike disable the uplink if necessary destroy the command center to secure the facility": {
+    "file": "56954111fc4f81cb5979.flac",
+    "spoken": "This orbital control facility can authorize a strike. Disable the uplink if necessary. Destroy the command center to secure the facility.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ed1368fbbdb7a3bde1505cd8df7141711114f11024d2e9614fd1c1f677b89d72"
+  },
+  "the command center directs this hostile garrison destroy the command center to secure the fortress": {
+    "file": "e89b06adbec8d4739fbc.flac",
+    "spoken": "The command center directs this hostile garrison. Destroy the command center to secure the fortress.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "df7b44d903963f02dfecd29d14d504ac98a622eee637b7d649ba6d047a2a6217"
+  },
+  "orbital strike incoming": {
+    "file": "641ea075752c10ccffa0.flac",
+    "spoken": "Orbital strike incoming.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "81200ce64ef1eeebcaff6a0fa93116c7b89b439a4492666ba8bf0331333bb6f3"
+  },
+  "missile launch detected": {
+    "file": "e6ea30fbfd6f0676a815.flac",
+    "spoken": "Missile launch detected.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "26807e08b239911d332d0a96e0a77b301b31c67fb39c19ce8c08551618c4e324"
+  },
+  "enemy aircraft hangar destroyed": {
+    "file": "0a106246699ed6430122.flac",
+    "spoken": "Enemy aircraft hangar destroyed.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "1029756ccae7a251c1190dc3e56d867b6f7926edef938c1588ba2f55375c42fb"
+  },
+  "enemy orbital uplink destroyed": {
+    "file": "66d36cc4758c3c217ffb.flac",
+    "spoken": "Enemy orbital uplink destroyed.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "34a6d89ce5b6ec6a23e9e58cd69f0cd6aa1c980e816210388f9217fae93a9254"
   }
 }
