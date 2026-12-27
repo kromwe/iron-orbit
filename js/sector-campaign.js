@@ -590,9 +590,37 @@ function validSectorResolution(sector){
       campaignOperationPolicy(sector.missions.find(mission=>mission.id===id)));
 }
 
-function completeSectorMission(sector,mission,won=true) {
+// BUILD 0172 selected the next objective within each system. A valid tactical
+// save can therefore already be in a fortress that the new sector gate locks.
+function legacyFortressCheckpointMission(state) {
+  const run=state.campaign,sector=run?.sector;
+  if(state.mode!=='campaign'||state.strategic||state.mission?.type!=='fortress'||sector?.started!==true||
+    sector.resolved!==undefined)return undefined;
+  const mission=activeSectorMission(run,state.round),planet=activeSectorPlanet(run,state.round);
+  if(!mission?.fortress||!planet||sectorResolution(sector).includes(mission.id)||
+    sectorMissionAvailable(sector,mission))return undefined;
+  if(run.progression!==undefined&&(run.progression?.tutorial!=='legacy'||state.legacyFortressSettlement!==mission.id))
+    return undefined;
+  const systemMissions=sectorSystemMissions(sector,planet.systemId);
+  const history=sector.completed.filter(id=>systemMissions.some(item=>item.id===id));
+  const previous=systemMissions.find(item=>item.id===history.at(-1));
+  const pending=systemMissions.filter(item=>!history.includes(item.id));
+  const formerlyAvailable=pending.find(item=>item.planetId===previous?.planetId)??pending[0];
+  return formerlyAvailable===mission?mission.id:undefined;
+}
+
+let restoredLegacyFortress;
+
+function restoredLegacyFortressMission(run,mission) {
+  return restoredLegacyFortress?.token===token&&restoredLegacyFortress.run===run&&
+    restoredLegacyFortress.missionId===mission?.id&&!sectorResolution(run.sector).includes(mission.id)?
+    mission.id:undefined;
+}
+
+function completeSectorMission(sector,mission,won=true,restoringLegacyVictory=false) {
   const planet=sector?.planets.find(candidate=>candidate.id===mission?.planetId);
-  if(!planet||!sectorMissionAvailable(sector,mission)||
+  if(!planet||!sector.missions.includes(mission)||sectorResolution(sector).includes(mission.id)||
+    !(sectorMissionAvailable(sector,mission)||won&&restoringLegacyVictory&&mission.fortress)||
     !won&&(typeof campaignOperationPolicy!=='function'||!campaignOperationPolicy(mission)))return false;
   if(!won){
     sector.resolved??=sector.completed.slice();
@@ -1313,7 +1341,8 @@ function settleSectorBattle(win){
   if(!record.destination){
     const consequence=planetaryConsequences[mission?.aftermath?.effect];
     const consumed=!win&&Boolean(typeof campaignOperationPolicy==='function'&&campaignOperationPolicy(mission));
-    const resolved=(win||consumed)&&completeSectorMission(sector,mission,win);
+    const resolved=(win||consumed)&&completeSectorMission(sector,mission,win,
+      win&&Boolean(restoredLegacyFortressMission(campaign,mission)));
     record.consumed=consumed;
     if(win&&resolved)units[0].credits+=100+(consequence?.credits??0);
     if(campaign.progression)campaign.progression.eliminations+=campaignBattleEliminations();

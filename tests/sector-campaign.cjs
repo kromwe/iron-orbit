@@ -625,6 +625,32 @@ vm.runInContext(`
 `,context);
 console.log('Tutorial parity, progressive roster, one-time failure, reward claims, recommissioning and legacy migration passed.');
 
+
+vm.runInContext(`{
+  const sector=generateSector(291,template,phase3Forces);
+  sector.started=true;
+  sector.completed=['breadbasket/power','breadbasket/port'];
+  const command=sector.missions.find(mission=>mission.id==='breadbasket/command');
+  const run={sector,lostChassis:[]};
+  const state={mode:'campaign',campaign:run,round:sector.missions.indexOf(command)+1,mission:{type:'fortress'}};
+  assert.ok(!sectorMissionAvailable(sector,command));
+  assert.equal(completeSectorMission(sector,command),false);
+  assert.equal(legacyFortressCheckpointMission(state),command.id);
+  assert.equal(legacyFortressCheckpointMission({...state,strategic:true}),undefined);
+  assert.equal(legacyFortressCheckpointMission({...state,mission:null}),undefined);
+  sector.completed.pop();
+  assert.equal(legacyFortressCheckpointMission(state),undefined);
+  sector.completed.push('breadbasket/port');
+  migrateCampaignProgression(run);
+  assert.equal(legacyFortressCheckpointMission(state),undefined);
+  assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:command.id}),command.id);
+  assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:'breadbasket/ore'}),undefined);
+  assert.ok(completeSectorMission(sector,command,true,true));
+  assert.equal(completeSectorMission(sector,command,true,true),false);
+  assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:command.id}),undefined);
+}`,context);
+console.log('Legacy fortress settlement accepts only a formerly deployable, unresolved tactical checkpoint and does not open a strategic gate.');
+
 for(const file of ['combat-balance','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat',
   'fortress-installation-art','fortress-installations']) {
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
