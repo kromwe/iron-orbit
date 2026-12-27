@@ -128,7 +128,10 @@ function rotatingAircraftOpportunity(eligible){
 
 function openNextRotatingTurn(){
   const eligible=rotatingGroundOpportunities();
-  const convoy=eligible.every(seat=>rotatingTurns.cycle.includes(seat))?rotatingConvoySeat():undefined;
+  // After the last escort dies, the empty roster alone cannot release the
+  // next convoy move. It still needs this battlefield round's player action.
+  const convoy=rotatingTurns.playerDone&&eligible.every(seat=>rotatingTurns.cycle.includes(seat))?
+    rotatingConvoySeat():undefined;
   const seat=rotationNextSeat(rotatingTurns,eligible,isRotatingHostileSeat,{air:rotatingAircraftOpportunity(eligible),convoy});
   rotationOpen(rotatingTurns,seat,combatRound,seat===convoy);
   // Aircraft use a hostile dispatcher where possible. They are never inserted

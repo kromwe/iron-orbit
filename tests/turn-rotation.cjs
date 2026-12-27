@@ -87,6 +87,16 @@ assert.deepEqual([advance(),advance(),advance()],[1,2,3]);
 campaignObjective.state.convoyRound=2;
 assert.equal(advance(),0);
 assert.equal(combatRound,3);
+
+start(0,[{role:'hostile',hp:70,ai:true,objectiveAsset:'convoy'}]);
+campaignObjective.state.convoyRound=0;
+combatRound=2;
+for(let round=2;round<=4;round++){
+  assert.equal(advance(),1,'The convoy moves once after the player acts');
+  campaignObjective.state.convoyRound=round;
+  assert.equal(advance(),0,'Finishing convoy movement gives control back to the player');
+  assert.equal(combatRound,round+1);
+}
 campaignObjective=null;
 for(const name of ['local','ground-test','aircraft-test','fortress']){
   mode=name;resetTurnRotation();assert.equal(rotatingTurns,null);
