@@ -108,7 +108,16 @@ function retainBattleEnemyArt(roster){
 function warmMissionAssets(mission,world){
   battleChassisAssets(+$('chassis').value);
   requestEnvironmentMaterials(world,mission.artwork,1);
-  if(mission.fortress)loadBattleAssetGroup('fortress',loadMissionArt);
+  if(mission.fortress){
+    loadBattleAssetGroup('fortress-scenery',()=>loadMissionArt(true));
+    if (typeof sectorFortressPlan==='function' && campaign?.sector) {
+      const planet=campaign.sector.planets.find(body=>body.id===mission.planetId);
+      if (planet) {
+        loadFortressInstallationArt(sectorFortressPlan(campaign.sector,mission,planet)).forEach(task=>task.catch(()=>{}));
+        requestEnvironmentMaterials(world,fortressEnvironmentForMission(campaign.sector,mission,planet,campaign.artworkPlan),1);
+      }
+    }
+  }
 }
 
 function prepareCurrentBattleAssets(){
@@ -127,7 +136,11 @@ function prepareCurrentBattleAssets(){
     if(unit.enemyUnitId)ready.push(loadEnemyArt(unit.enemyUnitId));
   }
   ready.push(environmentArt[biome]?.readyForBattle,...groundVehicleDeploymentImages().map(image=>imageReady.get(image)));
-  if(missionState)ready.push(loadBattleAssetGroup('fortress',loadMissionArt));
+  if(missionState){
+    ready.push(missionState.plan?loadBattleAssetGroup('fortress-scenery',()=>loadMissionArt(true)):
+      loadBattleAssetGroup('fortress',loadMissionArt));
+    if(missionState.plan)ready.push(...loadFortressInstallationArt(missionState.plan));
+  } else if(typeof modularFortressArt!=='undefined') modularFortressArt.clear();
   if(mode==='aircraft-test'||aircraftSupport.active) {
     preloadCombatAircraft(aircraftSupport.active?.aircraftId??$('aircraftSelect').value);
     ready.push(...[...combatAircraftImages.values()].map(image=>imageReady.get(image)));

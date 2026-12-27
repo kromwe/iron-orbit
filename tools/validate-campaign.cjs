@@ -30,7 +30,8 @@ assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'
 const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
 const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchParams,location:{search:''}});
-for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign'])
+for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
+  'combat-balance','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
 assert.deepEqual(JSON.stringify(voice.missionBriefings),JSON.stringify(campaignBriefingVoiceManifest()));
@@ -173,7 +174,12 @@ for(const sector of campaignGalaxy.sectors){
         if(matched)assert.ok(voice.clips[matched.key]);
         assert.ok(voice.clips[combatVoiceKey(sectorVoiceCallouts.confirmed)]);
       }
-      if(mission.fortress)assert.ok(briefing.lines.includes(fortressBriefingProtection));
+      if(mission.fortress){
+        const plan=sectorFortressPlan(candidate,mission,world);
+        assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype]],mission.id+' modular objective');
+        assert.ok(campaignMissionBriefing(null,mission,world).lines.includes(fortressBriefingProtection),
+          mission.id+' legacy protection briefing');
+      }
       const control=strategyPoliticalControl([world],candidate.missions,candidate.completed);
       assert.ok(['Occupied','Contested','Liberated'].includes(control.status));
       assert.ok(['player',...candidate.presence].includes(control.owner));

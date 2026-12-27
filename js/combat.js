@@ -623,7 +623,7 @@ function impact(shot, directHit = null, structure = null) {
   const {x, y, w} = shot;
   const hazardX = directHit ? directHit.x : x;
   const profile = weaponProfiles[name];
-  const mechanic = vehicle ? undefined : arsenalMechanics[name];
+  const mechanic = vehicle || shot.installationShot ? undefined : arsenalMechanics[name];
   const arcTargets = [];
   const fortress = typeof missionState !== 'undefined' && missionState;
   let total = fortress && !vehicle ? fortressBallisticDamage(attacker, shot, structure, damage, radius, profile.splash) : 0;
@@ -758,7 +758,11 @@ function step(s) {
     if(shotVisuals.get(s)?.member)noteMechWeaponLaunch(units[turn]);
     return false;
   }
-  if ((s.w === missileSwarm.category || s.heavyMount!==undefined) && s.age === 0) {
+  if (s.installationShot && s.age===0) {
+    const profile=shotVisuals.get(s)?.profile;
+    if (profile && shotVisuals.get(s)?.member) playWeaponSound(profile,'fire');
+  }
+  if (!s.installationShot && (s.w === missileSwarm.category || s.heavyMount!==undefined) && s.age === 0) {
     const visual = shotVisuals.get(s);
     if (visual?.member) {
       playWeaponSound(visual.profile, 'fire');
@@ -1005,9 +1009,9 @@ function tickOrbital() {
     const attacker = units[turn];
     const fortress = typeof missionState !== 'undefined' && missionState;
     const contacts=orbitalUnitContacts(beam.x,attacker);
-    let total=fortress ? fortressOrbitalDamage(attacker,beam.x) : 0;
+    let total=fortress && !beam.installation ? fortressOrbitalDamage(attacker,beam.x) : 0;
     for(const {unit,raw} of contacts){
-      const damage=shieldAdjustedDamage(unit,raw,beam.x,beam.y,attacker);
+      const damage=shieldAdjustedDamage(unit,beam.installation ? Math.min(raw,28) : raw,beam.x,beam.y,attacker);
       if(damage<=0)continue;
       if(unit.aircraftId){
         total+=applyAircraftDamage(attacker,unit,damage,true);

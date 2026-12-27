@@ -1,6 +1,6 @@
 # Runtime assets and visual testing
 
-## Current asset families · BUILD 0164
+## Current asset families · BUILD 0174
 
 - Player chassis retain their approved art. Public designations are maintained separately from paths in [the unit registry](js/config.js). The original names in the historical notes below identify source sheets.
 - Enemy mechs, vehicles, aircraft and fixed defenses use the approved production sprites with reusable faction masks, replacement paint and insignias. Use the [faction rendering guide](docs/faction-liveries.md) when adding a livery.
@@ -8,6 +8,8 @@
 - BUILD 0164 adds nine mission objects, each with intact and wrecked PNGs, shared ground anchors and collision derived from intact alpha. See the [asset IDs and source archive](docs/campaign-mission-objectives.md#approved-artwork).
 - Kristin uses [on-demand lossless FLAC banks](docs/kristin-voice.md). Keep voice-generation tooling and master audio out of installed game packages. Preserve approved music files.
 - Include the verified runtime bytes in the service-worker integrity map and in manual package staging. Use `node tools/dev.cjs hashes` and the [release checklist](tools/README.md#release-checklist).
+
+- The modular fortress registry includes 54 approved transparent state sprites, 14 registered component sprites, and 19 separate panoramas with thumbnails. The [runtime manifest](assets/fortress/manifest.json) lists exact checksums and reserved source layers. The [fortress guide](docs/modular-fortresses.md) explains the registration and visual checks.
 
 ## Historical production notes
 

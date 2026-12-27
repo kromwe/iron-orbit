@@ -1,6 +1,6 @@
 # Campaign environment artwork
 
-BUILD 0171 registers 197 standard environments. New campaigns select one compatible profile per planet and reserve distinct scenery across all 95 standard missions before the first briefing. The 20 fortress missions retain their existing battlefield. The original 56 environments and legacy assignments remain available.
+BUILD 0171 registers 197 standard environments. New campaigns select one compatible profile per planet and reserve distinct scenery across all 95 standard missions before the first briefing. BUILD 0174 adds a separate compatibility allocation for the 20 fortress missions. The original 56 environments and legacy assignments remain available.
 
 The Planetary Operations chart uses native orbital artwork for all 16 planet sprites and four moon sprites. The mission briefing uses its assigned battlefield artwork or the original biome panorama if dedicated art is unavailable. Combat loads the scene on demand, with authored terrain textures and optional approved grass. Fortress profiles remain separate. See [orbital artwork](planetary-reconnaissance-art.md) for marker placement and cropping.
 
@@ -50,3 +50,10 @@ To add a pack, register the scene with its biome, portrait, role, purpose, visua
 At creation, the campaign considers all authored operations sharing each planet. It retains only profiles compatible with all of them, including any fortress operation. The allocator matches the most constrained missions first and reassigns earlier choices as necessary. It saves the result before the first deployment. If a complete assignment cannot be found within the bounded profile search, the diagnostic distinguishes a proven shortage from the search budget. Unmatched missions use a deterministic compatible environment. The allocator never adds moons, rings or parent bodies.
 
 Run `node tests/campaign-artwork.cjs`, `node tools/audit-campaign-art.cjs`, campaign content validation and release integrity. The coverage audit reports unused artwork, missing files, profile and role constraints, and exact candidate lists for assignments that need more scenery. Review isolated browser captures at handheld size, especially illuminated night terrain, foreground contrast and grass removal after impacts.
+
+
+## Modular fortress scenery
+
+The fortress registry has 19 reserved panoramas. The current 20 fortress missions are on ochre Desert worlds. Across a 12-seed allocation audit, eight candidates fit the authored profiles and skies. New campaigns allocate all eight before repeating a scene, leaving 12 unavoidable repeat assignments per campaign. Twelve additional ochre Desert approaches without visible moons or rings would close the current shortage. Prioritize open approaches for communications, aviation, manufacturing, power, orbital and command sites. The remaining 11 candidates are available for future compatible sites. The portfolio includes one ochre eclipse scene that requires a visible moon.
+
+The separate siege allocation uses the existing campaign artwork matcher and preserves the existing 197-scene standard allocation. See the [fortress authoring guide](modular-fortresses.md).

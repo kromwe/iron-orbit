@@ -112,7 +112,7 @@ function previewSector(seed,definition,registry,includeThreat=false,territorial=
     const forces=territory?campaignTerritorialForces(stage,territory,definition.factions,index,seed,definition.id):
       campaignMissionForces(stage,rolls.occupier,rolls.rival,definition.factions,index);
     if(includeThreat){
-      const mission={id:definition.id+'/'+stage.id,biome:site.biome,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...forces};
+      const mission={id:definition.id+'/'+stage.id,biome:site.biome,siteId:site.id,title:stage.title,objective:stage.objective,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...forces};
       if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed);
       missions.push(mission);
     }
@@ -264,7 +264,7 @@ function planCampaignArtwork(seed,definitions,registry){
   const groups=[];
   // Territorial rules change opponents and briefing intelligence, while
   // the seeded site and astronomical rolls are shared with older saves.
-  for(const definition of definitions)generateSector(seed,definition,registry,false,undefined,groups);
+  const sectors=definitions.map(definition=>generateSector(seed,definition,registry,false,undefined,groups));
   const byBiome=new Map();
   for(const group of groups){
     const biome=group.planet.biome;
@@ -290,6 +290,7 @@ function planCampaignArtwork(seed,definitions,registry){
         missions:result.shortages});
     }
   }
+  if(typeof allocateFortressEnvironments==='function')plan.fortresses=allocateFortressEnvironments(sectors,plan);
   if(plan.shortages)console.warn('Campaign artwork allocation',seed,plan.shortages);
   return plan;
 }
@@ -301,6 +302,8 @@ function validCampaignArtworkPlan(plan){
   const bases=new Set(Object.values(environmentDefinitions).map(art=>art.id));
   return Object.values(plan.profiles).every(profile=>Object.hasOwn(planetVisualProfiles,profile))&&
     Object.values(plan.missions).every(id=>campaignArt.has(id)||bases.has(id))&&
+    (plan.fortresses===undefined||typeof fortressEnvironmentArt!=='undefined'&&validMap(plan.fortresses)&&
+      Object.values(plan.fortresses).every(id=>fortressEnvironmentArt.has(id)))&&
     (plan.shortages===undefined||Array.isArray(plan.shortages));
 }
 
@@ -390,7 +393,7 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
     for(const id of forces.factions)if(!presence.includes(id))presence.push(id);
     const mission={id:definition.id+'/'+stage.id,planetId,siteId:site.id,title:stage.title,objective:stage.objective,
       fortress:Boolean(stage.fortress),...forces,mechs,artwork,
-      ...(stage.base?{base:true}:{}),...(stage.finalAssault?{finalAssault:true}:{}),
+      ...(stage.fortressArchetype?{fortressArchetype:stage.fortressArchetype}:{}),...(stage.base?{base:true}:{}),...(stage.finalAssault?{finalAssault:true}:{}),
       ...(stage.prerequisites?{prerequisites:{...stage.prerequisites,
         ...(stage.prerequisites.objectives?{objectives:stage.prerequisites.objectives.map(id=>definition.id+'/'+id)}:{})}}:{}),
       ...(stage.operation?{operation:JSON.parse(JSON.stringify(stage.operation))}:{}),...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}};
@@ -591,7 +594,7 @@ function validSectorResolution(sector){
 // save can therefore already be in a fortress that the new sector gate locks.
 function legacyFortressCheckpointMission(state) {
   const run=state.campaign,sector=run?.sector;
-  if(state.mode!=='campaign'||state.strategic||state.mission?.type!=='fortress'||sector?.started!==true||
+  if(state.mode!=='campaign'||state.strategic||state.mission?.type!=='fortress'||state.mission.plan!==undefined||sector?.started!==true||
     sector.resolved!==undefined)return undefined;
   const mission=activeSectorMission(run,state.round),planet=activeSectorPlanet(run,state.round);
   if(!mission?.fortress||!planet||sectorResolution(sector).includes(mission.id)||
@@ -1084,7 +1087,10 @@ function openSectorMap(view='galaxy') {
       nodes.push({...point,id:target.id,title:target.name,control,completed:secured,annotation:completed?(secured?'SECURED':'OPERATIONS CLOSED'):undefined,planet:{...target,visual:planetVisual(sector,target),
         lightFromRight:point.x<systemLayout.center.x},
         intel:strategyPlanetIntel(sector,target,control),
-        prefetch:offered?strategyBattleArtwork(target.biome,offered.artwork,offered.fortress):'',
+        prefetch:offered?strategyBattleArtwork(target.biome,
+          offered.fortress&&typeof fortressEnvironmentForMission==='function'?
+            fortressEnvironmentForMission(sector,offered,target,campaign.artworkPlan)??offered.artwork:offered.artwork,
+          offered.fortress&&typeof fortressEnvironmentForMission!=='function'):'',
         activate:!completed&&missions.length?()=>{
           strategyPlanet=target.id;
           strategyMission=undefined;
@@ -1123,11 +1129,15 @@ function openSectorMap(view='galaxy') {
     const icon=strategyInsignia(control.owner);
     if(icon)$('strategyHeadingMark').append(icon);
     panel.style.setProperty('--heading-faction',strategyColor(control.owner));
-    strategyPanorama(planet.biome,next.artwork,next.fortress,visit);
+    const siegeArt=next.fortress&&typeof fortressEnvironmentForMission==='function' ?
+      fortressEnvironmentForMission(sector,next,planet,campaign.artworkPlan) : undefined;
+    strategyPanorama(planet.biome,siegeArt??next.artwork,next.fortress&&!siegeArt,visit);
     briefingProgram=campaignMissionBriefing(sector,next,planet);
     const {order,requirement,story}=briefingProgram;
+    const siegePlan=next.fortress&&typeof sectorFortressPlan==='function' ? sectorFortressPlan(sector,next,planet) : null;
     context={title:next.title,control:{...control,status:''},threat:campaignRemainingThreat(sector,[next]),
-      copy:[order,requirement].filter(Boolean).join(' '),story,briefing:true,factions:next.factions,participants:next.participants};
+      copy:[order,requirement].filter(Boolean).join(' '),story,briefing:true,factions:next.factions,participants:next.participants,
+      ...(siegePlan?{rows:[['Installation',fortressArchetypes[siegePlan.archetype].name]]}:{})};
     renderBriefingChassis(next);
     const commandIcon=strategyInsignia('player');
     if(commandIcon){

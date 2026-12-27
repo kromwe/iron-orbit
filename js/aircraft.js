@@ -466,7 +466,17 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   aircraftSupport.checkedRound=combatRound;
   const test=mode==='aircraft-test';
   let unit=aircraftSupport.active;
+  let fortressHangar;
   if(!unit){
+    if(typeof missionState!=='undefined' && missionState?.plan){
+      const hangar=fortressStructures().find(part=>part.rule.role==='hangar' && fortressPartOperational(part));
+      if(!hangar)return false;
+      const fuel=fortressLinkedParts(missionState.plan,fortressStructures(),hangar,true)
+        .find(part=>part.rule.role==='fuel');
+      if(fuel&&!fortressPartOperational(fuel))return false;
+      fortressHangar=missionState.modules.nodes[hangar.id];
+      if(!fortressHangar.reserves)return false;
+    }
     const policy=aircraftDispatchPolicy(test);
     if(!policy||(!test&&random()>=policy.chance))return false;
     const {factionId,weighted,pool}=policy;
@@ -511,6 +521,7 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
     action=fixedWingDeparture(unit,spec,random);
   }
   if(!action)return false;
+  if(fortressHangar)fortressHangar.reserves--;
   aircraftSupport.active=unit;
   aircraftAction=action;
   action.standalone=standalone;

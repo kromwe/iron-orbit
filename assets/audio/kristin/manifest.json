@@ -313,10 +313,10 @@
     },
     "core-11": {
       "file": "core-11.flac",
-      "frames": 394828,
-      "bytes": 525095,
-      "sha256": "fde40ae20f6a2f28190273f454a0ae7ab2a5167baed63773235947f23b553712",
-      "pcmSha256": "9fdcc2f6df647d79ecc52f1a58915fe08b214396accea52544306255e3d5b68c"
+      "frames": 432115,
+      "bytes": 568691,
+      "sha256": "02150d46875ef0b22f534384bc2c0f4c6441dfadd9fb72bc799cc0d215cc652a",
+      "pcmSha256": "7432548e75ea83d906f19c225fb5baa4272ee3e7fb3382d7b01785b8c8075eb2"
     },
     "core-12": {
       "file": "core-12.flac",
@@ -327,10 +327,31 @@
     },
     "core-13": {
       "file": "core-13.flac",
-      "frames": 254936,
-      "bytes": 349958,
-      "sha256": "76b326303ee07e9f3f1fa0c54a7341c17b9851a691dce137aa5374da4049cbcc",
-      "pcmSha256": "59787498bb7ae4b92b52c1a0f4128509c0434baad161d8b15892d954eb1954fd"
+      "frames": 437511,
+      "bytes": 586689,
+      "sha256": "e9e16b38c30bcdb814abe452f82f47edf36e1c1daa717d9c15cd06958d16c325",
+      "pcmSha256": "7e8b703b5a77415e6c2540d51b5fb4572fdd576a711431101e1f2b2f6cf1c809"
+    },
+    "core-14": {
+      "file": "core-14.flac",
+      "frames": 406390,
+      "bytes": 538547,
+      "sha256": "142e449da406696f03aebd5251b9b698487ae63beb341fb1fa15437d2abaac34",
+      "pcmSha256": "6766bd61eb2681b0b6a94b528622c74f5af6f9671602c25d3b396508c71ca9eb"
+    },
+    "core-15": {
+      "file": "core-15.flac",
+      "frames": 391242,
+      "bytes": 514261,
+      "sha256": "f81aef856e7334ea93d07ee05fdd9438861d9b411dfcae6721cb6f82f0474e21",
+      "pcmSha256": "ffb80759abdac3f4c4e4706cccee48ed1a52092e80895efe4f289081aa62571e"
+    },
+    "core-16": {
+      "file": "core-16.flac",
+      "frames": 129020,
+      "bytes": 181306,
+      "sha256": "73c8a6813d12063ae6ef467cdfae549acd79fdbf7b57ea767d65ac08fbad32cc",
+      "pcmSha256": "df7b44d903963f02dfecd29d14d504ac98a622eee637b7d649ba6d047a2a6217"
     },
     "environment-01": {
       "file": "environment-01.flac",
@@ -2871,6 +2892,11 @@
       67609,
       "core-11"
     ],
+    "orbital strike incoming": [
+      394828,
+      37287,
+      "core-11"
+    ],
     "eliminate forces hostile to command respect neutral forces": [
       0,
       93035,
@@ -2921,6 +2947,11 @@
       66574,
       "core-13"
     ],
+    "the hostile communications station coordinates local defenses and electronic interference destroy its command center to secure the installation": [
+      254936,
+      182575,
+      "core-13"
+    ],
     "hostile forces return fire watch your armor and adjust for local gravity and wind": [
       0,
       125233,
@@ -2955,6 +2986,46 @@
       0,
       156834,
       "strategic-05"
+    ],
+    "the power complex supplies linked defenses and shielding destroy its command center to end hostile control": [
+      0,
+      140517,
+      "core-14"
+    ],
+    "this airbase supports hostile aircraft disabling its hangar or fuel storage prevents further launches your objective is the command center": [
+      140517,
+      188550,
+      "core-14"
+    ],
+    "missile launch detected": [
+      329067,
+      33464,
+      "core-14"
+    ],
+    "enemy aircraft hangar destroyed": [
+      362531,
+      43859,
+      "core-14"
+    ],
+    "the manufacturing installation can repair and resupply selected defenses destroy its command center to secure the site": [
+      0,
+      164470,
+      "core-15"
+    ],
+    "this orbital control facility can authorize a strike disable the uplink if necessary destroy the command center to secure the facility": [
+      164470,
+      178910,
+      "core-15"
+    ],
+    "enemy orbital uplink destroyed": [
+      343380,
+      47862,
+      "core-15"
+    ],
+    "the command center directs this hostile garrison destroy the command center to secure the fortress": [
+      0,
+      129020,
+      "core-16"
     ]
   },
   "fragments": {
@@ -3240,7 +3311,15 @@
     },
     "fortress": {
       "source": "authored-fortress",
-      "followup": "command center protected neutralize enemy defenses first"
+      "followup": "command center protected neutralize enemy defenses first",
+      "modular": {
+        "communications": "the hostile communications station coordinates local defenses and electronic interference destroy its command center to secure the installation",
+        "power": "the power complex supplies linked defenses and shielding destroy its command center to end hostile control",
+        "airbase": "this airbase supports hostile aircraft disabling its hangar or fuel storage prevents further launches your objective is the command center",
+        "manufacturing": "the manufacturing installation can repair and resupply selected defenses destroy its command center to secure the site",
+        "orbital": "this orbital control facility can authorize a strike disable the uplink if necessary destroy the command center to secure the facility",
+        "command": "the command center directs this hostile garrison destroy the command center to secure the fortress"
+      }
     }
   }
 }

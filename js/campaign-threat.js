@@ -57,12 +57,16 @@ function campaignPlannedForceThreat(plan,balance){
   return roster+vehicles+air*balance.regional.airExposure;
 }
 
-function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBalance) {
+function fortressThreatSeed(mission) {
+  return typeof fortressSeed==='function'?fortressSeed(mission.id):0;
+}
+
+function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBalance,baseFortress=false,sectorSeed=fortressThreatSeed(mission)) {
   const registry=phase3Forces,official=officialCombatBalance,plan=mission.regional;
   const factions=mission.participants?.filter(entry=>entry.relation==='hostile').map(entry=>entry.id)??mission.factions;
   const hostile=factions?.length?factions:['crimson-dominion'];
   const count=mission.fortress?0:mission.mechs??1;
-  const world=environmentDefinitions[mission.fortress?missionDefinitions.fortress.biome:biome];
+  const world=environmentDefinitions[(baseFortress&&mission.fortress)?missionDefinitions.fortress.biome:biome];
   const rules=(plan?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation))??campaignObjectiveProfiles.assault;
   const familiar=Object.keys(official.arcade.mechs).filter(id=>id!=='leviathan'&&official.arcade.mechs[id].battle<=sequence);
   const unitWeight=(id,doctrine)=>{
@@ -101,11 +105,15 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
   const tier=groundSupportTier(sequence);
   const groundCount=sequence<=2||rules.transports?1:sequence<=5?2:(tier.minimum+tier.maximum)/2;
   const supportScore=(mission.fortress?0:groundCount*average('ground'))+aircraftSupportRules.chance*average('air');
-  const structures=mission.fortress?missionDefinitions.fortress.structures:[];
-  const fortification=plan?.fortification??1;
+  const installationPlan=mission.fortress&&!baseFortress&&typeof fortressPlanForMission==='function' ?
+    fortressPlanForMission(mission,sequence,sectorSeed,campaignThreatRating(
+      campaignMissionThreat(mission,sequence,biome,balance,true),balance).label) : null;
+  const structures=installationPlan?fortressPlanParts(installationPlan):mission.fortress?missionDefinitions.fortress.structures:[];
+  const fortification=installationPlan?fortressModuleFortification(plan?.fortification):plan?.fortification??1;
   const fortified=mission.fortress?(balance.fortress.base+
-    structures.reduce((total,defense)=>total+defense.hp*balance.fortress.armour+
-      (defense.attack?.damage??0)*balance.fortress.attack,0)+
+    structures.reduce((total,defense)=>total+defense.hp*(installationPlan?1+installationPlan.threat*.16:1)*balance.fortress.armour+
+      (defense.attack?.damage??0)*balance.fortress.attack+
+      (defense.rule?.reserves??0)*balance.reinforcement*.45,0)+
     (structures.some(defense=>defense.id==='shield')?balance.fortress.shield:0))*
     (plan?fortification*balance.regional.fortressDuration:1):0;
   const protectedCount=rules.props?.length??rules.rescueCount?.[0]??1;
@@ -139,7 +147,7 @@ function campaignRemainingThreatScores(sector,missions,balance){
   const planets=new Map(sector.planets?.map(planet=>[planet.id,planet.biome]));
   const sequence=new Map(sector.missions.map((mission,index)=>[mission.id,index+1]));
   return missions.filter(mission=>!completed.has(mission.id)).map(mission=>
-    campaignMissionThreat(mission,sequence.get(mission.id),planets.get(mission.planetId)??mission.biome,balance));
+    campaignMissionThreat(mission,sequence.get(mission.id),planets.get(mission.planetId)??mission.biome,balance,false,sector.seed));
 }
 
 function campaignRemainingThreat(sector,missions=sector.missions,balance=campaignThreatBalance){

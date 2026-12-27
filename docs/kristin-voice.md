@@ -23,7 +23,7 @@ There are separate bank groups for core alerts, number grammar, environmental co
 
 ## Campaign briefing programs
 
-The saved operation determines what Kristin says. Standard assaults retain the approved site narrative. Fortress assaults use a command-center narrative followed by the protection warning. Specialized operations use the applicable order and any configured survivor, interception or defense requirement, preceded by an exact recorded location designation when available. The written briefing provides the sector conflict and participating factions. The complete written instructions remain available when audio is muted or unavailable.
+The saved operation determines what Kristin says. Standard assaults retain the approved site narrative. Modular fortress assaults select one reusable recording for the installation's actual role. Original fortress checkpoints use a command-center narrative followed by the established protection warning. Specialized operations use the applicable order and any configured survivor, interception or defense requirement, preceded by an exact recorded location designation when available. The written briefing provides the sector conflict and participating factions. The complete written instructions remain available when audio is muted or unavailable.
 
 The voice index documents the programs under `missionBriefings`. The campaign content validator checks the index, recorded lines, legacy snapshots and configured counts across all 115 missions and 128 seeds. Successful voice playback unlocks deployment at the end of the sequence. The battlefield uses the same objective rules and keeps its live critical alerts. Strategic deployments skip a repeat of the already briefed order.
 
@@ -56,3 +56,7 @@ Use `audit` for a dry run. The Toolkit registers the bank filenames from the run
 ## Campaign progression recordings
 
 BUILD 0173 adds Iron Orbit designation fragments and shared lines for the tutorial, workshop, acquisitions, closed opportunities and terminal Campaign reports. The existing approved workflow validates new banks against lossless masters. The tutorial uses the standard briefing lock with a separate skip action. Results remain actionable while Kristin speaks.
+
+## Fortress recordings
+
+Six reusable installation briefings and four combat warnings cover the modular encounters. The warning lines identify an incoming orbital strike, missile launch, destroyed aircraft hangar and destroyed orbital uplink. Existing radar, shield and reduced-firepower alerts remain available.

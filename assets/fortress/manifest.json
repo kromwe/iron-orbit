@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "source": "Iron-Orbit-Fortress-Integration-v2.21.4.zip",
+  "sourceSpriteCount": 105,
+  "installed": {
+    "assets/fortress/aircraft_hangar/damaged.png": {
+      "bytes": 252137,
+      "sha256": "4e31fb6427757857362b432e749a7900938fc3f69078083e55f128860f5c815f"
+    },
+    "assets/fortress/aircraft_hangar/destroyed.png": {
+      "bytes": 238250,
+      "sha256": "e7dd42dfd3d1e611ab8db9b54fe9971f62f504b3f72a23e4d962e2e8d5252bb1"
+    },
+    "assets/fortress/aircraft_hangar/operational.png": {
+      "bytes": 248712,
+      "sha256": "31666a5fbf353cb6a5304a620d37aaecdbc802f9e66ad2bbc81db1cbfd5ddcf7"
+    },
+    "assets/fortress/aircraft_hangar/parts/hangar_open.png": {
+      "bytes": 233802,
+      "sha256": "1a83147780fc2c907d56b73edc2f9614b742c62ede33c817fd5777467b32d0a6"
+    },
+    "assets/fortress/aircraft_hangar/parts/left_door.png": {
+      "bytes": 104279,
+      "sha256": "7eee1bad74935b37828747bbcc5a47f379cd50e5cda7ca486cebc7f4f51f6bac"
+    },
+    "assets/fortress/aircraft_hangar/parts/right_door.png": {
+      "bytes": 104589,
+      "sha256": "07e6cf7fe53b12c0d034070d60f6b418264ea7ac99da4a6398f87ec994d8e008"
+    },
+    "assets/fortress/ammunition_depot/damaged.png": {
+      "bytes": 256462,
+      "sha256": "caea2597eb7d2030fc21514d3e9538b32900f28eed52a42b74cd6146d4eb3954"
+    },
+    "assets/fortress/ammunition_depot/destroyed.png": {
+      "bytes": 257202,
+      "sha256": "69e604d88b8254adae7db7f3236fb318322ea6e56996c34a95e34da5049a0a75"
+    },
+    "assets/fortress/ammunition_depot/operational.png": {
+      "bytes": 254247,
+      "sha256": "02a6ed6f0570b214ccbef7b79a1f4153b72645294ef14765a8b7c043ef0868a6"
+    },
+    "assets/fortress/ammunition_depot/parts/blast_door.png": {
+      "bytes": 156938,
+      "sha256": "cdf461505dfadf59072777c28faf4e279bd6bc65bb7890abbddbcf6d37ef22e8"
+    },
+    "assets/fortress/ammunition_depot/parts/depot_open.png": {
+      "bytes": 252883,
+      "sha256": "95283c7a8a0de7335344f1c2cc3ad7c3882ab1b05f999419899038276ca557aa"
+    },
+    "assets/fortress/armored_bunker/damaged.png": {
+      "bytes": 317947,
+      "sha256": "a4fef7f424a029a34e9054b07922e4756e67bf431c35c480caf433b56b727a1c"
+    },
+    "assets/fortress/armored_bunker/destroyed.png": {
+      "bytes": 289125,
+      "sha256": "ae00f2d6e0aabfba9a54058e355ba379d49489da93e15862e460cdbe87dfff00"
+    },
+    "assets/fortress/armored_bunker/operational.png": {
+      "bytes": 315552,
+      "sha256": "cb4cda30db7354c5349d2ae63df2a59804246493076763affffffd024e52492d"
+    },
+    "assets/fortress/buried_missile_silo/damaged.png": {
+      "bytes": 210210,
+      "sha256": "b1555fd16668c7f68233fe7dba51c9a641776d826f56d7ed84a3ad3958f5cce0"
+    },
+    "assets/fortress/buried_missile_silo/destroyed.png": {
+      "bytes": 178320,
+      "sha256": "47d5eabfcfb4ca832ca0aad526ee8f0b785e0c076679cec6d7234ece239dbc89"
+    },
+    "assets/fortress/buried_missile_silo/operational.png": {
+      "bytes": 207372,
+      "sha256": "6c004bf1794d5bb54feac3a337b4350d9309cb433b1a683f27bcd4a3ef9d3db8"
+    },
+    "assets/fortress/buried_missile_silo/parts/collar_open.png": {
+      "bytes": 178099,
+      "sha256": "ee00341c667b953d9f573b52d862c6047f5aaaf951a3935bd0a055ea36bcd560"
+    },
+    "assets/fortress/buried_missile_silo/parts/left_hatch.png": {
+      "bytes": 174914,
+      "sha256": "021836b8cd391a2578237d7dda9d2dd9a6c03c7c0ae2b21d418413cf6d936417"
+    },
+    "assets/fortress/buried_missile_silo/parts/right_hatch.png": {
+      "bytes": 172432,
+      "sha256": "944b8662024166b86e77a7237e1a817fc718a82aebafc7e6acd0fa53e9970af2"
+    },
+    "assets/fortress/command_center/damaged.png": {
+      "bytes": 470807,
+      "sha256": "16d51ff11942e6b1f300c238b620192a5118d70db7eb2d4f7fb2eb5ff5cc79ad"
+    },
+    "assets/fortress/command_center/destroyed.png": {
+      "bytes": 338263,
+      "sha256": "bc3b20930dc70b1adf8a225ef0fd39f6ec6554ae63f0b835af065ffd1200f785"
+    },
+    "assets/fortress/command_center/operational.png": {
+      "bytes": 452110,
+      "sha256": "3b4b7d69658394652478a53ca24a19447e2554bdfc8e6ac9fc5367e86a102a3b"
+    },
+    "assets/fortress/communications_relay/damaged.png": {
+      "bytes": 254111,
+      "sha256": "f529a1275989bf3ccb5ef7f497d6652af5e8a8c984f8feb210b87f2058757802"
+    },
+    "assets/fortress/communications_relay/destroyed.png": {
+      "bytes": 189432,
+      "sha256": "c54f8013d930f7fb5780f6c26ede6024b5d61edfbaac4d071c1e8ad32c85e6ad"
+    },
+    "assets/fortress/communications_relay/operational.png": {
+      "bytes": 245679,
+      "sha256": "d1c1ba1db95baff502dfd4cb71e9bdb21b0955d9c4c493269f41573b453ea33c"
+    },
+    "assets/fortress/electronic_warfare_station/damaged.png": {
+      "bytes": 262303,
+      "sha256": "843e12fb8bdfbc7135fecf0420676029d0afe014d5e159bbf01055c3ce8d3372"
+    },
+    "assets/fortress/electronic_warfare_station/destroyed.png": {
+      "bytes": 202677,
+      "sha256": "0a592c8091ffe401c2bac93684e30d4a566823b9337d2e57a6acb991c0fa1dfb"
+    },
+    "assets/fortress/electronic_warfare_station/operational.png": {
+      "bytes": 262076,
+      "sha256": "153f4e17744af217945af447be67f6cf5b6830fb528b468fe0f84f7a1f877214"
+    },
+    "assets/fortress/environments/fortress-arctic-golden-01/background.webp": {
+      "bytes": 200200,
+      "sha256": "6235de3a64889384efc40470d4272fb4d4ed0bb039e9cb7e4e024fb547cd6732"
+    },
+    "assets/fortress/environments/fortress-arctic-golden-01/thumbnail.webp": {
+      "bytes": 17992,
+      "sha256": "0c88982eb6f5bce89869697ecc12c58ef46c01220062afa162bd48b810dba221"
+    },
+    "assets/fortress/environments/fortress-crystal-lavender-01/background.webp": {
+      "bytes": 263816,
+      "sha256": "e4d973677efd307c7d49cae873276ef95f7234419d336362f9fec512c576a7dd"
+    },
+    "assets/fortress/environments/fortress-crystal-lavender-01/thumbnail.webp": {
+      "bytes": 21888,
+      "sha256": "c8c5bbbb975ae44c39622ac393da097f7afe98da1c3d91e3e20a659cd791ec9b"
+    },
+    "assets/fortress/environments/fortress-frozen-ice-wall-01/background.webp": {
+      "bytes": 145414,
+      "sha256": "2bb12fb7439af952724b7f70ac0d8031c0ecda068b18d8bdf96da07134cc2e56"
+    },
+    "assets/fortress/environments/fortress-frozen-ice-wall-01/thumbnail.webp": {
+      "bytes": 13712,
+      "sha256": "679116316c64f89a84cb5ac0eb207e5771056eb4c93872c94daca3597dddca67"
+    },
+    "assets/fortress/environments/fortress-highlands-crimson-01/background.webp": {
+      "bytes": 296328,
+      "sha256": "07e2463e0bc349c9e583781f91b8bead744158fa1544a7e85bcc94a8a86fda04"
+    },
+    "assets/fortress/environments/fortress-highlands-crimson-01/thumbnail.webp": {
+      "bytes": 23198,
+      "sha256": "126562e666be5c71d3fc552afc415fd5efe8539eb81d1e106359ae6f53de4475"
+    },
+    "assets/fortress/environments/fortress-highlands-green-01/background.webp": {
+      "bytes": 294552,
+      "sha256": "62678d14be644066a555eccadd0673f23d5922a74e63da232336d83c02f424b8"
+    },
+    "assets/fortress/environments/fortress-highlands-green-01/thumbnail.webp": {
+      "bytes": 22708,
+      "sha256": "3b722f7c063a295de7383fc28455b56b4e1e9de94bc53f5e5cece1d53d501135"
+    },
+    "assets/fortress/environments/fortress-lunar-regolith-01/background.webp": {
+      "bytes": 215632,
+      "sha256": "c987900bac56c1df37dc1a893b75a293f2364e22c61760699038fa180bacf30b"
+    },
+    "assets/fortress/environments/fortress-lunar-regolith-01/thumbnail.webp": {
+      "bytes": 17572,
+      "sha256": "99234995c8f91228d831d45956b6e7420ce09601edf451db369baea80d84368a"
+    },
+    "assets/fortress/environments/fortress-ochre-basin-cliffs-02/background.webp": {
+      "bytes": 213982,
+      "sha256": "499541cc7de3553187f15544a085de58ffc1ca356a272fb030f44a25b6103019"
+    },
+    "assets/fortress/environments/fortress-ochre-basin-cliffs-02/thumbnail.webp": {
+      "bytes": 17972,
+      "sha256": "9153352711254abe4b1a27f1a2fe725f92b09e6005ec94a1b61d6bbb445f2ad3"
+    },
+    "assets/fortress/environments/fortress-ochre-dune-04/background.webp": {
+      "bytes": 243824,
+      "sha256": "284ec9dc48f5af61e9d4200ada366ca516ba22e5c2d88592ec0d6d913882c885"
+    },
+    "assets/fortress/environments/fortress-ochre-dune-04/thumbnail.webp": {
+      "bytes": 22014,
+      "sha256": "d8d228bfffb873d6aba2248976e7f0b681c9b4c137beaf70de42671918ca9572"
+    },
+    "assets/fortress/environments/fortress-ochre-dust-basin-01/background.webp": {
+      "bytes": 268162,
+      "sha256": "a17ee9c425576fa0e7065552f4b596dc510876f806ba561e309bc67c1fec6ccf"
+    },
+    "assets/fortress/environments/fortress-ochre-dust-basin-01/thumbnail.webp": {
+      "bytes": 20586,
+      "sha256": "d0025ee6b1f6e1707ad23aed223b3b6f76704d7fe816d17ca2738eeb48fc1aa2"
+    },
+    "assets/fortress/environments/fortress-ochre-eclipse-01/background.webp": {
+      "bytes": 281082,
+      "sha256": "d058007196e9d3cdd3fadd9b6ec0720edfebfec2d6e420364b2c06edd1d101c8"
+    },
+    "assets/fortress/environments/fortress-ochre-eclipse-01/thumbnail.webp": {
+      "bytes": 23438,
+      "sha256": "e1da6c1079c0a5743c2aba6cff9cd7d2523841ab2f6d6f67ff64242558f5e01b"
+    },
+    "assets/fortress/environments/fortress-ochre-monsoon-01/background.webp": {
+      "bytes": 228194,
+      "sha256": "728097264495328321868d0ad5f8a551d58325abd1597f4285e741a3d6e4b652"
+    },
+    "assets/fortress/environments/fortress-ochre-monsoon-01/thumbnail.webp": {
+      "bytes": 19264,
+      "sha256": "865cbf1034eb32d8943c311265b083e9fc197fe2967e1ddc2ca71b1bf9488651"
+    },
+    "assets/fortress/environments/fortress-ochre-night-rampart-02/background.webp": {
+      "bytes": 139890,
+      "sha256": "6a9e757994ca3f6ec294aa9b67a0962b4181be4345ea941ebb5937c5a126dd26"
+    },
+    "assets/fortress/environments/fortress-ochre-night-rampart-02/thumbnail.webp": {
+      "bytes": 7964,
+      "sha256": "f89ceff0282d76f054d895c6661b26dff4bb12e4117ccf157690a5b3e7153f65"
+    },
+    "assets/fortress/environments/fortress-ochre-red-night-03/background.webp": {
+      "bytes": 243028,
+      "sha256": "0165cff03e1fc2ecbd0d5a84fc3f053707b5c19eeb1196d70c39e7dfe69bde2b"
+    },
+    "assets/fortress/environments/fortress-ochre-red-night-03/thumbnail.webp": {
+      "bytes": 18108,
+      "sha256": "16a2d7461075537c827cf4bbeb4b2cead07f6fa0f4d1a3d946b633155f6ce87e"
+    },
+    "assets/fortress/environments/fortress-ochre-salt-plain-03/background.webp": {
+      "bytes": 283666,
+      "sha256": "f821d97a6a42de5db75d58f2407e89910726affede068c3efbf544e2ba774a14"
+    },
+    "assets/fortress/environments/fortress-ochre-salt-plain-03/thumbnail.webp": {
+      "bytes": 23870,
+      "sha256": "0b87eb23e809dae5f09fbcae2a8ec531a8ccddc7677d58bc7a15b519aa65cfae"
+    },
+    "assets/fortress/environments/fortress-ochre-scarp-01/background.webp": {
+      "bytes": 365526,
+      "sha256": "d47caab6cb926234c3fef3a6c35db4daa26769ca2f01b479b707d6e04668210d"
+    },
+    "assets/fortress/environments/fortress-ochre-scarp-01/thumbnail.webp": {
+      "bytes": 29128,
+      "sha256": "a35397ae3108be9c35c93e48f49010785bada2db4c634369b28e20d75d7bb92c"
+    },
+    "assets/fortress/environments/fortress-urban-amber-citadel-01/background.webp": {
+      "bytes": 178318,
+      "sha256": "544028f3f524ba09895a55601839da23c41dbfab5cabf1bdd6fd5cd2daba3631"
+    },
+    "assets/fortress/environments/fortress-urban-amber-citadel-01/thumbnail.webp": {
+      "bytes": 15718,
+      "sha256": "88f530c8534a968d171e766bc08b231939661cb265fb6eedd65c903870dd564f"
+    },
+    "assets/fortress/environments/fortress-urban-harbor-wall-01/background.webp": {
+      "bytes": 164140,
+      "sha256": "dc38c616306c9fdb9b0f3e3a483424658e90f413b0163297e4a77d6f0fb2573a"
+    },
+    "assets/fortress/environments/fortress-urban-harbor-wall-01/thumbnail.webp": {
+      "bytes": 15176,
+      "sha256": "265eabab790c2b26c105b97690f04927338db70a4edf054e9796b0346d7ae7e7"
+    },
+    "assets/fortress/environments/fortress-volcanic-amber-01/background.webp": {
+      "bytes": 251386,
+      "sha256": "3b46579c64f65a79da8217880fbce2f12c87f2e3400e8f70935cd9e8fdb88d82"
+    },
+    "assets/fortress/environments/fortress-volcanic-amber-01/thumbnail.webp": {
+      "bytes": 23730,
+      "sha256": "d943d3102d7fcad6f3ec65d5fde25980d731028037df845f25bf70d8ee249f8e"
+    },
+    "assets/fortress/environments/fortress-volcanic-obsidian-01/background.webp": {
+      "bytes": 149472,
+      "sha256": "709000d303b77e2fd1f94323967e9c0a27b9465fbe78b960946c3e78e4860f59"
+    },
+    "assets/fortress/environments/fortress-volcanic-obsidian-01/thumbnail.webp": {
+      "bytes": 14452,
+      "sha256": "0bec07d2665f56905de421a8a823c60aaa7ff2a5ad4d0462fe39d0d74c18200c"
+    },
+    "assets/fortress/fuel_storage_facility/damaged.png": {
+      "bytes": 384697,
+      "sha256": "7f0852675c3c7631ded79a7f456761689047e48eeb1fbcefa86ef3e653dfffa9"
+    },
+    "assets/fortress/fuel_storage_facility/destroyed.png": {
+      "bytes": 362249,
+      "sha256": "383d69b34d2d50f15d0a2a4fe0293aa843ebf324df8ee7c4e851d18e75322522"
+    },
+    "assets/fortress/fuel_storage_facility/operational.png": {
+      "bytes": 383584,
+      "sha256": "2905f40938e702d2141057c97c76a1e801b0c9bc6f9a042c717f1dabee555b8b"
+    },
+    "assets/fortress/heavy_artillery/damaged.png": {
+      "bytes": 233402,
+      "sha256": "d474e7541d36e6664e4cdff9bf87f7594eca0caac617b186999f244b95df25cf"
+    },
+    "assets/fortress/heavy_artillery/destroyed.png": {
+      "bytes": 187421,
+      "sha256": "4cb10bc13405ea0f6c262f745a83dbb55c3a2a470d06fb3af61ad03b606a912c"
+    },
+    "assets/fortress/heavy_artillery/operational.png": {
+      "bytes": 234068,
+      "sha256": "c5562f18b4dd794a6c956f7b784ca52ffbf145269d5c69ce0f65aef9f9a64656"
+    },
+    "assets/fortress/missile_launcher/damaged.png": {
+      "bytes": 338251,
+      "sha256": "b06bdfe782a9e68c29fcb82975468186f8874b5d6e74c294a06c5bd99d0d450b"
+    },
+    "assets/fortress/missile_launcher/destroyed.png": {
+      "bytes": 247231,
+      "sha256": "ca752e78674d6c51301b7e94c89f20899bb3377b304f6158eb6b274858acbeaf"
+    },
+    "assets/fortress/missile_launcher/operational.png": {
+      "bytes": 334919,
+      "sha256": "baf6e9452e8be4d16881331c73cfac4a36e0ad2e513449df5697651b9761e93f"
+    },
+    "assets/fortress/orbital_uplink/damaged.png": {
+      "bytes": 355626,
+      "sha256": "efd6cb2abc8e16c1e43e557be8d9205511c2b5b82ae6ab1b2b0f491083462a7e"
+    },
+    "assets/fortress/orbital_uplink/destroyed.png": {
+      "bytes": 240898,
+      "sha256": "056ca2440a55c29180c46c0dc57a632bdfb3a72a472ec366916080a6d756ebd8"
+    },
+    "assets/fortress/orbital_uplink/operational.png": {
+      "bytes": 352112,
+      "sha256": "54af666865ce5f05d363f46cf5d2a25f19b979e2cefc6c470ebba65f56c81edf"
+    },
+    "assets/fortress/plasma_cannon/damaged.png": {
+      "bytes": 257732,
+      "sha256": "409e2c75dc01584ade29c5a32b580f260ab9ea95092136968c383ba3100048ca"
+    },
+    "assets/fortress/plasma_cannon/destroyed.png": {
+      "bytes": 244261,
+      "sha256": "7eb7cf9994bf44a43513b9d5b04dde0c295a62a2b88181541b420487ef9e68bd"
+    },
+    "assets/fortress/plasma_cannon/operational.png": {
+      "bytes": 254473,
+      "sha256": "3d734bf71b6a20aff2cbffa0f4aafaeb23c3964f5596eff384dde8cf7e7b62de"
+    },
+    "assets/fortress/power_generator/damaged.png": {
+      "bytes": 379152,
+      "sha256": "e7e7932e457d46464f3cb1d8d891134b1db4402b701b6deb6180db09e64f8000"
+    },
+    "assets/fortress/power_generator/destroyed.png": {
+      "bytes": 389003,
+      "sha256": "c4b79b0a9a4dfea176845c1b2db0f4803fde09dc5cf53d272c15e95f7914492b"
+    },
+    "assets/fortress/power_generator/operational.png": {
+      "bytes": 379661,
+      "sha256": "7c906acbb5f72661fda5d12d9e5c7b123042c705573b791abba0d8b987966d95"
+    },
+    "assets/fortress/power_generator/parts/turbine_rotor.png": {
+      "bytes": 117851,
+      "sha256": "75c85e3d214496a9729631e7f3aeb838c05068ef16f2e6d811d200ace44573ee"
+    },
+    "assets/fortress/radar_array/damaged.png": {
+      "bytes": 225234,
+      "sha256": "d81f87a1c32b86aec8fee3f6de0827a7807079bb313cdb92f2d2b07a93d2695f"
+    },
+    "assets/fortress/radar_array/destroyed.png": {
+      "bytes": 214261,
+      "sha256": "98ef46794f69423d9bd4fa8938eb3b98623e971a825a7c1cf4a3a3e559ea94aa"
+    },
+    "assets/fortress/radar_array/operational.png": {
+      "bytes": 218657,
+      "sha256": "a4814bbfc9f3e2338e5ca1ddede21cc314f8f3e896c825c46ae0ef7909610ab5"
+    },
+    "assets/fortress/radar_array/parts/base.png": {
+      "bytes": 158477,
+      "sha256": "685a2e0313aa09274d92f1fcbefb0960d1c2ef58f1b04404e3370035292b7431"
+    },
+    "assets/fortress/radar_array/parts/dish.png": {
+      "bytes": 194316,
+      "sha256": "461679b46ee0a4f0bd3565cb9fb0d5a955af3b629dec7f98775be55ee0a70ca8"
+    },
+    "assets/fortress/repair_facility/damaged.png": {
+      "bytes": 339613,
+      "sha256": "81e2f4e3c8321fbf9fcd855b60c7d079080d51742ecb7bae9cb1442e6c3d93b3"
+    },
+    "assets/fortress/repair_facility/destroyed.png": {
+      "bytes": 361265,
+      "sha256": "af504f368169496141c23bcb6ba4f0fb9e5cd64a6a5ee9a195a556091c07c14c"
+    },
+    "assets/fortress/repair_facility/operational.png": {
+      "bytes": 338782,
+      "sha256": "add3c99f6188f7f0ad1cd8594d3603eb9d881eb671df427793adc9dc4c4c7c91"
+    },
+    "assets/fortress/repair_facility/parts/left_arm.png": {
+      "bytes": 132886,
+      "sha256": "540b11c67db9c4f2210fecf27f934147fe3f190d1f71d567e0387e1cdb6f19da"
+    },
+    "assets/fortress/repair_facility/parts/right_arm.png": {
+      "bytes": 86032,
+      "sha256": "d5596c5ee7814916e35ca61373a21ec7a0113c32a4b1accec16bd0dbba00bc82"
+    },
+    "assets/fortress/repair_facility/parts/workshop.png": {
+      "bytes": 322165,
+      "sha256": "624de1cc9e69c57a798d2c8f5683c40ea98375fe0c199bffd99b1bdc15853b4f"
+    },
+    "assets/fortress/shield_generator/damaged.png": {
+      "bytes": 299676,
+      "sha256": "0e3890bcf0e6d07c647961a140ff6bd9ac8bd427ea23fade48671bb28cb8abad"
+    },
+    "assets/fortress/shield_generator/destroyed.png": {
+      "bytes": 203210,
+      "sha256": "bccbf9f99b1918b8d0e5b4304557378c707527f953d0426f15cc14ee58648bbf"
+    },
+    "assets/fortress/shield_generator/operational.png": {
+      "bytes": 295144,
+      "sha256": "397756441245a4024f4ab22aee78e22c271593c8d837fec3ba1c019ea4871672"
+    },
+    "assets/fortress/shielded_emplacement/damaged.png": {
+      "bytes": 244424,
+      "sha256": "8e85c179145f4d957876a9bb79cddf84eb493c3037cef17e2c9293c8ef51c872"
+    },
+    "assets/fortress/shielded_emplacement/destroyed.png": {
+      "bytes": 231861,
+      "sha256": "4ca730e35f9a02fd4de37762543214cba68c65d0eb4282a69774ef41be2afdad"
+    },
+    "assets/fortress/shielded_emplacement/operational.png": {
+      "bytes": 245622,
+      "sha256": "06ca5306672834628c3766f9d15a84a1363242745274f40ae5246318846448c9"
+    },
+    "assets/fortress/twin_gun_turret/damaged.png": {
+      "bytes": 237770,
+      "sha256": "43d84f6e41697dcc23c22a75b563a84fee281edc3b4791fc10378f6d295c9d84"
+    },
+    "assets/fortress/twin_gun_turret/destroyed.png": {
+      "bytes": 191656,
+      "sha256": "795dfb56cf6545501b81e304bfd97c340d265f78042efcb15a671e5b3af85763"
+    },
+    "assets/fortress/twin_gun_turret/operational.png": {
+      "bytes": 234540,
+      "sha256": "14697aa3e23f20b3b06e242f93ab948a963416992d22b4eecc594a606b03eb88"
+    }
+  },
+  "sourcePartsReservedForRegistration": [
+    "assets/fortress/ammunition_depot/parts/cargo_container.png",
+    "assets/fortress/armored_bunker/parts/body.png",
+    "assets/fortress/armored_bunker/parts/recessed_gun.png",
+    "assets/fortress/communications_relay/parts/base.png",
+    "assets/fortress/communications_relay/parts/mast.png",
+    "assets/fortress/communications_relay/parts/mast_damaged.png",
+    "assets/fortress/electronic_warfare_station/parts/hub.png",
+    "assets/fortress/electronic_warfare_station/parts/left_panel.png",
+    "assets/fortress/electronic_warfare_station/parts/right_panel.png",
+    "assets/fortress/fuel_storage_facility/parts/foundation.png",
+    "assets/fortress/fuel_storage_facility/parts/horizontal_tank.png",
+    "assets/fortress/fuel_storage_facility/parts/short_tank.png",
+    "assets/fortress/fuel_storage_facility/parts/tall_tank.png",
+    "assets/fortress/heavy_artillery/parts/barrel.png",
+    "assets/fortress/heavy_artillery/parts/barrel_damaged.png",
+    "assets/fortress/heavy_artillery/parts/mount.png",
+    "assets/fortress/missile_launcher/parts/cradle.png",
+    "assets/fortress/missile_launcher/parts/lower_pod.png",
+    "assets/fortress/missile_launcher/parts/upper_pod.png",
+    "assets/fortress/orbital_uplink/parts/tower.png",
+    "assets/fortress/orbital_uplink/parts/transmitter.png",
+    "assets/fortress/orbital_uplink/parts/transmitter_damaged.png",
+    "assets/fortress/plasma_cannon/parts/base_pivot.png",
+    "assets/fortress/plasma_cannon/parts/emitter.png",
+    "assets/fortress/plasma_cannon/parts/plasma_charge.png",
+    "assets/fortress/power_generator/parts/housing.png",
+    "assets/fortress/power_generator/parts/housing_unpowered.png",
+    "assets/fortress/radar_array/parts/dish_damaged.png",
+    "assets/fortress/shield_generator/parts/base_emitters.png",
+    "assets/fortress/shield_generator/parts/core.png",
+    "assets/fortress/shield_generator/parts/core_damaged.png",
+    "assets/fortress/shielded_emplacement/parts/barrel.png",
+    "assets/fortress/shielded_emplacement/parts/housing.png",
+    "assets/fortress/shielded_emplacement/parts/shield_effect.png",
+    "assets/fortress/twin_gun_turret/parts/housing.png",
+    "assets/fortress/twin_gun_turret/parts/lower_barrel.png",
+    "assets/fortress/twin_gun_turret/parts/upper_barrel.png"
+  ]
+}

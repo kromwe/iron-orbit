@@ -8,6 +8,136 @@
     "approvedSource": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
   },
   "recordings": {
+    "the hostile communications station coordinates local defenses and electronic interference destroy its command center to secure the installation": {
+      "display": "The hostile communications station coordinates local defenses and electronic interference. Destroy its command center to secure the installation.",
+      "spoken": "The hostile communications station coordinates local defenses and electronic interference. Destroy its command center to secure the installation.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-13",
+      "frames": 182575,
+      "seconds": 8.280045,
+      "pcmSha256": "adf6b64db79ea4360ac6c44e0267ab21ff3022a87f282b10213127018b040858",
+      "source": "c14a1164af90c4599cd3.flac"
+    },
+    "the power complex supplies linked defenses and shielding destroy its command center to end hostile control": {
+      "display": "The power complex supplies linked defenses and shielding. Destroy its command center to end hostile control.",
+      "spoken": "The power complex supplies linked defenses and shielding. Destroy its command center to end hostile control.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-14",
+      "frames": 140517,
+      "seconds": 6.372653,
+      "pcmSha256": "121f2e7f756cb02a4d9f3424ca2d40a22f62a1c42b7ebf35fc98e831fe42587f",
+      "source": "cd05951196bd24e3b0c7.flac"
+    },
+    "this airbase supports hostile aircraft disabling its hangar or fuel storage prevents further launches your objective is the command center": {
+      "display": "This airbase supports hostile aircraft. Disabling its hangar or fuel storage prevents further launches. Your objective is the command center.",
+      "spoken": "This airbase supports hostile aircraft. Disabling its hangar or fuel storage prevents further launches. Your objective is the command center.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-14",
+      "frames": 188550,
+      "seconds": 8.55102,
+      "pcmSha256": "7f89bbb66da986df5b99916720e7c312955f8598244d262bbe18fa62fb49d91e",
+      "source": "7a594c3e8acbc348409d.flac"
+    },
+    "the manufacturing installation can repair and resupply selected defenses destroy its command center to secure the site": {
+      "display": "The manufacturing installation can repair and resupply selected defenses. Destroy its command center to secure the site.",
+      "spoken": "The manufacturing installation can repair and resupply selected defenses. Destroy its command center to secure the site.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-15",
+      "frames": 164470,
+      "seconds": 7.458957,
+      "pcmSha256": "b45f598fd1eea1c5a480437e14faa82381847c0f30b527cbaa8e26130bc88ed6",
+      "source": "ca98fffefe4236ab5857.flac"
+    },
+    "this orbital control facility can authorize a strike disable the uplink if necessary destroy the command center to secure the facility": {
+      "display": "This orbital control facility can authorize a strike. Disable the uplink if necessary. Destroy the command center to secure the facility.",
+      "spoken": "This orbital control facility can authorize a strike. Disable the uplink if necessary. Destroy the command center to secure the facility.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-15",
+      "frames": 178910,
+      "seconds": 8.113832,
+      "pcmSha256": "ed1368fbbdb7a3bde1505cd8df7141711114f11024d2e9614fd1c1f677b89d72",
+      "source": "56954111fc4f81cb5979.flac"
+    },
+    "the command center directs this hostile garrison destroy the command center to secure the fortress": {
+      "display": "The command center directs this hostile garrison. Destroy the command center to secure the fortress.",
+      "spoken": "The command center directs this hostile garrison. Destroy the command center to secure the fortress.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-16",
+      "frames": 129020,
+      "seconds": 5.851247,
+      "pcmSha256": "df7b44d903963f02dfecd29d14d504ac98a622eee637b7d649ba6d047a2a6217",
+      "source": "e89b06adbec8d4739fbc.flac"
+    },
+    "orbital strike incoming": {
+      "display": "Orbital strike incoming.",
+      "spoken": "Orbital strike incoming.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-11",
+      "frames": 37287,
+      "seconds": 1.69102,
+      "pcmSha256": "81200ce64ef1eeebcaff6a0fa93116c7b89b439a4492666ba8bf0331333bb6f3",
+      "source": "641ea075752c10ccffa0.flac"
+    },
+    "missile launch detected": {
+      "display": "Missile launch detected.",
+      "spoken": "Missile launch detected.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-14",
+      "frames": 33464,
+      "seconds": 1.517642,
+      "pcmSha256": "26807e08b239911d332d0a96e0a77b301b31c67fb39c19ce8c08551618c4e324",
+      "source": "e6ea30fbfd6f0676a815.flac"
+    },
+    "enemy aircraft hangar destroyed": {
+      "display": "Enemy aircraft hangar destroyed.",
+      "spoken": "Enemy aircraft hangar destroyed.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-14",
+      "frames": 43859,
+      "seconds": 1.98907,
+      "pcmSha256": "1029756ccae7a251c1190dc3e56d867b6f7926edef938c1588ba2f55375c42fb",
+      "source": "0a106246699ed6430122.flac"
+    },
+    "enemy orbital uplink destroyed": {
+      "display": "Enemy orbital uplink destroyed.",
+      "spoken": "Enemy orbital uplink destroyed.",
+      "category": "core",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "core-15",
+      "frames": 47862,
+      "seconds": 2.170612,
+      "pcmSha256": "34a6d89ce5b6ec6a23e9e58cd69f0cd6aa1c980e816210388f9217fae93a9254",
+      "source": "66d36cc4758c3c217ffb.flac"
+    },
     "computer online": {
       "display": "Computer online.",
       "spoken": "Computer online.",

@@ -3,7 +3,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const context=vm.createContext({assert, URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json'), library02:require('../assets/campaign/sector-story-library-02.json')});
+const context=vm.createContext({assert, reportFortressAudit:report=>console.log(
+  'Fortress artwork audit: '+report.used+' of '+report.available+' candidates compatible with '+report.missionCount+
+  ' current missions; '+report.repeated+' repeats required. All six authored archetypes and deterministic briefings passed.'), URLSearchParams,location:{search:''}, library:require('../assets/campaign/sector-story-library-01.json'), library02:require('../assets/campaign/sector-story-library-02.json')});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','combat','campaign-content','strategic-chart','sector-campaign'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
 vm.runInContext(`
@@ -623,6 +625,7 @@ vm.runInContext(`
 `,context);
 console.log('Tutorial parity, progressive roster, one-time failure, reward claims, recommissioning and legacy migration passed.');
 
+
 vm.runInContext(`{
   const sector=generateSector(291,template,phase3Forces);
   sector.started=true;
@@ -647,3 +650,48 @@ vm.runInContext(`{
   assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:command.id}),undefined);
 }`,context);
 console.log('Legacy fortress settlement accepts only a formerly deployable, unresolved tactical checkpoint and does not open a strategic gate.');
+
+for(const file of ['combat-balance','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat',
+  'fortress-installation-art','fortress-installations']) {
+  vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
+}
+vm.runInContext(`{
+  const definitions=[template,...library.sectors,...library02.sectors];
+  assert.equal(fortressEnvironmentArt.size,19);
+  assert.equal(campaignArt.size,197);
+  const archetypes=new Set(),installedTypes=new Set();
+  const allUsed=new Set();
+  const examples=[];
+  for (let seed=0;seed<12;seed++) {
+    const sectors=definitions.map(definition=>generateSector(seed,definition,phase3Forces));
+    const art={profiles:{}};
+    art.fortresses=allocateFortressEnvironments(sectors,art);
+    assert.deepEqual(art.fortresses,allocateFortressEnvironments(sectors,art));
+    const choices=Object.values(art.fortresses);
+    assert.equal(choices.length,20);
+    const used=new Set(choices);
+    const compatible=new Set();
+    for (const sector of sectors){
+      const mission=sector.missions.find(entry=>entry.fortress);
+      const planet=sector.planets.find(body=>body.id===mission.planetId);
+      const candidates=fortressEnvironmentCandidates(sector,mission,planet);
+      candidates.forEach(id=>compatible.add(id));
+      const id=fortressEnvironmentForMission(sector,mission,planet,art);
+      assert.ok(candidates.includes(id),mission.id+' '+id);
+      const plan=sectorFortressPlan(sector,mission,planet);
+      archetypes.add(plan.archetype);
+      plan.types.forEach(type=>installedTypes.add(type));
+      const restored=JSON.parse(JSON.stringify(mission));
+      assert.deepEqual(campaignMissionBriefing(sector,restored,planet),campaignMissionBriefing(sector,mission,planet));
+      assert.deepEqual(campaignMissionBriefing(sector,mission,planet).lines,[modularFortressBriefings[plan.archetype]]);
+    }
+    assert.equal(used.size,compatible.size,'Every compatible backdrop used before any repeat');
+    used.forEach(id=>allUsed.add(id));
+    if (!seed) examples.push(...Object.entries(art.fortresses));
+  }
+  assert.equal(archetypes.size,6);
+  assert.equal(installedTypes.size,18);
+  assert.equal(allUsed.size,8);
+  reportFortressAudit({available:fortressEnvironmentArt.size,used:allUsed.size,missionCount:examples.length,
+    repeated:examples.length-new Set(examples.map(([,id])=>id)).size,examples});
+}`,context);

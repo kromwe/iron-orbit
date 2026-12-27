@@ -11,6 +11,7 @@ const fortressVictoryBlasts = [
   [122,'power',52], [140,'turretB',45], [158,'artillery',58], [180,'command',146]
 ];
 let fortressVictoryStart = null;
+let activeFortressVictoryBlasts = fortressVictoryBlasts;
 let shieldGeometry;
 const shieldRipples = [];
 const fortressBursts = [];
@@ -19,6 +20,7 @@ function resetFortressVisuals() {
   shieldGeometry = undefined;
   fortressShieldCollapse = null;
   fortressVictoryStart = null;
+  activeFortressVictoryBlasts = fortressVictoryBlasts;
   shieldRipples.length = 0;
   fortressBursts.length = 0;
   if (foundationCache) foundationCache.dirty = true;
@@ -94,6 +96,12 @@ function paintFoundation(stage, bounds) {
 function startFortressVictory() {
   if (fortressVictoryStart !== null) return;
   fortressVictoryStart = mechVisualTime();
+  if (missionState?.plan) {
+    const disabled=fortressStructures().filter(part=>part.id!=='command'&&fortressHP(part.id)===0);
+    activeFortressVictoryBlasts = [[0,'command',77],
+      ...disabled.map((part,index)=>[62+index*19,part.id,Math.min(58,part.width*.63)]),
+      [180,'command',146]];
+  }
   fortressAiming = null;
   cancelAI();
   missionEvents.clear();
@@ -120,7 +128,7 @@ function tickFortressVisuals() {
   if (fortressVictoryStart === null) return;
   const age = tick - fortressVictoryStart;
   if (age === fortressVictoryTicks) resultScreen();
-  const blast = fortressVictoryBlasts.find(([time]) => time === age);
+  const blast = activeFortressVictoryBlasts.find(([time]) => time === age);
   if (blast && age > 0) playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
 }
 
@@ -198,7 +206,10 @@ function shieldDomePoint(dome, angle, width = 1, height = 1) {
 
 function fortressDome(bounds) {
   if (shieldGeometry) return shieldGeometry;
-  const frames = fortressStructures().flatMap(part => [
+  const parts=fortressStructures();
+  const plan=missionState?.plan;
+  const linked=plan?parts.filter(part=>plan.links.some(([source,target])=>source==='shield_generator'&&target===part.type)):[];
+  const frames = (linked.length?linked:parts).flatMap(part => [
     fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0], naturalHeight:part.wreckSource[1]})
   ]);
   if (missionState?.layoutOrder) {
@@ -450,7 +461,7 @@ function drawFortressShield(bounds) {
   const surface=shieldVisualGeometry(dome);
   const opacity=collapse?(1-age/shieldCollapseTicks)**1.2:1;
   const shield=fortressStructures().find(part=>part.id==='shield');
-  const instability=1-clamp(fortressHP('shield')/fortressMaxHealth(shield),0,1);
+  const instability=shield?1-clamp(fortressHP('shield')/fortressMaxHealth(shield),0,1):0;
 
   g.save();
   if(surface.path)g.clip(surface.path);
@@ -594,12 +605,13 @@ function drawFortressVictory() {
   if (!fortressVictoryAnimating()) return;
   const age = mechVisualTime() - fortressVictoryStart;
   const reduced = windMotionReduced();
-  for (const [time,id,r] of fortressVictoryBlasts) {
-    const part=fortressStructures().find(component=>component.id===id);
-    const center=fortressDamageCenter(part);
-    const x=center.x, y=r>100?fortressDeck+45:center.y;
+  for (const [time,id,r] of activeFortressVictoryBlasts) {
     const phase = age - time;
     if (phase < 0 || phase >= 94) continue;
+    const part=fortressStructures().find(component=>component.id===id);
+    if (!part) continue;
+    const center=fortressDamageCenter(part);
+    const x=center.x,y=r>100?fortressDeck+45:center.y;
     const size = r * (reduced ? .65 : 1) * (.48 + .52 * Math.min(1,phase / 13));
     g.save();
     if (!reduced && hasAtmosphericWind(biome) && phase >= 17) {
@@ -663,7 +675,8 @@ function drawFortressVictory() {
   if (!reduced && age < 60) {
     g.save();
     g.globalAlpha = Math.max(0,1 - age / 22) * .34;
-    g.drawImage(victoryFireTexture(1),622,290,224,137);
+    const command=missionState?.plan?fortressStructures().find(part=>part.id==='command'):null;
+    g.drawImage(victoryFireTexture(1),command?command.x-112:622,command?fortressFrame(command).y-68:290,224,137);
     g.restore();
     for (let i = 0; i < 6; i++) drawFoundationArc(444 + i * 103, fortressDeck + 19, age + i * 6, '#abedff');
   }
@@ -771,6 +784,15 @@ function drawFortress() {
     const age = mechVisualTime() - fortressVictoryStart;
     if (age >= 60 && age < 234) g.translate(Math.sin(age * 1.8) * 2, Math.cos(age * 2.4));
   }
+  if (missionState.plan) {
+    paintFoundation(stage,bounds);
+    drawFortressWear(stage,bounds);
+    for (const part of fortressStructures()) drawModularFortressInstallation(part);
+    drawFortressShield(bounds);
+    drawModularFortressThreat();
+    g.restore();
+    return;
+  }
   for (const part of fortressStructures()) {
     const intact = !wrecked && fortressHP(part.id) > 0;
     const image = fortressComponentArt(part, intact);
@@ -807,4 +829,256 @@ function drawFortress() {
   drawFortressWear(stage, bounds);
   drawFortressShield(bounds);
   g.restore();
+}
+
+function drawModularFortressRig(part,image,frame,pose,recoil) {
+  const rig=part.rule.rig;
+  const seam=frame.height*rig.seam;
+  const scale=seam/frame.height;
+  g.drawImage(image,0,image.naturalHeight*scale,image.naturalWidth,image.naturalHeight*(1-scale),
+    frame.x,frame.y+seam,frame.width,frame.height-seam);
+  const transform=modularWeaponPose(part,frame,pose.angle,recoil);
+  g.save();
+  g.translate(transform.x,transform.y);
+  g.rotate(transform.rotation);
+  g.translate(-transform.px,-transform.py);
+  g.beginPath();
+  const mounts=missionState.modules.nodes[part.id].mounts;
+  if (!rig.mountCut||mounts===3) g.rect(0,0,frame.width,seam+.4);
+  else {
+    const support=frame.width*.51;
+    const split=frame.height*rig.mountCut;
+    g.rect(support,0,frame.width-support,seam+.4);
+    if (mounts&1) g.rect(0,0,support,split);
+    if (mounts&2) g.rect(0,split,support,seam-split);
+  }
+  g.clip();
+  g.drawImage(image,0,0,frame.width,frame.height);
+  g.restore();
+}
+
+function drawModularFortressInstallation(part) {
+  const state=fortressPartArtState(part);
+  const assets=modularFortressArt.get(part.type);
+  const selected=assets?.[state]?.image;
+  const intact=assets?.operational?.image;
+  const fallback=state==='damaged'&&intact?.complete&&intact.naturalWidth;
+  const image=selected?.complete&&selected.naturalWidth?selected:fallback?intact:null;
+  const frame=fortressFrame(part,null,image===intact?'operational':state);
+  const online=state!=='destroyed'&&fortressPartOperational(part);
+  const tick=mechVisualTime();
+  const motion=!windMotionReduced();
+  const pose=part.attack&&fortressWeaponPose(part);
+  const fireAge=pose?.fired===undefined?Infinity:tick-pose.fired;
+  const recoilAge=fireAge>=11&&pose?.members?.length>1?fireAge-11:fireAge;
+  const recoil=motion&&recoilAge>0&&recoilAge<10 ? Math.sin(Math.PI*recoilAge/10)*3.2 : 0;
+  if (state==='destroyed') {
+    const burst=fortressBursts.find(entry=>entry.part===part);
+    const age=burst&&motion?tick-burst.tick:38;
+    const transition=Math.min(1,age/18);
+    const damaged=assets?.damaged?.image;
+    if (transition<1&&damaged?.complete&&damaged.naturalWidth) {
+      const before=fortressFrame(part,null,'damaged');
+      const drop=before.height*.19*transition**2;
+      g.save();
+      g.beginPath();
+      g.rect(before.x,before.y,before.width,fortressDeck-before.y+1);
+      g.clip();
+      g.globalAlpha=1-transition;
+      g.drawImage(damaged,before.x,before.y+drop,before.width,before.height);
+      g.restore();
+    }
+    if (image) {
+      g.save();
+      g.globalAlpha=transition;
+      g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
+      g.restore();
+    }
+    if (transition>.6&&typeof drawWreckCombustion==='function')
+      drawWreckCombustion(g,part.x,frame.y+frame.height*.57,Math.min(27,frame.width*.25));
+    return;
+  }
+  if (image && part.rule.rig) drawModularFortressRig(part,image,frame,pose,recoil);
+  else if (image && !(online && motion && (drawFortressInstallationDoors(part,frame,state,assets,fireAge) ||
+    drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
+  if (state==='damaged'&&typeof drawComponentCombustion==='function')
+    drawComponentCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.59,4,part.x);
+  if (part.id==='command' && typeof phase3Forces!=='undefined') {
+    const faction=phase3Forces.faction(fortressFactionId());
+    if (faction) {
+      g.save();
+      g.translate(part.x-8,frame.y+frame.height*.59);
+      g.scale(.66,.66);
+      drawFactionInsignia(g,faction,faction.palette.accent);
+      g.restore();
+    }
+  }
+  const profile=part.rule.weapon&&weaponProfiles[part.rule.weapon];
+  if (pose?.fired!==undefined) {
+    pose.members.forEach((member,index)=>{
+      const age=tick-pose.fired-index*11;
+      if (age>=0&&age<14) drawWeaponDischarge({muzzle:fortressMuzzle(part,pose.angle,member,recoil),age,profile});
+    });
+  }
+  if (!online) return;
+  if (missionState.modules.nodes[part.id].barrier) {
+    g.save();
+    g.fillStyle='#72e5ff1e';
+    g.strokeStyle='#a2ecff38';
+    g.lineWidth=1;
+    g.beginPath();
+    g.ellipse(part.x,fortressDeck,frame.width*.55,frame.height*1.12,0,Math.PI,2*Math.PI);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.clip();
+    g.strokeStyle='#9eeaff24';
+    for(let row=0;row<Math.ceil(frame.height/9);row++){
+      for(let col=-4;col<=4;col++){
+        g.beginPath();
+        for(let corner=0;corner<=6;corner++){
+          const angle=corner*Math.PI/3;
+          const x=part.x+col*14+row%2*7+5.5*Math.cos(angle);
+          const y=fortressDeck-row*9+5.5*Math.sin(angle);
+          corner?g.lineTo(x,y):g.moveTo(x,y);
+        }
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  const impact=fortressLocalShieldImpacts.get(part);
+  const impactAge=impact?tick-impact.tick:Infinity;
+  if (impactAge<23) {
+    const radius=5+impactAge*1.2;
+    g.save();
+    g.globalCompositeOperation='screen';
+    g.globalAlpha=1-impactAge/23;
+    const flash=g.createRadialGradient(impact.x,impact.y,0,impact.x,impact.y,radius);
+    flash.addColorStop(0,'#dffcff');
+    flash.addColorStop(.32,'#7adfffaa');
+    flash.addColorStop(1,'#62dafe00');
+    g.fillStyle=flash;
+    g.fillRect(impact.x-radius,impact.y-radius,radius*2,radius*2);
+    g.restore();
+  }
+  const charging=fortressAiming?.part===part && part.rule.windup;
+  const colour=charging?profile.color:part.rule.role==='ew'?'#c8a7ff':'#8df4ff';
+  const pulse=motion?(.58+.25*Math.sin(tick*.048+part.x)):.72;
+  const indicator={
+    radar:[.77,.16],comms:[.54,.034],power:[.56,.34],shield:[.50,.51],repair:[.78,.4],
+    ammo:[.61,.38],ew:[.55,.55],orbital:[.51,.183],hangar:[.62,.344],fuel:[.73,.56],command:[.51,.78]
+  };
+  const [x,y]=charging?part.rule.muzzles[0]:indicator[part.rule.role]??[.52,.42];
+  const radius=charging?9+fortressAiming.age*.13:7;
+  g.save();
+  g.globalCompositeOperation='screen';
+  g.globalAlpha=pulse;
+  const px=frame.x+frame.width*x,py=frame.y+frame.height*y;
+  const glow=g.createRadialGradient(px,py,0,px,py,radius);
+  glow.addColorStop(0,colour);
+  glow.addColorStop(1,colour+'00');
+  g.fillStyle=glow;
+  g.fillRect(px-radius,py-radius,radius*2,radius*2);
+  g.restore();
+}
+
+function drawModularFortressThreat() {
+  const warning=missionState.modules.orbital;
+  if (!warning) return;
+  const x=warning.x,y=ground(x);
+  const opacity=windMotionReduced()?.66:.54+.16*Math.sin(mechVisualTime()*.10);
+  g.save();
+  g.globalAlpha=opacity;
+  g.strokeStyle='#ffb477';
+  g.lineWidth=1.5;
+  g.setLineDash([7,5]);
+  g.beginPath();
+  for (const edge of [x-orbital.radius,x+orbital.radius]) {
+    g.moveTo(edge,100);
+    g.lineTo(edge,ground(edge));
+  }
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle='#ffb477';
+  g.textAlign='center';
+  g.font='bold 13px monospace';
+  g.fillText('ORBITAL TARGET',x,y-8);
+  g.restore();
+}
+
+function drawFortressInstallationDoors(part,frame,state,assets,fireAge) {
+  const rig=fortressDoorRigs[part.type];
+  if (!rig||state!=='operational') return false;
+  let travel=0;
+  if (part.rule.role==='hangar' && typeof aircraftAction!=='undefined' && aircraftAction &&
+      aircraftAction.unit.sortieRound===combatRound && !aircraftAction.unit.legs) {
+    const age=aircraftAction.age??0;
+    travel=clamp(Math.min(age/20,(90-age)/25),0,1);
+  } else if (part.rule.role==='ammo') {
+    const remaining=missionState.modules.nodes[part.id];
+    if (remaining.ready>missionState.modules.tick) travel=.64;
+  } else if (part.type==='buried_missile_silo') {
+    if (fortressAiming?.part===part) travel=clamp((fortressAiming.age-10)/36,0,1);
+    else if (fireAge>=0&&fireAge<42) travel=clamp((42-fireAge)/33,0,1);
+  }
+  if (travel<=0) return false;
+  const base=assets?.[rig.base]?.image;
+  const doors=rig.doors.map(door=>assets?.[door.part]?.image);
+  if (![base,...doors].every(asset=>asset?.complete&&asset.naturalWidth)) return false;
+  const eased=travel*travel*(3-2*travel);
+  g.drawImage(base,frame.x,frame.y,frame.width,frame.height);
+  rig.doors.forEach(({box:[u,v,w,h],travel,lift=0},i)=>{
+    g.save();
+    g.beginPath();
+    if (part.rule.role==='ammo') g.rect(frame.x+frame.width*u,frame.y+frame.height*v,frame.width*w,frame.height*h);
+    else g.rect(frame.x+frame.width*.12,frame.y,frame.width*.82,frame.height);
+    g.clip();
+    g.drawImage(doors[i],frame.x+frame.width*(u+travel*eased),frame.y+frame.height*(v+lift*eased),frame.width*w,frame.height*h);
+    g.restore();
+  });
+  return true;
+}
+
+function drawFortressInstallationMotion(part,frame,state,assets,intact) {
+  const layerKeys=fortressMovingParts[part.type];
+  if (state!=='operational'||!layerKeys) return false;
+  const layers=layerKeys.map(key=>assets?.[key]?.image);
+  if (!layers.every(image=>image?.complete&&image.naturalWidth)) return false;
+  const pose=mechVisualTime()*.036+part.x;
+  const {x,y,width,height}=frame;
+  if (part.rule.role==='power') {
+    g.drawImage(intact,x,y,width,height);
+    const rx=width*.090,ry=height*.209;
+    g.save();
+    g.translate(x+width*.156,y+height*.375);
+    g.scale(rx,ry);
+    g.beginPath();
+    g.arc(0,0,1,0,Math.PI*2);
+    g.clip();
+    g.rotate(pose*.65);
+    g.drawImage(layers[0],-1,-1,2,2);
+    g.restore();
+    return true;
+  }
+  if (part.rule.role==='radar') {
+    g.drawImage(layers[0],x,y+height*.44,width,height*.56);
+    g.save();
+    g.translate(x+width*.46,y+height*.48);
+    g.rotate(Math.sin(pose*.43)*.105);
+    g.drawImage(layers[1],-width*.11,-height*.48,width*.51,height*.57);
+    g.restore();
+    return true;
+  }
+  const node=missionState.modules.nodes[part.id];
+  if (node.ready<=missionState.modules.tick||node.reserves===part.rule.reserves) return false;
+  g.drawImage(layers[0],x,y,width,height);
+  for (const [i,u,v,w,h] of [[1,.395,.51,.266,.33],[2,.819,.51,.077,.33]]){
+    g.save();
+    g.translate(x+width*(u+w*.18),y+height*(v+h*.81));
+    g.rotate(Math.sin(pose+i)*.075);
+    g.drawImage(layers[i],-width*w*.18,-height*h*.81,width*w,height*h);
+    g.restore();
+  }
+  return true;
 }

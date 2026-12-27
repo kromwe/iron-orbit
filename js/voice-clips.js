@@ -163,13 +163,31 @@ function selectMissionVoiceBriefing(site,roll,previous) {
 
 const fortressBriefingProtection='Command center protected. Neutralize enemy defenses first.';
 
+const modularFortressBriefings = Object.freeze({
+  communications:'The hostile communications station coordinates local defenses and electronic interference. Destroy its command center to secure the installation.',
+  power:'The power complex supplies linked defenses and shielding. Destroy its command center to end hostile control.',
+  airbase:'This airbase supports hostile aircraft. Disabling its hangar or fuel storage prevents further launches. Your objective is the command center.',
+  manufacturing:'The manufacturing installation can repair and resupply selected defenses. Destroy its command center to secure the site.',
+  orbital:'This orbital control facility can authorize a strike. Disable the uplink if necessary. Destroy the command center to secure the facility.',
+  command:'The command center directs this hostile garrison. Destroy the command center to secure the fortress.'
+});
+
+const modularFortressWarnings = Object.freeze({
+  orbital:'Orbital strike incoming.',
+  silo:'Missile launch detected.',
+  hangar:'Enemy aircraft hangar destroyed.',
+  uplink:'Enemy orbital uplink destroyed.'
+});
+
+
 function campaignBriefingVoiceManifest(){
   return Object.fromEntries([
     ...Object.entries(campaignObjectiveProfiles).map(([kind,rules])=>[kind,{
       source:kind==='assault'?'authored-site':['hold','convoy'].includes(kind)?'objective-threshold':'objective-order',
       ...(!['assault','hold','convoy'].includes(kind)?{order:combatVoiceKey(rules.order)}:{})
     }]),
-    ['fortress',{source:'authored-fortress',followup:combatVoiceKey(fortressBriefingProtection)}]
+    ['fortress',{source:'authored-fortress',followup:combatVoiceKey(fortressBriefingProtection),
+      modular:Object.fromEntries(Object.entries(modularFortressBriefings).map(([id,line])=>[id,combatVoiceKey(line)]))}]
   ]);
 }
 
@@ -181,6 +199,21 @@ function campaignMissionBriefing(sector,mission,planet){
     story:mission.briefing.text,lines:[mission.briefing.text]};
   if(kind==='fortress'){
     const recorded=mission.briefing.category==='fortress'?sectorVoiceBriefings.fortress[0]:mission.briefing.text;
+    if (typeof sectorFortressPlan==='function' && sector?.missions?.some(item=>item.id===mission.id) && planet) {
+      const plan=sectorFortressPlan(sector,mission,planet);
+      const installation=fortressArchetypes[plan.archetype].name.toLowerCase();
+      const effects={
+        communications:'The station coordinates hostile defenses and electronic interference.',
+        power:'Generators feed the linked weapons and shields.',
+        airbase:'Strike the hangar or fuel storage to prevent further launches.',
+        manufacturing:'A repair facility keeps some defenses in service.',
+        orbital:'The uplink can authorize limited orbital strikes.',
+        command:'The command center directs the local garrison.'
+      };
+      return {kind,order:'Destroy the command center at the '+installation+'.',requirement:effects[plan.archetype],
+        story:sector.synopsis?.match(/^[^.!?]+[.!?]/)?.[0]??'',
+        lines:[modularFortressBriefings[plan.archetype]]};
+    }
     return {kind,order:'Destroy the command center. Damage the supporting structures to remove its protection.',
       requirement:'',story:recorded,lines:[recorded,fortressBriefingProtection]};
   }
@@ -216,6 +249,7 @@ const sectorVoiceCallouts = Object.freeze({
 // recovery and measurement fragments shared by generation and playback.
 function combatVoicePhrases() {
   const phrases=[
+    ...Object.values(modularFortressBriefings),...Object.values(modularFortressWarnings),
     'Computer online.', 'Deployment complete.', 'Friendly forces detected.', 'Neutral forces detected.', 'Atmosphere detected.', 'Vacuum detected.', 'Wind calm.',
     'Targeting offline.', 'Power offline.', 'Communications offline.', 'Weapon mount offline.',
     'Orbital strike ready.', 'Orbital strike complete.', 'Emergency resupply available.', 'Refit complete.',

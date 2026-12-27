@@ -440,6 +440,8 @@ function validArcadeCheckpoint(state) {
       ![run.wins,run.fortresses,run.enemies].every(n => Number.isSafeInteger(n) && n >= 0) ||
       run.wins > state.round || run.fortresses > Math.floor(run.wins / 5) ||
       !Array.isArray(run.recent) || run.recent.length !== Math.min(4,arcadeCycle(state.round))) return false;
+  if(run.fortressRotation!==undefined&&
+    (typeof validArcadeFortressRotation!=='function'||!validArcadeFortressRotation(state)))return false;
   const encounter=run.encounter;
   if(encounter!==undefined&&(!encounter||!Array.isArray(encounter.roster)||encounter.roster.length<1||
       encounter.roster.length>4||encounter.roster.some(id=>typeof id!=='string'||!(/^[a-z]{1,20}$/).test(id))||
