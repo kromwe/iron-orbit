@@ -109,9 +109,9 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
     fortressPlanForMission(mission,sequence,sectorSeed,campaignThreatRating(
       campaignMissionThreat(mission,sequence,biome,balance,true),balance).label) : null;
   const structures=installationPlan?fortressPlanParts(installationPlan):mission.fortress?missionDefinitions.fortress.structures:[];
-  const fortification=plan?.fortification??1;
+  const fortification=installationPlan?fortressModuleFortification(plan?.fortification):plan?.fortification??1;
   const fortified=mission.fortress?(balance.fortress.base+
-    structures.reduce((total,defense)=>total+defense.hp*balance.fortress.armour+
+    structures.reduce((total,defense)=>total+defense.hp*(installationPlan?1+installationPlan.threat*.16:1)*balance.fortress.armour+
       (defense.attack?.damage??0)*balance.fortress.attack+
       (defense.rule?.reserves??0)*balance.reinforcement*.45,0)+
     (structures.some(defense=>defense.id==='shield')?balance.fortress.shield:0))*

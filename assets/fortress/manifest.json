@@ -39,6 +39,14 @@
       "bytes": 254247,
       "sha256": "02a6ed6f0570b214ccbef7b79a1f4153b72645294ef14765a8b7c043ef0868a6"
     },
+    "assets/fortress/ammunition_depot/parts/blast_door.png": {
+      "bytes": 156938,
+      "sha256": "cdf461505dfadf59072777c28faf4e279bd6bc65bb7890abbddbcf6d37ef22e8"
+    },
+    "assets/fortress/ammunition_depot/parts/depot_open.png": {
+      "bytes": 252883,
+      "sha256": "95283c7a8a0de7335344f1c2cc3ad7c3882ab1b05f999419899038276ca557aa"
+    },
     "assets/fortress/armored_bunker/damaged.png": {
       "bytes": 317947,
       "sha256": "a4fef7f424a029a34e9054b07922e4756e67bf431c35c480caf433b56b727a1c"
@@ -335,6 +343,10 @@
       "bytes": 379661,
       "sha256": "7c906acbb5f72661fda5d12d9e5c7b123042c705573b791abba0d8b987966d95"
     },
+    "assets/fortress/power_generator/parts/turbine_rotor.png": {
+      "bytes": 117851,
+      "sha256": "75c85e3d214496a9729631e7f3aeb838c05068ef16f2e6d811d200ace44573ee"
+    },
     "assets/fortress/radar_array/damaged.png": {
       "bytes": 225234,
       "sha256": "d81f87a1c32b86aec8fee3f6de0827a7807079bb313cdb92f2d2b07a93d2695f"
@@ -347,6 +359,14 @@
       "bytes": 218657,
       "sha256": "a4814bbfc9f3e2338e5ca1ddede21cc314f8f3e896c825c46ae0ef7909610ab5"
     },
+    "assets/fortress/radar_array/parts/base.png": {
+      "bytes": 158477,
+      "sha256": "685a2e0313aa09274d92f1fcbefb0960d1c2ef58f1b04404e3370035292b7431"
+    },
+    "assets/fortress/radar_array/parts/dish.png": {
+      "bytes": 194316,
+      "sha256": "461679b46ee0a4f0bd3565cb9fb0d5a955af3b629dec7f98775be55ee0a70ca8"
+    },
     "assets/fortress/repair_facility/damaged.png": {
       "bytes": 339613,
       "sha256": "81e2f4e3c8321fbf9fcd855b60c7d079080d51742ecb7bae9cb1442e6c3d93b3"
@@ -358,6 +378,18 @@
     "assets/fortress/repair_facility/operational.png": {
       "bytes": 338782,
       "sha256": "add3c99f6188f7f0ad1cd8594d3603eb9d881eb671df427793adc9dc4c4c7c91"
+    },
+    "assets/fortress/repair_facility/parts/left_arm.png": {
+      "bytes": 132886,
+      "sha256": "540b11c67db9c4f2210fecf27f934147fe3f190d1f71d567e0387e1cdb6f19da"
+    },
+    "assets/fortress/repair_facility/parts/right_arm.png": {
+      "bytes": 86032,
+      "sha256": "d5596c5ee7814916e35ca61373a21ec7a0113c32a4b1accec16bd0dbba00bc82"
+    },
+    "assets/fortress/repair_facility/parts/workshop.png": {
+      "bytes": 322165,
+      "sha256": "624de1cc9e69c57a798d2c8f5683c40ea98375fe0c199bffd99b1bdc15853b4f"
     },
     "assets/fortress/shield_generator/damaged.png": {
       "bytes": 299676,
@@ -397,9 +429,7 @@
     }
   },
   "sourcePartsReservedForRegistration": [
-    "assets/fortress/ammunition_depot/parts/blast_door.png",
     "assets/fortress/ammunition_depot/parts/cargo_container.png",
-    "assets/fortress/ammunition_depot/parts/depot_open.png",
     "assets/fortress/armored_bunker/parts/body.png",
     "assets/fortress/armored_bunker/parts/recessed_gun.png",
     "assets/fortress/communications_relay/parts/base.png",
@@ -426,13 +456,7 @@
     "assets/fortress/plasma_cannon/parts/plasma_charge.png",
     "assets/fortress/power_generator/parts/housing.png",
     "assets/fortress/power_generator/parts/housing_unpowered.png",
-    "assets/fortress/power_generator/parts/turbine_rotor.png",
-    "assets/fortress/radar_array/parts/base.png",
-    "assets/fortress/radar_array/parts/dish.png",
     "assets/fortress/radar_array/parts/dish_damaged.png",
-    "assets/fortress/repair_facility/parts/left_arm.png",
-    "assets/fortress/repair_facility/parts/right_arm.png",
-    "assets/fortress/repair_facility/parts/workshop.png",
     "assets/fortress/shield_generator/parts/base_emitters.png",
     "assets/fortress/shield_generator/parts/core.png",
     "assets/fortress/shield_generator/parts/core_damaged.png",

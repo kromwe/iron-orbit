@@ -43,6 +43,7 @@ const missionDefinitions = {
 let missionState = null;
 let modularFortressDefinition = null;
 const modularFortressArt = new Map();
+const fortressLocalShieldImpacts = new WeakMap();
 
 function loadFortressInstallationArt(plan) {
   for (const type of modularFortressArt.keys()) {
@@ -52,7 +53,8 @@ function loadFortressInstallationArt(plan) {
     if (!modularFortressArt.has(type)) {
       const rig=fortressDoorRigs[type];
       const sources=['operational','damaged','destroyed',
-        ...(rig?[rig.base,...rig.doors.map(door=>door.part)].map(part=>'parts/'+part):[])];
+        ...[...(rig?[rig.base,...rig.doors.map(door=>door.part)]:[]),...(fortressMovingParts[type]??[])]
+          .map(part=>'parts/'+part)];
       modularFortressArt.set(type,Object.fromEntries(sources.map(source =>
         [source.split('/').at(-1),loadImage('./assets/fortress/'+type+'/'+source+'.png')])));
     }
@@ -81,13 +83,17 @@ let missionWarning = false;
 const missionEvents = new Set();
 const fortressArt = new Map();
 
-function loadMissionArt() {
-  const names = new Set(['foundation', 'foundation-light', 'foundation-moderate', 'foundation-heavy',
-    'foundation-impact', 'khepri-assault-background']);
-  for (const structure of missionDefinitions.fortress.structures) {
-    const stem = structure.art || structure.id;
-    names.add(stem + '-intact');
-    names.add(stem + '-destroyed');
+const fortressSceneryAssets = ['foundation','foundation-light','foundation-moderate','foundation-heavy',
+  'foundation-impact','khepri-assault-background'];
+
+function loadMissionArt(modular = false) {
+  const names = new Set(fortressSceneryAssets);
+  if (!modular) {
+    for (const structure of missionDefinitions.fortress.structures) {
+      const stem = structure.art || structure.id;
+      names.add(stem + '-intact');
+      names.add(stem + '-destroyed');
+    }
   }
   const artillery = missionDefinitions.fortress.structures.filter(part => part.attack);
   return [...names].map(name => {
@@ -426,7 +432,11 @@ function damageFortress(attacker, x, y, amountFor, disruption = false, secondary
     if (barrier && amount > 0) {
       node.barrier = Math.max(0,node.barrier-Math.round(amount*(shielded?missionDefinition().shieldMultiplier:1)));
       node.barrierReady = missionState.modules.tick+5;
-      if (direct) recordShieldRipple(x,y);
+      if (direct) {
+        const frame=fortressFrame(part);
+        fortressLocalShieldImpacts.set(part,{tick:mechVisualTime(),
+          x:clamp(x,frame.x,frame.x+frame.width),y:clamp(y,frame.y,fortressDeck)});
+      }
     }
     if (hit <= 0) continue;
     shieldContact ||= shielded;

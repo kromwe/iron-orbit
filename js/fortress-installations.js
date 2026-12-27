@@ -67,7 +67,15 @@ const fortressArchetypes = {
       ['shield_generator','command_center'],['communications_relay','buried_missile_silo']]
   }
 };
+const fortressMovingParts = {
+  radar_array:['base','dish'],
+  power_generator:['turbine_rotor'],
+  repair_facility:['workshop','left_arm','right_arm']
+};
 const fortressDoorRigs = {
+  ammunition_depot:{base:'depot_open',doors:[
+    {part:'blast_door',box:[.337,.345,.395,.598],travel:0,lift:-.51}
+  ]},
   aircraft_hangar:{base:'hangar_open',doors:[
     {part:'left_door',box:[.256,.417,.340,.530],travel:-.21},
     {part:'right_door',box:[.589,.417,.354,.530],travel:.21}
@@ -97,6 +105,14 @@ function buildFortressPlan(archetype, threat, seed) {
   const firstWeapon = types.findIndex(id => fortressInstallationRules[id].weapon);
   types.unshift(...types.splice(firstWeapon,1));
   const links = template.links.filter(([from,to]) => types.includes(from) && types.includes(to));
+  const protectedTypes=links.filter(([from])=>from==='shield_generator').map(([,to])=>to);
+  if (protectedTypes.length>1) {
+    const protectedIndices=protectedTypes.map(id=>types.indexOf(id));
+    const first=Math.min(...protectedIndices);
+    const later=protectedIndices.sort((a,b)=>b-a);
+    const adjacent=later.map(index=>types.splice(index,1)[0]).reverse();
+    types.splice(first,0,...adjacent);
+  }
   return {version:fortressModuleVersion,archetype,threat,seed,types,links};
 }
 
@@ -158,7 +174,11 @@ function fortressPlanParts(plan) {
 }
 
 function fortressModuleMaxHealth(part, plan, profile, fortification=1) {
-  return Math.round(part.hp*(1+plan.threat*.16)*(profile === 'development' ? .65 : 1)*fortification);
+  return Math.round(part.hp*(1+plan.threat*.16)*(profile === 'development' ? .65 : 1)*fortressModuleFortification(fortification));
+}
+
+function fortressModuleFortification(regional=1) {
+  return .64+.36*regional;
 }
 
 function createFortressModuleState(plan) {
@@ -225,6 +245,7 @@ function advanceFortressModules(plan, parts, health, state, maxHealth) {
       if (!target) continue;
       state.nodes[target.id].ammo++;
       node.reserves--;
+      node.ready=state.tick+1;
     }
   }
 }

@@ -198,7 +198,10 @@ function shieldDomePoint(dome, angle, width = 1, height = 1) {
 
 function fortressDome(bounds) {
   if (shieldGeometry) return shieldGeometry;
-  const frames = fortressStructures().flatMap(part => [
+  const parts=fortressStructures();
+  const plan=missionState?.plan;
+  const linked=plan?parts.filter(part=>plan.links.some(([source,target])=>source==='shield_generator'&&target===part.type)):[];
+  const frames = (linked.length?linked:parts).flatMap(part => [
     fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0], naturalHeight:part.wreckSource[1]})
   ]);
   if (missionState?.layoutOrder) {
@@ -860,8 +863,8 @@ function drawModularFortressInstallation(part) {
   const recoilAge=fireAge>=11&&pose?.members?.length>1?fireAge-11:fireAge;
   const recoil=motion&&recoilAge>0&&recoilAge<10 ? Math.sin(Math.PI*recoilAge/10)*3.2 : 0;
   if (image && state!=='destroyed' && part.rule.rig) drawModularFortressRig(part,image,frame,pose,recoil);
-  else if (image && !(online && motion && drawFortressInstallationDoors(part,frame,state,assets,fireAge)))
-    g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
+  else if (image && !(online && motion && (drawFortressInstallationDoors(part,frame,state,assets,fireAge) ||
+    drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
   if (state==='destroyed') {
     if (typeof drawWreckCombustion==='function')
       drawWreckCombustion(g,part.x,frame.y+frame.height*.57,Math.min(27,frame.width*.25));
@@ -911,10 +914,29 @@ function drawModularFortressInstallation(part) {
     }
     g.restore();
   }
+  const impact=fortressLocalShieldImpacts.get(part);
+  const impactAge=impact?tick-impact.tick:Infinity;
+  if (impactAge<23) {
+    const radius=5+impactAge*1.2;
+    g.save();
+    g.globalCompositeOperation='screen';
+    g.globalAlpha=1-impactAge/23;
+    const flash=g.createRadialGradient(impact.x,impact.y,0,impact.x,impact.y,radius);
+    flash.addColorStop(0,'#dffcff');
+    flash.addColorStop(.32,'#7adfffaa');
+    flash.addColorStop(1,'#62dafe00');
+    g.fillStyle=flash;
+    g.fillRect(impact.x-radius,impact.y-radius,radius*2,radius*2);
+    g.restore();
+  }
   const charging=fortressAiming?.part===part && part.rule.windup;
   const colour=charging?profile.color:part.rule.role==='ew'?'#c8a7ff':'#8df4ff';
   const pulse=motion?(.58+.25*Math.sin(tick*.048+part.x)):.72;
-  const [x,y]=charging?part.rule.muzzles[0]:[.52,.42];
+  const indicator={
+    radar:[.77,.16],comms:[.54,.034],power:[.56,.34],shield:[.50,.51],repair:[.78,.4],
+    ammo:[.61,.38],ew:[.55,.55],orbital:[.51,.183],hangar:[.62,.344],fuel:[.73,.56],command:[.51,.78]
+  };
+  const [x,y]=charging?part.rule.muzzles[0]:indicator[part.rule.role]??[.52,.42];
   const radius=charging?9+fortressAiming.age*.13:7;
   g.save();
   g.globalCompositeOperation='screen';
@@ -960,6 +982,9 @@ function drawFortressInstallationDoors(part,frame,state,assets,fireAge) {
       aircraftAction.unit.sortieRound===combatRound && !aircraftAction.unit.legs) {
     const age=aircraftAction.age??0;
     travel=clamp(Math.min(age/20,(90-age)/25),0,1);
+  } else if (part.rule.role==='ammo') {
+    const remaining=missionState.modules.nodes[part.id];
+    if (remaining.ready>missionState.modules.tick) travel=.64;
   } else if (part.type==='buried_missile_silo') {
     if (fortressAiming?.part===part) travel=clamp((fortressAiming.age-10)/36,0,1);
     else if (fireAge>=0&&fireAge<42) travel=clamp((42-fireAge)/33,0,1);
@@ -970,13 +995,57 @@ function drawFortressInstallationDoors(part,frame,state,assets,fireAge) {
   if (![base,...doors].every(asset=>asset?.complete&&asset.naturalWidth)) return false;
   const eased=travel*travel*(3-2*travel);
   g.drawImage(base,frame.x,frame.y,frame.width,frame.height);
-  rig.doors.forEach(({box:[u,v,w,h],travel},i)=>{
+  rig.doors.forEach(({box:[u,v,w,h],travel,lift=0},i)=>{
     g.save();
     g.beginPath();
-    g.rect(frame.x+frame.width*.12,frame.y,frame.width*.82,frame.height);
+    if (part.rule.role==='ammo') g.rect(frame.x+frame.width*u,frame.y+frame.height*v,frame.width*w,frame.height*h);
+    else g.rect(frame.x+frame.width*.12,frame.y,frame.width*.82,frame.height);
     g.clip();
-    g.drawImage(doors[i],frame.x+frame.width*(u+travel*eased),frame.y+frame.height*v,frame.width*w,frame.height*h);
+    g.drawImage(doors[i],frame.x+frame.width*(u+travel*eased),frame.y+frame.height*(v+lift*eased),frame.width*w,frame.height*h);
     g.restore();
   });
+  return true;
+}
+
+function drawFortressInstallationMotion(part,frame,state,assets,intact) {
+  const layerKeys=fortressMovingParts[part.type];
+  if (state!=='operational'||!layerKeys) return false;
+  const layers=layerKeys.map(key=>assets?.[key]?.image);
+  if (!layers.every(image=>image?.complete&&image.naturalWidth)) return false;
+  const pose=mechVisualTime()*.036+part.x;
+  const {x,y,width,height}=frame;
+  if (part.rule.role==='power') {
+    g.drawImage(intact,x,y,width,height);
+    const rx=width*.090,ry=height*.209;
+    g.save();
+    g.translate(x+width*.156,y+height*.375);
+    g.scale(rx,ry);
+    g.beginPath();
+    g.arc(0,0,1,0,Math.PI*2);
+    g.clip();
+    g.rotate(pose*.65);
+    g.drawImage(layers[0],-1,-1,2,2);
+    g.restore();
+    return true;
+  }
+  if (part.rule.role==='radar') {
+    g.drawImage(layers[0],x,y+height*.44,width,height*.56);
+    g.save();
+    g.translate(x+width*.46,y+height*.48);
+    g.rotate(Math.sin(pose*.43)*.105);
+    g.drawImage(layers[1],-width*.11,-height*.48,width*.51,height*.57);
+    g.restore();
+    return true;
+  }
+  const node=missionState.modules.nodes[part.id];
+  if (node.ready<=missionState.modules.tick||node.reserves===part.rule.reserves) return false;
+  g.drawImage(layers[0],x,y,width,height);
+  for (const [i,u,v,w,h] of [[1,.395,.51,.266,.33],[2,.819,.51,.077,.33]]){
+    g.save();
+    g.translate(x+width*(u+w*.18),y+height*(v+h*.81));
+    g.rotate(Math.sin(pose+i)*.075);
+    g.drawImage(layers[i],-width*w*.18,-height*h*.81,width*w,height*h);
+    g.restore();
+  }
   return true;
 }

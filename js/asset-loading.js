@@ -109,7 +109,7 @@ function warmMissionAssets(mission,world){
   battleChassisAssets(+$('chassis').value);
   requestEnvironmentMaterials(world,mission.artwork,1);
   if(mission.fortress){
-    loadBattleAssetGroup('fortress',loadMissionArt);
+    loadBattleAssetGroup('fortress-scenery',()=>loadMissionArt(true));
     if (typeof sectorFortressPlan==='function' && campaign?.sector) {
       const planet=campaign.sector.planets.find(body=>body.id===mission.planetId);
       if (planet) {
@@ -137,7 +137,8 @@ function prepareCurrentBattleAssets(){
   }
   ready.push(environmentArt[biome]?.readyForBattle,...groundVehicleDeploymentImages().map(image=>imageReady.get(image)));
   if(missionState){
-    ready.push(loadBattleAssetGroup('fortress',loadMissionArt));
+    ready.push(missionState.plan?loadBattleAssetGroup('fortress-scenery',()=>loadMissionArt(true)):
+      loadBattleAssetGroup('fortress',loadMissionArt));
     if(missionState.plan)ready.push(...loadFortressInstallationArt(missionState.plan));
   } else if(typeof modularFortressArt!=='undefined') modularFortressArt.clear();
   if(mode==='aircraft-test'||aircraftSupport.active) {

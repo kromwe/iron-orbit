@@ -6978,6 +6978,7 @@ async function exerciseModularFortresses(browser, engine) {
     try {
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
       await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       const archetypes=await page.evaluate(()=>Object.keys(fortressArchetypes));
       for (const archetype of archetypes) {
         await page.evaluate(archetype=>{
@@ -6994,6 +6995,7 @@ async function exerciseModularFortresses(browser, engine) {
         const rendered=await page.evaluate(()=>{
           cancelAI();
           resetAtmosphere();
+          sync();
           draw();
           const assets=[...modularFortressArt.entries()].flatMap(([type,records])=>
             Object.entries(records).map(([state,{image}])=>[type,state,image.naturalWidth,image.complete]));
@@ -7003,7 +7005,7 @@ async function exerciseModularFortresses(browser, engine) {
         assert.ok(rendered.assets.length>=rendered.installed*3);
         assert.ok(rendered.assets.every(([, ,width,complete])=>width>0&&complete),JSON.stringify(rendered));
         assert.ok(rendered.labels>=1,'Combat bubbles must render in '+archetype);
-        await assertUnscrolled(page,'#match,#hub');
+        await assertUnscrolled(page,'#combatConsole,#missionPanel');
         await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-intact.png')});
         const fired=await page.evaluate(()=>{
           const command=fortressStructures().find(part=>part.id==='command');
