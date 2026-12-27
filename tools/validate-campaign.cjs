@@ -174,7 +174,12 @@ for(const sector of campaignGalaxy.sectors){
         if(matched)assert.ok(voice.clips[matched.key]);
         assert.ok(voice.clips[combatVoiceKey(sectorVoiceCallouts.confirmed)]);
       }
-      if(mission.fortress)assert.ok(briefing.lines.includes(fortressBriefingProtection));
+      if(mission.fortress){
+        const plan=sectorFortressPlan(candidate,mission,world);
+        assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype]],mission.id+' modular objective');
+        assert.ok(campaignMissionBriefing(null,mission,world).lines.includes(fortressBriefingProtection),
+          mission.id+' legacy protection briefing');
+      }
       const control=strategyPoliticalControl([world],candidate.missions,candidate.completed);
       assert.ok(['Occupied','Contested','Liberated'].includes(control.status));
       assert.ok(['player',...candidate.presence].includes(control.owner));

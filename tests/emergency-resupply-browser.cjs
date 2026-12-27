@@ -7145,6 +7145,7 @@ async function exerciseModularFortresses(browser, engine) {
               round=campaign.sector.missions.indexOf(mission)+1;
               enterPlanetaryOperation(campaign,mission.planetId);
             }else{
+              $('mode').value='arcade';
               startArcade();
               // Advance the prior biome history exactly as the preceding four encounters would.
               for(round=2;round<5;round++)selectArcadeBiome();
