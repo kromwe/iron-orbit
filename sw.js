@@ -501,7 +501,7 @@ const CHECKED_FILES = {
   './assets/campaign/sector-story-library-01.json': 'sha256-HHQLy3xdr4A9F6d1qMcNexdLro8TEGjVB5OG8kLnSU0=',
   './js/strategic-chart.js': 'sha256-RCWivJu6QsYkLyPihYpPNHK/B2+UMgB+f9q0a+bf71I=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
-  './js/sector-campaign.js': 'sha256-C8Y9KTPuGa9al+G60Uf6vTRIKGIHcNE2F1mQZnHN4+E=',
+  './js/sector-campaign.js': 'sha256-EWOKgxphxIARABNbd6iSqCmAcokuhfxOUxNogxMVjNY=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
   './assets/environments/crystal/canyon-mining-settlement-01/manifest.json': 'sha256-lICnpMTRz0q5a1NfGZsWkTz83BgP51aKa1frQfSEciM=',
   './assets/environments/desert/industrial-refinery-01/manifest.json': 'sha256-Y2HxKnD83wmXg4HK0k91nyJkdZDugkEXjU3R4p1mrKM=',
@@ -774,7 +774,7 @@ const CHECKED_FILES = {
   './assets/audio/kristin/strategic-04.flac': 'sha256-5pUNCxy0GV8Oox8BeL1LaMWDgZuPUWaGAD6bTog783M=',
   './assets/audio/kristin/strategic-05.flac': 'sha256-/2tgUID3xjs9hJp74Zb1CbR3pVVKwdCwg69VqdvSRYc=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-r3UWUxJl8gP3oGqAn972g2+lC4mScTyJHh/34kKh5N0=',
+  './index.html': 'sha256-Agl1a5019iwX2PjgpsJ/YeTN/dAiPmA529YEsBdoMi8=',
   './manifest.webmanifest': 'sha256-KmrTXk6if4+WLElJIWSP+FmPu2EbkhWM6AwCO4U9QPg=',
   './assets/audio/main-theme.wav': 'sha256-IsPPRO2J+cvJEPSW4f5/GEpZi+YrRNlEmut6YSdM//Y=',
   './assets/audio/highlands.wav': 'sha256-r4On6ShMGHh58/4C63OPTxF/2UH7kk3J/BPawAs5AjE=',

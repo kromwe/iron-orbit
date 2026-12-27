@@ -582,6 +582,12 @@ vm.runInContext(`
   assert.ok(sectorMissionAvailable(mock,distant));
   assert.equal(completeSectorMission(mock,base),false);
   assert.equal(completeSectorMission(mock,finale),false);
+  const waiting=JSON.parse(JSON.stringify(mock));
+  const lockedWorld=waiting.planets.find(planet=>planet.id===worldC.id);
+  assert.ok(completeSectorMission(waiting,waiting.missions.find(item=>item.id===distant.id)));
+  assert.equal(availableCampaignView('missions',waiting,systemB,lockedWorld),'missions');
+  assert.deepEqual(sectorContinuation(waiting),{view:'sector',systemId:systemA.id},
+    'A locked finale stays visible while the automatic route leads to playable objectives');
   assert.ok(completeSectorMission(mock,convoy,false));
   assert.equal(sectorMissionAvailable(mock,base),false);
   assert.ok(completeSectorMission(mock,local));

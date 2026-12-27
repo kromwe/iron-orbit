@@ -15,7 +15,7 @@ Each successful one-time operation earns one recovery material. Planetary libera
 
 ## Navigation and prerequisites
 
-Choose unfinished systems, planets and ordinary missions in any order. Threat is an estimate only. A locked base displays its outstanding planet-, system- or sector-level prerequisites. A failed one-time opportunity satisfies a requirement to resolve that objective, while a required assault still needs victory. Navigation alone grants no refit, materials or chassis.
+Choose unfinished systems, planets and ordinary missions in any order. Threat is an estimate only. A locked base displays its outstanding planet-, system- or sector-level prerequisites. A failed one-time opportunity satisfies a requirement to resolve that objective, while a required assault still needs victory. After an operation, focus returns to a playable mission on the same planet when possible, then the system or sector. A world waiting on an assault prerequisite stays visible. Navigation alone grants no refit, materials or chassis.
 
 ## Checkpoints and playtesting
 

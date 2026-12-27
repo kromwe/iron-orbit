@@ -5602,6 +5602,10 @@ async function exerciseSectorCampaign(page,size) {
       await screen('briefing');
     }
     if(destination==='missions'){
+      const focused=await page.evaluate(()=>document.activeElement?.dataset.destination);
+      const enabled=page.locator('#strategyCards button[data-destination]');
+      assert.ok(await enabled.count()>0,'A post-battle mission map must contain a playable destination');
+      await page.locator('#strategyCards button[data-destination="'+focused+'"]').focus();
       await press(0);
       await screen('briefing');
     }
@@ -5844,10 +5848,11 @@ async function exerciseSectorCampaign(page,size) {
     const expectedReturn=await page.evaluate(current=>{
       const sector=campaign.sector;
       const pending=sector.missions.filter(item=>!sectorResolution(sector).includes(item.id));
-      const world=pending.filter(item=>item.planetId===current.id);
-      const system=pending.filter(item=>sector.planets.find(planet=>planet.id===item.planetId).systemId===current.systemId);
-      if(world.length)return {view:'missions',target:world.find(item=>sectorMissionAvailable(sector,item))?.id};
-      if(system.length)return {view:'system',target:(system.find(item=>sectorMissionAvailable(sector,item))??system[0]).planetId};
+      const offered=pending.filter(item=>sectorMissionAvailable(sector,item));
+      const world=offered.find(item=>item.planetId===current.id);
+      const system=offered.find(item=>sector.planets.find(planet=>planet.id===item.planetId).systemId===current.systemId);
+      if(world)return {view:'missions',target:world.id};
+      if(system)return {view:'system',target:system.planetId};
       return {view:pending.length?'sector':'galaxy'};
     },current);
     await screen(expectedReturn.view);

@@ -1272,15 +1272,13 @@ function sectorContinuation(sector,previous=sector.missions.find(mission=>missio
   if(sector.liberated)return {view:'galaxy'};
   const old=sector.planets.find(target=>target.id===previous?.planetId);
   const systemId=old?.systemId;
-  const resolved=new Set(sectorResolution(sector));
-  const remains=sector.missions.filter(mission=>mission.planetId===old?.id&&!resolved.has(mission.id));
-  if(remains.length)return {view:'missions',planetId:old.id,systemId,
-    missionId:remains.find(mission=>sectorMissionAvailable(sector,mission))?.id};
-  if(systemHasPendingObjectives(sector,systemId)){
-    const next=nextSectorMission(sector,systemId)??sectorSystemMissions(sector,systemId).find(mission=>!resolved.has(mission.id));
-    return {view:'system',planetId:next?.planetId,systemId,missionId:next?.id};
-  }
-  const system=sector.systems.find(destination=>systemHasPendingObjectives(sector,destination.id));
+  const onPlanet=sector.missions.find(mission=>mission.planetId===old?.id&&sectorMissionAvailable(sector,mission));
+  if(onPlanet)return {view:'missions',planetId:old.id,systemId,missionId:onPlanet.id};
+  // A nearby final assault can still depend on another world or system.
+  // Leave its map accessible, but return results to a playable destination.
+  const inSystem=nextSectorMission(sector,systemId);
+  if(inSystem)return {view:'system',planetId:inSystem.planetId,systemId,missionId:inSystem.id};
+  const system=sector.systems.find(destination=>nextSectorMission(sector,destination.id));
   return {view:'sector',systemId:system?.id};
 }
 
