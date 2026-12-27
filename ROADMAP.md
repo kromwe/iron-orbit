@@ -56,15 +56,15 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.21.2.7 | Rotating combat turns | Merged (PR #184) |
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](docs/campaign-artwork-audit.md) | Planned |
 | 4 | v2.21.3 | Campaign freedom, progression and Iron Orbit faction identity | In review |
-| 4 | v2.21.4 | Fortress and boss redesign, durability balance and fortress environments | Planned |
+| 4 | v2.21.4 | Modular military installations, fortress and boss redesign, durability and environments | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 
-v2.21.3 uses the new threat estimates to support the Campaign Progression and Faction Identity. Fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline.
+v2.21.3 uses the new threat estimates to support the Campaign Progression and Faction Identity. Modular military installations, fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline. See the [detailed v2.21.4 scope](docs/ROADMAP.md#v2214--modular-military-installations-fortress-and-boss-redesign).
 
-v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, progressive chassis acquisition, Iron Orbit faction identity, Salvage & Recommissioning, one-time operations and After Action Reports. v2.21.4 will redesign fortress and boss encounters, balance durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
+v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, progressive chassis acquisition, Iron Orbit faction identity, Salvage & Recommissioning, one-time operations and After Action Reports. v2.21.4 will introduce modular military installations, distinct tactical structures and fortress archetypes, redesign boss encounters, balance component durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
 
 ## Launch scope
 

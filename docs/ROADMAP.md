@@ -54,7 +54,7 @@ Roadmap snapshot: December 20, 2026. Latest merged release: **v2.21.2.7 / BUILD 
 | 4 | v2.21.2.7 | Rotating combat turns | Merged (PR #184) |
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](campaign-artwork-audit.md) | Planned |
 | 4 | v2.21.3 | Campaign freedom, progression and Iron Orbit faction identity | In review |
-| 4 | v2.21.4 | Fortress and boss redesign, durability balance and fortress environments | Planned |
+| 4 | v2.21.4 | Modular military installations, fortress and boss redesign, durability and environments | Planned |
 | 4 | v2.22.0 | Full 20-sector campaign validation and Arcade replayability | Planned |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
@@ -154,7 +154,7 @@ Separate public unit names from persistent IDs. Preserve artwork, checkpoints an
 
 Use the [mission authoring guide](campaign-mission-objectives.md) to build varied objectives suited to sector stories (liberation, supply restoration, mining, infrastructure, defense, and other approved types). Maintain readable tactical goals and clear consequences and align the battlefield with the selected planet. Audit original biome soundtrack coverage and reuse music by biome rather than per planet.
 
-v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, progressive chassis acquisition, Iron Orbit faction identity, Salvage & Recommissioning, one-time operations and After Action Reports. v2.21.4 will redesign fortress and boss encounters, balance durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
+v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Campaign and Arcade battles, with separate actor and battlefield round clocks. Fortress scheduling keeps its existing rules. v2.21.3 will add the Campaign tutorial, progressive chassis acquisition, Iron Orbit faction identity, Salvage & Recommissioning, one-time operations and After Action Reports. v2.21.4 will introduce modular military installations, distinct tactical structures and fortress archetypes, redesign boss encounters, balance component durability and diversify fortress environments. The standard environments are integrated and the 1,024-seed allocation audit passes. The 19 fortress candidates are reserved for v2.21.4.
 
 ### v2.21.3 — Campaign Progression and Faction Identity
 
@@ -162,11 +162,35 @@ Plan an introductory Kristin tutorial with a skip option, Vanguard as the sole i
 
 Validate tutorial completion and skipping, deterministic chassis rewards, resource carryover and older saves. Confirm that players cannot receive a chassis reward twice. Use the resulting acquisition rules when balancing climactic encounters in v2.21.4.
 
-### v2.21.4 — Fortress and boss battles
+### v2.21.4 — Modular military installations, fortress and boss redesign
 
 Design distinct climactic encounters; not every sector needs a fortress finale. Tune challenge, pacing, destruction effects and victory conditions. Preserve the command center victory rule, immediate aircraft withdrawal, and no supplemental ground vehicles on base stages unless the owner explicitly changes scope.
 
 Use the established weapons and logistics rules and the v2.21.3 acquisition baseline to validate loadouts, encounter pacing, resource use and victory across representative player rosters. Retain the established command center, aircraft withdrawal and base deployment rules in saved and restored encounters.
+
+**Modular installation design (approved scope, planned implementation).** Build reusable, independently damageable structures with distinct silhouettes, functional behavior, damage states, destruction effects and readable status. Different layouts and combinations must create meaningful tactical choices rather than recolored copies of the same base. Preserve existing fortress scheduling, command-center victory, aircraft withdrawal and base deployment rules. Support structures are tactical opportunities, not mandatory extra victory gates; avoid loadout-specific hard locks. Base missions remain gated by their prerequisites while ordinary campaign destinations remain player-selectable.
+
+| Functional structure | Gameplay identity |
+| --- | --- |
+| Radar array | Detection and targeting assistance; disabling it reduces that support. |
+| Communications relay | Enemy coordination support; disabling it disrupts that support. |
+| Power generator | Supplies dependent installation systems; disabling it can weaken those systems. |
+| Shield generator | Protects specified components; disabling it exposes them. |
+| Repair facility | Restores eligible installation components within bounded limits. |
+| Ammunition depot | Supports finite defensive ammunition; destruction removes that support. |
+| Electronic warfare station | Applies existing electronic disruption mechanics with clear feedback. |
+| Orbital uplink | Enables a distinct installation-level support capability subject to balance. |
+| Aircraft hangar | Supports existing fortress aircraft activity within established deployment limits. |
+| Fuel storage | Volatile installation component with distinct destruction effects and bounded gameplay impact. |
+| Command center | Central victory objective with meaningful durability and clear destruction feedback. |
+
+Defensive structure catalog: heavy artillery, missile launcher, twin-gun turret, armored bunker, plasma cannon, shielded emplacement and buried silo. Give each a distinct appearance, weapon behavior and counterplay using existing weapon and damage systems. Balance durability by role and threat; avoid routine one-hit component destruction and excessive damage sponges.
+
+Installation archetypes: communications station, power complex, airbase, manufacturing installation, orbital control facility and command fortress. Generate curated variations from data-driven templates and seeded layouts; align with mission story, faction, biome and environmental artwork. Use the 19 reserved fortress environment candidates as the starting art pool. Create transparent modular structure art, shared effects, visibly damaged/destroyed states and 2–3 visual variants for frequently reused structures. Start art approval with a radar/communications array prototype; expand the catalog after visual direction is accepted.
+
+Keep Kristin voice lines reusable and event-driven; add only necessary new recordings. Preserve Iron Orbit's HUD style, controller navigation, no-scroll layouts and Steam Deck readability/performance. Document component definitions, dependency effects, layout authoring, asset conventions and balance controls to make future expansion quick.
+
+Acceptance: verify component-specific effects, linked systems, collision/damage and destruction states, deterministic layout and save/resume, valid campaign prerequisites and story alignment, existing victory/aircraft behavior, and representative difficulty/loadout balance across Campaign and Arcade where applicable. Exercise seeded automated scenarios and physical Steam Deck playtesting; retain ordinary battle scheduling and established logistics without unrelated redesigns.
 
 ### v2.22.0 — Full campaign validation and Arcade replayability
 
