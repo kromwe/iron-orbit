@@ -594,7 +594,7 @@ function validSectorResolution(sector){
 // save can therefore already be in a fortress that the new sector gate locks.
 function legacyFortressCheckpointMission(state) {
   const run=state.campaign,sector=run?.sector;
-  if(state.mode!=='campaign'||state.strategic||state.mission?.type!=='fortress'||sector?.started!==true||
+  if(state.mode!=='campaign'||state.strategic||state.mission?.type!=='fortress'||state.mission.plan!==undefined||sector?.started!==true||
     sector.resolved!==undefined)return undefined;
   const mission=activeSectorMission(run,state.round),planet=activeSectorPlanet(run,state.round);
   if(!mission?.fortress||!planet||sectorResolution(sector).includes(mission.id)||

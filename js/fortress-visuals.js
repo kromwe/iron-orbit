@@ -872,14 +872,37 @@ function drawModularFortressInstallation(part) {
   const fireAge=pose?.fired===undefined?Infinity:tick-pose.fired;
   const recoilAge=fireAge>=11&&pose?.members?.length>1?fireAge-11:fireAge;
   const recoil=motion&&recoilAge>0&&recoilAge<10 ? Math.sin(Math.PI*recoilAge/10)*3.2 : 0;
-  if (image && state!=='destroyed' && part.rule.rig) drawModularFortressRig(part,image,frame,pose,recoil);
-  else if (image && !(online && motion && (drawFortressInstallationDoors(part,frame,state,assets,fireAge) ||
-    drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
   if (state==='destroyed') {
-    if (typeof drawWreckCombustion==='function')
+    const burst=fortressBursts.find(entry=>entry.part===part);
+    const age=burst&&motion?tick-burst.tick:38;
+    const transition=Math.min(1,age/18);
+    const damaged=assets?.damaged?.image;
+    if (transition<1&&damaged?.complete&&damaged.naturalWidth) {
+      const before=fortressFrame(part,null,'damaged');
+      const drop=before.height*.19*transition**2;
+      g.save();
+      g.beginPath();
+      g.rect(before.x,before.y,before.width,fortressDeck-before.y+1);
+      g.clip();
+      g.globalAlpha=1-transition;
+      g.drawImage(damaged,before.x,before.y+drop,before.width,before.height);
+      g.restore();
+    }
+    if (image) {
+      g.save();
+      g.globalAlpha=transition;
+      g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
+      g.restore();
+    }
+    if (transition>.6&&typeof drawWreckCombustion==='function')
       drawWreckCombustion(g,part.x,frame.y+frame.height*.57,Math.min(27,frame.width*.25));
     return;
   }
+  if (image && part.rule.rig) drawModularFortressRig(part,image,frame,pose,recoil);
+  else if (image && !(online && motion && (drawFortressInstallationDoors(part,frame,state,assets,fireAge) ||
+    drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
+  if (state==='damaged'&&typeof drawComponentCombustion==='function')
+    drawComponentCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.59,4,part.x);
   if (part.id==='command' && typeof phase3Forces!=='undefined') {
     const faction=phase3Forces.faction(fortressFactionId());
     if (faction) {

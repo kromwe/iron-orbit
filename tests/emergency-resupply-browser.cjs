@@ -385,7 +385,12 @@ async function exerciseLegacyFortressSettlement(page,engine) {
     const mission=activeSectorMission(),planet=activeSectorPlanet();
     enterPlanetaryOperation(campaign,planet.id);
     $('chassis').value='0';
-    deploy(true,'campaign');
+    // Model the original deployed fortress, which had no modular plan.
+    const selectFortress=sectorFortressPlan;
+    try {
+      sectorFortressPlan=()=>null;
+      deploy(true,'campaign');
+    } finally { sectorFortressPlan=selectFortress; }
     cancelAI();
     resetAtmosphere();
     units[0].hp=Math.floor(units[0].max/2);
@@ -7124,9 +7129,46 @@ async function exerciseModularFortresses(browser, engine) {
         await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-impact.png')});
         assert.deepEqual(errors,[]);
       }
+      if (size.width===1280) {
+        for(const operation of ['campaign','arcade']){
+          const roundTrip=await page.evaluate(operation=>{
+            leaveMatch();
+            setMenuCombatProfile(false);
+            $('chassis').value='0';
+            if(operation==='campaign'){
+              newCampaign();
+              createCampaignProgression(campaign,true);
+              selectCampaignSector(campaignGalaxy.sectors[0]);
+              const mission=campaign.sector.missions.find(entry=>entry.fortress);
+              campaign.sector.completed=sectorPrerequisiteMissions(campaign.sector,mission).map(item=>item.id);
+              round=campaign.sector.missions.indexOf(mission)+1;
+              enterPlanetaryOperation(campaign,mission.planetId);
+            }else{startArcade();round=5;}
+            deploy(true,operation);
+            cancelAI();resetAtmosphere();sync();
+            const part=fortressStructures().find(node=>node.attack);
+            damageFortress(units[0],part.x,fortressDamageCenter(part).y,node=>({amount:node===part?10:0,direct:true}));
+            missionState.modules.tick=3;
+            missionState.modules.nodes[part.id].ready=4;
+            turn=0;
+            const before=JSON.stringify({plan:missionState.plan,modules:missionState.modules,health:missionState.health,turn});
+            const artwork=missionState.background;
+            const saved=saveCheckpoint();
+            const restored=saved&&restore();
+            cancelAI();resetAtmosphere();sync();
+            const after=JSON.stringify({plan:missionState.plan,modules:missionState.modules,health:missionState.health,turn});
+            return {saved,restored,identical:before===after&&artwork===missionState.background,
+              vehicles:units.some(unit=>unit.vehicleId),legacyAuthority:checkpoint().legacyFortressSettlement};
+          },operation);
+          assert.deepEqual(roundTrip,{saved:true,restored:true,identical:true,vehicles:false,legacyAuthority:undefined});
+        }
+        await page.waitForFunction(()=>!battleAssetsPending);
+        await page.screenshot({path:path.join(output,'modular-restored-arcade-'+(engine===webkit?'webkit':'chromium')+'.png')});
+      }
     } finally { await page.close(); }
   }
   console.log('Six modular fortress archetypes rendered and real command-center hits ended the battle in '+(engine===webkit?'WebKit':'Chromium')+'.');
+  console.log('Campaign and Arcade retained modular layout, installation damage, readiness, artwork and turn through a checkpoint round trip.');
 }
 
 (async()=>{
