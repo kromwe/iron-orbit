@@ -418,10 +418,10 @@
     },
     "factions-02": {
       "file": "factions-02.flac",
-      "frames": 117179,
-      "bytes": 147820,
-      "sha256": "23fa0e55d34b44163af91dd9d6181f04ff75e65e84355e63ea4632f8fd016283",
-      "pcmSha256": "2af2a03b5a188b9c8718e6789d178f5d9004ba6f4ab9a6d601695cb9875e7bc1"
+      "frames": 158718,
+      "bytes": 198141,
+      "sha256": "48f41abe9db906cc719f052bb362ad0a2b236426f100db0b0002900b1f184f7c",
+      "pcmSha256": "b8bac49a54677920d7f4056edc8808f6ef80a6595295ca75b0f369269b74afc4"
     },
     "grammar-01": {
       "file": "grammar-01.flac",
@@ -516,17 +516,38 @@
     },
     "strategic-01": {
       "file": "strategic-01.flac",
-      "frames": 402260,
-      "bytes": 516020,
-      "sha256": "5db076f4d3ed7565a7da586e00e5c697fea22c25eed6ad99734ba6e8ed1fe4e6",
-      "pcmSha256": "1cfe1f0c5292fb105fba84ba7672611ec2873f909976b776b26d2788ef7617f5"
+      "frames": 438117,
+      "bytes": 563616,
+      "sha256": "39c35e4683410a4d3b6a0caeb13fe627cc1cdc2fb05fd559a06a481969891401",
+      "pcmSha256": "19956b86ce2722fcceb415969888ec1024727decd4df066dfb853716022099c6"
     },
     "strategic-02": {
       "file": "strategic-02.flac",
-      "frames": 39865,
-      "bytes": 56008,
-      "sha256": "cba7845c0b5ff088d557b0449409566304a4ea9380cda3d52501690cee745fa5",
-      "pcmSha256": "a517eda478985927364a00a3479d5c3bbc0254feef6760ec3d29ea733c5c4160"
+      "frames": 414043,
+      "bytes": 530620,
+      "sha256": "363374c39d26b9fa5e071c6d48f9558b72320d516143896056ccd1e58881614a",
+      "pcmSha256": "1a01abf599096a522228d054040e0956fa4538049b5eb180a52b70348ddb1e3a"
+    },
+    "strategic-03": {
+      "file": "strategic-03.flac",
+      "frames": 416864,
+      "bytes": 532866,
+      "sha256": "7c6b91c14cf17d694813b0db375ee63ce770abfb813c92a3fa3eb8b6f512e912",
+      "pcmSha256": "6acdb643f5c42beaaf4d8f9e9330c335d9aa1b30b85096cd462b506109b0c19e"
+    },
+    "strategic-04": {
+      "file": "strategic-04.flac",
+      "frames": 283950,
+      "bytes": 350032,
+      "sha256": "e6950d0b1cb4195f0ea31f0178bd4b68c583819b8f516686003e9b4e883bf373",
+      "pcmSha256": "14b14d804e2039520e7f402fb6264d6f6b66377f39a12f9b355f50aa7d0f863c"
+    },
+    "strategic-05": {
+      "file": "strategic-05.flac",
+      "frames": 156834,
+      "bytes": 199072,
+      "sha256": "ff6b605080f7c63b3d849a7be196f509b477a5554ac1d0b083af55a9dbd24587",
+      "pcmSha256": "705d0fae0e747152aa5e890f40c5bd05715327600dd371de56e3668eb3881739"
     }
   },
   "clips": {
@@ -2480,6 +2501,11 @@
       61391,
       "strategic-01"
     ],
+    "combat chassis acquired": [
+      402260,
+      35857,
+      "strategic-01"
+    ],
     "systems recovery kit recovered": [
       0,
       45560,
@@ -2775,6 +2801,21 @@
       39865,
       "strategic-02"
     ],
+    "welcome commander iron orbit has answered a distress call from a farming colony disable the hostile unit to reopen its supply route": [
+      39865,
+      176290,
+      "strategic-02"
+    ],
+    "select a weapon use the cyan reference to set elevation and weapon power": [
+      216155,
+      104140,
+      "strategic-02"
+    ],
+    "the colony has offered a combat chassis your iron orbit roster is ready": [
+      320295,
+      93748,
+      "strategic-02"
+    ],
     "frontier collective": [
       0,
       30079,
@@ -2793,6 +2834,16 @@
     "local militia and": [
       87097,
       30082,
+      "factions-02"
+    ],
+    "iron orbit": [
+      117179,
+      16418,
+      "factions-02"
+    ],
+    "iron orbit and": [
+      133597,
+      25121,
       "factions-02"
     ],
     "destroy the marked hostile commander surviving forces will withdraw": [
@@ -2869,6 +2920,41 @@
       188362,
       66574,
       "core-13"
+    ],
+    "hostile forces return fire watch your armor and adjust for local gravity and wind": [
+      0,
+      125233,
+      "strategic-03"
+    ],
+    "use equipment when available the scavenger recovers supplies from eligible wrecks vanguard can jump and fire during the same turn": [
+      125233,
+      177243,
+      "strategic-03"
+    ],
+    "strategic recovery materials available review salvage and recommissioning": [
+      302476,
+      114388,
+      "strategic-03"
+    ],
+    "combat chassis recommissioned": [
+      0,
+      39375,
+      "strategic-04"
+    ],
+    "opportunity lost this operation cannot be repeated": [
+      39375,
+      79354,
+      "strategic-04"
+    ],
+    "commander the sectors are secure iron orbit has restored freedom to the worlds that called for our help outstanding work": [
+      118729,
+      165221,
+      "strategic-04"
+    ],
+    "commander all operational reserves have been lost iron orbit can no longer continue this campaign operation terminated": [
+      0,
+      156834,
+      "strategic-05"
     ]
   },
   "fragments": {
@@ -3108,6 +3194,53 @@
     "local-militia": {
       "end": "local militia",
       "lead": "local militia and"
+    },
+    "iron-orbit": {
+      "end": "iron orbit",
+      "lead": "iron orbit and"
+    }
+  },
+  "missionBriefings": {
+    "assault": {
+      "source": "authored-site"
+    },
+    "rescue": {
+      "source": "objective-order",
+      "order": "protect the disabled units and eliminate the attackers"
+    },
+    "colony": {
+      "source": "objective-order",
+      "order": "protect the civilian facilities and eliminate the attackers"
+    },
+    "convoy": {
+      "source": "objective-threshold"
+    },
+    "commander": {
+      "source": "objective-order",
+      "order": "destroy the marked hostile commander surviving forces will withdraw"
+    },
+    "infrastructure": {
+      "source": "objective-order",
+      "order": "eliminate the occupying forces and preserve the designated facilities"
+    },
+    "hold": {
+      "source": "objective-threshold"
+    },
+    "joint": {
+      "source": "objective-order",
+      "order": "fight alongside the friendly force and eliminate the shared enemy"
+    },
+    "ambush": {
+      "source": "objective-order",
+      "order": "eliminate the attackers on both sides of your position"
+    },
+    "contested": {
+      "source": "objective-order",
+      "order": "eliminate forces hostile to command respect neutral forces"
+    },
+    "fortress": {
+      "source": "authored-fortress",
+      "followup": "command center protected neutralize enemy defenses first"
     }
   }
-,"missionBriefings":{"assault":{"source":"authored-site"},"rescue":{"source":"objective-order","order":"protect the disabled units and eliminate the attackers"},"colony":{"source":"objective-order","order":"protect the civilian facilities and eliminate the attackers"},"convoy":{"source":"objective-threshold"},"commander":{"source":"objective-order","order":"destroy the marked hostile commander surviving forces will withdraw"},"infrastructure":{"source":"objective-order","order":"eliminate the occupying forces and preserve the designated facilities"},"hold":{"source":"objective-threshold"},"joint":{"source":"objective-order","order":"fight alongside the friendly force and eliminate the shared enemy"},"ambush":{"source":"objective-order","order":"eliminate the attackers on both sides of your position"},"contested":{"source":"objective-order","order":"eliminate forces hostile to command respect neutral forces"},"fortress":{"source":"authored-fortress","followup":"command center protected neutralize enemy defenses first"}}}
+}

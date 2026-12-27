@@ -4863,6 +4863,149 @@
       "pcmSha256": "c61bce045ec904f94af444b05c0bbd507619b84f0d2a166c49c51051f5666fe5",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
+    "welcome commander iron orbit has answered a distress call from a farming colony disable the hostile unit to reopen its supply route": {
+      "display": "Welcome, Commander. Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
+      "spoken": "Welcome, Commander. Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-02",
+      "frames": 176290,
+      "seconds": 7.995011,
+      "pcmSha256": "7cfe1d5027823d906467c58b893460cb938a2865469bd44896719a215ebfee86",
+      "source": "0665e0c53126b6ae7a1e.flac"
+    },
+    "select a weapon use the cyan reference to set elevation and weapon power": {
+      "display": "Select a weapon. Use the cyan reference to set elevation and weapon power.",
+      "spoken": "Select a weapon. Use the cyan reference to set elevation and weapon power.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-02",
+      "frames": 104140,
+      "seconds": 4.722902,
+      "pcmSha256": "ccc7a4674aa673f2d47577a177e33df1402b59bbb0b870f7eb6c0a464c7e9ee7",
+      "source": "3d45d022af7f7313248a.flac"
+    },
+    "hostile forces return fire watch your armor and adjust for local gravity and wind": {
+      "display": "Hostile forces return fire. Watch your armor and adjust for local gravity and wind.",
+      "spoken": "Hostile forces return fire. Watch your armor and adjust for local gravity and wind.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-03",
+      "frames": 125233,
+      "seconds": 5.679501,
+      "pcmSha256": "b148d5cc98e958236989b984ce17bcf115c35eee34bc217d42435d05a13b4e68",
+      "source": "486c3ec18d1abe7aa2f1.flac"
+    },
+    "use equipment when available the scavenger recovers supplies from eligible wrecks vanguard can jump and fire during the same turn": {
+      "display": "Use equipment when available. The Scavenger recovers supplies from eligible wrecks. Vanguard can jump and fire during the same turn.",
+      "spoken": "Use equipment when available. The Scavenger recovers supplies from eligible wrecks. Vanguard can jump and fire during the same turn.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-03",
+      "frames": 177243,
+      "seconds": 8.038231,
+      "pcmSha256": "67bd104296e416458357809d6f2b77f3a1d09a743ebee709fdce640768313a72",
+      "source": "1aa002ec985a958c1436.flac"
+    },
+    "the colony has offered a combat chassis your iron orbit roster is ready": {
+      "display": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",
+      "spoken": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-02",
+      "frames": 93748,
+      "seconds": 4.25161,
+      "pcmSha256": "a649525aa01e3851ae6ac6a56caf98c3ccf3ff9d2997be5519505d332b6b8c38",
+      "source": "e8a57a9a1e8c7c848b67.flac"
+    },
+    "combat chassis acquired": {
+      "display": "Combat chassis acquired.",
+      "spoken": "Combat chassis acquired.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-01",
+      "frames": 35857,
+      "seconds": 1.626168,
+      "pcmSha256": "79ef0dee86a409916878a5089e1331c9a1871076217951a80ccf209cb7167b9d",
+      "source": "422924a48ce81d0da9c2.flac"
+    },
+    "strategic recovery materials available review salvage and recommissioning": {
+      "display": "Strategic recovery materials available. Review salvage and recommissioning.",
+      "spoken": "Strategic recovery materials available. Review salvage and recommissioning.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-03",
+      "frames": 114388,
+      "seconds": 5.187664,
+      "pcmSha256": "9b839d76d56018a03218a5384bc5abb6160a20350cf7932a8ddd202e1f0d4acb",
+      "source": "90e89ce4de9f0ab39816.flac"
+    },
+    "combat chassis recommissioned": {
+      "display": "Combat chassis recommissioned.",
+      "spoken": "Combat chassis recommissioned.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-04",
+      "frames": 39375,
+      "seconds": 1.785714,
+      "pcmSha256": "10b2e2873feb57d42c665000260638c39ce96467a8c302b7d51334cf91980f67",
+      "source": "8c86ae8254f13c0ffbdb.flac"
+    },
+    "opportunity lost this operation cannot be repeated": {
+      "display": "Opportunity lost. This operation cannot be repeated.",
+      "spoken": "Opportunity lost. This operation cannot be repeated.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-04",
+      "frames": 79354,
+      "seconds": 3.598821,
+      "pcmSha256": "8841662bbc6b6b246e8859d0cdb01b53702425b0c2c0b3d470cb9ec91988a2ac",
+      "source": "c925a4584772c3721f58.flac"
+    },
+    "commander the sectors are secure iron orbit has restored freedom to the worlds that called for our help outstanding work": {
+      "display": "Commander, the sectors are secure. Iron Orbit has restored freedom to the worlds that called for our help. Outstanding work.",
+      "spoken": "Commander, the sectors are secure. Iron Orbit has restored freedom to the worlds that called for our help. Outstanding work.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-04",
+      "frames": 165221,
+      "seconds": 7.493016,
+      "pcmSha256": "0f3aef981e6b56e693fef7342753ba78491aac442837ff2d5360b2e0df08215b",
+      "source": "11875eb2c00819fa5fea.flac"
+    },
+    "commander all operational reserves have been lost iron orbit can no longer continue this campaign operation terminated": {
+      "display": "Commander, all operational reserves have been lost. Iron Orbit can no longer continue this campaign. Operation terminated.",
+      "spoken": "Commander, all operational reserves have been lost. Iron Orbit can no longer continue this campaign. Operation terminated.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-05",
+      "frames": 156834,
+      "seconds": 7.112653,
+      "pcmSha256": "705d0fae0e747152aa5e890f40c5bd05715327600dd371de56e3668eb3881739",
+      "source": "939e401063b3a7a8a6e9.flac"
+    },
     "armor repair kit recovered": {
       "display": "Armor repair kit recovered.",
       "spoken": "Armor repair kit recovered.",
@@ -5629,6 +5772,32 @@
       "seconds": 1.364263,
       "pcmSha256": "23ce3671b701c3ec56e98ccca83bf8147db0e6fc704a02f13d81660463547385",
       "source": "6a62538370d3ca5b980b.flac"
+    },
+    "iron orbit": {
+      "display": "Iron Orbit.",
+      "spoken": "Iron Orbit.",
+      "category": "factions",
+      "sources": [
+        "faction:iron-orbit"
+      ],
+      "bank": "factions-02",
+      "frames": 16418,
+      "seconds": 0.74458,
+      "pcmSha256": "6e338a658b2408d84c7e54531238ed6c8a04e303e08d7f8982511899b3b49830",
+      "source": "5573264f0f94331d982c.flac"
+    },
+    "iron orbit and": {
+      "display": "Iron Orbit and",
+      "spoken": "Iron Orbit and",
+      "category": "factions",
+      "sources": [
+        "faction:iron-orbit"
+      ],
+      "bank": "factions-02",
+      "frames": 25121,
+      "seconds": 1.139274,
+      "pcmSha256": "cc4b54a8e6827e6c0f202b6ff46aab5d9a6358d0bf37d76e4b1edfd9c7605fd8",
+      "source": "e082fe0ea76483d34eb8.flac"
     },
     "moon selene seven": {
       "display": "Moon Selene-7.",

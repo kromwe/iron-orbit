@@ -478,5 +478,83 @@
     "spoken": "At least one disabled friendly unit must survive.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "1442ffcc37ed2ded204e5f2c4774298b0d7074d1ecb3b5c92e2b99bc1791a64e"
+  },
+  "welcome commander iron orbit has answered a distress call from a farming colony disable the hostile unit to reopen its supply route": {
+    "file": "0665e0c53126b6ae7a1e.flac",
+    "spoken": "Welcome, Commander. Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "7cfe1d5027823d906467c58b893460cb938a2865469bd44896719a215ebfee86"
+  },
+  "select a weapon use the cyan reference to set elevation and weapon power": {
+    "file": "3d45d022af7f7313248a.flac",
+    "spoken": "Select a weapon. Use the cyan reference to set elevation and weapon power.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ccc7a4674aa673f2d47577a177e33df1402b59bbb0b870f7eb6c0a464c7e9ee7"
+  },
+  "hostile forces return fire watch your armor and adjust for local gravity and wind": {
+    "file": "486c3ec18d1abe7aa2f1.flac",
+    "spoken": "Hostile forces return fire. Watch your armor and adjust for local gravity and wind.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b148d5cc98e958236989b984ce17bcf115c35eee34bc217d42435d05a13b4e68"
+  },
+  "use equipment when available the scavenger recovers supplies from eligible wrecks vanguard can jump and fire during the same turn": {
+    "file": "1aa002ec985a958c1436.flac",
+    "spoken": "Use equipment when available. The Scavenger recovers supplies from eligible wrecks. Vanguard can jump and fire during the same turn.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "67bd104296e416458357809d6f2b77f3a1d09a743ebee709fdce640768313a72"
+  },
+  "the colony has offered a combat chassis your iron orbit roster is ready": {
+    "file": "e8a57a9a1e8c7c848b67.flac",
+    "spoken": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "a649525aa01e3851ae6ac6a56caf98c3ccf3ff9d2997be5519505d332b6b8c38"
+  },
+  "combat chassis acquired": {
+    "file": "422924a48ce81d0da9c2.flac",
+    "spoken": "Combat chassis acquired.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "79ef0dee86a409916878a5089e1331c9a1871076217951a80ccf209cb7167b9d"
+  },
+  "strategic recovery materials available review salvage and recommissioning": {
+    "file": "90e89ce4de9f0ab39816.flac",
+    "spoken": "Strategic recovery materials available. Review salvage and recommissioning.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "9b839d76d56018a03218a5384bc5abb6160a20350cf7932a8ddd202e1f0d4acb"
+  },
+  "combat chassis recommissioned": {
+    "file": "8c86ae8254f13c0ffbdb.flac",
+    "spoken": "Combat chassis recommissioned.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "10b2e2873feb57d42c665000260638c39ce96467a8c302b7d51334cf91980f67"
+  },
+  "opportunity lost this operation cannot be repeated": {
+    "file": "c925a4584772c3721f58.flac",
+    "spoken": "Opportunity lost. This operation cannot be repeated.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "8841662bbc6b6b246e8859d0cdb01b53702425b0c2c0b3d470cb9ec91988a2ac"
+  },
+  "commander the sectors are secure iron orbit has restored freedom to the worlds that called for our help outstanding work": {
+    "file": "11875eb2c00819fa5fea.flac",
+    "spoken": "Commander, the sectors are secure. Iron Orbit has restored freedom to the worlds that called for our help. Outstanding work.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "0f3aef981e6b56e693fef7342753ba78491aac442837ff2d5360b2e0df08215b"
+  },
+  "commander all operational reserves have been lost iron orbit can no longer continue this campaign operation terminated": {
+    "file": "939e401063b3a7a8a6e9.flac",
+    "spoken": "Commander, all operational reserves have been lost. Iron Orbit can no longer continue this campaign. Operation terminated.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "705d0fae0e747152aa5e890f40c5bd05715327600dd371de56e3668eb3881739"
+  },
+  "iron orbit": {
+    "file": "5573264f0f94331d982c.flac",
+    "spoken": "Iron Orbit.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "6e338a658b2408d84c7e54531238ed6c8a04e303e08d7f8982511899b3b49830"
+  },
+  "iron orbit and": {
+    "file": "e082fe0ea76483d34eb8.flac",
+    "spoken": "Iron Orbit and",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "cc4b54a8e6827e6c0f202b6ff46aab5d9a6358d0bf37d76e4b1edfd9c7605fd8"
   }
 }
