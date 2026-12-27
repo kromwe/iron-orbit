@@ -239,7 +239,9 @@ jobs:
         if: always()
         with:
           name: modular-fortresses-${{ matrix.engine }}
-          path: ${{ runner.temp }}/campaign-environments/*.png
+          path: |
+            ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/modular-contact-sheet.jpg
           if-no-files-found: ignore
   linux-electron-smoke:
     runs-on: ubuntu-22.04
