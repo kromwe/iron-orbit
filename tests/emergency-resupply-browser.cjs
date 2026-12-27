@@ -5762,7 +5762,11 @@ async function exerciseSectorCampaign(page,size) {
         const spare=remainingReserves().find(t=>t!==dead.t);
         campaign.roster[spare]=campaignInitialLoadout(campaign,spare);
         campaign.roster[spare].equipment={...equipmentInventory(),armour:0,shield:2};
-        dead.equipment={...equipmentInventory(),armour:2,shield:1};
+        dead.equipment={...equipmentInventory(),orbital:1,armour:1,shield:1};
+        dead.orbitalCharge=0;
+        dead.orbitalUsed=false;
+        if(!activateEquipment(dead,'orbital'))throw Error('Could not consume the active chassis power cell');
+        deliverScavengerRecovery({pilot:0,route:[{cargo:{equipment:'armour',upgradeSlot:1,armour:0}}]});
         applyMechHitPoints(dead,dead.hp);
         finish();
         if(!other||!reserveDeployment)throw Error('The loss did not call the reserves');
@@ -5778,8 +5782,9 @@ async function exerciseSectorCampaign(page,size) {
       survivor=await page.evaluate(()=>units[0].t);
       assert.deepEqual(await page.evaluate(()=>{
         const archived=campaign.destroyedInventory[campaign.lostChassis[0]];
-        return [units[0].equipment.shield,units[0].equipment.armour,archived.equipment.shield,archived.equipment.armour];
-      }),[2,0,1,2]);
+        return [units[0].equipment.shield,units[0].equipment.armour,units[0].ammoUpgrades[1]??0,
+          archived.equipment.shield,archived.equipment.armour,archived.equipment.orbital,archived.ammoUpgrades[1]];
+      }),[2,0,0,1,2,0,1]);
     }
     if(index===1){
       assert.equal(await page.evaluate(()=>units[0].t),survivor);

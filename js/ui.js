@@ -349,7 +349,9 @@ function finish(resumeHazards = false, settledAttack = null) {
     } else if (!objective&&alive.length <= 1 && !airThreat) {
       over = true;
       const campaignComplete = mode === 'campaign' && !campaign?.sector && round === (campaign?.length || 8) && alive[0] === units[0];
-      notice = alive.length ? `P${units.indexOf(alive[0])+1} VICTORY${campaignComplete ? ' · CAMPAIGN COMPLETE' : ''}` : 'Mutual destruction';
+      notice = !alive.length?'Mutual destruction':mode==='campaign'||mode==='arcade'?
+        (alive[0]===units[0]?'Iron Orbit victorious':'Iron Orbit defeated')+(campaignComplete?' · Campaign complete':''):
+        `P${units.indexOf(alive[0])+1} VICTORY`;
     } else if ((mode === 'campaign' || mode === 'arcade' || mode === 'ground-test' || mode === 'aircraft-test' || mode === 'stalker-test' || mode === 'jackal-test') && units[0].hp <= 0) {
       over = true;
       notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';

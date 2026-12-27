@@ -264,6 +264,7 @@ function enterPlanetaryOperation(run,planetId) {
   migratePlanetaryRoster(run);
   migrateCampaignInventories(run);
   discardDestroyedCampaignChassis(run);
+  run.roster??={};
   run.operationPlanet=planetId;
 }
 
