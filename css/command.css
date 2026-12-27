@@ -815,3 +815,12 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 .briefing-chassis[data-roster-status=locked] .briefing-chassis-state {color:#b3c5d3}
 .briefing-chassis[data-roster-status=damaged] .briefing-chassis-state {color:#ffcf92}
+#strategy[data-view=briefing] .strategy-footer:has(#briefingEquipment:not([hidden])) {
+  display:grid;justify-items:end;gap:8px;
+}
+#briefingEquipment,#reserveEquipment {
+  max-width:310px;
+  color:#f2dfb7;
+  font:650 13px/1.35 system-ui;
+}
+#reserveEquipment {max-width:none;margin:3px auto}

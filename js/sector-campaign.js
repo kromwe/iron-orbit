@@ -91,7 +91,7 @@ function environmentProfileChoices(site,planet,bodies,fortress,profiles,expanded
 function sectorRolls(seed,definition,registry) {
   const random=sectorRandom(seed);
   const pick=list=>list[Math.floor(random()*list.length)];
-  const available=[...new Set(definition.factions)].filter(id=>registry.faction(id));
+  const available=[...new Set(definition.factions)].filter(id=>fieldableFaction(registry,id));
   const seededOccupier=pick(available);
   const occupier=available.includes(definition.occupation)?definition.occupation:seededOccupier;
   const rival=pick(available.filter(id=>id!==occupier));
@@ -132,7 +132,8 @@ function campaignMissionForces(stage,occupier,rival,available,index){
   const opposition=index>=2&&!stage.fortress&&rival&&stage.rivalEncounter!==false?[occupier,rival]:[occupier];
   if(!assignment||stage.fortress)return {factions:opposition};
   const partner=assignment.faction??rival;
-  const enemy=occupier===partner?available.find(id=>id!==partner):occupier;
+  if(typeof fieldableFaction==='function'&&partner&&!fieldableFaction(phase3Forces,partner))return {factions:opposition};
+  const enemy=occupier===partner?available.find(id=>id!==partner&&fieldableFaction(phase3Forces,id)):occupier;
   if(!enemy||!partner)return {factions:opposition};
   return {owner:enemy,securedBy:assignment.securedBy==='independent'?null:'player',
     factions:[enemy,partner],factionStance:assignment.stance==='friendly'?'hostile':assignment.factionStance??'neutral',
@@ -401,13 +402,14 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
     chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
 }
 
-function migrateCampaignOperations(run) {
+function migrateCampaignOperations(run,activeUnit) {
   if(!run?.sector)return;
   // A saved sector is a world snapshot. Freezing older bindings preserves the
   // original battlefield, mission order and keys used by refits and rewards.
   // Generation of any subsequently entered sector uses the new catalog.
   for(const sector of [run.sector,...(run.sectorArchive??[])])sector.operationAssignments??=0;
   migratePlanetaryRoster(run);
+  migrateCampaignInventories(run,activeUnit);
   discardDestroyedCampaignChassis(run);
   if(typeof migrateCampaignProgression==='function')migrateCampaignProgression(run);
 }
@@ -427,7 +429,7 @@ function validSectorCheckpoint(state) {
   const ids=(records)=>Array.isArray(records)&&records.every(record=>typeof record?.id==='string')&&
     new Set(records.map(record=>record.id)).size===records.length;
   const factionIds=ids=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&
-    ids.every(id=>phase3Forces.faction(id));
+    ids.every(id=>fieldableFaction(phase3Forces,id));
   if(state.campaign.territorialRules!==undefined&&
     (typeof campaignTerritoryVersion==='undefined'||state.campaign.territorialRules!==campaignTerritoryVersion))return false;
   if(sector.territory!==undefined&&
@@ -919,6 +921,7 @@ function openSectorMap(view='galaxy') {
   $('strategyObjective').textContent='';
   const action=$('strategyAction'),aux=$('strategyAux');
   if(aux){aux.hidden=true;aux.onclick=null;}
+  if($('briefingEquipment'))$('briefingEquipment').hidden=true;
   action.hidden=true;
   action.onpointerdown=null;
   action.disabled=false;
@@ -1215,10 +1218,15 @@ function openSectorMap(view='galaxy') {
 function renderBriefingChassis(mission) {
   const lineup=$('briefingChassis');
   if(!lineup)return;
+  const stores=$('briefingEquipment');
   const operation=campaign;
   const available=types.map((_,t)=>t).filter(t=>!operation.lostChassis?.includes(t)&&(!operation.progression||operation.progression.owned.includes(t)));
   const selected=available.includes(operation.activeChassis)?operation.activeChassis:available[0];
   briefingChassisSelection={missionId:mission.id,t:selected};
+  if(stores){
+    stores.hidden=false;
+    stores.textContent=Number.isInteger(selected)?campaignEquipmentSummary(operation,selected):'';
+  }
   const profile=checkpointCombatProfile(campaign.combatProfile);
   lineup.hidden=false;
   lineup.replaceChildren(...types.flatMap(([name],t)=>{
@@ -1229,6 +1237,7 @@ function renderBriefingChassis(mission) {
     card.setAttribute('aria-pressed',String(t===selected));
     const select=()=>{
       briefingChassisSelection={missionId:mission.id,t};
+      if(stores)stores.textContent=campaignEquipmentSummary(operation,t);
       for(const sibling of lineup.children)sibling.setAttribute('aria-pressed',String(sibling===card));
     };
     card.addEventListener('focus',select);
@@ -1302,7 +1311,8 @@ function settleSectorBattle(win){
     if(campaign.progression)campaign.progression.eliminations+=campaignBattleEliminations();
     if(units[0].hp>0)rememberCampaignChassis(units[0]);
     else{
-      rememberCampaignStores(campaign,units[0]);
+      if(campaign.lostChassis?.includes(units[0].t)&&!campaign.destroyedInventory?.[units[0].t])
+        archiveDestroyedCampaignChassis(campaign,units[0]);
       discardDestroyedCampaignChassis(campaign);
     }
     record.refit=Boolean(resolved&&applyPlanetaryRefit(campaign,sector,mission));

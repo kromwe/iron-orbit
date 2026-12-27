@@ -71,7 +71,7 @@ v2.21.2.7 implements a rotating hostile allowance of two actions in ordinary Cam
 - **20 sectors at launch:** 20 playable sectors and 115 missions, including 62 from Sector Story Library 02.
 - The launch catalogue consists of 53 original missions and 62 from Sector Story Library 02. The target of 8–12 production factions and the estimate of 30–50 campaign hours still require validation.
 - Establish the new sector stories, systems, worlds and mission sequences before completing campaign progression and rewards. Audit existing art and reuse approved voice and environment assets before commissioning new ones.
-- Player chooses available sectors and systems freely; progression within each system is ordered. Visible liberation, distinct sector outcomes and persistent manual saves are required.
+- The commander chooses unfinished sectors, systems, planets and ordinary operations freely. Assault prerequisites follow their configured scope. Visible liberation, distinct sector outcomes and persistent manual saves are required.
 - Expand beyond 20 sectors after launch; the architecture should continue to support hundreds of planets and at least 100 factions without requiring bespoke screens.
 
 ## Current design decisions

@@ -321,7 +321,7 @@ rememberCampaignChassis(damaged);
 assert.equal(campaignChassisCarry(campaign,t).hp,37);
 assert.equal(campaignChassisCarry(campaign,t).ammo[1],0);
 assert.equal(campaignChassisCarry(campaign,t).energyShield.step,3);
-assert.equal(campaign.operationEquipment.armour,0);
+assert.equal(campaign.roster[t].equipment.armour,0);
 assert.ok(completeSectorMission(operationSector,sorties[0]));
 assert.equal(campaignPlanetSupportDelay(operationSector,sorties[1]),1);
 assert.equal(applyPlanetaryRefit(campaign,operationSector,sorties[0]),false);
@@ -343,8 +343,30 @@ assert.equal(campaign.roster[t].hp,20,'Travel cannot heal damage from another pl
 assert.equal(campaignChassisCarry(campaign,t).ammo[2],0);
 assert.equal(campaignChassisCarry(campaign,t).energyShield.step,5);
 assert.deepEqual(campaign.lostChassis,[0]);
-assert.equal(campaign.operationEquipment.armour,0);
+assert.equal(campaign.roster[t].equipment.armour,0);
 assert.deepEqual(campaign.roster[t].failedSystems,['port','targeting']);
+const reserveType=4;
+const reserveEquipment={...equipmentInventory(),shield:3,armour:2,orbital:2};
+rememberCampaignChassis({...damaged,t:reserveType,hp:55,ammoUpgrades:{},ammo:arsenal({t:reserveType}).map(w=>w[3]),
+  failedSystems:[],energyShield:undefined,equipment:reserveEquipment});
+const active=campaignChassisCarry(campaign,t),other=campaignChassisCarry(campaign,reserveType);
+other.equipment.shield--;
+other.ammo[1]--;
+other.ammoUpgrades[1]=1;
+rememberCampaignChassis({...other,t:reserveType});
+assert.equal(active.equipment.armour,0);
+assert.equal(campaignChassisCarry(campaign,t).ammo[1],0);
+assert.deepEqual(campaignChassisCarry(campaign,t).ammoUpgrades,{1:1});
+assert.deepEqual(campaignChassisCarry(campaign,reserveType).equipment,{...reserveEquipment,shield:2});
+assert.equal(campaignChassisCarry(campaign,reserveType).hp,55);
+assert.deepEqual(campaignChassisCarry(JSON.parse(JSON.stringify(campaign)),reserveType),campaignChassisCarry(campaign,reserveType));
+const savedRoster=JSON.stringify(campaign.roster);
+for(let i=0;i<3;i++){
+  campaignChassisCarry(campaign,t);
+  campaignChassisCarry(campaign,reserveType);
+}
+assert.equal(JSON.stringify(campaign.roster),savedRoster,'Selection does not write or duplicate equipment');
+
 assert.ok(validPlanetaryOperations(JSON.parse(JSON.stringify(campaign))));
 assert.ok(completeSectorMission(operationSector,sorties[1]));
 assert.deepEqual(sectorContinuation(operationSector),{
@@ -357,18 +379,21 @@ assert.equal(campaignChassisCarry(campaign,0),undefined);
 for(const ledger of ['roster','combatStores','capacityRewards'])assert.equal(campaign[ledger]?.[0],undefined);
 assert.equal(campaign.roster[t].hp,chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile)));
 assert.equal(campaign.roster[t].failedSystems,undefined);
-assert.equal(campaign.operationEquipment.armour,equipmentConfig.armour.start);
+assert.equal(campaign.roster[t].equipment.armour,equipmentConfig.armour.start);
 assert.deepEqual(campaignChassisCarry(campaign,t).ammoUpgrades,{1:1});
 assert.equal(campaignChassisCarry(campaign,t).energyShield,undefined,'An unshielded refitted chassis omits the active shield field from checkpoints.');
 campaign=JSON.parse(JSON.stringify(campaign));
-campaign.operationEquipment.armour=0;
+campaign.roster[t].equipment.armour=0;
 assert.equal(applyPlanetaryRefit(campaign,campaign.sector,campaign.sector.missions[1]),false);
-assert.equal(campaign.operationEquipment.armour,0);
+assert.equal(campaign.roster[t].equipment.armour,0);
 assert.ok(validPlanetaryOperations(campaign));
 enterPlanetaryOperation(campaign,worldB.id);
 assert.equal(campaign.roster[t].hp,chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile)));
 assert.deepEqual(campaign.lostChassis,[0],'Travel and refits both preserve permanent losses');
 const legacy=JSON.parse(JSON.stringify(campaign));
+delete legacy.inventoryVersion;
+legacy.activeChassis=t;
+legacy.operationEquipment={...equipmentInventory(),armour:0,shield:3};
 delete legacy.refittedPlanets;
 delete legacy.sector.operationAssignments;
 legacy.operations={[worldA.id]:{roster:{[t]:{...legacy.roster[t],hp:27,failedSystems:['targeting']}},lostChassis:[2]}};
@@ -379,13 +404,19 @@ assert.deepEqual(legacy.sector.missions.map(mission=>[mission.id,mission.planetI
 assert.deepEqual(legacy.lostChassis,[0,2]);
 assert.equal(legacy.roster[t].hp,27);
 assert.equal(legacy.operations,undefined);
-assert.equal(legacy.operationEquipment.armour,0);
+assert.equal(legacy.roster[t].equipment.armour,0);
+assert.equal(legacy.roster[t].equipment.shield,3);
+assert.equal(legacy.roster[reserveType].equipment.shield,0,'Shared equipment is assigned once, to the recorded carrier');
+assert.equal(legacy.operationEquipment,undefined);
+const migratedRoster=JSON.stringify(legacy.roster);
+migrateCampaignOperations(legacy);
+assert.equal(JSON.stringify(legacy.roster),migratedRoster);
 
 assert.equal(campaignChassisCarry(legacy,2),undefined);
 assert.equal(applyPlanetaryRefit({...legacy,lostChassis:[0,1,2,3,4,5]},operationSector,sorties[1]),false);
 
 `,context);
-console.log('Planetary damage, shared supplies, archived reserves, consequences, refit and checkpoint deduplication passed.');
+console.log('Planetary damage, individual equipment, archived reserves, consequences, refit and checkpoint deduplication passed.');
 
 vm.runInContext(`
 {
@@ -569,6 +600,10 @@ vm.runInContext(`
 
   // Every shipped sector remains finishable in reverse available order,
   // even when all time-sensitive opportunities end in failure.
+  const commanded={...template,factions:[...template.factions,'iron-orbit'],occupation:'iron-orbit'};
+  const enemySector=generateSector(221,commanded,phase3Forces);
+  assert.ok(enemySector.missions.every(item=>!item.factions.includes('iron-orbit')));
+  assert.ok(enemySector.planets.every(planet=>planet.owner!=='iron-orbit'));
   for(const definition of [template,...library.sectors,...library02.sectors]){
     const target=generateSector(291,definition,phase3Forces);
     assert.ok(validSectorAssaultGraph(target),target.id);

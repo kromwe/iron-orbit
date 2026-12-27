@@ -159,7 +159,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       x, t, hp:i===0&&strategic&&carry?Math.min(max,carry.hp):max, max,
       credits:i===0&&carry ? carry.credits + (strategic ? 0 : campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:i===0&&carry ? carry.ammo.slice() : arsenal({t}).map(w => w[3]),
-      ...(i===0 ? {equipment:equipmentInventory(strategic?campaign.operationEquipment??carry?.equipment:carry?.equipment)} : {}),
+      ...(i===0 ? {equipment:equipmentInventory(carry?.equipment)} : {}),
       ammoUpgrades:i===0&&carry ? {...carry.ammoUpgrades} : {},
       ...(i===0&&strategic&&carry?{failedSystems:[...carry.failedSystems??[]],systemBands:carry.systemBands,
         jetDamage:carry.jetDamage,energyShield:carry.energyShield&&{...carry.energyShield}}:{}),

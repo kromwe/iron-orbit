@@ -280,7 +280,7 @@ function applyCheckpoint({state, raw, error}) {
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   if(typeof tutorialBattle!=='undefined')tutorialBattle=state.tutorialBattle===true;
-  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign);
+  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign,units[0]);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
   if(typeof resetCampaignObjective==='function')resetCampaignObjective(
     state.campaignObjective?activeSectorMission():null,state.campaignObjective);

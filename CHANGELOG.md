@@ -2,7 +2,7 @@
 
 - Establish Iron Orbit as the independent force commanded in Campaign and Arcade, with approved platinum-and-gold insignias.
 - Begin new Campaigns with an introductory operation and a progressive roster. Completion and skip share one acquisition reward.
-- Add Salvage & Recommissioning, one-time objective outcomes and persistent reward claims. Existing campaigns retain their roster.
+- Add Salvage & Recommissioning, one-time objective outcomes and persistent reward claims. Tactical equipment, ammunition and upgrades stay with the chassis that owns them. Existing campaigns retain their roster.
 - Present context-specific After Action Reports and terminal Campaign transmissions. Add reusable Kristin recordings.
 
 ## v2.21.2.7 — Rotating Combat Turns (BUILD 0172)

@@ -102,7 +102,7 @@ PRs #163–165 establish independent sector and system progression, mission-spec
 
 - Distinguish the strategic sector roster from an active encounter. Most sectors have two or three factions; keep battlefield faction limits and local roster constraints. Do not increase enemy counts simply because multiple factions are present.
 - Model sectors, systems, planets, faction presence, contested regions and territorial ownership as persistent data. Factions may operate across sectors. Use locally relevant friendly, neutral and hostile roles; preserve eligible friendly-kill salvage.
-- Player freely chooses available sectors and systems; mission progression within a system is ordered. Each sector is a self-contained story with distinct stakes, a resolution and consequences, without requiring a player-character backstory. Broader narrative can emerge from the linked conflicts.
+- The commander freely chooses unfinished sectors, systems, planets and ordinary missions. Bases, fortresses and final assaults require scoped objectives. Each sector is a self-contained story with distinct stakes, a resolution and consequences, without requiring a player-character backstory. Broader narrative can emerge from the linked conflicts.
 - Preserve seed stability, original mission IDs, existing campaign saves, Campaign autosaves and mid-battle manual checkpoints and controller accessibility. Do not make unavailable destinations selectable.
 
 ### Launch content — 20 sectors

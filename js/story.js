@@ -80,7 +80,7 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
-const campaignRefitNotice='Full refits follow planetary liberation. Destroyed chassis require strategic recommissioning.';
+const campaignRefitNotice='A full refit requires securing every required objective on this planet. Destroyed chassis require strategic recommissioning.';
 
 function campaignChassisAvailable(run,t){
   return (!run?.progression||run.progression.owned.includes(t))&&!run?.lostChassis?.includes(t);
@@ -131,12 +131,21 @@ function validPlanetaryOperations(run){
 }
 
 function validCampaignRoster(run){
+  if(run.inventoryVersion!==undefined&&(run.inventoryVersion!==1||
+    run.operationEquipment!==undefined||run.combatStores!==undefined||run.capacityRewards!==undefined))return false;
+  if(run.destroyedInventory!==undefined&&(!run.destroyedInventory||Array.isArray(run.destroyedInventory)||
+    typeof run.destroyedInventory!=='object'||!Object.entries(run.destroyedInventory).every(([id,record])=>
+      String(+id)===id&&run.lostChassis?.includes(+id)&&record&&validEquipmentInventory(record.equipment)&&
+      validAmmoUpgrades({t:+id,ammoUpgrades:record.ammoUpgrades})&&
+      (record.ammo===null||Array.isArray(record.ammo)&&record.ammo.length===arsenal({t:+id}).length&&
+        record.ammo.every((count,slot)=>Number.isInteger(count)&&count>=0&&count<=(slot?
+          effectiveAmmoCapacity({t:+id,ammoUpgrades:record.ammoUpgrades},slot):999))))))return false;
   if(run.activeChassis!==undefined&&(!Number.isInteger(run.activeChassis)||!types[run.activeChassis]))return false;
   if(run.roster===undefined)return true;
   if(!run.roster||Array.isArray(run.roster)||typeof run.roster!=='object')return false;
   return Object.entries(run.roster).every(([id,record])=>{
     const type=Number(id);
-    if(String(type)!==id||!types[type]||!record||!Number.isFinite(record.hp)||record.hp<=0||
+    if(String(type)!==id||!types[type]||run.inventoryVersion===1&&run.lostChassis?.includes(type)||!record||!Number.isFinite(record.hp)||record.hp<=0||
       record.hp>chassisMaxHealth(type,checkpointCombatProfile(run.combatProfile))||
       !Number.isFinite(record.credits)||record.credits<0||!Number.isFinite(record.angle)||record.angle<0||record.angle>180||
       !Number.isFinite(record.power)||record.power<0||record.power>100)return false;
@@ -198,44 +207,96 @@ function migratePlanetaryRoster(run) {
   delete run.operations;
 }
 
+function campaignInitialLoadout(run,t) {
+  const unit={t,ammoUpgrades:{}};
+  return {hp:chassisMaxHealth(t,checkpointCombatProfile(run.combatProfile)),
+    ammo:arsenal(unit).map(weapon=>weapon[3]),ammoUpgrades:{},equipment:equipmentInventory(),
+    credits:100,angle:5,power:20};
+}
+
+function campaignEquipmentInventory(run,t) {
+  const record=run.roster?.[t];
+  if(!run.inventoryVersion&&run.operationEquipment){
+    if(t===run.activeChassis)return equipmentInventory(run.operationEquipment);
+    if(record)return Object.fromEntries(Object.keys(equipmentConfig).map(id=>[id,0]));
+  }
+  return equipmentInventory(record?.equipment);
+}
+
+function campaignEquipmentSummary(run,t) {
+  if(!campaignChassisAvailable(run,t))return '';
+  const quantities=Object.entries(campaignEquipmentInventory(run,t)).flatMap(([id,count])=>
+    count?[equipmentConfig[id].name+' ×'+count]:[]);
+  return quantities.join(' · ')||'No tactical equipment';
+}
+
+function migrateCampaignInventories(run,activeUnit) {
+  if(!run||run.inventoryVersion===1)return;
+  const roster=run.roster??={};
+  const carrier=activeUnit?.t??run.activeChassis;
+  const hasShared=run.operationEquipment!==undefined;
+  const recorded=new Set([...Object.keys(roster),...Object.keys(run.combatStores??{}),
+    ...Object.keys(run.capacityRewards??{})].map(Number));
+  if(hasShared&&Number.isInteger(carrier)&&types[carrier])recorded.add(carrier);
+  for(const t of recorded){
+    if(!types[t])continue;
+    const legacy=roster[t],store=run.combatStores?.[t];
+    const equipment=hasShared&&t===carrier?equipmentInventory(activeUnit?.equipment??run.operationEquipment):
+      hasShared?Object.fromEntries(Object.keys(equipmentConfig).map(id=>[id,0])):equipmentInventory(legacy?.equipment);
+    if(run.lostChassis?.includes(t)){
+      (run.destroyedInventory??={})[t]={equipment,ammo:store?.ammo??legacy?.ammo??null,
+        ammoUpgrades:{...run.capacityRewards?.[t]??legacy?.ammoUpgrades}};
+      continue;
+    }
+    roster[t]={...(legacy??campaignInitialLoadout(run,t)),equipment,
+      ammo:[...(store?.ammo??legacy?.ammo??arsenal({t}).map(weapon=>weapon[3]))],
+      ammoUpgrades:{...run.capacityRewards?.[t]??legacy?.ammoUpgrades},
+      energyShield:(store?store.shield:legacy?.energyShield)??undefined};
+  }
+  delete run.operationEquipment;
+  delete run.capacityRewards;
+  delete run.combatStores;
+  run.inventoryVersion=1;
+  discardDestroyedCampaignChassis(run);
+}
+
 function enterPlanetaryOperation(run,planetId) {
   migratePlanetaryRoster(run);
+  migrateCampaignInventories(run);
   discardDestroyedCampaignChassis(run);
-  const roster=run.roster??={};
-  if(!run.operationEquipment)run.operationEquipment=equipmentInventory(roster[run.activeChassis]?.equipment);
-  run.capacityRewards??=Object.fromEntries(Object.entries(roster).map(([t,record])=>[t,{...record.ammoUpgrades}]));
-  run.combatStores??=Object.fromEntries(Object.entries(roster).map(([t,record])=>
-    [t,{ammo:[...record.ammo],shield:record.energyShield??null}]));
   run.operationPlanet=planetId;
 }
 
 function campaignChassisCarry(run,t) {
   if(!campaignChassisAvailable(run,t))return;
-  const record=run.roster?.[t],store=run.combatStores?.[t];
-  const upgrades=run.capacityRewards?run.capacityRewards[t]:record?.ammoUpgrades;
-  if (!record&&!upgrades&&!store) return;
-  const ammoUpgrades={...upgrades};
+  const record=run.roster?.[t]??campaignInitialLoadout(run,t);
+  const ammoUpgrades={...record.ammoUpgrades};
   const unit={t,ammoUpgrades};
-  return {...(record??{hp:chassisMaxHealth(t,checkpointCombatProfile(run.combatProfile)),credits:100,angle:5,power:20}),
-    ammoUpgrades,energyShield:(store?store.shield:record?.energyShield)??undefined,
+  return {...record,ammoUpgrades,equipment:campaignEquipmentInventory(run,t),
+    energyShield:record.energyShield&&{...record.energyShield},
     ammo:arsenal(unit).map((weapon,slot)=>slot?
-      Math.min(store?.ammo[slot]??record?.ammo[slot]??effectiveAmmoCapacity(unit,slot),effectiveAmmoCapacity(unit,slot)):weapon[3])};
+      Math.min(record.ammo[slot]??effectiveAmmoCapacity(unit,slot),effectiveAmmoCapacity(unit,slot)):weapon[3])};
 }
 
-function rememberCampaignStores(run,unit) {
-  if(!run.operationPlanet)return;
-  run.operationEquipment=equipmentInventory(unit.equipment);
-  if(unit.hp<=0||run.lostChassis?.includes(unit.t))return;
-  (run.combatStores??={})[unit.t]={ammo:[...unit.ammo],shield:unit.energyShield?{...unit.energyShield}:null};
+function archiveDestroyedCampaignChassis(run,unit) {
+  if(!run.sector)return;
+  migrateCampaignInventories(run,unit);
+  (run.destroyedInventory??={})[unit.t]={equipment:equipmentInventory(unit.equipment),ammo:[...unit.ammo],
+    ammoUpgrades:{...unit.ammoUpgrades}};
+  const seat=units.indexOf(unit);
+  // An expedition contracted by the destroyed unit cannot unload into its
+  // replacement, even though both units occupy the same battlefield seat.
+  if(typeof scavengerQueue!=='undefined')
+    for(let i=scavengerQueue.length-1;i>=0;i--)if(scavengerQueue[i].pilot===seat)scavengerQueue.splice(i,1);
+  if(typeof aircraftSupport!=='undefined')
+    for(const wreck of aircraftSupport.wrecks)if(wreck.salvagePilot===seat)delete wreck.salvagePilot;
+  for(const other of units)if(other.jackalCrash?.pilot===seat)delete other.jackalCrash.pilot;
 }
 
 function rememberCampaignChassis(unit){
-  if(!campaign?.sector||!unit||unit.ai||unit.hp<=0)return;
+  if(!campaign?.sector||!unit||unit.ai||unit.hp<=0||campaign.lostChassis?.includes(unit.t))return;
+  migrateCampaignInventories(campaign,unit);
   campaign.activeChassis=unit.t;
-  campaign.capacityRewards??={};
-  discardDestroyedCampaignChassis(campaign);
-  campaign.capacityRewards[unit.t]={...unit.ammoUpgrades};
-  rememberCampaignStores(campaign,unit);
   (campaign.roster??={})[unit.t]={hp:unit.hp,ammo:[...unit.ammo],ammoUpgrades:{...unit.ammoUpgrades},
     equipment:equipmentInventory(unit.equipment),credits:unit.credits,angle:unit.angle,power:unit.power,
     failedSystems:(unit.failedSystems??[]).filter(id=>id!=='power'||!unit.powerRecoveryRound),
@@ -250,22 +311,20 @@ function applyPlanetaryRefit(run,sector,mission) {
   if(!objectives.some(item=>sector.completed.includes(item.id))||objectives.some(item=>!resolved.has(item.id)))return false;
   run.refittedPlanets??=[];
   if(run.refittedPlanets.includes(mission.planetId))return false;
+  migrateCampaignInventories(run);
   run.refittedPlanets.push(mission.planetId);
-  const previous=run.roster??{};
-  const profile=checkpointCombatProfile(run.combatProfile);
   discardDestroyedCampaignChassis(run);
-  run.operationEquipment=equipmentInventory();
+  const previous=run.roster??{};
   run.roster=Object.fromEntries(types.flatMap((_,t)=>{
     if(!campaignChassisAvailable(run,t))return [];
     const old=previous[t];
-    const ammoUpgrades={...run.capacityRewards?.[t]};
-    const unit={t,ammoUpgrades};
-    return [[t,{hp:chassisMaxHealth(t,profile),ammoUpgrades,
-      ammo:arsenal(unit).map((weapon,slot)=>slot?effectiveAmmoCapacity(unit,slot):weapon[3]),
-      equipment:equipmentInventory(),credits:old?.credits??100,angle:old?.angle??5,power:old?.power??20}]];
+    const fresh=campaignInitialLoadout(run,t);
+    for(const field of ['credits','angle','power'])fresh[field]=old?.[field]??fresh[field];
+    fresh.ammoUpgrades={...old?.ammoUpgrades};
+    const unit={t,ammoUpgrades:fresh.ammoUpgrades};
+    fresh.ammo=arsenal(unit).map((weapon,slot)=>slot?effectiveAmmoCapacity(unit,slot):weapon[3]);
+    return [[t,fresh]];
   }));
-  run.combatStores=Object.fromEntries(Object.entries(run.roster).map(([t,record])=>
-    [t,{ammo:[...record.ammo],shield:null}]));
   return true;
 }
 

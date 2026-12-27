@@ -33,6 +33,7 @@ function campaignTutorialPending(run){
 }
 
 function createCampaignProgression(run,legacy=false){
+  if(!legacy)run.inventoryVersion=1;
   run.progression={tutorial:legacy?'legacy':'briefing',
     owned:legacy?types.map((_,t)=>t):[campaignProgressionRules.initial],
     acquired:[],recommissioned:[],materials:0,claims:[],losses:0,eliminations:0,
@@ -132,6 +133,7 @@ function recommissionCampaignChassis(run,t){
   state.recommissioned.push(t);
   discardDestroyedCampaignChassis(run);
   run.lostChassis=run.lostChassis.filter(id=>id!==t);
+  if(run.destroyedInventory)delete run.destroyedInventory[t];
   return true;
 }
 

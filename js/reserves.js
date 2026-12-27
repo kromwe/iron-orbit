@@ -41,10 +41,10 @@ function beginReserveDeployment(resume) {
   const run = reserveRun();
   if (!run || units[0].hp > 0||run.progression?.tutorial==='briefing') return false;
   const dead = units[0];
-  if(mode==='campaign'&&typeof rememberCampaignStores==='function')rememberCampaignStores(run,dead);
   run.lostChassis ??= [];
   if (!run.lostChassis.includes(dead.t)) {
     run.lostChassis.push(dead.t);
+    if(mode==='campaign'&&typeof archiveDestroyedCampaignChassis==='function')archiveDestroyedCampaignChassis(run,dead);
     if(run.progression)run.progression.losses++;
     if(mode==='campaign'&&typeof discardDestroyedCampaignChassis==='function')discardDestroyedCampaignChassis(run);
     reservePrompt('lost',run.lostChassis.length);
@@ -101,6 +101,11 @@ function selectReserveChassis(t, focus = true) {
   const state = reserveDeployment;
   if (state?.phase !== 'selection' || !state.available.includes(t)) return;
   state.selected = t;
+  const stores=$('reserveEquipment');
+  if(stores&&mode==='campaign'&&typeof campaignEquipmentSummary==='function'){
+    stores.textContent=campaignEquipmentSummary(campaign,t);
+    stores.hidden=false;
+  }else if(stores)stores.hidden=true;
   for (const card of $('reserveCards').children) {
     const selected = +card.dataset.reserveChassis === t;
     card.setAttribute('aria-pressed',String(selected));
@@ -125,7 +130,7 @@ function reserveFooting(dead, t) {
   return {x,y,atlasScale};
 }
 
-function runPlanetaryReserve() { return typeof campaignChassisCarry==='function'&&campaign?.operationPlanet; }
+function runPlanetaryReserve() { return typeof campaignChassisCarry==='function'&&campaign?.sector; }
 
 function authorizeReserve() {
   const state = reserveDeployment;
@@ -139,7 +144,7 @@ function authorizeReserve() {
     orbitalCharge:dead.orbitalCharge ?? 0,orbitalUsed:dead.orbitalUsed === true};
   if(mode==='campaign'&&runPlanetaryReserve()){
     const saved=campaignChassisCarry(campaign,t);
-    next.equipment=equipmentInventory(dead.equipment);
+    next.equipment=equipmentInventory(saved?.equipment);
     if(saved)Object.assign(next,{hp:saved.hp,ammo:saved.ammo,ammoUpgrades:saved.ammoUpgrades,
       failedSystems:[...saved.failedSystems??[]],systemBands:saved.systemBands,jetDamage:saved.jetDamage,
       energyShield:saved.energyShield&&{...saved.energyShield}});

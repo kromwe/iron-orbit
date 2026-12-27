@@ -13,6 +13,10 @@ Award definitions are in `campaignProgressionRules`. The early roster covers pra
 
 Each successful one-time operation earns one recovery material. Planetary liberation earns three, with a bonus of one for a high-threat world or two for severe or extreme threat. Sector liberation earns six. Recommissioning costs seven for light, nine for medium, thirteen for heavy and sixteen for superheavy. A medium unit typically requires several local accomplishments or a sector result. Battlefield Scavenger recovery remains separate. Recommissioning restores one confirmed chassis with no inherited capacity upgrades and is unavailable after terminal defeat.
 
+## Navigation and prerequisites
+
+Choose unfinished systems, planets and ordinary missions in any order. Threat is an estimate only. A locked base displays its outstanding planet-, system- or sector-level prerequisites. A failed one-time opportunity satisfies a requirement to resolve that objective, while a required assault still needs victory. Navigation alone grants no refit, materials or chassis.
+
 ## Checkpoints and playtesting
 
 The Campaign snapshot saves tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.
