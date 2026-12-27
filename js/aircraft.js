@@ -437,6 +437,27 @@ function selectAircraftSupport(pool, factionId, random) {
   }
 }
 
+function aircraftDispatchPolicy(test=false,seat=turn){
+  if(typeof campaignObjective!=='undefined'&&campaignObjective?.rules.relay&&campaignObjectiveProgress().relay)return null;
+  const eligible=units.filter(pilot=>pilot.ai&&pilot.hp>0&&!pilot.objectiveAsset&&(mode!=='campaign'||
+    typeof combatHostile!=='function'||combatHostile(units[0],pilot)));
+  if(!eligible.length)return null;
+  const weighted=mode==='campaign'||mode==='arcade';
+  const delay=mode==='campaign'&&typeof campaignPlanetSupportDelay==='function'&&campaign?.sector?
+    campaignPlanetSupportDelay(campaign.sector,activeSectorMission()):0;
+  const firstRound=Math.max(aircraftSupportRules.firstRound+delay,aircraftSupport.nextRound);
+  const dispatcher=!eligible.includes(units[seat])?eligible[0]:units[seat];
+  const influence=typeof factionCombatBehavior==='function'?factionCombatBehavior(dispatcher)?.air??1:1;
+  const factionId=dispatcher?.factionId ?? 'crimson-dominion';
+  const regional=mode==='campaign'&&typeof activeSectorMission==='function'&&campaign?.sector?
+    activeSectorMission()?.regional:null;
+  const policy=regional?.air[factionId];
+  const pool=regional?(policy?.pool??[]):weighted?encounterAircraftPool(round):combatAircraftIds;
+  const chance=regional?(policy?.chance??0):aircraftSupportRules.chance*influence;
+  if(test?combatRound!==1:!pool.length||combatRound<firstRound)return null;
+  return {factionId,weighted,pool,chance};
+}
+
 function beginAircraftTurn(random=Math.random, standalone=false) {
   if (over || (typeof missionOutcome==='function'&&typeof missionState!=='undefined'&&missionState&&missionOutcome()==='victory') ||
       aircraftAction || (mode==='ground-test'||mode==='stalker-test'||mode==='jackal-test') || !hasAtmosphericWind(biome) ||
@@ -445,23 +466,9 @@ function beginAircraftTurn(random=Math.random, standalone=false) {
   const test=mode==='aircraft-test';
   let unit=aircraftSupport.active;
   if(!unit){
-    if(typeof campaignObjective!=='undefined'&&campaignObjective?.rules.relay&&campaignObjectiveProgress().relay)return false;
-    const eligible=units.filter(pilot=>pilot.ai&&pilot.hp>0&&!pilot.objectiveAsset&&(mode!=='campaign'||
-      typeof combatHostile!=='function'||combatHostile(units[0],pilot)));
-    if(!eligible.length)return false;
-    const weighted=mode==='campaign'||mode==='arcade';
-    const delay=mode==='campaign'&&typeof campaignPlanetSupportDelay==='function'&&campaign?.sector?
-      campaignPlanetSupportDelay(campaign.sector,activeSectorMission()):0;
-    const firstRound=Math.max(aircraftSupportRules.firstRound+delay,aircraftSupport.nextRound);
-    const dispatcher=!eligible.includes(units[turn])?eligible[0]:units[turn];
-    const influence=typeof factionCombatBehavior==='function'?factionCombatBehavior(dispatcher)?.air??1:1;
-    const factionId=dispatcher?.factionId ?? 'crimson-dominion';
-    const regional=mode==='campaign'&&typeof activeSectorMission==='function'&&campaign?.sector?
-      activeSectorMission()?.regional:null;
-    const policy=regional?.air[factionId];
-    const pool=regional?(policy?.pool??[]):weighted?encounterAircraftPool(round):combatAircraftIds;
-    const chance=regional?(policy?.chance??0):aircraftSupportRules.chance*influence;
-    if(test ? combatRound!==1 : !pool.length||combatRound<firstRound||random()>=chance) return false;
+    const policy=aircraftDispatchPolicy(test);
+    if(!policy||(!test&&random()>=policy.chance))return false;
+    const {factionId,weighted,pool}=policy;
     const selected=test ? $('aircraftSelect').value : null;
     const id=weighted ? selectAircraftSupport(pool,factionId,random) :
       Object.hasOwn(combatAircraft,selected) ? selected : pool[Math.floor(random()*pool.length)];
@@ -693,7 +700,11 @@ function finishAircraftAction(action) {
     action.unit.legs++;
   }
   busy=false;
-  if(action.standalone)return finish(true);
+  if(action.standalone){
+    if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())
+      return finish(false,{attacker:action.unit,salvageOwner:action.unit});
+    return finish(true);
+  }
   // An air-support attack runs before the current ground unit's scheduled attack.
   if (units[0].hp<=0 && units[turn]?.hp>0 && typeof beginReserveDeployment==='function' &&
       beginReserveDeployment(() => takeAITurn(units[turn],true))) return;

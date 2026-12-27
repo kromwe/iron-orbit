@@ -170,8 +170,9 @@ function sync(selected = +$('weapon').value){
   updateOrbitalControl();
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
   if(typeof refreshCampaignObjectiveHUD==='function')refreshCampaignObjectiveHUD();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:defaultCombatWeapon(u);let lock=busy||windWarning||over||units[turn].ai;for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:defaultCombatWeapon(u);let lock=busy||windWarning||over||units[turn].ai||(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn());for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
+  if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn()){sync();return;}
   if(turn===0){
     if(typeof updatePlayerPowerRecovery==='function')updatePlayerPowerRecovery(units[0]);
     if(typeof startVanguardLanding==='function'&&startVanguardLanding(units[0]))return;
@@ -182,14 +183,17 @@ function initializeTurn() {
 
 function updateCombatStatus() {
   const unit = units[turn];
-  const airTurn=typeof aircraftAction!=='undefined'&&aircraftAction;
+  const airAction=typeof aircraftAction!=='undefined'&&aircraftAction;
+  const airTurn=airAction||(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn());
+  const relationship=unit.ai&&!airTurn&&typeof battleFactionStatus==='function'?battleFactionStatus(unit):'';
+  const aiTurn=relationship==='friendly'?'FRIENDLY TURN':relationship==='neutral'?'NEUTRAL TURN':'ENEMY TURN';
   $('turnLabel').textContent = over || windWarning || paused ? 'STANDBY' :
     typeof reserveDeployment !== 'undefined' && reserveDeployment ? 'STANDBY' :
-    unit.ai || airTurn ? 'ENEMY TURN' : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
+    unit.ai || airTurn ? aiTurn : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
   const text = typeof reserveDeployment !== 'undefined' && reserveDeployment ? notice :
     over ? (battleEnding?.recovering ? 'RECOVERY IN PROGRESS' : notice) :
     paused ? 'PAUSED' : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :
-    airTurn ? (airTurn.phase==='attack'?'AIR ATTACK':'AIRCRAFT MANEUVERING') :
+    airAction ? (airAction.phase==='attack'?'AIR ATTACK':'AIRCRAFT MANEUVERING') : airTurn ? 'STANDBY' :
     shots.length ? 'PROJECTILE IN FLIGHT' : windWarning ? 'ENVIRONMENTAL SCAN' :
     orbitalAim ? 'ORBITAL TARGETING' : !unit.ai && canFireWeapon(unit,+$('weapon').value) ? 'WEAPONS AUTHORIZED' : 'STANDBY';
   $('status').dataset.phase = over || windWarning || paused ? 'idle' :
@@ -301,6 +305,7 @@ function finish(resumeHazards = false, settledAttack = null) {
   busy = false;
   if(fortressWon&&typeof beginFortressAircraftWithdrawal==='function')beginFortressAircraftWithdrawal();
   const objective=typeof campaignObjective==='undefined'?null:campaignObjective;
+  const rotation=typeof rotatingTurns!=='undefined'&&rotatingTurns;
   const attacker = settledAttack?.attacker ?? units[turn];
   if (!settledAttack && !resumeHazards) {
     settleEquipmentAttack();
@@ -308,10 +313,13 @@ function finish(resumeHazards = false, settledAttack = null) {
   }
   if (!settledAttack && isFortressBattle()) settleFortressAttack();
   let salvageOwner = settledAttack ? settledAttack.salvageOwner : attacker;
-  let alive, outcome;
+  let alive, outcome, completedAction=!resumeHazards;
   do {
     if (typeof beginReserveDeployment === 'function' &&
-        beginReserveDeployment(() => finish(resumeHazards,{attacker,salvageOwner}))) return;
+        beginReserveDeployment(() => finish(resumeHazards,{attacker,salvageOwner,airAction:settledAttack?.airAction}))){
+      if(rotation&&rotation.active!==0)rotation.forcePlayer=true;
+      return;
+    }
     alive = units.filter(unit => unit.hp > 0);
     outcome = terminalCampaignDefeat()?'defeat':isFortressBattle()?missionOutcome():objective?settleCampaignObjective():null;
     const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
@@ -338,9 +346,20 @@ function finish(resumeHazards = false, settledAttack = null) {
     if (!resumeHazards) {
       resolveBattleSalvage(salvageOwner);
       const previous = turn;
-      do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0||
-        units[turn].objectiveAsset&&units[turn].objectiveAsset!=='convoy');
-      if (turn <= previous) {
+      let newRound;
+      if(rotation){
+        if(completedAction)settleRotatingActor(settledAttack?.airAction!==false);
+        newRound=rotatingRoundComplete();
+        if(newRound){
+          rotation.cycle=[];
+          rotation.playerDone=false;
+        }
+      }else{
+        do { turn = (turn + 1) % units.length; } while (units[turn].hp <= 0||
+          units[turn].objectiveAsset&&units[turn].objectiveAsset!=='convoy');
+        newRound=turn<=previous;
+      }
+      if(newRound){
         combatRound++;
         completeWindRound();
         advanceEmergencyResupplyRound();
@@ -352,6 +371,12 @@ function finish(resumeHazards = false, settledAttack = null) {
           }
         }
       }
+      if(rotation&&openNextRotatingTurn()===rotatingAirSeat){
+        busy=true;
+        initializeTurn();
+        schedule();
+        return;
+      }
       if(typeof updateElectronicInterference==='function')updateElectronicInterference(units[turn]);
       if (deferGroundHazardsForImpact()) {
         busy=true;
@@ -359,9 +384,10 @@ function finish(resumeHazards = false, settledAttack = null) {
         return;
       }
     }
-    if(typeof aircraftOnlyOpposition==='function'&&aircraftOnlyOpposition()&&
+    if(!rotation&&typeof aircraftOnlyOpposition==='function'&&aircraftOnlyOpposition()&&
         beginAircraftTurn(Math.random,true))return;
     resumeHazards=false;
+    completedAction=false;
     salvageOwner = applyGroundHazards();
     if (typeof beginReserveDeployment === 'function' && beginReserveDeployment(() => {
       resolveBattleSalvage(salvageOwner);
@@ -654,7 +680,7 @@ function renderVanguardJumpCard(container,unit) {
   card.disabled=!vanguardJumpAvailable(unit);
   card.dataset.ready=String(!card.disabled);
   card.setAttribute('aria-pressed',String(vanguardJumpSelected));
-  const remaining=Math.max(0,(unit.vanguardJump?.readyRound??0)-combatRound);
+  const remaining=Math.max(0,(unit.vanguardJump?.readyRound??0)-(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound));
   const label=unit.jetDamage===2?'OFFLINE':vanguardAltitude(unit)>0?'AIRBORNE':
     remaining?remaining+(remaining===1?' TURN':' TURNS'):card.disabled?'STANDBY':'READY';
   card.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 5 16h7v10h8V16h7L16 3ZM10 27v3m12-3v3"/></svg><strong>JUMP</strong><b>'+label+'</b>';

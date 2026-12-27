@@ -215,13 +215,13 @@ function arcadeUnitCooldown(unit,slot){
 }
 
 function arcadeWeaponReady(unit,slot){
-  return arcadeUnitCooldown(unit,slot)===1||(unit.weaponReadyRounds?.[slot]??0)<=combatRound;
+  return arcadeUnitCooldown(unit,slot)===1||(unit.weaponReadyRounds?.[slot]??0)<=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
 }
 
 function markArcadeWeaponFired(unit,slot){
   if(!unit.ai)return;
   const duration=arcadeUnitCooldown(unit,slot);
-  if(duration>1)(unit.weaponReadyRounds??={})[slot]=combatRound+duration;
+  if(duration>1)(unit.weaponReadyRounds??={})[slot]=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+duration;
 }
 
 function balanceTargetClass(unit){

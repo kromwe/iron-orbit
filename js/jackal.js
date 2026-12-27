@@ -109,13 +109,13 @@ function beginJackalTurn(unit,random=Math.random) {
   if(!isJackal(unit)||unit.hp<=0||jackalMotion||paused||busy||over||units[turn]!==unit)return false;
   const airborne=!!unit.jackalAltitude, limp=systemOffline(unit,'power');
   const capabilities=phase3Forces.enemyUnit('jackal').capabilities.movement;
-  const eligible=capabilities.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!airborne&&!limp&&combatRound>=(unit.jackalNextJump??3);
+  const eligible=capabilities.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!airborne&&!limp&&(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)>=(unit.jackalNextJump??3);
   const jumpBias=typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.jump??1):1;
   const jump=eligible&&random()<.55*jumpBias?jackalJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
   const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?14:32)*mobilityMultiplier(unit),jackalWidth);
   if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;
-  if(jump)unit.jackalNextJump=combatRound+capabilities.jumpCooldownTurns;
+  if(jump)unit.jackalNextJump=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+capabilities.jumpCooldownTurns;
   jackalMotion={unit,phase,jump,from:unit.x,to,feet:jackalBase(unit),age:0,
     duration:airborne?46:jump?.hover?79:jump?100:limp?46:39};
   busy=true;

@@ -546,8 +546,26 @@ let lastHazardTurn = -1;
 let hazardVisualTick = 0;
 let hazardPresentationTicks = 0;
 
+function hazardRotation(){
+  return typeof rotatingTurns==='undefined'?null:rotatingTurns;
+}
+
 function hazardTurn() {
-  return combatRound * units.length + turn;
+  return hazardRotation()?.serial??combatRound*units.length+turn;
+}
+
+function rotatingHazard(kind,x,owner,start,clocks,endRound){
+  return {kind,x,owner,start,clocks,endRound};
+}
+
+function groundHazardAffectsTurn(hazard,now){
+  if(hazard.start>=now)return false;
+  if(!hazard.clocks)return hazard.end>=now;
+  const clock=hazardRotation()?.clocks[turn]??0;
+  const rounds=hazardProfiles[hazard.kind].rounds;
+  // A reinforcement enters with the current round as its first turn clock.
+  const baseline=hazard.clocks[turn]??hazard.endRound-rounds;
+  return combatRound<=hazard.endRound&&clock>baseline&&clock-baseline<=rounds;
 }
 
 function placeGroundHazard(name, x, y) {
@@ -555,7 +573,9 @@ function placeGroundHazard(name, x, y) {
   if (!kind || x < 0 || x >= W || ground(x) - y > 86) return;
   const start = hazardTurn();
   if (groundHazards.length >= maxGroundHazards) groundHazards.shift();
-  groundHazards.push({kind, x, owner:turn, start, end:start + hazardProfiles[kind].rounds * units.length});
+  const rotation=hazardRotation();
+  groundHazards.push(rotation?rotatingHazard(kind,x,turn,start,units.map((_,seat)=>rotation.clocks[seat]??combatRound-1),
+    combatRound+hazardProfiles[kind].rounds):{kind,x,owner:turn,start,end:start+hazardProfiles[kind].rounds*units.length});
   clearTerrainVegetation(terrain,x,hazardProfiles[kind].radius);
 }
 
@@ -564,17 +584,34 @@ function restoreGroundHazards(saved) {
   hazardVisualTick = 0;
   hazardPresentationTicks = 0;
   lastHazardTurn = now;
-  groundHazards = Array.isArray(saved) ? saved.slice(-maxGroundHazards).filter(h =>
-    h && Object.hasOwn(hazardProfiles,h.kind) && Number.isFinite(h.x) && h.x >= 0 && h.x < W &&
-    Number.isInteger(h.owner) && h.owner >= 0 && h.owner < units.length &&
-    Number.isInteger(h.start) && Number.isInteger(h.end) && h.start <= now && h.end > now &&
-    h.end - h.start === hazardProfiles[h.kind].rounds * units.length) : [];
+  const rotation=hazardRotation();
+  groundHazards=Array.isArray(saved)?saved.slice(-maxGroundHazards).flatMap(hazard=>{
+    if(!hazard||!Object.hasOwn(hazardProfiles,hazard.kind)||!Number.isFinite(hazard.x)||hazard.x<0||hazard.x>=W||
+      !Number.isInteger(hazard.owner)||hazard.owner<0||hazard.owner>=units.length||!Number.isInteger(hazard.start))return [];
+    const rounds=hazardProfiles[hazard.kind].rounds;
+    if(hazard.clocks){
+      return rotation&&hazard.start<=now&&Number.isInteger(hazard.endRound)&&hazard.endRound>=combatRound&&
+        hazard.endRound<=combatRound+rounds&&Array.isArray(hazard.clocks)&&hazard.clocks.length<=units.length&&
+        hazard.clocks.every(Number.isSafeInteger)?[hazard]:[];
+    }
+    const rosterSize=(hazard.end-hazard.start)/rounds;
+    const legacyNow=combatRound*rosterSize+turn;
+    if(!Number.isInteger(rosterSize)||rosterSize<2||rosterSize>units.length||!Number.isInteger(hazard.end)||
+      hazard.start>legacyNow||hazard.end<=legacyNow)return [];
+    if(!rotation)return [hazard];
+    const clocks=units.map((_,seat)=>{
+      const next=combatRound*rosterSize+seat+(seat<=turn?rosterSize:0);
+      const remaining=Math.max(0,Math.floor((hazard.end-next)/rosterSize)+1);
+      return (rotation.clocks[seat]??0)+remaining-rounds;
+    });
+    return [rotatingHazard(hazard.kind,hazard.x,hazard.owner,now,clocks,Math.floor(hazard.end/rosterSize))];
+  }):[];
 }
 
 function deferGroundHazardsForImpact() {
   if (isFortressBattle() && turn!==0) return false;
   const unit=units[turn], now=hazardTurn();
-  if (!groundHazards.some(hazard=>hazard.start<now&&hazard.end>=now&&
+  if (!groundHazards.some(hazard=>groundHazardAffectsTurn(hazard,now)&&
     Math.abs(unit.x-hazard.x)<=hazardProfiles[hazard.kind].radius)) return false;
   hazardPresentationTicks=impactLabelDelay(unit);
   return hazardPresentationTicks>0;
@@ -593,13 +630,13 @@ function applyGroundHazards() {
   const active = new Map();
   // One hit per type. The closest center wins, with the newest zone breaking ties.
   for (const hazard of groundHazards) {
-    if (hazard.start >= now || hazard.end < now) continue;
+    if(!groundHazardAffectsTurn(hazard,now))continue;
     const distance = Math.abs(unit.x - hazard.x);
     const previous = active.get(hazard.kind);
     if (distance <= hazardProfiles[hazard.kind].radius &&
         (!previous || distance <= Math.abs(unit.x - previous.x))) active.set(hazard.kind,hazard);
   }
-  groundHazards = groundHazards.filter(hazard => hazard.end > now);
+  groundHazards = groundHazards.filter(hazard=>hazard.clocks?hazard.endRound>=combatRound:hazard.end>now);
   if (isFortressBattle() && turn === 1) return;
   for (const hazard of active.values()) {
     if (unit.hp <= 0) break;
@@ -622,7 +659,9 @@ function drawGroundHazards() {
   for (const hazard of groundHazards) {
     const {kind,x,start,end} = hazard;
     const radius = hazardProfiles[kind].radius;
-    const fade = clamp((end - now) / (end - start),0,1);
+    const fade=hazard.clocks?
+      clamp((hazard.endRound-combatRound+.35)/(hazardProfiles[kind].rounds+.35),0,1):
+      clamp((end-now)/(end-start),0,1);
     const time = reduced ? 0 : hazardVisualTick;
     g.save();
     g.globalAlpha = fade;

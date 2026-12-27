@@ -298,7 +298,7 @@ function shotBlockedForMissionSeat() {
 function fireBlockReason(unit, slot) {
   if (paused) return 'paused';
   if(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)return 'battlefield artwork loading';
-  if (busy) return 'attack in progress';
+  if (busy || typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn()&&!unit.ai) return 'attack in progress';
   if (windWarning || (typeof groundDeploymentPending === 'function' && groundDeploymentPending())) return 'atmospheric briefing';
   if (over) return 'battle over';
   if (orbitalAim) return 'orbital targeting';
@@ -384,7 +384,7 @@ function vanguardAltitude(unit) {
 
 function vanguardJumpReady(unit) {
   return vanguardJumpChassis(unit)&&unit.hp>0&&unit.jetDamage!==2&&!vanguardAltitude(unit)&&
-    (unit.vanguardJump?.readyRound??0)<=combatRound;
+    (unit.vanguardJump?.readyRound??0)<=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
 }
 
 function vanguardJumpAvailable(unit) {
@@ -405,7 +405,7 @@ function startVanguardJump(unit) {
   if(!vanguardJumpAvailable(unit))return false;
   const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100)*
     (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
-  unit.vanguardJump={height,airborne:true,readyRound:combatRound+3,announceReady:true};
+  unit.vanguardJump={height,airborne:true,readyRound:(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+3,announceReady:true};
   vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
   busy=true;
   if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
@@ -1080,7 +1080,8 @@ function interferenceActive(unit,id){
 }
 
 function applyElectronicInterference(unit,random=Math.random){
-  if(unit.electronicJam&&( !unit.electronicJam.recovered||combatRound<=unit.electronicJam.until))return false;
+  const now=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
+  if(unit.electronicJam&&(!unit.electronicJam.recovered||now<=unit.electronicJam.until))return false;
   const choices=Object.keys(electronicInterference).filter(id=>id==='shield'?
     shieldAbsorption(unit)>0:!permanentSystemOffline(unit,id));
   if(typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()&&unit.electronicJam?.recovered){
@@ -1089,7 +1090,7 @@ function applyElectronicInterference(unit,random=Math.random){
   }
   if(!choices.length)return false;
   const system=choices[Math.floor(random()*choices.length)];
-  const until=combatRound+(units.indexOf(unit)<=turn?2:1);
+  const until=now+(typeof rotatingTurns!=='undefined'&&rotatingTurns?2:units.indexOf(unit)<=turn?2:1);
   unit.electronicJam={system,until,recovered:false};
   announceInterference(unit,'jam-'+until,electronicInterference[system][0],
     system==='power'?'WEAPON POWER DISRUPTED':undefined);
@@ -1098,7 +1099,7 @@ function applyElectronicInterference(unit,random=Math.random){
 
 function updateElectronicInterference(unit){
   const jam=unit.electronicJam;
-  if(!jam||jam.recovered||combatRound<jam.until)return;
+  if(!jam||jam.recovered||(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)<jam.until)return;
   jam.recovered=true;
   if(jam.system==='shield'?shieldAbsorption(unit)>0:!permanentSystemOffline(unit,jam.system))
     announceInterference(unit,'unjam-'+jam.until,electronicInterference[jam.system][1],
@@ -1118,7 +1119,7 @@ function permanentSystemOffline(unit,id){
 
 function systemOffline(unit,id){
   return permanentSystemOffline(unit,id)||interferenceActive(unit,id)||
-    (id==='targeting'&&unit.spectreUntil!==undefined&&typeof combatRound==='number'&&combatRound<unit.spectreUntil);
+    (id==='targeting'&&unit.spectreUntil!==undefined&&typeof combatRound==='number'&&(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)<unit.spectreUntil);
 }
 
 function weaponMountOffline(unit, slot) {
@@ -1126,8 +1127,8 @@ function weaponMountOffline(unit, slot) {
     slots.includes(slot) && systemOffline(unit, mountSystems[i]));
 }
 
-function weaponAvailable(unit, slot) {
-  if(unit.ai&&typeof arcadeWeaponReady==='function'&&!arcadeWeaponReady(unit,slot))return false;
+function weaponAvailable(unit, slot, ignoreCooldown = false) {
+  if(!ignoreCooldown&&unit.ai&&typeof arcadeWeaponReady==='function'&&!arcadeWeaponReady(unit,slot))return false;
   if(typeof quadMech==='function'&&quadMech(unit))
     return slot===0&&(unit.enemyUnitId==='spectre'||!((unit.quadLost||0)&16));
   if (unit.vehicleId) return slot === 0;
@@ -1152,8 +1153,8 @@ function playerPowerCompromised(unit) {
 }
 
 function updatePlayerPowerRecovery(unit) {
-  playerTurnOpenedRound=combatRound;
-  if(!playerPowerCompromised(unit)||unit.hp<=0||combatRound<unit.powerRecoveryRound)return false;
+  playerTurnOpenedRound=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
+  if(!playerPowerCompromised(unit)||unit.hp<=0||playerTurnOpenedRound<unit.powerRecoveryRound)return false;
   delete unit.powerRecoveryRound;
   unit.failedSystems=unit.failedSystems.filter(id=>id!=='power');
   const line='Weapon power restored.';
@@ -1161,7 +1162,7 @@ function updatePlayerPowerRecovery(unit) {
     queueTacticalInfo('WEAPON POWER RESTORED','Maximum output is 100%.','#91e9a1','◇',false,null,'info',unit);
   if(typeof combatComputer!=='undefined'){
     combatComputer.rearmPowerFailure?.(unit);
-    combatComputer.tactical('player-power-restored-'+combatRound,line,4);
+    combatComputer.tactical('player-power-restored-'+playerTurnOpenedRound,line,4);
   }
   return true;
 }
@@ -1557,9 +1558,9 @@ function restoreComponentState(unit) {
   unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
     systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
   const jump=unit.vanguardJump;
-  if(jump&&jump.announceReady===undefined)jump.announceReady=jump.readyRound>combatRound;
+  if(jump&&jump.announceReady===undefined)jump.announceReady=jump.readyRound>(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
   if(usesPlayerPowerRecovery(unit)&&unit.hp>0&&unit.failedSystems.includes('power'))
-    unit.powerRecoveryRound??=combatRound+3;
+    unit.powerRecoveryRound??=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+3;
   if(!playerPowerCompromised(unit))unit.power=Math.min(unit.power,maxFiringPower(unit));
   const {angle, power} = unit.previousAim ?? {};
   if (unit.ai || !Number.isFinite(angle) || angle < 0 || angle > 180 ||

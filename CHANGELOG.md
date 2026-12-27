@@ -1,3 +1,10 @@
+## v2.21.2.7 — Rotating Combat Turns (BUILD 0172)
+
+- Rotate up to two hostile turns and one allied or neutral combat turn between player turns in ordinary Campaign and Arcade encounters. Ground vehicles and hostile sorties use the same hostile allowance.
+- Keep objective deadlines, convoy moves, weather and logistics on full battlefield cycles. Count unit recovery, readiness and hazard ticks on the affected unit’s turns.
+- Preserve the cursor and active turn in checkpoints and through reserve deployment. Migrate older checkpoints at their saved turn.
+- Preserve fortress, Local Multiplayer and specialized DEV scheduling and all 197 approved standard environments.
+
 ## v2.21.2.6.1 — Campaign Environment Expansion and Artwork Allocation (BUILD 0171)
 
 - Integrated Packs 15–19, adding 141 distinct standard panoramas to the 197-environment catalogue.

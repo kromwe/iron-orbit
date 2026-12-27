@@ -185,6 +185,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     }
   }
   turn = 0;
+  resetTurnRotation();
   restoreGroundHazards();
   shots = [];
   particles = [];
@@ -240,7 +241,8 @@ function tickCombatAction(){
   if(vanguardJumpMotion)return tickVanguardJump();
   if(!busy||reserveDeployment)return;
   if(typeof aircraftAction!=='undefined'&&aircraftAction)return tickAircraftAction();
-  const activeTurn=turn, activeRound=combatRound, battle=token;
+  if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())return;
+  const activeTurn=turn, activeRound=combatRound, battle=token, activeSerial=typeof rotatingTurns==='undefined'?undefined:rotatingTurns?.serial;
   if(stalkerMotion)tickStalkerMotion();
   else if(jackalMotion)tickJackalMotion();
   else if(enforcerMotion)tickEnforcerMotion();
@@ -250,7 +252,7 @@ function tickCombatAction(){
   else if(orbitalBeam)tickOrbital();
   else {tickSupply();shots=shots.filter(step);}
   // A movement callback can settle a turn when its pilot no longer has a usable weapon.
-  if(turn!==activeTurn||combatRound!==activeRound||token!==battle)return;
+  if(turn!==activeTurn||combatRound!==activeRound||token!==battle||typeof rotatingTurns!=='undefined'&&rotatingTurns?.serial!==activeSerial)return;
   if(!shots.length&&!orbitalBeam&&!fortressAiming&&!enemyAim&&
      !stalkerMotion&&!jackalMotion&&!enforcerMotion&&!heavyMotion)finish();
 }

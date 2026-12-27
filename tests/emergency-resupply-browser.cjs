@@ -4750,7 +4750,7 @@ async function exerciseRegionalCampaignCombat(page){
       campaign.lostChassis=[1,2,3,4,5];
       selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id===id));
       const {sector}=campaign;
-      const mission=hard?sector.missions.find(stage=>!stage.fortress&&stage.regional.roster.length>=2&&
+      const mission=hard?sector.missions.find(stage=>!stage.fortress&&stage.regional.roster.length>=2&&stage.regional.roster.length+stage.regional.vehicles.length>2&&
         stage.regional.roster.some(({id})=>phase3Forces.enemyUnit(id).weightClass==='heavy')&&
         campaignRemainingThreat(sector,[stage]).minimum>=campaignThreatBalance.ratings[3].minimum):sector.missions[0];
       if(!mission)throw Error('Missing seeded encounter for '+id);
@@ -4819,8 +4819,55 @@ async function exerciseRegionalCampaignCombat(page){
   console.log('Standard Vanguard won the low-threat regional fixture in '+shotsFired+' live attacks.');
   const hard=await deployRegion('blackstar-dominion',true);
   assert.ok(hard.roster.length>low.roster.length);
-  await playerAttack();
-  assert.ok(await page.evaluate(()=>over||combatRound>=2),'The higher-threat formation resolved its opening round');
+  const formation=await page.evaluate(()=>rotatingGroundOpportunities().filter(isRotatingHostileSeat));
+  assert.ok(formation.length>2,'The higher-threat encounter must span multiple player turns');
+  const firstRound=await page.evaluate(()=>combatRound);
+  const active=await page.evaluate(()=>{
+    const history=[];
+    const open=openNextRotatingTurn;
+    openNextRotatingTurn=()=>{
+      const seat=open();
+      history.push({seat,round:combatRound,hostile:seat===rotatingAirSeat||seat>0&&isRotatingHostileSeat(seat)});
+      return seat;
+    };
+    window.rotationProof={history,restore:()=>{openNextRotatingTurn=open;}};
+    selectCombatWeapon(units[0],0);
+    setAimAngle(units[0],5);
+    units[0].power=20;
+    sync(0);
+    return rotatingTurns.active;
+  });
+  assert.equal(active,0);
+  try{
+    for(let i=0;i<2;i++){
+      await page.locator('#fire').click();
+      await page.waitForFunction(()=>over||!busy&&turn===0&&shots.length===0&&!windWarning,
+        null,{timeout:40000});
+      assert.ok(await page.evaluate(()=>!over&&rotatingTurns.active===0),'Combat returned control to the player');
+      assert.ok(await page.locator('#fire').isEnabled(),'Fire is available after the hostile interval');
+      if(i===0){
+        const checkpoint=await page.evaluate(()=>{
+          const saved=saveCheckpoint();
+          return {saved,match:JSON.stringify(readCheckpoint().state?.rotation)===JSON.stringify(rotatingTurns)};
+        });
+        assert.deepEqual(checkpoint,{saved:true,match:true},'The current cursor and turn allowance were saved');
+      }
+    }
+    const trace=await page.evaluate(()=>window.rotationProof.history);
+    const intervals=[];
+    let hostile=[];
+    for(const entry of trace){
+      if(entry.hostile)hostile.push(entry.seat);
+      if(entry.seat===0){intervals.push(hostile);hostile=[];}
+    }
+    assert.equal(intervals.length,2);
+    assert.equal(intervals[0].length,2);
+    assert.ok(intervals.every(seats=>seats.length<=2&&new Set(seats).size===seats.length));
+    assert.equal(trace[0].round,firstRound);
+    assert.notEqual(intervals[1][0],intervals[0][0],'The hostile rotation advances across player attacks');
+  }finally{
+    await page.evaluate(()=>{window.rotationProof.restore();delete window.rotationProof;});
+  }
   await page.screenshot({path:path.join(output,'regional-high-threat-battle.png')});
 }
 

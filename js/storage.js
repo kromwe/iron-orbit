@@ -25,7 +25,7 @@ function checkpoint() {
     ...(vegetation.length?{vegetation}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
-    combatRound, combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
+    combatRound, ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
     ...(typeof aircraftSupport!=='undefined' ? {aircraftSupport} : {}),
     ...(mode==='aircraft-test' ? {testAircraft:$('aircraftSelect').value} : {}),
     ...(canSavePendingSalvageUpgrade() ? {upgradeRecoveryAge:battleEnding.age} : {}),
@@ -54,6 +54,7 @@ function canSavePendingSalvageUpgrade() {
 
 function saveCheckpoint() {
   if(typeof arcade!=='undefined'&&arcade?.lab)return false;
+  if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())return false;
   if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion)return false;
   if(typeof heavyMotion!=='undefined'&&heavyMotion)return false;
   if(typeof enforcerMotion!=='undefined'&&enforcerMotion)return false;
@@ -165,6 +166,7 @@ function validCheckpoint(state) {
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
   if (state.campaign?.sector && !validSectorCheckpoint(state)) return false;
+  if(typeof validTurnRotation==='function'&&!validTurnRotation(state))return false;
   if(typeof validCampaignObjectiveCheckpoint==='function'&&!validCampaignObjectiveCheckpoint(state))return false;
   if (typeof validReserveCheckpoint === 'function' && !validReserveCheckpoint(state)) return false;
   if (state.mode === 'arcade' && !validArcadeCheckpoint(state)) return false;
@@ -180,13 +182,14 @@ function validCheckpoint(state) {
   const factions=new Set(state.units.map(unit=>unit?.factionId).filter(Boolean));
   if(state.aircraftSupport?.active?.factionId)factions.add(state.aircraftSupport.active.factionId);
   if(factions.size>2)return false;
+  const clock=index=>state.rotation?.clocks[index]??state.combatRound??1;
   return state.units.every((unit,index) => unit &&
     (typeof validTacticalThreat!=='function'||validTacticalThreat(unit,state.units.length,state.combatRound||1)) &&
     (typeof validStalkerArmDebris!=='function'||validStalkerArmDebris(unit)) &&
     (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
-    (typeof validVanguardJump!=='function'||validVanguardJump(unit,index,state.mode,state.combatRound??1)) &&
-    (typeof validPlayerPowerRecovery!=='function'||validPlayerPowerRecovery(unit,index,state.mode,state.combatRound??1)) &&
-    (typeof validElectronicInterference!=='function'||validElectronicInterference(unit.electronicJam,state.combatRound??1)) &&
+    (typeof validVanguardJump!=='function'||validVanguardJump(unit,index,state.mode,clock(index))) &&
+    (typeof validPlayerPowerRecovery!=='function'||validPlayerPowerRecovery(unit,index,state.mode,clock(index))) &&
+    (typeof validElectronicInterference!=='function'||validElectronicInterference(unit.electronicJam,clock(index))) &&
     (typeof validMobilityDamage!=='function'||validMobilityDamage(unit)) &&
     (unit.spectreUntil===undefined||Number.isSafeInteger(unit.spectreUntil)&&unit.spectreUntil>=2) &&
     (typeof validHeavyCheckpoint!=='function'||validHeavyCheckpoint(unit,index,state.mode)) &&
@@ -213,7 +216,7 @@ function validCheckpoint(state) {
     (unit.weaponReadyRounds===undefined || (state.mode==='arcade'&&unit.ai&&
       unit.weaponReadyRounds&&typeof unit.weaponReadyRounds==='object'&&!Array.isArray(unit.weaponReadyRounds)&&
       Object.entries(unit.weaponReadyRounds).every(([slot,ready])=>/^[0-4]$/.test(slot)&&
-        Number.isSafeInteger(ready)&&ready>0&&ready<=(state.combatRound??1)+12))) &&
+        Number.isSafeInteger(ready)&&ready>0&&ready<=clock(index)+12))) &&
     (unit.equipment===undefined || (unit===state.units[0] && validEquipmentInventory(unit.equipment))) &&
     (unit.targetingBoost===undefined || (unit===state.units[0] && typeof unit.targetingBoost==='boolean')) &&
     (unit.energyShield===undefined || (unit===state.units[0] && !unit.ai && unit.hp>0 && unit.equipment &&
@@ -321,7 +324,9 @@ function applyCheckpoint({state, raw, error}) {
   if (supply.state === 'active' && !units.some(u => !u.ai && u.hp > 0 && u.hp / u.max <= supplyTuning.eligibleFraction)) supply = makeSupply();
   if (state.difficulty) $('diff').value = state.difficulty;
   combatRound = state.combatRound || 1;
-  if(typeof playerTurnOpenedRound!=='undefined')playerTurnOpenedRound=combatRound;
+  if(typeof resetTurnRotation==='function')resetTurnRotation(state.rotation);
+  if(typeof playerTurnOpenedRound!=='undefined')playerTurnOpenedRound=
+    typeof actorTurnClock==='function'?actorTurnClock(units[0]):combatRound;
   if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;
   $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;

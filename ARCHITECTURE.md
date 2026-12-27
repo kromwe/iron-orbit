@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.2.5 / BUILD 0169. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.21.2.7 / BUILD 0172. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -8,6 +8,7 @@ Current implementation: v2.21.2.5 / BUILD 0169. Iron Orbit uses static HTML and 
 | --- | --- |
 | `js/config.js`, `js/combat-balance.js`, `js/force-registry.js` | Public unit names, stable seats, arsenal and equipment data, formation weights, doctrines, faction identities and relations. |
 | `js/game.js`, `js/ui.js`, `js/ai.js` | Deployment, the fixed-step combat loop, action settlement, HUD and input routing, and scheduled enemy actions. |
+| `js/turn-rotation.js` | Rotates eligible stable roster seats, caps hostile turns and tracks actor clocks in ordinary Campaign and Arcade combat. |
 | `js/combat.js`, `js/collision.js`, `js/terrain.js`, `js/atmosphere.js` | Launch and swept contact, damage and salvage, excavation, gravity and wind, and the neutral-conditions aim preview. |
 | `js/campaign-content.js`, `js/sector-campaign.js`, `js/strategic-chart.js`, `assets/campaign/` | Authored sector libraries, deterministic campaign snapshots, map layout and navigation, dispatch, ownership and progression. |
 | `js/campaign-regions.js` | Seeded faction territories and persisted Campaign encounter plans. |
@@ -26,6 +27,8 @@ Stellar activity uses CSS-only rotation and opacity layers inside each fixed sys
 The HTML order defines classic-script dependencies. Title and Mission Control load before optional campaign libraries and media. Campaign briefing warms the selected battlefield, relevant sprite families and voice banks. Full terrain and strategic views use lazy loading and bounded caches. Keep source artwork and recordings out of runtime manifests.
 
 The simulation runs at 60 Hz with a capped elapsed contribution per frame. Projectile, movement or scripted action owns its tick until settled. Convoy movement retains its active turn. Convoy battles smooth their initial route after deployment pads are applied. Transport art and collision share the terrain-aligned pose. The final motion tick clears the motion state and settles exactly once before ordinary combat can resume. A pause freezes simulation and preserves the AI's remaining delay. Resume resets the frame anchor and rearms that delay. Reserve deployments and pending recovery stay within the current match. The last Campaign loss writes a terminal record to the Campaign slot before the defeat cinematic. The record blocks Resume and takes precedence over legacy manual Campaign saves until a new Campaign is saved.
+
+The scheduler settles an action only after its projectiles and motion complete. Stable ground seats index the roster, reinforcements append and reserves replace seat zero. An aircraft sortie spends one hostile action. An unsuccessful dispatch check spends none. Scripted convoy movement does not spend a hostile action. The battlefield clock drives objectives, aircraft dispatch, weather and logistics. Actor clocks drive readiness, component recovery, temporary interference and hazard ticks. Battle saves carry the cursor, active seat, elapsed opportunities, cycle and interval state. Legacy battle saves seed the rotation at the saved seat and translate active hazard lifetimes into actor clocks. Fortress, Local Multiplayer and specialized DEV modes retain their prior scheduler.
 
 Live projectiles and AI predictions share muzzle geometry, ballistic integration and swept collision. The central aiming reference uses 1.00 g and zero wind. The last salvo uses actual recorded points. Mission objects participate in the same collision and impact paths. Their intact alpha silhouette supplies the segmented hit geometry, and the wreck sprite retains the ground anchor.
 
