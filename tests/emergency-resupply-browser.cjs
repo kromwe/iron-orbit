@@ -5450,7 +5450,7 @@ async function exerciseSectorAtlas(page,includeSectors=true){
       return {png:canvas.toDataURL().split(',')[1],preview:preview.toDataURL('image/jpeg',.69).split(',')[1]};
     },tiles);
     fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(sheet.png,'base64'));
-    console.log(marker+' '+sheet.preview);
+    fs.writeFileSync(path.join(output,name+'.jpg'),Buffer.from(sheet.preview,'base64'));
     };
     if(includeSectors)await writeSheet(tiles,'campaign-sector-atlas-contact-sheet','SECTOR_ATLAS_PREVIEW');
     await writeSheet(systems.slice(0,24),'campaign-system-contact-sheet-'+tag,'SYSTEM_ATLAS_PREVIEW_'+tag);
@@ -5515,7 +5515,7 @@ async function exerciseSectorCampaign(page,size) {
         };
         source.src='data:image/png;base64,'+data;
       }),recorded.toString('base64'));
-      console.log('STRATEGIC_PREVIEW '+name+'-'+tag+' '+preview);
+      fs.writeFileSync(path.join(output,'sector-preview-'+name+'-'+tag+'.jpg'),Buffer.from(preview,'base64'));
     }
   };
   const screen=async view=>{
@@ -5560,9 +5560,6 @@ async function exerciseSectorCampaign(page,size) {
   const sector=await page.evaluate(()=>JSON.parse(JSON.stringify(campaign.sector)));
   let survivor, refitVoiceVerified=false;
   for(let index=0;index<sector.missions.length;index++){
-    const mission=await page.evaluate(()=>campaign.sector.systems
-      .map(system=>nextSectorMission(campaign.sector,system.id)).find(Boolean));
-    const missionRound=sector.missions.findIndex(item=>item.id===mission.id)+1;
     const destination=await page.evaluate(()=>strategyView);
     if(destination==='sector'){
       await press(0);
@@ -5608,6 +5605,9 @@ async function exerciseSectorCampaign(page,size) {
       await press(0);
       await screen('briefing');
     }
+    const mission=await page.evaluate(()=>campaign.sector.missions.find(item=>item.id===strategyMission));
+    const missionRound=sector.missions.findIndex(item=>item.id===mission.id)+1;
+    assert.ok(missionRound>0);
     const missionSpeech=await page.evaluate(mission=>{
       const planet=campaign.sector.planets.find(world=>world.id===mission.planetId);
       return campaignMissionBriefing(campaign.sector,mission,planet);
@@ -5796,7 +5796,7 @@ async function exerciseSectorCampaign(page,size) {
         return {loaded:restore(),sector:JSON.stringify(campaign.sector)===saved,
           reserves:campaign.lostChassis.length===savedLosses,round};
       });
-      assert.deepEqual(restored,{loaded:true,sector:true,reserves:true,round:2},
+      assert.deepEqual(restored,{loaded:true,sector:true,reserves:true,round:missionRound},
         'Manual reload retains sector, environmental choices and reserves');
     }
     await page.evaluate(()=>{
@@ -5841,25 +5841,22 @@ async function exerciseSectorCampaign(page,size) {
       }
     }
     const current=sector.planets.find(target=>target.id===mission.planetId);
-    const upcoming=await page.evaluate(systemId=>{
-      const next=nextSectorMission(campaign.sector,systemId);
-      return campaign.sector.planets.find(target=>target.id===next?.planetId);
-    },current.systemId);
-    if(upcoming){
-      await screen(upcoming.id===current.id?'missions':'system');
-      const expected=await page.evaluate(()=>nextSectorMission(campaign.sector,strategySystem));
-      const selected=await page.evaluate(()=>document.activeElement?.dataset.destination);
-      assert.equal(selected,upcoming.id===current.id?expected.id:upcoming.id);
+    const expectedReturn=await page.evaluate(current=>{
+      const sector=campaign.sector;
+      const pending=sector.missions.filter(item=>!sectorResolution(sector).includes(item.id));
+      const world=pending.filter(item=>item.planetId===current.id);
+      const system=pending.filter(item=>sector.planets.find(planet=>planet.id===item.planetId).systemId===current.systemId);
+      if(world.length)return {view:'missions',target:world.find(item=>sectorMissionAvailable(sector,item))?.id};
+      if(system.length)return {view:'system',target:(system.find(item=>sectorMissionAvailable(sector,item))??system[0]).planetId};
+      return {view:pending.length?'sector':'galaxy'};
+    },current);
+    await screen(expectedReturn.view);
+    assert.equal(resumed.view,expectedReturn.view);
+    if(expectedReturn.target)assert.equal(await page.evaluate(()=>document.activeElement?.dataset.destination),expectedReturn.target);
+    if(expectedReturn.view==='missions')await shot('planetary-operations-continued');
+    if(expectedReturn.view!=='galaxy'){
       const completed=page.locator('#strategyCards [data-completed]').first();
-      assert.equal(await completed.evaluate(node=>node.tabIndex),-1);
-      if(upcoming.id===current.id)await shot('planetary-operations-continued');
-    }else if(index===sector.missions.length-1){
-      await screen('galaxy');
-    }else{
-      await screen('sector');
-      const completedSystem=page.locator('#strategyCards [data-completed]').first();
-      assert.equal(await completedSystem.evaluate(node=>node.tabIndex),-1);
-      assert.notEqual(await completedSystem.getAttribute('data-destination'),await page.evaluate(()=>document.activeElement?.dataset.destination));
+      if(await completed.count())assert.equal(await completed.evaluate(node=>node.tabIndex),-1);
     }
     assert.ok(await page.evaluate(()=>{
       if(!['system','system-report'].includes(strategyView))return true;
@@ -5870,11 +5867,9 @@ async function exerciseSectorCampaign(page,size) {
         $('strategyProgressCount').textContent===done+' / '+missions.length;
     }),'system segments count only the selected system');
     if(index===0&&size.width===1280&&size.height===800){
-      const completedPlanet=page.locator('#strategyCards [data-completed]').first();
-      assert.equal(await completedPlanet.evaluate(node=>node.tabIndex),-1);
-      assert.equal(await page.evaluate(()=>document.activeElement?.dataset.destination),upcoming.id);
       const original=await page.evaluate(()=>JSON.stringify(campaign.sector.completed));
-      await press(1);
+      if(expectedReturn.view==='missions'){await press(1);await screen('system');}
+      if(expectedReturn.view==='system'||expectedReturn.view==='missions')await press(1);
       await screen('sector');
       await press(1);
       await screen('galaxy');
@@ -5918,10 +5913,10 @@ async function exerciseSectorCampaign(page,size) {
     await screen('campaign-victory');
     assert.equal(await page.locator('#strategyTitle').textContent(),'Campaign victory');
     await shot('campaign-victory');
+    await press(1);
+    await screen('campaign-victory');
     await press(0);
-    await screen('galaxy');
-    assert.equal(await page.locator('#strategyCards button').count(),0);
-    assert.equal(await page.locator('#strategyCards [data-completed]').count(),20);
+    await page.locator('#commandHome').waitFor();
   }
   console.log('Galactic route, navigation, actual briefing audio with navigation and cancellation, reserve, checkpoint and five mission outcomes passed at '+tag);
 }
@@ -6124,16 +6119,22 @@ async function exerciseExpandedBriefings(page) {
       selectCampaignSector(campaignGalaxy.sectors.find(definition=>definition.id===id));
       const sector=campaign.sector;
       const mission=sector.missions[index],planet=sector.planets.find(world=>world.id===mission.planetId);
-      while(nextSectorMission(sector,planet.systemId)!==mission){
-        const previous=nextSectorMission(sector,planet.systemId);
-        if(!previous||!completeSectorMission(sector,previous))throw Error('Cannot reach '+mission.id);
+      function meetPrerequisites(target){
+        for(const prerequisite of sectorPrerequisiteMissions(sector,target)){
+          if(sectorResolution(sector).includes(prerequisite.id))continue;
+          meetPrerequisites(prerequisite);
+          if(!completeSectorMission(sector,prerequisite))throw Error('Cannot resolve '+prerequisite.id);
+        }
       }
+      meetPrerequisites(mission);
+      if(!sectorMissionAvailable(sector,mission))throw Error('Cannot reach '+mission.id);
+      const available=sector.missions.filter(item=>item.planetId===planet.id&&sectorMissionAvailable(sector,item));
       strategySystem=planet.systemId;
       const narrative=campaignMissionBriefing(sector,mission,planet);
       const key=combatVoiceKey(narrative.lines[0]);
       expansionExpected=expansionManifest.clips[key][1];
       openSectorMap('system');
-      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id};
+      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,available:available.map(item=>item.id)};
     },stage);
     // Use the supported keyboard path for the rapid briefing sweep. Separate
     // gameplay checks cover pointer and touch navigation through both charts.
@@ -6143,7 +6144,7 @@ async function exerciseExpandedBriefings(page) {
     const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
     await missionCards.waitFor();
     const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
-    assert.deepEqual(deployable,[briefing.missionId],'only the unlocked mission is deployable in '+briefing.planetId);
+    assert.deepEqual(deployable,briefing.available,'all eligible missions are deployable in '+briefing.planetId);
     await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').focus();
     await page.keyboard.press('Enter');
     await page.locator('#strategy[data-view="briefing"]').waitFor();
@@ -6166,10 +6167,7 @@ async function exerciseLongbowArt(page,view) {
     selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='frontier-defense'));
     const mission=campaign.sector.missions.find(mission=>mission.id.endsWith('/infrastructure'));
     const planet=campaign.sector.planets.find(planet=>planet.id===mission.planetId);
-    while(nextSectorMission(campaign.sector,planet.systemId)!==mission){
-      const earlier=nextSectorMission(campaign.sector,planet.systemId);
-      if(!earlier||!completeSectorMission(campaign.sector,earlier))throw Error('Cannot reach '+mission.id);
-    }
+    if(!sectorMissionAvailable(campaign.sector,mission))throw Error('Cannot reach '+mission.id);
     strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
     campaign.lostChassis=[1];
     openSectorMap('briefing');
