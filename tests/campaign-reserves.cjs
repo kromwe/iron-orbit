@@ -115,4 +115,23 @@ run(`
   assert.equal(over,true);assert.equal(reserveDeployment,null);
   assert.deepEqual(events.map(event=>event[0]),['lost','select','inbound','online','lost','exhausted']);
 `);
+run(fs.readFileSync(path.resolve(__dirname,'../js/turn-rotation.js'),'utf8'));
+run(`
+  const combatHostile=(one,two)=>one.ai!==two.ai;
+  fixture();
+  resetTurnRotation();
+  finish();
+  assert.equal(turn,1);
+  const enemy=turn;
+  units[0].hp=0;
+  finish();
+  assert.ok(reserveDeployment);
+  assert.equal(rotatingTurns.cursor,enemy);
+  deployReserve();
+  assert.equal(turn,0,'Replacing a chassis restores player control immediately');
+  assert.equal(rotatingTurns.cursor,enemy);
+  assert.ok(rotatingTurns.cycle.includes(enemy));
+  finish();
+  assert.equal(turn,2,'The next hostile inherits the preserved cursor');
+`);
 console.log('Campaign and Arcade reserves preserve attack settlement, hazard turns, fortress state, checkpoint rosters and final defeat.');

@@ -25,19 +25,34 @@ function resumeAI() {
   const timer = setTimeout(() => {
     if (pendingAI !== job || job.timer !== timer || paused) return;
     pendingAI = null;
-    if (job.token !== token || over || busy || !units[turn].ai) return;
-    if (typeof beginAircraftTurn==='function'&&beginAircraftTurn()) return;
+    const rotation=typeof rotatingTurns!=='undefined'&&rotatingTurns;
+    const air=rotation&&activeRotatingAirTurn();
+    if(job.token!==token||job.turn!==turn||over||busy&&!air||!units[turn]||reserveTransitionActive())return;
+    if(air){
+      if(!beginAircraftTurn(Math.random,true)){
+        busy=false;
+        finish(false,{airAction:false});
+      }
+      return;
+    }
+    if(!units[turn].ai)return;
+    if (!rotation&&typeof beginAircraftTurn==='function'&&beginAircraftTurn()) return;
     if (mode==='aircraft-test') finish();
     else takeAITurn(units[turn], true);
   }, job.remaining);
   job.timer = timer;
 }
 
+function reserveTransitionActive(){
+  return typeof reserveDeployment!=='undefined'&&Boolean(reserveDeployment);
+}
+
 function schedule() {
   cancelAI();
-  if (windWarning || over || !units[turn].ai ||
+  const air=typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn();
+  if (windWarning || over || reserveTransitionActive() || !units[turn] || (!air&&!units[turn].ai) ||
       (typeof battleAssetsPending!=='undefined'&&battleAssetsPending)) return;
-  pendingAI = {token, remaining: 800, due: 0, timer: null};
+  pendingAI = {token, turn, remaining: 800, due: 0, timer: null};
   resumeAI();
 }
 

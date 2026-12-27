@@ -17,6 +17,8 @@ Run from a checkout with Node 24 and Git. No dependencies or AI services.
 ## Navigation
 controller.js: gamepad polling, context, controllerButton; ui.js: weapon inspection, selectCombatWeapon, controls; command.js: title/menu/hangar; combat.js: fire, fireBlockReason, battlefield salvage; config.js: chassis, weapons, gameBuild; collision.js/terrain.js: projectile/terrain; rendering.js: visuals; ai.js: tactics; atmosphere.js: wind and HUD; supply.js: aircraft resupply; mech-damage.js: components; missions.js/story.js: campaign; storage.js: saves; audio.js: soundtrack/SFX. All runtime scripts above are under `js/`. See `index.html` for markup, `css/game.css` for combat styling, `css/command.css` for menu styling and `js/field-manual.js` for player guidance. Read `ARCHITECTURE.md` selectively for deeper context.
 
+Use `node tests/turn-rotation.cjs` for turn order, reserve cursor integration through the reserve suite, pause, hazards and checkpoint migration. The regional Campaign Playwright case fires real projectiles across multiple rotations. Compare pacing using `node tests/simulate-turn-rotation.cjs`, which pairs fixed ground rosters and an AI-controlled stand-in for the player. Its timings estimate projectile flight and enemy reaction and aiming delays.
+
 ## Release checklist
 
 1. Update version, build and cache, the source commit stamp, URL query versions, web manifest, worker cache retirement and package metadata together. Check generated asset manifests and stable save IDs.

@@ -232,13 +232,13 @@ function beginStalkerTurn(unit,random=Math.random) {
   const mobility=phase3Forces.enemyUnit('stalker').capabilities.movement;
   const limp=systemOffline(unit,'power');
   const airborne=!!unit.stalkerAltitude;
-  const ready=mobility.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!limp&&!airborne&&combatRound>=2&&combatRound>=(unit.stalkerNextJump||2);
+  const ready=mobility.jumpJets&&jetMultiplier(unit)>0&&mobilityMultiplier(unit)>0&&!limp&&!airborne&&(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)>=(unit.stalkerNextJump||2);
   const jumpBias=typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.jump??1):1;
   const jump=ready&&(jumpBias>=1||random()<jumpBias)?selectStalkerJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
   const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?9:19)*mobilityMultiplier(unit));
   if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;
-  if(jump)unit.stalkerNextJump=combatRound+mobility.jumpCooldownTurns;
+  if(jump)unit.stalkerNextJump=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+mobility.jumpCooldownTurns;
   stalkerMotion={unit,phase,from:unit.x,to,feet:stalkerBase(unit),jump,ticks:0,
     duration:airborne?46:jump?.maneuver==='lateral-land'?96:jump?68:limp?44:34};
   busy=true;
