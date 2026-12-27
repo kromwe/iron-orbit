@@ -296,6 +296,16 @@ const fortressEnvironmentArt = new Map(fortressEnvironmentCatalog.map(([id,biome
       geology:environmentAsset(materials,'geology-strip.webp')}}];
 }));
 
+function arcadeFortressEnvironment(plan, world) {
+  if (!plan) return undefined;
+  const fallbackProfile=Object.keys(planetVisualProfiles).find(id=>
+    planetVisualProfiles[id].biome===world&&planetVisualProfiles[id].fortress);
+  const options=[...fortressEnvironmentArt.values()].filter(art=>
+    art.biome===world&&art.profile===fallbackProfile&&!art.satellites);
+  const index=Object.keys(fortressArchetypes).indexOf(plan.archetype);
+  return options[(plan.seed+index)%options.length]?.id;
+}
+
 function fortressEnvironmentCandidates(sector, mission, planet, profile) {
   if (!planet) return [];
   const identity = profile??planetVisual(sector,planet).profile;

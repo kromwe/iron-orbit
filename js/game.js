@@ -89,7 +89,8 @@ function start(advance = false, selectedMode = $('mode').value) {
   const installationPlan=fortress&&mode!=='fortress-test' ? (fortressPlanet ? sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
     fortressPlanForMission(null,round,fortressSeed(mode+':'+round))) : null;
   const fortressBiome=fortressPlanet?.biome??missionDefinitions.fortress.biome;
-  const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet,campaign.artworkPlan) : undefined;
+  const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet,campaign.artworkPlan) :
+    arcadeFortressEnvironment(installationPlan,fortressBiome);
   resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification,installationPlan,fortressBiome,fortressEnvironment);
   const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test'||['juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode);
   if ((missionState && !campaignBattle) || forceTest) campaign = null;
