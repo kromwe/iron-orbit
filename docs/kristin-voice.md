@@ -52,3 +52,7 @@ node tools/dev.cjs integrity
 ```
 
 Use `audit` for a dry run. The Toolkit registers the bank filenames from the runtime index and refreshes the checked-file digests. The branch-only Kristin production workflow can run the same audio steps. Keep inference tooling, downloads and masters outside runtime asset paths. For a codec comparison run `python3 tools/generate-kristin.py codecs`; it reports encoded size, decoded sample count and PCM equivalence against the same approved excerpts.
+
+## Campaign progression recordings
+
+BUILD 0173 adds Iron Orbit designation fragments and shared lines for the tutorial, workshop, acquisitions, closed opportunities and terminal Campaign reports. The existing approved workflow validates new banks against lossless masters. The tutorial uses the standard briefing lock with a separate skip action. Results remain actionable while Kristin speaks.

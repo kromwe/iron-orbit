@@ -198,7 +198,18 @@ const sectorVoiceCallouts = Object.freeze({
   enter:'Entering sector.', intelligence:'Sector intelligence received.', available:'New mission available.',
   confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', refit:'Full combat refit complete.', objectives:'New objectives available.',
   fortress:'Enemy command fortress located.', complete:'Sector secured. All objectives complete.',
-  systemComplete:'System secured. All objectives complete.', awaiting:'Awaiting next assignment.'
+  systemComplete:'System secured. All objectives complete.', awaiting:'Awaiting next assignment.',
+  tutorialIntro:'Welcome, Commander. Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.',
+  tutorialAim:'Select a weapon. Use the cyan reference to set elevation and weapon power.',
+  tutorialBattle:'Hostile forces return fire. Watch your armor and adjust for local gravity and wind.',
+  tutorialSupport:'Use equipment when available. The Scavenger recovers supplies from eligible wrecks. Vanguard can jump and fire during the same turn.',
+  tutorialComplete:'The colony has offered a combat chassis. Your Iron Orbit roster is ready.',
+  chassisAcquired:'Combat chassis acquired.',
+  recommissionAvailable:'Strategic recovery materials available. Review salvage and recommissioning.',
+  recommissionComplete:'Combat chassis recommissioned.',
+  opportunityLost:'Opportunity lost. This operation cannot be repeated.',
+  campaignVictory:'Commander, the sectors are secure. Iron Orbit has restored freedom to the worlds that called for our help. Outstanding work.',
+  campaignLost:'Commander, all operational reserves have been lost. Iron Orbit can no longer continue this campaign. Operation terminated.' 
 });
 
 // Full recordings for common callouts; exact number segments fill the variable

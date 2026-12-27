@@ -210,11 +210,30 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
   });
 }
 
+const ironOrbitFactionId='iron-orbit';
+const ironOrbitFactionDefinition={
+  id:ironOrbitFactionId,name:'Iron Orbit',alignment:'independent',commanded:true,standardOpposition:false,
+  palette:{primary:'#E4E4E7',secondary:'#282B35',accent:'#FFD289'},
+  appearance:{code:'IO',mark:'✦',pattern:'split'},fieldableUnitIds:[],
+  insignia:{simplified:ironOrbitFactionId,tactical:'./assets/images/factions/iron-orbit-tactical.png?v='+gameBuild.version,
+    cinematic:'./assets/images/factions/iron-orbit-cinematic.png?v='+gameBuild.version}
+};
+
+function commandedFaction(operation){
+  return operation==='campaign'||operation==='arcade'?phase3Forces.faction(ironOrbitFactionId):undefined;
+}
+
 // A catalogue for production and tooling. Active battles still use types/loadouts.
-const phase3Forces = createForceRegistry({factions:[...foundingFactions,...expansionFactionBlueprints],units:enemyUnitDesigns,defaultRelationship:'hostile'});
+const phase3Forces = createForceRegistry({factions:[...foundingFactions,...expansionFactionBlueprints,ironOrbitFactionDefinition],units:enemyUnitDesigns,defaultRelationship:'hostile'});
+
+function fieldableFaction(registry,id){
+  const faction=registry.faction(id);
+  return faction?.commanded?undefined:faction;
+}
 
 function encounterFactions(level,count,random=Math.random,registry=phase3Forces,eligibleIds=null){
-  const available=eligibleIds?.map(id=>registry.faction(id)).filter(Boolean)??registry.factions.filter(faction=>faction.standardOpposition!==false);
+  const available=eligibleIds?.map(id=>fieldableFaction(registry,id)).filter(Boolean)??
+    registry.factions.filter(faction=>!faction.commanded&&faction.standardOpposition!==false);
   const factions=[...new Set(available.map(record=>record.id))];
   if(!factions.length)return [];
   const first=factions.splice(Math.floor(random()*factions.length),1)[0];

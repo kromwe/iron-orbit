@@ -21,7 +21,8 @@ const run={sector:original,length:5,route:original.missions.map(mission=>sites.g
 const save=(index)=>({campaign:run,mode:'campaign',round:index+1,biome:run.route[index],
   mission:original.missions[index].fortress?{type:'fortress'}:undefined});
 assert.equal(validSectorCheckpoint({campaign:{route:['Highlands']}}),true);
-assert.equal(completeSectorMission(original,original.missions[1]),false);
+assert.ok(sectorMissionAvailable(original,original.missions[1]));
+assert.equal(sectorMissionAvailable(original,original.missions.at(-1)),false);
 for(const [index,mission] of original.missions.entries()){
   const snapshot=save(index);
   assert.ok(validSectorCheckpoint(snapshot));
@@ -56,12 +57,13 @@ assert.equal(sectorContinuation(route).view,'sector');
 
 const branch=generateSector(291,template,phase3Forces);
 assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[2]);
-assert.equal(completeSectorMission(branch,branch.missions[3]),false);
+assert.ok(sectorMissionAvailable(branch,branch.missions[3]));
+assert.equal(completeSectorMission(branch,branch.missions[3]),true);
 assert.equal(completeSectorMission(branch,branch.missions[2]),true);
 assert.equal(nextSectorMission(branch,branch.systems[0].id),branch.missions[0]);
-assert.equal(nextSectorMission(branch,branch.systems[1].id),branch.missions[3]);
+assert.equal(nextSectorMission(branch,branch.systems[1].id),undefined);
 assert.equal(completeSectorMission(branch,branch.missions[0]),true);
-assert.deepEqual(branch.completed,[branch.missions[2].id,branch.missions[0].id]);
+assert.deepEqual(branch.completed,[branch.missions[3].id,branch.missions[2].id,branch.missions[0].id]);
 campaign={environmentSeed:291};
 selectCampaignSector(template);
 const saved=campaign.sector;
@@ -319,7 +321,7 @@ rememberCampaignChassis(damaged);
 assert.equal(campaignChassisCarry(campaign,t).hp,37);
 assert.equal(campaignChassisCarry(campaign,t).ammo[1],0);
 assert.equal(campaignChassisCarry(campaign,t).energyShield.step,3);
-assert.equal(campaign.operationEquipment.armour,0);
+assert.equal(campaign.roster[t].equipment.armour,0);
 assert.ok(completeSectorMission(operationSector,sorties[0]));
 assert.equal(campaignPlanetSupportDelay(operationSector,sorties[1]),1);
 assert.equal(applyPlanetaryRefit(campaign,operationSector,sorties[0]),false);
@@ -327,10 +329,10 @@ assert.deepEqual(sectorContinuation(operationSector),{
   view:'missions',planetId:worldA.id,systemId:worldA.systemId,missionId:sorties[1].id
 });
 const interleaved={...operationSector,missions:[sorties[0],sorties[2],sorties[1]],completed:[sorties[0].id]};
-assert.equal(nextSectorMission(interleaved,worldA.systemId),sorties[1]);
-assert.equal(completeSectorMission(interleaved,sorties[2]),false);
-assert.ok(completeSectorMission(interleaved,sorties[1]));
+assert.equal(nextSectorMission(interleaved,worldA.systemId),sorties[2]);
 assert.ok(completeSectorMission(interleaved,sorties[2]));
+assert.ok(completeSectorMission(interleaved,sorties[1]));
+assert.equal(completeSectorMission(interleaved,sorties[2]),false);
 assert.equal(sectorContinuation(interleaved).view,'galaxy');
 enterPlanetaryOperation(campaign,worldB.id);
 campaign.roster[t].hp=20;
@@ -341,8 +343,30 @@ assert.equal(campaign.roster[t].hp,20,'Travel cannot heal damage from another pl
 assert.equal(campaignChassisCarry(campaign,t).ammo[2],0);
 assert.equal(campaignChassisCarry(campaign,t).energyShield.step,5);
 assert.deepEqual(campaign.lostChassis,[0]);
-assert.equal(campaign.operationEquipment.armour,0);
+assert.equal(campaign.roster[t].equipment.armour,0);
 assert.deepEqual(campaign.roster[t].failedSystems,['port','targeting']);
+const reserveType=4;
+const reserveEquipment={...equipmentInventory(),shield:3,armour:2,orbital:2};
+rememberCampaignChassis({...damaged,t:reserveType,hp:55,ammoUpgrades:{},ammo:arsenal({t:reserveType}).map(w=>w[3]),
+  failedSystems:[],energyShield:undefined,equipment:reserveEquipment});
+const active=campaignChassisCarry(campaign,t),other=campaignChassisCarry(campaign,reserveType);
+other.equipment.shield--;
+other.ammo[1]--;
+other.ammoUpgrades[1]=1;
+rememberCampaignChassis({...other,t:reserveType});
+assert.equal(active.equipment.armour,0);
+assert.equal(campaignChassisCarry(campaign,t).ammo[1],0);
+assert.deepEqual(campaignChassisCarry(campaign,t).ammoUpgrades,{1:1});
+assert.deepEqual(campaignChassisCarry(campaign,reserveType).equipment,{...reserveEquipment,shield:2});
+assert.equal(campaignChassisCarry(campaign,reserveType).hp,55);
+assert.deepEqual(campaignChassisCarry(JSON.parse(JSON.stringify(campaign)),reserveType),campaignChassisCarry(campaign,reserveType));
+const savedRoster=JSON.stringify(campaign.roster);
+for(let i=0;i<3;i++){
+  campaignChassisCarry(campaign,t);
+  campaignChassisCarry(campaign,reserveType);
+}
+assert.equal(JSON.stringify(campaign.roster),savedRoster,'Selection does not write or duplicate equipment');
+
 assert.ok(validPlanetaryOperations(JSON.parse(JSON.stringify(campaign))));
 assert.ok(completeSectorMission(operationSector,sorties[1]));
 assert.deepEqual(sectorContinuation(operationSector),{
@@ -355,18 +379,21 @@ assert.equal(campaignChassisCarry(campaign,0),undefined);
 for(const ledger of ['roster','combatStores','capacityRewards'])assert.equal(campaign[ledger]?.[0],undefined);
 assert.equal(campaign.roster[t].hp,chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile)));
 assert.equal(campaign.roster[t].failedSystems,undefined);
-assert.equal(campaign.operationEquipment.armour,equipmentConfig.armour.start);
+assert.equal(campaign.roster[t].equipment.armour,equipmentConfig.armour.start);
 assert.deepEqual(campaignChassisCarry(campaign,t).ammoUpgrades,{1:1});
 assert.equal(campaignChassisCarry(campaign,t).energyShield,undefined,'An unshielded refitted chassis omits the active shield field from checkpoints.');
 campaign=JSON.parse(JSON.stringify(campaign));
-campaign.operationEquipment.armour=0;
+campaign.roster[t].equipment.armour=0;
 assert.equal(applyPlanetaryRefit(campaign,campaign.sector,campaign.sector.missions[1]),false);
-assert.equal(campaign.operationEquipment.armour,0);
+assert.equal(campaign.roster[t].equipment.armour,0);
 assert.ok(validPlanetaryOperations(campaign));
 enterPlanetaryOperation(campaign,worldB.id);
 assert.equal(campaign.roster[t].hp,chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile)));
 assert.deepEqual(campaign.lostChassis,[0],'Travel and refits both preserve permanent losses');
 const legacy=JSON.parse(JSON.stringify(campaign));
+delete legacy.inventoryVersion;
+legacy.activeChassis=t;
+legacy.operationEquipment={...equipmentInventory(),armour:0,shield:3};
 delete legacy.refittedPlanets;
 delete legacy.sector.operationAssignments;
 legacy.operations={[worldA.id]:{roster:{[t]:{...legacy.roster[t],hp:27,failedSystems:['targeting']}},lostChassis:[2]}};
@@ -377,13 +404,19 @@ assert.deepEqual(legacy.sector.missions.map(mission=>[mission.id,mission.planetI
 assert.deepEqual(legacy.lostChassis,[0,2]);
 assert.equal(legacy.roster[t].hp,27);
 assert.equal(legacy.operations,undefined);
-assert.equal(legacy.operationEquipment.armour,0);
+assert.equal(legacy.roster[t].equipment.armour,0);
+assert.equal(legacy.roster[t].equipment.shield,3);
+assert.equal(legacy.roster[reserveType].equipment.shield,0,'Shared equipment is assigned once, to the recorded carrier');
+assert.equal(legacy.operationEquipment,undefined);
+const migratedRoster=JSON.stringify(legacy.roster);
+migrateCampaignOperations(legacy);
+assert.equal(JSON.stringify(legacy.roster),migratedRoster);
 
 assert.equal(campaignChassisCarry(legacy,2),undefined);
 assert.equal(applyPlanetaryRefit({...legacy,lostChassis:[0,1,2,3,4,5]},operationSector,sorties[1]),false);
 
 `,context);
-console.log('Planetary damage, shared supplies, archived reserves, consequences, refit and checkpoint deduplication passed.');
+console.log('Planetary damage, individual equipment, archived reserves, consequences, refit and checkpoint deduplication passed.');
 
 vm.runInContext(`
 {
@@ -465,3 +498,152 @@ assert.ok(writeCampaignCheckpoint(playable,true),'Starting a fresh run replaces 
 assert.deepEqual(readCheckpoint('campaign').state.campaign.lostChassis,[]);
 `,context);
 console.log('Campaign creation, next-map persistence, terminal defeat, legacy recovery and failed-write protection passed.');
+
+vm.runInContext(fs.readFileSync(__dirname+'/../js/campaign-progression.js','utf8'),context);
+vm.runInContext(`
+{
+  const sector=generateSector(308,campaignGalaxy.sectors[0],phase3Forces);
+  const plan={sector,lostChassis:[],combatProfile:'standard',length:sector.missions.length,
+    route:sector.missions.map(mission=>sector.planets.find(planet=>planet.id===mission.planetId).biome),
+    environments:sector.missions.map(mission=>mission.artwork)};
+  const first=sector.missions[0];
+  first.operation={kind:'convoy'};
+  createCampaignProgression(plan);
+  assert.deepEqual(plan.progression.owned,[0]);
+  assert.equal(campaignTutorialPending(plan),true);
+  assert.equal(finishCampaignTutorial(plan,'failed'),false);
+  assert.equal(campaignTutorialPending(plan),true);
+  assert.equal(campaignChassisAvailable(plan,4),false);
+  for(const outcome of ['completed','skipped']){
+    const candidate=JSON.parse(JSON.stringify(plan));
+    assert.equal(finishCampaignTutorial(candidate,outcome),true);
+    assert.equal(finishCampaignTutorial(candidate,outcome),false);
+    assert.deepEqual(candidate.progression.owned,[0,4]);
+  }
+  finishCampaignTutorial(plan,'completed');
+  assert.ok(campaignChassisAvailable(plan,4));
+  assert.equal(completeSectorMission(sector,first,false),true);
+  assert.deepEqual(sector.failed,[first.id]);
+  assert.deepEqual(sector.completed,[]);
+  assert.equal(completeSectorMission(sector,first,true),false);
+  assert.deepEqual(awardCampaignProgression(plan,first,false,false),{materials:0,chassis:[]});
+  assert.equal(campaignProgressTotals(plan).missions,0);
+  assert.ok(validSectorResolution(sector));
+  const firstWorld=sector.planets.find(planet=>planet.id===first.planetId);
+  const next=nextSectorMission(sector,firstWorld.systemId)??sector.systems.map(system=>nextSectorMission(sector,system.id)).find(Boolean);
+  const save={mode:'campaign',campaign:plan,round:sector.missions.indexOf(next)+1,biome:plan.route[sector.missions.indexOf(next)],
+    mission:next.fortress?{}:undefined};
+  assert.equal(validSectorCheckpoint(JSON.parse(JSON.stringify(save))),true);
+  assert.equal(completeSectorMission(sector,next,true),true);
+  const reward=awardCampaignProgression(plan,next,true,true);
+  assert.ok(reward.materials>=3);
+  assert.ok(reward.chassis.includes(1));
+  assert.equal(awardCampaignProgression(plan,next,true,true).materials,0);
+  plan.lostChassis=[0];
+  assert.equal(campaignChassisAvailable(plan,0),false);
+  plan.progression.materials=8;
+  assert.equal(recommissionCampaignChassis(plan,0),false);
+  plan.progression.materials=12;
+  assert.equal(recommissionCampaignChassis(plan,0),true);
+  assert.equal(plan.progression.materials,3);
+  assert.equal(recommissionCampaignChassis(plan,0),false);
+  assert.deepEqual(plan.progression.recommissioned,[0]);
+  plan.lostChassis=[0];
+  plan.progression.materials=50;
+  plan.progression.terminal='defeat';
+  assert.equal(recommissionCampaignChassis(plan,0),false);
+  migrateCampaignProgression(plan);
+  assert.equal(plan.progression.terminal,'defeat');
+  const legacy={lostChassis:[4]};
+  migrateCampaignProgression(legacy);
+  migrateCampaignProgression(legacy);
+  assert.equal(legacy.progression.tutorial,'legacy');
+  assert.equal(legacy.progression.owned.length,6);
+  assert.equal(legacy.progression.partialHistory,true);
+  assert.equal(campaignChassisAvailable(legacy,4),false);
+  assert.ok(validCampaignProgression(legacy));
+  // A local base only needs its own planet's required assault and convoy
+  // opportunity. Another system and planet can be played independently.
+  const worldA={id:'scope/a',systemId:'scope/one'};
+  const worldB={id:'scope/b',systemId:'scope/one'};
+  const worldC={id:'scope/c',systemId:'scope/two'};
+  const systemA={id:worldA.systemId},systemB={id:worldC.systemId};
+  const mission=(id,world,other={})=>({id:'scope/'+id,planetId:world.id,factions:['crimson-dominion'],...other});
+  const local=mission('local',worldA),convoy=mission('convoy',worldA,{operation:{kind:'convoy'}});
+  const base=mission('base',worldA,{base:true}),offworld=mission('offworld',worldB),distant=mission('distant',worldC);
+  const finale=mission('finale',worldC,{finalAssault:true,prerequisites:{scope:'sector',objectives:[base.id,distant.id]}});
+  const mock={id:'scope',planets:[worldA,worldB,worldC],systems:[systemA,systemB],completed:[],
+    missions:[base,offworld,local,finale,convoy,distant],liberated:false};
+  assert.ok(validSectorAssaultGraph(mock));
+  assert.equal(availableCampaignView('system',mock,systemA), 'system');
+  assert.equal(availableCampaignView('system',mock,systemB), 'system');
+  assert.ok(sectorMissionAvailable(mock,local));
+  assert.ok(sectorMissionAvailable(mock,offworld));
+  assert.ok(sectorMissionAvailable(mock,distant));
+  assert.equal(completeSectorMission(mock,base),false);
+  assert.equal(completeSectorMission(mock,finale),false);
+  const waiting=JSON.parse(JSON.stringify(mock));
+  const lockedWorld=waiting.planets.find(planet=>planet.id===worldC.id);
+  assert.ok(completeSectorMission(waiting,waiting.missions.find(item=>item.id===distant.id)));
+  assert.equal(availableCampaignView('missions',waiting,systemB,lockedWorld),'missions');
+  assert.deepEqual(sectorContinuation(waiting),{view:'sector',systemId:systemA.id},
+    'A locked finale stays visible while the automatic route leads to playable objectives');
+  assert.ok(completeSectorMission(mock,convoy,false));
+  assert.equal(sectorMissionAvailable(mock,base),false);
+  assert.ok(completeSectorMission(mock,local));
+  assert.ok(sectorMissionAvailable(mock,base),'Base opens despite unresolved unrelated planets');
+  assert.ok(completeSectorMission(mock,base));
+  assert.equal(sectorMissionAvailable(mock,convoy),false);
+  assert.notEqual(availableCampaignView('missions',mock,systemA,worldA),'missions');
+  assert.ok(completeSectorMission(mock,distant));
+  assert.ok(sectorMissionAvailable(mock,finale));
+  assert.ok(completeSectorMission(mock,finale));
+  assert.equal(mock.liberated,false);
+  assert.ok(completeSectorMission(mock,offworld));
+  assert.equal(mock.liberated,true);
+  assert.equal(completeSectorMission(mock,offworld),false);
+  assert.deepEqual(mock.failed,[convoy.id]);
+
+  // Every shipped sector remains finishable in reverse available order,
+  // even when all time-sensitive opportunities end in failure.
+  const commanded={...template,factions:[...template.factions,'iron-orbit'],occupation:'iron-orbit'};
+  const enemySector=generateSector(221,commanded,phase3Forces);
+  assert.ok(enemySector.missions.every(item=>!item.factions.includes('iron-orbit')));
+  assert.ok(enemySector.planets.every(planet=>planet.owner!=='iron-orbit'));
+  for(const definition of [template,...library.sectors,...library02.sectors]){
+    const target=generateSector(291,definition,phase3Forces);
+    assert.ok(validSectorAssaultGraph(target),target.id);
+    while(!target.liberated){
+      const available=target.missions.findLast(item=>sectorMissionAvailable(target,item));
+      assert.ok(available,target.id+' has no reachable remaining operation');
+      assert.ok(completeSectorMission(target,available,!campaignOperationPolicy(available)));
+    }
+  }
+}
+`,context);
+console.log('Tutorial parity, progressive roster, one-time failure, reward claims, recommissioning and legacy migration passed.');
+
+vm.runInContext(`{
+  const sector=generateSector(291,template,phase3Forces);
+  sector.started=true;
+  sector.completed=['breadbasket/power','breadbasket/port'];
+  const command=sector.missions.find(mission=>mission.id==='breadbasket/command');
+  const run={sector,lostChassis:[]};
+  const state={mode:'campaign',campaign:run,round:sector.missions.indexOf(command)+1,mission:{type:'fortress'}};
+  assert.ok(!sectorMissionAvailable(sector,command));
+  assert.equal(completeSectorMission(sector,command),false);
+  assert.equal(legacyFortressCheckpointMission(state),command.id);
+  assert.equal(legacyFortressCheckpointMission({...state,strategic:true}),undefined);
+  assert.equal(legacyFortressCheckpointMission({...state,mission:null}),undefined);
+  sector.completed.pop();
+  assert.equal(legacyFortressCheckpointMission(state),undefined);
+  sector.completed.push('breadbasket/port');
+  migrateCampaignProgression(run);
+  assert.equal(legacyFortressCheckpointMission(state),undefined);
+  assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:command.id}),command.id);
+  assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:'breadbasket/ore'}),undefined);
+  assert.ok(completeSectorMission(sector,command,true,true));
+  assert.equal(completeSectorMission(sector,command,true,true),false);
+  assert.equal(legacyFortressCheckpointMission({...state,legacyFortressSettlement:command.id}),undefined);
+}`,context);
+console.log('Legacy fortress settlement accepts only a formerly deployable, unresolved tactical checkpoint and does not open a strategic gate.');

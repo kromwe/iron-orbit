@@ -117,13 +117,14 @@ function refreshCampaignObjectiveHUD(){
   const hud=$('campaignObjectiveHUD');
   if(!hud)return;
   const progress=campaignObjective?campaignObjectiveProgress():null;
-  const [primary='',detail='']=progress?campaignObjectiveReadout(progress):[];
+  const training=typeof tutorialBattle!=='undefined'&&tutorialBattle;
+  const [primary='',detail='']=training?campaignTutorialReadout():progress?campaignObjectiveReadout(progress):[];
   hud.hidden=!primary;
   if(hud.hidden)return;
   if(hud.firstElementChild.textContent!==primary)hud.firstElementChild.textContent=primary;
   if(hud.lastElementChild.textContent!==detail)hud.lastElementChild.textContent=detail;
   hud.lastElementChild.hidden=!detail;
-  hud.toggleAttribute('data-at-minimum',Boolean(campaignObjective.rules.survivors&&
+  hud.toggleAttribute('data-at-minimum',Boolean(campaignObjective?.rules.survivors&&
     progress.survivors===campaignObjective.rules.survivors));
 }
 

@@ -14,8 +14,13 @@ run(`
 const forces=phase3Forces;
 assert.deepEqual(forces.factions.map(faction=>faction.name),[
   'Crimson Dominion','Obsidian Syndicate','Iron Marauders','Helix Coalition',
-  'Axiom Directorate','Zenith Ascendancy','Bastion Authority','Frontier Collective','Local Militia'
+  'Axiom Directorate','Zenith Ascendancy','Bastion Authority','Frontier Collective','Local Militia','Iron Orbit'
 ]);
+assert.equal(commandedFaction('campaign').id,'iron-orbit');
+assert.equal(commandedFaction('arcade').id,'iron-orbit');
+assert.equal(commandedFaction('local'),undefined);
+assert.equal(forces.canField('iron-orbit','stalker'),false);
+assert.deepEqual(encounterFactions(8,3,()=>0,forces,['iron-orbit']),[]);
 assert.deepEqual(forces.enemyUnits.map(unit=>unit.id),[
   'stalker','jackal','raptor','enforcer','spectre','scorpion','juggernaut','hellfire','executor','leviathan',
   'scouter','rampart','barrage','thunderbolt','talon','wraith','harbinger','viper'
@@ -40,7 +45,9 @@ for(const unit of forces.enemyUnits){
     assert.equal(unit.capabilities.movement.hovering,false);
   }
 }
-assert.ok(forces.factions.every(faction=>assetExists(faction.insignia.detailed.concept)));
+assert.ok(forces.factions.every(faction=>faction.commanded?
+  [faction.insignia.tactical,faction.insignia.cinematic].every(url=>assetExists(url.split('?')[0].slice(2))):
+  assetExists(faction.insignia.detailed.concept)));
 assert.deepEqual(forces.enemyUnits.filter(unit=>unit.capabilities.movement.jumpJets).map(unit=>unit.id),['stalker','jackal']);
 assert.equal(forces.canOperate('viper',{atmosphere:'air',relativeDensity:1}),false,'uncalibrated rotorcraft stays ineligible');
 const clone=value=>JSON.parse(JSON.stringify(value));

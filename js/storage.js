@@ -6,7 +6,12 @@ let savedBattle = null;
 
 function persistCampaignDefeat() {
   try {
-    const terminal=JSON.stringify({mode:'campaign',defeated:true});
+    const run=typeof campaign!=='undefined'?campaign:null;
+    if(run?.progression&&run.progression.terminal!=='defeat'){
+      run.progression.terminal='defeat';
+      run.progression.eliminations+=campaignBattleEliminations();
+    }
+    const terminal=JSON.stringify({mode:'campaign',defeated:true,...(run?.progression?{campaign:run}:{})});
     if(localStorage.getItem(campaignSaveKey)!==terminal)localStorage.setItem(campaignSaveKey,terminal);
     return true;
   } catch {
@@ -15,17 +20,20 @@ function persistCampaignDefeat() {
 }
 
 function defeatedCampaignCheckpoint(state) {
-  return state?.mode==='campaign'&&state.campaign?.lostChassis?.length===types.length;
+  return state?.mode==='campaign'&&(state.campaign?.lostChassis?.length===types.length||state.campaign?.progression?.terminal==='defeat');
 }
 
 
 function checkpoint() {
+  const legacyFortress=typeof restoredLegacyFortressMission==='function'&&mode==='campaign'&&missionState?.type==='fortress'?
+    restoredLegacyFortressMission(campaign,activeSectorMission()):undefined;
   const vegetation=typeof terrainVegetationLoss==='function'?terrainVegetationLoss(terrain):[];
   return {
     ...(vegetation.length?{vegetation}:{}),
+    ...(legacyFortress?{legacyFortressSettlement:legacyFortress}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
-    combatRound, ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
+    combatRound, ...(typeof tutorialBattle!=='undefined'&&tutorialBattle?{tutorialBattle:true}:{}), ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
     ...(typeof aircraftSupport!=='undefined' ? {aircraftSupport} : {}),
     ...(mode==='aircraft-test' ? {testAircraft:$('aircraftSelect').value} : {}),
     ...(canSavePendingSalvageUpgrade() ? {upgradeRecoveryAge:battleEnding.age} : {}),
@@ -91,6 +99,8 @@ function readStoredCheckpoint(key) {
     const defeated={defeated:true,error:'No campaign save available.'};
     if(key===campaignSaveKey&&state?.mode==='campaign'&&state.defeated===true)return defeated;
     if (!validCheckpoint(state)) return {error:'The saved checkpoint is invalid.'};
+    if(state.campaign?.progression?.terminal==='victory'||state.strategic&&state.view==='campaign-victory')
+      return {completed:true,error:'Campaign complete.'};
     return defeatedCampaignCheckpoint(state)?defeated:{state,raw};
   } catch(error) {
     return {error:error instanceof SyntaxError?'The saved checkpoint is invalid.':'Save storage is unavailable.'};
@@ -100,9 +110,9 @@ function readStoredCheckpoint(key) {
 function readCheckpoint(saveMode=typeof mode==='undefined'?'campaign':mode) {
   if(saveMode==='campaign'){
     const current=readStoredCheckpoint(campaignSaveKey);
-    if(current.defeated||current.state?.mode==='campaign')return current;
+    if(current.defeated||current.completed||current.state?.mode==='campaign')return current;
     const legacy=readStoredCheckpoint(manualSaveKey);
-    if(legacy.defeated||legacy.state?.mode==='campaign')return legacy;
+    if(legacy.defeated||legacy.completed||legacy.state?.mode==='campaign')return legacy;
     return {error:current.missing?(legacy.state?'No campaign save available.':legacy.error):current.error??'The campaign save is invalid.'};
   }
   const legacy=readStoredCheckpoint(manualSaveKey);
@@ -120,7 +130,8 @@ function hasUnsavedCampaignProgress(){
 function writeCampaignCheckpoint(state,replacingDefeat=false){
   try{
     if(state.mode!=='campaign'||defeatedCampaignCheckpoint(state)||!validCheckpoint(state))return false;
-    if(!replacingDefeat&&readCheckpoint('campaign').defeated)return false;
+    const previous=readCheckpoint('campaign');
+    if(!replacingDefeat&&(previous.defeated||previous.completed))return false;
     localStorage.setItem(campaignSaveKey,JSON.stringify(state));
     return true;
   }catch{return false;}
@@ -139,8 +150,8 @@ function validStrategicCheckpoint(state){
     !validCampaignRoster(run)||!Array.isArray(run.lostChassis)||
     new Set(run.lostChassis).size!==run.lostChassis.length||
     run.lostChassis.some(id=>!Number.isInteger(id)||id<0||id>=types.length)||
-    !['galaxy','sector','system','missions','briefing','system-report','liberated','campaign-victory','campaign-defeat'].includes(state.view))return false;
-  const mission=sector.missions.find(item=>!sector.completed.includes(item.id))??sector.missions.at(-1);
+    !['galaxy','sector','system','missions','briefing','system-report','liberated','campaign-victory','campaign-defeat','tutorial','recommission'].includes(state.view))return false;
+  const mission=sector.missions.find(item=>!(sector.resolved??sector.completed).includes(item.id))??sector.missions.at(-1);
   if(!mission)return false;
   const index=sector.missions.indexOf(mission);
   return validSectorCheckpoint({mode:'campaign',campaign:run,round:index+1,biome:run.route[index],
@@ -148,7 +159,7 @@ function validStrategicCheckpoint(state){
 }
 
 function validCheckpoint(state) {
-  if(state?.strategic===true)return validStrategicCheckpoint(state);
+  if(state?.strategic===true)return state.legacyFortressSettlement===undefined&&validStrategicCheckpoint(state);
   if(state?.vegetation!==undefined&&(!environmentArtwork(state.biome,state.mode==='campaign' ? savedCampaignEnvironment(state.campaign,state.round) : undefined)?.materials?.grass||
      !validTerrainVegetation(state.vegetation)))return false;
   if (!state || !Object.prototype.hasOwnProperty.call(worlds, state.biome) ||
@@ -166,6 +177,8 @@ function validCheckpoint(state) {
       (state.emergencyResupply != null && !validEmergencyResupply(state.emergencyResupply))) return false;
 
   if (state.campaign?.sector && !validSectorCheckpoint(state)) return false;
+  if (state.legacyFortressSettlement!==undefined&&(typeof legacyFortressCheckpointMission!=='function'||
+      legacyFortressCheckpointMission(state)!==state.legacyFortressSettlement))return false;
   if(typeof validTurnRotation==='function'&&!validTurnRotation(state))return false;
   if(typeof validCampaignObjectiveCheckpoint==='function'&&!validCampaignObjectiveCheckpoint(state))return false;
   if (typeof validReserveCheckpoint === 'function' && !validReserveCheckpoint(state)) return false;
@@ -235,7 +248,7 @@ function restore() {
 }
 
 function applyCheckpoint({state, raw, error}) {
-  if(state?.mode==='campaign'&&(defeatedCampaignCheckpoint(state)||readCheckpoint('campaign').defeated)){
+  if(state?.mode==='campaign'&&(defeatedCampaignCheckpoint(state)||readCheckpoint('campaign').defeated||readCheckpoint('campaign').completed)){
     return false;
   }
   if (!state) {
@@ -246,6 +259,7 @@ function applyCheckpoint({state, raw, error}) {
   if(state.strategic){
     if(inMatch)leaveMatch();
     campaign=state.campaign;
+    if(typeof tutorialBattle!=='undefined')tutorialBattle=false;
     migrateCampaignOperations(campaign);
     round=1;
     mode='campaign';
@@ -269,8 +283,12 @@ function applyCheckpoint({state, raw, error}) {
   if (paused) closePause(false);
   token++;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
+  const legacyFortress=typeof legacyFortressCheckpointMission==='function'?legacyFortressCheckpointMission(state):undefined;
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
-  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign);
+  if(typeof legacyFortressCheckpointMission==='function')
+    restoredLegacyFortress=legacyFortress&&validCheckpoint(state)?{token,run:campaign,missionId:legacyFortress}:undefined;
+  if(typeof tutorialBattle!=='undefined')tutorialBattle=state.tutorialBattle===true;
+  if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign,units[0]);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
   if(typeof resetCampaignObjective==='function')resetCampaignObjective(
     state.campaignObjective?activeSectorMission():null,state.campaignObjective);
@@ -310,7 +328,7 @@ function applyCheckpoint({state, raw, error}) {
   }
   restoreTerrainScars(terrain, state.terrainScars);
   if(typeof restoreTerrainVegetation==='function')restoreTerrainVegetation(terrain,state.vegetation);
-  requestEnvironmentMaterials(biome,mode==='campaign'&&!missionState ? savedCampaignEnvironment(campaign,round) : undefined);
+  requestEnvironmentMaterials(biome,mode==='campaign'&&!missionState ? (typeof tutorialBattle!=='undefined'&&tutorialBattle?campaignTutorialArt:savedCampaignEnvironment(campaign,round)) : undefined);
   gravity = biomeGravity(biome);
   wind = restoreWind(state.wind, state.gravity, biome);
   resetAtmosphere();

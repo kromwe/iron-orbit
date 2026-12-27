@@ -22,8 +22,8 @@ const fixture={id:'neutral-fixture',factions:['iron-marauders','crimson-dominion
     {id:'crimson-dominion',relation:'hostile',reason:'Occupation.'}],factionStance:'hostile',securedBy:null};
 const campaign={sector:{missions:Array(8).fill(fixture)}};
 const registry=phase3Forces;
-assert.equal(registry.factions.length,9);
-assert.deepEqual(registry.factions.slice(4).map(faction=>faction.id),
+assert.equal(registry.factions.length,10);
+assert.deepEqual(registry.factions.filter(faction=>!faction.commanded).slice(4).map(faction=>faction.id),
   ['axiom-directorate','zenith-ascendancy','bastion-authority','frontier-collective','local-militia']);
 assert.ok(registry.factions.every(({palette})=>Object.values(palette).every(color=>registryColour.test(color))));
 for(const unit of registry.enemyUnits.filter(unit=>
@@ -61,7 +61,7 @@ const tally=id=>{
   }
   return {heavy,light,spectre,signatures:signatures.size};
 };
-const fingerprints=Object.fromEntries(registry.factions.map(({id})=>[id,tally(id)]));
+const fingerprints=Object.fromEntries(registry.factions.filter(faction=>!faction.commanded).map(({id})=>[id,tally(id)]));
 const {['local-militia']:militia,['crimson-dominion']:crimson}=fingerprints;
 assert.ok(Object.values(fingerprints).every(result=>result.signatures>=3));
 assert.ok(new Set(Object.values(fingerprints).map(({heavy,light,spectre})=>[heavy,light,spectre].join(','))).size>=7);
@@ -83,4 +83,4 @@ hostile.hp=0;
 takeAITurn(neutral);
 assert.equal(cadence,1,'an independent unit with no hostile target ends its turn');
 `,context);
-console.log('Nine faction registrations, restricted militia forces, deterministic doctrine variety, neutral combat and strike caution passed.');
+console.log('Ten faction registrations, restricted militia forces, deterministic doctrine variety, neutral combat and strike caution passed.');

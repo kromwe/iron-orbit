@@ -17,16 +17,22 @@ function strategyElement(tag,text,className) {
 }
 
 function strategyFaction(id) {
-  return id&&id!=='player'?phase3Forces.faction(id):undefined;
+  return id?phase3Forces.faction(id==='player'?'iron-orbit':id):undefined;
 }
 
 function strategyColor(id) {
-  return strategyFaction(id)?.palette.accent??(id==='player'?strategicLiberated:strategicNeutral);
+  return id==='player'?strategicLiberated:strategyFaction(id)?.palette.accent??strategicNeutral;
 }
 
-function strategyInsignia(id) {
+function strategyInsignia(id,cinematic=false) {
   const faction=strategyFaction(id);
   if(!faction)return null;
+  if(faction.insignia?.tactical){
+    const image=strategyElement('img','','strategy-insignia');
+    image.alt='';
+    image.src=cinematic?faction.insignia.cinematic:faction.insignia.tactical;
+    return image;
+  }
   const icon=strategyElement('canvas','','strategy-insignia');
   icon.width=icon.height=64;
   icon.setAttribute('aria-hidden','true');
@@ -315,7 +321,10 @@ function strategyMoveFocus(dx,dy){
   const origin=layout.points.find(point=>point.element===focused)??
     layout.selected??layout.points.find(point=>point.available);
   const next=strategyDestination(layout.points,origin,dx,dy);
+  const aux=typeof $==='function'?$('strategyAux'):null;
+  if(aux&&!aux.hidden&&focused===aux){if(dy<-.4)origin.element.focus({preventScroll:true});return true;}
   if(next)next.element.focus({preventScroll:true});
+  else if(aux&&!aux.hidden&&dy>.4)aux.focus({preventScroll:true});
   else if(focused!==origin.element)origin.element.focus({preventScroll:true});
   return true;
 }

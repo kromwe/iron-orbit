@@ -160,7 +160,7 @@ jobs:
           IRON_ORBIT_BROWSER: chromium
         run: |
           IRON_ORBIT_PERFORMANCE_ROOT="$GITHUB_WORKSPACE/artwork-baseline" IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0170.json" node tests/performance-browser.cjs
-          IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0172.json" node tests/performance-browser.cjs
+          IRON_ORBIT_PERFORMANCE_OUTPUT="$RUNNER_TEMP/campaign-environments/loading-0173.json" node tests/performance-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -170,7 +170,8 @@ jobs:
             ${{ runner.temp }}/campaign-environments/loading-*.json
   orbital-ui:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # WebKit's sequential rendering and live mission checks need more runner time.
+    timeout-minutes: ${{ matrix.engine == 'webkit' && 18 || 10 }}
     strategy:
       fail-fast: false
       matrix:

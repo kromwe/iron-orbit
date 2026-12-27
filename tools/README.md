@@ -28,3 +28,5 @@ Use `node tests/turn-rotation.cjs` for turn order, reserve cursor integration th
 5. For UI changes, verify the five viewport sizes in AGENTS.md. Use Chromium and WebKit with controller, keyboard, mouse and touch. Check maximum-content states for scrolling, clipping, overlapping controls and access to every page.
 6. Verify the clean install, prior-cache upgrade and manual checkpoint continuity. Report actual job results and pending physical-device tests. Steam Deck packaging is manual and needs authorization. When authorized, use the [Steam Deck Edition workflow](../steam-deck/INSTALL.md#build-validation) on the review branch to verify the packaged Linux app and retrieve the ZIP, checksum and screenshots.
 
+
+Campaign progression coverage lives in `tests/sector-campaign.cjs` and the isolated Campaign startup browser case. See the [progression playtesting checklist](../docs/campaign-progression.md#checkpoints-and-playtesting) for tutorial, economy and report acceptance.

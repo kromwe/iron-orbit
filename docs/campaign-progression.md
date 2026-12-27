@@ -1,0 +1,30 @@
+# Campaign progression and strategic recovery
+
+Iron Orbit begins with XR-01 Vanguard. Completing or skipping the introductory operation adds S-13 Shiverveil once. The opening operation uses the existing Highlands farmland artwork and is separate from the 115 required Campaign missions. Defeat returns to the briefing for another attempt.
+
+| Accomplishment | Chassis received |
+| --- | --- |
+| First successful Campaign mission | M-06 Ridgehammer |
+| First liberated planet | A-77 Horizon Pike |
+| Second liberated planet | H-09 Gravemast |
+| First liberated sector | D-88 Dreadmass |
+
+Award definitions are in `campaignProgressionRules`. The early roster covers practical light and medium roles before heavy units arrive. Acquisition thresholds count across all sectors. No random roll can lock a chassis forever, and resuming an older campaign never removes ownership.
+
+Each successful one-time operation earns one recovery material. Planetary liberation earns three, with a bonus of one for a high-threat world or two for severe or extreme threat. Sector liberation earns six. Recommissioning costs seven for light, nine for medium, thirteen for heavy and sixteen for superheavy. A medium unit typically requires several local accomplishments or a sector result. Battlefield Scavenger recovery remains separate. Recommissioning restores one confirmed chassis with no inherited capacity upgrades and is unavailable after terminal defeat.
+
+## Navigation and prerequisites
+
+Choose unfinished systems, planets and ordinary missions in any order. Threat is an estimate only. A locked base displays its outstanding planet-, system- or sector-level prerequisites. A failed one-time opportunity satisfies a requirement to resolve that objective, while a required assault still needs victory. After an operation, focus returns to a playable mission on the same planet when possible, then the system or sector. A world waiting on an assault prerequisite stays visible. Navigation alone grants no refit, materials or chassis.
+
+## Checkpoints and playtesting
+
+The Campaign snapshot saves tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.
+
+- Start two fresh campaigns. Fight the tutorial in one and skip in the other. Verify each grants the same second chassis once. Lose the introduction and verify the retry path.
+- Complete early missions across different systems. Check the acquisition order and confirm locked or destroyed cards cannot deploy.
+- Win one opportunity and fail another. Check the report, destination returned to, material balance and unavailable failed marker after restart.
+- Lose a chassis and liberate a planet. Verify refit repairs surviving chassis only. Collect sufficient materials and confirm one paid recommission in Galactic Operations.
+- Inspect Campaign victory and defeat, Arcade intermediate and final reports at 1280 × 800. Verify controller confirmation, terminal B guards and Resume behavior.
+
+A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.

@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.2.7') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.21.3') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.2.7')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.2.7')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.21.3')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.21.3')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.2.7') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.21.3') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -787,3 +787,40 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   0%,100% {filter:brightness(.91)}
   50% {filter:brightness(1.18)}
 }
+
+#strategyAux {
+  pointer-events:auto;
+  min-height:42px;
+  padding:0 16px;
+  border:1px solid #b79859;
+  background:#121e2bea;
+  color:#ffdda0;
+  font:700 13px/1.2 system-ui;
+}
+#strategyAux:focus-visible {outline:2px solid #ffdb92;outline-offset:3px}
+#strategy[data-view=recommission] .holo-lineup {
+  position:absolute;
+  inset:auto var(--chart-side) clamp(82px,13vh,130px);
+}
+#strategy[data-view=campaign-victory] #strategyHeadingMark .strategy-insignia {
+  width:clamp(72px,11vw,148px);
+  height:auto;
+}
+#reserveInsignia {width:24px;height:24px;vertical-align:middle;margin-right:7px}
+#resultIcon img {display:block;width:48px;height:48px;object-fit:contain;margin:auto}
+#resultPanel[data-outcome=terminal] #resultIcon img {width:clamp(62px,12vh,112px);height:auto}
+#resultPanel[data-outcome=opportunity] {--accent:#ffc878!important}
+#resultPanel[data-outcome] #resultStats {grid-template-columns:repeat(2,minmax(0,1fr))}
+#resultPanel[data-outcome] #resultStats dd {overflow-wrap:anywhere}
+
+.briefing-chassis[data-roster-status=locked] .briefing-chassis-state {color:#b3c5d3}
+.briefing-chassis[data-roster-status=damaged] .briefing-chassis-state {color:#ffcf92}
+#strategy[data-view=briefing] .strategy-footer:has(#briefingEquipment:not([hidden])) {
+  display:grid;justify-items:end;gap:8px;
+}
+#briefingEquipment,#reserveEquipment {
+  max-width:310px;
+  color:#f2dfb7;
+  font:650 13px/1.35 system-ui;
+}
+#reserveEquipment {max-width:none;margin:3px auto}

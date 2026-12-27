@@ -30,7 +30,7 @@ vm.runInContext(`
   assert.deepEqual(phase3Forces.enemyUnits.map(({id,name})=>[id,name]),expectedOpponents);
   assert.deepEqual(Object.keys(unitIdentities),[...expectedPlayers,...expectedOpponents].map(([id])=>id));
   assert.equal(new Set(Object.keys(unitIdentities).map(unitDisplayName)).size,Object.keys(unitIdentities).length);
-  assert.equal(phase3Forces.factions.length,9);
+  assert.equal(phase3Forces.factions.length,10);
   for(const {id,conceptArt} of phase3Forces.enemyUnits)
     assert.ok(conceptArt.includes(id),'Asset identities must continue to use the existing stable IDs.');
 `,ctx);
@@ -40,5 +40,12 @@ const formerNames=/\b(marauder|titan|longbow|phantom|behemoth|stalker|jackal|rap
 const affectedPhrases=[...Object.keys(voice.clips),...Object.keys(voice.fragments)]
   .filter(phrase=>formerNames.test(phrase)&&phrase!=='iron marauder forces detected');
 assert.deepEqual(affectedPhrases,[],'Faction speech is independent of unit names.');
+
+for(const phrase of ['iron orbit','combat chassis acquired','combat chassis recommissioned',
+  'opportunity lost this operation cannot be repeated']){
+  const normalized=key=>key.replace(/[^a-z ]/g,'').replace(/ +/g,' ').trim();
+  assert.ok(Object.keys(voice.clips).some(key=>normalized(key)===phrase)||
+    Object.keys(voice.fragments).some(key=>normalized(key)===phrase),phrase);
+}
 
 console.log('All 24 public names, permanent IDs, player seats, art paths and unchanged Kristin phrase inventory passed.');

@@ -51,7 +51,7 @@ function campaignTerritorialAssignment(seed,definition,registry){
   }
   const random=sectorRandom((seed^strategySeed('territory:'+definition.id))>>>0);
   const point=campaignTerritoryPositions.get(definition.id)??{x:50,y:50};
-  const eligible=definition.factions.filter(id=>registry.faction(id));
+  const eligible=definition.factions.filter(id=>fieldableFaction(registry,id));
   const proximity=id=>{
     const {center,influence}=campaignFactionStrength(id);
     return center?Math.hypot(point.x-center[0],point.y-center[1]) / influence:100;
@@ -166,8 +166,8 @@ function campaignRegionalObjectiveRules(mission){
 function validCampaignTerritory(territory){
   return Boolean(territory&&Number.isInteger(territory.tier)&&campaignRegions.profiles[territory.tier]&&
     typeof territory.border==='boolean'&&['Frontier','Border','Interior','Stronghold','Outpost'].includes(territory.kind)&&
-    phase3Forces.faction(territory.occupier)&&(territory.owner===null||territory.owner===territory.occupier)&&
-    (territory.rival===undefined||territory.rival!==territory.occupier&&phase3Forces.faction(territory.rival)));
+    fieldableFaction(phase3Forces,territory.occupier)&&(territory.owner===null||territory.owner===territory.occupier)&&
+    (territory.rival===undefined||territory.rival!==territory.occupier&&fieldableFaction(phase3Forces,territory.rival)));
 }
 
 function validCampaignRegionalPlan(mission){

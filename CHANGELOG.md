@@ -1,3 +1,10 @@
+## v2.21.3 — Campaign Progression & Faction Identity (BUILD 0173)
+
+- Establish Iron Orbit as the independent force commanded in Campaign and Arcade, with approved platinum-and-gold insignias.
+- Begin new Campaigns with an introductory operation and a progressive roster. Completion and skip share one acquisition reward.
+- Add Salvage & Recommissioning, one-time objective outcomes and persistent reward claims. Tactical equipment, ammunition and upgrades stay with the chassis that owns them. Existing campaigns retain their roster.
+- Present context-specific After Action Reports and terminal Campaign transmissions. Add reusable Kristin recordings.
+
 ## v2.21.2.7 — Rotating Combat Turns (BUILD 0172)
 
 - Rotate up to two hostile turns and one allied or neutral combat turn between player turns in ordinary Campaign and Arcade encounters. Ground vehicles and hostile sorties use the same hostile allowance.

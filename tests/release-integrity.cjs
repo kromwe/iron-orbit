@@ -155,7 +155,14 @@ assert.equal(missionArt.length,18);
 assert.ok(missionArt.every(path=>/_(?:intact|wreck)\.png$/.test(path)));
 const campaignLibraries=['01','02'].map(id=>'./assets/campaign/sector-story-library-'+id+'.json');
 for(const file of campaignLibraries)assert.ok(checked.has(file),file);
-assert.equal(checked.size,1 + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length);
+const commandEmblems=['tactical','cinematic'].map(role=>'./assets/images/factions/iron-orbit-'+role+'.png');
+for(const [index,file] of commandEmblems.entries()){
+  assert.ok(checked.has(file),file);
+  const image=read(file);
+  assert.equal(image.readUInt32BE(16),index?480:96,file);
+  assert.equal(image[25],6,'Faction emblem must carry alpha');
+}
+assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

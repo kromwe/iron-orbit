@@ -106,6 +106,7 @@ async function main(){
       const campaignStart=performance.now();
       await page.locator('#newSetup').click();
       await page.locator('[data-command-mode="campaign"]').click();
+      if(await page.locator('#strategyAux').count())await page.locator('#strategyAux').click({timeout:45000});
       await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy'&&!$('strategy').hidden);
       const galaxyMs=round(performance.now()-campaignStart);
       for(const view of ['galaxy','sector','system','missions'])
