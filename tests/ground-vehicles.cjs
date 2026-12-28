@@ -368,6 +368,14 @@ run(`{
     assert.equal(contact?.unit,living,id+' over a wreck is hit by the real swept collision');
     assert.equal(ballisticImpactDamage(living,contact.x,contact.y,15,20,1,true),15);
     assert.ok(ballisticImpactDamage(living,pose.x,pose.y-data.height*data.scale*.44,15,20,1,false)>0);
+    turn=0;
+    const hp=living.hp;
+    const rail=launch(testShooter,45,55,0,1);
+    Object.assign(rail,{x:pose.x,y:bounds.minY-8,vx:0,vy:bounds.maxY-bounds.minY+18,age:6});
+    assert.equal(step(rail),false,'production Rail Mortar resolves its collision against the live vehicle');
+    assert.ok(living.hp<hp);
+    assert.equal(wreck.hp,0);
+    turn=1;
   }
 }`);
 console.log('All four vehicles stay hittable over wrecks after terrain excavation, with direct and splash damage.');

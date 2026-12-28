@@ -925,7 +925,7 @@ function chargeOrbital(attacker, defender, direct, damage) {
 }
 
 function settleOrbitalReadiness(ended) {
-  if(ended&&typeof combatComputer!=='undefined')combatComputer.discard('orbital-ready-');
+  if(ended&&typeof combatComputer!=='undefined')combatComputer.discardQueued?.('orbital-ready-');
   for(const unit of orbitalReadinessPending){
     if(ended||!units.includes(unit)||!orbitalReady(unit))continue;
     if(typeof combatComputer!=='undefined')

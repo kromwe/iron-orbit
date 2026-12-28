@@ -304,7 +304,7 @@ function resetMission(type = 'skirmish', saved = null, randomize = false, fortif
       (plan ? fortressModuleMaxHealth(part,plan,battleProfile,fortification) :
         Math.round(part.hp*definition.healthMultipliers[battleProfile]*fortification))]))
   } : null;
-  if(plan&&['campaign','arcade'].includes(mode)){
+  if(plan&&['campaign','arcade'].includes(mode)&&placedFortressParts.some(part=>part.rule.defenses)){
     const modules={...missionState.modules};
     modules.commandDefense??=createCommandDefense(plan,modules.lastStand);
     delete modules.lastStand;
