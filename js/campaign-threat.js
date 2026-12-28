@@ -44,7 +44,7 @@ function campaignPlannedForceThreat(plan,balance){
     return sum+balance.unit.count+armoured*(plan.armour??1)*balance.unit.armour+spec.attack*balance.unit.attack+
       balance.unit.weight[unit.weightClass]+(unit.role==='electronic warfare'?balance.unit.electronic:0);
   },0);
-  const vehicles=plan.vehicles.reduce((sum,{id})=>{
+  const vehicles=(plan.threatVehicles??plan.vehicles).reduce((sum,{id})=>{
     const spec=groundVehicles[id];
     return sum+balance.regional.vehicleInitiative+spec.armour*balance.ground.armour+spec.attack*balance.ground.attack;
   },0);

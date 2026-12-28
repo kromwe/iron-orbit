@@ -486,6 +486,8 @@
 - Added modular Kristin cues with matching cockpit text, gold control highlighting and static reduced-motion emphasis. BUILD 0175 tactical training checkpoints reopen at their current wave briefing.
 - Installed Modular Fortress Foundation Pack 01 in Campaign and Arcade. The platform assembles around the structure bases using six high-resolution WebP modules, a separate faction insignia and swept collision that follows the deck and sloped ends.
 - Restored command protection in new Campaign and Arcade fortresses. Linked shield generators now appear across archetypes at threat-based rates, with deck-fitted domes, impact ripples and collapse effects. Existing tactical saves retain their layout and command exposure.
+- Added post-mission Salvage & Recommissioning. Strategic materials can fund partial restoration, and the report shows the supplied reconstruction art as progress advances. Replaced the Galactic Operations workshop.
+- Increased Campaign ground support through seeded, threat-based plans. Low-threat eligible operations can include one Scouter. Existing saves update unfinished regional vehicle plans outside the active tactical battle.
 - Reuse seeded destination summaries when revisiting Galactic Operations. Advance the offline cache to v175.
 
 ## v2.22.0 · BUILD 0175

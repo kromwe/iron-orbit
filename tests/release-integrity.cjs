@@ -82,6 +82,23 @@ for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),sha256,file);
 }
 
+const recoveryManifest='./assets/chassis/recommissioning/recommissioning-art-manifest.json';
+assert.ok(checked.has(recoveryManifest));
+const recovery=JSON.parse(read(recoveryManifest));
+assert.deepEqual(recovery.thresholds.map(entry=>entry.min),[0,.25,.5,1]);
+const recoveryFiles=Object.values(recovery.units).flatMap(entry=>Object.values(entry.stages));
+assert.equal(recoveryFiles.length,12);
+for(const {webp,png,width,height} of recoveryFiles){
+  assert.ok(checked.has('./'+webp)&&!checked.has('./'+png));
+  const bytes=read(webp);
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  const format=bytes.toString('ascii',12,16);
+  assert.ok(format==='VP8L'||format==='VP8X',webp);
+  const dimensions=format==='VP8L'?[((bytes.readUInt32LE(21))&0x3fff)+1,((bytes.readUInt32LE(21)>>>14)&0x3fff)+1]:
+    [bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1];
+  assert.deepEqual(dimensions,[width,height],webp);
+}
+ 
 const foundationManifest='./assets/fortress/foundation/foundation-manifest.json';
 assert.ok(checked.has(foundationManifest));
 const foundation=JSON.parse(read(foundationManifest));
@@ -248,7 +265,7 @@ for(const [index,file] of commandEmblems.entries()){
   assert.equal(image.readUInt32BE(16),index?480:96,file);
   assert.equal(image[25],6,'Faction emblem must carry alpha');
 }
-assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1 + Object.keys(foundation.modules).length + 1);
+assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1 + Object.keys(foundation.modules).length + 1 + recoveryFiles.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

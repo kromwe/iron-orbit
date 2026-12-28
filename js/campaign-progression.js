@@ -134,6 +134,26 @@ function finishCampaignTutorial(run,outcome){
   return true;
 }
 
+function validCampaignRecovery(run,state){
+  const invested=state.reconstruction;
+  if(invested!==undefined&&(!invested||typeof invested!=='object'||Array.isArray(invested)||
+    Object.entries(invested).some(([key,value])=>{
+      const t=Number(key);
+      return String(t)!==key||!run.lostChassis?.includes(t)||!state.owned.includes(t)||
+        !Number.isSafeInteger(value)||value<=0||value>=campaignRecoveryCost(t);
+    })))return false;
+  const recovery=state.recovery;
+  if(recovery===undefined)return true;
+  const target=recovery?.destination;
+  return Boolean(!state.terminal&&target&&['galaxy','sector','system','missions'].includes(target.view)&&
+    (!target.systemId||run.sector.systems.some(system=>system.id===target.systemId))&&
+    (!target.planetId||run.sector.planets.some(planet=>planet.id===target.planetId))&&
+    (!target.missionId||run.sector.missions.some(mission=>mission.id===target.missionId))&&
+    [recovery.earned,recovery.banked].every(value=>Number.isSafeInteger(value)&&value>=0)&&
+    Array.isArray(recovery.completed)&&new Set(recovery.completed).size===recovery.completed.length&&
+    recovery.completed.every(t=>state.owned.includes(t)&&!run.lostChassis.includes(t)));
+}
+
 function validCampaignProgression(run){
   const state=run?.progression;
   if(state===undefined)return true;
@@ -153,7 +173,7 @@ function validCampaignProgression(run){
     Array.isArray(state.recommissioned)&&state.recommissioned.every(t=>state.owned.includes(t))&&
     Array.isArray(state.claims)&&new Set(state.claims).size===state.claims.length&&
     state.claims.every(key=>typeof key==='string'&&key.length<=160)&&
-    [state.materials,state.losses,state.eliminations].every(nonnegative));
+    [state.materials,state.losses,state.eliminations].every(nonnegative)&&validCampaignRecovery(run,state));
 }
 
 function campaignProgressTotals(run){
@@ -208,20 +228,51 @@ function campaignRecoveryCost(t){
   return campaignProgressionRules.recoveryCost[playerChassis[t]?.weightClass];
 }
 
-function canRecommission(run,t){
-  const state=run?.progression,cost=campaignRecoveryCost(t);
-  return Boolean(state&&!state.terminal&&!campaignTutorialPending(run)&&campaignRosterOwned(run,t)&&
-    run.lostChassis.includes(t)&&run.lostChassis.length<state.owned.length&&cost&&state.materials>=cost);
+function campaignRecoveryInvestment(run,t){
+  return run?.progression?.reconstruction?.[t]??0;
 }
 
-function recommissionCampaignChassis(run,t){
-  if(!canRecommission(run,t))return false;
+function campaignRecoveryEligible(run,t){
+  const state=run?.progression;
+  return Boolean(state&&!state.terminal&&!campaignTutorialPending(run)&&campaignRosterOwned(run,t)&&
+    run.lostChassis.includes(t)&&run.lostChassis.length<state.owned.length&&campaignRecoveryCost(t));
+}
+
+function canRecommission(run,t){
+  return campaignRecoveryEligible(run,t)&&
+    run.progression.materials>=campaignRecoveryCost(t)-campaignRecoveryInvestment(run,t);
+}
+
+function applyCampaignRecoveryMaterials(run,t){
+  if(!campaignRecoveryEligible(run,t))return null;
   const state=run.progression;
-  state.materials-=campaignRecoveryCost(t);
+  const invested=campaignRecoveryInvestment(run,t),cost=campaignRecoveryCost(t);
+  const amount=Math.min(state.materials,cost-invested);
+  if(amount<=0)return null;
+  state.materials-=amount;
+  const reconstruction=state.reconstruction??={};
+  if(invested+amount<cost){
+    reconstruction[t]=invested+amount;
+    return {amount,completed:false};
+  }
+  delete reconstruction[t];
   state.recommissioned.push(t);
   discardDestroyedCampaignChassis(run);
   run.lostChassis=run.lostChassis.filter(id=>id!==t);
   if(run.destroyedInventory)delete run.destroyedInventory[t];
+  (run.roster??={})[t]=campaignInitialLoadout(run,t);
+  state.recovery?.completed.push(t);
+  return {amount,completed:true};
+}
+
+function recommissionCampaignChassis(run,t){
+  return canRecommission(run,t)&&Boolean(applyCampaignRecoveryMaterials(run,t)?.completed);
+}
+
+function queueCampaignRecovery(run,destination,earned,arrival){
+  const state=run.progression;
+  if(!state||state.terminal||!state.materials||!run.lostChassis.some(t=>campaignRecoveryEligible(run,t)))return false;
+  state.recovery={destination,earned,banked:state.materials-earned,completed:[],arrival};
   return true;
 }
 
@@ -394,21 +445,96 @@ function continueCampaignTutorial(outcome){
   if(outcome==='skipped')combatComputer.announce('tutorial-acquired',sectorVoiceCallouts.newUnitAcquired,3);
 }
 
-function confirmCampaignRecommission(t){
-  if(strategyView!=='recommission'||inMatch||!canRecommission(campaign,t))return;
-  const cost=campaignRecoveryCost(t),name=types[t][0];
-  confirmBattleAction('RECOMMISSION '+name.toUpperCase()+'?',
-    'Spend '+cost+' recovery materials to return this chassis to operational service.',
-    'Recommission',()=>{
-      openSectorMap('recommission');
-      $('strategySaveStatus').textContent=name+' recommissioned';
-      combatComputer.announce('recommission:'+campaign.progression.recommissioned.length,sectorVoiceCallouts.recommissionComplete,3);
-    },'Cancel',()=>{
-      const old=structuredClone(campaign);
-      if(recommissionCampaignChassis(campaign,t)&&saveStrategicCampaign({view:'recommission'}))return true;
-      campaign=old;
-      return false;
-    });
+let recoverySelection;
+
+function campaignReconstructionArt(t,ratio){
+  if(ratio>=1)return briefingChassisArtwork(t,0,'operational');
+  if(ratio<.25)return briefingChassisArtwork(t,0,'destroyed');
+  const image=strategyElement('img','','briefing-chassis-art');
+  const stage=ratio>=.5?'stage-50':'stage-25';
+  image.dataset.reconstructionStage=stage;
+  image.src='./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+stage+'.webp?v='+gameBuild.version;
+  image.alt='';
+  image.draggable=false;
+  return image;
+}
+
+function renderCampaignRecovery(lineup,action){
+  const {progression:state}=campaign;
+  const roster=campaignRosterOrder(campaign).filter(t=>campaignRecoveryEligible(campaign,t)||state.recovery.completed.includes(t));
+  if(!roster.includes(recoverySelection))recoverySelection=roster[0];
+  lineup.hidden=false;
+  setCampaignRosterLayout(lineup,roster.length);
+  const cards=roster.map(t=>{
+    const cost=campaignRecoveryCost(t),complete=state.recovery.completed.includes(t);
+    const invested=complete?cost:campaignRecoveryInvestment(campaign,t);
+    const ratio=invested/cost, percent=Math.floor(ratio*100);
+    const card=strategyElement('button','','briefing-chassis');
+    card.type='button';
+    card.dataset.chassis=t;
+    card.dataset.rosterStatus=complete?'operational':'reconstructing';
+    card.setAttribute('aria-pressed',String(t===recoverySelection));
+    const gauge=strategyElement('meter','','briefing-armour');
+    gauge.max=cost;
+    gauge.value=invested;
+    gauge.setAttribute('aria-label','Reconstruction progress');
+    card.append(campaignReconstructionArt(t,ratio),strategyElement('strong',types[t][0],'briefing-chassis-name'),
+      strategyElement('small',complete?'OPERATIONAL · 100%':'OUT OF COMMISSION · '+percent+'%','briefing-chassis-state'),
+      strategyElement('small',invested+' / '+cost+' invested · '+(cost-invested)+' remaining','recovery-cost'),gauge);
+    card.onclick=()=>{
+      recoverySelection=t;
+      for(const peer of lineup.children)peer.setAttribute('aria-pressed',String(peer===card));
+      action.disabled=!campaignRecoveryEligible(campaign,t)||!state.materials;
+    };
+    return card;
+  });
+  lineup.replaceChildren(...cards);
+  action.disabled=!campaignRecoveryEligible(campaign,recoverySelection)||!state.materials;
+}
+
+function spendCampaignRecovery(){
+  if(strategyView!=='recommission'||inMatch||!campaign.progression?.recovery)return;
+  const selected=recoverySelection;
+  const old=structuredClone(campaign);
+  const before=campaignRecoveryInvestment(campaign,selected)/campaignRecoveryCost(selected);
+  const applied=applyCampaignRecoveryMaterials(campaign,selected);
+  if(!applied)return;
+  if(!saveStrategicCampaign({view:'recommission'})){
+    campaign=old;
+    $('strategySaveStatus').textContent='Campaign save unavailable. Try again.';
+    return;
+  }
+  const after=applied.completed?1:campaignRecoveryInvestment(campaign,selected)/campaignRecoveryCost(selected);
+  openSectorMap('recommission');
+  const changed=[.25,.5,1].some(threshold=>before<threshold&&after>=threshold);
+  if(changed&&!windMotionReduced()){
+    const artwork=$('briefingChassis').querySelector('[aria-pressed=true] .briefing-chassis-art');
+    artwork?.animate([{opacity:.35,filter:'brightness(1.8)'},{opacity:1,filter:'none'}],260);
+  }
+  $('strategySaveStatus').textContent=applied.completed?
+    types[selected][0]+' returned to service':applied.amount+' materials applied';
+  if(applied.completed)combatComputer.announce('recommission:'+campaign.progression.recommissioned.length,
+    sectorVoiceCallouts.recommissionComplete,3);
+}
+
+function bankCampaignRecovery(){
+  const state=campaign.progression;
+  const recovery=state?.recovery;
+  if(strategyView!=='recommission'||!recovery)return;
+  delete state.recovery;
+  if(!saveStrategicCampaign(recovery.destination)){
+    state.recovery=recovery;
+    $('strategySaveStatus').textContent='Campaign save unavailable. Try again.';
+    return;
+  }
+  recoverySelection=undefined;
+  const next=recovery.destination;
+  strategySystem=next.systemId;
+  strategyPlanet=next.planetId;
+  strategyMission=next.missionId;
+  openSectorMap(next.view);
+  $('strategySaveStatus').textContent=state.materials?'Recovery materials secured':'Recovery report complete';
+  if(recovery.arrival)announceCampaignArrival(next,recovery.arrival);
 }
 
 function campaignBattleEliminations(){
@@ -542,7 +668,7 @@ function renderCommandReport(win,terminal,settled,first){
         }
         if(renderUnitAcquisitions([campaignTrainingReward()]))watchAcquisitionTransmission([key]);
         const notes=$('trainingCampaignNotes');
-        notes.textContent='Damage carries between missions. Ammunition and equipment belong to each chassis. Liberate a planet to refit survivors, or use Salvage & Recommissioning to recover lost units. Earn new units as you secure sectors. Choose your next operation in Galactic Operations.';
+        notes.textContent='Damage carries between missions. Ammunition and equipment belong to each chassis. Liberate a planet to refit survivors, or allocate recovery materials after a mission to restore lost units. Earn new units as you secure sectors. Choose your next operation in Galactic Operations.';
         notes.hidden=false;
         $('resultTitle').textContent='MISSION COMPLETE';
         detail.textContent='INTRODUCTORY OPERATION COMPLETE';
@@ -595,7 +721,7 @@ function renderCommandReport(win,terminal,settled,first){
       settled.rewardsAnnounced=true;
       const lines=[settled.consumed&&sectorVoiceCallouts.opportunityLost,
         ...(settled.rewards?.chassis??[]).map(()=>sectorVoiceCallouts.newUnitAcquired),
-        settled.rewards?.materials&&sectorVoiceCallouts.recommissionAvailable].filter(Boolean);
+        settled.recovery&&sectorVoiceCallouts.recommissionAvailable].filter(Boolean);
       const acquisitionKeys=[];
       lines.forEach((line,index)=>{
         const key='operation-reward:'+token+':'+index;

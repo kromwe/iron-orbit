@@ -7389,6 +7389,81 @@ async function exerciseLiveLongbowAim(page){
   console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
 }
 
+async function exerciseCampaignRecovery(browser) {
+  for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
+    const page=await browser.newPage({viewport,hasTouch:true});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    try{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
+      const fixture=await page.evaluate(async ()=>{
+        await loadCampaignSectorLibrary();
+        newCampaign();
+        createCampaignProgression(campaign,true);
+        selectCampaignSector(campaignGalaxy.sectors[0]);
+        campaign.lostChassis=[0,1];
+        campaign.progression.materials=Math.ceil(campaignRecoveryCost(0)/4);
+        campaign.destroyedInventory={0:{equipment:{shield:3}}};
+        const first=campaign.sector.missions[0];
+        $('chassis').value='2';
+        round=1;
+        enterPlanetaryOperation(campaign,first.planetId);
+        deploy(true,'campaign');
+        cancelAI();
+        resetAtmosphere();
+        for(const enemy of units.slice(1))enemy.hp=0;
+        if(campaignObjective)campaignObjective.state.outcome='victory';
+        over=true;
+        resultScreen();
+        return {cost:campaignRecoveryCost(0),saved:readCheckpoint('campaign').state?.view};
+      });
+      assert.equal(fixture.saved,'recommission');
+      await page.locator('#resultAction').click();
+      await page.getByRole('heading',{name:'Salvage & Recommissioning'}).waitFor();
+      const roster=page.locator('#briefingChassis');
+      const first=roster.locator('[data-chassis="0"]');
+      assert.equal(await roster.locator('button').count(),2);
+      await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
+      await page.locator('#strategyAction').tap();
+      await page.waitForFunction(()=>document.querySelector('[data-reconstruction-stage="stage-25"]')?.naturalWidth>0);
+      assert.equal(await page.locator('#strategyAction').isDisabled(),true);
+      const saved=await page.evaluate(()=>readCheckpoint('campaign').state);
+      assert.equal(saved.campaign.progression.reconstruction[0],Math.ceil(fixture.cost/4));
+      assert.ok(await page.evaluate(()=>applyCheckpoint(readCheckpoint('campaign'))));
+      await page.waitForFunction(()=>document.querySelector('[data-reconstruction-stage="stage-25"]')?.naturalWidth>0);
+      await page.screenshot({path:path.join(output,'recommission-'+viewport.width+'-25.png')});
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>strategyView!=='recommission');
+      assert.equal(await page.evaluate(()=>campaignRecoveryInvestment(campaign,0)),Math.ceil(fixture.cost/4));
+      for(const [available,stage] of [[Math.ceil(fixture.cost/2)-Math.ceil(fixture.cost/4),'stage-50'],[20,'operational']]){
+        await page.evaluate(available=>{
+          campaign.progression.materials=available;
+          queueCampaignRecovery(campaign,{view:'galaxy'},0);
+          openSectorMap('recommission');
+        },available);
+        await first.tap();
+        await page.locator('#strategyAction').click();
+        if(stage==='operational'){
+          await first.getByText(/OPERATIONAL · 100%/).waitFor();
+          assert.ok(await page.evaluate(()=>campaignChassisAvailable(campaign,0)&&
+            campaign.destroyedInventory[0]===undefined&&campaign.progression.materials>0));
+        }else {
+          await page.waitForFunction(stage=>document.querySelector('[data-reconstruction-stage="'+stage+'"]')?.naturalWidth>0,stage);
+        }
+        await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
+        await page.screenshot({path:path.join(output,'recommission-'+viewport.width+'-'+stage+'.png')});
+        await page.locator('#strategyAux').click();
+        await page.waitForFunction(()=>strategyView==='galaxy');
+        assert.equal(await page.locator('#strategyAux').isVisible(),false);
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await page.close();}
+  }
+  console.log('Post-mission recovery, stage artwork, partial save/resume, full loadout and banking passed at both handheld viewports.');
+}
+
 async function exerciseFortressFoundations(browser,shieldReview=false) {
   const sizes = [{width:1280,height:800},{width:1112,height:834},...(shieldReview?[]:[{width:1920,height:1080}])];
   const scenarios = shieldReview ? [['campaign','power',4,7],['arcade','power',4,7]] : [
@@ -7694,32 +7769,39 @@ async function exerciseModularFortresses(browser, engine) {
           for(const support of fortressStructures())if(support!==command)missionState.health[support.id]=0;
           settleFortressAttack();
           if(!missionState.commandUnlocked)return false;
-          missionState.health.command=1;
-          windWarning=0;
-          $('windWarning').hidden=true;
+          missionState.health.command=Math.ceil(gun(actor,0)[1]/2);
+          resetAtmosphere();
+          wind=0;
           turn=0;
           initializeTurn();
+          const [min,max]=selectedAimRange(actor);
           const bodies=collisionBodies();
-          const options={unit:actor,min:12,max:89,terrainTop:Math.min(...terrain),bodies};
-          for(let angle=21;angle<=81;angle+=2){
+          const options={unit:actor,min,max,bodies};
+          const center=fortressDamageCenter(command);
+          let solution;
+          for(let angle=Math.max(21,min);angle<=Math.min(85,max);angle+=2){
             for(let power=30;power<=maxFiringPower(actor);power++){
-              if(predictAIContact(options,angle,power).structure!==command)continue;
-              actor.power=power;
-              setAimAngle(actor,angle);
-              fire(0);
-              return shots.length>0;
+              const contact=predictAIContact(options,angle,power);
+              if(contact.structure!==command)continue;
+              const distance=Math.hypot(contact.x-center.x,contact.y-center.y);
+              if(!solution||distance<solution.distance)solution={angle,power,distance};
             }
           }
-          return false;
+          if(!solution)return false;
+          actor.power=solution.power;
+          setAimAngle(actor,solution.angle);
+          fire(0);
+          return shots.length>0;
         });
         assert.ok(fired,'No real Vanguard shot to '+archetype);
         let resolved;
         try{
           await page.waitForFunction(()=>units[0].previousSalvo.some(path=>path.impact)||!shots.length);
           resolved=await page.evaluate(()=>({result:missionOutcome(),health:fortressHP('command'),
-            started:fortressVictoryStart!==null,shot:units[0].previousSalvo.at(-1),
+            started:fortressVictoryStart!==null,impact:units[0].previousSalvo.at(-1)?.impact,
             unlock:missionState.commandUnlocked,wind,paused,turn,busy}));
           assert.equal(resolved.health,0,archetype+' command impact '+JSON.stringify(resolved));
+          assert.equal(resolved.impact,true,archetype+' projectile path records the impact');
           await page.waitForFunction(()=>missionOutcome()==='victory'&&fortressVictoryStart!==null);
         }catch(error){
           const stalled=await page.evaluate(()=>({hp:fortressHP('command'),unlocked:missionState.commandUnlocked,
@@ -7809,6 +7891,10 @@ async function exerciseModularFortresses(browser, engine) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_CAMPAIGN_RECOVERY==='1'){
+      await exerciseCampaignRecovery(browser);
+      return;
+    }
     if(process.env.IRON_ORBIT_FORTRESS_SHIELDS==='1'){
       await exerciseFortressFoundations(browser,true);
       return;

@@ -56,7 +56,7 @@ Latest merged release is **v2.22.0 / BUILD 0175** (PR #187). The current review 
 | 4 | v2.21.3 | Campaign freedom, progression and Iron Orbit faction identity | Merged (PR #185) |
 | 4 | v2.21.4 | Modular military installations, fortress and boss redesign, durability and environments | Merged (PR #186) |
 | 4 | v2.22.0 | Data-driven universe, fortress environment expansion, and Campaign training | Merged |
-| 5 | v2.23.0 | Interactive training, performance, accessibility, controller support and gameplay polish | In review |
+| 5 | v2.23.0 | Interactive training, performance, accessibility, controller support, fortress polish, post-mission recovery and Campaign ground support | In review |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

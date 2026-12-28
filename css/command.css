@@ -799,8 +799,28 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategyAux:focus-visible {outline:2px solid #ffdb92;outline-offset:3px}
 #strategy[data-view=recommission] .holo-lineup {
-  position:absolute;
-  inset:auto var(--chart-side) clamp(82px,13vh,130px);
+  inset:clamp(124px,20vh,210px) var(--chart-side) auto;
+  grid-template-columns:repeat(var(--roster-count),minmax(0,1fr));
+  width:min(100% - 2*var(--chart-side),calc(var(--roster-count)*240px));
+  margin-inline:auto;
+  padding:12px;
+  border:1px solid var(--chart-line);
+  background:#06131eca;
+}
+#strategy[data-view=recommission] .briefing-chassis-art {
+  width:100%;
+  height:clamp(124px,28vh,300px);
+  transform:none;
+}
+#strategy[data-view=recommission] .recovery-cost {
+  color:#c5e0ed;
+  text-align:center;
+  font:700 13px/1.3 system-ui;
+  letter-spacing:0;
+}
+#strategy[data-view=recommission] .briefing-armour {
+  display:block;
+  width:84%;
 }
 #strategy[data-view=campaign-victory] #strategyHeadingMark .strategy-insignia {
   width:clamp(72px,11vw,148px);
