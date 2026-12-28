@@ -243,6 +243,7 @@ const sectorVoiceCallouts = Object.freeze({
   trainingRefit:'Damage and supplies stay with your chassis between missions. Liberating a planet refits operational chassis. Recover destroyed chassis through salvage and recommissioning.',
   tutorialComplete:'The colony has offered a combat chassis. Your Iron Orbit roster is ready.',
   chassisAcquired:'Combat chassis acquired.',
+  newUnitAcquired:'New combat unit acquired. Available for deployment.',
   recommissionAvailable:'Strategic recovery materials available. Review salvage and recommissioning.',
   recommissionComplete:'Combat chassis recommissioned.',
   opportunityLost:'Opportunity lost. This operation cannot be repeated.',
