@@ -1333,16 +1333,16 @@ async function exerciseStandardArcade(page) {
 
 }
 
-async function verifyPublicChassisLabels(page,selector){
+async function verifyPublicChassisLabels(page,selector,expectedSeats){
   const rows=await page.locator(selector+' button[data-chassis]').evaluateAll(cards=>cards.map(card=>{
     const name=card.querySelector('.briefing-chassis-name');
     const labelBounds=name.getBoundingClientRect(),cardBounds=card.getBoundingClientRect();
-    return {name:name.textContent,expected:types[Number(card.dataset.chassis)][0],
+    return {seat:Number(card.dataset.chassis),name:name.textContent,expected:types[Number(card.dataset.chassis)][0],
       accessible:card.getAttribute('aria-label'),fits:name.scrollWidth<=name.clientWidth+1&&
         labelBounds.left>=cardBounds.left-1&&labelBounds.right<=cardBounds.right+1&&
         labelBounds.bottom<=cardBounds.bottom};
   }));
-  assert.equal(rows.length,6);
+  assert.deepEqual(rows.map(row=>row.seat),expectedSeats);
   for(const {name,expected,accessible,fits} of rows){
     assert.equal(name,expected);
     assert.ok(accessible.startsWith(name+' · ')&&fits,'Name fits and is accessible: '+name);
@@ -1481,7 +1481,7 @@ async function exerciseReserves(page,size,operation) {
   assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
   assert.equal(await page.locator('#reserveMode').textContent(),operation.toUpperCase());
   assert.equal(await page.locator('#reserveCards button').count(),6);
-  await verifyPublicChassisLabels(page,'#reserveCards');
+  await verifyPublicChassisLabels(page,'#reserveCards',[0,1,2,3,4,5]);
   assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
   assert.match(await page.locator('#reserveCards button:disabled').innerText(),operation==='campaign'?/OUT OF COMMISSION/:/DESTROYED/);
   const deployButton=page.locator('#reserveDeploy');
@@ -5086,6 +5086,7 @@ async function exerciseRegionalCampaignCombat(page){
       newCampaign();
       campaign.environmentSeed=291;
       campaign.territorialRules=campaignTerritoryVersion;
+      campaign.generationPolicy=campaignFortressRedistribution.version;
       campaign.lostChassis=[1,2,3,4,5];
       selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id===id));
       const {sector}=campaign;
@@ -5100,7 +5101,7 @@ async function exerciseRegionalCampaignCombat(page){
       }
       strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
       openSectorMap('briefing');
-      return {roster:mission.regional.roster,vehicles:mission.regional.vehicles};
+      return {roster:mission.regional.roster,vehicles:mission.regional.vehicles,accuracy:mission.regional.accuracy};
     },{id,hard});
     await page.locator('#strategyAction').click({timeout:45000});
     await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending()&&turn===0);
@@ -5122,6 +5123,7 @@ async function exerciseRegionalCampaignCombat(page){
       const hostile=units.filter(unit=>unit.ai&&combatHostile(units[0],unit)&&!unit.objectiveAsset);
       return {roster:hostile.filter(unit=>unit.enemyUnitId&&!unit.objectiveReinforcement).map(unit=>({id:unit.enemyUnitId,faction:unit.factionId})),
         vehicles:hostile.filter(unit=>unit.vehicleId).map(unit=>({id:unit.vehicleId,faction:unit.factionId})),
+        accuracy:regionalCombatAccuracy(hostile.find(unit=>unit.enemyUnitId)),
         player:units[0].t,aim:[units[0].angle,units[0].power,+$('weapon').value],checkpoint:saveCheckpoint()};
     });
     assert.deepEqual(deployed,{...plan,player:0,aim:[5,20,0],checkpoint:true});
@@ -5847,9 +5849,7 @@ async function exerciseSectorCampaign(page,size) {
       await audible(1);
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
       await shot('briefing');
-      assert.deepEqual(await page.locator('#briefingChassis button:visible').evaluateAll(cards=>
-        cards.map(card=>Number(card.dataset.chassis))),[0,4],'Briefing displays only the two acquired chassis');
-      await verifyPublicChassisLabels(page,'#briefingChassis');
+      await verifyPublicChassisLabels(page,'#briefingChassis',[0,4]);
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
       await page.locator('#briefingChassis button').nth(1).hover();
       const styling=await page.evaluate(()=>[...$('briefingChassis').children].map(card=>{
