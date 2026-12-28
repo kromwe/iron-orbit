@@ -357,3 +357,10 @@ New Campaign and Arcade runs can choose a starting difficulty floor. Easy follow
 Vanguard learns artillery and salvage while defending a farming colony. The guide advances after accepted gameplay actions. Each wave has a short briefing. Supplies and recovery during training stay within the opening operation. The colony refits the active chassis at completion and offers the same reserve chassis awarded when skipping. The briefing gate uses the existing Kristin program with the same visual fallback. After training, acquisition depends on securing sectors in any order. Each awarded unit joins the visible roster with its own persistent loadout. Initial threat spans six Low, five Moderate, four High, three Severe and two Extreme sectors, with individual encounters allowed to exceed a sector’s typical threat.
 
 Campaign fortress sites now span all seven biomes in new universes. Installation function determines its combat behavior. Terrain materials, gravity, weather and encounter audio inherit from the compatible environment. Existing campaigns keep their earlier universe.
+
+
+## Training retargeting and battlefield scale
+
+The opening exercise begins with a loaded Rail Mortar. After the first shot, the Stalker jumps to a clear, reachable landing site outside the old firing solution. The player then adjusts elevation or power to bring the predicted shot closer. The first shot cannot end the lesson before the target moves. Destroying it starts automatic Scavenger recovery.
+
+Crowded deployments can use more terrain and sky while the complete battlefield stays visible. Weapons, damage, gravity, wind and movement use the same world units at every layout. Fixed defenses keep their established fortress scale. Once the dedicated fortress weapons are destroyed, the Command Center uses short gun bursts and a limited missile reserve on its existing turns. The Command Center’s armour protection and linked shields remain separate.

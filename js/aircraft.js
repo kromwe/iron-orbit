@@ -117,7 +117,7 @@ function aircraftTeamHostile(unit, target) {
 }
 
 function aircraftHudBottom() {
-  return typeof tacticalHUD==='undefined'?49:tacticalHUD.top+tacticalHUD.height;
+  return (typeof tacticalHUD==='undefined'?49:tacticalHUD.top+tacticalHUD.height)/battlefieldProjection();
 }
 
 const viperRotorRadius=480;

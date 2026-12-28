@@ -31,12 +31,14 @@ const campaignTraining=Object.freeze([
     briefing:'Defend the colony. Kristin will guide you from your first shot through recovery.',
     cues:['guideWelcome'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
     setup:{ammoSlot:1},steps:[
-      {id:'mortar',cue:'guideMortar',action:'weapon',test:slot=>slot===0,control:'[data-weapon-slot="0"]'},
       {id:'elevation',cue:'guideElevation',action:'angle',control:'#angleInstrument'},
       {id:'power',cue:'guidePower',text:'Adjust weapon power. Use the cyan arc as a reference for gravity and wind.',
         action:'power',control:'#powerInstrument'},
       {id:'fire',cue:'guideFire',action:'fire',test:slot=>slot===0,control:'#fire',fire:0},
-      {id:'correct',cue:'guideCorrect',action:'adjusted',control:'#angleInstrument,#powerInstrument'},
+      {id:'reposition',text:'The hostile unit is moving. Hold fire.',action:'relocated'},
+      {id:'correct',cue:'guideCorrect',text:'Hostile unit has repositioned. Adjust your elevation and weapon power to acquire the target.',
+        alternative:'Adjust your elevation and weapon power, then fire again.',
+        action:'adjusted',test:trainingRetargeted,control:'#angleInstrument,#powerInstrument'},
       {id:'target',cue:'guideFire',text:'Use the Rail Mortar to destroy the hostile unit.',action:'salvage-start',control:'#fire',fire:0},
       {id:'salvage',cue:'guideSalvage',text:'Watch the Scavenger recover supplies. It delivers them when it docks.',
         action:'salvage',test:cargo=>cargo.ammo>0,control:'#campaignObjectiveHUD'}
@@ -122,6 +124,8 @@ function createCampaignProgression(run,legacy=false){
 
 function migrateCampaignProgression(run){
   if(run&&!run.progression)createCampaignProgression(run,true);
+  const training=run?.progression?.training;
+  if(training?.stage==='engagement'&&training.step==='mortar')training.step='elevation';
 }
 
 function finishCampaignTutorial(run,outcome){
@@ -168,8 +172,12 @@ function validCampaignProgression(run){
     (state.tutorial!=='briefing'||state.owned.length===campaignStartingSeats().length)&&
     (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
       (state.training.step===undefined||state.training.step==='done'||
-        campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step))&&
+        (campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step)||
+          state.training.stage==='engagement'&&state.training.step==='mortar'))&&
       (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
+    (state.training?.retarget===undefined||state.training.stage==='engagement'&&
+      Number.isFinite(state.training.retarget.angle)&&state.training.retarget.angle>=0&&state.training.retarget.angle<=180&&
+      Number.isFinite(state.training.retarget.power)&&state.training.retarget.power>=0&&state.training.retarget.power<=100)&&
     Array.isArray(state.recommissioned)&&state.recommissioned.every(t=>state.owned.includes(t))&&
     Array.isArray(state.claims)&&new Set(state.claims).size===state.claims.length&&
     state.claims.every(key=>typeof key==='string'&&key.length<=160)&&
@@ -269,9 +277,13 @@ function recommissionCampaignChassis(run,t){
   return canRecommission(run,t)&&Boolean(applyCampaignRecoveryMaterials(run,t)?.completed);
 }
 
+function campaignCanAllocateRecovery(run){
+  return Boolean(run?.progression?.materials>0&&run.lostChassis.some(t=>campaignRecoveryEligible(run,t)));
+}
+
 function queueCampaignRecovery(run,destination,earned,arrival){
   const state=run.progression;
-  if(!state||state.terminal||!state.materials||!run.lostChassis.some(t=>campaignRecoveryEligible(run,t)))return false;
+  if(!campaignCanAllocateRecovery(run))return false;
   state.recovery={destination,earned,banked:state.materials-earned,completed:[],arrival};
   return true;
 }
@@ -299,12 +311,64 @@ function prepareCampaignGuide(){
   state.step=stage.steps[0]?.id??'done';
 }
 
+function trainingAimDistance(pilot,target,angle,power) {
+  const facing=aimFacing(pilot,angle);
+  const shot=launch(pilot,angle,power,0,facing);
+  const {contact,points}=aimPrediction(shot,pilot,collisionBodies(),true);
+  if(contact?.unit===target)return 0;
+  const y=mechBaseY(target)-mechSpriteHeight*.6;
+  return Math.min(...points.map(([x,py])=>Math.hypot(x-target.x,py-y)));
+}
+
+function trainingRetargeted() {
+  const saved=campaign.progression.training.retarget;
+  const [pilot,target]=units;
+  if(!saved||!target)return true; // Checkpoints from before the moving-target exercise.
+  const previous=trainingAimDistance(pilot,target,saved.angle,saved.power);
+  const current=trainingAimDistance(pilot,target,pilot.angle,pilot.power);
+  return current<Math.min(90,previous-20);
+}
+
+function beginTrainingTargetRelocation() {
+  if (activeCampaignGuide()?.id!=='reposition') return false;
+  const [pilot,target]=units;
+  const previous=campaign.progression.training.retarget;
+  const from=target.x;
+  const obstacles=stalkerJumpObstacles(target);
+  for (const fraction of [.25,.22,.28,.20,.30,.17]) {
+    for (const direction of [1,-1]) {
+      const to=Math.round(from+W*fraction*direction);
+      const jump=jetMultiplier(target)>0&&planStalkerJump(target,to,obstacles);
+      const walk=!jump&&to>=stalkerWidth&&to<W-stalkerWidth&&
+        obstacles.every(box=>box.x>Math.max(from,to)+stalkerWidth/2||
+          box.x+box.width<Math.min(from,to)-stalkerWidth/2)&&
+        supportedMechStep(target,from,to,stalkerWidth)===to;
+      if ((!jump&&!walk) || stanceTerrainRisk(to,stalkerWidth*.37)>4) continue;
+      target.x=to;
+      const missed=trainingAimDistance(pilot,target,previous.angle,previous.power)>95;
+      const reachable=missed&&deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
+      target.x=from;
+      if (!reachable) continue;
+      stalkerMotion={unit:target,phase:jump?'jump':'walk',from,to,feet:stalkerBase(target),
+        jump:jump?{...jump,maneuver:'lateral-land'}:null,ticks:0,duration:jump?96:Math.round(96+Math.abs(to-from)*.4),training:true};
+      busy=true;
+      sync();
+      return true;
+    }
+  }
+  // Old or heavily excavated battlefields may have no safe landing.
+  delete campaign.progression.training.retarget;
+  campaignGuideAction(pilot,'relocated');
+  return false;
+}
+
 function campaignGuideAction(unit,action,value){
   if(unit!==units[0])return false;
   const step=activeCampaignGuide();
   if(!step||step.action!==action||step.test&&!step.test(value))return false;
   const {steps}=campaignTrainingStage(campaign);
   const next=steps[steps.indexOf(step)+1];
+  if(next?.id==='reposition')campaign.progression.training.retarget={angle:unit.angle,power:unit.power};
   campaign.progression.training.step=next?.id??'done';
   refreshCampaignObjectiveHUD();
   refreshCampaignGuideHighlight();
@@ -330,7 +394,8 @@ function campaignGuideProtects(unit){
   if(!step||!campaignTrainingStage(campaign).practice)return false;
   if(unit===units[0]||['friendly','neutral'].includes(battleFactionStatus(unit)))return true;
   const stage=campaignTrainingStage(campaign).id;
-  return stage==='stores'&&step.id!=='defend'||stage==='orbital'&&!orbitalBeam;
+  return stage==='engagement'&&['fire','reposition'].includes(step.id)||
+    stage==='stores'&&step.id!=='defend'||stage==='orbital'&&!orbitalBeam;
 }
 
 function campaignGuideHoldAI(unit){
@@ -344,6 +409,7 @@ function campaignGuideRecovery(pilot){
   if(pilot!==units[0]||!tutorialBattle||!campaignTutorialPending(campaign))return false;
   const stage=campaignTrainingStage(campaign).id;
   if(stage==='engagement'){
+    if(['fire','reposition'].includes(activeCampaignGuide()?.id))return false;
     const steps=campaignTrainingStage(campaign).steps;
     campaign.progression.training.step=steps.find(step=>step.action==='salvage').id;
     refreshCampaignObjectiveHUD();
@@ -356,7 +422,7 @@ let campaignGuidePresentation;
 function campaignTutorialReadout(){
   const step=activeCampaignGuide();
   if(!step)return [];
-  const text=step.text??sectorVoiceCallouts[step.cue];
+  const text=(step.alternative&&!campaign.progression.training.retarget?step.alternative:step.text)??sectorVoiceCallouts[step.cue];
   const controller=typeof document!=='undefined'&&document.documentElement.classList.contains('controller-active');
   const hints={weapon:'LB / RB',angle:'LEFT STICK',power:'RIGHT STICK',fire:'A',
     stores:'LB / RB · A',equipment:'A',resupply:'X',jump:'LB / RB · A',orbital:'Y · A'};
@@ -460,20 +526,17 @@ function campaignReconstructionStage(ratio){
 
 function campaignReconstructionArt(t,ratio){
   const stage=campaignReconstructionStage(ratio);
-  if(stage.status)return briefingChassisArtwork(t,0,stage.status);
-  const image=strategyElement('img','','briefing-chassis-art');
-  image.dataset.reconstructionStage=stage.image;
-  image.src='./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+stage.image+'.webp?v='+gameBuild.version;
-  image.alt='';
-  image.draggable=false;
-  return image;
+  return briefingChassisArtwork(t,0,stage.status??stage.image);
 }
 
 function renderCampaignRecovery(lineup,action){
   const {progression:state}=campaign;
   const roster=campaignRosterOrder(campaign).filter(t=>campaignRecoveryEligible(campaign,t)||state.recovery.completed.includes(t));
-  if(!roster.includes(recoverySelection))recoverySelection=roster[0];
-  lineup.hidden=false;
+  const allocating=campaignCanAllocateRecovery(campaign);
+  if(allocating&&!campaignRecoveryEligible(campaign,recoverySelection))
+    recoverySelection=roster.find(t=>campaignRecoveryEligible(campaign,t));
+  else if(!roster.includes(recoverySelection))recoverySelection=roster[0];
+  lineup.hidden=!roster.length;
   setCampaignRosterLayout(lineup,roster.length);
   const cards=roster.map(t=>{
     const cost=campaignRecoveryCost(t),complete=state.recovery.completed.includes(t);
@@ -483,6 +546,7 @@ function renderCampaignRecovery(lineup,action){
     card.type='button';
     card.dataset.chassis=t;
     card.dataset.rosterStatus=complete?'operational':'reconstructing';
+    card.disabled=allocating&&complete;
     card.setAttribute('aria-pressed',String(t===recoverySelection));
     const gauge=strategyElement('meter','','briefing-armour');
     gauge.max=cost;
@@ -492,16 +556,18 @@ function renderCampaignRecovery(lineup,action){
       strategyElement('small',complete?'OPERATIONAL · 100%':'OUT OF COMMISSION · '+percent+'%','briefing-chassis-state'),
       strategyElement('small',invested+' / '+cost+' invested · '+(cost-invested)+' remaining','recovery-cost'),gauge);
     const select=()=>{
+      if(card.disabled)return;
       recoverySelection=t;
       for(const peer of lineup.children)peer.setAttribute('aria-pressed',String(peer===card));
-      action.disabled=!campaignRecoveryEligible(campaign,t)||!state.materials;
     };
     card.onfocus=select;
     card.onclick=select;
     return card;
   });
   lineup.replaceChildren(...cards);
-  action.disabled=!campaignRecoveryEligible(campaign,recoverySelection)||!state.materials;
+  action.textContent=allocating?'Ⓐ APPLY SALVAGE':'Ⓐ CONTINUE';
+  action.onclick=allocating?spendCampaignRecovery:finishCampaignRecovery;
+  action.disabled=false;
 }
 
 function spendCampaignRecovery(){
@@ -520,7 +586,7 @@ function spendCampaignRecovery(){
   openSectorMap('recommission');
   const changed=campaignReconstructionStage(before)!==campaignReconstructionStage(after);
   if(changed&&!windMotionReduced()){
-    const artwork=$('briefingChassis').querySelector('[aria-pressed=true] .briefing-chassis-art');
+    const artwork=$('briefingChassis').querySelector('[data-chassis="'+selected+'"] .briefing-chassis-art');
     artwork?.animate([{opacity:.35,filter:'brightness(1.8)'},{opacity:1,filter:'none'}],260);
   }
   $('strategySaveStatus').textContent=applied.completed?
@@ -529,10 +595,10 @@ function spendCampaignRecovery(){
     sectorVoiceCallouts.recommissionComplete,3);
 }
 
-function bankCampaignRecovery(){
+function finishCampaignRecovery(){
   const state=campaign.progression;
   const recovery=state?.recovery;
-  if(strategyView!=='recommission'||!recovery)return;
+  if(strategyView!=='recommission'||!recovery||campaignCanAllocateRecovery(campaign))return false;
   delete state.recovery;
   if(!saveStrategicCampaign(recovery.destination)){
     state.recovery=recovery;

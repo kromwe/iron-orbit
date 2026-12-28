@@ -84,5 +84,19 @@ for(const angles of [Array.from({length:171},(_,i)=>5+i),Array.from({length:171}
     mechVisualTick++;
   }
 }
+const shiverveil={t:4,x:500,hp:100,ai:false,angle:5,facing:1,power:70};
+for(const next of [5,25,49,85,95,125,155,175]){
+  setAimAngle(shiverveil,next,[5,175]);
+  aimMechWeapon(shiverveil,0);
+  const {facing}=shiverveil;
+  const bearing=mechWeaponVisualAngle(shiverveil,facing);
+  assert.equal(bearing,next);
+  const rendered=mount(shiverveil,bearing,facing);
+  const {dx,dy}=chassisMountGeometry(4);
+  const offset=shiverveilBoreOffset(rendered.r,facing);
+  equalMuzzle({x:rendered.x-offset.x,y:rendered.y-offset.y},
+    {x:shiverveil.x+facing*dx,y:groundedMechSupport(shiverveil,shiverveil.x,facing)-dy});
+  equalMuzzle(mountedMuzzleVector(rendered),launch(shiverveil,next,70,0,facing));
+}
 console.log('Mech weapons return after the final live launch, re-aim smoothly and preserve authoritative angles and projectile ticks.');
 `,context);

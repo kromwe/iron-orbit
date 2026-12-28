@@ -31,6 +31,8 @@ function checkpoint() {
   return {
     ...(vegetation.length?{vegetation}:{}),
     ...(legacyFortress?{legacyFortressSettlement:legacyFortress}:{}),
+    ...(typeof useBattlefieldLayout==='function'&&battlefieldProjection()!==1?
+      {battlefield:{version:battlefieldLayoutVersion,profile:battlefieldLayout}}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, ...(typeof tutorialBattle!=='undefined'&&tutorialBattle?{tutorialBattle:true}:{}), ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
@@ -159,6 +161,21 @@ function validStrategicCheckpoint(state){
 }
 
 function validCheckpoint(state) {
+  const layout=state?.battlefield;
+  if(layout!==undefined&&(!layout||layout.version!==battlefieldLayoutVersion||
+      !['expanded','wide'].includes(layout.profile)||!['campaign','arcade'].includes(state.mode)||
+      state.strategic||state.mission||state.tutorialBattle))return false;
+  if(typeof useBattlefieldLayout!=='function')return layout===undefined&&validCheckpointGeometry(state);
+  const previous=battlefieldLayout;
+  const profile=layout?.profile??(state?.mission?'fortress':'standard');
+  // Checkpoint validators share coordinate bounds with live combat. Scope the
+  // extent to this record even when the active battle uses a different profile.
+  ({width:W,height:H}=battlefieldLayouts[profile]);
+  try{return validCheckpointGeometry(state);}
+  finally{({width:W,height:H}=battlefieldLayouts[previous]);}
+}
+
+function validCheckpointGeometry(state) {
   if(state?.strategic===true)return state.legacyFortressSettlement===undefined&&validStrategicCheckpoint(state);
   if(state?.vegetation!==undefined&&(!environmentArtwork(state.biome,state.mode==='campaign' ? savedCampaignEnvironment(state.campaign,state.round) : undefined)?.materials?.grass||
      !validTerrainVegetation(state.vegetation)))return false;
@@ -294,6 +311,8 @@ function applyCheckpoint({state, raw, error}) {
   token++;
   if (typeof resetReserveDeployment === 'function') resetReserveDeployment(state.reserveWrecks);
   const legacyFortress=typeof legacyFortressCheckpointMission==='function'?legacyFortressCheckpointMission(state):undefined;
+  if(typeof useBattlefieldLayout==='function')
+    useBattlefieldLayout(state.battlefield?.profile??(state.mission?'fortress':'standard'));
   ({terrain, units, turn, round, mode, biome, over, campaign, supply} = state);
   if(typeof legacyFortressCheckpointMission==='function')
     restoredLegacyFortress=legacyFortress&&validCheckpoint(state)?{token,run:campaign,missionId:legacyFortress}:undefined;

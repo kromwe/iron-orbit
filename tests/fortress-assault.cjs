@@ -339,23 +339,25 @@ g=new Proxy({}, {
 });
 mechVisualTick=100;
 recordShieldRipple(640,330,true);
+mechVisualTick++;
 drawFortressShield(foundationBounds());
-assert.ok(strokeWidth.includes(14)&&strokeWidth.includes(2.5),'active bright electrical wave');
+assert.ok(strokeWidth.includes(7)&&strokeWidth.includes(1)&&strokeWidth.includes(2) &&
+  Math.max(...strokeWidth)===7,'a soft rim and localized contact ripple replace scanning bars');
 reducedWindMotion={matches:true};
 strokeWidth=[];
 drawFortressShield(foundationBounds());
-assert.ok(strokeWidth.includes(2)&&!strokeWidth.includes(14),'reduced motion draws the rim without a moving wave');
+assert.ok(strokeWidth.includes(1)&&!strokeWidth.includes(2)&&Math.max(...strokeWidth)===7,'reduced motion retains the rim and localized glow without expanding rings');
 reducedWindMotion={matches:false};
 missionState.health.shield=0;
 fortressShieldCollapse=mechVisualTick;
 strokeWidth=[];fragments=0;
 drawFortressShield(foundationBounds());
-assert.ok(strokeWidth.includes(2)&&fragments===31,'collapse draws 28 fragments, the surface, ground and contact glow');
+assert.ok(strokeWidth.includes(1)&&fragments===30,'collapse draws 28 fragments, the surface and contact glow');
 mechVisualTick+=33;
 strokeWidth=[];
 drawFortressShield(foundationBounds());
 assert.equal(strokeWidth.length,0,'collapsed dome disappears');
-console.log('Rounded shield coverage, bright wave, reduced motion, impact and collapse paths passed.');
+console.log('Rounded shield coverage, soft rim, reduced motion, impact and collapse paths passed.');
 
 setBattle();
 const testGuns=fortressStructures().filter(part=>part.attack);
@@ -372,9 +374,6 @@ for(const part of testGuns){
     assert.notEqual(contact?.structure,part,'shot starts outside its own turret');
   }
 }
-for(let i=1;i<shieldWaveTicks;i++)assert.ok(shieldWaveX(dome,i)>shieldWaveX(dome,i-1));
-assert.ok(Math.abs(shieldWaveX(dome,shieldWaveTicks-1)-(dome.x+dome.rx))<1e-7);
-assert.equal(shieldWaveX(dome,shieldWaveTicks),shieldWaveX(dome,0));
 for(const part of testGuns){
   setBattle();
   turn=1;
@@ -1381,3 +1380,79 @@ run(`{
   assert.equal(barrier.barrier,capacity-1);
 }`);
 console.log('Versioned shield distribution, modular protection, shield independence, collapse and checkpoints passed in Campaign and Arcade.');
+
+run(`{
+  let activations=0;
+  function queueTacticalInfo(title){if(title==='COMMAND CENTER DEFENSES ONLINE')activations++;}
+  for (const operation of ['campaign','arcade']) {
+    setBattle();
+    mode=operation;
+    const plan=buildFortressPlan('power',0,17);
+    resetMission('fortress',null,true,1,plan,'Desert');
+    units[1]=fortressTurnSlot();
+    terrain=fortressTerrain();
+    const guns=fortressStructures().filter(part=>part.attack);
+    for (const part of guns)missionState.modules.nodes[part.id].ready=5;
+    assert.equal(activateFortressLastStand(),false,'cooldown does not activate the defenses');
+    assert.equal(readyCommandDefense(),null);
+    const commandArmour=fortressHP('command');
+    for (const part of guns)missionState.health[part.id]=0;
+    assert.equal(activateFortressLastStand(),true);
+    assert.equal(activateFortressLastStand(),false);
+    assert.equal(fortressHP('command'),commandArmour);
+    assert.equal(missionState.commandUnlocked,false);
+    const tick=missionState.modules.tick;
+    const fire=()=>{
+      const selected=chooseFortressAttack(units[1]);
+      assert.ok(selected?.part.donor);
+      fortressAiming={part:selected.part,target:selected.angle,power:selected.power};
+      launchFortressAttack();
+      for (const shot of shots) {
+        const muzzle=fortressMuzzle(selected.part,selected.angle);
+        assert.equal(shot.x,muzzle.x);
+        assert.equal(shot.y,muzzle.y);
+        const trace=predictAIContact({unit:units[1],min:0,max:180,terrainTop:Math.min(...terrain),
+          bodies:collisionBodies(),launch:(angle,power)=>fortressLaunch(selected.part,angle,power)},
+          selected.angle,selected.power);
+        assert.notEqual(trace.structure?.id,'command','the articulated mount clears its own command building');
+      }
+      return selected.part;
+    };
+    const resolve=()=>{
+      turn=1;
+      const armour=units[0].hp;
+      const surface=terrain.join(',');
+      const bullets=shots.every(shot=>shot.nonExcavating);
+      const projectiles=shots;
+      for(let i=0;i<360&&shots.length;i++)shots=shots.filter(step);
+      assert.equal(shots.length,0,'all launched projectiles settle');
+      assert.ok(units[0].hp<armour,projectiles[0].defenseId+' inflicts actual swept projectile damage');
+      if(bullets)assert.equal(terrain.join(','),surface,'light guns leave terrain intact');
+    };
+    assert.equal(fire(),fortressLastStandWeapons.gun);
+    assert.deepEqual(shots.map(shot=>shot.launchDelay),[0,6,12]);
+    assert.ok(shots.every(shot=>shot.nonExcavating));
+    resolve();
+    missionState.modules.tick++;
+    assert.equal(fire(),fortressLastStandWeapons.missile);
+    assert.equal(shots.length,1);
+    assert.equal(shots[0].w,missileSwarm.category);
+    resolve();
+    assert.equal(missionState.modules.tick,tick+1,'firing does not advance the schedule');
+    assert.equal(missionState.modules.lastStand.missiles,0);
+    assert.equal(readyCommandDefense(),null);
+    const saved=JSON.parse(JSON.stringify(missionState));
+    assert.ok(validFortressModuleState(plan,saved.modules));
+    resetMission('fortress',saved);
+    missionState.health=saved.health;
+    assert.deepEqual(missionState.modules.lastStand,saved.modules.lastStand);
+    assert.equal(activateFortressLastStand(),false,'restoring does not reactivate or refill');
+    missionState.modules.tick++;
+    assert.equal(readyCommandDefense(),fortressLastStandWeapons.gun);
+    missionState.health.command=0;
+    assert.equal(readyCommandDefense(),null);
+    assert.equal(missionOutcome(),'victory');
+  }
+  assert.equal(activations,2);
+}`);
+console.log('Campaign and Arcade Last Stand activation, muzzle alignment, bursts, missile limits, cooldown, restore and victory passed.');

@@ -13,7 +13,7 @@ const battlefieldStructureRegistry = {
   orbital_uplink: {name:'Orbital Uplink', hp:132, role:'orbital', reserves:2, cooldown:7},
   aircraft_hangar: {name:'Aircraft Hangar', hp:130, role:'hangar', reserves:2},
   fuel_storage_facility: {name:'Fuel Storage Facility', hp:119, role:'fuel'},
-  command_center: {id:'command', name:'Command Center', hp:220, role:'command'},
+  command_center: {id:'command', name:'Command Center', hp:220, role:'command', lastStand:true},
   heavy_artillery: {id:'artillery', name:'Heavy Artillery', hp:148, weapon:'Rail Mortar', damage:24, radius:53, cooldown:3, muzzles:[[.064,.115]], rig:{pivot:[.673,.505],bearing:155}},
   missile_launcher: {name:'Missile Launcher', hp:113, weapon:'Phantom Missile', damage:10, radius:34, ammo:8, cooldown:3, muzzles:[[.25,.162],[.210,.504]], rig:{pivot:[.78,.582],bearing:158}},
   twin_gun_turret: {name:'Twin-Gun Turret', hp:104, weapon:'Rail Mortar', damage:9, radius:27, cooldown:2, muzzles:[[.032,.259],[.033,.471]], rig:{pivot:[.444,.255],bearing:180}},
@@ -248,6 +248,27 @@ function createFortressModuleState(plan) {
   }])),orbital:null};
 }
 
+const fortressLastStandWeapons = {
+  gun:{id:'command-gun',name:'Command center guns',attack:{standby:180,damage:4,radius:9},
+    weapon:'Rail Mortar',burst:3,spacing:6,angles:[118,177],donor:'twin_gun_turret',
+    pivot:[.31,.56],length:25,deploy:9,nonExcavating:true},
+  missile:{id:'command-missile',name:'Command center missiles',attack:{standby:180,damage:19,radius:35},
+    weapon:'Phantom Missile',burst:1,spacing:0,angles:[102,157],donor:'missile_launcher',
+    pivot:[.40,.31],length:30,deploy:10}
+};
+
+const fortressLastStandThreat = [
+  {damage:1,accuracy:.76,missiles:1,gun:2,missile:5},
+  {damage:1.12,accuracy:.86,missiles:2,gun:2,missile:5},
+  {damage:1.25,accuracy:.95,missiles:2,gun:2,missile:4},
+  {damage:1.42,accuracy:1.06,missiles:3,gun:1,missile:4},
+  {damage:1.6,accuracy:1.16,missiles:4,gun:1,missile:3}
+];
+
+function fortressLastStandBalance(plan) {
+  return fortressLastStandThreat[plan.threat];
+}
+
 function validFortressModuleState(plan, state) {
   if (!state || !Number.isSafeInteger(state.tick) || state.tick < 0 || !state.nodes) return false;
   const original = createFortressModuleState(plan).nodes;
@@ -258,6 +279,15 @@ function validFortressModuleState(plan, state) {
     if (!node || !within(node.ready,state.tick+7) || !within(node.barrierReady,state.tick+5) ||
         !within(node.ammo,limits.ammo) || !within(node.reserves,limits.reserves) ||
         !within(node.barrier,limits.barrier) || !within(node.mounts,limits.mounts)) return false;
+  }
+  if (state.lastStand !== undefined) {
+    const defense=state.lastStand;
+    const balance=fortressLastStandBalance(plan);
+    if (!defense || !balance || !within(defense.missiles,balance.missiles) ||
+        !Object.hasOwn(fortressLastStandWeapons,defense.next) ||
+        defense.selected!==null&&!Object.hasOwn(fortressLastStandWeapons,defense.selected) ||
+        !within(defense.ready?.gun,state.tick+balance.gun) ||
+        !within(defense.ready?.missile,state.tick+balance.missile)) return false;
   }
   return state.orbital === null || !!(plan.types.includes('orbital_uplink') &&
     within(state.orbital.due,state.tick+1) && within(state.orbital.x,1100));
@@ -500,6 +530,8 @@ function validModularFortressCheckpoint(state) {
   const profile=checkpointCombatProfile(state.combatProfile);
   if (JSON.stringify(mission.layoutOrder)!==JSON.stringify(parts.map(part=>part.id))) return false;
   if (!parts.some(part=>part.attack&&part.id===mission.nextGunId)) return false;
+  if (mission.modules.lastStand&&(!['campaign','arcade'].includes(state.mode)||
+      parts.some(part=>part.attack&&mission.health?.[part.id]>0)))return false;
   return parts.every(part=>{
     const hp=mission.health?.[part.id];
     const maximum=fortressModuleMaxHealth(part,plan,profile,fortification);

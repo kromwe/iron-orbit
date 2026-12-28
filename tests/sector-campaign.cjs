@@ -737,8 +737,13 @@ vm.runInContext(`
   assert.deepEqual(restored.progression.recovery.completed,[0]);
   assert.ok(validCampaignProgression(restored));
   assert.ok(campaignRecoveryEligible(restored,1));
+  assert.ok(campaignCanAllocateRecovery(restored));
+  const otherCost=campaignRecoveryCost(1);
+  assert.deepEqual(applyCampaignRecoveryMaterials(restored,1),{amount:otherCost,completed:true});
+  assert.equal(restored.progression.materials,22-cost-otherCost);
+  assert.equal(campaignCanAllocateRecovery(restored),false);
   restored.progression.terminal='defeat';
   assert.equal(applyCampaignRecoveryMaterials(restored,1),null);
 }
 `,context);
-console.log('Partial reconstruction, save migration, surplus banking balance, restored loadout and terminal defeat passed.');
+console.log('Partial reconstruction, save migration, automatic surplus retention, restored loadout and terminal defeat passed.');

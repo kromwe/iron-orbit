@@ -13,7 +13,7 @@ Award definitions in `campaignProgressionRules` declare the starting roster, the
 
 Briefing and reserve selection show owned units in acquisition order. The post-mission recovery report shows eligible lost units in that order. Briefing and reserve screens share the approved translucent cyan roster and gold selection brackets. Damaged units show battle damage, current and maximum armour, and a segmented armour indicator. Wreck artwork and the OUT OF COMMISSION label identify lost units. Recommissioning restores the same roster position. Saved ownership, armament, equipment and damage remain attached to the individual chassis. Older campaigns keep their recorded units, order and losses.
 
-Each successful one-time operation earns one recovery material. Planetary liberation earns three, with a bonus of one for a high-threat world or two for severe or extreme threat. Sector liberation earns six. Recommissioning costs seven for light, nine for medium, thirteen for heavy and sixteen for superheavy. A medium unit typically requires several local accomplishments or a sector result. Battlefield Scavenger recovery remains separate. After the debrief and any acquisition, allocate materials toward a selected lost chassis or bank the balance. Reconstruction progress persists and changes the artwork at 25%, 50% and 100%. Completion restores the standard loadout. A pending recovery report and the remaining balance save together. Legacy workshop saves open Galactic Operations with their balances intact. Recovery is unavailable after terminal defeat.
+Each successful one-time operation earns one recovery material. Planetary liberation earns three, with a bonus of one for a high-threat world or two for severe or extreme threat. Sector liberation earns six. Recommissioning costs seven for light, nine for medium, thirteen for heavy and sixteen for superheavy. A medium unit typically requires several local accomplishments or a sector result. Battlefield Scavenger recovery remains separate. After the debrief and any acquisition, choose a lost chassis and allocate available materials. Apply Salvage spends up to that chassis’s remaining cost. Continue is available when the balance is exhausted or all eligible chassis are operational. Surplus carries forward automatically. Reconstruction progress persists and changes the artwork at 25%, 50% and 100%. Completion restores the standard loadout. A pending recovery report and the remaining balance save together. Legacy workshop saves open Galactic Operations with their balances intact. Recovery is unavailable after terminal defeat.
 
 ## Navigation and prerequisites
 
@@ -43,11 +43,13 @@ The Campaign snapshot saves the current training wave, any training-only carryov
 
 A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.
 
+During Campaign narration, the deployment control reads **BRIEFING IN PROGRESS**. When narration or the text fallback finishes, **Ⓐ DEPLOY** is available for an operational selection. The selected unit shows its individual Tactical Stores under the armour bar.
+
 ## Guided colonial defense
 
 | Wave | Confirmed gameplay actions |
 | --- | --- |
-| Colonial Distress Call | Select Rail Mortar, adjust elevation and power, fire, correct the next shot and destroy the first hostile. The Scavenger automatically launches and replenishes a spent supply. |
+| Colonial Distress Call | Adjust elevation and power with Rail Mortar selected, then fire. Watch the hostile relocate and correct your aim before destroying it. The Scavenger automatically launches and replenishes a spent supply. |
 | Recover Combat Systems | Select and fire a finite-ammunition weapon. Open Tactical Stores, repair armour and activate a shield. Authorize emergency resupply and take turns until the delivery completes. Jump and fire from the hover. |
 | Intercept the Scout | Aim at and destroy a Scouter. |
 | Defend the Settlement | Observe an actual friendly or neutral fire warning, then take a clear shot at the raider. Eligible allied kills can feed the normal salvage queue. |
@@ -56,4 +58,4 @@ A fortress already deployed in a pre-BUILD 0173 tactical save can record its vic
 
 The cockpit shows one instruction beside the controls and gives the relevant control a gold highlight. The text remains available when voice is muted. The Vanguard uses its existing vertical hover and automatic landing. Guidance shields the practice scenario from premature termination. The final wave uses normal combat behavior.
 
-Save a settled tactical position from Pause. BUILD 0176 checkpoints preserve the current guided step. A BUILD 0175 tactical training checkpoint reopens the briefing for its existing wave so the wave can deploy with the revised setup. Completed training, acquired chassis and strategic campaign data retain their existing representation.
+Save a settled tactical position from Pause. BUILD 0177 checkpoints preserve the current guided step and the original firing solution during retargeting. An opening BUILD 0176 Rail Mortar selection checkpoint advances to elevation. A BUILD 0175 tactical training checkpoint reopens the briefing for its existing wave so the wave can deploy with the revised setup. Completed training, acquired chassis and strategic campaign data retain their existing representation.

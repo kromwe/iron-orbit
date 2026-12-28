@@ -9,11 +9,13 @@ for(const file of ['environment-catalog','config','force-registry','campaign-mis
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
 }
 vm.runInContext(`
-const W=1100,H=510,mode='campaign';
+let W=1100,H=510;
+const mode='campaign';
 let terrain=Array(W).fill(416),units,active,combatRound=1,busy=false,paused=false,round=1,finishes=0;
 campaign={sector:{missions:[]}};
 const applyDeploymentPads=(surface,roster)=>surface;
 const deploymentFooting=()=>44;
+const deploymentCanEngage=()=>true;
 const queueTacticalInfo=()=>{};
 const finish=()=>finishes++;
 const windMotionReduced=()=>false;
@@ -28,6 +30,36 @@ function deploy(kind,overrides={}){
   combatRound=1;
   resetCampaignObjective(active,null,sample(.3));
 }
+const mobile=[{t:0},{t:2},{t:3},{t:4}];
+const operation=(kind,options={})=>({operation:{kind,...options}});
+assert.equal(selectBattlefieldLayout(operation('assault'),mobile,'Desert'),'standard');
+assert.equal(selectBattlefieldLayout(operation('rescue'),mobile,'Desert'),'expanded');
+assert.equal(selectBattlefieldLayout(operation('colony'),mobile,'Desert'),'wide');
+assert.equal(selectBattlefieldLayout(operation('convoy'),mobile,'Desert'),'wide');
+assert.equal(selectBattlefieldLayout(operation('assault'),mobile,'Desert',true),'fortress');
+assert.equal(selectBattlefieldLayout(operation('joint',{battlefieldLayout:'wide'}),mobile,'Desert'),'wide');
+assert.equal(validObjectiveAssignment({kind:'rescue',battlefieldLayout:'fortress'}),false);
+for(const [profile,dimensions] of Object.entries(battlefieldLayouts)){
+  battlefieldLayout=profile;
+  W=dimensions.width;H=dimensions.height;
+  terrain=Array(W).fill(H-94);
+  deploy('colony',{props:['colony_greenhouse','colony_habitat','colony_grain_storage']});
+  const facilities=units.filter(unit=>unit.structureType).sort((a,b)=>a.x-b.x);
+  const hitboxes=facilities.map(campaignMissionObjectBody);
+  for(let i=1;i<hitboxes.length;i++){
+    const a=hitboxes[i-1],b=hitboxes[i];
+    assert.ok(a.x+a.width/2<=b.x-b.width/2,'facilities have separate physical footprints');
+  }
+  for(const [i,body] of hitboxes.entries()){
+    const piece=body.pieces[Math.floor(body.pieces.length/2)];
+    const x=body.x+piece.reduce((total,point)=>total+point[0],0)/piece.length;
+    const hit=traceProjectile({x,y:H-80,age:10},x,H-270,units[0],[body]);
+    assert.equal(hit?.unit,facilities[i],profile+' swept collision uses world units');
+  }
+  assert.equal(Math.round(W*battlefieldProjection()),1100);
+  assert.equal(Math.round(H*battlefieldProjection()),510);
+}
+battlefieldLayout='standard';W=1100;H=510;terrain=Array(W).fill(416);
 const kinds=new Set();
 for(const library of libraries)for(const definition of library.sectors){
   for(const stage of definition.stages){

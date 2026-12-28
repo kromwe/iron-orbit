@@ -1,7 +1,12 @@
-'use strict';const $=id=>document.getElementById(id), C=$('c'),W=C.width,H=C.height;let g=C.getContext('2d');let inMatch=false, paused=false;
+'use strict';const $=id=>document.getElementById(id), C=$('c');let {width:W,height:H}=battlefieldLayouts.standard;let g=C.getContext('2d');let inMatch=false, paused=false;
 
 let battleCanvasDirty = true;
 let battleCanvasDPR = 0;
+function useBattlefieldLayout(id) {
+  battlefieldLayout=id;
+  ({width:W,height:H}=battlefieldLayouts[id]);
+  invalidateBattleCanvas();
+}
 function invalidateBattleCanvas() { battleCanvasDirty = true; }
 if (typeof ResizeObserver === 'function') new ResizeObserver(invalidateBattleCanvas).observe(C);
 window.addEventListener('resize', invalidateBattleCanvas);
@@ -13,14 +18,16 @@ function syncBattleCanvas() {
   battleCanvasDirty = false;
   battleCanvasDPR = dpr;
   // Keep the exact 110:51 aspect ratio and round up in 0.1 steps.
-  const fitted = Math.min(C.clientWidth / W, C.clientHeight / H);
+  const {width:viewportWidth,height:viewportHeight}=battlefieldLayouts.standard;
+  const fitted = Math.min(C.clientWidth / viewportWidth,C.clientHeight / viewportHeight);
   const steps = clamp(Math.ceil(fitted * dpr * 10), 10, 20);
-  const width = W / 10 * steps, height = H / 10 * steps;
+  const width=viewportWidth/10*steps,height=viewportHeight/10*steps;
   if (C.width !== width || C.height !== height) {
     C.width = width;
     C.height = height;
   }
-  g.setTransform(steps / 10, 0, 0, steps / 10, 0, 0);
+  const projection=steps/10*battlefieldProjection();
+  g.setTransform(projection,0,0,projection,0,0);
 }
 
 for(let i=2;i<=8;i++)$('count').add(new Option(i,i));types.forEach((t,i)=>$('chassis').add(new Option(t[0],i)));
@@ -74,6 +81,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   cancelAI();
   token++;
   mode = selectedMode;
+  useBattlefieldLayout('standard');
   if (!advance) round=selectedMode==='arcade'&&arcade?.lab?balanceLabEncounter.battle:1;
   const isArcade = mode === 'arcade';
   battleProfile = isArcade ? arcade.combatProfile :
@@ -95,6 +103,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   const fortressBiome=fortressPlanet?.biome??fortressEnvironmentArt.get(siege?.artwork)?.biome??missionDefinitions.fortress.biome;
   const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet,campaign.artworkPlan) :
     siege?.artwork??arcadeFortressEnvironment(installationPlan,fortressBiome);
+  if(fortress)useBattlefieldLayout('fortress');
   resetMission(fortress?'fortress':'skirmish',null,true,regional?.fortification,installationPlan,fortressBiome,fortressEnvironment);
   const forceTest = mode==='ground-test'||mode==='aircraft-test'||mode==='stalker-test'||mode==='jackal-test'||['juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode);
   if ((missionState && !campaignBattle) || forceTest) campaign = null;
@@ -191,6 +200,15 @@ function start(advance = false, selectedMode = $('mode').value) {
     round<=5||formationCost>=4.5?2:3;
   const supplemented=!training&&setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
       typeof missionObjectiveSupportLimit==='function'?missionObjectiveSupportLimit(sectorMission):Infinity),regional?.vehicles);
+  if(!missionState&&!training&&(strategic||isArcade)){
+    useBattlefieldLayout(selectBattlefieldLayout(sectorMission,units,biome));
+    if(battlefieldProjection()!==1){
+      const {width,height}=battlefieldLayouts.standard;
+      terrain=Array.from({length:W},(_,x)=>clamp(345+65*Math.sin(x/125+rndPhase)+
+        36*Math.sin(x/53+phase2)+15*Math.sin(x/23),175,455)+(H-height)*.78);
+      for(const unit of units)unit.x=Math.round(unit.x*W/width);
+    }
+  }
   const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
   if(!randomDeployment&&!missionState){
     for(const unit of units){
