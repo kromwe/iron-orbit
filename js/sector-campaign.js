@@ -124,6 +124,7 @@ function previewSector(seed,definition,registry,includeThreat=false,territorial=
     for(const id of forces.factions)if(id!==(territory?.occupier??rolls.occupier))present.add(id);
     if(forces.factions.length>1&&(!forces.participants||forces.participants.every(record=>record.relation==='hostile')))contested=true;
   }
+  if(territory&&typeof reviseCampaignVehiclePlans==='function')reviseCampaignVehiclePlans(missions,seed);
   if(generationPolicy&&territory&&missions.length)balanceCampaignSectorEncounters(missions,mission=>mission.biome,territory.tier,seed);
   const owner=territory?.occupier??rolls.occupier;
   const control={owner,status:contested?'Contested':registry.relationship('player',owner)==='allied'?'Allied':'Occupied',
@@ -451,6 +452,8 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
     if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed,generationPolicy);
     missions.push(mission);
   }
+  if(territory&&typeof reviseCampaignVehiclePlans==='function')
+    reviseCampaignVehiclePlans(missions,seed,undefined,mission=>planets.get(mission.planetId)?.biome);
   if(generationPolicy&&territory)balanceCampaignSectorEncounters(missions,mission=>planets.get(mission.planetId).biome,territory.tier,seed);
   return {version:sectorGenerationVersion,...(generationPolicy?{generationPolicy}:{}),operationAssignments:1,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     ...(territory?{territory}:{}),synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
@@ -462,7 +465,14 @@ function migrateCampaignOperations(run,activeUnit) {
   // A saved sector is a world snapshot. Freezing older bindings preserves the
   // original battlefield, mission order and keys used by refits and rewards.
   // Generation of any subsequently entered sector uses the new catalog.
-  for(const sector of [run.sector,...(run.sectorArchive??[])])sector.operationAssignments??=0;
+  for(const sector of [run.sector,...(run.sectorArchive??[])]){
+    sector.operationAssignments??=0;
+    if(typeof reviseCampaignVehiclePlans!=='function'||sector.liberated||run.progression?.terminal)continue;
+    const excluded=new Set(sectorResolution(sector));
+    if(activeUnit&&sector===run.sector&&sector.missions[round-1])excluded.add(sector.missions[round-1].id);
+    const worlds=new Map(sector.planets.map(planet=>[planet.id,planet.biome]));
+    reviseCampaignVehiclePlans(sector.missions,sector.seed,excluded,mission=>worlds.get(mission.planetId));
+  }
   migratePlanetaryRoster(run);
   migrateCampaignInventories(run,activeUnit);
   discardDestroyedCampaignChassis(run);
@@ -776,6 +786,7 @@ function closeSectorMap() {
 function returnFromStrategy() {
   if(strategyView==='campaign-victory')return;
   if(strategyView==='tutorial'){leaveMatch();return;}
+  if(strategyView==='recommission'){bankCampaignRecovery();return;}
   if(campaign?.lostChassis?.length===types.length||campaign?.progression?.terminal==='defeat')return;
   if(strategyView==='galaxy'){
     if($('confirmDialog').open)return;
@@ -1002,6 +1013,7 @@ function openSectorMap(view='galaxy') {
   if(campaign?.lostChassis?.length===types.length)return;
   const sector=campaign.sector;
   if(!sector)return;
+  if(view==='recommission'&&!campaign.progression?.recovery)view='galaxy';
   const planet=sector.planets.find(item=>item.id===strategyPlanet);
   const geography=strategySectorGeography(sector);
   const system=geography.systems.find(item=>item.id===strategySystem);
@@ -1085,35 +1097,21 @@ function openSectorMap(view='galaxy') {
   }else if(view==='recommission'){
     heading='Salvage & Recommissioning';
     background='galaxy';
-    $('strategyObjective').textContent=campaign.progression.materials+' recovery materials';
+    const {materials,recovery}=campaign.progression;
+    $('strategyObjective').textContent=materials+' MATERIALS AVAILABLE';
     $('strategyHeadingMark').append(strategyInsignia('player'));
-    context={title:'Reserve workshop',control:{owner:'player'},
-      copy:'Select a destroyed chassis to review its cost and confirm recommissioning. Materials are earned from campaign operations.'};
-    lineup.hidden=false;
-    const roster=campaignRosterOrder(campaign);
-    setCampaignRosterLayout(lineup,roster.length);
-    lineup.replaceChildren(...roster.map(t=>{
-      const [name]=types[t];
-      const lost=campaign.lostChassis.includes(t),available=canRecommission(campaign,t);
-      const max=chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile));
-      const condition=campaign.roster?.[t];
-      const card=holographicChassisCard(name,t,max,condition?.hp??max,lost,true,condition);
-      if(lost){
-        const state='OUT OF COMMISSION · '+campaignRecoveryCost(t)+' MATERIALS';
-        card.querySelector('.briefing-chassis-state').textContent=state;
-        card.setAttribute('aria-label',name+' · '+state);
-      }
-      card.disabled=!available;
-      card.onclick=()=>confirmCampaignRecommission(t);
-      return card;
-    }));
+    context={title:'Recovery materials',control:{owner:'player'},rows:[
+      ['Earned this mission',String(recovery.earned)],['Previously banked',String(recovery.banked)]
+    ]};
+    action.hidden=false;
+    action.textContent='Ⓐ APPLY SALVAGE';
+    action.onclick=spendCampaignRecovery;
+    aux.hidden=false;
+    aux.textContent='BANK MATERIALS';
+    aux.onclick=bankCampaignRecovery;
+    renderCampaignRecovery(lineup,action);
   }else if(view==='galaxy'){
     heading='Galactic Operations';
-    if(aux&&campaign.progression){
-      aux.hidden=false;
-      aux.textContent='SALVAGE & RECOMMISSIONING';
-      aux.onclick=()=>openSectorMap('recommission');
-    }
     background='galaxy';
     const {liberated}=progress;
     if(victory)context=campaignOutcomeIntel(progress);
@@ -1335,7 +1333,7 @@ function openSectorMap(view='galaxy') {
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
   const selectedChassis=view==='briefing'||view==='tutorial'?lineup?.querySelector('[aria-pressed="true"]'):
-    view==='recommission'?lineup?.querySelector('button:not(:disabled)'):null;
+    view==='recommission'?lineup?.querySelector('[aria-pressed=true]'):null;
   const target=selectedChassis??buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
     buttons[0]??(!action.hidden?action:panel);
   target.focus({preventScroll:true});
@@ -1472,6 +1470,9 @@ function settleSectorBattle(win){
       {view:'missions',systemId:planet.systemId,planetId:planet.id,missionId:mission.id};
     const next=record.destination;
     if(next.view==='campaign-victory'&&campaign.progression)campaign.progression.terminal='victory';
+    if(win&&resolved&&typeof queueCampaignRecovery==='function')
+      record.recovery=queueCampaignRecovery(campaign,next,record.rewards?.materials??0,
+        {win,refit:record.refit,planetId:mission.planetId,systemId:planet.systemId});
     const focus={
       missions:['missions:'+sector.id+':'+next.planetId,next.missionId],
       system:['system:'+sector.id+':'+next.systemId,next.planetId],
@@ -1482,29 +1483,37 @@ function settleSectorBattle(win){
       (campaign.strategyFocus??={})[focus[0]]=focus[1];
     }
   }
-  if(!record.saved)record.saved=saveStrategicCampaign(record.destination);
+  if(!record.saved)record.saved=saveStrategicCampaign(record.recovery?{view:'recommission'}:record.destination);
   return record;
 }
 
-function continueSectorCampaign(win=true) {
-  if(!inMatch||!over||campaign.lostChassis?.length===types.length)return;
-  const {destination:next,refit,saved}=settleSectorBattle(win);
-  if(!next||!saved){$('resultDetail').textContent+=' · Retry to save your progress.';return;}
-  const sector=campaign.sector, mission=activeSectorMission();
-  strategySystem=next.systemId;
-  strategyPlanet=next.planetId;
-  strategyMission=undefined;
-  openSectorMap(next.view);
+function announceCampaignArrival(next,{win,refit,planetId,systemId}){
+  const sector=campaign.sector;
   if(refit){
     $('strategySaveStatus').textContent='Planet secured · Full combat refit complete';
-    combatComputer.announce('planet-secured:'+mission.planetId,sectorVoiceCallouts.secured,3);
-    combatComputer.announce('planet-refit:'+mission.planetId,sectorVoiceCallouts.refit,3);
+    combatComputer.announce('planet-secured:'+planetId,sectorVoiceCallouts.secured,3);
+    combatComputer.announce('planet-refit:'+planetId,sectorVoiceCallouts.refit,3);
   }
   if(win&&sector.liberated){
     $('strategySaveStatus').textContent='Sector liberated · '+sector.name+(refit?' · Full combat refit complete':'');
     combatComputer.announce('sector-secured:'+sector.id,sectorVoiceBriefings.liberation[0],3);
   }else if(win&&next.view==='sector'){
-    combatComputer.announce('system-secured:'+activeSectorPlanet()?.systemId,sectorVoiceCallouts.systemComplete,3);
+    combatComputer.announce('system-secured:'+systemId,sectorVoiceCallouts.systemComplete,3);
   }
-  if(!saved)$('strategySaveStatus').textContent='Campaign checkpoint could not be saved. The previous save is intact.';
+}
+
+function continueSectorCampaign(win=true) {
+  if(!inMatch||!over||campaign.lostChassis?.length===types.length)return;
+  const {destination:next,refit,saved,recovery}=settleSectorBattle(win);
+  if(!next||!saved){$('resultDetail').textContent+=' · Retry to save your progress.';return;}
+  if(recovery&&campaign.progression?.recovery){
+    openSectorMap('recommission');
+    return;
+  }
+  const planet=activeSectorPlanet();
+  strategySystem=next.systemId;
+  strategyPlanet=next.planetId;
+  strategyMission=undefined;
+  openSectorMap(next.view);
+  announceCampaignArrival(next,{win,refit,planetId:planet?.id,systemId:planet?.systemId});
 }

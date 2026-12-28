@@ -87,3 +87,11 @@ Six lossless WebP tiles from the supplied pack are installed in
 The [source manifest](assets/fortress/foundation/foundation-manifest.json)
 records the deck, support and insignia anchors. The supplied archive retains
 the PNG masters, source atlas, assembly preview and SHA-256 checksums.
+
+
+### Recommissioning Art Pack 01
+
+The [recommissioning art manifest](assets/chassis/recommissioning/recommissioning-art-manifest.json)
+describes twelve WebP illustrations for the 25% and 50% reconstruction stages.
+The post-mission report loads the art on demand. The supplied archive retains
+the PNG masters, source atlases and checksum list.
