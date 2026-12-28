@@ -1,6 +1,8 @@
 name: Produce approved Kristin audio banks
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/v2.23.0.2-combat-interface-polish]
 permissions:
   contents: read
 jobs:

@@ -244,6 +244,7 @@ const sectorVoiceCallouts = Object.freeze({
   trainingOrbital:'Orbital support is charged. Open orbital targeting. Keep friendly and neutral units clear of the strike zone, then authorize.',
   trainingRefit:'Damage and supplies stay with your chassis between missions. Liberating a planet refits operational chassis. Recover destroyed chassis through salvage and recommissioning.',
   guideWelcome:'Commander, welcome to Iron Orbit. I will guide you through the operation.',
+  guideCombatComputer:'The combat computer will guide you through basic combat operations.',
   guideMortar:'Select the Rail Mortar.',
   guideElevation:'Adjust your weapon elevation.',
   guidePower:'Adjust your weapon power. The targeting arc is a reference. Account for local gravity and wind.',
