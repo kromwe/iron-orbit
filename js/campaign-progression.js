@@ -361,7 +361,6 @@ function renderCommandReport(win,terminal,settled,first){
   const isCampaign=mode==='campaign',pilot=units[0];
   const mission=isCampaign?activeSectorMission():null;
   const stats=[],detail=$('resultDetail'),action=$('resultAction');
-  if(first)renderUnitAcquisitions([]);
   const reserves=remainingReserves().length-Number(pilot.hp>0);
   const insignia=commandedFaction(mode).insignia;
   const image=document.createElement('img');

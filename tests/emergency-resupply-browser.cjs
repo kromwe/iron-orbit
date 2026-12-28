@@ -371,7 +371,8 @@ async function exerciseCampaignStartup(browser, engine) {
           await press(0);
           await page.locator('#strategy[data-view="'+view+'"]').waitFor();
         }
-        assert.equal(await page.locator('#briefingChassis button:visible').count(),6);
+        assert.deepEqual(await page.locator('#briefingChassis button:visible').evaluateAll(cards=>
+          cards.map(card=>Number(card.dataset.chassis))),[0,4]);
         for(const view of ['missions','system','sector','galaxy']){
           await press(1);
           await page.locator('#strategy[data-view="'+view+'"]').waitFor();
@@ -1464,7 +1465,7 @@ async function exerciseReserves(page,size,operation) {
   assert.equal(await page.locator('#reserveCards button').count(),6);
   await verifyPublicChassisLabels(page,'#reserveCards');
   assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
-  assert.match(await page.locator('#reserveCards button:disabled').innerText(),/DESTROYED/);
+  assert.match(await page.locator('#reserveCards button:disabled').innerText(),operation==='campaign'?/OUT OF COMMISSION/:/DESTROYED/);
   const deployButton=page.locator('#reserveDeploy');
   const button=await deployButton.boundingBox();
   assert.ok(button.y>=0&&button.y+button.height<=size.height&&Math.abs(button.x+button.width/2-size.width/2)<2);
@@ -5828,7 +5829,8 @@ async function exerciseSectorCampaign(page,size) {
       await audible(1);
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
       await shot('briefing');
-      assert.equal(await page.locator('#briefingChassis button:visible').count(),6,'Briefing displays all six roster slots');
+      assert.deepEqual(await page.locator('#briefingChassis button:visible').evaluateAll(cards=>
+        cards.map(card=>Number(card.dataset.chassis))),[0,4],'Briefing displays only the two acquired chassis');
       await verifyPublicChassisLabels(page,'#briefingChassis');
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
       await page.locator('#briefingChassis button').nth(1).hover();
@@ -5860,7 +5862,7 @@ async function exerciseSectorCampaign(page,size) {
     }
     assert.match(await page.locator('#strategyIntel .campaign-refit-notice').textContent(),/A full refit requires securing every required objective/);
     if(index>0){
-      assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'DESTROYED'}).count(),1);
+      assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'OUT OF COMMISSION'}).count(),1);
     }
     if(index===0){
       assert.equal(await page.locator('#strategyAction').isDisabled(),true);
@@ -5976,7 +5978,8 @@ async function exerciseSectorCampaign(page,size) {
         if(!other||!reserveDeployment)throw Error('The loss did not call the reserves');
         for(let tick=0;tick<310&&reserveDeployment?.phase==='loss';tick++)tickBattleEnding();
       });
-      assert.equal(await page.locator('#reserveCards button').count(),6);
+      assert.deepEqual(await page.locator('#reserveCards button').evaluateAll(cards=>
+        cards.map(card=>Number(card.dataset.chassis))),[0,4]);
       assert.equal(await page.locator('#reserveCards button:not(:disabled)').count(),1);
       assert.match(await page.locator('#reserveRefitNotice').textContent(),/A full refit requires securing every required objective/);
       assert.match(await page.locator('#reserveEquipment').textContent(),/Energy Shield ×2/);
@@ -6374,6 +6377,7 @@ async function exerciseLongbowArt(page,view) {
     const planet=campaign.sector.planets.find(planet=>planet.id===mission.planetId);
     if(!sectorMissionAvailable(campaign.sector,mission))throw Error('Cannot reach '+mission.id);
     strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
+    delete campaign.progression; // Legacy saves owned all six chassis.
     campaign.lostChassis=[1];
     openSectorMap('briefing');
   });
@@ -6387,7 +6391,8 @@ async function exerciseLongbowArt(page,view) {
   await card(0).focus();
   await page.waitForFunction(()=>{
     const canvases=[...$('briefingChassis').querySelectorAll('canvas')];
-    return canvases.length===6&&canvases.every(canvas=>canvas.getContext('2d').getImageData(62,35,96,200)
+    const wreck=$('briefingChassis').querySelector('[data-chassis="1"] img');
+    return wreck?.naturalWidth>0&&canvases.length===5&&canvases.every(canvas=>canvas.getContext('2d').getImageData(62,35,96,200)
       .data.some((value,index)=>index%4===3&&value>16));
   });
   await page.waitForFunction(()=>$('strategyScene').complete&&$('strategyScene').naturalWidth>800);

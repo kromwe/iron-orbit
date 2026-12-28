@@ -37,6 +37,7 @@ if(campaignDefeated){
 }else if(mode==='campaign'&&wasHidden){
   if(!writeCampaignCheckpoint(checkpoint()))$('resultDetail').textContent+=' · Campaign save unavailable';
 }
+if(wasHidden&&typeof renderUnitAcquisitions==='function')renderUnitAcquisitions([]);
 const authored=typeof renderCommandReport==='function'&&['campaign','arcade'].includes(mode);
 const summary=authored?renderCommandReport(win,campaignDefeated||mode==='arcade'&&!win,campaignSettlement,wasHidden):null;
 if(!authored)delete $('resultPanel').dataset.outcome;

@@ -827,10 +827,14 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   align-items:center;gap:12px;padding:6px 10px;text-align:left;
   border:1px solid #af955e;background:#132330;color:#eff5f9;
 }
-.acquisition-unit .briefing-chassis-art {width:100%;height:clamp(64px,17vh,150px);object-fit:contain}
+.acquisition-unit .briefing-chassis-art {
+  width:100%;height:clamp(64px,17vh,150px);object-fit:contain;
+  border:0;background:transparent;box-shadow:none;
+}
 .acquisition-intel {display:grid;gap:3px;font-size:clamp(12px,1.85vmin,16px)}
 .acquisition-intel h3 {margin:0;color:#efd290;font-size:clamp(14px,2.2vmin,20px)}
 .acquisition-intel small {color:#b0c6d5;letter-spacing:.06em}
+.acquisition-intel p {margin:0}
 #unitAcquisition:has(.acquisition-unit:nth-child(2)) .briefing-chassis-art {height:clamp(52px,9vh,80px)}
 #unitAcquisition:has(.acquisition-unit:nth-child(3)) {
   grid-template-columns:repeat(2,minmax(0,1fr))

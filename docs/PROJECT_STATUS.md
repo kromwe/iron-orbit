@@ -1,7 +1,7 @@
 # Project status
 
 - **Merged baseline** is v2.21.4 · BUILD 0174 · cache v173 (PR #186), including 18 installations, six templates and legacy fortress checkpoint settlement.
-- **Review build** is v2.22.0 · BUILD 0175 · cache v174. Adds six-wave Campaign training, a versioned 20-fortress allocation across seven biomes, barrel-only fortress articulation and a 23-type shared structure registry.
+- **Review build** is v2.22.0 · BUILD 0175 · cache v174. Adds six-wave Campaign training, a versioned 20-fortress allocation across seven biomes, barrel-only fortress articulation, a 23-type shared structure registry, milestone-based Campaign acquisition and a new launch threat curve.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

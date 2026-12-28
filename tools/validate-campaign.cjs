@@ -31,7 +31,8 @@ const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
 const exists=url=>fs.existsSync(path.join(root,url.split('?')[0]));
 const sharedStructurePack=require('../assets/structures/manifest.json');
-const context=vm.createContext({assert,catalog,expanded,launch,voice,exists,sharedStructurePack,URLSearchParams,location:{search:''}});
+const W=Number(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<canvas id=c width=(\d+)/)[1]);
+const context=vm.createContext({W,assert,catalog,expanded,launch,voice,exists,sharedStructurePack,URLSearchParams,location:{search:''}});
 for(const file of ['environment-catalog','config','collision','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
   'combat-balance','campaign-progression','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
