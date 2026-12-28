@@ -85,7 +85,9 @@ for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){
 const recoveryManifest='./assets/chassis/recommissioning/recommissioning-art-manifest.json';
 assert.ok(checked.has(recoveryManifest));
 const recovery=JSON.parse(read(recoveryManifest));
-assert.deepEqual(recovery.thresholds.map(entry=>entry.min),[0,.25,.5,1]);
+const stageThresholds=read('js/campaign-progression.js').toString().match(/const campaignReconstructionStages=\[([\s\S]+?)\];/)[1];
+assert.deepEqual([...stageThresholds.matchAll(/minimum:([0-9.]+)/g)].map(([,n])=>Number(n)).reverse(),
+  recovery.thresholds.map(entry=>entry.min));
 const recoveryFiles=Object.values(recovery.units).flatMap(entry=>Object.values(entry.stages));
 assert.equal(recoveryFiles.length,12);
 for(const {webp,png,width,height} of recoveryFiles){

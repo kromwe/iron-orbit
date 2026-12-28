@@ -19,6 +19,17 @@ Each successful one-time operation earns one recovery material. Planetary libera
 
 Choose unfinished systems, planets and ordinary missions in any order. Threat is an estimate only. A locked base displays its outstanding planet-, system- or sector-level prerequisites. A failed one-time opportunity satisfies a requirement to resolve that objective, while a required assault still needs victory. After an operation, focus returns to a playable mission on the same planet when possible, then the system or sector. A world waiting on an assault prerequisite stays visible. Navigation alone grants no refit, materials or chassis.
 
+## Regional ground support
+
+Scheduled ground vehicles use a separate deterministic draw from enemy chassis,
+air support and reinforcement timing. Low-threat operations can receive a
+single Scouter. Moderate operations can introduce Ramparts and occasionally a
+second vehicle. Higher tiers draw from the equipment available to the owning
+faction within the mission’s entity limit. The authored threat profile retains
+its baseline vehicle allowance for map ratings. Upgrading a saved campaign
+refreshes unplayed regional vehicle plans while retaining historical outcomes
+and the active tactical formation.
+
 ## Checkpoints and playtesting
 
 The Campaign snapshot saves the current training wave, any training-only carryover, tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.

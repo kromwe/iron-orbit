@@ -447,13 +447,23 @@ function continueCampaignTutorial(outcome){
 
 let recoverySelection;
 
+const campaignReconstructionStages=[
+  {minimum:1,status:'operational'},
+  {minimum:.5,image:'stage-50'},
+  {minimum:.25,image:'stage-25'},
+  {minimum:0,status:'destroyed'}
+];
+
+function campaignReconstructionStage(ratio){
+  return campaignReconstructionStages.find(stage=>ratio>=stage.minimum);
+}
+
 function campaignReconstructionArt(t,ratio){
-  if(ratio>=1)return briefingChassisArtwork(t,0,'operational');
-  if(ratio<.25)return briefingChassisArtwork(t,0,'destroyed');
+  const stage=campaignReconstructionStage(ratio);
+  if(stage.status)return briefingChassisArtwork(t,0,stage.status);
   const image=strategyElement('img','','briefing-chassis-art');
-  const stage=ratio>=.5?'stage-50':'stage-25';
-  image.dataset.reconstructionStage=stage;
-  image.src='./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+stage+'.webp?v='+gameBuild.version;
+  image.dataset.reconstructionStage=stage.image;
+  image.src='./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+stage.image+'.webp?v='+gameBuild.version;
   image.alt='';
   image.draggable=false;
   return image;
@@ -506,7 +516,7 @@ function spendCampaignRecovery(){
   }
   const after=applied.completed?1:campaignRecoveryInvestment(campaign,selected)/campaignRecoveryCost(selected);
   openSectorMap('recommission');
-  const changed=[.25,.5,1].some(threshold=>before<threshold&&after>=threshold);
+  const changed=campaignReconstructionStage(before)!==campaignReconstructionStage(after);
   if(changed&&!windMotionReduced()){
     const artwork=$('briefingChassis').querySelector('[aria-pressed=true] .briefing-chassis-art');
     artwork?.animate([{opacity:.35,filter:'brightness(1.8)'},{opacity:1,filter:'none'}],260);
