@@ -878,7 +878,7 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-PeTuVfWB0xIx3L7+FtpfOjm2F7TgWnBwbfR3cwHU6Jg=',
   './js/aircraft-visuals.js': 'sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-efWbZR+DwXrfvdm5b6z3qKBfYEVt6z9GBb805N7iQK4=',
+  './index.html': 'sha256-8wFovT04l+5OndJTRHEqCO1pE7hndoyqvtO89Tit50U=',
   './manifest.webmanifest': 'sha256-uFsAZFvUgmg/6SmWJjiwC4JeOexnzPPPbheGzbbB8fw=',
   './assets/audio/kristin/manifest.json': 'sha256-g6OTSrGJtSu53FaerBCdmfo2OMzov8QPPV5OcLVVb1U=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',

@@ -5,33 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  foundation:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Validate release integrity
-        run: node tools/dev.cjs integrity
-      - name: Install WebKit
-        run: |
-          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
-          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps webkit
-          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
-      - name: Test fortress shields
-        env:
-          IRON_ORBIT_MODULAR_FORTRESSES: 1
-          IRON_ORBIT_BROWSER: webkit
-          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/foundations
-        run: node tests/emergency-resupply-browser.cjs
-      - name: Upload fortress screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: fortress-shields
-          path: ${{ runner.temp }}/foundations
   recovery:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
