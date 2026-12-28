@@ -255,7 +255,8 @@ for(const sector of campaignGalaxy.sectors){
       }
       if(mission.fortress){
         const plan=sectorFortressPlan(candidate,mission,world);
-        assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype]],mission.id+' modular objective');
+        assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype],fortressBriefingProtection],mission.id+' modular objective');
+        assert.ok(briefing.requirement.includes(fortressCommandUnlockPercent+'%'),mission.id+' supporting armour threshold');
         assert.ok(campaignMissionBriefing(null,mission,world).lines.includes(fortressBriefingProtection),
           mission.id+' legacy protection briefing');
       }

@@ -7713,7 +7713,20 @@ async function exerciseModularFortresses(browser, engine) {
           return false;
         });
         assert.ok(fired,'No real Vanguard shot to '+archetype);
-        await page.waitForFunction(()=>missionOutcome()==='victory'&&fortressVictoryStart!==null);
+        let resolved;
+        try{
+          await page.waitForFunction(()=>units[0].previousSalvo.some(path=>path.impact)||!shots.length);
+          resolved=await page.evaluate(()=>({result:missionOutcome(),health:fortressHP('command'),
+            started:fortressVictoryStart!==null,shot:units[0].previousSalvo.at(-1),
+            unlock:missionState.commandUnlocked,wind,paused,turn,busy}));
+          assert.equal(resolved.health,0,archetype+' command impact '+JSON.stringify(resolved));
+          await page.waitForFunction(()=>missionOutcome()==='victory'&&fortressVictoryStart!==null);
+        }catch(error){
+          const stalled=await page.evaluate(()=>({hp:fortressHP('command'),unlocked:missionState.commandUnlocked,
+            paths:units[0].previousSalvo.map(path=>({...path,points:path.points.slice(-5)})),shots:shots.length,
+            busy,over,turn,wind,paused,battleAssetsPending,fortressVictoryStart}));
+          throw Error(archetype+' projectile did not secure the fortress '+JSON.stringify(stalled),{cause:error});
+        }
         await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-impact.png')});
         assert.deepEqual(errors,[]);
       }
