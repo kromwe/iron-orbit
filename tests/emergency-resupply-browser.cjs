@@ -473,30 +473,34 @@ async function exerciseCampaignStartup(browser, engine) {
             trainingCleared:true,resultHidden:true});
         }finally{await restarted.close();}
         console.log('Final training reward survived repeated results and a fresh Campaign resume.');
-        await page.locator('#strategyAux').click();
-        await page.locator('#strategy[data-view=recommission]').waitFor();
-        await assertUnscrolled(page,'#strategyIntel,#briefingChassis');
-        const roster=page.locator('#briefingChassis [data-chassis]');
-        assert.deepEqual(await roster.evaluateAll(cards=>cards.map(card=>Number(card.dataset.chassis))),[0,4]);
+        assert.equal(await page.locator('#strategyAux').isVisible(),false,'Galactic Operations has no permanent workshop');
+        await page.evaluate(()=>{
+          const old=readCheckpoint('campaign').state;
+          if(!applyCheckpoint({state:{...old,view:'recommission'}}))throw Error('Legacy workshop save failed to migrate');
+        });
+        await page.locator(galaxy).waitFor();
         await page.evaluate(()=>{
           campaign.lostChassis=[4];
           campaign.roster[0].hp-=17;
-          campaign.progression.materials=7;
+          campaign.progression.materials=campaignRecoveryCost(4);
+          if(!queueCampaignRecovery(campaign,{view:'galaxy'},0))throw Error('Missing pending post-mission recovery');
           openSectorMap('recommission');
         });
-        const worn=page.locator('#briefingChassis [data-chassis="0"]');
-        assert.equal(await worn.getAttribute('data-roster-status'),'damaged');
-        assert.equal(await worn.locator('meter').evaluate(meter=>meter.max-meter.value),17);
+        await assertUnscrolled(page,'#strategyIntel,#briefingChassis');
+        const roster=page.locator('#briefingChassis [data-chassis]');
+        assert.deepEqual(await roster.evaluateAll(cards=>cards.map(card=>Number(card.dataset.chassis))),[4]);
         const wreck=page.locator('#briefingChassis [data-chassis="4"]');
         assert.match(await wreck.innerText(),/OUT OF COMMISSION/);
         await page.waitForFunction(()=>document.querySelector('#briefingChassis [data-chassis="4"] img.briefing-chassis-art')?.naturalWidth>0);
         await captureProgression('campaign-recommission','#strategyIntel,#briefingChassis');
-        await page.locator('#briefingChassis [data-chassis="4"]').click();
-        await page.locator('#confirmAccept').click();
+        await page.locator('#strategyAction').click();
         assert.ok(await page.evaluate(()=>{
           const run=readCheckpoint('campaign').state?.campaign;
-          return run?.progression.materials===0&&run.progression.recommissioned.includes(4)&&!run.lostChassis.length;
+          return run?.progression.materials===0&&run.progression.recommissioned.includes(4)&&!run.lostChassis.length&&
+            run.roster[0].hp===chassisMaxHealth(0,checkpointCombatProfile(run.combatProfile))-17;
         }));
+        await page.locator('#strategyAux').click();
+        await page.locator(galaxy).waitFor();
         if(engine==='chromium'){
           for(const won of [true,false]){
             await page.evaluate(won=>{
@@ -6211,9 +6215,16 @@ async function exerciseSectorCampaign(page,size) {
     const planetComplete=await page.evaluate(planetId=>campaign.sector.missions.filter(mission=>mission.planetId===planetId)
       .every(mission=>campaign.sector.completed.includes(mission.id)),mission.planetId);
     await page.locator('#resultAction').click();
-    const resumed=await page.evaluate(()=>readCheckpoint('campaign').state);
+    let resumed=await page.evaluate(()=>readCheckpoint('campaign').state);
     assert.ok(resumed?.strategic&&resumed.campaign.sector.completed.includes(mission.id),'Battle resolution autosaves the completed mission');
     assert.equal(JSON.stringify(resumed),manualBefore,'Continuing after the result does not reapply rewards');
+    if(resumed.view==='recommission'){
+      const before=resumed.campaign.progression.materials;
+      await page.locator('#strategy[data-view=recommission]').waitFor();
+      await page.locator('#strategyAux').click();
+      resumed=await page.evaluate(()=>readCheckpoint('campaign').state);
+      assert.equal(resumed.campaign.progression.materials,before,'Banking retains the full balance');
+    }
     if(planetComplete){
       assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&campaign.lostChassis.length===1&&
         campaign.lostChassis.every(chassis=>!campaign.roster[chassis]&&campaign.destroyedInventory[chassis])&&
@@ -7444,6 +7455,11 @@ async function exerciseCampaignRecovery(browser) {
       const roster=page.locator('#briefingChassis');
       const first=roster.locator('[data-chassis="0"]');
       assert.equal(await roster.locator('button').count(),2);
+      await first.focus();
+      await page.evaluate(()=>navigateController($('strategy'),15));
+      assert.equal(await roster.locator('[data-chassis="1"]').getAttribute('aria-pressed'),'true');
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await first.getAttribute('aria-pressed'),'true');
       await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
       // The debrief can award additional material. Use a fixed balance for the
       // partial-spending check after verifying that the pending report was saved.
