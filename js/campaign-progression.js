@@ -11,12 +11,12 @@ const campaignProgressionRules=Object.freeze({
     {unit:'behemoth',securedSectors:8}
   ],
   acquisitionIntel:{
-    vanguard:'Versatile frontline armament with jump jets for a higher firing position.',
-    phantom:'Light support chassis with a flexible precision and area-control loadout.',
-    marauder:'Medium assault chassis built around a versatile direct-fire loadout.',
-    longbow:'Medium artillery chassis with a long cannon and specialized ranged ordnance.',
-    titan:'Heavy assault chassis with resilient armour and high-impact weapons.',
-    behemoth:'Superheavy chassis with the strongest armour in the roster and heavy ordnance.'
+    vanguard:{role:'Frontline artillery',description:'Versatile fire support with jump jets for a higher firing position.'},
+    phantom:{role:'Electronic warfare',description:'Precision fire and electromagnetic weapons for disrupting hostile systems.'},
+    marauder:{role:'Assault support',description:'Rocket salvos and area-denial ordnance for attacking fortified positions.'},
+    longbow:{role:'Long-range artillery',description:'Precision strikes against distant targets.'},
+    titan:{role:'Heavy siege',description:'Twin cannons and high-impact ordnance for taking on armoured targets.'},
+    behemoth:{role:'Superheavy assault',description:'Heavy ordnance backed by the strongest armour in the roster.'}
   }
 });
 
@@ -343,18 +343,59 @@ function renderUnitAcquisitions(seats){
   const key=seats.join('/');
   if(report.dataset.seats===key)return false;
   report.dataset.seats=key;
-  report.hidden=!seats.length;
+  const visible=seats.length>0;
+  const panel=$('resultPanel');
+  panel.toggleAttribute('data-acquisition',visible);
+  $('resultReportBrand').textContent=visible?'IRON ORBIT // COMBAT REPORT':'IRON ORBIT // AFTER ACTION REPORT';
+  $('resultObjectivesTitle').hidden=!visible;
+  const transmission=$('resultTransmission');
+  transmission.hidden=!visible;
+  transmission.replaceChildren(...(visible?[kristinTransmission('Kristin ·','resultVoiceState')]:[]));
+  report.hidden=!visible;
   report.replaceChildren(...seats.map(t=>{
     const card=strategyElement('div','','acquisition-unit');
+    const art=strategyElement('div','','acquisition-art');
     const description=strategyElement('div','','acquisition-intel');
-    const id=playerUnitIds[t];
-    description.append(strategyElement('h3','NEW UNIT ACQUIRED'),
-      strategyElement('strong',types[t][0]),strategyElement('small',playerChassis[t].weightClass.toUpperCase()+' CLASS'),
-      strategyElement('p',campaignProgressionRules.acquisitionIntel[id]));
-    card.append(briefingChassisArtwork(t,0,'operational',true),description);
+    const {role,description:capabilities}=campaignProgressionRules.acquisitionIntel[playerUnitIds[t]];
+    const badge=strategyElement('small',role.toUpperCase(),'acquisition-role');
+    badge.title=playerChassis[t].weightClass.toUpperCase()+' CLASS';
+    badge.setAttribute('aria-label',role+' · '+badge.title);
+    art.append(briefingChassisArtwork(t,0,'operational',true));
+    description.append(strategyElement('strong',types[t][0],'acquisition-name'),badge,
+      strategyElement('p',capabilities),strategyElement('span','AVAILABLE FOR DEPLOYMENT','acquisition-ready'));
+    card.append(strategyElement('h3','NEW UNIT ACQUIRED'),art,description);
     return card;
   }));
   return true;
+}
+
+function watchAcquisitionTransmission(keys){
+  const label=$('resultVoiceState');
+  if(!label)return;
+  let current=0;
+  const monitor=()=>{
+    if(label!==$('resultVoiceState')||$('result').hidden)return;
+    const state=combatComputer.announcementState(keys[current]);
+    if(state==='complete'&&current+1<keys.length){
+      current++;
+      setTimeout(monitor,80);
+      return;
+    }
+    setKristinTransmissionState(label,state);
+    if(state==='playing'||state==='queued')setTimeout(monitor,80);
+  };
+  monitor();
+}
+
+function acquisitionReportStats(run,training=false){
+  const {count,total}=campaignLiberationProgress(run);
+  const sector=run.sector;
+  return [
+    training?['Training waves',campaignTraining.length+' / '+campaignTraining.length]:
+      ['Sector objectives',sector.completed.length+' / '+sector.missions.length],
+    ['Campaign progress',count+' / '+total],
+    ['Units lost',typeof reserveWrecks==='undefined'?0:reserveWrecks.length]
+  ];
 }
 
 function renderCommandReport(win,terminal,settled,first){
@@ -383,12 +424,21 @@ function renderCommandReport(win,terminal,settled,first){
       'You can retry this wave. You can also skip the tutorial from the briefing.';
     if(win){
       if(settleTutorialReward('completed')){
-        if(renderUnitAcquisitions([campaignTrainingReward()]))
-          combatComputer.announce('tutorial-acquired:'+token,sectorVoiceCallouts.newUnitAcquired,3);
+        if(renderUnitAcquisitions([campaignTrainingReward()])){
+          const key='tutorial-acquired:'+token;
+          combatComputer.announce(key,sectorVoiceCallouts.newUnitAcquired,3);
+          watchAcquisitionTransmission([key]);
+        }
+        $('resultTitle').textContent='MISSION COMPLETE';
+        detail.textContent='INTRODUCTORY OPERATION COMPLETE';
       }else detail.textContent+=' · Campaign save unavailable';
     }
     action.textContent=win?'GALACTIC OPERATIONS':'RETURN TO BRIEFING';
     action.onclick=()=>win?continueCampaignTutorial('completed'):(tutorialBattle=false,openSectorMap('tutorial'));
+    if(win&&!campaignTutorialPending(campaign)){
+      action.textContent='Ⓐ CONTINUE';
+      return acquisitionReportStats(campaign,true);
+    }
     return stats;
   }
 
@@ -418,15 +468,28 @@ function renderCommandReport(win,terminal,settled,first){
     }
     if(typeof reserveWrecks!=='undefined'&&reserveWrecks.length)stats.push(['Iron Orbit units lost',reserveWrecks.length]);
     if(settled?.rewards?.materials)stats.push(['Recovery materials earned','+'+settled.rewards.materials]);
-    if(settled?.saved&&settled.rewards?.chassis.length)renderUnitAcquisitions(settled.rewards.chassis);
+    const acquired=settled?.saved?settled.rewards?.chassis??[]:[];
+    if(acquired.length){
+      renderUnitAcquisitions(acquired);
+      const {count,total}=campaignLiberationProgress(campaign);
+      detail.textContent='SECTOR SECURED · '+count+' / '+total;
+      action.textContent='Ⓐ CONTINUE';
+    }
     if(settled?.refit)stats.push(['Planet liberated','Full combat refit complete']);
     if(settled?.saved&&!settled.rewardsAnnounced){
       settled.rewardsAnnounced=true;
       const lines=[settled.consumed&&sectorVoiceCallouts.opportunityLost,
         ...(settled.rewards?.chassis??[]).map(()=>sectorVoiceCallouts.newUnitAcquired),
         settled.rewards?.materials&&sectorVoiceCallouts.recommissionAvailable].filter(Boolean);
-      lines.forEach((line,index)=>combatComputer.announce('operation-reward:'+token+':'+index,line,3));
+      const acquisitionKeys=[];
+      lines.forEach((line,index)=>{
+        const key='operation-reward:'+token+':'+index;
+        combatComputer.announce(key,line,3);
+        if(line===sectorVoiceCallouts.newUnitAcquired)acquisitionKeys.push(key);
+      });
+      if(acquisitionKeys.length)watchAcquisitionTransmission(acquisitionKeys);
     }
+    if(acquired.length)return acquisitionReportStats(campaign);
     if(!settled?.consumed&&!win)action.textContent='PLANETARY OPERATIONS';
   }else if(win){
     $('resultTitle').textContent='BATTLE WON';

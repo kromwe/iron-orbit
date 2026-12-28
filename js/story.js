@@ -80,7 +80,7 @@ function selectCampaignSector(definition) {
   strategyPlanet=undefined;
 }
 
-const campaignRefitNotice='A full refit requires securing every required objective on this planet. Destroyed chassis require strategic recommissioning.';
+const campaignRefitNotice='Surviving units refit when all planetary objectives are complete.';
 
 function campaignChassisAvailable(run,t){
   return (!run?.progression||run.progression.owned.includes(t))&&!run?.lostChassis?.includes(t);

@@ -709,7 +709,7 @@ function briefingChassisArtwork(t,level=0,status='operational',fresh=false) {
     return image;
   }
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=fresh?570:t===3?300:220;canvas.height=fresh?460:265;
+  canvas.width=fresh?780:t===3?300:220;canvas.height=fresh?420:265;
   canvas.setAttribute('aria-hidden','true');
   if(!fresh)briefingArtwork.set(key,canvas);
   const [body,weapon]=chassisPreviewAssets(t);
@@ -738,9 +738,13 @@ function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condi
   armour.max=max;
   armour.value=destroyed?0:hp;
   armour.setAttribute('aria-label',name+' armour');
+  const gauge=strategyElement('span','','briefing-armour-display');
+  gauge.style.setProperty('--armour-fill',Math.round(armour.value/armour.max*100)+'%');
+  if(armour.value>0&&armour.value<armour.max*.35)gauge.classList.add('armour-critical');
+  gauge.append(armour);
   const level=campaignCard&&status==='damaged'?Math.max(1,damageLevel({hp,max})):0;
   card.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'),
-    strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),armour);
+    strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
   return card;
 }
 const strategySelections=new Map();
@@ -759,6 +763,8 @@ function closeSectorMap() {
     panel.querySelector('.strategy-surface')?.remove();
     const lineup=$('briefingChassis');
     if(lineup){lineup.hidden=true;lineup.replaceChildren();}
+  const refitNotice=$('briefingRefitNotice');
+  if(refitNotice)refitNotice.hidden=true;
     $('strategyCards').replaceChildren();
     $('strategyObjects').replaceChildren();
     strategyLayout=undefined;
@@ -801,6 +807,28 @@ strategyPanel.addEventListener('keydown',event=>{
 });
 }
 
+function kristinTransmission(title,stateId) {
+  const transmission=strategyElement('div','','strategy-transmission');
+  const label=strategyElement('span',title,'strategy-transmission-label');
+  const state=strategyElement('span','Standing by','strategy-voice-state');
+  state.id=stateId;
+  const signal=strategyElement('span','','strategy-wave');
+  signal.setAttribute('aria-hidden','true');
+  for(let i=0;i<19;i++){
+    const bar=strategyElement('i');
+    bar.style.setProperty('--bar',i);
+    signal.append(bar);
+  }
+  transmission.append(label,state,signal);
+  return transmission;
+}
+
+function setKristinTransmissionState(label,state) {
+  if(!label)return;
+  label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
+  label.parentElement.dataset.voice=state;
+}
+
 function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
   const panel=$('strategyIntel');
   panel.style.setProperty('--faction',strategyColor(control.owner));
@@ -832,20 +860,10 @@ function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story=
   }
   if(copy)panel.append(strategyElement('p',copy,'strategy-copy'));
   if(story)panel.append(strategyElement('p',story,'strategy-story'));
-  if(briefing){
-    const transmission=strategyElement('div','','strategy-transmission');
-    const label=strategyElement('span','Kristin · Mission briefing','strategy-transmission-label');
-    const state=strategyElement('span','Standing by','strategy-voice-state');
-    state.id='strategyVoiceState';
-    const signal=strategyElement('span','','strategy-wave');
-    signal.setAttribute('aria-hidden','true');
-    for(let i=0;i<19;i++){
-      const bar=strategyElement('i');
-      bar.style.setProperty('--bar',i);
-      signal.append(bar);
-    }
-    transmission.append(label,state,signal);
-    panel.append(transmission,strategyElement('p',campaignRefitNotice,'campaign-refit-notice'));
+  const communications=briefing?strategyElement('div','','strategy-briefing-comms'):null;
+  if(communications){
+    communications.append(kristinTransmission('Kristin · Mission briefing','strategyVoiceState'));
+    panel.append(communications);
   }
   if(factions.length){
     const presence=strategyElement('div','','strategy-presence');
@@ -859,7 +877,7 @@ function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story=
         }
         return label;
       }));
-    panel.append(presence);
+    (communications??panel).append(presence);
   }
 }
 
@@ -892,7 +910,7 @@ function strategyProgress(sector,view,systemId,planetId) {
 
 function setBriefingDeployment(ready) {
   const action=$('strategyAction');
-  action.disabled=!ready||!briefingChassisSelection;
+  action.disabled=!ready||!Number.isInteger(briefingChassisSelection?.t);
   action.textContent=ready?'Ⓐ DEPLOY':'BRIEFING IN PROGRESS';
   action.toggleAttribute('data-briefing-in-progress',!ready);
 }
@@ -905,11 +923,7 @@ function strategyVoice(key,text) {
   const update=state=>{
     if(previous===state)return;
     previous=state;
-    const label=$('strategyVoiceState');
-    if(label){
-      label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
-      label.parentElement.dataset.voice=state;
-    }
+    setKristinTransmissionState($('strategyVoiceState'),state);
   };
   const next=()=>{
     if(visit!==strategyVisit)return;
@@ -1341,6 +1355,11 @@ function renderBriefingChassis(mission) {
   }
   const profile=checkpointCombatProfile(campaign.combatProfile);
   lineup.hidden=false;
+  const refitNotice=$('briefingRefitNotice');
+  if(refitNotice){
+    refitNotice.textContent=campaignRefitNotice;
+    refitNotice.hidden=mission.id==='tutorial';
+  }
   lineup.replaceChildren(...roster.map(t=>{
     const [name]=types[t];
     const max=chassisMaxHealth(t,profile);
