@@ -119,7 +119,14 @@ for(let seed=0;seed<1024;seed++){
 }
 assert.ok(Object.keys(fortressArchetypes).every(id=>
   arcadeFortressArtChoices(id).every(art=>art.id!=='fortress-lunar-solcar-horizon-02')));
-console.log('Verified 1,024 authored fortress allocations');
+const parentScene=fortressEnvironmentArt.get('fortress-lunar-solcar-horizon-02');
+const moon={id:'test/moon',kind:'moon',systemId:'test',parentId:'test/parent'};
+const parent={id:'test/parent',kind:'planet',systemId:'test',biome:'Volcanic',visual:{profile:'igneous'}};
+assert.ok(environmentSkyFits(parentScene,moon,[parent]));
+assert.ok(!environmentSkyFits(parentScene,moon,[]));
+assert.ok(!environmentSkyFits(parentScene,moon,[{...parent,systemId:'elsewhere'}]));
+assert.ok(!environmentSkyFits(parentScene,moon,[{...parent,visual:{profile:'amber-geothermal'}}]));
+assert.ok(!environmentSkyFits(parentScene,moon,[{...parent,biome:'Desert'}]));
 const artworkPlans=Array.from({length:128},(_,seed)=>planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces));
 const expandedBriefings=new Set(), missionBriefingKinds=new Set();
 const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();

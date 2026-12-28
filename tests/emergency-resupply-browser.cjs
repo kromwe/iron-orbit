@@ -7149,10 +7149,13 @@ async function exerciseModularFortresses(browser, engine) {
           await page.locator('#strategyAction').click({timeout:45000});
           await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&missionState?.background===id,scene.preferredArtwork);
           assert.equal(await page.evaluate(()=>biome),scene.site.biome);
-          assert.ok(await page.evaluate(()=>{
+          const loaded=await page.evaluate(()=>{
             const art=environmentArt[biome];
-            return art?.background?.naturalWidth>0&&art.definition.id===missionState.background&&gravity===biomeGravity(biome);
-          }));
+            return {background:art?.background?.image.src,width:art?.background?.image.naturalWidth,
+              profile:art?.definition.id,gravity,expectedGravity:biomeGravity(biome)};
+          });
+          assert.ok(loaded.width>0&&loaded.background.includes('/'+scene.preferredArtwork+'/background.webp')&&
+            loaded.profile===scene.preferredArtwork&&loaded.gravity===loaded.expectedGravity,JSON.stringify(loaded));
           if(scene.site.biome==='Lunar frontier')assert.ok(await page.evaluate(()=>!hasAtmosphericWind(biome)&&!aircraftSupport.active));
           await page.screenshot({path:path.join(output,'campaign-siege-'+scene.preferredArtwork+'.png')});
         }

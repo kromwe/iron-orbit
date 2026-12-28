@@ -57,3 +57,9 @@ Run `node tests/campaign-artwork.cjs`, `node tools/audit-campaign-art.cjs`, camp
 The fortress registry has 19 reserved panoramas. The current 20 fortress missions are on ochre Desert worlds. Across a 12-seed allocation audit, eight candidates fit the authored profiles and skies. New campaigns allocate all eight before repeating a scene, leaving 12 unavoidable repeat assignments per campaign. Twelve additional ochre Desert approaches without visible moons or rings would close the current shortage. Prioritize open approaches for communications, aviation, manufacturing, power, orbital and command sites. The remaining 11 candidates are available for future compatible sites. The portfolio includes one ochre eclipse scene that requires a visible moon.
 
 The separate siege allocation uses the existing campaign artwork matcher and preserves the existing 197-scene standard allocation. See the [fortress authoring guide](modular-fortresses.md).
+
+## BUILD 0175 fortress allocation
+
+New campaigns opt into the fortress geography revision at creation. The allocator keeps ordinary environments from the corresponding legacy seed where compatible and relaxes those preferences where a new site or profile would leave a gap. Planetary profile pins apply only to Ember II and Solcar, and the two released settlement sites retain their authored Desert biomes. Existing campaigns use their previous generation policy even for sectors first visited after updating.
+
+In a paired 128-seed comparison, 11,769 of 12,160 ordinary panorama assignments matched the legacy policy. The four explicit site/profile edits account for 343 of the 391 changes. The remaining changes resolve shared artwork matching conflicts while retaining compatible unique scenery.

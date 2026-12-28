@@ -264,7 +264,25 @@ function allocateCampaignArtwork(groups,seed,keyFor,maxEvaluations=3000){
     shortages,evaluated,exhausted};
 }
 
+function preserveCampaignArtwork(worlds,legacy,lock=true) {
+  if(!legacy)return worlds;
+  return worlds.map(group=>{
+    const previous=legacy.profiles[group.planet.id];
+    const profile=group.choices.find(choice=>choice.profile===previous);
+    if(!profile)return group;
+    const options=profile.options.map((choices,index)=>{
+      const id=legacy.missions[group.missions[index]];
+      if(!choices.includes(id))return choices;
+      return lock?[id]:[id,...choices.filter(choice=>choice!==id)];
+    });
+    const choices=lock?[{profile:previous,options}]:group.choices.map(choice=>
+      choice===profile?{profile:previous,options}:choice);
+    return {...group,planet:{...group.planet,visual:{...group.planet.visual,profile:previous}},choices};
+  });
+}
+
 function planCampaignArtwork(seed,definitions,registry,generationPolicy){
+  const legacy=generationPolicy?planCampaignArtwork(seed,definitions,registry):null;
   const groups=[];
   // Territorial rules change opponents and briefing intelligence, while
   // the seeded site and astronomical rolls are shared with older saves.
@@ -286,7 +304,10 @@ function planCampaignArtwork(seed,definitions,registry,generationPolicy){
         return [...options.slice(start),...options.slice(0,start)];
       });
     }
-    const result=allocateCampaignArtwork(worlds,seed,keyFor);
+    const preferred=preserveCampaignArtwork(worlds,legacy);
+    const first=allocateCampaignArtwork(preferred,seed,keyFor);
+    const result=first.shortages.length&&legacy ?
+      allocateCampaignArtwork(preserveCampaignArtwork(worlds,legacy,false),seed,keyFor) : first;
     Object.assign(plan.profiles,result.profiles);
     Object.assign(plan.missions,result.missions);
     if(result.shortages.length){

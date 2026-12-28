@@ -46,7 +46,7 @@ assert.equal(store.get('ironOrbitArcadeBest.standard'),'20');
 `);
 console.log('Arcade cycle, all seven environment draws, checkpoint state and isolated records passed.');
 
-for(const file of ['force-registry','fortress-installation-art','fortress-installations']){
+for(const file of ['force-registry','campaign-content','fortress-installation-art','fortress-installations']){
   run(readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
 }
 run(`{
@@ -107,6 +107,8 @@ run(`{
   assert.equal(allArchetypes.size,6);
   assert.ok(allFactions.size>=4);
   assert.ok(allScenes.size>=16);
+  for(const scene of campaignFortressRedistribution.newCatalog)
+    assert.equal(allScenes.has(scene.id),scene.arcade!==false,scene.id);
   assert.ok(layouts.size>40);
   assert.ok([...compositions.values()].every(options=>options.size>=3));
   assert.ok(validArcadeFortressRotation({round:5,arcade:createArcadeRun()}),'Legacy Arcade saves have no rotation record.');
