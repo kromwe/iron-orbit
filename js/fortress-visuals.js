@@ -959,7 +959,9 @@ function drawModularFortressInstallation(part) {
       g.rect(before.x,before.y,before.width,fortressDeck-before.y+1);
       g.clip();
       g.globalAlpha=1-transition;
-      g.drawImage(damaged,before.x,before.y+drop,before.width,before.height);
+      paintBattlefieldStructure(part,{...before,y:before.y+drop},'damaged',assets,damaged,{
+        pose,tick,motion:false,online:false,mounts:missionState.modules.nodes[part.id].mounts
+      });
       g.restore();
     }
     if (image) {
