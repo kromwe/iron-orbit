@@ -178,7 +178,7 @@ vm.runInContext(`
       if(intel.threat.label!==intel.peakThreat.label)distinctPeak++;
       if(intel.peakThreat.label==='LOW')lowPeaks++;
       if(intel.peakThreat.label==='MODERATE')moderatePeaks++;
-      assert.ok(sector.missions.every(mission=>validCampaignRegionalPlan(mission.regional)));
+      assert.ok(sector.missions.every(mission=>Number.isFinite(mission.regional?.accuracy)&&validCampaignRegionalPlan(mission)));
     }
     assert.deepEqual(Object.values(counts),[6,5,4,3,2]);
   }

@@ -287,12 +287,26 @@ async function exerciseCampaignStartup(browser, engine) {
         }
         await page.getByRole('heading',{name:'INTRODUCTORY OPERATION COMPLETE'}).waitFor({timeout:30000});
         const acquisition=page.locator('#unitAcquisition');
+        const captureProgression=async (screen,selector)=>{
+          const initial=page.viewportSize();
+          const sizes=[initial,{width:1920,height:1080}];
+          try{
+            for(const size of sizes){
+              await page.setViewportSize(size);
+              await assertUnscrolled(page,selector);
+              await page.screenshot({path:path.join(output,screen+'-'+engine.name()+'-'+size.width+'x'+size.height+'.png')});
+            }
+          }finally{await page.setViewportSize(initial);}
+        };
         await acquisition.getByRole('heading',{name:'NEW UNIT ACQUIRED'}).waitFor();
         assert.match(await acquisition.innerText(),/S-13 Shiverveil/i);
         await page.waitForFunction(()=>document.querySelector('#unitAcquisition canvas')?.getContext('2d')
           .getImageData(0,0,570,460).data.some((value,index)=>index%4===3&&value>0));
-        await assertUnscrolled(page,'#resultPanel,#unitAcquisition');
-        await page.screenshot({path:path.join(output,'campaign-chassis-acquisition-'+engine+'.png')});
+        await captureProgression('campaign-chassis-acquisition','#resultPanel,#unitAcquisition');
+        await page.waitForFunction(()=>{
+          const state=combatComputer.announcementState('tutorial-acquired:'+token);
+          return state==='playing'||state==='complete';
+        },null,{timeout:30000});
         assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state?.campaign.progression.owned),[0,4]);
         await page.locator('#resultAction').click();
         await page.locator(galaxy).waitFor();
@@ -303,13 +317,17 @@ async function exerciseCampaignStartup(browser, engine) {
         assert.deepEqual(await roster.evaluateAll(cards=>cards.map(card=>Number(card.dataset.chassis))),[0,4]);
         await page.evaluate(()=>{
           campaign.lostChassis=[4];
+          campaign.roster[0].hp-=17;
           campaign.progression.materials=7;
           openSectorMap('recommission');
         });
+        const worn=page.locator('#briefingChassis [data-chassis="0"]');
+        assert.equal(await worn.getAttribute('data-roster-status'),'damaged');
+        assert.equal(await worn.locator('meter').evaluate(meter=>meter.max-meter.value),17);
         const wreck=page.locator('#briefingChassis [data-chassis="4"]');
         assert.match(await wreck.innerText(),/OUT OF COMMISSION/);
         await page.waitForFunction(()=>document.querySelector('#briefingChassis [data-chassis="4"] img.briefing-chassis-art')?.naturalWidth>0);
-        await page.screenshot({path:path.join(output,'campaign-recommission-'+engine+'.png')});
+        await captureProgression('campaign-recommission','#strategyIntel,#briefingChassis');
         await page.locator('#briefingChassis [data-chassis="4"]').click();
         await page.locator('#confirmAccept').click();
         assert.ok(await page.evaluate(()=>{

@@ -724,12 +724,13 @@ function setCampaignRosterLayout(lineup,count){
   lineup.style.setProperty('--roster-count',String(Math.max(1,count)));
 }
 
-function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false) {
+function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condition) {
   const card=strategyElement('button','','briefing-chassis');
   card.type='button';
   card.disabled=destroyed;
   card.dataset.chassis=t;
-  const status=destroyed?'destroyed':hp<max?'damaged':'operational';
+  const damaged=hp<max||condition?.failedSystems?.length||condition?.jetDamage;
+  const status=destroyed?'destroyed':damaged?'damaged':'operational';
   card.dataset.rosterStatus=status;
   const state=destroyed?(campaignCard?'OUT OF COMMISSION':'DESTROYED'):Math.round(hp)+' / '+Math.round(max)+' ARMOUR';
   card.setAttribute('aria-label',name+' · '+state);
@@ -737,7 +738,7 @@ function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false) {
   armour.max=max;
   armour.value=destroyed?0:hp;
   armour.setAttribute('aria-label',name+' armour');
-  const level=campaignCard&&hp<max&&!destroyed?damageLevel({hp,max}):0;
+  const level=campaignCard&&status==='damaged'?Math.max(1,damageLevel({hp,max})):0;
   card.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'),
     strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),armour);
   return card;
@@ -1063,7 +1064,8 @@ function openSectorMap(view='galaxy') {
       const [name]=types[t];
       const lost=campaign.lostChassis.includes(t),available=canRecommission(campaign,t);
       const max=chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile));
-      const card=holographicChassisCard(name,t,max,campaign.roster?.[t]?.hp??max,lost,true);
+      const condition=campaign.roster?.[t];
+      const card=holographicChassisCard(name,t,max,condition?.hp??max,lost,true,condition);
       if(lost){
         const state='OUT OF COMMISSION · '+campaignRecoveryCost(t)+' MATERIALS';
         card.querySelector('.briefing-chassis-state').textContent=state;
@@ -1342,7 +1344,8 @@ function renderBriefingChassis(mission) {
   lineup.replaceChildren(...roster.map(t=>{
     const [name]=types[t];
     const max=chassisMaxHealth(t,profile);
-    const card=holographicChassisCard(name,t,max,operation.roster?.[t]?.hp??max,!available.includes(t),true);
+    const condition=operation.roster?.[t];
+    const card=holographicChassisCard(name,t,max,condition?.hp??max,!available.includes(t),true,condition);
     card.dataset.briefingChassis=t;
     card.setAttribute('aria-pressed',String(t===selected));
     const select=()=>{

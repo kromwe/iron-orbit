@@ -91,8 +91,8 @@ function showReserveSelection() {
   cards.replaceChildren(...roster.map(t=>{
     const [name]=types[t];
     const max=chassisMaxHealth(t,battleProfile);
-    const hp=mode==='campaign'?campaign?.roster?.[t]?.hp??max:max;
-    const card=holographicChassisCard(name,t,max,hp,!state.available.includes(t),campaignCards);
+    const condition=campaignCards?campaign?.roster?.[t]:undefined;
+    const card=holographicChassisCard(name,t,max,condition?.hp??max,!state.available.includes(t),campaignCards,condition);
     card.dataset.reserveChassis=t;
     card.onclick = () => selectReserveChassis(t);
     card.onfocus = () => selectReserveChassis(t,false);
