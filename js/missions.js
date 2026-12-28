@@ -136,6 +136,17 @@ function placeFortressParts(definition, order) {
   });
 }
 
+function modularFoundationSpan(parts) {
+  const frames = parts.flatMap(part => ['operational','damaged','destroyed'].map(
+    state => fortressModuleFrame(part,state,fortressDeck)));
+  const left = Math.min(...frames.map(frame => frame.x));
+  const right = Math.max(...frames.map(frame => frame.x + frame.width));
+  const overhang = (right - left) * .055;
+  const start = Math.floor(left - overhang);
+  const end = Math.ceil(right + overhang);
+  return {start,end};
+}
+
 function generateFortressOrder(parts) {
   const guns = parts.filter(part => part.attack);
   const first = guns[Math.floor(Math.random() * guns.length)];
@@ -217,6 +228,7 @@ function resetMission(type = 'skirmish', saved = null, randomize = false, fortif
   const layoutOrder = saved?.layoutOrder ?? (plan ? definition.structures.map(part => part.id) :
     randomize && definition.structures ? generateFortressOrder(definition.structures) : null);
   placedFortressParts = definition.structures ? placeFortressParts(definition,layoutOrder) : [];
+  modularFortressFoundation = plan ? modularFoundationSpan(placedFortressParts) : null;
   missionState = definition.structures ? {
     layoutOrder, nextGunId: saved?.nextGunId ?? placedFortressParts.filter(part=>part.attack)[saved?.nextGun ?? 0]?.id,
     type,...(fortification!==1?{fortification}:{}),
@@ -242,8 +254,9 @@ function fortressTurnSlot() {
 
 function fortressTerrain() {
   const {player, platformStart, platformEnd, floor} = missionDefinition().layout;
+  const {start,end} = modularFortressFoundation ?? {start:platformStart,end:platformEnd};
   return Array.from({length: W}, (_, x) => {
-    const blend = clamp(Math.max(platformStart - x, x - platformEnd) / 88, 0, 1);
+    const blend = clamp(Math.max(start - x, x - end) / 88, 0, 1);
     const contour = 430 + 8 * Math.sin(x / 49) + 12 * Math.sin(x / 108);
     return Math.abs(x - player) <= 24 ? 433 : floor + (contour - floor) * blend;
   });
@@ -288,6 +301,7 @@ function fortressDamageCenter(part) {
 }
 
 let fortressCollisionBodies = [];
+let modularFortressFoundation = null;
 
 function makeFortressCollisionBody(part,state,frame=fortressFrame(part,null,state)) {
   const [,, , bands] = part.type ? battlefieldStructureArt[part.type][state] : [];

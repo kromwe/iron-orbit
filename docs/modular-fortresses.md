@@ -43,3 +43,15 @@ Heavy artillery, twin guns, plasma cannons, shielded emplacements and missile la
 | Civilian defense and rescue | Dedicated Agricultural Greenhouse, Civilian Habitat and Food Processing Facility. Convoy vehicles and disabled rescue chassis retain their purpose-built art. |
 
 Older active battles still need the original six objective sprites and hitboxes. No objective art was retired. Standalone structures can be grouped without a fortress platform. Independent terrain foundations are procedural, with authored foundation artwork still a future option for large industrial or underground installations.
+
+
+### Foundation footprint
+
+Campaign and Arcade use the same layout. The upper deck follows the outer
+bounds of all installed structures across operational, damaged and destroyed
+artwork, with 5.5% clearance on each side plus pixel rounding. The component
+frames, spacing and weapon pivots retain their existing layout coordinates.
+The foundation reuses sections of the original facade around its banner.
+Swept projectiles meet the deck at mount height and nearby craters can expose
+the foundation without excavating its supporting layer. Legacy fortress
+checkpoints retain their authored layout.

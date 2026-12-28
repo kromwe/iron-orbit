@@ -128,9 +128,14 @@ function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType, we
   }
 
   let excavated = false;
+  const foundation = typeof modularFortressFoundation === 'undefined' ? null : modularFortressFoundation;
   for (let i = 0; i < profile.length; i++) {
-    excavated ||= terrain[left + i] < profile[i];
-    terrain[left + i] = profile[i];
+    const column = left + i;
+    const depth = foundation && column >= foundation.start && column <= foundation.end
+      ? Math.min(profile[i],Math.max(terrain[column],fortressFoundationBottom()))
+      : profile[i];
+    excavated ||= terrain[column] < depth;
+    terrain[column] = depth;
   }
   if(excavated)clearTerrainVegetation(terrain,x,Math.max(leftWidth,rightWidth));
   if (excavated) {
