@@ -74,7 +74,7 @@ function fortressPartOperational(part) {
 }
 
 function fortressPartShielded(part) {
-  return missionState.plan ? fortressModuleShieldSupply(missionState.plan,fortressStructures(),missionState.health,part) :
+  return missionState.plan ? part.rule.role!=='shield'&&fortressHP(part.id)>0&&fortressShielded() :
     fortressShielded();
 }
 
@@ -229,7 +229,8 @@ function fortressMaxHealth(structure, definition = missionDefinition()) {
 }
 
 function fortressShielded() {
-  return missionState.plan ? fortressStructures().some(part => fortressPartShielded(part)) : fortressHP('shield') > 0;
+  return missionState.plan ? fortressModuleShieldSupply(missionState.plan,fortressStructures(),missionState.health) :
+    fortressHP('shield') > 0;
 }
 
 function supportingFortressDamage() {
@@ -719,10 +720,10 @@ function modularWeaponPoint(pose, x, y) {
   return [pose.x+dx*pose.cos-dy*pose.sin,pose.y+dx*pose.sin+dy*pose.cos];
 }
 
-function commandDefensePose(part, angle, recoil=0, extension=1, frame) {
+function commandDefensePose(part, angle, recoil=0, extension=1, frame, artState) {
   const command=fortressStructures().find(node=>node.id==='command');
   frame??=fortressFrame(command);
-  const state=fortressPartArtState(command);
+  const state=artState??fortressPartArtState(command);
   const [key,size,pin,tip]=fortressTurretRegistration[part.donor][state].members[0];
   const radians=angle*Math.PI/180;
   const rotation=Math.PI-radians+Math.atan2(tip[1]-pin[1],pin[0]-tip[0]);
@@ -1077,8 +1078,9 @@ function drawFortressStatus() {
     const locked = command && !missionState.commandUnlocked;
     const shielded = part.type && fortressPartShielded(part);
     const disabled = part.type && !fortressPartOperational(part);
+    const exposedGenerator=part.rule?.role==='shield'&&fortressShielded();
     const label = command ? 'COMMAND · ' + (locked ? 'PROTECTED' : shielded?'SHIELDED':'VULNERABLE') :
-      part.name.toUpperCase()+(disabled?' · OFFLINE':'');
+      part.name.toUpperCase()+(exposedGenerator?' · EXPOSED':disabled?' · OFFLINE':'');
     drawTacticalLabel(part, part.x, fortressFrame(part).y - 5, label, hp, fortressMaxHealth(part), false, locked, false, '', command && !locked, fortressFactionId());
   }
 }
@@ -1102,7 +1104,7 @@ function updateMissionStatus() {
     meter.hidden = exposed || destroyed;
     meter.max = threshold;
     meter.value = Math.min(threshold,progress);
-    $('missionShield').textContent = shielded?'Linked shielding active':'';
+    $('missionShield').textContent = shielded?'Fortress shield active · generator exposed':'';
     $('missionComponents').textContent = fortressStructures().map(part =>
       part.name+' · '+(!fortressHP(part.id)?'Destroyed':!fortressPartOperational(part)?'Offline':
         fortressHP(part.id)+'/'+fortressMaxHealth(part)+' ARMOUR')).join('\n');

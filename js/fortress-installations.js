@@ -324,9 +324,8 @@ function fortressModuleOperational(plan, parts, health, part) {
   return !supplier || health[supplier.id] > 0;
 }
 
-function fortressModuleShieldSupply(plan, parts, health, part) {
-  return fortressLinkedParts(plan,parts,part,true).some(node => node.rule.role === 'shield' &&
-    fortressModuleOperational(plan,parts,health,node));
+function fortressModuleShieldSupply(plan,parts,health) {
+  return parts.some(node=>node.rule.role==='shield'&&fortressModuleOperational(plan,parts,health,node));
 }
 
 function fortressModuleReady(part, state) {

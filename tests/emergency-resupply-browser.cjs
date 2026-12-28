@@ -7845,11 +7845,19 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
           }
           const collapse=await page.evaluate(()=>{
             const generator=fortressStructures().find(part=>part.id==='shield');
-            damageFortress(units[0],generator.x,fortressDeck,part=>({amount:part===generator?5000:0,direct:true}));
+            const coverage=fortressStructures().every(part=>fortressShieldFrames(part).every(frame=>
+              [frame.x,frame.x+frame.width].every(x=>shieldRoofY(fortressDome(foundationBounds()),x)<frame.y)));
+            const exposed=!fortressPartShielded(generator);
+            const body=structureBodies().find(body=>body.structure===generator);
+            const band=body.pieces[0];
+            const x=body.x+(band[0][0]+band[1][0])/2,y=body.y+band[0][1];
+            missionState.health.shield=1;
+            const stopped=!step({x,y:y-12,vx:0,vy:23,age:9,w:0,slot:0});
             const start=fortressShieldCollapse;
             mechVisualTick=start+7;
             draw();
-            return start!==null&&!fortressShielded()&&!missionState.commandUnlocked;
+            return coverage&&exposed&&stopped&&fortressHP('shield')===0&&
+              start!==null&&!fortressShielded()&&!missionState.commandUnlocked;
           });
           assert.equal(collapse,true);
           await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-collapse.png')});

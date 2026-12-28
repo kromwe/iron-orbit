@@ -1343,7 +1343,7 @@ run(`{
     const deck=modularFortressFoundation;
     const dome=fortressDome(foundationBounds());
     assert.equal(dome.y,fortressDeck);
-    assert.ok(dome.x-dome.rx>=deck.start-1e-8&&dome.x+dome.rx<=deck.end+1e-8);
+    assert.ok(Math.abs(dome.x-dome.rx-deck.artStart)<1e-8&&Math.abs(dome.x+dome.rx-deck.artEnd)<1e-8);
     const roof=shieldDomePoint(dome,Math.PI/2);
     const contact=fortressShieldContact(dome,roof[0],roof[1]-20,roof[0],roof[1]+20);
     assert.ok(contact&&Math.abs(contact.y-roof[1])<1);
@@ -1477,3 +1477,56 @@ run(`{
   }
 }`);
 console.log('Orbital charge announces after a non-final salvo and stays quiet on victory or defeat.');
+
+run(`{
+  const sizes=new Set();
+  for(const operation of ['campaign','arcade']){
+    for(const archetype of Object.keys(fortressArchetypes))for(let threat=0;threat<5;threat++){
+      for(let seed=1;seed<=8;seed++){
+        const plan=buildFortressPlan(archetype,threat,seed);
+        if(!plan.types.includes('shield_generator'))continue;
+        setBattle();
+        mode=operation;
+        resetMission('fortress',null,true,1,plan,'Desert');
+        terrain=fortressTerrain();
+        units[1]=fortressTurnSlot();
+        const parts=fortressStructures(), deck=modularFortressFoundation;
+        const generator=parts.find(part=>part.id==='shield');
+        const dome=fortressDome(foundationBounds());
+        sizes.add(parts.length);
+        assert.ok(Math.abs(dome.x-dome.rx-deck.artStart)<1e-7);
+        assert.ok(Math.abs(dome.x+dome.rx-deck.artEnd)<1e-7);
+        for(const part of parts){
+          assert.equal(fortressPartShielded(part),part!==generator);
+          for(const frame of fortressShieldFrames(part)){
+            for(const x of [frame.x,frame.x+frame.width/2,frame.x+frame.width]){
+              assert.ok(x>dome.x-dome.rx&&x<dome.x+dome.rx,
+                JSON.stringify({archetype,threat,seed,part:part.type,x,edges:[dome.x-dome.rx,dome.x+dome.rx]}));
+              assert.ok(shieldRoofY(dome,x)<frame.y,part.type+' is under the rendered dome');
+            }
+          }
+        }
+        const contact=structureBodies().find(body=>body.structure===generator);
+        const band=contact.pieces[0];
+        const x=contact.x+(band[0][0]+band[1][0])/2;
+        const y=contact.y+band[0][1];
+        const predicted=traceProjectile({x,y:y+6,age:12},x,y-12,units[0],collisionBodies());
+        assert.equal(predicted?.structure,generator,'generator is targetable through the full shield');
+        const before=fortressHP('shield');
+        assert.equal(fortressBallisticDamage(units[0],{x,y,slot:0},generator,before,0,0),before);
+        assert.ok(!fortressShielded());
+        assert.ok(fortressShieldCollapse!==null);
+        assert.equal(fortressDome(foundationBounds()),dome,'collapse uses the same geometry');
+        const saved=JSON.parse(JSON.stringify(missionState));
+        assert.ok(validModularFortressCheckpoint({mode:operation,combatProfile:'development',
+          biome:'Desert',mission:saved,units,combatRound}));
+        resetMission('fortress',saved);
+        missionState.health=saved.health;
+        assert.ok(!fortressShielded(),'restoring the checkpoint cannot rebuild a destroyed generator');
+        assert.deepEqual(fortressDome(foundationBounds()),dome);
+      }
+    }
+  }
+  assert.ok([5,6,7].every(size=>sizes.has(size)));
+}`);
+console.log('Full fortress shield cover fits all installed parts and weapon limits, preserves exposed generators, and restores Campaign and Arcade checkpoints.');
