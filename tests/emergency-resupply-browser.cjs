@@ -6224,6 +6224,9 @@ async function exerciseSectorCampaign(page,size) {
       });
       assert.deepEqual(restored,{loaded:true,sector:true,reserves:true,round:missionRound},
         'Manual reload retains sector, environmental choices and reserves');
+      await page.waitForFunction(()=>!battleAssetsPending||battlefieldLoad?.failed);
+      assert.equal(await page.evaluate(()=>battlefieldLoad?.failed??false),false,
+        'Restored battle artwork is ready: '+JSON.stringify(await page.evaluate(()=>battlefieldLoadingSnapshot())));
     }
     await page.evaluate(()=>{
       cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
@@ -6498,7 +6501,8 @@ async function exerciseEnvironmentPack(page,size,requests){
     await fresh.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
     await fresh.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
       environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
-    assert.deepEqual(blocked.sort(),['background.webp','surface-tile.webp']);
+    assert.deepEqual(blocked.sort(),['background.webp','background.webp','surface-tile.webp','surface-tile.webp'],
+      'Each failed environment asset receives one retry before its biome fallback renders');
   }finally{
     await fresh.close();
   }
