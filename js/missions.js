@@ -18,7 +18,7 @@ const missionDefinitions = {
     layout: {player: 175, platformStart: 404, platformEnd: 1064, floor: fortressFloor},
     healthMultipliers: {development: 1, standard: 2},
     shieldMultiplier: .72,
-    commandUnlockPercent: 60,
+    commandUnlockPercent: fortressCommandUnlockPercent,
     powerMultiplier: .64,
     radarErrorMultiplier: 1.65,
     structures: [
@@ -91,7 +91,7 @@ const fortressSceneryAssets = ['foundation','foundation-light','foundation-moder
   'foundation-impact','khepri-assault-background'];
 
 function loadMissionArt(modular = false) {
-  const names = new Set(modular ? ['foundation-impact'] : fortressSceneryAssets);
+  const names = new Set(modular ? ['foundation-impact','khepri-assault-background'] : fortressSceneryAssets);
   const modules = modular ? Object.keys(fortressFoundationPack.modules).map(id => {
     const asset = loadImage('./'+fortressFoundationPack.assetDirectory+id+
       fortressFoundationPack.preferredExtension+'?v='+environmentAssetVersion);
@@ -294,7 +294,7 @@ function resetMission(type = 'skirmish', saved = null, randomize = false, fortif
     ...(plan?{plan,world,...(background?{background}:{}),modules:saved?.modules??createFortressModuleState(plan)}:{}),
     restingGunAngles:Object.fromEntries(placedFortressParts.filter(part=>part.attack).map(part=>
       [part.id,saved?.restingGunAngles?.[part.id]??(saved?part.attack.standby:180)])),
-    commandUnlocked: Boolean(plan),
+    commandUnlocked: saved?.commandUnlocked ?? false,
     armorNoticeSeen: false,
     marks: [],
     health: Object.fromEntries(definition.structures.map(part => [part.id,
@@ -529,11 +529,11 @@ function damageFortress(attacker, x, y, amountFor, disruption = false, secondary
       }
     }
     if (hit <= 0) continue;
+    shieldContact ||= shielded;
     if (fortressPartProtected(part)) {
       showArmorBlock(part, x, y);
       continue;
     }
-    shieldContact ||= shielded;
     missionState.health[part.id] -= hit;
     if (node?.mounts > 1 && part.rule.muzzles?.length > 1 &&
         missionState.health[part.id] <= fortressMaxHealth(part)*.56 && direct) {
@@ -993,10 +993,16 @@ function updateMissionStatus() {
   const holdout=destroyed&&!over&&(units.slice(2).some(unit=>unit.hp>0)||
     (typeof activeAircraftThreat==='function'&&activeAircraftThreat()));
   if (missionState.plan) {
+    const shielded = fortressShielded();
+    const command = fortressStructures().find(part=>part.id==='command');
     $('missionObjective').textContent = destroyed?'COMMAND CENTER DESTROYED':
-      fortressArchetypes[missionState.plan.archetype].name.toUpperCase()+' · DESTROY COMMAND CENTER';
-    $('missionArmorProgress').hidden = true;
-    $('missionShield').textContent = fortressShielded()?'Linked shielding active':'';
+      exposed ? (fortressPartShielded(command)?'COMMAND CENTER SHIELDED':'COMMAND CENTER VULNERABLE — DESTROY COMMAND CENTER') :
+        'COMMAND CENTER PROTECTED — FORTRESS DAMAGE '+Math.floor(progress)+'% / '+threshold+'%';
+    const meter = $('missionArmorProgress');
+    meter.hidden = exposed || destroyed;
+    meter.max = threshold;
+    meter.value = Math.min(threshold,progress);
+    $('missionShield').textContent = shielded?'Linked shielding active':'';
     $('missionComponents').textContent = fortressStructures().map(part =>
       part.name+' · '+(!fortressHP(part.id)?'Destroyed':!fortressPartOperational(part)?'Offline':
         fortressHP(part.id)+'/'+fortressMaxHealth(part)+' ARMOUR')).join('\n');

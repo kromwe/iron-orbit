@@ -7389,9 +7389,9 @@ async function exerciseLiveLongbowAim(page){
   console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
 }
 
-async function exerciseFortressFoundations(browser) {
-  const sizes = [{width:1280,height:800},{width:1112,height:834},{width:1920,height:1080}];
-  const scenarios = [
+async function exerciseFortressFoundations(browser,shieldReview=false) {
+  const sizes = [{width:1280,height:800},{width:1112,height:834},...(shieldReview?[]:[{width:1920,height:1080}])];
+  const scenarios = shieldReview ? [['campaign','power',4,7],['arcade','power',4,7]] : [
     ['campaign','command',0,4],['campaign','airbase',2,6],['arcade','power',4,7]
   ];
   for (const viewport of sizes) {
@@ -7403,9 +7403,9 @@ async function exerciseFortressFoundations(browser) {
       await page.locator('#titleStart').click();
       await page.evaluate(()=>loadCampaignSectorLibrary());
       for (const [operation,archetype,threat,count] of scenarios) {
-        await page.evaluate(({operation,archetype,threat})=>{
+        await page.evaluate(({operation,archetype,threat,shieldReview})=>{
           if(inMatch)leaveMatch();
-          const plan = buildFortressPlan(archetype,threat,3942);
+          const plan = buildFortressPlan(archetype,threat,3942,shieldReview?fortressModuleVersion:1);
           $('chassis').value='0';
           if(operation==='campaign'){
             newCampaign();
@@ -7427,11 +7427,11 @@ async function exerciseFortressFoundations(browser) {
             arcade.wins=4;
             const select=nextArcadeFortress;
             try {
-              nextArcadeFortress=()=>({archetype,threat,planSeed:3942});
+              nextArcadeFortress=()=>({archetype,threat,planSeed:3942,planVersion:plan.version});
               deploy(true,operation);
             } finally { nextArcadeFortress=select; }
           }
-        },{operation,archetype,threat});
+        },{operation,archetype,threat,shieldReview});
         await page.waitForFunction(()=>{
           if(battleAssetsPending)return false;
           const insignia=phase3Forces.faction(fortressFactionId())?.insignia?.tactical;
@@ -7439,6 +7439,40 @@ async function exerciseFortressFoundations(browser) {
             fortressArt.get(id)?.naturalWidth===module.width)&&
             (!insignia||factionInsigniaImages.get(insignia)?.naturalWidth);
         });
+        if(shieldReview){
+          const sample=await page.evaluate(()=>{
+            cancelAI();
+            resetAtmosphere();
+            turn=0;
+            const before=missionState.commandUnlocked;
+            const dome=fortressDome(foundationBounds());
+            const [x,y]=shieldDomePoint(dome,Math.PI/2);
+            const projectile={x,y:y-17,vx:0,vy:22,age:8,w:0,slot:0};
+            const advanced=step(projectile);
+            const contact=projectile.shieldContact===true&&shieldRipples.some(entry=>entry.contact);
+            return {before,online:fortressShielded(),advanced,contact,deck:dome.y===fortressDeck};
+          });
+          assert.deepEqual(sample,{before:false,online:true,advanced:true,contact:true,deck:true});
+          await assertUnscrolled(page,'#combatConsole,#missionPanel');
+          await page.screenshot({path:path.join(output,'shield-'+operation+'-'+viewport.width+'-impact.png')});
+          const collapse=await page.evaluate(()=>{
+            const generator=fortressStructures().find(part=>part.id==='shield');
+            damageFortress(units[0],generator.x,fortressDeck,part=>({amount:part===generator?5000:0,direct:true}));
+            const start=fortressShieldCollapse;
+            mechVisualTick=start+7;
+            draw();
+            return start!==null&&!fortressShielded()&&!missionState.commandUnlocked;
+          });
+          assert.equal(collapse,true);
+          await page.screenshot({path:path.join(output,'shield-'+operation+'-'+viewport.width+'-collapse.png')});
+          if(viewport.width===1280){
+            const image=await page.screenshot({type:'jpeg',quality:48});
+            for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
+              console.log('SHIELD-COLLAPSE '+operation+' '+index+' '+segment);
+          }
+          assert.deepEqual(errors,[]);
+          continue;
+        }
         const actual = await page.evaluate(()=>{
           draw();
           const {start,end,artStart,artEnd,tiles}=modularFortressFoundation;
@@ -7485,7 +7519,8 @@ async function exerciseFortressFoundations(browser) {
       await page.close();
     }
   }
-  console.log('Four-, six- and seven-component foundations rendered and blocked swept shots in Campaign and Arcade at handheld, tablet and desktop viewports.');
+  console.log(shieldReview?'Campaign and Arcade rendered the protected dome, swept projectile ripples and generator collapse at both handheld viewports.':
+    'Four-, six- and seven-component foundations rendered and blocked swept shots in Campaign and Arcade at handheld, tablet and desktop viewports.');
 }
 
 async function exerciseModularFortresses(browser, engine) {
@@ -7646,6 +7681,9 @@ async function exerciseModularFortresses(browser, engine) {
         const fired=await page.evaluate(()=>{
           const command=fortressStructures().find(part=>part.id==='command');
           const actor=units[0];
+          for(const support of fortressStructures())if(support!==command)missionState.health[support.id]=0;
+          settleFortressAttack();
+          if(!missionState.commandUnlocked)return false;
           missionState.health.command=1;
           windWarning=0;
           $('windWarning').hidden=true;
@@ -7698,14 +7736,14 @@ async function exerciseModularFortresses(browser, engine) {
             missionState.modules.tick=3;
             missionState.modules.nodes[part.id].ready=4;
             turn=0;
-            const before=JSON.stringify({plan:missionState.plan,modules:missionState.modules,health:missionState.health,turn});
+            const before=JSON.stringify({plan:missionState.plan,modules:missionState.modules,health:missionState.health,unlocked:missionState.commandUnlocked,turn});
             const artwork=missionState.background;
             const state=checkpoint();
             if(!validCheckpoint(state))throw Error('Invalid '+operation+' modular checkpoint fixture');
             const saved=saveCheckpoint();
             const restored=saved&&restore();
             cancelAI();resetAtmosphere();sync();
-            const after=JSON.stringify({plan:missionState.plan,modules:missionState.modules,health:missionState.health,turn});
+            const after=JSON.stringify({plan:missionState.plan,modules:missionState.modules,health:missionState.health,unlocked:missionState.commandUnlocked,turn});
             return {saved,restored,identical:before===after&&artwork===missionState.background,
               vehicles:units.some(unit=>unit.vehicleId),legacyAuthority:checkpoint().legacyFortressSettlement};
           },operation);
@@ -7748,6 +7786,10 @@ async function exerciseModularFortresses(browser, engine) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_FORTRESS_SHIELDS==='1'){
+      await exerciseFortressFoundations(browser,true);
+      return;
+    }
     if(process.env.IRON_ORBIT_FORTRESS_FOUNDATIONS==='1'){
       await exerciseFortressFoundations(browser);
       return;

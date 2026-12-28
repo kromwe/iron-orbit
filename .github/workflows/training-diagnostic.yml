@@ -20,9 +20,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
-      - name: Test fortress foundations
+      - name: Test fortress shields
         env:
-          IRON_ORBIT_FORTRESS_FOUNDATIONS: 1
+          IRON_ORBIT_FORTRESS_SHIELDS: 1
           IRON_ORBIT_BROWSER: chromium
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/foundations
         run: node tests/emergency-resupply-browser.cjs
@@ -30,5 +30,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: fortress-foundations
+          name: fortress-shields
           path: ${{ runner.temp }}/foundations

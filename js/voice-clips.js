@@ -210,9 +210,11 @@ function campaignMissionBriefing(sector,mission,planet){
         orbital:'The uplink can authorize limited orbital strikes.',
         command:'The command center directs the local garrison.'
       };
-      return {kind,order:'Destroy the command center at the '+installation+'.',requirement:effects[plan.archetype],
+      const threshold=fortressCommandUnlockPercent;
+      return {kind,order:'Destroy the command center at the '+installation+'.',
+        requirement:'Remove '+threshold+'% of the supporting structures’ armour to expose the command center. '+effects[plan.archetype],
         story:sector.synopsis?.match(/^[^.!?]+[.!?]/)?.[0]??'',
-        lines:[modularFortressBriefings[plan.archetype]]};
+        lines:[modularFortressBriefings[plan.archetype],fortressBriefingProtection]};
     }
     return {kind,order:'Destroy the command center. Damage the supporting structures to remove its protection.',
       requirement:'',story:recorded,lines:[recorded,fortressBriefingProtection]};

@@ -695,7 +695,9 @@ vm.runInContext(`{
       plan.types.forEach(type=>installedTypes.add(type));
       const restored=JSON.parse(JSON.stringify(mission));
       assert.deepEqual(campaignMissionBriefing(sector,restored,planet),campaignMissionBriefing(sector,mission,planet));
-      assert.deepEqual(campaignMissionBriefing(sector,mission,planet).lines,[modularFortressBriefings[plan.archetype]]);
+      const briefing=campaignMissionBriefing(sector,mission,planet);
+      assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype],fortressBriefingProtection]);
+      assert.ok(briefing.requirement.includes(fortressCommandUnlockPercent+'%'));
     }
     assert.equal(used.size,compatible.size,'Every compatible backdrop used before any repeat');
     used.forEach(id=>allUsed.add(id));

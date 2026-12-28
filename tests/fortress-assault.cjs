@@ -1009,7 +1009,9 @@ for(const archetype of Object.keys(fortressArchetypes)){
       const placed=placeFortressParts({...missionDefinitions.fortress,structures:parts},parts.map(part=>part.id));
       const frames=placed.map(part=>fortressModuleFrame(part,'operational',fortressDeck));
       const player=missionDefinitions.fortress.layout.player;
+      const widths=placed.map(part=>[part.width,part.wreckWidth]);
       const {start,end,artStart,artEnd,tiles}=placeModularFoundation(placed,player);
+      assert.deepEqual(placed.map(part=>[part.width,part.wreckWidth]),widths);
       const {left,right}=modularFoundationSpan(placed);
       assert.ok(artStart>=player+96&&artEnd<=W-2+1e-6,JSON.stringify({artStart,artEnd}));
       for(const extension of [left-start,end-right]){
@@ -1023,8 +1025,9 @@ for(const archetype of Object.keys(fortressArchetypes)){
 assert.equal(allTypes.size,18);
 assert.ok(orders.size>30);
 setBattle();
-const powerPlan=buildFortressPlan('power',1,7);
-resetMission('fortress',null,true,1,powerPlan,'Desert');
+const powerPlan=buildFortressPlan('power',1,7,1);
+const priorBattle={plan:powerPlan,world:'Desert',commandUnlocked:true};
+resetMission('fortress',priorBattle,true);
 const powerParts=fortressStructures();
 const shieldedCommand=powerParts.find(part=>part.id==='command');
 const shieldSource=powerParts.find(part=>part.id==='shield');
@@ -1232,7 +1235,7 @@ console.log(JSON.stringify({summary,rows}));
 run(`{
   for (const [archetype,threat,count] of [['command',0,4],['airbase',2,6],['power',4,7]]) {
     setBattle();
-    const plan=buildFortressPlan(archetype,threat,3942);
+    const plan=buildFortressPlan(archetype,threat,3942,1);
     resetMission('fortress',null,true,1,plan,'Desert');
     terrain=fortressTerrain();
     assert.equal(fortressStructures().length,count);
@@ -1263,3 +1266,102 @@ run(`{
   }
 }`);
 console.log('Small, medium and large modular foundations support all damage states, match swept deck contacts, and restore deterministically.');
+
+run(`{
+  const attempts=512;
+  for (const [archetype,template] of Object.entries(fortressArchetypes)) {
+    for (let threat=0;threat<fortressThreatLevels.length;threat++) {
+      let shields=0;
+      for(let trial=0;trial<attempts;trial++){
+        const plan=buildFortressPlan(archetype,threat,fortressSeed('distribution:'+trial));
+        if(!plan.types.includes('shield_generator'))continue;
+        shields++;
+        assert.ok(plan.links.some(([from,to])=>from==='shield_generator'&&to==='command_center'));
+        assert.ok(plan.links.some(([from,to])=>from==='shield_generator'&&to!=='command_center'));
+        assert.ok(!plan.links.some(([from,to])=>from==='shield_generator'&&to==='shield_generator'));
+      }
+      const expected=template.required.includes('shield_generator')?1:fortressShieldAvailability[threat];
+      if(expected===1)assert.equal(shields,attempts);
+      else assert.ok(Math.abs(shields/attempts-expected)<.055,archetype+' threat '+threat+' '+shields);
+    }
+  }
+
+  for(const operation of ['campaign','arcade']){
+    setBattle();
+    mode=operation;
+    const plan=buildFortressPlan('airbase',4,70);
+    resetMission('fortress',null,true,1,plan,'Desert');
+    terrain=fortressTerrain();
+    units[1]=fortressTurnSlot();
+    const parts=fortressStructures();
+    const command=parts.find(part=>part.id==='command');
+    const shield=parts.find(part=>part.id==='shield');
+    const full=fortressHP('command');
+    const record=()=>JSON.parse(JSON.stringify(missionState));
+    const valid=saved=>validModularFortressCheckpoint({mode:operation,combatProfile:'development',biome:'Desert',mission:saved,units});
+    const hit=(target,amount)=>damageFortress(units[0],target.x,fortressDeck,part=>({amount:part===target?amount:0,direct:true}));
+    assert.equal(missionState.commandUnlocked,false);
+    assert.ok(valid(record()));
+    assert.ok(!valid({...record(),health:{...missionState.health,command:full-1}}));
+    assert.ok(fortressPartShielded(command));
+    assert.ok(!fortressPartShielded(shield));
+    assert.equal(hit(command,100),0);
+    assert.ok(shieldRipples.length>0);
+    fortressOrbitalDamage(units[0],command.x);
+    assert.equal(fortressHP('command'),full);
+    settleFortressAttack();
+    assert.equal(missionState.armorNoticeSeen,true);
+
+    const supports=parts.filter(part=>part!==command);
+    const targetDamage=Math.ceil(supports.reduce((total,part)=>total+fortressMaxHealth(part),0)*
+      fortressCommandUnlockPercent/100);
+    // Stage an in-flight salvo at the boundary, keeping the shield source alive.
+    for(const support of supports)missionState.health[support.id]=fortressMaxHealth(support);
+    let damage=targetDamage-1;
+    for(const support of supports.filter(part=>part!==shield)){
+      const removed=Math.min(fortressHP(support.id),damage);
+      missionState.health[support.id]-=removed;
+      damage-=removed;
+    }
+    assert.equal(damage,0);
+    settleFortressAttack();
+    assert.equal(missionState.commandUnlocked,false);
+    damageFortress(units[0],shield.x,fortressDeck,part=>({
+      amount:part===shield?1:part===command?100:0,direct:true
+    }));
+    assert.equal(fortressHP('command'),full,'threshold-crossing salvo cannot damage command');
+    assert.equal(missionEvents.has(commandVulnerableEvent),false);
+    settleFortressAttack();
+    assert.equal(missionState.commandUnlocked,true);
+    assert.ok(missionEvents.has(commandVulnerableEvent));
+    for(const support of supports)missionState.health[support.id]=fortressMaxHealth(support);
+    settleFortressAttack();
+    assert.equal(missionState.commandUnlocked,true,'repair cannot re-lock the command center');
+    assert.equal(hit(command,20),14);
+    assert.ok(valid(record()));
+
+    const deck=modularFortressFoundation;
+    const dome=fortressDome(foundationBounds());
+    assert.equal(dome.y,fortressDeck);
+    assert.ok(dome.x-dome.rx>=deck.start-1e-8&&dome.x+dome.rx<=deck.end+1e-8);
+    const roof=shieldDomePoint(dome,Math.PI/2);
+    const contact=fortressShieldContact(dome,roof[0],roof[1]-20,roof[0],roof[1]+20);
+    assert.ok(contact&&Math.abs(contact.y-roof[1])<1);
+    hit(shield,fortressHP('shield'));
+    assert.equal(fortressShielded(),false);
+    assert.equal(fortressShieldCollapse,mechVisualTime());
+    assert.equal(hit(command,20),20);
+    const saved=record();
+    resetMission('fortress',saved);
+    assert.equal(missionState.commandUnlocked,true);
+    assert.ok(valid(saved));
+
+    const v1=buildFortressPlan('communications',0,70,1);
+    assert.ok(validFortressPlan(v1));
+    assert.ok(!v1.types.includes('shield_generator'));
+    resetMission('fortress',{plan:v1,world:'Desert',commandUnlocked:true});
+    assert.ok(valid(record()));
+    assert.equal(missionState.commandUnlocked,true);
+  }
+}`);
+console.log('Versioned shield distribution, modular protection, shield independence, collapse and checkpoints passed in Campaign and Arcade.');
