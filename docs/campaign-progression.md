@@ -32,15 +32,17 @@ The Campaign snapshot saves the current training wave, any training-only carryov
 
 A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.
 
-## Colonial defense training
+## Guided colonial defense
 
-| Wave | Practical lesson |
+| Wave | Confirmed gameplay actions |
 | --- | --- |
-| Colonial Distress Call | Rail Mortar, elevation, power, cyan reference, gravity, wind and turns. |
-| Recover Combat Systems | Tactical Stores with simulated armour and targeting damage, Energy Shield, emergency resupply and Vanguard jump jets. |
-| Intercept the Raiding Force | An animated Scouter deployment followed by a Viper after the scout is destroyed. Normal Scavenger rules apply. |
-| Defend the Settlement | Local Militia assists while a neutral patrol remains protected by relationship-aware targeting cues. |
-| Orbital Fire Support | A combat-ready charge opens the normal Orbital Strike targeting and authorization flow. |
-| Liberate the Colony | Vanguard carries damage and stores from the previous wave. The colony provides a full refit and the existing reserve reward. Destroyed campaign chassis require Salvage & Recommissioning. |
+| Colonial Distress Call | Select Rail Mortar, adjust elevation and power, fire, correct the next shot and destroy the first hostile. The Scavenger automatically launches and replenishes a spent supply. |
+| Recover Combat Systems | Select and fire a finite-ammunition weapon. Open Tactical Stores, repair armour and activate a shield. Authorize emergency resupply and take turns until the delivery completes. Jump and fire from the hover. |
+| Intercept the Scout | Aim at and destroy a Scouter. |
+| Defend the Settlement | Observe an actual friendly or neutral fire warning, then take a clear shot at the raider. Eligible allied kills can feed the normal salvage queue. |
+| Orbital Fire Support | Target the raider and complete a successful orbital strike. |
+| Liberate the Colony | Engage a ground formation with normal turns and controls. The final report explains persistence and displays the Shiverveil reward. |
 
-Win to continue to the next briefing. Repeat a failed wave or skip at the briefing. Use Pause to save a settled tactical position. Advancing a wave saves its briefing before leaving the previous battle. Campaign losses, ammunition upgrades and equipment are recorded only in the appropriate campaign scope. Training supplies and salvage never enter the campaign roster.
+The cockpit shows one instruction beside the controls and gives the relevant control a gold highlight. The text remains available when voice is muted. The Vanguard uses its existing vertical hover and automatic landing. Guidance shields the practice scenario from premature termination. The final wave uses normal combat behavior.
+
+Save a settled tactical position from Pause. BUILD 0176 checkpoints preserve the current guided step. A BUILD 0175 tactical training checkpoint reopens the briefing for its existing wave so the wave can deploy with the revised setup. Completed training, acquired chassis and strategic campaign data retain their existing representation.

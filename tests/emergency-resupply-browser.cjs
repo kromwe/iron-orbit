@@ -76,7 +76,7 @@ async function exerciseCampaignStartup(browser, engine) {
       await activate(campaignCard);
       await page.locator('#strategyAux').waitFor();
       assert.deepEqual(await page.evaluate(()=>campaign.progression.owned),[0]);
-      assert.equal(await page.locator('#strategyAux').textContent(),'SKIP TUTORIAL');
+      assert.equal(await page.locator('#strategyAux').textContent(),'SKIP TRAINING');
       await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
       if(input==='mouse')await page.screenshot({path:path.join(output,'campaign-tutorial-briefing-'+engine+'.png')});
       if(input==='gamepad'){
@@ -186,114 +186,160 @@ async function exerciseCampaignStartup(browser, engine) {
         await page.locator(campaignCard).click();
         await page.locator('#confirmAccept').click();
         await page.locator('#strategyAux').waitFor();
-        await page.locator('#strategyAction').click({timeout:45000});
-        await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning);
-        assert.ok(await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const read=readCheckpoint('campaign');
-          return read.state?.tutorialBattle===true&&applyCheckpoint(read);
-        }),'The introductory operation supports a manual checkpoint');
-        await page.waitForFunction(()=>!battleAssetsPending);
-        await page.evaluate(()=>{
-          applyMechHitPoints(units[0],units[0].hp);
-          finish();
-          for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
-        });
-        await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
-        await page.locator('#resultAction').click();
-        await page.locator('#strategyAux').waitFor();
-        assert.deepEqual(await page.evaluate(()=>campaign.progression.owned),[0]);
-        await page.locator('#strategyAction').click({timeout:45000});
-        await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning);
-        await page.evaluate(()=>{
-          const unit=units[0],enemy=units[1];
-          const [min,max]=aimRange(unit),bodies=collisionBodies(),terrainTop=Math.min(...terrain);
-          const model={unit,min,max,bodies,terrainTop,launch:(angle,power)=>launch(unit,angle,power,0,1)};
-          for(let angle=min;angle<=max;angle+=2){
-            for(let power=20;power<=maxFiringPower(unit);power++){
-              if(predictAIContact(model,angle,power).unit!==enemy)continue;
-              enemy.hp=1;
-              selectCombatWeapon(unit,0);
-              setAimAngle(unit,angle);
-              unit.power=power;
-              sync(0);
-              return;
+        const deployTraining=async()=>{
+          await page.locator('#strategyAction').click({timeout:45000});
+          await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+          assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
+        };
+        const ready=()=>page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
+        const instruction=id=>page.waitForFunction(id=>campaign.progression.training?.step===id,id);
+        const numberInput=(id,value)=>page.locator('#'+id).evaluate((input,value)=>{
+          input.value=value;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+        },value);
+        const pressFire=()=>page.locator('#fire').click();
+        const aimAtHostile=async()=>{
+          const solution=await page.evaluate(()=>{
+            const unit=units[0], target=units.find(other=>other.hp>0&&combatHostile(unit,other));
+            const [min,max]=selectedAimRange(unit),bodies=collisionBodies(),terrainTop=Math.min(...terrain);
+            const model={unit,min,max,bodies,terrainTop,launch:(angle,power)=>launch(unit,angle,power,0,1)};
+            for(let angle=min;angle<=max;angle+=2){
+              for(let power=15;power<=maxFiringPower(unit);power++){
+                if(predictAIContact(model,angle,power).unit===target)return {angle,power};
+              }
             }
-          }
-          throw Error('Unable to find a real Rail Mortar hit in training wave one');
-        });
-        await page.locator('#fire').click();
-        for(const stage of ['stores','combined-arms','relations','orbital','refit']){
-          try{
-            await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000});
-          }catch(error){
-            const state=await page.evaluate(()=>({stage:campaignTrainingStage(campaign).id,result:$('resultTitle').textContent,
-              turn,round:combatRound,busy,over,windWarning,health:units.map(unit=>unit.hp),shotCount:shots.length,
-              air:aircraftSupport.active?.hp,wrecks:aircraftSupport.wrecks.length,salvage:scavengerQueue.map(entry=>entry.age),
-              ending:battleEnding?.age}));
-            throw Error('Training cannot advance to '+stage+' from '+JSON.stringify(state),{cause:error});
-          }
+            throw Error('No Rail Mortar firing solution for '+campaignTrainingStage(campaign).id);
+          });
+          await numberInput('angle',solution.angle);
+          await numberInput('power',solution.power);
+        };
+        const knockOutHostile=async()=>{
+          await page.locator('#weaponCards [data-weapon-slot="0"]').click();
+          await aimAtHostile();
+          // A real projectile resolves the hit and wreck. Give the fixture one
+          // hit point so the test measures the exercise rather than difficulty.
+          await page.evaluate(()=>{units.find(unit=>unit.hp>0&&combatHostile(units[0],unit)).hp=1;});
+          await pressFire();
+          await ready();
+        };
+        const nextWave=async stage=>{
+          await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000});
           await page.locator('#resultAction').focus();
           await page.keyboard.press('Enter');
           await page.locator('#strategyAux').waitFor();
           assert.deepEqual(await page.evaluate(()=>[campaign.progression.training.stage,
             readCheckpoint('campaign').state.campaign.progression.training.stage]),[stage,stage]);
-          await page.locator('#strategyAction').click({timeout:45000});
-          await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
-          if(stage==='stores'){
-            assert.deepEqual(await page.evaluate(()=>[units[0].equipment.systems,
-              units[0].failedSystems[0],emergencyResupplyEligible()]),[1,'targeting',true]);
-            assert.ok(await page.evaluate(()=>activateEquipment(units[0],'systems')));
-          }
-          if(stage==='combined-arms')assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
-          if(stage==='relations'){
-            assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),['hostile','friendly','neutral']);
-            assert.ok(await page.evaluate(()=>saveCheckpoint()&&readCheckpoint('campaign').state?.tutorialBattle),
-              'Friendly and neutral training contacts survive a tactical checkpoint');
-          }
-          if(stage==='orbital')assert.equal(await page.evaluate(()=>orbitalReady(units[0])),true);
-          await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine+'.png')});
-          if(stage==='orbital'){
-            await page.locator('#orbitalControl').click();
-            await page.evaluate(()=>{
-              setOrbitalTarget(units[2].x);
-              if(!analyzeOrbitalTarget(units[2].x).friendly.length)throw Error('Training strike must warn about the local defender');
-              setOrbitalTarget(units[1].x);
-              units[1].hp=1;
-            });
-            await page.waitForFunction(()=>orbitalAim?.acquired);
-            await page.locator('#orbitalAuthorize').click();
-            await page.waitForFunction(()=>units[0].orbitalUsed&&units[1].hp===0);
-          }else{
-            await page.evaluate(stage=>{
-              if(stage==='refit'){
-                window.trainingAcquisitionCalls=0;
-                const announce=combatComputer.announce;
-                combatComputer.announce=(...args)=>{
-                  if(args[1]===sectorVoiceCallouts.newUnitAcquired)window.trainingAcquisitionCalls++;
-                  return announce(...args);
-                };
-              }
-              for(const unit of units.slice(1))if(combatHostile(units[0],unit))applyMechHitPoints(unit,unit.hp);
-              finish();
-            },stage);
-          }
-          if(stage==='combined-arms'){
-            await page.waitForFunction(()=>aircraftSupport.active?.aircraftId==='viper'&&!aircraftAction&&
-              aircraftSupport.active.x>0&&aircraftSupport.active.x<W&&turn===0&&!busy&&!windWarning);
-            assert.ok(await page.evaluate(()=>{
-              if(!saveCheckpoint())return false;
-              const read=readCheckpoint('campaign');
-              return read.state?.aircraftSupport.trainingDispatched===true&&applyCheckpoint(read);
-            }),'A live training air encounter restores from a combat checkpoint');
-            await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!busy&&turn===0);
-            await page.evaluate(()=>{
-              const unit=aircraftSupport.active;
-              applyAircraftDamage(units[0],unit,unit.hp,true);
-              finish();
-            });
-          }
+          await deployTraining();
+          await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine.name()+'.png')});
+        };
+
+        await deployTraining();
+        assert.equal(await page.evaluate(()=>units[0].t),0);
+        assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
+        await page.locator('#weaponCards [data-weapon-slot="0"]').click();
+        await instruction('elevation');
+        assert.ok(await page.evaluate(()=>{
+          if(!saveCheckpoint())return false;
+          const read=readCheckpoint('campaign');
+          return read.state?.tutorialBattle&&read.state.campaign.progression.training.step==='elevation'&&applyCheckpoint(read);
+        }),'Training checkpoint preserves the in-progress guide');
+        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
+        await instruction('elevation');
+        await assertUnscrolled(page,'#campaignObjectiveHUD,#combatConsole');
+        await page.screenshot({path:path.join(output,'campaign-guided-instructions-'+engine.name()+'.png')});
+        const previousVoice=await page.locator('#combatVoiceVolume').inputValue();
+        await numberInput('combatVoiceVolume',0);
+        const azimuth=await page.evaluate(()=>units[0].angle);
+        await numberInput('angle',azimuth+1);
+        await instruction('power');
+        await aimAtHostile();
+        await instruction('fire');
+        await pressFire();
+        await ready();
+        await instruction('correct');
+        await numberInput('angle',await page.evaluate(()=>units[0].angle+1));
+        await instruction('target');
+        const initialAmmo=await page.evaluate(()=>units[0].ammo[1]);
+        await knockOutHostile();
+        await instruction('salvage');
+        await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.length));
+        assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
+        await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
+        await nextWave('stores');
+
+        await page.locator('#weaponCards [data-weapon-slot="1"]').click();
+        await instruction('specialized');
+        const rounds=await page.evaluate(()=>units[0].ammo[1]);
+        await pressFire();
+        await ready();
+        await instruction('equipment');
+        assert.equal(await page.evaluate(()=>units[0].ammo[1]),rounds-1);
+        await page.locator('#equipmentCard').click();
+        await instruction('repair');
+        const armour=await page.evaluate(()=>units[0].hp);
+        await page.locator('[data-equipment-item="armour"]').click();
+        await instruction('shield');
+        assert.ok(await page.evaluate(hp=>units[0].hp>hp&&!units[0].equipment.armour,armour));
+        await page.locator('#equipmentCard').click();
+        await page.locator('[data-equipment-item="shield"]').click();
+        await instruction('resupply');
+        assert.ok(await page.evaluate(()=>units[0].energyShield&&emergencyResupplyEligible()));
+        await page.locator('#resupplyAction').click();
+        await instruction('await-refit');
+        for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
+          await ready();
+          if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
+          await pressFire();
+          await ready();
         }
+        await instruction('jump');
+        assert.ok(await page.evaluate(()=>emergencyResupply.consumed));
+        await page.locator('#vanguardJump').click();
+        await instruction('jump-fire');
+        assert.ok(await page.evaluate(()=>vanguardAltitude(units[0])>0));
+        await knockOutHostile();
+        await nextWave('combined-arms');
+        assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
+        await knockOutHostile();
+        await nextWave('relations');
+        assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),['hostile','friendly','neutral']);
+        const warningAim=await page.evaluate(()=>{
+          const unit=units[0],before=unit.angle,beforePower=unit.power,facing=unit.facing;
+          const [min,max]=selectedAimRange(unit);
+          try{
+            for(let angle=min;angle<=max;angle+=3){
+              for(let power=16;power<=maxFiringPower(unit);power+=2){
+                setAimAngle(unit,angle);
+                unit.power=power;
+                if(friendlyTrajectoryRisk(unit,0))return {angle,power};
+              }
+            }
+          }finally{Object.assign(unit,{angle:before,power:beforePower,facing});}
+          throw Error('Could not locate a friendly fire warning in training');
+        });
+        await numberInput('angle',warningAim.angle);
+        await numberInput('power',warningAim.power);
+        await instruction('protect');
+        await knockOutHostile();
+        await nextWave('orbital');
+        await page.locator('#orbitalControl').click();
+        await page.evaluate(()=>setOrbitalTarget(units[1].x));
+        await page.waitForFunction(()=>orbitalAim?.acquired);
+        await page.locator('#orbitalAuthorize').click();
+        await ready();
+        if(!await page.evaluate(()=>over))await knockOutHostile();
+        await nextWave('refit');
+        assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),false);
+        await numberInput('combatVoiceVolume',previousVoice);
+        await page.evaluate(()=>{
+          window.trainingAcquisitionCalls=0;
+          const announce=combatComputer.announce;
+          combatComputer.announce=(...args)=>{
+            if(args[1]===sectorVoiceCallouts.newUnitAcquired)window.trainingAcquisitionCalls++;
+            return announce(...args);
+          };
+        });
+        for(let index=0;index<2&&!await page.evaluate(()=>over);index++)await knockOutHostile();
         await page.getByRole('heading',{name:'MISSION COMPLETE'}).waitFor({timeout:30000});
         assert.match(await page.locator('#resultDetail').innerText(),/INTRODUCTORY OPERATION COMPLETE/);
         const acquisition=page.locator('#unitAcquisition');

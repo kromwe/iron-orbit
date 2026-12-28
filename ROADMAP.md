@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release: **v2.21.4 / BUILD 0174** (PR #186). Current review build: **v2.22.0 / BUILD 0175**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Latest merged release is **v2.22.0 / BUILD 0175** (PR #187). The current review build is **v2.23.0 / BUILD 0176**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -57,8 +57,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](docs/campaign-artwork-audit.md) | Planned |
 | 4 | v2.21.3 | Campaign freedom, progression and Iron Orbit faction identity | Merged (PR #185) |
 | 4 | v2.21.4 | Modular military installations, fortress and boss redesign, durability and environments | Merged (PR #186) |
-| 4 | v2.22.0 | Data-driven universe, fortress expansion, Campaign training and unit acquisition | In review |
-| 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
+| 4 | v2.22.0 | Data-driven universe, fortress expansion, Campaign training and unit acquisition | Merged |
+| 5 | v2.23.0 | Interactive training, performance, accessibility, controller support and gameplay polish | In review |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

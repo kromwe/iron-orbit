@@ -37,7 +37,7 @@ function resumeAI() {
     }
     if(!units[turn].ai)return;
     if (!rotation&&typeof beginAircraftTurn==='function'&&beginAircraftTurn()) return;
-    if (mode==='aircraft-test') finish();
+    if (mode==='aircraft-test'||typeof campaignGuideHoldAI==='function'&&campaignGuideHoldAI(units[turn])) finish();
     else takeAITurn(units[turn], true);
   }, job.remaining);
   job.timer = timer;

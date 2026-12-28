@@ -307,6 +307,7 @@ function fireBlockReason(unit, slot) {
   if (!(unit.power >= minimumFiringPower)) return 'power below minimum';
   if (shotBlockedForMissionSeat()) return 'fortress turn';
   if (!weaponAvailable(unit, slot)) return 'weapon unavailable';
+  if(typeof campaignGuidedFire==='function'&&!campaignGuidedFire(unit,slot))return 'complete the current training instruction';
   return '';
 }
 
@@ -366,6 +367,7 @@ function fire(w = +$('weapon').value) {
   firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0, heavyMount:shots[0].heavyMount};
   playWeaponSound(profile, 'fire');
   notice = 'Projectile away';
+  if(typeof campaignGuideAction==='function')campaignGuideAction(u,'fire',w);
   sync();
   if (!u.ai && typeof animateFireControl === 'function') animateFireControl();
 }
@@ -402,7 +404,7 @@ function announceVanguardJumpReady(unit) {
 }
 
 function startVanguardJump(unit) {
-  if(!vanguardJumpAvailable(unit))return false;
+  if(!vanguardJumpAvailable(unit)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('jump'))return false;
   const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100)*
     (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
   unit.vanguardJump={height,airborne:true,readyRound:(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+3,announceReady:true};
@@ -436,6 +438,7 @@ function tickVanguardJump() {
   }
   vanguardJumpMotion=null;
   busy=false;
+  if(phase==='jump'&&typeof campaignGuideAction==='function')campaignGuideAction(unit,'jump');
   if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
   else sync(0);
 }
@@ -524,7 +527,7 @@ function equipmentRecovery(unit, random) {
 }
 
 function activateEquipment(unit, id) {
-  if (!equipmentUsable(unit,id)) return false;
+  if (!equipmentUsable(unit,id)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('equipment',id)) return false;
   const repaired=id==='systems'?nextElectronicRepair(unit):null;
   if(repaired && !repairElectronicSystems(unit,[repaired]).length)return false;
   unit.equipment[id]--;
@@ -541,12 +544,14 @@ function activateEquipment(unit, id) {
       line='Orbital power restored.';
     }
     if(line && typeof combatComputer!=='undefined')combatComputer.equipment?.(id,line);
+    if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'equipment',id);
     return true;
   }
   unit.energyShield = {step:0,version:2};
   shieldVisuals.set(unit,{ripples:[]});
   if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('activate');
   if(typeof combatComputer!=='undefined')combatComputer.shield('Energy shield active.',false,0);
+  if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'equipment',id);
   return true;
 }
 
@@ -598,6 +603,7 @@ function damageAfterShield(damage,absorption,attacker) {
 
 function applyMechHitPoints(unit, damage) {
   const wasAlive = unit.hp > 0;
+  if(wasAlive&&typeof campaignGuideProtects==='function'&&campaignGuideProtects(unit))damage=Math.min(damage,unit.hp-1);
   unit.hp -= damage;
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
@@ -608,6 +614,8 @@ function applyMechHitPoints(unit, damage) {
     if(typeof destroyStalker==='function')destroyStalker(unit);
     if(typeof startQuadCollapse==='function'&&quadMech(unit))startQuadCollapse(unit);
     defeatedThisAttack.add(unit);
+    if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()&&combatHostile(units[0],unit))
+      campaignGuideAction(units[0],'enemy-destroyed');
     if(unit.objectiveAsset&&typeof campaignObjectiveDirty!=='undefined')campaignObjectiveDirty=true;
     if(typeof recordGroundVehicleLoss==='function')recordGroundVehicleLoss(unit);
   }
@@ -919,7 +927,7 @@ function orbitalAvailable(unit) {
 
 function toggleOrbitalAim() {
   const unit = units[turn];
-  if (!orbitalAvailable(unit)) return false;
+  if (!orbitalAvailable(unit)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('orbital')) return false;
   if (orbitalAim) {
     orbitalAim = null;
   } else {
@@ -933,7 +941,8 @@ function toggleOrbitalAim() {
 
 function launchOrbital(x) {
   const attacker = units[turn];
-  if (!orbitalAvailable(attacker) || !Number.isFinite(x)) return false;
+  if (!orbitalAvailable(attacker) || !Number.isFinite(x)||
+    typeof campaignGuideAllows==='function'&&!campaignGuideAllows('orbital')) return false;
   x = clamp(x, 0, W - 1);
   orbitalAim = null;
   orbitalAttack = undefined;
@@ -1019,6 +1028,8 @@ function tickOrbital() {
       }
       const priorHP = unit.hp;
       applyMechHitPoints(unit, damage);
+      if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='orbital'&&
+        unit.hp<priorHP&&combatHostile(attacker,unit))beam.trainingHit=true;
       if(typeof recordHostileThreat==='function')recordHostileThreat(unit,attacker,damage,priorHP);
       applyComponentDamage(unit, priorHP, beam.x, beam.y, false);
       total += damage;
@@ -1040,6 +1051,13 @@ function tickOrbital() {
   if (beam.age >= orbital.finish) {
     orbitalBeam = null;
     const attacker=units[turn];
+    if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='orbital'&&attacker===units[0]){
+      if(beam.trainingHit)campaignGuideAction(attacker,'orbital');
+      if(!beam.trainingHit){
+        attacker.orbitalUsed=false;
+        attacker.orbitalCharge=100;
+      }
+    }
     if(!attacker.ai&&typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
     if(!attacker.ai&&typeof combatComputer!=='undefined')
       combatComputer.announce('orbital-complete-'+units.indexOf(attacker),'Orbital strike complete.',3,true);
@@ -1413,10 +1431,14 @@ function deliverScavengerRecovery(expedition) {
   if(remaining?.length)systemsFailures.set(unit,remaining);
   else systemsFailures.delete(unit);
   if(typeof combatComputer!=='undefined')combatComputer.cargo(unit,recovered);
+  if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'salvage',recovered);
   if(!over&&(unit===units[turn]||unit===orbitalDisplayPilot()))sync();
 }
 
 function queueScavengerExpedition(pilot, wrecks, random=salvageRandom) {
+  if(!wrecks.length)return;
+  const trainingRecovery=typeof campaignGuideRecovery==='function'&&campaignGuideRecovery(pilot);
+  if(trainingRecovery)random=()=>0;
   const route=[];
   let x=pilot.x;
   while(wrecks.length){
@@ -1428,7 +1450,7 @@ function queueScavengerExpedition(pilot, wrecks, random=salvageRandom) {
   if(!route.length)return;
   const eligible=ammoUpgradeSlots(pilot);
   const successful=route.find(stop=>stop.outcome!=='none');
-  if(over&&!isEmergencyResupplyBattle()&&eligible.length&&successful&&scavengerUpgradeRandom()<.2)
+  if(!trainingRecovery&&over&&!isEmergencyResupplyBattle()&&eligible.length&&successful&&scavengerUpgradeRandom()<.2)
     successful.upgradeSlot=eligible[Math.floor(scavengerUpgradeRandom()*eligible.length)];
   const beaconChance=typeof arcadeEncounterBalance==='function'?(arcadeEncounterBalance()?.refitBeacon??
     combatBalanceRules().shared.refitBeacon):beaconSalvageChance;

@@ -480,6 +480,12 @@
 
 # Changelog
 
+## v2.23.0 · BUILD 0176
+
+- Added interactive Campaign guidance for real shots, immediate Scavenger recovery, Tactical Stores and refit, Vanguard jump, faction warnings and orbital authorization. The final engagement uses normal ground combat. Training rewards and completed saves continue to open Galactic Operations.
+- Added modular Kristin cues with matching cockpit text, gold control highlighting and static reduced-motion emphasis. BUILD 0175 tactical training checkpoints reopen at their current wave briefing.
+- Reuse seeded destination summaries when revisiting Galactic Operations. Advance the offline cache to v175.
+
 ## v2.22.0 · BUILD 0175
 
 - Expanded Campaign training into six waves covering firing, equipment and resupply, combined arms, local forces, orbital support and refits. Training checkpoints preserve progress. The existing reserve reward is granted once on completion or skip.

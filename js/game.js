@@ -221,6 +221,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     if(setup?.armour)units[0].hp=Math.round(units[0].max*setup.armour);
     if(setup?.systems)units[0].failedSystems=[...setup.systems];
     if(setup?.equipment)units[0].equipment=equipmentInventory(setup.equipment);
+    if(setup?.ammoSlot)units[0].ammo[setup.ammoSlot]=Math.max(0,units[0].ammo[setup.ammoSlot]-1);
     if(setup?.orbital)units[0].orbitalCharge=setup.orbital;
   }
   if(typeof resetCampaignObjective==='function')resetCampaignObjective(sectorMission);
@@ -231,8 +232,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   resetMechVisuals();
   notice = 'Deployment complete';
   if(typeof combatComputer!=='undefined'){
-    combatComputer.deploy();
-    if(trainingStage?.id==='engagement')combatComputer.announce('tutorial-aim',sectorVoiceCallouts.tutorialAim,1);
+    if(!trainingStage?.practice)combatComputer.deploy();
     const requirement=typeof campaignObjective!=='undefined'&&campaignObjective&&campaignObjectiveRequirement(campaignObjective.rules);
     if(requirement&&!strategic)combatComputer.announce('objective-briefing',requirement,1);
   }

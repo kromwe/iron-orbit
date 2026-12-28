@@ -59,12 +59,13 @@ function canAuthorizeEmergencyResupply() {
 }
 
 function authorizeEmergencyResupply() {
-  if (!canAuthorizeEmergencyResupply()) return false;
+  if (!canAuthorizeEmergencyResupply()||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('resupply')) return false;
   const travelRounds = Math.floor(rnd(1,3));
   emergencyResupply = {...emergencyResupply,state:'en-route',authorized:true,travelRounds,
     remainingRounds:travelRounds,transportTicks:0,serviceTicks:0,cancelled:false,recovered:null};
   updateEmergencyResupplyControl();
   beep(520,.18);
+  if(typeof campaignGuideAction==='function')campaignGuideAction(units[0],'resupply');
   return true;
 }
 
@@ -153,6 +154,7 @@ function deliverEmergencyResupply() {
   }
   queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,null,'info',player);
   beep(660,.35);
+  if(typeof campaignGuideAction==='function')campaignGuideAction(player,'refit');
   updateEmergencyResupplyControl();
   if(typeof resetCombatWeaponSelection==='function'&&!equipmentSelected&&!vanguardJumpSelected&&!orbitalAim)
     resetCombatWeaponSelection();

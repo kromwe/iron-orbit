@@ -214,7 +214,7 @@ function loadCampaignSectorLibrary() {
   return campaignLibraryRequest;
 }
 
-// Authored fortress environment policy for campaigns created in BUILD 0175.
+// Authored fortress environment policy for campaigns created in BUILD 0176.
 const campaignFortressRedistribution = {
   version: 2,
   missions: [

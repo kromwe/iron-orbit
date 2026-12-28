@@ -132,6 +132,7 @@ function refreshCampaignObjectiveHUD(){
   const training=typeof tutorialBattle!=='undefined'&&tutorialBattle;
   const [primary='',detail='']=training?campaignTutorialReadout():progress?campaignObjectiveReadout(progress):[];
   hud.hidden=!primary;
+  hud.toggleAttribute('data-training-instruction',Boolean(training&&primary));
   if(hud.hidden)return;
   if(hud.firstElementChild.textContent!==primary)hud.firstElementChild.textContent=primary;
   if(hud.lastElementChild.textContent!==detail)hud.lastElementChild.textContent=detail;

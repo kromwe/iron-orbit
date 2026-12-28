@@ -24,35 +24,66 @@ const campaignStartingSeats=()=>campaignProgressionRules.startingUnits.map(id=>p
 const campaignTrainingReward=()=>playerUnitIds.indexOf(campaignProgressionRules.trainingReward);
 const campaignRosterOrder=run=>run?.progression?.owned??types.map((_,index)=>index);
 
+// Steps advance only from completed gameplay actions. The same definitions
+// select the instruction, recorded cue, input gate and highlighted control.
 const campaignTraining=Object.freeze([
-  {id:'engagement',title:'Colonial Distress Call',objective:'Open the supply route',
-    briefing:'Drive off the hostile unit threatening a farming colony. XR-01 Vanguard is ready to deploy.',
-    cues:['tutorialIntro','tutorialAim'],units:[{x:600,t:4,armour:95}],next:'stores',
-    guidance:['SELECT A WEAPON · SET ELEVATION AND POWER','Follow the cyan reference. Local gravity and wind affect the shot.']},
-  {id:'stores',title:'Recover Combat Systems',objective:'Rearm and defend the colony',
-    briefing:'Restore armour and targeting in Tactical Stores, activate a shield, or call in emergency resupply while the control flashes. Vanguard can jump and still fire during the same turn.',
-    cues:['trainingStores','tutorialSupport'],units:[{x:640,t:4,armour:75}],next:'combined-arms',
-    setup:{armour:.55,systems:['targeting'],equipment:{shield:1,armour:1,systems:1,orbital:0},beacon:true},
-    guidance:['TRY TACTICAL STORES OR RESUPPLY','Repair, recover targeting, or raise a shield. Jump to change your firing position.']},
-  {id:'combined-arms',title:'Intercept the Raiding Force',objective:'Defeat the scout and incoming helicopter',
-    briefing:'Knock out the armoured scout, then aim above the terrain to intercept a helicopter. The Scavenger can recover supplies from eligible wrecks.',
-    cues:['trainingCombined'],units:[{x:670,t:0,vehicle:'scouter'}],reinforcement:'viper',next:'relations',
-    guidance:['INTERCEPT THE RAIDERS','Defeat the scout. Watch for the incoming helicopter.']},
+  {id:'engagement',title:'Colonial Distress Call',objective:'Reopen the supply route',
+    briefing:'Defend the colony. Kristin will guide you from your first shot through recovery.',
+    cues:['guideWelcome'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
+    setup:{ammoSlot:1},steps:[
+      {id:'mortar',cue:'guideMortar',action:'weapon',test:slot=>slot===0,control:'[data-weapon-slot="0"]'},
+      {id:'elevation',cue:'guideElevation',action:'angle',control:'#angleInstrument'},
+      {id:'power',cue:'guidePower',action:'power',control:'#powerInstrument'},
+      {id:'fire',cue:'guideFire',action:'fire',test:slot=>slot===0,control:'#fire',fire:0},
+      {id:'correct',cue:'guideCorrect',action:'adjusted',control:'#angleInstrument,#powerInstrument'},
+      {id:'target',cue:'guideFire',text:'Use the Rail Mortar to destroy the hostile unit.',action:'salvage-start',control:'#fire',fire:0},
+      {id:'salvage',cue:'guideSalvage',text:'Watch the Scavenger recover supplies. It delivers them when it docks.',
+        action:'salvage',test:cargo=>cargo.ammo>0,control:'#campaignObjectiveHUD'}
+    ]},
+  {id:'stores',title:'Recover Combat Systems',objective:'Rearm and defend the settlement',
+    briefing:'Defend the colony with specialized weapons, Tactical Stores and jump jets.',
+    cues:[],units:[{x:620,t:4,armour:115}],next:'combined-arms',practice:true,
+    setup:{armour:.36,equipment:{shield:1,armour:1,systems:0,orbital:0},beacon:true},steps:[
+      {id:'alternative',cue:'guideAlternative',action:'weapon',test:slot=>slot>0,control:'[data-weapon-slot]:not([data-weapon-slot="0"])'},
+      {id:'specialized',cue:'guideFire',text:'Fire the selected weapon. Compare its flight and remaining ammunition.',
+        action:'fire',test:slot=>slot>0,control:'#fire',fire:'limited'},
+      {id:'equipment',cue:'guideEquipment',action:'stores',control:'#equipmentCard'},
+      {id:'repair',cue:'guideRepair',action:'equipment',test:item=>item==='armour',control:'#equipmentCard,[data-equipment-item="armour"]'},
+      {id:'shield',cue:'guideShield',action:'equipment',test:item=>item==='shield',control:'#equipmentCard,[data-equipment-item="shield"]'},
+      {id:'resupply',cue:'guideResupply',action:'resupply',control:'#resupplyAction'},
+      {id:'await-refit',text:'Fire while the transport approaches. Its refit restores armour and supplies.',
+        action:'refit',control:'#resupplyAction',fire:'any'},
+      {id:'jump',cue:'guideJump',action:'jump',control:'#vanguardJump'},
+      {id:'jump-fire',cue:'guideFire',text:'Fire from the new position. A jump leaves your shot available.',
+        action:'fire',control:'#fire',fire:'any'},
+      {id:'defend',text:'Destroy the remaining hostile unit. The incoming refit will replenish your supplies.',
+        action:'enemy-destroyed',control:'#fire',fire:'any'}
+    ]},
+  {id:'combined-arms',title:'Intercept the Scout',objective:'Destroy the hostile ground vehicle',
+    briefing:'A light reconnaissance vehicle is approaching the colony.',
+    cues:[],units:[{x:660,t:0,vehicle:'scouter'}],next:'relations',practice:true,steps:[
+      {id:'scout',cue:'guideScout',action:'enemy-destroyed',control:'#fire',fire:'any'}
+    ]},
   {id:'relations',title:'Defend the Settlement',objective:'Defeat the raiders alongside local defenders',
-    briefing:'Local Militia are defending the settlement. Protect their unit and avoid the neutral survey patrol. A yellow aiming reference warns of collateral damage.',
-    cues:['trainingRelations'],units:[{x:765,t:4,armour:90},
-      {x:380,t:3,armour:115,faction:'local-militia',relation:'friendly'},
-      {x:535,t:4,armour:95,faction:'frontier-collective',relation:'neutral'}],next:'orbital',
-    guidance:['PROTECT LOCAL FORCES','Green identifies friendlies. Avoid neutral casualties and heed yellow targeting warnings.']},
+    briefing:'Local Militia are defending the settlement. Protect the defenders and the neutral patrol.',
+    cues:[],units:[{x:765,t:4,armour:90},
+      {x:395,t:3,armour:115,faction:'local-militia',relation:'friendly'},
+      {x:535,t:4,armour:95,faction:'frontier-collective',relation:'neutral'}],next:'orbital',practice:true,
+    setup:{ammoSlot:1},steps:[
+      {id:'identify',cue:'guideIdentify',text:'Adjust aim until you see a yellow friendly or neutral fire warning. Hold your fire.',
+        action:'risk',control:'#angleInstrument,#powerInstrument'},
+      {id:'protect',cue:'trainingRelations',text:'Choose a clear shot at the raider. The Scavenger can also recover eligible wrecks from allied kills.',
+        action:'enemy-destroyed',control:'#fire',fire:'any'}
+    ]},
   {id:'orbital',title:'Orbital Fire Support',objective:'Clear the hostile firing position',
-    briefing:'Orbital support is charged. Open the targeting map, choose a strike position clear of friendlies and neutrals, and authorize the strike.',
-    cues:['trainingOrbital'],units:[{x:655,t:4,armour:65},
-      {x:360,t:3,armour:115,faction:'local-militia',relation:'friendly'}],setup:{orbital:100},next:'refit',retain:true,
-    guidance:['ORBITAL STRIKE READY','Use the tactical map to place and authorize a strike.']},
-  {id:'refit',title:'Liberate the Colony',objective:'Remove the remaining threat and complete the operation',
-    briefing:'Vanguard carries its armour, ammunition and supplies forward. Liberation refits operational chassis. Destroyed chassis require Salvage & Recommissioning.',
-    cues:['trainingRefit'],units:[{x:640,t:4,armour:75}],reward:'intro',
-    guidance:['SECURE THE COLONY','Finish the operation to refit Vanguard and earn a reserve chassis.']}
+    briefing:'The colony has released orbital fire support.',
+    cues:[],units:[{x:655,t:4,armour:35},
+      {x:360,t:3,armour:115,faction:'local-militia',relation:'friendly'}],setup:{orbital:100},next:'refit',retain:true,practice:true,
+    steps:[{id:'orbital',cue:'trainingOrbital',text:'Direct hits charge orbital support. This strike is charged. Target the raider and authorize.',
+      action:'orbital',control:'#orbitalControl,#orbitalAuthorize'}]},
+  {id:'refit',title:'Liberate the Colony',objective:'Remove the remaining threat',
+    briefing:'Apply your training. Hostile forces return fire and all combat controls are available.',
+    cues:['guideFinal'],units:[{x:535,t:0,vehicle:'scouter'},{x:785,t:4,armour:85}],reward:'intro',steps:[]}
 ]);
 const campaignTrainingById=new Map(campaignTraining.map(stage=>[stage.id,stage]));
 function campaignTrainingStage(run){
@@ -115,6 +146,8 @@ function validCampaignProgression(run){
     (run.activeChassis===undefined||state.owned.includes(run.activeChassis))&&
     (state.tutorial!=='briefing'||state.owned.length===campaignStartingSeats().length)&&
     (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
+      (state.training.step===undefined||state.training.step==='done'||
+        campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step))&&
       (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
     Array.isArray(state.recommissioned)&&state.recommissioned.every(t=>state.owned.includes(t))&&
     Array.isArray(state.claims)&&new Set(state.claims).size===state.claims.length&&
@@ -202,17 +235,98 @@ function campaignTrainingMission(){
   ]};
 }
 
-function reinforceCampaignTraining(){
-  if(!tutorialBattle||units[0]?.hp<=0)return false;
-  const id=campaignTrainingStage(campaign).reinforcement;
-  if(!id||aircraftSupport.active||aircraftSupport.trainingDispatched||
-    units.slice(1).some(unit=>unit.hp>0&&combatHostile(units[0],unit)))return false;
-  const unit=spawnCombatAircraft(id,battleProfile,W);
-  aircraftSupport.trainingDispatched=true;
-  aircraftSupport.active=unit;
-  unit.sortieRound=combatRound;
-  preloadCombatAircraft(id);
+function activeCampaignGuide(){
+  if(!tutorialBattle||!campaignTutorialPending(campaign))return null;
+  const state=campaign.progression.training;
+  return campaignTrainingStage(campaign).steps.find(step=>step.id===state?.step)??null;
+}
+
+function prepareCampaignGuide(){
+  const stage=campaignTrainingStage(campaign);
+  const state=campaign.progression.training??={stage:stage.id};
+  state.step=stage.steps[0]?.id??'done';
+}
+
+function campaignGuideAction(unit,action,value){
+  if(unit!==units[0])return false;
+  const step=activeCampaignGuide();
+  if(!step||step.action!==action||step.test&&!step.test(value))return false;
+  const {steps}=campaignTrainingStage(campaign);
+  const next=steps[steps.indexOf(step)+1];
+  campaign.progression.training.step=next?.id??'done';
+  refreshCampaignObjectiveHUD();
+  refreshCampaignGuideHighlight();
   return true;
+}
+
+function campaignGuidedFire(unit,slot){
+  if(unit!==units[0])return true;
+  const step=activeCampaignGuide();
+  return !step||step.fire==='any'||step.fire===slot||step.fire==='limited'&&slot>0;
+}
+
+function campaignGuideAllows(action,value){
+  const step=activeCampaignGuide();
+  if(!step)return true;
+  if(action==='stores')return ['stores','equipment'].includes(step.action);
+  return step.action===action&&(!step.test||step.test(value));
+}
+
+function campaignGuideProtects(unit){
+  const step=activeCampaignGuide();
+  if(!step||!campaignTrainingStage(campaign).practice)return false;
+  if(unit===units[0]||['friendly','neutral'].includes(battleFactionStatus(unit)))return true;
+  const stage=campaignTrainingStage(campaign).id;
+  return stage==='stores'&&step.id!=='defend'||stage==='orbital'&&!orbitalBeam;
+}
+
+function campaignGuideHoldAI(unit){
+  const step=activeCampaignGuide();
+  if(!step||!campaignTrainingStage(campaign).practice)return false;
+  // Let allied defenders engage the raider during the protection exercise.
+  return step.id!=='protect'||battleFactionStatus(unit)!=='friendly';
+}
+
+function campaignGuideRecovery(pilot){
+  if(pilot!==units[0]||!tutorialBattle||!campaignTutorialPending(campaign))return false;
+  const stage=campaignTrainingStage(campaign).id;
+  if(stage==='engagement'){
+    const steps=campaignTrainingStage(campaign).steps;
+    campaign.progression.training.step=steps.find(step=>step.action==='salvage').id;
+    refreshCampaignObjectiveHUD();
+    return true;
+  }
+  return stage==='relations';
+}
+
+let campaignGuidePresentation;
+function campaignTutorialReadout(){
+  const step=activeCampaignGuide();
+  if(!step)return [];
+  const text=step.text??sectorVoiceCallouts[step.cue];
+  const controller=typeof document!=='undefined'&&document.documentElement.classList.contains('controller-active');
+  const hints={weapon:'LB / RB',angle:'LEFT STICK',power:'RIGHT STICK',fire:'A',
+    stores:'LB / RB · A',equipment:'A',resupply:'X',jump:'LB / RB · A',orbital:'Y · A'};
+  const hint=controller?hints[step.action]:null;
+  return hint?[text,hint]:[text];
+}
+
+function refreshCampaignGuideHighlight(){
+  if(typeof document==='undefined'||typeof tutorialBattle==='undefined')return;
+  const step=activeCampaignGuide();
+  const previous=campaignGuidePresentation;
+  const battle=tutorialBattle?token:null;
+  if(!step&&!previous)return;
+  if(previous?.step!==step||previous.battle!==battle){
+    document.querySelectorAll('[data-training-highlight]').forEach(control=>control.removeAttribute('data-training-highlight'));
+    campaignGuidePresentation=step?{step,battle}:undefined;
+    if(step?.cue){
+      const key='guided-training:'+battle+':'+step.id;
+      combatComputer.discardQueued?.('guided-training:');
+      combatComputer.announce(key,sectorVoiceCallouts[step.cue],2);
+    }else combatComputer.discardQueued?.('guided-training:');
+  }
+  if(step?.control)document.querySelectorAll(step.control).forEach(control=>control.setAttribute('data-training-highlight',''));
 }
 
 function advanceCampaignTraining(){
@@ -231,11 +345,13 @@ function advanceCampaignTraining(){
     return;
   }
   tutorialBattle=false;
+  combatComputer.discard('guided-training:');
   openSectorMap('tutorial');
 }
 
 function deployCampaignTutorial(){
   if(tutorialBattle||!campaignTutorialPending(campaign)||strategyView!=='tutorial'||$('strategyAction').disabled)return false;
+  prepareCampaignGuide();
   tutorialBattle=true;
   $('chassis').value=String(campaignStartingSeats()[0]);
   $('map').value='Highlands';
@@ -267,24 +383,13 @@ function continueCampaignTutorial(outcome){
     return;
   }
   tutorialBattle=false;
+  combatComputer.discard('guided-training:');
   $('diff').value=normalDifficulty;
   openSectorMap('galaxy');
   const name=types[campaignTrainingReward()][0];
   $('strategySaveStatus').textContent=name+' acquired · Colonial assistance';
   combatComputer.announce('tutorial-reward',sectorVoiceCallouts.tutorialComplete,3);
   if(outcome==='skipped')combatComputer.announce('tutorial-acquired',sectorVoiceCallouts.newUnitAcquired,3);
-}
-
-function campaignTutorialReadout(){
-  const training=campaignTrainingStage(campaign);
-  if(training!==campaignTraining[0])return training.guidance;
-  const stage=actorTurnClock(units[0]);
-  const guidance=[
-    ['SELECT A WEAPON · SET ELEVATION AND POWER','Follow the cyan reference. Local gravity and wind change the live shot. Fire when ready.'],
-    ['CHECK ARMOUR · RESPOND TO HOSTILE FIRE','Use Tactical Stores for a shield or repair. Watch for openings after hostile turns.'],
-    ['VANGUARD JUMP · FIRE FROM A HOVER','Jump without spending your shot. The Scavenger retrieves supplies from eligible wrecks.']
-  ];
-  return guidance[Math.min(guidance.length-1,Math.max(0,stage-1))];
 }
 
 function confirmCampaignRecommission(t){
@@ -348,6 +453,7 @@ function renderUnitAcquisitions(seats){
   panel.toggleAttribute('data-acquisition',visible);
   $('resultReportBrand').textContent=visible?'IRON ORBIT // COMBAT REPORT':'IRON ORBIT // AFTER ACTION REPORT';
   $('resultObjectivesTitle').hidden=!visible;
+  if($('trainingCampaignNotes'))$('trainingCampaignNotes').hidden=true;
   const transmission=$('resultTransmission');
   transmission.hidden=!visible;
   transmission.replaceChildren(...(visible?[kristinTransmission('Kristin ·','resultVoiceState')]:[]));
@@ -428,8 +534,14 @@ function renderCommandReport(win,terminal,settled,first){
     if(win){
       if(settleTutorialReward('completed')){
         const key='tutorial-acquired:'+token;
-        if(pending)combatComputer.announce(key,sectorVoiceCallouts.newUnitAcquired,3);
+        if(pending){
+          combatComputer.announce(key,sectorVoiceCallouts.newUnitAcquired,3);
+          combatComputer.announce('training-campaign:'+token,sectorVoiceCallouts.trainingRefit,2);
+        }
         if(renderUnitAcquisitions([campaignTrainingReward()]))watchAcquisitionTransmission([key]);
+        const notes=$('trainingCampaignNotes');
+        notes.textContent='Damage carries between missions. Ammunition and equipment belong to each chassis. Liberate a planet to refit survivors, or use Salvage & Recommissioning to recover lost units. Earn new units as you secure sectors. Choose your next operation in Galactic Operations.';
+        notes.hidden=false;
         $('resultTitle').textContent='MISSION COMPLETE';
         detail.textContent='INTRODUCTORY OPERATION COMPLETE';
       }else detail.textContent+=' · Campaign save unavailable';

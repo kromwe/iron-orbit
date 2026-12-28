@@ -982,6 +982,22 @@ function campaignOutcomeIntel({count,total}){
       ['Surviving chassis',String(types.length-(campaign.lostChassis?.length??0))]]};
 }
 
+let galaxyPreviews;
+function campaignGalaxyPreview(run,definition){
+  const key=JSON.stringify([run.environmentSeed,run.territorialRules,run.generationPolicy]);
+  if(galaxyPreviews?.run!==run||galaxyPreviews.key!==key)
+    galaxyPreviews={run,key,charts:new WeakMap()};
+  let chart=galaxyPreviews.charts.get(definition);
+  if(!chart){
+    const preview=previewSector(run.environmentSeed,definition,phase3Forces,true,
+      Boolean(run.territorialRules),run.generationPolicy);
+    const {missions,...location}=preview;
+    chart={...location,intel:campaignThreatIntel(preview)};
+    galaxyPreviews.charts.set(definition,chart);
+  }
+  return {...chart,control:{...chart.control}};
+}
+
 function openSectorMap(view='galaxy') {
   if(campaign?.lostChassis?.length===types.length)return;
   const sector=campaign.sector;
@@ -1062,7 +1078,7 @@ function openSectorMap(view='galaxy') {
     action.hidden=false;
     action.onclick=deployCampaignTutorial;
     setBriefingDeployment(false);
-    aux.textContent='SKIP TUTORIAL';
+    aux.textContent='SKIP TRAINING';
     aux.hidden=false;
     aux.onclick=()=>continueCampaignTutorial('skipped');
     try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});}catch{}
@@ -1109,7 +1125,7 @@ function openSectorMap(view='galaxy') {
       const active=definition.id===sector.id;
       const archived=archives.get(definition.id);
       const saved=active?sector:archived;
-      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces,true,Boolean(campaign.territorialRules),campaign.generationPolicy);
+      const chart=saved??campaignGalaxyPreview(campaign,definition);
       const control=chart.control??(saved.territory?campaignTerritoryControl(saved,
         strategyPoliticalControl(saved.planets,saved.missions,saved.completed)):
         strategyPoliticalControl(saved.planets,saved.missions,saved.completed));
@@ -1117,7 +1133,7 @@ function openSectorMap(view='galaxy') {
       if(completed)control.status=control.owner==='player'?'Liberated':'Secured';
       const missions=saved?.missions??definition.stages;
       nodes.push({id:definition.id,title:chart.name,control,completed,annotation:completed?'SECURED':undefined,
-        intel:{title:chart.name,control,...(completed?{threat:campaignThreatSecured}:campaignThreatIntel(chart)),rows:[['Control',[strategyControlLabel(control)]],
+        intel:{title:chart.name,control,...(completed?{threat:campaignThreatSecured}:saved?campaignThreatIntel(chart):chart.intel),rows:[['Control',[strategyControlLabel(control)]],
           ['Star systems',String(definition.systems.length)],...(chart.territory?[['Territory',chart.territory.kind]]:[]),...(definition.chart?.region?[['Region',definition.chart.region]]:[]),['Sector progress',(saved?.completed.length??0)+' / '+missions.length+' objectives']],
           factions:control.presence},
         prefetch:strategyAsset(chart.chart?.background??'region-meridian'),
