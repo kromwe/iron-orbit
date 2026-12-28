@@ -191,13 +191,23 @@ async function exerciseCampaignStartup(browser, engine) {
           await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
           assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
         };
-        const ready=()=>page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
+        const ready=async()=>{
+          await page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
+          assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
+        };
         const instruction=id=>page.waitForFunction(id=>campaign.progression.training?.step===id,id);
         const numberInput=(id,value)=>page.locator('#'+id).evaluate((input,value)=>{
           input.value=value;
           input.dispatchEvent(new Event('input',{bubbles:true}));
         },value);
-        const pressFire=()=>page.locator('#fire').click();
+        const pressFire=async()=>{
+          try{await page.locator('#fire').click({timeout:10000});}
+          catch(error){
+            const state=await page.evaluate(()=>({step:activeCampaignGuide()?.id,stage:campaignTrainingStage(campaign).id,
+              reason:fireBlockReason(units[0],+$('weapon').value),turn,busy,over}));
+            throw Error('Training Fire was unavailable '+JSON.stringify(state),{cause:error});
+          }
+        };
         const aimAtHostile=async()=>{
           const solution=await page.evaluate(()=>{
             const unit=units[0], target=units.find(other=>other.hp>0&&combatHostile(unit,other));
@@ -234,6 +244,23 @@ async function exerciseCampaignStartup(browser, engine) {
         };
 
         await deployTraining();
+        const legacyResume=await page.evaluate(()=>{
+          if(!saveCheckpoint())return false;
+          const read=readCheckpoint('campaign');
+          delete read.state.campaign.progression.training.step;
+          return applyCheckpoint(read)&&strategyView==='tutorial'&&!inMatch;
+        });
+        assert.ok(legacyResume,'A BUILD 0175 tactical training checkpoint resumes at its wave briefing');
+        await deployTraining();
+        await page.evaluate(()=>{
+          // An explicit failure fixture checks the retry route even though
+          // guided practice guards against lethal damage.
+          units[0].hp=0;
+          finish();
+        });
+        await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
+        await page.locator('#resultAction').click();
+        await deployTraining();
         assert.equal(await page.evaluate(()=>units[0].t),0);
         assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
         await page.locator('#weaponCards [data-weapon-slot="0"]').click();
@@ -252,8 +279,10 @@ async function exerciseCampaignStartup(browser, engine) {
         const azimuth=await page.evaluate(()=>units[0].angle);
         await numberInput('angle',azimuth+1);
         await instruction('power');
-        await aimAtHostile();
+        const baselinePower=await page.evaluate(()=>units[0].power);
+        await numberInput('power',baselinePower+1);
         await instruction('fire');
+        await aimAtHostile();
         await pressFire();
         await ready();
         await instruction('correct');
@@ -287,6 +316,10 @@ async function exerciseCampaignStartup(browser, engine) {
         await page.locator('#resupplyAction').click();
         await instruction('await-refit');
         for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
+          await ready();
+          if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
+          if(await page.evaluate(()=>emergencyResupply.state==='transport-inbound'))
+            await page.waitForFunction(()=>emergencyResupply.state!=='transport-inbound');
           await ready();
           if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
           await pressFire();
@@ -7356,6 +7389,88 @@ async function exerciseLiveLongbowAim(page){
   console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
 }
 
+async function exerciseFortressFoundations(browser) {
+  const sizes = [{width:1280,height:800},{width:1112,height:834}];
+  const scenarios = [
+    ['campaign','command',0,4],['campaign','airbase',2,6],['arcade','power',4,7]
+  ];
+  for (const viewport of sizes) {
+    const page = await browser.newPage({viewport,deviceScaleFactor:1});
+    const errors = [];
+    page.on('pageerror',error=>errors.push(error.message));
+    try {
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await page.locator('#titleStart').click();
+      await page.evaluate(()=>loadCampaignSectorLibrary());
+      for (const [operation,archetype,threat,count] of scenarios) {
+        await page.evaluate(({operation,archetype,threat})=>{
+          if(inMatch)leaveMatch();
+          const plan = buildFortressPlan(archetype,threat,3942);
+          $('chassis').value='0';
+          if(operation==='campaign'){
+            newCampaign();
+            createCampaignProgression(campaign,true);
+            selectCampaignSector(campaignGalaxy.sectors[0]);
+            const mission=campaign.sector.missions.find(entry=>entry.fortress);
+            campaign.sector.completed=sectorPrerequisiteMissions(campaign.sector,mission).map(item=>item.id);
+            round=campaign.sector.missions.indexOf(mission)+1;
+            enterPlanetaryOperation(campaign,mission.planetId);
+            const select=sectorFortressPlan;
+            try {
+              sectorFortressPlan=()=>plan;
+              deploy(true,operation);
+            } finally { sectorFortressPlan=select; }
+          }else{
+            $('mode').value='arcade';
+            startArcade();
+            for(round=2;round<5;round++)selectArcadeBiome();
+            arcade.wins=4;
+            const select=nextArcadeFortress;
+            try {
+              nextArcadeFortress=()=>({archetype,threat,planSeed:3942});
+              deploy(true,operation);
+            } finally { nextArcadeFortress=select; }
+          }
+        },{operation,archetype,threat});
+        await page.waitForFunction(()=>!battleAssetsPending&&fortressArt.get('foundation')?.naturalWidth);
+        const actual = await page.evaluate(()=>{
+          draw();
+          const {start,end}=modularFortressFoundation;
+          const parts=fortressStructures();
+          const layer=foundationCache?.layer;
+          const deckY=fortressDeck-foundationBounds().y;
+          return {
+            count:parts.length,
+            visible:Boolean(layer&&[0,layer.width-1].every(x=>
+              layer.getContext('2d').getImageData(x,deckY,1,1).data[3]===255)),
+            contacts:[start+.5,end-.5].map(x=>
+              traceProjectile({x,y:425,age:6},x,380,units[0],structureBodies())?.kind)
+          };
+        });
+        assert.deepEqual(actual,{count,visible:true,contacts:['foundation','foundation']});
+        const file='foundation-'+operation+'-'+count+'-'+viewport.width+'.png';
+        await page.screenshot({path:path.join(output,file)});
+        if(viewport.width===1280){
+          const sample=await page.evaluate(()=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=780;
+            canvas.height=228;
+            const scale=C.width/W;
+            canvas.getContext('2d').drawImage(C,341*scale,190*scale,759*scale,278*scale,0,0,780,228);
+            return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+          });
+          for(const [index,chunk] of sample.match(/.{1,8000}/g).entries())
+            console.log('FOUNDATION-CONTACT '+count+' '+index+' '+chunk);
+        }
+        assert.deepEqual(errors,[]);
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  console.log('Four-, six- and seven-component foundations rendered and blocked swept shots in Campaign and Arcade at both handheld viewports.');
+}
+
 async function exerciseModularFortresses(browser, engine) {
   const sizes=[{width:1280,height:800},{width:1112,height:834}];
   for (const size of sizes) {
@@ -7616,6 +7731,10 @@ async function exerciseModularFortresses(browser, engine) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_FORTRESS_FOUNDATIONS==='1'){
+      await exerciseFortressFoundations(browser);
+      return;
+    }
     if(process.env.IRON_ORBIT_MODULAR_FORTRESSES==='1'){
       await exerciseModularFortresses(browser,engine);
       return;

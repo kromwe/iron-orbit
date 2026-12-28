@@ -33,7 +33,8 @@ const campaignTraining=Object.freeze([
     setup:{ammoSlot:1},steps:[
       {id:'mortar',cue:'guideMortar',action:'weapon',test:slot=>slot===0,control:'[data-weapon-slot="0"]'},
       {id:'elevation',cue:'guideElevation',action:'angle',control:'#angleInstrument'},
-      {id:'power',cue:'guidePower',action:'power',control:'#powerInstrument'},
+      {id:'power',cue:'guidePower',text:'Adjust weapon power. Use the cyan arc as a reference for gravity and wind.',
+        action:'power',control:'#powerInstrument'},
       {id:'fire',cue:'guideFire',action:'fire',test:slot=>slot===0,control:'#fire',fire:0},
       {id:'correct',cue:'guideCorrect',action:'adjusted',control:'#angleInstrument,#powerInstrument'},
       {id:'target',cue:'guideFire',text:'Use the Rail Mortar to destroy the hostile unit.',action:'salvage-start',control:'#fire',fire:0},
@@ -256,6 +257,7 @@ function campaignGuideAction(unit,action,value){
   campaign.progression.training.step=next?.id??'done';
   refreshCampaignObjectiveHUD();
   refreshCampaignGuideHighlight();
+  updateFireControl();
   return true;
 }
 
@@ -355,7 +357,7 @@ function deployCampaignTutorial(){
   tutorialBattle=true;
   $('chassis').value=String(campaignStartingSeats()[0]);
   $('map').value='Highlands';
-  $('diff').value='Easy';
+  $('diff').value=campaignTrainingStage(campaign).practice?'Easy':normalDifficulty;
   deploy(false,'campaign');
   return true;
 }

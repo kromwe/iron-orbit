@@ -1008,6 +1008,15 @@ for(const archetype of Object.keys(fortressArchetypes)){
       const parts=fortressPlanParts(plan);
       const placed=placeFortressParts({...missionDefinitions.fortress,structures:parts},parts.map(part=>part.id));
       const frames=placed.map(part=>fortressModuleFrame(part,'operational',fortressDeck));
+      const footprint=placed.flatMap(part=>['operational','damaged','destroyed'].map(
+        state=>fortressModuleFrame(part,state,fortressDeck)));
+      const left=Math.min(...footprint.map(frame=>frame.x));
+      const right=Math.max(...footprint.map(frame=>frame.x+frame.width));
+      const {start,end}=modularFoundationSpan(placed);
+      assert.ok(start>=missionDefinitions.fortress.layout.player+100&&end<W);
+      for(const extension of [left-start,end-right]){
+        assert.ok(extension/(right-left)>=.05&&extension/(right-left)<=.08);
+      }
       assert.ok(frames.every((frame,index)=>index===0||frame.x>frames[index-1].x+frames[index-1].width));
     }
   }
@@ -1220,3 +1229,31 @@ const summary=rows.reduce((result,row)=>{
 },{});
 console.log(JSON.stringify({summary,rows}));
 }`);
+
+run(`{
+  for (const [archetype,threat,count] of [['command',0,4],['airbase',2,6],['power',4,7]]) {
+    setBattle();
+    const plan=buildFortressPlan(archetype,threat,3942);
+    resetMission('fortress',null,true,1,plan,'Desert');
+    terrain=fortressTerrain();
+    assert.equal(fortressStructures().length,count);
+    const {start,end}=modularFortressFoundation;
+    assert.equal(ground(start),fortressFloor);
+    assert.equal(ground(end),fortressFloor);
+    for(const x of [start+.5,end-.5]){
+      const hit=traceProjectile({x,y:fortressFloor+20,age:6},x,fortressDeck-40,units[0],structureBodies());
+      assert.equal(hit.kind,'foundation');
+      assert.ok(Math.abs(hit.y-fortressDeck)<.0001);
+    }
+    for(const x of [start-.5,end+.5]){
+      assert.equal(traceProjectile({x,y:fortressDeck+5,age:6},x,fortressDeck-40,units[0],structureBodies()),null);
+    }
+    assert.ok(excavateTerrain(start,fortressFloor,85,4,3));
+    assert.ok(ground(start)<=fortressFoundationBottom());
+    assert.ok(ground(start-1)>fortressFloor);
+    const saved=JSON.parse(JSON.stringify(missionState));
+    resetMission('fortress',saved);
+    assert.deepEqual(modularFortressFoundation,{start,end});
+  }
+}`);
+console.log('Small, medium and large modular foundations support all damage states, match swept deck contacts, and restore deterministically.');
