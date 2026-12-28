@@ -242,20 +242,35 @@ function placeCampaignStructures(roster,surface){
   const footings=new Map(entries.map(({unit,half})=>[unit,half]));
   const grounded=roster.filter(unit=>unit.structureFoundation!=='none');
   if(!layout.siteDepth||!structures.length)return applyDeploymentPads(surface,grounded,unit=>footings.get(unit));
-  // Blend a broad grade through each site before applying the actual seating
-  // platform. The bridge between adjacent site shoulders follows the ground.
-  const shaped=surface.slice();
-  for(const {unit,half} of structures){
-    if(unit.structureFoundation==='none')continue;
-    const width=half+layout.siteDepth;
-    const left=Math.max(0,unit.x-width),right=Math.min(W-1,unit.x+width);
-    const level=surface.slice(left,right+1).reduce((sum,y)=>sum+y,0)/(right-left+1);
-    for(let x=left;x<=right;x++){
-      const blend=clamp((width-Math.abs(x-unit.x))/layout.siteDepth,0,1);
-      shaped[x]+=(level-shaped[x])*blend*blend*(3-2*blend);
+  // Grade the complete run of occupied sites together. Adjacent footing
+  // levels must leave enough room for a smooth slope between both footprints.
+  const sites=entries.filter(({unit})=>unit.structureFoundation!=='none').map(({unit,half})=>{
+    const from=Math.max(0,Math.floor(unit.x-half));
+    const to=Math.min(W-1,Math.ceil(unit.x+half));
+    const samples=surface.slice(Math.max(0,from-layout.siteDepth),to+layout.siteDepth+1);
+    return {from,to,height:samples.reduce((sum,y)=>sum+y,0)/samples.length};
+  });
+  const graded=surface.slice();
+  const smooth=t=>t*t*(3-2*t);
+  for(let i=0;i<sites.length;i++){
+    const site=sites[i],prior=sites[i-1];
+    if(prior){
+      const space=site.from-prior.to;
+      const rise=space*layout.siteGrade/1.5;
+      site.height=clamp(site.height,prior.height-rise,prior.height+rise);
+      for(let x=prior.to+1;x<site.from;x++)
+        graded[x]=prior.height+(site.height-prior.height)*smooth((x-prior.to)/space);
+    }
+    graded.fill(site.height,site.from,site.to+1);
+  }
+  for(const [site,edge,direction] of [[sites[0],'from',-1],[sites.at(-1),'to',1]]){
+    for(let step=1;step<=layout.siteDepth;step++){
+      const x=site[edge]+direction*step;
+      if(x<0||x>=W)break;
+      graded[x]=site.height+(surface[x]-site.height)*smooth(step/layout.siteDepth);
     }
   }
-  return applyDeploymentPads(shaped,grounded,unit=>footings.get(unit));
+  return graded;
 }
 
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){

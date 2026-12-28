@@ -251,10 +251,10 @@ function createFortressModuleState(plan) {
 const fortressLastStandWeapons = {
   gun:{id:'command-gun',name:'Command center guns',attack:{standby:180,damage:4,radius:9},
     weapon:'Rail Mortar',burst:3,spacing:6,angles:[118,177],donor:'twin_gun_turret',
-    pivot:[.12,.42],length:25,deploy:9,nonExcavating:true},
+    pivot:[.31,.56],length:25,deploy:9,nonExcavating:true},
   missile:{id:'command-missile',name:'Command center missiles',attack:{standby:180,damage:19,radius:35},
     weapon:'Phantom Missile',burst:1,spacing:0,angles:[102,157],donor:'missile_launcher',
-    pivot:[.22,.19],length:30,deploy:10}
+    pivot:[.40,.31],length:30,deploy:10}
 };
 
 const fortressLastStandThreat = [

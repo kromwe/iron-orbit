@@ -7634,6 +7634,8 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
               busy=false;
               // Retire dedicated guns, leaving no support action to occupy the defense turn.
               for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+              settleFortressAttack();
+              mechVisualTick+=shieldCollapseTicks;
               const earlier=missionState.modules.tick;
               takeFortressTurn(units[1]);
               if(fortressAiming)launchFortressAttack();
@@ -7767,11 +7769,15 @@ async function exerciseAdaptiveBattlefields(browser) {
           const known=validCheckpoint(saved);
           const mainTarget=units.find(unit=>!unit.objectiveAsset&&unit.ai&&combatHostile(units[0],unit));
           const reachable=deploymentCanEngage(units[0],mainTarget,bodies,Math.min(...terrain));
-          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable};
+          const sites=[...units].sort((a,b)=>a.x-b.x);
+          const corridor=terrain.slice(sites[0].x,sites.at(-1).x);
+          const grade=Math.max(...corridor.slice(1).map((height,index)=>Math.abs(height-corridor[index])));
+          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable,grade};
         });
         assert.equal(result.facilities,3);
         assert.ok(result.construction&&result.scaleValid&&result.known&&result.reachable,JSON.stringify(result));
         assert.equal(result.layout==='standard',presentation==='standard');
+        if(presentation==='adaptive')assert.ok(result.grade<=.43,'Site shoulders form one traversable grade: '+result.grade);
         await assertUnscrolled(page,'#combatConsole,#campaignObjectiveHUD');
         await page.screenshot({path:path.join(output,'colony-'+presentation+'-'+viewport.width+'.png')});
         if(viewport.width===1280){

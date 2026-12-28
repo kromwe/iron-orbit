@@ -12,8 +12,8 @@ const gameBuild = Object.freeze({
 // These dimensions change the world extent, never the movement or projectile units.
 const battlefieldLayouts = Object.freeze({
   standard:{width:1100,height:510,clearance:12,siteDepth:0,maxLoad:690},
-  expanded:{width:1254,height:581.4,clearance:19,siteDepth:55,maxLoad:880},
-  wide:{width:1320,height:612,clearance:24,siteDepth:78,maxLoad:Infinity},
+  expanded:{width:1254,height:581.4,clearance:19,siteDepth:72,siteGrade:.42,maxLoad:880},
+  wide:{width:1320,height:612,clearance:24,siteDepth:92,siteGrade:.38,maxLoad:Infinity},
   fortress:{width:1100,height:510,clearance:12,siteDepth:0,maxLoad:Infinity}
 });
 const battlefieldLayoutVersion=1;
