@@ -490,6 +490,7 @@
 - Enabled modular Command Center guns and finite missiles from round one while preserving dedicated installation turns and command protection. Fortress shields span the entire foundation and protect every installation except the targetable generator.
 - Opened ordinary engagements at artillery range and spread friendly facilities across the approach. Added per-operation placement and closing-distance profiles. Corrected direct swept hits on mirrored convoy trucks.
 - Bounded image, sprite registration and verified service-worker requests. A required artwork failure can retry the same deployment or return to Mission Control. Added battlefield loading diagnostics and retained ordinary scan and arrival gating.
+- Released retired strategic map elements while keeping reusable images cached. Separated expanded Campaign validation into fresh browser sessions for briefings, portraits, a live battle, and chassis previews.
 - Advanced the offline cache to v177.
 
 ## v2.23.0.1 · BUILD 0177
