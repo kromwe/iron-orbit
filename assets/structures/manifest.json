@@ -1,0 +1,1448 @@
+{
+  "schemaVersion": 1,
+  "structures": [
+    {
+      "id": "industrial_ore_processor",
+      "states": [
+        {
+          "state": "operational",
+          "path": "assets/structures/industrial_ore_processor/operational.png",
+          "width": 728,
+          "height": 329,
+          "groundAnchor": [
+            364.0,
+            322
+          ],
+          "opaqueBounds": [
+            7,
+            7,
+            714,
+            315
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              16,
+              0,
+              17,
+              1
+            ],
+            [
+              11,
+              1,
+              14,
+              2
+            ],
+            [
+              15,
+              1,
+              17,
+              2
+            ],
+            [
+              4,
+              2,
+              6,
+              3
+            ],
+            [
+              11,
+              2,
+              17,
+              3
+            ],
+            [
+              2,
+              3,
+              8,
+              4
+            ],
+            [
+              9,
+              3,
+              17,
+              4
+            ],
+            [
+              0,
+              4,
+              18,
+              5
+            ],
+            [
+              0,
+              5,
+              18,
+              6
+            ],
+            [
+              1,
+              6,
+              18,
+              7
+            ],
+            [
+              1,
+              7,
+              19,
+              8
+            ],
+            [
+              1,
+              8,
+              20,
+              9
+            ],
+            [
+              1,
+              9,
+              22,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              24,
+              13
+            ],
+            [
+              1,
+              13,
+              24,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "bb1eff2b0e6bc5a8cf4e311694e1c275b77e8e3874eefe38c089992e627317ec",
+          "bytes": 379254
+        },
+        {
+          "state": "damaged",
+          "path": "assets/structures/industrial_ore_processor/damaged.png",
+          "width": 728,
+          "height": 329,
+          "groundAnchor": [
+            364.0,
+            322
+          ],
+          "opaqueBounds": [
+            7,
+            7,
+            714,
+            315
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              16,
+              0,
+              17,
+              1
+            ],
+            [
+              11,
+              1,
+              14,
+              2
+            ],
+            [
+              15,
+              1,
+              17,
+              2
+            ],
+            [
+              4,
+              2,
+              6,
+              3
+            ],
+            [
+              10,
+              2,
+              17,
+              3
+            ],
+            [
+              2,
+              3,
+              8,
+              4
+            ],
+            [
+              9,
+              3,
+              17,
+              4
+            ],
+            [
+              0,
+              4,
+              18,
+              5
+            ],
+            [
+              0,
+              5,
+              18,
+              6
+            ],
+            [
+              1,
+              6,
+              18,
+              7
+            ],
+            [
+              1,
+              7,
+              19,
+              8
+            ],
+            [
+              1,
+              8,
+              20,
+              9
+            ],
+            [
+              1,
+              9,
+              22,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              24,
+              13
+            ],
+            [
+              1,
+              13,
+              24,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "e9c2eb9169c714950b901787df2784a151ecfac1bffd19aa4d599bc7bbee3e67",
+          "bytes": 382598
+        },
+        {
+          "state": "destroyed",
+          "path": "assets/structures/industrial_ore_processor/destroyed.png",
+          "width": 728,
+          "height": 329,
+          "groundAnchor": [
+            363.5,
+            322
+          ],
+          "opaqueBounds": [
+            7,
+            9,
+            713,
+            313
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [],
+          "sha256": "394a96bfe2ad4b9c256206dc6e0a46a993afe15abf928e506c172a7fa91de281",
+          "bytes": 376891
+        }
+      ],
+      "scaleNote": "Use a single common world-to-pixel scale for all states; adjust footprint and ground anchor using the supplied bounds.",
+      "suggestedOperationalOpaqueWorldHeight": 85,
+      "suggestedOperationalOpaqueWorldWidth": 192.7
+    },
+    {
+      "id": "industrial_fuel_refinery",
+      "states": [
+        {
+          "state": "operational",
+          "path": "assets/structures/industrial_fuel_refinery/operational.png",
+          "width": 728,
+          "height": 353,
+          "groundAnchor": [
+            364.0,
+            346
+          ],
+          "opaqueBounds": [
+            7,
+            7,
+            714,
+            339
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              19,
+              0,
+              20,
+              1
+            ],
+            [
+              18,
+              1,
+              21,
+              2
+            ],
+            [
+              18,
+              2,
+              21,
+              3
+            ],
+            [
+              6,
+              3,
+              11,
+              4
+            ],
+            [
+              18,
+              3,
+              21,
+              4
+            ],
+            [
+              4,
+              4,
+              11,
+              5
+            ],
+            [
+              17,
+              4,
+              21,
+              5
+            ],
+            [
+              2,
+              5,
+              7,
+              6
+            ],
+            [
+              9,
+              5,
+              12,
+              6
+            ],
+            [
+              17,
+              5,
+              21,
+              6
+            ],
+            [
+              2,
+              6,
+              21,
+              7
+            ],
+            [
+              2,
+              7,
+              21,
+              8
+            ],
+            [
+              2,
+              8,
+              22,
+              9
+            ],
+            [
+              2,
+              9,
+              23,
+              10
+            ],
+            [
+              2,
+              10,
+              23,
+              11
+            ],
+            [
+              2,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              24,
+              13
+            ],
+            [
+              1,
+              13,
+              24,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "3d2e9da7412d60a77b1b7b8372f5ad89989ed01aa1c7f18a2d2721fc780d46a9",
+          "bytes": 388622
+        },
+        {
+          "state": "damaged",
+          "path": "assets/structures/industrial_fuel_refinery/damaged.png",
+          "width": 728,
+          "height": 353,
+          "groundAnchor": [
+            364.0,
+            346
+          ],
+          "opaqueBounds": [
+            7,
+            7,
+            714,
+            339
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              19,
+              0,
+              20,
+              1
+            ],
+            [
+              18,
+              1,
+              21,
+              2
+            ],
+            [
+              18,
+              2,
+              21,
+              3
+            ],
+            [
+              6,
+              3,
+              11,
+              4
+            ],
+            [
+              18,
+              3,
+              21,
+              4
+            ],
+            [
+              4,
+              4,
+              11,
+              5
+            ],
+            [
+              17,
+              4,
+              21,
+              5
+            ],
+            [
+              2,
+              5,
+              7,
+              6
+            ],
+            [
+              9,
+              5,
+              12,
+              6
+            ],
+            [
+              17,
+              5,
+              21,
+              6
+            ],
+            [
+              2,
+              6,
+              21,
+              7
+            ],
+            [
+              2,
+              7,
+              21,
+              8
+            ],
+            [
+              2,
+              8,
+              22,
+              9
+            ],
+            [
+              2,
+              9,
+              23,
+              10
+            ],
+            [
+              2,
+              10,
+              23,
+              11
+            ],
+            [
+              2,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              24,
+              13
+            ],
+            [
+              1,
+              13,
+              24,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "18caaa5e25812c80914ee60fbc0d83fe29c7325cf2ed58f253f1aba58bfc666c",
+          "bytes": 395887
+        },
+        {
+          "state": "destroyed",
+          "path": "assets/structures/industrial_fuel_refinery/destroyed.png",
+          "width": 728,
+          "height": 353,
+          "groundAnchor": [
+            364.0,
+            346
+          ],
+          "opaqueBounds": [
+            7,
+            11,
+            714,
+            335
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [],
+          "sha256": "e6b6a6c4d203ded3bc505218d9d110a1395e91a8be5754af29011c68745a2f1a",
+          "bytes": 407007
+        }
+      ],
+      "scaleNote": "Use a single common world-to-pixel scale for all states; adjust footprint and ground anchor using the supplied bounds.",
+      "suggestedOperationalOpaqueWorldHeight": 92,
+      "suggestedOperationalOpaqueWorldWidth": 193.8
+    },
+    {
+      "id": "colony_greenhouse",
+      "states": [
+        {
+          "state": "operational",
+          "path": "assets/structures/colony_greenhouse/operational.png",
+          "width": 728,
+          "height": 324,
+          "groundAnchor": [
+            363.5,
+            317
+          ],
+          "opaqueBounds": [
+            7,
+            6,
+            713,
+            311
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              12,
+              3,
+              17,
+              4
+            ],
+            [
+              9,
+              4,
+              17,
+              5
+            ],
+            [
+              7,
+              5,
+              18,
+              6
+            ],
+            [
+              3,
+              6,
+              22,
+              7
+            ],
+            [
+              2,
+              7,
+              22,
+              8
+            ],
+            [
+              1,
+              8,
+              23,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "0223fda3c03c96ff2dda1e3a403b0869706f4ee8218accd28bb887f66e95ea91",
+          "bytes": 345582
+        },
+        {
+          "state": "damaged",
+          "path": "assets/structures/colony_greenhouse/damaged.png",
+          "width": 728,
+          "height": 324,
+          "groundAnchor": [
+            363.5,
+            317
+          ],
+          "opaqueBounds": [
+            7,
+            7,
+            713,
+            310
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              16,
+              2,
+              17,
+              3
+            ],
+            [
+              12,
+              3,
+              17,
+              4
+            ],
+            [
+              9,
+              4,
+              17,
+              5
+            ],
+            [
+              7,
+              5,
+              18,
+              6
+            ],
+            [
+              3,
+              6,
+              22,
+              7
+            ],
+            [
+              2,
+              7,
+              22,
+              8
+            ],
+            [
+              1,
+              8,
+              23,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "4617856fecd6ca50c3640bef872fa90f0a9fa386dc1b96c000d7cc1428ee877a",
+          "bytes": 349118
+        },
+        {
+          "state": "destroyed",
+          "path": "assets/structures/colony_greenhouse/destroyed.png",
+          "width": 728,
+          "height": 324,
+          "groundAnchor": [
+            364.0,
+            317
+          ],
+          "opaqueBounds": [
+            7,
+            11,
+            714,
+            306
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [],
+          "sha256": "5afb1c44d9212bbb348af675153effe99dedf58ac6e26e1415ed49102be983e1",
+          "bytes": 356970
+        }
+      ],
+      "scaleNote": "Use a single common world-to-pixel scale for all states; adjust footprint and ground anchor using the supplied bounds.",
+      "suggestedOperationalOpaqueWorldHeight": 75,
+      "suggestedOperationalOpaqueWorldWidth": 171.9
+    },
+    {
+      "id": "colony_habitat",
+      "states": [
+        {
+          "state": "operational",
+          "path": "assets/structures/colony_habitat/operational.png",
+          "width": 728,
+          "height": 354,
+          "groundAnchor": [
+            363.0,
+            347
+          ],
+          "opaqueBounds": [
+            6,
+            7,
+            714,
+            340
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              15,
+              2,
+              16,
+              3
+            ],
+            [
+              12,
+              3,
+              16,
+              4
+            ],
+            [
+              19,
+              3,
+              21,
+              4
+            ],
+            [
+              4,
+              4,
+              9,
+              5
+            ],
+            [
+              11,
+              4,
+              16,
+              5
+            ],
+            [
+              18,
+              4,
+              21,
+              5
+            ],
+            [
+              3,
+              5,
+              21,
+              6
+            ],
+            [
+              2,
+              6,
+              23,
+              7
+            ],
+            [
+              1,
+              7,
+              23,
+              8
+            ],
+            [
+              1,
+              8,
+              23,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "d7ad17c786d847a601dfd1b1e38c0643935634c44f4a416300f09afaa2a6accb",
+          "bytes": 359711
+        },
+        {
+          "state": "damaged",
+          "path": "assets/structures/colony_habitat/damaged.png",
+          "width": 728,
+          "height": 354,
+          "groundAnchor": [
+            364.0,
+            347
+          ],
+          "opaqueBounds": [
+            7,
+            8,
+            714,
+            339
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              15,
+              2,
+              16,
+              3
+            ],
+            [
+              12,
+              3,
+              16,
+              4
+            ],
+            [
+              20,
+              3,
+              21,
+              4
+            ],
+            [
+              4,
+              4,
+              9,
+              5
+            ],
+            [
+              11,
+              4,
+              16,
+              5
+            ],
+            [
+              18,
+              4,
+              21,
+              5
+            ],
+            [
+              3,
+              5,
+              22,
+              6
+            ],
+            [
+              2,
+              6,
+              23,
+              7
+            ],
+            [
+              2,
+              7,
+              23,
+              8
+            ],
+            [
+              1,
+              8,
+              23,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "4e3ff3ef522bad00eb010d066a496182defcf95bf7defd1cab860989946db38f",
+          "bytes": 367095
+        },
+        {
+          "state": "destroyed",
+          "path": "assets/structures/colony_habitat/destroyed.png",
+          "width": 728,
+          "height": 354,
+          "groundAnchor": [
+            363.0,
+            347
+          ],
+          "opaqueBounds": [
+            6,
+            14,
+            714,
+            333
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [],
+          "sha256": "fde91d2138099e464a481d5ff2f0a741fefeee72cf1033cc72dcec1222db48a9",
+          "bytes": 380001
+        }
+      ],
+      "scaleNote": "Use a single common world-to-pixel scale for all states; adjust footprint and ground anchor using the supplied bounds.",
+      "suggestedOperationalOpaqueWorldHeight": 90,
+      "suggestedOperationalOpaqueWorldWidth": 189.0
+    },
+    {
+      "id": "colony_grain_storage",
+      "states": [
+        {
+          "state": "operational",
+          "path": "assets/structures/colony_grain_storage/operational.png",
+          "width": 728,
+          "height": 300,
+          "groundAnchor": [
+            364.0,
+            293
+          ],
+          "opaqueBounds": [
+            7,
+            10,
+            714,
+            283
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              3,
+              0,
+              4,
+              1
+            ],
+            [
+              2,
+              1,
+              11,
+              2
+            ],
+            [
+              12,
+              1,
+              13,
+              2
+            ],
+            [
+              2,
+              2,
+              14,
+              3
+            ],
+            [
+              18,
+              2,
+              19,
+              3
+            ],
+            [
+              1,
+              3,
+              13,
+              4
+            ],
+            [
+              16,
+              3,
+              20,
+              4
+            ],
+            [
+              1,
+              4,
+              10,
+              5
+            ],
+            [
+              12,
+              4,
+              13,
+              5
+            ],
+            [
+              14,
+              4,
+              21,
+              5
+            ],
+            [
+              1,
+              5,
+              11,
+              6
+            ],
+            [
+              12,
+              5,
+              22,
+              6
+            ],
+            [
+              1,
+              6,
+              23,
+              7
+            ],
+            [
+              1,
+              7,
+              23,
+              8
+            ],
+            [
+              1,
+              8,
+              23,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "50834677bd2162c125aba347fc39c4412688aecc20fbbd68e34a66f94088034c",
+          "bytes": 374084
+        },
+        {
+          "state": "damaged",
+          "path": "assets/structures/colony_grain_storage/damaged.png",
+          "width": 728,
+          "height": 300,
+          "groundAnchor": [
+            364.0,
+            293
+          ],
+          "opaqueBounds": [
+            7,
+            7,
+            714,
+            286
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [
+            [
+              2,
+              0,
+              4,
+              1
+            ],
+            [
+              2,
+              1,
+              13,
+              2
+            ],
+            [
+              2,
+              2,
+              14,
+              3
+            ],
+            [
+              18,
+              2,
+              19,
+              3
+            ],
+            [
+              1,
+              3,
+              13,
+              4
+            ],
+            [
+              16,
+              3,
+              20,
+              4
+            ],
+            [
+              1,
+              4,
+              10,
+              5
+            ],
+            [
+              12,
+              4,
+              13,
+              5
+            ],
+            [
+              14,
+              4,
+              21,
+              5
+            ],
+            [
+              1,
+              5,
+              11,
+              6
+            ],
+            [
+              12,
+              5,
+              22,
+              6
+            ],
+            [
+              1,
+              6,
+              23,
+              7
+            ],
+            [
+              1,
+              7,
+              23,
+              8
+            ],
+            [
+              1,
+              8,
+              23,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "sha256": "6cbda36db470cc26755b31abccef489dfb3dc72977fb8a161f7a2c2a4b9adfad",
+          "bytes": 381769
+        },
+        {
+          "state": "destroyed",
+          "path": "assets/structures/colony_grain_storage/destroyed.png",
+          "width": 728,
+          "height": 300,
+          "groundAnchor": [
+            363.5,
+            294
+          ],
+          "opaqueBounds": [
+            7,
+            12,
+            713,
+            282
+          ],
+          "relativeScale": 1,
+          "collisionBands24x16": [],
+          "sha256": "a6a2fd45a76c7821f067c52d93586c1d5e61dd9afd28a525e2c5d274706719e3",
+          "bytes": 377808
+        }
+      ],
+      "scaleNote": "Use a single common world-to-pixel scale for all states; adjust footprint and ground anchor using the supplied bounds.",
+      "suggestedOperationalOpaqueWorldHeight": 75,
+      "suggestedOperationalOpaqueWorldWidth": 189.2
+    }
+  ],
+  "collisionMetadata": "Alpha-derived candidate bands; verify in game."
+}

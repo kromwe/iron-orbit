@@ -16,6 +16,7 @@ function deploymentSeparation(enemyCount) {
 }
 
 function deploymentFooting(unit,scale=1) {
+  if(unit.structureType&&typeof missionStructureWidth==='function')return Math.ceil(missionStructureWidth(unit)/2)+3;
   if(unit.objectiveObject&&typeof missionObjectDefinition==='function')
     return Math.ceil(missionObjectDefinition(unit.objectiveObject).worldWidth/2)+3;
   const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;

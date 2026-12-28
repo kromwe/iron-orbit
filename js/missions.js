@@ -60,7 +60,7 @@ function loadBattlefieldStructureArt(types) {
         ...[...(rig?[rig.base,...rig.doors.map(door=>door.part)]:[]),...(fortressMovingParts[type]??[]),...fortressBarrelParts(type)]
           .map(part=>'parts/'+part)];
       modularFortressArt.set(type,Object.fromEntries(sources.map(source =>
-        [source.split('/').at(-1),loadImage('./assets/fortress/'+type+'/'+source+'.png')])));
+        [source.split('/').at(-1),loadImage('./assets/'+(battlefieldStructureRegistry[type].artRoot??'fortress')+'/'+type+'/'+source+'.png')])));
     }
     return Object.values(modularFortressArt.get(type)).map(asset => asset.ready);
   });
@@ -290,7 +290,7 @@ function fortressDamageCenter(part) {
 let fortressCollisionBodies = [];
 
 function makeFortressCollisionBody(part,state,frame=fortressFrame(part,null,state)) {
-  const [,, , bands] = part.type ? fortressInstallationArt[part.type][state] : [];
+  const [,, , bands] = part.type ? battlefieldStructureArt[part.type][state] : [];
   const shape = bands ? bands.map(([l,t,r,b]) => [l/24,t/16,r/24,b/16]) : part.shape;
   // The broad phase uses the full registered sprite. Collision polygons use solid armor bands.
   const x = frame.x + frame.width / 2;

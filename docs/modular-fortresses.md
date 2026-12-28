@@ -38,8 +38,8 @@ Heavy artillery, twin guns, plasma cannons, shielded emplacements, armored bunke
 | Use | Shared artwork |
 | --- | --- |
 | Holdout and optional sabotage relay | Communications Relay |
-| Infrastructure liberation | Fuel Storage Facility for refineries and Repair Facility for industrial ore-processing machinery |
+| Infrastructure liberation | Dedicated Fuel Refinery and Ore Processor structures |
 | Standalone scenery or future objectives | Radar, communications, power, shield, repair, depot, EW, orbital uplink, hangar, fuel, command and the defensive modules can use the common terrain foundation and renderer |
-| Retained specialist art | Greenhouses, civilian habitats, food processing, convoys and disabled chassis keep their purpose-built artwork. The modular library has no equivalent civil/agricultural sprites. |
+| Civilian defense and rescue | Dedicated Agricultural Greenhouse, Civilian Habitat and Food Processing Facility. Convoy vehicles and disabled rescue chassis retain their purpose-built art. |
 
-Older active battles still need the original relay, refinery and ore processor art and hitboxes. No objective art was retired. Standalone structures can be grouped without a fortress platform. Independent terrain foundations are procedural, with authored foundation artwork still a future option for large industrial or underground installations.
+Older active battles still need the original six objective sprites and hitboxes. No objective art was retired. Standalone structures can be grouped without a fortress platform. Independent terrain foundations are procedural, with authored foundation artwork still a future option for large industrial or underground installations.

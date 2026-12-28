@@ -4,7 +4,7 @@
 // counted on the fortress seat's own opportunities, including skipped actions.
 const battlefieldStructureRegistry = {
   radar_array: {id:'radar', name:'Radar Array', hp:104, role:'radar'},
-  communications_relay: {name:'Communications Relay', hp:113, role:'comms'},
+  communications_relay: {name:'Communications Relay', hp:113, role:'comms', worldWidth:111},
   power_generator: {id:'power', name:'Power Generator', hp:142, role:'power'},
   shield_generator: {id:'shield', name:'Shield Generator', hp:132, role:'shield'},
   repair_facility: {name:'Repair Facility', hp:128, role:'repair', reserves:3, cooldown:3},
@@ -20,21 +20,22 @@ const battlefieldStructureRegistry = {
   armored_bunker: {name:'Armored Bunker', hp:160, weapon:'Rail Mortar', damage:13, radius:26, cooldown:2, muzzles:[[.246,.60]], rig:{pivot:[.37,.60],bearing:180}, armour:.82},
   plasma_cannon: {name:'Plasma Cannon', hp:121, weapon:'Ion Lance', damage:25, radius:45, cooldown:3, muzzles:[[.062,.305]], rig:{pivot:[.735,.658],bearing:154}, windup:54},
   shielded_emplacement: {name:'Shielded Emplacement', hp:110, weapon:'Rail Mortar', damage:14, radius:35, cooldown:2, muzzles:[[.146,.116]], rig:{pivot:[.514,.351],bearing:154}, barrier:44},
-  buried_missile_silo: {name:'Buried Missile Silo', hp:117, weapon:'Phantom Missile', damage:28, radius:53, ammo:2, cooldown:5, muzzles:[[.51,.19]], windup:72}
+  buried_missile_silo: {name:'Buried Missile Silo', hp:117, weapon:'Phantom Missile', damage:28, radius:53, ammo:2, cooldown:5, muzzles:[[.51,.19]], windup:72},
+  industrial_ore_processor: {name:"Ore Processor", hp:187, role:'facility', worldWidth:196, artRoot:'structures'},
+  industrial_fuel_refinery: {name:"Fuel Refinery", hp:198, role:'facility', worldWidth:198, artRoot:'structures'},
+  colony_greenhouse: {name:"Agricultural Greenhouse", hp:153, role:'facility', worldWidth:176, artRoot:'structures'},
+  colony_habitat: {name:"Civilian Habitat", hp:176, role:'facility', worldWidth:193, artRoot:'structures'},
+  colony_grain_storage: {name:"Food Processing Facility", hp:163, role:'facility', worldWidth:193, artRoot:'structures'},
 };
 
-const fortressInstallationRules=battlefieldStructureRegistry;
+const fortressInstallationRules=Object.fromEntries(Object.entries(battlefieldStructureRegistry).filter(([,rule])=>!rule.artRoot));
 
 // Stable objective aliases preserve their mission names and armour overrides.
-const campaignStructureAliases={
-  industrial_ore_processor:'repair_facility',
-  industrial_fuel_refinery:'fuel_storage_facility',
-  industrial_comms_relay:'communications_relay'
-};
+const campaignStructureAliases={industrial_comms_relay:'communications_relay'};
 
 function battlefieldStructure(type, x, width) {
   const rule=battlefieldStructureRegistry[type];
-  return rule?{id:rule.id??type,type,rule,x,width,source:fortressInstallationArt[type].operational[0]}:null;
+  return rule?{id:rule.id??type,type,rule,x,width,source:battlefieldStructureArt[type].operational[0]}:null;
 }
 
 // Edges point from the provider to its targets. A shared part may remain
@@ -335,7 +336,7 @@ function fortressModuleHealthState(part, health, maximum) {
 }
 
 function fortressModuleFrame(part, state, floor) {
-  const [source,anchor,relative] = fortressInstallationArt[part.type][state];
+  const [source,anchor,relative] = battlefieldStructureArt[part.type][state];
   const scale = part.width/part.source[0]*relative;
   return {x:part.x-anchor[0]*scale,y:floor-anchor[1]*scale,width:source[0]*scale,height:source[1]*scale};
 }

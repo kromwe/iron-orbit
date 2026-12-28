@@ -25,6 +25,11 @@ const campaignMissionArt=Object.freeze({
 const missionSpriteHandles=new Map();
 const missionStructureFootprint=116;
 
+function missionStructureWidth(unit){
+  const rule=battlefieldStructureRegistry[unit.structureType];
+  return (rule.worldWidth??missionObjectDefinition(unit.objectiveObject).worldWidth)*(unit.structureScale??1);
+}
+
 function missionStructureType(object){
   if(typeof battlefieldStructureRegistry==='undefined')return;
   return typeof object==='string'?(Object.hasOwn(campaignStructureAliases,object)?campaignStructureAliases[object]:Object.hasOwn(battlefieldStructureRegistry,object)?object:undefined):undefined;
@@ -34,31 +39,40 @@ function missionObjectDefinition(object){
   const known=Object.hasOwn(campaignMissionArt,object)?campaignMissionArt[object]:undefined;
   if(known||typeof battlefieldStructureRegistry==='undefined')return known;
   const rule=battlefieldStructureRegistry[missionStructureType(object)];
-  if(rule)return {name:rule.name,worldWidth:missionStructureFootprint,armour:rule.hp};
+  if(rule)return {name:rule.name,worldWidth:rule.worldWidth??missionStructureFootprint,armour:rule.hp};
 }
 
 function standaloneStructureFrame(unit) {
   if(!unit.structureType||typeof battlefieldStructure==='undefined')return null;
-  const art=missionObjectDefinition(unit.objectiveObject);
-  const part=battlefieldStructure(unit.structureType,unit.x,art.worldWidth);
+  const part=battlefieldStructure(unit.structureType,unit.x,missionStructureWidth(unit));
   const state=fortressModuleHealthState(part,unit.hp,unit.max);
   const y=ground(clamp(unit.x,0,W-1));
   return {part,state,frame:fortressModuleFrame(part,state,y)};
 }
 
+function loadLegacyMissionSprite(id){
+  if(!Object.hasOwn(campaignMissionArt,id))return [];
+  if(!missionSpriteHandles.has(id)){
+    missionSpriteHandles.set(id,['intact','wreck'].map(frame=>
+      loadImage('./assets/images/mission/'+id+'_'+frame+'.png?v='+gameBuild.version)));
+  }
+  return missionSpriteHandles.get(id).map(asset=>asset.ready);
+}
+
 function loadCampaignMissionArt(roster){
   const ids=new Set(roster.map(unit=>unit.objectiveObject).filter(Boolean));
   for(const id of missionSpriteHandles.keys())if(!ids.has(id))missionSpriteHandles.delete(id);
-  const types=[...new Set(roster.map(unit=>unit.structureType).filter(Boolean))];
-  const ready=types.length?loadBattlefieldStructureArt(types):[];
-  for(const id of ids){
-    if(!campaignMissionArt[id])continue;
-    if(!missionSpriteHandles.has(id)){
-      missionSpriteHandles.set(id,['intact','wreck'].map(frame=>
-        loadImage('./assets/images/mission/'+id+'_'+frame+'.png?v='+gameBuild.version)));
-    }
-    ready.push(...missionSpriteHandles.get(id).map(asset=>asset.ready));
-  }
+  const shared=roster.filter(unit=>unit.structureType);
+  const types=[...new Set(shared.map(unit=>unit.structureType))];
+  const legacy=roster.filter(unit=>unit.objectiveObject&&!unit.structureType);
+  const ready=[...new Set(legacy.map(unit=>unit.objectiveObject))].flatMap(loadLegacyMissionSprite);
+  if(types.length)ready.push(Promise.allSettled(loadBattlefieldStructureArt(types)).then(()=>{
+    const fallback=shared.filter(unit=>{
+      const images=modularFortressArt.get(unit.structureType);
+      return ['operational','damaged','destroyed'].some(state=>!images?.[state]?.image.naturalWidth);
+    });
+    return Promise.allSettled([...new Set(fallback.map(unit=>unit.objectiveObject))].flatMap(loadLegacyMissionSprite));
+  }));
   return ready;
 }
 

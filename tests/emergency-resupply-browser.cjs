@@ -5285,7 +5285,7 @@ async function exerciseCampaignMissionVariants(page,size){
   await page.locator('#closeManual').click();
   const kinds=size.width===1280?Object.keys(await page.evaluate(()=>campaignObjectiveProfiles)):
     ['rescue','colony','convoy','infrastructure'];
-  const captured=new Set();
+  const captured=new Set(),buildingCaptures=new Set();
   for(const kind of kinds){
     const data=await page.evaluate(async kind=>{
       leaveMatch();
@@ -5329,12 +5329,13 @@ async function exerciseCampaignMissionVariants(page,size){
         throw Error('Disabled mechs are not behind the player');
       for(const unit of fixtures){
         if(unit.objectiveObject){
-          const frames=missionSpriteHandles.get(unit.objectiveObject);
-          if(!frames?.every(frame=>frame.image.naturalWidth>0))throw Error('Missing decoded mission sprite: '+unit.objectiveObject);
           if(unit.structureType){
             const shared=modularFortressArt.get(unit.structureType);
             if(!shared?.operational.image.naturalWidth||!shared?.damaged.image.naturalWidth||!shared?.destroyed.image.naturalWidth)
               throw Error('Missing shared structure artwork: '+unit.structureType);
+          }else{
+            const frames=missionSpriteHandles.get(unit.objectiveObject);
+            if(!frames?.every(frame=>frame.image.naturalWidth>0))throw Error('Missing decoded mission sprite: '+unit.objectiveObject);
           }
           if(!collisionBodies().some(body=>body.unit===unit&&body.pieces.length>4))
             throw Error('Missing objective collision geometry');
@@ -5363,6 +5364,37 @@ async function exerciseCampaignMissionVariants(page,size){
       await exerciseFailedCampaignAutosave(page);
     }
     assets.forEach(id=>captured.add(id));
+    const structurePortraits=await page.evaluate(seen=>{
+      const snapshots=[];
+      const structures=units.filter(unit=>unit.structureType);
+      for(const unit of structures){
+        if(seen.includes(unit.structureType))continue;
+        const initial=unit.hp;
+        const {frame}=standaloneStructureFrame(unit);
+        const left=Math.max(0,Math.floor(frame.x-10)),top=Math.max(0,Math.floor(frame.y-15));
+        const width=Math.min(W-left,Math.ceil(frame.width+20)),height=Math.min(H-top,Math.ceil(frame.height+33));
+        const sheet=document.createElement('canvas');
+        sheet.width=width*3;
+        sheet.height=height+18;
+        const context=sheet.getContext('2d');
+        [unit.max,Math.floor(unit.max*.51),0].forEach((hp,column)=>{
+          unit.hp=hp;
+          draw();
+          context.drawImage(g.canvas,left*g.canvas.width/W,top*g.canvas.height/H,width*g.canvas.width/W,height*g.canvas.height/H,
+            column*width,0,width,height);
+          context.font='11px monospace';
+          context.fillStyle='#f0f6ff';
+          context.fillText(['OPERATIONAL','DAMAGED','DESTROYED'][column],column*width+5,height+13);
+        });
+        unit.hp=initial;
+        snapshots.push([unit.structureType,sheet.toDataURL('image/png').split(',')[1]]);
+      }
+      return snapshots;
+    },[...buildingCaptures]);
+    for(const [type,bytes] of structurePortraits){
+      buildingCaptures.add(type);
+      fs.writeFileSync(path.join(output,'shared-structure-'+type+'-'+size.width+'.png'),Buffer.from(bytes,'base64'));
+    }
     const live=await page.screenshot({path:path.join(output,'mission-'+kind+'-live-'+size.width+'.png')});
     if(process.env.CI==='true'&&size.width===1280&&['rescue','convoy','infrastructure'].includes(kind)){
       const preview=await page.evaluate(async data=>{

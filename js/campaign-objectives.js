@@ -34,7 +34,7 @@ let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty
 
 function validScenarioInstallation(entry){
   return Boolean(entry&&Object.keys(entry).every(key=>['type','x','relation','faction','foundation','biomes'].includes(key))&&
-    missionStructureType(entry.type)===entry.type&&Number.isInteger(entry.x)&&entry.x>=80&&entry.x<=1020&&
+    typeof entry.type==='string'&&missionStructureType(entry.type)===entry.type&&Number.isInteger(entry.x)&&entry.x>=80&&entry.x<=1020&&
     ['friendly','hostile','neutral'].includes(entry.relation)&&
     (entry.faction===undefined||phase3Forces.faction(entry.faction))&&
     (entry.foundation===undefined||['none','terrain'].includes(entry.foundation))&&
@@ -202,6 +202,44 @@ function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
     objectiveAsset:role,...(object?{objectiveObject:object}:{}),...(structureType?{structureType}:{}),...(factionId?{factionId}:{})};
 }
 
+function placeCampaignStructures(roster,surface){
+  const margin=14,gap=12;
+  const collision=new Map(collisionBodies().map(body=>[body.unit,body]));
+  const footprint=unit=>{
+    // Include the actual collision extremities for large or articulated units.
+    const body=collision.get(unit);
+    const currentFooting=deploymentFooting(unit);
+    if(unit.structureType)return Math.ceil(missionStructureWidth(unit)/2)+3;
+    if(!body)return currentFooting;
+    const scale=body.facing*(body.scale||1);
+    const extent=Math.max(...(body.pieces??mechHitPieces[body.type]).flat().map(([x])=>
+      Math.abs(body.x+x*scale-unit.x)));
+    return Math.max(currentFooting,Math.ceil(extent)+5);
+  };
+  const entries=roster.map(unit=>({unit,half:footprint(unit)})).sort((a,b)=>a.unit.x-b.unit.x);
+  const mobileWidth=entries.reduce((sum,{unit,half})=>sum+(unit.structureType?0:2*half),0);
+  const structures=entries.filter(({unit})=>unit.structureType);
+  const structureWidth=structures.reduce((sum,{half})=>sum+2*half,0);
+  const available=W-margin*2-gap*(entries.length-1)-mobileWidth;
+  if(structureWidth>available){
+    const scale=(available-8*structures.length)/structureWidth;
+    for(const entry of structures){
+      entry.unit.structureScale=scale;
+      entry.half=footprint(entry.unit);
+    }
+  }
+  let remaining=entries.reduce((sum,{half})=>sum+2*half,0)+gap*(entries.length-1);
+  let left=margin;
+  for(const {unit,half} of entries){
+    const right=W-margin-remaining+half;
+    unit.x=clamp(Math.round(unit.x),left+half,right);
+    left=unit.x+half+gap;
+    remaining-=2*half+gap;
+  }
+  const footings=new Map(entries.map(({unit,half})=>[unit,half]));
+  return applyDeploymentPads(surface,roster.filter(unit=>unit.structureFoundation!=='none'),unit=>footings.get(unit));
+}
+
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjective=null;
   campaignObjectiveMotion=null;
@@ -253,22 +291,17 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
       const offset=(right-left)*(index+1)/(enemies.length+1);
       unit.x=Math.round(left+offset+(random()-.5)*Math.min(32,(right-left)/(enemies.length+1)*.22));
     });
-    terrain=rules.transports?shapeCampaignConvoyTerrain(applyDeploymentPads(terrain,[player,...combatants])):
-      applyDeploymentPads(terrain,units);
+    if(rules.transports)terrain=shapeCampaignConvoyTerrain(applyDeploymentPads(terrain,[player,...combatants]));
+    else if(!units.some(unit=>unit.structureType))terrain=applyDeploymentPads(terrain,units);
   }
   for(const entry of scenarioInstallations(rules,typeof biome==='undefined'?undefined:biome)){
     const unit=missionAssetUnit('installation',entry.x,{object:entry.type,factionId:entry.faction});
     unit.structureRelation=entry.relation;
     if(entry.foundation)unit.structureFoundation=entry.foundation;
-    const width=deploymentFooting(unit);
-    const lane=Array.from({length:Math.floor((W-2*width)/10)+1},(_,i)=>width+i*10)
-      .sort((a,b)=>Math.abs(a-entry.x)-Math.abs(b-entry.x))
-      .find(x=>units.every(other=>Math.abs(other.x-x)>width+deploymentFooting(other)));
-    if(lane===undefined||units.length>=9)break;
-    unit.x=lane;
+    if(units.length>=9)break;
     units.push(unit);
-    terrain=applyDeploymentPads(terrain,[unit]);
   }
+  if(units.some(unit=>unit.structureType))terrain=placeCampaignStructures(units,terrain);
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
   updateCampaignObjectiveAlerts(true);
 }
@@ -457,5 +490,6 @@ function validCampaignObjectiveCheckpoint(saved){
     (!unit.objectiveEscaped||unit.objectiveAsset==='convoy'&&unit.hp===0)&&
     (unit.objectiveAsset!=='rescue'||!unit.objectiveObject&&rules.rescueSeats.includes(unit.t))&&
     (unit.structureType===undefined||unit.objectiveAsset!=='convoy'&&unit.structureType===missionStructureType(unit.objectiveObject))&&
+    (unit.structureScale===undefined||unit.structureType&&Number.isFinite(unit.structureScale)&&unit.structureScale>0&&unit.structureScale<=1)&&
     (!unit.objectiveAsset||!unit.enemyUnitId&&!unit.vehicleId));
 }

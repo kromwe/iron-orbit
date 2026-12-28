@@ -121,9 +121,40 @@ assert.equal(validCampaignObjectiveCheckpoint({...structureSave,units:units.map(
   {...unit,structureRelation:'hostile'}:unit)}),false);
 deploy('infrastructure');
 assert.deepEqual(units.filter(unit=>unit.objectiveAsset==='protected').map(unit=>[unit.structureType,unit.max]),
-  [['repair_facility',187],['fuel_storage_facility',198]]);
-const oldSites=units.map(unit=>{const copy={...unit};delete copy.structureType;return copy;});
+  [['industrial_ore_processor',187],['industrial_fuel_refinery',198]]);
+const oldSites=units.map(unit=>{const copy={...unit};delete copy.structureType;delete copy.structureScale;return copy;});
 assert.ok(validCampaignObjectiveCheckpoint({mode:'campaign',round:1,campaign,units:oldSites,campaignObjective:campaignObjective.state}));
+for(const [kind,ids] of Object.entries({
+  colony:['colony_greenhouse','colony_habitat','colony_grain_storage'],
+  infrastructure:['industrial_ore_processor','industrial_fuel_refinery'],
+  hold:['communications_relay']
+})){
+  deploy(kind);
+  const buildings=units.filter(unit=>unit.objectiveAsset==='protected');
+  assert.deepEqual(buildings.map(unit=>unit.structureType),ids);
+  for(const unit of buildings){
+    const active=standaloneStructureFrame(unit);
+    const front=campaignMissionObjectBody(unit);
+    assert.ok(active.frame.height>=70&&active.frame.height<140,unit.structureType);
+    assert.equal(active.state,'operational');
+    const max=unit.max;
+    unit.hp=Math.floor(max*.51);
+    assert.equal(standaloneStructureFrame(unit).state,'damaged');
+    assert.ok(collisionBodies().some(body=>body.unit===unit),unit.structureType);
+    unit.hp=0;
+    assert.equal(standaloneStructureFrame(unit).state,'destroyed');
+    assert.ok(!collisionBodies().some(body=>body.unit===unit),unit.structureType);
+    assert.ok(front.pieces.length>5);
+    unit.hp=max;
+  }
+  const extents=collisionBodies().filter(body=>body.unit).map(body=>{
+    const scale=body.facing*(body.scale||1);
+    const xs=(body.pieces??mechHitPieces[body.type]).flat().map(([x])=>body.x+x*scale);
+    return [Math.min(...xs),Math.max(...xs)];
+  }).sort((a,b)=>a[0]-b[0]);
+  assert.ok(extents.every(([left,right],index)=>left>=0&&right<W&&(!index||left>extents[index-1][1])),
+    JSON.stringify(extents));
+}
 deploy('commander');
 assert.equal(units[1].objectiveCommander,true);
 units[1].hp=0;

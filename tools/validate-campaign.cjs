@@ -30,7 +30,8 @@ assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'
 const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
 const exists=url=>fs.existsSync(path.join(root,url.split('?')[0]));
-const context=vm.createContext({assert,catalog,expanded,launch,voice,exists,URLSearchParams,location:{search:''}});
+const sharedStructurePack=require('../assets/structures/manifest.json');
+const context=vm.createContext({assert,catalog,expanded,launch,voice,exists,sharedStructurePack,URLSearchParams,location:{search:''}});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
   'combat-balance','campaign-progression','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
@@ -75,6 +76,21 @@ campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
 assert.equal(campaignGalaxy.sectors.length,20);
 assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
+assert.equal(Object.keys(battlefieldStructureRegistry).length,23);
+assert.equal(Object.keys(fortressInstallationRules).length,18);
+assert.equal(missionStructureType('industrial_comms_relay'),'communications_relay');
+assert.equal(missionObjectDefinition('industrial_comms_relay').armour,153);
+for(const {id,states,suggestedOperationalOpaqueWorldHeight:height} of sharedStructurePack.structures){
+  assert.equal(missionStructureType(id),id);
+  assert.equal(battlefieldStructureRegistry[id].hp,missionObjectDefinition(id).armour);
+  for(const row of states){
+    assert.ok(exists(row.path),row.path);
+    const registered=battlefieldStructureArt[id][row.state];
+    assert.equal(JSON.stringify(registered.slice(0,3)),JSON.stringify([[row.width,row.height],row.groundAnchor,row.relativeScale]));
+    assert.equal(JSON.stringify(registered[3]??[]),JSON.stringify(row.collisionBands24x16));
+  }
+  assert.ok(height>=70&&height<=mechSpriteHeight,id);
+}
 unique(campaignTraining,'Campaign training');
 const stages=new Set();
 let training=campaignTraining[0];

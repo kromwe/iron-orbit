@@ -82,6 +82,28 @@ for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),sha256,file);
 }
 
+const structureManifest='./assets/structures/manifest.json';
+assert.ok(checked.has(structureManifest));
+const structurePack=JSON.parse(read(structureManifest));
+assert.equal(structurePack.structures.length,5);
+assert.equal(new Set(structurePack.structures.map(({id})=>id)).size,5);
+for(const {id,states} of structurePack.structures){
+  assert.deepEqual(states.map(({state})=>state),['operational','damaged','destroyed']);
+  for(const row of states){
+    const file='./'+row.path;
+    assert.equal(file,'./assets/structures/'+id+'/'+row.state+'.png');
+    assert.ok(checked.has(file),file);
+    const png=read(file);
+    assert.equal(png.length,row.bytes,file);
+    assert.equal(createHash('sha256').update(png).digest('hex'),row.sha256,file);
+    assert.equal(png.readUInt32BE(16),row.width,file);
+    assert.equal(png.readUInt32BE(20),row.height,file);
+    assert.equal(png[25],6,'RGBA '+file);
+    assert.ok(row.groundAnchor[0]>0&&row.groundAnchor[0]<row.width&&row.groundAnchor[1]<row.height,file);
+    assert.equal(row.collisionBands24x16.length===0,row.state==='destroyed',file);
+  }
+}
+
 const scavengerManifest = './assets/images/scavenger/manifest.json';
 assert.ok(checked.has(scavengerManifest));
 const scavengerArt = JSON.parse(read(scavengerManifest));
