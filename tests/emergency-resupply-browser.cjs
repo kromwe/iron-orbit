@@ -7594,12 +7594,12 @@ async function exerciseBattlefieldLoading(browser) {
     await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
     await page.locator('#titleStart').click();
     await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
-    await page.evaluate(async ()=>{
-      await loadCampaignSectorLibrary();
-      newCampaign();
-      createCampaignProgression(campaign,true);
-      openSectorMap('galaxy');
-      if(!saveStrategicCampaign({view:'galaxy'}))throw Error('Could not create test Campaign save');
+    await page.locator('#newSetup').click();
+    await page.locator('[data-command-mode="campaign"]').click();
+    await page.locator('#strategyAux').click();
+    await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy'&&readCheckpoint('campaign').state?.view==='galaxy');
+    await page.evaluate(()=>{
+      if(!readCheckpoint('campaign').raw)throw Error('Campaign intro did not autosave');
       window.openLoadingFixture=(kind,chassis)=>{
         if(inMatch)leaveMatch();
         for(const definition of campaignGalaxy.sectors){
@@ -7673,7 +7673,7 @@ async function exerciseBattlefieldLoading(browser) {
     await page.locator('#deploymentReturn').click();
     await page.waitForFunction(()=>!inMatch);
     const memory=[];
-    for(const [kind,chassis] of [['colony','4'],['rescue','0'],['convoy','2'],['fortress','3']]){
+    for(const [kind,chassis] of [['colony','4'],['rescue','0'],['convoy','4'],['fortress','0']]){
       fault=kind==='colony'?'optional':'delay';
       assert.equal(await page.evaluate(({kind,chassis})=>openLoadingFixture(kind,chassis),{kind,chassis}),true);
       await cleanup();
