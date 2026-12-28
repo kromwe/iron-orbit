@@ -5123,6 +5123,19 @@
       "pcmSha256": "31c4bf7ebbfcf3724f355deed930ada9dbe7dcb13eab0c56311c5598de30f035",
       "source": "fb12917c02f7b8ae7c95.flac"
     },
+    "the combat computer will guide you through basic combat operations": {
+      "display": "The combat computer will guide you through basic combat operations.",
+      "spoken": "The combat computer will guide you through basic combat operations.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-10",
+      "frames": 78217,
+      "seconds": 3.547256,
+      "pcmSha256": "ae303405500f307f78d15fd5bc93b203a740f156c4ee6283ecd94f40c776bb4d",
+      "source": "752800fe06340317918f.flac"
+    },
     "select the rail mortar": {
       "display": "Select the Rail Mortar.",
       "spoken": "Select the Rail Mortar.",
