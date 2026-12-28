@@ -1,0 +1,2874 @@
+{
+  "schemaVersion": 1,
+  "units": "source pixels; origin upper left; y increases down",
+  "rigs": [
+    {
+      "id": "heavy_artillery",
+      "neutralBearing": 180,
+      "relativeWeaponScale": 0.72,
+      "layerOrder": "housing-then-weapon",
+      "parts": {
+        "operational_housing": {
+          "width": 611,
+          "height": 453,
+          "opaqueBounds": [
+            7,
+            7,
+            597,
+            439
+          ],
+          "collisionBands24x16": [
+            [
+              18,
+              0,
+              20,
+              1
+            ],
+            [
+              13,
+              1,
+              17,
+              2
+            ],
+            [
+              18,
+              1,
+              20,
+              2
+            ],
+            [
+              12,
+              2,
+              21,
+              3
+            ],
+            [
+              11,
+              3,
+              21,
+              4
+            ],
+            [
+              11,
+              4,
+              22,
+              5
+            ],
+            [
+              9,
+              5,
+              23,
+              6
+            ],
+            [
+              9,
+              6,
+              23,
+              7
+            ],
+            [
+              8,
+              7,
+              23,
+              8
+            ],
+            [
+              7,
+              8,
+              22,
+              9
+            ],
+            [
+              6,
+              9,
+              22,
+              10
+            ],
+            [
+              5,
+              10,
+              21,
+              11
+            ],
+            [
+              4,
+              11,
+              21,
+              12
+            ],
+            [
+              3,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/heavy_artillery/parts/operational_housing.png",
+          "sha256": "d7eb1d4e53a3d90bf4691ebddb1bd562a53724adee620828eca64a4603f48833",
+          "bytes": 347400,
+          "atlasOrigin": [
+            10,
+            95
+          ],
+          "pivot": [
+            359,
+            199
+          ],
+          "groundAnchor": [
+            305.5,
+            446
+          ]
+        },
+        "operational_weapon": {
+          "width": 596,
+          "height": 136,
+          "opaqueBounds": [
+            7,
+            8,
+            582,
+            121
+          ],
+          "collisionBands24x16": [
+            [
+              1,
+              1,
+              6,
+              2
+            ],
+            [
+              1,
+              2,
+              16,
+              3
+            ],
+            [
+              17,
+              2,
+              20,
+              3
+            ],
+            [
+              1,
+              3,
+              21,
+              4
+            ],
+            [
+              0,
+              4,
+              22,
+              5
+            ],
+            [
+              0,
+              5,
+              24,
+              6
+            ],
+            [
+              0,
+              6,
+              24,
+              7
+            ],
+            [
+              0,
+              7,
+              24,
+              8
+            ],
+            [
+              0,
+              8,
+              24,
+              9
+            ],
+            [
+              0,
+              9,
+              24,
+              10
+            ],
+            [
+              0,
+              10,
+              24,
+              11
+            ],
+            [
+              0,
+              11,
+              24,
+              12
+            ],
+            [
+              0,
+              12,
+              23,
+              13
+            ],
+            [
+              1,
+              13,
+              21,
+              14
+            ],
+            [
+              1,
+              14,
+              4,
+              15
+            ],
+            [
+              5,
+              14,
+              6,
+              15
+            ],
+            [
+              8,
+              14,
+              17,
+              15
+            ],
+            [
+              19,
+              14,
+              21,
+              15
+            ]
+          ],
+          "path": "assets/fortress/heavy_artillery/parts/operational_weapon.png",
+          "sha256": "d6aaafe2a2a564c53d439c67270d7ccba882ba1d053cb28f684acaabff5a1f5d",
+          "bytes": 120340,
+          "atlasOrigin": [
+            634,
+            228
+          ],
+          "pivot": [
+            556,
+            68
+          ],
+          "muzzles": [
+            [
+              26,
+              68
+            ]
+          ]
+        },
+        "damaged_housing": {
+          "width": 611,
+          "height": 453,
+          "opaqueBounds": [
+            7,
+            7,
+            597,
+            439
+          ],
+          "collisionBands24x16": [
+            [
+              18,
+              0,
+              20,
+              1
+            ],
+            [
+              13,
+              1,
+              17,
+              2
+            ],
+            [
+              18,
+              1,
+              20,
+              2
+            ],
+            [
+              12,
+              2,
+              21,
+              3
+            ],
+            [
+              11,
+              3,
+              21,
+              4
+            ],
+            [
+              11,
+              4,
+              22,
+              5
+            ],
+            [
+              9,
+              5,
+              23,
+              6
+            ],
+            [
+              9,
+              6,
+              23,
+              7
+            ],
+            [
+              8,
+              7,
+              23,
+              8
+            ],
+            [
+              7,
+              8,
+              22,
+              9
+            ],
+            [
+              6,
+              9,
+              22,
+              10
+            ],
+            [
+              5,
+              10,
+              21,
+              11
+            ],
+            [
+              4,
+              11,
+              21,
+              12
+            ],
+            [
+              3,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/heavy_artillery/parts/damaged_housing.png",
+          "sha256": "409de04a012cb3403915825dd7ebbd5c6e3b1d13612d7e3393976c500ee360e3",
+          "bytes": 356919,
+          "atlasOrigin": [
+            10,
+            723
+          ],
+          "pivot": [
+            359,
+            199
+          ],
+          "groundAnchor": [
+            305.5,
+            446
+          ]
+        },
+        "damaged_weapon": {
+          "width": 596,
+          "height": 136,
+          "opaqueBounds": [
+            7,
+            7,
+            582,
+            121
+          ],
+          "collisionBands24x16": [
+            [
+              1,
+              1,
+              6,
+              2
+            ],
+            [
+              1,
+              2,
+              21,
+              3
+            ],
+            [
+              1,
+              3,
+              21,
+              4
+            ],
+            [
+              0,
+              4,
+              22,
+              5
+            ],
+            [
+              0,
+              5,
+              24,
+              6
+            ],
+            [
+              0,
+              6,
+              24,
+              7
+            ],
+            [
+              0,
+              7,
+              24,
+              8
+            ],
+            [
+              0,
+              8,
+              24,
+              9
+            ],
+            [
+              0,
+              9,
+              24,
+              10
+            ],
+            [
+              0,
+              10,
+              24,
+              11
+            ],
+            [
+              0,
+              11,
+              24,
+              12
+            ],
+            [
+              1,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              18,
+              14
+            ],
+            [
+              19,
+              13,
+              21,
+              14
+            ],
+            [
+              2,
+              14,
+              4,
+              15
+            ],
+            [
+              9,
+              14,
+              17,
+              15
+            ],
+            [
+              19,
+              14,
+              21,
+              15
+            ]
+          ],
+          "path": "assets/fortress/heavy_artillery/parts/damaged_weapon.png",
+          "sha256": "09b993a7bae6a38a2172426645ace5356d8ba3accc5763f02cb3b12e40117ba4",
+          "bytes": 122434,
+          "atlasOrigin": [
+            634,
+            856
+          ],
+          "pivot": [
+            556,
+            67
+          ],
+          "muzzles": [
+            [
+              26,
+              67
+            ]
+          ]
+        }
+      },
+      "legacyDestroyedPath": "assets/fortress/heavy_artillery/destroyed.png",
+      "notes": "One cannon. The narrow tail rests in the circular receiver. Keep the heavy ring/housing fixed. Weapon front layer covers the socket, no moving armor block.",
+      "calibration": "Measured by visual inspection of new art. Confirm in game."
+    },
+    {
+      "id": "twin_gun_turret",
+      "neutralBearing": 180,
+      "relativeWeaponScale": 0.65,
+      "layerOrder": "housing-then-weapon",
+      "parts": {
+        "operational_housing": {
+          "width": 606,
+          "height": 517,
+          "opaqueBounds": [
+            7,
+            7,
+            592,
+            503
+          ],
+          "collisionBands24x16": [
+            [
+              10,
+              0,
+              19,
+              1
+            ],
+            [
+              8,
+              1,
+              20,
+              2
+            ],
+            [
+              7,
+              2,
+              21,
+              3
+            ],
+            [
+              5,
+              3,
+              23,
+              4
+            ],
+            [
+              5,
+              4,
+              23,
+              5
+            ],
+            [
+              5,
+              5,
+              23,
+              6
+            ],
+            [
+              5,
+              6,
+              23,
+              7
+            ],
+            [
+              5,
+              7,
+              23,
+              8
+            ],
+            [
+              5,
+              8,
+              22,
+              9
+            ],
+            [
+              6,
+              9,
+              21,
+              10
+            ],
+            [
+              6,
+              10,
+              19,
+              11
+            ],
+            [
+              4,
+              11,
+              21,
+              12
+            ],
+            [
+              2,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              23,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/twin_gun_turret/parts/operational_housing.png",
+          "sha256": "dda55823d05fbd09b04616598fa05392da11d1e3d7ecb7569dec26efc43ec18f",
+          "bytes": 457580,
+          "atlasOrigin": [
+            25,
+            67
+          ],
+          "pivot": [
+            160,
+            193
+          ],
+          "groundAnchor": [
+            303.0,
+            510
+          ]
+        },
+        "damaged_housing": {
+          "width": 606,
+          "height": 517,
+          "opaqueBounds": [
+            7,
+            7,
+            592,
+            503
+          ],
+          "collisionBands24x16": [
+            [
+              10,
+              0,
+              19,
+              1
+            ],
+            [
+              8,
+              1,
+              20,
+              2
+            ],
+            [
+              7,
+              2,
+              21,
+              3
+            ],
+            [
+              5,
+              3,
+              23,
+              4
+            ],
+            [
+              5,
+              4,
+              23,
+              5
+            ],
+            [
+              5,
+              5,
+              23,
+              6
+            ],
+            [
+              5,
+              6,
+              23,
+              7
+            ],
+            [
+              5,
+              7,
+              23,
+              8
+            ],
+            [
+              5,
+              8,
+              22,
+              9
+            ],
+            [
+              6,
+              9,
+              21,
+              10
+            ],
+            [
+              6,
+              10,
+              19,
+              11
+            ],
+            [
+              4,
+              11,
+              21,
+              12
+            ],
+            [
+              2,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              23,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/twin_gun_turret/parts/damaged_housing.png",
+          "sha256": "7ccac33d2fb3a5f04dd1318006c2ae8f51ed991e7d6b5b67b46bad09f6843b05",
+          "bytes": 465890,
+          "atlasOrigin": [
+            25,
+            694
+          ],
+          "pivot": [
+            160,
+            197
+          ],
+          "groundAnchor": [
+            303.0,
+            510
+          ]
+        }
+      },
+      "legacyDestroyedPath": "assets/fortress/twin_gun_turret/destroyed.png",
+      "notes": "Use two separately clipped members and separate sockets. Both have the same angle and independent muzzle/disable behavior. Use members metadata (not central assembly pivot) for this model.",
+      "calibration": "Measured by visual inspection of new art. Confirm in game.",
+      "members": {
+        "operational": [
+          {
+            "path": "assets/fortress/twin_gun_turret/parts/operational_barrel_1.png",
+            "member": 0,
+            "width": 504,
+            "height": 102,
+            "housingPivot": [
+              160,
+              139
+            ],
+            "weaponPivot": [
+              396,
+              51
+            ],
+            "muzzle": [
+              21,
+              51
+            ],
+            "collisionBands24x16": [
+              [
+                17,
+                1,
+                20,
+                2
+              ],
+              [
+                17,
+                2,
+                21,
+                3
+              ],
+              [
+                1,
+                3,
+                3,
+                4
+              ],
+              [
+                16,
+                3,
+                21,
+                4
+              ],
+              [
+                1,
+                4,
+                7,
+                5
+              ],
+              [
+                14,
+                4,
+                21,
+                5
+              ],
+              [
+                0,
+                5,
+                22,
+                6
+              ],
+              [
+                0,
+                6,
+                22,
+                7
+              ],
+              [
+                0,
+                7,
+                23,
+                8
+              ],
+              [
+                0,
+                8,
+                23,
+                9
+              ],
+              [
+                0,
+                9,
+                23,
+                10
+              ],
+              [
+                0,
+                10,
+                24,
+                11
+              ],
+              [
+                0,
+                11,
+                24,
+                12
+              ],
+              [
+                1,
+                12,
+                7,
+                13
+              ],
+              [
+                14,
+                12,
+                24,
+                13
+              ],
+              [
+                15,
+                13,
+                24,
+                14
+              ],
+              [
+                17,
+                14,
+                24,
+                15
+              ],
+              [
+                17,
+                15,
+                24,
+                16
+              ]
+            ],
+            "bytes": 68971,
+            "sha256": "70027245e300b09b3871d55da243f29a1d6b163b726277c0f3a9d343ba8d8749"
+          },
+          {
+            "path": "assets/fortress/twin_gun_turret/parts/operational_barrel_2.png",
+            "member": 1,
+            "width": 504,
+            "height": 103,
+            "housingPivot": [
+              160,
+              248
+            ],
+            "weaponPivot": [
+              396,
+              49
+            ],
+            "muzzle": [
+              21,
+              49
+            ],
+            "collisionBands24x16": [
+              [
+                17,
+                0,
+                24,
+                1
+              ],
+              [
+                17,
+                1,
+                24,
+                2
+              ],
+              [
+                16,
+                2,
+                24,
+                3
+              ],
+              [
+                1,
+                3,
+                7,
+                4
+              ],
+              [
+                14,
+                3,
+                24,
+                4
+              ],
+              [
+                0,
+                4,
+                24,
+                5
+              ],
+              [
+                0,
+                5,
+                24,
+                6
+              ],
+              [
+                0,
+                6,
+                23,
+                7
+              ],
+              [
+                0,
+                7,
+                23,
+                8
+              ],
+              [
+                0,
+                8,
+                23,
+                9
+              ],
+              [
+                0,
+                9,
+                22,
+                10
+              ],
+              [
+                0,
+                10,
+                22,
+                11
+              ],
+              [
+                1,
+                11,
+                22,
+                12
+              ],
+              [
+                1,
+                12,
+                5,
+                13
+              ],
+              [
+                15,
+                12,
+                21,
+                13
+              ],
+              [
+                16,
+                13,
+                21,
+                14
+              ],
+              [
+                17,
+                14,
+                20,
+                15
+              ]
+            ],
+            "bytes": 65542,
+            "sha256": "349c7bbd93409e64f01644216f2de862d3383dec0eb3959ee37a746731bd04d3"
+          }
+        ],
+        "damaged": [
+          {
+            "path": "assets/fortress/twin_gun_turret/parts/damaged_barrel_1.png",
+            "member": 0,
+            "width": 504,
+            "height": 101,
+            "housingPivot": [
+              160,
+              139
+            ],
+            "weaponPivot": [
+              396,
+              51
+            ],
+            "muzzle": [
+              21,
+              51
+            ],
+            "collisionBands24x16": [
+              [
+                17,
+                1,
+                20,
+                2
+              ],
+              [
+                17,
+                2,
+                21,
+                3
+              ],
+              [
+                2,
+                3,
+                5,
+                4
+              ],
+              [
+                16,
+                3,
+                21,
+                4
+              ],
+              [
+                1,
+                4,
+                9,
+                5
+              ],
+              [
+                14,
+                4,
+                21,
+                5
+              ],
+              [
+                0,
+                5,
+                22,
+                6
+              ],
+              [
+                0,
+                6,
+                22,
+                7
+              ],
+              [
+                0,
+                7,
+                23,
+                8
+              ],
+              [
+                0,
+                8,
+                23,
+                9
+              ],
+              [
+                0,
+                9,
+                23,
+                10
+              ],
+              [
+                0,
+                10,
+                24,
+                11
+              ],
+              [
+                0,
+                11,
+                24,
+                12
+              ],
+              [
+                1,
+                12,
+                7,
+                13
+              ],
+              [
+                14,
+                12,
+                24,
+                13
+              ],
+              [
+                15,
+                13,
+                24,
+                14
+              ],
+              [
+                17,
+                14,
+                24,
+                15
+              ],
+              [
+                17,
+                15,
+                24,
+                16
+              ]
+            ],
+            "bytes": 69210,
+            "sha256": "2d98ebc679846c27d46e6de81b2ef74f6200bfada524b772f60140c63f74ee89"
+          },
+          {
+            "path": "assets/fortress/twin_gun_turret/parts/damaged_barrel_2.png",
+            "member": 1,
+            "width": 504,
+            "height": 103,
+            "housingPivot": [
+              160,
+              248
+            ],
+            "weaponPivot": [
+              396,
+              51
+            ],
+            "muzzle": [
+              21,
+              51
+            ],
+            "collisionBands24x16": [
+              [
+                17,
+                0,
+                24,
+                1
+              ],
+              [
+                17,
+                1,
+                24,
+                2
+              ],
+              [
+                16,
+                2,
+                24,
+                3
+              ],
+              [
+                1,
+                3,
+                7,
+                4
+              ],
+              [
+                14,
+                3,
+                24,
+                4
+              ],
+              [
+                0,
+                4,
+                24,
+                5
+              ],
+              [
+                0,
+                5,
+                24,
+                6
+              ],
+              [
+                0,
+                6,
+                23,
+                7
+              ],
+              [
+                0,
+                7,
+                23,
+                8
+              ],
+              [
+                0,
+                8,
+                23,
+                9
+              ],
+              [
+                0,
+                9,
+                22,
+                10
+              ],
+              [
+                0,
+                10,
+                22,
+                11
+              ],
+              [
+                1,
+                11,
+                21,
+                12
+              ],
+              [
+                1,
+                12,
+                4,
+                13
+              ],
+              [
+                15,
+                12,
+                21,
+                13
+              ],
+              [
+                16,
+                13,
+                21,
+                14
+              ],
+              [
+                17,
+                14,
+                20,
+                15
+              ]
+            ],
+            "bytes": 67126,
+            "sha256": "7c3216e2aded2d255fa467571d63633f00e3e1d516773d7d720cefcc4bea954c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plasma_cannon",
+      "neutralBearing": 180,
+      "relativeWeaponScale": 0.62,
+      "layerOrder": "housing-then-weapon",
+      "parts": {
+        "operational_housing": {
+          "width": 590,
+          "height": 472,
+          "opaqueBounds": [
+            7,
+            7,
+            576,
+            458
+          ],
+          "collisionBands24x16": [
+            [
+              12,
+              0,
+              20,
+              1
+            ],
+            [
+              11,
+              1,
+              21,
+              2
+            ],
+            [
+              10,
+              2,
+              22,
+              3
+            ],
+            [
+              9,
+              3,
+              23,
+              4
+            ],
+            [
+              9,
+              4,
+              23,
+              5
+            ],
+            [
+              9,
+              5,
+              23,
+              6
+            ],
+            [
+              9,
+              6,
+              23,
+              7
+            ],
+            [
+              9,
+              7,
+              22,
+              8
+            ],
+            [
+              8,
+              8,
+              22,
+              9
+            ],
+            [
+              7,
+              9,
+              20,
+              10
+            ],
+            [
+              6,
+              10,
+              18,
+              11
+            ],
+            [
+              6,
+              11,
+              19,
+              12
+            ],
+            [
+              3,
+              12,
+              21,
+              13
+            ],
+            [
+              2,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              23,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/plasma_cannon/parts/operational_housing.png",
+          "sha256": "25d336f29ea8a430a7b93b08a1d434f5a5e5d01f896824d3c13ce8953368f6f0",
+          "bytes": 380667,
+          "atlasOrigin": [
+            19,
+            100
+          ],
+          "pivot": [
+            289,
+            148
+          ],
+          "groundAnchor": [
+            295.0,
+            465
+          ]
+        },
+        "operational_weapon": {
+          "width": 586,
+          "height": 264,
+          "opaqueBounds": [
+            8,
+            8,
+            571,
+            249
+          ],
+          "collisionBands24x16": [
+            [
+              2,
+              0,
+              8,
+              1
+            ],
+            [
+              0,
+              1,
+              13,
+              2
+            ],
+            [
+              0,
+              2,
+              14,
+              3
+            ],
+            [
+              0,
+              3,
+              15,
+              4
+            ],
+            [
+              19,
+              3,
+              20,
+              4
+            ],
+            [
+              0,
+              4,
+              21,
+              5
+            ],
+            [
+              2,
+              5,
+              23,
+              6
+            ],
+            [
+              6,
+              6,
+              11,
+              7
+            ],
+            [
+              12,
+              6,
+              24,
+              7
+            ],
+            [
+              13,
+              7,
+              24,
+              8
+            ],
+            [
+              13,
+              8,
+              24,
+              9
+            ],
+            [
+              12,
+              9,
+              24,
+              10
+            ],
+            [
+              2,
+              10,
+              4,
+              11
+            ],
+            [
+              5,
+              10,
+              23,
+              11
+            ],
+            [
+              0,
+              11,
+              21,
+              12
+            ],
+            [
+              0,
+              12,
+              19,
+              13
+            ],
+            [
+              1,
+              13,
+              15,
+              14
+            ],
+            [
+              1,
+              14,
+              13,
+              15
+            ],
+            [
+              6,
+              15,
+              11,
+              16
+            ]
+          ],
+          "path": "assets/fortress/plasma_cannon/parts/operational_weapon.png",
+          "sha256": "93e8a74eb8a716b01613494630b909e68bc74172366ffeac33eae6e327041287",
+          "bytes": 219893,
+          "atlasOrigin": [
+            646,
+            170
+          ],
+          "pivot": [
+            547,
+            130
+          ],
+          "muzzles": [
+            [
+              28,
+              51
+            ]
+          ]
+        },
+        "damaged_housing": {
+          "width": 590,
+          "height": 474,
+          "opaqueBounds": [
+            7,
+            7,
+            576,
+            460
+          ],
+          "collisionBands24x16": [
+            [
+              12,
+              0,
+              19,
+              1
+            ],
+            [
+              11,
+              1,
+              21,
+              2
+            ],
+            [
+              10,
+              2,
+              22,
+              3
+            ],
+            [
+              9,
+              3,
+              23,
+              4
+            ],
+            [
+              9,
+              4,
+              23,
+              5
+            ],
+            [
+              9,
+              5,
+              23,
+              6
+            ],
+            [
+              9,
+              6,
+              23,
+              7
+            ],
+            [
+              9,
+              7,
+              23,
+              8
+            ],
+            [
+              8,
+              8,
+              22,
+              9
+            ],
+            [
+              7,
+              9,
+              20,
+              10
+            ],
+            [
+              6,
+              10,
+              18,
+              11
+            ],
+            [
+              6,
+              11,
+              19,
+              12
+            ],
+            [
+              3,
+              12,
+              21,
+              13
+            ],
+            [
+              2,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              23,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/plasma_cannon/parts/damaged_housing.png",
+          "sha256": "2da156156c37b5ee78fb7b19b9257a7e2ae5c9d6e79c324f17554f279c55f976",
+          "bytes": 383615,
+          "atlasOrigin": [
+            19,
+            721
+          ],
+          "pivot": [
+            289,
+            153
+          ],
+          "groundAnchor": [
+            295.0,
+            467
+          ]
+        },
+        "damaged_weapon": {
+          "width": 586,
+          "height": 263,
+          "opaqueBounds": [
+            8,
+            7,
+            571,
+            249
+          ],
+          "collisionBands24x16": [
+            [
+              1,
+              0,
+              8,
+              1
+            ],
+            [
+              9,
+              0,
+              10,
+              1
+            ],
+            [
+              0,
+              1,
+              13,
+              2
+            ],
+            [
+              0,
+              2,
+              14,
+              3
+            ],
+            [
+              0,
+              3,
+              15,
+              4
+            ],
+            [
+              19,
+              3,
+              20,
+              4
+            ],
+            [
+              0,
+              4,
+              21,
+              5
+            ],
+            [
+              2,
+              5,
+              23,
+              6
+            ],
+            [
+              6,
+              6,
+              11,
+              7
+            ],
+            [
+              12,
+              6,
+              24,
+              7
+            ],
+            [
+              13,
+              7,
+              24,
+              8
+            ],
+            [
+              13,
+              8,
+              24,
+              9
+            ],
+            [
+              12,
+              9,
+              24,
+              10
+            ],
+            [
+              2,
+              10,
+              4,
+              11
+            ],
+            [
+              5,
+              10,
+              23,
+              11
+            ],
+            [
+              0,
+              11,
+              21,
+              12
+            ],
+            [
+              0,
+              12,
+              18,
+              13
+            ],
+            [
+              1,
+              13,
+              14,
+              14
+            ],
+            [
+              1,
+              14,
+              13,
+              15
+            ],
+            [
+              6,
+              15,
+              11,
+              16
+            ]
+          ],
+          "path": "assets/fortress/plasma_cannon/parts/damaged_weapon.png",
+          "sha256": "af5e9c56521ee4554502d71b74c9cfbbcb84d3e9649ee63eb442b742b0ce6b18",
+          "bytes": 220990,
+          "atlasOrigin": [
+            646,
+            795
+          ],
+          "pivot": [
+            547,
+            130
+          ],
+          "muzzles": [
+            [
+              28,
+              52
+            ]
+          ]
+        }
+      },
+      "legacyDestroyedPath": "assets/fortress/plasma_cannon/destroyed.png",
+      "notes": "One gameplay muzzle retained at upper emitter. Lower prong is part of the same rigid fork, not an additional shot. Housing and power block remain stationary.",
+      "calibration": "Measured by visual inspection of new art. Confirm in game."
+    },
+    {
+      "id": "shielded_emplacement",
+      "neutralBearing": 180,
+      "relativeWeaponScale": 0.51,
+      "layerOrder": "housing-then-weapon",
+      "parts": {
+        "operational_housing": {
+          "width": 660,
+          "height": 424,
+          "opaqueBounds": [
+            7,
+            8,
+            646,
+            409
+          ],
+          "collisionBands24x16": [
+            [
+              10,
+              0,
+              16,
+              1
+            ],
+            [
+              8,
+              1,
+              17,
+              2
+            ],
+            [
+              6,
+              2,
+              18,
+              3
+            ],
+            [
+              6,
+              3,
+              19,
+              4
+            ],
+            [
+              5,
+              4,
+              20,
+              5
+            ],
+            [
+              4,
+              5,
+              21,
+              6
+            ],
+            [
+              3,
+              6,
+              21,
+              7
+            ],
+            [
+              3,
+              7,
+              21,
+              8
+            ],
+            [
+              3,
+              8,
+              21,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              0,
+              13,
+              24,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/shielded_emplacement/parts/operational_housing.png",
+          "sha256": "7dad257318fada25ff9a1e2291583011b2fa7d5da044f6f5c8f7a94fd1602d72",
+          "bytes": 437814,
+          "atlasOrigin": [
+            17,
+            105
+          ],
+          "pivot": [
+            220,
+            122
+          ],
+          "groundAnchor": [
+            330.0,
+            417
+          ]
+        },
+        "operational_weapon": {
+          "width": 486,
+          "height": 150,
+          "opaqueBounds": [
+            7,
+            8,
+            472,
+            135
+          ],
+          "collisionBands24x16": [
+            [
+              10,
+              1,
+              14,
+              2
+            ],
+            [
+              1,
+              2,
+              20,
+              3
+            ],
+            [
+              1,
+              3,
+              21,
+              4
+            ],
+            [
+              0,
+              4,
+              23,
+              5
+            ],
+            [
+              0,
+              5,
+              23,
+              6
+            ],
+            [
+              0,
+              6,
+              23,
+              7
+            ],
+            [
+              0,
+              7,
+              24,
+              8
+            ],
+            [
+              0,
+              8,
+              24,
+              9
+            ],
+            [
+              0,
+              9,
+              24,
+              10
+            ],
+            [
+              0,
+              10,
+              23,
+              11
+            ],
+            [
+              0,
+              11,
+              23,
+              12
+            ],
+            [
+              0,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              20,
+              14
+            ],
+            [
+              2,
+              14,
+              14,
+              15
+            ],
+            [
+              16,
+              14,
+              20,
+              15
+            ]
+          ],
+          "path": "assets/fortress/shielded_emplacement/parts/operational_weapon.png",
+          "sha256": "13275651b5cbe83747f9cf473a0b2d5778b464ac3c191a288a4d0c02e8d1045b",
+          "bytes": 114467,
+          "atlasOrigin": [
+            704,
+            219
+          ],
+          "pivot": [
+            417,
+            78
+          ],
+          "muzzles": [
+            [
+              40,
+              78
+            ]
+          ]
+        },
+        "damaged_housing": {
+          "width": 660,
+          "height": 422,
+          "opaqueBounds": [
+            7,
+            7,
+            646,
+            408
+          ],
+          "collisionBands24x16": [
+            [
+              10,
+              0,
+              16,
+              1
+            ],
+            [
+              8,
+              1,
+              17,
+              2
+            ],
+            [
+              6,
+              2,
+              18,
+              3
+            ],
+            [
+              6,
+              3,
+              19,
+              4
+            ],
+            [
+              5,
+              4,
+              20,
+              5
+            ],
+            [
+              4,
+              5,
+              21,
+              6
+            ],
+            [
+              3,
+              6,
+              21,
+              7
+            ],
+            [
+              3,
+              7,
+              21,
+              8
+            ],
+            [
+              3,
+              8,
+              21,
+              9
+            ],
+            [
+              1,
+              9,
+              23,
+              10
+            ],
+            [
+              1,
+              10,
+              23,
+              11
+            ],
+            [
+              1,
+              11,
+              23,
+              12
+            ],
+            [
+              1,
+              12,
+              23,
+              13
+            ],
+            [
+              0,
+              13,
+              23,
+              14
+            ],
+            [
+              0,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/shielded_emplacement/parts/damaged_housing.png",
+          "sha256": "945306193ce20861208fdfb0cd1339ed84a203654ebf8d3f12b54736cc5d41b9",
+          "bytes": 442555,
+          "atlasOrigin": [
+            17,
+            733
+          ],
+          "pivot": [
+            220,
+            120
+          ],
+          "groundAnchor": [
+            330.0,
+            415
+          ]
+        },
+        "damaged_weapon": {
+          "width": 486,
+          "height": 150,
+          "opaqueBounds": [
+            7,
+            8,
+            472,
+            135
+          ],
+          "collisionBands24x16": [
+            [
+              10,
+              1,
+              14,
+              2
+            ],
+            [
+              1,
+              2,
+              20,
+              3
+            ],
+            [
+              1,
+              3,
+              21,
+              4
+            ],
+            [
+              0,
+              4,
+              23,
+              5
+            ],
+            [
+              0,
+              5,
+              23,
+              6
+            ],
+            [
+              0,
+              6,
+              23,
+              7
+            ],
+            [
+              0,
+              7,
+              24,
+              8
+            ],
+            [
+              0,
+              8,
+              24,
+              9
+            ],
+            [
+              0,
+              9,
+              24,
+              10
+            ],
+            [
+              0,
+              10,
+              23,
+              11
+            ],
+            [
+              0,
+              11,
+              23,
+              12
+            ],
+            [
+              0,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              20,
+              14
+            ],
+            [
+              3,
+              14,
+              14,
+              15
+            ],
+            [
+              16,
+              14,
+              20,
+              15
+            ]
+          ],
+          "path": "assets/fortress/shielded_emplacement/parts/damaged_weapon.png",
+          "sha256": "d6451f42eab6705dd6bce104c3a3186888d370fafceb70b1c028842ae74ff6bb",
+          "bytes": 115626,
+          "atlasOrigin": [
+            704,
+            846
+          ],
+          "pivot": [
+            417,
+            77
+          ],
+          "muzzles": [
+            [
+              40,
+              77
+            ]
+          ]
+        }
+      },
+      "legacyDestroyedPath": "assets/fortress/shielded_emplacement/destroyed.png",
+      "notes": "One amber cannon barrel. The large housing and all barrier emitters are fixed. Render shield separately in world coordinates.",
+      "calibration": "Measured by visual inspection of new art. Confirm in game."
+    },
+    {
+      "id": "missile_launcher",
+      "neutralBearing": 180,
+      "relativeWeaponScale": 0.78,
+      "layerOrder": "weapon-behind-housing",
+      "parts": {
+        "operational_housing": {
+          "width": 622,
+          "height": 504,
+          "opaqueBounds": [
+            7,
+            7,
+            608,
+            490
+          ],
+          "collisionBands24x16": [
+            [
+              18,
+              0,
+              20,
+              1
+            ],
+            [
+              18,
+              1,
+              21,
+              2
+            ],
+            [
+              18,
+              2,
+              21,
+              3
+            ],
+            [
+              17,
+              3,
+              22,
+              4
+            ],
+            [
+              16,
+              4,
+              22,
+              5
+            ],
+            [
+              11,
+              5,
+              22,
+              6
+            ],
+            [
+              10,
+              6,
+              22,
+              7
+            ],
+            [
+              10,
+              7,
+              22,
+              8
+            ],
+            [
+              10,
+              8,
+              22,
+              9
+            ],
+            [
+              9,
+              9,
+              21,
+              10
+            ],
+            [
+              8,
+              10,
+              21,
+              11
+            ],
+            [
+              4,
+              11,
+              21,
+              12
+            ],
+            [
+              3,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/missile_launcher/parts/operational_housing.png",
+          "sha256": "633271bd9c8f528880ac892d5fd828e3b4d8c57c33ab30d7013bff23f28c59f1",
+          "bytes": 350729,
+          "atlasOrigin": [
+            6,
+            81
+          ],
+          "pivot": [
+            502,
+            223
+          ],
+          "groundAnchor": [
+            311.0,
+            497
+          ]
+        },
+        "operational_weapon": {
+          "width": 603,
+          "height": 354,
+          "opaqueBounds": [
+            7,
+            7,
+            589,
+            340
+          ],
+          "collisionBands24x16": [
+            [
+              1,
+              0,
+              11,
+              1
+            ],
+            [
+              0,
+              1,
+              19,
+              2
+            ],
+            [
+              0,
+              2,
+              20,
+              3
+            ],
+            [
+              0,
+              3,
+              21,
+              4
+            ],
+            [
+              0,
+              4,
+              21,
+              5
+            ],
+            [
+              0,
+              5,
+              22,
+              6
+            ],
+            [
+              0,
+              6,
+              24,
+              7
+            ],
+            [
+              1,
+              7,
+              24,
+              8
+            ],
+            [
+              1,
+              8,
+              24,
+              9
+            ],
+            [
+              0,
+              9,
+              24,
+              10
+            ],
+            [
+              0,
+              10,
+              22,
+              11
+            ],
+            [
+              0,
+              11,
+              21,
+              12
+            ],
+            [
+              0,
+              12,
+              21,
+              13
+            ],
+            [
+              0,
+              13,
+              19,
+              14
+            ],
+            [
+              0,
+              14,
+              18,
+              15
+            ],
+            [
+              1,
+              15,
+              13,
+              16
+            ]
+          ],
+          "path": "assets/fortress/missile_launcher/parts/operational_weapon.png",
+          "sha256": "b517ef298adce94f6c2327d59911e7e4ae661554b6dd15e3109e328a2f185834",
+          "bytes": 362811,
+          "atlasOrigin": [
+            642,
+            107
+          ],
+          "pivot": [
+            565,
+            172
+          ],
+          "muzzles": [
+            [
+              108,
+              88
+            ],
+            [
+              108,
+              264
+            ]
+          ]
+        },
+        "damaged_housing": {
+          "width": 622,
+          "height": 504,
+          "opaqueBounds": [
+            8,
+            7,
+            607,
+            490
+          ],
+          "collisionBands24x16": [
+            [
+              18,
+              0,
+              20,
+              1
+            ],
+            [
+              18,
+              1,
+              21,
+              2
+            ],
+            [
+              18,
+              2,
+              21,
+              3
+            ],
+            [
+              17,
+              3,
+              22,
+              4
+            ],
+            [
+              16,
+              4,
+              22,
+              5
+            ],
+            [
+              11,
+              5,
+              22,
+              6
+            ],
+            [
+              10,
+              6,
+              22,
+              7
+            ],
+            [
+              10,
+              7,
+              22,
+              8
+            ],
+            [
+              10,
+              8,
+              22,
+              9
+            ],
+            [
+              9,
+              9,
+              21,
+              10
+            ],
+            [
+              8,
+              10,
+              21,
+              11
+            ],
+            [
+              4,
+              11,
+              21,
+              12
+            ],
+            [
+              3,
+              12,
+              22,
+              13
+            ],
+            [
+              1,
+              13,
+              23,
+              14
+            ],
+            [
+              1,
+              14,
+              24,
+              15
+            ],
+            [
+              0,
+              15,
+              24,
+              16
+            ]
+          ],
+          "path": "assets/fortress/missile_launcher/parts/damaged_housing.png",
+          "sha256": "99c3df7e7fd86d2fa756a618bed363846636c2ef56accdf4b33718d42fef0cce",
+          "bytes": 362504,
+          "atlasOrigin": [
+            6,
+            708
+          ],
+          "pivot": [
+            502,
+            223
+          ],
+          "groundAnchor": [
+            311.5,
+            497
+          ]
+        },
+        "damaged_weapon": {
+          "width": 603,
+          "height": 353,
+          "opaqueBounds": [
+            7,
+            7,
+            589,
+            339
+          ],
+          "collisionBands24x16": [
+            [
+              1,
+              0,
+              13,
+              1
+            ],
+            [
+              0,
+              1,
+              19,
+              2
+            ],
+            [
+              0,
+              2,
+              20,
+              3
+            ],
+            [
+              0,
+              3,
+              21,
+              4
+            ],
+            [
+              0,
+              4,
+              21,
+              5
+            ],
+            [
+              0,
+              5,
+              22,
+              6
+            ],
+            [
+              0,
+              6,
+              24,
+              7
+            ],
+            [
+              1,
+              7,
+              24,
+              8
+            ],
+            [
+              1,
+              8,
+              24,
+              9
+            ],
+            [
+              0,
+              9,
+              24,
+              10
+            ],
+            [
+              0,
+              10,
+              22,
+              11
+            ],
+            [
+              0,
+              11,
+              21,
+              12
+            ],
+            [
+              0,
+              12,
+              21,
+              13
+            ],
+            [
+              0,
+              13,
+              19,
+              14
+            ],
+            [
+              0,
+              14,
+              18,
+              15
+            ],
+            [
+              1,
+              15,
+              13,
+              16
+            ]
+          ],
+          "path": "assets/fortress/missile_launcher/parts/damaged_weapon.png",
+          "sha256": "1f9028f6eb83aa9ef30473e9dcb4725c491e79d16be3ae4e3e0bdb1d73196fc7",
+          "bytes": 372917,
+          "atlasOrigin": [
+            642,
+            735
+          ],
+          "pivot": [
+            565,
+            171
+          ],
+          "muzzles": [
+            [
+              108,
+              87
+            ],
+            [
+              108,
+              263
+            ]
+          ]
+        }
+      },
+      "legacyDestroyedPath": "assets/fortress/missile_launcher/destroyed.png",
+      "notes": "Both pods articulate as a rigid paired group, behind fixed support arms and foreground ring. Preserve individual firing/disabled member semantics using weapon-space clips if needed.",
+      "calibration": "Measured by visual inspection of new art. Confirm in game."
+    }
+  ],
+  "collisionMetadata": "Alpha-derived candidate bands; rotate weapon bands only; confirm in game."
+}

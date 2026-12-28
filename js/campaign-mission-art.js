@@ -97,7 +97,8 @@ function campaignMissionObjectBody(unit){
   const structure=standaloneStructureFrame(unit);
   if(structure){
     const {part,state,frame}=structure;
-    const {structure:_,...body}=makeFortressCollisionBody(part,state,frame);
+    const {structure:_,...body}=registeredTurretCollision(part,state,frame,unit.angle,3)??
+      makeFortressCollisionBody(part,state,frame);
     return {...body,unit};
   }
   const {x,y,width,height,angle,facing}=missionObjectPose(unit);
@@ -120,7 +121,7 @@ function drawCampaignMissionObject(unit){
     if(image?.complete&&image.naturalWidth){
       if(unit.structureFoundation!=='none')drawTerrainStructureFoundation(frame,floor);
       paintBattlefieldStructure(part,frame,state,assets,image,{
-        pose:{angle:180},tick:mechVisualTime(),motion:!windMotionReduced(),online:unit.hp>0
+        pose:{angle:unit.angle},tick:mechVisualTime(),motion:!windMotionReduced(),online:unit.hp>0
       });
       if(state!=='operational')drawWreckCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.58,frame.width*.37,true);
       return;

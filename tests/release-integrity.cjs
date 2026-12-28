@@ -82,9 +82,36 @@ for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),sha256,file);
 }
 
+const turretManifest='./assets/fortress/turret-rig-manifest.json';
+assert.ok(checked.has(turretManifest));
+const turretRigs=JSON.parse(read(turretManifest)).rigs;
+assert.equal(turretRigs.length,5);
+const turretPaths=new Set();
+for(const {id,parts,members,legacyDestroyedPath} of turretRigs){
+  assert.ok(checked.has('./'+legacyDestroyedPath));
+  const layers=[...Object.values(parts),...Object.values(members??{}).flat()];
+  for(const {path,width,height,bytes,sha256,collisionBands24x16} of layers){
+    assert.ok(path.startsWith('assets/fortress/'+id+'/parts/'),path);
+    const file='./'+path;
+    assert.ok(checked.has(file)&&!turretPaths.has(file),file);
+    turretPaths.add(file);
+    const png=read(file);
+    assert.equal(png.length,bytes,file);
+    assert.equal(createHash('sha256').update(png).digest('hex'),sha256,file);
+    assert.equal(png.readUInt32BE(16),width,file);
+    assert.equal(png.readUInt32BE(20),height,file);
+    assert.equal(png[25],6,file);
+    assert.ok(collisionBands24x16.length,file);
+  }
+}
+assert.equal(turretPaths.size,22);
+assert.ok(![...turretPaths].some(file=>/twin_gun_turret.*_weapon/.test(file)),
+  'Only independently articulated twin barrels ship');
+
 const structureManifest='./assets/structures/manifest.json';
 assert.ok(checked.has(structureManifest));
 const structurePack=JSON.parse(read(structureManifest));
+const sharedStructureFiles=1+structurePack.structures.reduce((count,entry)=>count+entry.states.length,0);
 assert.equal(structurePack.structures.length,5);
 assert.equal(new Set(structurePack.structures.map(({id})=>id)).size,5);
 for(const {id,states} of structurePack.structures){
@@ -202,7 +229,7 @@ for(const [index,file] of commandEmblems.entries()){
   assert.equal(image.readUInt32BE(16),index?480:96,file);
   assert.equal(image[25],6,'Faction emblem must carry alpha');
 }
-assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length);
+assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

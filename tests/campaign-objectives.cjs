@@ -98,7 +98,7 @@ for(const kind of ['colony','infrastructure']){
   }
 }
 const siteDefinitions=[
-  {type:'radar_array',x:250,relation:'friendly',faction:'local-militia'},
+  {type:'heavy_artillery',x:250,relation:'friendly',faction:'local-militia'},
   {type:'communications_relay',x:490,relation:'neutral',faction:'frontier-collective',foundation:'none'},
   {type:'fuel_storage_facility',x:890,relation:'hostile',faction:'crimson-dominion'}
 ];

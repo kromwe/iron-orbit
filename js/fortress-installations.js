@@ -91,31 +91,17 @@ const fortressArchetypes = {
 // Barrel registration uses measured source-pixel anchors and the same muzzle
 // coordinates as the launch solver. Cuts omit armour baked into source parts.
 const fortressBarrelArt = {
-  heavy_artillery: {body:'mount',pin:[296,125],floor:313,bodyFront:true,hitZone:[.65,.565],damage:[.76,.36,.17,.25],barrels:[
-    {part:'barrel',damaged:'barrel_damaged',pin:[386,192],tip:[31,45],cut:382}
-  ]},
-  twin_gun_turret: {body:'housing',pin:[148,80],floor:308,hitZone:[.45,.60],split:.37,damage:[.68,.34,.19,.27],barrels:[
-    {part:'upper_barrel',pin:[271,53],tip:[12,51],cut:296},
-    {part:'lower_barrel',pivot:[.420,.471],pin:[257,53],tip:[12,51],cut:282}
-  ]},
-  plasma_cannon: {body:'base_pivot',pin:[294,76],floor:211,bodyFront:true,hitZone:[.65,.62],damage:[.75,.76,.16,.15],barrels:[
-    {part:'emitter',pin:[333,151],tip:[25,101],cut:348}
-  ]},
-  shielded_emplacement: {body:'housing',pin:[213,55],floor:243,hitZone:[.47,.43],damage:[.71,.36,.19,.24],barrels:[
-    {part:'barrel',pin:[264,129],tip:[32,37],cut:277}
-  ]},
   armored_bunker: {body:'body',pin:[524,309],floor:515,damage:[.39,.24,.24,.22],barrels:[
     {part:'recessed_gun',pin:[238,58],tip:[17,59]}
-  ]},
-  missile_launcher: {body:'cradle',pin:[348,139],floor:307,bodyFront:true,hitZone:[.71,.65],split:.35,damage:[.72,.61,.16,.21],barrels:[
-    {part:'upper_pod',pin:[383,164],tip:[72,80]},
-    {part:'lower_pod',pin:[376,159],tip:[72,75]}
   ]}
 };
 
 function fortressBarrelParts(type) {
+  const registered=fortressTurretRegistration[type];
+  if(registered)return [...new Set([registered.operational,registered.damaged].flatMap(state=>
+    [state.housing[0],...state.members.map(member=>member[0])]))];
   const art=fortressBarrelArt[type];
-  return art?[art.body,...art.barrels.flatMap(barrel=>barrel.damaged?[barrel.part,barrel.damaged]:[barrel.part])]:[];
+  return art?[art.body,...art.barrels.map(barrel=>barrel.part)]:[];
 }
 
 const fortressMovingParts = {

@@ -1100,14 +1100,16 @@ for(const archetype of Object.keys(fortressArchetypes)){
       assert.equal(initial.x,muzzle.x);
       assert.equal(initial.y,muzzle.y);
       if(part.rule.rig){
-        const mounted=fortressBarrelArt[part.type];
+        const supplied=fortressTurretRegistration[part.type];
         const [min,max]=fortressFiringRange(part);
         for(const artState of ['operational','damaged']){
           missionState.health[part.id]=artState==='operational'?fortressMaxHealth(part):Math.floor(fortressMaxHealth(part)*.52);
           const frame=fortressFrame(part);
           for(const angle of [min,(min+max)/2,max,180]){
-            mounted.barrels.forEach(({pin,tip},member)=>{
-              const barrel=modularBarrelSpritePose(part,frame,angle,member,1.5);
+            part.rule.muzzles.forEach((_,member)=>{
+              const registered=registeredTurretPose(part,artState,frame,angle,1.5)?.members[member];
+              const barrel=registered??modularBarrelSpritePose(part,frame,angle,member,1.5);
+              const {pin,tip}=registered??fortressBarrelArt[part.type].barrels[member];
               const muzzle=fortressMuzzle(part,angle,member,1.5);
               const [dx,dy]=[(tip[0]-pin[0])*barrel.scale,(tip[1]-pin[1])*barrel.scale];
               const c=Math.cos(barrel.rotation),s=Math.sin(barrel.rotation);
@@ -1116,6 +1118,24 @@ for(const archetype of Object.keys(fortressArchetypes)){
             });
           }
           assert.ok(frame.width>0&&frame.height>0);
+          if(supplied){
+            const first=registeredTurretPose(part,artState,frame,min);
+            const last=registeredTurretPose(part,artState,frame,max);
+            assert.deepEqual(first.housing,last.housing,part.type+' stationary housing');
+            const active=registeredTurretCollision(part,artState,frame,min,3);
+            const disabled=registeredTurretCollision(part,artState,frame,min,0);
+            assert.ok(active.pieces.length>disabled.pieces.length);
+            assert.deepEqual(active.pieces.slice(0,disabled.pieces.length),disabled.pieces,
+              part.type+' stationary housing collision');
+            const moving=registeredTurretCollision(part,artState,frame,min,3,[1.5,1.5]);
+            assert.deepEqual(moving.pieces.slice(0,disabled.pieces.length),disabled.pieces,
+              part.type+' recoil leaves the housing collision stationary');
+            assert.notDeepEqual(moving.pieces.slice(disabled.pieces.length),active.pieces.slice(disabled.pieces.length));
+            if(part.rule.muzzles.length===2){
+              const one=registeredTurretCollision(part,artState,frame,min,1);
+              assert.ok(one.pieces.length<active.pieces.length,part.type+' disabled member loses its barrel collider');
+            }
+          }
         }
         missionState.health[part.id]=fortressMaxHealth(part);
       }

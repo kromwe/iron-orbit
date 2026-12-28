@@ -33,7 +33,7 @@ The current Rail Mortar proxy won 36 of 36 seeded exchanges across the six arche
 
 ## Barrel articulation and field installations
 
-Heavy artillery, twin guns, plasma cannons, shielded emplacements, armored bunkers and missile launchers use the approved independent layers. The housing stays fixed. Twin barrels share the elevation command and recoil on their own launch. The legacy Khepri IX guns use barrel masks traced from their original approved intact sprites. Wreck and defense logic stays with each installation.
+Heavy artillery, twin guns, plasma cannons, shielded emplacements and missile launchers use the dedicated Turret Articulation Pack with separately drawn intact and damaged housings and weapons. The recessed bunker gun uses the earlier approved layers. The housing, its registered receiver and its alpha-derived collision geometry stay fixed. The same measured weapon transform drives barrel art, moving collision bands, projectiles and discharge effects. Twin barrels share the elevation command and recoil on their own launch. The legacy Khepri IX guns use barrel masks traced from their original approved intact sprites. Wreck and defense logic stays with each installation.
 
 | Use | Shared artwork |
 | --- | --- |

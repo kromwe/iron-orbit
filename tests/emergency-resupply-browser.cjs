@@ -7290,11 +7290,24 @@ async function exerciseModularFortresses(browser, engine) {
             missionState.health[part.id]=full;
             fortressWeaponPoses.delete(part.id);
             panels.push([part.type,sheet.toDataURL('image/png').split(',')[1]]);
+            const standalone={x:315,t:0,hp:full,max:full,structureType:part.type,objectiveObject:part.type,angle:(min+max)/2};
+            draw();
+            drawCampaignMissionObject(standalone);
+            const field=standaloneStructureFrame(standalone);
+            const body=campaignMissionObjectBody(standalone);
+            if(!body.pieces.length||field.part.rule!==part.rule)throw Error('Missing shared standalone rig for '+part.type);
+            const crop=document.createElement('canvas');
+            crop.width=Math.ceil(field.frame.width*1.55);
+            crop.height=Math.ceil(field.frame.height*1.66);
+            const cropLeft=field.frame.x-field.frame.width*.22,cropTop=field.frame.y-crop.height+field.frame.height+8;
+            crop.getContext('2d').drawImage(g.canvas,cropLeft*g.canvas.width/W,cropTop*g.canvas.height/H,
+              crop.width*g.canvas.width/W,crop.height*g.canvas.height/H,0,0,crop.width,crop.height);
+            panels.push([part.type+'-standalone',crop.toDataURL('image/png').split(',')[1]]);
           }
           return panels;
         },[...capturedRigs]);
         for(const [name,digest] of sprites){
-          capturedRigs.add(name);
+          if(!name.endsWith('-standalone'))capturedRigs.add(name);
           fs.writeFileSync(path.join(output,'fortress-articulation-'+name+'-'+size.width+'.png'),Buffer.from(digest,'base64'));
         }
         const fired=await page.evaluate(()=>{

@@ -307,36 +307,49 @@ function makeFortressCollisionBody(part,state,frame=fortressFrame(part,null,stat
 
 const modularFortressCollisionCache = new WeakMap();
 
-function modularArtCollision(part, state) {
-  const frame=fortressFrame(part,null,state);
-  const body=makeFortressCollisionBody(part,state);
-  const art=fortressBarrelArt[part.type];
-  if(!art?.hitZone)return body;
-  const [edge,depth]=art.hitZone;
-  const mounted=missionState.modules.nodes[part.id].mounts;
-  const angle=fortressWeaponPose(part).angle;
-  const poses=art.barrels.map((_,member)=>modularWeaponPose(part,frame,angle,0,member));
-  const bands=fortressInstallationArt[part.type][state][3];
+function registeredTurretCollision(part,state,frame,angle,mounts,recoils=[]) {
+  const rig=registeredTurretPose(part,state,frame,angle);
+  if(!rig)return null;
+  const {housing,members,scale}=rig;
+  const origin={x:part.x,y:rig.floor};
   const pieces=[];
-  function add(l,t,r,b,pose) {
-    if (l>=r||t>=b) return;
-    pieces.push([[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>{
-      const x=u*frame.width,y=v*frame.height;
-      const [wx,wy]=pose?modularWeaponPoint(pose,x,y):[frame.x+x,frame.y+y];
-      return [wx-body.x,wy-body.y];
-    }));
+  function append(dimensions,bands,point,clipTop=0,clipBottom=dimensions[1],clipLeft=0){
+    const [width,height]=dimensions;
+    for(const [l,t,r,b] of bands){
+      const left=Math.max(clipLeft,width*l/24),right=width*r/24;
+      const top=Math.max(clipTop,height*t/16),bottom=Math.min(clipBottom,height*b/16);
+      if(left>=right||top>=bottom)continue;
+      pieces.push([[left,top],[right,top],[right,bottom],[left,bottom]].map(([x,y])=>{
+        const [wx,wy]=point(x,y);
+        return [wx-origin.x,wy-origin.y];
+      }));
+    }
   }
-  for (const [left,top,right,bottom] of bands) {
-    const l=left/24,t=top/16,r=right/24,b=bottom/16;
-    const end=Math.min(b,depth),inner=Math.min(r,edge);
-    add(l,Math.max(t,depth),r,b);
-    add(Math.max(l,edge),t,r,end);
-    if(mounted&1)add(l,t,inner,Math.min(end,art.split??1),poses[0]);
-    if(art.split&&(mounted&2))add(l,Math.max(t,art.split),inner,end,poses[1]);
+  append(housing.size,housing.bands,(x,y)=>[housing.x+x*scale,housing.y+y*scale]);
+  for(const [index,member] of members.entries()){
+    if(!(mounts&(1<<index)))continue;
+    if(rig.paired&&mounts===3&&index>0)continue;
+    const single=rig.paired&&mounts!==3;
+    const recoil=recoils[index]??0,radians=angle*Math.PI/180;
+    const point=(x,y)=>{
+      const [wx,wy]=registeredTurretPoint(member,x,y);
+      return [wx-Math.cos(radians)*recoil,wy+Math.sin(radians)*recoil];
+    };
+    append(member.size,member.bands,point,
+      single&&index===1?rig.split:0,single&&index===0?rig.split:member.size[1]);
+    if(single)append(member.size,member.bands,point,index===0?rig.split:0,
+      index===0?member.size[1]:rig.split,member.size[0]*.83);
   }
-  const xs=pieces.flatMap(piece=>piece.map(([x])=>x+body.x));
-  const ys=pieces.flatMap(piece=>piece.map(([,y])=>y+body.y));
-  return {...body,pieces,bounds:{minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)}};
+  const xs=pieces.flatMap(piece=>piece.map(([x])=>x+origin.x));
+  const ys=pieces.flatMap(piece=>piece.map(([,y])=>y+origin.y));
+  return {structure:part,...origin,pieces,facing:1,width:frame.width,height:frame.height,
+    bounds:{minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)}};
+}
+
+function modularArtCollision(part,state,angle,mounts,recoils) {
+  const frame=fortressFrame(part,null,state);
+  return registeredTurretCollision(part,state,frame,angle,mounts,recoils)||
+    makeFortressCollisionBody(part,state,frame);
 }
 
 function structureBodies() {
@@ -347,12 +360,14 @@ function structureBodies() {
       frames = {};
       modularFortressCollisionCache.set(part,frames);
     }
-    const pose=part.rule.rig?fortressWeaponPose(part).angle:'fixed';
+    const pose=part.rule.rig?fortressWeaponPose(part):null;
     const mounts=missionState.modules.nodes[part.id].mounts;
-    const key=state+':'+pose+':'+mounts;
+    const recoils=pose?.members&&fortressTurretRegistration[part.type]?
+      part.rule.muzzles.map((_,member)=>modularMountRecoil(part,pose,mechVisualTime(),!windMotionReduced(),member)):[];
+    const key=state+':'+(pose?.angle??'fixed')+':'+mounts+':'+recoils;
     if (frames.key!==key) {
       frames.key=key;
-      frames.body=modularArtCollision(part,state);
+      frames.body=modularArtCollision(part,state,pose?.angle,mounts,recoils);
     }
     return frames.body;
   });
@@ -566,6 +581,42 @@ function fortressWeaponPoint(part, transform, [px,py]) {
     y:transform.y+dx*transform.b+dy*transform.d};
 }
 
+const registeredTurretWidths=new Map();
+
+function registeredTurretPose(part,state,frame,angle,recoil=0) {
+  const reference=fortressTurretRegistration[part.type];
+  if(!reference||state==='destroyed')return null;
+  const {housing,members}=reference[state];
+  let neutralWidth=registeredTurretWidths.get(reference);
+  if(!neutralWidth){
+    const [hx,,hw]=reference.operational.housing[5];
+    const spans=reference.operational.members.map(([,size,pin,,,receiver])=>[
+      receiver[0]-pin[0]*reference.scale,receiver[0]+(size[0]-pin[0])*reference.scale
+    ]);
+    neutralWidth=Math.max(hx+hw,...spans.map(span=>span[1]))-Math.min(hx,...spans.map(span=>span[0]));
+    registeredTurretWidths.set(reference,neutralWidth);
+  }
+  const scale=part.width/neutralWidth;
+  const [,size,,anchor,bands]=housing;
+  const [frameSource,frameAnchor]=battlefieldStructureArt[part.type][state];
+  const floor=frame.y+frame.height*frameAnchor[1]/frameSource[1];
+  const x=part.x-anchor[0]*scale,y=floor-anchor[1]*scale;
+  const radians=angle*Math.PI/180;
+  const rotation=(reference.bearing-angle)*Math.PI/180;
+  const cos=Math.cos(rotation),sin=Math.sin(rotation);
+  return {floor,scale,paired:reference.paired,split:reference.split,behind:reference.behind,
+    housing:{name:housing[0],size,bands,x,y},members:members.map(([name,size,pin,tip,bands,receiver])=>({
+      name,size,pin,tip,bands,rotation,cos,sin,scale:scale*reference.scale,
+      x:x+receiver[0]*scale-Math.cos(radians)*recoil,
+      y:y+receiver[1]*scale+Math.sin(radians)*recoil
+    }))};
+}
+
+function registeredTurretPoint(member,x,y){
+  const dx=(x-member.pin[0])*member.scale,dy=(y-member.pin[1])*member.scale;
+  return [member.x+dx*member.cos-dy*member.sin,member.y+dx*member.sin+dy*member.cos];
+}
+
 function modularWeaponPose(part, frame, angle, recoil = 0, member = 0) {
   const rig = part.rule.rig;
   const [x,y]=fortressBarrelArt[part.type]?.barrels[member]?.pivot??rig.pivot;
@@ -589,7 +640,8 @@ function fortressMuzzle(part, angle, member = 0, recoil = 0) {
     const frame = fortressFrame(part);
     const [x,y] = part.rule.muzzles[member];
     const radians = angle*Math.PI/180;
-    const [px,py] = part.rule.rig ?
+    const registered=registeredTurretPose(part,fortressPartArtState(part),frame,angle,recoil)?.members[member];
+    const [px,py] = registered ? registeredTurretPoint(registered,...registered.tip) : part.rule.rig ?
       modularWeaponPoint(modularWeaponPose(part,frame,angle,recoil,member),frame.width*x,frame.height*y) :
       [frame.x+frame.width*x,frame.y+frame.height*y];
     return {x:px,y:py,dx:Math.cos(radians),dy:-Math.sin(radians)};
