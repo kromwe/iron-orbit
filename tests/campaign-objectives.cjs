@@ -137,6 +137,12 @@ for(const [kind,ids] of Object.entries({
     const front=campaignMissionObjectBody(unit);
     assert.ok(active.frame.height>=70&&active.frame.height<140,unit.structureType);
     assert.equal(active.state,'operational');
+    const original=terrain;
+    const craterX=unit.x, radius=active.frame.width*.27;
+    terrain=original.map((y,x)=>y+Math.max(0,1-Math.abs(craterX-x)/radius)*26);
+    const contact=standaloneStructureFrame(unit);
+    assert.equal(contact.floor,active.floor,'The original foundation bridges excavated terrain');
+    terrain=original;
     const max=unit.max;
     unit.hp=Math.floor(max*.51);
     assert.equal(standaloneStructureFrame(unit).state,'damaged');

@@ -46,8 +46,9 @@ function standaloneStructureFrame(unit) {
   if(!unit.structureType||typeof battlefieldStructure==='undefined')return null;
   const part=battlefieldStructure(unit.structureType,unit.x,missionStructureWidth(unit));
   const state=fortressModuleHealthState(part,unit.hp,unit.max);
-  const y=ground(clamp(unit.x,0,W-1));
-  return {part,state,frame:fortressModuleFrame(part,state,y)};
+  const contacts=unit.structureFoundation==='none'?[0]:[-.43,-.215,0,.215,.43];
+  const floor=Math.min(...contacts.map(ratio=>ground(clamp(unit.x+ratio*part.width,0,W-1))));
+  return {part,state,floor,frame:fortressModuleFrame(part,state,floor)};
 }
 
 function loadLegacyMissionSprite(id){
@@ -113,11 +114,11 @@ function campaignMissionObjectBody(unit){
 function drawCampaignMissionObject(unit){
   const structure=standaloneStructureFrame(unit);
   if(structure){
-    const {part,state,frame}=structure;
+    const {part,state,frame,floor}=structure;
     const assets=modularFortressArt.get(part.type);
     const image=assets?.[state]?.image;
     if(image?.complete&&image.naturalWidth){
-      if(unit.structureFoundation!=='none')drawTerrainStructureFoundation(frame);
+      if(unit.structureFoundation!=='none')drawTerrainStructureFoundation(frame,floor);
       paintBattlefieldStructure(part,frame,state,assets,image,{
         pose:{angle:180},tick:mechVisualTime(),motion:!windMotionReduced(),online:unit.hp>0
       });
@@ -137,8 +138,8 @@ function drawCampaignMissionObject(unit){
   }
 }
 
-function drawTerrainStructureFoundation({x,y,width,height}){
-  const bottom=y+height-1;
+function drawTerrainStructureFoundation({x,width},floor){
+  const bottom=floor;
   const pad=Math.min(7,width*.07);
   g.save();
   g.beginPath();
