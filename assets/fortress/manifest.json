@@ -426,12 +426,58 @@
     "assets/fortress/twin_gun_turret/operational.png": {
       "bytes": 234540,
       "sha256": "14697aa3e23f20b3b06e242f93ab948a963416992d22b4eecc594a606b03eb88"
+    },
+    "assets/fortress/environments/fortress-urban-terminal-rain-02/background.webp": {
+      "bytes": 263520,
+      "sha256": "df4076ef38671b8d96d5c240f6160c4e5288b05af782bc03d064c936a0807303"
+    },
+    "assets/fortress/environments/fortress-urban-terminal-rain-02/thumbnail.webp": {
+      "bytes": 22270,
+      "sha256": "17a524f725a51ac6482b0d3e1e24cba88de899f668278c6a22c6d3bec274bc03"
+    },
+    "assets/fortress/environments/fortress-frozen-aurora-basin-02/background.webp": {
+      "bytes": 225848,
+      "sha256": "8c95def8657c13cbc0dd46901a6f511a8370f3b5359577ecb1399ba00f9dc05a"
+    },
+    "assets/fortress/environments/fortress-frozen-aurora-basin-02/thumbnail.webp": {
+      "bytes": 21888,
+      "sha256": "27b3052426a404d324836349e3ef3ac12873e7ea7a23adfce3e38d4b8e2fe253"
+    },
+    "assets/fortress/environments/fortress-highlands-valley-dawn-02/background.webp": {
+      "bytes": 257496,
+      "sha256": "e12aa42dc24b2935e7236f291f197955ca9072c1e038441b5afd557fa4f4a645"
+    },
+    "assets/fortress/environments/fortress-highlands-valley-dawn-02/thumbnail.webp": {
+      "bytes": 21060,
+      "sha256": "cc5bb3590458caf92d849a18fe81fcd7ff0cc7868b5bf9b20c553e4fc55e8c7e"
+    },
+    "assets/fortress/environments/fortress-crystal-teal-rift-02/background.webp": {
+      "bytes": 391588,
+      "sha256": "8826712c24154b51c679c4ce2535524e8abe7fc2b99aeecab15b8a88576dbcff"
+    },
+    "assets/fortress/environments/fortress-crystal-teal-rift-02/thumbnail.webp": {
+      "bytes": 31782,
+      "sha256": "499561ba431934b076fc0bf82b76868a00fd04df17a0aa1f8938d4c4ee71f1c3"
+    },
+    "assets/fortress/environments/fortress-lunar-solcar-horizon-02/background.webp": {
+      "bytes": 264650,
+      "sha256": "3cac92e39875ec2196e3fd546aedbfad561047cbcb02eb4aa3933a39be88edc5"
+    },
+    "assets/fortress/environments/fortress-lunar-solcar-horizon-02/thumbnail.webp": {
+      "bytes": 20840,
+      "sha256": "6c9a145fddc51a56ce2d5d14e52ac7a5d13ef5fc66b5c4b8ca2c236632b1d907"
+    },
+    "assets/fortress/armored_bunker/parts/body.png": {
+      "bytes": 1191400,
+      "sha256": "ecef08f0c53ce668bc5172a2708c860bd6b71cafcb5cc2f0f0f3102cb8e2c5a9"
+    },
+    "assets/fortress/armored_bunker/parts/recessed_gun.png": {
+      "bytes": 58312,
+      "sha256": "17f8b607040ac1d9fd8a08c99e83b6034720527695bca2dd82ebc6584bc2bf38"
     }
   },
   "sourcePartsReservedForRegistration": [
     "assets/fortress/ammunition_depot/parts/cargo_container.png",
-    "assets/fortress/armored_bunker/parts/body.png",
-    "assets/fortress/armored_bunker/parts/recessed_gun.png",
     "assets/fortress/communications_relay/parts/base.png",
     "assets/fortress/communications_relay/parts/mast.png",
     "assets/fortress/communications_relay/parts/mast_damaged.png",
@@ -466,5 +512,6 @@
     "assets/fortress/twin_gun_turret/parts/housing.png",
     "assets/fortress/twin_gun_turret/parts/lower_barrel.png",
     "assets/fortress/twin_gun_turret/parts/upper_barrel.png"
-  ]
+  ],
+  "environmentExpansion": "Iron-Orbit-Fortress-Environment-Pack-02.zip"
 }

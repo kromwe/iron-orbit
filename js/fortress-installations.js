@@ -2,9 +2,9 @@
 
 // Armour values are standard-profile maxima at the lowest threat. Readiness is
 // counted on the fortress seat's own opportunities, including skipped actions.
-const fortressInstallationRules = {
+const battlefieldStructureRegistry = {
   radar_array: {id:'radar', name:'Radar Array', hp:104, role:'radar'},
-  communications_relay: {name:'Communications Relay', hp:113, role:'comms'},
+  communications_relay: {name:'Communications Relay', hp:113, role:'comms', worldWidth:111},
   power_generator: {id:'power', name:'Power Generator', hp:142, role:'power'},
   shield_generator: {id:'shield', name:'Shield Generator', hp:132, role:'shield'},
   repair_facility: {name:'Repair Facility', hp:128, role:'repair', reserves:3, cooldown:3},
@@ -14,14 +14,29 @@ const fortressInstallationRules = {
   aircraft_hangar: {name:'Aircraft Hangar', hp:130, role:'hangar', reserves:2},
   fuel_storage_facility: {name:'Fuel Storage Facility', hp:119, role:'fuel'},
   command_center: {id:'command', name:'Command Center', hp:220, role:'command'},
-  heavy_artillery: {id:'artillery', name:'Heavy Artillery', hp:148, weapon:'Rail Mortar', damage:24, radius:53, cooldown:3, muzzles:[[.064,.115]], rig:{pivot:[.673,.505],bearing:155,seam:.715}},
-  missile_launcher: {name:'Missile Launcher', hp:113, weapon:'Phantom Missile', damage:10, radius:34, ammo:8, cooldown:3, muzzles:[[.25,.162],[.210,.504]], rig:{pivot:[.78,.582],bearing:158,seam:.71,mountCut:.40}},
-  twin_gun_turret: {name:'Twin-Gun Turret', hp:104, weapon:'Rail Mortar', damage:9, radius:27, cooldown:2, muzzles:[[.032,.259],[.033,.471]], rig:{pivot:[.55,.61],bearing:180,seam:.61,mountCut:.39}},
-  armored_bunker: {name:'Armored Bunker', hp:160, weapon:'Rail Mortar', damage:13, radius:26, cooldown:2, muzzles:[[.246,.60]], armour:.82},
-  plasma_cannon: {name:'Plasma Cannon', hp:121, weapon:'Ion Lance', damage:25, radius:45, cooldown:3, muzzles:[[.062,.305]], rig:{pivot:[.735,.658],bearing:154,seam:.733}, windup:54},
-  shielded_emplacement: {name:'Shielded Emplacement', hp:110, weapon:'Rail Mortar', damage:14, radius:35, cooldown:2, muzzles:[[.146,.116]], rig:{pivot:[.514,.351],bearing:154,seam:.62}, barrier:44},
-  buried_missile_silo: {name:'Buried Missile Silo', hp:117, weapon:'Phantom Missile', damage:28, radius:53, ammo:2, cooldown:5, muzzles:[[.51,.19]], windup:72}
+  heavy_artillery: {id:'artillery', name:'Heavy Artillery', hp:148, weapon:'Rail Mortar', damage:24, radius:53, cooldown:3, muzzles:[[.064,.115]], rig:{pivot:[.673,.505],bearing:155}},
+  missile_launcher: {name:'Missile Launcher', hp:113, weapon:'Phantom Missile', damage:10, radius:34, ammo:8, cooldown:3, muzzles:[[.25,.162],[.210,.504]], rig:{pivot:[.78,.582],bearing:158}},
+  twin_gun_turret: {name:'Twin-Gun Turret', hp:104, weapon:'Rail Mortar', damage:9, radius:27, cooldown:2, muzzles:[[.032,.259],[.033,.471]], rig:{pivot:[.444,.255],bearing:180}},
+  armored_bunker: {name:'Armored Bunker', hp:160, weapon:'Rail Mortar', damage:13, radius:26, cooldown:2, muzzles:[[.246,.60]], rig:{pivot:[.37,.60],bearing:180}, armour:.82},
+  plasma_cannon: {name:'Plasma Cannon', hp:121, weapon:'Ion Lance', damage:25, radius:45, cooldown:3, muzzles:[[.062,.305]], rig:{pivot:[.735,.658],bearing:154}, windup:54},
+  shielded_emplacement: {name:'Shielded Emplacement', hp:110, weapon:'Rail Mortar', damage:14, radius:35, cooldown:2, muzzles:[[.146,.116]], rig:{pivot:[.514,.351],bearing:154}, barrier:44},
+  buried_missile_silo: {name:'Buried Missile Silo', hp:117, weapon:'Phantom Missile', damage:28, radius:53, ammo:2, cooldown:5, muzzles:[[.51,.19]], windup:72},
+  industrial_ore_processor: {name:"Ore Processor", hp:187, role:'facility', worldWidth:196, artRoot:'structures'},
+  industrial_fuel_refinery: {name:"Fuel Refinery", hp:198, role:'facility', worldWidth:198, artRoot:'structures'},
+  colony_greenhouse: {name:"Agricultural Greenhouse", hp:153, role:'facility', worldWidth:176, artRoot:'structures'},
+  colony_habitat: {name:"Civilian Habitat", hp:176, role:'facility', worldWidth:193, artRoot:'structures'},
+  colony_grain_storage: {name:"Food Processing Facility", hp:163, role:'facility', worldWidth:193, artRoot:'structures'},
 };
+
+const fortressInstallationRules=Object.fromEntries(Object.entries(battlefieldStructureRegistry).filter(([,rule])=>!rule.artRoot));
+
+// Stable objective aliases preserve their mission names and armour overrides.
+const campaignStructureAliases={industrial_comms_relay:'communications_relay'};
+
+function battlefieldStructure(type, x, width) {
+  const rule=battlefieldStructureRegistry[type];
+  return rule?{id:rule.id??type,type,rule,x,width,source:battlefieldStructureArt[type].operational[0]}:null;
+}
 
 // Edges point from the provider to its targets. A shared part may remain
 // independent in another template simply by omitting the appropriate edge.
@@ -72,6 +87,23 @@ const fortressArchetypes = {
       ['shield_generator','command_center'],['communications_relay','buried_missile_silo']]
   }
 };
+// The fixed housing is registered by a mechanical joint and its ground line.
+// Barrel registration uses measured source-pixel anchors and the same muzzle
+// coordinates as the launch solver. Cuts omit armour baked into source parts.
+const fortressBarrelArt = {
+  armored_bunker: {body:'body',pin:[524,309],floor:515,damage:[.39,.24,.24,.22],barrels:[
+    {part:'recessed_gun',pin:[238,58],tip:[17,59]}
+  ]}
+};
+
+function fortressBarrelParts(type) {
+  const registered=fortressTurretRegistration[type];
+  if(registered)return [...new Set([registered.operational,registered.damaged].flatMap(state=>
+    [state.housing[0],...state.members.map(member=>member[0])]))];
+  const art=fortressBarrelArt[type];
+  return art?[art.body,...art.barrels.map(barrel=>barrel.part)]:[];
+}
+
 const fortressMovingParts = {
   radar_array:['base','dish'],
   power_generator:['turbine_rotor'],
@@ -290,26 +322,34 @@ function fortressModuleHealthState(part, health, maximum) {
 }
 
 function fortressModuleFrame(part, state, floor) {
-  const [source,anchor,relative] = fortressInstallationArt[part.type][state];
+  const [source,anchor,relative] = battlefieldStructureArt[part.type][state];
   const scale = part.width/part.source[0]*relative;
   return {x:part.x-anchor[0]*scale,y:floor-anchor[1]*scale,width:source[0]*scale,height:source[1]*scale};
 }
 
-const fortressEnvironmentArt = new Map(fortressEnvironmentCatalog.map(([id,biome,profile,satellites,materials]) => {
+const expandedFortressEnvironments=typeof campaignFortressRedistribution==='undefined'?[]:
+  campaignFortressRedistribution.newCatalog.map(({id,biome,profile,satellites,materials,sky:skyDescription,...requirements})=>
+    [id,biome,profile,satellites,materials,{...requirements,skyDescription}]);
+const fortressEnvironmentArt = new Map([...fortressEnvironmentCatalog,...expandedFortressEnvironments].map(([id,biome,profile,satellites,materials,sky]) => {
   const base = environmentDefinitions[biome];
-  return [id,{...base,id,biome,profile,satellites,directory:'fortress/'+id,
+  const source=sky&&[...campaignArt.values()].find(art=>art.directory===materials);
+  return [id,{...base,...sky,id,biome,profile,satellites,directory:'fortress/'+id,
     background:'./assets/fortress/environments/'+id+'/background.webp',
     thumbnail:'./assets/fortress/environments/'+id+'/thumbnail.webp',
-    materials:{...base.materials,surface:environmentAsset(materials,'surface-tile.webp'),
-      geology:environmentAsset(materials,'geology-strip.webp')}}];
+    materials:{...base.materials,surface:source?.materials.surface??environmentAsset(materials,'surface-tile.webp'),
+      geology:source?.materials.geology??environmentAsset(materials,'geology-strip.webp')}}];
 }));
+
+function fortressArcadeSkyFits(art) {
+  return art.arcade!==false&&!art.satellites&&!art.ringedSatellite&&!art.parentClass&&!art.parentBiome&&!art.parentProfile;
+}
 
 function arcadeFortressEnvironment(plan, world) {
   if (!plan) return undefined;
   const fallbackProfile=Object.keys(planetVisualProfiles).find(id=>
     planetVisualProfiles[id].biome===world&&planetVisualProfiles[id].fortress);
   const options=[...fortressEnvironmentArt.values()].filter(art=>
-    art.biome===world&&art.profile===fallbackProfile&&!art.satellites);
+    art.biome===world&&art.profile===fallbackProfile&&fortressArcadeSkyFits(art));
   const index=Object.keys(fortressArchetypes).indexOf(plan.archetype);
   return options[(plan.seed+index)%options.length]?.id;
 }
@@ -331,7 +371,7 @@ const arcadeFortressBiomes = {
 
 function arcadeFortressArtChoices(archetype) {
   return [...fortressEnvironmentArt.values()].filter(art=>
-    arcadeFortressBiomes[archetype].includes(art.biome)&&!art.satellites);
+    arcadeFortressBiomes[archetype].includes(art.biome)&&fortressArcadeSkyFits(art));
 }
 
 function nextArcadeFortress(run, battle, random=Math.random) {
@@ -376,12 +416,13 @@ function validArcadeFortressRotation(state) {
   return true;
 }
 
-function fortressEnvironmentCandidates(sector, mission, planet, profile) {
+function fortressEnvironmentCandidates(sector, mission, planet, profile, profiles) {
   if (!planet) return [];
   const identity = profile??planetVisual(sector,planet).profile;
   const seed = sector.seed+mission.id;
+  const bodies=profiles?sector.planets.map(body=>profiles[body.id]?{...body,visual:{...body.visual,profile:profiles[body.id]}}:body):sector.planets;
   return [...fortressEnvironmentArt.values()].filter(art => art.biome === planet.biome &&
-    art.profile === identity && environmentSkyFits(art,planet,sector.planets))
+    art.profile === identity && environmentSkyFits(art,planet,bodies))
     .sort((a,b) => fortressSeed(seed+a.id)-fortressSeed(seed+b.id))
     .map(art => art.id);
 }
@@ -389,7 +430,10 @@ function fortressEnvironmentCandidates(sector, mission, planet, profile) {
 function allocateFortressEnvironments(sectors, artworkPlan) {
   const entries=sectors.flatMap(sector=>sector.missions.filter(mission=>mission.fortress).map(mission=>{
     const planet=sector.planets.find(body=>body.id===mission.planetId);
-    return {mission,options:fortressEnvironmentCandidates(sector,mission,planet,artworkPlan.profiles[planet?.id])};
+    const candidates=fortressEnvironmentCandidates(sector,mission,planet,artworkPlan.profiles[planet?.id],artworkPlan.profiles);
+    const authored=sector.generationPolicy&&campaignFortressRedistribution.missions.find(entry=>entry.missionId===mission.id);
+    if(authored&&!candidates.includes(authored.preferredArtwork))throw Error('Incompatible fortress artwork for '+mission.id);
+    return {mission,options:authored?[authored.preferredArtwork]:candidates};
   }));
   const unique=matchCampaignArtwork(entries.map(entry=>entry.options),id=>id);
   const uses=new Map([...unique.values()].map(id=>[id,1]));

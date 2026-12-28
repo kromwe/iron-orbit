@@ -140,7 +140,7 @@ function prepareCurrentBattleAssets(){
     ready.push(missionState.plan?loadBattleAssetGroup('fortress-scenery',()=>loadMissionArt(true)):
       loadBattleAssetGroup('fortress',loadMissionArt));
     if(missionState.plan)ready.push(...loadFortressInstallationArt(missionState.plan));
-  } else if(typeof modularFortressArt!=='undefined') modularFortressArt.clear();
+  } else if(typeof modularFortressArt!=='undefined'&&!units.some(unit=>unit.structureType)) modularFortressArt.clear();
   if(mode==='aircraft-test'||aircraftSupport.active) {
     preloadCombatAircraft(aircraftSupport.active?.aircraftId??$('aircraftSelect').value);
     ready.push(...[...combatAircraftImages.values()].map(image=>imageReady.get(image)));

@@ -558,17 +558,31 @@
     },
     "strategic-04": {
       "file": "strategic-04.flac",
-      "frames": 283950,
-      "bytes": 350032,
-      "sha256": "e6950d0b1cb4195f0ea31f0178bd4b68c583819b8f516686003e9b4e883bf373",
-      "pcmSha256": "14b14d804e2039520e7f402fb6264d6f6b66377f39a12f9b355f50aa7d0f863c"
+      "frames": 358211,
+      "bytes": 440966,
+      "sha256": "f1b27fbb4b2eb469e0f12ff33a82e7b32c2b9c52286936ad478a3aaad3ade5d5",
+      "pcmSha256": "c806d9fbd646c7eb2ce93f98d71c14059eeb8f94553f375ec67d712abbd34f31"
     },
     "strategic-05": {
       "file": "strategic-05.flac",
-      "frames": 156834,
-      "bytes": 199072,
-      "sha256": "ff6b605080f7c63b3d849a7be196f509b477a5554ac1d0b083af55a9dbd24587",
-      "pcmSha256": "705d0fae0e747152aa5e890f40c5bd05715327600dd371de56e3668eb3881739"
+      "frames": 349114,
+      "bytes": 435363,
+      "sha256": "34d0a5e658249010b710d812cf5933b551da9562f22bc4c681c7641bc2cce105",
+      "pcmSha256": "5bc0128f3e7bf9a3597ca83f10d1477a51cf575e1ae508f1d82f4b7a7a030780"
+    },
+    "strategic-06": {
+      "file": "strategic-06.flac",
+      "frames": 323714,
+      "bytes": 420089,
+      "sha256": "98e40f8f1982d96b66767d3bb0a109cac48fae5cc4afb7d82e7d25a053ff2d37",
+      "pcmSha256": "44f9c9b5145c4d82de7923d9f301385909cc876f543358992d606624be3c58a3"
+    },
+    "strategic-07": {
+      "file": "strategic-07.flac",
+      "frames": 418600,
+      "bytes": 545624,
+      "sha256": "58179ae4b7c2691dbc7476a25f92f66e7f8426d95dfa00b8133034d11175ce53",
+      "pcmSha256": "d2a7b743b391b18676631c6bc1f9f319151d1c1625a3c5701842ff86e7a2943f"
     }
   },
   "clips": {
@@ -2982,9 +2996,19 @@
       165221,
       "strategic-04"
     ],
+    "new combat unit acquired available for deployment": [
+      283950,
+      74261,
+      "strategic-04"
+    ],
     "commander all operational reserves have been lost iron orbit can no longer continue this campaign operation terminated": [
       0,
       156834,
+      "strategic-05"
+    ],
+    "use tactical stores to repair armor recover targeting or activate a shield authorize emergency resupply when its control flashes": [
+      156834,
+      192280,
       "strategic-05"
     ],
     "the power complex supplies linked defenses and shielding destroy its command center to end hostile control": [
@@ -3026,6 +3050,26 @@
       0,
       129020,
       "core-16"
+    ],
+    "disable the scout vehicle then intercept the helicopter aim above the terrain and recover supplies from eligible wrecks": [
+      0,
+      158097,
+      "strategic-06"
+    ],
+    "local defenders are marked friendly neutral units are not targets a yellow aiming reference warns of collateral damage": [
+      158097,
+      165617,
+      "strategic-06"
+    ],
+    "orbital support is charged open orbital targeting keep friendly and neutral units clear of the strike zone then authorize": [
+      0,
+      182589,
+      "strategic-07"
+    ],
+    "damage and supplies stay with your chassis between missions liberating a planet refits operational chassis recover destroyed chassis through salvage and recommissioning": [
+      182589,
+      236011,
+      "strategic-07"
     ]
   },
   "fragments": {

@@ -29,9 +29,12 @@ assert.equal(approvedFiles.size,inventory.length);
 assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'Duplicate production WebP');
 const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
-const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchParams,location:{search:''}});
-for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
-  'combat-balance','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
+const exists=url=>fs.existsSync(path.join(root,url.split('?')[0]));
+const sharedStructurePack=require('../assets/structures/manifest.json');
+const W=Number(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<canvas id=c width=(\d+)/)[1]);
+const context=vm.createContext({W,assert,catalog,expanded,launch,voice,exists,sharedStructurePack,URLSearchParams,location:{search:''}});
+for(const file of ['environment-catalog','config','collision','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
+  'combat-balance','campaign-progression','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
 assert.deepEqual(JSON.stringify(voice.missionBriefings),JSON.stringify(campaignBriefingVoiceManifest()));
@@ -74,6 +77,79 @@ campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
 assert.equal(campaignGalaxy.sectors.length,20);
 assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
+assert.equal(Object.keys(battlefieldStructureRegistry).length,23);
+assert.equal(Object.keys(fortressInstallationRules).length,18);
+assert.equal(missionStructureType('industrial_comms_relay'),'communications_relay');
+assert.equal(missionObjectDefinition('industrial_comms_relay').armour,153);
+for(const {id,states,suggestedOperationalOpaqueWorldHeight:height} of sharedStructurePack.structures){
+  assert.equal(missionStructureType(id),id);
+  assert.equal(battlefieldStructureRegistry[id].hp,missionObjectDefinition(id).armour);
+  for(const row of states){
+    assert.ok(exists(row.path),row.path);
+    const registered=battlefieldStructureArt[id][row.state];
+    assert.equal(JSON.stringify(registered.slice(0,3)),JSON.stringify([[row.width,row.height],row.groundAnchor,row.relativeScale]));
+    assert.equal(JSON.stringify(registered[3]??[]),JSON.stringify(row.collisionBands24x16));
+  }
+  assert.ok(height>=70&&height<=mechSpriteHeight,id);
+}
+unique(campaignTraining,'Campaign training');
+const stages=new Set();
+let training=campaignTraining[0];
+while(training){
+  assert.ok(!stages.has(training.id),'Training cycle at '+training.id);
+  stages.add(training.id);
+  assert.ok(training.briefing&&training.objective&&training.guidance.length===2);
+  for(const key of training.cues)assert.ok(sectorVoiceCallouts[key]&&voice.clips[combatVoiceKey(sectorVoiceCallouts[key])],key);
+  for(const unit of training.units){
+    assert.ok(types[unit.t]&&Number.isFinite(unit.x)&&unit.x>160&&unit.x<1100);
+    if(unit.faction)assert.ok(phase3Forces.faction(unit.faction));
+    if(unit.vehicle)assert.ok(groundVehicles[unit.vehicle]);
+  }
+  if(training.reinforcement)assert.ok(combatAircraft[training.reinforcement]);
+  for(const [id,quantity] of Object.entries(training.setup?.equipment??{}))
+    assert.ok(Number.isInteger(quantity)&&quantity>=0&&quantity<=equipmentConfig[id]?.capacity);
+  assert.ok(training.next?campaignTrainingById.has(training.next):training.reward==='intro');
+  training=campaignTrainingById.get(training.next);
+}
+assert.equal(stages.size,6);
+const fortressPolicy=campaignFortressRedistribution.version;
+const expectedSieges=campaignFortressRedistribution.missions;
+assert.equal(new Set(expectedSieges.map(entry=>entry.missionId)).size,20);
+assert.equal(new Set(expectedSieges.map(entry=>entry.preferredArtwork)).size,20);
+for(let seed=0;seed<1024;seed++){
+  const plan=planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces,fortressPolicy);
+  assert.ok(!plan.shortages,'Ordinary artwork shortages at '+seed);
+  assert.equal(Object.keys(plan.fortresses).length,20);
+  assert.equal(new Set(Object.values(plan.fortresses)).size,20);
+  const counts={};
+  for(const definition of campaignGalaxy.sectors){
+    const sector=generateSector(seed,definition,phase3Forces,true,plan,undefined,fortressPolicy);
+    for(const mission of sector.missions.filter(mission=>mission.fortress)){
+      const expected=expectedSieges.find(entry=>entry.missionId===mission.id);
+      const planet=sector.planets.find(body=>body.id===mission.planetId);
+      assert.equal(planet.biome,expected.site.biome,mission.id);
+      assert.equal(planet.visual.profile,expected.site.profile,mission.id);
+      assert.equal(fortressEnvironmentForMission(sector,mission,planet,plan),expected.preferredArtwork,mission.id);
+      counts[planet.biome]=(counts[planet.biome]??0)+1;
+    }
+  }
+  assert.deepEqual(Object.entries(counts).sort(),Object.entries({Desert:5,Frozen:3,Highlands:3,'Ruined city':3,Volcanic:2,Alien:2,'Lunar frontier':2}).sort());
+}
+assert.ok(Object.keys(fortressArchetypes).every(id=>
+  arcadeFortressArtChoices(id).every(art=>art.id!=='fortress-lunar-solcar-horizon-02')));
+for(const entry of campaignFortressRedistribution.newCatalog){
+  const artwork=fortressEnvironmentArt.get(entry.id);
+  assert.ok(artwork?.sky&&Array.isArray(artwork.sky)&&artwork.skyDescription,entry.id);
+  assert.ok([artwork.background,artwork.thumbnail,artwork.materials.surface,artwork.materials.geology].every(exists),entry.id);
+}
+const parentScene=fortressEnvironmentArt.get('fortress-lunar-solcar-horizon-02');
+const moon={id:'test/moon',kind:'moon',systemId:'test',parentId:'test/parent'};
+const parent={id:'test/parent',kind:'planet',systemId:'test',biome:'Volcanic',visual:{profile:'igneous'}};
+assert.ok(environmentSkyFits(parentScene,moon,[parent]));
+assert.ok(!environmentSkyFits(parentScene,moon,[]));
+assert.ok(!environmentSkyFits(parentScene,moon,[{...parent,systemId:'elsewhere'}]));
+assert.ok(!environmentSkyFits(parentScene,moon,[{...parent,visual:{profile:'amber-geothermal'}}]));
+assert.ok(!environmentSkyFits(parentScene,moon,[{...parent,biome:'Desert'}]));
 const artworkPlans=Array.from({length:128},(_,seed)=>planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces));
 const expandedBriefings=new Set(), missionBriefingKinds=new Set();
 const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();

@@ -26,3 +26,7 @@ Validate at 1280 × 800, 1280 × 720, 1112 × 834, 1920 × 1080 and 2560 × 1440
 All weapons must have unique, high-quality artwork, firing behavior, launch animations, projectile effects, impact animations, damage characteristics, crater profiles, tactical purposes and sound identities. Generic recolouring is insufficient.
 
 All new interface graphics, buttons, equipment, mech animations and battlefield effects must meet a consistent cinematic military science-fiction quality standard while maintaining readability and performance.
+
+## Data-driven content
+
+Iron Orbit is a data-driven game engine. New universe content should be created through validated definitions and reusable assets rather than mission-specific programming. Prefer stable IDs, validated registries and reusable behavior handlers. Version changes to seeded generation and document migration and authoring checks in the same PR.

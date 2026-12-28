@@ -19,7 +19,7 @@ The rotation draws unused eligible archetypes before repeating one and never use
 
 ## Artwork and compatibility
 
-The reserved fortress backgrounds are matched by biome, visual profile and sky requirements. Compatible choices avoid reuse within each sector when possible. A compatible ordinary surface environment supplies the fallback. The ordinary campaign catalog is unchanged. Active legacy fortress checkpoints keep the original terrain, artwork, layout and command protection logic.
+The reserved fortress backgrounds are matched by biome, visual profile and sky requirements. Compatible choices avoid reuse within each sector when possible. A compatible ordinary surface environment supplies the fallback. The ordinary campaign catalog is unchanged. New campaigns store an explicit generation policy and artwork plan. Older save snapshots and future sector generation retain their previous policy. Lunar Solcar Horizon requires an in-system volcanic parent with the igneous profile and is excluded from Arcade. Active legacy fortress checkpoints keep the original terrain, artwork, layout and command protection logic.
 
 The asset manifest inventories installed runtime files and lists the separate components reserved for further registration. The authoring ZIP, concept sheets and preview remain outside the game package. New runtime files are requested per encounter and use the content cache for offline play.
 
@@ -27,6 +27,19 @@ The asset manifest inventories installed runtime files and lists the separate co
 
 The isolated browser suite covers each archetype, actual command center hits, Kristin playback, and modular Campaign and Arcade checkpoint restoration. Physical Steam Deck and iPad playtesting and human pacing acceptance remain separate steps.
 
-The current campaign artwork audit covers 20 siege missions over 12 seeds. Eight of the 19 candidates match their ochre Desert profiles, requiring 12 repeat assignments. The original DEV Fortress Test remains the regression entry point for the seven-structure Khepri IX encounter.
+BUILD 0175 validates 20 distinct fortress backgrounds over 1,024 seeds for the new generation policy. Five scenes are Desert, three each are Frozen, Highlands and Ruined city, and two each are Volcanic, Alien and Lunar frontier. The 19-scene BUILD 0174 audit remains the legacy baseline. The original DEV Fortress Test remains the regression entry point for the seven-structure Khepri IX encounter.
 
 The current Rail Mortar proxy won 36 of 36 seeded exchanges across the six archetypes, three threat tiers and two chassis, including a damaged heavy-configuration fixture. Command-center paths took 5 to 16 player attacks. The proxy omits aircraft and reserve deployments and does not establish human difficulty.
+
+## Barrel articulation and field installations
+
+Heavy artillery, twin guns, plasma cannons, shielded emplacements and missile launchers use the dedicated Turret Articulation Pack with separately drawn intact and damaged housings and weapons. The recessed bunker gun uses the earlier approved layers. The housing, its registered receiver and its alpha-derived collision geometry stay fixed. The same measured weapon transform drives barrel art, moving collision bands, projectiles and discharge effects. Twin barrels share the elevation command and recoil on their own launch. The legacy Khepri IX guns use barrel masks traced from their original approved intact sprites. Wreck and defense logic stays with each installation.
+
+| Use | Shared artwork |
+| --- | --- |
+| Holdout and optional sabotage relay | Communications Relay |
+| Infrastructure liberation | Dedicated Fuel Refinery and Ore Processor structures |
+| Standalone scenery or future objectives | Radar, communications, power, shield, repair, depot, EW, orbital uplink, hangar, fuel, command and the defensive modules can use the common terrain foundation and renderer |
+| Civilian defense and rescue | Dedicated Agricultural Greenhouse, Civilian Habitat and Food Processing Facility. Convoy vehicles and disabled rescue chassis retain their purpose-built art. |
+
+Older active battles still need the original six objective sprites and hitboxes. No objective art was retired. Standalone structures can be grouped without a fortress platform. Independent terrain foundations are procedural, with authored foundation artwork still a future option for large industrial or underground installations.

@@ -153,3 +153,36 @@ for(const name of ['low','extreme'])stats.threatAgreement[name+'Force']=Number((
 if(report)console.log(JSON.stringify(stats,null,2));
 console.log('128 seeded regional campaigns preserve authored missions, saves, force limits and accessible starting routes.');
 `,context);
+
+for(const file of ['fortress-installation-art','fortress-installations']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file});
+}
+vm.runInContext(`
+{
+  let distinctPeak=0,lowPeaks=0,moderatePeaks=0;
+  for(let sample=0;sample<128;sample++){
+    const seed=Math.imul(sample+1,0x9e3779b9)>>>0;
+    const counts=bucket();
+    for(const definition of campaignGalaxy.sectors){
+      const version=campaignFortressRedistribution.version;
+      const sector=generateSector(seed,definition,phase3Forces,true,undefined,undefined,version);
+      const preview=previewSector(seed,definition,phase3Forces,true,true,version);
+      const intel=campaignThreatIntel(sector);
+      counts[intel.threat.label]++;
+      assert.equal(intel.threat.label,labels[sector.territory.tier]);
+      assert.deepEqual(intel,campaignThreatIntel(preview));
+      assert.equal(JSON.stringify(sector.missions.map(mission=>mission.regional)),
+        JSON.stringify(preview.missions.map(mission=>mission.regional)));
+      const scores=campaignRemainingThreatScores(sector,sector.missions,campaignThreatBalance);
+      assert.equal(intel.peakThreat.label,campaignThreatRating(Math.max(...scores)).label);
+      if(intel.threat.label!==intel.peakThreat.label)distinctPeak++;
+      if(intel.peakThreat.label==='LOW')lowPeaks++;
+      if(intel.peakThreat.label==='MODERATE')moderatePeaks++;
+      assert.ok(sector.missions.every(mission=>Number.isFinite(mission.regional?.accuracy)&&validCampaignRegionalPlan(mission)));
+    }
+    assert.deepEqual(Object.values(counts),[6,5,4,3,2]);
+  }
+  assert.ok(distinctPeak>0&&lowPeaks>0&&moderatePeaks>0);
+  console.log('128 new campaigns have 6 Low, 5 Moderate, 4 High, 3 Severe and 2 Extreme sectors. Preview, deployed plans and separate peak ratings agree.');
+}
+`,context);

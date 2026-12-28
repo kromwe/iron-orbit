@@ -15,7 +15,8 @@ function reservesExhausted() {
 }
 
 function remainingReserves(run = reserveRun()) {
-  return types.map((_, index) => index).filter(index => !run?.lostChassis?.includes(index)&&(!run?.progression||run.progression.owned.includes(index)));
+  const roster=run?.progression?.owned??types.map((_,index)=>index);
+  return roster.filter(index=>!run?.lostChassis?.includes(index));
 }
 
 function validReserveCheckpoint(state) {
@@ -83,10 +84,15 @@ function showReserveSelection() {
   if(!refit.hidden)refit.textContent=campaignRefitNotice;
   reservePrompt('select',state.loss);
   $('reserveCount').textContent = state.available.length + (state.available.length === 1 ? ' UNIT AVAILABLE' : ' UNITS AVAILABLE');
-  $('reserveCards').replaceChildren(...types.map(([name],t) => {
+  const cards=$('reserveCards'),campaignCards=mode==='campaign';
+  const roster=campaignCards&&typeof campaignRosterOrder==='function'?campaignRosterOrder(campaign):types.map((_,index)=>index);
+  if(campaignCards&&typeof setCampaignRosterLayout==='function')setCampaignRosterLayout(cards,roster.length);
+  else cards.classList.remove('campaign-roster');
+  cards.replaceChildren(...roster.map(t=>{
+    const [name]=types[t];
     const max=chassisMaxHealth(t,battleProfile);
-    const hp=mode==='campaign'?campaign?.roster?.[t]?.hp??max:max;
-    const card=holographicChassisCard(name,t,max,hp,!state.available.includes(t),campaign?.progression&&!campaign.progression.owned.includes(t));
+    const condition=campaignCards?campaign?.roster?.[t]:undefined;
+    const card=holographicChassisCard(name,t,max,condition?.hp??max,!state.available.includes(t),campaignCards,condition);
     card.dataset.reserveChassis=t;
     card.onclick = () => selectReserveChassis(t);
     card.onfocus = () => selectReserveChassis(t,false);

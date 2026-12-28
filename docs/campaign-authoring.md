@@ -33,3 +33,23 @@ Keep site narratives in the approved assault and fortress pools. Rescue, defense
 ## Assault prerequisites
 
 Ordinary operations need no earlier mission. A base, fortress or designated final assault can specify `prerequisites: {scope, objectives}`, with scope set to `planet`, `system` or `sector`. Optional `objectives` are stable stage IDs inside that scope. Without IDs the gate uses ordinary operations in scope. Bases default to their planet. Existing command fortresses have sector or system scope according to their role. A failed one-time opportunity satisfies resolution but grants no victory credit. Check all gates for missing references and cycles.
+
+## Expansion checklist (BUILD 0175)
+
+- **Sector and system** — Add stable sector and system IDs to a sector library. Define stars, connected routes, story, eligible factions and mission-bearing destinations. Check uniqueness and route validity with the campaign validator.
+- **Planet or moon** — Give the body a compatible profile and orbital identity. A moon references an existing planet in the same system. Parent-aware artwork declares the required biome or profile.
+- **Mission** — Add a stable stage ID, site, objective record, faction roles, briefing category, rewards and prerequisites. Check that prerequisites resolve within the authored scope and progression stays reachable after one-time outcomes.
+- **Environment artwork** — Add optimized WebPs, approved dimensions and hashes to the relevant catalog and inventory. Reference shared terrain materials. Run the seeded allocation and integrity checks.
+- **Fortress configuration** — Author installation roles and layouts in the shared fortress registry. A new campaign geography revision can pin scenes by mission ID in `campaignFortressRedistribution`. Preserve legacy revisions for existing saves.
+- **Launch difficulty** — Declare sector IDs by initial threat band in `campaignRegions.launchBalance`. Reuse territorial force profiles, faction strength, readiness, and the centralized estimator to assign actual encounters. Regional armour, accuracy and fortification are saved with the generated mission.
+- **Acquisition** — Configure starting chassis, training rewards, secured-sector milestones and capability copy in `campaignProgressionRules`. Use a registered player chassis ID and its existing sprite, armour damage and wreck artwork.
+- **Faction** — Register a stable ID, approved insignia and palette, doctrine, roster eligibility and relationships in the shared registry. Reference the ID from sector, mission and training records.
+- **Training scenario** — Add a stage to `campaignTraining` with a stable ID, units, setup, existing Kristin cue keys, next-stage ID or final reward, and concise HUD text. Exercise it through the existing Campaign title and briefing browser path.
+
+Run `node tools/dev.cjs campaign-content` for seeded validation and `node tools/dev.cjs integrity` for release asset validation. Add coverage for any new behavior handler.
+
+### Standalone structures
+
+Use an existing registry ID in a protected `props` list, or add `installations` entries with `type`, world-space `x`, and `relation` (friendly, neutral or hostile). Optional fields are `faction`, `foundation` (terrain or none) and `biomes` (eligible terrain families). Placement uses the nearest clear lane and existing deployment pads. Ordinary installation entries are passive contacts. Use protected assets or the existing relay objective when a structure must drive victory, defeat or aircraft support. Linked defenses and firing schedules remain in fortress templates used by Campaign and Arcade.
+
+An art set includes registered operational, damaged and destroyed views. Use `fortressBarrelArt` to register a stationary body and barrel sprite pins and exits. Use the same measured anchors for muzzle calculations, damage bands and the barrel render. Check all elevations and both intact and damaged states in the actual battlefield renderer.

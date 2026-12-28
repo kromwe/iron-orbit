@@ -480,6 +480,16 @@
 
 # Changelog
 
+## v2.22.0 · BUILD 0175
+
+- Expanded Campaign training into six waves covering firing, equipment and resupply, combined arms, local forces, orbital support and refits. Training checkpoints preserve progress. The existing reserve reward is granted once on completion or skip.
+- Added five approved fortress panoramas and thumbnails. New campaigns assign the 20 sieges distinct compatible scenes across seven biomes. Legacy generation and saves use the previous distribution. Four new scenes join the existing Arcade rotation.
+- Integrated the approved Turret Articulation Pack for five weapon installations and retained separate recessed-bunker layers. Barrels, emitters and pods elevate around fixed receivers, with shared muzzle and collision geometry.
+- Added five purpose-built civilian and industrial structure types and reused the existing fortress relay. The 23-type registry shares terrain foundations, damage states and footprint-aware placement with ordinary missions. Existing objective IDs, roles and armour carry forward.
+- Campaign unit acquisition now follows training and secured-sector milestones. The roster shows owned units in acquisition order with damage and wreck artwork. The approved campaign briefing and reserve interfaces use a shared holographic roster, gold selection brackets and segmented armour. The two-column combat report presents acquisitions with assembled artwork and actual campaign progress. Kristin announces each acquisition once.
+- Balanced new Campaigns around six Low, five Moderate, four High, three Severe and two Extreme sectors using regional forces, hostile armour and accuracy, and fortification. Existing campaigns retain generated encounter plans.
+- Documented data-driven content authoring and added seeded fortress, tutorial and compatibility validation. Offline cache advanced to v174.
+
 ## v2.15.4 — Complete Cinematic Weapons Overhaul
 
 - Give each weapon a distinct launch, flight and impact signature, strengthen terrain and hazard visuals, and increase the frequency and variety of planetary battle flashes. Advance the offline cache to v79.

@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
   libraries:['01','02'].map(id=>require('../assets/campaign/sector-story-library-'+id+'.json'))});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives',
-  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','ai']){
+  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','ai','fortress-installation-art','fortress-installations','missions']){
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
 }
 vm.runInContext(`
@@ -96,6 +96,70 @@ for(const kind of ['colony','infrastructure']){
     site.hp=0;units[1].hp=units[2].hp=0;
     assert.equal(settleCampaignObjective(),'victory');
   }
+}
+const siteDefinitions=[
+  {type:'heavy_artillery',x:250,relation:'friendly',faction:'local-militia'},
+  {type:'communications_relay',x:490,relation:'neutral',faction:'frontier-collective',foundation:'none'},
+  {type:'fuel_storage_facility',x:890,relation:'hostile',faction:'crimson-dominion'}
+];
+assert.equal(validObjectiveAssignment({kind:'assault',installations:[{...siteDefinitions[0],type:'invalid'}]}),false);
+deploy('assault',{installations:siteDefinitions});
+const modularSites=units.filter(unit=>unit.objectiveAsset==='installation');
+assert.deepEqual(modularSites.map(battleFactionStatus),['friendly','neutral','hostile']);
+assert.equal(combatHostile(units[0],modularSites[1]),false);
+for(const [index,site] of modularSites.entries()){
+  const solid=campaignMissionObjectBody(site);
+  const piece=solid.pieces[Math.floor(solid.pieces.length/2)];
+  const localX=piece.reduce((sum,point)=>sum+point[0],0)/piece.length;
+  const hit=traceProjectile({x:solid.x+localX,y:425,age:10},solid.x+localX,225,units[0],[solid]);
+  assert.equal(hit?.unit,site);
+  assert.equal(site.max,battlefieldStructureRegistry[siteDefinitions[index].type].hp);
+}
+const structureSave={mode:'campaign',round:1,combatRound:1,campaign,units,campaignObjective:campaignObjective.state};
+assert.ok(validCampaignObjectiveCheckpoint(structureSave));
+assert.equal(validCampaignObjectiveCheckpoint({...structureSave,units:units.map(unit=>unit===modularSites[1]?
+  {...unit,structureRelation:'hostile'}:unit)}),false);
+deploy('infrastructure');
+assert.deepEqual(units.filter(unit=>unit.objectiveAsset==='protected').map(unit=>[unit.structureType,unit.max]),
+  [['industrial_ore_processor',187],['industrial_fuel_refinery',198]]);
+const oldSites=units.map(unit=>{const copy={...unit};delete copy.structureType;delete copy.structureScale;return copy;});
+assert.ok(validCampaignObjectiveCheckpoint({mode:'campaign',round:1,campaign,units:oldSites,campaignObjective:campaignObjective.state}));
+for(const [kind,ids] of Object.entries({
+  colony:['colony_greenhouse','colony_habitat','colony_grain_storage'],
+  infrastructure:['industrial_ore_processor','industrial_fuel_refinery'],
+  hold:['communications_relay']
+})){
+  deploy(kind);
+  const buildings=units.filter(unit=>unit.objectiveAsset==='protected');
+  assert.deepEqual(buildings.map(unit=>unit.structureType),ids);
+  for(const unit of buildings){
+    const active=standaloneStructureFrame(unit);
+    const front=campaignMissionObjectBody(unit);
+    assert.ok(active.frame.height>=70&&active.frame.height<140,unit.structureType);
+    assert.equal(active.state,'operational');
+    const original=terrain;
+    const craterX=unit.x, radius=active.frame.width*.27;
+    terrain=original.map((y,x)=>y+Math.max(0,1-Math.abs(craterX-x)/radius)*26);
+    const contact=standaloneStructureFrame(unit);
+    assert.equal(contact.floor,active.floor,'The original foundation bridges excavated terrain');
+    terrain=original;
+    const max=unit.max;
+    unit.hp=Math.floor(max*.51);
+    assert.equal(standaloneStructureFrame(unit).state,'damaged');
+    assert.ok(collisionBodies().some(body=>body.unit===unit),unit.structureType);
+    unit.hp=0;
+    assert.equal(standaloneStructureFrame(unit).state,'destroyed');
+    assert.ok(!collisionBodies().some(body=>body.unit===unit),unit.structureType);
+    assert.ok(front.pieces.length>5);
+    unit.hp=max;
+  }
+  const extents=collisionBodies().filter(body=>body.unit).map(body=>{
+    const scale=body.facing*(body.scale||1);
+    const xs=(body.pieces??mechHitPieces[body.type]).flat().map(([x])=>body.x+x*scale);
+    return [Math.min(...xs),Math.max(...xs)];
+  }).sort((a,b)=>a[0]-b[0]);
+  assert.ok(extents.every(([left,right],index)=>left>=0&&right<W&&(!index||left>extents[index-1][1])),
+    JSON.stringify(extents));
 }
 deploy('commander');
 assert.equal(units[1].objectiveCommander,true);

@@ -539,7 +539,19 @@ vm.runInContext(`
   assert.equal(completeSectorMission(sector,next,true),true);
   const reward=awardCampaignProgression(plan,next,true,true);
   assert.ok(reward.materials>=3);
-  assert.ok(reward.chassis.includes(1));
+  assert.deepEqual(reward.chassis,[]);
+  const milestones=JSON.parse(JSON.stringify(plan));
+  milestones.sector.liberated=true;
+  for(let count=1;count<=8;count++){
+    milestones.liberatedSectors=Array.from({length:count-1},(_,index)=>'secured-'+index);
+    const awarded=awardCampaignProgression(milestones,next,true,false).chassis;
+    assert.deepEqual(awarded,({1:[1],3:[3],5:[2],8:[5]})[count]??[]);
+    if(count===1)milestones.lostChassis=[1];
+    assert.deepEqual(awardCampaignProgression(milestones,next,true,false).chassis,[]);
+  }
+  assert.deepEqual(campaignRosterOrder(JSON.parse(JSON.stringify(milestones))),[0,4,1,3,2,5]);
+  assert.equal(campaignChassisAvailable(milestones,1),false);
+  assert.ok(validCampaignProgression(milestones));
   assert.equal(awardCampaignProgression(plan,next,true,true).materials,0);
   plan.lostChassis=[0];
   assert.equal(campaignChassisAvailable(plan,0),false);
@@ -657,7 +669,7 @@ for(const file of ['combat-balance','ground-vehicles','aircraft','missions','cam
 }
 vm.runInContext(`{
   const definitions=[template,...library.sectors,...library02.sectors];
-  assert.equal(fortressEnvironmentArt.size,19);
+  assert.equal(fortressEnvironmentArt.size,24);
   assert.equal(campaignArt.size,197);
   const archetypes=new Set(),installedTypes=new Set();
   const allUsed=new Set();

@@ -1,7 +1,7 @@
 'use strict';
 
-// Intelligence estimates use production balance and mission data. Only these
-// coefficients and thresholds tune the readout. They never tune deployment.
+// Intelligence estimates use production balance and mission data. Campaign
+// generation uses the same estimate to calibrate regional encounter plans.
 const campaignThreatBalance=freezeCombatBalance({
   ratings:[
     {minimum:0,label:'LOW',color:'#8eeeaf'},
@@ -41,7 +41,7 @@ function campaignPlannedForceThreat(plan,balance){
     const unit=phase3Forces.enemyUnit(id),spec=officialCombatBalance.arcade.mechs[id];
     const healthSeat=id==='enforcer'||id==='spectre'?0:id==='hellfire'||id==='scorpion'?2:id==='executor'?5:spec.seat;
     const armoured=types[healthSeat][1]*(id==='executor'&&typeof siegeSpecs!=='undefined'?siegeSpecs.executor.armourMultiplier:1);
-    return sum+balance.unit.count+armoured*balance.unit.armour+spec.attack*balance.unit.attack+
+    return sum+balance.unit.count+armoured*(plan.armour??1)*balance.unit.armour+spec.attack*balance.unit.attack+
       balance.unit.weight[unit.weightClass]+(unit.role==='electronic warfare'?balance.unit.electronic:0);
   },0);
   const vehicles=plan.vehicles.reduce((sum,{id})=>{
@@ -124,7 +124,7 @@ function campaignMissionThreat(mission,sequence,biome,balance=campaignThreatBala
   const friendly=mission.participants?.some(entry=>entry.relation==='friendly')?balance.friendlySupport:0;
   const environment=world?Math.abs(world.gravity-1)*balance.gravity+(world.wind==='dynamic'?balance.wind:0):0;
   const forceScore=plan?campaignPlannedForceThreat(plan,balance):unitScore+supportScore;
-  return Math.max(0,forceScore+fortified+(mission.boss?balance.fortress.boss:0)+
+  return Math.max(0,(forceScore+fortified)*(plan?.accuracy??1)+(mission.boss?balance.fortress.boss:0)+
     (balance.objective[rules.kind??'assault']??0)+protection+timing+reinforcement+environment-friendly);
 }
 

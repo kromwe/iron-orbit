@@ -30,3 +30,5 @@ Use `node tests/turn-rotation.cjs` for turn order, reserve cursor integration th
 
 
 Campaign progression coverage lives in `tests/sector-campaign.cjs` and the isolated Campaign startup browser case. See the [progression playtesting checklist](../docs/campaign-progression.md#checkpoints-and-playtesting) for tutorial, economy and report acceptance.
+
+For the fortress geography revision, `campaign-content` checks the 20 authored assignments and compatibility over 1,024 seeds. The Campaign startup browser case drives the six training briefings and checks tactical checkpoint restoration. The focused regional balance test checks 128 new campaigns, independent peak threat and preview agreement. The Campaign startup test captures the approved acquisition report and workshop at handheld and desktop sizes. The expanded briefing test checks one through six cards and decodes all six wreck sprites outside combat. The Steam Deck source smoke still runs without publishing a package.

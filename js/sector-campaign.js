@@ -27,17 +27,19 @@ function planetVisual(sector, planet) {
 }
 
 function environmentSkyFits(art,planet,planets) {
-  if(!art?.satellites&&!art?.ringedSatellite&&!art?.parentClass)return true;
+  if(!art?.satellites&&!art?.ringedSatellite&&!art?.parentClass&&!art?.parentBiome&&!art?.parentProfile)return true;
   if(art.satellites||art.ringedSatellite){
     const moons=planets.filter(body=>body.kind==='moon'&&body.systemId===planet.systemId&&body.parentId===planet.id);
     if(moons.length<(art.satellites??1)||art.ringedSatellite&&!moons.some(moon=>moon.rings===true))return false;
   }
-  if(art.parentClass){
+  if(art.parentClass||art.parentBiome||art.parentProfile){
     if(planet.kind!=='moon')return false;
     const parent=planets.find(body=>body.id===planet.parentId&&body.systemId===planet.systemId&&body.kind==='planet');
     if(!parent)return false;
+    if(art.parentBiome&&parent.biome!==art.parentBiome)return false;
+    if(art.parentProfile&&(parent.visual?.profile??parent.profile)!==art.parentProfile)return false;
     if(art.parentClass==='ringed')return parent.rings===true;
-    if(parent.celestialClass!==art.parentClass)return false;
+    if(art.parentClass&&parent.celestialClass!==art.parentClass)return false;
   }
   return true;
 }
@@ -45,7 +47,9 @@ function environmentSkyFits(art,planet,planets) {
 function compatiblePlanetEnvironment(planet, mission, sector) {
   const visual=planetVisual(sector,planet);
   if(!visual.profile||visual.biome!==planet.biome)return false;
-  if(mission.fortress)return visual.fortress===true;
+  if(mission.fortress)return visual.fortress===true||
+    (sector.generationPolicy===campaignFortressRedistribution.version &&
+      campaignFortressRedistribution.missions.some(entry=>entry.missionId===mission.id&&entry.site.profile===visual.profile));
   const id=mission.artwork??environmentDefinitions[planet.biome].id;
   const art=campaignArt.get(id);
   const strict=sector.artworkRules===1||art?.roles;
@@ -73,7 +77,7 @@ function environmentRolesFor(site) {
 function environmentProfileChoices(site,planet,bodies,fortress,profiles,expanded=true) {
   const roles=environmentRolesFor(site);
   return new Map(profiles.flatMap(([id,profile])=>{
-    if(fortress)return profile.fortress?[[id,[]]]:[];
+    if(fortress)return (site.profile ? site.profile===id : profile.fortress)?[[id,[]]]:[];
     if(site.profile&&site.profile!==id)return [];
     const surfaces=profile.surface.filter(artId=>{
       const art=campaignArt.get(artId);
@@ -102,9 +106,10 @@ function sectorRolls(seed,definition,registry) {
 
 // A location on the galactic chart needs ownership and a seeded name. It
 // doesn't need to generate visual identities, terrain choices or briefings.
-function previewSector(seed,definition,registry,includeThreat=false,territorial=false) {
+function previewSector(seed,definition,registry,includeThreat=false,territorial=false,generationPolicy) {
+  if(generationPolicy)definition=campaignGenerationDefinition(definition,generationPolicy);
   const rolls=sectorRolls(seed,definition,registry);
-  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry):null;
+  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry,generationPolicy):null;
   let contested=false;
   const present=new Set(), missions=[];
   for(const [index,stage] of definition.stages.entries()){
@@ -112,18 +117,19 @@ function previewSector(seed,definition,registry,includeThreat=false,territorial=
     const forces=territory?campaignTerritorialForces(stage,territory,definition.factions,index,seed,definition.id):
       campaignMissionForces(stage,rolls.occupier,rolls.rival,definition.factions,index);
     if(includeThreat){
-      const mission={id:definition.id+'/'+stage.id,biome:site.biome,siteId:site.id,title:stage.title,objective:stage.objective,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...forces};
-      if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed);
+      const mission={id:definition.id+'/'+stage.id,biome:site.biome,siteId:site.id,title:stage.title,objective:stage.objective,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...(stage.fortressArchetype?{fortressArchetype:stage.fortressArchetype}:{}),...forces};
+      if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed,generationPolicy);
       missions.push(mission);
     }
     for(const id of forces.factions)if(id!==(territory?.occupier??rolls.occupier))present.add(id);
     if(forces.factions.length>1&&(!forces.participants||forces.participants.every(record=>record.relation==='hostile')))contested=true;
   }
+  if(generationPolicy&&territory&&missions.length)balanceCampaignSectorEncounters(missions,mission=>mission.biome,territory.tier,seed);
   const owner=territory?.occupier??rolls.occupier;
   const control={owner,status:contested?'Contested':registry.relationship('player',owner)==='allied'?'Allied':'Occupied',
     presence:[...present]};
   return {id:definition.id,name:rolls.name(),chart:definition.chart,
-    ...(territory?{territory}:{}),...(includeThreat?{missions,completed:[]}:{}),
+    ...(territory?{territory}:{}),...(includeThreat?{missions,completed:[],...(generationPolicy?{seed}:{})}:{}),
     control:territory?campaignTerritoryControl({territory},control):control};
 }
 
@@ -260,11 +266,29 @@ function allocateCampaignArtwork(groups,seed,keyFor,maxEvaluations=3000){
     shortages,evaluated,exhausted};
 }
 
-function planCampaignArtwork(seed,definitions,registry){
+function preserveCampaignArtwork(worlds,legacy,lock=true) {
+  if(!legacy)return worlds;
+  return worlds.map(group=>{
+    const previous=legacy.profiles[group.planet.id];
+    const profile=group.choices.find(choice=>choice.profile===previous);
+    if(!profile)return group;
+    const options=profile.options.map((choices,index)=>{
+      const id=legacy.missions[group.missions[index]];
+      if(!choices.includes(id))return choices;
+      return lock?[id]:[id,...choices.filter(choice=>choice!==id)];
+    });
+    const choices=lock?[{profile:previous,options}]:group.choices.map(choice=>
+      choice===profile?{profile:previous,options}:choice);
+    return {...group,planet:{...group.planet,visual:{...group.planet.visual,profile:previous}},choices};
+  });
+}
+
+function planCampaignArtwork(seed,definitions,registry,generationPolicy){
+  const legacy=generationPolicy?planCampaignArtwork(seed,definitions,registry):null;
   const groups=[];
   // Territorial rules change opponents and briefing intelligence, while
   // the seeded site and astronomical rolls are shared with older saves.
-  const sectors=definitions.map(definition=>generateSector(seed,definition,registry,false,undefined,groups));
+  const sectors=definitions.map(definition=>generateSector(seed,definition,registry,false,undefined,groups,generationPolicy));
   const byBiome=new Map();
   for(const group of groups){
     const biome=group.planet.biome;
@@ -282,7 +306,10 @@ function planCampaignArtwork(seed,definitions,registry){
         return [...options.slice(start),...options.slice(0,start)];
       });
     }
-    const result=allocateCampaignArtwork(worlds,seed,keyFor);
+    const preferred=preserveCampaignArtwork(worlds,legacy);
+    const first=allocateCampaignArtwork(preferred,seed,keyFor);
+    const result=first.shortages.length&&legacy ?
+      allocateCampaignArtwork(preserveCampaignArtwork(worlds,legacy,false),seed,keyFor) : first;
     Object.assign(plan.profiles,result.profiles);
     Object.assign(plan.missions,result.missions);
     if(result.shortages.length){
@@ -307,9 +334,33 @@ function validCampaignArtworkPlan(plan){
     (plan.shortages===undefined||Array.isArray(plan.shortages));
 }
 
-function generateSector(seed, definition, registry,territorial=false,artworkPlan,collectArtwork) {
+function campaignGenerationDefinition(definition, policy) {
+  if(policy!==campaignFortressRedistribution.version)return definition;
+  const {missions,removeOperationAssignments,pinStandardSiteProfiles}=campaignFortressRedistribution;
+  const operations={...(definition.operations??campaignOperationAssignments[definition.id]??{})};
+  for(const rule of removeOperationAssignments.filter(rule=>rule.sector===definition.id)){
+    if(operations[rule.stage]!==rule.expectedAnchor)throw Error('Unexpected operation anchor '+rule.stage);
+    delete operations[rule.stage];
+  }
+  const stages=definition.stages.map(stage=>{
+    const id=definition.id+'/'+stage.id;
+    const siege=missions.find(entry=>entry.missionId===id);
+    if(siege){
+      if(!stage.fortress||stage.system!==siege.system||stage.sites.length!==1)throw Error('Invalid fortress revision '+id);
+      const site={...stage.sites[0],...siege.site};
+      if(site.kind!=='moon')delete site.parent;
+      return {...stage,sites:[site]};
+    }
+    const pin=pinStandardSiteProfiles.find(entry=>entry.missionId===id);
+    return pin?{...stage,sites:stage.sites.map(site=>site.id===pin.siteId?{...site,profile:pin.profile}:site)}:stage;
+  });
+  return {...definition,operations,stages};
+}
+
+function generateSector(seed, definition, registry,territorial=false,artworkPlan,collectArtwork,generationPolicy) {
+  definition=campaignGenerationDefinition(definition,generationPolicy);
   const rolls=sectorRolls(seed,definition,registry);
-  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry):null;
+  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry,generationPolicy):null;
   const {occupier,rival}=territory??rolls;
   const presence=(territory?[occupier]:[occupier,rival]).filter(Boolean);
   const visualFamilies=new Set();
@@ -330,7 +381,7 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
     const systemId=definition.id+'/'+(anchor?.stage.system??stage.system),planetId=systemId+'/'+world.id;
     if(!planets.has(planetId))planets.set(planetId,{id:planetId,systemId,name:world.name,kind:world.kind,
       biome:world.biome,owner:occupier,contested:false,
-      ...(world.parent?{parentId:systemId+'/'+world.parent}:{}),...(world.orbit?{orbit:world.orbit}:{}),
+      ...(world.parent?{parentId:systemId+'/'+world.parent}:{}),...(generationPolicy&&world.profile?{profile:world.profile}:{}),...(world.orbit?{orbit:world.orbit}:{}),
       ...(world.rings?{rings:true}:{}),...(world.celestialClass?{celestialClass:world.celestialClass}:{}),
       ...(world.operations?{operations:world.operations}:{})});
     return {...entry,planetId,world};
@@ -397,10 +448,11 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
       ...(stage.prerequisites?{prerequisites:{...stage.prerequisites,
         ...(stage.prerequisites.objectives?{objectives:stage.prerequisites.objectives.map(id=>definition.id+'/'+id)}:{})}}:{}),
       ...(stage.operation?{operation:JSON.parse(JSON.stringify(stage.operation))}:{}),...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}};
-    if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed);
+    if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed,generationPolicy);
     missions.push(mission);
   }
-  return {version:sectorGenerationVersion,operationAssignments:1,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
+  if(generationPolicy&&territory)balanceCampaignSectorEncounters(missions,mission=>planets.get(mission.planetId).biome,territory.tier,seed);
+  return {version:sectorGenerationVersion,...(generationPolicy?{generationPolicy}:{}),operationAssignments:1,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     ...(territory?{territory}:{}),synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
     chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
 }
@@ -420,6 +472,8 @@ function migrateCampaignOperations(run,activeUnit) {
 function validSectorCheckpoint(state) {
   const sector=state.campaign?.sector;
   if (!sector) return true; // Legacy chapter campaigns keep their original route and progress.
+  const policy=state.campaign.generationPolicy;
+  if(policy!==undefined&&(policy!==campaignFortressRedistribution.version||sector.generationPolicy!==policy))return false;
   if(!validCampaignArtworkPlan(state.campaign.artworkPlan)||
     typeof validCampaignProgression==='function'&&!validCampaignProgression(state.campaign))return false;
   if(state.tutorialBattle){
@@ -642,37 +696,55 @@ function completeSectorMission(sector,mission,won=true,restoringLegacyVictory=fa
 
 let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0, strategyMission;
 let briefingChassisSelection;
-const briefingSilhouettes=new Map();
+const briefingArtwork=new Map();
 
-function briefingSilhouette(t) {
-  if(briefingSilhouettes.has(t))return briefingSilhouettes.get(t);
+function briefingChassisArtwork(t,level=0,status='operational',fresh=false) {
+  const key=t+':'+status+':'+level;
+  if(!fresh&&briefingArtwork.has(key))return briefingArtwork.get(key);
+  if(status==='destroyed'){
+    const image=strategyElement('img','','briefing-chassis-art');
+    image.src=chassisArt[t].wreck;
+    image.alt='';
+    if(!fresh)briefingArtwork.set(key,image);
+    return image;
+  }
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=t===3?300:220;canvas.height=265;
+  canvas.width=fresh?780:t===3?300:220;canvas.height=fresh?420:265;
   canvas.setAttribute('aria-hidden','true');
-  briefingSilhouettes.set(t,canvas);
+  if(!fresh)briefingArtwork.set(key,canvas);
   const [body,weapon]=chassisPreviewAssets(t);
   Promise.all([body.ready,weapon.ready]).then(()=>{
-    drawBriefingChassis(canvas,t,body.image,weapon.image);
-  }).catch(()=>{
-    briefingSilhouettes.delete(t);
-    if(canvas.isConnected)canvas.replaceWith(strategyElement('span','','briefing-chassis-art'));
-  });
+    drawBriefingChassis(canvas,t,level?battleSprite(t,level,body.image):body.image,weapon.image);
+  }).catch(()=>{briefingArtwork.delete(key);});
   return canvas;
 }
-function holographicChassisCard(name,t,max,hp,destroyed,unacquired=false) {
+
+function setCampaignRosterLayout(lineup,count){
+  lineup.classList.add('campaign-roster');
+  lineup.style.setProperty('--roster-count',String(Math.max(1,count)));
+}
+
+function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condition) {
   const card=strategyElement('button','','briefing-chassis');
   card.type='button';
   card.disabled=destroyed;
   card.dataset.chassis=t;
-  card.dataset.rosterStatus=unacquired?'locked':destroyed?'destroyed':hp<max?'damaged':'operational';
-  const state=unacquired?'NOT ACQUIRED':destroyed?'DESTROYED':Math.round(hp)+' / '+Math.round(max)+' ARMOUR';
+  const damaged=hp<max||condition?.failedSystems?.length||condition?.jetDamage;
+  const status=destroyed?'destroyed':damaged?'damaged':'operational';
+  card.dataset.rosterStatus=status;
+  const state=destroyed?(campaignCard?'OUT OF COMMISSION':'DESTROYED'):Math.round(hp)+' / '+Math.round(max)+' ARMOUR';
   card.setAttribute('aria-label',name+' · '+state);
   const armour=strategyElement('meter','','briefing-armour');
   armour.max=max;
   armour.value=destroyed?0:hp;
   armour.setAttribute('aria-label',name+' armour');
-  card.append(briefingSilhouette(t),strategyElement('strong',name,'briefing-chassis-name'),
-    strategyElement('small',state,'briefing-chassis-state'),armour);
+  const gauge=strategyElement('span','','briefing-armour-display');
+  gauge.style.setProperty('--armour-fill',Math.round(armour.value/armour.max*100)+'%');
+  if(armour.value>0&&armour.value<armour.max*.35)gauge.classList.add('armour-critical');
+  gauge.append(armour);
+  const level=campaignCard&&status==='damaged'?Math.max(1,damageLevel({hp,max})):0;
+  card.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'),
+    strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
   return card;
 }
 const strategySelections=new Map();
@@ -691,6 +763,8 @@ function closeSectorMap() {
     panel.querySelector('.strategy-surface')?.remove();
     const lineup=$('briefingChassis');
     if(lineup){lineup.hidden=true;lineup.replaceChildren();}
+    const refitNotice=$('briefingRefitNotice');
+    if(refitNotice)refitNotice.hidden=true;
     $('strategyCards').replaceChildren();
     $('strategyObjects').replaceChildren();
     strategyLayout=undefined;
@@ -733,6 +807,28 @@ strategyPanel.addEventListener('keydown',event=>{
 });
 }
 
+function kristinTransmission(title,stateId) {
+  const transmission=strategyElement('div','','strategy-transmission');
+  const label=strategyElement('span',title,'strategy-transmission-label');
+  const state=strategyElement('span','Standing by','strategy-voice-state');
+  state.id=stateId;
+  const signal=strategyElement('span','','strategy-wave');
+  signal.setAttribute('aria-hidden','true');
+  for(let i=0;i<19;i++){
+    const bar=strategyElement('i');
+    bar.style.setProperty('--bar',i);
+    signal.append(bar);
+  }
+  transmission.append(label,state,signal);
+  return transmission;
+}
+
+function setKristinTransmissionState(label,state) {
+  if(!label)return;
+  label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
+  label.parentElement.dataset.voice=state;
+}
+
 function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
   const panel=$('strategyIntel');
   panel.style.setProperty('--faction',strategyColor(control.owner));
@@ -764,20 +860,10 @@ function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story=
   }
   if(copy)panel.append(strategyElement('p',copy,'strategy-copy'));
   if(story)panel.append(strategyElement('p',story,'strategy-story'));
-  if(briefing){
-    const transmission=strategyElement('div','','strategy-transmission');
-    const label=strategyElement('span','Kristin · Mission briefing','strategy-transmission-label');
-    const state=strategyElement('span','Standing by','strategy-voice-state');
-    state.id='strategyVoiceState';
-    const signal=strategyElement('span','','strategy-wave');
-    signal.setAttribute('aria-hidden','true');
-    for(let i=0;i<19;i++){
-      const bar=strategyElement('i');
-      bar.style.setProperty('--bar',i);
-      signal.append(bar);
-    }
-    transmission.append(label,state,signal);
-    panel.append(transmission,strategyElement('p',campaignRefitNotice,'campaign-refit-notice'));
+  const communications=briefing?strategyElement('div','','strategy-briefing-comms'):null;
+  if(communications){
+    communications.append(kristinTransmission('Kristin · Mission briefing','strategyVoiceState'));
+    panel.append(communications);
   }
   if(factions.length){
     const presence=strategyElement('div','','strategy-presence');
@@ -791,7 +877,7 @@ function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story=
         }
         return label;
       }));
-    panel.append(presence);
+    (communications??panel).append(presence);
   }
 }
 
@@ -824,8 +910,8 @@ function strategyProgress(sector,view,systemId,planetId) {
 
 function setBriefingDeployment(ready) {
   const action=$('strategyAction');
-  action.disabled=!ready||!briefingChassisSelection;
-  action.textContent=ready?'Ⓐ DEPLOY':'BRIEFING IN PROGRESS';
+  action.disabled=!ready||!Number.isInteger(briefingChassisSelection?.t);
+  action.textContent='Ⓐ DEPLOY';
   action.toggleAttribute('data-briefing-in-progress',!ready);
 }
 
@@ -837,11 +923,7 @@ function strategyVoice(key,text) {
   const update=state=>{
     if(previous===state)return;
     previous=state;
-    const label=$('strategyVoiceState');
-    if(label){
-      label.textContent=({playing:'Transmitting',queued:'Standing by',complete:'Transmission complete'})[state]??'Text briefing';
-      label.parentElement.dataset.voice=state;
-    }
+    setKristinTransmissionState($('strategyVoiceState'),state);
   };
   const next=()=>{
     if(visit!==strategyVisit)return;
@@ -945,6 +1027,8 @@ function openSectorMap(view='galaxy') {
   panel.querySelector('.strategy-surface')?.remove();
   const lineup=$('briefingChassis');
   if(lineup){lineup.hidden=true;lineup.replaceChildren();}
+  const refitNotice=$('briefingRefitNotice');
+  if(refitNotice)refitNotice.hidden=true;
   cards.replaceChildren();
   objects.replaceChildren();
   $('strategyIntel').replaceChildren();
@@ -967,13 +1051,13 @@ function openSectorMap(view='galaxy') {
     });
   }
   if(view==='tutorial'){
-    heading='Colonial Distress Call';
-    $('strategyObjective').textContent='Introductory operation';
+    const stage=campaignTrainingStage(campaign);
+    heading=stage.title;
+    $('strategyObjective').textContent='Introductory operation · Wave '+(campaignTraining.indexOf(stage)+1)+' / '+campaignTraining.length;
     $('strategyHeadingMark').append(strategyInsignia('player'));
     strategyPanorama('Highlands',campaignTutorialArt,false,visit);
-    briefingProgram={lines:[sectorVoiceCallouts.tutorialIntro,sectorVoiceCallouts.tutorialAim]};
-    context={title:'Open the supply route',control:{owner:'player'},briefing:true,
-      copy:'Drive off the hostile unit threatening a farming colony. XR-01 Vanguard is ready to deploy.'};
+    briefingProgram={lines:stage.cues.map(id=>sectorVoiceCallouts[id])};
+    context={title:stage.objective,control:{owner:'player'},briefing:true,copy:stage.briefing};
     renderBriefingChassis({id:'tutorial'});
     action.hidden=false;
     action.onclick=deployCampaignTutorial;
@@ -990,12 +1074,16 @@ function openSectorMap(view='galaxy') {
     context={title:'Reserve workshop',control:{owner:'player'},
       copy:'Select a destroyed chassis to review its cost and confirm recommissioning. Materials are earned from campaign operations.'};
     lineup.hidden=false;
-    lineup.replaceChildren(...types.map(([name],t)=>{
+    const roster=campaignRosterOrder(campaign);
+    setCampaignRosterLayout(lineup,roster.length);
+    lineup.replaceChildren(...roster.map(t=>{
+      const [name]=types[t];
       const lost=campaign.lostChassis.includes(t),available=canRecommission(campaign,t);
       const max=chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile));
-      const card=holographicChassisCard(name,t,max,campaign.roster?.[t]?.hp??max,lost,!campaign.progression.owned.includes(t));
+      const condition=campaign.roster?.[t];
+      const card=holographicChassisCard(name,t,max,condition?.hp??max,lost,true,condition);
       if(lost){
-        const state=campaignRecoveryCost(t)+' MATERIALS'+(available?'':' · INSUFFICIENT');
+        const state='OUT OF COMMISSION · '+campaignRecoveryCost(t)+' MATERIALS';
         card.querySelector('.briefing-chassis-state').textContent=state;
         card.setAttribute('aria-label',name+' · '+state);
       }
@@ -1021,7 +1109,7 @@ function openSectorMap(view='galaxy') {
       const active=definition.id===sector.id;
       const archived=archives.get(definition.id);
       const saved=active?sector:archived;
-      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces,true,Boolean(campaign.territorialRules));
+      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces,true,Boolean(campaign.territorialRules),campaign.generationPolicy);
       const control=chart.control??(saved.territory?campaignTerritoryControl(saved,
         strategyPoliticalControl(saved.planets,saved.missions,saved.completed)):
         strategyPoliticalControl(saved.planets,saved.missions,saved.completed));
@@ -1258,7 +1346,9 @@ function renderBriefingChassis(mission) {
   if(!lineup)return;
   const stores=$('briefingEquipment');
   const operation=campaign;
-  const available=types.map((_,t)=>t).filter(t=>!operation.lostChassis?.includes(t)&&(!operation.progression||operation.progression.owned.includes(t)));
+  const roster=mission.id==='tutorial'?campaignStartingSeats():campaignRosterOrder(operation);
+  const available=roster.filter(t=>!operation.lostChassis?.includes(t));
+  setCampaignRosterLayout(lineup,roster.length);
   const selected=available.includes(operation.activeChassis)?operation.activeChassis:available[0];
   briefingChassisSelection={missionId:mission.id,t:selected};
   if(stores){
@@ -1267,10 +1357,16 @@ function renderBriefingChassis(mission) {
   }
   const profile=checkpointCombatProfile(campaign.combatProfile);
   lineup.hidden=false;
-  lineup.replaceChildren(...types.flatMap(([name],t)=>{
-    if(mission.id==='tutorial'&&t!==0)return [];
+  const refitNotice=$('briefingRefitNotice');
+  if(refitNotice){
+    refitNotice.textContent=campaignRefitNotice;
+    refitNotice.hidden=mission.id==='tutorial';
+  }
+  lineup.replaceChildren(...roster.map(t=>{
+    const [name]=types[t];
     const max=chassisMaxHealth(t,profile);
-    const card=holographicChassisCard(name,t,max,operation.roster?.[t]?.hp??max,!available.includes(t),operation.progression&&!operation.progression.owned.includes(t));
+    const condition=operation.roster?.[t];
+    const card=holographicChassisCard(name,t,max,condition?.hp??max,!available.includes(t),true,condition);
     card.dataset.briefingChassis=t;
     card.setAttribute('aria-pressed',String(t===selected));
     const select=()=>{
@@ -1280,7 +1376,7 @@ function renderBriefingChassis(mission) {
     };
     card.addEventListener('focus',select);
     card.onclick=()=>{select();card.focus({preventScroll:true});};
-    return [card];
+    return card;
   }));
   $('strategyAction').disabled=!available.length;
 }

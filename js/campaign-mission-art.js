@@ -23,22 +23,64 @@ const campaignMissionArt=Object.freeze({
 });
 
 const missionSpriteHandles=new Map();
+const missionStructureFootprint=116;
+
+function missionStructureWidth(unit){
+  const rule=battlefieldStructureRegistry[unit.structureType];
+  return (rule.worldWidth??missionObjectDefinition(unit.objectiveObject).worldWidth)*(unit.structureScale??1);
+}
+
+function missionStructureType(object){
+  if(typeof battlefieldStructureRegistry==='undefined')return;
+  return typeof object==='string'?(Object.hasOwn(campaignStructureAliases,object)?campaignStructureAliases[object]:Object.hasOwn(battlefieldStructureRegistry,object)?object:undefined):undefined;
+}
+
+function missionObjectDefinition(object){
+  const known=Object.hasOwn(campaignMissionArt,object)?campaignMissionArt[object]:undefined;
+  if(known||typeof battlefieldStructureRegistry==='undefined')return known;
+  const rule=battlefieldStructureRegistry[missionStructureType(object)];
+  if(rule)return {name:rule.name,worldWidth:rule.worldWidth??missionStructureFootprint,armour:rule.hp};
+}
+
+function standaloneStructureFrame(unit) {
+  if(!unit.structureType||typeof battlefieldStructure==='undefined')return null;
+  const part=battlefieldStructure(unit.structureType,unit.x,missionStructureWidth(unit));
+  const state=fortressModuleHealthState(part,unit.hp,unit.max);
+  const contacts=unit.structureFoundation==='none'?[0]:[-.43,-.215,0,.215,.43];
+  const floor=Math.min(...contacts.map(ratio=>ground(clamp(unit.x+ratio*part.width,0,W-1))));
+  return {part,state,floor,frame:fortressModuleFrame(part,state,floor)};
+}
+
+function loadLegacyMissionSprite(id){
+  if(!Object.hasOwn(campaignMissionArt,id))return [];
+  if(!missionSpriteHandles.has(id)){
+    missionSpriteHandles.set(id,['intact','wreck'].map(frame=>
+      loadImage('./assets/images/mission/'+id+'_'+frame+'.png?v='+gameBuild.version)));
+  }
+  return missionSpriteHandles.get(id).map(asset=>asset.ready);
+}
 
 function loadCampaignMissionArt(roster){
   const ids=new Set(roster.map(unit=>unit.objectiveObject).filter(Boolean));
   for(const id of missionSpriteHandles.keys())if(!ids.has(id))missionSpriteHandles.delete(id);
-  const ready=[];
-  for(const id of ids){
-    if(!missionSpriteHandles.has(id)){
-      missionSpriteHandles.set(id,['intact','wreck'].map(frame=>
-        loadImage('./assets/images/mission/'+id+'_'+frame+'.png?v='+gameBuild.version)));
-    }
-    ready.push(...missionSpriteHandles.get(id).map(asset=>asset.ready));
-  }
+  const shared=roster.filter(unit=>unit.structureType);
+  const types=[...new Set(shared.map(unit=>unit.structureType))];
+  const legacy=roster.filter(unit=>unit.objectiveObject&&!unit.structureType);
+  const ready=[...new Set(legacy.map(unit=>unit.objectiveObject))].flatMap(loadLegacyMissionSprite);
+  if(types.length)ready.push(Promise.allSettled(loadBattlefieldStructureArt(types)).then(()=>{
+    const fallback=shared.filter(unit=>{
+      const images=modularFortressArt.get(unit.structureType);
+      return ['operational','damaged','destroyed'].some(state=>!images?.[state]?.image.naturalWidth);
+    });
+    return Promise.allSettled([...new Set(fallback.map(unit=>unit.objectiveObject))].flatMap(loadLegacyMissionSprite));
+  }));
   return ready;
 }
 
 function missionObjectPose(unit){
+  const structure=standaloneStructureFrame(unit);
+  if(structure)return {x:unit.x,y:structure.frame.y+structure.frame.height,width:structure.frame.width,
+    height:structure.frame.height,angle:0,facing:1};
   const art=campaignMissionArt[unit.objectiveObject],width=art.worldWidth,height=width*art.aspect;
   const x=unit.x,foot=width*.37;
   const track=unit.objectiveAsset==='convoy';
@@ -52,6 +94,13 @@ function missionObjectPose(unit){
 }
 
 function campaignMissionObjectBody(unit){
+  const structure=standaloneStructureFrame(unit);
+  if(structure){
+    const {part,state,frame}=structure;
+    const {structure:_,...body}=registeredTurretCollision(part,state,frame,unit.angle,3)??
+      makeFortressCollisionBody(part,state,frame);
+    return {...body,unit};
+  }
   const {x,y,width,height,angle,facing}=missionObjectPose(unit);
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const pieces=campaignMissionArt[unit.objectiveObject].panels.map(([l,t,r,b])=>
@@ -64,6 +113,20 @@ function campaignMissionObjectBody(unit){
 }
 
 function drawCampaignMissionObject(unit){
+  const structure=standaloneStructureFrame(unit);
+  if(structure){
+    const {part,state,frame,floor}=structure;
+    const assets=modularFortressArt.get(part.type);
+    const image=assets?.[state]?.image;
+    if(image?.complete&&image.naturalWidth){
+      if(unit.structureFoundation!=='none')drawTerrainStructureFoundation(frame,floor);
+      paintBattlefieldStructure(part,frame,state,assets,image,{
+        pose:{angle:unit.angle},tick:mechVisualTime(),motion:!windMotionReduced(),online:unit.hp>0
+      });
+      if(state!=='operational')drawWreckCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.58,frame.width*.37,true);
+      return;
+    }
+  }
   const pose=missionObjectPose(unit);
   const {x,y,width,height,angle,facing}=pose;
   const frame=missionSpriteHandles.get(unit.objectiveObject)?.[unit.hp>0?0:1]?.image;
@@ -76,10 +139,27 @@ function drawCampaignMissionObject(unit){
   }
 }
 
+function drawTerrainStructureFoundation({x,width},floor){
+  const bottom=floor;
+  const pad=Math.min(7,width*.07);
+  g.save();
+  g.beginPath();
+  g.moveTo(x+pad,bottom-2);
+  g.lineTo(x+width-pad,bottom-2);
+  for(const u of [.98,.75,.5,.25,.02]){
+    const worldX=x+width*u;
+    g.lineTo(worldX,Math.max(bottom+2,ground(clamp(worldX,0,W-1))));
+  }
+  g.closePath();
+  g.fillStyle='#3c4144';
+  g.fill();
+  g.restore();
+}
+
 function drawCampaignObjectiveLabel(unit){
   const {x,y,height}=unit.objectiveObject?missionObjectPose(unit):
     {x:unit.x,y:mechBaseY(unit),height:mechSpriteHeight*mechScale(unit)};
   const name=(unit.objectiveAsset==='rescue'?'DISABLED '+unitIdentities[playerUnitIds[unit.t]].callSign:
-    campaignMissionArt[unit.objectiveObject].name).toUpperCase();
+    missionObjectDefinition(unit.objectiveObject).name).toUpperCase();
   drawTacticalLabel(unit,x,y-height-8,name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

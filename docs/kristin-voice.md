@@ -60,3 +60,7 @@ BUILD 0173 adds Iron Orbit designation fragments and shared lines for the tutori
 ## Fortress recordings
 
 Six reusable installation briefings and four combat warnings cover the modular encounters. The warning lines identify an incoming orbital strike, missile launch, destroyed aircraft hangar and destroyed orbital uplink. Existing radar, shield and reduced-firepower alerts remain available.
+
+## Campaign training cues
+
+The six training records reference reusable `sectorVoiceCallouts` keys. BUILD 0175 adds `trainingStores`, `trainingCombined`, `trainingRelations`, `trainingOrbital` and `trainingRefit` to the strategic bank. Use the existing briefing gate and visual copy, so unavailable audio cannot block a deployment. The basic engagement and reward reuse their original recordings.
