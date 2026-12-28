@@ -162,7 +162,7 @@ function planTacticalJump(unit,random,shape,maneuver){
   const obstacles=stalkerJumpObstacles(unit);
   const capabilities=phase3Forces.enemyUnit(unit.enemyUnitId);
   const range=capabilities.weightClass==='medium'?[165,385]:[220,550];
-  const scale=W/1100*jetMultiplier(unit);
+  const scale=jetMultiplier(unit);
   if(maneuver!=='vertical-hover'){
     const side=random()<.5?-1:1;
     const distance=range[0]+(range[1]-range[0])*random();
@@ -199,7 +199,7 @@ function planStalkerJump(unit,to,obstacles,{width=stalkerWidth,height=stalkerHei
   const edge=width/2+5;
   if(!Number.isFinite(to)||to<edge||to>W-edge)return null;
   const fromFeet=stalkerBase(unit), toGround=ground(to);
-  const hud=typeof tacticalHUD==='undefined'?50:tacticalHUD.top+tacticalHUD.height;
+  const hud=(typeof tacticalHUD==='undefined'?50:tacticalHUD.top+tacticalHUD.height)/battlefieldProjection();
   const left=Math.floor(Math.min(unit.x,to)-edge),right=Math.ceil(Math.max(unit.x,to)+edge);
   let highestTerrain=Infinity,lowestTerrain=-Infinity;
   for(let column=left;column<=right;column++){
@@ -250,7 +250,7 @@ function tickStalkerMotion() {
   const motion=stalkerMotion;
   if(!motion||paused)return;
   const {unit,phase,from,to,feet,jump,duration}=motion;
-  if(unit.hp<=0||units[turn]!==unit){
+  if(unit.hp<=0||!motion.training&&units[turn]!==unit){
     stalkerMotion=null;
     return;
   }
@@ -275,7 +275,8 @@ function tickStalkerMotion() {
     }
     stalkerMotion=null;
     busy=false;
-    takeAITurn(unit,true,true);
+    if(motion.training)campaignGuideAction(units[0],'relocated');
+    else takeAITurn(unit,true,true);
   }
 }
 

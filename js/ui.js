@@ -316,6 +316,7 @@ function finish(resumeHazards = false, settledAttack = null) {
       (typeof fortressAiming !== 'undefined' && fortressAiming) ||
       (typeof aircraftAction !== 'undefined' && aircraftAction) ||
       (typeof vanguardJumpMotion!=='undefined'&&vanguardJumpMotion)) return;
+  if(typeof beginTrainingTargetRelocation==='function'&&beginTrainingTargetRelocation())return;
   busy = false;
   if(fortressWon&&typeof beginFortressAircraftWithdrawal==='function')beginFortressAircraftWithdrawal();
   const objective=typeof campaignObjective==='undefined'?null:campaignObjective;
@@ -520,6 +521,7 @@ function leaveMatch() {
   selectBattleSoundtrack();
   resetAtmosphere();
   resetMission();
+  if(typeof useBattlefieldLayout==='function')useBattlefieldLayout('standard');
   if(typeof resetCampaignObjective==='function')resetCampaignObjective();
   busy = false;
   resetMechVisuals();

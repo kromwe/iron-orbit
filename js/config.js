@@ -4,11 +4,42 @@ const fortressCommandUnlockPercent = 60;
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.23.0',
-  build: '0176',
-  commit: 'aad4e40cda6432437ecbd9ee39d1703622387b93',
-  cache: 'v175',
+  version: '2.23.0.1',
+  build: '0177',
+  commit: '97823580718302af4bbd09ec8fbcbfa179b11fff',
+  cache: 'v176',
 });
+// These dimensions change the world extent, never the movement or projectile units.
+const battlefieldLayouts = Object.freeze({
+  standard:{width:1100,height:510,clearance:12,siteDepth:0,maxLoad:690},
+  expanded:{width:1254,height:581.4,clearance:19,siteDepth:55,maxLoad:880},
+  wide:{width:1320,height:612,clearance:24,siteDepth:78,maxLoad:Infinity},
+  fortress:{width:1100,height:510,clearance:12,siteDepth:0,maxLoad:Infinity}
+});
+const battlefieldLayoutVersion=1;
+let battlefieldLayout='standard';
+function battlefieldProjection() {
+  return battlefieldLayouts.standard.width/battlefieldLayouts[battlefieldLayout].width;
+}
+
+function selectBattlefieldLayout(mission,roster,world,fortress=false) {
+  if(fortress)return 'fortress';
+  const rules=mission?.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission?.operation);
+  if(rules?.battlefieldLayout)return rules.battlefieldLayout;
+  const objects=[...(rules?.props??[]),...(rules?.transports??[]),
+    ...scenarioInstallations(rules??{},world).map(entry=>entry.type)];
+  if(rules?.relay)objects.push('industrial_comms_relay');
+  const reserves=rules?.rescueCount?.[1]??0;
+  const widths=roster.map(unit=>deploymentFooting(unit)*2);
+  const footprint=[...widths,...Array(reserves).fill(76),...objects.map(id=>{
+    const structureType=missionStructureType(id);
+    return structureType?missionStructureWidth({structureType,objectiveObject:id}):missionObjectDefinition(id).worldWidth;
+  })];
+  const corridor=rules?.transports?235:rules?.rescueCount?112:rules?.kind==='ambush'?130:0;
+  const load=footprint.reduce((sum,width)=>sum+width+16,0)+corridor;
+  return ['standard','expanded','wide'].find(id=>load<=battlefieldLayouts[id].maxLoad);
+}
+
 const rotatingHostileTurns=2;
 const startingPlayerAim = Object.freeze({angle:5,power:20,facing:1});
 
@@ -94,7 +125,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.23.0';
+const environmentAssetVersion = '2.23.0.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -272,7 +303,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.23.0';
+  return './assets/images/weapons/' + slug + '.png?v=2.23.0.1';
 }
 
 

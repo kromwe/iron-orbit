@@ -669,9 +669,9 @@ function impact(shot, directHit = null, structure = null) {
     recordInputDiagnostic('impact '+(directHit?.enemyUnitId??directHit?.vehicleId??(directHit?'unit':structure?.id??'terrain'))+
       ' at '+Math.round(x)+','+Math.round(y)+' · '+Math.round(total)+' total damage');
   kickCombatShake([1,3,2,2,4,.7][w] * (vehicle ? groundVehicleScale : 1));
-  if (!vehicle) placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
+  if (!vehicle && !shot.nonExcavating) placeGroundHazard(name, hazardX, directHit ? ground(hazardX) : y);
   const terrainType = weaponTerrainType[name];
-  const groundImpact = !shot.fragmentHits && excavateTerrain(x, y, radius, w, profile.terrain, terrainType, name);
+  const groundImpact = !shot.fragmentHits && !shot.nonExcavating && excavateTerrain(x, y, radius, w, profile.terrain, terrainType, name);
   const life = terrainDamageProfiles[terrainType]?.life ?? [38, 65, 28, 65, 75, 28][w];
   const effectRadius = vehicle ? radius * groundVehicleScale / groundVehicleBlastScale : radius;
   addImpactEffect({x, y, w, r: effectRadius, profile, weaponName:name, age: 0, life, groundImpact, terrainType, mechanic, arcTargets, fragmentHits: shot.fragmentHits});
@@ -823,6 +823,7 @@ function step(s) {
     if (contact) {
       s.shieldContact=true;
       recordShieldRipple(contact.x,contact.y,true);
+      if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
     }
   }
   if (!hit) {

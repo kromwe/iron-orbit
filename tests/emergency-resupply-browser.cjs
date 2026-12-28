@@ -268,12 +268,14 @@ async function exerciseCampaignStartup(browser, engine) {
         await deployTraining();
         assert.equal(await page.evaluate(()=>units[0].t),0);
         assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
-        await page.locator('#weaponCards [data-weapon-slot="0"]').click();
+        assert.equal(await page.locator('#weapon').inputValue(),'0','Rail Mortar starts selected');
         await instruction('elevation');
         assert.ok(await page.evaluate(()=>{
           if(!saveCheckpoint())return false;
           const read=readCheckpoint('campaign');
-          return read.state?.tutorialBattle&&read.state.campaign.progression.training.step==='elevation'&&applyCheckpoint(read);
+          if(!read.state?.tutorialBattle||read.state.campaign.progression.training.step!=='elevation')return false;
+          read.state.campaign.progression.training.step='mortar';
+          return validCheckpoint(read.state)&&applyCheckpoint(read)&&campaign.progression.training.step==='elevation';
         }),'Training checkpoint preserves the in-progress guide');
         await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
         await instruction('elevation');
@@ -287,11 +289,24 @@ async function exerciseCampaignStartup(browser, engine) {
         const baselinePower=await page.evaluate(()=>units[0].power);
         await numberInput('power',baselinePower+1);
         await instruction('fire');
+        const oldTarget=await page.evaluate(()=>{units[1].hp=1;return units[1].x;});
         await aimAtHostile();
         await pressFire();
         await ready();
         await instruction('correct');
-        await numberInput('angle',await page.evaluate(()=>units[0].angle+1));
+        assert.ok(await page.evaluate(old=>{
+          const [pilot,target]=units,{retarget}=campaign.progression.training;
+          return target.hp===1&&Math.abs(target.x-old)>=W*.20&&Math.abs(target.x-old)<=W*.30&&
+            trainingAimDistance(pilot,target,retarget.angle,retarget.power)>95&&
+            deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
+        },oldTarget),'An otherwise lethal shot leaves a reachable, relocated target');
+        assert.ok(await page.evaluate(()=>{
+          if(!saveCheckpoint())return false;
+          const saved=readCheckpoint('campaign');
+          return saved.state.campaign.progression.training.retarget&&applyCheckpoint(saved);
+        }),'Saved correction keeps the original shot and the relocated target');
+        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
+        await aimAtHostile();
         await instruction('target');
         const initialAmmo=await page.evaluate(()=>units[0].ammo[1]);
         await knockOutHostile();
@@ -7561,6 +7576,7 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             (!insignia||factionInsigniaImages.get(insignia)?.naturalWidth);
         });
         if(shieldReview){
+          await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-active.png')});
           const sample=await page.evaluate(()=>{
             cancelAI();
             resetAtmosphere();
@@ -7578,7 +7594,7 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
           });
           assert.deepEqual(sample,{before:false,online:true,advanced:true,contact:true,deck:true});
           await assertUnscrolled(page,'#combatConsole,#missionPanel');
-          await page.screenshot({path:path.join(output,'shield-'+operation+'-'+viewport.width+'-impact.png')});
+          await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-impact.png')});
           if(viewport.width===1280&&operation==='campaign'){
             const image=await page.screenshot({type:'jpeg',quality:48});
             for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
@@ -7593,11 +7609,44 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             return start!==null&&!fortressShielded()&&!missionState.commandUnlocked;
           });
           assert.equal(collapse,true);
-          await page.screenshot({path:path.join(output,'shield-'+operation+'-'+viewport.width+'-collapse.png')});
+          await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-collapse.png')});
           if(viewport.width===1280){
             const image=await page.screenshot({type:'jpeg',quality:48});
             for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
               console.log('SHIELD-COLLAPSE '+operation+' '+index+' '+segment);
+          }
+          for(const weapon of ['gun','missile']){
+            const fired=await page.evaluate(key=>{
+              paused=false;
+              cancelAI();
+              resetAtmosphere();
+              shots=[];
+              fortressAiming=null;
+              turn=1;
+              busy=false;
+              // Retire dedicated guns, leaving no support action to occupy the defense turn.
+              for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+              const earlier=missionState.modules.tick;
+              takeFortressTurn(units[1]);
+              if(fortressAiming)launchFortressAttack();
+              const part=fortressLastStandWeapons[key];
+              const info=fortressWeaponPose(part);
+              const start=fortressMuzzle(part,info.angle);
+              const count=shots.length;
+              const rosterOK=missionState.modules.lastStand?.selected===key&&
+                missionState.modules.tick===earlier+1;
+              const art=commandDefensePose(part,info.angle).key;
+              const loaded=modularFortressArt.get(part.donor)?.[art]?.image.naturalWidth>0;
+              const launchOK=shots.every(shot=>shot.x===start.x&&shot.y===start.y);
+              const projectile=shots[0];
+              if(projectile)step(projectile);
+              mechVisualTick+=3;
+              draw();
+              paused=true;
+              return {count,rosterOK,loaded,launchOK};
+            },weapon);
+            assert.deepEqual(fired,{count:weapon==='gun'?3:1,rosterOK:true,loaded:true,launchOK:true});
+            await page.screenshot({path:path.join(output,'last-stand-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
           }
           await page.evaluate(()=>{paused=false;});
           assert.deepEqual(errors,[]);
@@ -7651,6 +7700,78 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
   }
   console.log(shieldReview?'Campaign and Arcade rendered the protected dome, swept projectile ripples and generator collapse at both handheld viewports.':
     'Four-, six- and seven-component foundations rendered and blocked swept shots in Campaign and Arcade at handheld, tablet and desktop viewports.');
+}
+
+async function exerciseAdaptiveBattlefields(browser) {
+  for(const viewport of [{width:1280,height:800},{width:1112,height:834},{width:1920,height:1080}]){
+    const page=await browser.newPage({viewport,hasTouch:true});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    try{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
+      await page.evaluate(async()=>{
+        await loadCampaignSectorLibrary();
+        newCampaign();
+        createCampaignProgression(campaign,true);
+        for(const definition of campaignGalaxy.sectors){
+          selectCampaignSector(definition);
+          const mission=campaign.sector.missions.find(entry=>entry.operation?.kind==='colony');
+          if(!mission)continue;
+          const planet=campaign.sector.planets.find(item=>item.id===mission.planetId);
+          strategySystem=planet.systemId;
+          strategyPlanet=planet.id;
+          strategyMission=mission.id;
+          return;
+        }
+        throw Error('No colony defense found');
+      });
+      const snapshot=await page.evaluate(()=>structuredClone(campaign));
+      for(const presentation of ['standard','adaptive']){
+        await page.evaluate(({snapshot,presentation})=>{
+          if(inMatch)leaveMatch();
+          campaign=structuredClone(snapshot);
+          const mission=campaign.sector.missions.find(entry=>entry.operation?.kind==='colony');
+          round=campaign.sector.missions.indexOf(mission)+1;
+          enterPlanetaryOperation(campaign,mission.planetId);
+          $('chassis').value='0';
+          const original=selectBattlefieldLayout, random=Math.random;
+          let seed=627;
+          Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+          selectBattlefieldLayout=(...args)=>presentation==='standard'?'standard':original(...args);
+          try{deploy(true,'campaign');}
+          finally{selectBattlefieldLayout=original;Math.random=random;}
+        },{snapshot,presentation});
+        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+        const result=await page.evaluate(()=>{
+          const saved=structuredClone(checkpoint());
+          const facilities=units.filter(unit=>unit.objectiveAsset==='protected');
+          const bodies=collisionBodies();
+          const construction=facilities.every(unit=>bodies.some(body=>body.unit===unit)&&!unit.structureScale);
+          const size=g.getTransform().a*(1/battlefieldProjection());
+          const scaleValid=Math.abs(size-C.width/1100)<.01&&terrain.length===W;
+          const known=validCheckpoint(saved);
+          const mainTarget=units.find(unit=>!unit.objectiveAsset&&unit.ai&&combatHostile(units[0],unit));
+          const reachable=deploymentCanEngage(units[0],mainTarget,bodies,Math.min(...terrain));
+          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable};
+        });
+        assert.equal(result.facilities,3);
+        assert.ok(result.construction&&result.scaleValid&&result.known&&result.reachable,JSON.stringify(result));
+        assert.equal(result.layout==='standard',presentation==='standard');
+        await assertUnscrolled(page,'#combatConsole,#campaignObjectiveHUD');
+        await page.screenshot({path:path.join(output,'colony-'+presentation+'-'+viewport.width+'.png')});
+        if(presentation==='adaptive'){
+          assert.ok(await page.evaluate(()=>{
+            const saved=structuredClone(checkpoint()),width=W;
+            return applyCheckpoint({state:saved})&&W===width&&terrain.every((height,index)=>height===saved.terrain[index]);
+          }),'Adaptive checkpoint keeps its world dimensions and terrain');
+        }
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await page.close();}
+  }
+  console.log('Standard and adaptive three-facility colony defense rendered at Steam Deck, iPad and desktop viewports with reachable targets and valid checkpoints.');
 }
 
 async function exerciseModularFortresses(browser, engine) {
@@ -7938,6 +8059,10 @@ async function exerciseModularFortresses(browser, engine) {
   try {
     if(process.env.IRON_ORBIT_CAMPAIGN_RECOVERY==='1'){
       await exerciseCampaignRecovery(browser);
+      return;
+    }
+    if(process.env.IRON_ORBIT_BATTLEFIELD_LAYOUTS==='1'){
+      await exerciseAdaptiveBattlefields(browser);
       return;
     }
     if(process.env.IRON_ORBIT_FORTRESS_SHIELDS==='1'){

@@ -13,11 +13,13 @@ const fortressVictoryBlasts = [
 let fortressVictoryStart = null;
 let activeFortressVictoryBlasts = fortressVictoryBlasts;
 let shieldGeometry;
+let shieldGeometryKey;
 const shieldRipples = [];
 const fortressBursts = [];
 
 function resetFortressVisuals() {
   shieldGeometry = undefined;
+  shieldGeometryKey = undefined;
   fortressShieldCollapse = null;
   fortressVictoryStart = null;
   activeFortressVictoryBlasts = fortressVictoryBlasts;
@@ -253,22 +255,60 @@ function shieldDomePoint(dome, angle, width = 1, height = 1) {
   return [dome.x + dome.rx * ratio * width, dome.y - rise * height];
 }
 
+function fortressShieldFrames(part) {
+  const state=fortressPartArtState(part);
+  const frame=fortressModuleFrame(part,state,fortressDeck);
+  const mounts=missionState.modules.nodes[part.id].mounts;
+  const weapons=part.rule.rig && state!=='destroyed' ? [[part,mounts]] :
+    part.id==='command'&&missionState.modules.lastStand&&state!=='destroyed' ?
+      Object.values(fortressLastStandWeapons).map(weapon=>[weapon,1]) : [];
+  const corners=weapons.flatMap(([weapon,mask])=>{
+    const [min,max]=fortressFiringRange(weapon);
+    return Array.from({length:Math.ceil((max-min)/4)+1},(_,i)=>Math.min(max,min+i*4)).flatMap(angle=>{
+      const rig=weapon.donor?{members:[commandDefensePose(weapon,angle,0,1,frame)]}:
+        registeredTurretPose(weapon,state,frame,angle);
+      if (rig) return rig.members.flatMap((member,index)=>mask&(1<<index)?
+        [0,member.size[0]].flatMap(x=>[0,member.size[1]].map(y=>registeredTurretPoint(member,x,y))):[]);
+      return weapon.rule.muzzles.flatMap((_,index)=>{
+        if (!(mask&(1<<index))) return [];
+        const muzzle=fortressMuzzle(weapon,angle,index);
+        return [[muzzle.x-5,muzzle.y-5],[muzzle.x+5,muzzle.y+5]];
+      });
+    });
+  });
+  if (!corners.length) return frame;
+  const x=Math.min(frame.x,...corners.map(point=>point[0]));
+  const y=Math.min(frame.y,...corners.map(point=>point[1]));
+  return {x,y,width:Math.max(frame.x+frame.width,...corners.map(point=>point[0]))-x};
+}
+
 function fortressDome(bounds) {
-  if (shieldGeometry) return shieldGeometry;
   const parts=fortressStructures();
   const plan=missionState?.plan;
-  const linked=plan?parts.filter(part=>plan.links.some(([source,target])=>source==='shield_generator'&&target===part.type)):[];
-  const frames = (linked.length?linked:parts).flatMap(part => plan ?
-    ['operational','damaged','destroyed'].map(state=>fortressModuleFrame(part,state,fortressDeck)) : [
+  if (shieldGeometry&&(!plan||!fortressShielded())) return shieldGeometry;
+  const protectedParts=plan ? parts.filter(part=>fortressHP(part.id)>0&&fortressPartShielded(part)) : [];
+  const key=plan ? protectedParts.map(part=>part.id+':'+fortressPartArtState(part)+':'+
+    missionState.modules.nodes[part.id].mounts).join()+'|'+Boolean(missionState.modules.lastStand) : '';
+  if (shieldGeometry&&key===shieldGeometryKey) return shieldGeometry;
+  const frames = (protectedParts.length?protectedParts:parts).map(part=>plan ? fortressShieldFrames(part) : [
       fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0],naturalHeight:part.wreckSource[1]})
-    ]);
+  ]).flat();
+  let deck=plan?modularFortressFoundation:null;
   if (missionState?.layoutOrder) {
-    const left = Math.min(...frames.map(frame => frame.x));
-    const right = Math.max(...frames.map(frame => frame.x + frame.width));
-    bounds = plan ? {x:left,y:fortressDeck,width:right-left,height:0} : {...bounds,x:left,width:right-left};
+    const left=Math.min(...frames.map(frame=>frame.x));
+    const right=Math.max(...frames.map(frame=>frame.x+frame.width));
+    bounds=plan ? {x:left,y:fortressDeck,width:right-left,height:0} : {...bounds,x:left,width:right-left};
+    const generator=protectedParts.length&&parts.find(part=>part.rule.role==='shield');
+    if (generator&&deck) {
+      const frame=fortressFrame(generator);
+      deck={...deck};
+      if(frame.x+frame.width<left-8)deck.start=Math.max(deck.start,frame.x+frame.width+2);
+      if(frame.x>right+8)deck.end=Math.min(deck.end,frame.x-2);
+    }
   }
-  shieldGeometry = fortressShieldGeometry(bounds,frames,plan?modularFortressFoundation:null);
-  if (missionState?.layoutOrder) missionState.shield = shieldGeometry;
+  shieldGeometry=fortressShieldGeometry(bounds,frames,deck);
+  shieldGeometryKey=key;
+  if (missionState?.layoutOrder) missionState.shield=shieldGeometry;
   return shieldGeometry;
 }
 
@@ -294,9 +334,13 @@ function fortressShieldContact(dome, fromX, fromY, toX, toY) {
   return Number.isFinite(first)?{x:fromX+dx*first,y:fromY+dy*first}:null;
 }
 
-const shieldWaveTicks = 252;
 const shieldVisualCache = new WeakMap();
 const shieldCollapseTicks = 32;
+const fortressShieldStyle = {
+  wash:[[0,'#76eaff19'],[.45,'#57d9f90c'],[1,'#4ac9fa03']],
+  rim:[[7,'#68dfff16'],[3,'#76e8ff37'],[1,'#b6f7ff78']],
+  lattice:.10
+};
 
 function shieldVisualGeometry(dome) {
   let surface=shieldVisualCache.get(dome);
@@ -308,7 +352,9 @@ function shieldVisualGeometry(dome) {
     roof.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));
     path.closePath();
   }
-  surface={roof,path,cells:[],lattice:null};
+  const rim=typeof Path2D==='function' ? new Path2D() : null;
+  if(rim)roof.forEach(([x,y],i)=>i?rim.lineTo(x,y):rim.moveTo(x,y));
+  surface={roof,path,rim,cells:[],lattice:null};
   shieldVisualCache.set(dome,surface);
   for (let row=0;row<7;row++) {
     for (let col=0;col<25;col++) {
@@ -364,37 +410,6 @@ function shieldSurfaceAnchor(dome,x,y) {
   return [v===1||v===0?u:(left+right)/2,v];
 }
 
-function shieldWaveX(dome,tick) {
-  return dome.x-dome.rx+2*dome.rx*(tick%shieldWaveTicks)/(shieldWaveTicks-1);
-}
-
-function shieldWavePath(dome,u) {
-  for(let i=0;i<=22;i++) {
-    const [x,y]=shieldSurfacePoint(dome,u,i/22);
-    if(i)g.lineTo(x,y);
-    else g.moveTo(x,y);
-  }
-}
-
-function drawShieldWave(dome,tick,opacity,instability) {
-  const u=(shieldWaveX(dome,tick)-dome.x)/dome.rx;
-  const edge=Math.sin(Math.PI*(u+1)/2)**1.35;
-  const flicker=1-instability*(.1+.1*Math.sin(tick*.31));
-  for(let trail=3;trail>=0;trail--) {
-    const longitude=u-trail*.028;
-    if(longitude< -1)continue;
-    g.beginPath();
-    shieldWavePath(dome,longitude);
-    g.globalAlpha=opacity*edge*flicker*(trail===0?.79:.42-trail*.08);
-    g.lineWidth=trail?4:14;
-    g.strokeStyle='#238df685';
-    g.stroke();
-    g.lineWidth=trail?1:2.5;
-    g.strokeStyle=trail?'#6acaff':'#c4f7ff';
-    g.stroke();
-  }
-}
-
 function shieldCellPath(path,cell) {
   for(let i=0;i<cell.corners.length;i++) {
     const [x,y]=cell.corners[i];
@@ -405,7 +420,7 @@ function shieldCellPath(path,cell) {
 }
 
 function drawShieldLattice(surface,tick,opacity,instability,reduced) {
-  g.globalAlpha=opacity*(.19+.08*instability);
+  g.globalAlpha=opacity*(fortressShieldStyle.lattice+.035*instability);
   g.strokeStyle='#80c6ea';
   g.lineWidth=.65;
   if(surface.lattice)g.stroke(surface.lattice);
@@ -419,7 +434,7 @@ function drawShieldLattice(surface,tick,opacity,instability,reduced) {
   const index=Math.floor(tick/110);
   for(let i=0;i<3;i++) {
     const cell=surface.cells[(index*37+i*13)%surface.cells.length];
-    g.globalAlpha=opacity*(.15+.11*instability)*Math.sin(Math.PI*phase/110)**3;
+    g.globalAlpha=opacity*(.10+.12*instability)*Math.sin(Math.PI*phase/110)**3;
     g.fillStyle='#63cdff';
     g.beginPath();
     shieldCellPath(g,cell);
@@ -480,14 +495,13 @@ function drawShieldImpact(dome,surface,ripple,tick,opacity,reduced) {
 
 function drawShieldDischarge(dome,age,opacity) {
   const progress=age/shieldCollapseTicks;
+  const {cells}=shieldVisualGeometry(dome);
   g.strokeStyle='#b7f1ff';
-  g.lineWidth=2;
-  g.globalAlpha=opacity*(1-progress)*.8;
-  for(const u of [-.86,-.62,-.32,.14,.43,.72,.93]) {
-    g.beginPath();
-    shieldWavePath(dome,u);
-    g.stroke();
-  }
+  g.lineWidth=1.5;
+  g.globalAlpha=opacity*(1-progress)*.65;
+  g.beginPath();
+  for(let i=0;i<18;i++)shieldCellPath(g,cells[(i*37+Math.floor(progress*8))%cells.length]);
+  g.stroke();
   g.fillStyle='#9fe2ff';
   for(let i=0;i<28;i++) {
     const u=Math.sin(i*19.7)*(.28+progress*.65);
@@ -522,33 +536,30 @@ function drawFortressShield(bounds) {
     g.clip();
   }
   const shade=g.createLinearGradient(0,y-ry,0,y);
-  shade.addColorStop(0,'#2e9be83e');
-  shade.addColorStop(.42,'#123f8213');
-  shade.addColorStop(.76,'#2253a508');
-  shade.addColorStop(1,'#4ac9fa2d');
+  for(const [position,color] of fortressShieldStyle.wash)shade.addColorStop(position,color);
   g.globalAlpha=opacity;
   g.fillStyle=shade;
   g.fillRect(x-rx,y-ry,2*rx,ry);
-  const ground=g.createLinearGradient(0,y-19,0,y);
-  ground.addColorStop(0,'#2d99f200');
-  ground.addColorStop(.79,missionState.plan?'#328de31c':'#328de333');
-  ground.addColorStop(1,missionState.plan?'#92edff50':'#92edff95');
-  g.fillStyle=ground;
-  g.fillRect(x-rx,y-19,2*rx,19);
-
-  for(const [width,color] of [[16,'#276add35'],[6,'#3caff76f'],[2,'#a7eaffc4']]) {
-    g.lineWidth=width;
-    g.strokeStyle=color;
-    if(surface.path)g.stroke(surface.path);
-    else g.stroke();
-  }
   drawShieldLattice(surface,tick,opacity,instability,reduced);
-  if(intact&&!reduced) {
-    drawShieldWave(dome,tick,opacity,instability);
-    if(instability>.35) drawShieldWave(dome,tick+85,opacity*instability*.34,instability);
-  }
   for(const ripple of shieldRipples)drawShieldImpact(dome,surface,ripple,tick,opacity,reduced);
   if(collapse) drawShieldDischarge(dome,age,opacity);
+  g.restore();
+  g.save();
+  g.globalAlpha=opacity;
+  if(!surface.rim) {
+    g.beginPath();
+    surface.roof.forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));
+  }
+  for(const [width,color] of fortressShieldStyle.rim) {
+    const fade=g.createLinearGradient(0,y-ry,0,y);
+    fade.addColorStop(0,color);
+    fade.addColorStop(.72,color);
+    fade.addColorStop(1,'#6bdbff00');
+    g.strokeStyle=fade;
+    g.lineWidth=width;
+    if(surface.rim)g.stroke(surface.rim);
+    else g.stroke();
+  }
   g.restore();
 }
 
@@ -983,6 +994,36 @@ function paintBattlefieldStructure(part,frame,state,assets,image,{pose,tick,moti
     drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
 }
 
+function drawCommandDefense(tick,motion) {
+  if(!missionState.modules.lastStand)return;
+  for(const part of Object.values(fortressLastStandWeapons)) {
+    const pose=fortressWeaponPose(part);
+    const extension=pose.revealed!==undefined&&motion?clamp((tick-pose.revealed)/16,0,1):1;
+    const elapsed=tick-(pose.fired??-Infinity);
+    const shot=Math.min(part.burst-1,Math.floor(elapsed/(part.spacing||1)));
+    const age=elapsed-shot*part.spacing;
+    const recoil=modularWeaponRecoil(age,motion);
+    const mount=commandDefensePose(part,pose.angle,recoil,extension);
+    const image=modularFortressArt.get(part.donor)?.[mount.key]?.image;
+    if(image?.complete&&image.naturalWidth) {
+      g.save();
+      g.globalAlpha=extension;
+      g.translate(mount.x,mount.y);
+      g.rotate(mount.rotation);
+      g.scale(mount.scale,mount.scale);
+      const [width,height]=mount.size;
+      g.drawImage(image,0,0,width,height,-mount.pin[0],-mount.pin[1],width,height);
+      g.restore();
+    }
+    if(age>=0&&age<14) {
+      const [x,y]=registeredTurretPoint(mount,...mount.tip);
+      const angle=pose.angle*Math.PI/180;
+      drawWeaponDischarge({muzzle:{x,y,dx:Math.cos(angle),dy:-Math.sin(angle)},age,
+        profile:weaponProfiles[part.weapon]});
+    }
+  }
+}
+
 function drawModularFortressInstallation(part) {
   const state=fortressPartArtState(part);
   const assets=modularFortressArt.get(part.type);
@@ -1027,6 +1068,7 @@ function drawModularFortressInstallation(part) {
   paintBattlefieldStructure(part,frame,state,assets,image,{pose,tick,motion,online,fireAge,mounts:missionState.modules.nodes[part.id].mounts});
   if (state==='damaged'&&typeof drawComponentCombustion==='function')
     drawComponentCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.59,4,part.x);
+  if (part.id==='command') drawCommandDefense(tick,motion);
   if (part.id==='command' && typeof phase3Forces!=='undefined') {
     const faction=phase3Forces.faction(fortressFactionId());
     if (faction) {

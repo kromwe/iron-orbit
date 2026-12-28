@@ -47,7 +47,7 @@ A fortress already deployed in a pre-BUILD 0173 tactical save can record its vic
 
 | Wave | Confirmed gameplay actions |
 | --- | --- |
-| Colonial Distress Call | Select Rail Mortar, adjust elevation and power, fire, correct the next shot and destroy the first hostile. The Scavenger automatically launches and replenishes a spent supply. |
+| Colonial Distress Call | Adjust elevation and power with Rail Mortar selected, then fire. Watch the hostile relocate and correct your aim before destroying it. The Scavenger automatically launches and replenishes a spent supply. |
 | Recover Combat Systems | Select and fire a finite-ammunition weapon. Open Tactical Stores, repair armour and activate a shield. Authorize emergency resupply and take turns until the delivery completes. Jump and fire from the hover. |
 | Intercept the Scout | Aim at and destroy a Scouter. |
 | Defend the Settlement | Observe an actual friendly or neutral fire warning, then take a clear shot at the raider. Eligible allied kills can feed the normal salvage queue. |
@@ -56,4 +56,4 @@ A fortress already deployed in a pre-BUILD 0173 tactical save can record its vic
 
 The cockpit shows one instruction beside the controls and gives the relevant control a gold highlight. The text remains available when voice is muted. The Vanguard uses its existing vertical hover and automatic landing. Guidance shields the practice scenario from premature termination. The final wave uses normal combat behavior.
 
-Save a settled tactical position from Pause. BUILD 0176 checkpoints preserve the current guided step. A BUILD 0175 tactical training checkpoint reopens the briefing for its existing wave so the wave can deploy with the revised setup. Completed training, acquired chassis and strategic campaign data retain their existing representation.
+Save a settled tactical position from Pause. BUILD 0177 checkpoints preserve the current guided step and the original firing solution during retargeting. An opening BUILD 0176 Rail Mortar selection checkpoint advances to elevation. A BUILD 0175 tactical training checkpoint reopens the briefing for its existing wave so the wave can deploy with the revised setup. Completed training, acquired chassis and strategic campaign data retain their existing representation.

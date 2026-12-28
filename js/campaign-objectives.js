@@ -45,7 +45,8 @@ function validScenarioInstallation(entry){
 function validObjectiveAssignment(assignment){
   if(!assignment||typeof assignment!=='object'||!Object.hasOwn(campaignObjectiveProfiles,assignment.kind))return false;
   const profile=campaignObjectiveProfiles[assignment.kind];
-  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations'].includes(key))&&
+  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations','battlefieldLayout'].includes(key))&&
+    (assignment.battlefieldLayout===undefined||['standard','expanded','wide'].includes(assignment.battlefieldLayout))&&
     (assignment.installations===undefined||!profile.transports&&Array.isArray(assignment.installations)&&
       assignment.installations.length<=3&&assignment.installations.every(validScenarioInstallation))&&
     (assignment.relay===undefined||typeof assignment.relay==='boolean'&&!['hold','assault','convoy'].includes(assignment.kind))&&
@@ -204,7 +205,8 @@ function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
 }
 
 function placeCampaignStructures(roster,surface){
-  const margin=14,gap=12;
+  const layout=battlefieldLayouts[battlefieldLayout];
+  const margin=14,gap=layout.clearance;
   const collision=new Map(collisionBodies().map(body=>[body.unit,body]));
   const footprint=unit=>{
     // Include the actual collision extremities for large or articulated units.
@@ -238,7 +240,22 @@ function placeCampaignStructures(roster,surface){
     remaining-=2*half+gap;
   }
   const footings=new Map(entries.map(({unit,half})=>[unit,half]));
-  return applyDeploymentPads(surface,roster.filter(unit=>unit.structureFoundation!=='none'),unit=>footings.get(unit));
+  const grounded=roster.filter(unit=>unit.structureFoundation!=='none');
+  if(!layout.siteDepth||!structures.length)return applyDeploymentPads(surface,grounded,unit=>footings.get(unit));
+  // Blend a broad grade through each site before applying the actual seating
+  // platform. The bridge between adjacent site shoulders follows the ground.
+  const shaped=surface.slice();
+  for(const {unit,half} of structures){
+    if(unit.structureFoundation==='none')continue;
+    const width=half+layout.siteDepth;
+    const left=Math.max(0,unit.x-width),right=Math.min(W-1,unit.x+width);
+    const level=surface.slice(left,right+1).reduce((sum,y)=>sum+y,0)/(right-left+1);
+    for(let x=left;x<=right;x++){
+      const blend=clamp((width-Math.abs(x-unit.x))/layout.siteDepth,0,1);
+      shaped[x]+=(level-shaped[x])*blend*blend*(3-2*blend);
+    }
+  }
+  return applyDeploymentPads(shaped,grounded,unit=>footings.get(unit));
 }
 
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
@@ -264,7 +281,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   }else if(rules.props){
     const behind=rules.kind==='colony'||rules.kind==='hold';
     rules.props.forEach((object,index)=>units.push(missionAssetUnit('protected',
-      (behind?78:350)+index*123,{object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id})));
+      (behind?78:350)+index*(123+(battlefieldLayouts[battlefieldLayout].clearance-12)*2),{object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id})));
     player.x=behind?Math.max(230,140+rules.props.length*105):140;
   }else if(rules.transports){
     player.x=102;
@@ -273,6 +290,11 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     rules.transports.forEach((object,index)=>units.push(missionAssetUnit('convoy',
       start+index*spacing,{object,factionId:mission.factions[0]})));
   }else if(closeFormation)player.x=Math.round(W*.49);
+  if(rules.transports&&battlefieldProjection()!==1){
+    // Keep the authored interception window and the established movement speed.
+    const added=W-battlefieldLayouts.standard.width;
+    for(const unit of units)if(unit.objectiveAsset==='convoy')unit.x+=added;
+  }
   if(rules.relay)units.push(missionAssetUnit('relay',rules.rescueCount?492:596,{object:'industrial_comms_relay',factionId:mission.factions[0]}));
 
   const combatants=units.filter(unit=>unit!==player&&!missionUnitPassive(unit));
@@ -296,15 +318,35 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     else if(!units.some(unit=>unit.structureType))terrain=applyDeploymentPads(terrain,units);
   }
   for(const entry of scenarioInstallations(rules,typeof biome==='undefined'?undefined:biome)){
-    const unit=missionAssetUnit('installation',entry.x,{object:entry.type,factionId:entry.faction});
+    const unit=missionAssetUnit('installation',Math.round(entry.x/battlefieldProjection()),{object:entry.type,factionId:entry.faction});
     unit.structureRelation=entry.relation;
     if(entry.foundation)unit.structureFoundation=entry.foundation;
     if(units.length>=9)break;
     units.push(unit);
   }
   if(units.some(unit=>unit.structureType))terrain=placeCampaignStructures(units,terrain);
+  if(battlefieldProjection()!==1)gradeAdaptiveFiringLanes(player,units);
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
   updateCampaignObjectiveAlerts(true);
+}
+
+function gradeAdaptiveFiringLanes(player,roster) {
+  const original=terrain;
+  const enemies=roster.filter(unit=>unit!==player&&
+    (!unit.structureType||unit.structureRelation==='hostile')&&combatHostile(player,unit));
+  function reachable(){
+    const bodies=collisionBodies(),top=Math.min(...terrain);
+    return enemies.every(enemy=>deploymentCanEngage(player,enemy,bodies,top));
+  }
+  if(!enemies.length||reachable())return;
+  // Preserve seating and the low-frequency terrain shape while removing
+  // extreme occluding ridges. Only accept a grade that improves playability.
+  const mean=original.reduce((sum,value)=>sum+value,0)/original.length;
+  for(const amplitude of [.78,.55]){
+    terrain=original.map(y=>mean+(y-mean)*amplitude);
+    if(reachable())return;
+  }
+  terrain=original;
 }
 
 function campaignObjectiveResult(rules,progress){

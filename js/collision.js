@@ -151,7 +151,7 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
     const minX = Math.min(fromX, s.x), maxX = Math.max(fromX, s.x);
     const minY = Math.min(fromY, s.y), maxY = Math.max(fromY, s.y);
     for (const body of bodies) {
-      if (s.age <= 5 && (body.unit && body.unit === shooter || s.installationShot && body.structure?.id === s.defenseId)) continue;
+      if (s.age <= 5 && (body.unit && body.unit === shooter || s.installationShot && body.structure?.id === (s.sourceStructureId??s.defenseId))) continue;
       const geometry = body.projectileGeometry ?? body;
       const scale = geometry.scale || 1;
       if (geometry.bounds) {

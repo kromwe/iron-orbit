@@ -480,6 +480,13 @@
 
 # Changelog
 
+## v2.23.0.1 · BUILD 0177
+
+- Opening Campaign training starts with the Rail Mortar selected. After the first shot, the hostile unit relocates and the guide checks that the new aim approaches its new position. Earlier Rail Mortar-selection checkpoints resume at elevation.
+- Modular Command Centers deploy a light gun burst and limited missiles after the last dedicated weapon installation is destroyed. Campaign and Arcade use the same turn, checkpoint and protection rules.
+- Fortress shield rendering uses a translucent cyan dome, faint honeycomb, localized impact ripples and a short discharge. Linked protection still follows the generator and its power supply.
+- Crowded ordinary encounters can use expanded or wide world extents with unchanged ballistic units and readable tactical labels. New checkpoints persist the chosen profile. Advance the offline shell to v176.
+
 ## v2.23.0 · BUILD 0176
 
 - Added interactive Campaign guidance for real shots, immediate Scavenger recovery, Tactical Stores and refit, Vanguard jump, faction warnings and orbital authorization. The final engagement uses normal ground combat. Training rewards and completed saves continue to open Galactic Operations.

@@ -364,3 +364,10 @@ A missing generation policy means legacy Campaign generation. Existing sector sn
 `battlefieldStructureRegistry` supplies installation identity, base armour, artwork registration, roles and weapon metadata. Fortress templates instantiate linked structures on a platform. Objective assignments can instantiate the same registry types on ordinary terrain, individually or in a group. Both use the same state sprites, measured anchors and collision bands. Whether an instance is a passive objective or an acting fortress installation is determined by its encounter. Standalone sites in this release are passive.
 
 The registry contains 18 fortress types and five civilian and industrial types. The ordinary relay aliases the fortress relay. All six ordinary stationary objectives retain their authored IDs, names and armour. New tactical saves record a structure type for shared artwork. Existing tactical saves without that field load the original sprite and geometry. A modular structure with an authored faction uses the existing relationship resolver for labels and targeting risk. Foundation placement uses the local terrain and can be disabled per standalone placement.
+
+
+## Battlefield layout profiles
+
+The fixed-size viewport projects the active world extent onto the complete combat canvas. Standard and fortress use the original extent. Expanded and wide increase horizontal and vertical space uniformly, while terrain, swept collision, physics, ordnance, vehicles and salvage retain their world units. Canvas HUD and information-window text retain their screen scale. Pointer input maps back into world coordinates.
+
+Profile selection uses the deployed formation’s footprint, mission structures and protected assets, and reserved room for movement. An operation may specify `battlefieldLayout` as `standard`, `expanded` or `wide`. Structure footprints and terrain grade establish sites and spacing. The ballistic deployment probe can reject terrain grades that leave targets unreachable. The versioned tactical checkpoint records the selected extent. Historical engagements keep their original terrain and coordinates.

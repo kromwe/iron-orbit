@@ -65,3 +65,12 @@ When authoring future compositions, validate the platform span within the combat
 area. An oversized formation needs an adjusted deployment layout. Runtime
 WebPs load with fortress scenery and participate in offline preparation. Source
 PNGs, the atlas and the preview remain in the supplied archive.
+
+
+## Command Center Last Stand and linked shielding
+
+The Campaign and Arcade schedulers activate the Command Center’s internal defenses once all dedicated weapon installations are destroyed. Temporary shutdown, cooldown and missile depletion on surviving installations do not qualify. Keep the existing 60% support-damage threshold and shield supply when authoring layouts. Last Stand shares the normal defensive turn, alternates ready guns and missiles, and checkpoints the next and last selected weapon, missile stock and ready ticks. The gun burst does not excavate terrain.
+
+The fortress shield encloses current linked installations, including their weapon travel envelopes, and keeps the generator exposed where the layout leaves clearance. The field uses a soft open rim, fine hexagonal cells and local projectile ripples. Coil discharge is visual and does not prolong protection. Independent emplacement barriers retain their own art and behavior.
+
+The Command Center retains its existing artwork. Its retracting mounts use the first Twin-Gun Turret barrel and Missile Launcher pod from the turret articulation pack. The Last Stand definitions register the attachment points and scaled lengths. The mount transform is shared by the renderer and projectile origin. Kristin reuses “Systems online.” once, with a tactical notice identifying the Command Center.

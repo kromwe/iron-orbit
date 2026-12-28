@@ -31,12 +31,13 @@ const campaignTraining=Object.freeze([
     briefing:'Defend the colony. Kristin will guide you from your first shot through recovery.',
     cues:['guideWelcome'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
     setup:{ammoSlot:1},steps:[
-      {id:'mortar',cue:'guideMortar',action:'weapon',test:slot=>slot===0,control:'[data-weapon-slot="0"]'},
       {id:'elevation',cue:'guideElevation',action:'angle',control:'#angleInstrument'},
       {id:'power',cue:'guidePower',text:'Adjust weapon power. Use the cyan arc as a reference for gravity and wind.',
         action:'power',control:'#powerInstrument'},
       {id:'fire',cue:'guideFire',action:'fire',test:slot=>slot===0,control:'#fire',fire:0},
-      {id:'correct',cue:'guideCorrect',action:'adjusted',control:'#angleInstrument,#powerInstrument'},
+      {id:'reposition',text:'The hostile unit is moving. Hold fire.',action:'relocated'},
+      {id:'correct',cue:'guideCorrect',text:'Hostile unit has repositioned. Adjust your elevation and weapon power to acquire the target.',
+        action:'adjusted',test:trainingRetargeted,control:'#angleInstrument,#powerInstrument'},
       {id:'target',cue:'guideFire',text:'Use the Rail Mortar to destroy the hostile unit.',action:'salvage-start',control:'#fire',fire:0},
       {id:'salvage',cue:'guideSalvage',text:'Watch the Scavenger recover supplies. It delivers them when it docks.',
         action:'salvage',test:cargo=>cargo.ammo>0,control:'#campaignObjectiveHUD'}
@@ -122,6 +123,8 @@ function createCampaignProgression(run,legacy=false){
 
 function migrateCampaignProgression(run){
   if(run&&!run.progression)createCampaignProgression(run,true);
+  const training=run?.progression?.training;
+  if(training?.stage==='engagement'&&training.step==='mortar')training.step='elevation';
 }
 
 function finishCampaignTutorial(run,outcome){
@@ -168,8 +171,12 @@ function validCampaignProgression(run){
     (state.tutorial!=='briefing'||state.owned.length===campaignStartingSeats().length)&&
     (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
       (state.training.step===undefined||state.training.step==='done'||
-        campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step))&&
+        (campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step)||
+          state.training.stage==='engagement'&&state.training.step==='mortar'))&&
       (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
+    (state.training?.retarget===undefined||state.training.stage==='engagement'&&
+      Number.isFinite(state.training.retarget.angle)&&state.training.retarget.angle>=0&&state.training.retarget.angle<=180&&
+      Number.isFinite(state.training.retarget.power)&&state.training.retarget.power>=0&&state.training.retarget.power<=100)&&
     Array.isArray(state.recommissioned)&&state.recommissioned.every(t=>state.owned.includes(t))&&
     Array.isArray(state.claims)&&new Set(state.claims).size===state.claims.length&&
     state.claims.every(key=>typeof key==='string'&&key.length<=160)&&
@@ -299,12 +306,60 @@ function prepareCampaignGuide(){
   state.step=stage.steps[0]?.id??'done';
 }
 
+function trainingAimDistance(pilot,target,angle,power) {
+  const facing=aimFacing(pilot,angle);
+  const shot=launch(pilot,angle,power,0,facing);
+  const {contact,points}=aimPrediction(shot,pilot,collisionBodies(),true);
+  if(contact?.unit===target)return 0;
+  const y=mechBaseY(target)-mechSpriteHeight*.6;
+  return Math.min(...points.map(([x,py])=>Math.hypot(x-target.x,py-y)));
+}
+
+function trainingRetargeted() {
+  const saved=campaign.progression.training.retarget;
+  const [pilot,target]=units;
+  if(!saved||!target)return true; // Checkpoints from before the moving-target exercise.
+  const previous=trainingAimDistance(pilot,target,saved.angle,saved.power);
+  const current=trainingAimDistance(pilot,target,pilot.angle,pilot.power);
+  return current<Math.min(90,previous-20);
+}
+
+function beginTrainingTargetRelocation() {
+  if (activeCampaignGuide()?.id!=='reposition') return false;
+  const [pilot,target]=units;
+  const previous=campaign.progression.training.retarget;
+  const from=target.x;
+  const obstacles=stalkerJumpObstacles(target);
+  for (const fraction of [.25,.22,.28,.20,.30,.17]) {
+    for (const direction of [1,-1]) {
+      const to=Math.round(from+W*fraction*direction);
+      const jump=planStalkerJump(target,to,obstacles);
+      if (!jump || stanceTerrainRisk(to,stalkerWidth*.37)>4) continue;
+      target.x=to;
+      const missed=trainingAimDistance(pilot,target,previous.angle,previous.power)>95;
+      const reachable=missed&&deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
+      target.x=from;
+      if (!reachable) continue;
+      stalkerMotion={unit:target,phase:'jump',from,to,feet:stalkerBase(target),
+        jump:{...jump,maneuver:'lateral-land'},ticks:0,duration:96,training:true};
+      busy=true;
+      sync();
+      return true;
+    }
+  }
+  // Old or heavily excavated battlefields may have no safe landing.
+  delete campaign.progression.training.retarget;
+  campaignGuideAction(pilot,'relocated');
+  return false;
+}
+
 function campaignGuideAction(unit,action,value){
   if(unit!==units[0])return false;
   const step=activeCampaignGuide();
   if(!step||step.action!==action||step.test&&!step.test(value))return false;
   const {steps}=campaignTrainingStage(campaign);
   const next=steps[steps.indexOf(step)+1];
+  if(next?.id==='reposition')campaign.progression.training.retarget={angle:unit.angle,power:unit.power};
   campaign.progression.training.step=next?.id??'done';
   refreshCampaignObjectiveHUD();
   refreshCampaignGuideHighlight();
@@ -330,7 +385,8 @@ function campaignGuideProtects(unit){
   if(!step||!campaignTrainingStage(campaign).practice)return false;
   if(unit===units[0]||['friendly','neutral'].includes(battleFactionStatus(unit)))return true;
   const stage=campaignTrainingStage(campaign).id;
-  return stage==='stores'&&step.id!=='defend'||stage==='orbital'&&!orbitalBeam;
+  return stage==='engagement'&&['fire','reposition'].includes(step.id)||
+    stage==='stores'&&step.id!=='defend'||stage==='orbital'&&!orbitalBeam;
 }
 
 function campaignGuideHoldAI(unit){
@@ -344,6 +400,7 @@ function campaignGuideRecovery(pilot){
   if(pilot!==units[0]||!tutorialBattle||!campaignTutorialPending(campaign))return false;
   const stage=campaignTrainingStage(campaign).id;
   if(stage==='engagement'){
+    if(['fire','reposition'].includes(activeCampaignGuide()?.id))return false;
     const steps=campaignTrainingStage(campaign).steps;
     campaign.progression.training.step=steps.find(step=>step.action==='salvage').id;
     refreshCampaignObjectiveHUD();

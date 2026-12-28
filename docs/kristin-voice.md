@@ -66,3 +66,6 @@ Six reusable installation briefings and four combat warnings cover the modular e
 The six training records reference reusable `sectorVoiceCallouts` keys. BUILD 0175 adds `trainingStores`, `trainingCombined`, `trainingRelations`, `trainingOrbital` and `trainingRefit` to the strategic bank. Use the existing briefing gate and visual copy, so unavailable audio cannot block a deployment. The basic engagement and reward reuse their original recordings.
 
 BUILD 0176 adds sixteen reusable `guide*` recordings to the approved Kristin banks. Guided faction and orbital exercises reuse `trainingRelations` and `trainingOrbital`. The final report reuses `trainingRefit`, `newUnitAcquired` and `tutorialComplete`. The shared queue finishes the current recording and discards superseded queued instructions. Muting voice leaves the cockpit instruction available.
+
+
+BUILD 0177 skips the opening `guideMortar` cue and retains it in the offline voice bank. The moving-target exercise uses the recorded `guideCorrect` cue with a more specific written instruction. Command Center Last Stand reuses the recorded “Systems online.” once per fortress, accompanied by a named tactical notification.
