@@ -921,8 +921,9 @@ function strategyProgress(sector,view,systemId,planetId) {
 
 function setBriefingDeployment(ready) {
   const action=$('strategyAction');
-  action.disabled=!ready||!Number.isInteger(briefingChassisSelection?.t);
-  action.textContent='Ⓐ DEPLOY';
+  const seat=briefingChassisSelection?.t;
+  action.disabled=!ready||!Number.isInteger(seat)||!types[seat]||!campaignChassisAvailable(campaign,seat);
+  action.textContent=ready?'Ⓐ DEPLOY':'BRIEFING IN PROGRESS';
   action.toggleAttribute('data-briefing-in-progress',!ready);
 }
 
@@ -1064,7 +1065,6 @@ function openSectorMap(view='galaxy') {
   $('strategyObjective').textContent='';
   const action=$('strategyAction'),aux=$('strategyAux');
   if(aux){aux.hidden=true;aux.onclick=null;}
-  if($('briefingEquipment'))$('briefingEquipment').hidden=true;
   action.hidden=true;
   action.onpointerdown=null;
   action.disabled=false;
@@ -1355,20 +1355,34 @@ function openSectorMap(view='galaxy') {
   if(view==='liberated')strategyVoice('strategy:liberation:'+visit,sectorVoiceBriefings.liberation[0]);
 }
 
+function briefingChassisStores(run,t) {
+  const stores=strategyElement('span','','briefing-stores');
+  stores.id='briefing-stores-'+t;
+  for(const [id,count] of Object.entries(campaignEquipmentInventory(run,t))){
+    if(!count)continue;
+    const name=equipmentConfig[id].name;
+    const item=strategyElement('span','','briefing-store');
+    item.dataset.store=id;
+    item.title=name+' ×'+count;
+    item.innerHTML=inventoryIcon(id);
+    item.append(strategyElement('span',name+' ×','briefing-store-name'),
+      strategyElement('b',String(count)));
+    stores.append(item);
+  }
+  if(!stores.children.length)stores.textContent='No tactical equipment';
+  return stores;
+}
+
 function renderBriefingChassis(mission) {
   const lineup=$('briefingChassis');
   if(!lineup)return;
-  const stores=$('briefingEquipment');
+  const action=$('strategyAction');
   const operation=campaign;
   const roster=mission.id==='tutorial'?campaignStartingSeats():campaignRosterOrder(operation);
   const available=roster.filter(t=>!operation.lostChassis?.includes(t));
   setCampaignRosterLayout(lineup,roster.length);
   const selected=available.includes(operation.activeChassis)?operation.activeChassis:available[0];
   briefingChassisSelection={missionId:mission.id,t:selected};
-  if(stores){
-    stores.hidden=false;
-    stores.textContent=Number.isInteger(selected)?campaignEquipmentSummary(operation,selected):'';
-  }
   const profile=checkpointCombatProfile(campaign.combatProfile);
   lineup.hidden=false;
   const refitNotice=$('briefingRefitNotice');
@@ -1382,17 +1396,27 @@ function renderBriefingChassis(mission) {
     const condition=operation.roster?.[t];
     const card=holographicChassisCard(name,t,max,condition?.hp??max,!available.includes(t),true,condition);
     card.dataset.briefingChassis=t;
-    card.setAttribute('aria-pressed',String(t===selected));
+    const stores=card.disabled?null:briefingChassisStores(operation,t);
+    if(stores)card.append(stores);
+    const selectedState=(element,active)=>{
+      element.setAttribute('aria-pressed',String(active));
+      const inventory=element.querySelector('.briefing-stores');
+      if(inventory)inventory.hidden=!active;
+      if(active&&inventory)element.setAttribute('aria-describedby',inventory.id);
+      else element.removeAttribute('aria-describedby');
+    };
+    selectedState(card,t===selected);
     const select=()=>{
+      if(card.disabled)return;
       briefingChassisSelection={missionId:mission.id,t};
-      if(stores)stores.textContent=campaignEquipmentSummary(operation,t);
-      for(const sibling of lineup.children)sibling.setAttribute('aria-pressed',String(sibling===card));
+      for(const sibling of lineup.children)selectedState(sibling,sibling===card);
+      setBriefingDeployment(!action.hasAttribute('data-briefing-in-progress'));
     };
     card.addEventListener('focus',select);
     card.onclick=()=>{select();card.focus({preventScroll:true});};
     return card;
   }));
-  $('strategyAction').disabled=!available.length;
+  setBriefingDeployment(!action.hasAttribute('data-briefing-in-progress'));
 }
 
 function deploySectorMission(mission) {

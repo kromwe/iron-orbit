@@ -775,10 +775,6 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=briefing] #strategyAction {
   min-width:clamp(176px,22vw,305px);
 }
-#strategyAction[data-briefing-in-progress] {
-  color:#b7ccd8;background:#122333;border-color:#637d8b;
-  font-size:clamp(12px,1.14vw,17px);letter-spacing:.055em;cursor:default;
-}
 @media(prefers-reduced-motion:no-preference){
   .holo-lineup .briefing-chassis:not(:disabled)[aria-pressed=true]::before,
   #menu #hangarThumbnails button[aria-pressed=true] {animation:chassis-selection-glow 2.4s ease-in-out infinite}
@@ -846,15 +842,11 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .acquisition-intel {display:grid;gap:3px;font-size:clamp(12px,1.85vmin,16px)}
 .acquisition-intel small {letter-spacing:.06em}
 .briefing-chassis[data-roster-status=damaged] .briefing-chassis-state {color:#ffcf92}
-#strategy[data-view=briefing] .strategy-footer:has(#briefingEquipment:not([hidden])) {
-  display:grid;justify-items:end;gap:8px;
-}
-#briefingEquipment,#reserveEquipment {
-  max-width:310px;
+#reserveEquipment {
+  margin:3px auto;
   color:#f2dfb7;
   font:650 13px/1.35 system-ui;
 }
-#reserveEquipment {max-width:none;margin:3px auto}
 
 /* Campaign briefing, reserve and acquisition frames share the same chamfer. */
 :is(#briefingChassis,#reserveCards).campaign-roster,
@@ -947,6 +939,27 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   max-height:none;
 }
 .campaign-roster .briefing-chassis {grid-template-rows:minmax(0,1fr) auto auto auto;gap:5px}
+#strategy[data-view=briefing] #briefingChassis .briefing-chassis {
+  grid-template-rows:minmax(0,1fr) auto auto auto 23px;
+}
+.briefing-stores:not([hidden]) {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:clamp(3px,.55vw,10px);
+  color:#d8eff7;
+  font:700 clamp(12px,1.1vw,15px)/1 system-ui,sans-serif;
+  white-space:nowrap;
+}
+.briefing-store {position:relative;display:inline-flex;align-items:center;gap:2px}
+.briefing-store svg {width:17px;height:17px;fill:none;stroke:#91d8ec;stroke-width:1.8}
+.briefing-store-name {
+  position:absolute;
+  width:1px;height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
 #strategy[data-view=briefing] #briefingChassis .briefing-chassis-art,
 #reserveCards.campaign-roster .briefing-chassis-art {
   height:clamp(100px,24vh,330px);
@@ -1061,6 +1074,15 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   letter-spacing:.125em;
 }
 #strategy[data-view=briefing] #strategyAction:disabled {color:#e5d9b6;opacity:.65}
+#strategy[data-view=briefing] #strategyAction[data-briefing-in-progress] {
+  --frame:#718d9d;
+  color:#bccfd9;
+  background:#122333ef;
+  font-size:clamp(12px,1.25vw,18px);
+  letter-spacing:.075em;
+  opacity:.86;
+  cursor:default;
+}
 #strategy[data-view=briefing] #strategyAction:focus-visible,
 #reserveOverlay:has(.campaign-roster) #reserveDeploy:focus-visible,
 #resultPanel[data-acquisition] #resultAction:focus-visible {background:#382c17}

@@ -6030,6 +6030,10 @@ async function exerciseSectorCampaign(page,size) {
         mark=>Math.abs(mark.duration-duration)<.01&&mark.audible).length===n,{duration,n});
       await audible(1);
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
+      const briefingAction=page.locator('#strategyAction');
+      assert.equal(await briefingAction.textContent(),'BRIEFING IN PROGRESS');
+      assert.equal(await briefingAction.isDisabled(),true);
+      assert.equal(await briefingAction.evaluate(button=>getComputedStyle(button).getPropertyValue('--frame').trim()),'#718d9d');
       await shot('briefing');
       await verifyPublicChassisLabels(page,'#briefingChassis',[0,4]);
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
@@ -6077,6 +6081,7 @@ async function exerciseSectorCampaign(page,size) {
       assert.equal(await page.evaluate(()=>!inMatch&&strategyView==='briefing'),true);
     }
     await page.waitForFunction(()=>$('strategyAction').disabled===false,null,{timeout:45000});
+    assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ DEPLOY');
     await press(0);
     assert.equal(await page.locator('#commandChassis').isVisible(),false,'Campaign deploys directly from the briefing');
     await page.waitForFunction(target=>inMatch&&round===target&&!windWarning&&!groundDeploymentPending(),missionRound).catch(async error=>{
@@ -6591,6 +6596,10 @@ async function exerciseLongbowArt(page,view) {
     strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
     delete campaign.progression; // Legacy saves owned all six chassis.
     campaign.lostChassis=[1];
+    campaign.inventoryVersion=1;
+    campaign.roster={...campaign.roster,
+      0:{...campaignInitialLoadout(campaign,0),equipment:{shield:3,armour:2,systems:1,orbital:1}},
+      3:{...campaignInitialLoadout(campaign,3),equipment:{shield:0,armour:1,systems:0,orbital:2}}};
     openSectorMap('briefing');
   });
   const label=view.width+'x'+view.height;
@@ -6658,9 +6667,48 @@ async function exerciseLongbowArt(page,view) {
     image.src='data:image/png;base64,'+data;
   }),referenceFrame.toString('base64'));
   console.log('DAWN_BRIEFING_PREVIEW '+label+' '+referencePreview);
+  const stores=page.locator('#briefingChassis .briefing-stores:visible');
+  async function checkStores(seat,expected){
+    assert.equal(await stores.count(),1);
+    assert.equal(await stores.evaluate(row=>row.parentElement.dataset.chassis),String(seat));
+    assert.deepEqual(await stores.locator('[data-store]').evaluateAll(items=>items.map(item=>
+      [item.dataset.store,item.querySelector('b').textContent,Boolean(item.querySelector('svg'))])),expected);
+    assert.ok(await stores.evaluate(row=>{
+      const bounds=row.getBoundingClientRect(),bar=row.previousElementSibling.getBoundingClientRect();
+      return bounds.top>=bar.bottom&&bounds.left>=row.parentElement.getBoundingClientRect().left&&
+        bounds.right<=row.parentElement.getBoundingClientRect().right;
+    }),'Selected equipment fits directly below the armour bar');
+  }
+  await checkStores(0,[['shield','3',true],['armour','2',true],['systems','1',true],['orbital','1',true]]);
+  await card(3).click();
+  await checkStores(3,[['armour','1',true],['orbital','2',true]]);
+  assert.equal(await stores.locator('[data-store=armour]').getAttribute('title'),'Armour Repair Kit ×1');
+  assert.equal(await page.locator('.strategy-footer [data-store]').count(),0);
+  await assertUnscrolled(page,'#briefingChassis,#briefingRefitNotice,#strategyIntel,.strategy-footer');
+  await page.evaluate(()=>{
+    $('combatVoiceEnabled').checked=false;
+    $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+    openSectorMap('briefing');
+  });
+  await page.locator('.strategy-transmission[data-voice="unavailable"]').waitFor();
+  assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ DEPLOY');
+  assert.equal(await page.locator('#strategyAction').isEnabled(),true);
+  await page.evaluate(()=>{
+    $('combatVoiceEnabled').checked=true;
+    $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+    const announce=combatComputer.announce;
+    try{
+      combatComputer.announce=()=>{};
+      openSectorMap('briefing');
+    }finally{combatComputer.announce=announce;}
+  });
+  await page.locator('.strategy-transmission[data-voice="unavailable"]').waitFor();
+  assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ DEPLOY');
+  assert.equal(await page.locator('#strategyAction').isEnabled(),true);
   await card(3).click();
   await page.locator('#strategyAction').click({timeout:45000});
   await page.waitForFunction(()=>inMatch&&units[0]?.t===3&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+  assert.equal(await page.evaluate(()=>units[0].equipment.orbital),2,'Deployment loads the selected chassis inventory');
   const record=async(index,title)=>page.evaluate(({index,title})=>{
     const sheet=window.longbowEvidence??=document.createElement('canvas');
     if(!index){sheet.width=720;sheet.height=340;}

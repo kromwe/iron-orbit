@@ -482,6 +482,7 @@
 
 ## v2.23.0.1 · BUILD 0177
 
+- Restore the subdued BRIEFING IN PROGRESS status during narration. The selected Campaign chassis shows its own Tactical Stores icons and quantities beneath its armour bar.
 - Opening Campaign training starts with the Rail Mortar selected. After the first shot, the hostile unit relocates and the guide checks that the new aim approaches its new position. Earlier Rail Mortar-selection checkpoints resume at elevation.
 - Modular Command Centers deploy a light gun burst and limited missiles after the last dedicated weapon installation is destroyed. Campaign and Arcade use the same turn, checkpoint and protection rules.
 - Fortress shield rendering uses a translucent cyan dome, faint honeycomb, localized impact ripples and a short discharge. Linked protection still follows the generator and its power supply.

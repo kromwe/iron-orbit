@@ -43,6 +43,8 @@ The Campaign snapshot saves the current training wave, any training-only carryov
 
 A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.
 
+During Campaign narration, the deployment control reads **BRIEFING IN PROGRESS**. When narration or the text fallback finishes, **Ⓐ DEPLOY** is available for an operational selection. The selected unit shows its individual Tactical Stores under the armour bar.
+
 ## Guided colonial defense
 
 | Wave | Confirmed gameplay actions |
