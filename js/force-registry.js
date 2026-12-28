@@ -27,7 +27,7 @@ const playerChassis = Object.freeze(types.map(([name],saveSlot)=>{
   const weightClass=['medium','medium','heavy','medium','light','superheavy'][saveSlot];
   const movement=mobilityDefinition('mech');
   validateMobility('mech',weightClass,movement);
-  return Object.freeze({id,name,saveSlot,category:'mech',weightClass,capabilities:Object.freeze({movement:Object.freeze(movement)})});
+  return Object.freeze({id,name,saveSlot,owner:'iron-orbit',category:'mech',weightClass,capabilities:Object.freeze({movement:Object.freeze(movement)})});
 }));
 
 const phase3Artwork = 'docs/design/phase-3/artwork/';
@@ -132,11 +132,12 @@ function indexForceRecords(records,kind) {
   return indexed;
 }
 
-function createForceRegistry({factions,units,relationships=[],defaultRelationship='neutral'}) {
+function createForceRegistry({factions,units,ownedChassis=[],relationships=[],defaultRelationship='neutral'}) {
   registryAssert(factionRelationships.has(defaultRelationship),'Invalid default faction relationship');
   const factionIndex=indexForceRecords(factions,'faction');
   const unitIndex=indexForceRecords(units,'enemy unit');
   const exclusiveOwners=new Map(), relations=new Map();
+  const chassisOwners=new Map(ownedChassis.map(({id,owner})=>[id,owner]));
   for(const entry of unitIndex.values()){
     registryAssert(['mech','ground-vehicle','aircraft'].includes(entry.category) &&
       typeof entry.role==='string' && entry.role.trim(),'Invalid enemy category or role: '+entry.id);
@@ -192,7 +193,8 @@ function createForceRegistry({factions,units,relationships=[],defaultRelationshi
     enemyUnits:Object.freeze([...unitIndex.values()]),
     faction:id=>factionIndex.get(id),
     enemyUnit:id=>unitIndex.get(id),
-    canField:(faction,id)=>factionIndex.has(faction)&&unitIndex.has(id)&&
+    canField:(faction,id)=>chassisOwners.has(id)?chassisOwners.get(id)===faction:
+      factionIndex.has(faction)&&unitIndex.has(id)&&
       (!factionIndex.get(faction).fieldableUnitIds||factionIndex.get(faction).fieldableUnitIds.includes(id))&&
       (!exclusiveOwners.has(id)||exclusiveOwners.get(id)===faction),
     relationship:(from,to)=>{
@@ -224,7 +226,7 @@ function commandedFaction(operation){
 }
 
 // A catalogue for production and tooling. Active battles still use types/loadouts.
-const phase3Forces = createForceRegistry({factions:[...foundingFactions,...expansionFactionBlueprints,ironOrbitFactionDefinition],units:enemyUnitDesigns,defaultRelationship:'hostile'});
+const phase3Forces = createForceRegistry({factions:[...foundingFactions,...expansionFactionBlueprints,ironOrbitFactionDefinition],units:enemyUnitDesigns,ownedChassis:playerChassis,defaultRelationship:'hostile'});
 
 function fieldableFaction(registry,id){
   const faction=registry.faction(id);
@@ -322,4 +324,21 @@ function validTacticalThreat(unit,count,round){
     Object.keys(entries).length<=20&&Object.entries(entries).every(([id,item])=>key(id)&&item&&
       Number.isFinite(item.points)&&item.points>=0&&item.points<=240&&
       Number.isSafeInteger(item.round)&&item.round>=1&&item.round<=round);
+}
+
+// Tactical seats are shared with legacy saves. Deployment uses model IDs so a
+// seat can never resolve to its Iron Orbit counterpart for an NPC.
+const npcCombatChassis=Object.freeze(['', 'hellfire','enforcer','jackal','stalker','juggernaut',
+  'spectre','scorpion','executor','leviathan']);
+
+function npcChassisOptions(faction,weightClasses) {
+  return npcCombatChassis.flatMap((id,seat)=>{
+    const unit=phase3Forces.enemyUnit(id);
+    return unit?.readiness==='production'&&(!faction||phase3Forces.canField(faction,id))&&
+      (!weightClasses||weightClasses.includes(unit.weightClass))?[{id,seat}]:[];
+  });
+}
+
+function npcCanDeployChassis(faction,id) {
+  return npcChassisOptions(faction).some(model=>model.id===id);
 }

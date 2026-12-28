@@ -1022,6 +1022,15 @@ function strategyBattleArtwork(world, environmentId, fortress=false) {
     environmentArtwork(world,environmentId).background;
 }
 
+function clearStrategyMapArtwork(cards,objects) {
+  for(const root of [cards,objects]){
+    // The artwork cache can retain a marker image for reuse. Unlink the image
+    // so its parent does not keep the retired marker and its handlers alive.
+    for(const image of root.querySelectorAll('img'))image.remove();
+    root.replaceChildren();
+  }
+}
+
 function strategyImage(image,src,fallback,visit) {
   if(!src)return;
   // Share the game's bounded image loader instead of decoding every chart

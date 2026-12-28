@@ -748,5 +748,11 @@
     "spoken": "Training assistance is complete. You are authorized to engage the remaining hostile forces.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "b9ffbe787ab374d96b4224c1b1be567f8f477053455f8bcb86cf30789db7b514"
+  },
+  "the combat computer will guide you through basic combat operations": {
+    "file": "752800fe06340317918f.flac",
+    "spoken": "The combat computer will guide you through basic combat operations.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ae303405500f307f78d15fd5bc93b203a740f156c4ee6283ecd94f40c776bb4d"
   }
 }

@@ -6,7 +6,7 @@ const path=require('node:path');
 const http=require('node:http');
 const {chromium,webkit}=require('playwright');
 const environmentPack=process.env.IRON_ORBIT_ENVIRONMENT_PACK==='1';
-const expansionOnly=process.env.IRON_ORBIT_EXPANSION_ONLY==='1';
+const expansionMode=process.env.IRON_ORBIT_EXPANSION_ONLY;
 const catalogOnly=process.env.IRON_ORBIT_ENVIRONMENT_CATALOG==='1';
 const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
@@ -20,7 +20,10 @@ const server=http.createServer((req,res)=>{
   fs.stat(file,(err,stat)=>{
     if(err||!stat.isFile()){res.writeHead(404).end();return;}
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
-    fs.createReadStream(file).pipe(res);
+    const stream=fs.createReadStream(file);
+    res.once('close',()=>stream.destroy());
+    stream.once('error',()=>res.destroy());
+    stream.pipe(res);
   });
 });
 
@@ -6224,6 +6227,9 @@ async function exerciseSectorCampaign(page,size) {
       });
       assert.deepEqual(restored,{loaded:true,sector:true,reserves:true,round:missionRound},
         'Manual reload retains sector, environmental choices and reserves');
+      await page.waitForFunction(()=>!battleAssetsPending||battlefieldLoad?.failed);
+      assert.equal(await page.evaluate(()=>battlefieldLoad?.failed??false),false,
+        'Restored battle artwork is ready: '+JSON.stringify(await page.evaluate(()=>battlefieldLoadingSnapshot())));
     }
     await page.evaluate(()=>{
       cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
@@ -6396,7 +6402,8 @@ async function exerciseBriefingArtworkFallback(page,size,catalog) {
       return pixels($('scene').getContext('2d'))===pixels(expected);
     },original);
     page.off('request',onRequest);
-    assert.deepEqual(requested,entry?['/assets/environments/'+entry.directory+'/thumbnail.webp',original]:[original]);
+    const thumbnail=entry&&'/assets/environments/'+entry.directory+'/thumbnail.webp';
+    assert.deepEqual(requested,entry?[thumbnail,thumbnail,original]:[original]);
     await page.screenshot({path:path.join(output,'briefing-'+label+'-'+size.width+'x'+size.height+'.png')});
   }
   console.log('Briefing loaded and painted the original biome panorama with absent and unavailable thumbnails.');
@@ -6497,7 +6504,8 @@ async function exerciseEnvironmentPack(page,size,requests){
     await fresh.evaluate(({biome,id})=>requestEnvironmentMaterials(biome,id),fallback);
     await fresh.waitForFunction(()=>environmentArt.Desert?.background?.image.src.includes('/desert/mining-background.webp')&&
       environmentArt.Desert?.materials?.surface?.image.src.includes('/desert/surface-tile.webp'));
-    assert.deepEqual(blocked.sort(),['background.webp','surface-tile.webp']);
+    assert.deepEqual(blocked.sort(),['background.webp','background.webp','surface-tile.webp','surface-tile.webp'],
+      'Each failed environment asset receives one retry before its biome fallback renders');
   }finally{
     await fresh.close();
   }
@@ -6934,10 +6942,36 @@ async function exerciseExpandedBattle(page,definitionId) {
   await page.evaluate(()=>leaveMatch());
 }
 
+async function traceExpansionPortrait(page,surface,stage) {
+  if(process.env.IRON_ORBIT_PORTRAIT_DIAGNOSTICS!=='1')return;
+  const {execFileSync}=require('node:child_process');
+  const rows=execFileSync('ps',['-eo','pid=,ppid=,rss=,comm='],{encoding:'utf8'})
+    .trim().split('\n').map(line=>line.trim().split(/\s+/,4));
+  const descendants=new Set([String(process.pid)]);
+  for(let added=true;added;){
+    added=false;
+    for(const [pid,parent] of rows){
+      if(descendants.has(parent)&&!descendants.has(pid)){descendants.add(pid);added=true;}
+    }
+  }
+  const rss=rows.filter(([pid])=>descendants.has(pid)).map(([, ,rss,name])=>[name,Number(rss)]);
+  const state=await page.evaluate(()=>({
+    requests:imageLoads.size,decodedBytes:imageCacheBytes,active:imageRequestsActive,
+    environments:Object.values(environmentArt).map(art=>art.definition.id),
+    detachedOwners:[...imageLoads.values()].filter(({image})=>!image.isConnected&&image.parentElement).length,
+    voice:combatComputer.voiceCacheUsage(),
+    scene:document.querySelectorAll('#strategy img').length,terrain:!!cachedTerrain,
+    heap:performance.memory?.usedJSHeapSize
+  }));
+  console.log('PORTRAIT_RESOURCES '+JSON.stringify({surface:surface?.id,stage,rss,state}));
+}
+
 async function exerciseExpandedPortraits(page,inspect=false) {
   const surfaces=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>art.portrait&&!art.roles)
     .map(({id,biome,portrait,title})=>({id,biome,portrait,title})));
   for(const surface of surfaces){
+    console.log('Rendering expanded portrait and battlefield for '+surface.id);
+    await traceExpansionPortrait(page,surface,'start');
     const uri=await page.evaluate(({id,biome,portrait,title})=>{
       newCampaign();
       selectCampaignSector(campaignGalaxy.sectors[0]);
@@ -6966,6 +7000,10 @@ async function exerciseExpandedPortraits(page,inspect=false) {
     await page.locator('#strategy[data-view="system"]').waitFor();
     await page.waitForFunction(url=>$('strategyScene').naturalWidth>0&&[...$('strategyCards').querySelectorAll('img')]
       .some(image=>image.src===new URL(url,location.href).href&&image.naturalWidth>0),uri);
+    await traceExpansionPortrait(page,surface,'before orbital screenshot');
+    const attachedOwners=await page.evaluate(()=>[...imageLoads.values()].filter(({image})=>
+      !image.isConnected&&image.parentElement).map(({url})=>url));
+    assert.deepEqual(attachedOwners,[],'Cached portraits and star layers do not retain detached strategic map elements');
     const orbit=await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});
     await page.locator('#strategyCards button').first().click();
     await page.locator('#strategy[data-view="missions"] #strategyCards button').click();
@@ -6978,23 +7016,35 @@ async function exerciseExpandedPortraits(page,inspect=false) {
       if(!excavateTerrain(point,y,46,0,1,'mortar','Rail Mortar'))throw Error('New terrain did not deform');
       draw();
     });
+    await traceExpansionPortrait(page,surface,'before battlefield screenshot');
     const battlefield=await page.screenshot({path:path.join(output,'battlefield-'+surface.portrait+'.png')});
     if(inspect){
       const preview=await page.evaluate(async shots=>{
-        const images=await Promise.all(shots.map(data=>new Promise(resolve=>{
+        const images=shots.map(data=>{
           const image=new Image();
-          image.onload=()=>resolve(image);
           image.src='data:image/png;base64,'+data;
-        })));
+          return image;
+        });
         const canvas=document.createElement('canvas');
         canvas.width=720;canvas.height=225;
-        const context=canvas.getContext('2d');
-        images.forEach((image,index)=>context.drawImage(image,index*360,0,360,225));
-        return canvas.toDataURL('image/jpeg',.73).split(',')[1];
+        try{
+          await Promise.all(images.map(image=>image.decode()));
+          const context=canvas.getContext('2d');
+          images.forEach((image,index)=>context.drawImage(image,index*360,0,360,225));
+          return canvas.toDataURL('image/jpeg',.73).split(',')[1];
+        }finally{
+          for(const image of images)image.removeAttribute('src');
+          canvas.width=canvas.height=0;
+        }
       },[orbit.toString('base64'),battlefield.toString('base64')]);
       console.log('EXPANSION_PREVIEW '+surface.portrait+' '+preview);
     }
     await page.evaluate(()=>leaveMatch());
+    assert.deepEqual(await page.evaluate(()=>({
+      priorEnvironment:Object.keys(environmentArt), terrain:!!cachedTerrain,
+      artworkBudget:imageCacheBytes<=imageLoadPolicy.decodedBytes
+    })),{priorEnvironment:[],terrain:false,artworkBudget:true},surface.id+' releases inactive battlefield artwork');
+    await traceExpansionPortrait(page,surface,'released');
   }
   assert.equal(surfaces.length,8);
   console.log('Captured eight matching orbital portraits and eight actual battlefields after crater excavation, including the reserved Rust preview.');
@@ -7565,6 +7615,154 @@ async function exerciseLiveLongbowAim(page){
   console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
 }
 
+async function exerciseBattlefieldLoading(browser) {
+  const page=await browser.newPage({viewport:{width:1280,height:800},serviceWorkers:'block',reducedMotion:'reduce'});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{
+    const timer=window.setTimeout.bind(window);
+    // Exercise real browser requests with shorter diagnostic transfer deadlines.
+    window.setTimeout=(fn,delay,...args)=>timer(fn,delay===6500?650:delay===35000?6000:delay,...args);
+  });
+  const held=[];
+  let fault='normal',requests=0,optionalRouteFailures=0;
+  await page.route('**/assets/images/vanguard-body.png?*',async route=>{
+    requests++;
+    if(fault==='stall'){held.push(route);return;}
+    if(fault==='fail'){await route.abort('failed');return;}
+    if(fault==='delay')await new Promise(resolve=>setTimeout(resolve,90));
+    await route.continue();
+  });
+  await page.route('**/assets/environments/**/background.webp?*',async route=>{
+    if(fault==='optional'&&optionalRouteFailures<2){
+      optionalRouteFailures++;
+      await route.abort('failed');
+    }else await route.continue();
+  });
+  const cleanup=()=>Promise.all(held.splice(0).map(route=>route.abort().catch(()=>{})));
+  try{
+    await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+    await page.locator('#titleStart').click();
+    await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
+    await page.locator('#newSetup').click();
+    await page.locator('[data-command-mode="campaign"]').click();
+    await page.locator('#strategyAux').click();
+    await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy'&&readCheckpoint('campaign').state?.view==='galaxy');
+    await page.evaluate(()=>{
+      if(!readCheckpoint('campaign').raw)throw Error('Campaign intro did not autosave');
+      window.openLoadingFixture=(kind,chassis)=>{
+        if(inMatch)leaveMatch();
+        for(const definition of campaignGalaxy.sectors){
+          selectCampaignSector(definition);
+          const mission=campaign.sector.missions.find(entry=>kind==='charter'?
+            campaign.sector.planets.find(planet=>planet.id===entry.planetId)?.name==='Charter II'&&!entry.fortress:
+            kind==='fortress'?entry.fortress:entry.operation?.kind===kind);
+          if(!mission)continue;
+          if(mission.fortress)campaign.sector.completed=sectorPrerequisiteMissions(campaign.sector,mission).map(item=>item.id);
+          round=campaign.sector.missions.indexOf(mission)+1;
+          enterPlanetaryOperation(campaign,mission.planetId);
+          $('chassis').value=chassis;
+          $('map').value=campaign.route[round-1];
+          deploy(true,'campaign');
+          return true;
+        }
+        return false;
+      };
+      window.loadingCampaignSave=readCheckpoint('campaign').raw;
+      let fixtureRequest=0;
+      window.clearLoadingFixtureChassis=t=>{
+        const asset=chassisAssets[t]?.[0];
+        if(asset&&imageLoads.delete(asset.url))imageCacheBytes-=asset.bytes;
+        chassisAssets[t]=undefined;
+        // WebKit can keep the decoded title image after its LRU entry is removed.
+        chassisArt[t].body=chassisArt[t].body.replace(/&fixture=\d+$/,'')+'&fixture='+(++fixtureRequest);
+      };
+    });
+    fault='stall';
+    assert.equal(await page.evaluate(()=>{
+      clearLoadingFixtureChassis(0);
+      const entered=openLoadingFixture('charter','0');
+      wind=.017;
+      showWindWarning();
+      return entered;
+    }),true);
+    await page.locator('#deploymentRetry').waitFor();
+    const blocked=await page.evaluate(()=>({
+      snapshot:battlefieldLoadingSnapshot(),hash:JSON.stringify([terrain,units,campaign]),
+      save:readCheckpoint('campaign').raw===loadingCampaignSave,scan:windWarning>0
+    }));
+    assert.equal(blocked.snapshot.phase,'Deployment interrupted');
+    assert.equal(blocked.snapshot.build,'0178');
+    assert.ok(Array.isArray(blocked.snapshot.pending));
+    assert.ok(blocked.snapshot.assetEvents.some(event=>event.event==='retry'&&event.url.includes('vanguard-body')));
+    assert.ok(blocked.snapshot.blocked.some(url=>url.includes('vanguard-body')));
+    assert.ok(blocked.save&&blocked.scan&&requests>=2);
+    assert.equal(await page.locator('#windWarningValue').textContent(),'28 km/h');
+    assert.equal(await page.locator('#planetBriefingValue').textContent(),'CHARTER II');
+    await page.screenshot({path:path.join(output,'charter-ii-deployment-recovery.png')});
+    await cleanup();
+    fault='delay';
+    await page.locator('#deploymentRetry').click();
+    await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+    assert.deepEqual(await page.evaluate(()=>({hash:JSON.stringify([terrain,units,campaign]),
+      seed:battlefieldSeed,saved:readCheckpoint('campaign').raw===loadingCampaignSave})),
+      {hash:blocked.hash,seed:blocked.snapshot.seed,saved:true});
+
+    fault='fail';
+    await page.evaluate(()=>clearLoadingFixtureChassis(0));
+    assert.equal(await page.evaluate(()=>openLoadingFixture('assault','0')),true);
+    await page.locator('#deploymentReturn').waitFor();
+    await page.locator('#deploymentReturn').click();
+    await page.waitForFunction(()=>!inMatch&&!battleAssetsPending);
+    assert.ok(await page.evaluate(()=>readCheckpoint('campaign').raw===loadingCampaignSave));
+    assert.equal(await page.evaluate(()=>imageRequestsActive<=imageLoadPolicy.concurrent),true);
+
+    fault='stall';
+    assert.equal(await page.evaluate(()=>{clearLoadingFixtureChassis(0);return openLoadingFixture('rescue','0');}),true);
+    await page.locator('#deploymentDetails').waitFor();
+    await page.locator('#deploymentDetails').click();
+    assert.equal(await page.locator('#deploymentIssue').isVisible(),true);
+    const oldScope=await page.evaluate(()=>battlefieldLoadingSnapshot().ticket);
+    await page.locator('#deploymentReturn').click();
+    await page.waitForFunction(()=>!inMatch);
+    const memory=[];
+    for(const [kind,chassis] of [['colony','4'],['rescue','0'],['convoy','4'],['fortress','0']]){
+      fault=kind==='colony'?'optional':'delay';
+      assert.equal(await page.evaluate(({kind,chassis})=>openLoadingFixture(kind,chassis),{kind,chassis}),true);
+      await cleanup();
+      await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+      const result=await page.evaluate(()=>{
+        const snapshot=battlefieldLoadingSnapshot();
+        cancelAI();
+        if(missionState){
+          for(const id of Object.keys(missionState.health))missionState.health[id]=0;
+          settleFortressAttack();
+        }else{
+          for(const unit of units.slice(1))if(!unit.objectiveAsset||unit.objectiveAsset==='convoy')unit.hp=0;
+        }
+        finish();
+        for(let i=0;i<310&&(battleEnding||fortressVictoryAnimating());i++){
+          tickBattleEnding();tickFortressVisuals();mechVisualTick++;
+        }
+        return {over,scope:snapshot?.ticket,queue:imageRequestsActive,retained:environmentArt[biome]?.definition?.id,
+          count:Object.keys(environmentArt).length,world:biome,memory:snapshot?.memory};
+      });
+      if(!result.over)throw Error('Simulated '+kind+' did not finish '+JSON.stringify(result));
+      memory.push({world:result.world,...result.memory});
+      assert.ok(result.over&&result.scope>oldScope&&result.queue<=5&&result.count<=1,JSON.stringify(result));
+    }
+    await page.waitForFunction(()=>imageRequestsActive===0&&imageQueue.length===0);
+    assert.ok(optionalRouteFailures>0,'An optional panorama request failed during an otherwise playable deployment');
+    const cache=await page.evaluate(()=>({entries:imageLoads.size,maxEntries:imageLoadPolicy.entries,
+      decoded:imageCacheBytes,budget:imageLoadPolicy.decodedBytes}));
+    assert.ok(cache.entries<=cache.maxEntries&&cache.decoded<=cache.budget,JSON.stringify(cache));
+    assert.ok(new Set(memory.map(entry=>entry.world)).size>1,JSON.stringify(memory));
+    assert.deepEqual(errors,[]);
+    console.log('Repeated deployment cache and heap samples '+JSON.stringify(memory));
+    console.log('Stalled, failed and delayed battlefield artwork, in-place retry, cancellation and repeated Campaign deployments passed.');
+  }finally{await cleanup();await page.close();}
+}
+
 async function exerciseCampaignRecovery(browser) {
   for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
     const page=await browser.newPage({viewport,hasTouch:true});
@@ -7615,11 +7813,34 @@ async function exerciseCampaignRecovery(browser) {
       const roster=page.locator('#briefingChassis');
       const first=roster.locator('[data-chassis="0"]');
       assert.equal(await roster.locator('button').count(),2);
-      await first.focus();
-      await page.evaluate(()=>navigateController($('strategy'),15));
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'strategyAction');
+      await page.waitForFunction(()=>[...$('briefingChassis').querySelectorAll('canvas')].every(canvas=>canvas.dataset.artReady));
+      await page.screenshot({path:path.join(output,'recommission-multiple-'+viewport.width+'.png')});
+      await page.evaluate(()=>{
+        const lost=campaign.lostChassis;
+        campaign.lostChassis=[0];
+        try { openSectorMap('recommission'); } finally { campaign.lostChassis=lost; }
+      });
+      assert.equal(await roster.locator('button').count(),1);
+      const single=await first.boundingBox();
+      await page.screenshot({path:path.join(output,'recommission-single-'+viewport.width+'.png')});
+      assert.ok(Math.abs(single.x+single.width/2-viewport.width/2)<3&&single.width<375,JSON.stringify(single));
+      await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
+      await page.evaluate(()=>openSectorMap('recommission'));
+      await page.evaluate(async ()=>{
+        const frame=()=>new Promise(requestAnimationFrame);
+        const pad={id:'Recovery controller',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+          buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+        navigator.getGamepads=()=>[pad];
+        for(let i=0;i<8;i++)await frame();
+        pad.buttons[15]={pressed:true,value:1};
+        for(let i=0;i<8;i++)await frame();
+        delete navigator.getGamepads;
+      });
       assert.equal(await roster.locator('[data-chassis="1"]').getAttribute('aria-pressed'),'true');
       await page.keyboard.press('ArrowLeft');
       assert.equal(await first.getAttribute('aria-pressed'),'true');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'strategyAction');
       await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
       assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ APPLY SALVAGE');
       assert.equal(await page.locator('#strategyAux').isHidden(),true);
@@ -7644,6 +7865,7 @@ async function exerciseCampaignRecovery(browser) {
       await page.waitForFunction(()=>document.querySelector('[data-reconstruction-stage="stage-25"][data-art-ready]'));
       assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ CONTINUE');
       assert.equal(await page.locator('#strategyAction').isEnabled(),true);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'strategyAction');
       const saved=await page.evaluate(()=>readCheckpoint('campaign').state);
       assert.equal(saved.campaign.progression.reconstruction[0],Math.ceil(fixture.cost/4));
       assert.ok(await page.evaluate(()=>applyCheckpoint(readCheckpoint('campaign'))));
@@ -7683,6 +7905,35 @@ async function exerciseCampaignRecovery(browser) {
         await page.waitForFunction(()=>strategyView==='galaxy');
         assert.equal(await page.locator('#strategyAux').isVisible(),false);
       }
+      const positions=await page.evaluate(async ()=>{
+        const mission=campaign.sector.missions[0];
+        round=1;enterPlanetaryOperation(campaign,mission.planetId);
+        $('chassis').value='0';deploy(true,'campaign');
+        cancelAI();resetAtmosphere();
+        const [player,enemy]=units;
+        player.x=205;enemy.x=520;
+        const rescue=[
+          missionAssetUnit('rescue',90,{t:4,enemyUnitId:'stalker',factionId:'local-militia',armour:.63}),
+          missionAssetUnit('rescue',158,{t:3,enemyUnitId:'jackal',factionId:'local-militia',armour:.40})
+        ];
+        const facility=missionAssetUnit('protected',270,{object:'colony_grain_storage',factionId:'local-militia'});
+        units=[player,...rescue,facility,enemy];
+        terrain=Array(W).fill(H-105);
+        missionState=null;
+        cancelAI();
+        const start=performance.now();
+        while(battleAssetsPending&&performance.now()-start<15000)await new Promise(requestAnimationFrame);
+        draw();paused=true;
+        return {
+          boxes:tacticalLabelBounds.map(({x,y,width,height})=>[x,y,width,height]),
+          overlaps:tacticalLabelBounds.some((a,i)=>tacticalLabelBounds.slice(i+1).some(b=>tacticalLabelOverlap(a,b)>0)),
+          clipped:tacticalLabelBounds.some(box=>box.x<0||box.y<(tacticalHUD.top+tacticalHUD.height)/battlefieldProjection()||
+            box.x+box.width>W||box.y+box.height>H)
+        };
+      });
+      assert.equal(positions.boxes.length,5,JSON.stringify(positions));
+      assert.ok(!positions.overlaps&&!positions.clipped,JSON.stringify(positions));
+      await page.screenshot({path:path.join(output,'crowded-rescue-bubbles-'+viewport.width+'.png')});
       assert.deepEqual(errors,[]);
     }finally{await page.close();}
   }
@@ -7751,6 +8002,23 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             paused=true;
           });
           await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-active.png')});
+          const firstRound=await page.evaluate(()=>{
+            const snapshot=structuredClone(missionState.modules);
+            const initial={round:combatRound,protection:!missionState.commandUnlocked,shield:fortressShielded()};
+            paused=false;turn=1;busy=false;
+            takeFortressTurn(units[1]);
+            if(fortressAiming)launchFortressAttack();
+            const fired=shots[0]?.defenseId==='command-gun';
+            if(shots.length)step(shots[0]);
+            mechVisualTick+=3;draw();paused=true;
+            missionState.modules=snapshot;
+            fortressInstallationsPending=false;
+            shots=[];busy=false;turn=0;
+            fortressWeaponPoses.clear();
+            return {...initial,fired};
+          });
+          assert.deepEqual(firstRound,{round:1,protection:true,shield:true,fired:true});
+          await page.screenshot({path:path.join(output,'command-round-one-'+archetype+'-'+viewport.width+'.png')});
           const sample=await page.evaluate(()=>{
             paused=false;
             turn=0;
@@ -7775,11 +8043,19 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
           }
           const collapse=await page.evaluate(()=>{
             const generator=fortressStructures().find(part=>part.id==='shield');
-            damageFortress(units[0],generator.x,fortressDeck,part=>({amount:part===generator?5000:0,direct:true}));
+            const coverage=fortressStructures().every(part=>fortressShieldFrames(part).every(frame=>
+              [frame.x,frame.x+frame.width].every(x=>shieldRoofY(fortressDome(foundationBounds()),x)<frame.y)));
+            const exposed=!fortressPartShielded(generator);
+            const body=structureBodies().find(body=>body.structure===generator);
+            const band=body.pieces[0];
+            const x=body.x+(band[0][0]+band[1][0])/2,y=body.y+band[0][1];
+            missionState.health.shield=1;
+            const stopped=!step({x,y:y-12,vx:0,vy:23,age:9,w:0,slot:0});
             const start=fortressShieldCollapse;
             mechVisualTick=start+7;
             draw();
-            return start!==null&&!fortressShielded()&&!missionState.commandUnlocked;
+            return coverage&&exposed&&stopped&&fortressHP('shield')===0&&
+              start!==null&&!fortressShielded()&&!missionState.commandUnlocked;
           });
           assert.equal(collapse,true);
           await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-collapse.png')});
@@ -7797,18 +8073,20 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
               fortressAiming=null;
               turn=1;
               busy=false;
-              // Retire dedicated guns, leaving no support action to occupy the defense turn.
-              for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
-              settleFortressAttack();
+              if(key==='missile')combatRound++;
+              if(key==='missile'){
+                for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+                settleFortressAttack();
+              }
               mechVisualTick+=shieldCollapseTicks;
               const earlier=missionState.modules.tick;
               takeFortressTurn(units[1]);
               if(fortressAiming)launchFortressAttack();
-              const part=fortressLastStandWeapons[key];
+              const part=fortressCommandWeapons[key];
               const info=fortressWeaponPose(part);
               const start=fortressMuzzle(part,info.angle);
               const count=shots.length;
-              const rosterOK=missionState.modules.lastStand?.selected===key&&
+              const rosterOK=missionState.modules.commandDefense?.selected===key&&
                 missionState.modules.tick===earlier+1;
               const art=commandDefensePose(part,info.angle).key;
               const loaded=modularFortressArt.get(part.donor)?.[art]?.image.naturalWidth>0;
@@ -7821,11 +8099,11 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
               return {count,rosterOK,loaded,launchOK};
             },weapon);
             assert.deepEqual(fired,{count:weapon==='gun'?3:1,rosterOK:true,loaded:true,launchOK:true});
-            await page.screenshot({path:path.join(output,'last-stand-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
+            await page.screenshot({path:path.join(output,'command-defense-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
             if(viewport.width===1280&&archetype==='power'){
               const image=await page.screenshot({type:'jpeg',quality:44});
               for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
-                console.log('LAST-STAND '+weapon+' '+index+' '+segment);
+                console.log('COMMAND-DEFENSE '+weapon+' '+index+' '+segment);
             }
           }
           await page.evaluate(()=>{paused=false;});
@@ -7934,12 +8212,16 @@ async function exerciseAdaptiveBattlefields(browser) {
           const known=validCheckpoint(saved);
           const mainTarget=units.find(unit=>!unit.objectiveAsset&&unit.ai&&combatHostile(units[0],unit));
           const reachable=deploymentCanEngage(units[0],mainTarget,bodies,Math.min(...terrain));
+          const forwardFacilities=facilities.filter(unit=>unit.x>units[0].x&&unit.x<mainTarget.x).length;
+          const separation=Math.abs(mainTarget.x-units[0].x)/W;
           const sites=[...units].sort((a,b)=>a.x-b.x);
           const corridor=terrain.slice(sites[0].x,sites.at(-1).x);
           const grade=Math.max(...corridor.slice(1).map((height,index)=>Math.abs(height-corridor[index])));
-          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable,grade};
+          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable,grade,forwardFacilities,separation};
         });
         assert.equal(result.facilities,3);
+        assert.equal(result.forwardFacilities,2);
+        assert.ok(result.separation>=.30,JSON.stringify(result));
         assert.ok(result.construction&&result.scaleValid&&result.known&&result.reachable,JSON.stringify(result));
         assert.equal(result.layout==='standard',presentation==='standard');
         if(presentation==='adaptive')assert.ok(result.grade<=.43,'Site shoulders form one traversable grade: '+result.grade);
@@ -8240,12 +8522,56 @@ async function exerciseModularFortresses(browser, engine) {
   console.log('Campaign and Arcade retained modular layout, installation damage, readiness, artwork and turn through a checkpoint round trip.');
 }
 
+async function exerciseExpansionSessions(engine,mode) {
+  const size={width:1280,height:800};
+  const validations={
+    briefings:exerciseExpandedBriefings,
+    portraits:page=>exerciseExpandedPortraits(page,engine===chromium),
+    battle:page=>exerciseExpandedBattle(page,engine===chromium?'trade-blockade':'lost-colony'),
+    chassis:page=>exerciseLongbowArt(page,size)
+  };
+  assert.ok(mode==='1'||Object.hasOwn(validations,mode),'Unknown expansion validation: '+mode);
+  for(const [phase,validate] of Object.entries(validations)){
+    if(mode!=='1'&&phase!==mode)continue;
+    console.log('Validating expanded Campaign '+phase+' in a fresh '+engine.name()+' browser');
+    const browser=await engine.launch({headless:true});
+    const errors=[];
+    try{
+      const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
+      page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
+      page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+      await page.locator('#titleStart').waitFor();
+      if(phase==='briefings'){
+        await page.waitForFunction(()=>[...document.querySelector('.title-surface').children].some(node=>node.getAnimations().length));
+        await page.screenshot({path:path.join(output,'title-planetary-impacts.png')});
+      }
+      await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden);
+      if(phase!=='briefings')assert.ok(await page.evaluate(()=>loadCampaignSectorLibrary()));
+      await validate(page);
+      assert.deepEqual(errors,[],'Expanded Campaign '+phase+' reported page or resource errors');
+    }finally{
+      await browser.close();
+    }
+  }
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const engine=process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
+  if(expansionMode){
+    try{await exerciseExpansionSessions(engine,expansionMode);}
+    finally{server.close();}
+    return;
+  }
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_BATTLEFIELD_LOADING==='1'){
+      await exerciseBattlefieldLoading(browser);
+      return;
+    }
     if(process.env.IRON_ORBIT_CAMPAIGN_RECOVERY==='1'){
       await exerciseCampaignRecovery(browser);
       return;
@@ -8285,9 +8611,8 @@ async function exerciseModularFortresses(browser, engine) {
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
-      if(expansionOnly&&(size.width!==1280||size.height!==800))continue;
       if(catalogOnly&&(engine===webkit?size.width!==1112:size.width!==1280||size.height!==800))continue;
-      if(!expansionOnly&&environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
+      if(environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
         ...(environmentPack?{serviceWorkers:'block'}:{})};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -8334,31 +8659,6 @@ async function exerciseModularFortresses(browser, engine) {
         assert.deepEqual(errors,[]);
         await page.close();
         break;
-      }
-      if(expansionOnly){
-        await exerciseExpandedBriefings(page);
-        await page.close();
-        // Release decoded briefing artwork and audio before the live terrain checks.
-        for(const validation of [
-          fresh=>exerciseExpandedPortraits(fresh,engine===chromium),
-          fresh=>exerciseExpandedBattle(fresh,engine===chromium?'trade-blockade':'lost-colony'),
-          ...(size.height===800||size.width===1112?[fresh=>exerciseLongbowArt(fresh,size)]:[])
-        ]){
-          const fresh=await browser.newPage(options);
-          fresh.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
-          fresh.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
-          try{
-            await fresh.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
-            await fresh.locator('#titleStart').click();
-            await fresh.waitForFunction(()=>$('titleScreen').hidden);
-            assert.ok(await fresh.evaluate(()=>loadCampaignSectorLibrary()));
-            await validation(fresh);
-          }finally{
-            await fresh.close();
-          }
-        }
-        assert.deepEqual(errors,[]);
-        continue;
       }
       if(environmentPack){
         if(process.env.IRON_ORBIT_SECTOR_ONLY!=='1')await exerciseEnvironmentPack(page,size,environmentRequests);

@@ -708,12 +708,13 @@ let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0, stra
 let briefingChassisSelection;
 const briefingArtwork=new Map();
 
-function briefingChassisArtwork(t,level=0,status='operational',fresh=false) {
-  const key=t+':'+status+':'+level;
+function briefingChassisArtwork(t,level=0,status='operational',fresh=false,format='card') {
+  const key=t+':'+status+':'+level+':'+format;
   if(!fresh&&briefingArtwork.has(key))return briefingArtwork.get(key);
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=fresh?780:280;
-  canvas.height=fresh?420:265;
+  canvas.width=fresh?780:format==='recovery'?420:280;
+  canvas.height=fresh?420:format==='recovery'?320:265;
+  if(format==='recovery')canvas.dataset.artFormat=format;
   canvas.setAttribute('aria-hidden','true');
   if(!fresh)briefingArtwork.set(key,canvas);
   const stage=status==='stage-25'||status==='stage-50';
@@ -724,7 +725,7 @@ function briefingChassisArtwork(t,level=0,status='operational',fresh=false) {
     canvas.dataset.artSource=url;
     if(stage)canvas.dataset.reconstructionStage=status;
     canvas.artworkReady=asset.ready.then(()=>{
-      drawBriefingStaticChassis(canvas,t,asset.image,status==='destroyed');
+      drawBriefingStaticChassis(canvas,t,asset.image,status,format);
       canvas.dataset.artReady='true';
     });
   }else{
@@ -784,8 +785,7 @@ function closeSectorMap() {
     if(lineup){lineup.hidden=true;lineup.replaceChildren();}
     const refitNotice=$('briefingRefitNotice');
     if(refitNotice)refitNotice.hidden=true;
-    $('strategyCards').replaceChildren();
-    $('strategyObjects').replaceChildren();
+    clearStrategyMapArtwork($('strategyCards'),$('strategyObjects'));
     strategyLayout=undefined;
   }
   panel.hidden=true;
@@ -882,7 +882,7 @@ function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story=
   if(story)panel.append(strategyElement('p',story,'strategy-story'));
   const communications=briefing?strategyElement('div','','strategy-briefing-comms'):null;
   if(communications){
-    communications.append(kristinTransmission('Kristin · Mission briefing','strategyVoiceState'));
+    communications.append(kristinTransmission('Combat Computer · Mission Briefing','strategyVoiceState'));
     panel.append(communications);
   }
   if(factions.length){
@@ -1068,8 +1068,7 @@ function openSectorMap(view='galaxy') {
   if(lineup){lineup.hidden=true;lineup.replaceChildren();}
   const refitNotice=$('briefingRefitNotice');
   if(refitNotice)refitNotice.hidden=true;
-  cards.replaceChildren();
-  objects.replaceChildren();
+  clearStrategyMapArtwork(cards,objects);
   $('strategyIntel').replaceChildren();
   $('strategyHeadingMark').replaceChildren();
   $('strategyObjective').textContent='';
@@ -1338,8 +1337,7 @@ function openSectorMap(view='galaxy') {
   if(context)strategyReadout(context);
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
-  const selectedChassis=view==='briefing'||view==='tutorial'?lineup?.querySelector('[aria-pressed="true"]'):
-    view==='recommission'&&campaignCanAllocateRecovery(campaign)?lineup?.querySelector('[aria-pressed=true]'):null;
+  const selectedChassis=view==='briefing'||view==='tutorial'?lineup?.querySelector('[aria-pressed="true"]'):null;
   const target=selectedChassis??buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
     buttons[0]??(!action.hidden?action:panel);
   target.focus({preventScroll:true});

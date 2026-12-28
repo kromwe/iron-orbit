@@ -4,32 +4,97 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const started=[];
 class Image {
-  set src(url){this.url=url;started.push(this);}
-  succeed(){this.naturalWidth=64;this.naturalHeight=64;this.onload();}
-  fail(){this.onerror();}
+  set src(url){this.url=url;started.push({image:this,url,success:this.onload,failure:this.onerror});}
+  removeAttribute(){this.url=undefined;}
 }
-const context={Image,console,Error};
+const timers=new Map();
+let now=0,timerId=0;
+function advance(ms){
+  const target=now+ms;
+  for(;;){
+    const next=[...timers.entries()].sort((a,b)=>a[1].time-b[1].time)[0];
+    if(!next||next[1].time>target)break;
+    const [id,{time,callback}]=next;
+    now=time;timers.delete(id);callback();
+  }
+  now=target;
+}
+const context={Image,console,Error,
+  setTimeout:(callback,ms)=>{timers.set(++timerId,{time:now+ms,callback});return timerId;},
+  clearTimeout:id=>timers.delete(id)};
 vm.runInNewContext(fs.readFileSync(__dirname+'/../js/asset-loading.js','utf8'),context);
-const request=vm.runInContext('requestImageAsset',context);
+const run=code=>vm.runInContext(code,context);
+const request=run('requestImageAsset');
+const succeed=task=>{
+  task.image.naturalWidth=64;task.image.naturalHeight=64;task.success();
+};
 (async()=>{
   for(let i=0;i<7;i++)request('/reserve-'+i,2);
   assert.equal(started.length,5);
   const selected=request('/current',0);
   assert.equal(request('/current',1),selected);
-  started[0].succeed();
+  succeed(started[0]);
   assert.equal(started.at(-1).url,'/current');
-  started.at(-1).fail();
+  const stale=started.at(-1);
+  stale.failure();
+  assert.equal(started.at(-1).url,'/current');
+  assert.equal(selected.attempts,2);
+  stale.success();
+  assert.equal(selected.settled,false,'a callback from an earlier attempt cannot settle its retry');
+  started.at(-1).failure();
   await assert.rejects(selected.ready,/Could not load/);
   const retry=request('/current',0);
-  assert.notEqual(retry,selected);
-  started[1].succeed();
-  assert.equal(started.at(-1).url,'/current');
-  started.at(-1).succeed();
+  if(started.at(-1).url!=='/current')succeed(started[1]);
+  succeed(started.at(-1));
   assert.equal(await retry.ready,retry.image);
+
+  const stalled=request('/never-answers',0);
+  const later=request('/following-image',0);
+  advance(35001);
+  await assert.rejects(stalled.ready,/stalled|deadline/);
+  await assert.rejects(later.ready,/stalled|deadline/);
+  assert.equal(run('imageRequestsActive'),0);
+  assert.equal(run('imageQueue.length'),0);
+  assert.equal(timers.size,0,'no expired image retains a timer');
+  const newMission=request('/ready-after-stall',0);
+  succeed(started.at(-1));
+  assert.equal(await newMission.ready,newMission.image);
+
+  const image=new Image();
+  const old=request('/removed-briefing',-1,image);
+  const obsolete=started.at(-1);
+  const next=request('/new-briefing',-1,image);
+  await assert.rejects(old.ready,/replaced/);
+  obsolete.failure();
+  assert.equal(next.settled,false);
+  succeed(started.at(-1));
+  await next.ready;
+  assert.equal(run('imageRequestsActive'),0);
+  await verifyStalledSpriteRegistration();
   await verifyWorkerReadWhileStoring();
-  console.log('Bounded image loading, priority, retries, and verified content delivery during a cache write passed.');
+  await verifyWorkerReleasesStalledContent();
+  console.log('Priority, bounded image retries, stale callbacks, queue expiry and service-worker request recovery passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
+
+async function verifyStalledSpriteRegistration(){
+  let requests=0,aborted=false;
+  context.AbortController=AbortController;
+  context.fetch=(url,{signal})=>{
+    requests++;
+    if(requests===1)return new Promise((_,reject)=>{
+      signal.addEventListener('abort',()=>{aborted=true;reject(Error('Transfer aborted'));});
+    });
+    return Promise.resolve({ok:true,json:()=>Promise.resolve({parts:{hull:1}})});
+  };
+  const load=run("loadBattleRegistration('/rig.json',0)");
+  advance(6500);
+  assert.equal((await load).parts.hull,1);
+  assert.equal(requests,2);
+  assert.equal(aborted,true);
+  assert.equal(run('battleRegistrations.size'),0);
+  assert.equal(timers.size,0);
+}
 
 async function verifyWorkerReadWhileStoring(){
   const scope='https://iron-orbit.example/';
@@ -82,4 +147,27 @@ async function verifyWorkerReadWhileStoring(){
   await Promise.all([first.background,second.background]);
   assert.equal(await (await read().response).text(),'verified art');
   assert.equal(networkRequests,1);
+}
+
+async function verifyWorkerReleasesStalledContent(){
+  const scope='https://iron-orbit.example/';
+  let calls=0,wasAborted=false;
+  const context={URL,Request,Response,AbortController,
+    setTimeout:(callback,ms)=>setTimeout(callback,Math.min(ms,15)),clearTimeout,
+    self:{registration:{scope},addEventListener(){}},
+    caches:{open:async()=>({match:async()=>null,put:async()=>{}})},
+    fetch:request=>{
+      calls++;
+      if(calls===1)return new Promise((_,reject)=>{
+        request.signal.addEventListener('abort',()=>{wasAborted=true;reject(Error('Network aborted'));});
+      });
+      return Promise.resolve(new Response('fresh verified artwork'));
+    }};
+  vm.runInNewContext(fs.readFileSync(__dirname+'/../sw.js','utf8'),context);
+  const load=vm.runInContext('()=>loadContent([...contentFiles.keys()][0])',context);
+  await assert.rejects(load(),/stalled|aborted/i);
+  assert.equal(wasAborted,true);
+  assert.equal(vm.runInContext('pendingContent.size',context),0);
+  assert.equal(await (await load()).response.text(),'fresh verified artwork');
+  assert.equal(calls,2);
 }

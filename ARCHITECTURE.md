@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.4 / BUILD 0174. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.0.2 / BUILD 0178. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -317,7 +317,7 @@ Destroyed aircraft reuse their saved crash origin, facing, elapsed ticks and wre
 
 ### Asset loading and offline storage
 
-The browser starts with the title, Mission Control and script dependencies. The strategic briefing warms the assigned battlefield and chassis. The active roster selects enemy art, builds fallback chassis handles and queues reserve resources. The ground scan runs alongside resource loading and waits for combat resources before releasing the turn and retains the existing asset fallbacks when a request fails. Completed loads use a bounded decoded-image index. Active siege and enemy maps release inactive families between encounters. Battlefield rendering caches the scaled panorama at canvas size and leaves the approved source artwork intact.
+The browser starts with the title, Mission Control and script dependencies. The strategic briefing warms the assigned battlefield and chassis. The active roster selects enemy art, builds fallback chassis handles and queues reserve resources. The ground scan runs alongside resource loading and waits for combat resources before releasing the turn and retains the existing asset fallbacks when a request fails. Completed loads use a bounded decoded-image index. Strategic maps unlink images from retired markers and stellar objects before replacing the chart so cached images cannot retain the old controls or their handlers. Active siege and enemy maps release inactive families between encounters. Battlefield rendering caches the scaled panorama at canvas size and leaves the approved source artwork intact.
 
 The service worker atomically installs the release-specific shell plus required title artwork. Checked artwork and audio use separate SHA-256 content keys. A later worker can reuse unchanged content and removes retired keys only after activation. Settings can download the remaining checked content in batches of three for full browser offline play. The packaged application ships all battlefield and music assets and continues to serve them locally through its secured Electron protocol.
 
@@ -371,3 +371,21 @@ The registry contains 18 fortress types and five civilian and industrial types. 
 The fixed-size viewport projects the active world extent onto the complete combat canvas. Standard and fortress use the original extent. Expanded and wide increase horizontal and vertical space uniformly, while terrain, swept collision, physics, ordnance, vehicles and salvage retain their world units. Canvas HUD and information-window text retain their screen scale. Pointer input maps back into world coordinates.
 
 Profile selection uses the deployed formation’s footprint, mission structures and protected assets, and reserved room for movement. An operation may specify `battlefieldLayout` as `standard`, `expanded` or `wide`. Structure footprints and terrain grade establish sites and spacing. The ballistic deployment probe can reject terrain grades that leave targets unreachable. The versioned tactical checkpoint records the selected extent. Historical engagements keep their original terrain and coordinates.
+
+## BUILD 0178 combat and interface integration
+
+The force registry resolves exclusive chassis ownership separately from numeric tactical seats. New rescue deployments select production light NPC chassis. Existing rescue checkpoints retain their original incarnation until the battle ends.
+
+Vehicle sprites and swept collision polygons use the same terrain-supported pose. Splash distance uses the same pose. Wreckage is scenery and is drawn beneath living units. Information bubbles solve placement in battlefield coordinates and retain readable screen-space type as the camera changes. Ground windows place first, with aircraft windows selecting a nearby clear side when available.
+
+Modular fortress command defenses are part of the existing fortress turn. The command salvo resolves before the normal support or weapons action, and the module clock advances once. The saved command defense state tracks the round fired, missile inventory and next missile availability. The shield fits once to the full foundation and the installed artwork, radar motion and weapon sweep. An operational generator protects the entire installation except itself. Existing generator power dependencies still apply. BUILD 0177 Last Stand records migrate their existing missile inventory and cooldown.
+
+Orbital charge updates during impacts. Readiness feedback waits for turn settlement and is cleared when the mission ends. Campaign training and briefings use Combat Computer as the visible speaker identity. The production bank retains its approved source name.
+
+Ordinary battle layouts use a deployment profile to reserve friendly sites and spread the opposing force by measured footprints. The placement pass checks swept Rail Mortar routes with the battle’s gravity and wind. Terrain grading preserves the best firing lanes and uses the original terrain where it already works. Convoy profiles can move the firing position without moving the transport route. Ambushes retain their flanks. Tactical ground motion and jumps use the profile’s standoff and existing faction aggression while retaining the established animation, movement and terrain checks.
+
+### Battlefield initialization recovery
+
+Image requests have a five-slot priority queue, a deadline per transfer, one bounded retry and a queue lifetime. Finishing, failing or canceling clears timers, listeners and slots. The service worker bounds verified network and cache operations so a stalled coalesced request cannot poison later retries. Siege registration requests follow the same recovery policy. Battle-scoped work is invalidated when leaving or replacing a deployment.
+
+Optional artwork failures use the existing procedural or intact-art fallback. Missing active player chassis and weapon artwork or modular command center art opens a recovery dialog. Retry reacquires the artwork for the current terrain, seed, units and campaign state. Returning to Mission Control leaves the previous save available. The scan still waits for artwork settlement and real ground vehicle arrival. The Loading Diagnostics export captures the build, destination, phase, seed, asset paths, queue and retry state, pending operations and available memory statistics.

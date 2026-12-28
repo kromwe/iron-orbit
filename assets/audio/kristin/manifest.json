@@ -600,10 +600,10 @@
     },
     "strategic-10": {
       "file": "strategic-10.flac",
-      "frames": 276347,
-      "bytes": 374076,
-      "sha256": "2d310f6688a0f9b975a47d10f49dd96019e96dba0d70fd9a7d3ef2ebf7f69cc3",
-      "pcmSha256": "cee04775b0d979aef4c722cf5babb6cf64afe19ca72fb9bbfde0228b876c3d1c"
+      "frames": 354564,
+      "bytes": 474569,
+      "sha256": "8af4ce2dabfe26b3a9ddee7ce659564af370f8eeade7b77eb01da20994b6f10f",
+      "pcmSha256": "c5ff1765b3e5226aa3f07b0bb2bb4d118c681b2cc19daf07b7cc7c123209802f"
     }
   },
   "clips": {
@@ -3170,6 +3170,11 @@
     "training assistance is complete you are authorized to engage the remaining hostile forces": [
       151737,
       124610,
+      "strategic-10"
+    ],
+    "the combat computer will guide you through basic combat operations": [
+      276347,
+      78217,
       "strategic-10"
     ]
   },

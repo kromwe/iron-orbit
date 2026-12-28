@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
 const run=source=>vm.runInContext(source,context);
-for(const script of ['config','force-registry','story','collision','combat','storage','stalker'])
+for(const script of ['config','force-registry','story','collision','combat','storage','ground-vehicles','stalker'])
   run(readFileSync(join(__dirname,'../js',script+'.js'),'utf8'));
 for(const layer of ['chassis','torso','near-leg','far-leg','upper-arm','cannon','wreck']){
   const bytes=readFileSync(join(__dirname,'../assets/images/stalker',layer+'.png'));
@@ -188,3 +188,29 @@ assert.ok(!collisionBodies().some(body=>body.unit===opponent));
 assert.equal(scavengerWreck(planScavengerRecovery(player,opponent,()=>.30)),opponent);
 console.log('Stalker: seven alpha sprites, compatible Phantom stats, grounded and airborne hitboxes, mirrored muzzle, pause, hover, landing, checkpoints, actual damage and salvage passed.');
 `);
+
+run(`{
+  mode='campaign';
+  player.t=0;player.x=125;
+  const raider={...opponent,hp:max,x:680,stalkerAltitude:0,legDamage:0,jetDamage:0};
+  units[1]=raider;
+  const normal=artilleryMovementPolicy(raider,()=>.9);
+  const close=artilleryMovementPolicy(raider,()=>0);
+  assert.equal(normal.minimum,W*.30);
+  assert.ok(close.minimum<normal.minimum);
+  assert.equal(artilleryMoveAllowed(raider,player.x+W*.24,normal),false);
+  assert.equal(artilleryMoveAllowed(raider,player.x+W*.24,close),true);
+  assert.ok(stalkerDestination(raider,19,stalkerWidth,()=>.9)>=raider.x);
+  let lateral=0;
+  for(let seed=1;seed<=30;seed++){
+    let state=seed*193;
+    const seeded=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/2**32);
+    const move=planTacticalJump(raider,seeded,{width:stalkerWidth,height:stalkerHeight,altitude:stalkerHoverHeight},'lateral-land');
+    assert.ok(move&&Math.abs(move.to-player.x)>=W*.19);
+    if(move.to!==raider.x)lateral++;
+  }
+  assert.ok(lateral>15,'standoff maneuvers still allow lateral relocations');
+  mode='stalker-test';
+  assert.equal(artilleryMovementPolicy(raider,()=>.9),null);
+}`);
+console.log('Normal Stalker movement keeps artillery range with rare aggressive approaches and preserved DEV motion.');

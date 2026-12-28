@@ -5,17 +5,15 @@ const vm=require('node:vm');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
   libraries:['01','02'].map(id=>require('../assets/campaign/sector-story-library-'+id+'.json'))});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives',
-  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','ai','fortress-installation-art','fortress-installations','missions']){
+  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','deployment','ai','fortress-installation-art','fortress-installations','missions']){
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
 }
 vm.runInContext(`
 let W=1100,H=510;
 const mode='campaign';
 let terrain=Array(W).fill(416),units,active,combatRound=1,busy=false,paused=false,round=1,finishes=0;
+let wind=0,gravity=biomeGravity("Highlands");
 campaign={sector:{missions:[]}};
-const applyDeploymentPads=(surface,roster)=>surface;
-const deploymentFooting=()=>44;
-const deploymentCanEngage=()=>true;
 const queueTacticalInfo=()=>{};
 const finish=()=>finishes++;
 const windMotionReduced=()=>false;
@@ -98,6 +96,15 @@ assert.ok(units[1].x<units[0].x&&units[2].x>units[0].x);
 deploy('rescue');
 const rescues=units.filter(unit=>unit.objectiveAsset==='rescue');
 assert.equal(rescues.length,2);
+assert.ok(rescues.every(unit=>npcCanDeployChassis(unit.factionId,unit.enemyUnitId)));
+for(const id of playerUnitIds){
+  assert.equal(phase3Forces.canField(ironOrbitFactionId,id),true);
+  for(const faction of phase3Forces.factions.filter(faction=>faction.id!==ironOrbitFactionId))
+    assert.equal(phase3Forces.canField(faction.id,id),false);
+  assert.equal(npcCanDeployChassis(ironOrbitFactionId,id),false);
+}
+assert.ok(npcChassisOptions('local-militia').every(model=>
+  ['light','medium'].includes(phase3Forces.enemyUnit(model.id).weightClass)));
 assert.ok(rescues.every(unit=>unit.x<units[0].x&&unit.hp<unit.max&&missionUnitPassive(unit)));
 assert.deepEqual(campaignObjectiveReadout(),['RESCUE UNITS SURVIVING · 2/2','MINIMUM 1']);
 assert.equal(battleFactionStatus(rescues[0]),'friendly');
@@ -218,7 +225,8 @@ for(const biome of Object.keys(environmentDefinitions)){
     assert.ok(convoy.every((unit,index)=>!index||unit.x-convoy[index-1].x>=
       (campaignMissionArt[unit.objectiveObject].worldWidth+campaignMissionArt[convoy[index-1].objectiveObject].worldWidth)/2));
     const {start,transition,maxGradient}=campaignConvoyBalance.terrain;
-    assert.deepEqual(terrain.slice(0,start-transition),source.slice(0,start-transition),biome);
+    const pads=applyDeploymentPads(source,units.filter(unit=>!missionUnitPassive(unit)));
+    assert.deepEqual(terrain.slice(0,start-transition),pads.slice(0,start-transition),biome);
     assert.ok(terrain.slice(start+1).every((y,index)=>Math.abs(y-terrain[start+index])<=maxGradient+1e-9),biome);
     assert.ok(Math.max(...terrain.slice(start))-Math.min(...terrain.slice(start))>10,biome);
     const savedTerrain=terrain.slice(), saved={...campaignObjective.state};
@@ -279,6 +287,58 @@ combatRound=4;
 assert.equal(settleCampaignObjective(),undefined);
 combatRound=5;
 assert.equal(settleCampaignObjective(),'victory');
+{
+  let measured=0;
+  for(const kind of Object.keys(campaignObjectiveProfiles))for(const world of campaignBiomes)for(let seed=1;seed<=4;seed++){
+    let value=seed*199;
+    const random=()=>((value=Math.imul(value,1664525)+1013904223>>>0)/2**32);
+    units=[{x:100,t:0,ai:false,hp:330,max:330,angle:5},
+      sampleUnit(690,'crimson-dominion'),sampleUnit(930,'iron-marauders')];
+    if(kind==='joint'||kind==='contested'){
+      units.push(sampleUnit(420,'local-militia'));
+    }
+    active={id:'artillery/'+kind,operation:{kind},factions:['crimson-dominion','iron-marauders'],
+      ...(kind==='joint'||kind==='contested'?{participants:[
+        {id:'crimson-dominion',relation:'hostile'},
+        {id:'iron-marauders',relation:'hostile'},
+        {id:'local-militia',relation:kind==='joint'?'friendly':'neutral'}
+      ]}:{})};
+    campaign.sector.missions=[active];
+    battlefieldLayout=selectBattlefieldLayout(active,units,world);
+    ({width:W,height:H}=battlefieldLayouts[battlefieldLayout]);
+    const p=random()*6,q=random()*6;
+    terrain=Array.from({length:W},(_,x)=>clamp(345+65*Math.sin(x/125+p)+
+      36*Math.sin(x/53+q)+15*Math.sin(x/23),175,455)+(H-510)*.78);
+    gravity=biomeGravity(world);
+    wind=hasAtmosphericWind(world)?(seed%2?-1:1)*.016:0;
+    resetCampaignObjective(active,null,random);
+    const player=units[0];
+    const movers=units.filter(unit=>unit!==player&&!missionUnitPassive(unit)&&combatHostile(player,unit));
+    const profile=artilleryDeploymentProfile(campaignObjective.rules);
+    const span=movers.map(unit=>Math.abs(unit.x-player.x)/W);
+    assert.ok(span.every(value=>value>=profile.minimum-.005),JSON.stringify({kind,world,seed,span}));
+    if(!profile.flanking&&kind!=='convoy')
+      assert.ok(span.some(value=>value>=.445&&value<=.755),JSON.stringify({kind,world,seed,span}));
+    if(kind==='ambush')assert.ok(movers.some(unit=>unit.x<player.x)&&movers.some(unit=>unit.x>player.x));
+    if(kind==='colony')assert.equal(units.filter(unit=>unit.objectiveAsset==='protected'&&unit.x>player.x&&
+      unit.x<Math.min(...movers.map(enemy=>enemy.x))).length,2);
+    const ordered=units.slice().sort((a,b)=>a.x-b.x);
+    for(const [i,unit] of ordered.entries()){
+      const half=Math.ceil(deploymentFooting(unit));
+      assert.ok(unit.x-half>=0&&unit.x+half<W,JSON.stringify({kind,world,seed,unit}));
+      if(i)assert.ok(unit.x-ordered[i-1].x>=half+deploymentFooting(ordered[i-1])-5,
+        JSON.stringify({kind,world,seed,ordered:ordered.map(unit=>[unit.t,unit.x,unit.structureType])}));
+      if(kind!=='convoy')
+        assert.ok(Math.abs(ground(unit.x-10)-ground(unit.x+10))<1e-8,'level footing at '+kind);
+    }
+    const bodies=collisionBodies(), top=Math.min(...terrain);
+    const targets=kind==='convoy'?units.filter(unit=>unit.objectiveAsset==='convoy'):movers;
+    assert.ok(targets.some(unit=>deploymentCanEngage(player,unit,bodies,top)),
+      JSON.stringify({kind,world,seed,positions:units.map(unit=>unit.x)}));
+    measured++;
+  }
+  console.log('Verified '+measured+' seeded operation deployments with position, footing, clearances and artillery reach.');
+}
 resetCampaignObjective();
 assert.equal(campaignObjective,null);
 `,context);

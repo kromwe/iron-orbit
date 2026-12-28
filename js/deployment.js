@@ -4,15 +4,9 @@
 // widest chassis, a level footing, and a tapered approach on both sides.
 const deploymentAttempts = 12;
 const deploymentShoulder = 10;
-const deploymentMargin = Math.ceil(Math.max(...mechSpriteWidths) / 2) + 3 + deploymentShoulder;
-const deploymentSpacing = 2 * deploymentMargin + 4;
 
 function supportsRandomDeployment(mode, authored) {
   return (mode === 'campaign' || mode === 'arcade') && !authored;
-}
-
-function deploymentSeparation(enemyCount) {
-  return Math.ceil(W * (enemyCount === 1 ? .5 : .3));
 }
 
 function deploymentFooting(unit,scale=1) {
@@ -22,17 +16,22 @@ function deploymentFooting(unit,scale=1) {
   const vehicle=typeof groundVehicle==='function'?groundVehicle(unit):null;
   if(typeof isJackal==='function'&&isJackal(unit))return jackalWidth/2+3;
   if(typeof isStalker==='function'&&isStalker(unit))return stalkerWidth/2+3;
+  const model=(typeof heavyMech==='function'&&heavyMech(unit))||
+    (typeof quadMech==='function'&&quadMech(unit));
+  if(model)return Math.ceil(model.width/2)+3;
+  if(typeof isEnforcer==='function'&&isEnforcer(unit))return Math.ceil(enforcerWidth/2)+3;
   return Math.ceil((vehicle?vehicle.width*vehicle.scale:mechSpriteWidths[unit.t]*scale)/2)+3;
 }
 
 function applyDeploymentPads(surface,roster,footing=deploymentFooting,limit=W) {
   const result=surface.slice(), weights=new Float32Array(limit);
   for (const unit of roster) {
-    const radius=footing(unit);
-    const center = surface[unit.x];
+    const radius=Math.ceil(footing(unit));
+    const origin=clamp(Math.round(unit.x),0,limit-1);
+    const center=surface[origin];
     for (let offset = -radius-deploymentShoulder; offset <= radius+deploymentShoulder; offset++) {
       const weight = clamp((radius+deploymentShoulder-Math.abs(offset))/deploymentShoulder,0,1);
-      const x = unit.x+offset;
+      const x = origin+offset;
       if(x<0||x>=limit||weight<=weights[x])continue;
       weights[x]=weight;
       result[x]=surface[x]+(center-surface[x])*weight;
@@ -49,13 +48,15 @@ function deploymentCanEngage(shooter, target, bodies, terrainTop) {
   const base = mount(shooter,facing===1?0:180,facing);
   const shooterVehicle=typeof groundVehicle==='function'?groundVehicle(shooter):null;
   const targetVehicle=typeof groundVehicle==='function'?groundVehicle(target):null;
-  const targetY = ground(target.x)-(targetVehicle?targetVehicle.height*targetVehicle.scale*.44:mechSpriteHeight*.69);
+  const object=target.objectiveObject&&typeof missionObjectPose==='function'?missionObjectPose(target):null;
+  const targetY=object?object.y-object.height*.55:
+    ground(target.x)-(targetVehicle?targetVehicle.height*targetVehicle.scale*.44:mechSpriteHeight*.69);
   const [minimum,maximum] = aimRange(shooter);
   for (let time=24; time<=240; time+=12) {
     const accelerationTicks = time*(time+1)/2;
     const correctedX=target.x-wind*accelerationTicks, correctedY=targetY-gravity*accelerationTicks;
     let dx=correctedX-base.x, dy=correctedY-base.y, barrelLength=base.len+2;
-    if(shooterVehicle||(typeof isJackal==='function'&&isJackal(shooter))||(typeof isStalker==='function'&&isStalker(shooter))){
+    if(shooterVehicle||shooter.enemyUnitId){
       // Vehicle muzzle offsets rotate with the barrel. Refine the bearing against the actual tip.
       barrelLength=0;
       for(let iteration=0;iteration<6;iteration++){
@@ -117,27 +118,25 @@ function mixedDeploymentOrder(enemies,random) {
   return mechs.flatMap((unit,index)=>[unit,...(gaps[index]??[])]);
 }
 
-function deploymentPositions(player,order,random,compact=false) {
-  const footprints=order.map(unit=>deploymentFooting(unit));
-  const margin=Math.max(deploymentMargin,...footprints.map(size=>size+deploymentShoulder));
-  const mixed=order.some(unit=>unit.vehicleId)&&order.some(unit=>!unit.vehicleId);
-  const spacing=Math.max(deploymentSpacing,2*margin+4);
-  let first=player.x+deploymentSeparation(order.length);
-  let offsets=order.map((_,index)=>index*spacing);
-  if(mixed||first+offsets.at(-1)+margin>=W){
-    offsets=[0];
-    for(let index=1;index<order.length;index++){
-      offsets.push(offsets.at(-1)+footprints[index-1]+footprints[index]+2*deploymentShoulder+4);
-    }
-    first=Math.min(first,W-1-margin-offsets.at(-1));
-  }
-  const slack=W-1-margin-first-offsets.at(-1);
-  if(first<player.x+deploymentFooting(player)+footprints[0]+2*deploymentShoulder)
+function deploymentPositions(player,order,random,compact=false,profile=artilleryDeploymentProfiles.standard,end=W) {
+  if(!order.length)return [];
+  const footprints=order.map(unit=>Math.ceil(deploymentFooting(unit)));
+  const maxLast=end-1-footprints.at(-1)-deploymentShoulder;
+  const intendedFirst=Math.round(player.x+W*profile.range[0]);
+  const minimumFirst=Math.max(Math.round(player.x+W*profile.minimum),
+    player.x+Math.ceil(deploymentFooting(player))+footprints[0]+2*deploymentShoulder);
+  const breadth=2*footprints.reduce((sum,radius)=>sum+radius,0)-footprints[0]-footprints.at(-1);
+  const gap=clamp(Math.floor((maxLast-minimumFirst-breadth)/Math.max(1,order.length-1)),6,2*deploymentShoulder+4);
+  const offsets=[0];
+  for(let index=1;index<order.length;index++)
+    offsets.push(offsets.at(-1)+footprints[index-1]+footprints[index]+gap);
+  const first=Math.min(maxLast-offsets.at(-1),Math.max(minimumFirst,intendedFirst));
+  if(first<player.x+Math.ceil(deploymentFooting(player))+footprints[0]+4)
     throw new RangeError('Battlefield cannot fit the combined formation');
-
-  const variation=compact?offsets.map(()=>0):
-    offsets.map(()=>Math.floor(random()*(slack+1))).sort((a,b)=>a-b);
-  return offsets.map((offset,index)=>first+offset+variation[index]);
+  const intendedLast=Math.round(player.x+W*profile.range[1]);
+  const slack=Math.max(0,Math.min(maxLast,intendedLast)-first-offsets.at(-1));
+  return offsets.map((offset,index)=>first+offset+(compact?0:
+    Math.floor(slack*(index+random())/order.length)));
 }
 
 function vehicleFootingScore(surface,order,positions) {
@@ -155,9 +154,10 @@ function vehicleFootingScore(surface,order,positions) {
   return grade;
 }
 
-function placeStandardDeployment(random = Math.random, attempts = deploymentAttempts) {
+function placeStandardDeployment(random=Math.random,attempts=deploymentAttempts,profile=artilleryDeploymentProfiles.standard) {
   const original=terrain;
   const [player,...enemies]=units;
+  player.x=Math.round(W*profile.player);
   const mixed=enemies.some(unit=>unit.vehicleId)&&enemies.some(unit=>!unit.vehicleId);
   function place(order,positions,surface) {
     order.forEach((enemy,index)=>{enemy.x=positions[index];});
@@ -180,7 +180,7 @@ function placeStandardDeployment(random = Math.random, attempts = deploymentAtte
   if(mixed){
     const choices=Array.from({length:Math.max(1,attempts)},()=>{
       const order=mixedDeploymentOrder(enemies,random);
-      const positions=deploymentPositions(player,order,random);
+      const positions=deploymentPositions(player,order,random,false,profile);
       return {order,positions,score:vehicleFootingScore(original,order,positions)};
     }).sort((a,b)=>a.score-b.score);
     fallbackOrder=choices[0].order;
@@ -190,13 +190,13 @@ function placeStandardDeployment(random = Math.random, attempts = deploymentAtte
     }
   }else{
     for(let attempt=0;attempt<attempts;attempt++){
-      place(enemies,deploymentPositions(player,enemies,random),original);
+      place(enemies,deploymentPositions(player,enemies,random,false,profile),original);
       if(fairRange())return 'random';
     }
   }
 
   // Preserve the least obstructed procedural layout before grading the terrain.
-  const compact=deploymentPositions(player,fallbackOrder,random,true);
+  const compact=deploymentPositions(player,fallbackOrder,random,true,profile);
   place(fallbackOrder,compact,original);
   if(fairRange())return 'compact';
 

@@ -252,11 +252,17 @@ const siegeDetach=new WeakMap();
 function siegeMech(unit){return Object.hasOwn(siegeSpecs,unit?.enemyUnitId)?siegeSpecs[unit.enemyUnitId]:undefined;}
 
 async function preloadSiegeMechs(selected){
+  const scope=typeof imageBattleScope==='number'?imageBattleScope:0;
   await Promise.all(Object.entries(siegeSpecs).filter(([id])=>!selected||selected===id).map(async ([id,spec])=>{
     const root='./assets/images/'+spec.directory+'/',version='?v='+gameBuild.version;
-    const response=await fetch(root+'rig.json'+version);
-    if(!response.ok)throw Error('Missing sprite registration for '+id);
-    const rig=await response.json(), images={};
+    const url=root+'rig.json'+version;
+    const rig=typeof loadBattleRegistration==='function'?await loadBattleRegistration(url,scope):
+      await fetch(url).then(response=>{
+        if(!response.ok)throw Error('Missing sprite registration for '+id);
+        return response.json();
+      });
+    if(scope&&scope!==imageBattleScope)return;
+    const images={};
     const names=Object.keys(rig.parts);
     if(id==='leviathan')names.push('core-left');
     await Promise.all(names.flatMap(name=>Array.from({length:4},async (_,stage)=>{
@@ -265,7 +271,8 @@ async function preloadSiegeMechs(selected){
       await asset.ready;
       images[name+'-'+stage]=asset.image;
     })));
-    siegeRigs.set(id,(id==='executor'?createExecutorRig:createLeviathanRig)(rig,images,spec.scale));
+    if(!scope||scope===imageBattleScope)
+      siegeRigs.set(id,(id==='executor'?createExecutorRig:createLeviathanRig)(rig,images,spec.scale));
   }));
 }
 

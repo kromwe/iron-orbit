@@ -273,7 +273,7 @@ async function audible(evalIn, analyser, label) {
     if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.23.0.1')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.23.0.2')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -291,7 +291,33 @@ async function audible(evalIn, analyser, label) {
       };
       await evalIn("$('menuMusicVolume').value=36; $('menuMusicVolume').dispatchEvent(new Event('input'))");
       stage('Starting Arcade');
+      await evalIn(`(() => {
+        const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+        const nativeTimer=window.setTimeout;
+        const old=chassisAssets[0]?.[0];
+        if(old&&imageLoads.delete(old.url))imageCacheBytes-=old.bytes;
+        chassisAssets[0]=undefined;
+        window.setTimeout=(fn,ms,...args)=>nativeTimer(fn,ms===6500?350:ms===35000?4000:ms,...args);
+        Object.defineProperty(HTMLImageElement.prototype,'src',{
+          ...descriptor,set(value){
+            if(String(value).includes('/vanguard-body.png'))return;
+            descriptor.set.call(this,value);
+          }
+        });
+        window.releaseSmokeImageStall=()=>{
+          Object.defineProperty(HTMLImageElement.prototype,'src',descriptor);
+          window.setTimeout=nativeTimer;
+        };
+      })()`);
       await deploy('arcade');
+      await until(()=>evalIn("$('deploymentIssue').open && !$('deploymentRetry').hidden"),'stalled local image reports a recoverable deployment');
+      assert.equal(await evalIn(`battlefieldLoadingSnapshot().blocked.some(url=>url.includes('vanguard-body')) &&
+        battlefieldLoadingSnapshot().assetEvents.some(event=>event.event==='retry')`),true);
+      const arcadeDeploymentSeed=await evalIn('battlefieldSeed');
+      await evalIn('releaseSmokeImageStall()');
+      await click('#deploymentRetry');
+      await until(()=>evalIn("!battleAssetsPending&&!$('deploymentIssue').open"),'retry the same local Arcade battlefield');
+      assert.equal(await evalIn('battlefieldSeed'),arcadeDeploymentSeed);
       await until(() => evalIn("inMatch && mode==='arcade' && !!themeSource && themeSource.loop && audio.state==='running'"), 'Arcade and local audio');
       await audible(evalIn,'smokeMusicAnalyser','nonzero Arcade soundtrack samples');
       await click('#menuBack');

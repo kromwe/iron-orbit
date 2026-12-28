@@ -46,8 +46,8 @@ const modularFortressArt = new Map();
 const fortressLocalShieldImpacts = new WeakMap();
 
 function loadFortressInstallationArt(plan) {
-  const donors=battlefieldStructureRegistry.command_center.lastStand ?
-    Object.values(fortressLastStandWeapons).map(weapon=>weapon.donor) : [];
+  const donors=battlefieldStructureRegistry.command_center.defenses ?
+    Object.values(fortressCommandWeapons).map(weapon=>weapon.donor) : [];
   return loadBattlefieldStructureArt([...new Set([...plan.types,...donors])]);
 }
 
@@ -64,7 +64,9 @@ function loadBattlefieldStructureArt(types) {
       modularFortressArt.set(type,Object.fromEntries(sources.map(source =>
         [source.split('/').at(-1),loadImage('./assets/'+(battlefieldStructureRegistry[type].artRoot??'fortress')+'/'+type+'/'+source+'.png')])));
     }
-    return Object.values(modularFortressArt.get(type)).map(asset => asset.ready);
+    const layers=modularFortressArt.get(type);
+    if(typeof restartFailedImage==='function')for(const key of Object.keys(layers))layers[key]=restartFailedImage(layers[key]);
+    return Object.values(layers).map(asset=>asset.ready);
   });
 }
 
@@ -74,7 +76,7 @@ function fortressPartOperational(part) {
 }
 
 function fortressPartShielded(part) {
-  return missionState.plan ? fortressModuleShieldSupply(missionState.plan,fortressStructures(),missionState.health,part) :
+  return missionState.plan ? part.rule.role!=='shield'&&fortressHP(part.id)>0&&fortressShielded() :
     fortressShielded();
 }
 
@@ -229,7 +231,8 @@ function fortressMaxHealth(structure, definition = missionDefinition()) {
 }
 
 function fortressShielded() {
-  return missionState.plan ? fortressStructures().some(part => fortressPartShielded(part)) : fortressHP('shield') > 0;
+  return missionState.plan ? fortressModuleShieldSupply(missionState.plan,fortressStructures(),missionState.health) :
+    fortressHP('shield') > 0;
 }
 
 function supportingFortressDamage() {
@@ -282,6 +285,7 @@ function resetMission(type = 'skirmish', saved = null, randomize = false, fortif
   missionWarning = false;
   resetFortressVisuals();
   fortressAiming = null;
+  fortressInstallationsPending=false;
   fortressWeaponPoses.clear();
   fortressAimLimits.clear();
   modularFortressDefinition = plan ? modularFortressLayout(plan,world) : null;
@@ -303,6 +307,12 @@ function resetMission(type = 'skirmish', saved = null, randomize = false, fortif
       (plan ? fortressModuleMaxHealth(part,plan,battleProfile,fortification) :
         Math.round(part.hp*definition.healthMultipliers[battleProfile]*fortification))]))
   } : null;
+  if(plan&&['campaign','arcade'].includes(mode)&&placedFortressParts.some(part=>part.rule.defenses)){
+    const modules={...missionState.modules};
+    modules.commandDefense??=createCommandDefense(plan,modules.lastStand);
+    delete modules.lastStand;
+    missionState.modules=modules;
+  }
   fortressCollisionBodies = plan ? [] : placedFortressParts.map(part => makeFortressCollisionBody(part));
   if (layoutOrder) fortressDome(foundationBounds());
 }
@@ -582,7 +592,6 @@ function damageFortress(attacker, x, y, amountFor, disruption = false, secondary
       }),false,true);
     }
   }
-  if (destroyedIds.length) activateFortressLastStand();
   if (total > 0) updateMissionStatus();
   return total;
 }
@@ -713,10 +722,10 @@ function modularWeaponPoint(pose, x, y) {
   return [pose.x+dx*pose.cos-dy*pose.sin,pose.y+dx*pose.sin+dy*pose.cos];
 }
 
-function commandDefensePose(part, angle, recoil=0, extension=1, frame) {
+function commandDefensePose(part, angle, recoil=0, extension=1, frame, artState) {
   const command=fortressStructures().find(node=>node.id==='command');
   frame??=fortressFrame(command);
-  const state=fortressPartArtState(command);
+  const state=artState??fortressPartArtState(command);
   const [key,size,pin,tip]=fortressTurretRegistration[part.donor][state].members[0];
   const radians=angle*Math.PI/180;
   const rotation=Math.PI-radians+Math.atan2(tip[1]-pin[1],pin[0]-tip[0]);
@@ -726,32 +735,14 @@ function commandDefensePose(part, angle, recoil=0, extension=1, frame) {
     y:frame.y+frame.height*part.pivot[1]+Math.sin(radians)*recoil};
 }
 
-function activateFortressLastStand() {
-  if (!['campaign','arcade'].includes(mode) || !missionState?.plan || missionState.modules.lastStand ||
-      fortressHP('command')<=0) return false;
-  const parts=fortressStructures();
-  const guns=parts.filter(part=>part.attack);
-  if (!parts.find(part=>part.id==='command')?.rule.lastStand || !guns.length ||
-      guns.some(part=>fortressHP(part.id)>0)) return false;
-  const {plan,modules}=missionState;
-  modules.lastStand={missiles:fortressLastStandBalance(plan).missiles,ready:{gun:0,missile:0},
-    next:'gun',selected:null};
-  for (const part of Object.values(fortressLastStandWeapons))
-    fortressWeaponPoses.set(part.id,{angle:part.attack.standby,revealed:mechVisualTime()});
-  queueTacticalInfo('COMMAND CENTER DEFENSES ONLINE','Concealed guns and missiles deployed.','#ffb477');
-  if (typeof combatComputer!=='undefined')
-    combatComputer.tactical('fortress-last-stand',reserveVoicePhrases.online,4);
-  return true;
-}
+let fortressInstallationsPending=false;
 
 function readyCommandDefense() {
   const modules=missionState.modules;
-  const defense=modules?.lastStand;
-  if (!defense || !fortressHP('command')) return null;
-  const other=defense.next==='gun'?'missile':'gun';
-  const key=[defense.next,other].find(weapon=>defense.ready[weapon]<=modules.tick&&
-    (weapon!=='missile'||defense.missiles>0));
-  return key ? fortressLastStandWeapons[key] : null;
+  const defense=modules?.commandDefense;
+  if(!defense||fortressHP('command')<=0||defense.firedRound===combatRound)return null;
+  const missile=defense.next==='missile'&&defense.missiles>0&&defense.missileReady<=modules.tick;
+  return fortressCommandWeapons[missile?'missile':'gun'];
 }
 
 function fortressMuzzle(part, angle, member = 0, recoil = 0) {
@@ -826,8 +817,8 @@ function fortressRadarErrorFactor() {
 }
 
 function fortressAttackStats(id) {
-  const defense=Object.values(fortressLastStandWeapons).find(weapon=>weapon.id===id);
-  if (defense) return [defense.weapon,Math.round(defense.attack.damage*fortressLastStandBalance(missionState.plan).damage),
+  const defense=Object.values(fortressCommandWeapons).find(weapon=>weapon.id===id);
+  if (defense) return [defense.weapon,Math.round(defense.attack.damage*fortressCommandBalance(missionState.plan).damage),
     defense.attack.radius];
   const part = fortressStructures().find(part => part.id === id);
   const {damage, radius} = part.attack;
@@ -835,13 +826,13 @@ function fortressAttackStats(id) {
   return ['Rail Mortar', Math.round(damage * (fortressHP('power') ? 1 : missionDefinition().powerMultiplier)), radius];
 }
 
-function chooseFortressAttack(defense) {
+function chooseFortressAttack(defense,commandWeapon) {
   const target = units[0];
   const guns = fortressStructures().filter(part => part.attack);
   const start = Math.max(0,guns.findIndex(part=>part.id===missionState.nextGunId));
   const ordered = guns.slice(start).concat(guns.slice(0,start));
-  const next = ordered.find(part => fortressPartOperational(part) &&
-    (!missionState.plan || fortressModuleReady(part,missionState.modules)))??readyCommandDefense();
+  const next = commandWeapon??ordered.find(part => fortressPartOperational(part) &&
+    (!missionState.plan || fortressModuleReady(part,missionState.modules)));
   if (!next) return null;
   const profile = aiDifficulty();
   const bodies = collisionBodies();
@@ -881,10 +872,8 @@ function chooseFortressAttack(defense) {
 }
 
 function takeModularFortressSupport() {
-  const {plan,modules,health} = missionState;
+  const {plan,modules} = missionState;
   const parts = fortressStructures();
-  advanceFortressModules(plan,parts,health,modules,fortressMaxHealth);
-  updateMissionStatus();
   const uplink = parts.find(part => part.rule.role==='orbital' && fortressPartOperational(part));
   if (modules.orbital) {
     if (!uplink) modules.orbital = null;
@@ -919,29 +908,59 @@ function takeModularFortressSupport() {
     if (modules.tick>=3 && node.reserves && node.ready<=modules.tick && applyElectronicInterference(units[0])) {
       node.reserves--;
       node.ready = modules.tick+station.rule.cooldown+(relay&&!fortressPartOperational(relay)?2:0);
-      finish();
-      return true;
+      return 'interference';
     }
   }
   return false;
 }
 
 function takeFortressTurn(defense) {
-  if (paused || busy || over || windWarning) return;
-  activateFortressLastStand();
-  if (missionState.plan && takeModularFortressSupport()) return;
-  const attack = chooseFortressAttack(defense);
-  if (!attack) {
-    notice = (missionState.plan && fortressStructures().some(part => part.attack&&fortressPartOperational(part)) || missionState.modules?.lastStand) ?
-      'Fortress defenses cycling' : 'Fortress defenses offline';
-    finish();
-    return;
+  if (paused || busy || over || windWarning || fortressHP('command')<=0) return;
+  if(missionState.plan){
+    const {plan,modules,health}=missionState;
+    if(modules.commandDefense?.firedRound===combatRound)return;
+    advanceFortressModules(plan,fortressStructures(),health,modules,fortressMaxHealth);
+    updateMissionStatus();
+    const commandWeapon=readyCommandDefense();
+    if(commandWeapon){
+      const attack=chooseFortressAttack(defense,commandWeapon);
+      if(attack){
+        fortressInstallationsPending=true;
+        aimFortressAttack(defense,attack);
+        return;
+      }
+    }
   }
+  if(!fireFortressInstallations(defense))finish();
+}
+
+function continueFortressInstallations() {
+  if(!fortressInstallationsPending||turn!==1)return false;
+  fortressInstallationsPending=false;
+  return fireFortressInstallations(units[1]);
+}
+
+function fireFortressInstallations(defense) {
+  if(missionState.plan){
+    const support=takeModularFortressSupport();
+    if(support)return support!=='interference';
+  }
+  const attack=chooseFortressAttack(defense);
+  if(!attack){
+    notice=missionState.plan&&fortressStructures().some(part=>part.attack&&fortressPartOperational(part))?
+      'Fortress defenses cycling':'Fortress defenses offline';
+    return false;
+  }
+  aimFortressAttack(defense,attack);
+  return true;
+}
+
+function aimFortressAttack(defense,attack) {
   const {part,angle,power} = attack;
   const radarFactor = part.type ? (fortressLinkedParts(missionState.plan,fortressStructures(),part,true)
     .some(node => node.rule.role==='radar' && fortressPartOperational(node)) ? .76 : 1.3) : fortressRadarErrorFactor();
   const accuracy=typeof regionalCombatAccuracy==='function'?regionalCombatAccuracy(defense):1;
-  const defenseAccuracy=part.donor ? fortressLastStandBalance(missionState.plan).accuracy : 1;
+  const defenseAccuracy=part.donor ? fortressCommandBalance(missionState.plan).accuracy : 1;
   const error = aiDifficulty().error * radarFactor / (accuracy*defenseAccuracy);
   const [min,max] = fortressFiringRange(part);
   let target = clamp(angle + rnd(-error, error), min, max);
@@ -967,7 +986,7 @@ function takeFortressTurn(defense) {
 function tickFortressAim() {
   if (paused || !fortressAiming) return;
   const {part,initial,target} = fortressAiming;
-  if (!fortressHP(part.donor?'command':part.id)) {
+  if (fortressHP(part.donor?'command':part.id)<=0) {
     fortressAiming = null;
     return;
   }
@@ -985,12 +1004,15 @@ function launchFortressAttack() {
   fortressAiming = null;
   if (part.donor) {
     const modules=missionState.modules;
-    const defense=modules.lastStand;
-    const key=part===fortressLastStandWeapons.gun?'gun':'missile';
+    const defense=modules.commandDefense;
+    const key=part===fortressCommandWeapons.gun?'gun':'missile';
     defense.selected=key;
     defense.next=key==='gun'?'missile':'gun';
-    defense.ready[key]=modules.tick+fortressLastStandBalance(missionState.plan)[key];
-    if (key==='missile') defense.missiles--;
+    defense.firedRound=combatRound;
+    if(key==='missile'){
+      defense.missiles--;
+      defense.missileReady=modules.tick+fortressCommandBalance(missionState.plan).missile;
+    }
     const profile=weaponProfiles[part.weapon];
     const members=Array.from({length:part.burst},(_,index)=>index);
     shots=members.map(index=>{
@@ -1058,8 +1080,9 @@ function drawFortressStatus() {
     const locked = command && !missionState.commandUnlocked;
     const shielded = part.type && fortressPartShielded(part);
     const disabled = part.type && !fortressPartOperational(part);
+    const exposedGenerator=part.rule?.role==='shield'&&fortressShielded();
     const label = command ? 'COMMAND · ' + (locked ? 'PROTECTED' : shielded?'SHIELDED':'VULNERABLE') :
-      part.name.toUpperCase()+(disabled?' · OFFLINE':'');
+      part.name.toUpperCase()+(exposedGenerator?' · EXPOSED':disabled?' · OFFLINE':'');
     drawTacticalLabel(part, part.x, fortressFrame(part).y - 5, label, hp, fortressMaxHealth(part), false, locked, false, '', command && !locked, fortressFactionId());
   }
 }
@@ -1083,7 +1106,7 @@ function updateMissionStatus() {
     meter.hidden = exposed || destroyed;
     meter.max = threshold;
     meter.value = Math.min(threshold,progress);
-    $('missionShield').textContent = shielded?'Linked shielding active':'';
+    $('missionShield').textContent = shielded?'Fortress shield active · generator exposed':'';
     $('missionComponents').textContent = fortressStructures().map(part =>
       part.name+' · '+(!fortressHP(part.id)?'Destroyed':!fortressPartOperational(part)?'Offline':
         fortressHP(part.id)+'/'+fortressMaxHealth(part)+' ARMOUR')).join('\n');

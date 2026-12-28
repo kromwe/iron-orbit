@@ -135,6 +135,11 @@ jobs:
         with:
           node-version: 24
       - *install-isolated-browser
+      - name: Recover from stalled battlefield artwork in a live Campaign
+        env:
+          IRON_ORBIT_BATTLEFIELD_LOADING: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - name: Verify viewport fit, strategic maps and Field Manual paging
         env:
           IRON_ORBIT_VIEWPORT_ONLY: 1

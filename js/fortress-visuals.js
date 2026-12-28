@@ -13,13 +13,11 @@ const fortressVictoryBlasts = [
 let fortressVictoryStart = null;
 let activeFortressVictoryBlasts = fortressVictoryBlasts;
 let shieldGeometry;
-let shieldGeometryKey;
 const shieldRipples = [];
 const fortressBursts = [];
 
 function resetFortressVisuals() {
   shieldGeometry = undefined;
-  shieldGeometryKey = undefined;
   fortressShieldCollapse = null;
   fortressVictoryStart = null;
   activeFortressVictoryBlasts = fortressVictoryBlasts;
@@ -195,8 +193,8 @@ function recordFortressBurst(part) {
 
 function fortressShieldGeometry(bounds, frames, deck) {
   const y = bounds.y + bounds.height;
-  const left = Math.max(deck?.start ?? -Infinity,Math.min(bounds.x,...frames.map(frame=>frame.x))-22);
-  const right = Math.min(deck?.end ?? Infinity,Math.max(bounds.x+bounds.width,...frames.map(frame=>frame.x+frame.width))+22);
+  const left=deck?.artStart??Math.min(bounds.x,...frames.map(frame=>frame.x))-22;
+  const right=deck?.artEnd??Math.max(bounds.x+bounds.width,...frames.map(frame=>frame.x+frame.width))+22;
   const x = (left + right) / 2;
   const rx = (right - left) / 2;
   const ry = y - Math.min(...frames.map(frame => frame.y)) + 17;
@@ -256,59 +254,48 @@ function shieldDomePoint(dome, angle, width = 1, height = 1) {
 }
 
 function fortressShieldFrames(part) {
-  const state=fortressPartArtState(part);
-  const frame=fortressModuleFrame(part,state,fortressDeck);
-  const mounts=missionState.modules.nodes[part.id].mounts;
-  const weapons=part.rule.rig && state!=='destroyed' ? [[part,mounts]] :
-    part.id==='command'&&missionState.modules.lastStand&&state!=='destroyed' ?
-      Object.values(fortressLastStandWeapons).map(weapon=>[weapon,1]) : [];
-  const corners=weapons.flatMap(([weapon,mask])=>{
-    const [min,max]=fortressFiringRange(weapon);
-    return Array.from({length:Math.ceil((max-min)/4)+1},(_,i)=>Math.min(max,min+i*4)).flatMap(angle=>{
-      const rig=weapon.donor?{members:[commandDefensePose(weapon,angle,0,1,frame)]}:
-        registeredTurretPose(weapon,state,frame,angle);
-      if (rig) return rig.members.flatMap((member,index)=>mask&(1<<index)?
-        [0,member.size[0]].flatMap(x=>[0,member.size[1]].map(y=>registeredTurretPoint(member,x,y))):[]);
-      return weapon.rule.muzzles.flatMap((_,index)=>{
-        if (!(mask&(1<<index))) return [];
-        const muzzle=fortressMuzzle(weapon,angle,index);
-        return [[muzzle.x-5,muzzle.y-5],[muzzle.x+5,muzzle.y+5]];
+  return ['operational','damaged','destroyed'].map(state=>{
+    const frame=fortressModuleFrame(part,state,fortressDeck);
+    const weapons=state==='destroyed'?[]:part.rule.rig?[part]:
+      part.id==='command'&&missionState.modules.commandDefense?Object.values(fortressCommandWeapons):[];
+    const corners=weapons.flatMap(weapon=>{
+      const [min,max]=fortressFiringRange(weapon);
+      const angles=[fortressRestingAngle(weapon),weapon.attack.standby,
+        ...Array.from({length:Math.ceil((max-min)/4)+1},(_,i)=>Math.min(max,min+i*4))];
+      return angles.flatMap(angle=>{
+        const rig=weapon.donor?{members:[commandDefensePose(weapon,angle,0,1,frame,state)]}:
+          registeredTurretPose(weapon,state,frame,angle);
+        if(rig)return rig.members.flatMap(member=>[0,member.size[0]].flatMap(x=>
+          [0,member.size[1]].map(y=>registeredTurretPoint(member,x,y))));
+        return weapon.rule.muzzles.flatMap((_,index)=>{
+          const muzzle=fortressMuzzle(weapon,angle,index);
+          return [[muzzle.x-5,muzzle.y-5],[muzzle.x+5,muzzle.y+5]];
+        });
       });
     });
+    const radarRise=part.rule.role==='radar'&&state==='operational'?
+      frame.width*.40*Math.sin(.105):0;
+    const x=Math.min(frame.x,...corners.map(point=>point[0]));
+    const y=Math.min(frame.y-radarRise,...corners.map(point=>point[1]));
+    return {x,y,width:Math.max(frame.x+frame.width,...corners.map(point=>point[0]))-x};
   });
-  if (!corners.length) return frame;
-  const x=Math.min(frame.x,...corners.map(point=>point[0]));
-  const y=Math.min(frame.y,...corners.map(point=>point[1]));
-  return {x,y,width:Math.max(frame.x+frame.width,...corners.map(point=>point[0]))-x};
 }
 
 function fortressDome(bounds) {
+  if(shieldGeometry)return shieldGeometry;
   const parts=fortressStructures();
-  const plan=missionState?.plan;
-  if (shieldGeometry&&(!plan||!fortressShielded())) return shieldGeometry;
-  const protectedParts=plan ? parts.filter(part=>fortressHP(part.id)>0&&fortressPartShielded(part)) : [];
-  const key=plan ? protectedParts.map(part=>part.id+':'+fortressPartArtState(part)+':'+
-    missionState.modules.nodes[part.id].mounts).join()+'|'+Boolean(missionState.modules.lastStand) : '';
-  if (shieldGeometry&&key===shieldGeometryKey) return shieldGeometry;
-  const frames = (protectedParts.length?protectedParts:parts).map(part=>plan ? fortressShieldFrames(part) : [
-      fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0],naturalHeight:part.wreckSource[1]})
-  ]).flat();
-  let deck=plan?modularFortressFoundation:null;
-  if (missionState?.layoutOrder) {
+  const deck=modularFortressFoundation;
+  const frames=deck?parts.flatMap(fortressShieldFrames):parts.flatMap(part=>[
+    fortressFrame(part),fortressFrame(part,{naturalWidth:part.wreckSource[0],naturalHeight:part.wreckSource[1]})
+  ]);
+  if(deck)bounds={x:deck.artStart,y:fortressDeck,width:deck.artEnd-deck.artStart,height:0};
+  else if(missionState.layoutOrder){
     const left=Math.min(...frames.map(frame=>frame.x));
     const right=Math.max(...frames.map(frame=>frame.x+frame.width));
-    bounds=plan ? {x:left,y:fortressDeck,width:right-left,height:0} : {...bounds,x:left,width:right-left};
-    const generator=protectedParts.length&&parts.find(part=>part.rule.role==='shield');
-    if (generator&&deck) {
-      const frame=fortressFrame(generator);
-      deck={...deck};
-      if(frame.x+frame.width<left-8)deck.start=Math.max(deck.start,frame.x+frame.width+2);
-      if(frame.x>right+8)deck.end=Math.min(deck.end,frame.x-2);
-    }
+    bounds={...bounds,x:left,width:right-left};
   }
   shieldGeometry=fortressShieldGeometry(bounds,frames,deck);
-  shieldGeometryKey=key;
-  if (missionState?.layoutOrder) missionState.shield=shieldGeometry;
+  if(missionState.layoutOrder)missionState.shield=shieldGeometry;
   return shieldGeometry;
 }
 
@@ -995,8 +982,8 @@ function paintBattlefieldStructure(part,frame,state,assets,image,{pose,tick,moti
 }
 
 function drawCommandDefense(tick,motion) {
-  if(!missionState.modules.lastStand)return;
-  for(const part of Object.values(fortressLastStandWeapons)) {
+  if(!missionState.modules.commandDefense)return;
+  for(const part of Object.values(fortressCommandWeapons)) {
     const pose=fortressWeaponPose(part);
     const extension=pose.revealed!==undefined&&motion?clamp((tick-pose.revealed)/16,0,1):1;
     const elapsed=tick-(pose.fired??-Infinity);

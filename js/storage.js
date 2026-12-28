@@ -33,6 +33,7 @@ function checkpoint() {
     ...(legacyFortress?{legacyFortressSettlement:legacyFortress}:{}),
     ...(typeof useBattlefieldLayout==='function'&&battlefieldProjection()!==1?
       {battlefield:{version:battlefieldLayoutVersion,profile:battlefieldLayout}}:{}),
+    ...(typeof battlefieldSeed==='number'?{battlefieldSeed}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, ...(typeof tutorialBattle!=='undefined'&&tutorialBattle?{tutorialBattle:true}:{}), ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
@@ -63,6 +64,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if(typeof battlefieldLoad!=='undefined'&&battlefieldLoad?.failed)return false;
   if(typeof arcade!=='undefined'&&arcade?.lab)return false;
   if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())return false;
   if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion)return false;
@@ -162,6 +164,8 @@ function validStrategicCheckpoint(state){
 
 function validCheckpoint(state) {
   const layout=state?.battlefield;
+  const seed=state?.battlefieldSeed;
+  if(seed!==undefined&&(!Number.isSafeInteger(seed)||seed<0||seed>=2**32))return false;
   if(layout!==undefined&&(!layout||layout.version!==battlefieldLayoutVersion||
       !['expanded','wide'].includes(layout.profile)||!['campaign','arcade'].includes(state.mode)||
       state.strategic||state.mission||state.tutorialBattle))return false;
@@ -209,8 +213,8 @@ function validCheckpointGeometry(state) {
   if(['executor-test','leviathan-test'].includes(state.mode)&&
     (state.units.length!==2||state.units[1]?.enemyUnitId!==state.mode.slice(0,-5)))return false;
   if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
-  // Emblems on passive structures do not create another combatant faction.
-  const factions=new Set(state.units.filter(unit=>!unit?.structureType).map(unit=>unit?.factionId).filter(Boolean));
+  // Passive structures and disabled rescue units do not add a combatant faction.
+  const factions=new Set(state.units.filter(unit=>!unit?.structureType&&unit?.objectiveAsset!=='rescue').map(unit=>unit?.factionId).filter(Boolean));
   if(state.aircraftSupport?.active?.factionId)factions.add(state.aircraftSupport.active.factionId);
   const trainingFactions=state.tutorialBattle&&typeof campaignTrainingStage==='function'&&
     campaignTrainingStage(state.campaign).id==='relations';
@@ -303,6 +307,8 @@ function applyCheckpoint({state, raw, error}) {
   }
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
   if(typeof balanceLabEncounter!=='undefined')balanceLabEncounter=null;
+  if(typeof startBattleAssetScope==='function')startBattleAssetScope();
+  if(typeof battlefieldSeed!=='undefined')battlefieldSeed=state.battlefieldSeed??null;
   cancelAI();
   if(typeof heavyMotion!=='undefined')heavyMotion=null;
   if(typeof enforcerMotion!=='undefined')enforcerMotion=null;

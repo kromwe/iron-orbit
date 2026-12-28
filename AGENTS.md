@@ -7,7 +7,7 @@ Every release PR must update affected player instructions and Field Manual topic
 
 ## Player-facing terminology
 
-Avoid “mech” and “mechs” in visible copy, player guides and spoken lines. Use chassis for the hardware, unit for a battlefield actor, and friendly, hostile or reserve unit where the role matters. Preserve stable code, asset and save identifiers.
+Avoid “mech” and “mechs” in visible copy, player guides and spoken lines. Use chassis for the hardware, unit for a battlefield actor, and friendly, hostile or reserve unit where the role matters. Preserve stable code, asset and save identifiers. Refer to the speaker as Combat Computer, Tactical Guidance or Mission Briefing in player-facing text and dialogue. Kristin remains the internal production voice identity.
 
 ## Controller design requirement
 

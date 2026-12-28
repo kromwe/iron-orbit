@@ -258,9 +258,12 @@ function groundVehicleRenderPose(unit,data,reduced) {
   const origin=arrival?.origin??unit.x;
   const x=unit.x+(origin-unit.x)*(1-drive*drive*(3-2*drive));
   let y=ground(x), slope=0;
-  if(drive<1){
+  if(drive<1||unit.hp>0){
     const foot=data.width*data.scale*.50;
     slope=(ground(x+foot)-ground(x-foot))/(foot*2);
+    if(drive===1)slope=clamp(slope,-.38,.38);
+    // Tracks can straddle an excavated gap. Support the hull at its remaining
+    // contact points instead of burying it at the crater depth under its centre.
     for(const delta of [-foot,-foot*.5,0,foot*.5,foot])y=Math.min(y,ground(x+delta)-delta*slope);
   }
   const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
@@ -292,7 +295,7 @@ function groundVehicleProjectileGeometry(unit,data){
       .map(([layer,sections])=>[layer,sections.map(convexHull)])));
   const profile=groundVehicleConvexProfiles.get(id);
   const {x,y,slope,stabilizers,facing}=groundVehicleRenderPose(unit,data,reduced);
-  const scale=data.scale, angle=groundVehicleGunAngle(unit,reduced);
+  const scale=data.scale, angle=groundVehicleGunAngle(unit,reduced)+Math.atan(slope)*180/Math.PI;
   const radarScale=profile.radar?groundVehicleRadarScale(reduced):0;
   const recoil=Array.from({length:id==='barrage'?2:1},(_,pod)=>groundVehicleRecoil(unit,reduced,pod));
   const revision=[x,y,slope,facing,stabilizers,angle,radarScale,...recoil];
@@ -353,13 +356,18 @@ function vehicleBarrelPose(unit,angle,facing,member) {
 }
 
 function groundVehicleMuzzle(unit,angle,facing,member = 0,barrelAngle = angle) {
-  const data=groundVehicle(unit), pose=vehicleBarrelPose(unit,barrelAngle,facing,member);
+  const data=groundVehicle(unit);
+  const frame=groundVehicleRenderPose(unit,data,windMotionReduced());
+  const tilt=Math.atan(frame.slope);
+  const pose=vehicleBarrelPose(unit,barrelAngle+tilt*180/Math.PI,facing,member);
   const [tx,ty]=unit.vehicleId==='barrage'&&member>=0 ?
     [37+(Math.floor(member/2)%3)*14,-33+Math.floor(member/6)*17] : data.tip;
   const cos=Math.cos(pose.rotation),sin=Math.sin(pose.rotation);
   const radians=angle*Math.PI/180;
-  return {x:unit.x+facing*data.scale*(pose.x+tx*cos-ty*sin),
-    y:ground(unit.x)+data.scale*(pose.y+tx*sin+ty*cos),
+  const x=facing*data.scale*(pose.x+tx*cos-ty*sin);
+  const y=data.scale*(pose.y+tx*sin+ty*cos);
+  return {x:frame.x+x*Math.cos(tilt)-y*Math.sin(tilt),
+    y:frame.y+x*Math.sin(tilt)+y*Math.cos(tilt),
     dx:angle===90?0:Math.cos(radians),dy:-Math.sin(radians)};
 }
 
@@ -537,7 +545,7 @@ function drawGroundVehicle(ctx,unit) {
       const [tx,ty]=data.turret;
       ctx.translate(tx+110,ty+95-lift);ctx.rotate(tilt);ctx.translate(-tx-110,-ty-95);
     }
-    const angle=groundVehicleGunAngle(unit,reduced);
+    const angle=groundVehicleGunAngle(unit,reduced)+Math.atan(slope)*180/Math.PI;
     for(let pod=0;pod<(id==='barrage'?2:1);pod++){
       const pose=vehicleBarrelPose(unit,angle,facing,pod);
       if(id==='barrage')draw(image('mount'),...groundVehicleMountRect(id,pose),'limb');
