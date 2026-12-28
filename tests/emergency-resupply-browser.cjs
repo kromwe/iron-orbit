@@ -311,11 +311,12 @@ async function exerciseCampaignStartup(browser, engine) {
           return canvas?.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
             .some((value,index)=>index%4===3&&value>0);
         });
-        await captureProgression('campaign-chassis-acquisition','#resultPanel,#unitAcquisition');
         await page.waitForFunction(()=>{
           const state=combatComputer.announcementState('tutorial-acquired:'+token);
-          return state==='playing'||state==='complete';
+          const waveform=$('resultVoiceState')?.parentElement.dataset.voice;
+          return (state==='playing'||state==='complete')&&(waveform==='playing'||waveform==='complete');
         },null,{timeout:30000});
+        await captureProgression('campaign-chassis-acquisition','#resultPanel,#unitAcquisition');
         assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state?.campaign.progression.owned),[0,4]);
         assert.match(await page.locator('#resultObjectives').innerText(),/Training waves\s+6 \/ 6/);
         assert.match(await page.locator('#resultObjectives').innerText(),/Campaign progress\s+0 \/ 20/);
@@ -5909,7 +5910,7 @@ async function exerciseSectorCampaign(page,size) {
       await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
     }
     const refitNotice=page.locator('#briefingRefitNotice');
-    assert.match(await refitNotice.innerText(),/Surviving units refit when all planetary objectives are complete/);
+    assert.equal(await refitNotice.textContent(),'Surviving units refit when all planetary objectives are complete.');
     assert.ok(await refitNotice.evaluate(element=>{
       const {left,top,width,height}=element.getBoundingClientRect();
       return element===document.elementFromPoint(left+width/2,top+height/2);
