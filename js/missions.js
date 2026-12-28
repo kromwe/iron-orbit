@@ -25,7 +25,7 @@ const missionDefinitions = {
       {id:'radar', name:'Radar tower', x:457, width:68, source:[114,124], seat:[.49,.96], wreckWidth:76, wreckSource:[280,187], hp:55,
         shape:[[.25,.16,.70,.29],[.40,.29,.90,.43],[.24,.44,.72,.70],[.18,.70,.75,.90]]},
       {id:'turretA', name:'Defense turret A', art:'defense-turret', x:541, width:97, source:[145,83], seat:[.54,.92], wreckWidth:91, wreckSource:[280,108], mount:9, hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, standby:171, joint:[77,34], seam:33, pivot:[77,17], tip:[144,5.5], cut:[[76,10],[96,6],[145,0],[145,12],[89,23],[76,24]]}},
+        shape:turretShape, attack:{damage:16, radius:43, standby:171, joint:[77,17], pivot:[77,17], tip:[144,5.5], cut:[[76,10],[96,6],[145,0],[145,12],[89,23],[76,24]]}},
       {id:'shield', name:'Shield generator', art:'shield-generator', x:625, width:113, source:[220,103], seat:[.51,.94], wreckWidth:108, wreckSource:[280,100], hp:65,
         shape:[[.36,.25,.65,.42],[.20,.42,.79,.58],[.14,.58,.86,.90]]},
       {id:'command', name:'Command center', art:'command-center', x:734, width:166, source:[285,147], seat:[.50,.88], wreckWidth:159, wreckSource:[280,101], mount:12, hp:120,
@@ -33,10 +33,10 @@ const missionDefinitions = {
       {id:'power', name:'Power generator', art:'power-generator', x:835, width:109, source:[280,173], seat:[.50,.95], wreckWidth:107, wreckSource:[280,119], hp:65,
         shape:[[.35,.08,.58,.29],[.20,.29,.82,.52],[.16,.52,.84,.70],[.08,.70,.91,.89]]},
       {id:'turretB', name:'Defense turret B', art:'defense-turret-b', x:915, width:95, source:[148,82], seat:[.55,.92], wreckWidth:89, wreckSource:[280,106], mount:9, hp:65,
-        shape:turretShape, attack:{damage:16, radius:43, standby:164, joint:[79,34], seam:33, pivot:[79,17], tip:[147,5], cut:[[78,9],[100,6],[148,0],[148,12],[90,24],[78,24]]}},
+        shape:turretShape, attack:{damage:16, radius:43, standby:164, joint:[79,17], pivot:[79,17], tip:[147,5], cut:[[78,9],[100,6],[148,0],[148,12],[90,24],[78,24]]}},
       {id:'artillery', name:'Heavy artillery', art:'heavy-artillery', x:1002, width:131, source:[212,129], seat:[.55,.95], wreckWidth:126, wreckSource:[280,136], mount:9, hp:80,
         shape:[[.25,.20,.59,.32],[.20,.32,.53,.65],[.12,.65,.75,.90]],
-        attack:{damage:25, radius:56, standby:169, joint:[105,49], seam:47, pivot:[105,32], tip:[211,8], cut:[[104,24],[123,19],[212,0],[212,17],[143,35],[104,44]]}}
+        attack:{damage:25, radius:56, standby:169, joint:[105,32], pivot:[105,32], tip:[211,8], cut:[[104,24],[123,19],[212,0],[212,17],[143,35],[104,44]]}}
     ]
   }
 };
@@ -46,14 +46,18 @@ const modularFortressArt = new Map();
 const fortressLocalShieldImpacts = new WeakMap();
 
 function loadFortressInstallationArt(plan) {
+  return loadBattlefieldStructureArt(plan.types);
+}
+
+function loadBattlefieldStructureArt(types) {
   for (const type of modularFortressArt.keys()) {
-    if (!plan.types.includes(type)) modularFortressArt.delete(type);
+    if (!types.includes(type)) modularFortressArt.delete(type);
   }
-  return plan.types.flatMap(type => {
+  return types.flatMap(type => {
     if (!modularFortressArt.has(type)) {
       const rig=fortressDoorRigs[type];
       const sources=['operational','damaged','destroyed',
-        ...[...(rig?[rig.base,...rig.doors.map(door=>door.part)]:[]),...(fortressMovingParts[type]??[])]
+        ...[...(rig?[rig.base,...rig.doors.map(door=>door.part)]:[]),...(fortressMovingParts[type]??[]),...fortressBarrelParts(type)]
           .map(part=>'parts/'+part)];
       modularFortressArt.set(type,Object.fromEntries(sources.map(source =>
         [source.split('/').at(-1),loadImage('./assets/fortress/'+type+'/'+source+'.png')])));
@@ -285,8 +289,7 @@ function fortressDamageCenter(part) {
 
 let fortressCollisionBodies = [];
 
-function makeFortressCollisionBody(part, state) {
-  const frame = fortressFrame(part,null,state);
+function makeFortressCollisionBody(part,state,frame=fortressFrame(part,null,state)) {
   const [,, , bands] = part.type ? fortressInstallationArt[part.type][state] : [];
   const shape = bands ? bands.map(([l,t,r,b]) => [l/24,t/16,r/24,b/16]) : part.shape;
   // The broad phase uses the full registered sprite. Collision polygons use solid armor bands.
@@ -307,31 +310,29 @@ const modularFortressCollisionCache = new WeakMap();
 function modularArtCollision(part, state) {
   const frame=fortressFrame(part,null,state);
   const body=makeFortressCollisionBody(part,state);
-  const rig=part.rule.rig;
-  if (!rig) return body;
+  const art=fortressBarrelArt[part.type];
+  if(!art?.hitZone)return body;
+  const [edge,depth]=art.hitZone;
   const mounted=missionState.modules.nodes[part.id].mounts;
   const angle=fortressWeaponPose(part).angle;
-  const pose=modularWeaponPose(part,frame,angle);
+  const poses=art.barrels.map((_,member)=>modularWeaponPose(part,frame,angle,0,member));
   const bands=fortressInstallationArt[part.type][state][3];
   const pieces=[];
-  function add(l,t,r,b,rotate) {
+  function add(l,t,r,b,pose) {
     if (l>=r||t>=b) return;
     pieces.push([[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>{
       const x=u*frame.width,y=v*frame.height;
-      const [wx,wy]=rotate?modularWeaponPoint(pose,x,y):[frame.x+x,frame.y+y];
+      const [wx,wy]=pose?modularWeaponPoint(pose,x,y):[frame.x+x,frame.y+y];
       return [wx-body.x,wy-body.y];
     }));
   }
   for (const [left,top,right,bottom] of bands) {
     const l=left/24,t=top/16,r=right/24,b=bottom/16;
-    const end=Math.min(b,rig.seam);
-    add(l,Math.max(t,rig.seam),r,b,false);
-    if (mounted===3 || !rig.mountCut || l>=.51) add(l,t,r,end,true);
-    else {
-      add(.51,t,r,end,true);
-      if (mounted&1) add(l,t,Math.min(r,.51),Math.min(end,rig.mountCut),true);
-      if (mounted&2) add(l,Math.max(t,rig.mountCut),Math.min(r,.51),end,true);
-    }
+    const end=Math.min(b,depth),inner=Math.min(r,edge);
+    add(l,Math.max(t,depth),r,b);
+    add(Math.max(l,edge),t,r,end);
+    if(mounted&1)add(l,t,inner,Math.min(end,art.split??1),poses[0]);
+    if(art.split&&(mounted&2))add(l,Math.max(t,art.split),inner,end,poses[1]);
   }
   const xs=pieces.flatMap(piece=>piece.map(([x])=>x+body.x));
   const ys=pieces.flatMap(piece=>piece.map(([,y])=>y+body.y));
@@ -565,14 +566,15 @@ function fortressWeaponPoint(part, transform, [px,py]) {
     y:transform.y+dx*transform.b+dy*transform.d};
 }
 
-function modularWeaponPose(part, frame, angle, recoil = 0) {
+function modularWeaponPose(part, frame, angle, recoil = 0, member = 0) {
   const rig = part.rule.rig;
+  const [x,y]=fortressBarrelArt[part.type]?.barrels[member]?.pivot??rig.pivot;
   const radians = angle*Math.PI/180;
   const rotation = (rig.bearing-angle)*Math.PI/180;
   return {
-    x:frame.x+frame.width*rig.pivot[0]-Math.cos(radians)*recoil,
-    y:frame.y+frame.height*rig.pivot[1]+Math.sin(radians)*recoil,
-    rotation,px:frame.width*rig.pivot[0],py:frame.height*rig.pivot[1],
+    x:frame.x+frame.width*x-Math.cos(radians)*recoil,
+    y:frame.y+frame.height*y+Math.sin(radians)*recoil,
+    rotation,px:frame.width*x,py:frame.height*y,
     cos:Math.cos(rotation),sin:Math.sin(rotation)
   };
 }
@@ -588,7 +590,7 @@ function fortressMuzzle(part, angle, member = 0, recoil = 0) {
     const [x,y] = part.rule.muzzles[member];
     const radians = angle*Math.PI/180;
     const [px,py] = part.rule.rig ?
-      modularWeaponPoint(modularWeaponPose(part,frame,angle,recoil),frame.width*x,frame.height*y) :
+      modularWeaponPoint(modularWeaponPose(part,frame,angle,recoil,member),frame.width*x,frame.height*y) :
       [frame.x+frame.width*x,frame.y+frame.height*y];
     return {x:px,y:py,dx:Math.cos(radians),dy:-Math.sin(radians)};
   }
@@ -607,7 +609,8 @@ function fortressWeaponPose(part) {
   if (!pose) return {angle:standby};
   if (pose.fired === undefined) return pose;
   const age=mechVisualTime()-pose.fired;
-  const t=age<=14?0:windMotionReduced()?1:clamp((age-14)/fortressReturnTicks,0,1);
+  const hold=14+Math.max(0,(pose.members?.length??1)-1)*11;
+  const t=age<=hold?0:windMotionReduced()?1:clamp((age-hold)/fortressReturnTicks,0,1);
   return {...pose,angle:pose.angle+(standby-pose.angle)*t*t*(3-2*t)};
 }
 

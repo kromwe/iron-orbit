@@ -133,7 +133,7 @@ function restoreGroundVehicle(unit, profile) {
 }
 
 function combatUnitName(unit) {
-  if(unit.objectiveObject&&typeof campaignMissionArt!=='undefined')return campaignMissionArt[unit.objectiveObject].name;
+  if(unit.objectiveObject&&typeof campaignMissionArt!=='undefined')return missionObjectDefinition(unit.objectiveObject).name;
   const id=unit.vehicleId??unit.aircraftId??unit.enemyUnitId;
   return id ? phase3Forces.enemyUnit(id).name : types[unit.t][0];
 }

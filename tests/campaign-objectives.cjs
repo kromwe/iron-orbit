@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
   libraries:['01','02'].map(id=>require('../assets/campaign/sector-story-library-'+id+'.json'))});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives',
-  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','ai']){
+  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','ai','fortress-installation-art','fortress-installations','missions']){
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
 }
 vm.runInContext(`
@@ -97,6 +97,33 @@ for(const kind of ['colony','infrastructure']){
     assert.equal(settleCampaignObjective(),'victory');
   }
 }
+const siteDefinitions=[
+  {type:'radar_array',x:250,relation:'friendly',faction:'local-militia'},
+  {type:'communications_relay',x:490,relation:'neutral',faction:'frontier-collective',foundation:'none'},
+  {type:'fuel_storage_facility',x:890,relation:'hostile',faction:'crimson-dominion'}
+];
+assert.equal(validObjectiveAssignment({kind:'assault',installations:[{...siteDefinitions[0],type:'invalid'}]}),false);
+deploy('assault',{installations:siteDefinitions});
+const modularSites=units.filter(unit=>unit.objectiveAsset==='installation');
+assert.deepEqual(modularSites.map(battleFactionStatus),['friendly','neutral','hostile']);
+assert.equal(combatHostile(units[0],modularSites[1]),false);
+for(const [index,site] of modularSites.entries()){
+  const solid=campaignMissionObjectBody(site);
+  const piece=solid.pieces[Math.floor(solid.pieces.length/2)];
+  const localX=piece.reduce((sum,point)=>sum+point[0],0)/piece.length;
+  const hit=traceProjectile({x:solid.x+localX,y:425,age:10},solid.x+localX,225,units[0],[solid]);
+  assert.equal(hit?.unit,site);
+  assert.equal(site.max,battlefieldStructureRegistry[siteDefinitions[index].type].hp);
+}
+const structureSave={mode:'campaign',round:1,combatRound:1,campaign,units,campaignObjective:campaignObjective.state};
+assert.ok(validCampaignObjectiveCheckpoint(structureSave));
+assert.equal(validCampaignObjectiveCheckpoint({...structureSave,units:units.map(unit=>unit===modularSites[1]?
+  {...unit,structureRelation:'hostile'}:unit)}),false);
+deploy('infrastructure');
+assert.deepEqual(units.filter(unit=>unit.objectiveAsset==='protected').map(unit=>[unit.structureType,unit.max]),
+  [['repair_facility',187],['fuel_storage_facility',198]]);
+const oldSites=units.map(unit=>{const copy={...unit};delete copy.structureType;return copy;});
+assert.ok(validCampaignObjectiveCheckpoint({mode:'campaign',round:1,campaign,units:oldSites,campaignObjective:campaignObjective.state}));
 deploy('commander');
 assert.equal(units[1].objectiveCommander,true);
 units[1].hp=0;

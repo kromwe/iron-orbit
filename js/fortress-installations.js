@@ -2,7 +2,7 @@
 
 // Armour values are standard-profile maxima at the lowest threat. Readiness is
 // counted on the fortress seat's own opportunities, including skipped actions.
-const fortressInstallationRules = {
+const battlefieldStructureRegistry = {
   radar_array: {id:'radar', name:'Radar Array', hp:104, role:'radar'},
   communications_relay: {name:'Communications Relay', hp:113, role:'comms'},
   power_generator: {id:'power', name:'Power Generator', hp:142, role:'power'},
@@ -14,14 +14,28 @@ const fortressInstallationRules = {
   aircraft_hangar: {name:'Aircraft Hangar', hp:130, role:'hangar', reserves:2},
   fuel_storage_facility: {name:'Fuel Storage Facility', hp:119, role:'fuel'},
   command_center: {id:'command', name:'Command Center', hp:220, role:'command'},
-  heavy_artillery: {id:'artillery', name:'Heavy Artillery', hp:148, weapon:'Rail Mortar', damage:24, radius:53, cooldown:3, muzzles:[[.064,.115]], rig:{pivot:[.673,.505],bearing:155,seam:.715}},
-  missile_launcher: {name:'Missile Launcher', hp:113, weapon:'Phantom Missile', damage:10, radius:34, ammo:8, cooldown:3, muzzles:[[.25,.162],[.210,.504]], rig:{pivot:[.78,.582],bearing:158,seam:.71,mountCut:.40}},
-  twin_gun_turret: {name:'Twin-Gun Turret', hp:104, weapon:'Rail Mortar', damage:9, radius:27, cooldown:2, muzzles:[[.032,.259],[.033,.471]], rig:{pivot:[.55,.61],bearing:180,seam:.61,mountCut:.39}},
-  armored_bunker: {name:'Armored Bunker', hp:160, weapon:'Rail Mortar', damage:13, radius:26, cooldown:2, muzzles:[[.246,.60]], armour:.82},
-  plasma_cannon: {name:'Plasma Cannon', hp:121, weapon:'Ion Lance', damage:25, radius:45, cooldown:3, muzzles:[[.062,.305]], rig:{pivot:[.735,.658],bearing:154,seam:.733}, windup:54},
-  shielded_emplacement: {name:'Shielded Emplacement', hp:110, weapon:'Rail Mortar', damage:14, radius:35, cooldown:2, muzzles:[[.146,.116]], rig:{pivot:[.514,.351],bearing:154,seam:.62}, barrier:44},
+  heavy_artillery: {id:'artillery', name:'Heavy Artillery', hp:148, weapon:'Rail Mortar', damage:24, radius:53, cooldown:3, muzzles:[[.064,.115]], rig:{pivot:[.673,.505],bearing:155}},
+  missile_launcher: {name:'Missile Launcher', hp:113, weapon:'Phantom Missile', damage:10, radius:34, ammo:8, cooldown:3, muzzles:[[.25,.162],[.210,.504]], rig:{pivot:[.78,.582],bearing:158}},
+  twin_gun_turret: {name:'Twin-Gun Turret', hp:104, weapon:'Rail Mortar', damage:9, radius:27, cooldown:2, muzzles:[[.032,.259],[.033,.471]], rig:{pivot:[.444,.255],bearing:180}},
+  armored_bunker: {name:'Armored Bunker', hp:160, weapon:'Rail Mortar', damage:13, radius:26, cooldown:2, muzzles:[[.246,.60]], rig:{pivot:[.37,.60],bearing:180}, armour:.82},
+  plasma_cannon: {name:'Plasma Cannon', hp:121, weapon:'Ion Lance', damage:25, radius:45, cooldown:3, muzzles:[[.062,.305]], rig:{pivot:[.735,.658],bearing:154}, windup:54},
+  shielded_emplacement: {name:'Shielded Emplacement', hp:110, weapon:'Rail Mortar', damage:14, radius:35, cooldown:2, muzzles:[[.146,.116]], rig:{pivot:[.514,.351],bearing:154}, barrier:44},
   buried_missile_silo: {name:'Buried Missile Silo', hp:117, weapon:'Phantom Missile', damage:28, radius:53, ammo:2, cooldown:5, muzzles:[[.51,.19]], windup:72}
 };
+
+const fortressInstallationRules=battlefieldStructureRegistry;
+
+// Stable objective aliases preserve their mission names and armour overrides.
+const campaignStructureAliases={
+  industrial_ore_processor:'repair_facility',
+  industrial_fuel_refinery:'fuel_storage_facility',
+  industrial_comms_relay:'communications_relay'
+};
+
+function battlefieldStructure(type, x, width) {
+  const rule=battlefieldStructureRegistry[type];
+  return rule?{id:rule.id??type,type,rule,x,width,source:fortressInstallationArt[type].operational[0]}:null;
+}
 
 // Edges point from the provider to its targets. A shared part may remain
 // independent in another template simply by omitting the appropriate edge.
@@ -72,6 +86,37 @@ const fortressArchetypes = {
       ['shield_generator','command_center'],['communications_relay','buried_missile_silo']]
   }
 };
+// The fixed housing is registered by a mechanical joint and its ground line.
+// Barrel registration uses measured source-pixel anchors and the same muzzle
+// coordinates as the launch solver. Cuts omit armour baked into source parts.
+const fortressBarrelArt = {
+  heavy_artillery: {body:'mount',pin:[296,125],floor:313,bodyFront:true,hitZone:[.65,.565],damage:[.76,.36,.17,.25],barrels:[
+    {part:'barrel',damaged:'barrel_damaged',pin:[386,192],tip:[31,45],cut:382}
+  ]},
+  twin_gun_turret: {body:'housing',pin:[148,80],floor:308,hitZone:[.45,.60],split:.37,damage:[.68,.34,.19,.27],barrels:[
+    {part:'upper_barrel',pin:[271,53],tip:[12,51],cut:296},
+    {part:'lower_barrel',pivot:[.420,.471],pin:[257,53],tip:[12,51],cut:282}
+  ]},
+  plasma_cannon: {body:'base_pivot',pin:[294,76],floor:211,bodyFront:true,hitZone:[.65,.62],damage:[.75,.76,.16,.15],barrels:[
+    {part:'emitter',pin:[333,151],tip:[25,101],cut:348}
+  ]},
+  shielded_emplacement: {body:'housing',pin:[213,55],floor:243,hitZone:[.47,.43],damage:[.71,.36,.19,.24],barrels:[
+    {part:'barrel',pin:[264,129],tip:[32,37],cut:277}
+  ]},
+  armored_bunker: {body:'body',pin:[524,309],floor:515,damage:[.39,.24,.24,.22],barrels:[
+    {part:'recessed_gun',pin:[238,58],tip:[17,59]}
+  ]},
+  missile_launcher: {body:'cradle',pin:[348,139],floor:307,bodyFront:true,hitZone:[.71,.65],split:.35,damage:[.72,.61,.16,.21],barrels:[
+    {part:'upper_pod',pin:[383,164],tip:[72,80]},
+    {part:'lower_pod',pin:[376,159],tip:[72,75]}
+  ]}
+};
+
+function fortressBarrelParts(type) {
+  const art=fortressBarrelArt[type];
+  return art?[art.body,...art.barrels.flatMap(barrel=>barrel.damaged?[barrel.part,barrel.damaged]:[barrel.part])]:[];
+}
+
 const fortressMovingParts = {
   radar_array:['base','dish'],
   power_generator:['turbine_rotor'],

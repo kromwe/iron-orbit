@@ -466,12 +466,70 @@
     "assets/fortress/environments/fortress-lunar-solcar-horizon-02/thumbnail.webp": {
       "bytes": 20840,
       "sha256": "6c9a145fddc51a56ce2d5d14e52ac7a5d13ef5fc66b5c4b8ca2c236632b1d907"
+    },
+    "assets/fortress/heavy_artillery/parts/mount.png": {
+      "bytes": 218741,
+      "sha256": "b9df17f3a7d017ea998f7ad49a4f35fda3062613f36e4197d715391159f39854"
+    },
+    "assets/fortress/heavy_artillery/parts/barrel.png": {
+      "bytes": 160032,
+      "sha256": "3f3b4f3dae6d23d2db420097f510b0d3292ddd92401876f464e23197b4494d58"
+    },
+    "assets/fortress/heavy_artillery/parts/barrel_damaged.png": {
+      "bytes": 161133,
+      "sha256": "ac3a4bdc9a3d72ef9e07c86045da33e4efe121aa91b95cb72384d87a58253e29"
+    },
+    "assets/fortress/twin_gun_turret/parts/housing.png": {
+      "bytes": 203686,
+      "sha256": "94f01d18adff200baad64a58b96b5c82ec9fa621a9ebf2ae3b472989602a7fe1"
+    },
+    "assets/fortress/twin_gun_turret/parts/upper_barrel.png": {
+      "bytes": 55490,
+      "sha256": "2428470f06da62485aa9bbcda16b5887e174eedc5f1b2c29bd770519f2b6608d"
+    },
+    "assets/fortress/twin_gun_turret/parts/lower_barrel.png": {
+      "bytes": 64925,
+      "sha256": "9998f98e4b2e776b90efd8480f684822d40cd1ffd2c8a94b4b686aba25a124b3"
+    },
+    "assets/fortress/plasma_cannon/parts/base_pivot.png": {
+      "bytes": 164224,
+      "sha256": "a034100daac8382bbd711e97b5bf560030396d7059262431082e62be3e6941ea"
+    },
+    "assets/fortress/plasma_cannon/parts/emitter.png": {
+      "bytes": 198886,
+      "sha256": "9475d55347b252518ae885aedc126b10ba954445e4102f51695783889a03ab63"
+    },
+    "assets/fortress/shielded_emplacement/parts/housing.png": {
+      "bytes": 221660,
+      "sha256": "ed89075a8afccdac4c196ef96f15968934fd5fde96eaeaff938afafb2c518cbe"
+    },
+    "assets/fortress/shielded_emplacement/parts/barrel.png": {
+      "bytes": 97202,
+      "sha256": "8ad827022ab0ca19851641604d1e3b7af0dc9abc79dfdbdf19e233a0598c8878"
+    },
+    "assets/fortress/armored_bunker/parts/body.png": {
+      "bytes": 1191400,
+      "sha256": "ecef08f0c53ce668bc5172a2708c860bd6b71cafcb5cc2f0f0f3102cb8e2c5a9"
+    },
+    "assets/fortress/armored_bunker/parts/recessed_gun.png": {
+      "bytes": 58312,
+      "sha256": "17f8b607040ac1d9fd8a08c99e83b6034720527695bca2dd82ebc6584bc2bf38"
+    },
+    "assets/fortress/missile_launcher/parts/cradle.png": {
+      "bytes": 224996,
+      "sha256": "3ec427677a7107305bb927868da6ccc41182c7d7aaf75c890031ae69bbf9ee1e"
+    },
+    "assets/fortress/missile_launcher/parts/upper_pod.png": {
+      "bytes": 166745,
+      "sha256": "3ee12991c1429f1696a7e31a215a1b90b81e3ca38feb98e144302d1358b8ef37"
+    },
+    "assets/fortress/missile_launcher/parts/lower_pod.png": {
+      "bytes": 157604,
+      "sha256": "8040fe08b506eb9c56c2761da95910bb94e0cdefc73c1710f152ab3e68624db3"
     }
   },
   "sourcePartsReservedForRegistration": [
     "assets/fortress/ammunition_depot/parts/cargo_container.png",
-    "assets/fortress/armored_bunker/parts/body.png",
-    "assets/fortress/armored_bunker/parts/recessed_gun.png",
     "assets/fortress/communications_relay/parts/base.png",
     "assets/fortress/communications_relay/parts/mast.png",
     "assets/fortress/communications_relay/parts/mast_damaged.png",
@@ -482,17 +540,9 @@
     "assets/fortress/fuel_storage_facility/parts/horizontal_tank.png",
     "assets/fortress/fuel_storage_facility/parts/short_tank.png",
     "assets/fortress/fuel_storage_facility/parts/tall_tank.png",
-    "assets/fortress/heavy_artillery/parts/barrel.png",
-    "assets/fortress/heavy_artillery/parts/barrel_damaged.png",
-    "assets/fortress/heavy_artillery/parts/mount.png",
-    "assets/fortress/missile_launcher/parts/cradle.png",
-    "assets/fortress/missile_launcher/parts/lower_pod.png",
-    "assets/fortress/missile_launcher/parts/upper_pod.png",
     "assets/fortress/orbital_uplink/parts/tower.png",
     "assets/fortress/orbital_uplink/parts/transmitter.png",
     "assets/fortress/orbital_uplink/parts/transmitter_damaged.png",
-    "assets/fortress/plasma_cannon/parts/base_pivot.png",
-    "assets/fortress/plasma_cannon/parts/emitter.png",
     "assets/fortress/plasma_cannon/parts/plasma_charge.png",
     "assets/fortress/power_generator/parts/housing.png",
     "assets/fortress/power_generator/parts/housing_unpowered.png",
@@ -500,12 +550,7 @@
     "assets/fortress/shield_generator/parts/base_emitters.png",
     "assets/fortress/shield_generator/parts/core.png",
     "assets/fortress/shield_generator/parts/core_damaged.png",
-    "assets/fortress/shielded_emplacement/parts/barrel.png",
-    "assets/fortress/shielded_emplacement/parts/housing.png",
-    "assets/fortress/shielded_emplacement/parts/shield_effect.png",
-    "assets/fortress/twin_gun_turret/parts/housing.png",
-    "assets/fortress/twin_gun_turret/parts/lower_barrel.png",
-    "assets/fortress/twin_gun_turret/parts/upper_barrel.png"
+    "assets/fortress/shielded_emplacement/parts/shield_effect.png"
   ],
   "environmentExpansion": "Iron-Orbit-Fortress-Environment-Pack-02.zip"
 }

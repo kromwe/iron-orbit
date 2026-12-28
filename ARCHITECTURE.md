@@ -357,3 +357,9 @@ Iron Orbit is a data-driven game engine. New universe content should be created 
 | Incremental authoring debt | Some legacy stats, biome/weather parameters, progression and salvage rules still live in JavaScript tables. Extract independently when those systems change. Preserve save and RNG behavior at each boundary. |
 
 A missing generation policy means legacy Campaign generation. Existing sector snapshots are never regenerated during migration. A new policy overlays definitions before generating a sector and allocating art. Mission and prerequisite identifiers remain stable.
+
+## Shared battlefield structures
+
+`battlefieldStructureRegistry` supplies installation identity, base armour, artwork registration, roles and weapon metadata. Fortress templates instantiate linked structures on a platform. Objective assignments can instantiate the same registry types on ordinary terrain, individually or in a group. Both use the same state sprites, measured anchors and collision bands. Whether an instance is a passive objective or an acting fortress installation is determined by its encounter. Standalone sites in this release are passive.
+
+Objective aliases keep authored IDs, names and armour. New tactical saves record a structure type for shared artwork. Existing tactical saves without that field load the original sprite and geometry. A modular structure with an authored faction uses the existing relationship resolver for labels and targeting risk. Foundation placement uses the local terrain and can be disabled per standalone placement.

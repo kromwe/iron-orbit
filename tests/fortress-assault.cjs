@@ -1099,6 +1099,26 @@ for(const archetype of Object.keys(fortressArchetypes)){
       const initial=fortressLaunch(part,attack.angle,attack.power);
       assert.equal(initial.x,muzzle.x);
       assert.equal(initial.y,muzzle.y);
+      if(part.rule.rig){
+        const mounted=fortressBarrelArt[part.type];
+        const [min,max]=fortressFiringRange(part);
+        for(const artState of ['operational','damaged']){
+          missionState.health[part.id]=artState==='operational'?fortressMaxHealth(part):Math.floor(fortressMaxHealth(part)*.52);
+          const frame=fortressFrame(part);
+          for(const angle of [min,(min+max)/2,max,180]){
+            mounted.barrels.forEach(({pin,tip},member)=>{
+              const barrel=modularBarrelSpritePose(part,frame,angle,member,1.5);
+              const muzzle=fortressMuzzle(part,angle,member,1.5);
+              const [dx,dy]=[(tip[0]-pin[0])*barrel.scale,(tip[1]-pin[1])*barrel.scale];
+              const c=Math.cos(barrel.rotation),s=Math.sin(barrel.rotation);
+              assert.ok(Math.abs(barrel.x+dx*c-dy*s-muzzle.x)<1e-8,part.type+' source-pixel muzzle X');
+              assert.ok(Math.abs(barrel.y+dx*s+dy*c-muzzle.y)<1e-8,part.type+' source-pixel muzzle Y');
+            });
+          }
+          assert.ok(frame.width>0&&frame.height>0);
+        }
+        missionState.health[part.id]=fortressMaxHealth(part);
+      }
       assert.notEqual(traceProjectile({...initial,x:initial.x+initial.vx,y:initial.y+initial.vy,age:1},
         initial.x,initial.y,units[1],structureBodies())?.structure,part,part.name+' muzzle clearance');
       fortressAiming={part,target:attack.angle,power:attack.power};

@@ -728,19 +728,22 @@ function drawFortressMounts(bounds) {
 const fortressWeaponArt = new Map();
 
 function prepareFortressWeaponArt(part, image) {
-  const layers = ['upper','pedestal'].map(kind => {
+  const layers = ['barrel','housing'].map(kind => {
     const layer=document.createElement('canvas');
     layer.width=image.naturalWidth;
     layer.height=image.naturalHeight;
     const ctx=layer.getContext('2d');
-    const seam=part.attack.seam;
+    if(kind==='housing')ctx.drawImage(image,0,0);
     ctx.beginPath();
-    // Keep a narrow bearing lip behind the rotating assembly to cover the joint.
-    const start=kind==='upper'?0:seam-3;
-    const end=kind==='upper'?seam:layer.height;
-    ctx.rect(0,start,layer.width,end-start);
-    ctx.clip();
-    ctx.drawImage(image,0,0);
+    part.attack.cut.forEach(([x,y],index)=>index?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();
+    if(kind==='barrel'){
+      ctx.clip();
+      ctx.drawImage(image,0,0);
+    }else{
+      ctx.globalCompositeOperation='destination-out';
+      ctx.fill();
+    }
     return layer;
   });
   fortressWeaponArt.set(part.id,layers);
@@ -831,30 +834,64 @@ function drawFortress() {
   g.restore();
 }
 
-function drawModularFortressRig(part,image,frame,pose,recoil) {
-  const rig=part.rule.rig;
-  const seam=frame.height*rig.seam;
-  const scale=seam/frame.height;
-  g.drawImage(image,0,image.naturalHeight*scale,image.naturalWidth,image.naturalHeight*(1-scale),
-    frame.x,frame.y+seam,frame.width,frame.height-seam);
-  const transform=modularWeaponPose(part,frame,pose.angle,recoil);
-  g.save();
-  g.translate(transform.x,transform.y);
-  g.rotate(transform.rotation);
-  g.translate(-transform.px,-transform.py);
-  g.beginPath();
-  const mounts=missionState.modules.nodes[part.id].mounts;
-  if (!rig.mountCut||mounts===3) g.rect(0,0,frame.width,seam+.4);
-  else {
-    const support=frame.width*.51;
-    const split=frame.height*rig.mountCut;
-    g.rect(support,0,frame.width-support,seam+.4);
-    if (mounts&1) g.rect(0,0,support,split);
-    if (mounts&2) g.rect(0,split,support,seam-split);
-  }
-  g.clip();
-  g.drawImage(image,0,0,frame.width,frame.height);
-  g.restore();
+function modularWeaponRecoil(age,motion) {
+  return motion&&age>0&&age<10?Math.sin(Math.PI*age/10)*3.2:0;
+}
+
+function modularBarrelSpritePose(part,frame,angle,member,recoil=0) {
+  const barrel=fortressBarrelArt[part.type].barrels[member];
+  const pivot=modularWeaponPose(part,frame,angle,recoil,member);
+  const [u,v]=part.rule.muzzles[member];
+  const [muzzleX,muzzleY]=modularWeaponPoint(pivot,frame.width*u,frame.height*v);
+  const x=muzzleX-pivot.x,y=muzzleY-pivot.y;
+  const dx=barrel.tip[0]-barrel.pin[0],dy=barrel.tip[1]-barrel.pin[1];
+  return {x:pivot.x,y:pivot.y,rotation:Math.atan2(y,x)-Math.atan2(dy,dx),
+    scale:Math.hypot(x,y)/Math.hypot(dx,dy),muzzleX,muzzleY};
+}
+
+function drawModularFortressRig(part,frame,pose,state,assets,tick,motion,mounts) {
+  const rig=fortressBarrelArt[part.type];
+  const body=assets?.[rig.body]?.image;
+  if(!body?.complete||!body.naturalWidth||rig.barrels.some(barrel=>
+    !assets[barrel.part]?.image?.complete||!assets[barrel.part].image.naturalWidth))return false;
+  const {px,py}=modularWeaponPose(part,frame,part.rule.rig.bearing);
+  const scale=(frame.height-4*frame.height/body.naturalHeight-py)/(rig.floor-rig.pin[1]);
+  const drawHousing=()=>{
+    g.drawImage(body,frame.x+px-rig.pin[0]*scale,frame.y+py-rig.pin[1]*scale,
+      body.naturalWidth*scale,body.naturalHeight*scale);
+    const damaged=assets.damaged?.image;
+    if(state==='damaged'&&damaged?.complete&&damaged.naturalWidth){
+      const [x,y,width,height]=rig.damage;
+      g.drawImage(damaged,x*damaged.naturalWidth,y*damaged.naturalHeight,
+        width*damaged.naturalWidth,height*damaged.naturalHeight,
+        frame.x+x*frame.width,frame.y+y*frame.height,width*frame.width,height*frame.height);
+    }
+  };
+  if(!rig.bodyFront)drawHousing();
+  rig.barrels.forEach((barrel,member)=>{
+    if(!(mounts&(1<<member)))return;
+    const damageArt=state==='damaged'&&assets[barrel.damaged]?.image;
+    const image=damageArt?.complete&&damageArt.naturalWidth?damageArt:assets[barrel.part].image;
+    const salvo=pose.members?.indexOf(member)??-1;
+    const recoil=salvo<0?0:modularWeaponRecoil(tick-pose.fired-salvo*11,motion);
+    const transform=modularBarrelSpritePose(part,frame,pose.angle,member,recoil);
+    const width=barrel.cut??image.naturalWidth;
+    g.save();
+    g.translate(transform.x,transform.y);
+    g.rotate(transform.rotation);
+    g.scale(transform.scale,transform.scale);
+    g.drawImage(image,0,0,width,image.naturalHeight,-barrel.pin[0],-barrel.pin[1],width,image.naturalHeight);
+    g.restore();
+  });
+  if(rig.bodyFront)drawHousing();
+  return true;
+}
+
+function paintBattlefieldStructure(part,frame,state,assets,image,{pose,tick,motion,online,fireAge=Infinity,mounts=3}) {
+  const assembled=part.rule.rig&&state!=='destroyed'&&
+    drawModularFortressRig(part,frame,pose,state,assets,tick,motion,mounts);
+  if (!assembled&&image&&!(online&&motion&&(drawFortressInstallationDoors(part,frame,state,assets,fireAge) ||
+    drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
 }
 
 function drawModularFortressInstallation(part) {
@@ -870,8 +907,6 @@ function drawModularFortressInstallation(part) {
   const motion=!windMotionReduced();
   const pose=part.attack&&fortressWeaponPose(part);
   const fireAge=pose?.fired===undefined?Infinity:tick-pose.fired;
-  const recoilAge=fireAge>=11&&pose?.members?.length>1?fireAge-11:fireAge;
-  const recoil=motion&&recoilAge>0&&recoilAge<10 ? Math.sin(Math.PI*recoilAge/10)*3.2 : 0;
   if (state==='destroyed') {
     const burst=fortressBursts.find(entry=>entry.part===part);
     const age=burst&&motion?tick-burst.tick:38;
@@ -898,9 +933,7 @@ function drawModularFortressInstallation(part) {
       drawWreckCombustion(g,part.x,frame.y+frame.height*.57,Math.min(27,frame.width*.25));
     return;
   }
-  if (image && part.rule.rig) drawModularFortressRig(part,image,frame,pose,recoil);
-  else if (image && !(online && motion && (drawFortressInstallationDoors(part,frame,state,assets,fireAge) ||
-    drawFortressInstallationMotion(part,frame,state,assets,image)))) g.drawImage(image,frame.x,frame.y,frame.width,frame.height);
+  paintBattlefieldStructure(part,frame,state,assets,image,{pose,tick,motion,online,fireAge,mounts:missionState.modules.nodes[part.id].mounts});
   if (state==='damaged'&&typeof drawComponentCombustion==='function')
     drawComponentCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.59,4,part.x);
   if (part.id==='command' && typeof phase3Forces!=='undefined') {
@@ -917,7 +950,7 @@ function drawModularFortressInstallation(part) {
   if (pose?.fired!==undefined) {
     pose.members.forEach((member,index)=>{
       const age=tick-pose.fired-index*11;
-      if (age>=0&&age<14) drawWeaponDischarge({muzzle:fortressMuzzle(part,pose.angle,member,recoil),age,profile});
+      if (age>=0&&age<14) drawWeaponDischarge({muzzle:fortressMuzzle(part,pose.angle,member,part.rule.rig?modularWeaponRecoil(age,motion):0),age,profile});
     });
   }
   if (!online) return;
@@ -974,7 +1007,7 @@ function drawModularFortressInstallation(part) {
   g.save();
   g.globalCompositeOperation='screen';
   g.globalAlpha=pulse;
-  const px=frame.x+frame.width*x,py=frame.y+frame.height*y;
+  const {x:px,y:py}=charging?fortressMuzzle(part,pose.angle):{x:frame.x+frame.width*x,y:frame.y+frame.height*y};
   const glow=g.createRadialGradient(px,py,0,px,py,radius);
   glow.addColorStop(0,colour);
   glow.addColorStop(1,colour+'00');
@@ -1016,8 +1049,8 @@ function drawFortressInstallationDoors(part,frame,state,assets,fireAge) {
     const age=aircraftAction.age??0;
     travel=clamp(Math.min(age/20,(90-age)/25),0,1);
   } else if (part.rule.role==='ammo') {
-    const remaining=missionState.modules.nodes[part.id];
-    if (remaining.ready>missionState.modules.tick) travel=.64;
+    const remaining=missionState?.modules?.nodes[part.id];
+    if (remaining&&remaining.ready>missionState.modules.tick) travel=.64;
   } else if (part.type==='buried_missile_silo') {
     if (fortressAiming?.part===part) travel=clamp((fortressAiming.age-10)/36,0,1);
     else if (fireAge>=0&&fireAge<42) travel=clamp((42-fireAge)/33,0,1);
@@ -1070,8 +1103,8 @@ function drawFortressInstallationMotion(part,frame,state,assets,intact) {
     g.restore();
     return true;
   }
-  const node=missionState.modules.nodes[part.id];
-  if (node.ready<=missionState.modules.tick||node.reserves===part.rule.reserves) return false;
+  const node=missionState?.modules?.nodes[part.id];
+  if (!node||node.ready<=missionState.modules.tick||node.reserves===part.rule.reserves) return false;
   g.drawImage(layers[0],x,y,width,height);
   for (const [i,u,v,w,h] of [[1,.395,.51,.266,.33],[2,.819,.51,.077,.33]]){
     g.save();

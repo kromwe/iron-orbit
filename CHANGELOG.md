@@ -484,6 +484,8 @@
 
 - Expanded Campaign training into six waves covering firing, equipment and resupply, combined arms, local forces, orbital support and refits. Training checkpoints preserve progress. The existing reserve reward is granted once on completion or skip.
 - Added five approved fortress panoramas and thumbnails. New campaigns assign the 20 sieges distinct compatible scenes across seven biomes. Legacy generation and saves use the previous distribution. Four new scenes join the existing Arcade rotation.
+- Registered approved barrel and housing layers for six weapon installations. Guns elevate without rotating their mounting structures.
+- Shared modular structure artwork and terrain foundations with ordinary missions. Relay, refinery and ore processor objectives retain their IDs, roles and armour.
 - Documented data-driven content authoring and added seeded fortress, tutorial and compatibility validation. Offline cache advanced to v174.
 
 ## v2.15.4 — Complete Cinematic Weapons Overhaul

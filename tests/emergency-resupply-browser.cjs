@@ -5314,6 +5314,11 @@ async function exerciseCampaignMissionVariants(page,size){
         if(unit.objectiveObject){
           const frames=missionSpriteHandles.get(unit.objectiveObject);
           if(!frames?.every(frame=>frame.image.naturalWidth>0))throw Error('Missing decoded mission sprite: '+unit.objectiveObject);
+          if(unit.structureType){
+            const shared=modularFortressArt.get(unit.structureType);
+            if(!shared?.operational.image.naturalWidth||!shared?.damaged.image.naturalWidth||!shared?.destroyed.image.naturalWidth)
+              throw Error('Missing shared structure artwork: '+unit.structureType);
+          }
           if(!collisionBodies().some(body=>body.unit===unit&&body.pieces.length>4))
             throw Error('Missing objective collision geometry');
         }
@@ -7115,6 +7120,7 @@ async function exerciseModularFortresses(browser, engine) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       const archetypes=await page.evaluate(()=>Object.keys(fortressArchetypes));
+      const capturedRigs=new Set();
       if(size.width===1280){
         const scenes=await page.evaluate(async ()=>{
           await loadCampaignSectorLibrary();
@@ -7205,6 +7211,43 @@ async function exerciseModularFortresses(browser, engine) {
         await assertUnscrolled(page,'#combatConsole,#missionPanel');
         const intact=await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-intact.png')});
         if(size.width===1280&&engine===chromium)contactFrames.push([archetype,intact.toString('base64')]);
+        const sprites=await page.evaluate(captured=>{
+          const panels=[];
+          for(const part of fortressStructures()){
+            if(!part.rule.rig||captured.includes(part.type))continue;
+            const full=fortressHP(part.id),frame=fortressFrame(part);
+            const left=Math.max(0,Math.floor(frame.x-frame.width*.15)),top=Math.max(0,Math.floor(frame.y-frame.height*.65));
+            const width=Math.min(W-left,Math.ceil(frame.width*1.35)),height=Math.min(H-top,Math.ceil(frame.y+frame.height-top+16));
+            const [min,max]=fortressFiringRange(part);
+            const colors=['#e5faff','#ffcc9a'];
+            const sheet=document.createElement('canvas');
+            sheet.width=width*4;
+            sheet.height=(height+18)*2;
+            const context=sheet.getContext('2d');
+            for(const [row,hp] of [full,Math.floor(full*.51)].entries()){
+              missionState.health[part.id]=hp;
+              [min,(min+max)/2,max,180].forEach((angle,column)=>{
+                fortressWeaponPoses.set(part.id,{angle});
+                draw();
+                context.drawImage(g.canvas,left*g.canvas.width/W,top*g.canvas.height/H,width*g.canvas.width/W,height*g.canvas.height/H,
+                  column*width,row*(height+18),width,height);
+                context.fillStyle='#111923';
+                context.fillRect(column*width,row*(height+18)+height,width,18);
+                context.fillStyle=colors[row];
+                context.font='11px monospace';
+                context.fillText(angle+'° · '+(row?'DAMAGED':'INTACT'),column*width+4,row*(height+18)+height+13);
+              });
+            }
+            missionState.health[part.id]=full;
+            fortressWeaponPoses.delete(part.id);
+            panels.push([part.type,sheet.toDataURL('image/png').split(',')[1]]);
+          }
+          return panels;
+        },[...capturedRigs]);
+        for(const [name,digest] of sprites){
+          capturedRigs.add(name);
+          fs.writeFileSync(path.join(output,'fortress-articulation-'+name+'-'+size.width+'.png'),Buffer.from(digest,'base64'));
+        }
         const fired=await page.evaluate(()=>{
           const command=fortressStructures().find(part=>part.id==='command');
           const actor=units[0];
@@ -7231,6 +7274,7 @@ async function exerciseModularFortresses(browser, engine) {
         await page.screenshot({path:path.join(output,'modular-'+archetype+'-'+size.width+'-impact.png')});
         assert.deepEqual(errors,[]);
       }
+      assert.equal(capturedRigs.size,6,'Every articulated installation should have a capture');
       if (size.width===1280) {
         for(const operation of ['campaign','arcade']){
           const roundTrip=await page.evaluate(operation=>{

@@ -23,12 +23,36 @@ const campaignMissionArt=Object.freeze({
 });
 
 const missionSpriteHandles=new Map();
+const missionStructureFootprint=116;
+
+function missionStructureType(object){
+  if(typeof battlefieldStructureRegistry==='undefined')return;
+  return typeof object==='string'?(Object.hasOwn(campaignStructureAliases,object)?campaignStructureAliases[object]:Object.hasOwn(battlefieldStructureRegistry,object)?object:undefined):undefined;
+}
+
+function missionObjectDefinition(object){
+  const known=Object.hasOwn(campaignMissionArt,object)?campaignMissionArt[object]:undefined;
+  if(known||typeof battlefieldStructureRegistry==='undefined')return known;
+  const rule=battlefieldStructureRegistry[missionStructureType(object)];
+  if(rule)return {name:rule.name,worldWidth:missionStructureFootprint,armour:rule.hp};
+}
+
+function standaloneStructureFrame(unit) {
+  if(!unit.structureType||typeof battlefieldStructure==='undefined')return null;
+  const art=missionObjectDefinition(unit.objectiveObject);
+  const part=battlefieldStructure(unit.structureType,unit.x,art.worldWidth);
+  const state=fortressModuleHealthState(part,unit.hp,unit.max);
+  const y=ground(clamp(unit.x,0,W-1));
+  return {part,state,frame:fortressModuleFrame(part,state,y)};
+}
 
 function loadCampaignMissionArt(roster){
   const ids=new Set(roster.map(unit=>unit.objectiveObject).filter(Boolean));
   for(const id of missionSpriteHandles.keys())if(!ids.has(id))missionSpriteHandles.delete(id);
-  const ready=[];
+  const types=[...new Set(roster.map(unit=>unit.structureType).filter(Boolean))];
+  const ready=types.length?loadBattlefieldStructureArt(types):[];
   for(const id of ids){
+    if(!campaignMissionArt[id])continue;
     if(!missionSpriteHandles.has(id)){
       missionSpriteHandles.set(id,['intact','wreck'].map(frame=>
         loadImage('./assets/images/mission/'+id+'_'+frame+'.png?v='+gameBuild.version)));
@@ -39,6 +63,9 @@ function loadCampaignMissionArt(roster){
 }
 
 function missionObjectPose(unit){
+  const structure=standaloneStructureFrame(unit);
+  if(structure)return {x:unit.x,y:structure.frame.y+structure.frame.height,width:structure.frame.width,
+    height:structure.frame.height,angle:0,facing:1};
   const art=campaignMissionArt[unit.objectiveObject],width=art.worldWidth,height=width*art.aspect;
   const x=unit.x,foot=width*.37;
   const track=unit.objectiveAsset==='convoy';
@@ -52,6 +79,12 @@ function missionObjectPose(unit){
 }
 
 function campaignMissionObjectBody(unit){
+  const structure=standaloneStructureFrame(unit);
+  if(structure){
+    const {part,state,frame}=structure;
+    const {structure:_,...body}=makeFortressCollisionBody(part,state,frame);
+    return {...body,unit};
+  }
   const {x,y,width,height,angle,facing}=missionObjectPose(unit);
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const pieces=campaignMissionArt[unit.objectiveObject].panels.map(([l,t,r,b])=>
@@ -64,6 +97,20 @@ function campaignMissionObjectBody(unit){
 }
 
 function drawCampaignMissionObject(unit){
+  const structure=standaloneStructureFrame(unit);
+  if(structure){
+    const {part,state,frame}=structure;
+    const assets=modularFortressArt.get(part.type);
+    const image=assets?.[state]?.image;
+    if(image?.complete&&image.naturalWidth){
+      if(unit.structureFoundation!=='none')drawTerrainStructureFoundation(frame);
+      paintBattlefieldStructure(part,frame,state,assets,image,{
+        pose:{angle:180},tick:mechVisualTime(),motion:!windMotionReduced(),online:unit.hp>0
+      });
+      if(state!=='operational')drawWreckCombustion(g,part.x+frame.width*.12,frame.y+frame.height*.58,frame.width*.37,true);
+      return;
+    }
+  }
   const pose=missionObjectPose(unit);
   const {x,y,width,height,angle,facing}=pose;
   const frame=missionSpriteHandles.get(unit.objectiveObject)?.[unit.hp>0?0:1]?.image;
@@ -76,10 +123,27 @@ function drawCampaignMissionObject(unit){
   }
 }
 
+function drawTerrainStructureFoundation({x,y,width,height}){
+  const bottom=y+height-1;
+  const pad=Math.min(7,width*.07);
+  g.save();
+  g.beginPath();
+  g.moveTo(x+pad,bottom-2);
+  g.lineTo(x+width-pad,bottom-2);
+  for(const u of [.98,.75,.5,.25,.02]){
+    const worldX=x+width*u;
+    g.lineTo(worldX,Math.max(bottom+2,ground(clamp(worldX,0,W-1))));
+  }
+  g.closePath();
+  g.fillStyle='#3c4144';
+  g.fill();
+  g.restore();
+}
+
 function drawCampaignObjectiveLabel(unit){
   const {x,y,height}=unit.objectiveObject?missionObjectPose(unit):
     {x:unit.x,y:mechBaseY(unit),height:mechSpriteHeight*mechScale(unit)};
   const name=(unit.objectiveAsset==='rescue'?'DISABLED '+unitIdentities[playerUnitIds[unit.t]].callSign:
-    campaignMissionArt[unit.objectiveObject].name).toUpperCase();
+    missionObjectDefinition(unit.objectiveObject).name).toUpperCase();
   drawTacticalLabel(unit,x,y-height-8,name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

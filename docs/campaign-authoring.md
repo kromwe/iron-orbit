@@ -45,3 +45,9 @@ Ordinary operations need no earlier mission. A base, fortress or designated fina
 - **Training scenario** — Add a stage to `campaignTraining` with a stable ID, units, setup, existing Kristin cue keys, next-stage ID or final reward, and concise HUD text. Exercise it through the existing Campaign title and briefing browser path.
 
 Run `node tools/dev.cjs campaign-content` for seeded validation and `node tools/dev.cjs integrity` for release asset validation. Add coverage for any new behavior handler.
+
+### Standalone structures
+
+Use an existing registry ID in a protected `props` list, or add `installations` entries with `type`, world-space `x`, and `relation` (friendly, neutral or hostile). Optional fields are `faction` and `foundation` (terrain or none). Placement uses the nearest clear lane and existing deployment pads. Ordinary installation entries are passive contacts. Use protected assets or the existing relay objective when a structure must drive victory, defeat or aircraft support. Linked defenses and firing schedules remain in fortress templates used by Campaign and Arcade.
+
+An art set includes registered operational, damaged and destroyed views. Use `fortressBarrelArt` to register a stationary body and barrel sprite pins and exits. Use the same measured anchors for muzzle calculations, damage bands and the barrel render. Check all elevations and both intact and damaged states in the actual battlefield renderer.

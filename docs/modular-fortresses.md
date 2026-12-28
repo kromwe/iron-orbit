@@ -30,3 +30,16 @@ The isolated browser suite covers each archetype, actual command center hits, Kr
 BUILD 0175 validates 20 distinct fortress backgrounds over 1,024 seeds for the new generation policy. Five scenes are Desert, three each are Frozen, Highlands and Ruined city, and two each are Volcanic, Alien and Lunar frontier. The 19-scene BUILD 0174 audit remains the legacy baseline. The original DEV Fortress Test remains the regression entry point for the seven-structure Khepri IX encounter.
 
 The current Rail Mortar proxy won 36 of 36 seeded exchanges across the six archetypes, three threat tiers and two chassis, including a damaged heavy-configuration fixture. Command-center paths took 5 to 16 player attacks. The proxy omits aircraft and reserve deployments and does not establish human difficulty.
+
+## Barrel articulation and field installations
+
+Heavy artillery, twin guns, plasma cannons, shielded emplacements, armored bunkers and missile launchers use the approved independent layers. The housing stays fixed. Twin barrels share the elevation command and recoil on their own launch. The legacy Khepri IX guns use barrel masks traced from their original approved intact sprites. Wreck and defense logic stays with each installation.
+
+| Use | Shared artwork |
+| --- | --- |
+| Holdout and optional sabotage relay | Communications Relay |
+| Infrastructure liberation | Fuel Storage Facility for refineries and Repair Facility for industrial ore-processing machinery |
+| Standalone scenery or future objectives | Radar, communications, power, shield, repair, depot, EW, orbital uplink, hangar, fuel, command and the defensive modules can use the common terrain foundation and renderer |
+| Retained specialist art | Greenhouses, civilian habitats, food processing, convoys and disabled chassis keep their purpose-built artwork. The modular library has no equivalent civil/agricultural sprites. |
+
+Older active battles still need the original relay, refinery and ore processor art and hitboxes. No objective art was retired. Standalone structures can be grouped without a fortress platform. Independent terrain foundations are procedural, with authored foundation artwork still a future option for large industrial or underground installations.

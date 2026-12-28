@@ -76,3 +76,5 @@ The approved turret A, turret B and heavy artillery PNGs are unchanged. The runt
 ## BUILD 0175 fortress environment pack
 
 The fortress manifest inventories the five supplied WebP pairs under `assets/fortress/environments/`: Urban Terminal Rain, Frozen Aurora Basin, Highlands Valley Dawn, Crystal Teal Rift and Lunar Solcar Horizon. The supplied 1,672 × 941 panoramas and 480 × 270 thumbnails are unchanged. Terrain materials are reused from the standard environment library. No source asset or archive is deployed.
+
+The artillery correction activates 15 parts from the approved BUILD 0174 source archive. Their source PNG bytes and digest records are preserved. Ordinary objectives alias three existing installation types and retain their previous sprites for older checkpoints. No duplicate standalone structure sprite package was added.

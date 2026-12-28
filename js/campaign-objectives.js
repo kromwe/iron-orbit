@@ -32,15 +32,25 @@ const campaignObjectiveProfiles=Object.freeze({
 
 let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty=false;
 
+function validScenarioInstallation(entry){
+  return Boolean(entry&&Object.keys(entry).every(key=>['type','x','relation','faction','foundation'].includes(key))&&
+    missionStructureType(entry.type)===entry.type&&Number.isInteger(entry.x)&&entry.x>=80&&entry.x<=1020&&
+    ['friendly','hostile','neutral'].includes(entry.relation)&&
+    (entry.faction===undefined||phase3Forces.faction(entry.faction))&&
+    (entry.foundation===undefined||['none','terrain'].includes(entry.foundation)));
+}
+
 function validObjectiveAssignment(assignment){
   if(!assignment||typeof assignment!=='object'||!Object.hasOwn(campaignObjectiveProfiles,assignment.kind))return false;
   const profile=campaignObjectiveProfiles[assignment.kind];
-  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds'].includes(key))&&
+  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations'].includes(key))&&
+    (assignment.installations===undefined||!profile.transports&&Array.isArray(assignment.installations)&&
+      assignment.installations.length<=3&&assignment.installations.every(validScenarioInstallation))&&
     (assignment.relay===undefined||typeof assignment.relay==='boolean'&&!['hold','assault','convoy'].includes(assignment.kind))&&
     (assignment.survivors===undefined||profile.survivors&&Number.isInteger(assignment.survivors)&&assignment.survivors>=1&&
       assignment.survivors<=(assignment.props?.length??assignment.rescueCount?.[0]??profile.props?.length??profile.rescueCount[0]))&&
     (assignment.props===undefined||profile.props&&Array.isArray(assignment.props)&&assignment.props.length>0&&assignment.props.length<=3&&
-      assignment.props.every(id=>Object.hasOwn(campaignMissionArt,id)&&!id.startsWith('convoy_')))&&
+      assignment.props.every(id=>missionObjectDefinition(id)&&!id.startsWith('convoy_')))&&
     (assignment.transports===undefined||profile.transports&&Array.isArray(assignment.transports)&&assignment.transports.length>=2&&assignment.transports.length<=4&&
       assignment.transports.every(id=>Object.hasOwn(campaignMissionArt,id)&&id.startsWith('convoy_')))&&
     (assignment.required===undefined||profile.transports&&Number.isInteger(assignment.required)&&assignment.required>=1&&assignment.required<=(assignment.transports??profile.transports).length)&&
@@ -144,6 +154,7 @@ function missionUnitLive(unit){
 }
 
 function missionObjectiveSide(unit){
+  if(unit?.objectiveAsset==='installation')return unit.structureRelation;
   if(unit?.objectiveAsset==='protected'||unit?.objectiveAsset==='rescue')return 'friendly';
   if(unit?.objectiveAsset==='convoy'||unit?.objectiveAsset==='relay')return 'hostile';
 }
@@ -151,6 +162,7 @@ function missionObjectiveSide(unit){
 function campaignObjectiveRelation(one,two){
   const a=missionObjectiveSide(one),b=missionObjectiveSide(two);
   if(!a&&!b)return;
+  if(a==='neutral'||b==='neutral')return 'neutral';
   if(a&&b)return a===b?'friendly':'hostile';
   const side=a??b,other=a?two:one;
   if(!other?.ai&&!other?.aircraftId)return side;
@@ -168,18 +180,20 @@ function missionObjectiveTargetScore(actor,target){
 
 function missionObjectiveSupportLimit(mission,rosterSize=units.length){
   const rules=campaignObjectiveRules(mission?.operation);
-  if(!rules||rules.kind==='assault'||rules.kind==='joint'||rules.kind==='contested')return Infinity;
+  if(!rules||!rules.installations?.length&&['assault','joint','contested'].includes(rules.kind))return Infinity;
   if(rules.transports)return Math.max(0,Math.min(1,3-(rosterSize-1)));
   const reserved=(rules.rescueCount?.[1]??rules.props?.length??rules.transports?.length??0)+
-    (rules.reinforcements?.length??0)+(rules.relay?1:0);
+    (rules.reinforcements?.length??0)+(rules.relay?1:0)+(rules.installations?.length??0);
   return Math.max(0,Math.min(2,9-rosterSize-reserved));
 }
 
 function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
-  const max=object ? campaignConvoyBalance.armour[object]??campaignMissionArt[object].armour : chassisMaxHealth(t,battleProfile);
+  const definition=object?missionObjectDefinition(object):null;
+  const structureType=definition&&missionStructureType(object);
+  const max=definition ? campaignConvoyBalance.armour[object]??definition.armour : chassisMaxHealth(t,battleProfile);
   return {x,t,max,hp:armour===undefined?max:Math.max(1,Math.round(max*armour)),ai:true,
     angle:object?.startsWith('convoy_')?0:180,power:0,credits:0,ammo:[0,0,0,0,0],
-    objectiveAsset:role,...(object?{objectiveObject:object}:{}),...(factionId?{factionId}:{})};
+    objectiveAsset:role,...(object?{objectiveObject:object}:{}),...(structureType?{structureType}:{}),...(factionId?{factionId}:{})};
 }
 
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
@@ -205,7 +219,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   }else if(rules.props){
     const behind=rules.kind==='colony'||rules.kind==='hold';
     rules.props.forEach((object,index)=>units.push(missionAssetUnit('protected',
-      (behind?78:350)+index*123,{object})));
+      (behind?78:350)+index*123,{object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id})));
     player.x=behind?Math.max(230,140+rules.props.length*105):140;
   }else if(rules.transports){
     player.x=102;
@@ -235,6 +249,19 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     });
     terrain=rules.transports?shapeCampaignConvoyTerrain(applyDeploymentPads(terrain,[player,...combatants])):
       applyDeploymentPads(terrain,units);
+  }
+  for(const entry of rules.installations??[]){
+    const unit=missionAssetUnit('installation',entry.x,{object:entry.type,factionId:entry.faction});
+    unit.structureRelation=entry.relation;
+    if(entry.foundation)unit.structureFoundation=entry.foundation;
+    const width=deploymentFooting(unit);
+    const lane=Array.from({length:Math.floor((W-2*width)/10)+1},(_,i)=>width+i*10)
+      .sort((a,b)=>Math.abs(a-entry.x)-Math.abs(b-entry.x))
+      .find(x=>units.every(other=>Math.abs(other.x-x)>width+deploymentFooting(other)));
+    if(lane===undefined||units.length>=9)break;
+    unit.x=lane;
+    units.push(unit);
+    terrain=applyDeploymentPads(terrain,[unit]);
   }
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
   updateCampaignObjectiveAlerts(true);
@@ -401,20 +428,28 @@ function validCampaignObjectiveCheckpoint(saved){
   if(saved.mode!=='campaign'||!rules||mission.fortress||state.missionId!==mission.id||
     !Number.isInteger(state.convoyRound)||state.convoyRound<0||state.convoyRound>(saved.combatRound??1)||
     !Number.isInteger(state.released)||state.released<0||state.released>(rules.reinforcements?.length??0)||
-    !Number.isInteger(state.initialTargets)||state.initialTargets<0||state.initialTargets>5||
+    !Number.isInteger(state.initialTargets)||state.initialTargets<0||state.initialTargets>8||
     ['minimumAlert','lostAlert'].some(key=>state[key]!==undefined&&typeof state[key]!=='boolean')||
     (state.outcome!==undefined&&(!saved.over||!['victory','defeat'].includes(state.outcome))))return false;
   const expected={protected:rules.props??[],convoy:rules.transports??[],relay:rules.relay?['industrial_comms_relay']:[]};
   for(const [role,ids] of Object.entries(expected)){
     if(saved.units.filter(unit=>unit.objectiveAsset===role).map(unit=>unit.objectiveObject).join()!==ids.join())return false;
   }
+  const installations=assets.filter(unit=>unit.objectiveAsset==='installation');
+  const configured=rules.installations??[];
+  if(installations.length>configured.length||installations.some((unit,index)=>{
+    const item=configured[index];
+    return unit.structureType!==item.type||unit.structureRelation!==item.relation||
+      unit.factionId!==item.faction||unit.structureFoundation!==item.foundation;
+  }))return false;
   const rescues=assets.filter(unit=>unit.objectiveAsset==='rescue');
   if(rules.rescueCount?(rescues.length<rules.rescueCount[0]||rescues.length>rules.rescueCount[1]):rescues.length)return false;
   if(assets.filter(missionUnitPassive).length!==state.initialTargets||
     assets.filter(unit=>unit.objectiveCommander).length!==Number(Boolean(rules.designate)))return false;
   return assets.every(unit=>unit!==saved.units[0]&&unit.ai===true&&
-    (!unit.objectiveAsset||['protected','rescue','convoy','relay'].includes(unit.objectiveAsset))&&
+    (!unit.objectiveAsset||['protected','rescue','convoy','relay','installation'].includes(unit.objectiveAsset))&&
     (!unit.objectiveEscaped||unit.objectiveAsset==='convoy'&&unit.hp===0)&&
     (unit.objectiveAsset!=='rescue'||!unit.objectiveObject&&rules.rescueSeats.includes(unit.t))&&
+    (unit.structureType===undefined||unit.objectiveAsset!=='convoy'&&unit.structureType===missionStructureType(unit.objectiveObject))&&
     (!unit.objectiveAsset||!unit.enemyUnitId&&!unit.vehicleId));
 }
