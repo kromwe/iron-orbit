@@ -99,7 +99,7 @@ function campaignTerritorialForces(stage,territory,available,index,seed,sectorId
 const campaignVehicleVersion = 1;
 const campaignVehicleChance = [.55,.70,.85,.95,1];
 
-function campaignVehicleCandidates(mission,battle,plan,sectorId){
+function campaignVehicleCandidates(mission,battle,plan,sectorId,world){
   const tier=plan.tier;
   const rules=campaignObjectiveRules(mission.operation);
   const aid=mission.participants?.some(entry=>entry.relation==='friendly'||entry.relation==='neutral'&&mission.factionStance==='hostile');
@@ -107,7 +107,7 @@ function campaignVehicleCandidates(mission,battle,plan,sectorId){
     (rules?.reinforcements?.length??0)+(rules?.relay?1:0);
   const occupied=1+mission.mechs+Number(Boolean(aid));
   const cap=mission.fortress?0:Math.max(0,Math.min([1,2,2,3,4][tier],
-    missionObjectiveSupportLimit(mission,occupied),9-occupied-reserved));
+    missionObjectiveSupportLimit(mission,occupied,world??null),9-occupied-reserved));
   const factions=[...new Set(plan.roster.map(unit=>unit.faction))];
   const profile=campaignRegions.profiles[tier], readiness=campaignRegions.readiness[sectorId]??{};
   const options=factions.flatMap(faction=>{
@@ -118,9 +118,9 @@ function campaignVehicleCandidates(mission,battle,plan,sectorId){
   return {cap,options,readiness};
 }
 
-function planCampaignVehicles(mission,battle,plan,seed,minimum=false){
+function planCampaignVehicles(mission,battle,plan,seed,world,minimum=false){
   const sectorId=mission.id.split('/')[0];
-  const {cap,options,readiness}=campaignVehicleCandidates(mission,battle,plan,sectorId);
+  const {cap,options,readiness}=campaignVehicleCandidates(mission,battle,plan,sectorId,world);
   if(!cap||!options.length)return [];
   const random=sectorRandom((seed^strategySeed('vehicle-v1:'+mission.id))>>>0);
   const patrol=battle<=(readiness.patrolBattles??1)&&readiness.entryPatrol&&random()<readiness.entryPatrol;
@@ -141,7 +141,7 @@ function planCampaignVehicles(mission,battle,plan,seed,minimum=false){
   return vehicles;
 }
 
-function reviseCampaignVehiclePlans(missions,seed,excluded=new Set()){
+function reviseCampaignVehiclePlans(missions,seed,excluded=new Set(),worldFor=mission=>mission.biome){
   const eligible=missions.flatMap((mission,index)=>{
     if(!mission.regional||excluded.has(mission.id))return [];
     return [{mission,battle:index+1}];
@@ -150,13 +150,13 @@ function reviseCampaignVehiclePlans(missions,seed,excluded=new Set()){
   for(const {mission,battle} of revised){
     const plan=mission.regional;
     plan.threatVehicles??=plan.vehicles;
-    plan.vehicles=planCampaignVehicles(mission,battle,plan,seed);
+    plan.vehicles=planCampaignVehicles(mission,battle,plan,seed,worldFor(mission));
     plan.vehicleVersion=campaignVehicleVersion;
   }
   if((revised.length||eligible.length===missions.length)&&!eligible.some(({mission})=>mission.regional.vehicles.length)){
     for(const {mission,battle} of eligible){
       const plan=mission.regional;
-      const vehicles=planCampaignVehicles(mission,battle,plan,seed,true);
+      const vehicles=planCampaignVehicles(mission,battle,plan,seed,worldFor(mission),true);
       if(vehicles.length){plan.vehicles=vehicles;break;}
     }
   }
@@ -235,8 +235,8 @@ function campaignRegionalPlan(mission,battle,biome,territory,seed,generationPoli
   const reinforcements=(rules?.reinforcements??[]).filter(()=>random()<Math.min(1,profile.reserves*strength.reserves));
   const fortification=mission.fortress?Math.round(clamp(profile.fort*strength.fort*(readiness.fort??1)*(.92+random()*.16),.18,1.55)*100)/100:1;
   const plan={tier,roster,vehicleVersion:campaignVehicleVersion,air,reinforcements,fortification,
-    ...(!generationPolicy?{threatVehicles:legacyVehicles}:{})};
-  return {...plan,vehicles:planCampaignVehicles(mission,battle,plan,seed)};
+    threatVehicles:legacyVehicles};
+  return {...plan,vehicles:planCampaignVehicles(mission,battle,plan,seed,biome)};
 
 }
 

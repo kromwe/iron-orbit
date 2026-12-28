@@ -452,7 +452,8 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
     if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed,generationPolicy);
     missions.push(mission);
   }
-  if(territory&&typeof reviseCampaignVehiclePlans==='function')reviseCampaignVehiclePlans(missions,seed);
+  if(territory&&typeof reviseCampaignVehiclePlans==='function')
+    reviseCampaignVehiclePlans(missions,seed,undefined,mission=>planets.get(mission.planetId)?.biome);
   if(generationPolicy&&territory)balanceCampaignSectorEncounters(missions,mission=>planets.get(mission.planetId).biome,territory.tier,seed);
   return {version:sectorGenerationVersion,...(generationPolicy?{generationPolicy}:{}),operationAssignments:1,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     ...(territory?{territory}:{}),synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
@@ -469,7 +470,8 @@ function migrateCampaignOperations(run,activeUnit) {
     if(typeof reviseCampaignVehiclePlans!=='function'||sector.liberated||run.progression?.terminal)continue;
     const excluded=new Set(sectorResolution(sector));
     if(activeUnit&&sector===run.sector&&sector.missions[round-1])excluded.add(sector.missions[round-1].id);
-    reviseCampaignVehiclePlans(sector.missions,sector.seed,excluded);
+    const worlds=new Map(sector.planets.map(planet=>[planet.id,planet.biome]));
+    reviseCampaignVehiclePlans(sector.missions,sector.seed,excluded,mission=>worlds.get(mission.planetId));
   }
   migratePlanetaryRoster(run);
   migrateCampaignInventories(run,activeUnit);

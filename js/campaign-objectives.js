@@ -185,12 +185,12 @@ function scenarioInstallations(rules,world){
   return (rules.installations??[]).filter(entry=>!entry.biomes||entry.biomes.includes(world));
 }
 
-function missionObjectiveSupportLimit(mission,rosterSize=units.length){
+function missionObjectiveSupportLimit(mission,rosterSize=units.length,world=typeof biome==='undefined'?undefined:biome){
   const rules=campaignObjectiveRules(mission?.operation);
   if(!rules||!rules.installations?.length&&['assault','joint','contested'].includes(rules.kind))return Infinity;
   if(rules.transports)return Math.max(0,Math.min(1,3-(rosterSize-1)));
   const reserved=(rules.rescueCount?.[1]??rules.props?.length??rules.transports?.length??0)+
-    (rules.reinforcements?.length??0)+(rules.relay?1:0)+scenarioInstallations(rules,typeof biome==='undefined'?undefined:biome).length;
+    (rules.reinforcements?.length??0)+(rules.relay?1:0)+scenarioInstallations(rules,world).length;
   return Math.max(0,Math.min(2,9-rosterSize-reserved));
 }
 

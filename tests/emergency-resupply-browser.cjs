@@ -7405,7 +7405,7 @@ async function exerciseCampaignRecovery(browser) {
         selectCampaignSector(campaignGalaxy.sectors[0]);
         campaign.lostChassis=[0,1];
         campaign.progression.materials=Math.ceil(campaignRecoveryCost(0)/4);
-        campaign.destroyedInventory={0:{equipment:{shield:3}}};
+        campaign.destroyedInventory={0:{equipment:equipmentInventory({shield:3}),ammo:null,ammoUpgrades:{}}};
         const first=campaign.sector.missions[0];
         $('chassis').value='2';
         round=1;
@@ -7417,9 +7417,10 @@ async function exerciseCampaignRecovery(browser) {
         if(campaignObjective)campaignObjective.state.outcome='victory';
         over=true;
         resultScreen();
-        return {cost:campaignRecoveryCost(0),saved:readCheckpoint('campaign').state?.view};
+        return {cost:campaignRecoveryCost(0),saved:readCheckpoint('campaign').state?.view,
+          report:$('resultTitle').textContent,detail:$('resultDetail').textContent};
       });
-      assert.equal(fixture.saved,'recommission');
+      assert.equal(fixture.saved,'recommission',JSON.stringify(fixture));
       await page.locator('#resultAction').click();
       await page.getByRole('heading',{name:'Salvage & Recommissioning'}).waitFor();
       const roster=page.locator('#briefingChassis');

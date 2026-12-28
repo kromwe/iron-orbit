@@ -730,6 +730,7 @@ function renderCommandReport(win,terminal,settled,first){
       });
       if(acquisitionKeys.length)watchAcquisitionTransmission(acquisitionKeys);
     }
+    if(settled?.recovery)action.textContent='Ⓐ CONTINUE';
     if(acquired.length)return acquisitionReportStats(campaign);
     if(!settled?.consumed&&!win)action.textContent='PLANETARY OPERATIONS';
   }else if(win){
