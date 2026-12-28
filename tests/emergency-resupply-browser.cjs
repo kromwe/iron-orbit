@@ -297,6 +297,10 @@ async function exerciseCampaignStartup(browser, engine) {
               await page.setViewportSize(size);
               await assertUnscrolled(page,selector);
               await page.screenshot({path:path.join(output,screen+'-'+engine.name()+'-'+size.width+'x'+size.height+'.png')});
+              if(screen==='campaign-chassis-acquisition'&&size.width===1280&&size.height===800){
+                const frame=await page.screenshot({type:'jpeg',quality:48});
+                console.log('ACQUISITION_REPORT_PREVIEW '+frame.toString('base64'));
+              }
             }
           }finally{await page.setViewportSize(initial);}
         };
@@ -5904,7 +5908,12 @@ async function exerciseSectorCampaign(page,size) {
       await audible(2);
       await page.waitForFunction(()=>$('strategyScene').naturalWidth>800);
     }
-    assert.match(await page.locator('#briefingRefitNotice').textContent(),/Surviving units refit when all planetary objectives are complete/);
+    const refitNotice=page.locator('#briefingRefitNotice');
+    assert.match(await refitNotice.innerText(),/Surviving units refit when all planetary objectives are complete/);
+    assert.ok(await refitNotice.evaluate(element=>{
+      const {left,top,width,height}=element.getBoundingClientRect();
+      return element===document.elementFromPoint(left+width/2,top+height/2);
+    }),'The refit notice is visible above the environment artwork');
     if(index>0){
       assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'OUT OF COMMISSION'}).count(),1);
     }
@@ -6477,6 +6486,7 @@ async function exerciseLongbowArt(page,view) {
   });
   await page.waitForFunction(()=>$('strategyScene').complete&&$('strategyScene').naturalWidth>800);
   await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
+  await page.waitForFunction(()=>$('strategyAction').disabled===false,null,{timeout:45000});
   const referenceFrame=await page.screenshot({path:path.join(output,'dawn-ix-briefing-'+label+'.png')});
   const referencePreview=await page.evaluate(data=>new Promise(resolve=>{
     const image=new Image();

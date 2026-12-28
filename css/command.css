@@ -984,6 +984,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .briefing-armour-display.armour-critical {--armour-color:#ff9168}
 [data-roster-status=destroyed] .briefing-armour-display {border-color:#ff5864}
 #briefingRefitNotice {
+  position:relative;z-index:5;
   grid-area:3 / 1 / 4 / -1;
   margin:0;
   text-align:center;
@@ -1039,7 +1040,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   font:850 clamp(20px,2.5vw,41px)/1.1 system-ui,sans-serif;
   letter-spacing:.125em;
 }
-#strategy[data-view=briefing] #strategyAction:disabled {font-size:clamp(12px,1.3vw,19px);color:#e5d9b6;opacity:.74}
+#strategy[data-view=briefing] #strategyAction:disabled {color:#e5d9b6;opacity:.65}
 #strategy[data-view=briefing] #strategyAction:focus-visible,
 #reserveOverlay:has(.campaign-roster) #reserveDeploy:focus-visible,
 #resultPanel[data-acquisition] #resultAction:focus-visible {background:#382c17}

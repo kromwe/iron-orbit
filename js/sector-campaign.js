@@ -763,8 +763,8 @@ function closeSectorMap() {
     panel.querySelector('.strategy-surface')?.remove();
     const lineup=$('briefingChassis');
     if(lineup){lineup.hidden=true;lineup.replaceChildren();}
-  const refitNotice=$('briefingRefitNotice');
-  if(refitNotice)refitNotice.hidden=true;
+    const refitNotice=$('briefingRefitNotice');
+    if(refitNotice)refitNotice.hidden=true;
     $('strategyCards').replaceChildren();
     $('strategyObjects').replaceChildren();
     strategyLayout=undefined;
@@ -911,7 +911,7 @@ function strategyProgress(sector,view,systemId,planetId) {
 function setBriefingDeployment(ready) {
   const action=$('strategyAction');
   action.disabled=!ready||!Number.isInteger(briefingChassisSelection?.t);
-  action.textContent=ready?'Ⓐ DEPLOY':'BRIEFING IN PROGRESS';
+  action.textContent='Ⓐ DEPLOY';
   action.toggleAttribute('data-briefing-in-progress',!ready);
 }
 
@@ -1027,6 +1027,8 @@ function openSectorMap(view='galaxy') {
   panel.querySelector('.strategy-surface')?.remove();
   const lineup=$('briefingChassis');
   if(lineup){lineup.hidden=true;lineup.replaceChildren();}
+  const refitNotice=$('briefingRefitNotice');
+  if(refitNotice)refitNotice.hidden=true;
   cards.replaceChildren();
   objects.replaceChildren();
   $('strategyIntel').replaceChildren();
