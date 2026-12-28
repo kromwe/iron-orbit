@@ -139,6 +139,14 @@ function combatUnitName(unit) {
 }
 
 function battleFactionRelation(one,two){
+  if(typeof tutorialBattle!=='undefined'&&tutorialBattle&&typeof campaignTrainingMission==='function'){
+    const scenario=campaignTrainingMission();
+    const a=campaignFactionRelation(undefined,one.factionId,scenario);
+    const b=campaignFactionRelation(undefined,two.factionId,scenario);
+    if(a==='neutral'||b==='neutral')return 'neutral';
+    if(a&&b)return a===b?'friendly':'hostile';
+    return a??b;
+  }
   const objective=typeof campaignObjectiveRelation==='function'&&campaignObjectiveRelation(one,two);
   if(objective)return objective;
   if(typeof mode!=='undefined'&&mode==='campaign'&&typeof activeSectorMission==='function'&&typeof campaignFactionRelation==='function')

@@ -11,6 +11,40 @@ const campaignProgressionRules=Object.freeze({
   ]
 });
 
+const campaignTraining=Object.freeze([
+  {id:'engagement',title:'Colonial Distress Call',objective:'Open the supply route',
+    briefing:'Drive off the hostile unit threatening a farming colony. XR-01 Vanguard is ready to deploy.',
+    cues:['tutorialIntro','tutorialAim'],units:[{x:600,t:4,armour:95}],next:'stores',
+    guidance:['SELECT A WEAPON · SET ELEVATION AND POWER','Follow the cyan reference. Local gravity and wind affect the shot.']},
+  {id:'stores',title:'Recover Combat Systems',objective:'Rearm and defend the colony',
+    briefing:'Restore armour and targeting in Tactical Stores, activate a shield, or call in emergency resupply while the control flashes. Vanguard can jump and still fire during the same turn.',
+    cues:['trainingStores','tutorialSupport'],units:[{x:640,t:4,armour:75}],next:'combined-arms',
+    setup:{armour:.55,systems:['targeting'],equipment:{shield:1,armour:1,systems:1,orbital:0},beacon:true},
+    guidance:['TRY TACTICAL STORES OR RESUPPLY','Repair, recover targeting, or raise a shield. Jump to change your firing position.']},
+  {id:'combined-arms',title:'Intercept the Raiding Force',objective:'Defeat the scout and incoming helicopter',
+    briefing:'Knock out the armoured scout, then aim above the terrain to intercept a helicopter. The Scavenger can recover supplies from eligible wrecks.',
+    cues:['trainingCombined'],units:[{x:670,t:0,vehicle:'scouter'}],reinforcement:'viper',next:'relations',
+    guidance:['INTERCEPT THE RAIDERS','Defeat the scout. Watch for the incoming helicopter.']},
+  {id:'relations',title:'Defend the Settlement',objective:'Defeat the raiders alongside local defenders',
+    briefing:'Local Militia are defending the settlement. Protect their unit and avoid the neutral survey patrol. A yellow aiming reference warns of collateral damage.',
+    cues:['trainingRelations'],units:[{x:765,t:4,armour:90},
+      {x:380,t:3,armour:115,faction:'local-militia',relation:'friendly'},
+      {x:535,t:4,armour:95,faction:'frontier-collective',relation:'neutral'}],next:'orbital',
+    guidance:['PROTECT LOCAL FORCES','Green identifies friendlies. Avoid neutral casualties and heed yellow targeting warnings.']},
+  {id:'orbital',title:'Orbital Fire Support',objective:'Clear the hostile firing position',
+    briefing:'Orbital support is charged. Open the targeting map, choose a strike position clear of friendlies and neutrals, and authorize the strike.',
+    cues:['trainingOrbital'],units:[{x:655,t:4,armour:65}],setup:{orbital:100},next:'refit',retain:true,
+    guidance:['ORBITAL STRIKE READY','Use the tactical map to place and authorize a strike.']},
+  {id:'refit',title:'Liberate the Colony',objective:'Remove the remaining threat and complete the operation',
+    briefing:'Vanguard carries its armour, ammunition and supplies forward. Liberation refits operational chassis. Destroyed chassis require Salvage & Recommissioning.',
+    cues:['trainingRefit'],units:[{x:640,t:4,armour:75}],reward:'intro',
+    guidance:['SECURE THE COLONY','Finish the operation to refit Vanguard and earn a reserve chassis.']}
+]);
+const campaignTrainingById=new Map(campaignTraining.map(stage=>[stage.id,stage]));
+function campaignTrainingStage(run){
+  return campaignTrainingById.get(run?.progression?.training?.stage)??campaignTraining[0];
+}
+
 const campaignOpportunityPolicy=Object.freeze({
   convoy:'The transports escaped. This interception window has closed.',
   colony:'The colony lost essential facilities. This defense cannot be repeated.',
@@ -48,6 +82,7 @@ function finishCampaignTutorial(run,outcome){
   if(!campaignTutorialPending(run)||!['completed','skipped'].includes(outcome))return false;
   const state=run.progression;
   state.tutorial=outcome;
+  delete state.training;
   state.owned.push(campaignProgressionRules.introReward);
   state.acquired.push(campaignProgressionRules.introReward);
   return true;
@@ -65,6 +100,8 @@ function validCampaignProgression(run){
     state.acquired.every(t=>state.owned.includes(t))&&(run.lostChassis??[]).every(t=>state.owned.includes(t))&&
     (run.activeChassis===undefined||state.owned.includes(run.activeChassis))&&
     (state.tutorial!=='briefing'||state.owned.length===1)&&
+    (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
+      (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
     Array.isArray(state.recommissioned)&&state.recommissioned.every(t=>state.owned.includes(t))&&
     Array.isArray(state.claims)&&new Set(state.claims).size===state.claims.length&&
     state.claims.every(key=>typeof key==='string'&&key.length<=160)&&
@@ -140,6 +177,46 @@ function recommissionCampaignChassis(run,t){
 const campaignTutorialArt='highlands-agricultural-valley-01';
 let tutorialBattle=false;
 
+function campaignTrainingMission(){
+  const stage=campaignTrainingStage(campaign);
+  return {factionStance:'hostile',participants:[
+    {id:'crimson-dominion',relation:'hostile'},
+    ...stage.units.filter(entry=>entry.relation).map(entry=>({id:entry.faction,relation:entry.relation}))
+  ]};
+}
+
+function reinforceCampaignTraining(){
+  if(typeof tutorialBattle==='undefined'||!tutorialBattle||units[0]?.hp<=0)return false;
+  const id=campaignTrainingStage(campaign).reinforcement;
+  if(!id||aircraftSupport.active||aircraftSupport.trainingDispatched||
+    units.slice(1).some(unit=>unit.hp>0&&combatHostile(units[0],unit)))return false;
+  const unit=spawnCombatAircraft(id,battleProfile,W);
+  aircraftSupport.trainingDispatched=true;
+  aircraftSupport.active=unit;
+  unit.sortieRound=combatRound;
+  preloadCombatAircraft(id);
+  return true;
+}
+
+function advanceCampaignTraining(){
+  const stage=campaignTrainingStage(campaign);
+  if(!stage.next)return continueCampaignTutorial('completed');
+  const previous=campaign.progression.training;
+  const unit=units[0];
+  const carry=stage.retain?{hp:unit.hp,credits:unit.credits,angle:unit.angle,power:unit.power,
+    ammo:[...unit.ammo],equipment:equipmentInventory(unit.equipment),ammoUpgrades:{...unit.ammoUpgrades},
+    failedSystems:[...unit.failedSystems??[]],systemBands:unit.systemBands,jetDamage:unit.jetDamage}:undefined;
+  campaign.progression.training={stage:stage.next,...(carry?{carry}:{})};
+  if(!saveStrategicCampaign({view:'tutorial'})){
+    if(previous)campaign.progression.training=previous;
+    else delete campaign.progression.training;
+    $('resultDetail').textContent='Campaign save unavailable. Try again.';
+    return;
+  }
+  tutorialBattle=false;
+  openSectorMap('tutorial');
+}
+
 function deployCampaignTutorial(){
   if(!campaignTutorialPending(campaign)||strategyView!=='tutorial'||$('strategyAction').disabled)return false;
   tutorialBattle=true;
@@ -153,9 +230,17 @@ function deployCampaignTutorial(){
 function settleTutorialReward(outcome){
   if(!campaignTutorialPending(campaign))return true;
   const old=structuredClone(campaign.progression);
+  const roster=campaign.roster;
   finishCampaignTutorial(campaign,outcome);
+  if(outcome==='completed'){
+    // Treat the introductory operation as its own planet. Its supplies never
+    // enter the strategic roster and it never resolves a launch-campaign ID.
+    campaign.roster={...roster,[campaignProgressionRules.initial]:campaignInitialLoadout(campaign,campaignProgressionRules.initial)};
+  }
   if(saveStrategicCampaign({view:'galaxy'}))return true;
   campaign.progression=old;
+  if(roster===undefined)delete campaign.roster;
+  else campaign.roster=roster;
   return false;
 }
 
@@ -173,6 +258,8 @@ function continueCampaignTutorial(outcome){
 }
 
 function campaignTutorialReadout(){
+  const training=campaignTrainingStage(campaign);
+  if(training!==campaignTraining[0])return training.guidance;
   const stage=actorTurnClock(units[0]);
   const guidance=[
     ['SELECT A WEAPON · SET ELEVATION AND POWER','Follow the cyan reference. Local gravity and wind change the live shot. Fire when ready.'],
@@ -245,9 +332,17 @@ function renderCommandReport(win,terminal,settled,first){
   $('resultPanel').dataset.outcome=terminal?'terminal':settled?.consumed?'opportunity':win?'success':'failure';
 
   if(isCampaign&&tutorialBattle){
+    const stage=campaignTrainingStage(campaign);
+    if(win&&stage.next){
+      $('resultTitle').textContent='TRAINING WAVE COMPLETE';
+      detail.textContent=campaignTrainingById.get(stage.next).title;
+      action.textContent='NEXT TRAINING WAVE';
+      action.onclick=advanceCampaignTraining;
+      return stats;
+    }
     $('resultTitle').textContent=win?'INTRODUCTORY OPERATION COMPLETE':'TRAINING RETRY AVAILABLE';
     detail.textContent=win?'The colony has offered '+types[campaignProgressionRules.introReward][0]+' for reopening its supply route.':
-      'Vanguard will be restored for another attempt. You can also skip the tutorial from the briefing.';
+      'You can retry this wave. You can also skip the tutorial from the briefing.';
     if(win&&!settleTutorialReward('completed'))detail.textContent+=' · Campaign save unavailable';
     action.textContent=win?'GALACTIC OPERATIONS':'RETURN TO BRIEFING';
     action.onclick=()=>win?continueCampaignTutorial('completed'):(tutorialBattle=false,openSectorMap('tutorial'));

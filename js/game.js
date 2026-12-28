@@ -81,6 +81,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   const campaignBattle=mode==='campaign'&&campaign;
   const training=campaignBattle&&typeof tutorialBattle!=='undefined'&&tutorialBattle;
   if(isArcade&&Number.isSafeInteger(arcade.deployments))arcade.deployments++;
+  const trainingStage=training?campaignTrainingStage(campaign):null;
   const sectorMission=!training&&campaignBattle?.sector ? activeSectorMission() : null;
   const fortress=training?false:mode==='campaign'?Boolean(campaignBattle&&
     (sectorMission?sectorMission.fortress:round===campaignFortressChapter(campaign.length))):isFortressBattle();
@@ -107,12 +108,13 @@ function start(advance = false, selectedMode = $('mode').value) {
   resetEnvironmentWeather();
   const old = units[0];
   const strategic=Boolean(sectorMission);
-  const carry=strategic?campaignChassisCarry(campaign,+$('chassis').value):advance?old:undefined;
+  const carry=training?campaign.progression.training?.carry:strategic?campaignChassisCarry(campaign,+$('chassis').value):advance?old:undefined;
   terrain = missionState ? fortressTerrain() : Array.from({length: W}, (_, x) =>
     clamp(345 + 65 * Math.sin(x / 125 + rndPhase) + 36 * Math.sin(x / 53 + phase2) + 15 * Math.sin(x / 23), 175, 455));
   units = [];
   let count = +$('count').value;
-  if (forceTest||training) count=2;
+  if (training) count=1+trainingStage.units.length;
+  else if (forceTest) count=2;
   else if (missionState) count = 1;
   else if (sectorMission) count=1+sectorMission.mechs;
   else if (mode === 'campaign' || isArcade) count = 1+encounterMechCount(mode,round,campaign?.choices[round-1]==='strike');
@@ -142,12 +144,13 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(campaignEncounter)campaign.formationHistory={intensity:campaignEncounter.intensity,formation:campaignEncounter.formation};
   const testFaction=forceTest&&mode!=='aircraft-test'?'crimson-dominion':undefined;
   for (let i = 0; i < count; i++) {
+    const trainingUnit=trainingStage?.units[i-1];
     const regionalUnit=regional?.roster[i-1];
     const planned=regionalUnit?.id??(encounter??campaignEncounter)?.roster[i-1];
     const support=aid&&i===count-1;
-    const faction=i===0?undefined:support?aid.id:regionalUnit?.faction??testFaction??factions[(i-1)%factions.length];
+    const faction=i===0?undefined:support?aid.id:trainingUnit?.faction??(trainingUnit?'crimson-dominion':undefined)??regionalUnit?.faction??testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : training?4:support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
+    const chassis = i === 0 ? +$('chassis').value : training?trainingUnit.t:support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
     if(i>0&&budgeted&&[1,5,8,9].includes(chassis))heavyInFormation=true;
     if(i>0&&budgeted&&!support){
       formationBudget-=formationMechCost[chassis];
@@ -162,15 +165,15 @@ function start(advance = false, selectedMode = $('mode').value) {
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
     const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
-    const max = training&&i>0?95:Math.round(baseHealth * armour * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
+    const max = trainingUnit?.armour??Math.round(baseHealth * armour * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
-      x, t, hp:i===0&&strategic&&carry?Math.min(max,carry.hp):max, max,
-      credits:i===0&&carry ? carry.credits + (strategic ? 0 : campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
+      x, t, hp:i===0&&(strategic||training)&&carry?Math.min(max,carry.hp):max, max,
+      credits:i===0&&carry ? carry.credits + (strategic||training ? 0 : campaign?.choices[round - 2] === 'rescue' ? 150 : 100) : 100,
       ammo:i===0&&carry ? carry.ammo.slice() : arsenal({t}).map(w => w[3]),
       ...(i===0 ? {equipment:equipmentInventory(carry?.equipment)} : {}),
       ammoUpgrades:i===0&&carry ? {...carry.ammoUpgrades} : {},
-      ...(i===0&&strategic&&carry?{failedSystems:[...carry.failedSystems??[]],systemBands:carry.systemBands,
+      ...(i===0&&(strategic||training)&&carry?{failedSystems:[...carry.failedSystems??[]],systemBands:carry.systemBands,
         jetDamage:carry.jetDamage,energyShield:carry.energyShield&&{...carry.energyShield}}:{}),
       ...(ai&&t===4&&['campaign','arcade','stalker-test'].includes(mode)?{enemyUnitId:'stalker'}:{}),
       ...(quad?{enemyUnitId:quad,ammo:[999]}:{}),
@@ -208,8 +211,17 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(randomDeployment)placeStandardDeployment();
   if(training){
     units[0].x=160;
-    units[1].x=600;
+    trainingStage.units.forEach((entry,index)=>{
+      const unit=units[index+1];
+      unit.x=entry.x;
+      if(entry.vehicle)configureGroundOpponent(unit,entry.vehicle);
+    });
     terrain=terrain.map((_,x)=>400+12*Math.sin(x/130));
+    const setup=trainingStage.setup;
+    if(setup?.armour)units[0].hp=Math.round(units[0].max*setup.armour);
+    if(setup?.systems)units[0].failedSystems=[...setup.systems];
+    if(setup?.equipment)units[0].equipment=equipmentInventory(setup.equipment);
+    if(setup?.orbital)units[0].orbitalCharge=setup.orbital;
   }
   if(typeof resetCampaignObjective==='function')resetCampaignObjective(sectorMission);
   for(const unit of units)if(!unit.objectiveAsset)initializeEnemyWeaponOrientation(unit,units[0]);
@@ -220,9 +232,13 @@ function start(advance = false, selectedMode = $('mode').value) {
   notice = 'Deployment complete';
   if(typeof combatComputer!=='undefined'){
     combatComputer.deploy();
-    if(training)combatComputer.announce('tutorial-aim',sectorVoiceCallouts.tutorialAim,1);
+    if(trainingStage?.id==='engagement')combatComputer.announce('tutorial-aim',sectorVoiceCallouts.tutorialAim,1);
     const requirement=typeof campaignObjective!=='undefined'&&campaignObjective&&campaignObjectiveRequirement(campaignObjective.rules);
     if(requirement&&!strategic)combatComputer.announce('objective-briefing',requirement,1);
+  }
+  if(trainingStage?.setup?.beacon){
+    emergencyResupply.beaconAcquired=true;
+    updateEmergencyResupplyAvailability();
   }
   initializeTurn();
 }

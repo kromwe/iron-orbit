@@ -657,7 +657,7 @@ for(const file of ['combat-balance','ground-vehicles','aircraft','missions','cam
 }
 vm.runInContext(`{
   const definitions=[template,...library.sectors,...library02.sectors];
-  assert.equal(fortressEnvironmentArt.size,19);
+  assert.equal(fortressEnvironmentArt.size,24);
   assert.equal(campaignArt.size,197);
   const archetypes=new Set(),installedTypes=new Set();
   const allUsed=new Set();

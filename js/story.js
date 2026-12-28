@@ -71,7 +71,7 @@ function selectCampaignSector(definition) {
   const saved=campaign.sectorArchive.find(sector=>sector.id===definition.id);
   campaign.sectorArchive=campaign.sectorArchive.filter(sector=>sector.id!==definition.id);
   if(previous)campaign.sectorArchive.push(previous);
-  campaign.sector=saved??generateSector(campaign.environmentSeed,definition,phase3Forces,Boolean(campaign.territorialRules),campaign.artworkPlan);
+  campaign.sector=saved??generateSector(campaign.environmentSeed,definition,phase3Forces,Boolean(campaign.territorialRules),campaign.artworkPlan,undefined,campaign.generationPolicy);
   campaign.length=campaign.sector.missions.length;
   const planets=new Map(campaign.sector.planets.map(planet=>[planet.id,planet]));
   campaign.route=campaign.sector.missions.map(mission=>planets.get(mission.planetId).biome);
@@ -356,9 +356,10 @@ function startCampaign() {
     const lastRoute=[strategySystem,strategyPlanet,strategyMission];
     strategySelections.clear();
     newCampaign();
+    campaign.generationPolicy=campaignFortressRedistribution.version;
     if(introduction==='tutorial')createCampaignProgression(campaign);
     if(typeof campaignTerritoryVersion!=='undefined')campaign.territorialRules=campaignTerritoryVersion;
-    campaign.artworkPlan=planCampaignArtwork(campaign.environmentSeed,campaignGalaxy.sectors,phase3Forces);
+    campaign.artworkPlan=planCampaignArtwork(campaign.environmentSeed,campaignGalaxy.sectors,phase3Forces,campaign.generationPolicy);
     selectCampaignSector(campaignGalaxy.sectors[0]);
     if((previous||defeated||completed)&&!saveStrategicCampaign({view:introduction},Boolean(defeated||completed))){
       campaign=existing;

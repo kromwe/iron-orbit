@@ -213,3 +213,45 @@ function loadCampaignSectorLibrary() {
   }
   return campaignLibraryRequest;
 }
+
+// Authored fortress environment policy for campaigns created in BUILD 0175.
+const campaignFortressRedistribution = {
+  version: 2,
+  missions: [
+    {"missionId": "breadbasket/command","system": "relay","site": {"id": "khepri","name": "Khepri IX","biome": "Desert","kind": "planet","profile": "ochre"},"preferredArtwork": "fortress-ochre-scarp-01","change": "retain"},
+    {"missionId": "mining-conflict/command","system": "core","site": {"id": "ferrum","name": "Ferrum IX","biome": "Desert","kind": "planet","profile": "ochre"},"preferredArtwork": "fortress-ochre-dust-basin-01","change": "retain"},
+    {"missionId": "trade-blockade/command","system": "approach","site": {"id": "cinder","name": "Cinder IV","biome": "Desert","kind": "planet","profile": "ochre"},"preferredArtwork": "fortress-ochre-monsoon-01","change": "retain"},
+    {"missionId": "industrial-occupation/command","system": "core","site": {"id": "morrow-bastion","name": "Morrow Bastion","biome": "Ruined city","kind": "planet","profile": "industrial"},"preferredArtwork": "fortress-urban-harbor-wall-01","change": "new"},
+    {"missionId": "frontier-defense/command","system": "core","site": {"id": "dawnwatch","name": "Dawnwatch","biome": "Highlands","kind": "planet","profile": "temperate"},"preferredArtwork": "fortress-highlands-green-01","change": "new"},
+    {"missionId": "corporate-exploitation/command","system": "core","site": {"id": "margate","name": "Margate IX","biome": "Alien","kind": "planet","profile": "crystalline"},"preferredArtwork": "fortress-crystal-lavender-01","change": "reprofile"},
+    {"missionId": "civil-war/command","system": "core","site": {"id": "divide","name": "Divide IX","biome": "Ruined city","kind": "planet","profile": "industrial"},"preferredArtwork": "fortress-urban-terminal-rain-02","change": "reprofile"},
+    {"missionId": "pirate-stronghold/command","system": "approach","site": {"id": "ashport","name": "Ashport","biome": "Ruined city","kind": "planet","profile": "amber-cargo"},"preferredArtwork": "fortress-urban-amber-citadel-01","change": "new"},
+    {"missionId": "energy-crisis/command","system": "approach","site": {"id": "ember","name": "Ember II","biome": "Volcanic","kind": "planet","profile": "igneous"},"preferredArtwork": "fortress-volcanic-obsidian-01","change": "reuse"},
+    {"missionId": "lost-colony/command","system": "core","site": {"id": "silence","name": "Silence IX","biome": "Frozen","kind": "planet","profile": "glacial"},"preferredArtwork": "fortress-frozen-ice-wall-01","change": "reprofile"},
+    {"missionId": "strategic-territory/command","system": "core","site": {"id": "gatewatch","name": "Gatewatch","biome": "Lunar frontier","kind": "moon","profile": "metalRegolith","parent": "gate"},"preferredArtwork": "fortress-lunar-regolith-01","change": "new"},
+    {"missionId": "military-expansion/command","system": "core","site": {"id": "verge","name": "Verge IX","biome": "Alien","kind": "planet","profile": "teal-minerals"},"preferredArtwork": "fortress-crystal-teal-rift-02","change": "reprofile"},
+    {"missionId": "silent-frontier/ternvault","system": "dorsa","site": {"id": "ternvault","name": "Ternvault","biome": "Frozen","kind": "planet","profile": "glacial"},"preferredArtwork": "fortress-frozen-aurora-basin-02","change": "reprofile"},
+    {"missionId": "hollow-crown/throneglass","system": "velatrix","site": {"id": "throneglass","name": "Throneglass","biome": "Lunar frontier","kind": "moon","profile": "airless","parent": "solcar"},"preferredArtwork": "fortress-lunar-solcar-horizon-02","change": "reprofile"},
+    {"missionId": "elysian-expanse/charter-rock","system": "thalion","site": {"id": "charter-rock","name": "Charter Rock","biome": "Highlands","kind": "planet","profile": "crimson-terraces"},"preferredArtwork": "fortress-highlands-crimson-01","change": "reprofile"},
+    {"missionId": "shattered-veil/armistice-vault","system": "maelor","site": {"id": "armistice-vault","name": "Armistice Vault","biome": "Highlands","kind": "planet","profile": "temperate"},"preferredArtwork": "fortress-highlands-valley-dawn-02","change": "reprofile"},
+    {"missionId": "blackstar-dominion/blackspire","system": "morvane","site": {"id": "blackspire","name": "Blackspire","biome": "Desert","kind": "planet","profile": "ochre"},"preferredArtwork": "fortress-ochre-night-rampart-02","change": "retain"},
+    {"missionId": "pale-meridian/winterlock","system": "skellion","site": {"id": "winterlock","name": "Winterlock","biome": "Frozen","kind": "planet","profile": "golden-relay"},"preferredArtwork": "fortress-arctic-golden-01","change": "reprofile"},
+    {"missionId": "ashen-covenant/ashgate","system": "theraxa","site": {"id": "ashgate","name": "Ashgate","biome": "Volcanic","kind": "planet","profile": "amber-geothermal"},"preferredArtwork": "fortress-volcanic-amber-01","change": "reprofile"},
+    {"missionId": "iron-citadel/citadel-prime","system": "tantalor","site": {"id": "citadel-prime","name": "Citadel Prime","biome": "Desert","kind": "planet","profile": "ochre"},"preferredArtwork": "fortress-ochre-dune-04","change": "retain"},
+  ],
+  removeOperationAssignments: [
+    {"sector": "elysian-expanse","stage": "pollen-reach","expectedAnchor": "charter-rock"},
+    {"sector": "shattered-veil","stage": "penumbral-reach","expectedAnchor": "armistice-vault"},
+  ],
+  pinStandardSiteProfiles: [
+    {"missionId": "energy-crisis/entry","siteId": "ember","profile": "igneous"},
+    {"missionId": "hollow-crown/solcar","siteId": "solcar","profile": "igneous"},
+  ],
+  newCatalog: [
+    {"id": "fortress-urban-terminal-rain-02","biome": "Ruined city","profile": "industrial","satellites": 0,"materials": "urban/gray-rail-terminal-01","title": "Rainbound Terminal","sky": "rain-damp gray cloud breaks"},
+    {"id": "fortress-frozen-aurora-basin-02","biome": "Frozen","profile": "glacial","satellites": 0,"materials": "arctic/research-colony-01","title": "Aurora Basin","sky": "turquoise aurora at night"},
+    {"id": "fortress-highlands-valley-dawn-02","biome": "Highlands","profile": "temperate","satellites": 0,"materials": "highlands/agricultural-valley-01","title": "Dawn Valley","sky": "golden sunrise"},
+    {"id": "fortress-crystal-teal-rift-02","biome": "Alien","profile": "teal-minerals","satellites": 0,"materials": "crystal/teal-emerald-extraction-02","title": "Teal Mineral Rift","sky": "turquoise mineral haze"},
+    {"id": "fortress-lunar-solcar-horizon-02","biome": "Lunar frontier","profile": "airless","satellites": 0,"materials": "lunar/gray-observatory-01","title": "Volcanic Parent Horizon","sky": "black, visible volcanic parent planet","parentBiome": "Volcanic","parentProfile": "igneous","arcade": false},
+  ],
+};

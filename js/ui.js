@@ -184,7 +184,7 @@ function initializeTurn() {
       refreshCampaignObjectiveHUD();
       const stage=actorTurnClock(units[0]);
       const line=[null,sectorVoiceCallouts.tutorialBattle,sectorVoiceCallouts.tutorialSupport][stage-1];
-      if(line)combatComputer.announce('tutorial-combat:'+stage,line,1);
+      if(line&&campaignTrainingStage(campaign).id==='engagement')combatComputer.announce('tutorial-combat:'+stage,line,1);
     }
     if(typeof updatePlayerPowerRecovery==='function')updatePlayerPowerRecovery(units[0]);
     if(typeof startVanguardLanding==='function'&&startVanguardLanding(units[0]))return;
@@ -334,6 +334,7 @@ function finish(resumeHazards = false, settledAttack = null) {
     }
     alive = units.filter(unit => unit.hp > 0);
     outcome = terminalCampaignDefeat()?'defeat':isFortressBattle()?missionOutcome():objective?settleCampaignObjective():null;
+    if(typeof reinforceCampaignTraining==='function')reinforceCampaignTraining();
     const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
     if (outcome === 'victory' || outcome === 'defeat') {
       if (outcome === 'victory' && !over) {

@@ -344,3 +344,16 @@ New battles and reserve deployments initialize 5° elevation, 20% power and Rail
 ## Campaign environment allocation
 
 New campaigns load both story libraries before saving the first Galactic Operations view. The artwork planner uses seeded site and celestial data to reserve one profile per planet and one background per standard mission. A scarcity-ordered augmenting-path matcher resolves assignments within each biome. Profile search is bounded and checks an optimistic matching bound when needed. A shortage or search-limit diagnostic records affected missions and compatible alternatives. Saved plans contain stable planet and mission IDs. Legacy saves keep their resolved profiles and original selector, including sectors that have not yet been visited. Renderers load the same saved artwork on demand in briefing and battle. Canonical material paths let different environments share the same source texture and cache entry.
+
+## Content boundaries and generation compatibility
+
+Iron Orbit is a data-driven game engine. New universe content should be created through validated definitions and reusable assets rather than mission-specific programming.
+
+| System | Current boundary |
+| --- | --- |
+| Universe and visuals | Sector libraries define systems, routes, missions and factions. Seeded placement and shared biome/astronomy registries resolve assets. BUILD 0175 adds an opt-in fortress assignment revision with checked parent-world compatibility. |
+| Combat and logistics | Existing weapon, chassis, equipment, faction, threat and installation registries supply parameters. Projectile resolution, formation planning, progression, repairs and salvage use shared engine handlers. |
+| Training and briefing | Stage records specify participants, deployment, scripted conditions, text, reusable Kristin cues, transitions and rewards. The training save carries its stage and optional chassis state independently of the campaign roster. |
+| Incremental authoring debt | Some legacy stats, biome/weather parameters, progression and salvage rules still live in JavaScript tables. Extract independently when those systems change. Preserve save and RNG behavior at each boundary. |
+
+A missing generation policy means legacy Campaign generation. Existing sector snapshots are never regenerated during migration. A new policy overlays definitions before generating a sector and allocating art. Mission and prerequisite identifiers remain stable.

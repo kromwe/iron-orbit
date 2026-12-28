@@ -217,6 +217,44 @@ async function exerciseCampaignStartup(browser, engine) {
           sync(shot.slot);
         });
         await page.locator('#fire').click();
+        for(const stage of ['stores','combined-arms','relations','orbital','refit']){
+          await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000});
+          await page.locator('#resultAction').click();
+          await page.locator('#strategyAux').waitFor();
+          assert.deepEqual(await page.evaluate(()=>[campaign.progression.training.stage,
+            readCheckpoint('campaign').state.campaign.progression.training.stage]),[stage,stage]);
+          await page.locator('#strategyAction').click({timeout:45000});
+          await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+          if(stage==='stores'){
+            assert.deepEqual(await page.evaluate(()=>[units[0].equipment.systems,
+              units[0].failedSystems[0],emergencyResupplyEligible()]),[1,'targeting',true]);
+            assert.ok(await page.evaluate(()=>activateEquipment(units[0],'systems')));
+          }
+          if(stage==='combined-arms')assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
+          if(stage==='relations')assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),
+            ['hostile','friendly','neutral']);
+          if(stage==='orbital')assert.equal(await page.evaluate(()=>orbitalReady(units[0])),true);
+          await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine+'.png')});
+          await page.evaluate(()=>{
+            for(const unit of units.slice(1))if(combatHostile(units[0],unit))applyMechHitPoints(unit,unit.hp);
+            finish();
+          });
+          if(stage==='combined-arms'){
+            await page.waitForFunction(()=>aircraftSupport.active?.aircraftId==='viper'&&!aircraftAction&&
+              aircraftSupport.active.x>0&&aircraftSupport.active.x<W&&turn===0&&!busy&&!windWarning);
+            assert.ok(await page.evaluate(()=>{
+              if(!saveCheckpoint())return false;
+              const read=readCheckpoint('campaign');
+              return read.state?.aircraftSupport.trainingDispatched===true&&applyCheckpoint(read);
+            }),'A live training air encounter restores from a combat checkpoint');
+            await page.waitForFunction(()=>!battleAssetsPending);
+            await page.evaluate(()=>{
+              const unit=aircraftSupport.active;
+              applyAircraftDamage(units[0],unit,unit.hp,true);
+              finish();
+            });
+          }
+        }
         await page.getByRole('heading',{name:'INTRODUCTORY OPERATION COMPLETE'}).waitFor({timeout:30000});
         await page.screenshot({path:path.join(output,'campaign-chassis-acquisition-'+engine+'.png')});
         assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state?.campaign.progression.owned),[0,4]);
@@ -7594,7 +7632,7 @@ async function exerciseModularFortresses(browser, engine) {
             });
             for(const [index,name] of expansionNames.entries())
               cases.push({ids:[],report:name+' and '+expansionNames[(index+1)%expansionNames.length]+'.',composed:true});
-            const progressionPhrases=['tutorialIntro','tutorialAim','tutorialBattle','tutorialSupport','tutorialComplete',
+            const progressionPhrases=['tutorialIntro','tutorialAim','tutorialBattle','tutorialSupport','trainingStores','trainingCombined','trainingRelations','trainingOrbital','trainingRefit','tutorialComplete',
               'chassisAcquired','recommissionAvailable','recommissionComplete','opportunityLost','campaignVictory','campaignLost'];
             for(const key of progressionPhrases)cases.push({ids:[],report:sectorVoiceCallouts[key],composed:true});
             cases.push({ids:[],report:'Iron Orbit.',composed:true},{ids:[],report:'Iron Orbit and Crimson Dominion.',composed:true});

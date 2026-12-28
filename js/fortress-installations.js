@@ -295,21 +295,27 @@ function fortressModuleFrame(part, state, floor) {
   return {x:part.x-anchor[0]*scale,y:floor-anchor[1]*scale,width:source[0]*scale,height:source[1]*scale};
 }
 
-const fortressEnvironmentArt = new Map(fortressEnvironmentCatalog.map(([id,biome,profile,satellites,materials]) => {
+const expandedFortressEnvironments=typeof campaignFortressRedistribution==='undefined'?[]:
+  campaignFortressRedistribution.newCatalog.map(({id,biome,profile,satellites,materials,...sky})=>[id,biome,profile,satellites,materials,sky]);
+const fortressEnvironmentArt = new Map([...fortressEnvironmentCatalog,...expandedFortressEnvironments].map(([id,biome,profile,satellites,materials,sky]) => {
   const base = environmentDefinitions[biome];
-  return [id,{...base,id,biome,profile,satellites,directory:'fortress/'+id,
+  return [id,{...base,...sky,id,biome,profile,satellites,directory:'fortress/'+id,
     background:'./assets/fortress/environments/'+id+'/background.webp',
     thumbnail:'./assets/fortress/environments/'+id+'/thumbnail.webp',
     materials:{...base.materials,surface:environmentAsset(materials,'surface-tile.webp'),
       geology:environmentAsset(materials,'geology-strip.webp')}}];
 }));
 
+function fortressArcadeSkyFits(art) {
+  return art.arcade!==false&&!art.satellites&&!art.ringedSatellite&&!art.parentClass&&!art.parentBiome&&!art.parentProfile;
+}
+
 function arcadeFortressEnvironment(plan, world) {
   if (!plan) return undefined;
   const fallbackProfile=Object.keys(planetVisualProfiles).find(id=>
     planetVisualProfiles[id].biome===world&&planetVisualProfiles[id].fortress);
   const options=[...fortressEnvironmentArt.values()].filter(art=>
-    art.biome===world&&art.profile===fallbackProfile&&!art.satellites);
+    art.biome===world&&art.profile===fallbackProfile&&fortressArcadeSkyFits(art));
   const index=Object.keys(fortressArchetypes).indexOf(plan.archetype);
   return options[(plan.seed+index)%options.length]?.id;
 }
@@ -331,7 +337,7 @@ const arcadeFortressBiomes = {
 
 function arcadeFortressArtChoices(archetype) {
   return [...fortressEnvironmentArt.values()].filter(art=>
-    arcadeFortressBiomes[archetype].includes(art.biome)&&!art.satellites);
+    arcadeFortressBiomes[archetype].includes(art.biome)&&fortressArcadeSkyFits(art));
 }
 
 function nextArcadeFortress(run, battle, random=Math.random) {
@@ -376,12 +382,13 @@ function validArcadeFortressRotation(state) {
   return true;
 }
 
-function fortressEnvironmentCandidates(sector, mission, planet, profile) {
+function fortressEnvironmentCandidates(sector, mission, planet, profile, profiles) {
   if (!planet) return [];
   const identity = profile??planetVisual(sector,planet).profile;
   const seed = sector.seed+mission.id;
+  const bodies=profiles?sector.planets.map(body=>profiles[body.id]?{...body,visual:{...body.visual,profile:profiles[body.id]}}:body):sector.planets;
   return [...fortressEnvironmentArt.values()].filter(art => art.biome === planet.biome &&
-    art.profile === identity && environmentSkyFits(art,planet,sector.planets))
+    art.profile === identity && environmentSkyFits(art,planet,bodies))
     .sort((a,b) => fortressSeed(seed+a.id)-fortressSeed(seed+b.id))
     .map(art => art.id);
 }
@@ -389,7 +396,10 @@ function fortressEnvironmentCandidates(sector, mission, planet, profile) {
 function allocateFortressEnvironments(sectors, artworkPlan) {
   const entries=sectors.flatMap(sector=>sector.missions.filter(mission=>mission.fortress).map(mission=>{
     const planet=sector.planets.find(body=>body.id===mission.planetId);
-    return {mission,options:fortressEnvironmentCandidates(sector,mission,planet,artworkPlan.profiles[planet?.id])};
+    const candidates=fortressEnvironmentCandidates(sector,mission,planet,artworkPlan.profiles[planet?.id],artworkPlan.profiles);
+    const authored=sector.generationPolicy&&campaignFortressRedistribution.missions.find(entry=>entry.missionId===mission.id);
+    if(authored&&!candidates.includes(authored.preferredArtwork))throw Error('Incompatible fortress artwork for '+mission.id);
+    return {mission,options:authored?[authored.preferredArtwork]:candidates};
   }));
   const unique=matchCampaignArtwork(entries.map(entry=>entry.options),id=>id);
   const uses=new Map([...unique.values()].map(id=>[id,1]));

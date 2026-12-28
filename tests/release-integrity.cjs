@@ -73,7 +73,7 @@ const installedParts=modularFortressPaths.filter(file=>file.includes('/parts/'))
 const siegeBackdrops=modularFortressPaths.filter(file=>file.includes('/environments/'));
 assert.equal(installationStates.length,54);
 assert.equal(new Set(installationStates.map(file=>file.split('/')[2])).size,18);
-assert.equal(siegeBackdrops.length,38);
+assert.equal(siegeBackdrops.length,48);
 assert.equal(installationStates.length+installedParts.length+modularFortress.sourcePartsReservedForRegistration.length,
   modularFortress.sourceSpriteCount);
 for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){

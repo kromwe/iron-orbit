@@ -74,6 +74,32 @@ campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
 assert.equal(campaignGalaxy.sectors.length,20);
 assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
+const fortressPolicy=campaignFortressRedistribution.version;
+const expectedSieges=campaignFortressRedistribution.missions;
+assert.equal(new Set(expectedSieges.map(entry=>entry.missionId)).size,20);
+assert.equal(new Set(expectedSieges.map(entry=>entry.preferredArtwork)).size,20);
+for(let seed=0;seed<1024;seed++){
+  const plan=planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces,fortressPolicy);
+  assert.ok(!plan.shortages,'Ordinary artwork shortages at '+seed);
+  assert.equal(Object.keys(plan.fortresses).length,20);
+  assert.equal(new Set(Object.values(plan.fortresses)).size,20);
+  const counts={};
+  for(const definition of campaignGalaxy.sectors){
+    const sector=generateSector(seed,definition,phase3Forces,true,plan,undefined,fortressPolicy);
+    for(const mission of sector.missions.filter(mission=>mission.fortress)){
+      const expected=expectedSieges.find(entry=>entry.missionId===mission.id);
+      const planet=sector.planets.find(body=>body.id===mission.planetId);
+      assert.equal(planet.biome,expected.site.biome,mission.id);
+      assert.equal(planet.visual.profile,expected.site.profile,mission.id);
+      assert.equal(fortressEnvironmentForMission(sector,mission,planet,plan),expected.preferredArtwork,mission.id);
+      counts[planet.biome]=(counts[planet.biome]??0)+1;
+    }
+  }
+  assert.deepEqual(Object.entries(counts).sort(),Object.entries({Desert:5,Frozen:3,Highlands:3,'Ruined city':3,Volcanic:2,Alien:2,'Lunar frontier':2}).sort());
+}
+assert.ok(Object.keys(fortressArchetypes).every(id=>
+  arcadeFortressArtChoices(id).every(art=>art.id!=='fortress-lunar-solcar-horizon-02')));
+console.log('Verified 1,024 authored fortress allocations');
 const artworkPlans=Array.from({length:128},(_,seed)=>planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces));
 const expandedBriefings=new Set(), missionBriefingKinds=new Set();
 const usedArt=new Set(), stellarNames=new Set(), regionalFrames=new Set(), surveyBackgrounds=new Set(), systemCounts=new Set();

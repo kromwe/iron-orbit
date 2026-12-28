@@ -72,3 +72,7 @@ The foundation and wreck damage plates were edited to remove baked smoke, flames
 ## Fortress weapon layers (v2.12.0.4)
 
 The approved turret A, turret B and heavy artillery PNGs are unchanged. The runtime separates barrel pixels at each existing collar with a source-coordinate mask and caches the two layers. The fixed collar covers the joint, retaining the approved receiver and base. No replacement artwork is required. The wrecks use their existing unmodified images.
+
+## BUILD 0175 fortress environment pack
+
+The fortress manifest inventories the five supplied WebP pairs under `assets/fortress/environments/`: Urban Terminal Rain, Frozen Aurora Basin, Highlands Valley Dawn, Crystal Teal Rift and Lunar Solcar Horizon. The supplied 1,672 × 941 panoramas and 480 × 270 thumbnails are unchanged. Terrain materials are reused from the standard environment library. No source asset or archive is deployed.

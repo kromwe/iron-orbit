@@ -19,7 +19,7 @@ Choose unfinished systems, planets and ordinary missions in any order. Threat is
 
 ## Checkpoints and playtesting
 
-The Campaign snapshot saves tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.
+The Campaign snapshot saves the current training wave, any training-only carryover, tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.
 
 - Start two fresh campaigns. Fight the tutorial in one and skip in the other. Verify each grants the same second chassis once. Lose the introduction and verify the retry path.
 - Complete early missions across different systems. Check the acquisition order and confirm locked or destroyed cards cannot deploy.
@@ -28,3 +28,16 @@ The Campaign snapshot saves tutorial status, ownership, losses, recovery balance
 - Inspect Campaign victory and defeat, Arcade intermediate and final reports at 1280 × 800. Verify controller confirmation, terminal B guards and Resume behavior.
 
 A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.
+
+## Colonial defense training
+
+| Wave | Practical lesson |
+| --- | --- |
+| Colonial Distress Call | Rail Mortar, elevation, power, cyan reference, gravity, wind and turns. |
+| Recover Combat Systems | Tactical Stores with simulated armour and targeting damage, Energy Shield, emergency resupply and Vanguard jump jets. |
+| Intercept the Raiding Force | An animated Scouter deployment followed by a Viper after the scout is destroyed. Normal Scavenger rules apply. |
+| Defend the Settlement | Local Militia assists while a neutral patrol remains protected by relationship-aware targeting cues. |
+| Orbital Fire Support | A combat-ready charge opens the normal Orbital Strike targeting and authorization flow. |
+| Liberate the Colony | Vanguard carries damage and stores from the previous wave. The colony provides a full refit and the existing reserve reward. Destroyed campaign chassis require Salvage & Recommissioning. |
+
+Win to continue to the next briefing. Repeat a failed wave or skip at the briefing. Use Pause to save a settled tactical position. Advancing a wave saves its briefing before leaving the previous battle. Campaign losses, ammunition upgrades and equipment are recorded only in the appropriate campaign scope. Training supplies and salvage never enter the campaign roster.

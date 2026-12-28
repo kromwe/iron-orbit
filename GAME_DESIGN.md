@@ -351,3 +351,9 @@ The Environmental Scan reports the real wind conditions and shows gravity at dep
 
 
 New Campaign and Arcade runs can choose a starting difficulty floor. Easy follows the existing ramp, Normal starts at Normal before rising to Hard, and Hard uses the existing Hard profile from the start. Legacy runs without a difficulty field keep the previous progression.
+
+## Opening operation and fortress geography
+
+Vanguard defends a farming colony through six manageable waves. Each wave has a short briefing. Supplies and recovery during training stay within the opening operation. The colony refits the active chassis at completion and offers the same reserve chassis awarded when skipping. The briefing gate uses the existing Kristin program with the same visual fallback.
+
+Campaign fortress sites now span all seven biomes in new universes. Installation function determines its combat behavior. Terrain materials, gravity, weather and encounter audio inherit from the compatible environment. Existing campaigns keep their earlier universe.
