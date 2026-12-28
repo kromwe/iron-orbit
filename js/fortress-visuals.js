@@ -32,12 +32,15 @@ function mechVisualTime() {
 
 function foundationBounds() {
   const {platformStart, platformEnd} = missionDefinition().layout;
-  const {start,end} = modularFortressFoundation ?? {start:platformStart,end:platformEnd};
-  return {x:start, y:fortressDeck - 7, width:end - start, height:foundationHeight};
+  const foundation = modularFortressFoundation;
+  if (foundation) return {x:Math.floor(foundation.artStart),y:foundation.top,
+    width:Math.ceil(foundation.artEnd)-Math.floor(foundation.artStart),
+    height:Math.ceil(fortressFoundationPack.nativeHeightPx*fortressFoundationScale)};
+  return {x:platformStart,y:fortressDeck-7,width:platformEnd-platformStart,height:foundationHeight};
 }
 
 function fortressFoundationBottom() {
-  return fortressDeck - 7 + foundationHeight - 6;
+  return modularFortressFoundation?.bottom ?? fortressDeck - 7 + foundationHeight - 6;
 }
 
 function foundationDamageStage() {
@@ -68,26 +71,43 @@ function restoreFoundationMarks(marks) {
   }
 }
 
-function paintFoundationEndcaps(ctx, strip, width, top, bottom) {
-  const cap = Math.round(strip.width * .11);
-  const source = strip.getContext('2d');
-  for (const right of [false,true]) {
-    const sourceX = right ? strip.width - cap : 0;
-    const targetX = right ? width - cap : 0;
-    const pixels = source.getImageData(sourceX,top,cap,bottom - top).data;
-    for (let row = 0; row < bottom - top; row++) {
-      // Square the sloped apron with the original endcap pixels. Only remap
-      // the transparent bevel and keep the wall panels and banner at their scale.
-      let inset = 0;
-      while (inset < cap / 2) {
-        const x = right ? cap - 1 - inset : inset;
-        if (pixels[(row * cap + x) * 4 + 3] >= 245) break;
-        inset++;
-      }
-      const y = top + row;
-      ctx.drawImage(strip,sourceX + (right ? 0 : inset),y,cap - inset,1,targetX,y,cap,1);
+function paintModularFoundation(ctx, stage, bounds) {
+  const foundation = modularFortressFoundation;
+  const pack = fortressFoundationPack;
+  const severe = stage >= 3;
+  foundation.tiles.forEach((tile,index) => {
+    const center = pack.modules[tile.id].role === 'center';
+    const damaged = center && (severe || index % 3 < stage);
+    const image = fortressArt.get(damaged ? (severe ? 'center-severe' : 'center-damaged') : tile.id);
+    const start = Math.round(tile.x-bounds.x);
+    const width = Math.round(tile.x+tile.width-bounds.x)-start;
+    if (!image?.naturalWidth) {
+      ctx.fillStyle = '#393640';
+      ctx.fillRect(start,fortressDeck-bounds.y,width,foundation.bottom-fortressDeck);
+      return;
     }
-  }
+    const capTrim = fortressFoundationCapTrim[tile.id] ?? 0;
+    const sourceWidth = center ? Math.min(image.naturalWidth,tile.width/fortressFoundationScale) :
+      image.naturalWidth-capTrim;
+    const inset = center ? (image.naturalWidth-sourceWidth)/2 : (tile.id==='right-end' ? capTrim : 0);
+    ctx.drawImage(image,inset,0,sourceWidth,image.naturalHeight,start,0,width,
+      pack.nativeHeightPx*fortressFoundationScale);
+  });
+}
+
+function drawFoundationFactionMark(factionId) {
+  const faction = phase3Forces.faction(factionId);
+  if (!faction) return;
+  const foundation = modularFortressFoundation;
+  const center = foundation.tiles[foundation.centerTile+1];
+  const anchor = fortressFoundationPack.modules['center-reinforced'].insigniaAnchor;
+  const height = fortressFoundationPack.nativeHeightPx*fortressFoundationScale;
+  const size = Math.min(center.width*anchor.maxWidthFraction,height*anchor.maxHeightFraction);
+  g.save();
+  g.translate(center.x+center.width*anchor.x-size/2,foundation.top+height*anchor.y-size/2);
+  g.scale(size/24,size/24);
+  drawFactionInsignia(g,faction,faction.palette.accent);
+  g.restore();
 }
 
 function paintFoundation(stage, bounds) {
@@ -101,55 +121,9 @@ function paintFoundation(stage, bounds) {
   const faction=fortressFactionId();
   if (foundationCache.dirty || foundationCache.stage !== stage || foundationCache.faction !== faction) {
     ctx.clearRect(0, 0, layer.width, layer.height);
-    const source = fortressArt.get(foundationStages[stage]);
-    if (modularFortressFoundation && source?.naturalWidth) {
-      const {platformStart,platformEnd} = missionDefinition().layout;
-      const strip = document.createElement('canvas');
-      strip.width = Math.min(platformEnd - platformStart, layer.width);
-      strip.height = layer.height;
-      withFactionLivery(faction,()=>paintFactionLayer(strip.getContext('2d'),source,
-        'cloth',0,0,strip.width,strip.height),'foundation');
-
-      // Extend the wall on either side of the original banner with reflected sections
-      // of the existing panels. Keep the original cap, banner and texture scale.
-      let previous = 0, offset = 0;
-      for (const cut of [.22,.78]) {
-        const seam = Math.round(strip.width * cut);
-        const extra = (layer.width - strip.width) / 2;
-        ctx.drawImage(strip,previous,0,seam - previous,strip.height,
-          previous + offset,0,seam - previous,strip.height);
-        if (extra > 0) {
-          const half = extra / 2;
-          ctx.save();
-          ctx.translate(seam + offset + half,0);
-          ctx.scale(-1,1);
-          ctx.drawImage(strip,seam - half,0,half,strip.height,0,0,half,strip.height);
-          ctx.restore();
-          ctx.drawImage(strip,seam - half,0,half,strip.height,
-            seam + offset + half,0,half,strip.height);
-        }
-        offset += extra;
-        previous = seam;
-      }
-      ctx.drawImage(strip,previous,0,strip.width - previous,strip.height,
-        previous + offset,0,strip.width - previous,strip.height);
-
-      // Cap the extended footprint at the same elevation used by the mounts and shots.
-      const deck = fortressDeck - bounds.y;
-      paintFoundationEndcaps(ctx,strip,bounds.width,deck,fortressFoundationBottom() - bounds.y);
-      ctx.globalCompositeOperation = 'destination-over';
-      ctx.fillStyle = '#82766a';
-      ctx.fillRect(0,deck,bounds.width,1);
-      const footing = ctx.createLinearGradient(0,deck,0,fortressFoundationBottom() - bounds.y);
-      footing.addColorStop(0,'#474247');
-      footing.addColorStop(1,'#252328');
-      ctx.fillStyle = footing;
-      ctx.fillRect(0,deck,bounds.width,fortressFoundationBottom() - fortressDeck);
-      ctx.globalCompositeOperation = 'source-over';
-    } else {
-      withFactionLivery(faction,()=>paintFactionLayer(ctx,source,
-        'cloth',0,0,layer.width,layer.height),'foundation');
-    }
+    if (modularFortressFoundation) paintModularFoundation(ctx,stage,bounds);
+    else withFactionLivery(faction,()=>paintFactionLayer(ctx,fortressArt.get(foundationStages[stage]),
+      'cloth',0,0,layer.width,layer.height),'foundation');
     ctx.globalCompositeOperation = 'source-atop';
     const decal = fortressArt.get('foundation-impact');
     for (const [x,y,size] of missionState.marks) {
@@ -165,6 +139,7 @@ function paintFoundation(stage, bounds) {
     foundationCache.faction = faction;
   }
   g.drawImage(layer, bounds.x, bounds.y);
+  if (modularFortressFoundation) drawFoundationFactionMark(faction);
 }
 
 function startFortressVictory() {

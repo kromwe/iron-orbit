@@ -7390,7 +7390,7 @@ async function exerciseLiveLongbowAim(page){
 }
 
 async function exerciseFortressFoundations(browser) {
-  const sizes = [{width:1280,height:800},{width:1112,height:834}];
+  const sizes = [{width:1280,height:800},{width:1112,height:834},{width:1920,height:1080}];
   const scenarios = [
     ['campaign','command',0,4],['campaign','airbase',2,6],['arcade','power',4,7]
   ];
@@ -7432,31 +7432,48 @@ async function exerciseFortressFoundations(browser) {
             } finally { nextArcadeFortress=select; }
           }
         },{operation,archetype,threat});
-        await page.waitForFunction(()=>!battleAssetsPending&&fortressArt.get('foundation')?.naturalWidth);
+        await page.waitForFunction(()=>{
+          if(battleAssetsPending)return false;
+          const insignia=phase3Forces.faction(fortressFactionId())?.insignia?.tactical;
+          return Object.entries(fortressFoundationPack.modules).every(([id,module])=>
+            fortressArt.get(id)?.naturalWidth===module.width)&&
+            (!insignia||factionInsigniaImages.get(insignia)?.naturalWidth);
+        });
         const actual = await page.evaluate(()=>{
           draw();
-          const {start,end}=modularFortressFoundation;
+          const {start,end,artStart,artEnd,tiles}=modularFortressFoundation;
           const parts=fortressStructures();
-          const layer=foundationCache?.layer;
-          const deckY=fortressDeck-foundationBounds().y;
-          return {
-            count:parts.length,
-            visible:Boolean(layer&&[0,layer.width-1].every(x=>
-              layer.getContext('2d').getImageData(x,deckY,1,1).data[3]===255)),
-            contacts:[start+.5,end-.5].map(x=>
-              traceProjectile({x,y:425,age:6},x,380,units[0],structureBodies())?.kind)
-          };
+          const context=foundationCache.layer.getContext('2d');
+          const bounds=foundationBounds();
+          const samples=[start+8,end-8,...tiles.slice(1).map(tile=>tile.x)];
+          const contactY=fortressDeck-bounds.y;
+          const before=context.getImageData(0,0,bounds.width,bounds.height).data;
+          const visible=samples.every(x=>context.getImageData(Math.round(x-bounds.x),Math.ceil(contactY)+5,1,1).data[3]>220);
+          const collisions=[start+.5,end-.5].map(x=>
+            traceProjectile({x,y:425,age:6},x,380,units[0],structureBodies())?.kind);
+          const snapshot=JSON.stringify(modularFortressFoundation);
+          const health={...missionState.health};
+          for(const id of Object.keys(health))missionState.health[id]=Math.max(1,Math.floor(health[id]*.31));
+          draw();
+          const damaged=context.getImageData(0,0,bounds.width,bounds.height).data;
+          const stateStable=JSON.stringify(modularFortressFoundation)===snapshot;
+          const damageVisible=damaged.some((value,index)=>value!==before[index]);
+          missionState.health=health;
+          draw();
+          return {count:parts.length,visible,collisions,damageVisible,stateStable,
+            inBounds:artStart>=units[0].x+90&&artEnd<W};
         });
-        assert.deepEqual(actual,{count,visible:true,contacts:['foundation','foundation']});
         const file='foundation-'+operation+'-'+count+'-'+viewport.width+'.png';
         await page.screenshot({path:path.join(output,file)});
+        assert.deepEqual(actual,{count,visible:true,collisions:['foundation','foundation'],
+          damageVisible:true,stateStable:true,inBounds:true});
         if(viewport.width===1280){
           const sample=await page.evaluate(()=>{
             const canvas=document.createElement('canvas');
             canvas.width=780;
             canvas.height=228;
             const scale=C.width/W;
-            canvas.getContext('2d').drawImage(C,341*scale,190*scale,759*scale,278*scale,0,0,780,228);
+            canvas.getContext('2d').drawImage(C,265*scale,190*scale,835*scale,278*scale,0,0,780,228);
             return canvas.toDataURL('image/jpeg',.65).split(',')[1];
           });
           for(const [index,chunk] of sample.match(/.{1,8000}/g).entries())
@@ -7468,7 +7485,7 @@ async function exerciseFortressFoundations(browser) {
       await page.close();
     }
   }
-  console.log('Four-, six- and seven-component foundations rendered and blocked swept shots in Campaign and Arcade at both handheld viewports.');
+  console.log('Four-, six- and seven-component foundations rendered and blocked swept shots in Campaign and Arcade at handheld, tablet and desktop viewports.');
 }
 
 async function exerciseModularFortresses(browser, engine) {

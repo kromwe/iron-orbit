@@ -484,7 +484,7 @@
 
 - Added interactive Campaign guidance for real shots, immediate Scavenger recovery, Tactical Stores and refit, Vanguard jump, faction warnings and orbital authorization. The final engagement uses normal ground combat. Training rewards and completed saves continue to open Galactic Operations.
 - Added modular Kristin cues with matching cockpit text, gold control highlighting and static reduced-motion emphasis. BUILD 0175 tactical training checkpoints reopen at their current wave briefing.
-- Extended Campaign and Arcade fortress decks to fit the installed structures. The foundation reuses its original panels and banners, with the rendered deck and projectile collision sharing the same footprint.
+- Installed Modular Fortress Foundation Pack 01 in Campaign and Arcade. The platform assembles around the structure bases using six high-resolution WebP modules, a separate faction insignia and swept collision that follows the deck and sloped ends.
 - Reuse seeded destination summaries when revisiting Galactic Operations. Advance the offline cache to v175.
 
 ## v2.22.0 · BUILD 0175

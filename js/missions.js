@@ -91,7 +91,13 @@ const fortressSceneryAssets = ['foundation','foundation-light','foundation-moder
   'foundation-impact','khepri-assault-background'];
 
 function loadMissionArt(modular = false) {
-  const names = new Set(fortressSceneryAssets);
+  const names = new Set(modular ? ['foundation-impact','khepri-assault-background'] : fortressSceneryAssets);
+  const modules = modular ? Object.keys(fortressFoundationPack.modules).map(id => {
+    const asset = loadImage('./'+fortressFoundationPack.assetDirectory+id+
+      fortressFoundationPack.preferredExtension+'?v='+environmentAssetVersion);
+    fortressArt.set(id,asset.image);
+    return asset.ready;
+  }) : [];
   if (!modular) {
     for (const structure of missionDefinitions.fortress.structures) {
       const stem = structure.art || structure.id;
@@ -100,12 +106,12 @@ function loadMissionArt(modular = false) {
     }
   }
   const artillery = missionDefinitions.fortress.structures.filter(part => part.attack);
-  return [...names].map(name => {
+  return modules.concat([...names].map(name => {
     const asset = loadImage('./assets/images/fortress/' + name + (name === 'khepri-assault-background' ? '.webp' : '.png') + '?v=' + environmentAssetVersion);
     fortressArt.set(name, asset.image);
     const part = artillery.find(entry => entry.art + '-intact' === name);
     return part ? asset.ready.then(() => prepareFortressWeaponArt(part, asset.image)) : asset.ready;
-  });
+  }));
 }
 
 function missionDefinition() {
@@ -136,15 +142,68 @@ function placeFortressParts(definition, order) {
   });
 }
 
+const fortressFoundationScale = .25;
+// Remove the transparent gutters at the seams-facing edges of the supplied caps.
+const fortressFoundationCapTrim = {'left-end':8,'right-end':9};
+
 function modularFoundationSpan(parts) {
-  const frames = parts.flatMap(part => ['operational','damaged','destroyed'].map(
-    state => fortressModuleFrame(part,state,fortressDeck)));
-  const left = Math.min(...frames.map(frame => frame.x));
-  const right = Math.max(...frames.map(frame => frame.x + frame.width));
-  const overhang = (right - left) * .055;
-  const start = Math.floor(left - overhang);
-  const end = Math.ceil(right + overhang);
-  return {start,end};
+  const footprints = parts.flatMap(part => ['operational','damaged','destroyed'].flatMap(state => {
+    const frame = fortressModuleFrame(part,state,fortressDeck);
+    const bands = battlefieldStructureArt[part.type][state][3];
+    if (!bands?.length) return [frame.x,frame.x + frame.width];
+    // Use armour at the mounting plane. Elevated barrels, radar and antennas
+    // contribute to projectile contact but do not require deck underneath them.
+    const base = Math.max(...bands.map(([, , ,bottom]) => bottom));
+    const supports = bands.filter(([, , ,bottom]) => bottom >= base - 1);
+    return supports.flatMap(([left, ,right]) => [left,right].map(x => frame.x + frame.width * x / 24));
+  }));
+  const left = Math.min(...footprints);
+  const right = Math.max(...footprints);
+  const overhang = (right-left)*fortressFoundationPack.recommendedDeckMarginFraction;
+  return {start:Math.floor(left-overhang),end:Math.ceil(right+overhang),left,right};
+}
+
+function placeModularFoundation(parts, player) {
+  const pack = fortressFoundationPack;
+  const left = pack.modules['left-end'], right = pack.modules['right-end'];
+  const center = pack.modules['center-standard'];
+  const {start,end} = modularFoundationSpan(parts);
+  const leftSlope = left.deckInsetOuterPx*fortressFoundationScale;
+  const rightSlope = right.deckInsetOuterPx*fortressFoundationScale;
+  const leftWidth = (left.width-fortressFoundationCapTrim['left-end'])*fortressFoundationScale;
+  const rightWidth = (right.width-fortressFoundationCapTrim['right-end'])*fortressFoundationScale;
+  const nativeCenterWidth = center.width*fortressFoundationScale;
+  const capDeck = leftWidth + rightWidth - leftSlope - rightSlope;
+  const deckWidth = Math.max(end-start,capDeck + nativeCenterWidth*.75);
+  const artStart = start - (deckWidth-(end-start))/2 - leftSlope;
+  const artEnd = artStart + leftSlope + deckWidth + rightSlope;
+  const leftLimit = player + 96;
+  const rightLimit = W - 2;
+  if (artEnd-artStart > rightLimit-leftLimit) throw new RangeError('Fortress footprint exceeds its combat area');
+  const offset = clamp(0,leftLimit-artStart,rightLimit-artEnd);
+
+  for (const part of parts) part.x += offset;
+  const centerSpan = deckWidth-capDeck;
+  const count = Math.max(1,Math.ceil(centerSpan/(nativeCenterWidth*1.08)));
+  const tileWidth = centerSpan/count;
+  const centerTile = Math.floor(count/2);
+  const top = fortressDeck - pack.deckContactY*fortressFoundationScale;
+  const bottom = top + pack.groundContactY*fortressFoundationScale;
+  const firstCenter = artStart+offset+leftWidth;
+  const startX = artStart+offset, endX = artEnd+offset;
+  const deckStart = startX+leftSlope, deckEnd = endX-rightSlope;
+  return {
+    start:deckStart,end:deckEnd,artStart:startX,artEnd:endX,top,bottom,centerTile,
+    collision:[[deckStart,fortressDeck],[deckEnd,fortressDeck],[endX,bottom],[startX,bottom]],
+    tiles:[
+      {id:'left-end',x:artStart+offset,width:leftWidth},
+      ...Array.from({length:count},(_,index) => ({
+        id:Math.abs(index-centerTile)%2===0?'center-reinforced':'center-standard',
+        x:firstCenter+tileWidth*index,width:tileWidth
+      })),
+      {id:'right-end',x:artEnd+offset-rightWidth,width:rightWidth}
+    ]
+  };
 }
 
 function generateFortressOrder(parts) {
@@ -228,7 +287,7 @@ function resetMission(type = 'skirmish', saved = null, randomize = false, fortif
   const layoutOrder = saved?.layoutOrder ?? (plan ? definition.structures.map(part => part.id) :
     randomize && definition.structures ? generateFortressOrder(definition.structures) : null);
   placedFortressParts = definition.structures ? placeFortressParts(definition,layoutOrder) : [];
-  modularFortressFoundation = plan ? modularFoundationSpan(placedFortressParts) : null;
+  modularFortressFoundation = plan ? placeModularFoundation(placedFortressParts,definition.layout.player) : null;
   missionState = definition.structures ? {
     layoutOrder, nextGunId: saved?.nextGunId ?? placedFortressParts.filter(part=>part.attack)[saved?.nextGun ?? 0]?.id,
     type,...(fortification!==1?{fortification}:{}),
@@ -254,7 +313,8 @@ function fortressTurnSlot() {
 
 function fortressTerrain() {
   const {player, platformStart, platformEnd, floor} = missionDefinition().layout;
-  const {start,end} = modularFortressFoundation ?? {start:platformStart,end:platformEnd};
+  const start = modularFortressFoundation?.artStart ?? platformStart;
+  const end = modularFortressFoundation?.artEnd ?? platformEnd;
   return Array.from({length: W}, (_, x) => {
     const blend = clamp(Math.max(start - x, x - end) / 88, 0, 1);
     const contour = 430 + 8 * Math.sin(x / 49) + 12 * Math.sin(x / 108);

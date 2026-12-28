@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "packId": "fortress-foundation-modular-01",
+  "nativeHeightPx": 226,
+  "deckContactY": 6,
+  "groundContactY": 223,
+  "recommendedDeckMarginFraction": 0.06,
+  "tileOrder": ["left-end", "center-*", "right-end"],
+  "modules": {
+    "left-end": {"width":419,"height":226,"deckInsetOuterPx":145,"role":"left_cap"},
+    "right-end": {"width":419,"height":226,"deckInsetOuterPx":145,"role":"right_cap"},
+    "center-standard": {"width":615,"height":226,"role":"center","damageState":"intact"},
+    "center-reinforced": {"width":615,"height":226,"role":"center","damageState":"intact","insigniaAnchor":{"x":0.5,"y":0.53,"maxWidthFraction":0.25,"maxHeightFraction":0.34}},
+    "center-damaged": {"width":615,"height":226,"role":"center","damageState":"damaged"},
+    "center-severe": {"width":615,"height":226,"role":"center","damageState":"severe"}
+  },
+  "assetDirectory":"assets/fortress/foundation/modules/",
+  "preferredExtension":".webp",
+  "masterExtension":".png",
+  "notes": "The reinforced center has a built-in mounting plate. Overlay the existing controlling faction insignia as a separate runtime asset; no banner sprite is included. Native dimensions are asset pixels, not world units. Deck contact and outer inset are recommended visual alignment values; verify in the game renderer."
+}
