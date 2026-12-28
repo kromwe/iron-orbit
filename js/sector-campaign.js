@@ -711,21 +711,30 @@ const briefingArtwork=new Map();
 function briefingChassisArtwork(t,level=0,status='operational',fresh=false) {
   const key=t+':'+status+':'+level;
   if(!fresh&&briefingArtwork.has(key))return briefingArtwork.get(key);
-  if(status==='destroyed'){
-    const image=strategyElement('img','','briefing-chassis-art');
-    image.src=chassisArt[t].wreck;
-    image.alt='';
-    if(!fresh)briefingArtwork.set(key,image);
-    return image;
-  }
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=fresh?780:t===3?300:220;canvas.height=fresh?420:265;
+  canvas.width=fresh?780:280;
+  canvas.height=fresh?420:265;
   canvas.setAttribute('aria-hidden','true');
   if(!fresh)briefingArtwork.set(key,canvas);
-  const [body,weapon]=chassisPreviewAssets(t);
-  Promise.all([body.ready,weapon.ready]).then(()=>{
-    drawBriefingChassis(canvas,t,level?battleSprite(t,level,body.image):body.image,weapon.image);
-  }).catch(()=>{briefingArtwork.delete(key);});
+  const stage=status==='stage-25'||status==='stage-50';
+  if(status==='destroyed'||stage){
+    const url=stage?'./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+status+'.webp?v='+gameBuild.version:
+      chassisArt[t].wreck;
+    const asset=loadImage(url);
+    canvas.dataset.artSource=url;
+    if(stage)canvas.dataset.reconstructionStage=status;
+    canvas.artworkReady=asset.ready.then(()=>{
+      drawBriefingStaticChassis(canvas,t,asset.image,status==='destroyed');
+      canvas.dataset.artReady='true';
+    });
+  }else{
+    const [body,weapon]=chassisPreviewAssets(t);
+    canvas.artworkReady=Promise.all([body.ready,weapon.ready]).then(()=>{
+      drawBriefingChassis(canvas,t,level?battleSprite(t,level,body.image):body.image,weapon.image);
+      canvas.dataset.artReady='true';
+    });
+  }
+  canvas.artworkReady.catch(()=>{if(!fresh)briefingArtwork.delete(key);});
   return canvas;
 }
 
@@ -763,7 +772,7 @@ function restoreStrategySelections(run){
   for(const [key,id] of Object.entries(run?.strategyFocus??{}).slice(0,500))
     if(typeof id==='string')strategySelections.set(key,id);
 }
-const strategyPrevious={sector:'galaxy',system:'sector',missions:'system',briefing:'missions','system-report':'sector',liberated:'galaxy',recommission:'galaxy'};
+const strategyPrevious={sector:'galaxy',system:'sector',missions:'system',briefing:'missions','system-report':'sector',liberated:'galaxy'};
 
 function closeSectorMap() {
   const panel=$('strategy');
@@ -786,7 +795,7 @@ function closeSectorMap() {
 function returnFromStrategy() {
   if(strategyView==='campaign-victory')return;
   if(strategyView==='tutorial'){leaveMatch();return;}
-  if(strategyView==='recommission'){bankCampaignRecovery();return;}
+  if(strategyView==='recommission')return;
   if(campaign?.lostChassis?.length===types.length||campaign?.progression?.terminal==='defeat')return;
   if(strategyView==='galaxy'){
     if($('confirmDialog').open)return;
@@ -1014,7 +1023,8 @@ function openSectorMap(view='galaxy') {
   if(campaign?.lostChassis?.length===types.length)return;
   const sector=campaign.sector;
   if(!sector)return;
-  if(view==='recommission'&&!campaign.progression?.recovery)view='galaxy';
+  if(campaign.progression?.recovery)view='recommission';
+  else if(view==='recommission')view='galaxy';
   const planet=sector.planets.find(item=>item.id===strategyPlanet);
   const geography=strategySectorGeography(sector);
   const system=geography.systems.find(item=>item.id===strategySystem);
@@ -1100,15 +1110,11 @@ function openSectorMap(view='galaxy') {
     const {materials,recovery}=campaign.progression;
     $('strategyObjective').textContent=materials+' MATERIALS AVAILABLE';
     $('strategyHeadingMark').append(strategyInsignia('player'));
-    context={title:'Recovery materials',control:{owner:'player'},rows:[
-      ['Earned this mission',String(recovery.earned)],['Previously banked',String(recovery.banked)]
-    ]};
+    context={title:'Recovery materials',control:{owner:'player'},
+      copy:campaignCanAllocateRecovery(campaign)?'Choose a unit to receive the available materials.':
+        materials?'Surplus materials are retained for future recovery.':'Recovery allocation complete.',
+      rows:[['Earned this mission',String(recovery.earned)],['Carried forward',String(recovery.banked)]]};
     action.hidden=false;
-    action.textContent='Ⓐ APPLY SALVAGE';
-    action.onclick=spendCampaignRecovery;
-    aux.hidden=false;
-    aux.textContent='BANK MATERIALS';
-    aux.onclick=bankCampaignRecovery;
     renderCampaignRecovery(lineup,action);
   }else if(view==='galaxy'){
     heading='Galactic Operations';
@@ -1297,7 +1303,7 @@ function openSectorMap(view='galaxy') {
     action.hidden=false;
   }
 
-  $('strategyBack').disabled=view==='campaign-victory';
+  $('strategyBack').disabled=view==='campaign-victory'||view==='recommission';
   $('strategyTitle').textContent=heading;
   $('strategyHint').textContent=({galaxy:'Select sector',sector:'Select system',system:'Select destination',missions:'Select mission'})[view]??'';
   strategyProgress(sector,view,strategySystem,strategyPlanet);
@@ -1333,7 +1339,7 @@ function openSectorMap(view='galaxy') {
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
   const selectedChassis=view==='briefing'||view==='tutorial'?lineup?.querySelector('[aria-pressed="true"]'):
-    view==='recommission'?lineup?.querySelector('[aria-pressed=true]'):null;
+    view==='recommission'&&campaignCanAllocateRecovery(campaign)?lineup?.querySelector('[aria-pressed=true]'):null;
   const target=selectedChassis??buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
     buttons[0]??(!action.hidden?action:panel);
   target.focus({preventScroll:true});

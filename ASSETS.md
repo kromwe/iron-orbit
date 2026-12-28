@@ -95,3 +95,6 @@ The [recommissioning art manifest](assets/chassis/recommissioning/recommissionin
 describes twelve WebP illustrations for the 25% and 50% reconstruction stages.
 The post-mission report loads the art on demand. The supplied archive retains
 the PNG masters, source atlases and checksum list.
+
+
+Holographic chassis previews render the approved layers at a shared standing scale. They measure the visible alpha bounds, preserve the source aspect ratios and use a common ground baseline. Wrecks use the existing collapsed-height reference. The 25% and 50% reconstruction WebPs share the operational scale. Shiverveil’s forward hand, rifle grip and bore are independent attachment points, so the hand can render over its grip while the projectile stays aligned with the bore.

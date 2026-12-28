@@ -277,9 +277,13 @@ function recommissionCampaignChassis(run,t){
   return canRecommission(run,t)&&Boolean(applyCampaignRecoveryMaterials(run,t)?.completed);
 }
 
+function campaignCanAllocateRecovery(run){
+  return Boolean(run?.progression?.materials>0&&run.lostChassis.some(t=>campaignRecoveryEligible(run,t)));
+}
+
 function queueCampaignRecovery(run,destination,earned,arrival){
   const state=run.progression;
-  if(!state||state.terminal||!state.materials||!run.lostChassis.some(t=>campaignRecoveryEligible(run,t)))return false;
+  if(!campaignCanAllocateRecovery(run))return false;
   state.recovery={destination,earned,banked:state.materials-earned,completed:[],arrival};
   return true;
 }
@@ -522,20 +526,17 @@ function campaignReconstructionStage(ratio){
 
 function campaignReconstructionArt(t,ratio){
   const stage=campaignReconstructionStage(ratio);
-  if(stage.status)return briefingChassisArtwork(t,0,stage.status);
-  const image=strategyElement('img','','briefing-chassis-art');
-  image.dataset.reconstructionStage=stage.image;
-  image.src='./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+stage.image+'.webp?v='+gameBuild.version;
-  image.alt='';
-  image.draggable=false;
-  return image;
+  return briefingChassisArtwork(t,0,stage.status??stage.image);
 }
 
 function renderCampaignRecovery(lineup,action){
   const {progression:state}=campaign;
   const roster=campaignRosterOrder(campaign).filter(t=>campaignRecoveryEligible(campaign,t)||state.recovery.completed.includes(t));
-  if(!roster.includes(recoverySelection))recoverySelection=roster[0];
-  lineup.hidden=false;
+  const allocating=campaignCanAllocateRecovery(campaign);
+  if(allocating&&!campaignRecoveryEligible(campaign,recoverySelection))
+    recoverySelection=roster.find(t=>campaignRecoveryEligible(campaign,t));
+  else if(!roster.includes(recoverySelection))recoverySelection=roster[0];
+  lineup.hidden=!roster.length;
   setCampaignRosterLayout(lineup,roster.length);
   const cards=roster.map(t=>{
     const cost=campaignRecoveryCost(t),complete=state.recovery.completed.includes(t);
@@ -545,6 +546,7 @@ function renderCampaignRecovery(lineup,action){
     card.type='button';
     card.dataset.chassis=t;
     card.dataset.rosterStatus=complete?'operational':'reconstructing';
+    card.disabled=allocating&&complete;
     card.setAttribute('aria-pressed',String(t===recoverySelection));
     const gauge=strategyElement('meter','','briefing-armour');
     gauge.max=cost;
@@ -554,16 +556,18 @@ function renderCampaignRecovery(lineup,action){
       strategyElement('small',complete?'OPERATIONAL · 100%':'OUT OF COMMISSION · '+percent+'%','briefing-chassis-state'),
       strategyElement('small',invested+' / '+cost+' invested · '+(cost-invested)+' remaining','recovery-cost'),gauge);
     const select=()=>{
+      if(card.disabled)return;
       recoverySelection=t;
       for(const peer of lineup.children)peer.setAttribute('aria-pressed',String(peer===card));
-      action.disabled=!campaignRecoveryEligible(campaign,t)||!state.materials;
     };
     card.onfocus=select;
     card.onclick=select;
     return card;
   });
   lineup.replaceChildren(...cards);
-  action.disabled=!campaignRecoveryEligible(campaign,recoverySelection)||!state.materials;
+  action.textContent=allocating?'Ⓐ APPLY SALVAGE':'Ⓐ CONTINUE';
+  action.onclick=allocating?spendCampaignRecovery:finishCampaignRecovery;
+  action.disabled=false;
 }
 
 function spendCampaignRecovery(){
@@ -582,7 +586,7 @@ function spendCampaignRecovery(){
   openSectorMap('recommission');
   const changed=campaignReconstructionStage(before)!==campaignReconstructionStage(after);
   if(changed&&!windMotionReduced()){
-    const artwork=$('briefingChassis').querySelector('[aria-pressed=true] .briefing-chassis-art');
+    const artwork=$('briefingChassis').querySelector('[data-chassis="'+selected+'"] .briefing-chassis-art');
     artwork?.animate([{opacity:.35,filter:'brightness(1.8)'},{opacity:1,filter:'none'}],260);
   }
   $('strategySaveStatus').textContent=applied.completed?
@@ -591,10 +595,10 @@ function spendCampaignRecovery(){
     sectorVoiceCallouts.recommissionComplete,3);
 }
 
-function bankCampaignRecovery(){
+function finishCampaignRecovery(){
   const state=campaign.progression;
   const recovery=state?.recovery;
-  if(strategyView!=='recommission'||!recovery)return;
+  if(strategyView!=='recommission'||!recovery||campaignCanAllocateRecovery(campaign))return false;
   delete state.recovery;
   if(!saveStrategicCampaign(recovery.destination)){
     state.recovery=recovery;

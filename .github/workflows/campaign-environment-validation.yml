@@ -210,6 +210,12 @@ jobs:
           IRON_ORBIT_MISSION_VARIANTS: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify mandatory allocation and reconstruction artwork
+        if: ${{ !cancelled() }}
+        env:
+          IRON_ORBIT_CAMPAIGN_RECOVERY: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

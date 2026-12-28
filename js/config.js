@@ -252,6 +252,14 @@ const playerDamageColor = '#ff8279';
 const tacticalNoticeFadeTicks = 47;
 
 // Projectile units are Canvas pixels and 60 Hz simulation ticks.
+const shiverveilAttachment=Object.freeze({
+  hand:[177/192,128/380],
+  handLayer:[[158,128],[164,119],[173,114],[186,112],[191,119],[192,135],[187,141],[169,144],[159,138]]
+    .map(([x,y])=>[x/192,y/380]),
+  grip:[57/240,50/69],bore:[57/240,26/69],muzzle:[238/240,26/69],
+  weaponScale:27/(240*.69)
+});
+
 const projectileTuning = {
   speedPerPower: 0.18,
   referenceGravity: 0.23,

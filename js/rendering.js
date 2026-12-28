@@ -220,7 +220,7 @@ const chassisArt = [
     body: './assets/images/chassis/phantom-body.png?v=2.23.0.1',
     weapon: './assets/images/chassis/phantom-weapon.png?v=2.23.0.1',
     wreck: './assets/images/chassis/phantom-wreck.png?v=2.23.0.1',
-    pivot: [.30,.50], muzzle: [.99,.50],
+    pivot: shiverveilAttachment.bore, muzzle: shiverveilAttachment.muzzle,
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
@@ -244,21 +244,84 @@ function chassisWeaponFrame(image, art, m) {
   return {left:-pivotX*width,top:-pivotY*height,width,height,rotation:Math.atan2(dy,dx)};
 }
 
-function drawBriefingChassis(canvas,t,body,weapon) {
+const previewImageBounds=new WeakMap();
+
+function chassisArtworkBounds(image) {
+  const cached=previewImageBounds.get(image);
+  if(cached)return cached;
+  const layer=document.createElement('canvas');
+  const width=image.naturalWidth??image.width,height=image.naturalHeight??image.height;
+  const sample=Math.min(1,240/Math.max(width,height));
+  layer.width=Math.max(1,Math.round(width*sample));
+  layer.height=Math.max(1,Math.round(height*sample));
+  const context=layer.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0,layer.width,layer.height);
+  const {data}=context.getImageData(0,0,layer.width,layer.height);
+  let left=layer.width,top=layer.height,right=-1,bottom=-1;
+  for(let y=0;y<layer.height;y++)for(let x=0;x<layer.width;x++){
+    if(data[(y*layer.width+x)*4+3]<64)continue;
+    left=Math.min(left,x);right=Math.max(right,x);
+    top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  const sx=width/layer.width,sy=height/layer.height;
+  const result=right<0?{x:0,y:0,width,height}:
+    {x:left*sx,y:top*sy,width:(right-left+1)*sx,height:(bottom-top+1)*sy};
+  previewImageBounds.set(image,result);
+  return result;
+}
+
+function chassisPreviewScale(canvas) {
+  return Math.min((canvas.width-10)/164,(canvas.height-12)/120);
+}
+
+function drawShiverveilGrip(context,body,left,top,width,height) {
+  context.save();
+  context.beginPath();
+  shiverveilAttachment.handLayer.forEach(([x,y],index)=>{
+    if(index)context.lineTo(left+x*width,top+y*height);
+    else context.moveTo(left+x*width,top+y*height);
+  });
+  context.closePath();
+  context.clip();
+  context.drawImage(body,left,top,width,height);
+  context.restore();
+}
+
+function drawBriefingChassis(canvas,t,body,weapon,angle=0) {
   const context=canvas.getContext('2d');
-  const width=mechSpriteWidths[t],height=mechSpriteHeight;
+  const bounds=chassisArtworkBounds(body);
+  const bodyScale=mechSpriteHeight/bounds.height;
+  const width=(body.naturalWidth??body.width)*bodyScale,height=(body.naturalHeight??body.height)*bodyScale;
+  const left=-(bounds.x+bounds.width/2)*bodyScale,top=-(bounds.y+bounds.height)*bodyScale;
   const art=chassisArt[t],{dx,dy,length}=chassisMountGeometry(t);
   const frame=chassisWeaponFrame(weapon,art,{len:length-2});
-  const left=-width*art.bodyAnchor[0];
-  const weaponLeft=dx+frame.left;
-  const right=Math.max(left+width,weaponLeft+frame.width);
-  const scale=Math.min((canvas.width-10)/(right-left),(canvas.height-12)/height);
-  context.translate(canvas.width/2-(left+right)*scale/2,canvas.height-6);
+  const radians=angle*Math.PI/180;
+  const bore=t===4?shiverveilBoreOffset(radians,1):{x:0,y:0};
+  const x=t===4?left+width*shiverveilAttachment.hand[0]+bore.x:dx;
+  const y=t===4?top+height*shiverveilAttachment.hand[1]+bore.y:-dy;
+  const artworkLeft=left+bounds.x*bodyScale;
+  const right=Math.max(artworkLeft+bounds.width*bodyScale,x+frame.left+frame.width);
+  const scale=chassisPreviewScale(canvas);
+  context.save();
+  context.translate(canvas.width/2-(artworkLeft+right)*scale/2,canvas.height-6);
   context.scale(scale,scale);
-  context.drawImage(body,left,-height,width,height);
-  context.translate(dx,-dy);
-  context.rotate(-frame.rotation);
+  context.drawImage(body,left,top,width,height);
+  context.save();
+  context.translate(x,y);
+  context.rotate(-radians-frame.rotation);
   context.drawImage(weapon,frame.left,frame.top,frame.width,frame.height);
+  context.restore();
+  if(t===4)drawShiverveilGrip(context,body,left,top,width,height);
+  context.restore();
+}
+
+function drawBriefingStaticChassis(canvas,t,image,destroyed) {
+  const context=canvas.getContext('2d'),bounds=chassisArtworkBounds(image);
+  const height=destroyed?wreckSpriteSize({t},image).height:mechSpriteHeight;
+  const width=height*bounds.width/bounds.height;
+  const size=chassisPreviewScale(canvas);
+  context.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,
+    (canvas.width-width*size)/2,canvas.height-6-height*size,width*size,height*size);
 }
 
 function drawChassisWeapon(image, m, frame) {
@@ -329,7 +392,7 @@ function drawMechArt(unit, index, battle, shieldPoints) {
   const reaction = moving ? mechReactions.get(unit) : undefined;
   const hitAge = reaction ? mechVisualTick - reaction.start : Infinity;
   if(level===5&&drawPlayerChassisWreck(unit))return;
-  const exactMount=battle&&directLongbowAim(unit);
+  const exactMount=battle&&directPlayerWeaponAim(unit);
   const pose = moving && typeof enemyAim !== 'undefined' && enemyAim?.unit === unit ? enemyAim : null;
   const visualFacing=aimFacing(unit,unit.angle);
   const angle=battle?mechWeaponVisualAngle(unit,visualFacing):unit.angle;
@@ -374,6 +437,14 @@ function drawMechArt(unit, index, battle, shieldPoints) {
     if(!mechWeaponPoses.has(unit))mountPoint.r += idle * .012;
     const frame=chassisWeaponFrame(weapon.image,art,mountPoint);
     drawChassisWeapon(weapon.image,mountPoint,frame);
+    if(unit.t===4){
+      g.save();
+      g.translate(unit.x+response-facing*recoil*.18,y);
+      g.scale(facing,1);
+      if(idle)g.rotate(idle*.006);
+      drawShiverveilGrip(g,image,left,top,width,height);
+      g.restore();
+    }
     if(shieldPoints){
       const bodyAngle=idle*.006, bodyX=unit.x+response-facing*recoil*.18;
       const pitch=-mountPoint.r, roll=-frame.rotation;
@@ -2733,8 +2804,21 @@ function preview() {
       previewLoads.add(body);
       body.ready.then(()=>{if(+$('chassis').value===t&&!$('commandChassis').hidden)preview();}).catch(()=>{});
     }
-    mech({x:100,t,hp:types[t][1],angle:25},0);
-    g.restore();
+    if(t===4){
+      const [body,weapon]=chassisPreviewAssets(t);
+      g.restore();
+      if(body.image.naturalWidth&&weapon.image.naturalWidth)
+        drawBriefingChassis(canvas,t,body.image,weapon.image,25);
+      else if(!previewLoads.has(weapon)){
+        previewLoads.add(weapon);
+        Promise.all([body.ready,weapon.ready]).then(()=>{
+          if(+$('chassis').value===t&&!$('commandChassis').hidden)preview();
+        }).catch(()=>{});
+      }
+    }else{
+      mech({x:100,t,hp:types[t][1],angle:25},0);
+      g.restore();
+    }
     $('previewInfo').textContent = arsenal({t}).map(w=>w[0]+' · '+w[1]+' DMG').join(' / ')+' | '+types[t][0]+' / '+chassisMaxHealth(t,menuCombatProfile())+' ARMOUR · '+([2,3,5].includes(t)?'Turret':'Handheld rifle');
   } finally {
     g = originalContext;

@@ -27,7 +27,7 @@ function visualWeaponElevation(unit,facing) {
 }
 
 function mechWeaponVisualAngle(unit,facing=aimFacing(unit,unit.angle)) {
-  if(directLongbowAim(unit))return unit.angle;
+  if(directPlayerWeaponAim(unit))return unit.angle;
   if(typeof enemyAim!=='undefined'&&enemyAim?.unit===unit){
     const {from,age,duration}=enemyAim;
     const t=clamp(age/duration,0,1);
@@ -37,12 +37,12 @@ function mechWeaponVisualAngle(unit,facing=aimFacing(unit,unit.angle)) {
   return facing>0?elevation:180-elevation;
 }
 
-function directLongbowAim(unit) {
-  return unit.t===3&&!unit.ai;
+function directPlayerWeaponAim(unit) {
+  return !unit.ai&&(unit.t===3||unit.t===4);
 }
 
 function aimMechWeapon(unit,from) {
-  if(unit.vehicleId||directLongbowAim(unit))return;
+  if(unit.vehicleId||directPlayerWeaponAim(unit))return;
   const facing=aimFacing(unit,unit.angle);
   const target=facing>0?unit.angle:180-unit.angle;
   const current=mechWeaponPoses.get(unit);
@@ -853,9 +853,15 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   if(typeof isJackal==='function'&&isJackal(u))return {...jackalMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   if(typeof isStalker==='function'&&isStalker(u))return {...stalkerMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   const {dx,dy,turret,length}=chassisMountGeometry(u.t);
-  const scale = mechScale(u);
-  return {x:u.x + dir * dx * scale, y:(vanguardAltitude(u)?ground(u.x):groundedMechSupport(u,u.x,dir)) - vanguardAltitude(u) - dy * scale,
-    r, dir, turret, len:length * scale - 2};
+  const scale=mechScale(u);
+  const y=(vanguardAltitude(u)?ground(u.x):groundedMechSupport(u,u.x,dir))-vanguardAltitude(u);
+  const bore=u.t===4?shiverveilBoreOffset(r,dir,scale):{x:0,y:0};
+  return {x:u.x+dir*dx*scale+bore.x,y:y-dy*scale+bore.y,r,dir,turret,len:length*scale-2};
+}
+
+function shiverveilBoreOffset(r,facing,scale=1){
+  const rise=(shiverveilAttachment.bore[1]-shiverveilAttachment.grip[1])*69*shiverveilAttachment.weaponScale*scale;
+  return {x:Math.sin(r)*facing*rise,y:Math.cos(r)*facing*rise};
 }
 
 function chassisMountGeometry(t) {
@@ -865,6 +871,11 @@ function chassisMountGeometry(t) {
     dy:(1-longbowFit.socket[1]/longbowFit.height)*mechSpriteHeight,
     turret,length:longbowFit.muzzleLength
   };
+  if(t===4){
+    const {hand,bore,muzzle,weaponScale}=shiverveilAttachment;
+    return {dx:(hand[0]-.5)*mechSpriteWidths[t],dy:(1-hand[1])*mechSpriteHeight,
+      turret,length:(muzzle[0]-bore[0])*240*weaponScale};
+  }
   const [dx,dy]=[[25,58],[25,57],[10,83],[5,91],[25,57],[9,91]][t];
   return {dx,dy,turret,length:turret?26:27};
 }
