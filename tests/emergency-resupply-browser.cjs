@@ -6396,7 +6396,8 @@ async function exerciseBriefingArtworkFallback(page,size,catalog) {
       return pixels($('scene').getContext('2d'))===pixels(expected);
     },original);
     page.off('request',onRequest);
-    assert.deepEqual(requested,entry?['/assets/environments/'+entry.directory+'/thumbnail.webp',original]:[original]);
+    const thumbnail=entry&&'/assets/environments/'+entry.directory+'/thumbnail.webp';
+    assert.deepEqual(requested,entry?[thumbnail,thumbnail,original]:[original]);
     await page.screenshot({path:path.join(output,'briefing-'+label+'-'+size.width+'x'+size.height+'.png')});
   }
   console.log('Briefing loaded and painted the original biome panorama with absent and unavailable thumbnails.');
@@ -7619,10 +7620,13 @@ async function exerciseBattlefieldLoading(browser) {
         return false;
       };
       window.loadingCampaignSave=readCheckpoint('campaign').raw;
+      let fixtureRequest=0;
       window.clearLoadingFixtureChassis=t=>{
         const asset=chassisAssets[t]?.[0];
         if(asset&&imageLoads.delete(asset.url))imageCacheBytes-=asset.bytes;
         chassisAssets[t]=undefined;
+        // WebKit can keep the decoded title image after its LRU entry is removed.
+        chassisArt[t].body=chassisArt[t].body.replace(/&fixture=\d+$/,'')+'&fixture='+(++fixtureRequest);
       };
     });
     fault='stall';
@@ -7665,7 +7669,7 @@ async function exerciseBattlefieldLoading(browser) {
     assert.equal(await page.evaluate(()=>imageRequestsActive<=imageLoadPolicy.concurrent),true);
 
     fault='stall';
-    assert.equal(await page.evaluate(()=>openLoadingFixture('rescue','0')),true);
+    assert.equal(await page.evaluate(()=>{clearLoadingFixtureChassis(0);return openLoadingFixture('rescue','0');}),true);
     await page.locator('#deploymentDetails').waitFor();
     await page.locator('#deploymentDetails').click();
     assert.equal(await page.locator('#deploymentIssue').isVisible(),true);
