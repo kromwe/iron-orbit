@@ -263,7 +263,10 @@ function applyCheckpoint({state, raw, error}) {
     return false;
   }
 
-  if(state.strategic){
+  // BUILD 0175 training combat had different wave setups, including an
+  // aircraft wave. Preserve progress and let that wave redeploy under the guide.
+  const legacyTraining=state.tutorialBattle&&!state.campaign?.progression?.training?.step;
+  if(state.strategic||legacyTraining){
     if(inMatch)leaveMatch();
     campaign=state.campaign;
     if(typeof tutorialBattle!=='undefined')tutorialBattle=false;
@@ -278,7 +281,7 @@ function applyCheckpoint({state, raw, error}) {
     if(state.view==='campaign-victory'&&!campaignLibraryLoaded){
       const restored=campaign;
       loadCampaignSectorLibrary().then(()=>{if(campaign===restored&&!inMatch)openSectorMap(state.view);});
-    }else openSectorMap(state.view);
+    }else openSectorMap(legacyTraining?'tutorial':state.view);
     return true;
   }
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
@@ -373,7 +376,7 @@ function applyCheckpoint({state, raw, error}) {
   resetOrbital();
   restoreGroundHazards(state.groundHazards);
   battleEnding = null;
-  if(typeof resetAircraftSupport==='function')resetAircraftSupport(state.aircraftSupport);
+  if(typeof resetAircraftSupport==='function')resetAircraftSupport(typeof tutorialBattle!=='undefined'&&tutorialBattle?undefined:state.aircraftSupport);
   emergencyResupply = restoreEmergencyResupply(state.emergencyResupply);
   restoreScavengerQueue(state);
   if (state.upgradeRecoveryAge!==undefined && scavengerQueue.length) {

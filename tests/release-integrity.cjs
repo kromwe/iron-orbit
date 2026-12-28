@@ -82,6 +82,44 @@ for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),sha256,file);
 }
 
+const recoveryManifest='./assets/chassis/recommissioning/recommissioning-art-manifest.json';
+assert.ok(checked.has(recoveryManifest));
+const recovery=JSON.parse(read(recoveryManifest));
+const stageThresholds=read('js/campaign-progression.js').toString().match(/const campaignReconstructionStages=\[([\s\S]+?)\];/)[1];
+assert.deepEqual([...stageThresholds.matchAll(/minimum:([0-9.]+)/g)].map(([,n])=>Number(n)).reverse(),
+  recovery.thresholds.map(entry=>entry.min));
+const recoveryFiles=Object.values(recovery.units).flatMap(entry=>Object.values(entry.stages));
+assert.equal(recoveryFiles.length,12);
+for(const {webp,png,width,height} of recoveryFiles){
+  assert.ok(checked.has('./'+webp)&&!checked.has('./'+png));
+  const bytes=read(webp);
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  const format=bytes.toString('ascii',12,16);
+  assert.ok(format==='VP8L'||format==='VP8X',webp);
+  const dimensions=format==='VP8L'?[((bytes.readUInt32LE(21))&0x3fff)+1,((bytes.readUInt32LE(21)>>>14)&0x3fff)+1]:
+    [bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1];
+  assert.deepEqual(dimensions,[width,height],webp);
+}
+ 
+const foundationManifest='./assets/fortress/foundation/foundation-manifest.json';
+assert.ok(checked.has(foundationManifest));
+const foundation=JSON.parse(read(foundationManifest));
+const foundationRegistry=read('js/fortress-installation-art.js').toString().split('const fortressFoundationPack = ')[1];
+assert.deepEqual(JSON.parse(foundationRegistry.trim().slice(0,-1)),foundation);
+assert.equal(Object.keys(foundation.modules).length,6);
+for(const [id,module] of Object.entries(foundation.modules)){
+  const file='./'+foundation.assetDirectory+id+foundation.preferredExtension;
+  assert.ok(checked.has(file),file);
+  const webp=read(file);
+  assert.equal(webp.toString('ascii',8,12),'WEBP');
+  assert.equal(webp.toString('ascii',12,16),'VP8L');
+  const geometry=webp.readUInt32LE(21);
+  assert.equal((geometry&0x3fff)+1,module.width);
+  assert.equal(((geometry>>>14)&0x3fff)+1,module.height);
+  assert.equal((geometry>>>28)&1,1,'Expected transparent artwork '+file);
+}
+assert.ok(![...checked.keys()].some(file=>file.includes('/foundation/modules/')&&file.endsWith('.png')));
+ 
 const turretManifest='./assets/fortress/turret-rig-manifest.json';
 assert.ok(checked.has(turretManifest));
 const turretRigs=JSON.parse(read(turretManifest)).rigs;
@@ -229,7 +267,7 @@ for(const [index,file] of commandEmblems.entries()){
   assert.equal(image.readUInt32BE(16),index?480:96,file);
   assert.equal(image[25],6,'Faction emblem must carry alpha');
 }
-assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1);
+assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1 + Object.keys(foundation.modules).length + 1 + recoveryFiles.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

@@ -75,12 +75,14 @@ for(let sample=0;sample<stats.seeds;sample++){
     if(sector.territory.tier===0){
       assert.equal(weakest.regional.roster.length,1);
       assert.equal(phase3Forces.enemyUnit(weakest.regional.roster[0].id).weightClass,'light');
-      assert.deepEqual(weakest.regional.vehicles,[]);
+      assert.ok(weakest.regional.vehicles.length<=1&&weakest.regional.vehicles.every(vehicle=>vehicle.id==='scouter'));
       assert.deepEqual(weakest.regional.air,{});
     }
     for(const [offset,mission] of sector.missions.entries()){
       const plan=mission.regional;
       assert.ok(validCampaignRegionalPlan(mission),mission.id);
+      if(plan.tier===0)assert.ok(plan.vehicles.length<=1&&plan.vehicles.every(vehicle=>vehicle.id==='scouter'),mission.id);
+      if(plan.tier===1)assert.ok(plan.vehicles.length<=2&&plan.vehicles.every(vehicle=>['scouter','rampart'].includes(vehicle.id)),mission.id);
       assert.ok(mission.factions.every(id=>definition.factions.includes(id)||
         id===definition.stages[offset].assistance?.faction),mission.id);
       const scripted=definition.stages[offset].assistance||mission.operation?.kind==='contested';
@@ -184,5 +186,36 @@ vm.runInContext(`
   }
   assert.ok(distinctPeak>0&&lowPeaks>0&&moderatePeaks>0);
   console.log('128 new campaigns have 6 Low, 5 Moderate, 4 High, 3 Severe and 2 Extreme sectors. Preview, deployed plans and separate peak ratings agree.');
+}
+`,context);
+
+vm.runInContext(`
+{
+  const definition=campaignGalaxy.sectors.find(entry=>entry.id==='breadbasket');
+  const samples=[];
+  for(let seed=0;seed<64;seed++){
+    const sector=generateSector(seed,definition,phase3Forces,true);
+    assert.ok(sector.missions.some(mission=>mission.regional.vehicles.length));
+    samples.push(sector.missions[0].regional.vehicles.length);
+  }
+  const frequency=samples.reduce((total,count)=>total+count,0)/samples.length;
+  assert.ok(frequency>.35&&frequency<.8,'Low opening reconnaissance '+frequency);
+  const sector=generateSector(3,definition,phase3Forces,true);
+  const saved=JSON.parse(JSON.stringify(sector));
+  for(const mission of saved.missions){delete mission.regional.vehicleVersion;mission.regional.vehicles=[];}
+  const excluded=new Set(saved.missions.slice(0,2).map(mission=>mission.id));
+  const before=JSON.parse(JSON.stringify(saved.missions));
+  reviseCampaignVehiclePlans(saved.missions,saved.seed,excluded);
+  assert.deepEqual(saved.missions.slice(0,2),before.slice(0,2));
+  assert.ok(saved.missions.slice(2).some(mission=>mission.regional.vehicles.length));
+  for(const [index,mission] of saved.missions.entries()){
+    const {vehicleVersion,vehicles,...rest}=mission.regional;
+    const {vehicles:priorVehicles,...legacy}=before[index].regional;
+    assert.deepEqual(rest,legacy);
+  }
+  const upgraded=JSON.stringify(saved);
+  reviseCampaignVehiclePlans(saved.missions,saved.seed,excluded);
+  assert.equal(JSON.stringify(saved),upgraded);
+  console.log('Low-threat opening vehicles in '+samples.filter(Boolean).length+'/64 sectors; unplayed migration preserved completed encounters and the active plan.');
 }
 `,context);

@@ -43,3 +43,25 @@ Heavy artillery, twin guns, plasma cannons, shielded emplacements and missile la
 | Civilian defense and rescue | Dedicated Agricultural Greenhouse, Civilian Habitat and Food Processing Facility. Convoy vehicles and disabled rescue chassis retain their purpose-built art. |
 
 Older active battles still need the original six objective sprites and hitboxes. No objective art was retired. Standalone structures can be grouped without a fortress platform. Independent terrain foundations are procedural, with authored foundation artwork still a future option for large industrial or underground installations.
+
+
+### Foundation footprint
+
+Campaign and Arcade use Modular Fortress Foundation Pack 01. The deck fits
+the mounting footprint of operational and damaged installations and the bounds
+of their wrecks, with approximately 6% clearance on each side. The layout
+translates the formation when the sloped caps need more room at the edge of
+the battlefield. It preserves the installed structure sizes and spacing.
+
+The pack manifest defines native module dimensions, deck and ground anchors and
+the insignia mounting point. The renderer repeats center panels at a shared
+logical height, trimming a small amount at joins to fit the deck. The existing
+faction insignia is drawn separately. The damage stages replace center panels
+while retaining their geometry. Swept collision uses the deck and sloped edges
+as a single shape. Terrain excavation preserves its footing. Older authored
+fortress encounters keep their original platform.
+
+When authoring future compositions, validate the platform span within the combat
+area. An oversized formation needs an adjusted deployment layout. Runtime
+WebPs load with fortress scenery and participate in offline preparation. Source
+PNGs, the atlas and the preview remain in the supplied archive.

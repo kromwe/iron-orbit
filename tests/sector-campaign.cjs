@@ -695,7 +695,9 @@ vm.runInContext(`{
       plan.types.forEach(type=>installedTypes.add(type));
       const restored=JSON.parse(JSON.stringify(mission));
       assert.deepEqual(campaignMissionBriefing(sector,restored,planet),campaignMissionBriefing(sector,mission,planet));
-      assert.deepEqual(campaignMissionBriefing(sector,mission,planet).lines,[modularFortressBriefings[plan.archetype]]);
+      const briefing=campaignMissionBriefing(sector,mission,planet);
+      assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype],fortressBriefingProtection]);
+      assert.ok(briefing.requirement.includes(fortressCommandUnlockPercent+'%'));
     }
     assert.equal(used.size,compatible.size,'Every compatible backdrop used before any repeat');
     used.forEach(id=>allUsed.add(id));
@@ -707,3 +709,36 @@ vm.runInContext(`{
   reportFortressAudit({available:fortressEnvironmentArt.size,used:allUsed.size,missionCount:examples.length,
     repeated:examples.length-new Set(examples.map(([,id])=>id)).size,examples});
 }`,context);
+
+vm.runInContext(`
+{
+  const run={combatProfile:'standard',lostChassis:[],destroyedInventory:{},sector:original};
+  createCampaignProgression(run,true);
+  assert.equal(queueCampaignRecovery(run,{view:'galaxy'},0),false);
+  run.lostChassis=[0,1];
+  run.progression.materials=2;
+  run.destroyedInventory[0]={equipment:{shield:3}};
+  assert.equal(queueCampaignRecovery(run,{view:'galaxy'},1),true);
+  assert.deepEqual(applyCampaignRecoveryMaterials(run,0),{amount:2,completed:false});
+  assert.equal(campaignRecoveryInvestment(run,0),2);
+  assert.equal(campaignChassisAvailable(run,0),false);
+  assert.equal(applyCampaignRecoveryMaterials(run,0),null);
+  assert.ok(validCampaignProgression(run));
+  const restored=JSON.parse(JSON.stringify(run));
+  assert.equal(campaignRecoveryInvestment(restored,0),2);
+  restored.progression.materials=20;
+  const cost=campaignRecoveryCost(0);
+  assert.deepEqual(applyCampaignRecoveryMaterials(restored,0),{amount:cost-2,completed:true});
+  assert.equal(restored.progression.materials,22-cost);
+  assert.equal(campaignChassisAvailable(restored,0),true);
+  assert.deepEqual(restored.roster[0],campaignInitialLoadout(restored,0));
+  assert.equal(restored.destroyedInventory[0],undefined);
+  assert.equal(applyCampaignRecoveryMaterials(restored,0),null);
+  assert.deepEqual(restored.progression.recovery.completed,[0]);
+  assert.ok(validCampaignProgression(restored));
+  assert.ok(campaignRecoveryEligible(restored,1));
+  restored.progression.terminal='defeat';
+  assert.equal(applyCampaignRecoveryMaterials(restored,1),null);
+}
+`,context);
+console.log('Partial reconstruction, save migration, surplus banking balance, restored loadout and terminal defeat passed.');

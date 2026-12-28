@@ -239,8 +239,12 @@ const combatComputer=(()=>{
     queue.sort((a,b)=>b.priority-a.priority);
   }
 
-  function discard(prefix) {
+  function discardQueued(prefix) {
     for(let i=queue.length-1;i>=0;i--)if(queue[i].key.startsWith(prefix))queue.splice(i,1);
+  }
+
+  function discard(prefix) {
+    discardQueued(prefix);
     if(current?.key.startsWith(prefix)){
       stopSource(false);
       current=null;
@@ -427,7 +431,7 @@ const combatComputer=(()=>{
       if(current?.key===key||queue.some(item=>item.key===key))return 'queued';
       return completedKey===key?'complete':'unavailable';
     },
-    prefetch,voiceCacheUsage:banks.usage,announce,discard,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
+    prefetch,voiceCacheUsage:banks.usage,announce,discard,discardQueued,shield,tactical,clear,tick,deploy,hit,failures,battleEnd,cargo,
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);
       seen.delete('orbital-'+index);

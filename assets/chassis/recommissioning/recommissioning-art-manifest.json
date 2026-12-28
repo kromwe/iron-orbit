@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "packId": "recommissioning-art-01",
+  "purpose": "static recovery UI art only",
+  "thresholds": [
+    {
+      "min": 0,
+      "art": "existingWreck"
+    },
+    {
+      "min": 0.25,
+      "art": "stage-25"
+    },
+    {
+      "min": 0.5,
+      "art": "stage-50"
+    },
+    {
+      "min": 1,
+      "art": "existingOperational"
+    }
+  ],
+  "units": {
+    "vanguard": {
+      "displayName": "Vanguard",
+      "stages": {
+        "stage-25": {
+          "png": "assets/chassis/recommissioning/vanguard/stage-25.png",
+          "webp": "assets/chassis/recommissioning/vanguard/stage-25.webp",
+          "width": 919,
+          "height": 919
+        },
+        "stage-50": {
+          "png": "assets/chassis/recommissioning/vanguard/stage-50.png",
+          "webp": "assets/chassis/recommissioning/vanguard/stage-50.webp",
+          "width": 919,
+          "height": 919
+        }
+      }
+    },
+    "phantom": {
+      "displayName": "Shiverveil",
+      "stages": {
+        "stage-25": {
+          "png": "assets/chassis/recommissioning/phantom/stage-25.png",
+          "webp": "assets/chassis/recommissioning/phantom/stage-25.webp",
+          "width": 800,
+          "height": 1056
+        },
+        "stage-50": {
+          "png": "assets/chassis/recommissioning/phantom/stage-50.png",
+          "webp": "assets/chassis/recommissioning/phantom/stage-50.webp",
+          "width": 800,
+          "height": 1056
+        }
+      }
+    },
+    "marauder": {
+      "displayName": "Ridgehammer",
+      "stages": {
+        "stage-25": {
+          "png": "assets/chassis/recommissioning/marauder/stage-25.png",
+          "webp": "assets/chassis/recommissioning/marauder/stage-25.webp",
+          "width": 919,
+          "height": 919
+        },
+        "stage-50": {
+          "png": "assets/chassis/recommissioning/marauder/stage-50.png",
+          "webp": "assets/chassis/recommissioning/marauder/stage-50.webp",
+          "width": 919,
+          "height": 919
+        }
+      }
+    },
+    "longbow": {
+      "displayName": "Horizon Pike",
+      "stages": {
+        "stage-25": {
+          "png": "assets/chassis/recommissioning/longbow/stage-25.png",
+          "webp": "assets/chassis/recommissioning/longbow/stage-25.webp",
+          "width": 919,
+          "height": 919
+        },
+        "stage-50": {
+          "png": "assets/chassis/recommissioning/longbow/stage-50.png",
+          "webp": "assets/chassis/recommissioning/longbow/stage-50.webp",
+          "width": 919,
+          "height": 919
+        }
+      }
+    },
+    "titan": {
+      "displayName": "Gravemast",
+      "stages": {
+        "stage-25": {
+          "png": "assets/chassis/recommissioning/titan/stage-25.png",
+          "webp": "assets/chassis/recommissioning/titan/stage-25.webp",
+          "width": 919,
+          "height": 919
+        },
+        "stage-50": {
+          "png": "assets/chassis/recommissioning/titan/stage-50.png",
+          "webp": "assets/chassis/recommissioning/titan/stage-50.webp",
+          "width": 919,
+          "height": 919
+        }
+      }
+    },
+    "behemoth": {
+      "displayName": "Dreadmass",
+      "stages": {
+        "stage-25": {
+          "png": "assets/chassis/recommissioning/behemoth/stage-25.png",
+          "webp": "assets/chassis/recommissioning/behemoth/stage-25.webp",
+          "width": 919,
+          "height": 919
+        },
+        "stage-50": {
+          "png": "assets/chassis/recommissioning/behemoth/stage-50.png",
+          "webp": "assets/chassis/recommissioning/behemoth/stage-50.webp",
+          "width": 919,
+          "height": 919
+        }
+      }
+    }
+  }
+}

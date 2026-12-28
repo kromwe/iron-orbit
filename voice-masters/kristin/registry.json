@@ -5110,6 +5110,214 @@
       "pcmSha256": "987dc236982045059afd4a5ae4cbe0d9f1bc5e100394c6c563d17dc053de5267",
       "source": "ecdf976726272e75d167.flac"
     },
+    "commander welcome to iron orbit i will guide you through the operation": {
+      "display": "Commander, welcome to Iron Orbit. I will guide you through the operation.",
+      "spoken": "Commander, welcome to Iron Orbit. I will guide you through the operation.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-06",
+      "frames": 95106,
+      "seconds": 4.313197,
+      "pcmSha256": "31c4bf7ebbfcf3724f355deed930ada9dbe7dcb13eab0c56311c5598de30f035",
+      "source": "fb12917c02f7b8ae7c95.flac"
+    },
+    "select the rail mortar": {
+      "display": "Select the Rail Mortar.",
+      "spoken": "Select the Rail Mortar.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-04",
+      "frames": 31352,
+      "seconds": 1.421859,
+      "pcmSha256": "f6744a38b8628cbd22f78741dc8feb051558246defcd0e9b945991014c9929e6",
+      "source": "ae48b65e30009116763b.flac"
+    },
+    "adjust your weapon elevation": {
+      "display": "Adjust your weapon elevation.",
+      "spoken": "Adjust your weapon elevation.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-04",
+      "frames": 40727,
+      "seconds": 1.847029,
+      "pcmSha256": "3897a660ff1c454a5228e51f9dbb3027dd795bd4c479256ae44d6bdbd20b289f",
+      "source": "c6dee3ad44b0587064ef.flac"
+    },
+    "adjust your weapon power the targeting arc is a reference account for local gravity and wind": {
+      "display": "Adjust your weapon power. The targeting arc is a reference. Account for local gravity and wind.",
+      "spoken": "Adjust your weapon power. The targeting arc is a reference. Account for local gravity and wind.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-08",
+      "frames": 128588,
+      "seconds": 5.831655,
+      "pcmSha256": "cbfba186f74c8af2c0361a378192e149ef147426ca228dc6dba464af98c58483",
+      "source": "931b20a64933f3f5c189.flac"
+    },
+    "fire when ready": {
+      "display": "Fire when ready.",
+      "spoken": "Fire when ready.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-05",
+      "frames": 28855,
+      "seconds": 1.308617,
+      "pcmSha256": "549a566a7661a972b8912e91d466ea179a397ff3c602a3afe837b56e0122981c",
+      "source": "fff677abbf7607d22227.flac"
+    },
+    "adjust your targeting solution and fire again": {
+      "display": "Adjust your targeting solution and fire again.",
+      "spoken": "Adjust your targeting solution and fire again.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-05",
+      "frames": 61416,
+      "seconds": 2.785306,
+      "pcmSha256": "b23dd08fe81384c249df145d4db7d73c88b8db22a621620df033876a07a61dcc",
+      "source": "cdc2e1cc5192343b73e5.flac"
+    },
+    "hostile unit destroyed the scavenger is recovering supplies for your combat inventory": {
+      "display": "Hostile unit destroyed. The Scavenger is recovering supplies for your combat inventory.",
+      "spoken": "Hostile unit destroyed. The Scavenger is recovering supplies for your combat inventory.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-08",
+      "frames": 108616,
+      "seconds": 4.925896,
+      "pcmSha256": "d8b66f089744a6ac135fa267fdc437193ac0e545a52ea565b6b5f3dadc152a9e",
+      "source": "887ffcb45e7f450a6834.flac"
+    },
+    "select an alternative weapon specialized weapons have limited ammunition": {
+      "display": "Select an alternative weapon. Specialized weapons have limited ammunition.",
+      "spoken": "Select an alternative weapon. Specialized weapons have limited ammunition.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-08",
+      "frames": 95421,
+      "seconds": 4.327483,
+      "pcmSha256": "6a55e31c472d97f849b923e5815a583eb11d0e143921a65887c2d4c24e54fe78",
+      "source": "8538445921a99ddc3ad4.flac"
+    },
+    "open tactical stores": {
+      "display": "Open Tactical Stores.",
+      "spoken": "Open Tactical Stores.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-08",
+      "frames": 34915,
+      "seconds": 1.583447,
+      "pcmSha256": "52d2028b6a6b53edebbc5127b403a8b6f4190392ddb831957b5fabb08046e13f",
+      "source": "1b9c02ff9b2d0009cfa0.flac"
+    },
+    "use your armor repair kit": {
+      "display": "Use your armor repair kit.",
+      "spoken": "Use your armor repair kit.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-08",
+      "frames": 34906,
+      "seconds": 1.583039,
+      "pcmSha256": "15bc6ff4526fa5edf8d2d42e404bd8908ae0bd06189b08f8ab687c42841e1a17",
+      "source": "41ee09ba419d2d997109.flac"
+    },
+    "activate your defensive shield": {
+      "display": "Activate your defensive shield.",
+      "spoken": "Activate your defensive shield.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-09",
+      "frames": 40580,
+      "seconds": 1.840363,
+      "pcmSha256": "a291a2c5c1ca2beff9e67799077b3d0bdb2d7c6782a6dd60c5706f47bdb833ea",
+      "source": "50725c542bee327dbef1.flac"
+    },
+    "authorize emergency resupply continue firing while the transport approaches": {
+      "display": "Authorize emergency resupply. Continue firing while the transport approaches.",
+      "spoken": "Authorize emergency resupply. Continue firing while the transport approaches.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-09",
+      "frames": 117673,
+      "seconds": 5.336644,
+      "pcmSha256": "4e47964437acff53e91960d0f6e9cbb4119954921bc819170a1f6a0f9a571d46",
+      "source": "1d0f8f95d08081fddc53.flac"
+    },
+    "jump to a higher firing position you can fire after takeoff jump jets recharge after three turns": {
+      "display": "Jump to a higher firing position. You can fire after takeoff. Jump jets recharge after three turns.",
+      "spoken": "Jump to a higher firing position. You can fire after takeoff. Jump jets recharge after three turns.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-09",
+      "frames": 144708,
+      "seconds": 6.562721,
+      "pcmSha256": "559448294f3563af88e6fd4ccfcd3cf41b498d359b2377028031380a07ff55d6",
+      "source": "a3740ecefdc6beb33dc3.flac"
+    },
+    "hostile ground vehicle detected adjust your fire to engage the smaller target": {
+      "display": "Hostile ground vehicle detected. Adjust your fire to engage the smaller target.",
+      "spoken": "Hostile ground vehicle detected. Adjust your fire to engage the smaller target.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-09",
+      "frames": 109109,
+      "seconds": 4.948254,
+      "pcmSha256": "19070ab9f281268a838367914c7bdefe4b2d197ac014da813c359c24e2171831",
+      "source": "6e324adc09277c8c7c53.flac"
+    },
+    "identify friendly units by their green markers and hostiles by their faction insignia avoid neutral forces": {
+      "display": "Identify friendly units by their green markers and hostiles by their faction insignia. Avoid neutral forces.",
+      "spoken": "Identify friendly units by their green markers and hostiles by their faction insignia. Avoid neutral forces.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-10",
+      "frames": 151737,
+      "seconds": 6.881497,
+      "pcmSha256": "006e7e83c7c0886aa439bc9bcd3a60c51baecefcee0b1c6b9cc959306a5bf9dd",
+      "source": "f0224a002c9964e83c1e.flac"
+    },
+    "training assistance is complete you are authorized to engage the remaining hostile forces": {
+      "display": "Training assistance is complete. You are authorized to engage the remaining hostile forces.",
+      "spoken": "Training assistance is complete. You are authorized to engage the remaining hostile forces.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-10",
+      "frames": 124610,
+      "seconds": 5.651247,
+      "pcmSha256": "b9ffbe787ab374d96b4224c1b1be567f8f477053455f8bcb86cf30789db7b514",
+      "source": "b8e404c2fa91146f7c23.flac"
+    },
     "the colony has offered a combat chassis your iron orbit roster is ready": {
       "display": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",
       "spoken": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",

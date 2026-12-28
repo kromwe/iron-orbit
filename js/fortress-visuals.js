@@ -23,7 +23,7 @@ function resetFortressVisuals() {
   activeFortressVictoryBlasts = fortressVictoryBlasts;
   shieldRipples.length = 0;
   fortressBursts.length = 0;
-  if (foundationCache) foundationCache.dirty = true;
+  foundationCache = undefined;
 }
 
 function mechVisualTime() {
@@ -32,7 +32,15 @@ function mechVisualTime() {
 
 function foundationBounds() {
   const {platformStart, platformEnd} = missionDefinition().layout;
-  return {x:platformStart, y:fortressDeck - 7, width:platformEnd - platformStart, height:foundationHeight};
+  const foundation = modularFortressFoundation;
+  if (foundation) return {x:Math.floor(foundation.artStart),y:foundation.top,
+    width:Math.ceil(foundation.artEnd)-Math.floor(foundation.artStart),
+    height:Math.ceil(fortressFoundationPack.nativeHeightPx*fortressFoundationScale)};
+  return {x:platformStart,y:fortressDeck-7,width:platformEnd-platformStart,height:foundationHeight};
+}
+
+function fortressFoundationBottom() {
+  return modularFortressFoundation?.bottom ?? fortressDeck - 7 + foundationHeight - 6;
 }
 
 function foundationDamageStage() {
@@ -63,6 +71,45 @@ function restoreFoundationMarks(marks) {
   }
 }
 
+function paintModularFoundation(ctx, stage, bounds) {
+  const foundation = modularFortressFoundation;
+  const pack = fortressFoundationPack;
+  const severe = stage >= 3;
+  foundation.tiles.forEach((tile,index) => {
+    const center = pack.modules[tile.id].role === 'center';
+    const damaged = center && (severe || index % 3 < stage);
+    const image = fortressArt.get(damaged ? (severe ? 'center-severe' : 'center-damaged') : tile.id);
+    const start = Math.round(tile.x-bounds.x);
+    const width = Math.round(tile.x+tile.width-bounds.x)-start;
+    if (!image?.naturalWidth) {
+      ctx.fillStyle = '#393640';
+      ctx.fillRect(start,fortressDeck-bounds.y,width,foundation.bottom-fortressDeck);
+      return;
+    }
+    const capTrim = fortressFoundationCapTrim[tile.id] ?? 0;
+    const sourceWidth = center ? Math.min(image.naturalWidth,tile.width/fortressFoundationScale) :
+      image.naturalWidth-capTrim;
+    const inset = center ? (image.naturalWidth-sourceWidth)/2 : (tile.id==='right-end' ? capTrim : 0);
+    ctx.drawImage(image,inset,0,sourceWidth,image.naturalHeight,start,0,width,
+      pack.nativeHeightPx*fortressFoundationScale);
+  });
+}
+
+function drawFoundationFactionMark(factionId) {
+  const faction = phase3Forces.faction(factionId);
+  if (!faction) return;
+  const foundation = modularFortressFoundation;
+  const center = foundation.tiles[foundation.centerTile+1];
+  const anchor = fortressFoundationPack.modules['center-reinforced'].insigniaAnchor;
+  const height = fortressFoundationPack.nativeHeightPx*fortressFoundationScale;
+  const size = Math.min(center.width*anchor.maxWidthFraction,height*anchor.maxHeightFraction);
+  g.save();
+  g.translate(center.x+center.width*anchor.x-size/2,foundation.top+height*anchor.y-size/2);
+  g.scale(size/24,size/24);
+  drawFactionInsignia(g,faction,faction.palette.accent);
+  g.restore();
+}
+
 function paintFoundation(stage, bounds) {
   if (!foundationCache) {
     const layer = document.createElement('canvas');
@@ -74,7 +121,8 @@ function paintFoundation(stage, bounds) {
   const faction=fortressFactionId();
   if (foundationCache.dirty || foundationCache.stage !== stage || foundationCache.faction !== faction) {
     ctx.clearRect(0, 0, layer.width, layer.height);
-    withFactionLivery(faction,()=>paintFactionLayer(ctx,fortressArt.get(foundationStages[stage]),
+    if (modularFortressFoundation) paintModularFoundation(ctx,stage,bounds);
+    else withFactionLivery(faction,()=>paintFactionLayer(ctx,fortressArt.get(foundationStages[stage]),
       'cloth',0,0,layer.width,layer.height),'foundation');
     ctx.globalCompositeOperation = 'source-atop';
     const decal = fortressArt.get('foundation-impact');
@@ -82,8 +130,8 @@ function paintFoundation(stage, bounds) {
       ctx.drawImage(decal, x - bounds.x - size/2, y - bounds.y - size/2, size, size);
     }
     if (stage === 5) {
-      ctx.drawImage(decal, 248, 14, 97, 70);
-      ctx.drawImage(decal, 317, 6, 113, 78);
+      ctx.drawImage(decal, layer.width/2 - 82, 14, 97, 70);
+      ctx.drawImage(decal, layer.width/2 - 13, 6, 113, 78);
     }
     ctx.globalCompositeOperation = 'source-over';
     foundationCache.dirty = false;
@@ -91,6 +139,7 @@ function paintFoundation(stage, bounds) {
     foundationCache.faction = faction;
   }
   g.drawImage(layer, bounds.x, bounds.y);
+  if (modularFortressFoundation) drawFoundationFactionMark(faction);
 }
 
 function startFortressVictory() {
@@ -142,10 +191,10 @@ function recordFortressBurst(part) {
   fortressBursts.push({part,tick:mechVisualTime()});
 }
 
-function fortressShieldGeometry(bounds, frames) {
+function fortressShieldGeometry(bounds, frames, deck) {
   const y = bounds.y + bounds.height;
-  const left = Math.min(bounds.x, ...frames.map(frame => frame.x)) - 22;
-  const right = Math.max(bounds.x + bounds.width, ...frames.map(frame => frame.x + frame.width)) + 22;
+  const left = Math.max(deck?.start ?? -Infinity,Math.min(bounds.x,...frames.map(frame=>frame.x))-22);
+  const right = Math.min(deck?.end ?? Infinity,Math.max(bounds.x+bounds.width,...frames.map(frame=>frame.x+frame.width))+22);
   const x = (left + right) / 2;
   const rx = (right - left) / 2;
   const ry = y - Math.min(...frames.map(frame => frame.y)) + 17;
@@ -153,7 +202,7 @@ function fortressShieldGeometry(bounds, frames) {
     const start = frame.x - 8;
     const end = frame.x + frame.width + 8;
     return {start,end,rise:y - frame.y + 11,
-      leftFalloff:Math.min(80, start - left), rightFalloff:Math.min(80, right - end)};
+      leftFalloff:clamp(start-left,1,80), rightFalloff:clamp(right-end,1,80)};
   });
   // Fit the shoulders locally. An outer barrel can extend just its side of the dome.
   const requirements = Array.from({length:161}, (_, i) => {
@@ -209,15 +258,16 @@ function fortressDome(bounds) {
   const parts=fortressStructures();
   const plan=missionState?.plan;
   const linked=plan?parts.filter(part=>plan.links.some(([source,target])=>source==='shield_generator'&&target===part.type)):[];
-  const frames = (linked.length?linked:parts).flatMap(part => [
-    fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0], naturalHeight:part.wreckSource[1]})
-  ]);
+  const frames = (linked.length?linked:parts).flatMap(part => plan ?
+    ['operational','damaged','destroyed'].map(state=>fortressModuleFrame(part,state,fortressDeck)) : [
+      fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0],naturalHeight:part.wreckSource[1]})
+    ]);
   if (missionState?.layoutOrder) {
     const left = Math.min(...frames.map(frame => frame.x));
     const right = Math.max(...frames.map(frame => frame.x + frame.width));
-    bounds = {...bounds,x:left,width:right-left};
+    bounds = plan ? {x:left,y:fortressDeck,width:right-left,height:0} : {...bounds,x:left,width:right-left};
   }
-  shieldGeometry = fortressShieldGeometry(bounds, frames);
+  shieldGeometry = fortressShieldGeometry(bounds,frames,plan?modularFortressFoundation:null);
   if (missionState?.layoutOrder) missionState.shield = shieldGeometry;
   return shieldGeometry;
 }
@@ -481,8 +531,8 @@ function drawFortressShield(bounds) {
   g.fillRect(x-rx,y-ry,2*rx,ry);
   const ground=g.createLinearGradient(0,y-19,0,y);
   ground.addColorStop(0,'#2d99f200');
-  ground.addColorStop(.79,'#328de333');
-  ground.addColorStop(1,'#92edff95');
+  ground.addColorStop(.79,missionState.plan?'#328de31c':'#328de333');
+  ground.addColorStop(1,missionState.plan?'#92edff50':'#92edff95');
   g.fillStyle=ground;
   g.fillRect(x-rx,y-19,2*rx,19);
 
@@ -527,7 +577,7 @@ function drawFortressWear(stage, bounds) {
   for (let i = 0; i < 6; i++) {
     g.globalAlpha = online ? (stage < 2 ? .67 : .22 + .43 * Math.abs(Math.sin(tick * .21 + i * 17))) :
       (i % 2 ? .06 : .18 + .08 * Math.sin(tick * .2 + i));
-    g.fillRect(bounds.x + 39 + i * 115, bounds.y + 23, 5, 2);
+    g.fillRect(bounds.x + 39 + i * (bounds.width - 85) / 5, bounds.y + 23, 5, 2);
   }
   g.restore();
   if (reduced) return;

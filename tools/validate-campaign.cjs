@@ -98,14 +98,17 @@ let training=campaignTraining[0];
 while(training){
   assert.ok(!stages.has(training.id),'Training cycle at '+training.id);
   stages.add(training.id);
-  assert.ok(training.briefing&&training.objective&&training.guidance.length===2);
-  for(const key of training.cues)assert.ok(sectorVoiceCallouts[key]&&voice.clips[combatVoiceKey(sectorVoiceCallouts[key])],key);
+  assert.ok(training.briefing&&training.objective&&Array.isArray(training.steps));
+  assert.equal(new Set(training.steps.map(step=>step.id)).size,training.steps.length,training.id);
+  assert.ok(!training.reinforcement,'Training uses ground forces only');
+  for(const step of training.steps)assert.ok(step.action&&(step.cue||step.text),training.id+'/'+step.id);
+  for(const key of [...training.cues,...training.steps.flatMap(step=>step.cue?[step.cue]:[])])
+    assert.ok(sectorVoiceCallouts[key]&&voice.clips[combatVoiceKey(sectorVoiceCallouts[key])],key);
   for(const unit of training.units){
     assert.ok(types[unit.t]&&Number.isFinite(unit.x)&&unit.x>160&&unit.x<1100);
     if(unit.faction)assert.ok(phase3Forces.faction(unit.faction));
     if(unit.vehicle)assert.ok(groundVehicles[unit.vehicle]);
   }
-  if(training.reinforcement)assert.ok(combatAircraft[training.reinforcement]);
   for(const [id,quantity] of Object.entries(training.setup?.equipment??{}))
     assert.ok(Number.isInteger(quantity)&&quantity>=0&&quantity<=equipmentConfig[id]?.capacity);
   assert.ok(training.next?campaignTrainingById.has(training.next):training.reward==='intro');
@@ -252,7 +255,8 @@ for(const sector of campaignGalaxy.sectors){
       }
       if(mission.fortress){
         const plan=sectorFortressPlan(candidate,mission,world);
-        assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype]],mission.id+' modular objective');
+        assert.deepEqual(briefing.lines,[modularFortressBriefings[plan.archetype],fortressBriefingProtection],mission.id+' modular objective');
+        assert.ok(briefing.requirement.includes(fortressCommandUnlockPercent+'%'),mission.id+' supporting armour threshold');
         assert.ok(campaignMissionBriefing(null,mission,world).lines.includes(fortressBriefingProtection),
           mission.id+' legacy protection briefing');
       }

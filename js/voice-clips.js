@@ -210,9 +210,11 @@ function campaignMissionBriefing(sector,mission,planet){
         orbital:'The uplink can authorize limited orbital strikes.',
         command:'The command center directs the local garrison.'
       };
-      return {kind,order:'Destroy the command center at the '+installation+'.',requirement:effects[plan.archetype],
+      const threshold=fortressCommandUnlockPercent;
+      return {kind,order:'Destroy the command center at the '+installation+'.',
+        requirement:'Remove '+threshold+'% of the supporting structures’ armour to expose the command center. '+effects[plan.archetype],
         story:sector.synopsis?.match(/^[^.!?]+[.!?]/)?.[0]??'',
-        lines:[modularFortressBriefings[plan.archetype]]};
+        lines:[modularFortressBriefings[plan.archetype],fortressBriefingProtection]};
     }
     return {kind,order:'Destroy the command center. Damage the supporting structures to remove its protection.',
       requirement:'',story:recorded,lines:[recorded,fortressBriefingProtection]};
@@ -241,6 +243,22 @@ const sectorVoiceCallouts = Object.freeze({
   trainingRelations:'Local defenders are marked friendly. Neutral units are not targets. A yellow aiming reference warns of collateral damage.',
   trainingOrbital:'Orbital support is charged. Open orbital targeting. Keep friendly and neutral units clear of the strike zone, then authorize.',
   trainingRefit:'Damage and supplies stay with your chassis between missions. Liberating a planet refits operational chassis. Recover destroyed chassis through salvage and recommissioning.',
+  guideWelcome:'Commander, welcome to Iron Orbit. I will guide you through the operation.',
+  guideMortar:'Select the Rail Mortar.',
+  guideElevation:'Adjust your weapon elevation.',
+  guidePower:'Adjust your weapon power. The targeting arc is a reference. Account for local gravity and wind.',
+  guideFire:'Fire when ready.',
+  guideCorrect:'Adjust your targeting solution and fire again.',
+  guideSalvage:'Hostile unit destroyed. The Scavenger is recovering supplies for your combat inventory.',
+  guideAlternative:'Select an alternative weapon. Specialized weapons have limited ammunition.',
+  guideEquipment:'Open Tactical Stores.',
+  guideRepair:'Use your armor repair kit.',
+  guideShield:'Activate your defensive shield.',
+  guideResupply:'Authorize emergency resupply. Continue firing while the transport approaches.',
+  guideJump:'Jump to a higher firing position. You can fire after takeoff. Jump jets recharge after three turns.',
+  guideScout:'Hostile ground vehicle detected. Adjust your fire to engage the smaller target.',
+  guideIdentify:'Identify friendly units by their green markers and hostiles by their faction insignia. Avoid neutral forces.',
+  guideFinal:'Training assistance is complete. You are authorized to engage the remaining hostile forces.',
   tutorialComplete:'The colony has offered a combat chassis. Your Iron Orbit roster is ready.',
   chassisAcquired:'Combat chassis acquired.',
   newUnitAcquired:'New combat unit acquired. Available for deployment.',

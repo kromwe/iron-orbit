@@ -181,12 +181,6 @@ function sync(selected = +$('weapon').value){
 function initializeTurn() {
   if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn()){sync();return;}
   if(turn===0){
-    if(typeof tutorialBattle!=='undefined'&&tutorialBattle){
-      refreshCampaignObjectiveHUD();
-      const stage=actorTurnClock(units[0]);
-      const line=[null,sectorVoiceCallouts.tutorialBattle,sectorVoiceCallouts.tutorialSupport][stage-1];
-      if(line&&campaignTrainingStage(campaign).id==='engagement')combatComputer.announce('tutorial-combat:'+stage,line,1);
-    }
     if(typeof updatePlayerPowerRecovery==='function')updatePlayerPowerRecovery(units[0]);
     if(typeof startVanguardLanding==='function'&&startVanguardLanding(units[0]))return;
   }
@@ -266,6 +260,7 @@ function adjustAim(id, value) {
   if (!inMatch || paused || busy || windWarning || over || units[turn].ai || $(id).disabled) return;
   const unit = units[turn];
   const from=visualWeaponElevation(unit,aimFacing(unit,unit.angle));
+  const before=id==='angle'?unit.angle:unit.power;
   if (id === 'angle') {
     setAimAngle(unit, value);
   } else {
@@ -279,6 +274,12 @@ function adjustAim(id, value) {
   $('angle').value = unit.angle;
   $('power').value = unit.power;
   readouts();
+  if(typeof campaignGuideAction==='function'&&before!==(id==='angle'?unit.angle:unit.power)){
+    if(!campaignGuideAction(unit,id)&&!campaignGuideAction(unit,'adjusted')&&
+      activeCampaignGuide()?.action==='risk'&&friendlyTrajectoryRisk(unit,+$('weapon').value))
+      campaignGuideAction(unit,'risk');
+    updateFireControl();
+  }
 }
 
 function cinematicDefeatedMechs(alive) {
@@ -335,7 +336,6 @@ function finish(resumeHazards = false, settledAttack = null) {
     }
     alive = units.filter(unit => unit.hp > 0);
     outcome = terminalCampaignDefeat()?'defeat':isFortressBattle()?missionOutcome():objective?settleCampaignObjective():null;
-    if(typeof reinforceCampaignTraining==='function')reinforceCampaignTraining();
     const airThreat=typeof activeAircraftThreat==='function'&&activeAircraftThreat();
     if (outcome === 'victory' || outcome === 'defeat') {
       if (outcome === 'victory' && !over) {
@@ -640,6 +640,7 @@ function selectCombatWeapon(unit, slot) {
   closeEquipmentInventory();
   vanguardJumpSelected=false;
   $('weapon').value = slot;
+  if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'weapon',slot);
   renderCards();
   const cards = $('weaponCards');
   updateFireControl();
@@ -758,23 +759,28 @@ function selectEquipmentItem(direction = 0) {
     const count=equipmentQuantity(unit,id);
     button.type='button';
     button.className='equipment-item';
-    button.disabled=!equipmentUsable(unit,id);
+    button.dataset.equipmentItem=id;
+    button.disabled=!equipmentUsable(unit,id)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('equipment',id);
     button.setAttribute('aria-pressed',String(id===inventoryItem));
     button.innerHTML=inventoryIcon(id)+'<strong>'+equipmentConfig[id].name+'</strong><b>'+count+'</b>';
     button.onclick=()=>{inventoryItem=id;confirmEquipment();};
     list.append(button);
     if(id===inventoryItem)(button.disabled ? $('equipmentInventory') : button).focus({preventScroll:true});
   }
+  if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
   $('equipmentDescription').textContent = equipmentConfig[inventoryItem].description +
     (!equipmentQuantity(unit,inventoryItem) ? ' Out of stock.' : !equipmentUsable(unit,inventoryItem) ? ' Unavailable: no benefit in the current state.' : ' Ready to activate.');
 
 }
 
 function openEquipmentInventory() {
+  if(typeof campaignGuideAllows==='function'&&!campaignGuideAllows('stores'))return false;
   if(!equipmentInputAvailable() || equipmentInventoryOpen() || !selectEquipmentCard())return false;
-  inventoryItem=Object.keys(equipmentConfig).find(id=>equipmentUsable(units[0],id)) ??
+  inventoryItem=Object.keys(equipmentConfig).find(id=>equipmentUsable(units[0],id)&&
+    (typeof campaignGuideAllows!=='function'||campaignGuideAllows('equipment',id))) ??
     Object.keys(equipmentConfig).find(id=>equipmentQuantity(units[0],id)>0);
   $('equipmentInventory').hidden=false;
+  if(typeof campaignGuideAction==='function')campaignGuideAction(units[0],'stores');
   positionEquipmentInventory();
   selectEquipmentItem();
   updateFireControl();
@@ -869,6 +875,7 @@ function renderCards() {
     positionEquipmentInventory();
     selectEquipmentItem();
   }
+  if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
 }
 
 function bindControls() {
