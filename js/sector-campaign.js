@@ -785,8 +785,7 @@ function closeSectorMap() {
     if(lineup){lineup.hidden=true;lineup.replaceChildren();}
     const refitNotice=$('briefingRefitNotice');
     if(refitNotice)refitNotice.hidden=true;
-    $('strategyCards').replaceChildren();
-    $('strategyObjects').replaceChildren();
+    clearStrategyMapArtwork($('strategyCards'),$('strategyObjects'));
     strategyLayout=undefined;
   }
   panel.hidden=true;
@@ -1069,8 +1068,7 @@ function openSectorMap(view='galaxy') {
   if(lineup){lineup.hidden=true;lineup.replaceChildren();}
   const refitNotice=$('briefingRefitNotice');
   if(refitNotice)refitNotice.hidden=true;
-  cards.replaceChildren();
-  objects.replaceChildren();
+  clearStrategyMapArtwork(cards,objects);
   $('strategyIntel').replaceChildren();
   $('strategyHeadingMark').replaceChildren();
   $('strategyObjective').textContent='';

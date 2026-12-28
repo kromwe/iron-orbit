@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workload: ['1', portraits]
+        workload: ['1']
     env:
       IRON_ORBIT_BROWSER: webkit
       IRON_ORBIT_PORTRAIT_DIAGNOSTICS: '1'
@@ -21,6 +21,13 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Verify release integrity and focused tests
+        run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tests/release-integrity.cjs
+          node tests/asset-loading.cjs
+          node tests/sector-campaign.cjs
       - run: |
           npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps webkit

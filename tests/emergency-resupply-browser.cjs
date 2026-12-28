@@ -7,7 +7,6 @@ const http=require('node:http');
 const {chromium,webkit}=require('playwright');
 const environmentPack=process.env.IRON_ORBIT_ENVIRONMENT_PACK==='1';
 const expansionMode=process.env.IRON_ORBIT_EXPANSION_ONLY;
-const expansionOnly=['1','portraits'].includes(expansionMode);
 const catalogOnly=process.env.IRON_ORBIT_ENVIRONMENT_CATALOG==='1';
 const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
@@ -21,7 +20,10 @@ const server=http.createServer((req,res)=>{
   fs.stat(file,(err,stat)=>{
     if(err||!stat.isFile()){res.writeHead(404).end();return;}
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
-    fs.createReadStream(file).pipe(res);
+    const stream=fs.createReadStream(file);
+    res.once('close',()=>stream.destroy());
+    stream.once('error',()=>res.destroy());
+    stream.pipe(res);
   });
 });
 
@@ -6956,6 +6958,8 @@ async function traceExpansionPortrait(page,surface,stage) {
   const state=await page.evaluate(()=>({
     requests:imageLoads.size,decodedBytes:imageCacheBytes,active:imageRequestsActive,
     environments:Object.values(environmentArt).map(art=>art.definition.id),
+    detachedOwners:[...imageLoads.values()].filter(({image})=>!image.isConnected&&image.parentElement).length,
+    voice:combatComputer.voiceCacheUsage(),
     scene:document.querySelectorAll('#strategy img').length,terrain:!!cachedTerrain,
     heap:performance.memory?.usedJSHeapSize
   }));
@@ -6966,6 +6970,7 @@ async function exerciseExpandedPortraits(page,inspect=false) {
   const surfaces=await page.evaluate(()=>campaignEnvironmentCatalog.filter(art=>art.portrait&&!art.roles)
     .map(({id,biome,portrait,title})=>({id,biome,portrait,title})));
   for(const surface of surfaces){
+    console.log('Rendering expanded portrait and battlefield for '+surface.id);
     await traceExpansionPortrait(page,surface,'start');
     const uri=await page.evaluate(({id,biome,portrait,title})=>{
       newCampaign();
@@ -6996,6 +7001,9 @@ async function exerciseExpandedPortraits(page,inspect=false) {
     await page.waitForFunction(url=>$('strategyScene').naturalWidth>0&&[...$('strategyCards').querySelectorAll('img')]
       .some(image=>image.src===new URL(url,location.href).href&&image.naturalWidth>0),uri);
     await traceExpansionPortrait(page,surface,'before orbital screenshot');
+    const attachedOwners=await page.evaluate(()=>[...imageLoads.values()].filter(({image})=>
+      !image.isConnected&&image.parentElement).map(({url})=>url));
+    assert.deepEqual(attachedOwners,[],'Cached portraits and star layers do not retain detached strategic map elements');
     const orbit=await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});
     await page.locator('#strategyCards button').first().click();
     await page.locator('#strategy[data-view="missions"] #strategyCards button').click();
@@ -7012,20 +7020,30 @@ async function exerciseExpandedPortraits(page,inspect=false) {
     const battlefield=await page.screenshot({path:path.join(output,'battlefield-'+surface.portrait+'.png')});
     if(inspect){
       const preview=await page.evaluate(async shots=>{
-        const images=await Promise.all(shots.map(data=>new Promise(resolve=>{
+        const images=shots.map(data=>{
           const image=new Image();
-          image.onload=()=>resolve(image);
           image.src='data:image/png;base64,'+data;
-        })));
+          return image;
+        });
         const canvas=document.createElement('canvas');
         canvas.width=720;canvas.height=225;
-        const context=canvas.getContext('2d');
-        images.forEach((image,index)=>context.drawImage(image,index*360,0,360,225));
-        return canvas.toDataURL('image/jpeg',.73).split(',')[1];
+        try{
+          await Promise.all(images.map(image=>image.decode()));
+          const context=canvas.getContext('2d');
+          images.forEach((image,index)=>context.drawImage(image,index*360,0,360,225));
+          return canvas.toDataURL('image/jpeg',.73).split(',')[1];
+        }finally{
+          for(const image of images)image.removeAttribute('src');
+          canvas.width=canvas.height=0;
+        }
       },[orbit.toString('base64'),battlefield.toString('base64')]);
       console.log('EXPANSION_PREVIEW '+surface.portrait+' '+preview);
     }
     await page.evaluate(()=>leaveMatch());
+    assert.deepEqual(await page.evaluate(()=>({
+      priorEnvironment:Object.keys(environmentArt), terrain:!!cachedTerrain,
+      artworkBudget:imageCacheBytes<=imageLoadPolicy.decodedBytes
+    })),{priorEnvironment:[],terrain:false,artworkBudget:true},surface.id+' releases inactive battlefield artwork');
     await traceExpansionPortrait(page,surface,'released');
   }
   assert.equal(surfaces.length,8);
@@ -8504,9 +8522,49 @@ async function exerciseModularFortresses(browser, engine) {
   console.log('Campaign and Arcade retained modular layout, installation damage, readiness, artwork and turn through a checkpoint round trip.');
 }
 
+async function exerciseExpansionSessions(engine,mode) {
+  const size={width:1280,height:800};
+  const validations={
+    briefings:exerciseExpandedBriefings,
+    portraits:page=>exerciseExpandedPortraits(page,engine===chromium),
+    battle:page=>exerciseExpandedBattle(page,engine===chromium?'trade-blockade':'lost-colony'),
+    chassis:page=>exerciseLongbowArt(page,size)
+  };
+  assert.ok(mode==='1'||Object.hasOwn(validations,mode),'Unknown expansion validation: '+mode);
+  for(const [phase,validate] of Object.entries(validations)){
+    if(mode!=='1'&&phase!==mode)continue;
+    console.log('Validating expanded Campaign '+phase+' in a fresh '+engine.name()+' browser');
+    const browser=await engine.launch({headless:true});
+    const errors=[];
+    try{
+      const page=await browser.newPage({viewport:size,deviceScaleFactor:1,hasTouch:true});
+      page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
+      page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
+      await page.locator('#titleStart').waitFor();
+      if(phase==='briefings'){
+        await page.waitForFunction(()=>[...document.querySelector('.title-surface').children].some(node=>node.getAnimations().length));
+        await page.screenshot({path:path.join(output,'title-planetary-impacts.png')});
+      }
+      await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden);
+      if(phase!=='briefings')assert.ok(await page.evaluate(()=>loadCampaignSectorLibrary()));
+      await validate(page);
+      assert.deepEqual(errors,[],'Expanded Campaign '+phase+' reported page or resource errors');
+    }finally{
+      await browser.close();
+    }
+  }
+}
+
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const engine=process.env.IRON_ORBIT_BROWSER==='webkit'?webkit:chromium;
+  if(expansionMode){
+    try{await exerciseExpansionSessions(engine,expansionMode);}
+    finally{server.close();}
+    return;
+  }
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
@@ -8553,9 +8611,8 @@ async function exerciseModularFortresses(browser, engine) {
       if(process.env.IRON_ORBIT_VALLEY_ONLY==='1'&&[1024,1920].includes(size.width))continue;
       if(process.env.IRON_ORBIT_SHIELD_ATTACKS_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
       if(process.env.IRON_ORBIT_CONTROL_HUB_ONLY==='1'&&size.height!==800&&size.width!==1112)continue;
-      if(expansionOnly&&(size.width!==1280||size.height!==800))continue;
       if(catalogOnly&&(engine===webkit?size.width!==1112:size.width!==1280||size.height!==800))continue;
-      if(!expansionOnly&&environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
+      if(environmentPack&&(engine===webkit?size.width!==1112:size.width===1024))continue;
       const options={viewport:size,deviceScaleFactor:1,hasTouch:true,
         ...(environmentPack?{serviceWorkers:'block'}:{})};
       const audioContext=process.env.IRON_ORBIT_KRISTIN_ONLY==='1'?await browser.newContext(options):null;
@@ -8602,34 +8659,6 @@ async function exerciseModularFortresses(browser, engine) {
         assert.deepEqual(errors,[]);
         await page.close();
         break;
-      }
-      if(expansionOnly){
-        if(expansionMode==='1')await exerciseExpandedBriefings(page);
-        await traceExpansionPortrait(page,null,'before closing initial page');
-        await page.close();
-        // Release decoded briefing artwork and audio before the live terrain checks.
-        for(const validation of [
-          fresh=>exerciseExpandedPortraits(fresh,engine===chromium),
-          ...(expansionMode==='1'?[
-            fresh=>exerciseExpandedBattle(fresh,engine===chromium?'trade-blockade':'lost-colony'),
-            ...(size.height===800||size.width===1112?[fresh=>exerciseLongbowArt(fresh,size)]:[])
-          ]:[])
-        ]){
-          const fresh=await browser.newPage(options);
-          fresh.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
-          fresh.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
-          try{
-            await fresh.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'load'});
-            await fresh.locator('#titleStart').click();
-            await fresh.waitForFunction(()=>$('titleScreen').hidden);
-            assert.ok(await fresh.evaluate(()=>loadCampaignSectorLibrary()));
-            await validation(fresh);
-          }finally{
-            await fresh.close();
-          }
-        }
-        assert.deepEqual(errors,[]);
-        continue;
       }
       if(environmentPack){
         if(process.env.IRON_ORBIT_SECTOR_ONLY!=='1')await exerciseEnvironmentPack(page,size,environmentRequests);
