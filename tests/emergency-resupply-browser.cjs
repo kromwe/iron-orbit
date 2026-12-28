@@ -7463,10 +7463,10 @@ async function exerciseFortressFoundations(browser) {
           return {count:parts.length,visible,collisions,damageVisible,stateStable,
             inBounds:artStart>=units[0].x+90&&artEnd<W};
         });
-        assert.deepEqual(actual,{count,visible:true,collisions:['foundation','foundation'],
-          damageVisible:true,stateStable:true,inBounds:true});
         const file='foundation-'+operation+'-'+count+'-'+viewport.width+'.png';
         await page.screenshot({path:path.join(output,file)});
+        assert.deepEqual(actual,{count,visible:true,collisions:['foundation','foundation'],
+          damageVisible:true,stateStable:true,inBounds:true});
         if(viewport.width===1280){
           const sample=await page.evaluate(()=>{
             const canvas=document.createElement('canvas');

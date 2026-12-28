@@ -143,6 +143,8 @@ function placeFortressParts(definition, order) {
 }
 
 const fortressFoundationScale = .25;
+// Remove the transparent gutters at the seams-facing edges of the supplied caps.
+const fortressFoundationCapTrim = {'left-end':8,'right-end':9};
 
 function modularFoundationSpan(parts) {
   const footprints = parts.flatMap(part => ['operational','damaged','destroyed'].flatMap(state => {
@@ -168,12 +170,12 @@ function placeModularFoundation(parts, player) {
   const {start,end} = modularFoundationSpan(parts);
   const leftSlope = left.deckInsetOuterPx*fortressFoundationScale;
   const rightSlope = right.deckInsetOuterPx*fortressFoundationScale;
-  const leftWidth = left.width*fortressFoundationScale;
-  const rightWidth = right.width*fortressFoundationScale;
+  const leftWidth = (left.width-fortressFoundationCapTrim['left-end'])*fortressFoundationScale;
+  const rightWidth = (right.width-fortressFoundationCapTrim['right-end'])*fortressFoundationScale;
   const nativeCenterWidth = center.width*fortressFoundationScale;
   const capDeck = leftWidth + rightWidth - leftSlope - rightSlope;
   const deckWidth = Math.max(end-start,capDeck + nativeCenterWidth*.75);
-  const artStart = start - (deckWidth-end+start)/2 - leftSlope;
+  const artStart = start - (deckWidth-(end-start))/2 - leftSlope;
   const artEnd = artStart + leftSlope + deckWidth + rightSlope;
   const leftLimit = player + 96;
   const rightLimit = W - 2;
@@ -196,7 +198,7 @@ function placeModularFoundation(parts, player) {
     tiles:[
       {id:'left-end',x:artStart+offset,width:leftWidth},
       ...Array.from({length:count},(_,index) => ({
-        id:index===centerTile||index%2===1?'center-reinforced':'center-standard',
+        id:Math.abs(index-centerTile)%2===0?'center-reinforced':'center-standard',
         x:firstCenter+tileWidth*index,width:tileWidth
       })),
       {id:'right-end',x:artEnd+offset-rightWidth,width:rightWidth}

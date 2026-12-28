@@ -77,7 +77,7 @@ function paintModularFoundation(ctx, stage, bounds) {
   const severe = stage >= 3;
   foundation.tiles.forEach((tile,index) => {
     const center = pack.modules[tile.id].role === 'center';
-    const damaged = center && (severe || stage > 0 && (index + stage) % 3 === 0);
+    const damaged = center && (severe || index % 3 < stage);
     const image = fortressArt.get(damaged ? (severe ? 'center-severe' : 'center-damaged') : tile.id);
     const start = Math.round(tile.x-bounds.x);
     const width = Math.round(tile.x+tile.width-bounds.x)-start;
@@ -86,8 +86,10 @@ function paintModularFoundation(ctx, stage, bounds) {
       ctx.fillRect(start,fortressDeck-bounds.y,width,foundation.bottom-fortressDeck);
       return;
     }
-    const sourceWidth = Math.min(image.naturalWidth,tile.width/fortressFoundationScale);
-    const inset = (image.naturalWidth-sourceWidth)/2;
+    const capTrim = fortressFoundationCapTrim[tile.id] ?? 0;
+    const sourceWidth = center ? Math.min(image.naturalWidth,tile.width/fortressFoundationScale) :
+      image.naturalWidth-capTrim;
+    const inset = center ? (image.naturalWidth-sourceWidth)/2 : (tile.id==='right-end' ? capTrim : 0);
     ctx.drawImage(image,inset,0,sourceWidth,image.naturalHeight,start,0,width,
       pack.nativeHeightPx*fortressFoundationScale);
   });
