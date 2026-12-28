@@ -191,13 +191,23 @@ async function exerciseCampaignStartup(browser, engine) {
           await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
           assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
         };
-        const ready=()=>page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
+        const ready=async()=>{
+          await page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
+          assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
+        };
         const instruction=id=>page.waitForFunction(id=>campaign.progression.training?.step===id,id);
         const numberInput=(id,value)=>page.locator('#'+id).evaluate((input,value)=>{
           input.value=value;
           input.dispatchEvent(new Event('input',{bubbles:true}));
         },value);
-        const pressFire=()=>page.locator('#fire').click();
+        const pressFire=async()=>{
+          try{await page.locator('#fire').click({timeout:10000});}
+          catch(error){
+            const state=await page.evaluate(()=>({step:activeCampaignGuide()?.id,stage:campaignTrainingStage(campaign).id,
+              reason:fireBlockReason(units[0],+$('weapon').value),turn,busy,over}));
+            throw Error('Training Fire was unavailable '+JSON.stringify(state),{cause:error});
+          }
+        };
         const aimAtHostile=async()=>{
           const solution=await page.evaluate(()=>{
             const unit=units[0], target=units.find(other=>other.hp>0&&combatHostile(unit,other));
@@ -234,6 +244,23 @@ async function exerciseCampaignStartup(browser, engine) {
         };
 
         await deployTraining();
+        const legacyResume=await page.evaluate(()=>{
+          if(!saveCheckpoint())return false;
+          const read=readCheckpoint('campaign');
+          delete read.state.campaign.progression.training.step;
+          return applyCheckpoint(read)&&strategyView==='tutorial'&&!inMatch;
+        });
+        assert.ok(legacyResume,'A BUILD 0175 tactical training checkpoint resumes at its wave briefing');
+        await deployTraining();
+        await page.evaluate(()=>{
+          // An explicit failure fixture checks the retry route even though
+          // guided practice guards against lethal damage.
+          units[0].hp=0;
+          finish();
+        });
+        await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
+        await page.locator('#resultAction').click();
+        await deployTraining();
         assert.equal(await page.evaluate(()=>units[0].t),0);
         assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
         await page.locator('#weaponCards [data-weapon-slot="0"]').click();
@@ -252,8 +279,10 @@ async function exerciseCampaignStartup(browser, engine) {
         const azimuth=await page.evaluate(()=>units[0].angle);
         await numberInput('angle',azimuth+1);
         await instruction('power');
-        await aimAtHostile();
+        const baselinePower=await page.evaluate(()=>units[0].power);
+        await numberInput('power',baselinePower+1);
         await instruction('fire');
+        await aimAtHostile();
         await pressFire();
         await ready();
         await instruction('correct');
@@ -289,6 +318,7 @@ async function exerciseCampaignStartup(browser, engine) {
         for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
           await ready();
           if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
+          if(await page.evaluate(()=>['transport-inbound','refit-in-progress'].includes(emergencyResupply.state)))break;
           await pressFire();
           await ready();
         }
