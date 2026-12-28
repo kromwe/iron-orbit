@@ -225,12 +225,17 @@ async function exerciseCampaignStartup(browser, engine) {
         };
         const knockOutHostile=async()=>{
           await page.locator('#weaponCards [data-weapon-slot="0"]').click();
+          // Damage stages can change a hull. Set the fixture armour before
+          // solving so prediction and the real shot use the same target geometry.
+          const target=await page.evaluate(()=>{
+            const seat=units.findIndex(unit=>unit.hp>0&&combatHostile(units[0],unit));
+            units[seat].hp=1;
+            return seat;
+          });
           await aimAtHostile();
-          // A real projectile resolves the hit and wreck. Give the fixture one
-          // hit point so the test measures the exercise rather than difficulty.
-          await page.evaluate(()=>{units.find(unit=>unit.hp>0&&combatHostile(units[0],unit)).hp=1;});
           await pressFire();
           await ready();
+          assert.equal(await page.evaluate(seat=>units[seat].hp,target),0,'Training projectile resolved the actual target');
         };
         const nextWave=async stage=>{
           await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000});
@@ -7422,7 +7427,20 @@ async function exerciseCampaignRecovery(browser) {
       });
       assert.equal(fixture.saved,'recommission',JSON.stringify(fixture));
       await page.locator('#resultAction').click();
+      const opened=await page.evaluate(()=>({view:strategyView,inMatch,title:$('strategyTitle').textContent,
+        recovery:campaign.progression.recovery?.destination,materials:campaign.progression.materials,
+        action:$('resultAction').textContent,detail:$('resultDetail').textContent}));
+      if(errors.length||opened.view!=='recommission'||opened.title!=='Salvage & Recommissioning'){
+        await page.screenshot({path:path.join(output,'recommission-opening-'+viewport.width+'.png')});
+        assert.fail('Recovery report failed to open '+JSON.stringify({opened,errors}));
+      }
       await page.getByRole('heading',{name:'Salvage & Recommissioning'}).waitFor();
+      const decoded=await page.evaluate(async ()=>{
+        const assets=playerUnitIds.flatMap((_,t)=>[campaignReconstructionArt(t,.25),campaignReconstructionArt(t,.5)]);
+        await Promise.all(assets.map(asset=>asset.decode()));
+        return assets.filter(asset=>asset.naturalWidth>0&&asset.naturalHeight>0).length;
+      });
+      assert.equal(decoded,12);
       const roster=page.locator('#briefingChassis');
       const first=roster.locator('[data-chassis="0"]');
       assert.equal(await roster.locator('button').count(),2);
