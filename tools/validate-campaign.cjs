@@ -29,7 +29,8 @@ assert.equal(approvedFiles.size,inventory.length);
 assert.equal(new Set(inventory.map(asset=>asset.sha256)).size,inventory.length,'Duplicate production WebP');
 const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/environments',directory,'manifest.json')));
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
-const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchParams,location:{search:''}});
+const exists=url=>fs.existsSync(path.join(root,url.split('?')[0]));
+const context=vm.createContext({assert,catalog,expanded,launch,voice,exists,URLSearchParams,location:{search:''}});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
   'combat-balance','campaign-progression','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
@@ -119,6 +120,11 @@ for(let seed=0;seed<1024;seed++){
 }
 assert.ok(Object.keys(fortressArchetypes).every(id=>
   arcadeFortressArtChoices(id).every(art=>art.id!=='fortress-lunar-solcar-horizon-02')));
+for(const entry of campaignFortressRedistribution.newCatalog){
+  const artwork=fortressEnvironmentArt.get(entry.id);
+  assert.ok(artwork?.sky&&Array.isArray(artwork.sky)&&artwork.skyDescription,entry.id);
+  assert.ok([artwork.background,artwork.thumbnail,artwork.materials.surface,artwork.materials.geology].every(exists),entry.id);
+}
 const parentScene=fortressEnvironmentArt.get('fortress-lunar-solcar-horizon-02');
 const moon={id:'test/moon',kind:'moon',systemId:'test',parentId:'test/parent'};
 const parent={id:'test/parent',kind:'planet',systemId:'test',biome:'Volcanic',visual:{profile:'igneous'}};

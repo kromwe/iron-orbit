@@ -296,14 +296,16 @@ function fortressModuleFrame(part, state, floor) {
 }
 
 const expandedFortressEnvironments=typeof campaignFortressRedistribution==='undefined'?[]:
-  campaignFortressRedistribution.newCatalog.map(({id,biome,profile,satellites,materials,...sky})=>[id,biome,profile,satellites,materials,sky]);
+  campaignFortressRedistribution.newCatalog.map(({id,biome,profile,satellites,materials,sky:skyDescription,...requirements})=>
+    [id,biome,profile,satellites,materials,{...requirements,skyDescription}]);
 const fortressEnvironmentArt = new Map([...fortressEnvironmentCatalog,...expandedFortressEnvironments].map(([id,biome,profile,satellites,materials,sky]) => {
   const base = environmentDefinitions[biome];
+  const source=sky&&[...campaignArt.values()].find(art=>art.directory===materials);
   return [id,{...base,...sky,id,biome,profile,satellites,directory:'fortress/'+id,
     background:'./assets/fortress/environments/'+id+'/background.webp',
     thumbnail:'./assets/fortress/environments/'+id+'/thumbnail.webp',
-    materials:{...base.materials,surface:environmentAsset(materials,'surface-tile.webp'),
-      geology:environmentAsset(materials,'geology-strip.webp')}}];
+    materials:{...base.materials,surface:source?.materials.surface??environmentAsset(materials,'surface-tile.webp'),
+      geology:source?.materials.geology??environmentAsset(materials,'geology-strip.webp')}}];
 }));
 
 function fortressArcadeSkyFits(art) {

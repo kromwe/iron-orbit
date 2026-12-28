@@ -178,7 +178,7 @@ const CHECKED_FILES = {
   './assets/fortress/repair_facility/parts/right_arm.png': 'sha256-1VlsXueBSRbjXKYTc6Iex6ARPDKksazOwWvQ27oAvII=',
   './assets/fortress/repair_facility/parts/workshop.png': 'sha256-Yk3hzJ5pxXp5jSyPVoPEDqmDdf4MGZv/2Zsb3BWFO08=',
   './js/fortress-installation-art.js': 'sha256-JXpGBzICu68MsXMZ+3GQdButAdcV7xZChhUOcONSQ6w=',
-  './js/fortress-installations.js': 'sha256-T2BNzqr1SWxl9fIaEmUumQkfia6fUCYohQIIcfnccFU=',
+  './js/fortress-installations.js': 'sha256-+KxcLE0zpbQprcPWLxh6hVrPJvGiYVJ+MFbR6Yf2NTo=',
   './assets/fortress/aircraft_hangar/damaged.png': 'sha256-TjH7ZCd1eFc2K0MudJp5AJOPw/aQeAg+VfEohg9cgV8=',
   './assets/fortress/aircraft_hangar/destroyed.png': 'sha256-591C39PR5hGrjbm1T+mXH2L1BLP3KiPk2WLi6NUlK7E=',
   './assets/fortress/aircraft_hangar/operational.png': 'sha256-MWZqX781PLalMEpiDTeq7NvIAvnmatK7yB2xy/1d3Pc=',
@@ -816,7 +816,7 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-PeTuVfWB0xIx3L7+FtpfOjm2F7TgWnBwbfR3cwHU6Jg=',
   './js/aircraft-visuals.js': 'sha256-r2IkNO5v53TeuGi5yD7pdMaECzRCawNNbrbmQPYM5sI=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-mFx2RNAaEAj2hF0zFY/juFe4CR8JK7sZYFIpBkiFjSg=',
+  './index.html': 'sha256-Kv6fDVYFTeiSxyiMFwjjOXRJdRgD3uggqeBSwf47O6s=',
   './manifest.webmanifest': 'sha256-8INWM/ggc6K8NN1uIFZK9+6ZCiQZmY7/xpp2g92OlS0=',
   './assets/audio/kristin/manifest.json': 'sha256-z0iiiyJe4qfR+A5UhBWSGE26wMM5Rqr+hLjyjywqIYQ=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
