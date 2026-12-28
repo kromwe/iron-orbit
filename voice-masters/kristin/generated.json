@@ -652,5 +652,101 @@
     "spoken": "New combat unit acquired. Available for deployment.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "13503d7e354134060c750b9609df804174e99dc6278761634b263347b8119f1b"
+  },
+  "commander welcome to iron orbit i will guide you through the operation": {
+    "file": "fb12917c02f7b8ae7c95.flac",
+    "spoken": "Commander, welcome to Iron Orbit. I will guide you through the operation.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "31c4bf7ebbfcf3724f355deed930ada9dbe7dcb13eab0c56311c5598de30f035"
+  },
+  "select the rail mortar": {
+    "file": "ae48b65e30009116763b.flac",
+    "spoken": "Select the Rail Mortar.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f6744a38b8628cbd22f78741dc8feb051558246defcd0e9b945991014c9929e6"
+  },
+  "adjust your weapon elevation": {
+    "file": "c6dee3ad44b0587064ef.flac",
+    "spoken": "Adjust your weapon elevation.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "3897a660ff1c454a5228e51f9dbb3027dd795bd4c479256ae44d6bdbd20b289f"
+  },
+  "adjust your weapon power the targeting arc is a reference account for local gravity and wind": {
+    "file": "931b20a64933f3f5c189.flac",
+    "spoken": "Adjust your weapon power. The targeting arc is a reference. Account for local gravity and wind.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "cbfba186f74c8af2c0361a378192e149ef147426ca228dc6dba464af98c58483"
+  },
+  "fire when ready": {
+    "file": "fff677abbf7607d22227.flac",
+    "spoken": "Fire when ready.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "549a566a7661a972b8912e91d466ea179a397ff3c602a3afe837b56e0122981c"
+  },
+  "adjust your targeting solution and fire again": {
+    "file": "cdc2e1cc5192343b73e5.flac",
+    "spoken": "Adjust your targeting solution and fire again.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b23dd08fe81384c249df145d4db7d73c88b8db22a621620df033876a07a61dcc"
+  },
+  "hostile unit destroyed the scavenger is recovering supplies for your combat inventory": {
+    "file": "887ffcb45e7f450a6834.flac",
+    "spoken": "Hostile unit destroyed. The Scavenger is recovering supplies for your combat inventory.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "d8b66f089744a6ac135fa267fdc437193ac0e545a52ea565b6b5f3dadc152a9e"
+  },
+  "select an alternative weapon specialized weapons have limited ammunition": {
+    "file": "8538445921a99ddc3ad4.flac",
+    "spoken": "Select an alternative weapon. Specialized weapons have limited ammunition.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "6a55e31c472d97f849b923e5815a583eb11d0e143921a65887c2d4c24e54fe78"
+  },
+  "open tactical stores": {
+    "file": "1b9c02ff9b2d0009cfa0.flac",
+    "spoken": "Open Tactical Stores.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "52d2028b6a6b53edebbc5127b403a8b6f4190392ddb831957b5fabb08046e13f"
+  },
+  "use your armor repair kit": {
+    "file": "41ee09ba419d2d997109.flac",
+    "spoken": "Use your armor repair kit.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "15bc6ff4526fa5edf8d2d42e404bd8908ae0bd06189b08f8ab687c42841e1a17"
+  },
+  "activate your defensive shield": {
+    "file": "50725c542bee327dbef1.flac",
+    "spoken": "Activate your defensive shield.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "a291a2c5c1ca2beff9e67799077b3d0bdb2d7c6782a6dd60c5706f47bdb833ea"
+  },
+  "authorize emergency resupply continue firing while the transport approaches": {
+    "file": "1d0f8f95d08081fddc53.flac",
+    "spoken": "Authorize emergency resupply. Continue firing while the transport approaches.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "4e47964437acff53e91960d0f6e9cbb4119954921bc819170a1f6a0f9a571d46"
+  },
+  "jump to a higher firing position you can fire after takeoff jump jets recharge after three turns": {
+    "file": "a3740ecefdc6beb33dc3.flac",
+    "spoken": "Jump to a higher firing position. You can fire after takeoff. Jump jets recharge after three turns.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "559448294f3563af88e6fd4ccfcd3cf41b498d359b2377028031380a07ff55d6"
+  },
+  "hostile ground vehicle detected adjust your fire to engage the smaller target": {
+    "file": "6e324adc09277c8c7c53.flac",
+    "spoken": "Hostile ground vehicle detected. Adjust your fire to engage the smaller target.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "19070ab9f281268a838367914c7bdefe4b2d197ac014da813c359c24e2171831"
+  },
+  "identify friendly units by their green markers and hostiles by their faction insignia avoid neutral forces": {
+    "file": "f0224a002c9964e83c1e.flac",
+    "spoken": "Identify friendly units by their green markers and hostiles by their faction insignia. Avoid neutral forces.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "006e7e83c7c0886aa439bc9bcd3a60c51baecefcee0b1c6b9cc959306a5bf9dd"
+  },
+  "training assistance is complete you are authorized to engage the remaining hostile forces": {
+    "file": "b8e404c2fa91146f7c23.flac",
+    "spoken": "Training assistance is complete. You are authorized to engage the remaining hostile forces.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b9ffbe787ab374d96b4224c1b1be567f8f477053455f8bcb86cf30789db7b514"
   }
 }

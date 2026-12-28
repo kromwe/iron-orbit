@@ -558,24 +558,24 @@
     },
     "strategic-04": {
       "file": "strategic-04.flac",
-      "frames": 358211,
-      "bytes": 440966,
-      "sha256": "f1b27fbb4b2eb469e0f12ff33a82e7b32c2b9c52286936ad478a3aaad3ade5d5",
-      "pcmSha256": "c806d9fbd646c7eb2ce93f98d71c14059eeb8f94553f375ec67d712abbd34f31"
+      "frames": 430290,
+      "bytes": 531741,
+      "sha256": "d9dd36ebfaec7502a20222d90afddf23468050c7c8eedd7e75de3b26a1d56ed5",
+      "pcmSha256": "9542906fbbd8e5b5240d7cfb24b6a116ca953ecf664fd3d43e9f548c76e40fcd"
     },
     "strategic-05": {
       "file": "strategic-05.flac",
-      "frames": 349114,
-      "bytes": 435363,
-      "sha256": "34d0a5e658249010b710d812cf5933b551da9562f22bc4c681c7641bc2cce105",
-      "pcmSha256": "5bc0128f3e7bf9a3597ca83f10d1477a51cf575e1ae508f1d82f4b7a7a030780"
+      "frames": 439385,
+      "bytes": 552050,
+      "sha256": "ef4e8464a13b5186b4b6fe914fe4bd0fd49a449617cae0741ae2fdd666fbe89f",
+      "pcmSha256": "42a0be6ef4e2284aef865c0741f46ecc6cab17d9fc01a01e86f0fd67abca90b5"
     },
     "strategic-06": {
       "file": "strategic-06.flac",
-      "frames": 323714,
-      "bytes": 420089,
-      "sha256": "98e40f8f1982d96b66767d3bb0a109cac48fae5cc4afb7d82e7d25a053ff2d37",
-      "pcmSha256": "44f9c9b5145c4d82de7923d9f301385909cc876f543358992d606624be3c58a3"
+      "frames": 418820,
+      "bytes": 537028,
+      "sha256": "bbda7343967e7d368c3210c6d2c6f2fe92a8c2b8a2ad98ea0f4a5b4183bbd843",
+      "pcmSha256": "868ff93eeb785a310c0d63c2d930978826a4de49531fe138178645a43fb64f71"
     },
     "strategic-07": {
       "file": "strategic-07.flac",
@@ -583,6 +583,27 @@
       "bytes": 545624,
       "sha256": "58179ae4b7c2691dbc7476a25f92f66e7f8426d95dfa00b8133034d11175ce53",
       "pcmSha256": "d2a7b743b391b18676631c6bc1f9f319151d1c1625a3c5701842ff86e7a2943f"
+    },
+    "strategic-08": {
+      "file": "strategic-08.flac",
+      "frames": 402446,
+      "bytes": 521252,
+      "sha256": "8d4d66d92f89f1352d197be7011b2367a7b2995429febe6ebdd45832fd61702e",
+      "pcmSha256": "909ac4fb1cecd207a63aac69d606dd5897702480f2d9161955f90ae4de6abc9c"
+    },
+    "strategic-09": {
+      "file": "strategic-09.flac",
+      "frames": 412070,
+      "bytes": 537639,
+      "sha256": "1146624a04ba99c2594ca253b723e06f67d518cea8df1f44312d99d32c7a0cb6",
+      "pcmSha256": "fec6ddefcc377bc0a669c15988268dfc03efef58136a3c9f8bfaebf913f3a05f"
+    },
+    "strategic-10": {
+      "file": "strategic-10.flac",
+      "frames": 276347,
+      "bytes": 374076,
+      "sha256": "2d310f6688a0f9b975a47d10f49dd96019e96dba0d70fd9a7d3ef2ebf7f69cc3",
+      "pcmSha256": "cee04775b0d979aef4c722cf5babb6cf64afe19ca72fb9bbfde0228b876c3d1c"
     }
   },
   "clips": {
@@ -3001,6 +3022,16 @@
       74261,
       "strategic-04"
     ],
+    "select the rail mortar": [
+      358211,
+      31352,
+      "strategic-04"
+    ],
+    "adjust your weapon elevation": [
+      389563,
+      40727,
+      "strategic-04"
+    ],
     "commander all operational reserves have been lost iron orbit can no longer continue this campaign operation terminated": [
       0,
       156834,
@@ -3009,6 +3040,16 @@
     "use tactical stores to repair armor recover targeting or activate a shield authorize emergency resupply when its control flashes": [
       156834,
       192280,
+      "strategic-05"
+    ],
+    "fire when ready": [
+      349114,
+      28855,
+      "strategic-05"
+    ],
+    "adjust your targeting solution and fire again": [
+      377969,
+      61416,
       "strategic-05"
     ],
     "the power complex supplies linked defenses and shielding destroy its command center to end hostile control": [
@@ -3061,6 +3102,11 @@
       165617,
       "strategic-06"
     ],
+    "commander welcome to iron orbit i will guide you through the operation": [
+      323714,
+      95106,
+      "strategic-06"
+    ],
     "orbital support is charged open orbital targeting keep friendly and neutral units clear of the strike zone then authorize": [
       0,
       182589,
@@ -3070,6 +3116,61 @@
       182589,
       236011,
       "strategic-07"
+    ],
+    "adjust your weapon power the targeting arc is a reference account for local gravity and wind": [
+      0,
+      128588,
+      "strategic-08"
+    ],
+    "hostile unit destroyed the scavenger is recovering supplies for your combat inventory": [
+      128588,
+      108616,
+      "strategic-08"
+    ],
+    "select an alternative weapon specialized weapons have limited ammunition": [
+      237204,
+      95421,
+      "strategic-08"
+    ],
+    "open tactical stores": [
+      332625,
+      34915,
+      "strategic-08"
+    ],
+    "use your armor repair kit": [
+      367540,
+      34906,
+      "strategic-08"
+    ],
+    "activate your defensive shield": [
+      0,
+      40580,
+      "strategic-09"
+    ],
+    "authorize emergency resupply continue firing while the transport approaches": [
+      40580,
+      117673,
+      "strategic-09"
+    ],
+    "jump to a higher firing position you can fire after takeoff jump jets recharge after three turns": [
+      158253,
+      144708,
+      "strategic-09"
+    ],
+    "hostile ground vehicle detected adjust your fire to engage the smaller target": [
+      302961,
+      109109,
+      "strategic-09"
+    ],
+    "identify friendly units by their green markers and hostiles by their faction insignia avoid neutral forces": [
+      0,
+      151737,
+      "strategic-10"
+    ],
+    "training assistance is complete you are authorized to engage the remaining hostile forces": [
+      151737,
+      124610,
+      "strategic-10"
     ]
   },
   "fragments": {
