@@ -33,6 +33,7 @@ function checkpoint() {
     ...(legacyFortress?{legacyFortressSettlement:legacyFortress}:{}),
     ...(typeof useBattlefieldLayout==='function'&&battlefieldProjection()!==1?
       {battlefield:{version:battlefieldLayoutVersion,profile:battlefieldLayout}}:{}),
+    ...(typeof battlefieldSeed==='number'?{battlefieldSeed}:{}),
     terrain, terrainScars: terrainScarsFor(terrain),
     ...(groundHazards.length ? {groundHazards} : {}), units, turn, wind, gravity, round, mode, biome, over,
     combatRound, ...(typeof tutorialBattle!=='undefined'&&tutorialBattle?{tutorialBattle:true}:{}), ...(typeof rotatingTurns!=='undefined'&&rotatingTurns?{rotation:rotatingTurns}:{}), combatProfile: battleProfile, combatProfileVersion, windDuration, windRounds, campaign, supply, emergencyResupply, difficulty: $('diff').value,
@@ -63,6 +64,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)return false;
   if(typeof arcade!=='undefined'&&arcade?.lab)return false;
   if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())return false;
   if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion)return false;
@@ -162,6 +164,8 @@ function validStrategicCheckpoint(state){
 
 function validCheckpoint(state) {
   const layout=state?.battlefield;
+  const seed=state?.battlefieldSeed;
+  if(seed!==undefined&&(!Number.isSafeInteger(seed)||seed<0||seed>=2**32))return false;
   if(layout!==undefined&&(!layout||layout.version!==battlefieldLayoutVersion||
       !['expanded','wide'].includes(layout.profile)||!['campaign','arcade'].includes(state.mode)||
       state.strategic||state.mission||state.tutorialBattle))return false;
@@ -303,6 +307,8 @@ function applyCheckpoint({state, raw, error}) {
   }
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
   if(typeof balanceLabEncounter!=='undefined')balanceLabEncounter=null;
+  if(typeof startBattleAssetScope==='function')startBattleAssetScope();
+  if(typeof battlefieldSeed!=='undefined')battlefieldSeed=state.battlefieldSeed??null;
   cancelAI();
   if(typeof heavyMotion!=='undefined')heavyMotion=null;
   if(typeof enforcerMotion!=='undefined')enforcerMotion=null;

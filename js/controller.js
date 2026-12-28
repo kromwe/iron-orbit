@@ -318,6 +318,8 @@ function bindGamepad() {
 
 function controllerScope() {
   if (typeof reserveDeployment !== 'undefined' && reserveDeployment?.phase === 'selection') return $('reserveOverlay');
+  if($('deploymentIssue')?.open)return $('deploymentIssue');
+  if($('deploymentDetails')?.hidden===false&&!$('windWarning').hidden)return $('windWarning');
   return (typeof equipmentInventoryOpen==='function' && equipmentInventoryOpen() ? $('equipmentInventory') : null) ||
     [$('confirmDialog'),$('orbitalContactsDialog'),$('fieldManual'),$('pauseMenu')].find(dialog => dialog?.open) ||
     ($('strategy')?.hidden===false ? $('strategy') : !$('story').hidden ? $('story') : !inMatch ? commandControllerScope() : !$('result').hidden ? $('result') : $('combatConsole'));
@@ -419,6 +421,14 @@ function navigateController(scope,direction) {
 }
 
 function controllerButton(button,scope,context) {
+  if(scope===$('windWarning')){
+    if(button===0)showDeploymentIssue();
+    return;
+  }
+  if(scope===$('deploymentIssue')&&button===1){
+    if(!battlefieldLoad?.failed)$('deploymentIssue').close();
+    return;
+  }
   if(context==='campaign-defeat'){
     if(button===0)$('resultAction').click();
     return;

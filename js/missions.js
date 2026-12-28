@@ -64,7 +64,9 @@ function loadBattlefieldStructureArt(types) {
       modularFortressArt.set(type,Object.fromEntries(sources.map(source =>
         [source.split('/').at(-1),loadImage('./assets/'+(battlefieldStructureRegistry[type].artRoot??'fortress')+'/'+type+'/'+source+'.png')])));
     }
-    return Object.values(modularFortressArt.get(type)).map(asset => asset.ready);
+    const layers=modularFortressArt.get(type);
+    if(typeof restartFailedImage==='function')for(const key of Object.keys(layers))layers[key]=restartFailedImage(layers[key]);
+    return Object.values(layers).map(asset=>asset.ready);
   });
 }
 

@@ -61,6 +61,7 @@ function loadLegacyMissionSprite(id){
 }
 
 function loadCampaignMissionArt(roster){
+  const ticket=typeof battleAssetTicket==='number'?battleAssetTicket:undefined;
   const ids=new Set(roster.map(unit=>unit.objectiveObject).filter(Boolean));
   for(const id of missionSpriteHandles.keys())if(!ids.has(id))missionSpriteHandles.delete(id);
   const shared=roster.filter(unit=>unit.structureType);
@@ -68,6 +69,7 @@ function loadCampaignMissionArt(roster){
   const legacy=roster.filter(unit=>unit.objectiveObject&&!unit.structureType);
   const ready=[...new Set(legacy.map(unit=>unit.objectiveObject))].flatMap(loadLegacyMissionSprite);
   if(types.length)ready.push(Promise.allSettled(loadBattlefieldStructureArt(types)).then(()=>{
+    if(ticket!==undefined&&ticket!==battleAssetTicket)return;
     const fallback=shared.filter(unit=>{
       const images=modularFortressArt.get(unit.structureType);
       return ['operational','damaged','destroyed'].some(state=>!images?.[state]?.image.naturalWidth);

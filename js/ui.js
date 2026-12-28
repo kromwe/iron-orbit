@@ -177,7 +177,7 @@ function sync(selected = +$('weapon').value){
   updateOrbitalControl();
   if (typeof updateMissionStatus === 'function') updateMissionStatus();
   if(typeof refreshCampaignObjectiveHUD==='function')refreshCampaignObjectiveHUD();
-  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:defaultCombatWeapon(u);let lock=busy||windWarning||over||units[turn].ai||(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn());for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
+  hud();resultScreen();$('chassis').disabled=busy||over;let u=controlUnit();$('roster').innerHTML=units.map((v,i)=>`<div class=unit style="border-color:${types[v.t][2]}">${i===turn?'▶ ':''}P${i+1} ${v.ai?'CPU':''} · ${typeof combatUnitName==='function'?combatUnitName(v):types[v.t][0]}<br>${Math.max(0,Math.round(v.hp))}/${v.max} ARMOUR<div class=bar><i style="width:${Math.max(0,v.hp/v.max*100)}%;background:${v.hp/v.max>.6?'#75e5a8':v.hp/v.max>.3?'#ffd16b':'#ff716c'}"></i></div></div>`).join('');$('angle').value=u.angle;$('power').max=maxFiringPower(u);$('power').value=u.power;$('weapon').innerHTML='';arsenal(u).forEach((w,i)=>{let o=new Option(w[0]+' ['+(i===0?'∞':u.ammo[i])+']',i);$('weapon').add(o)});$('weapon').value=Number.isInteger(selected)&&selected>=0&&selected<arsenal(u).length&&weaponAvailable(u,selected)?selected:defaultCombatWeapon(u);let lock=busy||windWarning||over||(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)||units[turn].ai||(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn());for(let id of ['angle','power','weapon','fire'])$(id).disabled=lock;$('log').textContent=notice;readouts();renderCards()}
 function initializeTurn() {
   if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn()){sync();return;}
   if(turn===0){
@@ -500,6 +500,7 @@ function leaveMatch() {
   if(typeof cancelBattleAssetWait==='function')cancelBattleAssetWait();
   if(typeof closeSectorMap==='function')closeSectorMap();
   if(typeof releaseEnvironmentArt==='function')releaseEnvironmentArt();
+  if(typeof releaseBattleArtwork==='function')releaseBattleArtwork();
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
   if(typeof arcade!=='undefined'&&arcade?.lab)arcade=null;
   if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;

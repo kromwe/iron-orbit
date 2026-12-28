@@ -7565,6 +7565,125 @@ async function exerciseLiveLongbowAim(page){
   console.log('Longbow matched the selected elevation, reference, launch and recoiling muzzle flash with keyboard and gamepad input.');
 }
 
+async function exerciseBattlefieldLoading(browser) {
+  const page=await browser.newPage({viewport:{width:1280,height:800},serviceWorkers:'block',reducedMotion:'reduce'});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{
+    const timer=window.setTimeout.bind(window);
+    // Exercise real browser requests with shorter diagnostic transfer deadlines.
+    window.setTimeout=(fn,delay,...args)=>timer(fn,delay===6500?650:delay===35000?6000:delay,...args);
+  });
+  const held=[];
+  let fault='stall',requests=0;
+  await page.route('**/assets/images/vanguard-body.png?*',async route=>{
+    requests++;
+    if(fault==='stall'){held.push(route);return;}
+    if(fault==='fail'){await route.abort('failed');return;}
+    if(fault==='delay')await new Promise(resolve=>setTimeout(resolve,90));
+    await route.continue();
+  });
+  const cleanup=()=>Promise.all(held.splice(0).map(route=>route.abort().catch(()=>{})));
+  try{
+    await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+    await page.locator('#titleStart').click();
+    await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
+    await page.evaluate(async ()=>{
+      await loadCampaignSectorLibrary();
+      newCampaign();
+      createCampaignProgression(campaign,true);
+      openSectorMap('galaxy');
+      if(!saveStrategicCampaign({view:'galaxy'}))throw Error('Could not create test Campaign save');
+      window.openLoadingFixture=(kind,chassis)=>{
+        if(inMatch)leaveMatch();
+        for(const definition of campaignGalaxy.sectors){
+          selectCampaignSector(definition);
+          const mission=campaign.sector.missions.find(entry=>kind==='charter'?
+            campaign.sector.planets.find(planet=>planet.id===entry.planetId)?.name==='Charter II'&&!entry.fortress:
+            kind==='fortress'?entry.fortress:entry.operation?.kind===kind);
+          if(!mission)continue;
+          if(mission.fortress)campaign.sector.completed=sectorPrerequisiteMissions(campaign.sector,mission).map(item=>item.id);
+          round=campaign.sector.missions.indexOf(mission)+1;
+          enterPlanetaryOperation(campaign,mission.planetId);
+          $('chassis').value=chassis;
+          $('map').value=campaign.route[round-1];
+          deploy(true,'campaign');
+          return true;
+        }
+        return false;
+      };
+      window.loadingCampaignSave=readCheckpoint('campaign').raw;
+    });
+    assert.equal(await page.evaluate(()=>openLoadingFixture('charter','0')),true);
+    await page.locator('#deploymentRetry').waitFor();
+    const blocked=await page.evaluate(()=>({
+      snapshot:battlefieldLoadingSnapshot(),hash:JSON.stringify([terrain,units,campaign]),
+      save:readCheckpoint('campaign').raw===loadingCampaignSave,scan:windWarning>0
+    }));
+    assert.equal(blocked.snapshot.phase,'Deployment interrupted');
+    assert.equal(blocked.snapshot.build,'0178');
+    assert.ok(Array.isArray(blocked.snapshot.pending));
+    assert.ok(blocked.snapshot.assetEvents.some(event=>event.event==='retry'&&event.url.includes('vanguard-body')));
+    assert.ok(blocked.snapshot.blocked.some(url=>url.includes('vanguard-body')));
+    assert.ok(blocked.save&&blocked.scan&&requests>=2);
+    await cleanup();
+    fault='delay';
+    await page.locator('#deploymentRetry').click();
+    await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+    assert.deepEqual(await page.evaluate(()=>({hash:JSON.stringify([terrain,units,campaign]),
+      seed:battlefieldSeed,saved:readCheckpoint('campaign').raw===loadingCampaignSave})),
+      {hash:blocked.hash,seed:blocked.snapshot.seed,saved:true});
+
+    fault='fail';
+    await page.evaluate(()=>{
+      const asset=chassisAssets[0][0];
+      if(imageLoads.delete(asset.url))imageCacheBytes-=asset.bytes;
+      chassisAssets[0]=undefined;
+    });
+    assert.equal(await page.evaluate(()=>openLoadingFixture('assault','0')),true);
+    await page.locator('#deploymentReturn').waitFor();
+    await page.locator('#deploymentReturn').click();
+    await page.waitForFunction(()=>!inMatch&&!battleAssetsPending);
+    assert.ok(await page.evaluate(()=>readCheckpoint('campaign').raw===loadingCampaignSave));
+    assert.equal(await page.evaluate(()=>imageRequestsActive<=imageLoadPolicy.concurrent),true);
+
+    fault='stall';
+    assert.equal(await page.evaluate(()=>openLoadingFixture('rescue','0')),true);
+    await page.locator('#deploymentDetails').waitFor();
+    await page.locator('#deploymentDetails').click();
+    assert.equal(await page.locator('#deploymentIssue').isVisible(),true);
+    const oldScope=await page.evaluate(()=>battlefieldLoadingSnapshot().ticket);
+    await page.locator('#deploymentReturn').click();
+    await page.waitForFunction(()=>!inMatch);
+    fault='delay';
+    for(const [kind,chassis] of [['colony','4'],['rescue','0'],['convoy','2'],['fortress','3']]){
+      assert.equal(await page.evaluate(({kind,chassis})=>openLoadingFixture(kind,chassis),{kind,chassis}),true);
+      await cleanup();
+      await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+      const result=await page.evaluate(()=>{
+        const snapshot=battlefieldLoadingSnapshot();
+        cancelAI();
+        if(missionState){
+          for(const id of Object.keys(missionState.health))missionState.health[id]=0;
+          settleFortressAttack();
+        }else{
+          for(const unit of units.slice(1))if(!unit.objectiveAsset||unit.objectiveAsset==='convoy')unit.hp=0;
+        }
+        finish();
+        for(let i=0;i<310&&(battleEnding||fortressVictoryAnimating());i++){
+          tickBattleEnding();tickFortressVisuals();mechVisualTick++;
+        }
+        return {over,scope:snapshot?.ticket,queue:imageRequestsActive,retained:environmentArt[biome]?.definition?.id,
+          count:Object.keys(environmentArt).length};
+      });
+      assert.ok(result.over&&result.scope>oldScope&&result.queue<=5&&result.count<=1,JSON.stringify(result));
+    }
+    await page.waitForFunction(()=>imageRequestsActive===0&&imageQueue.length===0);
+    assert.deepEqual(errors,[]);
+    console.log('Stalled, failed and delayed battlefield artwork, in-place retry, cancellation and repeated Campaign deployments passed.');
+  }finally{await cleanup();await page.close();}
+}
+
 async function exerciseCampaignRecovery(browser) {
   for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
     const page=await browser.newPage({viewport,hasTouch:true});
@@ -8330,6 +8449,10 @@ async function exerciseModularFortresses(browser, engine) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_BATTLEFIELD_LOADING==='1'){
+      await exerciseBattlefieldLoading(browser);
+      return;
+    }
     if(process.env.IRON_ORBIT_CAMPAIGN_RECOVERY==='1'){
       await exerciseCampaignRecovery(browser);
       return;

@@ -552,7 +552,10 @@ function renderCampaignRecovery(lineup,action){
     gauge.max=cost;
     gauge.value=invested;
     gauge.setAttribute('aria-label','Reconstruction progress');
-    card.append(campaignReconstructionArt(t,ratio),strategyElement('strong',types[t][0],'briefing-chassis-name'),
+    const figure=strategyElement('div','','recovery-figure');
+    figure.append(campaignReconstructionArt(t,ratio));
+    card.dataset.recoveryLevel=campaignReconstructionStage(ratio).minimum;
+    card.append(figure,strategyElement('strong',types[t][0],'briefing-chassis-name'),
       strategyElement('small',complete?'OPERATIONAL · 100%':'OUT OF COMMISSION · '+percent+'%','briefing-chassis-state'),
       strategyElement('small',invested+' / '+cost+' invested · '+(cost-invested)+' remaining','recovery-cost'),gauge);
     const select=()=>{
@@ -565,6 +568,8 @@ function renderCampaignRecovery(lineup,action){
     return card;
   });
   lineup.replaceChildren(...cards);
+  const highest=Math.max(0,...cards.map(card=>Number(card.dataset.recoveryLevel)));
+  lineup.style.setProperty('--recovery-frame-height',String(highest===1?320:highest===.5?258:highest===.25?226:192));
   action.textContent=allocating?'Ⓐ APPLY SALVAGE':'Ⓐ CONTINUE';
   action.onclick=allocating?event=>{if(event.detail<2)spendCampaignRecovery();}:finishCampaignRecovery;
   action.disabled=false;

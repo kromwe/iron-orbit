@@ -712,8 +712,9 @@ function briefingChassisArtwork(t,level=0,status='operational',fresh=false,forma
   const key=t+':'+status+':'+level+':'+format;
   if(!fresh&&briefingArtwork.has(key))return briefingArtwork.get(key);
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=fresh?780:format==='recovery'?400:280;
-  canvas.height=fresh?420:format==='recovery'?252:265;
+  canvas.width=fresh?780:format==='recovery'?420:280;
+  canvas.height=fresh?420:format==='recovery'?320:265;
+  if(format==='recovery')canvas.dataset.artFormat=format;
   canvas.setAttribute('aria-hidden','true');
   if(!fresh)briefingArtwork.set(key,canvas);
   const stage=status==='stage-25'||status==='stage-50';

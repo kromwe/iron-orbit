@@ -168,7 +168,7 @@ const fieldManualSections = [
     'Campaign and Arcade can deploy a reserve. Surviving aircraft withdraw when the command center falls. Checkpoints retain installation damage and support supplies. Older battles and the original DEV Fortress Test use the original Khepri IX layout and command protection rules.'
   ])],
   ['Tactical Notifications', () => manualParagraphs([
-    'The initial Environmental Scan presents gravity and wind before combat. Later wind shifts animate in the wind instrument without blocking play.',
+    'The initial Environmental Scan presents gravity and wind before combat. If required artwork fails to load, select Retry Deployment or Return to Mission Control. Loading Diagnostics can export an artwork and deployment report. Later wind shifts appear in the wind instrument.',
     'The upper stack reports enemy events. Player faults, resupply and private R-7 reports use separate lower channels. During final recovery, victory waits for the discovery reports and docking and the destruction cinematic.'
   ])],
   ['Manual Saves and Offline Play', () => manualParagraphs([

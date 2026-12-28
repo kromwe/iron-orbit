@@ -271,7 +271,8 @@ function chassisArtworkBounds(image) {
 }
 
 function chassisPreviewScale(canvas) {
-  return Math.min((canvas.width-10)/164,(canvas.height-12)/120);
+  const recovery=canvas.dataset?.artFormat==='recovery';
+  return Math.min((canvas.width-10)/(recovery?160:164),(canvas.height-12)/(recovery?110:120));
 }
 
 function drawShiverveilGrip(context,body,left,top,width,height) {
@@ -500,12 +501,12 @@ function releaseEnvironmentArt() {
   groundTextures={};
 }
 
-function requestEnvironmentMaterials(name, id, priority=0) {
+function requestEnvironmentMaterials(name,id,priority=0,refresh=false) {
   if (typeof Image === 'undefined') return;
   briefingSceneRequest = null;
   const definition = environmentArtwork(name,id);
   const prior=environmentArt[name];
-  if (prior?.definition===definition){
+  if (!refresh&&prior?.definition===definition&&(!prior.scope||prior.scope===imageBattleScope)){
     if(priority<prior.priority){
       prior.priority=priority;
       for(const url of prior.requested)loadImage(url,priority);
@@ -514,7 +515,7 @@ function requestEnvironmentMaterials(name, id, priority=0) {
   }
 
   const base = environmentDefinitions[definition.biome ?? name];
-  const assets = {definition, background:null, materials:null, weather:[], ready:false, priority, requested:new Set()};
+  const assets = {definition,scope:typeof imageBattleScope==='number'?imageBattleScope:0,background:null, materials:null, weather:[], ready:false, priority, requested:new Set()};
   environmentArt = {[name]:assets};
   const active = () => environmentArt[name] === assets;
   async function imageAsset(url, fallback) {
