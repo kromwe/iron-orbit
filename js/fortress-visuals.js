@@ -23,7 +23,7 @@ function resetFortressVisuals() {
   activeFortressVictoryBlasts = fortressVictoryBlasts;
   shieldRipples.length = 0;
   fortressBursts.length = 0;
-  if (foundationCache) foundationCache.dirty = true;
+  foundationCache = undefined;
 }
 
 function mechVisualTime() {
@@ -113,10 +113,16 @@ function paintFoundation(stage, bounds) {
         previous + offset,0,strip.width - previous,strip.height);
 
       // Cap the extended footprint at the same elevation used by the mounts and shots.
-      ctx.fillStyle = '#3b3d42';
-      ctx.fillRect(0,fortressDeck - bounds.y,bounds.width,3);
+      const deck = fortressDeck - bounds.y;
+      ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = '#82766a';
-      ctx.fillRect(0,fortressDeck - bounds.y,bounds.width,1);
+      ctx.fillRect(0,deck,bounds.width,1);
+      const footing = ctx.createLinearGradient(0,deck,0,fortressFoundationBottom() - bounds.y);
+      footing.addColorStop(0,'#474247');
+      footing.addColorStop(1,'#252328');
+      ctx.fillStyle = footing;
+      ctx.fillRect(0,deck,bounds.width,fortressFoundationBottom() - fortressDeck);
+      ctx.globalCompositeOperation = 'source-over';
     } else {
       withFactionLivery(faction,()=>paintFactionLayer(ctx,source,
         'cloth',0,0,layer.width,layer.height),'foundation');

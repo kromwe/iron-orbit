@@ -1,7 +1,7 @@
 # Project status
 
 - **Merged baseline** is v2.22.0 · BUILD 0175 · cache v174 (PR #187).
-- **Review build** is v2.23.0 · BUILD 0176 · cache v175. Adds action-driven Campaign training, synchronized instructions and gold HUD guidance, legacy training restore and cached Galactic Operations previews.
+- **Review build** is v2.23.0 · BUILD 0176 · cache v175. Adds action-driven Campaign training, synchronized instructions and gold HUD guidance, legacy training restore, cached Galactic Operations previews and footprint-sized Campaign and Arcade fortress foundations.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

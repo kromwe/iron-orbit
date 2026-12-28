@@ -141,7 +141,7 @@ function traceProjectile(s, fromX, fromY, shooter, bodies, terrainTop = -Infinit
   const foundation = typeof modularFortressFoundation === 'undefined' ? null : modularFortressFoundation;
   if (foundation && s.age <= projectileTuning.maxAge) {
     const contact = segmentBoxTime(fromX,fromY,dx,dy,foundation.start,fortressDeck,
-      foundation.end,fortressFloor,limit);
+      foundation.end,fortressFoundationBottom(),limit);
     if (contact < time) {
       time = contact;
       kind = 'foundation';

@@ -7434,6 +7434,7 @@ async function exerciseFortressFoundations(browser) {
         },{operation,archetype,threat});
         await page.waitForFunction(()=>!battleAssetsPending&&fortressArt.get('foundation')?.naturalWidth);
         const actual = await page.evaluate(()=>{
+          draw();
           const {start,end}=modularFortressFoundation;
           const parts=fortressStructures();
           const layer=foundationCache?.layer;
