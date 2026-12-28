@@ -45,7 +45,8 @@ function validScenarioInstallation(entry){
 function validObjectiveAssignment(assignment){
   if(!assignment||typeof assignment!=='object'||!Object.hasOwn(campaignObjectiveProfiles,assignment.kind))return false;
   const profile=campaignObjectiveProfiles[assignment.kind];
-  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations','battlefieldLayout'].includes(key))&&
+  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations','battlefieldLayout','deploymentProfile'].includes(key))&&
+    (assignment.deploymentProfile===undefined||Object.hasOwn(artilleryDeploymentProfiles,assignment.deploymentProfile))&&
     (assignment.battlefieldLayout===undefined||['standard','expanded','wide'].includes(assignment.battlefieldLayout))&&
     (assignment.installations===undefined||!profile.transports&&Array.isArray(assignment.installations)&&
       assignment.installations.length<=3&&assignment.installations.every(validScenarioInstallation))&&
@@ -283,7 +284,10 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
   if(snapshot){updateCampaignObjectiveAlerts(true);return;}
   const state=campaignObjective.state,player=units[0];
-  const closeFormation=rules.kind==='ambush';
+  const deployment=artilleryDeploymentProfile(rules);
+  const objects=deployment.assets??artilleryDeploymentProfiles[rules.kind]?.assets;
+  player.x=Math.round(W*deployment.player);
+  const closeFormation=deployment.flanking;
   if(rules.rescueCount){
     const [minimum,maximum]=rules.rescueCount;
     const count=minimum+Math.floor(random()*(maximum-minimum+1));
@@ -292,22 +296,22 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     const models=npcChassisOptions(factionId,['light']);
     for(let i=0;i<count;i++){
       const {seat:t,id:enemyUnitId}=models[Math.floor(random()*models.length)];
-      units.push(missionAssetUnit('rescue',61+i*96,{t,enemyUnitId,factionId,armour:low+(high-low)*random()}));
+      units.push(missionAssetUnit('rescue',Math.round(W*(objects?.[i]??artilleryDeploymentProfiles.rescue.assets[i])),{t,enemyUnitId,factionId,armour:low+(high-low)*random()}));
       if(typeof loadEnemyArt==='function')loadEnemyArt(enemyUnitId);
     }
-    player.x=count===3?356:262;
+    if(count===3)player.x=Math.max(player.x,Math.round(W*.295));
   }else if(rules.props){
-    const behind=rules.kind==='colony'||rules.kind==='hold';
+    const positions=objects??artilleryDeploymentProfiles.infrastructure.assets;
     rules.props.forEach((object,index)=>units.push(missionAssetUnit('protected',
-      (behind?78:350)+index*(123+(battlefieldLayouts[battlefieldLayout].clearance-12)*2),{object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id})));
-    player.x=behind?Math.max(230,140+rules.props.length*105):140;
+      Math.round(W*(positions[index]??artilleryDeploymentProfiles.infrastructure.assets[index])),
+      {object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id})));
   }else if(rules.transports){
     player.x=102;
     const {startRange:[left,right],spacing}=campaignConvoyBalance;
     const start=Math.round(left+random()*(right-left));
     rules.transports.forEach((object,index)=>units.push(missionAssetUnit('convoy',
       start+index*spacing,{object,factionId:mission.factions[0]})));
-  }else if(closeFormation)player.x=Math.round(W*.49);
+  }
   if(rules.transports&&battlefieldProjection()!==1){
     // Keep the authored interception window and the established movement speed.
     const added=W-battlefieldLayouts.standard.width;
@@ -318,22 +322,18 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   const combatants=units.filter(unit=>unit!==player&&!missionUnitPassive(unit));
   const commander=rules.designate&&combatants.find(unit=>combatHostile(player,unit));
   if(commander)commander.objectiveCommander=true;
-  if(rules.rescueCount||rules.props||rules.transports||closeFormation||rules.relay){
-    const isHostile=unit=>combatHostile(player,unit);
-    const friends=combatants.filter(unit=>!isHostile(unit));
-    const enemies=combatants.filter(isHostile);
-    friends.forEach((unit,index)=>{unit.x=player.x+(index+1)*75;});
-    const left=rules.transports?204:rules.relay?704:Math.max(540,player.x+118);
-    const right=rules.transports?526:W-53;
-    if(closeFormation&&enemies.length>1){
-      const positions=[135,W-106,276,W-249,360,W-330];
-      enemies.forEach((unit,index)=>{unit.x=positions[index];});
-    }else enemies.forEach((unit,index)=>{
-      const offset=(right-left)*(index+1)/(enemies.length+1);
-      unit.x=Math.round(left+offset+(random()-.5)*Math.min(32,(right-left)/(enemies.length+1)*.22));
-    });
-    if(rules.transports)terrain=shapeCampaignConvoyTerrain(applyDeploymentPads(terrain,[player,...combatants]));
-    else if(!units.some(unit=>unit.structureType))terrain=applyDeploymentPads(terrain,units);
+  const isHostile=unit=>combatHostile(player,unit);
+  const enemies=mixedDeploymentOrder(combatants.filter(isHostile),random);
+  const friends=combatants.filter(unit=>!isHostile(unit));
+  friends.forEach((unit,index)=>{unit.x=player.x+(index+1)*95;});
+  if(closeFormation&&enemies.length>1){
+    const positions=[.12,.90,.25,.77,.33,.70,.055,.955];
+    enemies.forEach((unit,index)=>{unit.x=Math.round(W*positions[index]);});
+  }else{
+    const convoy=units.find(unit=>unit.objectiveAsset==='convoy');
+    const end=convoy?convoy.x-deploymentFooting(convoy)-4:W;
+    const positions=deploymentPositions(player,enemies,random,false,deployment,end);
+    enemies.forEach((unit,index)=>{unit.x=positions[index];});
   }
   for(const entry of scenarioInstallations(rules,typeof biome==='undefined'?undefined:biome)){
     const unit=missionAssetUnit('installation',Math.round(entry.x/battlefieldProjection()),{object:entry.type,factionId:entry.faction});
@@ -342,29 +342,57 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     if(units.length>=9)break;
     units.push(unit);
   }
-  if(units.some(unit=>unit.structureType))terrain=placeCampaignStructures(units,terrain);
-  if(battlefieldProjection()!==1)gradeAdaptiveFiringLanes(player,units);
+  if(rules.transports)placeConvoyFiringLane(player,combatants);
+  else {
+    terrain=placeCampaignStructures(units,terrain);
+    gradeAdaptiveFiringLanes(player,units);
+  }
   state.initialTargets=units.filter(unit=>missionUnitPassive(unit)).length;
   updateCampaignObjectiveAlerts(true);
+}
+
+function placeConvoyFiringLane(player,combatants) {
+  const source=terrain,start=player.x;
+  const convoy=units.filter(unit=>unit.objectiveAsset==='convoy');
+  const clearance=Math.min(...combatants.map(unit=>unit.x-deploymentFooting(unit)),
+    convoy[0].x-deploymentFooting(convoy[0]));
+  let original;
+  // Keep the transport positions, road shape and escape window. Move only the
+  // firing emplacement a short distance if the first site has no legal shot.
+  for(const offset of [0,.018,-.018,.04,-.04]){
+    const x=Math.round(start+W*offset);
+    if(x<deploymentFooting(player)+14||x+deploymentFooting(player)+18>clearance)continue;
+    player.x=x;
+    terrain=shapeCampaignConvoyTerrain(applyDeploymentPads(source,[player,...combatants]));
+    original??=terrain;
+    const bodies=collisionBodies(), top=Math.min(...terrain);
+    if(convoy.some(target=>deploymentCanEngage(player,target,bodies,top)))return;
+  }
+  player.x=start;
+  terrain=original??source;
 }
 
 function gradeAdaptiveFiringLanes(player,roster) {
   const original=terrain;
   const enemies=roster.filter(unit=>unit!==player&&
     (!unit.structureType||unit.structureRelation==='hostile')&&combatHostile(player,unit));
+  if(!enemies.length)return;
   function reachable(){
     const bodies=collisionBodies(),top=Math.min(...terrain);
-    return enemies.every(enemy=>deploymentCanEngage(player,enemy,bodies,top));
+    return enemies.filter(enemy=>deploymentCanEngage(player,enemy,bodies,top)).length;
   }
-  if(!enemies.length||reachable())return;
-  // Preserve seating and the low-frequency terrain shape while removing
-  // extreme occluding ridges. Only accept a grade that improves playability.
+  let best=original,score=reachable();
+  if(score===enemies.length)return;
+  // Gentle grading comes first. Preserve the most natural terrain that gives
+  // the deployed force an opening shot, without restarting the mission RNG.
   const mean=original.reduce((sum,value)=>sum+value,0)/original.length;
-  for(const amplitude of [.78,.55]){
+  for(const amplitude of [.78,.55,.35,.18,0]){
     terrain=original.map(y=>mean+(y-mean)*amplitude);
-    if(reachable())return;
+    const coverage=reachable();
+    if(coverage===enemies.length)return;
+    if(coverage>score){best=terrain;score=coverage;}
   }
-  terrain=original;
+  terrain=best;
 }
 
 function campaignObjectiveResult(rules,progress){

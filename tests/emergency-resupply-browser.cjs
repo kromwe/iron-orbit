@@ -7625,9 +7625,9 @@ async function exerciseCampaignRecovery(browser) {
       });
       assert.equal(await roster.locator('button').count(),1);
       const single=await first.boundingBox();
-      assert.ok(Math.abs(single.x+single.width/2-viewport.width/2)<3&&single.width<375);
-      await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
       await page.screenshot({path:path.join(output,'recommission-single-'+viewport.width+'.png')});
+      assert.ok(Math.abs(single.x+single.width/2-viewport.width/2)<3&&single.width<375,JSON.stringify(single));
+      await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
       await page.evaluate(()=>openSectorMap('recommission'));
       await page.evaluate(async ()=>{
         const frame=()=>new Promise(requestAnimationFrame);
@@ -8014,12 +8014,16 @@ async function exerciseAdaptiveBattlefields(browser) {
           const known=validCheckpoint(saved);
           const mainTarget=units.find(unit=>!unit.objectiveAsset&&unit.ai&&combatHostile(units[0],unit));
           const reachable=deploymentCanEngage(units[0],mainTarget,bodies,Math.min(...terrain));
+          const forwardFacilities=facilities.filter(unit=>unit.x>units[0].x&&unit.x<mainTarget.x).length;
+          const separation=Math.abs(mainTarget.x-units[0].x)/W;
           const sites=[...units].sort((a,b)=>a.x-b.x);
           const corridor=terrain.slice(sites[0].x,sites.at(-1).x);
           const grade=Math.max(...corridor.slice(1).map((height,index)=>Math.abs(height-corridor[index])));
-          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable,grade};
+          return {layout:battlefieldLayout,facilities:facilities.length,construction,scaleValid,known,reachable,grade,forwardFacilities,separation};
         });
         assert.equal(result.facilities,3);
+        assert.equal(result.forwardFacilities,2);
+        assert.ok(result.separation>=.30,JSON.stringify(result));
         assert.ok(result.construction&&result.scaleValid&&result.known&&result.reachable,JSON.stringify(result));
         assert.equal(result.layout==='standard',presentation==='standard');
         if(presentation==='adaptive')assert.ok(result.grade<=.43,'Site shoulders form one traversable grade: '+result.grade);

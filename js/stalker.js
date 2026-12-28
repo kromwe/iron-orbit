@@ -96,14 +96,36 @@ function stalkerCollisionBody(unit) {
   return body;
 }
 
-function stalkerDestination(unit, distance, width=stalkerWidth) {
+function artilleryMovementPolicy(unit,random) {
+  if(typeof mode==='undefined'||!['campaign','arcade'].includes(mode)||
+      (typeof missionState!=='undefined'&&missionState)||(typeof tutorialBattle!=='undefined'&&tutorialBattle)||
+      !unit.ai||units[0]?.hp<=0||!combatHostile(unit,units[0]))return null;
+  const profile=artilleryDeploymentProfile(typeof campaignObjective==='undefined'?null:campaignObjective?.rules);
+  const doctrine=typeof factionCombatBehavior==='function'?factionCombatBehavior(unit):null;
+  const aggressive=random()<.035+(doctrine?.aggression??5)*.007;
+  const minimum=W*Math.max(.13,profile.minimum-(aggressive?.11:0));
+  const normal=clamp(doctrine?.range??.55,profile.range[0],profile.range[1]);
+  return {player:units[0].x,minimum,preferred:W*(aggressive?profile.minimum:normal)};
+}
+
+function artilleryMoveAllowed(unit,x,policy) {
+  if(!policy)return true;
+  const before=Math.abs(unit.x-policy.player),after=Math.abs(x-policy.player);
+  return (after>=policy.minimum||after>before)&&
+    ((x-policy.player)*(unit.x-policy.player)>=0||before<policy.minimum);
+}
+
+function stalkerDestination(unit,distance,width=stalkerWidth,random=Math.random) {
   const clearance=collisionBodies().filter(body=>body.unit!==unit);
   const target=unit.tacticalTarget&&typeof tacticalUnitKey==='function'?
     units.find(enemy=>enemy.hp>0&&combatHostile(unit,enemy)&&tacticalUnitKey(enemy)===unit.tacticalTarget):null;
-  const direction=Math.sign((target??units[0]).x-unit.x)||1;
+  const toward=Math.sign((target??units[0]).x-unit.x)||1;
+  const policy=artilleryMovementPolicy(unit,random);
+  const closing=policy&&Math.sign(policy.player-unit.x)===toward;
+  const direction=closing&&Math.abs(unit.x-policy.player)<policy.preferred?-toward:toward;
   for(const side of [direction,-direction]){
     const end=unit.x+side*distance;
-    if(end<width||end>W-width)continue;
+    if(end<width||end>W-width||!artilleryMoveAllowed(unit,end,policy))continue;
     const left=Math.min(end,unit.x),right=Math.max(end,unit.x);
     if(clearance.some(body=>{
       const half=(body.width??mechSpriteWidths[body.type])*(body.scale||1)/2;
@@ -166,11 +188,16 @@ function planTacticalJump(unit,random,shape,maneuver){
   if(maneuver!=='vertical-hover'){
     const side=random()<.5?-1:1;
     const distance=range[0]+(range[1]-range[0])*random();
-    for(const stride of [distance,range[1],(range[0]+range[1])/2,range[0]]){
-      for(const direction of [side,-side]){
-        const plan=planStalkerJump(unit,unit.x+stride*scale*direction,obstacles,shape);
-        if(plan)return {...plan,maneuver,hover:maneuver==='lateral-hover'};
-      }
+    const policy=artilleryMovementPolicy(unit,random);
+    const strides=[distance,range[1],(range[0]+range[1])/2,range[0]];
+    if(policy)strides.push(range[0]*.65);
+    const candidates=strides.flatMap(stride=>[side,-side].map(direction=>unit.x+stride*scale*direction))
+      .filter(x=>artilleryMoveAllowed(unit,x,policy));
+    if(policy)candidates.sort((a,b)=>Math.abs(Math.abs(a-policy.player)-policy.preferred)-
+      Math.abs(Math.abs(b-policy.player)-policy.preferred));
+    for(const x of candidates){
+      const plan=planStalkerJump(unit,x,obstacles,shape);
+      if(plan&&artilleryMoveAllowed(unit,plan.to,policy))return {...plan,maneuver,hover:maneuver==='lateral-hover'};
     }
   }
   const plan=planStalkerJump(unit,unit.x,obstacles,shape);
@@ -236,7 +263,7 @@ function beginStalkerTurn(unit,random=Math.random) {
   const jumpBias=typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.jump??1):1;
   const jump=ready&&(jumpBias>=1||random()<jumpBias)?selectStalkerJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
-  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?9:19)*mobilityMultiplier(unit));
+  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?9:19)*mobilityMultiplier(unit),stalkerWidth,random);
   if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;
   if(jump)unit.stalkerNextJump=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+mobility.jumpCooldownTurns;
   stalkerMotion={unit,phase,from:unit.x,to,feet:stalkerBase(unit),jump,ticks:0,

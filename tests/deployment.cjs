@@ -23,7 +23,7 @@ function fixture(biome,count){
   wind=hasAtmosphericWind(biome)?(Math.floor(random()*37)-18)*.001:0;
 }
 function verify(count){
-  assert.equal(units[0].x,65);
+  assert.equal(units[0].x,Math.round(W*artilleryDeploymentProfiles.standard.player));
   const bodies=collisionBodies(),top=Math.min(...terrain);
   for(const [index,unit] of units.entries()){
     const half=Math.ceil(mechSpriteWidths[unit.t]/2);
@@ -34,7 +34,7 @@ function verify(count){
     const muzzle=muzzleVector(unit,unit.angle,direction);
     assert.ok(muzzle.x>=0&&muzzle.x<W&&muzzle.y<ground(muzzle.x));
     if(index){
-      assert.ok(unit.x-units[0].x>=Math.ceil(W*(count===1?.5:.3)));
+      assert.ok(unit.x-units[0].x>=Math.ceil(W*(count===1?.45:.30)));
       assert.ok(unit.x-units[index-1].x>half+mechSpriteWidths[units[index-1].t]/2);
       assert.ok(deploymentCanEngage(unit,units[0],bodies,top),'enemy can engage player');
       assert.ok(deploymentCanEngage(units[0],unit,bodies,top),'player can engage enemy');
@@ -51,12 +51,13 @@ for(let i=0;i<cases;i++){
   outcomes[result]=(outcomes[result]??0)+1;
   verify(enemies);
   const formation=units.slice(1);
+  if(enemies<=2)assert.ok(formation.every(unit=>unit.x-units[0].x>=W*.45&&unit.x-units[0].x<=W*.75));
   layouts.add(formation.map(unit=>unit.x).join(','));
   if(enemies>1)spans.push(formation.at(-1).x-formation[0].x);
   elevationOffsets.push(ground(formation[0].x)-ground(units[0].x));
 }
 assert.ok(layouts.size>800);
-assert.ok(Math.max(...spans)-Math.min(...spans)>250);
+assert.ok(Math.max(...spans)-Math.min(...spans)>170);
 assert.ok(Math.max(...elevationOffsets)-Math.min(...elevationOffsets)>80);
 assert.equal(supportsRandomDeployment('campaign',true),false);
 assert.equal(supportsRandomDeployment('arcade',true),false);

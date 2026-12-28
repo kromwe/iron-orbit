@@ -103,11 +103,14 @@ function campaignMissionObjectBody(unit){
   }
   const {x,y,width,height,angle,facing}=missionObjectPose(unit);
   const cos=Math.cos(angle),sin=Math.sin(angle);
-  const pieces=campaignMissionArt[unit.objectiveObject].panels.map(([l,t,r,b])=>
-    [[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>{
+  const pieces=campaignMissionArt[unit.objectiveObject].panels.map(([l,t,r,b])=>{
+    const panel=[[l,t],[r,t],[r,b],[l,b]];
+    if(facing<0)panel.reverse();
+    return panel.map(([u,v])=>{
       const localX=(u-.5)*width*facing,localY=(v-1)*height;
       return [localX*cos-localY*sin,localX*sin+localY*cos];
-    }));
+    });
+  });
   return {unit,x,y,facing:1,pieces,width:width*cos+2*height*Math.abs(sin),
     height:height*cos+width*.5*Math.abs(sin)};
 }

@@ -58,3 +58,7 @@ An art set includes registered operational, damaged and destroyed views. Use `fo
 ## Battlefield extents
 
 An ordinary operation may set `operation.battlefieldLayout` to `standard`, `expanded` or `wide`. Omit it to select from deployed unit and structure footprints, protected assets and corridor needs. Test the initial aim range and movement paths when placing facilities near the edge of a wide battlefield. Convoys keep their authored movement speed and escape window. Fortress templates retain their own footprint-based foundations. Active checkpoints keep their originally saved terrain and extent.
+
+### Battlefield placement profiles
+
+An operation may specify `deploymentProfile` using `standard`, `rescue`, `colony`, `infrastructure`, `hold`, `convoy` or `ambush`. The operation kind supplies the default. A profile controls spawn spacing, preferred artillery range and friendly asset positions. It does not alter objective rules, gravity, wind or weapon statistics. Convoys keep their route and ambushes can place attackers on both flanks. Validate both the site footprint and swept firing lanes after placing the complete formation. Fortress and training deployments have their own authored rules.

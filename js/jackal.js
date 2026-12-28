@@ -113,7 +113,7 @@ function beginJackalTurn(unit,random=Math.random) {
   const jumpBias=typeof factionCombatBehavior==='function'?(factionCombatBehavior(unit)?.jump??1):1;
   const jump=eligible&&random()<.55*jumpBias?jackalJump(unit,random):null;
   const phase=airborne?'land':jump?'jump':'walk';
-  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?14:32)*mobilityMultiplier(unit),jackalWidth);
+  const to=airborne?unit.x:jump?.to??stalkerDestination(unit,(limp?14:32)*mobilityMultiplier(unit),jackalWidth,random);
   if(phase==='walk'&&(!mobilityMultiplier(unit)||to===unit.x))return false;
   if(jump)unit.jackalNextJump=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+capabilities.jumpCooldownTurns;
   jackalMotion={unit,phase,jump,from:unit.x,to,feet:jackalBase(unit),age:0,

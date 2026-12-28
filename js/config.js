@@ -16,6 +16,20 @@ const battlefieldLayouts = Object.freeze({
   wide:{width:1320,height:612,clearance:24,siteDepth:92,siteGrade:.38,maxLoad:Infinity},
   fortress:{width:1100,height:510,clearance:12,siteDepth:0,maxLoad:Infinity}
 });
+const artilleryDeploymentProfiles=Object.freeze({
+  standard:{player:.10,range:[.45,.75],minimum:.30},
+  rescue:{player:.24,range:[.45,.75],minimum:.30,assets:[.058,.137,.214]},
+  colony:{player:.19,range:[.45,.75],minimum:.30,assets:[.073,.34,.49]},
+  infrastructure:{player:.12,range:[.45,.75],minimum:.30,assets:[.29,.45,.57]},
+  hold:{player:.15,range:[.45,.75],minimum:.30,assets:[.32]},
+  convoy:{player:.093,range:[.32,.42],minimum:.24},
+  ambush:{player:.49,range:[.19,.34],minimum:.15,flanking:true}
+});
+
+function artilleryDeploymentProfile(rules){
+  return artilleryDeploymentProfiles[rules?.deploymentProfile??rules?.kind]??artilleryDeploymentProfiles.standard;
+}
+
 const battlefieldLayoutVersion=1;
 let battlefieldLayout='standard';
 function battlefieldProjection() {
@@ -25,7 +39,7 @@ function battlefieldProjection() {
 function selectBattlefieldLayout(mission,roster,world,fortress=false) {
   if(fortress)return 'fortress';
   const rules=mission?.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission?.operation);
-  if(rules?.battlefieldLayout)return rules.battlefieldLayout;
+  const preferred=rules?.battlefieldLayout;
   const objects=[...(rules?.props??[]),...(rules?.transports??[]),
     ...scenarioInstallations(rules??{},world).map(entry=>entry.type)];
   if(rules?.relay)objects.push('industrial_comms_relay');
@@ -37,7 +51,11 @@ function selectBattlefieldLayout(mission,roster,world,fortress=false) {
   })];
   const corridor=rules?.transports?235:rules?.rescueCount?112:rules?.kind==='ambush'?130:0;
   const load=footprint.reduce((sum,width)=>sum+width+16,0)+corridor;
-  return ['standard','expanded','wide'].find(id=>load<=battlefieldLayouts[id].maxLoad);
+  const profiles=['standard','expanded','wide'];
+  const deployment=artilleryDeploymentProfile(rules);
+  const frontage=widths.slice(1).reduce((sum,width)=>sum+width+16,0);
+  return profiles.find((id,index)=>index>=profiles.indexOf(preferred)&&load<=battlefieldLayouts[id].maxLoad&&
+    (deployment.flanking||rules?.transports||frontage<=battlefieldLayouts[id].width*(1-deployment.player-deployment.minimum)))??'wide';
 }
 
 const rotatingHostileTurns=2;

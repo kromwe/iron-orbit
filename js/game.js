@@ -199,7 +199,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(campaignBattle&&fortress)campaign.route[round-1]=biome;
   const supportMaximum=!budgeted?Infinity:round<=2?1:
     round<=5||formationCost>=4.5?2:3;
-  const supplemented=!training&&setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
+  if(!training)setupGroundOpponents(mode,round,units,$('groundVehicleSelect').value,Math.random,Boolean(missionState),Math.min(aid?Math.min(supportMaximum,9-units.length):supportMaximum,
       typeof missionObjectiveSupportLimit==='function'?missionObjectiveSupportLimit(sectorMission):Infinity),regional?.vehicles);
   if(!missionState&&!training&&(strategic||isArcade)){
     useBattlefieldLayout(selectBattlefieldLayout(sectorMission,units,biome));
@@ -210,8 +210,9 @@ function start(advance = false, selectedMode = $('mode').value) {
       for(const unit of units)unit.x=Math.round(unit.x*W/width);
     }
   }
-  const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||(!supplemented&&isEmergencyResupplyBattle()));
-  if(!randomDeployment&&!missionState){
+  const missionDeploys=sectorMission&&!missionState&&campaignObjectiveRules(sectorMission.operation);
+  const randomDeployment=forceTest||supportsRandomDeployment(mode,Boolean(missionState)||training||missionDeploys);
+  if(!randomDeployment&&!missionState&&!missionDeploys){
     for(const unit of units){
       const x=Math.floor(unit.x);
       for(let column=x-24;column<=x+24;column++)terrain[column]=terrain[x];

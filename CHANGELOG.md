@@ -488,6 +488,7 @@
 - Limited the six Iron Orbit chassis to the player faction. Disabled rescue units now use existing light NPC chassis.
 - Drew damaged vehicle wrecks behind living units and aligned live collision with track support over deformed terrain. Staggered crowded information bubbles and added leader lines.
 - Enabled modular Command Center guns and finite missiles from round one while preserving dedicated installation turns and command protection. Fortress shields span the entire foundation and protect every installation except the targetable generator.
+- Opened ordinary engagements at artillery range and spread friendly facilities across the approach. Added per-operation placement and closing-distance profiles. Corrected direct swept hits on mirrored convoy trucks.
 - Advanced the offline cache to v177.
 
 ## v2.23.0.1 · BUILD 0177

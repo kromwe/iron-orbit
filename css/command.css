@@ -1212,9 +1212,12 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 /* Recovery is a compact hangar display with a shared artwork baseline. */
 #strategy[data-view=recommission] #briefingChassis.campaign-roster {
-  inset:clamp(105px,16vh,160px) var(--chart-side) auto;
-  width:min(100% - 2*var(--chart-side),calc(var(--roster-count)*370px));
+  inset:clamp(105px,16vh,160px) auto auto 50%;
+  width:min(calc(100% - 2 * var(--chart-side)),calc(var(--roster-count) * 370px));
   height:auto;
+  box-sizing:border-box;
+  margin:0;
+  transform:translateX(-50%);
   gap:clamp(4px,1vw,13px);
   padding:clamp(6px,1vw,13px);
 }

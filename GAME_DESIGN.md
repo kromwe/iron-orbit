@@ -372,3 +372,5 @@ The recovery hangar focuses Apply Salvage while an eligible unit and materials r
 The six Iron Orbit combat chassis belong to the player roster. Local and allied forces deploy existing light and medium NPC units where appropriate. Disabled rescue units are light local or allied chassis.
 
 The modular fortress Command Center attacks once per round using its guns or a finite supply of missiles. This attack is independent of its protective armour lock and the fortress shield. The dome spans the entire foundation and protects all installations except its exposed generator. The fortress retains its usual installation action in the same defense turn. Orbital Strike readiness is announced after a salvo only while combat can continue.
+
+Ordinary encounters favor artillery exchanges across roughly 45–75% of the field where terrain and formation size permit. Defenders and facilities can occupy the approach between the player and attackers. Ambushes retain their explicit close flanks, and convoy interception retains its transport route and escape window. Enemy ground units favor a fighting distance suitable to their doctrine, with occasional aggressive advances.
