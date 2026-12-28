@@ -62,7 +62,7 @@ run(`{
         continue;
       }
       const rotation=nextArcadeFortress(run,battle,random);
-      const plan=buildFortressPlan(rotation.archetype,rotation.threat,rotation.planSeed);
+      const plan=buildFortressPlan(rotation.archetype,rotation.threat,rotation.planSeed,rotation.planVersion);
       const art=fortressEnvironmentArt.get(rotation.artwork);
       const tier=Math.min(4,battle/5-1);
       assert.equal(rotation.threat,tier);
@@ -95,6 +95,14 @@ run(`{
       const state={mode:'arcade',round:battle,arcade:run,mission:{plan,background:art.id},biome:art.biome,
         units:[{}, {factionId:rotation.factionId}]};
       assert.ok(validArcadeFortressRotation(JSON.parse(JSON.stringify(state))));
+      if(battle===5){
+        const legacy=JSON.parse(JSON.stringify(state));
+        delete legacy.arcade.fortressRotation.planVersion;
+        legacy.mission.plan=buildFortressPlan(rotation.archetype,rotation.threat,rotation.planSeed,1);
+        assert.ok(validArcadeFortressRotation(legacy));
+        assert.equal(nextArcadeFortress(legacy.arcade,battle,random).planVersion,undefined);
+        assert.equal(nextArcadeFortress(legacy.arcade,battle+5,random).planVersion,fortressModuleVersion);
+      }
       assert.equal(validArcadeFortressRotation({...state,units:[{}, {factionId:'iron-orbit'}]}),false);
       run=JSON.parse(JSON.stringify(run));
       assert.deepEqual(nextArcadeFortress(run,battle,random),rotation,'Reload must not reroll the active siege.');

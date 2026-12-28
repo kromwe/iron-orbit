@@ -7401,6 +7401,7 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
     try {
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       await page.evaluate(()=>loadCampaignSectorLibrary());
       for (const [operation,archetype,threat,count] of scenarios) {
         await page.evaluate(({operation,archetype,threat,shieldReview})=>{

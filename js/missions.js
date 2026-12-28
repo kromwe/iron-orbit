@@ -529,11 +529,12 @@ function damageFortress(attacker, x, y, amountFor, disruption = false, secondary
       }
     }
     if (hit <= 0) continue;
-    shieldContact ||= shielded;
     if (fortressPartProtected(part)) {
+      if (missionState.plan) shieldContact ||= shielded;
       showArmorBlock(part, x, y);
       continue;
     }
+    shieldContact ||= shielded;
     missionState.health[part.id] -= hit;
     if (node?.mounts > 1 && part.rule.muzzles?.length > 1 &&
         missionState.health[part.id] <= fortressMaxHealth(part)*.56 && direct) {

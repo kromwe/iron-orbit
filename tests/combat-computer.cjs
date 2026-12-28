@@ -10,7 +10,6 @@ const unit={};
 const context=vm.createContext({
   console, assert, setImmediate, units:[unit], battleProfile:"standard", effects:[],
   resetFortressVisuals(){}, playWeaponSound(){}, queueTacticalInfo(){},
-  clamp:(n,min,max)=>Math.min(max,Math.max(min,n)), gameBuild:{version:'2.20.10'},
   document:{hidden:false,addEventListener(){},getElementById(id){
     if(!nodes.has(id))nodes.set(id,{addEventListener(type,fn){this[type]=fn;}});
     return nodes.get(id);
@@ -33,7 +32,7 @@ const context=vm.createContext({
   }
 });
 const run=source=>vm.runInContext(source,context);
-for(const file of ['voice-clips','combat-computer','missions'])
+for(const file of ['config','voice-clips','combat-computer','missions'])
   run(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'));
 
 const settle=async()=>{
@@ -109,7 +108,7 @@ const settle=async()=>{
   combatComputer.announce('orbital-0','Orbital strike ready.',3); combatComputer.tick(); combatComputer.tick();`);
   await settle();
   assert.equal(requests.filter(url=>url.includes('manifest.json')).length,1,'One shared voice index');
-  assert.equal(requests.filter(url=>url.endsWith('core-01.flac?v=2.20.10')).length,1,'The prioritized bank is fetched once');
+  assert.equal(requests.filter(url=>url.endsWith('core-01.flac?v='+run('gameBuild.version'))).length,1,'The prioritized bank is fetched once');
   assert.ok(requests.length<8,'A brief announcement never loads unrelated banks');
   assert.equal(sources.length,1);
   const rewardPlan=run(`kristinSequence(${JSON.stringify(manifest)},
