@@ -354,6 +354,6 @@ New Campaign and Arcade runs can choose a starting difficulty floor. Easy follow
 
 ## Opening operation and fortress geography
 
-Vanguard defends a farming colony through six manageable waves. Each wave has a short briefing. Supplies and recovery during training stay within the opening operation. The colony refits the active chassis at completion and offers the same reserve chassis awarded when skipping. The briefing gate uses the existing Kristin program with the same visual fallback.
+Vanguard defends a farming colony through six manageable waves. Each wave has a short briefing. Supplies and recovery during training stay within the opening operation. The colony refits the active chassis at completion and offers the same reserve chassis awarded when skipping. The briefing gate uses the existing Kristin program with the same visual fallback. After training, acquisition depends on securing sectors in any order. Each awarded unit joins the visible roster with its own persistent loadout. Initial threat spans six Low, five Moderate, four High, three Severe and two Extreme sectors, with individual encounters allowed to exceed a sector’s typical threat.
 
 Campaign fortress sites now span all seven biomes in new universes. Installation function determines its combat behavior. Terrain materials, gravity, weather and encounter audio inherit from the compatible environment. Existing campaigns keep their earlier universe.

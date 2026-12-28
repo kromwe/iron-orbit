@@ -20,6 +20,18 @@ const campaignRegions=freezeCombatBalance({
     'military-expansion':3,'hollow-crown':3,'shattered-veil':3,
     'blackstar-dominion':4,'iron-citadel':4
   },
+  // New campaigns retain territorial ownership while selecting deployment profiles.
+  launchBalance:{
+    tiers:[
+      ['breadbasket','frontier-defense','lost-colony','silent-frontier','mining-conflict','trade-blockade'],
+      ['corporate-exploitation','civil-war','elysian-expanse','pale-meridian','energy-crisis'],
+      ['industrial-occupation','pirate-stronghold','strategic-territory','ashen-covenant'],
+      ['military-expansion','hollow-crown','shattered-veil'],
+      ['blackstar-dominion','iron-citadel']
+    ],
+    typicalScores:[22,31,44,58,71],
+    scaleRange:[.49,1.82]
+  },
   independent:['lost-colony'],
   readiness:{'iron-citadel':{heavy:1.5,ground:1.13,fort:1.23},
     'mining-conflict':{entryPatrol:.40},'corporate-exploitation':{entryPatrol:.55,patrolBattles:2,patrolVehicle:'rampart'}},
@@ -43,7 +55,7 @@ function campaignFactionStrength(id){
 }
 
 let campaignTerritoryPositions;
-function campaignTerritorialAssignment(seed,definition,registry){
+function campaignTerritorialAssignment(seed,definition,registry,generationPolicy){
   if(!campaignTerritoryPositions||campaignTerritoryPositions.size!==campaignGalaxy.sectors.length){
     const definitions=campaignGalaxy.sectors;
     const coordinates=strategySpread('galaxy',definitions);
@@ -67,7 +79,8 @@ function campaignTerritorialAssignment(seed,definition,registry){
   const border=Boolean(rival&&(adjoining||proximity(rival)-proximity(occupier)<=campaignRegions.borderMargin)
     &&proximity(rival)<campaignRegions.adjacency+campaignRegions.borderMargin);
   const owner=campaignRegions.independent.includes(definition.id)?null:occupier;
-  const tier=campaignRegions.sectors[definition.id]??Math.min(4,Math.floor(campaignFactionStrength(occupier).strength*.8));
+  const authored=generationPolicy?campaignRegions.launchBalance.tiers.findIndex(group=>group.includes(definition.id)):-1;
+  const tier=authored>=0?authored:campaignRegions.sectors[definition.id]??Math.min(4,Math.floor(campaignFactionStrength(occupier).strength*.8));
   const kind=owner===null?'Frontier':border?'Border':tier>=3?'Stronghold':
     proximity(occupier)>campaignRegions.adjacency?'Outpost':'Interior';
   return {owner,occupier,rival,border,tier,kind};
@@ -83,7 +96,7 @@ function campaignTerritorialForces(stage,territory,available,index,seed,sectorId
     [occupier,rival]:[occupier]};
 }
 
-function campaignRegionalPlan(mission,battle,biome,territory,seed){
+function campaignRegionalPlan(mission,battle,biome,territory,seed,generationPolicy){
   const random=sectorRandom((seed^strategySeed('encounter:'+mission.id))>>>0);
   const tier=territory.tier;
   const factions=mission.participants?.filter(entry=>entry.relation==='hostile').map(entry=>entry.id)??mission.factions;
@@ -144,7 +157,7 @@ function campaignRegionalPlan(mission,battle,biome,territory,seed){
     if(id)vehicles.push({id,faction});
   }
   const air={};
-  if(battle>=3&&environmentDefinitions[mission.fortress?missionDefinitions.fortress.biome:biome]?.wind==='dynamic'){
+  if(battle>=3&&environmentDefinitions[mission.fortress&&!generationPolicy?missionDefinitions.fortress.biome:biome]?.wind==='dynamic'){
     for(const faction of factions){
       const force=campaignFactionStrength(faction);
       const pool=encounterAircraftPool(Math.max(3,battle+profile.access+force.access))
@@ -156,6 +169,36 @@ function campaignRegionalPlan(mission,battle,biome,territory,seed){
   const reinforcements=(rules?.reinforcements??[]).filter(()=>random()<Math.min(1,profile.reserves*strength.reserves));
   const fortification=mission.fortress?Math.round(clamp(profile.fort*strength.fort*(readiness.fort??1)*(.92+random()*.16),.18,1.55)*100)/100:1;
   return {tier,roster,vehicles,air,reinforcements,fortification};
+}
+
+function balanceCampaignSectorEncounters(missions,biomeFor,tier,seed){
+  const target=campaignRegions.launchBalance.typicalScores[tier];
+  const baseFortification=missions.map(mission=>mission.regional.fortification);
+  function estimate(factor){
+    const armour=Math.sqrt(factor);
+    return missions.reduce((sum,mission,index)=>{
+      const plan=mission.regional;
+      plan.armour=armour;
+      plan.accuracy=factor;
+      if(mission.fortress)plan.fortification=Math.round(clamp(baseFortification[index]*armour,.18,1.55)*100)/100;
+      return sum+campaignMissionThreat(mission,index+1,biomeFor(mission),campaignThreatBalance,false,seed);
+    },0)/missions.length;
+  }
+  let [min,max]=campaignRegions.launchBalance.scaleRange;
+  for(let pass=0;pass<10;pass++){
+    const factor=(min+max)/2;
+    const score=estimate(factor);
+    if(score<target)min=factor;
+    else max=factor;
+  }
+  estimate(Math.round((min+max)*500)/1000);
+}
+
+function regionalCombatAccuracy(unit){
+  if(typeof mode==='undefined'||mode!=='campaign'||!unit?.ai||
+    typeof tutorialBattle!=='undefined'&&tutorialBattle||typeof activeSectorMission!=='function')return 1;
+  if(typeof battleFactionStatus==='function'&&['friendly','neutral'].includes(battleFactionStatus(unit)))return 1;
+  return activeSectorMission()?.regional?.accuracy??1;
 }
 
 function campaignRegionalObjectiveRules(mission){
@@ -175,6 +218,8 @@ function validCampaignRegionalPlan(mission){
   if(plan===undefined)return true;
   if(!plan||!Number.isInteger(plan.tier)||!campaignRegions.profiles[plan.tier]||
     !Number.isFinite(plan.fortification)||plan.fortification<.18||plan.fortification>1.55||
+    (plan.accuracy!==undefined&&(!Number.isFinite(plan.accuracy)||plan.accuracy<.49||plan.accuracy>1.82))||
+    (plan.armour!==undefined&&(!Number.isFinite(plan.armour)||plan.armour<.70||plan.armour>1.35))||
     !Array.isArray(plan.roster)||plan.roster.length!==(mission.fortress?0:mission.mechs)||
     !Array.isArray(plan.vehicles)||plan.vehicles.length>(mission.fortress?0:4)||
     !Array.isArray(plan.reinforcements)||!plan.air||Array.isArray(plan.air)||typeof plan.air!=='object')return false;

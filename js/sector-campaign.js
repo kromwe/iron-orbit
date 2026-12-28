@@ -106,9 +106,10 @@ function sectorRolls(seed,definition,registry) {
 
 // A location on the galactic chart needs ownership and a seeded name. It
 // doesn't need to generate visual identities, terrain choices or briefings.
-function previewSector(seed,definition,registry,includeThreat=false,territorial=false) {
+function previewSector(seed,definition,registry,includeThreat=false,territorial=false,generationPolicy) {
+  if(generationPolicy)definition=campaignGenerationDefinition(definition,generationPolicy);
   const rolls=sectorRolls(seed,definition,registry);
-  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry):null;
+  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry,generationPolicy):null;
   let contested=false;
   const present=new Set(), missions=[];
   for(const [index,stage] of definition.stages.entries()){
@@ -116,18 +117,19 @@ function previewSector(seed,definition,registry,includeThreat=false,territorial=
     const forces=territory?campaignTerritorialForces(stage,territory,definition.factions,index,seed,definition.id):
       campaignMissionForces(stage,rolls.occupier,rolls.rival,definition.factions,index);
     if(includeThreat){
-      const mission={id:definition.id+'/'+stage.id,biome:site.biome,siteId:site.id,title:stage.title,objective:stage.objective,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...forces};
-      if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed);
+      const mission={id:definition.id+'/'+stage.id,biome:site.biome,siteId:site.id,title:stage.title,objective:stage.objective,mechs,fortress:Boolean(stage.fortress),operation:stage.operation,...(stage.fortressArchetype?{fortressArchetype:stage.fortressArchetype}:{}),...forces};
+      if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed,generationPolicy);
       missions.push(mission);
     }
     for(const id of forces.factions)if(id!==(territory?.occupier??rolls.occupier))present.add(id);
     if(forces.factions.length>1&&(!forces.participants||forces.participants.every(record=>record.relation==='hostile')))contested=true;
   }
+  if(generationPolicy&&territory&&missions.length)balanceCampaignSectorEncounters(missions,mission=>mission.biome,territory.tier,seed);
   const owner=territory?.occupier??rolls.occupier;
   const control={owner,status:contested?'Contested':registry.relationship('player',owner)==='allied'?'Allied':'Occupied',
     presence:[...present]};
   return {id:definition.id,name:rolls.name(),chart:definition.chart,
-    ...(territory?{territory}:{}),...(includeThreat?{missions,completed:[]}:{}),
+    ...(territory?{territory}:{}),...(includeThreat?{missions,completed:[],...(generationPolicy?{seed}:{})}:{}),
     control:territory?campaignTerritoryControl({territory},control):control};
 }
 
@@ -358,7 +360,7 @@ function campaignGenerationDefinition(definition, policy) {
 function generateSector(seed, definition, registry,territorial=false,artworkPlan,collectArtwork,generationPolicy) {
   definition=campaignGenerationDefinition(definition,generationPolicy);
   const rolls=sectorRolls(seed,definition,registry);
-  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry):null;
+  const territory=territorial?campaignTerritorialAssignment(seed,definition,registry,generationPolicy):null;
   const {occupier,rival}=territory??rolls;
   const presence=(territory?[occupier]:[occupier,rival]).filter(Boolean);
   const visualFamilies=new Set();
@@ -446,9 +448,10 @@ function generateSector(seed, definition, registry,territorial=false,artworkPlan
       ...(stage.prerequisites?{prerequisites:{...stage.prerequisites,
         ...(stage.prerequisites.objectives?{objectives:stage.prerequisites.objectives.map(id=>definition.id+'/'+id)}:{})}}:{}),
       ...(stage.operation?{operation:JSON.parse(JSON.stringify(stage.operation))}:{}),...(stage.aftermath?{aftermath:stage.aftermath}:{}),briefing:{category,variant:briefing,text}};
-    if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed);
+    if(territory)mission.regional=campaignRegionalPlan(mission,index+1,site.biome,territory,seed,generationPolicy);
     missions.push(mission);
   }
+  if(generationPolicy&&territory)balanceCampaignSectorEncounters(missions,mission=>planets.get(mission.planetId).biome,territory.tier,seed);
   return {version:sectorGenerationVersion,...(generationPolicy?{generationPolicy}:{}),operationAssignments:1,artworkRules:1,seed:seed>>>0,galaxyId:campaignGalaxy.id,id:definition.id,name:rolls.name(),
     ...(territory?{territory}:{}),synopsis:definition.synopsis,...(definition.archetype?{archetype:definition.archetype,outcome:definition.outcome}:{}),
     chart:definition.chart,systems,planets:[...planets.values()],missions,presence,completed:[],liberated:false};
@@ -693,37 +696,50 @@ function completeSectorMission(sector,mission,won=true,restoringLegacyVictory=fa
 
 let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0, strategyMission;
 let briefingChassisSelection;
-const briefingSilhouettes=new Map();
+const briefingArtwork=new Map();
 
-function briefingSilhouette(t) {
-  if(briefingSilhouettes.has(t))return briefingSilhouettes.get(t);
+function briefingChassisArtwork(t,level=0,status='operational',fresh=false) {
+  const key=t+':'+status+':'+level;
+  if(!fresh&&briefingArtwork.has(key))return briefingArtwork.get(key);
+  if(status==='destroyed'){
+    const image=strategyElement('img','','briefing-chassis-art');
+    image.src=chassisArt[t].wreck;
+    image.alt='';
+    if(!fresh)briefingArtwork.set(key,image);
+    return image;
+  }
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=t===3?300:220;canvas.height=265;
+  canvas.width=fresh?570:t===3?300:220;canvas.height=fresh?460:265;
   canvas.setAttribute('aria-hidden','true');
-  briefingSilhouettes.set(t,canvas);
+  if(!fresh)briefingArtwork.set(key,canvas);
   const [body,weapon]=chassisPreviewAssets(t);
   Promise.all([body.ready,weapon.ready]).then(()=>{
-    drawBriefingChassis(canvas,t,body.image,weapon.image);
-  }).catch(()=>{
-    briefingSilhouettes.delete(t);
-    if(canvas.isConnected)canvas.replaceWith(strategyElement('span','','briefing-chassis-art'));
-  });
+    drawBriefingChassis(canvas,t,level?battleSprite(t,level,body.image):body.image,weapon.image);
+  }).catch(()=>{briefingArtwork.delete(key);});
   return canvas;
 }
-function holographicChassisCard(name,t,max,hp,destroyed,unacquired=false) {
+
+function setCampaignRosterLayout(lineup,count){
+  lineup.classList.add('campaign-roster');
+  lineup.style.setProperty('--roster-count',String(Math.max(1,count)));
+}
+
+function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false) {
   const card=strategyElement('button','','briefing-chassis');
   card.type='button';
   card.disabled=destroyed;
   card.dataset.chassis=t;
-  card.dataset.rosterStatus=unacquired?'locked':destroyed?'destroyed':hp<max?'damaged':'operational';
-  const state=unacquired?'NOT ACQUIRED':destroyed?'DESTROYED':Math.round(hp)+' / '+Math.round(max)+' ARMOUR';
+  const status=destroyed?'destroyed':hp<max?'damaged':'operational';
+  card.dataset.rosterStatus=status;
+  const state=destroyed?(campaignCard?'OUT OF COMMISSION':'DESTROYED'):Math.round(hp)+' / '+Math.round(max)+' ARMOUR';
   card.setAttribute('aria-label',name+' · '+state);
   const armour=strategyElement('meter','','briefing-armour');
   armour.max=max;
   armour.value=destroyed?0:hp;
   armour.setAttribute('aria-label',name+' armour');
-  card.append(briefingSilhouette(t),strategyElement('strong',name,'briefing-chassis-name'),
-    strategyElement('small',state,'briefing-chassis-state'),armour);
+  const level=campaignCard&&hp<max&&!destroyed?damageLevel({hp,max}):0;
+  card.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'),
+    strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),armour);
   return card;
 }
 const strategySelections=new Map();
@@ -1041,12 +1057,15 @@ function openSectorMap(view='galaxy') {
     context={title:'Reserve workshop',control:{owner:'player'},
       copy:'Select a destroyed chassis to review its cost and confirm recommissioning. Materials are earned from campaign operations.'};
     lineup.hidden=false;
-    lineup.replaceChildren(...types.map(([name],t)=>{
+    const roster=campaignRosterOrder(campaign);
+    setCampaignRosterLayout(lineup,roster.length);
+    lineup.replaceChildren(...roster.map(t=>{
+      const [name]=types[t];
       const lost=campaign.lostChassis.includes(t),available=canRecommission(campaign,t);
       const max=chassisMaxHealth(t,checkpointCombatProfile(campaign.combatProfile));
-      const card=holographicChassisCard(name,t,max,campaign.roster?.[t]?.hp??max,lost,!campaign.progression.owned.includes(t));
+      const card=holographicChassisCard(name,t,max,campaign.roster?.[t]?.hp??max,lost,true);
       if(lost){
-        const state=campaignRecoveryCost(t)+' MATERIALS'+(available?'':' · INSUFFICIENT');
+        const state='OUT OF COMMISSION · '+campaignRecoveryCost(t)+' MATERIALS';
         card.querySelector('.briefing-chassis-state').textContent=state;
         card.setAttribute('aria-label',name+' · '+state);
       }
@@ -1072,7 +1091,7 @@ function openSectorMap(view='galaxy') {
       const active=definition.id===sector.id;
       const archived=archives.get(definition.id);
       const saved=active?sector:archived;
-      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces,true,Boolean(campaign.territorialRules));
+      const chart=saved??previewSector(campaign.environmentSeed,definition,phase3Forces,true,Boolean(campaign.territorialRules),campaign.generationPolicy);
       const control=chart.control??(saved.territory?campaignTerritoryControl(saved,
         strategyPoliticalControl(saved.planets,saved.missions,saved.completed)):
         strategyPoliticalControl(saved.planets,saved.missions,saved.completed));
@@ -1309,7 +1328,9 @@ function renderBriefingChassis(mission) {
   if(!lineup)return;
   const stores=$('briefingEquipment');
   const operation=campaign;
-  const available=types.map((_,t)=>t).filter(t=>!operation.lostChassis?.includes(t)&&(!operation.progression||operation.progression.owned.includes(t)));
+  const roster=mission.id==='tutorial'?campaignStartingSeats():campaignRosterOrder(operation);
+  const available=roster.filter(t=>!operation.lostChassis?.includes(t));
+  setCampaignRosterLayout(lineup,roster.length);
   const selected=available.includes(operation.activeChassis)?operation.activeChassis:available[0];
   briefingChassisSelection={missionId:mission.id,t:selected};
   if(stores){
@@ -1318,10 +1339,10 @@ function renderBriefingChassis(mission) {
   }
   const profile=checkpointCombatProfile(campaign.combatProfile);
   lineup.hidden=false;
-  lineup.replaceChildren(...types.flatMap(([name],t)=>{
-    if(mission.id==='tutorial'&&t!==0)return [];
+  lineup.replaceChildren(...roster.map(t=>{
+    const [name]=types[t];
     const max=chassisMaxHealth(t,profile);
-    const card=holographicChassisCard(name,t,max,operation.roster?.[t]?.hp??max,!available.includes(t),operation.progression&&!operation.progression.owned.includes(t));
+    const card=holographicChassisCard(name,t,max,operation.roster?.[t]?.hp??max,!available.includes(t),true);
     card.dataset.briefingChassis=t;
     card.setAttribute('aria-pressed',String(t===selected));
     const select=()=>{
@@ -1331,7 +1352,7 @@ function renderBriefingChassis(mission) {
     };
     card.addEventListener('focus',select);
     card.onclick=()=>{select();card.focus({preventScroll:true});};
-    return [card];
+    return card;
   }));
   $('strategyAction').disabled=!available.length;
 }

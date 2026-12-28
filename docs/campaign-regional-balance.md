@@ -1,5 +1,11 @@
 # Galactic territories balance report
 
+## BUILD 0175 launch balance
+
+New campaigns generate six Low, five Moderate, four High, three Severe and two Extreme sectors. The profile table in `js/campaign-regions.js` sets the target band and force profile by sector. Ownership and faction doctrine remain independent of this opening balance. Authored opponent counts remain the same. Regional profiles vary the hostile chassis mix, vehicles, aircraft and reinforcements. Seeded generation calibrates hostile chassis armour, AI firing spread and fortress fortification. The map uses the shared estimator on these encounter plans. Overall threat is the mean remaining score. Peak threat is the highest remaining score and may be Low or Moderate.
+
+Run `node tests/campaign-regions.cjs` to verify the initial distribution, preview and deployment agreement, independent peak values, and older regional plans across 128 seeds. The table below records the earlier v2.21.2.5 baseline.
+
 BUILD 0169 samples 128 reproducible campaign seeds, 2,560 sector assignments and 14,720 mission plans. Reproduce the data with `node tests/campaign-regions.cjs --report`. The test derives seeds from an integer sequence and checks each plan against the authored mission and the galactic preview. These figures measure configured encounters. They do not estimate human win rates.
 
 ## Threat distribution

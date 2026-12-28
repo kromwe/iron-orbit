@@ -1,15 +1,28 @@
 'use strict';
 
 const campaignProgressionRules=Object.freeze({
-  initial:0,introReward:4,opportunityMaterials:1,planetMaterials:3,sectorMaterials:6,
+  startingUnits:['vanguard'],trainingReward:'phantom',
+  opportunityMaterials:1,planetMaterials:3,sectorMaterials:6,
   recoveryCost:{light:7,medium:9,heavy:13,superheavy:16},
   acquisitions:[
-    {seat:1,key:'missions',required:1},
-    {seat:3,key:'planets',required:1},
-    {seat:2,key:'planets',required:2},
-    {seat:5,key:'sectors',required:1}
-  ]
+    {unit:'marauder',securedSectors:1},
+    {unit:'longbow',securedSectors:3},
+    {unit:'titan',securedSectors:5},
+    {unit:'behemoth',securedSectors:8}
+  ],
+  acquisitionIntel:{
+    vanguard:'Versatile frontline armament with jump jets for a higher firing position.',
+    phantom:'Light support chassis with a flexible precision and area-control loadout.',
+    marauder:'Medium assault chassis built around a versatile direct-fire loadout.',
+    longbow:'Medium artillery chassis with a long cannon and specialized ranged ordnance.',
+    titan:'Heavy assault chassis with resilient armour and high-impact weapons.',
+    behemoth:'Superheavy chassis with the strongest armour in the roster and heavy ordnance.'
+  }
 });
+
+const campaignStartingSeats=()=>campaignProgressionRules.startingUnits.map(id=>playerUnitIds.indexOf(id));
+const campaignTrainingReward=()=>playerUnitIds.indexOf(campaignProgressionRules.trainingReward);
+const campaignRosterOrder=run=>run?.progression?.owned??types.map((_,index)=>index);
 
 const campaignTraining=Object.freeze([
   {id:'engagement',title:'Colonial Distress Call',objective:'Open the supply route',
@@ -70,7 +83,7 @@ function campaignTutorialPending(run){
 function createCampaignProgression(run,legacy=false){
   if(!legacy)run.inventoryVersion=1;
   run.progression={tutorial:legacy?'legacy':'briefing',
-    owned:legacy?types.map((_,t)=>t):[campaignProgressionRules.initial],
+    owned:legacy?types.map((_,t)=>t):campaignStartingSeats(),
     acquired:[],recommissioned:[],materials:0,claims:[],losses:0,eliminations:0,
     partialHistory:legacy,terminal:null};
 }
@@ -84,8 +97,8 @@ function finishCampaignTutorial(run,outcome){
   const state=run.progression;
   state.tutorial=outcome;
   delete state.training;
-  state.owned.push(campaignProgressionRules.introReward);
-  state.acquired.push(campaignProgressionRules.introReward);
+  state.owned.push(campaignTrainingReward());
+  state.acquired.push(campaignTrainingReward());
   return true;
 }
 
@@ -97,10 +110,10 @@ function validCampaignProgression(run){
   const nonnegative=value=>Number.isSafeInteger(value)&&value>=0;
   return Boolean(state&&['briefing','completed','skipped','legacy'].includes(state.tutorial)&&
     [null,'victory','defeat'].includes(state.terminal)&&typeof state.partialHistory==='boolean'&&
-    roster(state.owned)&&roster(state.acquired)&&state.owned.includes(campaignProgressionRules.initial)&&
+    roster(state.owned)&&roster(state.acquired)&&campaignStartingSeats().every(t=>state.owned.includes(t))&&
     state.acquired.every(t=>state.owned.includes(t))&&(run.lostChassis??[]).every(t=>state.owned.includes(t))&&
     (run.activeChassis===undefined||state.owned.includes(run.activeChassis))&&
-    (state.tutorial!=='briefing'||state.owned.length===1)&&
+    (state.tutorial!=='briefing'||state.owned.length===campaignStartingSeats().length)&&
     (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
       (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
     Array.isArray(state.recommissioned)&&state.recommissioned.every(t=>state.owned.includes(t))&&
@@ -144,12 +157,15 @@ function awardCampaignProgression(run,mission,won,refitted){
     award('planet:'+mission.planetId,campaignProgressionRules.planetMaterials+({HIGH:1,SEVERE:2,EXTREME:2}[tier]??0));
   }
   if(run.sector.liberated)award('sector:'+run.sector.id,campaignProgressionRules.sectorMaterials);
-  const totals=campaignProgressTotals(run);
-  for(const entry of campaignProgressionRules.acquisitions){
-    if(state.owned.includes(entry.seat)||totals[entry.key]<entry.required)continue;
-    state.owned.push(entry.seat);
-    state.acquired.push(entry.seat);
-    rewards.chassis.push(entry.seat);
+  if(run.sector.liberated&&!campaignTutorialPending(run)){
+    const {sectors}=campaignProgressTotals(run);
+    for(const {unit,securedSectors} of campaignProgressionRules.acquisitions){
+      const seat=playerUnitIds.indexOf(unit);
+      if(state.owned.includes(seat)||sectors<securedSectors)continue;
+      state.owned.push(seat);
+      state.acquired.push(seat);
+      rewards.chassis.push(seat);
+    }
   }
   return rewards;
 }
@@ -221,7 +237,7 @@ function advanceCampaignTraining(){
 function deployCampaignTutorial(){
   if(tutorialBattle||!campaignTutorialPending(campaign)||strategyView!=='tutorial'||$('strategyAction').disabled)return false;
   tutorialBattle=true;
-  $('chassis').value=String(campaignProgressionRules.initial);
+  $('chassis').value=String(campaignStartingSeats()[0]);
   $('map').value='Highlands';
   $('diff').value='Easy';
   deploy(false,'campaign');
@@ -236,7 +252,7 @@ function settleTutorialReward(outcome){
   if(outcome==='completed'){
     // Treat the introductory operation as its own planet. Its supplies never
     // enter the strategic roster and it never resolves a launch-campaign ID.
-    campaign.roster={...roster,[campaignProgressionRules.initial]:campaignInitialLoadout(campaign,campaignProgressionRules.initial)};
+    campaign.roster={...roster,[campaignStartingSeats()[0]]:campaignInitialLoadout(campaign,campaignStartingSeats()[0])};
   }
   if(saveStrategicCampaign({view:'galaxy'}))return true;
   campaign.progression=old;
@@ -253,9 +269,10 @@ function continueCampaignTutorial(outcome){
   tutorialBattle=false;
   $('diff').value=normalDifficulty;
   openSectorMap('galaxy');
-  const name=types[campaignProgressionRules.introReward][0];
+  const name=types[campaignTrainingReward()][0];
   $('strategySaveStatus').textContent=name+' acquired · Colonial assistance';
   combatComputer.announce('tutorial-reward',sectorVoiceCallouts.tutorialComplete,3);
+  if(outcome==='skipped')combatComputer.announce('tutorial-acquired',sectorVoiceCallouts.newUnitAcquired,3);
 }
 
 function campaignTutorialReadout(){
@@ -320,10 +337,31 @@ function operationReportStats(objective,won){
   return won?[['Hostile forces','Eliminated']]:[];
 }
 
+function renderUnitAcquisitions(seats){
+  const report=$('unitAcquisition');
+  if(!report)return false;
+  const key=seats.join('/');
+  if(report.dataset.seats===key)return false;
+  report.dataset.seats=key;
+  report.hidden=!seats.length;
+  report.replaceChildren(...seats.map(t=>{
+    const card=strategyElement('div','','acquisition-unit');
+    const description=strategyElement('div','','acquisition-intel');
+    const id=playerUnitIds[t];
+    description.append(strategyElement('h3','NEW UNIT ACQUIRED'),
+      strategyElement('strong',types[t][0]),strategyElement('small',playerChassis[t].weightClass.toUpperCase()+' CLASS'),
+      strategyElement('p',campaignProgressionRules.acquisitionIntel[id]));
+    card.append(briefingChassisArtwork(t,0,'operational',true),description);
+    return card;
+  }));
+  return true;
+}
+
 function renderCommandReport(win,terminal,settled,first){
   const isCampaign=mode==='campaign',pilot=units[0];
   const mission=isCampaign?activeSectorMission():null;
   const stats=[],detail=$('resultDetail'),action=$('resultAction');
+  if(first)renderUnitAcquisitions([]);
   const reserves=remainingReserves().length-Number(pilot.hp>0);
   const insignia=commandedFaction(mode).insignia;
   const image=document.createElement('img');
@@ -342,9 +380,14 @@ function renderCommandReport(win,terminal,settled,first){
       return stats;
     }
     $('resultTitle').textContent=win?'INTRODUCTORY OPERATION COMPLETE':'TRAINING RETRY AVAILABLE';
-    detail.textContent=win?'The colony has offered '+types[campaignProgressionRules.introReward][0]+' for reopening its supply route.':
+    detail.textContent=win?'The colony has offered '+types[campaignTrainingReward()][0]+' for reopening its supply route.':
       'You can retry this wave. You can also skip the tutorial from the briefing.';
-    if(win&&!settleTutorialReward('completed'))detail.textContent+=' · Campaign save unavailable';
+    if(win){
+      if(settleTutorialReward('completed')){
+        if(renderUnitAcquisitions([campaignTrainingReward()]))
+          combatComputer.announce('tutorial-acquired:'+token,sectorVoiceCallouts.newUnitAcquired,3);
+      }else detail.textContent+=' · Campaign save unavailable';
+    }
     action.textContent=win?'GALACTIC OPERATIONS':'RETURN TO BRIEFING';
     action.onclick=()=>win?continueCampaignTutorial('completed'):(tutorialBattle=false,openSectorMap('tutorial'));
     return stats;
@@ -376,12 +419,12 @@ function renderCommandReport(win,terminal,settled,first){
     }
     if(typeof reserveWrecks!=='undefined'&&reserveWrecks.length)stats.push(['Iron Orbit units lost',reserveWrecks.length]);
     if(settled?.rewards?.materials)stats.push(['Recovery materials earned','+'+settled.rewards.materials]);
-    if(settled?.rewards?.chassis.length)stats.push(['Chassis acquired',settled.rewards.chassis.map(t=>types[t][0]).join(' · ')]);
+    if(settled?.saved&&settled.rewards?.chassis.length)renderUnitAcquisitions(settled.rewards.chassis);
     if(settled?.refit)stats.push(['Planet liberated','Full combat refit complete']);
     if(settled?.saved&&!settled.rewardsAnnounced){
       settled.rewardsAnnounced=true;
       const lines=[settled.consumed&&sectorVoiceCallouts.opportunityLost,
-        settled.rewards?.chassis.length&&sectorVoiceCallouts.chassisAcquired,
+        ...(settled.rewards?.chassis??[]).map(()=>sectorVoiceCallouts.newUnitAcquired),
         settled.rewards?.materials&&sectorVoiceCallouts.recommissionAvailable].filter(Boolean);
       lines.forEach((line,index)=>combatComputer.announce('operation-reward:'+token+':'+index,line,3));
     }

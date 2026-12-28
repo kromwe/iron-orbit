@@ -57,7 +57,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | Parallel artwork | [Campaign environment production and galaxy-wide assignment diversity](docs/campaign-artwork-audit.md) | Planned |
 | 4 | v2.21.3 | Campaign freedom, progression and Iron Orbit faction identity | Merged (PR #185) |
 | 4 | v2.21.4 | Modular military installations, fortress and boss redesign, durability and environments | Merged (PR #186) |
-| 4 | v2.22.0 | Data-driven universe, fortress environment expansion, and Campaign training | In review |
+| 4 | v2.22.0 | Data-driven universe, fortress expansion, Campaign training and unit acquisition | In review |
 | 5 | v2.23.0 | Performance, compatibility, accessibility and physical-device acceptance, including game-wide zero-scroll and handheld readability | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |

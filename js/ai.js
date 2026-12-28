@@ -258,7 +258,8 @@ function takeAITurn(u, animate = false, afterMovement = false) {
   const powerLimit = maxFiringPower(u);
   const attack = chooseBallisticAttack({unit:u, living, enemies, preferred, profile, min, max, powerLimit,
     weapons:arsenal(u), bodies:collisionBodies(), terrainTop:Math.min(...terrain)});
-  const error = profile.error * (systemOffline(u, 'targeting') ? 1.35 : 1);
+  const accuracy=typeof regionalCombatAccuracy==='function'?regionalCombatAccuracy(u):1;
+  const error = profile.error / accuracy * (systemOffline(u, 'targeting') ? 1.35 : 1);
   const enforcerFacing=aimFacing(u,u.angle);
   const previous = u.vehicleId ? groundVehicleGunAngle(u,windMotionReduced()) :
     visualWeaponElevation(u,aimFacing(u,u.angle));

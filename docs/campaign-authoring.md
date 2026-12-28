@@ -41,6 +41,8 @@ Ordinary operations need no earlier mission. A base, fortress or designated fina
 - **Mission** — Add a stable stage ID, site, objective record, faction roles, briefing category, rewards and prerequisites. Check that prerequisites resolve within the authored scope and progression stays reachable after one-time outcomes.
 - **Environment artwork** — Add optimized WebPs, approved dimensions and hashes to the relevant catalog and inventory. Reference shared terrain materials. Run the seeded allocation and integrity checks.
 - **Fortress configuration** — Author installation roles and layouts in the shared fortress registry. A new campaign geography revision can pin scenes by mission ID in `campaignFortressRedistribution`. Preserve legacy revisions for existing saves.
+- **Launch difficulty** — Declare sector IDs by initial threat band in `campaignRegions.launchBalance`. Reuse territorial force profiles, faction strength, readiness, and the centralized estimator to assign actual encounters. Regional armour, accuracy and fortification are saved with the generated mission.
+- **Acquisition** — Configure starting chassis, training rewards, secured-sector milestones and capability copy in `campaignProgressionRules`. Use a registered player chassis ID and its existing sprite, armour damage and wreck artwork.
 - **Faction** — Register a stable ID, approved insignia and palette, doctrine, roster eligibility and relationships in the shared registry. Reference the ID from sector, mission and training records.
 - **Training scenario** — Add a stage to `campaignTraining` with a stable ID, units, setup, existing Kristin cue keys, next-stage ID or final reward, and concise HUD text. Exercise it through the existing Campaign title and briefing browser path.
 

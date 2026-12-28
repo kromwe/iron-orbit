@@ -813,7 +813,28 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #resultPanel[data-outcome] #resultStats {grid-template-columns:repeat(2,minmax(0,1fr))}
 #resultPanel[data-outcome] #resultStats dd {overflow-wrap:anywhere}
 
-.briefing-chassis[data-roster-status=locked] .briefing-chassis-state {color:#b3c5d3}
+#briefingChassis.campaign-roster,#reserveCards.campaign-roster {
+  width:min(100%,calc(var(--roster-count)*clamp(150px,17vw,240px)));
+  grid-template-columns:repeat(var(--roster-count),minmax(0,1fr));
+  margin-inline:auto;
+}
+.holo-lineup.campaign-roster .briefing-chassis[data-roster-status=destroyed] .briefing-chassis-art {
+  opacity:.87;width:100%;transform:none;
+}
+#unitAcquisition:not([hidden]) {display:grid;gap:6px;margin:8px 0}
+.acquisition-unit {
+  display:grid;grid-template-columns:minmax(94px,1fr) minmax(0,1.24fr);
+  align-items:center;gap:12px;padding:6px 10px;text-align:left;
+  border:1px solid #af955e;background:#132330;color:#eff5f9;
+}
+.acquisition-unit .briefing-chassis-art {width:100%;height:clamp(64px,17vh,150px);object-fit:contain}
+.acquisition-intel {display:grid;gap:3px;font-size:clamp(12px,1.85vmin,16px)}
+.acquisition-intel h3 {margin:0;color:#efd290;font-size:clamp(14px,2.2vmin,20px)}
+.acquisition-intel small {color:#b0c6d5;letter-spacing:.06em}
+#unitAcquisition:has(.acquisition-unit:nth-child(2)) .briefing-chassis-art {height:clamp(52px,9vh,80px)}
+#unitAcquisition:has(.acquisition-unit:nth-child(3)) {
+  grid-template-columns:repeat(2,minmax(0,1fr))
+}
 .briefing-chassis[data-roster-status=damaged] .briefing-chassis-state {color:#ffcf92}
 #strategy[data-view=briefing] .strategy-footer:has(#briefingEquipment:not([hidden])) {
   display:grid;justify-items:end;gap:8px;

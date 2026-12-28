@@ -196,7 +196,7 @@ Acceptance: verify component-specific effects, linked systems, collision/damage 
 
 Iron Orbit is a data-driven game engine. New universe content should be created through validated definitions and reusable assets rather than mission-specific programming. Maintain the 20-sector, 115-mission launch scope. Version generation policies that change saved worlds and use the [authoring checks](campaign-authoring.md) for content validation.
 
-BUILD 0175 adds six training waves, five approved fortress environments and 20 distinct authored fortress assignments across seven biomes. New Campaign generation opts in. Existing campaigns retain their prior generation policy, including sectors they have yet to visit. Arcade uses the expanded compatible rotation on the same fifth-battle cadence.
+BUILD 0175 adds six training waves, five approved fortress environments and 20 distinct authored fortress assignments across seven biomes. New Campaign rosters grow at secured-sector milestones, and six Low sectors provide multiple starting routes. New Campaign generation opts in. Existing campaigns retain their prior generation policy, including sectors they have yet to visit. Arcade uses the expanded compatible rotation on the same fifth-battle cadence.
 
 #### Full campaign validation and Arcade replayability
 

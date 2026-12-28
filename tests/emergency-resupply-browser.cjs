@@ -286,6 +286,12 @@ async function exerciseCampaignStartup(browser, engine) {
           }
         }
         await page.getByRole('heading',{name:'INTRODUCTORY OPERATION COMPLETE'}).waitFor({timeout:30000});
+        const acquisition=page.locator('#unitAcquisition');
+        await acquisition.getByRole('heading',{name:'NEW UNIT ACQUIRED'}).waitFor();
+        assert.match(await acquisition.innerText(),/S-13 Shiverveil/i);
+        await page.waitForFunction(()=>document.querySelector('#unitAcquisition canvas')?.getContext('2d')
+          .getImageData(0,0,570,460).data.some((value,index)=>index%4===3&&value>0));
+        await assertUnscrolled(page,'#resultPanel,#unitAcquisition');
         await page.screenshot({path:path.join(output,'campaign-chassis-acquisition-'+engine+'.png')});
         assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state?.campaign.progression.owned),[0,4]);
         await page.locator('#resultAction').click();
@@ -293,11 +299,16 @@ async function exerciseCampaignStartup(browser, engine) {
         await page.locator('#strategyAux').click();
         await page.locator('#strategy[data-view=recommission]').waitFor();
         await assertUnscrolled(page,'#strategyIntel,#briefingChassis');
+        const roster=page.locator('#briefingChassis [data-chassis]');
+        assert.deepEqual(await roster.evaluateAll(cards=>cards.map(card=>Number(card.dataset.chassis))),[0,4]);
         await page.evaluate(()=>{
           campaign.lostChassis=[4];
           campaign.progression.materials=7;
           openSectorMap('recommission');
         });
+        const wreck=page.locator('#briefingChassis [data-chassis="4"]');
+        assert.match(await wreck.innerText(),/OUT OF COMMISSION/);
+        await page.waitForFunction(()=>document.querySelector('#briefingChassis [data-chassis="4"] img.briefing-chassis-art')?.naturalWidth>0);
         await page.screenshot({path:path.join(output,'campaign-recommission-'+engine+'.png')});
         await page.locator('#briefingChassis [data-chassis="4"]').click();
         await page.locator('#confirmAccept').click();
@@ -7802,7 +7813,7 @@ async function exerciseModularFortresses(browser, engine) {
             for(const [index,name] of expansionNames.entries())
               cases.push({ids:[],report:name+' and '+expansionNames[(index+1)%expansionNames.length]+'.',composed:true});
             const progressionPhrases=['tutorialIntro','tutorialAim','tutorialBattle','tutorialSupport','trainingStores','trainingCombined','trainingRelations','trainingOrbital','trainingRefit','tutorialComplete',
-              'chassisAcquired','recommissionAvailable','recommissionComplete','opportunityLost','campaignVictory','campaignLost'];
+              'chassisAcquired','newUnitAcquired','recommissionAvailable','recommissionComplete','opportunityLost','campaignVictory','campaignLost'];
             for(const key of progressionPhrases)cases.push({ids:[],report:sectorVoiceCallouts[key],composed:true});
             cases.push({ids:[],report:'Iron Orbit.',composed:true},{ids:[],report:'Iron Orbit and Crimson Dominion.',composed:true});
             const original=audio.createBufferSource;

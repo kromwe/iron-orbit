@@ -165,7 +165,7 @@ function start(advance = false, selectedMode = $('mode').value) {
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
     const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
-    const max = trainingUnit?.armour??Math.round(baseHealth * armour * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
+    const max = trainingUnit?.armour??Math.round(baseHealth * armour * (i>0&&!support?(regional?.armour??1):1) * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
       x, t, hp:i===0&&(strategic||training)&&carry?Math.min(max,carry.hp):max, max,

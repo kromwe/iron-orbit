@@ -486,6 +486,8 @@
 - Added five approved fortress panoramas and thumbnails. New campaigns assign the 20 sieges distinct compatible scenes across seven biomes. Legacy generation and saves use the previous distribution. Four new scenes join the existing Arcade rotation.
 - Integrated the approved Turret Articulation Pack for five weapon installations and retained separate recessed-bunker layers. Barrels, emitters and pods elevate around fixed receivers, with shared muzzle and collision geometry.
 - Added five purpose-built civilian and industrial structure types and reused the existing fortress relay. The 23-type registry shares terrain foundations, damage states and footprint-aware placement with ordinary missions. Existing objective IDs, roles and armour carry forward.
+- Campaign unit acquisition now follows training and secured-sector milestones. The roster shows owned units in acquisition order with damage and wreck artwork. The mission report presents new units and Kristin announces each acquisition.
+- Balanced new Campaigns around six Low, five Moderate, four High, three Severe and two Extreme sectors using regional forces, hostile armour and accuracy, and fortification. Existing campaigns retain generated encounter plans.
 - Documented data-driven content authoring and added seeded fortress, tutorial and compatibility validation. Offline cache advanced to v174.
 
 ## v2.15.4 — Complete Cinematic Weapons Overhaul

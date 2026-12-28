@@ -809,7 +809,8 @@ function takeFortressTurn(defense) {
   const {part,angle,power} = attack;
   const radarFactor = part.type ? (fortressLinkedParts(missionState.plan,fortressStructures(),part,true)
     .some(node => node.rule.role==='radar' && fortressPartOperational(node)) ? .76 : 1.3) : fortressRadarErrorFactor();
-  const error = aiDifficulty().error * radarFactor;
+  const accuracy=typeof regionalCombatAccuracy==='function'?regionalCombatAccuracy(defense):1;
+  const error = aiDifficulty().error * radarFactor / accuracy;
   const [min,max] = fortressFiringRange(part);
   let target = clamp(angle + rnd(-error, error), min, max);
   let shotPower = clamp(power + rnd(-error, error), 5, 100);
