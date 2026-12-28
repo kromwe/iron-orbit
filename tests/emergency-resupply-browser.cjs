@@ -235,10 +235,23 @@ async function exerciseCampaignStartup(browser, engine) {
             ['hostile','friendly','neutral']);
           if(stage==='orbital')assert.equal(await page.evaluate(()=>orbitalReady(units[0])),true);
           await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine+'.png')});
-          await page.evaluate(()=>{
-            for(const unit of units.slice(1))if(combatHostile(units[0],unit))applyMechHitPoints(unit,unit.hp);
-            finish();
-          });
+          if(stage==='orbital'){
+            await page.locator('#orbitalControl').click();
+            await page.evaluate(()=>{
+              setOrbitalTarget(units[2].x);
+              if(!analyzeOrbitalTarget(units[2].x).friendly.length)throw Error('Training strike must warn about the local defender');
+              setOrbitalTarget(units[1].x);
+              units[1].hp=1;
+            });
+            await page.waitForFunction(()=>orbitalAim?.acquired);
+            await page.locator('#orbitalAuthorize').click();
+            await page.waitForFunction(()=>units[0].orbitalUsed&&units[1].hp===0);
+          }else{
+            await page.evaluate(()=>{
+              for(const unit of units.slice(1))if(combatHostile(units[0],unit))applyMechHitPoints(unit,unit.hp);
+              finish();
+            });
+          }
           if(stage==='combined-arms'){
             await page.waitForFunction(()=>aircraftSupport.active?.aircraftId==='viper'&&!aircraftAction&&
               aircraftSupport.active.x>0&&aircraftSupport.active.x<W&&turn===0&&!busy&&!windWarning);
@@ -7102,6 +7115,53 @@ async function exerciseModularFortresses(browser, engine) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       const archetypes=await page.evaluate(()=>Object.keys(fortressArchetypes));
+      if(size.width===1280){
+        const scenes=await page.evaluate(async ()=>{
+          await loadCampaignSectorLibrary();
+          const representative=new Map();
+          for(const entry of campaignFortressRedistribution.missions)representative.set(entry.site.biome,entry);
+          return [...representative.values()];
+        });
+        assert.equal(scenes.length,7);
+        for(const scene of scenes){
+          await page.evaluate(({missionId})=>{
+            if(inMatch)leaveMatch();
+            setMenuCombatProfile(false);
+            newCampaign();
+            createCampaignProgression(campaign,true);
+            campaign.generationPolicy=campaignFortressRedistribution.version;
+            const definition=campaignGalaxy.sectors.find(item=>missionId.startsWith(item.id+'/'));
+            selectCampaignSector(definition);
+            const mission=campaign.sector.missions.find(item=>item.id===missionId);
+            campaign.sector.completed=sectorPrerequisiteMissions(campaign.sector,mission).map(item=>item.id);
+            const planet=campaign.sector.planets.find(body=>body.id===mission.planetId);
+            strategySystem=planet.systemId;
+            strategyPlanet=planet.id;
+            strategyMission=missionId;
+            $('combatVoiceEnabled').checked=false;
+            $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+            openSectorMap('briefing');
+          },scene);
+          await page.waitForFunction(id=>{
+            const image=$('strategyScene');
+            return image.complete&&image.naturalWidth>0&&image.src.includes('/'+id+'/background.webp');
+          },scene.preferredArtwork);
+          await page.locator('#strategyAction').click({timeout:45000});
+          await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&missionState?.background===id,scene.preferredArtwork);
+          assert.equal(await page.evaluate(()=>biome),scene.site.biome);
+          assert.ok(await page.evaluate(()=>{
+            const art=environmentArt[biome];
+            return art?.background?.naturalWidth>0&&art.definition.id===missionState.background&&gravity===biomeGravity(biome);
+          }));
+          if(scene.site.biome==='Lunar frontier')assert.ok(await page.evaluate(()=>!hasAtmosphericWind(biome)&&!aircraftSupport.active));
+          await page.screenshot({path:path.join(output,'campaign-siege-'+scene.preferredArtwork+'.png')});
+        }
+        await page.evaluate(()=>{
+          leaveMatch();
+          $('combatVoiceEnabled').checked=true;
+          $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+        });
+      }
       if (size.width===1280) {
         const lines=await page.evaluate(()=>[...Object.values(modularFortressBriefings),...Object.values(modularFortressWarnings)]);
         for (const [index,line] of lines.entries()) {

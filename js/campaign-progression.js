@@ -33,7 +33,8 @@ const campaignTraining=Object.freeze([
     guidance:['PROTECT LOCAL FORCES','Green identifies friendlies. Avoid neutral casualties and heed yellow targeting warnings.']},
   {id:'orbital',title:'Orbital Fire Support',objective:'Clear the hostile firing position',
     briefing:'Orbital support is charged. Open the targeting map, choose a strike position clear of friendlies and neutrals, and authorize the strike.',
-    cues:['trainingOrbital'],units:[{x:655,t:4,armour:65}],setup:{orbital:100},next:'refit',retain:true,
+    cues:['trainingOrbital'],units:[{x:655,t:4,armour:65},
+      {x:360,t:3,armour:115,faction:'local-militia',relation:'friendly'}],setup:{orbital:100},next:'refit',retain:true,
     guidance:['ORBITAL STRIKE READY','Use the tactical map to place and authorize a strike.']},
   {id:'refit',title:'Liberate the Colony',objective:'Remove the remaining threat and complete the operation',
     briefing:'Vanguard carries its armour, ammunition and supplies forward. Liberation refits operational chassis. Destroyed chassis require Salvage & Recommissioning.',
@@ -186,7 +187,7 @@ function campaignTrainingMission(){
 }
 
 function reinforceCampaignTraining(){
-  if(typeof tutorialBattle==='undefined'||!tutorialBattle||units[0]?.hp<=0)return false;
+  if(!tutorialBattle||units[0]?.hp<=0)return false;
   const id=campaignTrainingStage(campaign).reinforcement;
   if(!id||aircraftSupport.active||aircraftSupport.trainingDispatched||
     units.slice(1).some(unit=>unit.hp>0&&combatHostile(units[0],unit)))return false;
@@ -200,7 +201,7 @@ function reinforceCampaignTraining(){
 
 function advanceCampaignTraining(){
   const stage=campaignTrainingStage(campaign);
-  if(!stage.next)return continueCampaignTutorial('completed');
+  if(stage.reward==='intro')return continueCampaignTutorial('completed');
   const previous=campaign.progression.training;
   const unit=units[0];
   const carry=stage.retain?{hp:unit.hp,credits:unit.credits,angle:unit.angle,power:unit.power,
@@ -218,7 +219,7 @@ function advanceCampaignTraining(){
 }
 
 function deployCampaignTutorial(){
-  if(!campaignTutorialPending(campaign)||strategyView!=='tutorial'||$('strategyAction').disabled)return false;
+  if(tutorialBattle||!campaignTutorialPending(campaign)||strategyView!=='tutorial'||$('strategyAction').disabled)return false;
   tutorialBattle=true;
   $('chassis').value=String(campaignProgressionRules.initial);
   $('map').value='Highlands';

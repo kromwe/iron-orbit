@@ -4,7 +4,7 @@
 const gameBuild = Object.freeze({
   version: '2.22.0',
   build: '0175',
-  commit: 'dfae5f9bf9bacbbcee27dfa5c2800eaf07f83018',
+  commit: '2d053400b2217846eee81df26bf2b71a62bc0562',
   cache: 'v174',
 });
 const rotatingHostileTurns=2;

@@ -31,7 +31,7 @@ const readManifest=directory=>JSON.parse(fs.readFileSync(path.join(root,'assets/
 const voice=JSON.parse(fs.readFileSync(path.join(root,'assets/audio/kristin/manifest.json')));
 const context=vm.createContext({assert,catalog,expanded,launch,voice,URLSearchParams,location:{search:''}});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives','voice-clips','story','campaign-content','strategic-chart','sector-campaign',
-  'combat-balance','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
+  'combat-balance','campaign-progression','ground-vehicles','aircraft','missions','campaign-regions','campaign-threat','fortress-installation-art','fortress-installations'])
   vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),context);
 vm.runInContext(`
 assert.deepEqual(JSON.stringify(voice.missionBriefings),JSON.stringify(campaignBriefingVoiceManifest()));
@@ -74,6 +74,26 @@ campaignGalaxy.sectors.push(...expanded.sectors,...launch.sectors);
 assert.equal(campaignGalaxy.sectors.length,20);
 assert.equal(campaignGalaxy.sectors.flatMap(sector=>sector.stages).length,115);
 unique(campaignGalaxy.sectors,'galaxy');
+unique(campaignTraining,'Campaign training');
+const stages=new Set();
+let training=campaignTraining[0];
+while(training){
+  assert.ok(!stages.has(training.id),'Training cycle at '+training.id);
+  stages.add(training.id);
+  assert.ok(training.briefing&&training.objective&&training.guidance.length===2);
+  for(const key of training.cues)assert.ok(sectorVoiceCallouts[key]&&voice.clips[combatVoiceKey(sectorVoiceCallouts[key])],key);
+  for(const unit of training.units){
+    assert.ok(types[unit.t]&&Number.isFinite(unit.x)&&unit.x>160&&unit.x<1100);
+    if(unit.faction)assert.ok(phase3Forces.faction(unit.faction));
+    if(unit.vehicle)assert.ok(groundVehicles[unit.vehicle]);
+  }
+  if(training.reinforcement)assert.ok(combatAircraft[training.reinforcement]);
+  for(const [id,quantity] of Object.entries(training.setup?.equipment??{}))
+    assert.ok(Number.isInteger(quantity)&&quantity>=0&&quantity<=equipmentConfig[id]?.capacity);
+  assert.ok(training.next?campaignTrainingById.has(training.next):training.reward==='intro');
+  training=campaignTrainingById.get(training.next);
+}
+assert.equal(stages.size,6);
 const fortressPolicy=campaignFortressRedistribution.version;
 const expectedSieges=campaignFortressRedistribution.missions;
 assert.equal(new Set(expectedSieges.map(entry=>entry.missionId)).size,20);
