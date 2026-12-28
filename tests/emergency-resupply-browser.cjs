@@ -7650,7 +7650,7 @@ async function exerciseCampaignRecovery(browser) {
       await page.waitForFunction(()=>document.querySelector('[data-reconstruction-stage="stage-25"][data-art-ready]'));
       await page.screenshot({path:path.join(output,'recommission-'+viewport.width+'-25.png')});
       await page.locator('#strategyAction').click();
-      await page.waitForFunction(()=>strategyView==='galaxy');
+      await page.waitForFunction(view=>strategyView===view,saved.campaign.progression.recovery.destination.view);
       assert.equal(await page.evaluate(()=>campaignRecoveryInvestment(campaign,0)),Math.ceil(fixture.cost/4));
       for(const [available,stage] of [[Math.ceil(fixture.cost/2)-Math.ceil(fixture.cost/4),'stage-50'],[20,'operational']]){
         await page.evaluate(available=>{
