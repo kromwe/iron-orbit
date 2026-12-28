@@ -124,7 +124,16 @@ const fortressDoorRigs = {
 };
 
 const fortressThreatLevels = ['LOW','MODERATE','HIGH','SEVERE','EXTREME'];
-const fortressModuleVersion = 1;
+const fortressModuleVersion = 2;
+const fortressShieldAvailability = [.50,.75,.90,1,1];
+const fortressShieldTargets = {
+  communications:['communications_relay','twin_gun_turret'],
+  power:['plasma_cannon'],
+  airbase:['aircraft_hangar','missile_launcher'],
+  manufacturing:['heavy_artillery','armored_bunker'],
+  orbital:['orbital_uplink'],
+  command:['heavy_artillery']
+};
 
 function fortressSeed(key) {
   let hash = 2166136261;
@@ -132,18 +141,28 @@ function fortressSeed(key) {
   return hash >>> 0;
 }
 
-function buildFortressPlan(archetype, threat, seed) {
+function buildFortressPlan(archetype, threat, seed, version = fortressModuleVersion) {
   const template = fortressArchetypes[archetype];
-  if (!template || !Number.isInteger(threat) || threat < 0 || threat >= fortressThreatLevels.length) return null;
+  if ((version!==1&&version!==fortressModuleVersion) || !template || !Number.isInteger(threat) || threat < 0 || threat >= fortressThreatLevels.length) return null;
   const rank = id => fortressSeed(seed + ':' + id);
-  const extras = template.extra.filter(id => id !== 'buried_missile_silo' || threat >= 2);
+  const extras = template.extra.filter(id => (id !== 'buried_missile_silo' || threat >= 2) &&
+    (version===1 || id!=='shield_generator'));
   const optional = extras.sort((a,b) => rank(a) - rank(b)).slice(0,Math.floor((threat+1)/2));
-  const types = [...template.required,...optional,'command_center'].sort((a,b) => rank(a) - rank(b));
+  const seededShield = version>=2 && !template.required.includes('shield_generator') &&
+    rank('shield-frequency')/0x100000000 < fortressShieldAvailability[threat];
+  const types = [...template.required,...optional,...(seededShield?['shield_generator']:[]),'command_center']
+    .sort((a,b) => rank(a) - rank(b));
   const firstWeapon = types.findIndex(id => fortressInstallationRules[id].weapon);
   types.unshift(...types.splice(firstWeapon,1));
   const additional=(template.optionalLinks??[]).filter(([from,to])=>
     threat>=2&&fortressSeed(seed+':link:'+from+':'+to)%5<3);
   const links = [...template.links,...additional].filter(([from,to]) => types.includes(from) && types.includes(to));
+  if (seededShield) {
+    for (const target of ['command_center',...fortressShieldTargets[archetype]]) {
+      if (types.includes(target) && !links.some(([from,to])=>from==='shield_generator'&&to===target))
+        links.push(['shield_generator',target]);
+    }
+  }
   const protectedTypes=links.filter(([from])=>from==='shield_generator').map(([,to])=>to);
   if (protectedTypes.length>1) {
     const protectedIndices=protectedTypes.map(id=>types.indexOf(id));
@@ -152,13 +171,14 @@ function buildFortressPlan(archetype, threat, seed) {
     const adjacent=later.map(index=>types.splice(index,1)[0]).reverse();
     types.splice(first,0,...adjacent);
   }
-  return {version:fortressModuleVersion,archetype,threat,seed,types,links};
+  return {version,archetype,threat,seed,types,links};
 }
 
 function validFortressPlan(plan) {
-  if (!plan || plan.version !== fortressModuleVersion || !Object.hasOwn(fortressArchetypes,plan.archetype) ||
+  if (!plan || !Object.hasOwn(fortressArchetypes,plan.archetype) ||
       !Number.isSafeInteger(plan.seed) || plan.seed < 0 || plan.seed > 0xffffffff) return false;
-  const canonical = buildFortressPlan(plan.archetype,plan.threat,plan.seed);
+  const canonical = plan.version===1||plan.version===fortressModuleVersion ?
+    buildFortressPlan(plan.archetype,plan.threat,plan.seed,plan.version) : null;
   return !!canonical && JSON.stringify(plan.types) === JSON.stringify(canonical.types) &&
     JSON.stringify(plan.links) === JSON.stringify(canonical.links);
 }
@@ -392,7 +412,7 @@ function nextArcadeFortress(run, battle, random=Math.random) {
   const factionId=factions[roll('ownership')%factions.length].id;
   const scenes=arcadeFortressArtChoices(archetype).filter(art=>art.id!==previous?.artwork);
   const artwork=scenes[roll('environment')%scenes.length].id;
-  return run.fortressRotation={seed,battle,archetype,threat,planSeed:roll('layout'),factionId,artwork,seen:[...seen,archetype]};
+  return run.fortressRotation={seed,battle,archetype,threat,planSeed:roll('layout'),planVersion:fortressModuleVersion,factionId,artwork,seen:[...seen,archetype]};
 }
 
 function validArcadeFortressRotation(state) {
@@ -401,6 +421,7 @@ function validArcadeFortressRotation(state) {
   if(!rotation||!Number.isSafeInteger(rotation.battle)||rotation.battle<5||rotation.battle>state.round||rotation.battle%5||
     !Number.isSafeInteger(rotation.seed)||rotation.seed<0||rotation.seed>0xffffffff||
     !Number.isSafeInteger(rotation.planSeed)||rotation.planSeed<0||rotation.planSeed>0xffffffff||
+    (rotation.planVersion!==undefined&&rotation.planVersion!==1&&rotation.planVersion!==fortressModuleVersion)||
     rotation.threat!==Math.min(fortressThreatLevels.length-1,rotation.battle/5-1)||
     !Object.hasOwn(arcadeFortressUnlock,rotation.archetype)||arcadeFortressUnlock[rotation.archetype]>rotation.threat||
     !Array.isArray(rotation.seen)||rotation.seen.at(-1)!==rotation.archetype||
@@ -411,7 +432,8 @@ function validArcadeFortressRotation(state) {
   if(!faction||faction.standardOpposition===false||!scene)return false;
   if(rotation.battle!==state.round)return true;
   if(state.mission?.plan?.archetype!==rotation.archetype||state.mission.plan.seed!==rotation.planSeed||
-    state.mission.plan.threat!==rotation.threat||state.mission.background!==rotation.artwork||
+    state.mission.plan.threat!==rotation.threat||state.mission.plan.version!==(rotation.planVersion??1)||
+    state.mission.background!==rotation.artwork||
     state.biome!==scene.biome||state.units[1]?.factionId!==rotation.factionId)return false;
   return true;
 }
@@ -467,7 +489,7 @@ function validModularFortressCheckpoint(state) {
   const mission=state.mission;
   const plan=mission.plan;
   if (!validFortressPlan(plan) || !validFortressModuleState(plan,mission.modules) ||
-      mission.type!=='fortress' || state.biome!==mission.world || mission.commandUnlocked!==true ||
+      mission.type!=='fortress' || state.biome!==mission.world || typeof mission.commandUnlocked!=='boolean' ||
       (mission.background!==undefined && environmentArtwork(state.biome,mission.background)?.id!==mission.background) ||
       state.units.length!==2 || state.units[0]?.ai!==false || state.units[1]?.ai!==true ||
       !(state.units[1].hp===1 || state.units[1].hp===0 && mission.health?.command===0)) return false;
@@ -480,6 +502,8 @@ function validModularFortressCheckpoint(state) {
   if (!parts.some(part=>part.attack&&part.id===mission.nextGunId)) return false;
   return parts.every(part=>{
     const hp=mission.health?.[part.id];
-    return Number.isInteger(hp)&&hp>=0&&hp<=fortressModuleMaxHealth(part,plan,profile,fortification);
+    const maximum=fortressModuleMaxHealth(part,plan,profile,fortification);
+    return Number.isInteger(hp)&&hp>=0&&hp<=maximum&&
+      (part.id!=='command'||mission.commandUnlocked||hp===maximum);
   });
 }

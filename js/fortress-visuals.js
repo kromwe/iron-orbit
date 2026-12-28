@@ -191,10 +191,10 @@ function recordFortressBurst(part) {
   fortressBursts.push({part,tick:mechVisualTime()});
 }
 
-function fortressShieldGeometry(bounds, frames) {
+function fortressShieldGeometry(bounds, frames, deck) {
   const y = bounds.y + bounds.height;
-  const left = Math.min(bounds.x, ...frames.map(frame => frame.x)) - 22;
-  const right = Math.max(bounds.x + bounds.width, ...frames.map(frame => frame.x + frame.width)) + 22;
+  const left = Math.max(deck?.start ?? -Infinity,Math.min(bounds.x,...frames.map(frame=>frame.x))-22);
+  const right = Math.min(deck?.end ?? Infinity,Math.max(bounds.x+bounds.width,...frames.map(frame=>frame.x+frame.width))+22);
   const x = (left + right) / 2;
   const rx = (right - left) / 2;
   const ry = y - Math.min(...frames.map(frame => frame.y)) + 17;
@@ -202,7 +202,7 @@ function fortressShieldGeometry(bounds, frames) {
     const start = frame.x - 8;
     const end = frame.x + frame.width + 8;
     return {start,end,rise:y - frame.y + 11,
-      leftFalloff:Math.min(80, start - left), rightFalloff:Math.min(80, right - end)};
+      leftFalloff:clamp(start-left,1,80), rightFalloff:clamp(right-end,1,80)};
   });
   // Fit the shoulders locally. An outer barrel can extend just its side of the dome.
   const requirements = Array.from({length:161}, (_, i) => {
@@ -258,15 +258,16 @@ function fortressDome(bounds) {
   const parts=fortressStructures();
   const plan=missionState?.plan;
   const linked=plan?parts.filter(part=>plan.links.some(([source,target])=>source==='shield_generator'&&target===part.type)):[];
-  const frames = (linked.length?linked:parts).flatMap(part => [
-    fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0], naturalHeight:part.wreckSource[1]})
-  ]);
+  const frames = (linked.length?linked:parts).flatMap(part => plan ?
+    ['operational','damaged','destroyed'].map(state=>fortressModuleFrame(part,state,fortressDeck)) : [
+      fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0],naturalHeight:part.wreckSource[1]})
+    ]);
   if (missionState?.layoutOrder) {
     const left = Math.min(...frames.map(frame => frame.x));
     const right = Math.max(...frames.map(frame => frame.x + frame.width));
-    bounds = {...bounds,x:left,width:right-left};
+    bounds = plan ? {x:left,y:fortressDeck,width:right-left,height:0} : {...bounds,x:left,width:right-left};
   }
-  shieldGeometry = fortressShieldGeometry(bounds, frames);
+  shieldGeometry = fortressShieldGeometry(bounds,frames,plan?modularFortressFoundation:null);
   if (missionState?.layoutOrder) missionState.shield = shieldGeometry;
   return shieldGeometry;
 }
@@ -530,8 +531,8 @@ function drawFortressShield(bounds) {
   g.fillRect(x-rx,y-ry,2*rx,ry);
   const ground=g.createLinearGradient(0,y-19,0,y);
   ground.addColorStop(0,'#2d99f200');
-  ground.addColorStop(.79,'#328de333');
-  ground.addColorStop(1,'#92edff95');
+  ground.addColorStop(.79,missionState.plan?'#328de31c':'#328de333');
+  ground.addColorStop(1,missionState.plan?'#92edff50':'#92edff95');
   g.fillStyle=ground;
   g.fillRect(x-rx,y-19,2*rx,19);
 

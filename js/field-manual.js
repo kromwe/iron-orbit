@@ -162,8 +162,8 @@ const fieldManualSections = [
     'A manual checkpoint keeps pending drone missions, recovered ammunition and repaired systems in the current battle. Unused salvaged rounds and capacity upgrades carry forward within the current Campaign or Arcade run. Finite weapons can gain up to three extra rounds of capacity. Upgrades also add one loaded round. Successful final recovery in an ordinary battle has a 20% bonus upgrade chance. Boss and fortress victories let you choose one upgrade when any weapon can still accept it.'
   ])],
   ['Fortress Assault', () => manualParagraphs([
-    'Destroy the command center to secure the installation. The briefing identifies its role. Expand the objective panel to review structure armour and operational status.',
-    'Target support systems to reduce incoming fire. Radar guides linked defenses. Generators power or shield linked installations. Repair facilities and ammunition depots have finite supplies. Destroy a hangar or its fuel supply to prevent further launches.',
+    `Destroy the command center to secure the installation. First remove ${fortressCommandUnlockPercent}% of the supporting structures’ combined armour. The next attack can damage the command center. Expand the objective panel to track damage and operational status.`,
+    'Target support systems to reduce incoming fire. Radar guides linked defenses. Shield generators reduce damage to linked installations, including an exposed command center. Target the generator or its linked power supply to collapse the dome. Repair facilities and ammunition depots have finite supplies. Destroy a hangar or its fuel supply to prevent further launches.',
     'The unlimited Rail Mortar can damage every installation. Specialist weapons and Orbital Strike give you extra options. Watch for missile launch and orbital warnings.',
     'Campaign and Arcade can deploy a reserve. Surviving aircraft withdraw when the command center falls. Checkpoints retain installation damage and support supplies. Older battles and the original DEV Fortress Test use the original Khepri IX layout and command protection rules.'
   ])],

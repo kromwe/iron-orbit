@@ -1,5 +1,7 @@
 'use strict';
 
+const fortressCommandUnlockPercent = 60;
+
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
   version: '2.23.0',

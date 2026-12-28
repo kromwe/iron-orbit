@@ -90,7 +90,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   const siege=fortress&&isArcade ? nextArcadeFortress(arcade,round) : null;
   const installationPlan=fortress&&mode!=='fortress-test' ? (fortressPlanet ?
     sectorFortressPlan(campaign.sector,sectorMission,fortressPlanet) :
-    siege ? buildFortressPlan(siege.archetype,siege.threat,siege.planSeed) :
+    siege ? buildFortressPlan(siege.archetype,siege.threat,siege.planSeed,siege.planVersion??1) :
       fortressPlanForMission(null,round,fortressSeed(mode+':'+round))) : null;
   const fortressBiome=fortressPlanet?.biome??fortressEnvironmentArt.get(siege?.artwork)?.biome??missionDefinitions.fortress.biome;
   const fortressEnvironment=fortressPlanet ? fortressEnvironmentForMission(campaign.sector,sectorMission,fortressPlanet,campaign.artworkPlan) :
