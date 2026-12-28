@@ -491,11 +491,13 @@ function renderCampaignRecovery(lineup,action){
     card.append(campaignReconstructionArt(t,ratio),strategyElement('strong',types[t][0],'briefing-chassis-name'),
       strategyElement('small',complete?'OPERATIONAL · 100%':'OUT OF COMMISSION · '+percent+'%','briefing-chassis-state'),
       strategyElement('small',invested+' / '+cost+' invested · '+(cost-invested)+' remaining','recovery-cost'),gauge);
-    card.onclick=()=>{
+    const select=()=>{
       recoverySelection=t;
       for(const peer of lineup.children)peer.setAttribute('aria-pressed',String(peer===card));
       action.disabled=!campaignRecoveryEligible(campaign,t)||!state.materials;
     };
+    card.onfocus=select;
+    card.onclick=select;
     return card;
   });
   lineup.replaceChildren(...cards);

@@ -7455,6 +7455,11 @@ async function exerciseCampaignRecovery(browser) {
       const roster=page.locator('#briefingChassis');
       const first=roster.locator('[data-chassis="0"]');
       assert.equal(await roster.locator('button').count(),2);
+      await first.focus();
+      await page.evaluate(()=>navigateController($('strategy'),15));
+      assert.equal(await roster.locator('[data-chassis="1"]').getAttribute('aria-pressed'),'true');
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await first.getAttribute('aria-pressed'),'true');
       await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
       // The debrief can award additional material. Use a fixed balance for the
       // partial-spending check after verifying that the pending report was saved.
