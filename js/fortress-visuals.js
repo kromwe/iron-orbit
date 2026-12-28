@@ -68,6 +68,28 @@ function restoreFoundationMarks(marks) {
   }
 }
 
+function paintFoundationEndcaps(ctx, strip, width, top, bottom) {
+  const cap = Math.round(strip.width * .11);
+  const source = strip.getContext('2d');
+  for (const right of [false,true]) {
+    const sourceX = right ? strip.width - cap : 0;
+    const targetX = right ? width - cap : 0;
+    const pixels = source.getImageData(sourceX,top,cap,bottom - top).data;
+    for (let row = 0; row < bottom - top; row++) {
+      // Square the sloped apron with the original endcap pixels. Only remap
+      // the transparent bevel and keep the wall panels and banner at their scale.
+      let inset = 0;
+      while (inset < cap / 2) {
+        const x = right ? cap - 1 - inset : inset;
+        if (pixels[(row * cap + x) * 4 + 3] >= 245) break;
+        inset++;
+      }
+      const y = top + row;
+      ctx.drawImage(strip,sourceX + (right ? 0 : inset),y,cap - inset,1,targetX,y,cap,1);
+    }
+  }
+}
+
 function paintFoundation(stage, bounds) {
   if (!foundationCache) {
     const layer = document.createElement('canvas');
@@ -114,6 +136,7 @@ function paintFoundation(stage, bounds) {
 
       // Cap the extended footprint at the same elevation used by the mounts and shots.
       const deck = fortressDeck - bounds.y;
+      paintFoundationEndcaps(ctx,strip,bounds.width,deck,fortressFoundationBottom() - bounds.y);
       ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = '#82766a';
       ctx.fillRect(0,deck,bounds.width,1);
