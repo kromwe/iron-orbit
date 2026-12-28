@@ -5045,6 +5045,71 @@
       "pcmSha256": "67bd104296e416458357809d6f2b77f3a1d09a743ebee709fdce640768313a72",
       "source": "1aa002ec985a958c1436.flac"
     },
+    "use tactical stores to repair armor recover targeting or activate a shield authorize emergency resupply when its control flashes": {
+      "display": "Use Tactical Stores to repair armor, recover targeting, or activate a shield. Authorize emergency resupply when its control flashes.",
+      "spoken": "Use Tactical Stores to repair armor, recover targeting, or activate a shield. Authorize emergency resupply when its control flashes.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-05",
+      "frames": 192280,
+      "seconds": 8.720181,
+      "pcmSha256": "2b225d5ea3ac1372d8152c42a2d995f7d31e00c03a221c5314e4573e42d39572",
+      "source": "132b9cffff897a491dd6.flac"
+    },
+    "disable the scout vehicle then intercept the helicopter aim above the terrain and recover supplies from eligible wrecks": {
+      "display": "Disable the scout vehicle. Then intercept the helicopter. Aim above the terrain and recover supplies from eligible wrecks.",
+      "spoken": "Disable the scout vehicle. Then intercept the helicopter. Aim above the terrain and recover supplies from eligible wrecks.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-06",
+      "frames": 158097,
+      "seconds": 7.169932,
+      "pcmSha256": "09102b97753f10358be1367c1cdf42fbb9fd4cd4c119f06d6c9d9e367814e446",
+      "source": "55e990a07d511ae73caa.flac"
+    },
+    "local defenders are marked friendly neutral units are not targets a yellow aiming reference warns of collateral damage": {
+      "display": "Local defenders are marked friendly. Neutral units are not targets. A yellow aiming reference warns of collateral damage.",
+      "spoken": "Local defenders are marked friendly. Neutral units are not targets. A yellow aiming reference warns of collateral damage.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-06",
+      "frames": 165617,
+      "seconds": 7.510975,
+      "pcmSha256": "cf567fb750a710bb727d31f214cfd00b7dd362f44bf7dc19ac6bc5f727417425",
+      "source": "c0400afac71e9e876df5.flac"
+    },
+    "orbital support is charged open orbital targeting keep friendly and neutral units clear of the strike zone then authorize": {
+      "display": "Orbital support is charged. Open orbital targeting. Keep friendly and neutral units clear of the strike zone, then authorize.",
+      "spoken": "Orbital support is charged. Open orbital targeting. Keep friendly and neutral units clear of the strike zone, then authorize.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-07",
+      "frames": 182589,
+      "seconds": 8.28068,
+      "pcmSha256": "9e0dc3e8f3112f94736ef9ad2f39941aa70078dcdf008d9d52cd915b3886c270",
+      "source": "702c267d349b5c0a11f2.flac"
+    },
+    "damage and supplies stay with your chassis between missions liberating a planet refits operational chassis recover destroyed chassis through salvage and recommissioning": {
+      "display": "Damage and supplies stay with your chassis between missions. Liberating a planet refits operational chassis. Recover destroyed chassis through salvage and recommissioning.",
+      "spoken": "Damage and supplies stay with your chassis between missions. Liberating a planet refits operational chassis. Recover destroyed chassis through salvage and recommissioning.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-07",
+      "frames": 236011,
+      "seconds": 10.703447,
+      "pcmSha256": "987dc236982045059afd4a5ae4cbe0d9f1bc5e100394c6c563d17dc053de5267",
+      "source": "ecdf976726272e75d167.flac"
+    },
     "the colony has offered a combat chassis your iron orbit roster is ready": {
       "display": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",
       "spoken": "The colony has offered a combat chassis. Your Iron Orbit roster is ready.",
