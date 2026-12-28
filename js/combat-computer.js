@@ -379,6 +379,7 @@ const combatComputer=(()=>{
   }
 
   function battleEnd(won, fortress) {
+    discardQueued('orbital-ready-');
     discard('player-shield-status');
     if(won&&fortress)discard('tactical:');
     // Drop outdated conditions while leaving valid recovery updates available.
@@ -435,6 +436,8 @@ const combatComputer=(()=>{
     orbitalSpent:unit=>{
       const index=units.indexOf(unit);
       seen.delete('orbital-'+index);
+      seen.delete('orbital-ready-'+index);
+      discardQueued('orbital-ready-'+index);
       seen.delete('orbital-complete-'+index);
       const stale=queue.findIndex(item=>item.key==='orbital-'+index);
       if(stale>=0)queue.splice(stale,1);

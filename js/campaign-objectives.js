@@ -195,13 +195,13 @@ function missionObjectiveSupportLimit(mission,rosterSize=units.length,world=type
   return Math.max(0,Math.min(2,9-rosterSize-reserved));
 }
 
-function missionAssetUnit(role,x,{object,t=0,armour,factionId}={}){
+function missionAssetUnit(role,x,{object,t=0,armour,factionId,enemyUnitId}={}){
   const definition=object?missionObjectDefinition(object):null;
   const structureType=definition&&missionStructureType(object);
   const max=definition ? campaignConvoyBalance.armour[object]??definition.armour : chassisMaxHealth(t,battleProfile);
   return {x,t,max,hp:armour===undefined?max:Math.max(1,Math.round(max*armour)),ai:true,
     angle:object?.startsWith('convoy_')?0:180,power:0,credits:0,ammo:[0,0,0,0,0],
-    objectiveAsset:role,...(object?{objectiveObject:object}:{}),...(structureType?{structureType}:{}),...(factionId?{factionId}:{})};
+    objectiveAsset:role,...(enemyUnitId?{enemyUnitId}:{}),...(object?{objectiveObject:object}:{}),...(structureType?{structureType}:{}),...(factionId?{factionId}:{})};
 }
 
 function placeCampaignStructures(roster,surface){
@@ -288,9 +288,12 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     const [minimum,maximum]=rules.rescueCount;
     const count=minimum+Math.floor(random()*(maximum-minimum+1));
     const [low,high]=rules.rescueArmour;
+    const factionId=mission.participants?.find(force=>force.relation==='friendly')?.id??'local-militia';
+    const models=npcChassisOptions(factionId,['light']);
     for(let i=0;i<count;i++){
-      const t=rules.rescueSeats[Math.floor(random()*rules.rescueSeats.length)];
-      units.push(missionAssetUnit('rescue',61+i*96,{t,armour:low+(high-low)*random()}));
+      const {seat:t,id:enemyUnitId}=models[Math.floor(random()*models.length)];
+      units.push(missionAssetUnit('rescue',61+i*96,{t,enemyUnitId,factionId,armour:low+(high-low)*random()}));
+      if(typeof loadEnemyArt==='function')loadEnemyArt(enemyUnitId);
     }
     player.x=count===3?356:262;
   }else if(rules.props){
@@ -546,8 +549,10 @@ function validCampaignObjectiveCheckpoint(saved){
   return assets.every(unit=>unit!==saved.units[0]&&unit.ai===true&&
     (!unit.objectiveAsset||['protected','rescue','convoy','relay','installation'].includes(unit.objectiveAsset))&&
     (!unit.objectiveEscaped||unit.objectiveAsset==='convoy'&&unit.hp===0)&&
-    (unit.objectiveAsset!=='rescue'||!unit.objectiveObject&&rules.rescueSeats.includes(unit.t))&&
+    (unit.objectiveAsset!=='rescue'||!unit.objectiveObject&&(unit.enemyUnitId?
+      npcChassisOptions(unit.factionId??'local-militia',['light']).some(model=>model.id===unit.enemyUnitId&&model.seat===unit.t):
+      rules.rescueSeats.includes(unit.t)))&&
     (unit.structureType===undefined||unit.objectiveAsset!=='convoy'&&unit.structureType===missionStructureType(unit.objectiveObject))&&
     (unit.structureScale===undefined||unit.structureType&&Number.isFinite(unit.structureScale)&&unit.structureScale>0&&unit.structureScale<=1)&&
-    (!unit.objectiveAsset||!unit.enemyUnitId&&!unit.vehicleId));
+    (!unit.objectiveAsset||!unit.vehicleId&&(!unit.enemyUnitId||unit.objectiveAsset==='rescue')));
 }

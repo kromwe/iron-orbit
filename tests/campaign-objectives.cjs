@@ -98,6 +98,15 @@ assert.ok(units[1].x<units[0].x&&units[2].x>units[0].x);
 deploy('rescue');
 const rescues=units.filter(unit=>unit.objectiveAsset==='rescue');
 assert.equal(rescues.length,2);
+assert.ok(rescues.every(unit=>npcCanDeployChassis(unit.factionId,unit.enemyUnitId)));
+for(const id of playerUnitIds){
+  assert.equal(phase3Forces.canField(ironOrbitFactionId,id),true);
+  for(const faction of phase3Forces.factions.filter(faction=>faction.id!==ironOrbitFactionId))
+    assert.equal(phase3Forces.canField(faction.id,id),false);
+  assert.equal(npcCanDeployChassis(ironOrbitFactionId,id),false);
+}
+assert.ok(npcChassisOptions('local-militia').every(model=>
+  ['light','medium'].includes(phase3Forces.enemyUnit(model.id).weightClass)));
 assert.ok(rescues.every(unit=>unit.x<units[0].x&&unit.hp<unit.max&&missionUnitPassive(unit)));
 assert.deepEqual(campaignObjectiveReadout(),['RESCUE UNITS SURVIVING · 2/2','MINIMUM 1']);
 assert.equal(battleFactionStatus(rescues[0]),'friendly');

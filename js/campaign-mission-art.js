@@ -159,7 +159,7 @@ function drawTerrainStructureFoundation({x,width},floor){
 function drawCampaignObjectiveLabel(unit){
   const {x,y,height}=unit.objectiveObject?missionObjectPose(unit):
     {x:unit.x,y:mechBaseY(unit),height:mechSpriteHeight*mechScale(unit)};
-  const name=(unit.objectiveAsset==='rescue'?'DISABLED '+unitIdentities[playerUnitIds[unit.t]].callSign:
+  const name=(unit.objectiveAsset==='rescue'?'DISABLED '+unitIdentities[unit.enemyUnitId??playerUnitIds[unit.t]].callSign:
     missionObjectDefinition(unit.objectiveObject).name).toUpperCase();
   drawTacticalLabel(unit,x,y-height-8,name,unit.hp,unit.max,false,false,false,'HOSTILE');
 }

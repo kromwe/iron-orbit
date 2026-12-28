@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.21.4 / BUILD 0174. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.0.2 / BUILD 0178. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -371,3 +371,13 @@ The registry contains 18 fortress types and five civilian and industrial types. 
 The fixed-size viewport projects the active world extent onto the complete combat canvas. Standard and fortress use the original extent. Expanded and wide increase horizontal and vertical space uniformly, while terrain, swept collision, physics, ordnance, vehicles and salvage retain their world units. Canvas HUD and information-window text retain their screen scale. Pointer input maps back into world coordinates.
 
 Profile selection uses the deployed formation’s footprint, mission structures and protected assets, and reserved room for movement. An operation may specify `battlefieldLayout` as `standard`, `expanded` or `wide`. Structure footprints and terrain grade establish sites and spacing. The ballistic deployment probe can reject terrain grades that leave targets unreachable. The versioned tactical checkpoint records the selected extent. Historical engagements keep their original terrain and coordinates.
+
+## BUILD 0178 combat and interface integration
+
+The force registry resolves exclusive chassis ownership separately from numeric tactical seats. New rescue deployments select production light NPC chassis. Existing rescue checkpoints retain their original incarnation until the battle ends.
+
+Vehicle sprites and swept collision polygons use the same terrain-supported pose. Splash distance uses the same pose. Wreckage is scenery and is drawn beneath living units. Information bubbles solve placement in battlefield coordinates and retain readable screen-space type as the camera changes. Ground windows place first, with aircraft windows selecting a nearby clear side when available.
+
+Modular fortress command defenses are part of the existing fortress turn. The command salvo resolves before the normal support or weapons action, and the module clock advances once. The saved command defense state tracks the round fired, missile inventory and next missile availability. BUILD 0177 Last Stand records migrate their existing missile inventory and cooldown.
+
+Orbital charge updates during impacts. Readiness feedback waits for turn settlement and is cleared when the mission ends. Campaign training and briefings use Combat Computer as the visible speaker identity. The production bank retains its approved source name.

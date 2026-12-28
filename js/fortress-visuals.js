@@ -260,8 +260,8 @@ function fortressShieldFrames(part) {
   const frame=fortressModuleFrame(part,state,fortressDeck);
   const mounts=missionState.modules.nodes[part.id].mounts;
   const weapons=part.rule.rig && state!=='destroyed' ? [[part,mounts]] :
-    part.id==='command'&&missionState.modules.lastStand&&state!=='destroyed' ?
-      Object.values(fortressLastStandWeapons).map(weapon=>[weapon,1]) : [];
+    part.id==='command'&&missionState.modules.commandDefense&&state!=='destroyed' ?
+      Object.values(fortressCommandWeapons).map(weapon=>[weapon,1]) : [];
   const corners=weapons.flatMap(([weapon,mask])=>{
     const [min,max]=fortressFiringRange(weapon);
     return Array.from({length:Math.ceil((max-min)/4)+1},(_,i)=>Math.min(max,min+i*4)).flatMap(angle=>{
@@ -288,7 +288,7 @@ function fortressDome(bounds) {
   if (shieldGeometry&&(!plan||!fortressShielded())) return shieldGeometry;
   const protectedParts=plan ? parts.filter(part=>fortressHP(part.id)>0&&fortressPartShielded(part)) : [];
   const key=plan ? protectedParts.map(part=>part.id+':'+fortressPartArtState(part)+':'+
-    missionState.modules.nodes[part.id].mounts).join()+'|'+Boolean(missionState.modules.lastStand) : '';
+    missionState.modules.nodes[part.id].mounts).join()+'|'+Boolean(missionState.modules.commandDefense) : '';
   if (shieldGeometry&&key===shieldGeometryKey) return shieldGeometry;
   const frames = (protectedParts.length?protectedParts:parts).map(part=>plan ? fortressShieldFrames(part) : [
       fortressFrame(part), fortressFrame(part, {naturalWidth:part.wreckSource[0],naturalHeight:part.wreckSource[1]})
@@ -995,8 +995,8 @@ function paintBattlefieldStructure(part,frame,state,assets,image,{pose,tick,moti
 }
 
 function drawCommandDefense(tick,motion) {
-  if(!missionState.modules.lastStand)return;
-  for(const part of Object.values(fortressLastStandWeapons)) {
+  if(!missionState.modules.commandDefense)return;
+  for(const part of Object.values(fortressCommandWeapons)) {
     const pose=fortressWeaponPose(part);
     const extension=pose.revealed!==undefined&&motion?clamp((tick-pose.revealed)/16,0,1):1;
     const elapsed=tick-(pose.fired??-Infinity);

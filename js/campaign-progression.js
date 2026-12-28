@@ -28,8 +28,8 @@ const campaignRosterOrder=run=>run?.progression?.owned??types.map((_,index)=>ind
 // select the instruction, recorded cue, input gate and highlighted control.
 const campaignTraining=Object.freeze([
   {id:'engagement',title:'Colonial Distress Call',objective:'Reopen the supply route',
-    briefing:'Defend the colony. Kristin will guide you from your first shot through recovery.',
-    cues:['guideWelcome'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
+    briefing:'Defend the colony. The combat computer will guide you through basic combat operations.',
+    cues:['guideCombatComputer'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
     setup:{ammoSlot:1},steps:[
       {id:'elevation',cue:'guideElevation',action:'angle',control:'#angleInstrument'},
       {id:'power',cue:'guidePower',text:'Adjust weapon power. Use the cyan arc as a reference for gravity and wind.',
@@ -526,7 +526,7 @@ function campaignReconstructionStage(ratio){
 
 function campaignReconstructionArt(t,ratio){
   const stage=campaignReconstructionStage(ratio);
-  return briefingChassisArtwork(t,0,stage.status??stage.image);
+  return briefingChassisArtwork(t,0,stage.status??stage.image,false,'recovery');
 }
 
 function renderCampaignRecovery(lineup,action){
@@ -561,18 +561,27 @@ function renderCampaignRecovery(lineup,action){
       for(const peer of lineup.children)peer.setAttribute('aria-pressed',String(peer===card));
     };
     card.onfocus=select;
-    card.onclick=select;
+    card.onclick=()=>{select();action.focus({preventScroll:true});};
     return card;
   });
   lineup.replaceChildren(...cards);
   action.textContent=allocating?'Ⓐ APPLY SALVAGE':'Ⓐ CONTINUE';
-  action.onclick=allocating?spendCampaignRecovery:finishCampaignRecovery;
+  action.onclick=allocating?event=>{if(event.detail<2)spendCampaignRecovery();}:finishCampaignRecovery;
   action.disabled=false;
+}
+
+function navigateCampaignRecovery(direction) {
+  const cards=[...$('briefingChassis').querySelectorAll('button:not(:disabled)')];
+  const selected=cards.findIndex(card=>card.getAttribute('aria-pressed')==='true');
+  const next=cards[selected+direction];
+  if(next&&campaignCanAllocateRecovery(campaign))next.click();
+  else $('strategyAction').focus({preventScroll:true});
 }
 
 function spendCampaignRecovery(){
   if(strategyView!=='recommission'||inMatch||!campaign.progression?.recovery)return;
   const selected=recoverySelection;
+  if(!campaignCanAllocateRecovery(campaign)||!campaignRecoveryEligible(campaign,selected))return;
   const old=structuredClone(campaign);
   const before=campaignRecoveryInvestment(campaign,selected)/campaignRecoveryCost(selected);
   const applied=applyCampaignRecoveryMaterials(campaign,selected);
@@ -662,7 +671,7 @@ function renderUnitAcquisitions(seats){
   if($('trainingCampaignNotes'))$('trainingCampaignNotes').hidden=true;
   const transmission=$('resultTransmission');
   transmission.hidden=!visible;
-  transmission.replaceChildren(...(visible?[kristinTransmission('Kristin ·','resultVoiceState')]:[]));
+  transmission.replaceChildren(...(visible?[kristinTransmission('Combat computer ·','resultVoiceState')]:[]));
   report.hidden=!visible;
   report.replaceChildren(...seats.map(t=>{
     const card=strategyElement('div','','acquisition-unit');

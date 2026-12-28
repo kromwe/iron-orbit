@@ -152,9 +152,13 @@ function testVehicle(id,facing,position=610){
   return unit;
 }
 const vehicleRay=(body,a,b,mirror=body.facing,age=6)=>{
-  const scale=groundVehicle(body.unit).scale;
-  return traceProjectile({x:body.x+mirror*b[0]*scale,y:body.y+b[1]*scale,age},
-    body.x+mirror*a[0]*scale,body.y+a[1]*scale,testShooter,[body]);
+  const data=groundVehicle(body.unit);
+  const pose=groundVehicleRenderPose(body.unit,data,reduced);
+  const rotation=Math.atan(pose.slope);
+  const point=([x,y])=>({x:pose.x+data.scale*(mirror*x*Math.cos(rotation)-y*Math.sin(rotation)),
+    y:pose.y+data.scale*(mirror*x*Math.sin(rotation)+y*Math.cos(rotation))});
+  const from=point(a),to=point(b);
+  return traceProjectile({...to,age},from.x,from.y,testShooter,[body]);
 };
 for(const [id,samples] of Object.entries(vehicleHitSamples)){
   for(const facing of [1,-1]){
@@ -171,7 +175,8 @@ for(const [id,samples] of Object.entries(vehicleHitSamples)){
         unit.angle=facing>0?elevation:180-elevation;
         if(elevation)enemyAim={unit,age:26,duration:26,from:facing>0?0:180};
         const [x,y]=samples.barrel;
-        const pose=vehicleBarrelPose(unit,unit.angle,facing,0);
+        const slope=groundVehicleRenderPose(unit,groundVehicle(unit),reduced).slope;
+        const pose=vehicleBarrelPose(unit,unit.angle+Math.atan(slope)*180/Math.PI,facing,0);
         const px=pose.x+x*Math.cos(pose.rotation)-y*Math.sin(pose.rotation);
         const py=pose.y+x*Math.sin(pose.rotation)+y*Math.cos(pose.rotation);
         assert.equal(vehicleRay(groundVehicleBody(unit),[px,py-6],[px,py+6])?.unit,unit,
@@ -179,17 +184,20 @@ for(const [id,samples] of Object.entries(vehicleHitSamples)){
         enemyAim=null;
       }
       const posed=groundVehicleBody(unit), geometry=posed.projectileGeometry;
-      const above=(geometry.bounds.minY-posed.y)/geometry.scale-7;
-      assert.equal(vehicleRay(posed,[-360,above],[360,above]),null,id+' clears a near miss above the highest layer');
+      const above=geometry.bounds.minY-2;
+      assert.equal(traceProjectile({x:unit.x+80,y:above,age:6},unit.x-80,above,testShooter,[posed]),
+        null,id+' clears a near miss above the highest layer');
     }
     // A ridge intercepts a shell heading toward a solid rear plate.
     terrain=Array(W).fill(410);
     const unit=testVehicle(id,facing);
     const [rx,ry]=samples.rear;
-    const distance=Math.round(unit.x+facing*(rx-75)*groundVehicle(unit).scale);
-    terrain.fill(370,distance-2,distance+3);
-    assert.equal(vehicleRay(groundVehicleBody(unit),[rx-130,ry],[rx+10,ry])?.kind,'terrain',
-      id+' cannot be hit through a ridge on either facing');
+    const scale=groundVehicle(unit).scale;
+    const distance=unit.x-facing*90;
+    terrain.fill(330,distance-2,distance+3);
+    const y=ground(unit.x)+ry*scale;
+    assert.equal(traceProjectile({x:unit.x+facing*rx*scale,y,age:6},unit.x-facing*110,y,
+      testShooter,collisionBodies())?.kind,'terrain',id+' cannot be hit through a ridge on either facing');
   }
 }
 terrain=Array(W).fill(400);
@@ -201,10 +209,11 @@ const {projectileGeometry:ignored,...genericBody}=rearBody;
 assert.equal(vehicleRay(genericBody,from,to),null);
 assert.equal(vehicleRay(rearBody,from,to)?.unit,rearRampart);
 const oldTop=rearBody.projectileGeometry.bounds.minY;
-assert.ok(excavateTerrain(rearRampart.x,400,24,0,1,'mortar','Rail Mortar'));
+assert.ok(excavateTerrain(rearRampart.x,400,96,0,1,'mortar','Rail Mortar'));
 rearBody=groundVehicleBody(rearRampart);
 assert.ok(rearBody.projectileGeometry.bounds.minY>oldTop);
 assert.equal(vehicleRay(rearBody,from,to)?.unit,rearRampart);
+terrain=Array(W).fill(400);
 rearRampart.x+=28;
 assert.equal(vehicleRay(groundVehicleBody(rearRampart),from,to)?.unit,rearRampart);
 assert.equal(vehicleRay(groundVehicleBody(rearRampart),[from[0]-170,from[1]],[to[0]-170,to[1]]),null,
@@ -343,3 +352,22 @@ tickGroundVehicles();
 assert.equal(groundDeploymentPending(),false);
 console.log('Ground vehicle scale, swept collision, muzzle alignment, applied damage, stabilizer timing, destruction and restore passed.');
 `);
+
+run(`{
+  for(const id of groundVehicleIds)for(const facing of [-1,1]){
+    terrain=Array.from({length:W},(_,x)=>410+(x-610)*.06+Math.max(0,30-Math.abs(x-610)*7));
+    const living=testVehicle(id,facing), wreck={...living,hp:0};
+    units.push(wreck);
+    const liveBody=groundVehicleBody(living), data=groundVehicle(living);
+    const pose=groundVehicleRenderPose(living,data,reduced);
+    const {bounds}=liveBody.projectileGeometry;
+    assert.ok(ground(living.x)-pose.y>20,'tracks span the shot crater');
+    assert.equal(collisionBodies().some(body=>body.unit===wreck),false);
+    const contact=traceProjectile({x:pose.x,y:bounds.maxY+10,age:6},
+      pose.x,bounds.minY-8,testShooter,collisionBodies());
+    assert.equal(contact?.unit,living,id+' over a wreck is hit by the real swept collision');
+    assert.equal(ballisticImpactDamage(living,contact.x,contact.y,15,20,1,true),15);
+    assert.ok(ballisticImpactDamage(living,pose.x,pose.y-data.height*data.scale*.44,15,20,1,false)>0);
+  }
+}`);
+console.log('All four vehicles stay hittable over wrecks after terrain excavation, with direct and splash damage.');

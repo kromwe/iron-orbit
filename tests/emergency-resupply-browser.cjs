@@ -7615,11 +7615,34 @@ async function exerciseCampaignRecovery(browser) {
       const roster=page.locator('#briefingChassis');
       const first=roster.locator('[data-chassis="0"]');
       assert.equal(await roster.locator('button').count(),2);
-      await first.focus();
-      await page.evaluate(()=>navigateController($('strategy'),15));
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'strategyAction');
+      await page.waitForFunction(()=>[...$('briefingChassis').querySelectorAll('canvas')].every(canvas=>canvas.dataset.artReady));
+      await page.screenshot({path:path.join(output,'recommission-multiple-'+viewport.width+'.png')});
+      await page.evaluate(()=>{
+        const lost=campaign.lostChassis;
+        campaign.lostChassis=[0];
+        try { openSectorMap('recommission'); } finally { campaign.lostChassis=lost; }
+      });
+      assert.equal(await roster.locator('button').count(),1);
+      const single=await first.boundingBox();
+      assert.ok(Math.abs(single.x+single.width/2-viewport.width/2)<3&&single.width<375);
+      await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
+      await page.screenshot({path:path.join(output,'recommission-single-'+viewport.width+'.png')});
+      await page.evaluate(()=>openSectorMap('recommission'));
+      await page.evaluate(async ()=>{
+        const frame=()=>new Promise(requestAnimationFrame);
+        const pad={id:'Recovery controller',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+          buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+        navigator.getGamepads=()=>[pad];
+        for(let i=0;i<8;i++)await frame();
+        pad.buttons[15]={pressed:true,value:1};
+        for(let i=0;i<8;i++)await frame();
+        delete navigator.getGamepads;
+      });
       assert.equal(await roster.locator('[data-chassis="1"]').getAttribute('aria-pressed'),'true');
       await page.keyboard.press('ArrowLeft');
       assert.equal(await first.getAttribute('aria-pressed'),'true');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'strategyAction');
       await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
       assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ APPLY SALVAGE');
       assert.equal(await page.locator('#strategyAux').isHidden(),true);
@@ -7644,6 +7667,7 @@ async function exerciseCampaignRecovery(browser) {
       await page.waitForFunction(()=>document.querySelector('[data-reconstruction-stage="stage-25"][data-art-ready]'));
       assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ CONTINUE');
       assert.equal(await page.locator('#strategyAction').isEnabled(),true);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'strategyAction');
       const saved=await page.evaluate(()=>readCheckpoint('campaign').state);
       assert.equal(saved.campaign.progression.reconstruction[0],Math.ceil(fixture.cost/4));
       assert.ok(await page.evaluate(()=>applyCheckpoint(readCheckpoint('campaign'))));
@@ -7683,6 +7707,35 @@ async function exerciseCampaignRecovery(browser) {
         await page.waitForFunction(()=>strategyView==='galaxy');
         assert.equal(await page.locator('#strategyAux').isVisible(),false);
       }
+      const positions=await page.evaluate(async ()=>{
+        const mission=campaign.sector.missions[0];
+        round=1;enterPlanetaryOperation(campaign,mission.planetId);
+        $('chassis').value='0';deploy(true,'campaign');
+        cancelAI();resetAtmosphere();
+        const [player,enemy]=units;
+        player.x=205;enemy.x=520;
+        const rescue=[
+          missionAssetUnit('rescue',90,{t:4,enemyUnitId:'stalker',factionId:'local-militia',armour:.63}),
+          missionAssetUnit('rescue',158,{t:3,enemyUnitId:'jackal',factionId:'local-militia',armour:.40})
+        ];
+        const facility=missionAssetUnit('protected',270,{object:'colony_grain_storage',factionId:'local-militia'});
+        units=[player,...rescue,facility,enemy];
+        terrain=Array(W).fill(H-105);
+        missionState=null;
+        cancelAI();
+        const start=performance.now();
+        while(battleAssetsPending&&performance.now()-start<15000)await new Promise(requestAnimationFrame);
+        draw();paused=true;
+        return {
+          boxes:tacticalLabelBounds.map(({x,y,width,height})=>[x,y,width,height]),
+          overlaps:tacticalLabelBounds.some((a,i)=>tacticalLabelBounds.slice(i+1).some(b=>tacticalLabelOverlap(a,b)>0)),
+          clipped:tacticalLabelBounds.some(box=>box.x<0||box.y<(tacticalHUD.top+tacticalHUD.height)/battlefieldProjection()||
+            box.x+box.width>W||box.y+box.height>H)
+        };
+      });
+      assert.equal(positions.boxes.length,5,JSON.stringify(positions));
+      assert.ok(!positions.overlaps&&!positions.clipped,JSON.stringify(positions));
+      await page.screenshot({path:path.join(output,'crowded-rescue-bubbles-'+viewport.width+'.png')});
       assert.deepEqual(errors,[]);
     }finally{await page.close();}
   }
@@ -7751,6 +7804,23 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             paused=true;
           });
           await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-active.png')});
+          const firstRound=await page.evaluate(()=>{
+            const snapshot=structuredClone(missionState.modules);
+            const initial={round:combatRound,protection:!missionState.commandUnlocked,shield:fortressShielded()};
+            paused=false;turn=1;busy=false;
+            takeFortressTurn(units[1]);
+            if(fortressAiming)launchFortressAttack();
+            const fired=shots[0]?.defenseId==='command-gun';
+            if(shots.length)step(shots[0]);
+            mechVisualTick+=3;draw();paused=true;
+            missionState.modules=snapshot;
+            fortressInstallationsPending=false;
+            shots=[];busy=false;turn=0;
+            fortressWeaponPoses.clear();
+            return {...initial,fired};
+          });
+          assert.deepEqual(firstRound,{round:1,protection:true,shield:true,fired:true});
+          await page.screenshot({path:path.join(output,'command-round-one-'+archetype+'-'+viewport.width+'.png')});
           const sample=await page.evaluate(()=>{
             paused=false;
             turn=0;
@@ -7797,18 +7867,20 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
               fortressAiming=null;
               turn=1;
               busy=false;
-              // Retire dedicated guns, leaving no support action to occupy the defense turn.
-              for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
-              settleFortressAttack();
+              if(key==='missile')combatRound++;
+              if(key==='missile'){
+                for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
+                settleFortressAttack();
+              }
               mechVisualTick+=shieldCollapseTicks;
               const earlier=missionState.modules.tick;
               takeFortressTurn(units[1]);
               if(fortressAiming)launchFortressAttack();
-              const part=fortressLastStandWeapons[key];
+              const part=fortressCommandWeapons[key];
               const info=fortressWeaponPose(part);
               const start=fortressMuzzle(part,info.angle);
               const count=shots.length;
-              const rosterOK=missionState.modules.lastStand?.selected===key&&
+              const rosterOK=missionState.modules.commandDefense?.selected===key&&
                 missionState.modules.tick===earlier+1;
               const art=commandDefensePose(part,info.angle).key;
               const loaded=modularFortressArt.get(part.donor)?.[art]?.image.naturalWidth>0;
@@ -7821,11 +7893,11 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
               return {count,rosterOK,loaded,launchOK};
             },weapon);
             assert.deepEqual(fired,{count:weapon==='gun'?3:1,rosterOK:true,loaded:true,launchOK:true});
-            await page.screenshot({path:path.join(output,'last-stand-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
+            await page.screenshot({path:path.join(output,'command-defense-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
             if(viewport.width===1280&&archetype==='power'){
               const image=await page.screenshot({type:'jpeg',quality:44});
               for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
-                console.log('LAST-STAND '+weapon+' '+index+' '+segment);
+                console.log('COMMAND-DEFENSE '+weapon+' '+index+' '+segment);
             }
           }
           await page.evaluate(()=>{paused=false;});

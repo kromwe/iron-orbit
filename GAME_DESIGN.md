@@ -8,7 +8,7 @@ In player-facing text and speech, use chassis for a hardware model and unit for 
 
 ### Campaign, Arcade and Local Multiplayer
 
-The campaign has 20 sectors and 115 missions. Galactic Operations leads to a Sector Map, then a Star System Map and the Planetary Operations surface chart. The selected mission opens a briefing with Kristin and chassis selection. Choose any accessible sector or star system. Ordinary missions are available in any order. A base, fortress or designated final assault unlocks after its scoped prerequisites are resolved. Finished locations stay visible in green and cannot be re-entered. Reports return to the next objective on the current planet, then to the system map, sector map or galaxy as each parent is secured. Securing all required sectors wins the campaign.
+The campaign has 20 sectors and 115 missions. Galactic Operations leads to a Sector Map, then a Star System Map and the Planetary Operations surface chart. The selected mission opens a briefing from the Combat Computer and chassis selection. Choose any accessible sector or star system. Ordinary missions are available in any order. A base, fortress or designated final assault unlocks after its scoped prerequisites are resolved. Finished locations stay visible in green and cannot be re-entered. Reports return to the next objective on the current planet, then to the system map, sector map or galaxy as each parent is secured. Securing all required sectors wins the campaign.
 
 New Campaigns begin with Vanguard. Completing or skipping the tutorial awards Shiverveil once. Earn four more chassis through mission, planetary and sector accomplishments. Arcade starts with all six. A destroyed campaign chassis stays unavailable until deliberately recommissioned from Galactic Operations. After the destruction sequence, Select a Reserve lets the player choose a surviving chassis, even when only one remains. An armored drop pod lands the replacement at the previous position with full armour and its standard starting loadout. Deployment does not cost a turn. It preserves battlefield terrain, enemies, round, wind and Orbital Strike charge. Ordinary refits restore operational chassis only. Losing the last chassis ends the run. At terminal Campaign defeat, Return to Mission Control is the sole action. The defeat replaces the Campaign save, so continuing requires a new campaign.
 
@@ -364,3 +364,11 @@ Campaign fortress sites now span all seven biomes in new universes. Installation
 The opening exercise begins with a loaded Rail Mortar. After the first shot, the Stalker jumps to a clear, reachable landing site outside the old firing solution. The player then adjusts elevation or power to bring the predicted shot closer. The first shot cannot end the lesson before the target moves. Destroying it starts automatic Scavenger recovery.
 
 Crowded deployments can use more terrain and sky while the complete battlefield stays visible. Weapons, damage, gravity, wind and movement use the same world units at every layout. Fixed defenses keep their established fortress scale. Once the dedicated fortress weapons are destroyed, the Command Center uses short gun bursts and a limited missile reserve on its existing turns. The Command Center’s armour protection and linked shields remain separate.
+
+### BUILD 0178 combat and recovery polish
+
+The recovery hangar focuses Apply Salvage while an eligible unit and materials remain. Use the directional controls to choose a unit or select its card directly. Continue takes focus once allocation is complete. Surplus remains in the Campaign account.
+
+The six Iron Orbit combat chassis belong to the player roster. Local and allied forces deploy existing light and medium NPC units where appropriate. Disabled rescue units are light local or allied chassis.
+
+The modular fortress Command Center attacks once per round using its guns or a finite supply of missiles. This attack is independent of its protective armour lock and linked shield. The fortress retains its usual installation action in the same defense turn. Orbital Strike readiness is announced after a salvo only while combat can continue.

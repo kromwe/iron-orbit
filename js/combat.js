@@ -460,7 +460,13 @@ function mechBaseY(unit) {
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
   if (direct) return damage;
-  const distance = Math.hypot(unit.x - x, mechBaseY(unit) - (unit.objectiveObject&&typeof missionObjectPose==='function'?missionObjectPose(unit).height*.46:unit.vehicleId ? groundVehicle(unit).height * groundVehicle(unit).scale * .44 : 25 * mechScale(unit)) - y);
+  const vehicle=unit.vehicleId&&groundVehicle(unit);
+  const vehiclePose=vehicle&&groundVehicleRenderPose(unit,vehicle,windMotionReduced());
+  const contactX=vehiclePose?.x??unit.x;
+  const contactY=(vehiclePose?.y??mechBaseY(unit))-
+    (vehicle?vehicle.height*vehicle.scale*.44:unit.objectiveObject&&typeof missionObjectPose==='function'?
+      missionObjectPose(unit).height*.46:25*mechScale(unit));
+  const distance=Math.hypot(contactX-x,contactY-y);
   const reach = fractional ? splashReach(radius / groundVehicleBlastScale) * groundVehicleBlastScale : splashReach(radius);
   const falloff = distance >= reach ? 0 : damage * splash * (1 - distance / reach);
   return fractional ? roundVehicleDamage(falloff) : Math.round(falloff);
@@ -894,7 +900,10 @@ function kickCombatShake(strength) {
   }
 }
 
+const orbitalReadinessPending=new Set();
+
 function resetOrbital() {
+  orbitalReadinessPending.clear();
   combatShake = null;
   defeatedThisAttack.clear();
   scavengerQueue.length = 0;
@@ -912,10 +921,19 @@ function chargeOrbital(attacker, defender, direct, damage) {
   orbitalAttack.hit = Math.max(orbitalAttack.hit, hit);
   const previousCharge = attacker.orbitalCharge || 0;
   attacker.orbitalCharge = Math.min(100, (attacker.orbitalCharge || 0) + improvement + (defender.hp === 0 ? 25 : 0));
-  if (!attacker.ai && previousCharge < 100 && orbitalReady(attacker) && typeof queueTacticalInfo === 'function') {
-    if(!attacker.ai&&typeof combatComputer!=='undefined')combatComputer.announce('orbital-'+units.indexOf(attacker),'Orbital strike ready.',3);
-    queueTacticalInfo('ORBITAL STRIKE READY', 'Satellite uplink established.', '#91e9a1', '◎', true, attacker, 'info');
+  if(previousCharge<100&&orbitalReady(attacker))orbitalReadinessPending.add(attacker);
+}
+
+function settleOrbitalReadiness(ended) {
+  if(ended&&typeof combatComputer!=='undefined')combatComputer.discard('orbital-ready-');
+  for(const unit of orbitalReadinessPending){
+    if(ended||!units.includes(unit)||!orbitalReady(unit))continue;
+    if(typeof combatComputer!=='undefined')
+      combatComputer.announce('orbital-ready-'+units.indexOf(unit),'Orbital strike ready.',3);
+    if(typeof queueTacticalInfo==='function')queueTacticalInfo('ORBITAL STRIKE READY',
+      'Satellite uplink established.', '#91e9a1', '◎', true, unit, 'info');
   }
+  orbitalReadinessPending.clear();
 }
 
 function orbitalReady(unit) {

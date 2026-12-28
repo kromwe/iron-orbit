@@ -59,3 +59,7 @@ During Campaign narration, the deployment control reads **BRIEFING IN PROGRESS**
 The cockpit shows one instruction beside the controls and gives the relevant control a gold highlight. The text remains available when voice is muted. The Vanguard uses its existing vertical hover and automatic landing. Guidance shields the practice scenario from premature termination. The final wave uses normal combat behavior.
 
 Save a settled tactical position from Pause. BUILD 0177 checkpoints preserve the current guided step and the original firing solution during retargeting. An opening BUILD 0176 Rail Mortar selection checkpoint advances to elevation. A BUILD 0175 tactical training checkpoint reopens the briefing for its existing wave so the wave can deploy with the revised setup. Completed training, acquired chassis and strategic campaign data retain their existing representation.
+
+### Recovery controls
+
+The recovery screen highlights the first eligible unit and focuses Apply Salvage. Use the left stick, D-pad or arrow keys to choose another recipient while keeping the action focused. Clicking or tapping a card selects it. Each allocation saves immediately. Continue receives focus once there is nothing left to allocate, and any surplus carries forward.

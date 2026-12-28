@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.0.1') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.0.2') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.0.1')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.0.1')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.0.2')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.0.2')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.0.1') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.0.2') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -1208,4 +1208,29 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   margin:8px 0 0;
   color:#d5e5e8;
   font:600 clamp(12px,1.16vw,16px)/1.32 system-ui,sans-serif;
+}
+
+/* Recovery is a compact hangar display with a shared artwork baseline. */
+#strategy[data-view=recommission] #briefingChassis.campaign-roster {
+  inset:clamp(105px,16vh,160px) var(--chart-side) auto;
+  width:min(100% - 2*var(--chart-side),calc(var(--roster-count)*370px));
+  height:auto;
+  gap:clamp(4px,1vw,13px);
+  padding:clamp(6px,1vw,13px);
+}
+#strategy[data-view=recommission] .briefing-chassis {
+  min-height:0;
+  padding:5px 3px 7px;
+}
+#strategy[data-view=recommission] .briefing-chassis-art {
+  width:100%;
+  height:auto;
+  max-height:clamp(145px,29vh,300px);
+  aspect-ratio:100 / 63;
+  object-fit:contain;
+  transform:none;
+  margin:0 auto 2px;
+}
+#strategy[data-view=recommission] .briefing-chassis[aria-pressed=true]::before {
+  inset:1px 2px 0;
 }

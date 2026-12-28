@@ -353,6 +353,10 @@ function controllerControls(scope) {
 }
 
 function navigateController(scope,direction) {
+  if(scope===$('strategy')&&scope.dataset.view==='recommission'){
+    navigateCampaignRecovery(direction===12||direction===14?-1:1);
+    return;
+  }
   if(scope === $('equipmentInventory')){
     if(direction===12||direction===13)selectEquipmentItem(direction===12?-1:1);
     return;

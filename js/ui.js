@@ -360,6 +360,7 @@ function finish(resumeHazards = false, settledAttack = null) {
       notice = mode === 'arcade' ? 'Arcade run ended' : 'Campaign defeated';
     }
     if (over) break;
+    if(typeof continueFortressInstallations==='function'&&isFortressBattle()&&continueFortressInstallations())return;
     if (!resumeHazards) {
       resolveBattleSalvage(salvageOwner);
       const previous = turn;
@@ -413,6 +414,7 @@ function finish(resumeHazards = false, settledAttack = null) {
       schedule();
     })) return;
   } while (units[turn].hp <= 0);
+  if(typeof settleOrbitalReadiness==='function')settleOrbitalReadiness(over);
   if (over && units[0].hp>0 && isEmergencyResupplyBattle() &&
       (outcome==='victory'||(!outcome&&(strategicGroundVictory()||alive.length===1&&alive[0]===units[0])))) {
     units[0].pendingAmmoUpgrade=ammoUpgradeSlots(units[0]).length>0;

@@ -696,7 +696,7 @@ assert.equal(tacticalHealthColor(.6),'#ffd16b');
 assert.equal(tacticalHealthColor(.8),'#75e5a8');
 setBattle();tacticalLabelBounds.length=0;texts=[];outlineStrokes=[];
 drawFortressStatus();
-assert.ok(outlineStrokes.length>0&&outlineStrokes.every(width=>width===2),'Fortress labels use the same heavier contour');
+assert.equal(outlineStrokes.filter(width=>width===2).length,fortressStructures().length,'Every fortress label keeps its thicker contour');
 assert.ok(texts.some(item=>item.text==='COMMAND'&&item.color==='#fff'));
 assert.ok(texts.some(item=>item.text===' · PROTECTED'&&item.color==='#ffe1ab'));
 assert.equal(tacticalLabelBounds.length,fortressStructures().length);
@@ -1381,9 +1381,8 @@ run(`{
 }`);
 console.log('Versioned shield distribution, modular protection, shield independence, collapse and checkpoints passed in Campaign and Arcade.');
 
+
 run(`{
-  let activations=0;
-  function queueTacticalInfo(title){if(title==='COMMAND CENTER DEFENSES ONLINE')activations++;}
   for (const operation of ['campaign','arcade']) {
     setBattle();
     mode=operation;
@@ -1392,67 +1391,89 @@ run(`{
     units[1]=fortressTurnSlot();
     terrain=fortressTerrain();
     const guns=fortressStructures().filter(part=>part.attack);
-    for (const part of guns)missionState.modules.nodes[part.id].ready=5;
-    assert.equal(activateFortressLastStand(),false,'cooldown does not activate the defenses');
-    assert.equal(readyCommandDefense(),null);
-    const commandArmour=fortressHP('command');
-    for (const part of guns)missionState.health[part.id]=0;
-    assert.equal(activateFortressLastStand(),true);
-    assert.equal(activateFortressLastStand(),false);
-    assert.equal(fortressHP('command'),commandArmour);
+    assert.ok(guns.every(part=>fortressHP(part.id)>0));
+    assert.ok(fortressShielded());
     assert.equal(missionState.commandUnlocked,false);
-    const tick=missionState.modules.tick;
-    const fire=()=>{
-      const selected=chooseFortressAttack(units[1]);
-      assert.ok(selected?.part.donor);
-      fortressAiming={part:selected.part,target:selected.angle,power:selected.power};
-      launchFortressAttack();
-      for (const shot of shots) {
-        const muzzle=fortressMuzzle(selected.part,selected.angle);
-        assert.equal(shot.x,muzzle.x);
-        assert.equal(shot.y,muzzle.y);
-        const trace=predictAIContact({unit:units[1],min:0,max:180,terrainTop:Math.min(...terrain),
-          bodies:collisionBodies(),launch:(angle,power)=>fortressLaunch(selected.part,angle,power)},
-          selected.angle,selected.power);
-        assert.notEqual(trace.structure?.id,'command','the articulated mount clears its own command building');
-      }
-      return selected.part;
-    };
-    const resolve=()=>{
-      turn=1;
-      const armour=units[0].hp;
+    turn=1;
+    Math.random=()=>.5;
+    const simulateCommandShot=key=>{
+      const earlier=missionState.modules.tick;
       const surface=terrain.join(',');
-      const bullets=shots.every(shot=>shot.nonExcavating);
-      const projectiles=shots;
+      const hp=units[0].hp;
+      takeFortressTurn(units[1]);
+      const part=fortressCommandWeapons[key];
+      if(fortressAiming)launchFortressAttack();
+      assert.ok(shots.every(shot=>shot.defenseId===part.id));
+      assert.deepEqual(shots.map(shot=>shot.launchDelay),key==='gun'?[0,6,12]:[0]);
+      assert.equal(shots[0].w,key==='gun'?0:missileSwarm.category);
+      const muzzle=fortressMuzzle(part,fortressWeaponPoses.get(part.id).angle);
+      assert.deepEqual([shots[0].x,shots[0].y],[muzzle.x,muzzle.y]);
+      assert.equal(missionState.modules.tick,earlier+1);
+      assert.equal(missionState.modules.commandDefense.firedRound,combatRound);
+      assert.equal(readyCommandDefense(),null);
       for(let i=0;i<360&&shots.length;i++)shots=shots.filter(step);
-      assert.equal(shots.length,0,'all launched projectiles settle');
-      assert.ok(units[0].hp<armour,projectiles[0].defenseId+' inflicts actual swept projectile damage');
-      if(bullets)assert.equal(terrain.join(','),surface,'light guns leave terrain intact');
+      assert.equal(shots.length,0);
+      assert.ok(units[0].hp<hp,part.id+' inflicts swept projectile damage');
+      if(key==='gun')assert.equal(terrain.join(','),surface,'light guns leave terrain intact');
+      busy=false;
     };
-    assert.equal(fire(),fortressLastStandWeapons.gun);
-    assert.deepEqual(shots.map(shot=>shot.launchDelay),[0,6,12]);
-    assert.ok(shots.every(shot=>shot.nonExcavating));
-    resolve();
-    missionState.modules.tick++;
-    assert.equal(fire(),fortressLastStandWeapons.missile);
-    assert.equal(shots.length,1);
-    assert.equal(shots[0].w,missileSwarm.category);
-    resolve();
-    assert.equal(missionState.modules.tick,tick+1,'firing does not advance the schedule');
-    assert.equal(missionState.modules.lastStand.missiles,0);
-    assert.equal(readyCommandDefense(),null);
+    simulateCommandShot('gun');
+    assert.ok(continueFortressInstallations(),'dedicated defenses follow the command burst on the same turn');
+    if(fortressAiming)launchFortressAttack();
+    assert.ok(shots.length>0&&shots.every(shot=>guns.some(part=>part.id===shot.defenseId)));
+    assert.equal(continueFortressInstallations(),false);
+    assert.equal(missionState.modules.tick,1);
+    shots=[];busy=false;
+    takeFortressTurn(units[1]);
+    assert.equal(shots.length,0,'a repeated dispatch in the first round cannot launch again');
+    assert.equal(missionState.modules.tick,1);
+
+    missionState.commandUnlocked=true;
+    for(const gun of guns)missionState.health[gun.id]=0;
+    combatRound++;
+    simulateCommandShot('missile');
+    assert.equal(missionState.modules.commandDefense.missiles,0);
     const saved=JSON.parse(JSON.stringify(missionState));
     assert.ok(validFortressModuleState(plan,saved.modules));
     resetMission('fortress',saved);
     missionState.health=saved.health;
-    assert.deepEqual(missionState.modules.lastStand,saved.modules.lastStand);
-    assert.equal(activateFortressLastStand(),false,'restoring does not reactivate or refill');
-    missionState.modules.tick++;
-    assert.equal(readyCommandDefense(),fortressLastStandWeapons.gun);
+    assert.deepEqual(missionState.modules.commandDefense,saved.modules.commandDefense);
+    combatRound++;
+    simulateCommandShot('gun');
     missionState.health.command=0;
     assert.equal(readyCommandDefense(),null);
     assert.equal(missionOutcome(),'victory');
+
+    const legacy=JSON.parse(JSON.stringify(saved));
+    delete legacy.modules.commandDefense;
+    legacy.modules.lastStand={missiles:0,ready:{gun:3,missile:6},next:'gun',selected:'missile'};
+    assert.ok(validFortressModuleState(plan,legacy.modules));
+    resetMission('fortress',legacy);
+    assert.equal(missionState.modules.commandDefense.missiles,0);
+    assert.equal(missionState.modules.commandDefense.missileReady,6);
   }
-  assert.equal(activations,2);
 }`);
-console.log('Campaign and Arcade Last Stand activation, muzzle alignment, bursts, missile limits, cooldown, restore and victory passed.');
+console.log('Campaign and Arcade command defenses fire in round one while protected and shielded, share an installation turn, and preserve missile expenditure.');
+
+run(`{
+  for(const outcome of ['active','victory','defeat']){
+    setBattle();
+    const pilot=units[0];
+    missionState.commandUnlocked=true;
+    pilot.orbitalCharge=90;
+    orbitalAttack={attacker:pilot,hit:0};
+    const before=[...activeLogistics,...logisticsQueue].filter(notice=>notice.title==='ORBITAL STRIKE READY').length;
+    chargeOrbital(pilot,{hp:0},true,25);
+    assert.equal(pilot.orbitalCharge,100);
+    assert.equal(orbitalReadinessPending.size,1,'charge does not announce during impact');
+    assert.equal([...activeLogistics,...logisticsQueue].filter(notice=>notice.title==='ORBITAL STRIKE READY').length,before);
+    if(outcome==='victory')missionState.health.command=0;
+    if(outcome==='defeat')pilot.hp=0;
+    finish();
+    assert.equal(over,outcome!=='active');
+    assert.equal(orbitalReadinessPending.size,0);
+    const queued=[...activeLogistics,...logisticsQueue].some(notice=>notice.title==='ORBITAL STRIKE READY');
+    assert.equal(queued,outcome==='active');
+  }
+}`);
+console.log('Orbital charge announces after a non-final salvo and stays quiet on victory or defeat.');

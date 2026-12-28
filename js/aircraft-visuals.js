@@ -332,9 +332,12 @@ function aircraftLabelPlacement(unit,width,height) {
     return true;
   });
   const previous=aircraftLabelEdges.get(unit);
-  const above=valid.find(box=>box.edge==='bottom');
+  const clear=valid.filter(box=>!tacticalLabelBounds.some(other=>
+    tacticalLabelOverlap({...box,width,height},other,4)));
+  const choices=clear.length?clear:valid;
+  const above=choices.find(box=>box.edge==='bottom');
   const preferred=above&&(!previous||previous.edge==='bottom'||above.y>=floor+8)?above:
-    valid.find(box=>box.edge===previous?.edge)||valid[0];
+    choices.find(box=>box.edge===previous?.edge)||choices[0];
   if(!preferred)return null;
   const now=typeof mechVisualTick==='number'?mechVisualTick:0;
   const change=previous?.edge!==preferred.edge;

@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.0 / BUILD 0176** (PR #188). The current review build is **v2.23.0.1 / BUILD 0177**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Latest merged release is **v2.23.0.1 / BUILD 0177** (PR #189). The current review build is **v2.23.0.2 / BUILD 0178**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -59,7 +59,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 4 | v2.21.4 | Modular military installations, fortress and boss redesign, durability and environments | Merged (PR #186) |
 | 4 | v2.22.0 | Data-driven universe, fortress expansion, Campaign training and unit acquisition | Merged |
 | 5 | v2.23.0 | Interactive training, performance, accessibility, controller support, fortress polish, post-mission recovery and Campaign ground support | Merged |
-| 5a | v2.23.0.1 | Moving-target training, Command Center Last Stand, fortress shield rendering and adaptive battlefield layouts | In review |
+| 5a | v2.23.0.1 | Moving-target training, Command Center Last Stand, fortress shield rendering and adaptive battlefield layouts | Merged (PR #189) |
+| 5a | v2.23.0.2 | Recovery focus and proportions, Combat Computer terminology, NPC chassis ownership, combat readability and Command Center scheduling | In review |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

@@ -209,8 +209,8 @@ function validCheckpointGeometry(state) {
   if(['executor-test','leviathan-test'].includes(state.mode)&&
     (state.units.length!==2||state.units[1]?.enemyUnitId!==state.mode.slice(0,-5)))return false;
   if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
-  // Emblems on passive structures do not create another combatant faction.
-  const factions=new Set(state.units.filter(unit=>!unit?.structureType).map(unit=>unit?.factionId).filter(Boolean));
+  // Passive structures and disabled rescue units do not add a combatant faction.
+  const factions=new Set(state.units.filter(unit=>!unit?.structureType&&unit?.objectiveAsset!=='rescue').map(unit=>unit?.factionId).filter(Boolean));
   if(state.aircraftSupport?.active?.factionId)factions.add(state.aircraftSupport.active.factionId);
   const trainingFactions=state.tutorialBattle&&typeof campaignTrainingStage==='function'&&
     campaignTrainingStage(state.campaign).id==='relations';

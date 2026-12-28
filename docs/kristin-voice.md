@@ -69,3 +69,5 @@ BUILD 0176 adds sixteen reusable `guide*` recordings to the approved Kristin ban
 
 
 BUILD 0177 skips the opening `guideMortar` cue and retains it in the offline voice bank. The moving-target exercise uses the recorded `guideCorrect` cue with a more specific written instruction. Command Center Last Stand reuses the recorded “Systems online.” once per fortress, accompanied by a named tactical notification.
+
+BUILD 0178 introduces Combat Computer as the player-facing speaker identity. The production workflow generated one new introduction, “The combat computer will guide you through basic combat operations.” The previous introduction and all other recordings remain available from their established clips. Keep the production speaker name in technical authoring references only.

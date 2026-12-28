@@ -39,9 +39,9 @@ let terrain=[],units=[],turn=0,wind=0,gravity=biomeGravity('Highlands'),shots=[]
 
 function randomEnemyChassis(operation,level=1,faction,budget=Infinity,heavyAllowed=true) {
   const pool = operation === 'campaign' || operation === 'arcade' ? [4,3,2,...(level>=4?[5]:[]),...(level>=6?[1]:[]),...(level>=3?[6]:[]),...(level>=5?[7]:[]),...(level>=7?[8]:[])] : [0,1,2,3,4,5];
-  const unitsBySeat=['vanguard','hellfire','enforcer','jackal','stalker','juggernaut','spectre','scorpion','executor'];
-  const available=pool.filter(seat=>(heavyAllowed||![1,5,8,9].includes(seat))&&
-    (!faction||phase3Forces.canField(faction,unitsBySeat[seat])));
+  const allowed=npcChassisOptions(faction,heavyAllowed?undefined:['light','medium']);
+  const available=operation==='campaign'||operation==='arcade'?
+    pool.filter(seat=>allowed.some(model=>model.seat===seat)):pool;
   const affordable=available.filter(seat=>formationMechCost[seat]<=budget);
   const options=affordable.length?affordable:available;
   const doctrine=faction?phase3Forces.faction(faction)?.doctrine:null;
@@ -159,7 +159,8 @@ function start(advance = false, selectedMode = $('mode').value) {
     const support=aid&&i===count-1;
     const faction=i===0?undefined:support?aid.id:trainingUnit?.faction??(trainingUnit?'crimson-dominion':undefined)??regionalUnit?.faction??testFaction??factions[(i-1)%factions.length];
     const leviathanBoss=i===1&&boss;
-    const chassis = i === 0 ? +$('chassis').value : training?trainingUnit.t:support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:planned?combatBalanceRules().arcade.mechs[planned].seat:randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
+    const plannedChassis=planned&&npcCanDeployChassis(faction,planned)?combatBalanceRules().arcade.mechs[planned].seat:undefined;
+    const chassis = i === 0 ? +$('chassis').value : training?trainingUnit.t:support ? randomEnemyChassis(mode,round,aid.id,2,false) : mode === 'local' ? +$('localCh' + i).value : mode==='stalker-test'?4:mode==='jackal-test'?3:mode==='juggernaut-test'?5:mode==='hellfire-test'?1:mode==='spectre-test'?6:mode==='scorpion-test'?7:mode==='executor-test'?8:mode==='leviathan-test'||leviathanBoss?9:plannedChassis??randomEnemyChassis(mode,round,faction,formationBudget-(count-i-1),boss||!heavyInFormation);
     if(i>0&&budgeted&&[1,5,8,9].includes(chassis))heavyInFormation=true;
     if(i>0&&budgeted&&!support){
       formationBudget-=formationMechCost[chassis];
@@ -173,7 +174,7 @@ function start(advance = false, selectedMode = $('mode').value) {
     const heavy=i>0&&(t===5||t===1)&&['campaign','arcade','juggernaut-test','hellfire-test'].includes(mode)
       ? (t===5?'juggernaut':'hellfire') : null;
     const baseHealth = (siege?siegeSpecs[siege].armourMultiplier:1)*chassisMaxHealth(enforcer?0:quad==='scorpion'||heavy==='hellfire'?2:siege?5:t, battleProfile);
-    const armour=planned?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
+    const armour=plannedChassis!==undefined?(arcadeEncounterBalance()?.mechs[planned]?.armour??1):1;
     const max = trainingUnit?.armour??Math.round(baseHealth * armour * (i>0&&!support?(regional?.armour??1):1) * (support ? .72 : 1) * (1 - (i > 0 ? .15 * campaignOpeningRelief() : 0)));
     const ai = (mode === 'campaign' || isArcade || forceTest) && i > 0 || mode === 'local' && i > 0 && $('localAI' + i).checked;
     units.push({
