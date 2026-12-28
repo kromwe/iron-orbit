@@ -70,11 +70,31 @@ const succeed=task=>{
   succeed(started.at(-1));
   await next.ready;
   assert.equal(run('imageRequestsActive'),0);
+  await verifyStalledSpriteRegistration();
   await verifyWorkerReadWhileStoring();
   await verifyWorkerReleasesStalledContent();
   console.log('Priority, bounded image retries, stale callbacks, queue expiry and service-worker request recovery passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
+
+async function verifyStalledSpriteRegistration(){
+  let requests=0,aborted=false;
+  context.AbortController=AbortController;
+  context.fetch=(url,{signal})=>{
+    requests++;
+    if(requests===1)return new Promise((_,reject)=>{
+      signal.addEventListener('abort',()=>{aborted=true;reject(Error('Transfer aborted'));});
+    });
+    return Promise.resolve({ok:true,json:()=>Promise.resolve({parts:{hull:1}})});
+  };
+  const load=run("loadBattleRegistration('/rig.json',0)");
+  advance(6500);
+  assert.equal((await load).parts.hull,1);
+  assert.equal(requests,2);
+  assert.equal(aborted,true);
+  assert.equal(run('battleRegistrations.size'),0);
+  assert.equal(timers.size,0);
+}
 
 async function verifyWorkerReadWhileStoring(){
   const scope='https://iron-orbit.example/';
