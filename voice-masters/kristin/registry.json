@@ -5136,6 +5136,19 @@
       "pcmSha256": "79ef0dee86a409916878a5089e1331c9a1871076217951a80ccf209cb7167b9d",
       "source": "422924a48ce81d0da9c2.flac"
     },
+    "new combat unit acquired available for deployment": {
+      "display": "New combat unit acquired. Available for deployment.",
+      "spoken": "New combat unit acquired. Available for deployment.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-04",
+      "frames": 74261,
+      "seconds": 3.367846,
+      "pcmSha256": "13503d7e354134060c750b9609df804174e99dc6278761634b263347b8119f1b",
+      "source": "c44604405236841edd64.flac"
+    },
     "strategic recovery materials available review salvage and recommissioning": {
       "display": "Strategic recovery materials available. Review salvage and recommissioning.",
       "spoken": "Strategic recovery materials available. Review salvage and recommissioning.",

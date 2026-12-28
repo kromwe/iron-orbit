@@ -558,10 +558,10 @@
     },
     "strategic-04": {
       "file": "strategic-04.flac",
-      "frames": 283950,
-      "bytes": 350032,
-      "sha256": "e6950d0b1cb4195f0ea31f0178bd4b68c583819b8f516686003e9b4e883bf373",
-      "pcmSha256": "14b14d804e2039520e7f402fb6264d6f6b66377f39a12f9b355f50aa7d0f863c"
+      "frames": 358211,
+      "bytes": 440966,
+      "sha256": "f1b27fbb4b2eb469e0f12ff33a82e7b32c2b9c52286936ad478a3aaad3ade5d5",
+      "pcmSha256": "c806d9fbd646c7eb2ce93f98d71c14059eeb8f94553f375ec67d712abbd34f31"
     },
     "strategic-05": {
       "file": "strategic-05.flac",
@@ -2994,6 +2994,11 @@
     "commander the sectors are secure iron orbit has restored freedom to the worlds that called for our help outstanding work": [
       118729,
       165221,
+      "strategic-04"
+    ],
+    "new combat unit acquired available for deployment": [
+      283950,
+      74261,
       "strategic-04"
     ],
     "commander all operational reserves have been lost iron orbit can no longer continue this campaign operation terminated": [
