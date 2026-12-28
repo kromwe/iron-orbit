@@ -411,8 +411,11 @@ function renderCommandReport(win,terminal,settled,first){
   $('resultPanel').dataset.outcome=terminal?'terminal':settled?.consumed?'opportunity':win?'success':'failure';
 
   if(isCampaign&&tutorialBattle){
-    const stage=campaignTrainingStage(campaign);
-    if(win&&stage.next){
+    // The final victory saves the completed outcome and clears the active wave.
+    // The battlefield still owns this report until the commander continues.
+    const pending=campaignTutorialPending(campaign);
+    const stage=pending?campaignTrainingStage(campaign):null;
+    if(win&&stage?.next){
       $('resultTitle').textContent='TRAINING WAVE COMPLETE';
       detail.textContent=campaignTrainingById.get(stage.next).title;
       action.textContent='NEXT TRAINING WAVE';
@@ -424,11 +427,9 @@ function renderCommandReport(win,terminal,settled,first){
       'You can retry this wave. You can also skip the tutorial from the briefing.';
     if(win){
       if(settleTutorialReward('completed')){
-        if(renderUnitAcquisitions([campaignTrainingReward()])){
-          const key='tutorial-acquired:'+token;
-          combatComputer.announce(key,sectorVoiceCallouts.newUnitAcquired,3);
-          watchAcquisitionTransmission([key]);
-        }
+        const key='tutorial-acquired:'+token;
+        if(pending)combatComputer.announce(key,sectorVoiceCallouts.newUnitAcquired,3);
+        if(renderUnitAcquisitions([campaignTrainingReward()]))watchAcquisitionTransmission([key]);
         $('resultTitle').textContent='MISSION COMPLETE';
         detail.textContent='INTRODUCTORY OPERATION COMPLETE';
       }else detail.textContent+=' · Campaign save unavailable';

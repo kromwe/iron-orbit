@@ -265,10 +265,18 @@ async function exerciseCampaignStartup(browser, engine) {
             await page.locator('#orbitalAuthorize').click();
             await page.waitForFunction(()=>units[0].orbitalUsed&&units[1].hp===0);
           }else{
-            await page.evaluate(()=>{
+            await page.evaluate(stage=>{
+              if(stage==='refit'){
+                window.trainingAcquisitionCalls=0;
+                const announce=combatComputer.announce;
+                combatComputer.announce=(...args)=>{
+                  if(args[1]===sectorVoiceCallouts.newUnitAcquired)window.trainingAcquisitionCalls++;
+                  return announce(...args);
+                };
+              }
               for(const unit of units.slice(1))if(combatHostile(units[0],unit))applyMechHitPoints(unit,unit.hp);
               finish();
-            });
+            },stage);
           }
           if(stage==='combined-arms'){
             await page.waitForFunction(()=>aircraftSupport.active?.aircraftId==='viper'&&!aircraftAction&&
@@ -311,6 +319,30 @@ async function exerciseCampaignStartup(browser, engine) {
           return canvas?.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
             .some((value,index)=>index%4===3&&value>0);
         });
+        const refreshed=await page.evaluate(()=>{
+          const canvas=$('unitAcquisition').querySelector('canvas');
+          const save=readCheckpoint('campaign').raw;
+          const reports=[];
+          for(let count=0;count<3;count++){
+            resultScreen();
+            sync();
+            reports.push({
+              title:$('resultTitle').textContent,
+              detail:$('resultDetail').textContent,
+              action:$('resultAction').textContent,
+              artwork:!$('unitAcquisition').hidden&&canvas===$('unitAcquisition').querySelector('canvas'),
+              unchangedSave:readCheckpoint('campaign').raw===save
+            });
+          }
+          return {reports,calls:window.trainingAcquisitionCalls,owned:campaign.progression.owned,
+            acquired:campaign.progression.acquired,completed:campaign.progression.tutorial,
+            trainingCleared:campaign.progression.training===undefined};
+        });
+        assert.deepEqual(refreshed,{
+          reports:Array.from({length:3},()=>({title:'MISSION COMPLETE',detail:'INTRODUCTORY OPERATION COMPLETE',
+            action:'Ⓐ CONTINUE',artwork:true,unchangedSave:true})),
+          calls:1,owned:[0,4],acquired:[4],completed:'completed',trainingCleared:true
+        });
         await page.waitForFunction(()=>{
           const state=combatComputer.announcementState('tutorial-acquired:'+token);
           const waveform=$('resultVoiceState')?.parentElement.dataset.voice;
@@ -339,8 +371,24 @@ async function exerciseCampaignStartup(browser, engine) {
           }
           await page.evaluate(()=>renderUnitAcquisitions([4]));
         }
-        await page.locator('#resultAction').click();
+        await page.getByRole('button',{name:'Ⓐ CONTINUE',exact:true}).click();
         await page.locator(galaxy).waitFor();
+        const restarted=await ctx.newPage();
+        try{
+          await restarted.goto(url,{waitUntil:'load'});
+          await restarted.locator(title).click();
+          await restarted.locator('#resume').click();
+          await restarted.locator(galaxy).waitFor();
+          assert.deepEqual(await restarted.evaluate(()=>{
+            const saved=readCheckpoint('campaign').state;
+            return {view:saved.view,mode:saved.mode,completed:campaign.progression.tutorial,
+              owned:campaign.progression.owned,acquired:campaign.progression.acquired,
+              trainingCleared:campaign.progression.training===undefined,
+              resultHidden:$('result').hidden};
+          }),{view:'galaxy',mode:'campaign',completed:'completed',owned:[0,4],acquired:[4],
+            trainingCleared:true,resultHidden:true});
+        }finally{await restarted.close();}
+        console.log('Final training reward survived repeated results and a fresh Campaign resume.');
         await page.locator('#strategyAux').click();
         await page.locator('#strategy[data-view=recommission]').waitFor();
         await assertUnscrolled(page,'#strategyIntel,#briefingChassis');

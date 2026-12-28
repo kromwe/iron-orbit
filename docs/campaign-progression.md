@@ -23,6 +23,7 @@ Choose unfinished systems, planets and ordinary missions in any order. Threat is
 
 The Campaign snapshot saves the current training wave, any training-only carryover, tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.
 
+- After the final training victory, refresh the results and verify the report retains its artwork, single reward and Continue action. Resume the autosave in a fresh session and verify the campaign opens Galactic Operations with the acquired unit.
 - Start two fresh campaigns. Fight the tutorial in one and skip in the other. Verify each grants the same second chassis once. Lose the introduction and verify the retry path.
 - Secure sectors in different orders. Check the 1, 3, 5 and 8 sector awards, the absence of routine rewards, the acquisition card and its single announcement. Verify unowned units are absent and out-of-commission units cannot deploy.
 - Win one opportunity and fail another. Check the report, destination returned to, material balance and unavailable failed marker after restart.
