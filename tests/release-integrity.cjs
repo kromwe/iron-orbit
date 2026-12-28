@@ -82,6 +82,25 @@ for(const [file,{bytes,sha256}] of Object.entries(modularFortress.installed)){
   assert.equal(createHash('sha256').update(read(file)).digest('hex'),sha256,file);
 }
 
+const foundationManifest='./assets/fortress/foundation/foundation-manifest.json';
+assert.ok(checked.has(foundationManifest));
+const foundation=JSON.parse(read(foundationManifest));
+const foundationRegistry=read('js/fortress-installation-art.js').toString().split('const fortressFoundationPack = ')[1];
+assert.deepEqual(JSON.parse(foundationRegistry.trim().slice(0,-1)),foundation);
+assert.equal(Object.keys(foundation.modules).length,6);
+for(const [id,module] of Object.entries(foundation.modules)){
+  const file='./'+foundation.assetDirectory+id+foundation.preferredExtension;
+  assert.ok(checked.has(file),file);
+  const webp=read(file);
+  assert.equal(webp.toString('ascii',8,12),'WEBP');
+  assert.equal(webp.toString('ascii',12,16),'VP8L');
+  const geometry=webp.readUInt32LE(21);
+  assert.equal((geometry&0x3fff)+1,module.width);
+  assert.equal(((geometry>>>14)&0x3fff)+1,module.height);
+  assert.equal((geometry>>>28)&1,1,'Expected transparent artwork '+file);
+}
+assert.ok(![...checked.keys()].some(file=>file.includes('/foundation/modules/')&&file.endsWith('.png')));
+ 
 const turretManifest='./assets/fortress/turret-rig-manifest.json';
 assert.ok(checked.has(turretManifest));
 const turretRigs=JSON.parse(read(turretManifest)).rigs;

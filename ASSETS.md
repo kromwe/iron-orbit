@@ -78,3 +78,12 @@ The approved turret A, turret B and heavy artillery PNGs are unchanged. The runt
 The fortress manifest inventories the five supplied WebP pairs under `assets/fortress/environments/`: Urban Terminal Rain, Frozen Aurora Basin, Highlands Valley Dawn, Crystal Teal Rift and Lunar Solcar Horizon. The supplied 1,672 × 941 panoramas and 480 × 270 thumbnails are unchanged. Terrain materials are reused from the standard environment library. No source asset or archive is deployed.
 
 The Turret Articulation Pack supplies 22 runtime layers across five installations. Two redundant twin-gun composites, previews and source archives stay outside the game. The recessed bunker retains its two approved BUILD 0174 layers. PNG bytes and checksums are preserved. The Unified Structure Art Pack adds 15 approved PNGs covering five additional structure types. The ordinary relay aliases the existing fortress relay. Previous objective sprites stay available for older checkpoints. No duplicate standalone structure sprite package was added.
+
+
+### Modular Fortress Foundation Pack 01
+
+Six lossless WebP tiles from the supplied pack are installed in
+[the foundation module directory](assets/fortress/foundation/modules).
+The [source manifest](assets/fortress/foundation/foundation-manifest.json)
+records the deck, support and insignia anchors. The supplied archive retains
+the PNG masters, source atlas, assembly preview and SHA-256 checksums.

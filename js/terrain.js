@@ -115,7 +115,7 @@ function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType, we
     const blend = Math.max(0, 1 - t * t) ** (damage?.bowl ?? 2);
     const variation = 1 + (damage?.edge ?? .07) * Math.sin(t * 9 + x) * t * t;
     const depth = centerDepth * blend * variation;
-    const softFloor = foundation && column >= foundation.start && column <= foundation.end
+    const softFloor = foundation && column >= foundation.artStart && column <= foundation.artEnd
       ? footing : H - 9 - .6 * (1 + Math.sin(column * .06));
     const room = Math.max(0, softFloor - terrain[column]);
     profile.push(terrain[column] + depth * room / (room + depth + 24));

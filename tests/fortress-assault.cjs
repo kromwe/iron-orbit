@@ -1008,15 +1008,14 @@ for(const archetype of Object.keys(fortressArchetypes)){
       const parts=fortressPlanParts(plan);
       const placed=placeFortressParts({...missionDefinitions.fortress,structures:parts},parts.map(part=>part.id));
       const frames=placed.map(part=>fortressModuleFrame(part,'operational',fortressDeck));
-      const footprint=placed.flatMap(part=>['operational','damaged','destroyed'].map(
-        state=>fortressModuleFrame(part,state,fortressDeck)));
-      const left=Math.min(...footprint.map(frame=>frame.x));
-      const right=Math.max(...footprint.map(frame=>frame.x+frame.width));
-      const {start,end}=modularFoundationSpan(placed);
-      assert.ok(start>=missionDefinitions.fortress.layout.player+100&&end<W);
+      const player=missionDefinitions.fortress.layout.player;
+      const {start,end,artStart,artEnd,tiles}=placeModularFoundation(placed,player);
+      const {left,right}=modularFoundationSpan(placed);
+      assert.ok(artStart>=player+96&&artEnd<=W-2+1e-6,JSON.stringify({artStart,artEnd}));
       for(const extension of [left-start,end-right]){
         assert.ok(extension/(right-left)>=.05&&extension/(right-left)<=.08);
       }
+      assert.ok(tiles.every((tile,index)=>!index||Math.abs(tile.x-tiles[index-1].x-tiles[index-1].width)<1e-6));
       assert.ok(frames.every((frame,index)=>index===0||frame.x>frames[index-1].x+frames[index-1].width));
     }
   }
@@ -1237,7 +1236,8 @@ run(`{
     resetMission('fortress',null,true,1,plan,'Desert');
     terrain=fortressTerrain();
     assert.equal(fortressStructures().length,count);
-    const {start,end}=modularFortressFoundation;
+    const foundation=modularFortressFoundation;
+    const {start,end,artStart,artEnd}=foundation;
     assert.equal(ground(start),fortressFloor);
     assert.equal(ground(end),fortressFloor);
     for(const x of [start+.5,end-.5]){
@@ -1245,15 +1245,21 @@ run(`{
       assert.equal(hit.kind,'foundation');
       assert.ok(Math.abs(hit.y-fortressDeck)<.0001);
     }
-    for(const x of [start-.5,end+.5]){
+    for(const x of [artStart-1,artEnd+1]){
       assert.equal(traceProjectile({x,y:fortressDeck+5,age:6},x,fortressDeck-40,units[0],structureBodies()),null);
+    }
+    const slopeX=start-(start-artStart)/10;
+    const slopeHit=traceProjectile({x:slopeX,y:fortressFoundationBottom(),age:6},slopeX,fortressDeck-10,units[0],[]);
+    assert.equal(slopeHit.kind,'foundation');
+    for(const x of [start-1,end+1]){
+      assert.equal(traceProjectile({x,y:fortressDeck+.1,age:6},x,fortressDeck-40,units[0],structureBodies()),null);
     }
     assert.ok(excavateTerrain(start,fortressFloor,85,4,3));
     assert.ok(ground(start)<=fortressFoundationBottom());
     assert.ok(ground(start-1)>fortressFloor);
     const saved=JSON.parse(JSON.stringify(missionState));
     resetMission('fortress',saved);
-    assert.deepEqual(modularFortressFoundation,{start,end});
+    assert.deepEqual(modularFortressFoundation,foundation);
   }
 }`);
 console.log('Small, medium and large modular foundations support all damage states, match swept deck contacts, and restore deterministically.');

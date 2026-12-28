@@ -47,11 +47,21 @@ Older active battles still need the original six objective sprites and hitboxes.
 
 ### Foundation footprint
 
-Campaign and Arcade use the same layout. The upper deck follows the outer
-bounds of all installed structures across operational, damaged and destroyed
-artwork, with 5.5% clearance on each side plus pixel rounding. The component
-frames, spacing and weapon pivots retain their existing layout coordinates.
-The foundation reuses sections of the original facade around its banner.
-Swept projectiles meet the deck at mount height and nearby craters can expose
-the foundation without excavating its supporting layer. Legacy fortress
-checkpoints retain their authored layout.
+Campaign and Arcade use Modular Fortress Foundation Pack 01. The deck fits
+the mounting footprint of operational and damaged installations and the bounds
+of their wrecks, with approximately 6% clearance on each side. The layout
+translates the formation when the sloped caps need more room at the edge of
+the battlefield. It preserves the installed structure sizes and spacing.
+
+The pack manifest defines native module dimensions, deck and ground anchors and
+the insignia mounting point. The renderer repeats center panels at a shared
+logical height, trimming a small amount at joins to fit the deck. The existing
+faction insignia is drawn separately. The damage stages replace center panels
+while retaining their geometry. Swept collision uses the deck and sloped edges
+as a single shape. Terrain excavation preserves its footing. Older authored
+fortress encounters keep their original platform.
+
+When authoring future compositions, validate the platform span within the combat
+area. An oversized formation needs an adjusted deployment layout. Runtime
+WebPs load with fortress scenery and participate in offline preparation. Source
+PNGs, the atlas and the preview remain in the supplied archive.
