@@ -5310,7 +5310,7 @@ async function exerciseRegionalCampaignCombat(page){
   }
   const low=await deployRegion('breadbasket',false);
   assert.equal(low.roster.length,1);
-  assert.equal(low.vehicles.length,0);
+  assert.deepEqual(low.vehicles.map(vehicle=>vehicle.id),['scouter']);
   let shotsFired=0;
   while(shotsFired<6&&!await page.evaluate(()=>over)){
     await playerAttack();
@@ -7445,7 +7445,17 @@ async function exerciseCampaignRecovery(browser) {
       const first=roster.locator('[data-chassis="0"]');
       assert.equal(await roster.locator('button').count(),2);
       await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
+      // The debrief can award additional material. Use a fixed balance for the
+      // partial-spending check after verifying that the pending report was saved.
+      const partial=Math.ceil(fixture.cost/4);
+      await page.evaluate(partial=>{
+        campaign.progression.materials=partial;
+        openSectorMap('recommission');
+      },partial);
       await page.locator('#strategyAction').tap();
+      const spent=await page.evaluate(()=>({invested:campaignRecoveryInvestment(campaign,0),
+        detail:$('strategySaveStatus').textContent,remaining:campaign.progression.materials}));
+      assert.equal(spent.invested,partial,JSON.stringify(spent));
       await page.waitForFunction(()=>document.querySelector('[data-reconstruction-stage="stage-25"]')?.naturalWidth>0);
       assert.equal(await page.locator('#strategyAction').isDisabled(),true);
       const saved=await page.evaluate(()=>readCheckpoint('campaign').state);
