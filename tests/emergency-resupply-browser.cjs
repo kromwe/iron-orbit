@@ -206,19 +206,33 @@ async function exerciseCampaignStartup(browser, engine) {
         await page.locator('#strategyAction').click({timeout:45000});
         await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning);
         await page.evaluate(()=>{
-          const unit=units[0],enemy=units[1],living=[unit,enemy];
-          const [min,max]=aimRange(unit);
-          const shot=chooseBallisticAttack({unit,living,enemies:[enemy],profile:aiProfiles.Hard,min,max,
-            powerLimit:maxFiringPower(unit),weapons:arsenal(unit),bodies:collisionBodies(),terrainTop:Math.min(...terrain)});
-          enemy.hp=1;
-          selectCombatWeapon(unit,shot.slot);
-          setAimAngle(unit,shot.angle);
-          unit.power=shot.power;
-          sync(shot.slot);
+          const unit=units[0],enemy=units[1];
+          const [min,max]=aimRange(unit),bodies=collisionBodies(),terrainTop=Math.min(...terrain);
+          const model={unit,min,max,bodies,terrainTop,launch:(angle,power)=>launch(unit,angle,power,0,1)};
+          for(let angle=min;angle<=max;angle+=2){
+            for(let power=20;power<=maxFiringPower(unit);power++){
+              if(predictAIContact(model,angle,power).unit!==enemy)continue;
+              enemy.hp=1;
+              selectCombatWeapon(unit,0);
+              setAimAngle(unit,angle);
+              unit.power=power;
+              sync(0);
+              return;
+            }
+          }
+          throw Error('Unable to find a real Rail Mortar hit in training wave one');
         });
         await page.locator('#fire').click();
         for(const stage of ['stores','combined-arms','relations','orbital','refit']){
-          await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000});
+          try{
+            await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000});
+          }catch(error){
+            const state=await page.evaluate(()=>({stage:campaignTrainingStage(campaign).id,result:$('resultTitle').textContent,
+              turn,round:combatRound,busy,over,windWarning,health:units.map(unit=>unit.hp),shotCount:shots.length,
+              air:aircraftSupport.active?.hp,wrecks:aircraftSupport.wrecks.length,salvage:scavengerQueue.map(entry=>entry.age),
+              ending:battleEnding?.age}));
+            throw Error('Training cannot advance to '+stage+' from '+JSON.stringify(state),{cause:error});
+          }
           await page.locator('#resultAction').click();
           await page.locator('#strategyAux').waitFor();
           assert.deepEqual(await page.evaluate(()=>[campaign.progression.training.stage,
@@ -231,8 +245,11 @@ async function exerciseCampaignStartup(browser, engine) {
             assert.ok(await page.evaluate(()=>activateEquipment(units[0],'systems')));
           }
           if(stage==='combined-arms')assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
-          if(stage==='relations')assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),
-            ['hostile','friendly','neutral']);
+          if(stage==='relations'){
+            assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),['hostile','friendly','neutral']);
+            assert.ok(await page.evaluate(()=>saveCheckpoint()&&readCheckpoint('campaign').state?.tutorialBattle),
+              'Friendly and neutral training contacts survive a tactical checkpoint');
+          }
           if(stage==='orbital')assert.equal(await page.evaluate(()=>orbitalReady(units[0])),true);
           await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine+'.png')});
           if(stage==='orbital'){
@@ -260,7 +277,7 @@ async function exerciseCampaignStartup(browser, engine) {
               const read=readCheckpoint('campaign');
               return read.state?.aircraftSupport.trainingDispatched===true&&applyCheckpoint(read);
             }),'A live training air encounter restores from a combat checkpoint');
-            await page.waitForFunction(()=>!battleAssetsPending);
+            await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!busy&&turn===0);
             await page.evaluate(()=>{
               const unit=aircraftSupport.active;
               applyAircraftDamage(units[0],unit,unit.hp,true);

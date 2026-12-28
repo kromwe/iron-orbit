@@ -33,11 +33,13 @@ const campaignObjectiveProfiles=Object.freeze({
 let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty=false;
 
 function validScenarioInstallation(entry){
-  return Boolean(entry&&Object.keys(entry).every(key=>['type','x','relation','faction','foundation'].includes(key))&&
+  return Boolean(entry&&Object.keys(entry).every(key=>['type','x','relation','faction','foundation','biomes'].includes(key))&&
     missionStructureType(entry.type)===entry.type&&Number.isInteger(entry.x)&&entry.x>=80&&entry.x<=1020&&
     ['friendly','hostile','neutral'].includes(entry.relation)&&
     (entry.faction===undefined||phase3Forces.faction(entry.faction))&&
-    (entry.foundation===undefined||['none','terrain'].includes(entry.foundation)));
+    (entry.foundation===undefined||['none','terrain'].includes(entry.foundation))&&
+    (entry.biomes===undefined||Array.isArray(entry.biomes)&&entry.biomes.length>0&&
+      new Set(entry.biomes).size===entry.biomes.length&&entry.biomes.every(world=>Object.hasOwn(environmentDefinitions,world))));
 }
 
 function validObjectiveAssignment(assignment){
@@ -178,12 +180,16 @@ function missionObjectiveTargetScore(actor,target){
   return 0;
 }
 
+function scenarioInstallations(rules,world){
+  return (rules.installations??[]).filter(entry=>!entry.biomes||entry.biomes.includes(world));
+}
+
 function missionObjectiveSupportLimit(mission,rosterSize=units.length){
   const rules=campaignObjectiveRules(mission?.operation);
   if(!rules||!rules.installations?.length&&['assault','joint','contested'].includes(rules.kind))return Infinity;
   if(rules.transports)return Math.max(0,Math.min(1,3-(rosterSize-1)));
   const reserved=(rules.rescueCount?.[1]??rules.props?.length??rules.transports?.length??0)+
-    (rules.reinforcements?.length??0)+(rules.relay?1:0)+(rules.installations?.length??0);
+    (rules.reinforcements?.length??0)+(rules.relay?1:0)+scenarioInstallations(rules,typeof biome==='undefined'?undefined:biome).length;
   return Math.max(0,Math.min(2,9-rosterSize-reserved));
 }
 
@@ -250,7 +256,7 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     terrain=rules.transports?shapeCampaignConvoyTerrain(applyDeploymentPads(terrain,[player,...combatants])):
       applyDeploymentPads(terrain,units);
   }
-  for(const entry of rules.installations??[]){
+  for(const entry of scenarioInstallations(rules,typeof biome==='undefined'?undefined:biome)){
     const unit=missionAssetUnit('installation',entry.x,{object:entry.type,factionId:entry.faction});
     unit.structureRelation=entry.relation;
     if(entry.foundation)unit.structureFoundation=entry.foundation;
@@ -436,7 +442,7 @@ function validCampaignObjectiveCheckpoint(saved){
     if(saved.units.filter(unit=>unit.objectiveAsset===role).map(unit=>unit.objectiveObject).join()!==ids.join())return false;
   }
   const installations=assets.filter(unit=>unit.objectiveAsset==='installation');
-  const configured=rules.installations??[];
+  const configured=scenarioInstallations(rules,saved.biome);
   if(installations.length>configured.length||installations.some((unit,index)=>{
     const item=configured[index];
     return unit.structureType!==item.type||unit.structureRelation!==item.relation||

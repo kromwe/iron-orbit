@@ -192,9 +192,16 @@ function validCheckpoint(state) {
   if(['executor-test','leviathan-test'].includes(state.mode)&&
     (state.units.length!==2||state.units[1]?.enemyUnitId!==state.mode.slice(0,-5)))return false;
   if(state.mode==='jackal-test'&&(state.units.length!==2||state.units[1]?.enemyUnitId!=='jackal'))return false;
-  const factions=new Set(state.units.map(unit=>unit?.factionId).filter(Boolean));
+  // Emblems on passive structures do not create another combatant faction.
+  const factions=new Set(state.units.filter(unit=>!unit?.structureType).map(unit=>unit?.factionId).filter(Boolean));
   if(state.aircraftSupport?.active?.factionId)factions.add(state.aircraftSupport.active.factionId);
-  if(factions.size>2)return false;
+  const trainingFactions=state.tutorialBattle&&typeof campaignTrainingStage==='function'&&
+    campaignTrainingStage(state.campaign).id==='relations';
+  if(trainingFactions){
+    const approved=new Set(['crimson-dominion',...campaignTrainingStage(state.campaign).units
+      .map(entry=>entry.faction).filter(Boolean)]);
+    if([...factions].some(faction=>!approved.has(faction)))return false;
+  }else if(factions.size>2)return false;
   const clock=index=>state.rotation?.clocks[index]??state.combatRound??1;
   return state.units.every((unit,index) => unit &&
     (typeof validTacticalThreat!=='function'||validTacticalThreat(unit,state.units.length,state.combatRound||1)) &&
