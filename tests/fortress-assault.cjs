@@ -1418,13 +1418,26 @@ run(`{
       }
       return selected.part;
     };
+    const resolve=()=>{
+      turn=1;
+      const armour=units[0].hp;
+      const surface=terrain.join(',');
+      const bullets=shots.every(shot=>shot.nonExcavating);
+      const projectiles=shots;
+      for(let i=0;i<360&&shots.length;i++)shots=shots.filter(step);
+      assert.equal(shots.length,0,'all launched projectiles settle');
+      assert.ok(units[0].hp<armour,projectiles[0].defenseId+' inflicts actual swept projectile damage');
+      if(bullets)assert.equal(terrain.join(','),surface,'light guns leave terrain intact');
+    };
     assert.equal(fire(),fortressLastStandWeapons.gun);
     assert.deepEqual(shots.map(shot=>shot.launchDelay),[0,6,12]);
     assert.ok(shots.every(shot=>shot.nonExcavating));
+    resolve();
     missionState.modules.tick++;
     assert.equal(fire(),fortressLastStandWeapons.missile);
     assert.equal(shots.length,1);
     assert.equal(shots[0].w,missileSwarm.category);
+    resolve();
     assert.equal(missionState.modules.tick,tick+1,'firing does not advance the schedule');
     assert.equal(missionState.modules.lastStand.missiles,0);
     assert.equal(readyCommandDefense(),null);

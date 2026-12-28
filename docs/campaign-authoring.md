@@ -53,3 +53,8 @@ Run `node tools/dev.cjs campaign-content` for seeded validation and `node tools/
 Use an existing registry ID in a protected `props` list, or add `installations` entries with `type`, world-space `x`, and `relation` (friendly, neutral or hostile). Optional fields are `faction`, `foundation` (terrain or none) and `biomes` (eligible terrain families). Placement uses the nearest clear lane and existing deployment pads. Ordinary installation entries are passive contacts. Use protected assets or the existing relay objective when a structure must drive victory, defeat or aircraft support. Linked defenses and firing schedules remain in fortress templates used by Campaign and Arcade.
 
 An art set includes registered operational, damaged and destroyed views. Use `fortressBarrelArt` to register a stationary body and barrel sprite pins and exits. Use the same measured anchors for muzzle calculations, damage bands and the barrel render. Check all elevations and both intact and damaged states in the actual battlefield renderer.
+
+
+## Battlefield extents
+
+An ordinary operation may set `operation.battlefieldLayout` to `standard`, `expanded` or `wide`. Omit it to select from deployed unit and structure footprints, protected assets and corridor needs. Test the initial aim range and movement paths when placing facilities near the edge of a wide battlefield. Convoys keep their authored movement speed and escape window. Fortress templates retain their own footprint-based foundations. Active checkpoints keep their originally saved terrain and extent.

@@ -37,6 +37,7 @@ const campaignTraining=Object.freeze([
       {id:'fire',cue:'guideFire',action:'fire',test:slot=>slot===0,control:'#fire',fire:0},
       {id:'reposition',text:'The hostile unit is moving. Hold fire.',action:'relocated'},
       {id:'correct',cue:'guideCorrect',text:'Hostile unit has repositioned. Adjust your elevation and weapon power to acquire the target.',
+        alternative:'Adjust your elevation and weapon power, then fire again.',
         action:'adjusted',test:trainingRetargeted,control:'#angleInstrument,#powerInstrument'},
       {id:'target',cue:'guideFire',text:'Use the Rail Mortar to destroy the hostile unit.',action:'salvage-start',control:'#fire',fire:0},
       {id:'salvage',cue:'guideSalvage',text:'Watch the Scavenger recover supplies. It delivers them when it docks.',
@@ -333,15 +334,19 @@ function beginTrainingTargetRelocation() {
   for (const fraction of [.25,.22,.28,.20,.30,.17]) {
     for (const direction of [1,-1]) {
       const to=Math.round(from+W*fraction*direction);
-      const jump=planStalkerJump(target,to,obstacles);
-      if (!jump || stanceTerrainRisk(to,stalkerWidth*.37)>4) continue;
+      const jump=jetMultiplier(target)>0&&planStalkerJump(target,to,obstacles);
+      const walk=!jump&&to>=stalkerWidth&&to<W-stalkerWidth&&
+        obstacles.every(box=>box.x>Math.max(from,to)+stalkerWidth/2||
+          box.x+box.width<Math.min(from,to)-stalkerWidth/2)&&
+        supportedMechStep(target,from,to,stalkerWidth)===to;
+      if ((!jump&&!walk) || stanceTerrainRisk(to,stalkerWidth*.37)>4) continue;
       target.x=to;
       const missed=trainingAimDistance(pilot,target,previous.angle,previous.power)>95;
       const reachable=missed&&deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
       target.x=from;
       if (!reachable) continue;
-      stalkerMotion={unit:target,phase:'jump',from,to,feet:stalkerBase(target),
-        jump:{...jump,maneuver:'lateral-land'},ticks:0,duration:96,training:true};
+      stalkerMotion={unit:target,phase:jump?'jump':'walk',from,to,feet:stalkerBase(target),
+        jump:jump?{...jump,maneuver:'lateral-land'}:null,ticks:0,duration:jump?96:Math.round(96+Math.abs(to-from)*.4),training:true};
       busy=true;
       sync();
       return true;
@@ -413,7 +418,7 @@ let campaignGuidePresentation;
 function campaignTutorialReadout(){
   const step=activeCampaignGuide();
   if(!step)return [];
-  const text=step.text??sectorVoiceCallouts[step.cue];
+  const text=(step.alternative&&!campaign.progression.training.retarget?step.alternative:step.text)??sectorVoiceCallouts[step.cue];
   const controller=typeof document!=='undefined'&&document.documentElement.classList.contains('controller-active');
   const hints={weapon:'LB / RB',angle:'LEFT STICK',power:'RIGHT STICK',fire:'A',
     stores:'LB / RB · A',equipment:'A',resupply:'X',jump:'LB / RB · A',orbital:'Y · A'};

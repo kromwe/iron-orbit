@@ -1842,6 +1842,8 @@ function tacticalLabelPosition(anchor, preferredBottom, width, height, avoidMech
   const centered=clamp(anchor-width/2,4,W-width-4);
   const ideal=clamp(preferredBottom-height,floor,ceiling);
   const local=[[0,0],[0,-12],[-16,0],[16,0],[0,12],[-16,-12],[16,-12]];
+  if(battlefieldProjection()!==1||owner?.rule)
+    local.push([0,-height-5],[-16,-height-5],[16,-height-5]);
   const overlap=(a,b,pad=0)=>Math.max(0,Math.min(a.x+a.width+pad,b.x+b.width)-Math.max(a.x-pad,b.x))*
     Math.max(0,Math.min(a.y+a.height+pad,b.y+b.height)-Math.max(a.y-pad,b.y));
   const groundWindows=tacticalLabelBounds.filter(box=>!box.owner?.aircraftId);

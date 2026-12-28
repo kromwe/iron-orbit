@@ -7526,7 +7526,9 @@ async function exerciseCampaignRecovery(browser) {
 
 async function exerciseFortressFoundations(browser,shieldReview=false) {
   const sizes = [{width:1280,height:800},{width:1112,height:834},...(shieldReview?[]:[{width:1920,height:1080}])];
-  const scenarios = shieldReview ? [['campaign','power',4,7],['arcade','power',4,7]] : [
+  const scenarios = shieldReview ? [
+    ['campaign','command',0,5,3980],['campaign','orbital',2,6,3980],['arcade','power',4,7,3942]
+  ] : [
     ['campaign','command',0,4],['campaign','airbase',2,6],['arcade','power',4,7]
   ];
   for (const viewport of sizes) {
@@ -7538,10 +7540,10 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
       await page.locator('#titleStart').click();
       await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       await page.evaluate(()=>loadCampaignSectorLibrary());
-      for (const [operation,archetype,threat,count] of scenarios) {
-        await page.evaluate(({operation,archetype,threat,shieldReview})=>{
+      for (const [operation,archetype,threat,count,seed=3942] of scenarios) {
+        await page.evaluate(({operation,archetype,threat,seed,shieldReview})=>{
           if(inMatch)leaveMatch();
-          const plan = buildFortressPlan(archetype,threat,3942,shieldReview?fortressModuleVersion:1);
+          const plan = buildFortressPlan(archetype,threat,seed,shieldReview?fortressModuleVersion:1);
           $('chassis').value='0';
           if(operation==='campaign'){
             newCampaign();
@@ -7563,11 +7565,11 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             arcade.wins=4;
             const select=nextArcadeFortress;
             try {
-              nextArcadeFortress=()=>({archetype,threat,planSeed:3942,planVersion:plan.version});
+              nextArcadeFortress=()=>({archetype,threat,planSeed:seed,planVersion:plan.version});
               deploy(true,operation);
             } finally { nextArcadeFortress=select; }
           }
-        },{operation,archetype,threat,shieldReview});
+        },{operation,archetype,threat,seed,shieldReview});
         await page.waitForFunction(()=>{
           if(battleAssetsPending)return false;
           const insignia=phase3Forces.faction(fortressFactionId())?.insignia?.tactical;
@@ -7576,10 +7578,16 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             (!insignia||factionInsigniaImages.get(insignia)?.naturalWidth);
         });
         if(shieldReview){
-          await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-active.png')});
-          const sample=await page.evaluate(()=>{
+          assert.equal(await page.evaluate(()=>fortressStructures().length),count);
+          await page.evaluate(()=>{
             cancelAI();
             resetAtmosphere();
+            draw();
+            paused=true;
+          });
+          await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-active.png')});
+          const sample=await page.evaluate(()=>{
+            paused=false;
             turn=0;
             const before=missionState.commandUnlocked;
             const dome=fortressDome(foundationBounds());
@@ -7595,10 +7603,10 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
           assert.deepEqual(sample,{before:false,online:true,advanced:true,contact:true,deck:true});
           await assertUnscrolled(page,'#combatConsole,#missionPanel');
           await page.screenshot({path:path.join(output,'shield-'+archetype+'-'+viewport.width+'-impact.png')});
-          if(viewport.width===1280&&operation==='campaign'){
+          if(viewport.width===1280){
             const image=await page.screenshot({type:'jpeg',quality:48});
             for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
-              console.log('SHIELD-IMPACT '+operation+' '+index+' '+segment);
+              console.log('SHIELD-IMPACT '+archetype+' '+index+' '+segment);
           }
           const collapse=await page.evaluate(()=>{
             const generator=fortressStructures().find(part=>part.id==='shield');
@@ -7613,7 +7621,7 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
           if(viewport.width===1280){
             const image=await page.screenshot({type:'jpeg',quality:48});
             for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
-              console.log('SHIELD-COLLAPSE '+operation+' '+index+' '+segment);
+              console.log('SHIELD-COLLAPSE '+archetype+' '+index+' '+segment);
           }
           for(const weapon of ['gun','missile']){
             const fired=await page.evaluate(key=>{
@@ -7647,6 +7655,11 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             },weapon);
             assert.deepEqual(fired,{count:weapon==='gun'?3:1,rosterOK:true,loaded:true,launchOK:true});
             await page.screenshot({path:path.join(output,'last-stand-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
+            if(viewport.width===1280&&archetype==='power'){
+              const image=await page.screenshot({type:'jpeg',quality:44});
+              for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
+                console.log('LAST-STAND '+weapon+' '+index+' '+segment);
+            }
           }
           await page.evaluate(()=>{paused=false;});
           assert.deepEqual(errors,[]);
@@ -7761,6 +7774,11 @@ async function exerciseAdaptiveBattlefields(browser) {
         assert.equal(result.layout==='standard',presentation==='standard');
         await assertUnscrolled(page,'#combatConsole,#campaignObjectiveHUD');
         await page.screenshot({path:path.join(output,'colony-'+presentation+'-'+viewport.width+'.png')});
+        if(viewport.width===1280){
+          const image=await page.screenshot({type:'jpeg',quality:44});
+          for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
+            console.log('COLONY-LAYOUT '+presentation+' '+index+' '+segment);
+        }
         if(presentation==='adaptive'){
           assert.ok(await page.evaluate(()=>{
             const saved=structuredClone(checkpoint()),width=W;
