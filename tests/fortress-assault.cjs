@@ -1042,6 +1042,7 @@ assert.equal(missionState.health[shieldedCommand.id],health-14);
 damageFortress(units[0],0,0,part=>({amount:part.id==='power'?500:0,direct:true}));
 assert.ok(!fortressPartOperational(plasma));
 assert.ok(!fortressPartShielded(shieldedCommand));
+assert.equal(fortressShieldCollapse,mechVisualTime());
 assert.ok(fortressPartOperational(conventional));
 assert.equal(damageFortress(units[0],0,0,part=>({amount:part===shieldedCommand?20:0,direct:true})),20);
 const save=JSON.parse(JSON.stringify(missionState));
@@ -1363,5 +1364,20 @@ run(`{
     assert.ok(valid(record()));
     assert.equal(missionState.commandUnlocked,true);
   }
+  setBattle();
+  const power=buildFortressPlan('power',4,17);
+  resetMission('fortress',null,true,1,power,'Desert');
+  units[1]=fortressTurnSlot();
+  const local=fortressStructures().find(part=>part.type==='shielded_emplacement');
+  const barrier=missionState.modules.nodes[local.id];
+  const capacity=barrier.barrier;
+  damageFortress(units[0],0,0,part=>({amount:part.id==='shield'?5000:0,direct:true}));
+  assert.ok(!fortressShielded());
+  assert.ok(capacity>0);
+  assert.equal(barrier.barrier,capacity);
+  const armor=fortressHP(local.id);
+  damageFortress(units[0],local.x,fortressDeck,part=>({amount:part===local?1:0,direct:true}));
+  assert.equal(fortressHP(local.id),armor);
+  assert.equal(barrier.barrier,capacity-1);
 }`);
 console.log('Versioned shield distribution, modular protection, shield independence, collapse and checkpoints passed in Campaign and Arcade.');

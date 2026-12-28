@@ -7451,11 +7451,19 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             const projectile={x,y:y-17,vx:0,vy:22,age:8,w:0,slot:0};
             const advanced=step(projectile);
             const contact=projectile.shieldContact===true&&shieldRipples.some(entry=>entry.contact);
+            mechVisualTick+=7;
+            draw();
+            paused=true;
             return {before,online:fortressShielded(),advanced,contact,deck:dome.y===fortressDeck};
           });
           assert.deepEqual(sample,{before:false,online:true,advanced:true,contact:true,deck:true});
           await assertUnscrolled(page,'#combatConsole,#missionPanel');
           await page.screenshot({path:path.join(output,'shield-'+operation+'-'+viewport.width+'-impact.png')});
+          if(viewport.width===1280&&operation==='campaign'){
+            const image=await page.screenshot({type:'jpeg',quality:48});
+            for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
+              console.log('SHIELD-IMPACT '+operation+' '+index+' '+segment);
+          }
           const collapse=await page.evaluate(()=>{
             const generator=fortressStructures().find(part=>part.id==='shield');
             damageFortress(units[0],generator.x,fortressDeck,part=>({amount:part===generator?5000:0,direct:true}));
@@ -7471,6 +7479,7 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
             for(const [index,segment] of image.toString('base64').match(/.{1,8000}/g).entries())
               console.log('SHIELD-COLLAPSE '+operation+' '+index+' '+segment);
           }
+          await page.evaluate(()=>{paused=false;});
           assert.deepEqual(errors,[]);
           continue;
         }
