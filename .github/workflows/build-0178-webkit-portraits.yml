@@ -1,43 +1,38 @@
-name: BUILD 0178 WebKit portrait resource comparison
+name: BUILD 0178 WebKit rendering without capture probe
 on:
   push:
     branches: [codex/0178-webkit-portraits]
 permissions:
   contents: read
 jobs:
-  portraits:
+  probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
-    strategy:
-      fail-fast: false
-      matrix:
-        workload: ['1']
+    timeout-minutes: 8
     env:
       IRON_ORBIT_BROWSER: webkit
       IRON_ORBIT_PORTRAIT_DIAGNOSTICS: '1'
-      DEBUG: pw:browser
+      IRON_ORBIT_EXPANSION_ONLY: portraits
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Verify release integrity and focused tests
+      - name: Restore the original map resource behavior for the comparison
         run: |
-          node tools/dev.cjs hashes --write
-          git diff --exit-code -- index.html sw.js
-          node tests/release-integrity.cjs
-          node tests/asset-loading.cjs
-          node tests/sector-campaign.cjs
-      - run: |
+          git fetch --depth=1 origin a3789db8a876a9d1b5ab950b8e3c1571f956f483
+          git checkout a3789db8a876a9d1b5ab950b8e3c1571f956f483 -- index.html sw.js js/sector-campaign.js js/strategic-chart.js
+      - name: Install WebKit
+        run: |
           npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps webkit
-      - run: |
-          set -o pipefail
-          export NODE_PATH="$RUNNER_TEMP/playwright/node_modules"
-          export IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/campaign-environments"
-          IRON_ORBIT_EXPANSION_ONLY="${{ matrix.workload }}" node tests/emergency-resupply-browser.cjs 2>&1 | awk 'length($0)<4000 {print; fflush()}'
-      - if: always()
+      - name: Render all eight pairings without the screenshot operation
         run: |
-          for file in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.peak; do
-            if [ -r "$file" ]; then cat "$file"; fi
-          done
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/emergency-resupply-browser.cjs')
+          s=p.read_text().replace("assert.deepEqual(attachedOwners,[],'Cached portraits and star layers do not retain detached strategic map elements');", "console.log('RETAINED_MARKER_IMAGES '+JSON.stringify(attachedOwners));")
+          s=s.replace("const orbit=await page.screenshot({path:path.join(output,'orbit-'+surface.portrait+'.png')});", "await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));")
+          s=s.replace("const battlefield=await page.screenshot({path:path.join(output,'battlefield-'+surface.portrait+'.png')});", "await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));")
+          p.write_text(s)
+          PY
+          NODE_PATH="$RUNNER_TEMP/playwright/node_modules" node tests/emergency-resupply-browser.cjs
