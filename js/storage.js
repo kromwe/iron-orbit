@@ -64,7 +64,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
-  if(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)return false;
+  if(typeof battlefieldLoad!=='undefined'&&battlefieldLoad?.failed)return false;
   if(typeof arcade!=='undefined'&&arcade?.lab)return false;
   if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())return false;
   if(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion)return false;

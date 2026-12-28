@@ -7575,13 +7575,19 @@ async function exerciseBattlefieldLoading(browser) {
     window.setTimeout=(fn,delay,...args)=>timer(fn,delay===6500?650:delay===35000?6000:delay,...args);
   });
   const held=[];
-  let fault='stall',requests=0;
+  let fault='normal',requests=0,optionalRouteFailures=0;
   await page.route('**/assets/images/vanguard-body.png?*',async route=>{
     requests++;
     if(fault==='stall'){held.push(route);return;}
     if(fault==='fail'){await route.abort('failed');return;}
     if(fault==='delay')await new Promise(resolve=>setTimeout(resolve,90));
     await route.continue();
+  });
+  await page.route('**/assets/environments/**/background.webp?*',async route=>{
+    if(fault==='optional'&&optionalRouteFailures<2){
+      optionalRouteFailures++;
+      await route.abort('failed');
+    }else await route.continue();
   });
   const cleanup=()=>Promise.all(held.splice(0).map(route=>route.abort().catch(()=>{})));
   try{
@@ -7613,8 +7619,20 @@ async function exerciseBattlefieldLoading(browser) {
         return false;
       };
       window.loadingCampaignSave=readCheckpoint('campaign').raw;
+      window.clearLoadingFixtureChassis=t=>{
+        const asset=chassisAssets[t]?.[0];
+        if(asset&&imageLoads.delete(asset.url))imageCacheBytes-=asset.bytes;
+        chassisAssets[t]=undefined;
+      };
     });
-    assert.equal(await page.evaluate(()=>openLoadingFixture('charter','0')),true);
+    fault='stall';
+    assert.equal(await page.evaluate(()=>{
+      clearLoadingFixtureChassis(0);
+      const entered=openLoadingFixture('charter','0');
+      wind=.017;
+      showWindWarning();
+      return entered;
+    }),true);
     await page.locator('#deploymentRetry').waitFor();
     const blocked=await page.evaluate(()=>({
       snapshot:battlefieldLoadingSnapshot(),hash:JSON.stringify([terrain,units,campaign]),
@@ -7626,6 +7644,9 @@ async function exerciseBattlefieldLoading(browser) {
     assert.ok(blocked.snapshot.assetEvents.some(event=>event.event==='retry'&&event.url.includes('vanguard-body')));
     assert.ok(blocked.snapshot.blocked.some(url=>url.includes('vanguard-body')));
     assert.ok(blocked.save&&blocked.scan&&requests>=2);
+    assert.equal(await page.locator('#windWarningValue').textContent(),'28 km/h');
+    assert.equal(await page.locator('#planetBriefingValue').textContent(),'CHARTER II');
+    await page.screenshot({path:path.join(output,'charter-ii-deployment-recovery.png')});
     await cleanup();
     fault='delay';
     await page.locator('#deploymentRetry').click();
@@ -7635,11 +7656,7 @@ async function exerciseBattlefieldLoading(browser) {
       {hash:blocked.hash,seed:blocked.snapshot.seed,saved:true});
 
     fault='fail';
-    await page.evaluate(()=>{
-      const asset=chassisAssets[0][0];
-      if(imageLoads.delete(asset.url))imageCacheBytes-=asset.bytes;
-      chassisAssets[0]=undefined;
-    });
+    await page.evaluate(()=>clearLoadingFixtureChassis(0));
     assert.equal(await page.evaluate(()=>openLoadingFixture('assault','0')),true);
     await page.locator('#deploymentReturn').waitFor();
     await page.locator('#deploymentReturn').click();
@@ -7655,8 +7672,9 @@ async function exerciseBattlefieldLoading(browser) {
     const oldScope=await page.evaluate(()=>battlefieldLoadingSnapshot().ticket);
     await page.locator('#deploymentReturn').click();
     await page.waitForFunction(()=>!inMatch);
-    fault='delay';
+    const memory=[];
     for(const [kind,chassis] of [['colony','4'],['rescue','0'],['convoy','2'],['fortress','3']]){
+      fault=kind==='colony'?'optional':'delay';
       assert.equal(await page.evaluate(({kind,chassis})=>openLoadingFixture(kind,chassis),{kind,chassis}),true);
       await cleanup();
       await page.waitForFunction(()=>!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
@@ -7674,12 +7692,20 @@ async function exerciseBattlefieldLoading(browser) {
           tickBattleEnding();tickFortressVisuals();mechVisualTick++;
         }
         return {over,scope:snapshot?.ticket,queue:imageRequestsActive,retained:environmentArt[biome]?.definition?.id,
-          count:Object.keys(environmentArt).length};
+          count:Object.keys(environmentArt).length,world:biome,memory:snapshot?.memory};
       });
+      if(!result.over)throw Error('Simulated '+kind+' did not finish '+JSON.stringify(result));
+      memory.push({world:result.world,...result.memory});
       assert.ok(result.over&&result.scope>oldScope&&result.queue<=5&&result.count<=1,JSON.stringify(result));
     }
     await page.waitForFunction(()=>imageRequestsActive===0&&imageQueue.length===0);
+    assert.ok(optionalRouteFailures>0,'An optional panorama request failed during an otherwise playable deployment');
+    const cache=await page.evaluate(()=>({entries:imageLoads.size,maxEntries:imageLoadPolicy.entries,
+      decoded:imageCacheBytes,budget:imageLoadPolicy.decodedBytes}));
+    assert.ok(cache.entries<=cache.maxEntries&&cache.decoded<=cache.budget,JSON.stringify(cache));
+    assert.ok(new Set(memory.map(entry=>entry.world)).size>1,JSON.stringify(memory));
     assert.deepEqual(errors,[]);
+    console.log('Repeated deployment cache and heap samples '+JSON.stringify(memory));
     console.log('Stalled, failed and delayed battlefield artwork, in-place retry, cancellation and repeated Campaign deployments passed.');
   }finally{await cleanup();await page.close();}
 }
