@@ -132,6 +132,7 @@ function migrateCampaignProgression(run){
   if(run&&!run.progression)createCampaignProgression(run,true);
   const training=run?.progression?.training;
   if(training?.stage==='engagement'&&training.step==='mortar')training.step='elevation';
+  if(training?.stage==='stores'&&training.step==='jump')training.step='jump-open';
   const state=run?.progression,recovery=state?.recovery;
   if(recovery&&!recovery.refitId){
     if(!recovery.arrival?.refit){
@@ -195,7 +196,8 @@ function validCampaignProgression(run){
     (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
       (state.training.step===undefined||state.training.step==='done'||
         (campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step)||
-          state.training.stage==='engagement'&&state.training.step==='mortar'))&&
+          state.training.stage==='engagement'&&state.training.step==='mortar'||
+          state.training.stage==='stores'&&state.training.step==='jump'))&&
       (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
     (state.training?.retarget===undefined||state.training.stage==='engagement'&&
       Number.isFinite(state.training.retarget.angle)&&state.training.retarget.angle>=0&&state.training.retarget.angle<=180&&
@@ -676,7 +678,10 @@ function spendCampaignRecovery(){
   const saved=readCheckpoint('campaign');
   if(JSON.stringify(saved.state?.campaign?.progression?.recovery)!==JSON.stringify(campaign.progression.recovery)||
      saved.state?.campaign?.progression?.materials!==campaign.progression.materials){
-    $('strategySaveStatus').textContent='Recovery changed in another window. Resume the saved campaign.';
+    if(saved.state&&applyCheckpoint(saved)){
+      $('strategySaveStatus').textContent='Recovery updated from the latest campaign save.';
+    }else $('strategySaveStatus').textContent='Recovery save unavailable. Try again.';
+
     return;
   }
   const old=structuredClone(campaign);

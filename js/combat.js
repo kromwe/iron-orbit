@@ -441,7 +441,9 @@ function tacticalJumpObstacles(unit){
 }
 
 function tacticalJumpPose(path,t){
-  const ease=t*t*(3-2*t);
+  const lead=playerJumpRules.travelLead;
+  const travel=clamp((t-lead)/(1-2*lead),0,1);
+  const ease=travel*travel*(3-2*travel);
   return {x:path.from+(path.to-path.from)*ease,y:path.start+(path.end-path.start)*ease-4*path.lift*t*(1-t)};
 }
 
@@ -495,13 +497,14 @@ function tacticalJumpChoices(unit){
       floor>box.top&&top<box.bottom))entries.push({x:unit.x,y:floor,hover});
   }
   const distance=W*profile.range;
+  const spacing=typeof C!=='undefined'&&C.clientWidth?Math.max(playerJumpRules.spacing,48*W/C.clientWidth):playerJumpRules.spacing;
   for(const sign of [-1,1]){
     for(const fraction of playerJumpRules.distanceFractions){
       const target=Math.round(unit.x+sign*distance*fraction);
       for(const adjust of [0,-8,8,-16,16,-24,24,-32,32,-42,42]){
         const x=target+adjust;
-        if(Math.sign(x-unit.x)!==sign||Math.abs(x-unit.x)<playerJumpRules.spacing||
-           entries.some(entry=>Math.abs(entry.x-x)<playerJumpRules.spacing))continue;
+        if(Math.sign(x-unit.x)!==sign||Math.abs(x-unit.x)<spacing||
+           entries.some(entry=>Math.abs(entry.x-x)<spacing))continue;
         const result=tacticalJumpLanding(unit,x,obstacles);
         if(result){entries.push(result);break;}
       }
@@ -563,7 +566,10 @@ function tickVanguardJump() {
     unit.x=point.x;
     motion.worldY=point.y;
     motion.altitude=Math.max(0,groundedMechSupport(unit)-point.y);
-    if(t>=1&&!reduced&&motion.ticks++<motion.duration+playerJumpRules.settleTicks)return;
+    if(t>=1&&!reduced){
+      motion.settle=(motion.settle??0)+1;
+      if(motion.settle<=playerJumpRules.settleTicks)return;
+    }
   }else if(phase==='land'){
     motion.startY??=motion.worldY;
     unit.x=motion.from+(motion.to-motion.from)*ease;

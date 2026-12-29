@@ -110,7 +110,7 @@ const playerJumpProfiles=Object.freeze({
   marauder:Object.freeze({range:.25,recharge:3,lift:150,hover:76,ticks:60})
 });
 const playerJumpRules=Object.freeze({landingTolerance:9,ledgeTolerance:5,overhead:94,
-  clearance:4,spacing:46,sampleStep:4,hoverTicks:24,settleTicks:8,landingTicks:21,
+  clearance:4,spacing:46,travelLead:.16,sampleStep:4,hoverTicks:24,settleTicks:8,landingTicks:21,
   distanceFractions:Object.freeze([.24,.49,.74,1])});
 const playerUnitIds=Object.freeze(['vanguard','marauder','titan','longbow','phantom','behemoth']);
 const types = [
