@@ -6238,8 +6238,18 @@ async function exerciseSectorCampaign(page,size) {
       return element===document.elementFromPoint(left+width/2,top+height/2);
     }),'The refit notice is visible above the environment artwork');
     if(index>0){
-      const losses=await page.evaluate(()=>campaign.lostChassis.length);
-      assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'OUT OF COMMISSION'}).count(),losses);
+      const losses=await page.evaluate(()=>campaign.lostChassis.map(seat=>{
+        const invested=campaignRecoveryInvestment(campaign,seat);
+        return {seat,invested,percent:Math.floor(100*invested/campaignRecoveryCost(seat))};
+      }));
+      assert.equal(await page.locator('#briefingChassis button:disabled').count(),losses.length);
+      for(const {seat,invested,percent} of losses){
+        const card=page.locator('#briefingChassis [data-briefing-chassis="'+seat+'"]');
+        assert.equal(await card.isDisabled(),true);
+        assert.equal(await card.locator('.briefing-chassis-state').textContent(),
+          invested?'RECONSTRUCTING · '+percent+'%':'OUT OF COMMISSION');
+        assert.equal(await card.locator('.reconstruction-segments [data-filled]').count(),invested);
+      }
     }
     if(index===0){
       assert.equal(await page.locator('#strategyAction').isDisabled(),true);
