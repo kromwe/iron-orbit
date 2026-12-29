@@ -24,6 +24,7 @@ jobs:
       - name: Play mobility and recovery
         env:
           IRON_ORBIT_TACTICAL_MOBILITY: '1'
+          IRON_ORBIT_REVIEW_FRAMES: '1'
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/build0183
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0

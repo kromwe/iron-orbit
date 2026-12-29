@@ -886,7 +886,7 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-vqtbFdv6Gn+wU62iyaz/obZilbSlApSOUsktzo7dSeA=',
   './js/aircraft-visuals.js': 'sha256-od03VIjQYVtfFeVz+zPMLGp0gp//9/zhYpiLZbmT9vM=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-D/pI6FcKyBp+Gb8sPE1S7X3VU0PFUlAUbSofOONuhpU=',
+  './index.html': 'sha256-4WfnGe+bFBzHXvuyWLJXMfkmZxp1AIvKfMxDhH0qD4Q=',
   './manifest.webmanifest': 'sha256-bujHNBMSD9Y2e/KvsIOGC+EeQZU1A/FepKzRh1COcQ4=',
   './assets/audio/kristin/manifest.json': 'sha256-QM2pI3vQmwAocx4b4wDSFvymTE5KWVqAgCXO2ZTGvnE=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
@@ -1555,7 +1555,7 @@ const CHECKED_FILES = {
   './js/rendering.js': 'sha256-SbvHJUjy+LnSxLTxIung04eK7I7r1isVnR3SkIu8Dgg=',
   './js/supply.js': 'sha256-WPdN5mpCGDTxiBDvnboZtiClRalyNzWwO9Ot7AoNgyI=',
   './js/ui.js': 'sha256-zkjR5pOPuEh6y/ZYPhlhoxXKdesCMQP92pbCL4dFTdM=',
-  './js/field-manual.js': 'sha256-0a1wGdws4d9DWodtjh6gXPzMH49t5+B7ukjYMseNnHA=',
+  './js/field-manual.js': 'sha256-SBuGH+hiAu+hHh/P419/V2X2WJ7/fRmpLe8Oirmj92s=',
   './js/fortress-visuals.js': 'sha256-C9lkacEEKc8mBeo1rftE+9Hvfam8rs2s5IsvshxKftw=',
   './js/missions.js': 'sha256-Mmoo/oaOfViKUZRqcsIxH+YhDF4BV8HaoSOt0lz/usY=',
   './js/command.js': 'sha256-4RwZVERpeZjA/KZflnfSP3d32W0inOPIfdLQt9LLhzo=',

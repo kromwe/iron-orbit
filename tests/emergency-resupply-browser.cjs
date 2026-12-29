@@ -493,6 +493,7 @@ async function exerciseCampaignStartup(browser, engine) {
         await page.locator('#vanguardJump').click();
         await instruction('jump-target');
         await page.locator('#jumpMarkers [data-training-destination]').click();
+        await page.screenshot({path:path.join(output,'build0183-guided-jump-'+engine+'.png')});
         await page.locator('#jumpExecute').click();
         await instruction('jump-fire');
         assert.ok(await page.evaluate(x=>units[0].x>x&&vanguardAltitude(units[0])===0,originalX));
@@ -7951,6 +7952,22 @@ async function verifyMobilityVoiceAssets(page){
   console.log('All mobility and reconstruction lines decode with audible samples, and Jump initiated played.');
 }
 
+async function mobilityReviewFrame(page,name){
+  const image=await page.screenshot({path:path.join(output,name+'.png')});
+  if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||!['build0183-jump-0-1280x800','build0183-mid-jump',
+      'build0183-recommission-multiple-1280x800','build0183-recommission-50-1280x800'].includes(name))return;
+  const thumbnail=await page.evaluate(async encoded=>{
+    const image=new Image();
+    image.src='data:image/png;base64,'+encoded;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=480;canvas.height=300;
+    canvas.getContext('2d').drawImage(image,0,0,480,300);
+    return canvas.toDataURL('image/jpeg',.62).split(',')[1];
+  },image.toString('base64'));
+  for(const part of thumbnail.match(/.{1,1400}/g))console.log('VISUAL183 '+name+' '+part);
+}
+
 async function exerciseTacticalMobility(browser){
   const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080]];
   for(const [index,[width,height]] of sizes.entries()){
@@ -7967,10 +7984,10 @@ async function exerciseTacticalMobility(browser){
         $('mode').value='arcade';
         startArcade();cancelAI();resetAtmosphere();
         terrain.fill(397);
-        units[0].x=Math.round(W*.27);
-        units[1].x=Math.round(W*.56);
+        units[0].x=Math.round(W*.40);
+        units[1].x=Math.round(W*.92);
         const from=units[0].x;
-        for(let x=from+70;x<from+140;x++)terrain[x]-=42*Math.sin(Math.PI*(x-from-70)/70);
+        for(let x=from+72;x<from+110;x++)terrain[x]-=22*Math.sin(Math.PI*(x-from-72)/38);
         terrainRevision++;
         sync();
       },seat);
@@ -8008,10 +8025,10 @@ async function exerciseTacticalMobility(browser){
       });
       assert.ok(planned.count>=5&&planned.count<=9,JSON.stringify(planned));
       assert.ok(planned.maximum<=planned.range&&planned.selected>initial.x);
-      await page.screenshot({path:path.join(output,'build0183-jump-'+seat+'-'+width+'x'+height+'.png')});
+      await mobilityReviewFrame(page,'build0183-jump-'+seat+'-'+width+'x'+height);
       await page.locator('#jumpExecute').click();
       await page.waitForFunction(()=>vanguardJumpMotion?.phase==='relocate'&&vanguardAltitude(units[0])>5);
-      if(index===0)await page.screenshot({path:path.join(output,'build0183-mid-jump.png')});
+      if(index===0)await mobilityReviewFrame(page,'build0183-mid-jump');
       await page.waitForFunction(()=>!busy&&!vanguardJumpMotion);
       const actual=await page.evaluate(()=>({x:units[0].x,turn,round:combatRound,angle:units[0].angle,power:units[0].power,ammo:[...units[0].ammo],
         grounded:Math.abs(mechBaseY(units[0])-groundedMechSupport(units[0]))<.01,ready:vanguardJumpRemaining(units[0]),
@@ -8068,7 +8085,7 @@ async function exerciseCampaignRecovery(browser) {
       await page.keyboard.press('Escape');
       assert.equal(await page.evaluate(()=>strategyView),'recommission');
       await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
-      await page.screenshot({path:path.join(output,'build0183-recommission-multiple-'+width+'x'+height+'.png')});
+      await mobilityReviewFrame(page,'build0183-recommission-multiple-'+width+'x'+height);
       await page.keyboard.press('Enter');
       assert.equal(await first.locator('[data-filled]').count(),1);
       assert.equal(await page.evaluate(()=>readCheckpoint('campaign').state.campaign.progression.recovery.allocated[0]),1);
@@ -8104,7 +8121,7 @@ async function exerciseCampaignRecovery(browser) {
           assert.equal(await first.locator('[data-filled]').count(),prior+1);
         }
         await assertUnscrolled(page,'#briefingChassis,#strategyIntel,.strategy-footer');
-        await page.screenshot({path:path.join(output,'build0183-recommission-'+stage+'-'+width+'x'+height+'.png')});
+        await mobilityReviewFrame(page,'build0183-recommission-'+stage+'-'+width+'x'+height);
         if(stage!==100)await action.click();
         await page.waitForFunction(()=>strategyView==='galaxy');
       }
