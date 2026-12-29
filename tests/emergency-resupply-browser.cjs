@@ -8689,6 +8689,34 @@ async function exerciseReinforcementsAndExecutor(browser) {
     try{
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
+      if(width===1280){
+        const played=await page.evaluate(async()=>{
+          const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+          const start=AudioBufferSourceNode.prototype.start, observed=[];
+          const phrases=['reinforcementInbound','reinforcementLeft','reinforcementRight','reinforcementPod'];
+          let expected;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            const result=start.apply(this,args);
+            if(expected&&audio.state==='running'&&this.buffer?.sampleRate===manifest.sampleRate&&
+                this.buffer.length===expected.length&&this.buffer.getChannelData(0).some(sample=>Math.abs(sample)>.005))
+              observed.push(expected.id);
+            return result;
+          };
+          try{
+            for(const id of phrases){
+              const phrase=sectorVoiceCallouts[id];
+              expected={id,length:manifest.clips[combatVoiceKey(phrase)][1]};
+              combatComputer.clear();
+              combatComputer.tactical(id,phrase,4);
+              const deadline=performance.now()+10000;
+              while(!observed.includes(id)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+              if(!observed.includes(id))throw Error('No audible playback for '+phrase);
+            }
+            return observed;
+          }finally{AudioBufferSourceNode.prototype.start=start;combatComputer.clear();}
+        });
+        assert.deepEqual(played,['reinforcementInbound','reinforcementLeft','reinforcementRight','reinforcementPod']);
+      }
       await page.locator('#newSetup').click();
       await chooseNewCampaign(page);
       await page.evaluate(()=>{
@@ -8731,6 +8759,11 @@ async function exerciseReinforcementsAndExecutor(browser) {
         if(!advanceCampaignObjectiveRound())throw Error('Round-three hostile pod could not be staged');
       });
       await page.waitForFunction(()=>reservePodArt&&reinforcementPresentation()?.ticks>=66);
+      assert.ok(await page.evaluate(()=>{
+        const unit=reinforcementPresentation().unit;
+        const {x,atlasScale}=reserveFooting({...unit,x:campaignObjective.state.incoming.x},unit.t);
+        return x-317.5*atlasScale>=0&&x+317.5*atlasScale<W;
+      }));
       await capture('reinforcements-pod');
       await page.waitForFunction(()=>!campaignObjective.state.incoming&&units.filter(unit=>unit.objectiveReinforcement).length===2);
       assert.equal(await page.evaluate(()=>combatRound),3);

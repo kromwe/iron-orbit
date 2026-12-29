@@ -70,6 +70,9 @@ function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))retu
     };
     joint(...pivot,38);
     stroke('#1b1b1a',43);stroke('#60584b',34,-2);stroke('#98917a',8,-11);
+    if(state.mountColour){
+      g.globalAlpha=.63;stroke(state.mountColour,5,8);g.globalAlpha=1;
+    }
     joint(...tip,23);
     g.fillStyle='#171a1a';g.beginPath();g.arc(...tip,13,0,Math.PI*2);g.fill();
     if(age<.12){
@@ -436,7 +439,8 @@ function drawSiegeMech(unit){
   const damage=unit.hp/unit.max>.75?0:unit.hp/unit.max>.50?1:unit.hp/unit.max>.25?2:3;
   const t=(visual?.age??1000)/60;
   const frame={t,x:unit.x,face:facing,damage,phase,blend,lost,wreckAt:null,
-    motion:movement,aim:elevation,shot:visual?0:-100,mount:spec.mounts[mount]};
+    motion:movement,aim:elevation,shot:visual?0:-100,mount:spec.mounts[mount],
+    mountColour:typeof phase3Forces!=='undefined'?phase3Forces.faction(unit.factionId)?.palette.primary:undefined};
   if(unit.enemyUnitId==='leviathan'){
     const name=spec.mounts[mount];
     const rest={siege:23,missile:3,auto:9};

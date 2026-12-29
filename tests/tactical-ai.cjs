@@ -96,3 +96,35 @@ tickEnemyAim();
 assert.ok(shots.length);
 `);
 console.log('Campaign opening damage ramp, legacy and Arcade isolation, and slower aim timing passed.');
+
+for(const file of ['siege-mechs','heavy-mechs','jackal']){
+  run(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'));
+}
+run(`
+terrain=Array(W).fill(400);
+wind=0;gravity=biomeGravity('Highlands');mode='local';
+const executor={...makeMech(685),ai:true,enemyUnitId:'executor',hp:82,max:180,
+  heavyLost:1,ammo:[2,0],power:63,angle:135};
+const target=makeMech(220);
+units=[target,executor];turn=1;busy=false;shots=[];over=false;paused=false;
+assert.equal(weaponAvailable(executor,0),false);
+assert.equal(weaponAvailable(executor,1),true,'The torso uses the shared unlimited Rail Mortar');
+takeAITurn(executor,false,true);
+assert.equal(shots.length,1);
+assert.equal(shots[0].heavyMount,1);
+assert.equal(shots[0].heavyDamage,40);
+assert.equal(executor.ammo[1],0);
+const fallback=heavyMuzzle(executor,executor.angle,executor.facing,1);
+assert.deepEqual([shots[0].x,shots[0].y],[fallback.x,fallback.y]);
+const intact={...executor,heavyLost:2};
+assert.equal(weaponAvailable(intact,0),true);
+assert.equal(weaponAvailable(intact,1),true);
+let combatRound=2;
+const jackal={...makeMech(685,3),enemyUnitId:'jackal',failedSystems:['port'],ai:true};
+assert.ok(jackalArmIndex(jackal)>=0);
+assert.equal(weaponAvailable(jackal,1),true);
+jackal.failedSystems.push('starboard');
+assert.equal(weaponAvailable(jackal,1),false);
+assert.equal(weaponAvailable(jackal,0),true);
+`);
+console.log('Executor AI fires one torso mortar after arm loss and Jackal preserves independently usable weapons.');

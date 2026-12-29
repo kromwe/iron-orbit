@@ -20,6 +20,8 @@ jobs:
           node tools/dev.cjs integrity
           node tests/campaign-objectives.cjs
           node tests/siege-mechs.cjs
+          node tests/tactical-ai.cjs
+          node tests/turn-rotation.cjs
           node tests/ground-vehicles.cjs
           node tests/command-interface.cjs
       - name: Install isolated Chromium

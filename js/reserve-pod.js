@@ -18,6 +18,10 @@ function loadReservePodArt(priority=0) {
   }))]).then(([,map])=>{reservePodArt={image:atlas.image,sprites:map.sprites};});
 }
 
+function reservePodScale(half,scale){
+  return Math.max(111*scale,2*half+24*scale)/330;
+}
+
 function reservePodEase(value) {
   const t = clamp(value,0,1);
   return t*t*(3-2*t);

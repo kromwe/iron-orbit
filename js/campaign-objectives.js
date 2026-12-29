@@ -32,7 +32,7 @@ const campaignObjectiveProfiles=Object.freeze({
 
 const reinforcementArrivalRules=Object.freeze({
   methods:['ground','pod'], flankChance:.12, separation:.32, edgeMargin:12, spacing:10,
-  groundTicks:102, warningTicks:64, groundSlopeRisk:8, podSlopeRisk:4,
+  groundTicks:102, warningTicks:64, groundSlopeRisk:8, podSlopeRisk:4, routeStep:12, routeMaxGrade:.72,
   calls:{left:'reinforcementLeft',right:'reinforcementRight',pod:'reinforcementPod',fallback:'reinforcementInbound'}
 });
 let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty=false, arrivingReinforcement;
@@ -305,6 +305,8 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     if(snapshot.incoming){
       arrivingReinforcement=reinforcementPilot(snapshot.incoming);
       if(typeof loadEnemyArt==='function')loadEnemyArt(arrivingReinforcement.enemyUnitId);
+      if(arrivingReinforcement.vehicleId&&typeof Image!=='undefined')
+        for(const part of groundVehicleVisibleParts(arrivingReinforcement))loadGroundImage(snapshot.incoming.vehicle,part);
       if(snapshot.incoming.method==='pod'&&typeof loadBattleAssetGroup==='function')
         loadBattleAssetGroup('reserve',()=>loadReservePodArt(1));
     }
@@ -530,11 +532,25 @@ function reinforcementPilot(seat){
   return unit;
 }
 
+function reinforcementFootprint(unit,method){
+  const radius=deploymentFooting(unit);
+  if(method!=='pod')return radius;
+  const scale=mechScale(unit);
+  return Math.max(radius,reservePodScale(mechSpriteWidths[unit.t]*scale/2,scale)*317.5);
+}
+
 function reinforcementClear(unit,x,method,side,policy){
-  const pilot=units[0], radius=deploymentFooting(unit);
+  const pilot=units[0], radius=reinforcementFootprint(unit,method);
   if(Math.abs(x-pilot.x)<Math.max(W*policy.separation,deploymentFooting(pilot)+radius+30))return false;
-  if(stanceTerrainRisk(x,radius*.75)>(method==='pod'?policy.podSlopeRisk:policy.groundSlopeRisk))return false;
+  if(stanceTerrainRisk(x,deploymentFooting(unit)*.75)>(method==='pod'?policy.podSlopeRisk:policy.groundSlopeRisk))return false;
   const end=method==='ground'?(side>0?W-1:0):x;
+  if(method==='ground'){
+    for(let here=x;Math.abs(end-here)>0;){
+      const next=here+side*Math.min(policy.routeStep,Math.abs(end-here));
+      if(Math.abs(ground(next)-ground(here))>Math.abs(next-here)*policy.routeMaxGrade)return false;
+      here=next;
+    }
+  }
   const min=Math.min(x,end)-radius-policy.spacing,max=Math.max(x,end)+radius+policy.spacing;
   return units.every(other=>!missionUnitLive(other)||other.x+deploymentFooting(other)<min||
     other.x-deploymentFooting(other)>max);
@@ -544,7 +560,7 @@ function chooseReinforcementEntry(index,override){
   const policy={...reinforcementArrivalRules,...override};
   const pilot=units[0], vehicle=policy.vehicles?.[index];
   const unit=reinforcementPilot({x:pilot.x,side:1,vehicle});
-  const radius=deploymentFooting(unit), inset=Math.ceil(radius+policy.edgeMargin);
+
   const enemies=units.filter(other=>missionUnitLive(other)&&combatHostile(pilot,other));
   const order=enemies.reduce((sum,other)=>sum+Math.sign(other.x-pilot.x),0);
   let side=policy.side==='left'?-1:policy.side==='right'?1:Math.sign(order)||(pilot.x<W/2?1:-1);
@@ -555,6 +571,7 @@ function chooseReinforcementEntry(index,override){
   for(const approach of (unit.vehicleId?['ground']:[method,method==='ground'?'pod':'ground'])){
     for(const from of [side,-side]){
       const maxDepth=approach==='ground'?.18:.35;
+      const inset=Math.ceil(reinforcementFootprint(unit,approach)+policy.edgeMargin);
       for(let depth=inset;depth<=W*maxDepth;depth+=policy.spacing){
         const x=from>0?W-1-depth:depth;
         if(!reinforcementClear(unit,x,approach,from,policy))continue;
@@ -663,9 +680,10 @@ function drawCampaignReinforcements(){
   const reduced=windMotionReduced();
   const timing=reduced?reducedReservePodTiming:reservePodTiming;
   const footing=reserveFooting(unit,unit.t);
-  if(ticks>=timing.fadeEnd)mech(unit,units.length,true);
-  else if(reservePodArt)drawReservePod({phase:'drop',age:ticks,timing,footing,reduced,next:unit,hostile:true});
-  else if(ticks>=timing.open)mech(unit,units.length,true);
+  if(reservePodArt){
+    drawReservePod({phase:'drop',age:ticks,timing,footing,reduced,next:unit,hostile:true});
+    if(ticks>=timing.fadeEnd)mech(unit,units.length,true);
+  }else if(ticks>=timing.open)mech(unit,units.length,true);
   else{
     const pose=reservePodPose({age:ticks,timing,footing,reduced});
     g.save();g.fillStyle='#352b26';g.strokeStyle='#ffbd72';g.lineWidth=2;
