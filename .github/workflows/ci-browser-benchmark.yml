@@ -1,57 +1,56 @@
-name: CI browser setup benchmark
+name: Cold and warm Fast browser benchmark
 on:
   push:
     branches: [codex/ci-browser-benchmark-0182]
 permissions:
   contents: read
 jobs:
-  benchmark:
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [container, native]
+  cold:
     runs-on: ubuntu-24.04
-    steps:
+    steps: &fast-steps
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Install pinned npm dependency
+      - name: Restore Playwright npm cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm/_cacache
+          key: bench-npm-${{ github.run_id }}-1.57.0
+      - name: Install Playwright npm package
         run: |
-          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund playwright@1.57.0
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund --prefer-offline playwright@1.57.0
           echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
-      - name: Measure cold container pull
-        if: matrix.mode == 'container'
-        run: docker pull mcr.microsoft.com/playwright:v1.57.0-noble
-      - name: Measure container startup
-        if: matrix.mode == 'container'
-        run: docker run --rm --ipc=host mcr.microsoft.com/playwright:v1.57.0-noble node --version
-      - name: Measure cold headless-shell install
-        if: matrix.mode == 'native'
+      - name: Restore Chromium browser cache
+        id: shell
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: bench-shell-${{ github.run_id }}-1.57.0
+      - name: Verify requested cache state
+        env:
+          HIT: ${{ steps.shell.outputs.cache-hit }}
+        run: |
+          echo "Cache hit: $HIT"
+          if [ "$GITHUB_JOB" = cold ]; then test "$HIT" != true; else test "$HIT" = true; fi
+      - name: Prepare Chromium headless shell
         run: |
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --only-shell chromium
-      - name: Verify warm headless-shell install is a no-op
-        if: matrix.mode == 'native'
-        run: |
-          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --only-shell chromium
+          fc-match sans-serif
+          fc-match monospace
       - name: Run actual Fast validation
         env:
-          MODE: ${{ matrix.mode }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/screens"
-          if [ "$MODE" = container ]; then
-            docker run --rm --ipc=host --user "$(id -u):$(id -g)" \
-              -v "$GITHUB_WORKSPACE:/game:ro" -v "$RUNNER_TEMP:/ci" -w /game \
-              -e NODE_PATH=/ci/playwright/node_modules -e IRON_ORBIT_SCREENSHOT_DIR=/ci/screens \
-              mcr.microsoft.com/playwright:v1.57.0-noble node tools/dev.cjs validate fast
-          else
-            IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/screens" node tools/dev.cjs validate fast
-          fi
+          IRON_ORBIT_REVIEW_FRAMES: '1'
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/screens
+        run: node tools/dev.cjs validate fast
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: screenshots-${{ matrix.mode }}
+          name: screenshots-${{ github.job }}
           path: ${{ runner.temp }}/screens/*.png
-
+  warm:
+    needs: cold
+    runs-on: ubuntu-24.04
+    steps: *fast-steps
