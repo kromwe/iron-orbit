@@ -30,3 +30,7 @@ All new interface graphics, buttons, equipment, mech animations and battlefield 
 ## Data-driven content
 
 Iron Orbit is a data-driven game engine. New universe content should be created through validated definitions and reusable assets rather than mission-specific programming. Prefer stable IDs, validated registries and reusable behavior handlers. Version changes to seeded generation and document migration and authoring checks in the same PR.
+
+## Validation policy
+
+Run `node tools/dev.cjs validate auto` to classify the complete diff. Use Fast (3–5 minutes), Standard (5–10 minutes) or Full (20–30 minutes) according to the highest risk. Escalate ambiguous or shared-system changes to Full. Keep independent overnight Full validation at approximately 2 a.m. Eastern. Preserve every existing test and approval rule. Request review with the actual tier, results, elapsed time, deferred checks and relevant artifacts. See [Validation](docs/validation.md).

@@ -154,6 +154,8 @@ try {
   } else if (command === 'test' && value &&
       (!extra.length || (value === 'all' && extra.length === 2 && extra[0] === '--baseline'))) {
     test(value, extra.length ? path.resolve(caller,extra[1]) : undefined);
+  } else if (command === 'validate' && value && !extra.length) {
+    require('./validate-tier.cjs').validate(value);
   } else if (command === 'campaign-content' && !value) {
     run(process.execPath, ['tools/validate-campaign.cjs']);
   } else if (command === 'integrity' && !value) {

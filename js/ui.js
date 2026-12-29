@@ -275,6 +275,7 @@ function adjustAim(id, value) {
   $('power').value = unit.power;
   readouts();
   if(typeof campaignGuideAction==='function'&&before!==(id==='angle'?unit.angle:unit.power)){
+    if(['adjusted','risk',id].includes(activeCampaignGuide()?.action))trainingGuidanceProgress();
     if(!campaignGuideAction(unit,id)&&!campaignGuideAction(unit,'adjusted')&&
       activeCampaignGuide()?.action==='risk'&&friendlyTrajectoryRisk(unit,+$('weapon').value))
       campaignGuideAction(unit,'risk');
@@ -1197,7 +1198,9 @@ function cancelOrbitalTargeting() {
 
 function setOrbitalTarget(x) {
   if (!orbitalAim || !orbitalAvailable(units[turn]) || units[turn].ai || !Number.isFinite(x)) return;
-  orbitalAim.x = clamp(Math.round(x), 0, W - 1);
+  const target=clamp(Math.round(x),0,W-1);
+  if(activeCampaignGuide()?.action==='orbital'&&(!orbitalAim.acquired||target!==orbitalAim.x))trainingGuidanceProgress();
+  orbitalAim.x=target;
   orbitalAim.acquired = true;
   updateOrbitalIntelligence();
 }

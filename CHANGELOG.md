@@ -480,6 +480,13 @@
 
 # Changelog
 
+## v2.23.0.5 · BUILD 0181
+
+- Frame the active training control with gold corners and directional chevrons. A brief green frame confirms the completed action. Reduced-motion mode holds the guidance steady.
+- Repeat the existing instruction once after 12 seconds of actionable inactivity, when the Combat Computer is idle. Preserve training progression and offline audio.
+- Add Fast, Standard and Full validation, a shared validation gate and nightly Full regression at approximately 2 a.m. Eastern.
+- Advance the offline cache to v180.
+
 ## v2.23.0.4 · BUILD 0180
 
 - Warn of hostile reinforcement approaches and animate arrivals from battlefield edges or faction-marked drop pods. Reinforcement waves keep their existing defense schedules and are persisted through manual checkpoints.

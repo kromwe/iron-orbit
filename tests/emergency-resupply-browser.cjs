@@ -8524,7 +8524,8 @@ async function exerciseModularFortresses(browser, engine) {
 }
 
 async function exerciseVehicleTrainingPolish(browser,engine) {
-  const sizes=[[1280,800],[1112,834],[1920,1080],[1280,720],[2560,1440]];
+  const trainingOnly=process.env.IRON_ORBIT_TRAINING_GUIDANCE==='1';
+  const sizes=[[1280,800],[1112,834],[1920,1080],...(trainingOnly?[]:[[1280,720],[2560,1440]])];
   for(const [index,[width,height]] of sizes.entries()){
     const reduced=index===1||index===3;
     const page=await browser.newPage({viewport:{width,height},hasTouch:index===1,
@@ -8534,7 +8535,7 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
     const tag=width+'x'+height;
     const screenshot=async name=>{
       if(engine!==chromium||index>=3)return;
-      const file='build0179-'+name+'-'+tag+'.png';
+      const file='build0181-'+name+'-'+tag+'.png';
       const png=await page.screenshot({path:path.join(output,file)});
       if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||index!==0&&name!=='equipment')return;
       const preview=await page.evaluate(async data=>{
@@ -8547,7 +8548,7 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
         canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
         return canvas.toDataURL('image/jpeg',.65).split(',')[1];
       },png.toString('base64'));
-      for(const chunk of preview.match(/.{1,1400}/g))console.log('VISUAL179 '+file+' '+chunk);
+      for(const chunk of preview.match(/.{1,1400}/g))console.log('VISUAL181 '+file+' '+chunk);
     };
     const step=async selector=>{
       await page.locator(selector+'[data-training-highlight]').waitFor();
@@ -8557,9 +8558,21 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
         return {animation:style.animationName,duration:style.animationDuration,outline:style.outlineStyle,
           width:rect.width,height:rect.height,inside:rect.x>=0&&rect.y>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight};
       });
-      assert.equal(styles.animation,reduced?'none':'training-control-pulse');
-      if(!reduced)assert.equal(styles.duration,'1.2s');
       assert.ok(styles.inside&&styles.width>20&&styles.height>20&&styles.outline==='solid',JSON.stringify(styles));
+      const overlay=page.locator('.training-guide-overlay:not([data-confirmed])');
+      await overlay.waitFor();
+      const marker=await overlay.evaluate(node=>{
+        const chevron=node.querySelector('svg'),bounds=chevron.getBoundingClientRect();
+        return {corners:node.querySelectorAll('.training-guide-corners i').length,
+          animation:getComputedStyle(chevron).animationName,duration:getComputedStyle(chevron).animationDuration,
+          pointer:getComputedStyle(node).pointerEvents,side:node.dataset.side,
+          visible:bounds.left>=0&&bounds.right<=innerWidth&&bounds.top>=0&&bounds.bottom<=innerHeight};
+      });
+      assert.equal(marker.corners,4);
+      assert.equal(marker.pointer,'none');
+      assert.equal(marker.animation,reduced?'none':'training-chevron-pulse');
+      if(!reduced)assert.equal(marker.duration,'1.1s');
+      assert.ok(marker.visible&&marker.side,JSON.stringify(marker));
     };
     const click=selector=>index===1?page.locator(selector).tap():page.locator(selector).click();
     const input=(id,value)=>page.locator('#'+id).evaluate((control,value)=>{
@@ -8581,6 +8594,46 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
       assert.equal(await page.evaluate(()=>$('weapon').value),'0');
       await step('#angleInstrument');
       await screenshot('elevation');
+      if(index===0&&trainingOnly){
+        const reminder=await page.evaluate(()=>{
+          const voice=combatComputer,announce=voice.announce,idle=voice.announcementIdle,state=voice.announcementState;
+          const calls=[];
+          let playback='queued',now=performance.now();
+          const advance=seconds=>{for(let i=0;i<seconds;i++)tickTrainingGuidance(now+=1000);};
+          voice.announce=(...args)=>calls.push(args);
+          voice.announcementIdle=()=>false;
+          voice.announcementState=()=>playback;
+          try{
+            trainingGuidanceProgress();
+            advance(24);
+            if(calls.length)throw Error('Reminder tried to overlap a queued announcement');
+            playback='playing';
+            advance(3);
+            playback='complete';
+            voice.announcementIdle=()=>true;
+            advance(10);
+            if(calls.length)throw Error('Reminder replayed too early after delayed voice playback');
+            paused=true;
+            advance(45);
+            paused=false;
+            advance(12);
+            advance(20);
+            return {calls:calls.map(([key,phrase])=>[key.endsWith(':reminder'),phrase]),
+              emphasis:tutorialGuidance.overlay.hasAttribute('data-emphasis')};
+          }finally{voice.announce=announce;voice.announcementIdle=idle;voice.announcementState=state;trainingGuidanceProgress();}
+        });
+        assert.equal(reminder.calls.length,1);
+        assert.ok(reminder.calls[0][0]&&reminder.calls[0][1]&&reminder.emphasis);
+        await page.evaluate(()=>{
+          const watch=new MutationObserver(()=>{
+            if(document.querySelector('.training-guide-overlay[data-confirmed]')){
+              window.sawTrainingConfirmation=true;
+              watch.disconnect();
+            }
+          });
+          watch.observe(document.body,{childList:true,subtree:true});
+        });
+      }
       if(index===0){
         await page.evaluate(async()=>{
           const pad={id:'Training guidance sample',index:0,mapping:'standard',connected:true,
@@ -8596,6 +8649,7 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
         });
       }else await input('angle',44);
       await step('#powerInstrument');
+      if(index===0&&trainingOnly)assert.equal(await page.evaluate(()=>window.sawTrainingConfirmation),true);
       await input('power',56);
       await step('#fire');
       await screenshot('fire');
@@ -8633,7 +8687,14 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
       await page.evaluate(()=>leaveMatch());
       assert.equal(await page.locator('[data-training-highlight],[data-training-guided]').count(),0);
 
-      if(index<3){
+      if(trainingOnly){
+        await click('#newSetup');
+        await click('[data-command-mode="arcade"]');
+        await click('#new');
+        await page.waitForFunction(()=>inMatch&&mode==='arcade'&&!windWarning&&!battleAssetsPending);
+        assert.equal(await page.locator('[data-training-guided],.training-guide-overlay:not([data-confirmed])').count(),0);
+      }
+      if(index<3&&!trainingOnly){
         await click('#settingsSetup');
         if(!await page.locator('#devMode').isChecked())await click('#devMode');
         await page.keyboard.press('Escape');
@@ -8860,7 +8921,7 @@ async function exerciseExpansionSessions(engine,mode) {
       await exerciseReinforcementsAndExecutor(browser);
       return;
     }
-    if(process.env.IRON_ORBIT_VEHICLE_TRAINING_POLISH==='1'){
+    if(process.env.IRON_ORBIT_VEHICLE_TRAINING_POLISH==='1'||process.env.IRON_ORBIT_TRAINING_GUIDANCE==='1'){
       await exerciseVehicleTrainingPolish(browser,engine);
       return;
     }

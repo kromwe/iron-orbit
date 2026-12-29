@@ -2,42 +2,140 @@ name: Campaign environment validation
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'assets/environments/**'
-      - 'assets/campaign/**'
-      - 'js/config.js'
-      - 'js/environment-catalog.js'
-      - 'js/game.js'
-      - 'js/rendering.js'
-      - 'js/story.js'
-      - 'js/sector-campaign.js'
-      - 'js/strategic-chart.js'
-      - 'js/campaign-content.js'
-      - 'js/controller.js'
-      - 'js/aircraft*.js'
-      - 'js/fortress*.js'
-      - 'js/missions.js'
-      - 'assets/fortress/**'
-      - 'js/quadrupeds.js'
-      - 'assets/images/strategic/**'
-      - 'js/voice-clips.js'
-      - 'js/combat-computer.js'
-      - 'assets/audio/kristin/**'
-      - 'voice-masters/kristin/**'
-      - 'tools/*kristin*'
-      - 'css/command.css'
-      - 'js/storage.js'
-      - 'js/terrain.js'
-      - 'sw.js'
-      - 'tests/**'
-      - '.github/workflows/campaign-environment-validation.yml'
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      validation_level:
+        description: Minimum validation tier
+        type: choice
+        options: [fast, standard, full]
+        default: full
+  workflow_call:
+    inputs:
+      validation_level:
+        type: string
+        required: true
+      revision:
+        type: string
+        required: true
 permissions:
   contents: read
+concurrency:
+  group: iron-orbit-validation-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  PLAYWRIGHT_VERSION: '1.57.0'
 jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    outputs:
+      risk: ${{ steps.select.outputs.risk }}
+      tier: ${{ steps.select.outputs.tier }}
+      started: ${{ steps.select.outputs.started }}
+      stamp: ${{ steps.select.outputs.stamp }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          fetch-depth: 2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Classify complete diff and apply protection compatibility
+        id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          REQUESTED: ${{ inputs.validation_level }}
+          TIERED_GATE: ${{ vars.IRON_ORBIT_TIERED_GATE }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -z "$BASE" ] && [ "$EVENT" = workflow_dispatch ]; then
+            git fetch --depth=1 origin main && BASE=FETCH_HEAD
+          fi
+          node tools/validation-ci.cjs classify "$BASE"
+  training:
+    needs: classify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_VERSION }}-chromium
+      - name: Install focused Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@"$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+      - name: Run focused training and representative controller validation
+        env:
+          IRON_ORBIT_TRAINING_GUIDANCE: '1'
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/training
+        run: |
+          if [ '${{ needs.classify.outputs.tier }}' = full ]; then
+            node tests/emergency-resupply-browser.cjs
+          else
+            node tools/dev.cjs validate fast
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: training-chromium
+          path: ${{ runner.temp }}/training/*.png
+  standard:
+    needs: [classify,training]
+    if: needs.classify.outputs.tier == 'standard'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_VERSION }}-${{ matrix.engine }}
+      - name: Validate affected gameplay, saves and audio
+        if: matrix.engine == 'chromium'
+        run: node tools/validation-ci.cjs standard-unit
+      - name: Install selected browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@"$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps '${{ matrix.engine }}'
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+      - name: Exercise Campaign, controller and checkpoint restore
+        env:
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+          IRON_ORBIT_CAMPAIGN_STARTUP: '1'
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/standard
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: standard-${{ matrix.engine }}
+          path: ${{ runner.temp }}/standard/*.png
   regression:
+    needs: classify
+    if: needs.classify.outputs.tier == 'full'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -57,6 +155,8 @@ jobs:
           node tools/dev.cjs campaign-content
           node tools/dev.cjs test all
   browser:
+    needs: classify
+    if: needs.classify.outputs.tier == 'full'
     runs-on: ubuntu-24.04
     # Includes full briefing playback, the artwork catalogue and live combat.
     timeout-minutes: 30
@@ -66,15 +166,22 @@ jobs:
         engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - &browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_VERSION }}-${{ matrix.engine }}
       - &install-isolated-browser
         name: Install isolated browser
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@"$PLAYWRIGHT_VERSION"
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps "$BROWSER_ENGINE"
           echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
           echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/campaign-environments" >> "$GITHUB_ENV"
@@ -123,6 +230,8 @@ jobs:
             ${{ runner.temp }}/campaign-environments/*.png
             ${{ runner.temp }}/campaign-environments/*.jpg
   viewport-layout:
+    needs: classify
+    if: needs.classify.outputs.tier == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -131,9 +240,12 @@ jobs:
         engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - *browser-cache
       - *install-isolated-browser
       - name: Recover from stalled battlefield artwork in a live Campaign
         env:
@@ -177,6 +289,8 @@ jobs:
             ${{ runner.temp }}/campaign-environments/*.png
             ${{ runner.temp }}/campaign-environments/loading-*.json
   orbital-ui:
+    needs: classify
+    if: needs.classify.outputs.tier == 'full'
     runs-on: ubuntu-24.04
     # WebKit's sequential rendering and live mission checks need more runner time.
     timeout-minutes: ${{ matrix.engine == 'webkit' && 18 || 10 }}
@@ -186,9 +300,12 @@ jobs:
         engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - *browser-cache
       - *install-isolated-browser
       - name: Verify live Orbital Strike contact symbols
         env:
@@ -229,6 +346,8 @@ jobs:
             ${{ runner.temp }}/campaign-environments/*.png
             ${{ runner.temp }}/campaign-environments/*.jpg
   modular-fortresses:
+    needs: classify
+    if: needs.classify.outputs.tier == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -237,9 +356,12 @@ jobs:
         engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - *browser-cache
       - *install-isolated-browser
       - name: Validate modular fortress combat, checkpoints and recordings
         env:
@@ -265,10 +387,14 @@ jobs:
             ${{ runner.temp }}/campaign-environments/modular-contact-sheet.jpg
           if-no-files-found: ignore
   linux-electron-smoke:
+    needs: classify
+    if: needs.classify.outputs.tier == 'full'
     runs-on: ubuntu-22.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -297,3 +423,20 @@ jobs:
           name: steam-deck-source-smoke
           path: ${{ runner.temp }}/steam-deck-smoke/*.png
           if-no-files-found: ignore
+
+  required-validation:
+    name: Iron Orbit — Required Validation
+    if: always()
+    needs: [classify, training, standard, regression, browser, viewport-layout, orbital-ui, modular-fortresses, linux-electron-smoke]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Reject incomplete or failed selected coverage
+        env:
+          RUN_RESULTS: ${{ toJSON(needs) }}
+        run: node tools/validation-ci.cjs gate

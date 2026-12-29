@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.0.4 / BUILD 0180. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.0.5 / BUILD 0181. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -401,3 +401,9 @@ Ground vehicles and convoy transports share a track and axle bearing solver. It 
 Hold operations use the configured reinforcement rounds and optional `reinforcementArrival` policy. Policies can choose a preferred side, flank probability, minimum engagement separation, methods and faction-eligible supplemental vehicle types. A bounded approach search considers unit footprints and terrain bearing. A wave waits in the tactical checkpoint as a plan until it reaches the field. The arrival gates the current turn without advancing the clock. Older snapshots keep the completed-wave counter and require no arrival migration.
 
 Siege weapon slots map to their named physical mounts. Executor retains its original arm cannon and its prior ammunition behaviour. A separately registered torso port fires the shared unlimited Rail Mortar. Existing one-slot tactical checkpoints gain the standard starting capacity for the new slot. The torso port never depends on the free-arm damage bit.
+
+## Training presentation and validation
+
+Campaign training chooses the active controls and existing voice cue. The guidance overlay observes their layout, stays out of the input path and times reminders only while the battle accepts player actions. Training progression and save data remain in the campaign system.
+
+The local toolkit and Actions share one diff classifier. Generated release references count as routine only when the rest of the file, including service-worker behavior, is unchanged. The final PR gate checks actual scheduled job results. The nightly workflow calls the same Full validation against a pinned main commit. See [Validation](docs/validation.md).
