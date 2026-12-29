@@ -480,6 +480,14 @@
 
 # Changelog
 
+## v2.23.1 · BUILD 0183
+
+- Add terrain-aware tactical jumps and hover selection for Vanguard, Shiverveil and Ridgehammer. Preserve the current firing turn after landing and leave enemy mobility unchanged.
+- Teach destination markers, previews, relocation, recharge and Hover in the Campaign introduction. Use the approved Combat Computer recordings.
+- Move reconstruction to planetary refits. Apply materials one at a time, up to two per disabled unit at each refit. Show segmented progress and approved reconstruction artwork, and keep surplus for the next refit.
+- Award one material for an eligible special operation, one on planetary liberation and two on sector liberation. Preserve historic awards, past investments and individual chassis supplies.
+- Advance the offline cache to v182.
+
 ## v2.23.0.6 · BUILD 0182
 
 - Show advisory Force Readiness for individual Campaign missions, using the selected chassis, reserves, supplies and the existing encounter assessment.

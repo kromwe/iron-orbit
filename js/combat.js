@@ -303,6 +303,7 @@ function fireBlockReason(unit, slot) {
   if (windWarning || (typeof groundDeploymentPending === 'function' && groundDeploymentPending())) return 'atmospheric briefing';
   if (over) return 'battle over';
   if (orbitalAim) return 'orbital targeting';
+  if (jumpTargeting) return 'jump targeting';
   if (typeof equipmentInventoryOpen==='function' && (equipmentInventoryOpen() || equipmentSelected))return 'equipment inventory';
   if (!(unit?.hp > 0)) return 'no surviving pilot';
   if (!(unit.power >= minimumFiringPower)) return 'power below minimum';
@@ -374,25 +375,40 @@ function fire(w = +$('weapon').value) {
 }
 
 let vanguardJumpMotion=null;
-const vanguardJumpHeight=88;
+let jumpTargeting=null;
+
+const tacticalJumpProfile=unit=>playerJumpProfiles[playerUnitIds[unit?.t]];
 
 function vanguardJumpChassis(unit) {
-  return unit===units[0]&&!unit.ai&&unit.t===0&&typeof mode!=='undefined'&&(mode==='campaign'||mode==='arcade');
+  return unit===units[0]&&!unit.ai&&Boolean(tacticalJumpProfile(unit))&&(mode==='campaign'||mode==='arcade');
 }
 
 function vanguardAltitude(unit) {
-  if(vanguardJumpMotion&&vanguardJumpMotion.unit===unit)return vanguardJumpMotion.altitude;
+  if(vanguardJumpMotion?.unit===unit)return vanguardJumpMotion.altitude;
   return unit?.vanguardJump?.airborne ? unit.vanguardJump.height : 0;
 }
 
+function tacticalJumpBaseY(unit,facing=aimFacing(unit,unit.angle)){
+  if(vanguardJumpMotion?.unit===unit&&Number.isFinite(vanguardJumpMotion.worldY))return vanguardJumpMotion.worldY;
+  return groundedMechSupport(unit,unit.x,facing)-vanguardAltitude(unit);
+}
+
+function vanguardJumpRemaining(unit){
+  const saved=unit?.vanguardJump;
+  const round=saved?.clock!=='round'&&typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound;
+  return Math.max(0,(saved?.readyRound??0)-round);
+}
+
 function vanguardJumpReady(unit) {
-  return vanguardJumpChassis(unit)&&unit.hp>0&&unit.jetDamage!==2&&!vanguardAltitude(unit)&&
-    (unit.vanguardJump?.readyRound??0)<=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
+  return vanguardJumpChassis(unit)&&unit.hp>0&&unit.jetDamage!==2&&!vanguardAltitude(unit)&&!vanguardJumpRemaining(unit);
 }
 
 function vanguardJumpAvailable(unit) {
   return vanguardJumpReady(unit)&&turn===0&&inMatch&&!busy&&!paused&&!over&&!windWarning&&!orbitalAim&&
-    !reserveDeployment&&ground(unit.x)-mechSpriteHeight*mechScale(unit)>124;
+    !reserveDeployment&&!(typeof groundDeploymentPending==='function'&&groundDeploymentPending())&&
+    !(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)&&
+    !(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())&&
+    groundedMechSupport(unit)-mechSpriteHeight*mechScale(unit)>playerJumpRules.overhead+24;
 }
 
 function announceVanguardJumpReady(unit) {
@@ -404,13 +420,115 @@ function announceVanguardJumpReady(unit) {
   return true;
 }
 
-function startVanguardJump(unit) {
-  if(!vanguardJumpAvailable(unit)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('jump'))return false;
-  const height=Math.min(vanguardJumpHeight,ground(unit.x)-mechSpriteHeight*mechScale(unit)-100)*
+function tacticalJumpObstacles(unit){
+  const obstacles=typeof collisionBodies==='function'?collisionBodies().filter(body=>body.unit!==unit).map(body=>{
+    const points=(body.pieces??mechHitPieces[body.type]).flat();
+    const scale=body.scale??1;
+    const xx=points.map(([x])=>body.x+x*body.facing*scale),yy=points.map(([,y])=>body.y+y*scale);
+    return {left:Math.min(...xx),right:Math.max(...xx),top:Math.min(...yy),bottom:Math.max(...yy)};
+  }):[];
+  if(typeof missionState!=='undefined'&&missionState&&typeof foundationBounds==='function'){
+    const deck=foundationBounds();
+    obstacles.push({left:deck.x,right:deck.x+deck.width,top:deck.y,bottom:deck.y+deck.height});
+  }
+  const wrecks=[...units.filter(candidate=>candidate.hp<=0&&!candidate.objectiveEscaped&&!candidate.objectiveWithdrawn),
+    ...(typeof reserveWrecks!=='undefined'?reserveWrecks:[])];
+  for(const wreck of wrecks){
+    if(!Number.isFinite(wreck.x))continue;
+    const reach=(mechSpriteWidths[wreck.t]??60)*.34;
+    obstacles.push({left:wreck.x-reach,right:wreck.x+reach,top:ground(wreck.x)-20,bottom:ground(wreck.x)});
+  }
+  return obstacles;
+}
+
+function tacticalJumpPose(path,t){
+  const lead=playerJumpRules.travelLead;
+  const travel=clamp((t-lead)/(1-2*lead),0,1);
+  const ease=travel*travel*(3-2*travel);
+  return {x:path.from+(path.to-path.from)*ease,y:path.start+(path.end-path.start)*ease-4*path.lift*t*(1-t)};
+}
+
+function tacticalJumpLanding(unit,x,obstacles=tacticalJumpObstacles(unit)){
+  const profile=tacticalJumpProfile(unit);
+  if(!profile||!Number.isFinite(x)||Math.abs(x-unit.x)>W*profile.range+1e-6)return null;
+  const facing=aimFacing(unit,unit.angle),scale=mechScale(unit);
+  const radius=mechSpriteWidths[unit.t]*scale/2+playerJumpRules.clearance;
+  if(x-radius<1||x+radius>W-2)return null;
+  const deck=typeof missionState!=='undefined'&&missionState&&typeof foundationBounds==='function'&&foundationBounds();
+  if(deck&&x+radius>deck.x&&x-radius<deck.x+deck.width)return null;
+  const soles=groundedMechSoles(unit,facing).flatMap(offset=>[-3,0,3].map(delta=>ground(x+offset+delta)));
+  const floor=Math.min(...soles);
+  if(Math.max(...soles)-floor>playerJumpRules.landingTolerance)return null;
+  for(let point=x-radius;point<=x+radius;point+=2){
+    if(ground(point)<floor-playerJumpRules.clearance||
+       Math.abs(ground(point)-ground(point+2))>playerJumpRules.ledgeTolerance)return null;
+  }
+  const height=mechSpriteHeight*scale;
+  const blocked=(xx,yy)=>obstacles.some(box=>xx+radius>box.left&&xx-radius<box.right&&
+    yy>box.top-playerJumpRules.clearance&&yy-height<box.bottom);
+  if(blocked(x,floor)||floor-height<playerJumpRules.overhead)return null;
+  const start=groundedMechSupport(unit), steps=Math.ceil(Math.abs(x-unit.x)/playerJumpRules.sampleStep)*2;
+  if(!steps)return null;
+  const thrust=typeof jetMultiplier==='function'?jetMultiplier(unit):1;
+  for(let lift=42;lift<=profile.lift*thrust;lift+=12){
+    const path={from:unit.x,to:x,start,end:floor,lift};
+    let clear=true;
+    for(let i=1;i<steps;i++){
+      const point=tacticalJumpPose(path,i/steps);
+      if(point.y-height<playerJumpRules.overhead||blocked(point.x,point.y)){
+        clear=false;break;
+      }
+      const terrainY=Math.min(ground(point.x-radius+3),ground(point.x),ground(point.x+radius-3));
+      if(point.y>terrainY+playerJumpRules.clearance){clear=false;break;}
+    }
+    if(clear)return {x,y:floor,path};
+  }
+  return null;
+}
+
+function tacticalJumpChoices(unit){
+  const profile=tacticalJumpProfile(unit), entries=[],obstacles=tacticalJumpObstacles(unit);
+  const floor=groundedMechSupport(unit),height=mechSpriteHeight*mechScale(unit);
+  const hover=Math.min(profile.hover,floor-height-playerJumpRules.overhead)*
     (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
-  unit.vanguardJump={height,airborne:true,readyRound:(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+3,announceReady:true};
-  vanguardJumpMotion={unit,height,altitude:0,ticks:0,duration:24,phase:'jump'};
+  if(hover>=18){
+    const top=floor-height-hover;
+    const reach=mechSpriteWidths[unit.t]*mechScale(unit)/2;
+    if(!obstacles.some(box=>unit.x+reach>box.left&&unit.x-reach<box.right&&
+      floor>box.top&&top<box.bottom))entries.push({x:unit.x,y:floor,hover});
+  }
+  const distance=W*profile.range;
+  const spacing=typeof C!=='undefined'&&C.clientWidth?Math.max(playerJumpRules.spacing,48*W/C.clientWidth):playerJumpRules.spacing;
+  for(const sign of [-1,1]){
+    for(const fraction of playerJumpRules.distanceFractions){
+      const target=Math.round(unit.x+sign*distance*fraction);
+      for(const adjust of [0,-8,8,-16,16,-24,24,-32,32,-42,42]){
+        const x=target+adjust;
+        if(Math.sign(x-unit.x)!==sign||Math.abs(x-unit.x)<spacing||
+           entries.some(entry=>Math.abs(entry.x-x)<spacing))continue;
+        const result=tacticalJumpLanding(unit,x,obstacles);
+        if(result){entries.push(result);break;}
+      }
+    }
+  }
+  return entries.sort((a,b)=>a.x-b.x);
+}
+
+function startVanguardJump(unit,destination){
+  if(!vanguardJumpAvailable(unit))return false;
+  const lesson=typeof activeCampaignGuide==='function'?activeCampaignGuide():null;
+  if(lesson&&lesson.action!=='jump')return false;
+  const profile=tacticalJumpProfile(unit);
+  const path=destination?.path;
+  const height=path?0:destination?.hover??Math.min(profile.hover,
+    groundedMechSupport(unit)-mechSpriteHeight*mechScale(unit)-playerJumpRules.overhead)*
+    (typeof jetMultiplier==='function'?jetMultiplier(unit):1);
+  unit.vanguardJump={height,airborne:!path,readyRound:combatRound+profile.recharge+1,clock:'round',announceReady:true};
+  vanguardJumpMotion=path?{unit,path,from:path.from,to:path.to,worldY:path.start,altitude:0,ticks:0,
+    duration:profile.ticks,phase:'relocate'}:
+    {unit,height,altitude:0,ticks:0,duration:playerJumpRules.hoverTicks,phase:'jump'};
   busy=true;
+  if(!lesson&&typeof jumpCue==='function')jumpCue(path?'mobilityJump':'mobilityHover');
   if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
   else sync(0);
   focusCombatSurface();
@@ -420,7 +538,19 @@ function startVanguardJump(unit) {
 function startVanguardLanding(unit) {
   if(!unit?.vanguardJump?.airborne||vanguardJumpMotion)return false;
   const height=unit.vanguardJump.height;
-  vanguardJumpMotion={unit,height,altitude:height,ticks:0,duration:21,phase:'land'};
+  const from=unit.x,floor=groundedMechSupport(unit);
+  const obstacles=tacticalJumpObstacles(unit);
+  const reach=mechSpriteWidths[unit.t]*mechScale(unit)/2;
+  const clear=at=>at-reach>0&&at+reach<W&&stanceTerrainRisk(at,Math.max(8,Math.round(reach)))===0&&
+    !obstacles.some(box=>at+reach>box.left&&at-reach<box.right&&
+      groundedMechSupport(unit,at)>box.top&&groundedMechSupport(unit,at)-mechSpriteHeight*mechScale(unit)<box.bottom);
+  let to=from;
+  if(!clear(from))for(const offset of [6,-6,12,-12,18,-18,24,-24,36,-36,48,-48]){
+    const at=from+offset;
+    if(clear(at)&&Math.abs(groundedMechSupport(unit,at)-floor)<height){to=at;break;}
+  }
+  vanguardJumpMotion={unit,height,from,to,altitude:height,ticks:0,duration:playerJumpRules.landingTicks,phase:'land',
+    worldY:tacticalJumpBaseY(unit)};
   busy=true;
   sync(+$('weapon').value);
   return true;
@@ -429,35 +559,58 @@ function startVanguardLanding(unit) {
 function tickVanguardJump() {
   const motion=vanguardJumpMotion;
   const {unit,height,phase}=motion;
-  const t=windMotionReduced()?1:Math.min(1,++motion.ticks/motion.duration);
+  const reduced=windMotionReduced();
+  const t=reduced?1:Math.min(1,++motion.ticks/motion.duration);
   const ease=t*t*(3-2*t);
-  motion.altitude=height*(phase==='land'?1-ease:ease);
+  if(motion.path){
+    const point=tacticalJumpPose(motion.path,t);
+    unit.x=point.x;
+    motion.worldY=point.y;
+    motion.altitude=Math.max(0,groundedMechSupport(unit)-point.y);
+    if(t>=1&&!reduced){
+      motion.settle=(motion.settle??0)+1;
+      if(motion.settle<=playerJumpRules.settleTicks)return;
+    }
+  }else if(phase==='land'){
+    motion.startY??=motion.worldY;
+    unit.x=motion.from+(motion.to-motion.from)*ease;
+    motion.worldY=motion.startY+(groundedMechSupport(unit,motion.to)-motion.startY)*ease;
+    motion.altitude=height*(1-ease);
+  }else motion.altitude=height*ease;
   if(t<1)return;
-  if(phase==='land'){
+  if(phase!=='jump'){
     unit.vanguardJump.airborne=false;
-    if(!windMotionReduced())kickCombatShake(1.4);
+    if(!reduced){
+      kickCombatShake(phase==='relocate'?2:1.4);
+      if(typeof particles!=='undefined')for(let i=0;i<8;i++)particles.push({x:unit.x,y:groundedMechSupport(unit)-3,
+        vx:(i-3.5)*.62,vy:-.6-i%3*.28,life:13+i,size:1.8,color:hasAtmosphericWind(biome)?'#bdac87':'#989895'});
+    }
   }
   vanguardJumpMotion=null;
   busy=false;
-  if(phase==='jump'&&typeof campaignGuideAction==='function')campaignGuideAction(unit,'jump');
+  if(phase!=='jump'&&!over&&!(typeof activeCampaignGuide==='function'&&activeCampaignGuide())&&typeof jumpCue==='function')jumpCue('mobilityLand');
+  if(phase!=='land'&&typeof campaignGuideAction==='function')campaignGuideAction(unit,'jump',
+    phase==='relocate'?motion.to-motion.from:0);
   if(typeof resetCombatWeaponSelection==='function')resetCombatWeaponSelection();
   else sync(0);
 }
 
-function validVanguardJump(unit,index,mode,round) {
-  const jump=unit.vanguardJump;
-  return jump===undefined||Boolean(jump&&index===0&&!unit.ai&&unit.t===0&&
+function validVanguardJump(unit,index,mode,round,battleRound=round) {
+  const jump=unit.vanguardJump,profile=tacticalJumpProfile(unit);
+  const limit=jump?.clock==='round'?battleRound:round;
+  return jump===undefined||Boolean(jump&&index===0&&!unit.ai&&profile&&
     (mode==='campaign'||mode==='arcade')&&Number.isSafeInteger(jump.readyRound)&&
-    jump.readyRound>=4&&jump.readyRound<=round+3&&typeof jump.airborne==='boolean'&&
+    jump.readyRound>=4&&jump.readyRound<=limit+profile.recharge+1&&typeof jump.airborne==='boolean'&&
+    (jump.clock===undefined||jump.clock==='round')&&
     (jump.announceReady===undefined||typeof jump.announceReady==='boolean')&&
-    Number.isFinite(jump.height)&&jump.height>=0&&jump.height<=vanguardJumpHeight);
+    Number.isFinite(jump.height)&&jump.height>=0&&jump.height<=profile.hover);
 }
 
 function mechBaseY(unit) {
   if(unit.vehicleId&&groundVehicle(unit))return groundVehicleRenderPose(unit,groundVehicle(unit),windMotionReduced()).y;
   if(unit.objectiveObject&&typeof missionObjectPose==='function')return missionObjectPose(unit).y;
   if(typeof isJackal==='function'&&isJackal(unit))return jackalBase(unit);
-  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):(vanguardAltitude(unit)?ground(unit.x):groundedMechSupport(unit))-vanguardAltitude(unit);
+  return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):tacticalJumpBaseY(unit);
 }
 
 function ballisticImpactDamage(unit, x, y, damage, radius, splash, direct, fractional = false) {
@@ -864,7 +1017,7 @@ function mount(u, a = u.angle, dir = aimFacing(u, a)) {
   if(typeof isStalker==='function'&&isStalker(u))return {...stalkerMuzzle(u,a,dir),r,dir,turret:false,len:-2};
   const {dx,dy,turret,length}=chassisMountGeometry(u.t);
   const scale=mechScale(u);
-  const y=(vanguardAltitude(u)?ground(u.x):groundedMechSupport(u,u.x,dir))-vanguardAltitude(u);
+  const y=tacticalJumpBaseY(u,dir);
   const bore=u.t===4?shiverveilBoreOffset(r,dir,scale):{x:0,y:0};
   return {x:u.x+dir*dx*scale+bore.x,y:y-dy*scale+bore.y,r,dir,turret,len:length*scale-2};
 }
@@ -962,7 +1115,7 @@ function orbitalAvailable(unit) {
 
 function toggleOrbitalAim() {
   const unit = units[turn];
-  if (!orbitalAvailable(unit)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('orbital')) return false;
+  if (jumpTargeting||!orbitalAvailable(unit)||typeof campaignGuideAllows==='function'&&!campaignGuideAllows('orbital')) return false;
   if (orbitalAim) {
     orbitalAim = null;
   } else {
@@ -1624,7 +1777,7 @@ function restoreComponentState(unit) {
   unit.systemBands = Number.isInteger(unit.systemBands) ? unit.systemBands & 7 :
     systemThresholds.reduce((mask, threshold, i) => unit.hp / unit.max <= threshold ? mask | (1 << i) : mask, 0);
   const jump=unit.vanguardJump;
-  if(jump&&jump.announceReady===undefined)jump.announceReady=jump.readyRound>(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound);
+  if(jump&&jump.announceReady===undefined)jump.announceReady=vanguardJumpRemaining(unit)>0;
   if(usesPlayerPowerRecovery(unit)&&unit.hp>0&&unit.failedSystems.includes('power'))
     unit.powerRecoveryRound??=(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound)+3;
   if(!playerPowerCompromised(unit))unit.power=Math.min(unit.power,maxFiringPower(unit));

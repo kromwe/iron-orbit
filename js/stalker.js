@@ -148,7 +148,7 @@ function jetMultiplier(unit){
 function validMobilityDamage(unit){
   const damage=value=>value===undefined||value===1||value===2;
   return damage(unit.legDamage)&&(!unit.vehicleId||unit.legDamage===undefined)&&
-    damage(unit.jetDamage)&&(unit.jetDamage===undefined||(['stalker','jackal'].includes(unit.enemyUnitId)||!unit.ai&&unit.t===0));
+    damage(unit.jetDamage)&&(unit.jetDamage===undefined||(['stalker','jackal'].includes(unit.enemyUnitId)||!unit.ai&&Boolean(playerJumpProfiles[playerUnitIds[unit.t]])));
 }
 
 function damageMobility(unit,previous,y){

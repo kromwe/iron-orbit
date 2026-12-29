@@ -1123,10 +1123,10 @@ function openSectorMap(view='galaxy') {
     heading='Salvage & Recommissioning';
     background='galaxy';
     const {materials,recovery}=campaign.progression;
-    $('strategyObjective').textContent=materials+' MATERIALS AVAILABLE';
+    $('strategyObjective').textContent='RECOVERY MATERIALS AVAILABLE · '+materials;
     $('strategyHeadingMark').append(strategyInsignia('player'));
     context={title:'Recovery materials',control:{owner:'player'},
-      copy:campaignCanAllocateRecovery(campaign)?'Choose a unit to receive the available materials.':
+      copy:campaignCanAllocateRecovery(campaign)?'Allocate recovery materials among disabled units.':
         materials?'Surplus materials are retained for future recovery.':'Recovery allocation complete.',
       rows:[['Earned this mission',String(recovery.earned)],['Carried forward',String(recovery.banked)]]};
     action.hidden=false;
@@ -1418,6 +1418,13 @@ function renderBriefingChassis(mission) {
     const condition=operation.roster?.[t];
     const card=holographicChassisCard(name,t,max,condition?.hp??max,!available.includes(t),true,condition);
     card.dataset.briefingChassis=t;
+    const investment=mission.id!=='tutorial'&&campaignRecoveryInvestment(operation,t);
+    if(card.disabled&&investment){
+      const cost=campaignRecoveryCost(t),ratio=investment/cost;
+      card.querySelector('.briefing-chassis-art').replaceWith(campaignReconstructionArt(t,ratio,'card'));
+      card.querySelector('.briefing-chassis-state').textContent='RECONSTRUCTING · '+Math.floor(100*ratio)+'%';
+      card.querySelector('.briefing-armour-display').replaceWith(reconstructionSegments(cost,investment));
+    }
     const stores=card.disabled?null:briefingChassisStores(operation,t);
     if(stores)card.append(stores);
     const selectedState=(element,active)=>{
@@ -1517,7 +1524,7 @@ function settleSectorBattle(win){
       {view:'missions',systemId:planet.systemId,planetId:planet.id,missionId:mission.id};
     const next=record.destination;
     if(next.view==='campaign-victory'&&campaign.progression)campaign.progression.terminal='victory';
-    if(win&&resolved&&typeof queueCampaignRecovery==='function')
+    if(record.refit&&typeof queueCampaignRecovery==='function')
       record.recovery=queueCampaignRecovery(campaign,next,record.rewards?.materials??0,
         {win,refit:record.refit,planetId:mission.planetId,systemId:planet.systemId});
     const focus={
@@ -1534,12 +1541,14 @@ function settleSectorBattle(win){
   return record;
 }
 
-function announceCampaignArrival(next,{win,refit,planetId,systemId}){
+function announceCampaignArrival(next,{win,refit,planetId,systemId},refitAlreadyAnnounced=false){
   const sector=campaign.sector;
   if(refit){
     $('strategySaveStatus').textContent='Planet secured · Full combat refit complete';
-    combatComputer.announce('planet-secured:'+planetId,sectorVoiceCallouts.secured,3);
-    combatComputer.announce('planet-refit:'+planetId,sectorVoiceCallouts.refit,3);
+    if(!refitAlreadyAnnounced){
+      combatComputer.announce('planet-secured:'+planetId,sectorVoiceCallouts.secured,3);
+      combatComputer.announce('planet-refit:'+planetId,sectorVoiceCallouts.refit,3);
+    }
   }
   if(win&&sector.liberated){
     $('strategySaveStatus').textContent='Sector liberated · '+sector.name+(refit?' · Full combat refit complete':'');
@@ -1555,6 +1564,7 @@ function continueSectorCampaign(win=true) {
   if(!next||!saved){$('resultDetail').textContent+=' · Retry to save your progress.';return;}
   if(recovery&&campaign.progression?.recovery){
     openSectorMap('recommission');
+    announceCampaignRecoveryOpening();
     return;
   }
   const planet=activeSectorPlanet();

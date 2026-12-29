@@ -778,5 +778,107 @@
     "spoken": "Hostile drop pods detected.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "30c967b0f0a246b6f54015abdc9c6f51a00f043237655d5bce507ad225356b63"
+  },
+  "select landing position": {
+    "file": "b57b535a4874fa011a6c.flac",
+    "spoken": "Select landing position.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "9caace44f3a8cc7f7bd344c09425918992738e2a88df410403925934a6c3361a"
+  },
+  "jump initiated": {
+    "file": "2a68c7bc86a258af1c92.flac",
+    "spoken": "Jump initiated.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "940315b780f0c68f9e847209f5990ead6e19bcf06bcb1171385f8745677a8697"
+  },
+  "hover engaged": {
+    "file": "850d56fa8885d4f795df.flac",
+    "spoken": "Hover engaged.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "d92c87b1fa19e9aab782f0ce41995160dc6470c0c5b0ac19317b0ce66dcb056f"
+  },
+  "landing complete": {
+    "file": "414eaa21fbffcbd3364f.flac",
+    "spoken": "Landing complete.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "7c00087b6e27d370a069e272755b246198af4a0ef5130786e93b7fd6e6a9e196"
+  },
+  "jump jets allow you to reposition across the battlefield": {
+    "file": "ad1e7b96855bcb21a2fa.flac",
+    "spoken": "Jump jets allow you to reposition across the battlefield.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "54bdccf008d2315a1c0af202c997d87c5d0e21d5ce1114c08ee9c67c9bb4be19"
+  },
+  "select jump to begin": {
+    "file": "0ea7bbf4d43866044b57.flac",
+    "spoken": "Select Jump to begin.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "1d2776a479d6568b6ede092da62d13fc2c8815d1705a670b9320a67999ebdbd1"
+  },
+  "green markers indicate available landing positions": {
+    "file": "fbe9ea4b95915b4223b5.flac",
+    "spoken": "Green markers indicate available landing positions.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "24fc0e386ec98c5d07d25d62d4f5992819eb093a555887046c3416aefbb7b32e"
+  },
+  "use the directional controls to select a landing position": {
+    "file": "3ffc30c13a54f0065e88.flac",
+    "spoken": "Use the directional controls to select a landing position.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "8bfa9fa9b7bf4fe1d2051942e8c7a61930358795b29a28121e8573a3206ca45e"
+  },
+  "select the highlighted position beyond the obstacle": {
+    "file": "f9ebc9ba1fedb3a0413a.flac",
+    "spoken": "Select the highlighted position beyond the obstacle.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "25305622295b5364ee2d4d220df1a8d1b6c9a8029a9f1747ff14439951bbeb26"
+  },
+  "confirm your destination to initiate the jump": {
+    "file": "12157e1a6cd267e4de78.flac",
+    "spoken": "Confirm your destination to initiate the jump.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "e309aae10ec0c92f4e79c7203bbdd3e51935eb001f68ac4f025397a4e07e4323"
+  },
+  "landing complete you may now adjust your aim and fire": {
+    "file": "54233bf7192c81afd431.flac",
+    "spoken": "Landing complete. You may now adjust your aim and fire.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "4a99044337b240713e66d76decb8e9ccaa3521516c7c7a986bfb0e624d8bdc16"
+  },
+  "jump jets require time to recharge": {
+    "file": "d1a725ebe1704553cbbe.flac",
+    "spoken": "Jump jets require time to recharge.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c1e1e90f2b74e6b80783ce8340acf62c50a2d26d4d3f5f3fcc0953bbb56c6a95"
+  },
+  "select hover to gain temporary elevation without changing your position": {
+    "file": "cc3605c4dbb0c6d984db.flac",
+    "spoken": "Select Hover to gain temporary elevation without changing your position.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "92326106c65cb3c8ba3a3e6889d3639d0377b85fe06a15c93980fcd5eca8a159"
+  },
+  "recovery materials available allocate them among disabled units": {
+    "file": "1771f56c8f58f4cda7ea.flac",
+    "spoken": "Recovery materials available. Allocate them among disabled units.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "2806fb1c64c0111122cad77ec015bd9819f1c723a30bc7647efa171ee0eb351b"
+  },
+  "reconstruction in progress": {
+    "file": "9810d8c3c28ab5f9e9f4.flac",
+    "spoken": "Reconstruction in progress.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "99a66ee859d79b9f8bd118844944d115df6895784bfb45c5913ae8322f3ce98a"
+  },
+  "reconstruction complete unit returned to service": {
+    "file": "afca764c5d86b047d7bb.flac",
+    "spoken": "Reconstruction complete. Unit returned to service.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "8f48edd397fd5aaed6f62d7af24a0e8a0f26f79b03051d56ee33c6effcb51431"
+  },
+  "each recovery material restores one reconstruction segment you may allocate up to two materials per unit during each refit": {
+    "file": "5a7c14ec5907b013705a.flac",
+    "spoken": "Each recovery material restores one reconstruction segment. You may allocate up to two materials per unit during each refit.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "ed10f579bba7209062c07ef7742aca3fd55ef44d687018d54f8dbfa6eec86357"
   }
 }

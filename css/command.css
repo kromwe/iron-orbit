@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.0.6') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.1') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.0.6')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.0.6')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.1')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.0.6') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.1') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -1243,3 +1243,18 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=recommission] .briefing-chassis[aria-pressed=true]::before {
   inset:1px 2px 0;
 }
+
+#strategy[data-view=recommission] #briefingChassis.campaign-roster {
+  background:repeating-linear-gradient(90deg,#54bada15 0 1px,transparent 1px 48px),#06131ed9;
+}
+#strategy[data-view=recommission] .recovery-figure {aspect-ratio:420 / 286;max-height:clamp(130px,26vh,220px)}
+#strategy[data-view=recommission] .briefing-chassis-art {height:100%;object-position:center bottom}
+#strategy[data-view=recommission] .briefing-chassis:disabled {cursor:default;opacity:.86}
+.reconstruction-segments {display:grid;grid-template-columns:repeat(var(--segments),1fr);gap:2px;width:91%;padding:3px;background:#07121dec;border:1px solid #528092;border-radius:3px;min-height:12px}
+.reconstruction-segments i {background:#182925;border:1px solid #446b66;min-width:0}
+.reconstruction-segments i[data-filled] {background:#7df590;border-color:#a8ffae;box-shadow:inset 0 -2px 3px #286b43}
+.reconstruction-segments i[data-new-material] {animation:commission-segment .55s ease-out}
+[data-commissioned] {outline:2px solid #ffdb70;box-shadow:0 0 17px #ffc75c80}
+#strategy[data-view=recommission] #strategySaveStatus .strategy-insignia {width:24px;height:24px;margin-inline-end:7px}
+@keyframes commission-segment {0%,30%{background:#ffda68;box-shadow:0 0 10px #ffe481}100%{background:#7df590}}
+@media(prefers-reduced-motion:reduce){.reconstruction-segments i[data-new-material] {animation:none}}

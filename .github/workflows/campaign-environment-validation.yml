@@ -103,6 +103,12 @@ jobs:
           else
             node tools/dev.cjs validate fast
           fi
+      - name: Verify mobility and planetary reconstruction
+        if: needs.classify.outputs.tier == 'full'
+        env:
+          IRON_ORBIT_TACTICAL_MOBILITY: '1'
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/training
+        run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -365,6 +371,12 @@ jobs:
         env:
           IRON_ORBIT_LIVERY_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
+      - name: Verify WebKit mobility and planetary reconstruction
+        if: matrix.engine == 'webkit'
+        env:
+          IRON_ORBIT_TACTICAL_MOBILITY: '1'
+          IRON_ORBIT_BROWSER: webkit
         run: node tests/emergency-resupply-browser.cjs
       - name: Verify Campaign readiness and safe release updates
         env:
