@@ -497,11 +497,11 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategyIntel .strategy-status-line {display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-top:5px}
 #strategyIntel .strategy-status-line:empty {display:none}
 #strategyIntel .strategy-status-line .strategy-status {margin:0}
-#strategyIntel .strategy-threat {
+#strategyIntel :is(.strategy-threat,.strategy-readiness) {
   display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap;
   color:#bdd7e6;font:650 13px/1.22 ui-monospace,monospace;letter-spacing:0;
 }
-#strategyIntel .strategy-threat strong {color:var(--threat);font-size:14px;font-weight:800}
+#strategyIntel :is(.strategy-threat,.strategy-readiness) strong {color:var(--threat);font-size:14px;font-weight:800}
 #strategyIntel dl {
   margin:7px 0 0;padding:6px 0 0;border-top:1px solid #bbdbef49;
   display:grid;grid-template-columns:minmax(max-content,.35fr) minmax(0,1fr);gap:3px 9px;align-items:baseline;

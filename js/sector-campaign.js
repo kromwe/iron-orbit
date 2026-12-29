@@ -855,7 +855,7 @@ function refreshStrategyReadiness(assessment){
   let badge=status.querySelector('.strategy-readiness');
   if(!assessment){badge?.remove();return;}
   if(!badge){
-    badge=strategyElement('span','FORCE READINESS ','strategy-threat strategy-readiness');
+    badge=strategyElement('span','FORCE READINESS ','strategy-readiness');
     badge.title='Advisory assessment of the selected unit and reserves for this mission.';
     badge.append(strategyElement('strong'));
     status.append(badge);

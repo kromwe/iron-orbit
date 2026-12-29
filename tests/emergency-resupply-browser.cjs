@@ -82,7 +82,7 @@ async function exerciseForceReadiness(browser,engine){
       const site=page.locator('#strategyCards button[data-destination="'+destination.id+'"]');
       await site.focus();
       assert.match(await badge.textContent(),new RegExp(destination.expected));
-      assert.equal(await page.locator('#strategyIntel .strategy-threat:not(.strategy-readiness)').count(),1);
+      assert.equal(await page.locator('#strategyIntel .strategy-threat').count(),1);
       await assertUnscrolled(page,'#strategyIntel,.strategy-footer');
       await captureReadiness(page,'map',width,height,engine);
       if(width===1112)await site.tap();else await site.click();
