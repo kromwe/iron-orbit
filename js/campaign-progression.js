@@ -47,7 +47,7 @@ const campaignTraining=Object.freeze([
     briefing:'Defend the colony with specialized weapons, Tactical Stores and jump jets.',
     cues:[],units:[{x:620,t:4,armour:115}],next:'combined-arms',practice:true,
     setup:{armour:.36,equipment:{shield:1,armour:1,systems:0,orbital:0},beacon:true},steps:[
-      {id:'alternative',cue:'guideAlternative',action:'weapon',test:slot=>slot>0,control:'[data-weapon-slot]:not([data-weapon-slot="0"])'},
+      {id:'alternative',cue:'guideAlternative',action:'weapon',test:slot=>slot>0,control:'[data-weapon-slot]:not([data-weapon-slot="0"]):not(:disabled)'},
       {id:'specialized',cue:'guideFire',text:'Fire the selected weapon. Compare its flight and remaining ammunition.',
         action:'fire',test:slot=>slot>0,control:'#fire',fire:'limited'},
       {id:'equipment',cue:'guideEquipment',action:'stores',control:'#equipmentCard'},
