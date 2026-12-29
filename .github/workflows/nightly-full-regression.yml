@@ -21,9 +21,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          offset="$(TZ=America/New_York date +%z)"
-          case "$SCHEDULE:$offset" in
-            '10 6 * * *:-0400'|'10 7 * * *:-0500'|:*) ;;
+          # The spring transition skips 02:10 local time. Run at 03:10 that day.
+          day="$(date -u +%F)"
+          early="$(TZ=America/New_York date -d "$day 06:10 UTC" +%z)"
+          late="$(TZ=America/New_York date -d "$day 07:10 UTC" +%z)"
+          case "$SCHEDULE:$early:$late" in
+            '10 6 * * *:-0400:-0400'|'10 7 * * *:-0500:-0500'|'10 7 * * *:-0500:-0400'|:*) ;;
             *) echo 'Alternate schedule ignored for the current Eastern offset.'; exit 0 ;;
           esac
           sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"

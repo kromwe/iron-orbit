@@ -23,6 +23,6 @@ Full remains active for every PR until a maintainer enables tiered execution. Ex
 
 ## Nightly regression
 
-**Iron Orbit — Nightly Full Regression** runs at about 2:10 a.m. Eastern. The two UTC triggers account for daylight saving time and only the applicable trigger runs Full. Each run pins the latest `main` revision. Manual dispatch always uses the latest `main`. There is no commit deduplication policy.
+**Iron Orbit — Nightly Full Regression** runs at about 2:10 a.m. Eastern. The two UTC triggers account for daylight saving time and only the applicable trigger runs Full. On the spring transition, the missing 2:10 a.m. slot moves to 3:10 a.m. Each run pins the latest `main` revision. Manual dispatch always uses the latest `main`. There is no commit deduplication policy.
 
 Failures open or update one nightly issue with the revision, build, failing jobs and artifact links. A successful later Full nightly run records the recovery and closes the issue. Nightly performs no deployments, asset publishing or Steam Deck packaging. Keep physical controller, display and performance acceptance in the playtest record.
