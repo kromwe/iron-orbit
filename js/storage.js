@@ -267,7 +267,7 @@ function validCheckpointGeometry(state) {
     (unit.pendingAmmoSlot===undefined || (unit.pendingAmmoUpgrade===true && ammoUpgradeSlots(unit).includes(unit.pendingAmmoSlot))) &&
     (unit.pendingAmmoUpgrade===undefined || (typeof unit.pendingAmmoUpgrade==='boolean' && (!unit.pendingAmmoUpgrade || (state.over && unit===state.units[0] && unit.hp>0)))) &&
     Array.isArray(unit.ammo) && unit.ammo.every(Number.isFinite) &&
-    (unit.enemyUnitId==='enforcer'||((typeof heavyMech==='function'&&heavyMech(unit))||(typeof quadMech==='function'&&quadMech(unit))) ? unit.ammo.length === arsenal(unit).length :
+    (unit.enemyUnitId==='enforcer'||((typeof heavyMech==='function'&&heavyMech(unit))||(typeof quadMech==='function'&&quadMech(unit))) ? (unit.ammo.length === arsenal(unit).length||unit.enemyUnitId==='executor'&&unit.ammo.length===1) :
       (unit.vehicleId && unit.ammo.length === 1) || unit.ammo.length === 4 || unit.ammo.length === loadouts[unit.t].length + 1));
 }
 
@@ -325,10 +325,10 @@ function applyCheckpoint({state, raw, error}) {
   if(typeof tutorialBattle!=='undefined')tutorialBattle=state.tutorialBattle===true;
   if(typeof migrateCampaignOperations==='function')migrateCampaignOperations(campaign,units[0]);
   if(typeof restoreStrategySelections==='function')restoreStrategySelections(campaign);
-  if(typeof resetCampaignObjective==='function')resetCampaignObjective(
-    state.campaignObjective?activeSectorMission():null,state.campaignObjective);
   if (typeof arcade !== 'undefined') arcade = mode === 'arcade' ? state.arcade : null;
   battleProfile = checkpointCombatProfile(state.combatProfile);
+  if(typeof resetCampaignObjective==='function')resetCampaignObjective(
+    state.campaignObjective?activeSectorMission():null,state.campaignObjective);
   if (typeof resetMission === 'function') {
     resetMission(state.mission?.type, state.mission);
     if (state.mission) {

@@ -30,7 +30,24 @@ const campaignObjectiveProfiles=Object.freeze({
   contested:{label:'Contested Battlefield',order:'Eliminate forces hostile to Command. Respect neutral forces.',relation:'neutral'}
 });
 
-let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty=false;
+const reinforcementArrivalRules=Object.freeze({
+  methods:['ground','pod'], flankChance:.12, separation:.32, edgeMargin:12, spacing:10,
+  groundTicks:102, warningTicks:64, groundSlopeRisk:8, podSlopeRisk:4, routeStep:12, routeMaxGrade:.72,
+  calls:{left:'reinforcementLeft',right:'reinforcementRight',pod:'reinforcementPod',fallback:'reinforcementInbound'}
+});
+let campaignObjective=null, campaignObjectiveMotion=null, campaignObjectiveDirty=false, arrivingReinforcement;
+
+
+function validReinforcementArrival(plan){
+  return plan&&Object.keys(plan).every(key=>['methods','side','flankChance','separation','vehicles'].includes(key))&&
+    (plan.methods===undefined||Array.isArray(plan.methods)&&plan.methods.length>0&&plan.methods.length<=3&&
+      plan.methods.every(method=>['ground','pod'].includes(method)))&&
+    (plan.vehicles===undefined||Array.isArray(plan.vehicles)&&plan.vehicles.length<=3&&
+      plan.vehicles.every(id=>id===null||groundVehicleIds.includes(id)))&&
+    (plan.side===undefined||['hostile','left','right'].includes(plan.side))&&
+    (plan.flankChance===undefined||Number.isFinite(plan.flankChance)&&plan.flankChance>=0&&plan.flankChance<=1)&&
+    (plan.separation===undefined||Number.isFinite(plan.separation)&&plan.separation>=.30&&plan.separation<=.75);
+}
 
 function validScenarioInstallation(entry){
   return Boolean(entry&&Object.keys(entry).every(key=>['type','x','relation','faction','foundation','biomes'].includes(key))&&
@@ -45,7 +62,7 @@ function validScenarioInstallation(entry){
 function validObjectiveAssignment(assignment){
   if(!assignment||typeof assignment!=='object'||!Object.hasOwn(campaignObjectiveProfiles,assignment.kind))return false;
   const profile=campaignObjectiveProfiles[assignment.kind];
-  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations','battlefieldLayout','deploymentProfile'].includes(key))&&
+  return Object.keys(assignment).every(key=>['kind','survivors','rounds','reinforcements','props','transports','required','travel','relay','targetPriority','rescueCount','rescueSeats','rescueArmour','graceRounds','installations','battlefieldLayout','deploymentProfile','reinforcementArrival'].includes(key))&&
     (assignment.deploymentProfile===undefined||Object.hasOwn(artilleryDeploymentProfiles,assignment.deploymentProfile))&&
     (assignment.battlefieldLayout===undefined||['standard','expanded','wide'].includes(assignment.battlefieldLayout))&&
     (assignment.installations===undefined||!profile.transports&&Array.isArray(assignment.installations)&&
@@ -68,6 +85,7 @@ function validObjectiveAssignment(assignment){
     (assignment.rescueArmour===undefined||profile.rescueArmour&&Array.isArray(assignment.rescueArmour)&&assignment.rescueArmour.length===2&&
       assignment.rescueArmour.every(value=>Number.isFinite(value)&&value>=.3&&value<=1)&&assignment.rescueArmour[0]<=assignment.rescueArmour[1])&&
     (assignment.rounds===undefined||profile.rounds&&Number.isInteger(assignment.rounds)&&assignment.rounds>=2&&assignment.rounds<=9)&&
+    (assignment.reinforcementArrival===undefined||profile.rounds&&validReinforcementArrival(assignment.reinforcementArrival))&&
     (assignment.reinforcements===undefined||profile.rounds&&Array.isArray(assignment.reinforcements)&&assignment.reinforcements.length<=3&&
       assignment.reinforcements.every((value,index,list)=>Number.isInteger(value)&&value>=2&&value<=(assignment.rounds??profile.rounds)&&(!index||value>list[index-1])));
 }
@@ -277,12 +295,23 @@ function placeCampaignStructures(roster,surface){
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjective=null;
   campaignObjectiveMotion=null;
+  arrivingReinforcement=null;
   campaignObjectiveDirty=false;
   if(!mission||mission.fortress)return;
   const rules=mission.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation);
   if(!rules)return;
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
-  if(snapshot){updateCampaignObjectiveAlerts(true);return;}
+  if(snapshot){
+    if(snapshot.incoming){
+      arrivingReinforcement=reinforcementPilot(snapshot.incoming);
+      if(typeof loadEnemyArt==='function')loadEnemyArt(arrivingReinforcement.enemyUnitId);
+      if(arrivingReinforcement.vehicleId&&typeof Image!=='undefined')
+        for(const part of groundVehicleVisibleParts(arrivingReinforcement))loadGroundImage(snapshot.incoming.vehicle,part);
+      if(snapshot.incoming.method==='pod'&&typeof loadBattleAssetGroup==='function')
+        loadBattleAssetGroup('reserve',()=>loadReservePodArt(1));
+    }
+    updateCampaignObjectiveAlerts(true);return;
+  }
   const state=campaignObjective.state,player=units[0];
   const deployment=artilleryDeploymentProfile(rules);
   const objects=deployment.assets??artilleryDeploymentProfiles[rules.kind]?.assets;
@@ -487,24 +516,180 @@ function campaignObjectiveReadout(progress){
   return relay?[relay]:[];
 }
 
+function reinforcementPilot(seat){
+  const faction=activeSectorMission().factions[0];
+  const t=phase3Forces.canField(faction,'stalker')?4:3;
+  if(seat.vehicle&&phase3Forces.canField(faction,seat.vehicle)){
+    const unit=configureGroundOpponent({ai:true,x:seat.x,angle:seat.side>0?180:0,facing:-seat.side,
+      power:65,credits:100,objectiveReinforcement:true},seat.vehicle);
+    unit.factionId=faction;
+    return unit;
+  }
+  const max=chassisMaxHealth(t,battleProfile);
+  const unit={t,x:seat.x,max,hp:Math.round(max*.68),ammo:arsenal({t}).map(weapon=>weapon[3]),credits:0,
+    ai:true,angle:seat.side>0?180:0,facing:-seat.side,power:65,factionId:faction,
+    enemyUnitId:t===4?'stalker':'jackal',objectiveReinforcement:true};
+  return unit;
+}
+
+function reinforcementFootprint(unit,method){
+  const radius=deploymentFooting(unit);
+  if(method!=='pod')return radius;
+  const scale=mechScale(unit);
+  return Math.max(radius,reservePodScale(mechSpriteWidths[unit.t]*scale/2,scale)*317.5);
+}
+
+function reinforcementClear(unit,x,method,side,policy){
+  const pilot=units[0], radius=reinforcementFootprint(unit,method);
+  if(Math.abs(x-pilot.x)<Math.max(W*policy.separation,deploymentFooting(pilot)+radius+30))return false;
+  if(stanceTerrainRisk(x,deploymentFooting(unit)*.75)>(method==='pod'?policy.podSlopeRisk:policy.groundSlopeRisk))return false;
+  const end=method==='ground'?(side>0?W-1:0):x;
+  if(method==='ground'){
+    for(let here=x;Math.abs(end-here)>0;){
+      const next=here+side*Math.min(policy.routeStep,Math.abs(end-here));
+      if(Math.abs(ground(next)-ground(here))>Math.abs(next-here)*policy.routeMaxGrade)return false;
+      here=next;
+    }
+  }
+  const min=Math.min(x,end)-radius-policy.spacing,max=Math.max(x,end)+radius+policy.spacing;
+  return units.every(other=>!missionUnitLive(other)||other.x+deploymentFooting(other)<min||
+    other.x-deploymentFooting(other)>max);
+}
+
+function chooseReinforcementEntry(index,override){
+  const policy={...reinforcementArrivalRules,...override};
+  const pilot=units[0], vehicle=policy.vehicles?.[index];
+  const unit=reinforcementPilot({x:pilot.x,side:1,vehicle});
+
+  const enemies=units.filter(other=>missionUnitLive(other)&&combatHostile(pilot,other));
+  const order=enemies.reduce((sum,other)=>sum+Math.sign(other.x-pilot.x),0);
+  let side=policy.side==='left'?-1:policy.side==='right'?1:Math.sign(order)||(pilot.x<W/2?1:-1);
+  const seed=typeof battlefieldSeed==='number'?battlefieldSeed:0;
+  const sample=((Math.imul(seed^(index+1)*789221,1597334677)>>>0)%10000)/10000;
+  if(sample<policy.flankChance)side=-side;
+  const method=unit.vehicleId?'ground':policy.methods[index%policy.methods.length];
+  for(const approach of (unit.vehicleId?['ground']:[method,method==='ground'?'pod':'ground'])){
+    for(const from of [side,-side]){
+      const maxDepth=approach==='ground'?.18:.35;
+      const inset=Math.ceil(reinforcementFootprint(unit,approach)+policy.edgeMargin);
+      for(let depth=inset;depth<=W*maxDepth;depth+=policy.spacing){
+        const x=from>0?W-1-depth:depth;
+        if(!reinforcementClear(unit,x,approach,from,policy))continue;
+        return {wave:index,method:approach,side:from,x,age:0,...(unit.vehicleId?{vehicle:unit.vehicleId}:{})};
+      }
+    }
+  }
+  return null;
+}
+
 function advanceCampaignObjectiveRound(){
   if(!campaignObjective)return;
   const {rules,state}=campaignObjective;
-  if(!rules.reinforcements?.length||rules.reinforcements[state.released]!==combatRound||units.length>=9)return;
-  const side=[W-55,W-147,57,151,Math.round(W*.7)].find(x=>
-    units.every(unit=>!missionUnitLive(unit)||Math.abs(unit.x-x)>deploymentFooting(unit)+47));
+  if(state.incoming||!rules.reinforcements?.length||
+      !(rules.reinforcements[state.released]<=combatRound)||combatRound>rules.rounds||units.length>=9)return;
+  const plan=chooseReinforcementEntry(state.released,rules.reinforcementArrival);
+  if(!plan)return; // A blocked wave can retry next round within the original defense deadline.
   state.released++;
-  if(side===undefined)return;
-  const faction=activeSectorMission().factions[0];
-  const t=phase3Forces.canField(faction,'stalker')?4:3;
-  const max=chassisMaxHealth(t,battleProfile);
-  const unit={t,x:side,max,hp:Math.round(max*.68),ammo:arsenal({t}).map(weapon=>weapon[3]),credits:0,ai:true,
-    angle:side>units[0].x?180:0,power:65,factionId:faction,enemyUnitId:t===4?'stalker':'jackal',
-    objectiveReinforcement:true};
-  units.push(unit);
-  initializeEnemyWeaponOrientation(unit,units[0]);
-  if(typeof loadEnemyArt==='function')loadEnemyArt(unit.enemyUnitId);
-  queueTacticalInfo('REINFORCEMENTS','Hostile reinforcements have arrived.','#ffbc76','↗');
+  state.incoming=plan;
+  arrivingReinforcement=reinforcementPilot(plan);
+  if(typeof loadEnemyArt==='function')loadEnemyArt(arrivingReinforcement.enemyUnitId);
+  if(arrivingReinforcement.vehicleId&&typeof Image!=='undefined')
+    for(const part of groundVehicleVisibleParts(arrivingReinforcement))loadGroundImage(plan.vehicle,part);
+  if(plan.method==='pod'&&typeof loadBattleAssetGroup==='function')
+    loadBattleAssetGroup('reserve',()=>loadReservePodArt(1));
+  const direction=plan.side>0?'right':'left';
+  const cue=reinforcementArrivalRules.calls[plan.method==='pod'?'pod':direction]??reinforcementArrivalRules.calls.fallback;
+  const copy=plan.method==='pod'?'Hostile drop pods detected. Approach from the '+direction+'.':
+    sectorVoiceCallouts[cue];
+  queueTacticalInfo('REINFORCEMENTS',copy,'#ffbc76',plan.side>0?'←':'→');
+  if(typeof combatComputer!=='undefined')combatComputer.tactical?.('reinforcement-'+(typeof token==='number'?token:0)+'-'+plan.wave,sectorVoiceCallouts[cue],4);
+  return true;
+}
+
+function reinforcementArrivalPending(){
+  return Boolean(campaignObjective?.state.incoming)&&!(typeof over!=='undefined'&&over);
+}
+
+function reinforcementPresentation(){
+  const plan=campaignObjective?.state.incoming;
+  if(!reinforcementArrivalPending())return null;
+  const unit=arrivingReinforcement??=reinforcementPilot(plan);
+  const ticks=Math.max(0,plan.age-reinforcementArrivalRules.warningTicks);
+  return {plan,unit,ticks};
+}
+
+function campaignReinforcementGait(unit){
+  const arrival=reinforcementPresentation();
+  if(!arrival||arrival.unit!==unit||arrival.plan.method!=='ground')return null;
+  const ticks=arrival.ticks,duration=reinforcementArrivalRules.groundTicks;
+  return {unit,phase:'walk',ticks,age:ticks,duration,origin:arrival.plan.side>0?W+51:-52};
+}
+
+function tickCampaignReinforcements(){
+  const arrival=reinforcementPresentation();
+  if(!arrival||paused)return;
+  const {plan,unit,ticks}=arrival, reduced=windMotionReduced();
+  const timing=reduced?reducedReservePodTiming:reservePodTiming;
+  plan.age++;
+  if(plan.method==='pod'){
+    if(ticks===timing.enter&&typeof playReservePodCue==='function')playReservePodCue('thrusters',(timing.land-timing.enter)/60);
+    if(ticks===timing.land){
+      if(typeof playReservePodCue==='function')playReservePodCue('touchdown');
+      if(typeof kickCombatShake==='function')kickCombatShake(5);
+    }
+    if(ticks===timing.unlock&&typeof playReservePodCue==='function')playReservePodCue('doors');
+  }
+  const duration=plan.method==='ground'?reinforcementArrivalRules.groundTicks:timing.done;
+  if(ticks<duration)return;
+  const policy={...reinforcementArrivalRules,...campaignObjective.rules.reinforcementArrival};
+  if(units.length<9&&reinforcementClear(unit,plan.x,plan.method,plan.side,policy)){
+    unit.x=plan.x;
+    unit.angle=plan.side>0?180:0;
+    unit.facing=-plan.side;
+    units.push(unit);
+    if(unit.vehicleId)groundVehicleRoster.push(unit);
+    initializeEnemyWeaponOrientation(unit,units[0]);
+  }
+  delete campaignObjective.state.incoming;
+  arrivingReinforcement=null;
+  if(typeof sync==='function')sync();
+  if(typeof schedule==='function'&&typeof inMatch!=='undefined'&&inMatch)schedule();
+}
+
+function drawCampaignReinforcements(){
+  const arrival=reinforcementPresentation();
+  if(!arrival)return;
+  const {plan,unit,ticks}=arrival;
+  const edge=plan.side>0?W-1:0;
+  if(plan.age<reinforcementArrivalRules.warningTicks){
+    g.save();
+    g.font='bold 13px monospace';
+    g.textAlign=plan.side>0?'right':'left';
+    g.fillStyle='#ffd38d';g.shadowColor='#111b22';g.shadowBlur=5;
+    g.fillText(plan.side>0?'←  INBOUND':'INBOUND  →',edge-plan.side*19,Math.min(H-60,ground(edge)-92));
+    g.restore();
+    return;
+  }
+  if(plan.method==='ground'){
+    const from=edge+52*plan.side;
+    unit.x=from+(plan.x-from)*reservePodEase(ticks/reinforcementArrivalRules.groundTicks);
+    mech(unit,units.length,true);
+    return;
+  }
+  unit.x=plan.x;
+  const reduced=windMotionReduced();
+  const timing=reduced?reducedReservePodTiming:reservePodTiming;
+  const footing=reserveFooting(unit,unit.t);
+  if(reservePodArt){
+    drawReservePod({phase:'drop',age:ticks,timing,footing,reduced,next:unit,hostile:true});
+    if(ticks>=timing.fadeEnd)mech(unit,units.length,true);
+  }else if(ticks>=timing.open)mech(unit,units.length,true);
+  else{
+    const pose=reservePodPose({age:ticks,timing,footing,reduced});
+    g.save();g.fillStyle='#352b26';g.strokeStyle='#ffbd72';g.lineWidth=2;
+    g.fillRect(plan.x-12,pose.top,24,45);g.strokeRect(plan.x-12,pose.top,24,45);
+    g.restore();
+  }
 }
 
 function beginCampaignConvoyTurn(unit){
@@ -559,6 +744,12 @@ function validCampaignObjectiveCheckpoint(saved){
     !Number.isInteger(state.initialTargets)||state.initialTargets<0||state.initialTargets>8||
     ['minimumAlert','lostAlert'].some(key=>state[key]!==undefined&&typeof state[key]!=='boolean')||
     (state.outcome!==undefined&&(!saved.over||!['victory','defeat'].includes(state.outcome))))return false;
+  const incoming=state.incoming;
+  if(incoming!==undefined&&(!incoming||incoming.wave!==state.released-1||incoming.wave<0||
+      !['ground','pod'].includes(incoming.method)||![-1,1].includes(incoming.side)||
+      incoming.vehicle!==undefined&&(incoming.method!=='ground'||!groundVehicleIds.includes(incoming.vehicle))||
+      !Number.isFinite(incoming.x)||incoming.x<0||incoming.x>=(saved.terrain?.length??4096)||
+      !Number.isInteger(incoming.age)||incoming.age<0||incoming.age>300))return false;
   const expected={protected:rules.props??[],convoy:rules.transports??[],relay:rules.relay?['industrial_comms_relay']:[]};
   for(const [role,ids] of Object.entries(expected)){
     if(saved.units.filter(unit=>unit.objectiveAsset===role).map(unit=>unit.objectiveObject).join()!==ids.join())return false;

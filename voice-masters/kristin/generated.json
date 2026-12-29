@@ -754,5 +754,29 @@
     "spoken": "The combat computer will guide you through basic combat operations.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "ae303405500f307f78d15fd5bc93b203a740f156c4ee6283ecd94f40c776bb4d"
+  },
+  "hostile reinforcements inbound": {
+    "file": "2713eb092b52adba54f0.flac",
+    "spoken": "Hostile reinforcements inbound.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "3ee683bb00702de8b304c6314edc020166217499e2c877391e13499e37d9f906"
+  },
+  "hostile reinforcements approaching from the left": {
+    "file": "1fd621e402a54e01e2e6.flac",
+    "spoken": "Hostile reinforcements approaching from the left.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f4a5dd391512f261d39eef6a35db7a3efaf6c90e34ab98adce76cab21f1d88a3"
+  },
+  "hostile reinforcements approaching from the right": {
+    "file": "0b52b04cb399ea780817.flac",
+    "spoken": "Hostile reinforcements approaching from the right.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "c293bfb896e1e288741f9c3c24fa79686809738c5dfe6245c285207b2d242701"
+  },
+  "hostile drop pods detected": {
+    "file": "b05c010e73feabc58fd6.flac",
+    "spoken": "Hostile drop pods detected.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "30c967b0f0a246b6f54015abdc9c6f51a00f043237655d5bce507ad225356b63"
   }
 }

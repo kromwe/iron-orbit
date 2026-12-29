@@ -59,6 +59,17 @@ vm.runInNewContext(['config','liveries','siege-mechs','heavy-mechs'].map(name=>r
   e.hp=125;
   damageHeavyMounts(e,180,505,320,true);
   assert.equal(heavySalvo(e,0).length,0);
+  assert.deepEqual(heavySalvo(e,1).map(round=>round.damage),[40]);
+  const free={...e,heavyLost:2};
+  assert.equal(heavySalvo(free,0).length,1);
+  assert.equal(heavySalvo(free,1).length,1);
+  assert.equal(heavyMountOperational(e,1),true);
+  for(const facing of [-1,1]){
+    const angle=facing<0?135:45;
+    const backup=heavyMuzzle(e,angle,facing,1),arm=heavyMuzzle(free,angle,facing,0);
+    assert.ok(Math.hypot(backup.x-arm.x,backup.y-arm.y)>12);
+    assert.strictEqual(Math.sign(backup.x-e.x),facing);
+  }
   const drawOrder=[];
   const gradient={addColorStop(){}};
   const context=new Proxy({createRadialGradient:()=>gradient,drawImage:name=>drawOrder.push(name)},

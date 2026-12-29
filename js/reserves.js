@@ -130,7 +130,7 @@ function reserveFooting(dead, t) {
   const scale = mechScale(dead);
   const half = mechSpriteWidths[t]*scale/2;
   const x = clamp(dead.x,half,W-1-half);
-  const atlasScale = Math.max(111*scale,2*half+24*scale)/330;
+  const atlasScale = reservePodScale(half,scale);
   let y = ground(x);
   for (let offset = -300*atlasScale; offset <= 300*atlasScale; offset += 3) y = Math.min(y,ground(x+offset));
   return {x,y,atlasScale};

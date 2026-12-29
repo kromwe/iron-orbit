@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.0.3 / BUILD 0179. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.0.4 / BUILD 0180. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -394,3 +394,10 @@ Optional artwork failures use the existing procedural or intact-art fallback. Mi
 ### Mobile vehicle terrain support
 
 Ground vehicles and convoy transports share a track and axle bearing solver. It filters isolated spikes and checks that several contacts span the projected centre of mass. A narrow crater can leave usable support on both sides. When settlement is needed, simulation ticks update the hull position and pitch under bounded gravity, damping and slide speed. Collision, drawing, muzzle placement, splash, targeting and tactical labels use that same pose. A checkpoint retains the current terrain and horizontal position, then resolves support from them at load. Convoy travel retains its existing scripted turn schedule, and stationary installations keep their foundations.
+
+
+### Reinforcement arrivals and enemy mounts
+
+Hold operations use the configured reinforcement rounds and optional `reinforcementArrival` policy. Policies can choose a preferred side, flank probability, minimum engagement separation, methods and faction-eligible supplemental vehicle types. A bounded approach search considers unit footprints and terrain bearing. A wave waits in the tactical checkpoint as a plan until it reaches the field. The arrival gates the current turn without advancing the clock. Older snapshots keep the completed-wave counter and require no arrival migration.
+
+Siege weapon slots map to their named physical mounts. Executor retains its original arm cannon and its prior ammunition behaviour. A separately registered torso port fires the shared unlimited Rail Mortar. Existing one-slot tactical checkpoints gain the standard starting capacity for the new slot. The torso port never depends on the free-arm damage bit.

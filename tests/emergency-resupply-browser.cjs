@@ -8666,6 +8666,150 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
   }
 }
 
+async function exerciseReinforcementsAndExecutor(browser) {
+  for(const [width,height] of [[1280,800],[1112,834],[1920,1080]]){
+    const page=await browser.newPage({viewport:{width,height},hasTouch:width===1112,serviceWorkers:'block'});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const capture=async name=>{
+      const file='build0180-'+name+'-'+width+'x'+height+'.png';
+      const png=await page.screenshot({path:path.join(output,file)});
+      if(width!==1280)return;
+      const preview=await page.evaluate(async data=>{
+        const frame=new Image();
+        frame.src='data:image/png;base64,'+data;
+        await frame.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=480;canvas.height=300;
+        canvas.getContext('2d').drawImage(frame,0,0,480,300);
+        return canvas.toDataURL('image/jpeg',.60).split(',')[1];
+      },png.toString('base64'));
+      for(const chunk of preview.match(/.{1,1400}/g))console.log('VISUAL180 '+file+' '+chunk);
+    };
+    try{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await page.locator('#titleStart').click();
+      if(width===1280){
+        const played=await page.evaluate(async()=>{
+          const manifest=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+          const start=AudioBufferSourceNode.prototype.start, observed=[];
+          const phrases=['reinforcementInbound','reinforcementLeft','reinforcementRight','reinforcementPod'];
+          let expected;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            const result=start.apply(this,args);
+            if(expected&&audio.state==='running'&&this.buffer?.sampleRate===manifest.sampleRate&&
+                this.buffer.length===expected.length&&this.buffer.getChannelData(0).some(sample=>Math.abs(sample)>.005))
+              observed.push(expected.id);
+            return result;
+          };
+          try{
+            for(const id of phrases){
+              const phrase=sectorVoiceCallouts[id];
+              expected={id,length:manifest.clips[combatVoiceKey(phrase)][1]};
+              combatComputer.clear();
+              combatComputer.tactical(id,phrase,4);
+              const deadline=performance.now()+10000;
+              while(!observed.includes(id)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+              if(!observed.includes(id))throw Error('No audible playback for '+phrase);
+            }
+            return observed;
+          }finally{AudioBufferSourceNode.prototype.start=start;combatComputer.clear();}
+        });
+        assert.deepEqual(played,['reinforcementInbound','reinforcementLeft','reinforcementRight','reinforcementPod']);
+      }
+      await page.locator('#newSetup').click();
+      await chooseNewCampaign(page);
+      await page.evaluate(()=>{
+        for(const definition of campaignGalaxy.sectors){
+          selectCampaignSector(definition);
+          const mission=campaign.sector.missions.find(entry=>entry.operation?.kind==='hold');
+          if(!mission)continue;
+          round=campaign.sector.missions.indexOf(mission)+1;
+          enterPlanetaryOperation(campaign,mission.planetId);
+          $('chassis').value='0';$('map').value=campaign.route[round-1];
+          deploy(true,'campaign');
+          return;
+        }
+        throw Error('No authored Hold the Line mission');
+      });
+      await page.waitForFunction(()=>inMatch&&!windWarning&&!battleAssetsPending&&!groundDeploymentPending());
+      await page.evaluate(()=>{
+        cancelAI();
+        combatComputer.clear();
+        $('combatVoiceEnabled').checked=false;
+        $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+        campaignObjective.rules.reinforcements=[2,3];
+        campaignObjective.rules.reinforcementArrival={side:'right',flankChance:0,methods:['ground','pod']};
+        terrain.fill(405);terrainRevision++;
+        units[0].x=Math.round(W*.22);
+        units.slice(1).forEach((unit,index)=>unit.x=Math.round(W*(.40+.23*index/Math.max(1,units.length-2))));
+        combatRound=2;
+        if(!advanceCampaignObjectiveRound())throw Error('Round-two approach could not be staged');
+      });
+      await page.waitForFunction(()=>campaignObjective.state.incoming?.age>12);
+      await capture('reinforcements-warning');
+      assert.equal(await page.evaluate(()=>units.some(unit=>unit.objectiveReinforcement)),false);
+      await page.waitForFunction(()=>reinforcementPresentation()?.ticks>=66);
+      await capture('reinforcements-ground');
+      await page.waitForFunction(()=>!campaignObjective.state.incoming&&units.filter(unit=>unit.objectiveReinforcement).length===1);
+      await page.evaluate(()=>{
+        cancelAI();
+        units.find(unit=>unit.objectiveReinforcement).x=Math.round(W*.68);
+        combatRound=3;
+        if(!advanceCampaignObjectiveRound())throw Error('Round-three hostile pod could not be staged');
+      });
+      await page.waitForFunction(()=>reservePodArt&&reinforcementPresentation()?.ticks>=66);
+      assert.ok(await page.evaluate(()=>{
+        const unit=reinforcementPresentation().unit;
+        const {x,atlasScale}=reserveFooting({...unit,x:campaignObjective.state.incoming.x},unit.t);
+        return x-317.5*atlasScale>=0&&x+317.5*atlasScale<W;
+      }));
+      await capture('reinforcements-pod');
+      await page.waitForFunction(()=>!campaignObjective.state.incoming&&units.filter(unit=>unit.objectiveReinforcement).length===2);
+      assert.equal(await page.evaluate(()=>combatRound),3);
+
+      await page.evaluate(()=>{leaveMatch();deploy(false,'executor-test');});
+      await page.waitForFunction(()=>inMatch&&!windWarning&&!battleAssetsPending&&siegeRigs.has('executor'));
+      const primary=await page.evaluate(()=>{
+        cancelAI();
+        const unit=units[1];
+        unit.angle=135;unit.facing=-1;unit.power=63;
+        const ready=weaponAvailable(unit,0);
+        unit.hp=Math.floor(unit.max*.69);
+        siegeImpactComponent(unit,unit.max,unit.x-42,ground(unit.x)-80,true);
+        if(!siegeLost(unit,'weapon'))throw Error('Could not destroy the weapon arm');
+        const legacy=JSON.parse(JSON.stringify(checkpoint()));
+        legacy.units[1].ammo.length=1;
+        if(!validCheckpoint(legacy)||!applyCheckpoint({state:legacy,raw:JSON.stringify(legacy)}))
+          throw Error('Could not restore a one-weapon Executor checkpoint');
+        return ready;
+      });
+      assert.equal(primary,true);
+      await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&siegeLost(units[1],'weapon'));
+      const firing=await page.evaluate(()=>{
+        cancelAI();
+        const unit=units[1];
+        turn=1;
+        const expected=siegeMuzzle(unit,135,-1,1);
+        const fallback=weaponAvailable(unit,1),remaining=unit.ammo[1];
+        fire(1);
+        const shot=shots[0];
+        return {fallback,lost:!weaponAvailable(unit,0),ammo:remaining===unit.ammo[1],
+          count:shots.length,muzzle:[expected.x,expected.y],launch:shot?[shot.x,shot.y]:null};
+      });
+      assert.ok(firing.fallback&&firing.lost&&firing.ammo,JSON.stringify(firing));
+      assert.equal(firing.count,1);
+      assert.deepEqual(firing.muzzle,firing.launch);
+      // Draw the real shot's flash on the damaged rig without waiting for the
+      // screenshot command to race the short-lived discharge frame.
+      await page.evaluate(()=>{paused=true;firingVisual.age=2;draw();});
+      await capture('executor-torso-fire');
+      assert.deepEqual(errors,[]);
+      console.log('BUILD 0180 arrivals and Executor fallback passed at '+width+'×'+height);
+    }finally{await page.close();}
+  }
+}
+
 async function exerciseExpansionSessions(engine,mode) {
   const size={width:1280,height:800};
   const validations={
@@ -8712,6 +8856,10 @@ async function exerciseExpansionSessions(engine,mode) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_REINFORCEMENT_POLISH==='1'){
+      await exerciseReinforcementsAndExecutor(browser);
+      return;
+    }
     if(process.env.IRON_ORBIT_VEHICLE_TRAINING_POLISH==='1'){
       await exerciseVehicleTrainingPolish(browser,engine);
       return;

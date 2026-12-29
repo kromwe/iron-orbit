@@ -18,7 +18,7 @@ function pauseAI() {
 }
 
 function resumeAI() {
-  if (paused || windWarning || !pendingAI || pendingAI.timer != null) return;
+  if (paused || windWarning || typeof reinforcementArrivalPending==='function'&&reinforcementArrivalPending() || !pendingAI || pendingAI.timer != null) return;
 
   const job = pendingAI;
   job.due = performance.now() + job.remaining;
@@ -50,7 +50,7 @@ function reserveTransitionActive(){
 function schedule() {
   cancelAI();
   const air=typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn();
-  if (windWarning || over || reserveTransitionActive() || !units[turn] || (!air&&!units[turn].ai) ||
+  if (windWarning || over || typeof reinforcementArrivalPending==='function'&&reinforcementArrivalPending() || reserveTransitionActive() || !units[turn] || (!air&&!units[turn].ai) ||
       (typeof battleAssetsPending!=='undefined'&&battleAssetsPending)) return;
   pendingAI = {token, turn, remaining: 800, due: 0, timer: null};
   resumeAI();
@@ -86,10 +86,10 @@ function attackUtility(attacker, target, damage, profile) {
     (actual === target.hp ? 24 + 24 * profile.tactical : 0);
 }
 
-function predictAIContact(state, angle, power, offset = 0) {
+function predictAIContact(state, angle, power, offset = 0, slot = state.ballisticSlot??0) {
   const facing = aimFacing(state.unit, angle);
   const actual = clamp(angle + offset, state.min, state.max);
-  const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, 0, facing, 0, angle);
+  const shot = state.launch ? state.launch(actual, power) : launch(state.unit, actual, power, slot, facing, 0, angle);
   do {
     const x = shot.x, y = shot.y;
     advanceProjectile(shot);
@@ -174,6 +174,8 @@ function chooseBallisticAttack(state) {
       slot:state.weapons.findIndex((_,slot)=>weaponAvailable(unit,slot)), target};
   }
   const available = state.weapons.map((_, slot) => slot).filter(slot => weaponAvailable(unit, slot));
+  const independent=unit.enemyUnitId==='executor';
+  if(independent)state={...state,ballisticSlot:available[0]};
   let best;
   for (const aim of shortlistAIAims(state)) {
     const drift = profile.error * .55;
@@ -184,8 +186,14 @@ function chooseBallisticAttack(state) {
     let split;
     for (const slot of available) {
       const category = state.weapons[slot][4];
-      let value = scoreAIContact(state, aim.hit, slot) * .70;
-      value += nearby.reduce((score, hit) => score + scoreAIContact(state, hit, slot) * .15, 0);
+      const alternate=independent&&slot!==state.ballisticSlot;
+      const hit=alternate?predictAIContact(state,aim.angle,aim.power,0,slot):aim.hit;
+      const spread=alternate?[
+        predictAIContact(state,clamp(aim.angle-drift,min,max),clamp(aim.power+drift,5,powerLimit),0,slot),
+        predictAIContact(state,clamp(aim.angle+drift,min,max),clamp(aim.power-drift,5,powerLimit),0,slot)
+      ]:nearby;
+      let value = scoreAIContact(state, hit, slot) * .70;
+      value += spread.reduce((score, hit) => score + scoreAIContact(state, hit, slot) * .15, 0);
       if (category === 2) {
         split ??= [-7, 7].map(offset => predictAIContact(state, aim.angle, aim.power, offset));
         value += split.reduce((score, hit) => score + scoreAIContact(state, hit, slot) * .64, 0);
@@ -196,9 +204,10 @@ function chooseBallisticAttack(state) {
           return sum + scoreAIContact(state, predictAIContact(state, aim.angle, power, offset), slot) * .72;
         },0);
       }
-      if (slot) value -= profile.thrift * (unit.ammo[slot] === 1 ? 1.25 : 1);
+      if (weaponConsumesAmmo(unit,slot)) value -= profile.thrift * (unit.ammo[slot] === 1 ? 1.25 : 1);
       value += aim.score * .035;
-      if (!best || value > best.value) best = {...aim, slot, value, target: aim.hit.unit !== unit ? aim.hit.unit : null};
+      if(independent&&slot===0&&hit.unit&&combatHostile(unit,hit.unit))value+=4;
+      if (!best || value > best.value) best = {...aim,hit,slot,value,target:hit.unit!==unit?hit.unit:null};
     }
   }
   if (!best.target) best.target = enemies.reduce((closest, enemy) =>
@@ -212,7 +221,9 @@ function tickEnemyAim() {
   const {unit, slot} = enemyAim;
   enemyAim = null;
   busy = false;
-  if (unit === units[turn]) fire(slot);
+  if (unit !== units[turn])return;
+  if(weaponAvailable(unit,slot))fire(slot);
+  else takeAITurn(unit,true,true);
 }
 
 function takeAITurn(u, animate = false, afterMovement = false) {
