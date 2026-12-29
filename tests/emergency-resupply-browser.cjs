@@ -7982,17 +7982,18 @@ async function exerciseTacticalMobility(browser){
       await page.evaluate(seat=>{
         $('chassis').value=String(seat);
         $('mode').value='arcade';
-        startArcade();cancelAI();resetAtmosphere();
+        startArcade();
+      },seat);
+      await page.waitForFunction(()=>!$('fire').disabled&&!groundDeploymentPending());
+      await page.evaluate(()=>{
         terrain.fill(397);
         units[0].x=Math.round(W*.40);
-        units[1].x=Math.round(W*.92);
+        for(let i=1;i<units.length;i++)units[i].x=Math.round(W*.92)+(i-1)*42;
         const from=units[0].x;
         for(let x=from+72;x<from+110;x++)terrain[x]-=22*Math.sin(Math.PI*(x-from-72)/38);
         terrainRevision++;
         sync();
-      },seat);
-      await page.waitForFunction(()=>!battleAssetsPending&&!busy&&!groundDeploymentPending());
-      await page.waitForFunction(()=>!$('fire').disabled);
+      });
       const initial=await page.evaluate(()=>({x:units[0].x,turn,round:combatRound,angle:units[0].angle,power:units[0].power,ammo:[...units[0].ammo]}));
       const jump=page.locator('#vanguardJump');
       if(width===1112)await jump.tap();else await jump.click();
@@ -8041,6 +8042,8 @@ async function exerciseTacticalMobility(browser){
       const fireStatus=await page.evaluate(()=>({reason:fireBlockReason(units[turn],+$('weapon').value),
         slot:$('weapon').value,air:activeRotatingAirTurn(),busy,paused,turn,windWarning,power:units[turn].power}));
       assert.equal(await page.locator('#fire').isEnabled(),true,JSON.stringify(fireStatus));
+      if(width===1112)await page.locator('#fire').tap();else await page.locator('#fire').click();
+      await page.waitForFunction(()=>shots.length>0&&units[0].hasFired);
       assert.deepEqual(errors,[]);
     }finally{await page.close();}
   }
