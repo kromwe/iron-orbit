@@ -12,10 +12,14 @@ function loadReservePodArt(priority=0) {
   const root = './assets/images/reserve-pod/';
   const version = '?v=' + gameBuild.version;
   const atlas = loadImage(root+'drop-pod-atlas.png'+version,priority);
-  return Promise.all([atlas.ready,fetch(root+'sprite-map.json'+version).then(response=>{
+  return Promise.all([atlas.ready,(typeof loadBattleRegistration==='function'?loadBattleRegistration(root+'sprite-map.json'+version,imageBattleScope):fetch(root+'sprite-map.json'+version).then(response=>{
     if (!response.ok) throw Error('Could not load the reserve pod sprite map');
     return response.json();
-  })]).then(([,map])=>{reservePodArt={image:atlas.image,sprites:map.sprites};});
+  }))]).then(([,map])=>{reservePodArt={image:atlas.image,sprites:map.sprites};});
+}
+
+function reservePodScale(half,scale){
+  return Math.max(111*scale,2*half+24*scale)/330;
 }
 
 function reservePodEase(value) {
@@ -131,8 +135,7 @@ function drawPodGroundEffects(state,pose) {
   g.restore();
 }
 
-function drawReservePod() {
-  const state = reserveDeployment;
+function drawReservePod(state = reserveDeployment) {
   if (state?.phase !== 'drop' || state.age < state.timing.enter || !reservePodArt) return;
   const {x,atlasScale:scale} = state.footing;
   const pose = reservePodPose(state);
@@ -170,7 +173,8 @@ function drawReservePod() {
       g.fillRect(145,104,350,335);
       g.restore();
     }
-    if (reservePodOwnsMech(units[0])) {
+    const occupant=state.hostile?(state.age>=state.timing.unlock?state.next:null):reservePodOwnsMech(units[0])?units[0]:null;
+    if (occupant) {
       g.save();
       // Maintain an opaque mech while the pod fades and its footing settles.
       g.globalAlpha = 1;
@@ -179,7 +183,7 @@ function drawReservePod() {
       g.translate(-left,-pose.top);
       const floor = pose.top+579*scale;
       g.translate(0,(floor-ground(x))*pose.shell);
-      mech(units[0],0,true);
+      mech(occupant,state.hostile?units.length:0,true);
       g.restore();
     }
     if (pose.split>0 && pose.doors>0) {
@@ -193,6 +197,15 @@ function drawReservePod() {
     if (pose.split<1) {
       g.globalAlpha = 1-pose.split;
       drawPodSprite('closed');
+      if(state.hostile){
+        const faction=phase3Forces.faction(state.next.factionId);
+        if(faction){
+          g.fillStyle=faction.palette?.primary??'#bd6551';
+          g.fillRect(250,314,137,12);
+          g.save();g.translate(287,248);g.scale(2.6,2.6);
+          drawFactionInsignia(g,faction,'#fff3d5');g.restore();
+        }
+      }
     }
     g.restore();
   }

@@ -37,11 +37,16 @@ function heavyArsenal(unit) {
   return unit.enemyUnitId==='hellfire' ? [railMortar,loadouts[1][3]] : [railMortar,loadouts[2][0]];
 }
 
+function heavyMountOperational(unit,mount){
+  const spec=typeof siegeMech==='function'&&siegeMech(unit);
+  return spec?Boolean(spec.mounts[mount]&&!siegeLost(unit,spec.mounts[mount])):
+    !((unit.heavyLost||0)&(1<<mount));
+}
 function heavyMounts(unit,slot) {
   const spec=typeof siegeMech==='function'&&siegeMech(unit);
-  if(spec)return spec.mounts[slot]&&!siegeLost(unit,spec.mounts[slot])?[slot]:[];
+  if(spec)return heavyMountOperational(unit,slot)?[slot]:[];
   const first=unit.enemyUnitId==='hellfire'&&slot===0?2:0;
-  return [first,first+1].filter(index=>!((unit.heavyLost||0)&(1<<index)));
+  return [first,first+1].filter(index=>heavyMountOperational(unit,index));
 }
 
 function heavySalvo(unit,slot) {

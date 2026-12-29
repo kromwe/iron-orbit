@@ -296,6 +296,7 @@ function shotBlockedForMissionSeat() {
 }
 
 function fireBlockReason(unit, slot) {
+  if(typeof reinforcementArrivalPending==='function'&&reinforcementArrivalPending())return 'reinforcements inbound';
   if (paused) return 'paused';
   if(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)return 'battlefield artwork loading';
   if (busy || typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn()&&!unit.ai) return 'attack in progress';
@@ -326,7 +327,7 @@ function fire(w = +$('weapon').value) {
   orbitalAttack = {attacker: u, hit: 0};
   busy = true;
   u.hasFired = true;
-  if (w) u.ammo[w]--;
+  if (weaponConsumesAmmo(u,w)) u.ammo[w]--;
   const range = selectedAimRange(u);
   setAimAngle(u, u.angle, range);
   if(typeof markArcadeWeaponFired==='function')markArcadeWeaponFired(u,w);
@@ -769,7 +770,9 @@ function step(s) {
     s.launchDelay--;
     return true;
   }
-  if(s.age===0&&s.heavyMount!==undefined&&((units[turn].heavyLost||0)&(1<<s.heavyMount))){
+  if(s.age===0&&s.heavyMount!==undefined&&
+      !(typeof heavyMountOperational==='function'?heavyMountOperational(units[turn],s.heavyMount):
+        !((units[turn].heavyLost||0)&(1<<s.heavyMount)))){
     if(shotVisuals.get(s)?.member)noteMechWeaponLaunch(units[turn]);
     return false;
   }
@@ -953,7 +956,8 @@ function orbitalDisplayPilot() {
 }
 
 function orbitalAvailable(unit) {
-  return !paused && !windWarning && !busy && !over && !shotBlockedForMissionSeat() && !unit?.ai && orbitalReady(unit);
+  return !paused && !windWarning && !busy && !over &&
+    !(typeof reinforcementArrivalPending==='function'&&reinforcementArrivalPending()) && !shotBlockedForMissionSeat() && !unit?.ai && orbitalReady(unit);
 }
 
 function toggleOrbitalAim() {
@@ -1176,8 +1180,13 @@ function systemOffline(unit,id){
 }
 
 function weaponMountOffline(unit, slot) {
+  if(unit.enemyUnitId==='jackal'&&typeof jackalArmIndex==='function')return slot>0&&jackalArmIndex(unit)<0;
   return slot > 0 && chassisMounts[unit.t].some(([, slots], i) =>
     slots.includes(slot) && systemOffline(unit, mountSystems[i]));
+}
+
+function weaponConsumesAmmo(unit,slot){
+  return slot>0&&!(unit.enemyUnitId==='executor'&&arsenal(unit)[slot]===railMortar);
 }
 
 function weaponAvailable(unit, slot, ignoreCooldown = false) {
@@ -1185,10 +1194,10 @@ function weaponAvailable(unit, slot, ignoreCooldown = false) {
   if(typeof quadMech==='function'&&quadMech(unit))
     return slot===0&&(unit.enemyUnitId==='spectre'||!((unit.quadLost||0)&16));
   if (unit.vehicleId) return slot === 0;
-  if(slot>0&&(unit.enemyUnitId==='stalker'&&unit.stalkerArmDetached||
-    unit.enemyUnitId==='jackal'&&unit.jackalArms?.[0]&&unit.jackalArms?.[1]))return false;
+  if(slot>0&&unit.enemyUnitId==='stalker'&&unit.stalkerArmDetached)return false;
+  if(slot>0&&unit.enemyUnitId==='jackal'&&typeof jackalArmIndex==='function'&&jackalArmIndex(unit)<0)return false;
   if(typeof heavyMech==='function'&&heavyMech(unit)&&!heavyMounts(unit,slot).length)return false;
-  return slot === 0 || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
+  return !weaponConsumesAmmo(unit,slot) || (!!unit.ammo[slot] && !weaponMountOffline(unit, slot));
 }
 
 function maxFiringPower(unit) {

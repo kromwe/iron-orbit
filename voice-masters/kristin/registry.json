@@ -4850,6 +4850,58 @@
       "pcmSha256": "64c87e33ffb843953954da358003a6bcf10ca7c1d3f132375dfc58b30827fa35",
       "source": "4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320"
     },
+    "hostile reinforcements inbound": {
+      "display": "Hostile reinforcements inbound.",
+      "spoken": "Hostile reinforcements inbound.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-10",
+      "frames": 48638,
+      "seconds": 2.205805,
+      "pcmSha256": "3ee683bb00702de8b304c6314edc020166217499e2c877391e13499e37d9f906",
+      "source": "2713eb092b52adba54f0.flac"
+    },
+    "hostile reinforcements approaching from the left": {
+      "display": "Hostile reinforcements approaching from the left.",
+      "spoken": "Hostile reinforcements approaching from the left.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-11",
+      "frames": 60097,
+      "seconds": 2.725488,
+      "pcmSha256": "f4a5dd391512f261d39eef6a35db7a3efaf6c90e34ab98adce76cab21f1d88a3",
+      "source": "1fd621e402a54e01e2e6.flac"
+    },
+    "hostile reinforcements approaching from the right": {
+      "display": "Hostile reinforcements approaching from the right.",
+      "spoken": "Hostile reinforcements approaching from the right.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-11",
+      "frames": 59340,
+      "seconds": 2.691156,
+      "pcmSha256": "c293bfb896e1e288741f9c3c24fa79686809738c5dfe6245c285207b2d242701",
+      "source": "0b52b04cb399ea780817.flac"
+    },
+    "hostile drop pods detected": {
+      "display": "Hostile drop pods detected.",
+      "spoken": "Hostile drop pods detected.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-11",
+      "frames": 39077,
+      "seconds": 1.7722,
+      "pcmSha256": "30c967b0f0a246b6f54015abdc9c6f51a00f043237655d5bce507ad225356b63",
+      "source": "b05c010e73feabc58fd6.flac"
+    },
     "entering sector": {
       "display": "Entering sector.",
       "spoken": "Entering sector.",

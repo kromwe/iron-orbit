@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
   libraries:['01','02'].map(id=>require('../assets/campaign/sector-story-library-'+id+'.json'))});
 for(const file of ['environment-catalog','config','force-registry','campaign-mission-art','campaign-objectives',
-  'voice-clips','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','deployment','ai','fortress-installation-art','fortress-installations','missions']){
+  'voice-clips','reserve-pod','story','campaign-content','sector-campaign','ground-vehicles','collision','combat','deployment','ai','fortress-installation-art','fortress-installations','missions']){
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context,{filename:file});
 }
 vm.runInContext(`
@@ -18,7 +18,7 @@ const queueTacticalInfo=()=>{};
 const finish=()=>finishes++;
 const windMotionReduced=()=>false;
 const objectiveAlerts=[];
-const combatComputer={announce:(key,text)=>objectiveAlerts.push([key,text])};
+const combatComputer={announce:(key,text)=>objectiveAlerts.push([key,text]),tactical:(key,text)=>objectiveAlerts.push([key,text])};
 const sample=(value)=>()=>value;
 const sampleUnit=(x,factionId)=>({x,t:4,ai:true,hp:200,max:200,angle:180,factionId,ammo:[999,2,2,2,1]});
 function deploy(kind,overrides={}){
@@ -282,25 +282,62 @@ trucks=units.filter(missionUnitPassive);
 trucks.forEach(unit=>unit.hp=0);
 assert.equal(settleCampaignObjective(),'victory');
 
-deploy('hold');
+terrain.fill(416);
+deploy('hold',{reinforcementArrival:{side:'right',flankChance:0}});
 assert.deepEqual(campaignObjectiveReadout(),['HOLDOUT · 4 ROUNDS LEFT','ASSETS 1/1 · MINIMUM 1']);
 assert.deepEqual(campaignObjectiveReadout({...campaignObjectiveProgress(),round:4}),
   ['HOLDOUT · 1 ROUND LEFT','ASSETS 1/1 · MINIMUM 1']);
-const persistence=()=>JSON.parse(JSON.stringify({mode,round,combatRound,campaign,units,campaignObjective:campaignObjective.state,over:false}));
+const persistence=()=>JSON.parse(JSON.stringify({mode,round,combatRound,campaign,units,terrain,campaignObjective:campaignObjective.state,over:false}));
 assert.equal(validCampaignObjectiveCheckpoint(persistence()),true);
 combatRound=2;
-advanceCampaignObjectiveRound();
-advanceCampaignObjectiveRound();
-assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,1);
+assert.equal(advanceCampaignObjectiveRound(),true);
+assert.equal(advanceCampaignObjectiveRound(),undefined);
+const pending=campaignObjective.state.incoming;
+assert.equal(pending.method,'ground');
+assert.equal(pending.side,1);
+assert.ok(Math.abs(pending.x-units[0].x)>=W*.32);
+assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,0);
+assert.equal(objectiveAlerts.filter(([key])=>key.startsWith('reinforcement-')).length,1);
+paused=true;
+tickCampaignReinforcements();
+assert.equal(pending.age,0);
+paused=false;
+for(let tick=0;tick<70;tick++)tickCampaignReinforcements();
 const checkpoint=persistence();
+assert.ok(validCampaignObjectiveCheckpoint(checkpoint));
 units=checkpoint.units;
 resetCampaignObjective(active,checkpoint.campaignObjective);
-advanceCampaignObjectiveRound();
-assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,1,'Checkpoint restore cannot add a wave twice');
+assert.equal(advanceCampaignObjectiveRound(),undefined);
+for(let tick=0;tick<200;tick++)tickCampaignReinforcements();
+assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,1,'Resuming mid-arrival completes one wave');
+assert.equal(combatRound,2);
+assert.equal(objectiveAlerts.filter(([key])=>key.startsWith('reinforcement-')).length,1);
+units.filter(unit=>unit!==units[0]).forEach((unit,index)=>unit.x=385+index*90);
+combatRound=3;
+assert.equal(advanceCampaignObjectiveRound(),true);
+assert.equal(campaignObjective.state.incoming.method,'pod');
+for(let tick=0;tick<300;tick++)tickCampaignReinforcements();
+assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,2);
+assert.equal(combatRound,3);
 combatRound=4;
 assert.equal(settleCampaignObjective(),undefined);
 combatRound=5;
 assert.equal(settleCampaignObjective(),'victory');
+terrain.fill(416);
+deploy('hold',{reinforcementArrival:{side:'left',flankChance:0}});
+units[0].x=910;
+for(const [index,unit] of units.slice(1).entries())unit.x=420+index*90;
+combatRound=2;
+assert.equal(advanceCampaignObjectiveRound(),true);
+assert.equal(campaignObjective.state.incoming.side,-1);
+assert.ok(objectiveAlerts.some(([,line])=>line==='Hostile reinforcements approaching from the left.'));
+terrain.fill(416);
+deploy('hold');
+combatRound=2;
+for(const [index,unit] of units.entries())unit.x=100+index*270;
+for(let x=0;x<W;x++)terrain[x]=x%14<7?317:487;
+assert.equal(advanceCampaignObjectiveRound(),undefined,'Unsafe terrain defers instead of forcing a deployment');
+assert.equal(campaignObjective.state.released,0);
 {
   let measured=0;
   for(const kind of Object.keys(campaignObjectiveProfiles))for(const world of campaignBiomes)for(let seed=1;seed<=4;seed++){

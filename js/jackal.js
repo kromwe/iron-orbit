@@ -58,7 +58,9 @@ function jackalMuzzle(unit,angle,facing,member=0,barrelAngle=angle) {
 }
 
 function jackalPose(unit) {
-  const motion=jackalMotion?.unit===unit?jackalMotion:null, visual=jackalVisual(unit);
+  const motion=jackalMotion?.unit===unit?jackalMotion:
+    typeof campaignReinforcementGait==='function'?campaignReinforcementGait(unit):null;
+  const visual=jackalVisual(unit);
   const q=motion?clamp(motion.age/motion.duration,0,1):1;
   const walking=motion?.phase==='walk'&&!windMotionReduced();
   const stride=walking?Math.sin(motion.age*.17)*36*Math.sin(Math.PI*q):0;

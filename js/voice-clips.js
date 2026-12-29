@@ -230,6 +230,10 @@ function campaignMissionBriefing(sector,mission,planet){
 }
 
 const sectorVoiceCallouts = Object.freeze({
+  reinforcementInbound:'Hostile reinforcements inbound.',
+  reinforcementLeft:'Hostile reinforcements approaching from the left.',
+  reinforcementRight:'Hostile reinforcements approaching from the right.',
+  reinforcementPod:'Hostile drop pods detected.',
   enter:'Entering sector.', intelligence:'Sector intelligence received.', available:'New mission available.',
   confirmed:'Mission coordinates confirmed.', secured:'Planet secured.', refit:'Full combat refit complete.', objectives:'New objectives available.',
   fortress:'Enemy command fortress located.', complete:'Sector secured. All objectives complete.',

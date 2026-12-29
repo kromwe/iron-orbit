@@ -414,7 +414,8 @@ function groundVehicleRenderPose(unit,data,reduced) {
   const x=unit.x+(origin-unit.x)*(1-drive*drive*(3-2*drive));
   const {y,slope}=drive===1?vehicleTerrainPose(unit):vehicleSupportAt(x,vehicleSupportProfile(unit));
   const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
-  return {x,y,slope,stabilizers,origin,facing:aimFacing(unit,unit.angle)};
+  const approach=typeof campaignReinforcementGait==='function'?campaignReinforcementGait(unit):null;
+  return {x,y,slope,stabilizers,origin:approach?.origin??origin,facing:aimFacing(unit,unit.angle)};
 }
 
 function groundVehicleRecoil(unit,reduced,pod){

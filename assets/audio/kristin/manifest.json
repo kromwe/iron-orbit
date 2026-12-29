@@ -600,10 +600,17 @@
     },
     "strategic-10": {
       "file": "strategic-10.flac",
-      "frames": 354564,
-      "bytes": 474569,
-      "sha256": "8af4ce2dabfe26b3a9ddee7ce659564af370f8eeade7b77eb01da20994b6f10f",
-      "pcmSha256": "c5ff1765b3e5226aa3f07b0bb2bb4d118c681b2cc19daf07b7cc7c123209802f"
+      "frames": 403202,
+      "bytes": 534464,
+      "sha256": "295595cdcabc53e2e5a427554517d070db765fda88a126f02a548c9067f6bf07",
+      "pcmSha256": "1c45a3bd3b0e6b74dfc7f0f52342119005b6c77b35ea6940b293d9f856dfcaad"
+    },
+    "strategic-11": {
+      "file": "strategic-11.flac",
+      "frames": 158514,
+      "bytes": 207761,
+      "sha256": "b8ebc8a9e0ba26fdef0ec7e8cd1fb5509680e1c0307671a91bd431afcf93d481",
+      "pcmSha256": "6d0e4c922375d9d40a8cac9e755a03147521265c5f11bcac48a6e95c19757173"
     }
   },
   "clips": {
@@ -3176,6 +3183,26 @@
       276347,
       78217,
       "strategic-10"
+    ],
+    "hostile reinforcements inbound": [
+      354564,
+      48638,
+      "strategic-10"
+    ],
+    "hostile reinforcements approaching from the left": [
+      0,
+      60097,
+      "strategic-11"
+    ],
+    "hostile reinforcements approaching from the right": [
+      60097,
+      59340,
+      "strategic-11"
+    ],
+    "hostile drop pods detected": [
+      119437,
+      39077,
+      "strategic-11"
     ]
   },
   "fragments": {
