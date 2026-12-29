@@ -8679,8 +8679,10 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
       assert.equal(await page.locator('[data-training-highlight],[data-training-guided]').count(),0);
 
       if(trainingOnly){
-        await page.evaluate(()=>deploy(false,'arcade'));
-        await page.waitForFunction(()=>inMatch&&!windWarning&&!battleAssetsPending);
+        await click('#newSetup');
+        await click('[data-command-mode="arcade"]');
+        await click('#new');
+        await page.waitForFunction(()=>inMatch&&mode==='arcade'&&!windWarning&&!battleAssetsPending);
         assert.equal(await page.locator('[data-training-guided],.training-guide-overlay:not([data-confirmed])').count(),0);
       }
       if(index<3&&!trainingOnly){

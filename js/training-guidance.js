@@ -85,7 +85,9 @@ function trainingGuidanceShow(step,battle,targets,cue,confirmed){
   const changed=guide.step!==step||guide.battle!==battle;
   const moved=targets.length!==guide.targets.length||targets.some((target,index)=>target!==guide.targets[index]);
   if(!changed&&!moved)return;
-  if(guide.bounds&&(confirmed||!changed&&guide.selector!==guide.nextSelector)){
+  const enteredControl=step&&(guide.selector===step.control||guide.selector===step.menuControl)&&
+    guide.nextSelector!==guide.selector&&(guide.nextSelector===step.menuControl||guide.nextSelector===step.targetControl);
+  if(guide.bounds&&(confirmed||!changed&&enteredControl)){
     guide.confirmation?.remove();
     const feedback=guide.confirmation=trainingGuidanceOverlay(true);
     trainingGuidanceBox(feedback,guide.bounds);
