@@ -103,7 +103,15 @@ function decide(changes,stamps,requested=[]){
   return {tier,reasons:reasons.length?reasons:[{risk:tier,reason:'no changed files'}]};
 }
 
-const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:24*1024*1024});
+// A sparse CI checkout still inventories every changed path. Only load blobs
+// when the policy actually compares source or generated release metadata.
+function comparesSource(file,status){
+  return status==='M'&&(metadata.has(file)||Object.hasOwn(presentation,file)||
+    Object.hasOwn(gameplay,file)||file==='css/game.css');
+}
+
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:24*1024*1024,
+  stdio:['ignore','pipe','pipe']});
 function readSnapshot(ref,file){return ref==='worktree'?fs.readFileSync(file,'utf8'):git('show',ref+':'+file);}
 function classify(base,head,requested=[]){
   try{
@@ -117,11 +125,12 @@ function classify(base,head,requested=[]){
     for(let i=0;i<fields.length;i+=2){
       const [status,file]=fields.slice(i,i+2);
       if(!file)throw Error('missing diff path');
-      changes.push({status,file,before:status==='A'?'':readSnapshot(base,file),
-        after:status==='D'?'':readSnapshot(head,file)});
+      const compare=comparesSource(file,status);
+      changes.push({status,file,before:compare?readSnapshot(base,file):'',
+        after:compare?readSnapshot(head,file):''});
     }
     if(head==='worktree')for(const file of git('ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean))
-      changes.push({file,status:'A',before:'',after:readSnapshot(head,file)});
+      changes.push({file,status:'A',before:'',after:''});
     const stamps={base:versionOf(readSnapshot(base,'js/config.js')),head:versionOf(readSnapshot(head,'js/config.js'))};
     if(!stamps.base.version||!stamps.head.version)throw Error('unreadable release metadata');
     return {...decide(changes,stamps,requested),stamp:stamps.head};

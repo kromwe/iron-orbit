@@ -33,4 +33,4 @@ Iron Orbit is a data-driven game engine. New universe content should be created 
 
 ## Validation policy
 
-Run `node tools/dev.cjs validate auto` to classify the complete diff. Use Fast (3–5 minutes), Standard (5–10 minutes) or Full (20–30 minutes) according to the highest risk. Escalate ambiguous or shared-system changes to Full. Keep independent overnight Full validation at approximately 2 a.m. Eastern. Preserve every existing test and approval rule. Request review with the actual tier, results, elapsed time, deferred checks and relevant artifacts. See [Validation](docs/validation.md).
+Run `node tools/dev.cjs validate auto` to classify the complete diff. Use Fast (2–3 minutes), Standard (5–8 minutes) or Full (15–25 minutes) according to the highest risk. Escalate ambiguous or shared-system changes to Full. Keep independent overnight Full validation at approximately 2 a.m. Eastern. Preserve every existing test and approval rule. Request review with the actual tier, results, elapsed time, deferred checks and relevant artifacts. See [Validation](docs/validation.md).

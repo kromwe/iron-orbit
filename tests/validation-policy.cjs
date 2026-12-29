@@ -48,7 +48,7 @@ for(const tier of ['fast','standard','full']){
   const classify={result:'success',outputs:{risk:tier,tier,stamp:'v2.23.0.5 · BUILD 0181',started:String(Date.now())}};
   const result=(state='success')=>({result:state});
   const jobs={classify,training:result(),standard:result(tier==='standard'?'success':'skipped')};
-  for(const job of ['regression','browser','viewport-layout','orbital-ui','modular-fortresses','linux-electron-smoke'])
+  for(const job of ['regression','browser','campaign-artwork','viewport-layout','orbital-ui','modular-fortresses','linux-electron-smoke'])
     jobs[job]=result(tier==='full'?'success':'skipped');
   assert.equal(gate(jobs).passed,true);
   for(const status of ['skipped','failure','cancelled','missing']){
@@ -58,3 +58,23 @@ for(const tier of ['fast','standard','full']){
   assert.equal(gate({...jobs,classify:{...classify,outputs:{...classify.outputs,tier:'invalid'}}}).valid,false);
   if(tier==='full')assert.equal(gate({...jobs,browser:result('skipped')}).passed,false);
 }
+
+const {timingTable}=require('../tools/validation-timings.cjs');
+const start='2026-01-01T12:00:00Z',early='2026-01-01T12:00:10Z',done='2026-01-01T12:00:30Z';
+const step=(name,started_at=early,completed_at=done)=>({name,started_at,completed_at,conclusion:'success'});
+const timings=timingTable({run_started_at:start},[
+  {name:'classify',started_at:early,completed_at:done,conclusion:'success',steps:[
+    step('Run actions/checkout@v5',early,'2026-01-01T12:00:15Z'),
+    step('Classify complete diff','2026-01-01T12:00:15Z')
+  ]},
+  {name:'training',started_at:early,completed_at:done,conclusion:'success',steps:[
+    {...step('Chromium browser cache hit'),conclusion:'skipped'},
+    step('Chromium browser cache miss',early,early),
+    step('Prepare Chromium'),
+    step('Run focused training',early,done),
+    step('Run actions/upload-artifact@v6',done,done)
+  ]}
+],done);
+assert.match(timings,/Wall clock through gate evaluation: 30s\. Time before first job started: 10s/);
+assert.match(timings,/classify \| success \| 5s \| 15s/);
+assert.match(timings,/cache miss \| 20s \| 0s/);
