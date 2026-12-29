@@ -7692,7 +7692,8 @@ async function exerciseBattlefieldLoading(browser) {
       save:readCheckpoint('campaign').raw===loadingCampaignSave,scan:windWarning>0
     }));
     assert.equal(blocked.snapshot.phase,'Deployment interrupted');
-    assert.equal(blocked.snapshot.build,'0178');
+    const release=await page.evaluate(()=>({release:gameBuild.version,build:gameBuild.build}));
+    assert.deepEqual({release:blocked.snapshot.release,build:blocked.snapshot.build},release);
     assert.ok(Array.isArray(blocked.snapshot.pending));
     assert.ok(blocked.snapshot.assetEvents.some(event=>event.event==='retry'&&event.url.includes('vanguard-body')));
     assert.ok(blocked.snapshot.blocked.some(url=>url.includes('vanguard-body')));
