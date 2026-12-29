@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-22305-ipad-v180';
+const CACHE = 'iron-orbit-22306-ipad-v181';
 const PREVIOUS_CACHES = [
+  'iron-orbit-22305-ipad-v180',
   'iron-orbit-22304-ipad-v179',
   'iron-orbit-22303-ipad-v178',
   'iron-orbit-22302-ipad-v177',
@@ -173,7 +174,8 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.23.0.5';
+const RELEASE = '2.23.0.6';
+const BUILD = '0182';
 const CHECKED_FILES = {
   './assets/chassis/recommissioning/behemoth/stage-25.webp': 'sha256-dpbkTNHEVYGfrPQUrSEA8poymNvr8Sevj7YK9PRF7ec=',
   './assets/chassis/recommissioning/behemoth/stage-50.webp': 'sha256-hfk2bUyuCVtDAUULyJelwZhokoDiKcQb0+EqF/g/26Q=',
@@ -356,7 +358,7 @@ const CHECKED_FILES = {
   './assets/fortress/twin_gun_turret/destroyed.png': 'sha256-eV37Vs9lRVAbgeMEv9l8NA0mX3gELvyxWmceWzr4V2M=',
   './assets/fortress/twin_gun_turret/operational.png': 'sha256-FGl6o+I/ILOwbiQvk6uUipY0FpktIrTuzFlKYGsD64g=',
   './js/campaign-regions.js': 'sha256-MEOmcy9NlObZfZqAqyULbeF3Q1SopiYOx9FY299arH0=',
-  './js/campaign-threat.js': 'sha256-2kH7ePEtXC2ZuQ9kqVPMKRxA66YAbt9Q12WDoKAcCkc=',
+  './js/campaign-threat.js': 'sha256-M1H4bhNg0mmEhHQXjA0c/PwKlUSgE1c+pARjzPW8GpM=',
   './js/campaign-mission-art.js': 'sha256-VWzHvC5qqQ8EByTjIBC2K1fnDYN12F5XzGJ80icbBKQ=',
   './js/campaign-objectives.js': 'sha256-GAf2wMHgAuhDNtip4T/vH+WNyn8ePXy2ee6aUEgUpxQ=',
   './assets/images/mission/colony_grain_storage_intact.png': 'sha256-J7h067+U3UuDfy1mSYNhFnX5SgLc+JOnjT6EtEYLf3c=',
@@ -588,7 +590,7 @@ const CHECKED_FILES = {
   './assets/environments/volcanic/obsidian-lava-shelf-01/surface-tile.webp': 'sha256-T4C2KIMXBs0853aH8NnrbdqYpj6bSR20GMxIZT2gObY=',
   './assets/environments/volcanic/obsidian-lava-shelf-01/thumbnail.webp': 'sha256-LDekOP1k/NPj+asH9Ax2gfBY8i9EafHXVAwtm9wVKfE=',
   './js/environment-catalog.js': 'sha256-LUEf1FAFAhY9kidjcCcL9d5jcaioUB5/KITp4VRVuDY=',
-  './js/asset-loading.js': 'sha256-bDiBx/y06zxKfxVp2t/NL1ZQySeuJb540akrlwJjkok=',
+  './js/asset-loading.js': 'sha256-frx05Btn5TuAY0oiv5YqcuEDpvC5aLTQV0soDUFxenQ=',
   './js/campaign-content.js': 'sha256-qZPFpNooAEvGTAtL+wYr7Ca7a2Ag4n9edsTwEmOReWs=',
   './assets/images/strategic/orbital/highlands-earthlike.webp': 'sha256-KRF42tkiBqIe8Ac/YqRdM8eM2y9hQ5XDTNwBd4sL/M4=',
   './assets/images/strategic/orbital/highlands-crimson.webp': 'sha256-M2wAEyTyc+w4Tef/ljthSWIcxIUky6+HZpfe8IXw0cU=',
@@ -689,7 +691,7 @@ const CHECKED_FILES = {
   './assets/campaign/sector-story-library-01.json': 'sha256-HHQLy3xdr4A9F6d1qMcNexdLro8TEGjVB5OG8kLnSU0=',
   './js/strategic-chart.js': 'sha256-hthK5sH7jzDAN9+jRFF+RcIGQo9XbF9Fx59Sdg7tJCQ=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
-  './js/sector-campaign.js': 'sha256-ZIj52BMevpxMVeIjT4m0GcA9vBAy3r8Vgt3mlejR7gI=',
+  './js/sector-campaign.js': 'sha256-oNB80E1eORzNghjE8Ed51hEXfa1LEPCuGos/RSEl+2o=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
   './assets/environments/crystal/canyon-mining-settlement-01/manifest.json': 'sha256-lICnpMTRz0q5a1NfGZsWkTz83BgP51aKa1frQfSEciM=',
   './assets/environments/desert/industrial-refinery-01/manifest.json': 'sha256-Y2HxKnD83wmXg4HK0k91nyJkdZDugkEXjU3R4p1mrKM=',
@@ -883,8 +885,8 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-vqtbFdv6Gn+wU62iyaz/obZilbSlApSOUsktzo7dSeA=',
   './js/aircraft-visuals.js': 'sha256-od03VIjQYVtfFeVz+zPMLGp0gp//9/zhYpiLZbmT9vM=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-LWsE4i6ceBWUa9TzH4tzbOH7oM+YUHPfO3U0mG86hxI=',
-  './manifest.webmanifest': 'sha256-DPoJ7B5s1S4kKo3rjswA12n9DYnhMBbwpVmiZpVp3fg=',
+  './index.html': 'sha256-qRCrX7Rkme84U0PIDNwQqES6s6wq8ZKjUT8B1du2jvE=',
+  './manifest.webmanifest': 'sha256-PvaJMoQ+tMG1ILOcKsgPlv/A3wEoIGWDXueEVcR5MG4=',
   './assets/audio/kristin/manifest.json': 'sha256-zjPv1iW4N9q+Vg6kJ53rs6R9Ys3yU56ukSJ/a0Hnshs=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
   './assets/audio/kristin/briefings-02.flac': 'sha256-qlrlwoi4fLYG2I5H2Yq/EVEHds+eMMyNBcUU0P9xeE8=',
@@ -1530,12 +1532,12 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-0+JXDgKArayW+9OPY6ZBkmJx2EZ0zUZI/8SW4C242Ds=',
-  './css/command.css': 'sha256-KZo+0JPHxI2MgCK1/ARdnRF0trU88QrTjtWj7M9/84Q=',
+  './css/command.css': 'sha256-crUFy6I5tfnv9MkQ10pSUnIDBvKT+nkMF/k6uSPYSDM=',
   './js/combat-balance.js': 'sha256-DduWi7J7nuHKxC/kGG+X6b1k592MtFQesAz+qIE0yWc=',
   './js/balance-lab.js': 'sha256-waVwXC/ET8KtmCwv/H/lCim4bgBo9e97i1vlwf9hLyI=',
-  './js/config.js': 'sha256-iP2l2Txg4yt6RMPRnUBgmySseWbVDlKTRhqIEi2D17U=',
+  './js/config.js': 'sha256-G9cY0le8yn8hjStlUsmm9opWlnBg2pSCtOFGj2p61wA=',
   './js/story.js': 'sha256-tDeXo2ogmATwvC1CCmNRNDUmlQ6sjjk3iV4uTmAPAbc=',
-  './js/storage.js': 'sha256-zBZGcGicwfOdELAuov+V6jzrSC0JnxzIDPAnNBzK2L8=',
+  './js/storage.js': 'sha256-D5nq4suUvtwRL5VbjC4k+BKb/VbDU1aXYHcA9S4zMXo=',
   './js/collision.js': 'sha256-w+DSyo66WWzCA8i++HBNcAHeKyaH8eWUMWYqzLPOspE=',
   './js/atmosphere.js': 'sha256-7lPbJycqA5z7YvAQ11+MSggMGTEYZDIUihcidi3KhVc=',
   './js/terrain.js': 'sha256-fE7EBhlnvKS7UfvffGzlDs078tPzH1d3XwMUNwRoCwU=',
@@ -1547,14 +1549,14 @@ const CHECKED_FILES = {
   './js/turn-rotation.js': 'sha256-M5AFkB6HgKwNxVifBfsJSFpqoaXjTx6h54XKnxNDjsU=',
   './js/ai.js': 'sha256-NNdyP2QMpvwlC7ePeD0AU4JTzlwvls/mOPppShhMYks=',
   './js/mech-damage.js': 'sha256-CwqG071uW1gXL//BUGaHl8NL6seplspdoFxj7A1MqKo=',
-  './js/rendering.js': 'sha256-K2fLM1R9wCvF5aMlBJHag8/fVs58xiSQh4bTKQABLAQ=',
+  './js/rendering.js': 'sha256-QUMVRBoV8PjIYLNGAyDzW9EK9CFVgH+sFL6EcO0rHW4=',
   './js/supply.js': 'sha256-KI8schQnrVVvmuwf1Rl0/Sio1WTf9bR8nOELlBew0Ds=',
   './js/ui.js': 'sha256-FCf76GP9PWTsw4iRZHEapjzHGHozmOrz3IGNVGJ8cE4=',
-  './js/field-manual.js': 'sha256-SCrabJ3L94jAAaCyZR+hjIb81PeVTFxuwBVeEYaVmvU=',
+  './js/field-manual.js': 'sha256-0a1wGdws4d9DWodtjh6gXPzMH49t5+B7ukjYMseNnHA=',
   './js/fortress-visuals.js': 'sha256-C9lkacEEKc8mBeo1rftE+9Hvfam8rs2s5IsvshxKftw=',
   './js/missions.js': 'sha256-Mmoo/oaOfViKUZRqcsIxH+YhDF4BV8HaoSOt0lz/usY=',
   './js/command.js': 'sha256-4RwZVERpeZjA/KZflnfSP3d32W0inOPIfdLQt9LLhzo=',
-  './js/controller.js': 'sha256-Aw0cHTFAvkt+J2p6TqmiMUnkQlwdAJJji13O6nhengA=',
+  './js/controller.js': 'sha256-S64S8UkMGcXlftmJbLCaJZcbuxG98q4PIOV/jz+LdiA=',
   './js/deployment.js': 'sha256-ujc4XZ7g6by38RZwfI42upsCMcFZvP89VZSF+7oxnj8=',
   './js/liveries.js': 'sha256-JZLDeax3yV48tBYyzvl1rMI/JzzpEy/hZvROJwgaKBQ=',
   './js/force-registry.js': 'sha256-Qk7mo7TxcnZMJCStxzIW7cA8GfW0YjMA8P8BaKRozZg=',
@@ -1612,8 +1614,8 @@ const CHECKED_FILES = {
   './js/game.js': 'sha256-4WxucCbQSP5YHcqwFtZyH0tnBxN4CcPUu4gnHMEAczI=',
   './js/voice-clips.js': 'sha256-y03b6hBM8RZ1BWSeCn6zsgIsNkB2QymeXGd6+WkJMsI=',
   './js/combat-computer.js': 'sha256-ASnHWR6grifZnC2gSGc9zpnmr/sJSxUqXP3QNlyktSc=',
-  './js/audio.js': 'sha256-39ORFUMrxrSPxPzsT4pRrJwYLyT5Q5dq6QOQLbfi6t4=',
-  './js/register-sw.js': 'sha256-6AweZZkZw2xb2UTvjQQIXMvsmL9/Glu7tRjyHqf2dvo=',
+  './js/audio.js': 'sha256-qrpbbpCUqzbUn5maxMDJd+QTeZRc8RxkskZ30URfHAM=',
+  './js/register-sw.js': 'sha256-VwMDhBKmYdTFHwBcixKJLQre0DvxYZGgAyXTx2I0BzQ=',
 };
 const STATIC_ASSETS = [
   './icon.png',
@@ -1759,6 +1761,26 @@ async function offlineAssetStatus() {
 }
 
 self.addEventListener('message',event=>{
+  if(event.data?.type==='activate-release'){
+    const port=event.ports?.[0];
+    if(!port)return;
+    event.waitUntil((async()=>{
+      const from=event.data.from;
+      if(typeof from!=='string'||!/^\d{4}$/.test(from)||from>=BUILD||!event.source?.id){
+        port.postMessage({accepted:false});
+        return;
+      }
+      const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      const clients=windows.filter(client=>client.url.startsWith(scope));
+      if(clients.length!==1||clients[0].id!==event.source.id){
+        port.postMessage({accepted:false});
+        return;
+      }
+      await self.skipWaiting();
+      port.postMessage({accepted:true,build:BUILD});
+    })().catch(()=>port.postMessage({accepted:false})));
+    return;
+  }
   if(!['offline-status','offline-prepare'].includes(event.data?.type))return;
   const post=(message,details)=>event.source?.postMessage({type:'offline-assets',message,...details});
   event.waitUntil((async()=>{

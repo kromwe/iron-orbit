@@ -12,10 +12,15 @@ const root=path.resolve(__dirname,'..');
 const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
 fs.mkdirSync(output,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.webmanifest':'application/manifest+json'};
-let serverOffline=false;
+let serverOffline=false,releaseFixture;
 const server=http.createServer((req,res)=>{
   if(serverOffline){req.socket.destroy();return;}
-  const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  if(releaseFixture?.has(pathname)){
+    res.writeHead(200,{'Content-Type':mime[path.extname(pathname)],'Cache-Control':'no-store'}).end(releaseFixture.get(pathname));
+    return;
+  }
+  const file=path.resolve(root,'.'+pathname);
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
   fs.stat(file,(err,stat)=>{
     if(err||!stat.isFile()){res.writeHead(404).end();return;}
@@ -26,6 +31,130 @@ const server=http.createServer((req,res)=>{
     stream.pipe(res);
   });
 });
+
+async function captureReadiness(page,view,width,height,engine){
+  const name='build0182-readiness-'+view+'-'+width+'x'+height+'-'+engine+'.png';
+  const png=await page.screenshot({path:path.join(output,name)});
+  if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||width!==1280||height!==800)return;
+  const jpg=await page.evaluate(async data=>{
+    const image=new Image();
+    image.src='data:image/png;base64,'+data;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=480;
+    canvas.height=300;
+    canvas.getContext('2d').drawImage(image,0,0,480,300);
+    return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+  },png.toString('base64'));
+  for(const part of jpg.match(/.{1,1400}/g))console.log('REVIEW0182 '+name+' '+part);
+}
+
+async function exerciseForceReadiness(browser,engine){
+  const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080]];
+  for(const [width,height] of sizes){
+    const context=await browser.newContext({viewport:{width,height},hasTouch:width===1112,
+      reducedMotion:'reduce',serviceWorkers:'block'});
+    const page=await context.newPage();
+    try{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await page.locator('#titleStart').click();
+      await page.locator('#newSetup').click();
+      await chooseNewCampaign(page);
+      assert.equal(await page.locator('.strategy-readiness').count(),0);
+      const destination=await page.evaluate(()=>{
+        const definition=campaignGalaxy.sectors[0];
+        selectCampaignSector(definition);
+        const sector=campaign.sector;
+        const first=sector.missions.find(mission=>!mission.fortress&&sectorMissionAvailable(sector,mission));
+        const planet=sector.planets.find(item=>item.id===first.planetId);
+        enterPlanetaryOperation(campaign,planet.id);
+        campaign.activeChassis=0;
+        campaign.roster[0]={...campaignInitialLoadout(campaign,0),hp:1,ammo:[0,0,0,0,0],
+          equipment:{shield:0,armour:0,systems:0,orbital:0},failedSystems:['power','targeting','port','starboard']};
+        campaign.roster[4]=campaignInitialLoadout(campaign,4);
+        const activate=()=>{strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=first.id;openSectorMap('missions');};
+        activate();
+        return {id:first.id,expected:campaignForceReadiness(campaign,sector,first,0).label};
+      });
+      const badge=page.locator('#strategyIntel .strategy-readiness');
+      const site=page.locator('#strategyCards button[data-destination="'+destination.id+'"]');
+      await site.focus();
+      assert.match(await badge.textContent(),new RegExp(destination.expected));
+      assert.equal(await page.locator('#strategyIntel .strategy-threat:not(.strategy-readiness)').count(),1);
+      await assertUnscrolled(page,'#strategyIntel,.strategy-footer');
+      await captureReadiness(page,'map',width,height,engine);
+      if(width===1112)await site.tap();else await site.click();
+      await page.locator('#strategy[data-view="briefing"]').waitFor();
+      assert.match(await badge.textContent(),new RegExp(destination.expected));
+      const before=await page.evaluate(()=>JSON.stringify(campaign.roster));
+      await page.locator('[data-briefing-chassis="4"]').focus();
+      const healthier=await badge.textContent();
+      assert.notEqual(healthier,'FORCE READINESS '+destination.expected);
+      assert.equal(await page.evaluate(()=>JSON.stringify(campaign.roster)),before);
+      await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
+      await captureReadiness(page,'briefing',width,height,engine);
+      if(width===1280&&height===800){
+        await page.locator('[data-briefing-chassis="0"]').focus();
+        await page.waitForFunction(()=>!$('strategyAction').disabled,undefined,{timeout:45000});
+        assert.match(await badge.textContent(),new RegExp(destination.expected));
+      }
+    }finally{await context.close();}
+  }
+  console.log('Mission and briefing readiness, per-chassis stores, advisory deployment and four unscrolled viewports passed.');
+}
+
+async function exerciseBuildUpgrade(browser){
+  const ctx=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+  const page=await ctx.newPage();
+  const url='http://127.0.0.1:'+server.address().port+'/index.html';
+  const digest=bytes=>'sha256-'+require('node:crypto').createHash('sha256').update(bytes).digest('base64');
+  try{
+    await page.goto(url);
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await page.reload();
+    await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+    await page.locator('#titleStart').click();
+    await page.locator('#newSetup').click();
+    await chooseNewCampaign(page);
+    const save=await page.evaluate(()=>readCheckpoint('campaign').state.campaign.progression.owned);
+    const other=await ctx.newPage();
+    await other.goto(url);
+    await other.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+    const originalConfig=fs.readFileSync(path.join(root,'js/config.js'),'utf8');
+    const originalHTML=fs.readFileSync(path.join(root,'index.html'),'utf8');
+    const originalSW=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+    const build=/const BUILD = '(\d{4})'/.exec(originalSW)[1];
+    const next=String(Number(build)+1).padStart(4,'0');
+    const config=originalConfig.replace("build: '"+build+"'","build: '"+next+"'");
+    const html=originalHTML.replace(digest(originalConfig),digest(config)).replace('BUILD '+build,'BUILD '+next);
+    const replacement=originalSW.replace("const BUILD = '"+build+"'","const BUILD = '"+next+"'")
+      .replace(/const CACHE = '([^']+)';/,(_,cache)=>"const CACHE = '"+cache+"-upgrade-test';")
+      .replace("const PREVIOUS_CACHES = [", "const PREVIOUS_CACHES = [\n  '"+/const CACHE = '([^']+)'/.exec(originalSW)[1]+"',")
+      .replace(digest(originalConfig),digest(config)).replace(digest(originalHTML),digest(html));
+    releaseFixture=new Map([['/index.html',html],['/sw.js',replacement],['/js/config.js',config]]);
+    await page.evaluate(()=>navigator.serviceWorker.getRegistration().then(reg=>reg.update()).then(()=>true));
+    await other.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration()).waiting));
+    await other.waitForFunction(()=>!document.documentElement.hasAttribute('data-updating-release'));
+    assert.equal(await other.evaluate(()=>gameBuild.build),build,'A second window prevents takeover');
+    assert.equal(await page.evaluate(()=>gameBuild.build),build);
+    await other.close();
+    await page.locator('#strategyBack').click();
+    await page.locator('#confirmAccept').click();
+    await page.waitForFunction(expected=>document.getElementById('titleBuild')?.textContent.includes('BUILD '+expected),next,{timeout:25000});
+    assert.match(await page.locator('#titleBuild').textContent(),new RegExp('BUILD '+next));
+    assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state.campaign.progression.owned),save);
+    assert.equal(await page.evaluate(()=>caches.keys().then(keys=>keys.some(key=>key.endsWith('-upgrade-test')))),true);
+    await ctx.setOffline(true);
+    await page.reload();
+    assert.match(await page.locator('#titleBuild').textContent(),new RegExp('BUILD '+next));
+    await page.locator('#titleStart').click();
+    await page.locator('#resume').waitFor();
+  }finally{
+    releaseFixture=undefined;
+    await ctx.close();
+  }
+  console.log('Live worker update waited for Mission Control and single-window safety, kept the Campaign save and restarted offline on the new build.');
+}
 
 async function chooseNewCampaign(page, touch=false){
   const card=page.locator('[data-command-mode="campaign"]');
@@ -8923,6 +9052,11 @@ async function exerciseExpansionSessions(engine,mode) {
     }
     if(process.env.IRON_ORBIT_VEHICLE_TRAINING_POLISH==='1'||process.env.IRON_ORBIT_TRAINING_GUIDANCE==='1'){
       await exerciseVehicleTrainingPolish(browser,engine);
+      return;
+    }
+    if(process.env.IRON_ORBIT_BUILD_READINESS==='1'){
+      await exerciseForceReadiness(browser,engine);
+      if(engine===chromium)await exerciseBuildUpgrade(browser);
       return;
     }
     if(process.env.IRON_ORBIT_BATTLEFIELD_LOADING==='1'){

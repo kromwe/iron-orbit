@@ -480,6 +480,13 @@
 
 # Changelog
 
+## v2.23.0.6 · BUILD 0182
+
+- Show advisory Force Readiness for individual Campaign missions, using the selected chassis, reserves, supplies and the existing encounter assessment.
+- Apply prepared browser updates at the title or Mission Control when one game window is open. Preserve offline assets and Campaign saves across builds.
+- Keep stale checkpoints from reopening campaigns with a recorded terminal outcome. Release artwork retained by settled loading groups.
+- Preserve measured Campaign and Arcade balance and deterministic artwork assignments. Advance the offline cache to v181.
+
 ## v2.23.0.5 · BUILD 0181
 
 - Frame the active training control with gold corners and directional chevrons. A brief green frame confirms the completed action. Reduced-motion mode holds the guidance steady.

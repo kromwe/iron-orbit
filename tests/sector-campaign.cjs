@@ -496,6 +496,11 @@ assert.ok(readCheckpoint('campaign').defeated,'Terminal record supersedes the ea
 assert.equal(readCheckpoint('campaign').state,undefined);
 assert.equal(applyCheckpoint({state:playable,raw:firstSave}),false);
 assert.equal(writeCampaignCheckpoint(playable),false,'A stale campaign cannot overwrite terminal defeat');
+localStorage.setItem(campaignSaveKey,JSON.stringify({mode:'campaign',strategic:true,view:'campaign-victory',campaign:{progression:{terminal:'victory'}}}));
+assert.equal(readCheckpoint('campaign').completed,true,'An outdated terminal save supersedes earlier playable data');
+assert.equal(writeCampaignCheckpoint(playable),false);
+localStorage.setItem(campaignSaveKey,JSON.stringify({mode:'campaign',campaign:{progression:{terminal:'defeat'}}}));
+assert.equal(readCheckpoint('campaign').defeated,true,'A terminal marker survives payload schema changes');
 assert.ok(writeCampaignCheckpoint(playable,true),'Starting a fresh run replaces the terminal record');
 assert.deepEqual(readCheckpoint('campaign').state.campaign.lostChassis,[]);
 `,context);

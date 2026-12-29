@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.0.4 / BUILD 0180** (PR #192). The current review build is **v2.23.0.5 / BUILD 0181**, covering training guidance and three-tier validation. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Latest merged release is **v2.23.0.5 / BUILD 0181** (PR #193), covering training guidance and three-tier validation. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -61,7 +61,9 @@ Latest merged release is **v2.23.0.4 / BUILD 0180** (PR #192). The current revie
 | 5a | v2.23.0.2 | Recovery focus and proportions, Combat Computer terminology, NPC chassis ownership, combat readability and Command Center scheduling | Merged |
 | 5b | v2.23.0.3 | Vehicle terrain support and visible guided training controls | Merged |
 | 5c | v2.23.0.4 | Hostile reinforcement arrivals and independent Executor weapon mounts | Merged |
-| 5d | v2.23.0.5 | Clearer interactive training guidance and three-tier validation | In review |
+| 5d | v2.23.0.5 | Clearer interactive training guidance and three-tier validation | Merged (PR #193) |
+| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | Planned |
+| 5f | v2.23.1 | Tactical mobility and jump jet targeting for Vanguard, Shiverveil and Ridgehammer | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 
@@ -210,6 +212,11 @@ After the economy and encounter milestones are accepted, exercise all 20 sectors
 ## Phase 5 — Completion and Steam release
 
 - v2.23.0: performance, loading, memory, polish, controller help, accessibility, compatibility, checkpoint and offline testing; physical Steam Deck / iPad acceptance.
+- **v2.23.0.6** — Target 2–3 minutes for Fast validation while retaining the tiered gate and nightly regression. Check browser updates, offline play, saves, long sessions, handheld controls and readability. Audit campaign pacing, artwork variety and Arcade encounters. Show advisory force readiness alongside mission threat without restricting deployment.
+- **v2.23.1** — Extend the existing Vanguard hover control into tactical positioning. Show green legal landing markers, pulsing gold brackets, a dotted arc, a translucent landing preview and Hover at the current position. Cycle with the stick or D-pad, confirm with A and cancel with B. Support pointer and touch selection with confirmation. Reuse the bottom panel and respect reduced motion.
+  - Aim for 5–9 choices where terrain permits. Validate clearance, occupancy and stable ground after deformation. Jump preserves firing, hover lasts one round and both share recharge and damage rules. Leave enemy movement unchanged.
+  - Starting range and recharge targets are Vanguard 40% of battlefield width and two rounds, Shiverveil 55% and two rounds, Ridgehammer 25% and three rounds. Keep other units unchanged pending review.
+  - Add guided obstacle training and Combat Computer cues. Reuse existing recordings where possible.
 - v2.24.0: release candidate, complete 20-sector playthrough and critical defect closure, final balance review, launch assets and licensing review.
 - v3.0.0: Steam launch target, trailer, screenshots and authorized Windows/Steam Deck packaging. Keep the HTML game as the current development source of truth. Packaging requires explicit authorization.
 
@@ -237,3 +244,5 @@ The original dedicated anti-aircraft milestone is canceled, not deferred. The hi
 - See the [combat balance and validation report](combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.
 
 Dedicated fortress and boss balancing, expanded Arcade replayability and achievements remain future work. Current Arcade runs already record battle and personal-best results.
+
+BUILD 0182 implements v2.23.0.6. The release is in review. Tactical mobility remains scheduled for v2.23.1.
