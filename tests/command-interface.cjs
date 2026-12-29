@@ -28,10 +28,10 @@ vm.runInContext(read('js/config.js'),ctx);
 vm.runInContext(read('js/command.js'),ctx);
 vm.runInContext('bindCommandInterface()',ctx);
 assert.equal($('titleStart').disabled,true);
-assert.equal($('titleBuild').textContent,'v2.23.0.5 | BUILD 0181');
+assert.equal($('titleBuild').textContent,'v2.23.0.6 | BUILD 0182');
 assert.equal($('pauseBuild').textContent,$('titleBuild').textContent);
 assert.match($('settingsCommit').textContent,/^[a-f0-9]{40}$/);
-assert.equal($('settingsCache').textContent,'v180');
+assert.equal($('settingsCache').textContent,'v181');
 $('titleStart').click();
 assert.equal($('menu').hidden,true);
 assert.equal(timers[0][1],350,'title artwork time overlaps deferred startup');
@@ -145,10 +145,10 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
 
 (async()=>{
   const listeners = {};
-  const previousCache='iron-orbit-22304-ipad-v179';
-  const currentCache='iron-orbit-22305-ipad-v180';
+  const previousCache='iron-orbit-22305-ipad-v180';
+  const currentCache='iron-orbit-22306-ipad-v181';
   const sharedCache='iron-orbit-content-v1';
-  const oldVersion='2.23.0.4', release='2.23.0.5';
+  const oldVersion='2.23.0.5', release='2.23.0.6';
   const oldShell=new Map(), shell=new Map(), content=new Map();
   const stores=new Map([[previousCache,oldShell],[currentCache,shell],[sharedCache,content]]);
   const deleted = [];
@@ -166,12 +166,14 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
     keys:async()=>[...store.keys()].map(url=>new Request(url)),
     delete:async request=>store.delete(request.url)
   });
+  let openClients=[],activations=0;
   const context={URL,Request,Response,fetch:async request=>{
     assert.ok(online,'the offline revisit must be cached');
     assert.match(request.integrity,/^sha256-/);
     requestLog.push(new URL(request.url).pathname);
     return new Response('verified '+request.url);
-  },self:{registration:{scope},addEventListener:(type,fn)=>listeners[type]=fn},
+  },self:{registration:{scope},clients:{matchAll:async()=>openClients},skipWaiting:async()=>{activations++;},
+      addEventListener:(type,fn)=>listeners[type]=fn},
     caches:{open:async name=>{
       assert.ok(stores.has(name),'unexpected cache '+name);
       return makeCache(stores.get(name));
@@ -188,7 +190,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
     if(pending)return Promise.all([pending,...background]).then(([response])=>response);
   }
 
-  // Recreate BUILD 0177's cache routing with the preceding shell identifiers.
+  // Recreate BUILD 0181's cache routing with the preceding shell identifiers.
   // The unchanged terrain artwork has the same digest in both releases.
   const previousWorker=worker.replace("const CACHE = '"+currentCache+"';","const CACHE = '"+previousCache+"';")
     .replace("const RELEASE = '"+release+"';","const RELEASE = '"+oldVersion+"';")
@@ -207,12 +209,24 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.equal(shell.has(scope+'js/collision.js?v='+oldVersion),false);
   assert.equal(deleted.length,0,'the new install leaves the prior shell available');
   assert.ok(stores.has(previousCache));
+  const client={id:'current',url:scope};
+  async function requestActivation(from,windows){
+    openClients=windows;
+    let answer;
+    await new Promise((resolve,reject)=>listeners.message({data:{type:'activate-release',from},source:client,
+      ports:[{postMessage:reply=>{answer=reply;}}],waitUntil:promise=>promise.then(resolve,reject)}));
+    return answer.accepted;
+  }
+  assert.equal(await requestActivation('0181',[client,{id:'other',url:scope}]),false);
+  assert.equal(await requestActivation('0182',[client]),false);
+  assert.equal(await requestActivation('0181',[client]),true);
+  assert.equal(activations,1);
   assert.equal(requestLog.some(name=>name.includes('/assets/audio/')),false,'audio stays off the install path');
   assert.equal(requestPath(lazyPath,oldVersion),undefined);
   const obsolete=scope+'assets/audio/obsolete.wav?content=old';
   content.set(obsolete,new Response('obsolete'));
   await lifecycle('activate');
-  assert.ok(deleted.includes(previousCache),'activation retires the BUILD 0177 shell');
+  assert.ok(deleted.includes(previousCache),'activation retires the BUILD 0181 shell');
   assert.equal(stores.has(previousCache),false);
   assert.ok(stores.has(currentCache)&&stores.has(sharedCache));
   const siegeSprite='assets/fortress/heavy_artillery/operational.png';
@@ -224,7 +238,7 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.match(await (await requestPath(siegeSprite)).text(),/verified/);
   assert.match(await (await requestPath(newBackdrop)).text(),/verified/);
   assert.match(await (await requestPath('index.html',release,'navigate')).text(),/installed .*index\.html/);
-  assert.match(await (await requestPath('js/collision.js')).text(),/v=2\.23\.0\.5$/);
+  assert.match(await (await requestPath('js/collision.js')).text(),/v=2\.23\.0\.6$/);
   assert.match(await (await requestPath(lazyPath)).text(),/verified/);
   assert.equal(requestLog.filter(name=>name.endsWith(lazyPath)).length,1,'unchanged art survives the upgrade');
   assert.equal(content.has(obsolete),false);
@@ -279,6 +293,6 @@ assert.deepEqual(firedSlots,[2,2],'next A fires the selected weapon');
   assert.ok(deleted.includes('iron-orbit-215113-ipad-v99'));
   assert.ok(deleted.includes('iron-orbit-215112-ipad-v98'));
   assert.ok(deleted.includes('iron-orbit-215111-ipad-v97'));
-  console.log('Title gating, controller start, focus restoration and BUILD 0180 to 0181 offline cache upgrade passed.');
+  console.log('Title gating, controller start, focus restoration and BUILD 0181 to 0182 offline cache upgrade passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

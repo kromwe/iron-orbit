@@ -164,6 +164,7 @@ function bindGamepad() {
 
   function poll(now) {
     requestAnimationFrame(poll);
+    if (document.documentElement.hasAttribute('data-updating-release')) return;
     if (document.hidden || !document.hasFocus()) {
       reset();
       describeInputPoll(document.hidden ? 'page hidden' : 'window unfocused',inputPoll.pad,state);

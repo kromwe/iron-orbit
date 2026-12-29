@@ -160,3 +160,61 @@ function campaignThreatIntel(sector,missions=sector.missions,balance=campaignThr
   return {threat:campaignThreatAggregate(scores,balance),
     peakThreat:scores.length?campaignThreatRating(Math.max(...scores),balance):undefined};
 }
+
+// Readiness compares supplied capability with the existing encounter score.
+// Unit composition, support, objectives and fortress difficulty enter once,
+// through campaignMissionThreat. This assessment never participates in rules.
+const campaignReadinessBalance=freezeCombatBalance({
+  baseline:16, armour:30, ordnance:17, systems:8, failedSystemPenalty:4,
+  equipment:{shield:4,armour:2.5,systems:1,orbital:1.5}, equipmentLimit:10,
+  reserveLimit:15, reserveContribution:6, reserveSupplies:.15,
+  threatScale:.85,
+  ratings:[
+    {minimum:-Infinity,label:'CRITICAL RISK',color:'#ff8994'},
+    {minimum:0,label:'UNDERSTRENGTH',color:'#ffd081'},
+    {minimum:22,label:'PREPARED',color:'#75edff'},
+    {minimum:47,label:'SUPERIOR',color:'#8eeeaf'}
+  ]
+});
+
+function campaignReadinessUnit(run,seat,balance){
+  const record=campaignChassisCarry(run,seat);
+  if(!record)return null;
+  const max=chassisMaxHealth(seat,checkpointCombatProfile(run.combatProfile));
+  const armour=Math.max(0,Math.min(1,record.hp/max));
+  if(!Number.isFinite(armour)||!armour)return null;
+  const unit={...record,t:seat};
+  const slots=loadouts[seat].map((_,index)=>index+1);
+  const capacity=slots.reduce((total,slot)=>total+effectiveAmmoCapacity(unit,slot),0);
+  const ammunition=slots.reduce((total,slot)=>total+(weaponMountOffline(unit,slot)?0:record.ammo[slot]),0)/Math.max(1,capacity);
+  const equipment=Math.min(balance.equipmentLimit,Object.entries(balance.equipment).reduce((total,[id,value])=>
+    total+(record.equipment[id]??0)*value,0));
+  const failed=['power','targeting'].filter(id=>record.failedSystems?.includes(id)).length;
+  const systems=Math.max(0,balance.systems-failed*balance.failedSystemPenalty);
+  return {armour,ordnance:Math.max(0,Math.min(1,ammunition)),equipment,systems};
+}
+
+function campaignForceReadiness(run,sector,mission,selected=run?.activeChassis,balance=campaignReadinessBalance){
+  if(!run||!mission||!sector?.missions||!sector.planets||
+     (sector.resolved??sector.completed??[]).includes(mission.id))return null;
+  const index=sector.missions.findIndex(candidate=>candidate.id===mission.id);
+  const planet=sector.planets.find(body=>body.id===mission.planetId);
+  if(index<0||!planet||!environmentDefinitions[planet.biome])return null;
+  const seats=campaignRosterOrder(run).filter(seat=>campaignChassisAvailable(run,seat));
+  const seat=seats.includes(selected)?selected:seats[0];
+  if(seat===undefined)return null;
+  const active=campaignReadinessUnit(run,seat,balance);
+  if(!active)return null;
+  const reserves=seats.filter(other=>other!==seat).reduce((total,other)=>{
+    const unit=campaignReadinessUnit(run,other,balance);
+    return unit?total+unit.armour*(balance.reserveContribution+
+      balance.reserveSupplies*(unit.equipment+unit.ordnance*balance.ordnance)):total;
+  },0);
+  const threat=campaignMissionThreat(mission,index+1,planet.biome,campaignThreatBalance,false,sector.seed);
+  const capability=balance.baseline+active.armour*balance.armour+active.ordnance*balance.ordnance+
+    active.equipment+active.systems+Math.min(reserves,balance.reserveLimit);
+  const score=capability-threat*balance.threatScale;
+  if(!Number.isFinite(score))return null;
+  const rating=balance.ratings.findLast(entry=>score>=entry.minimum);
+  return {...rating,score,seat};
+}

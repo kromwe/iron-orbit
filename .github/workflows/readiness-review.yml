@@ -1,0 +1,41 @@
+name: BUILD 0182 focused readiness review
+on:
+  push:
+    branches: [codex/build-0182-readiness-check]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify release integrity
+        run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+      - name: Validate readiness and live service worker
+        env:
+          IRON_ORBIT_BUILD_READINESS: '1'
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/readiness
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --only-shell chromium
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
+      - name: Export two small visual review frames
+        if: always()
+        run: |
+          for filename in "$RUNNER_TEMP"/readiness/*1280x800*.png; do
+            [ -f "$filename" ] || continue
+            ffmpeg -loglevel error -y -i "$filename" -vf scale=480:-1 "$RUNNER_TEMP/preview.jpg"
+            base64 -w 1200 "$RUNNER_TEMP/preview.jpg" | sed "s/^/REVIEW0182 $(basename "$filename") /"
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: readiness-screenshots
+          path: ${{ runner.temp }}/readiness/*.png
+
