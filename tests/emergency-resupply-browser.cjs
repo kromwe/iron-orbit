@@ -7979,11 +7979,10 @@ async function exerciseTacticalMobility(browser){
       await page.locator('#titleStart').click();
       if(index===0)await verifyMobilityVoiceAssets(page);
       const seat=[0,4,1,0][index];
-      await page.evaluate(seat=>{
-        $('chassis').value=String(seat);
-        $('mode').value='arcade';
-        startArcade();
-      },seat);
+      await page.locator('#newSetup').click();
+      await page.locator('[data-command-mode="arcade"]').click();
+      await page.locator('#hangarThumbnails button').nth(seat).click();
+      await page.locator('#new').click();
       await page.waitForFunction(()=>!$('fire').disabled&&!groundDeploymentPending());
       await page.evaluate(()=>{
         terrain.fill(397);
@@ -8030,7 +8029,10 @@ async function exerciseTacticalMobility(browser){
       await mobilityReviewFrame(page,'build0183-jump-'+seat+'-'+width+'x'+height);
       await page.locator('#jumpExecute').click();
       await page.waitForFunction(()=>vanguardJumpMotion?.phase==='relocate'&&vanguardAltitude(units[0])>5);
-      if(index===0)await mobilityReviewFrame(page,'build0183-mid-jump');
+      if(index===0){
+        await page.waitForFunction(x=>units[0].x>x+40,initial.x);
+        await mobilityReviewFrame(page,'build0183-mid-jump');
+      }
       await page.waitForFunction(()=>!busy&&!vanguardJumpMotion);
       const actual=await page.evaluate(()=>({x:units[0].x,turn,round:combatRound,angle:units[0].angle,power:units[0].power,ammo:[...units[0].ammo],
         grounded:Math.abs(mechBaseY(units[0])-groundedMechSupport(units[0]))<.01,ready:vanguardJumpRemaining(units[0]),
@@ -8058,6 +8060,7 @@ async function exerciseCampaignRecovery(browser) {
     try{
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
+      await page.locator('#newSetup').waitFor();
       const fixture=await page.evaluate(async()=>{
         await loadCampaignSectorLibrary();
         newCampaign();
