@@ -8742,7 +8742,7 @@ async function exerciseReinforcementsAndExecutor(browser) {
         campaignObjective.rules.reinforcementArrival={side:'right',flankChance:0,methods:['ground','pod']};
         terrain.fill(405);terrainRevision++;
         units[0].x=Math.round(W*.22);
-        units.slice(1).forEach((unit,index)=>unit.x=Math.round(W*(.42+.08*index)));
+        units.slice(1).forEach((unit,index)=>unit.x=Math.round(W*(.40+.23*index/Math.max(1,units.length-2))));
         combatRound=2;
         if(!advanceCampaignObjectiveRound())throw Error('Round-two approach could not be staged');
       });
@@ -8754,7 +8754,7 @@ async function exerciseReinforcementsAndExecutor(browser) {
       await page.waitForFunction(()=>!campaignObjective.state.incoming&&units.filter(unit=>unit.objectiveReinforcement).length===1);
       await page.evaluate(()=>{
         cancelAI();
-        units.find(unit=>unit.objectiveReinforcement).x=Math.round(W*.70);
+        units.find(unit=>unit.objectiveReinforcement).x=Math.round(W*.68);
         combatRound=3;
         if(!advanceCampaignObjectiveRound())throw Error('Round-three hostile pod could not be staged');
       });

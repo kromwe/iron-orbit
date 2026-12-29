@@ -312,6 +312,7 @@ for(let tick=0;tick<200;tick++)tickCampaignReinforcements();
 assert.equal(units.filter(unit=>unit.objectiveReinforcement).length,1,'Resuming mid-arrival completes one wave');
 assert.equal(combatRound,2);
 assert.equal(objectiveAlerts.filter(([key])=>key.startsWith('reinforcement-')).length,1);
+units.filter(unit=>unit!==units[0]).forEach((unit,index)=>unit.x=385+index*90);
 combatRound=3;
 assert.equal(advanceCampaignObjectiveRound(),true);
 assert.equal(campaignObjective.state.incoming.method,'pod');
