@@ -709,6 +709,7 @@ function beginJumpTargeting(unit){
   }else if(step?.id==='jump-hover')jumpCue('guideMobilityHover');
   else if(!step)jumpCue('mobilitySelect');
   renderJumpTargeting(true);
+  updateFireControl();
   $('jumpExecute').focus({preventScroll:true});
   return true;
 }
@@ -769,6 +770,7 @@ function cancelJumpTargeting(){
   jumpTargeting=null;
   if(typeof combatComputer!=='undefined')combatComputer.discardQueued('mobility:'+token+':'+combatRound+':');
   renderJumpTargeting();
+  updateFireControl();
   focusCombatSurface();
   if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
 }

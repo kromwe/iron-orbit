@@ -405,7 +405,8 @@ function vanguardJumpReady(unit) {
 
 function vanguardJumpAvailable(unit) {
   return vanguardJumpReady(unit)&&turn===0&&inMatch&&!busy&&!paused&&!over&&!windWarning&&!orbitalAim&&
-    !reserveDeployment&&!(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)&&
+    !reserveDeployment&&!(typeof groundDeploymentPending==='function'&&groundDeploymentPending())&&
+    !(typeof battleAssetsPending!=='undefined'&&battleAssetsPending)&&
     !(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())&&
     groundedMechSupport(unit)-mechSpriteHeight*mechScale(unit)>playerJumpRules.overhead+24;
 }

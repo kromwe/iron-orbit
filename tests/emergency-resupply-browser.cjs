@@ -7991,7 +7991,8 @@ async function exerciseTacticalMobility(browser){
         terrainRevision++;
         sync();
       },seat);
-      await page.waitForFunction(()=>!battleAssetsPending&&!busy);
+      await page.waitForFunction(()=>!battleAssetsPending&&!busy&&!groundDeploymentPending());
+      await page.waitForFunction(()=>!$('fire').disabled);
       const initial=await page.evaluate(()=>({x:units[0].x,turn,round:combatRound,angle:units[0].angle,power:units[0].power,ammo:[...units[0].ammo]}));
       const jump=page.locator('#vanguardJump');
       if(width===1112)await jump.tap();else await jump.click();
