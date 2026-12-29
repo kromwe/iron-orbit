@@ -427,6 +427,7 @@ const combatComputer=(()=>{
       const key='failure-'+units.indexOf(unit);
       if(seen.get(key)?.includes('Weapon power reduced.'))seen.delete(key);
     },
+    announcementIdle:()=>!current&&!source&&!queue.length,
     announcementState:key=>{
       if(source&&current?.key===key)return 'playing';
       if(current?.key===key||queue.some(item=>item.key===key))return 'queued';

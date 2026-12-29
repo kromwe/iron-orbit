@@ -67,3 +67,5 @@ Save a settled tactical position from Pause. BUILD 0177 checkpoints preserve the
 ### Recovery controls
 
 The recovery screen highlights the first eligible unit and focuses Apply Salvage. Use the left stick, D-pad or arrow keys to choose another recipient while keeping the action focused. Clicking or tapping a card selects it. Each allocation saves immediately. Continue receives focus once there is nothing left to allocate, and any surplus carries forward.
+
+Training uses gold corners and chevrons around the active cockpit control and a brief green confirmation after success. The Combat Computer can repeat the current instruction once after 12 seconds of actionable inactivity. Paused or blocked combat does not count toward the wait. Muted audio leaves the visual guidance available. Reduced motion keeps the cue static.

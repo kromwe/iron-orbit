@@ -371,7 +371,7 @@ function campaignGuideAction(unit,action,value){
   if(next?.id==='reposition')campaign.progression.training.retarget={angle:unit.angle,power:unit.power};
   campaign.progression.training.step=next?.id??'done';
   refreshCampaignObjectiveHUD();
-  refreshCampaignGuideHighlight();
+  refreshCampaignGuideHighlight(true);
   updateFireControl();
   return true;
 }
@@ -419,7 +419,6 @@ function campaignGuideRecovery(pilot){
   return stage==='relations';
 }
 
-let campaignGuidePresentation;
 function campaignTutorialReadout(){
   const step=activeCampaignGuide();
   if(!step)return [];
@@ -438,23 +437,18 @@ function campaignGuideControl(step){
   return step.control??'';
 }
 
-function refreshCampaignGuideHighlight(){
-  if(typeof document==='undefined'||typeof tutorialBattle==='undefined')return;
-  const step=activeCampaignGuide();
-  const previous=campaignGuidePresentation;
-  const battle=tutorialBattle?token:null;
-  if(!step&&!previous)return;
-  if(previous?.step!==step||previous.battle!==battle){
-    campaignGuidePresentation=step?{step,battle}:undefined;
-    combatComputer.discardQueued?.('guided-training:');
-    if(step?.cue)combatComputer.announce('guided-training:'+battle+':'+step.id,sectorVoiceCallouts[step.cue],2);
-  }
+function refreshCampaignGuideHighlight(confirmed=false){
+  if(typeof document==='undefined'||typeof tutorialGuidance==='undefined')return;
+  const step=inMatch&&!over?activeCampaignGuide():null;
   const match=document.getElementById('match');
   const inventory=document.getElementById('equipmentInventory');
   const selector=campaignGuideControl(step);
-  const relevant=new Set(selector?document.querySelectorAll(selector):[]);
-  match.toggleAttribute('data-training-guided',relevant.size>0);
-  inventory.toggleAttribute('data-training-guided',!inventory.hidden&&[...relevant].some(control=>inventory.contains(control)));
+  const targets=selector?[...document.querySelectorAll(selector)]:[];
+  tutorialGuidance.nextSelector=selector;
+  trainingGuidanceShow(step,step?token:null,targets,step?.cue?sectorVoiceCallouts[step.cue]:'',confirmed);
+  match.toggleAttribute('data-training-guided',targets.length>0);
+  inventory.toggleAttribute('data-training-guided',!inventory.hidden&&targets.some(control=>inventory.contains(control)));
+  const relevant=new Set(targets);
   for(const control of document.querySelectorAll('[data-training-highlight]')){
     if(!relevant.has(control))control.removeAttribute('data-training-highlight');
   }

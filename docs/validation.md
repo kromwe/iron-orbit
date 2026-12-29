@@ -1,0 +1,28 @@
+# Iron Orbit validation
+
+| Tier | Target | Scope |
+| --- | --- | --- |
+| Fast | 3–5 minutes | Syntax, release metadata and asset integrity, targeted checks for controls and campaign reserves, and a focused Chromium training run at handheld, tablet and desktop resolutions |
+| Standard | 5–10 minutes | Fast plus targeted gameplay, collision, campaign, persistence and audio checks, and Campaign startup and checkpoint runs in Chromium and WebKit |
+| Full | 20–30 minutes | All configured regressions, campaign content, voice, browser and viewport matrices, offline and cache migration scenarios, fortress combat and source-based Linux Electron |
+
+Run `node tools/dev.cjs validate auto` to check the risk of the complete diff, or run `validate fast`, `validate standard` or `validate full` explicitly. Local Full runs syntax, release integrity, campaign content and the unit suite. Dispatch Full in Actions for the hosted browser matrices and Linux Electron. See the workflow summary for actual coverage and timing. The targets guide optimization and carry no exception for failing checks.
+
+The classifier compares complete before-and-after files. A focused presentation change can remain Fast in a shared script if it only affects an approved presentation function. A localized gameplay or audio change can select Standard. Shared, ambiguous, missing or infrastructure changes select Full. Version stamping and generated hashes are recognized only when surrounding code and the integrity key set are unchanged. A `validation:fast`, `validation:standard` or `validation:full` label and the manual dispatch input set a minimum, never a maximum.
+
+PR runs cancel superseded runs for the same PR. Full runs retain separate browser sessions for resource-intensive scenarios. Browser caches are keyed by runner OS, architecture, engine and Playwright version. Optional performance workflows and manual Steam Deck packaging are separate.
+
+## Required status rollout
+
+Full remains active for every PR until a maintainer enables tiered execution. Existing check names are retained. This change does not edit repository rules.
+
+1. In **Settings → Rules → Rulesets** and **Settings → Branches**, inspect all protections applying to `main`.
+2. Verify **Iron Orbit — Required Validation** from the **Campaign environment validation** workflow has passed with every Full job from the PR's tested revision. Add that GitHub Actions check as required on `main`.
+3. Once the replacement check is visible and verified, remove only the required individual contexts from that same workflow that depend on tier selection. Keep unrelated required checks and other protection rules.
+4. Under **Settings → Secrets and variables → Actions → Variables**, set `IRON_ORBIT_TIERED_GATE` to `enabled`. Confirm a low-risk PR runs Fast and passes the aggregate check while the non-selected jobs skip. Removing the variable restores unconditional Full.
+
+## Nightly regression
+
+**Iron Orbit — Nightly Full Regression** runs at about 2:10 a.m. Eastern. The two UTC triggers account for daylight saving time and only the applicable trigger runs Full. Each run pins the latest `main` revision. Manual dispatch always uses the latest `main`. There is no commit deduplication policy.
+
+Failures open or update one nightly issue with the revision, build, failing jobs and artifact links. A successful later Full nightly run records the recovery and closes the issue. Nightly performs no deployments, asset publishing or Steam Deck packaging. Keep physical controller, display and performance acceptance in the playtest record.

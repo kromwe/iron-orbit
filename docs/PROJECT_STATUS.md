@@ -1,7 +1,7 @@
 # Project status
 
 - **Merged baseline** is v2.23.0.3 · BUILD 0179 · cache v178 (PR #191).
-- **Review build** is v2.23.0.4 · BUILD 0180 · cache v179. It adds warned reinforcement arrivals and an independent Executor torso weapon. Physical handheld playtesting remains pending.
+- **Review build** is v2.23.0.5 · BUILD 0181 · cache v180. It improves training guidance and adds three-tier validation. Physical handheld playtesting remains pending.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

@@ -36,3 +36,7 @@ For the fortress geography revision, `campaign-content` checks the 20 authored a
 BUILD 0176 profiling samples the production Galactic Operations destination-summary work in Node. On the local development host, 25 repeated visits to 20 sectors took a median 18.815 ms with recomputation and 0.005 ms with cached summaries. This compares catalogue processing alone. Browser startup, rendering frame pacing, memory on Steam Deck and physical input acceptance need separate measurements.
 
 For BUILD 0179 vehicle settlement and guided HUD checks, run `node tests/ground-vehicles.cjs`, `node tests/campaign-objectives.cjs` and the Playwright harness with `IRON_ORBIT_VEHICLE_TRAINING_POLISH=1`. Set `IRON_ORBIT_BROWSER=webkit` for WebKit. The focused browser mode uses all five supported viewport sizes and saves Chromium captures at the Steam Deck, iPad and desktop reference sizes.
+
+## Validation tiers
+
+Run `node tools/dev.cjs validate auto` to classify staged, unstaged and untracked work against `origin/main`. Set `IRON_ORBIT_VALIDATION_BASE` if working from another committed baseline. Use `validate fast`, `validate standard` or `validate full` to run the chosen suite. Fast and Standard need the repository's Playwright version and the selected browser binaries. Use Actions **Campaign environment validation** with **full** for the hosted browser matrices and Linux Electron. Record the results and update the affected player instructions, technical documentation, roadmap and changelog before review. See [Validation tiers and rollout](../docs/validation.md).

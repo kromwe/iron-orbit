@@ -1,0 +1,59 @@
+name: Iron Orbit — Nightly Full Regression
+on:
+  schedule:
+    - cron: '10 6 * * *'
+    - cron: '10 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: iron-orbit-nightly
+  cancel-in-progress: false
+jobs:
+  target:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Resolve the Eastern schedule and pin main
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          offset="$(TZ=America/New_York date +%z)"
+          case "$SCHEDULE:$offset" in
+            '10 6 * * *:-0400'|'10 7 * * *:-0500'|:*) ;;
+            *) echo 'Alternate schedule ignored for the current Eastern offset.'; exit 0 ;;
+          esac
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          test "${#sha}" -eq 40
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+  full:
+    needs: target
+    if: needs.target.outputs.sha != ''
+    uses: ./.github/workflows/campaign-environment-validation.yml
+    with:
+      validation_level: full
+      revision: ${{ needs.target.outputs.sha }}
+  report:
+    needs: [target,full]
+    if: always() && !cancelled() && (needs.target.result == 'failure' || needs.target.outputs.sha != '')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.target.outputs.sha || github.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Maintain the nightly regression issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ needs.target.outputs.sha }}
+          TEST_RESULT: ${{ needs.full.result }}
+        run: node tools/nightly-validation-report.cjs
