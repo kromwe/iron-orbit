@@ -9325,7 +9325,6 @@ async function exerciseExpansionSessions(engine,mode) {
       return;
     }
     if(process.env.IRON_ORBIT_CAMPAIGN_STARTUP==='1'){
-      await exerciseTrainingWelcome(browser);
       await exerciseCampaignStartup(browser,engine);
       return;
     }

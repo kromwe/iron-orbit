@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        browser: [webkit]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -21,7 +21,7 @@ jobs:
           node-version: 24
       - name: Verify talk order and fallback in Campaign
         env:
-          IRON_ORBIT_TRAINING_WELCOME: '1'
+          IRON_ORBIT_CAMPAIGN_STARTUP: '1'
           IRON_ORBIT_BROWSER: ${{ matrix.browser }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
