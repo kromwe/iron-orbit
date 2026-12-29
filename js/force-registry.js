@@ -21,11 +21,13 @@ function validateMobility(category, weightClass, movement) {
     'Jump distance and cooldown require jump jets');
 }
 
-// Preserve numeric checkpoint seats. No player jump-jet hardware is approved yet.
+// Preserve numeric checkpoint seats. Player mobility is authored by chassis ID.
 const playerChassis = Object.freeze(types.map(([name],saveSlot)=>{
   const id=playerUnitIds[saveSlot];
   const weightClass=['medium','medium','heavy','medium','light','superheavy'][saveSlot];
-  const movement=mobilityDefinition('mech');
+  const jump=playerJumpProfiles[id];
+  const movement=mobilityDefinition('mech',{jumpJets:Boolean(jump),hovering:Boolean(jump)});
+  if(jump)Object.assign(movement,{jumpDistance:jump.range,jumpCooldownTurns:jump.recharge,tacticalJump:jump});
   validateMobility('mech',weightClass,movement);
   return Object.freeze({id,name,saveSlot,owner:'iron-orbit',category:'mech',weightClass,capabilities:Object.freeze({movement:Object.freeze(movement)})});
 }));

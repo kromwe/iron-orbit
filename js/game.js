@@ -71,6 +71,7 @@ function start(advance = false, selectedMode = $('mode').value) {
   if(typeof startBattleAssetScope==='function')startBattleAssetScope();
   resetReserveDeployment();
   vanguardJumpMotion=null;
+  jumpTargeting=null;
   playerTurnOpenedRound=0;
   enforcerMotion=null;
   heavyMotion=null;
@@ -237,7 +238,11 @@ function start(advance = false, selectedMode = $('mode').value) {
       unit.x=entry.x;
       if(entry.vehicle)configureGroundOpponent(unit,entry.vehicle);
     });
-    terrain=terrain.map((_,x)=>400+12*Math.sin(x/130));
+    terrain=terrain.map((_,x)=>{
+      const {center,radius,rise}=trainingJumpTerrain;
+      const ridge=trainingStage.id==='stores'?Math.max(0,1-Math.abs(x-center)/radius):0;
+      return 400+12*Math.sin(x/130)-rise*ridge*ridge*(3-2*ridge);
+    });
     const setup=trainingStage.setup;
     if(setup?.armour)units[0].hp=Math.round(units[0].max*setup.armour);
     if(setup?.systems)units[0].failedSystems=[...setup.systems];

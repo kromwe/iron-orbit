@@ -32,7 +32,7 @@ and the active tactical formation.
 
 ## Guided controls
 
-A pulsing gold outline marks the current training control. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow.
+A pulsing gold outline marks the current training control. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow. The Vanguard mobility exercise highlights a landing beyond an obstacle, then teaches firing after touchdown, recharge and Hover.
 
 ## Checkpoints and playtesting
 
@@ -42,7 +42,7 @@ The Campaign snapshot saves the current training wave, any training-only carryov
 - Start two fresh campaigns. Fight the tutorial in one and skip in the other. Verify each grants the same second chassis once. Lose the introduction and verify the retry path.
 - Secure sectors in different orders. Check the 1, 3, 5 and 8 sector awards, the absence of routine rewards, the acquisition card and its single announcement. Verify unowned units are absent and out-of-commission units cannot deploy.
 - Win one opportunity and fail another. Check the report, destination returned to, material balance and unavailable failed marker after restart.
-- Lose a chassis and liberate a planet. Verify refit repairs surviving chassis only. Apply materials after a mission, resume a partial reconstruction, then complete it after earning more materials.
+- Lose a chassis and liberate a planet. Verify refit repairs surviving chassis only. After planetary liberation, apply materials one at a time, up to two per disabled chassis. Resume during allocation and verify the existing count and limit. Continue building at a later planetary refit. Unspent materials stay in the strategic pool.
 - Inspect Campaign victory and defeat, Arcade intermediate and final reports at 1280 × 800. Verify controller confirmation, terminal B guards and Resume behavior.
 
 A fortress already deployed in a pre-BUILD 0173 tactical save can record its victory when the previous system rules allowed that deployment. This follows the restored battle through another tactical save or the pending ammunition upgrade choice. A strategic save or new briefing still uses the current prerequisite rules. The restored battle applies its result, earned rewards and any eligible refit once.

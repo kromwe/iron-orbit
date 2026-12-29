@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.0.6 / BUILD 0182. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.1 / BUILD 0183. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -413,3 +413,9 @@ The local toolkit and Actions share one diff classifier. Generated release refer
 `campaignReadinessBalance` in `js/campaign-threat.js` owns the advisory weights and four thresholds. The score combines baseline readiness (16), armour (up to 30), usable ordnance (17), electronic systems (8), tactical equipment (10) and supplies and health of operational reserves (15). It subtracts 0.85 times the existing mission threat score once. The threat score already captures encounter composition, reinforcements, fortress defenses, mission constraints and friendly assistance. Scores below 0 indicate Critical Risk, 0–21.99 Understrength, 22–46.99 Prepared and 47 or higher Superior. Unavailable data suppresses the badge. The assessment reads campaign state and never writes to generation, eligibility, reward or save data.
 
 The waiting service worker installs the complete versioned shell before offering activation. The game checks for updates online and only requests takeover on the title or Mission Control without an open dialog or deployment. The worker refuses takeover while another game window is open. The client locks input during an accepted update and reloads when its controller changes. Content-addressed images and audio are reused across releases. Local checkpoint and preference keys live outside the service worker cache. The full browser audit and playtest checklist are in [BUILD 0182 validation](docs/build-0182-validation.md).
+
+## Tactical mobility and reconstruction
+
+The three player mobility profiles live in `js/config.js` and are exposed by the force registry. Tactical positioning uses a sampled eased path and the current battlefield heightfield, stance contacts and collision bodies. Preview and animation use the same path. Confirmation revalidates the destination. A saved `vanguardJump` record keeps its existing key, with a combat-round clock flag for new charge cycles. Older saves retain their original turn-clock semantics until the next activation. Live positioning and motion stay out of checkpoints.
+
+Campaign recovery materials are separate from battlefield salvage. The planetary liberation event creates a persistent allocation ID. Each save records the investment per chassis and the amount spent on that chassis during this refit. Each confirmation updates exactly one material and persists the complete transaction before playing the presentation. The claim set prevents reopening a consumed allocation. Legacy non-refit reports carry their balance and partial investments forward to the next eligible refit. The artwork resolver uses investment divided by chassis cost for both the recovery and selection screens.

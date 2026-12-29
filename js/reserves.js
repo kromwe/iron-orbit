@@ -94,6 +94,8 @@ function showReserveSelection() {
     const condition=campaignCards?campaign?.roster?.[t]:undefined;
     const card=holographicChassisCard(name,t,max,condition?.hp??max,!state.available.includes(t),campaignCards,condition);
     card.dataset.reserveChassis=t;
+    if(campaignCards&&typeof renderCampaignReconstructionCard==='function')
+      renderCampaignReconstructionCard(card,campaign,t);
     card.onclick = () => selectReserveChassis(t);
     card.onfocus = () => selectReserveChassis(t,false);
     return card;

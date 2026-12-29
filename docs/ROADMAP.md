@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.0.5 / BUILD 0181** (PR #193), covering training guidance and three-tier validation. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Latest merged release is **v2.23.0.6 / BUILD 0182** (PR #196). **v2.23.1 / BUILD 0183** is in review for tactical mobility, salvage and recommissioning. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -62,8 +62,8 @@ Latest merged release is **v2.23.0.5 / BUILD 0181** (PR #193), covering training
 | 5b | v2.23.0.3 | Vehicle terrain support and visible guided training controls | Merged |
 | 5c | v2.23.0.4 | Hostile reinforcement arrivals and independent Executor weapon mounts | Merged |
 | 5d | v2.23.0.5 | Clearer interactive training guidance and three-tier validation | Merged (PR #193) |
-| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | In review, BUILD 0182 |
-| 5f | v2.23.1 | Tactical mobility and jump jet targeting for Vanguard, Shiverveil and Ridgehammer | Planned |
+| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | Merged, PR #196 |
+| 5f | v2.23.1 | Tactical mobility, salvage and recommissioning | In review, BUILD 0183 |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 
@@ -215,7 +215,8 @@ After the economy and encounter milestones are accepted, exercise all 20 sectors
 - **v2.23.0.6** — Target 2–3 minutes for Fast validation while retaining the tiered gate and nightly regression. Check browser updates, offline play, saves, long sessions, handheld controls and readability. Audit campaign pacing, artwork variety and Arcade encounters. Show advisory force readiness alongside mission threat without restricting deployment.
 - **v2.23.1** — Extend the existing Vanguard hover control into tactical positioning. Show green legal landing markers, pulsing gold brackets, a dotted arc, a translucent landing preview and Hover at the current position. Cycle with the stick or D-pad, confirm with A and cancel with B. Support pointer and touch selection with confirmation. Reuse the bottom panel and respect reduced motion.
   - Aim for 5–9 choices where terrain permits. Validate clearance, occupancy and stable ground after deformation. Jump preserves firing, hover lasts one round and both share recharge and damage rules. Leave enemy movement unchanged.
-  - Starting range and recharge targets are Vanguard 40% of battlefield width and two rounds, Shiverveil 55% and two rounds, Ridgehammer 25% and three rounds. Keep other units unchanged pending review.
+  - Vanguard can travel 40% of battlefield width and recharges after two completed combat rounds. Shiverveil can travel 55% and recharges after two rounds. Ridgehammer can travel 25% and recharges after three rounds. Keep other units unchanged pending review.
+  - Award one recovery material for an eligible special operation, one for planetary liberation and two for sector liberation. At each planetary refit allocate at most two materials per disabled chassis. Match one material to one reconstruction segment and preserve per-chassis investment across checkpoints.
   - Add guided obstacle training and Combat Computer cues. Reuse existing recordings where possible.
 - v2.24.0: release candidate, complete 20-sector playthrough and critical defect closure, final balance review, launch assets and licensing review.
 - v3.0.0: Steam launch target, trailer, screenshots and authorized Windows/Steam Deck packaging. Keep the HTML game as the current development source of truth. Packaging requires explicit authorization.

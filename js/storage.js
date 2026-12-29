@@ -64,6 +64,7 @@ function canSavePendingSalvageUpgrade() {
 }
 
 function saveCheckpoint() {
+  if(typeof vanguardJumpMotion!=='undefined'&&(vanguardJumpMotion||jumpTargeting))return false;
   if(typeof battlefieldLoad!=='undefined'&&battlefieldLoad?.failed)return false;
   if(typeof arcade!=='undefined'&&arcade?.lab)return false;
   if(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn())return false;
@@ -233,7 +234,7 @@ function validCheckpointGeometry(state) {
     (typeof validTacticalThreat!=='function'||validTacticalThreat(unit,state.units.length,state.combatRound||1)) &&
     (typeof validStalkerArmDebris!=='function'||validStalkerArmDebris(unit)) &&
     (typeof validQuadCheckpoint!=='function'||validQuadCheckpoint(unit,index,state.mode)) &&
-    (typeof validVanguardJump!=='function'||validVanguardJump(unit,index,state.mode,clock(index))) &&
+    (typeof validVanguardJump!=='function'||validVanguardJump(unit,index,state.mode,clock(index),state.combatRound)) &&
     (typeof validPlayerPowerRecovery!=='function'||validPlayerPowerRecovery(unit,index,state.mode,clock(index))) &&
     (typeof validElectronicInterference!=='function'||validElectronicInterference(unit.electronicJam,clock(index))) &&
     (typeof validMobilityDamage!=='function'||validMobilityDamage(unit)) &&
@@ -303,11 +304,22 @@ function applyCheckpoint({state, raw, error}) {
     strategySystem=state.system;
     strategyPlanet=state.planet;
     strategyMission=state.missionId;
+    const legacyDestination=campaign.legacyRecoveryDestination;
+    if(legacyDestination){
+      delete campaign.legacyRecoveryDestination;
+      strategySystem=legacyDestination.systemId;
+      strategyPlanet=legacyDestination.planetId;
+      strategyMission=legacyDestination.missionId;
+    }
     restoreStrategySelections(campaign);
     if(state.view==='campaign-victory'&&!campaignLibraryLoaded){
       const restored=campaign;
       loadCampaignSectorLibrary().then(()=>{if(campaign===restored&&!inMatch)openSectorMap(state.view);});
-    }else openSectorMap(legacyTraining?'tutorial':state.view);
+    }else openSectorMap(legacyTraining?'tutorial':legacyDestination?.view??state.view);
+    if(state.view==='recommission'&&(legacyDestination||campaign.progression?.recovery)){
+      saveStrategicCampaign(legacyDestination??{view:'recommission'});
+      if(campaign.progression?.recovery)announceCampaignRecoveryOpening();
+    }
     return true;
   }
   if(typeof labBattleBalance!=='undefined')labBattleBalance=null;
@@ -386,6 +398,7 @@ function applyCheckpoint({state, raw, error}) {
   if(typeof playerTurnOpenedRound!=='undefined')playerTurnOpenedRound=
     typeof actorTurnClock==='function'?actorTurnClock(units[0]):combatRound;
   if(typeof vanguardJumpMotion!=='undefined')vanguardJumpMotion=null;
+  if(typeof jumpTargeting!=='undefined')jumpTargeting=null;
   $('mode').value = ['arcade','ground-test','aircraft-test','stalker-test','jackal-test','juggernaut-test','hellfire-test','spectre-test','scorpion-test','executor-test','leviathan-test'].includes(mode) ? mode : 'campaign';
   if (mode === 'ground-test') $('groundVehicleSelect').value = units[1].vehicleId;
   if (mode === 'aircraft-test') $('aircraftSelect').value = state.testAircraft;
