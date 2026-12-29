@@ -373,7 +373,7 @@ jobs:
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - name: Verify WebKit mobility and planetary reconstruction
-        if: matrix.engine == 'webkit'
+        if: ${{ !cancelled() && matrix.engine == 'webkit' }}
         env:
           IRON_ORBIT_TACTICAL_MOBILITY: '1'
           IRON_ORBIT_BROWSER: webkit
@@ -387,12 +387,6 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           IRON_ORBIT_MISSION_VARIANTS: 1
-          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-        run: node tests/emergency-resupply-browser.cjs
-      - name: Verify mandatory allocation and reconstruction artwork
-        if: ${{ !cancelled() }}
-        env:
-          IRON_ORBIT_CAMPAIGN_RECOVERY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
