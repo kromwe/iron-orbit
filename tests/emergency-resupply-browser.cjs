@@ -5196,7 +5196,7 @@ async function assertUnscrolled(page,selector){
   const issues=await page.locator(selector).evaluateAll(elements=>{
     const root=document.scrollingElement;
     const failures=[];
-    if(root.scrollWidth>innerWidth+1||root.scrollHeight>innerHeight+1||scrollX||scrollY)failures.push('document scrolls');
+    if(root.scrollWidth>innerWidth+1||root.scrollHeight>innerHeight+1||scrollX||scrollY)failures.push('document scrolls '+JSON.stringify([root.scrollWidth,root.scrollHeight,innerWidth,innerHeight,scrollX,scrollY]));
     for(const element of elements){
       if(!element.getClientRects().length||getComputedStyle(element).visibility==='hidden')continue;
       const box=element.getBoundingClientRect(),name=element.id||element.className;
@@ -7954,7 +7954,7 @@ async function verifyMobilityVoiceAssets(page){
 
 async function mobilityReviewFrame(page,name){
   const image=await page.screenshot({path:path.join(output,name+'.png')});
-  if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||!['build0183-jump-0-1280x800','build0183-mid-jump',
+  if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||!['build0183-hover-target','build0183-jump-0-1280x800','build0183-mid-jump',
       'build0183-recommission-multiple-1280x800','build0183-recommission-50-1280x800'].includes(name))return;
   const thumbnail=await page.evaluate(async encoded=>{
     const image=new Image();
@@ -7998,8 +7998,8 @@ async function exerciseTacticalMobility(browser){
       assert.equal(await page.locator('#jumpMarkers [aria-pressed="true"]').getAttribute('aria-label'),'Hover here');
       assert.equal(await page.evaluate(()=>fire(0)),undefined);
       assert.equal(await page.evaluate(()=>shots.length),0);
+      if(index===0)await mobilityReviewFrame(page,'build0183-hover-target');
       await assertUnscrolled(page,'#combatConsole,#jumpConsole');
-      if(index===0)await page.screenshot({path:path.join(output,'build0183-hover-target.png')});
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#jumpConsole').isHidden(),true);
       assert.equal(await page.evaluate(()=>Boolean(units[0].vanguardJump)),false);

@@ -60,7 +60,7 @@ const campaignTraining=Object.freeze([
       {id:'jump',cue:'guideMobilityOpen',text:'Jump jets allow you to reposition across the battlefield. Select Jump to begin.',
         action:'jump-open',control:'#vanguardJump'},
       {id:'jump-target',cue:'guideMobilityTarget',text:'Green markers show available landings. Move left or right to preview the highlighted position beyond the obstacle, then confirm.',
-        action:'jump',test:delta=>delta>=trainingJumpTerrain.targetDistance,control:'#vanguardJump'},
+        action:'jump',test:delta=>Math.abs(delta)>=playerJumpRules.spacing,control:'#vanguardJump',fire:'any'},
       {id:'jump-fire',cue:'guideMobilityFire',text:'Fire from the new position. A jump leaves your shot available.',
         action:'fire',control:'#fire',fire:'any'},
       {id:'jump-hover',cue:'guideMobilityRecharge',text:'Jump jets require time to recharge. Fire while they recharge, then select Hover for temporary elevation.',
@@ -135,15 +135,14 @@ function migrateCampaignProgression(run){
   if(training?.stage==='stores'&&training.step==='jump')training.step='jump-open';
   const state=run?.progression,recovery=state?.recovery;
   if(recovery&&!recovery.refitId){
-    if(!recovery.arrival?.refit){
-      run.legacyRecoveryDestination=recovery.destination;
-      delete state.recovery;
-    }else {
-      recovery.refitId=campaignRefitAllocationId(run,recovery.arrival.planetId);
-      recovery.allocated={};
-      recovery.introduced=true;
-      if(!state.claims.includes(recovery.refitId))state.claims.push(recovery.refitId);
+    // Old allocations had no per-unit receipt. Preserve the investments and
+    // balance, and close the old opportunity rather than reissue its allowance.
+    if(recovery.arrival?.refit&&recovery.arrival.planetId){
+      const claim=campaignRefitAllocationId(run,recovery.arrival.planetId);
+      if(!state.claims.includes(claim))state.claims.push(claim);
     }
+    run.legacyRecoveryDestination=recovery.destination;
+    delete state.recovery;
   }
 }
 

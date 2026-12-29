@@ -1327,7 +1327,7 @@ body:has(#match:not([hidden])) main{padding:0}
 .jump-marker[aria-pressed=true]::before,.jump-marker[aria-pressed=true]::after {content:"";position:absolute;inset:5px 0;border-block:2px solid currentColor;border-inline-start:3px solid currentColor;clip-path:polygon(0 0,25% 0,25% 22%,10% 22%,10% 78%,25% 78%,25% 100%,0 100%)}
 .jump-marker[aria-pressed=true]::after {transform:scaleX(-1)}
 #combatConsole.jump-targeting .ballistic-console {visibility:hidden}
-#jumpConsole {position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(10px,2.4vmin,26px);background:linear-gradient(112deg,#13282ff2,#05131df5);border:1px solid #558a95;color:#dff3f6}
+#jumpConsole {position:absolute;inset:0;margin:0;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;padding:clamp(10px,2.4vmin,26px);background:linear-gradient(112deg,#13282ff2,#05131df5);border:1px solid #558a95;color:#dff3f6}
 #jumpConsole small {color:#8cffae;font-weight:700}
 #jumpConsole h2 {margin:4px 0;color:#ffda70;font-size:clamp(17px,2.2vmin,24px)}
 #jumpConsole button {margin-inline:3px}

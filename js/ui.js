@@ -722,8 +722,9 @@ function renderJumpTargeting(rebuild=false){
   markers.hidden=!active;
   if(!active){markers.replaceChildren();return;}
   const step=typeof activeCampaignGuide==='function'?activeCampaignGuide():null;
-  const tutorial=step?.id==='jump-target'?active.choices.filter(entry=>entry.path&&entry.x-active.unit.x>=trainingJumpTerrain.targetDistance)
-    .sort((a,b)=>a.x-b.x)[0]:null;
+  const landings=active.choices.filter(entry=>entry.path);
+  const tutorial=step?.id==='jump-target'?landings.find(entry=>entry.x-active.unit.x>=trainingJumpTerrain.targetDistance)??
+    landings.reduce((best,entry)=>!best||Math.abs(entry.x-active.unit.x)>Math.abs(best.x-active.unit.x)?entry:best,null):null;
   if(rebuild){
     markers.replaceChildren(...active.choices.map((entry,index)=>{
       const button=document.createElement('button');
