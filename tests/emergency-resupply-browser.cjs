@@ -8037,7 +8037,9 @@ async function exerciseTacticalMobility(browser){
         [planned.selected,initial.turn,initial.round,initial.angle,initial.power,initial.ammo,true]);
       assert.ok(Math.abs(actual.origin-actual.x)<140);
       assert.equal(actual.ready,seat===1?4:3);
-      assert.ok(await page.locator('#fire').isEnabled());
+      const fireStatus=await page.evaluate(()=>({reason:fireBlockReason(units[turn],+$('weapon').value),
+        slot:$('weapon').value,air:activeRotatingAirTurn(),busy,paused,turn,windWarning,power:units[turn].power}));
+      assert.equal(await page.locator('#fire').isEnabled(),true,JSON.stringify(fireStatus));
       assert.deepEqual(errors,[]);
     }finally{await page.close();}
   }
