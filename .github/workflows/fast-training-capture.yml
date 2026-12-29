@@ -1,0 +1,34 @@
+name: BUILD 0181 focused training review
+on:
+  push:
+    branches: [codex/0181-training-capture]
+permissions:
+  contents: read
+jobs:
+  training:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/command-interface.cjs
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - env:
+          IRON_ORBIT_TRAINING_GUIDANCE: '1'
+          IRON_ORBIT_REVIEW_FRAMES: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/playwright/node_modules"
+          export IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/training"
+          node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build-0181-training
+          path: ${{ runner.temp }}/training/*.png
