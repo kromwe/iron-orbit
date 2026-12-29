@@ -1418,13 +1418,7 @@ function renderBriefingChassis(mission) {
     const condition=operation.roster?.[t];
     const card=holographicChassisCard(name,t,max,condition?.hp??max,!available.includes(t),true,condition);
     card.dataset.briefingChassis=t;
-    const investment=mission.id!=='tutorial'&&campaignRecoveryInvestment(operation,t);
-    if(card.disabled&&investment){
-      const cost=campaignRecoveryCost(t),ratio=investment/cost;
-      card.querySelector('.briefing-chassis-art').replaceWith(campaignReconstructionArt(t,ratio,'card'));
-      card.querySelector('.briefing-chassis-state').textContent='RECONSTRUCTING · '+Math.floor(100*ratio)+'%';
-      card.querySelector('.briefing-armour-display').replaceWith(reconstructionSegments(cost,investment));
-    }
+    if(mission.id!=='tutorial')renderCampaignReconstructionCard(card,operation,t);
     const stores=card.disabled?null:briefingChassisStores(operation,t);
     if(stores)card.append(stores);
     const selectedState=(element,active)=>{

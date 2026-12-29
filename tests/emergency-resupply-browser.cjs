@@ -6238,8 +6238,18 @@ async function exerciseSectorCampaign(page,size) {
       return element===document.elementFromPoint(left+width/2,top+height/2);
     }),'The refit notice is visible above the environment artwork');
     if(index>0){
-      const losses=await page.evaluate(()=>campaign.lostChassis.length);
-      assert.equal(await page.locator('#briefingChassis button:disabled').filter({hasText:'OUT OF COMMISSION'}).count(),losses);
+      const losses=await page.evaluate(()=>campaign.lostChassis.map(seat=>{
+        const invested=campaignRecoveryInvestment(campaign,seat);
+        return {seat,invested,percent:Math.floor(100*invested/campaignRecoveryCost(seat))};
+      }));
+      assert.equal(await page.locator('#briefingChassis button:disabled').count(),losses.length);
+      for(const {seat,invested,percent} of losses){
+        const card=page.locator('#briefingChassis [data-briefing-chassis="'+seat+'"]');
+        assert.equal(await card.isDisabled(),true);
+        assert.equal(await card.locator('.briefing-chassis-state').textContent(),
+          invested?'RECONSTRUCTING · '+percent+'%':'OUT OF COMMISSION');
+        assert.equal(await card.locator('.reconstruction-segments [data-filled]').count(),invested);
+      }
     }
     if(index===0){
       assert.equal(await page.locator('#strategyAction').isDisabled(),true);
@@ -7963,7 +7973,7 @@ async function verifyMobilityVoiceAssets(page){
 async function mobilityReviewFrame(page,name){
   const image=await page.screenshot({path:path.join(output,name+'.png')});
   if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||!['build0183-hover-target','build0183-jump-0-1280x800','build0183-mid-jump',
-      'build0183-recommission-multiple-1280x800','build0183-recommission-50-1280x800','build0183-recommission-25-1280x800','build0183-recommission-100-1280x800','build0183-briefing-partial'].includes(name))return;
+      'build0183-recommission-multiple-1280x800','build0183-recommission-50-1280x800'].includes(name))return;
   const thumbnail=await page.evaluate(async encoded=>{
     const image=new Image();
     image.src='data:image/png;base64,'+encoded;
@@ -8117,20 +8127,6 @@ async function exerciseCampaignRecovery(browser) {
       await action.click();
       await page.waitForFunction(()=>strategyView!=='recommission');
       assert.equal(await page.evaluate(()=>campaign.progression.materials),6);
-      if(width===1280&&height===800){
-        await page.evaluate(()=>{
-          const mission=campaign.sector.missions.find(entry=>sectorMissionAvailable(campaign.sector,entry));
-          const planet=campaign.sector.planets.find(entry=>entry.id===mission.planetId);
-          strategySystem=planet.systemId;
-          strategyPlanet=planet.id;
-          strategyMission=mission.id;
-          openSectorMap('briefing');
-        });
-        await page.waitForFunction(()=>[...$('briefingChassis').querySelectorAll('canvas')].every(canvas=>canvas.dataset.artReady));
-        assert.equal(await page.locator('#briefingChassis [data-briefing-chassis="0"]').isDisabled(),true);
-        assert.equal(await page.locator('#briefingChassis [data-briefing-chassis="0"] [data-filled]').count(),2);
-        await mobilityReviewFrame(page,'build0183-briefing-partial');
-      }
       for(const [stage,prior] of [[25,2],[50,4],[100,8]]){
         await page.evaluate(({prior,stage})=>{
           const world='fixture-planet-'+stage;

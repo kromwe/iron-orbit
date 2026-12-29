@@ -592,6 +592,15 @@ function reconstructionSegments(cost,invested){
   return meter;
 }
 
+function renderCampaignReconstructionCard(card,run,t){
+  const invested=campaignRecoveryInvestment(run,t);
+  if(!card.disabled||!invested)return;
+  const cost=campaignRecoveryCost(t),ratio=invested/cost;
+  card.querySelector('.briefing-chassis-art').replaceWith(campaignReconstructionArt(t,ratio,'card'));
+  card.querySelector('.briefing-chassis-state').textContent='RECONSTRUCTING · '+Math.floor(100*ratio)+'%';
+  card.querySelector('.briefing-armour-display').replaceWith(reconstructionSegments(cost,invested));
+}
+
 function queueRecoveryReturn(delay=650){
   clearTimeout(recoveryAdvance);
   const visit=strategyVisit;
