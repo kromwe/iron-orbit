@@ -32,6 +32,23 @@ const server=http.createServer((req,res)=>{
   });
 });
 
+async function captureReadiness(page,view,width,height,engine){
+  const name='build0182-readiness-'+view+'-'+width+'x'+height+'-'+engine+'.png';
+  const png=await page.screenshot({path:path.join(output,name)});
+  if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||width!==1280||height!==800)return;
+  const jpg=await page.evaluate(async data=>{
+    const image=new Image();
+    image.src='data:image/png;base64,'+data;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=480;
+    canvas.height=300;
+    canvas.getContext('2d').drawImage(image,0,0,480,300);
+    return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+  },png.toString('base64'));
+  for(const part of jpg.match(/.{1,1400}/g))console.log('REVIEW0182 '+name+' '+part);
+}
+
 async function exerciseForceReadiness(browser,engine){
   const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080]];
   for(const [width,height] of sizes){
@@ -65,7 +82,7 @@ async function exerciseForceReadiness(browser,engine){
       assert.match(await badge.textContent(),new RegExp(destination.expected));
       assert.equal(await page.locator('#strategyIntel .strategy-threat:not(.strategy-readiness)').count(),1);
       await assertUnscrolled(page,'#strategyIntel,.strategy-footer');
-      await page.screenshot({path:path.join(output,'build0182-readiness-map-'+width+'x'+height+'-'+engine+'.png')});
+      await captureReadiness(page,'map',width,height,engine);
       if(width===1112)await site.tap();else await site.click();
       await page.locator('#strategy[data-view="briefing"]').waitFor();
       assert.match(await badge.textContent(),new RegExp(destination.expected));
@@ -75,7 +92,7 @@ async function exerciseForceReadiness(browser,engine){
       assert.notEqual(healthier,'FORCE READINESS '+destination.expected);
       assert.equal(await page.evaluate(()=>JSON.stringify(campaign.roster)),before);
       await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
-      await page.screenshot({path:path.join(output,'build0182-readiness-briefing-'+width+'x'+height+'-'+engine+'.png')});
+      await captureReadiness(page,'briefing',width,height,engine);
       if(width===1280&&height===800){
         await page.locator('[data-briefing-chassis="0"]').focus();
         await page.waitForFunction(()=>!$('strategyAction').disabled,undefined,{timeout:45000});
@@ -123,7 +140,7 @@ async function exerciseBuildUpgrade(browser){
     await other.close();
     await page.locator('#strategyBack').click();
     await page.locator('#confirmAccept').click();
-    await page.waitForFunction(expected=>typeof gameBuild!=='undefined'&&gameBuild.build===expected,next,{timeout:25000});
+    await page.waitForFunction(expected=>document.getElementById('titleBuild')?.textContent.includes('BUILD '+expected),next,{timeout:25000});
     assert.match(await page.locator('#titleBuild').textContent(),new RegExp('BUILD '+next));
     assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state.campaign.progression.owned),save);
     assert.equal(await page.evaluate(()=>caches.keys().then(keys=>keys.some(key=>key.endsWith('-upgrade-test')))),true);
