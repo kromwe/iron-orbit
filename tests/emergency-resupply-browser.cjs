@@ -7983,7 +7983,8 @@ async function exerciseTacticalMobility(browser){
       await page.locator('[data-command-mode="arcade"]').click();
       await page.locator('#hangarThumbnails button').nth(seat).click();
       await page.locator('#new').click();
-      await page.waitForFunction(()=>!$('fire').disabled&&!groundDeploymentPending());
+      await page.waitForFunction(seat=>inMatch&&mode==='arcade'&&units[0]?.t===seat&&
+        !$('fire').disabled&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending(),seat);
       await page.evaluate(()=>{
         terrain.fill(397);
         units[0].x=Math.round(W*.40);
