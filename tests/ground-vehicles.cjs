@@ -181,7 +181,10 @@ for(const id of groundVehicleIds){
     assert.deepEqual([shot.x,shot.y],[muzzle.x,muzzle.y]);
     assert.ok(ballisticImpactDamage(unit,landed.x,landed.y-groundVehicle(unit).height*groundVehicle(unit).scale*.44,
       50,36,1,false)>0);
-    assert.equal(groundVehicleBody(unit).y,landed.y);
+    const body=groundVehicleBody(unit);
+    assert.equal(body.y,landed.y);
+    assert.ok(orbitalBodyIntersects(body,landed.x));
+    assert.equal(orbitalBodyIntersects(body,landed.x+orbital.radius+body.width*2),false);
     const hp=unit.hp;
     for(let i=0;i<32;i++)tickGroundVehicles();
     assert.deepEqual([unit.x,vehicleTerrainPose(unit).y,unit.hp],[landed.x,landed.y,hp]);

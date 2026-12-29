@@ -1022,12 +1022,13 @@ function updateOrbitalControl() {
 const orbitalMapX = x => 12 + 456 * x / (W - 1);
 const orbitalMapY = y => 94 + 53 * y / H;
 const orbitalMapSVG = 'http://www.w3.org/2000/svg';
-let orbitalMapTerrain, orbitalMapRevision, orbitalMapContacts;
+let orbitalMapTerrain, orbitalMapRevision, orbitalMapContacts, orbitalVehicleRevision;
 let orbitalMapClock = null, orbitalMapPhase = 0, orbitalPathLength, orbitalMapStatic;
 const orbitalMotionPaths = typeof CSS !== 'undefined' && CSS.supports('offset-path','path("M0 0 L1 1")');
 
 function syncOrbitalTacticalMap() {
   const {x} = orbitalAim;
+  if(typeof vehicleTerrainRevision==='number')orbitalVehicleRevision=vehicleTerrainRevision;
   if (orbitalMapTerrain !== terrain || orbitalMapRevision !== terrainRevision) {
     const profile = [];
     // Two battlefield pixels are less than one display pixel in the map viewport.
@@ -1045,8 +1046,10 @@ function syncOrbitalTacticalMap() {
   if(aircraft)mechs.push(aircraft);
   const structures = fortress ? fortressStructures() : [];
   const affiliation=unit=>orbitalNeutral(units[turn],unit)?'neutral':orbitalFriendly(units[turn],unit)?'friendly':'hostile';
+  const contactY=unit=>unit.aircraftId?unit.y:
+    (unit.vehicleId||unit.objectiveAsset==='convoy')?mechBaseY(unit):ground(unit.x);
   const contactKey = JSON.stringify([
-    mechs.map(unit => [unit.x,unit.y,unit.t,unit.aircraftId,unit.vehicleId,affiliation(unit)]),
+    mechs.map(unit => [unit.x,contactY(unit),unit.t,unit.aircraftId,unit.vehicleId,affiliation(unit)]),
     structures.map(part => [part.id,fortressHP(part.id) > 0])
   ]);
   if (orbitalMapContacts !== contactKey) {
@@ -1055,13 +1058,13 @@ function syncOrbitalTacticalMap() {
       const size = unit.aircraftId?13:13*mechScale(unit);
       const icon = document.createElementNS(orbitalMapSVG,'use');
       const marker=unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
-        unit.vehicleId?'Vehicle':'Mech';
+        unit.vehicleId||unit.objectiveAsset==='convoy'?'Vehicle':'Mech';
       icon.setAttribute('href','#orbital'+marker+'Marker');
       icon.setAttribute('class',affiliation(unit));
       icon.setAttribute('width',size);
       icon.setAttribute('height',size*19/16);
       icon.setAttribute('x',orbitalMapX(unit.x)-size/2);
-      icon.setAttribute('y',orbitalMapY(unit.aircraftId?unit.y:ground(unit.x))-size*19/(unit.aircraftId?32:16));
+      icon.setAttribute('y',orbitalMapY(contactY(unit))-size*19/(unit.aircraftId?32:16));
       icons.push(icon);
     }
     for (const part of structures) {
@@ -1123,7 +1126,8 @@ function drawOrbitalTracking(now) {
     orbitalMapClock = null;
     return;
   }
-  if (orbitalMapTerrain !== terrain || orbitalMapRevision !== terrainRevision) updateOrbitalIntelligence();
+  if (orbitalMapTerrain !== terrain || orbitalMapRevision !== terrainRevision ||
+      typeof vehicleTerrainRevision==='number'&&orbitalVehicleRevision!==vehicleTerrainRevision) updateOrbitalIntelligence();
   if (windMotionReduced() || !orbitalMotionPaths) {
     if (!orbitalMapStatic) positionOrbitalMapSatellite();
     orbitalMapClock = null;

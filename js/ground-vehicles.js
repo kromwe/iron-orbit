@@ -72,11 +72,12 @@ const groundVehicleHitProfiles={
 const vehicleTerrainSupport=Object.freeze({
   tracks:{scouter:[[-.36,.34]],rampart:[[-.45,.43]],barrage:[[-.36,.36]],thunderbolt:[[-.42,.41]]},
   axles:[[-.27,-.17],[.15,.43]],wreck:[[-.39,.39]],
-  sampleStep:3,spikeRadius:2,contactDepth:2.25,minContacts:3,minSpan:.41,balanceMargin:.045,
-  pitch:.46,searchStep:.14,searchRadius:1.65,gravity:.27,maxFall:5.4,
+  sampleStep:3,spikeRadius:2,contactDepth:2.25,minContacts:3,minSpan:.41,balanceMargin:.045,centreHeight:.21,centreOffset:.045,
+  pitch:.46,searchStep:.14,searchRadius:1.65,uphillPenalty:3,downhillPreference:.34,gravity:.27,maxFall:5.4,
   maxSlide:2.2,pitchStep:.046,damping:.78
 });
 const groundSupportStates=new WeakMap();
+let vehicleTerrainRevision=0;
 
 function mobileGroundVehicle(unit){
   return Boolean(groundVehicle(unit)||unit.objectiveAsset==='convoy');
@@ -114,7 +115,7 @@ function vehicleBearing(samples,slope,profile){
     left=Math.min(left,dx);right=Math.max(right,dx);contacts++;
   }
   // The centre of mass moves toward the downhill side when the hull tips.
-  const mass=profile.width*(slope*.21+.045*profile.facing);
+  const mass=profile.width*(slope*vehicleTerrainSupport.centreHeight+vehicleTerrainSupport.centreOffset*profile.facing);
   const tolerance=profile.width*vehicleTerrainSupport.balanceMargin;
   return {y,slope,stable:contacts>=vehicleTerrainSupport.minContacts&&right-left>=profile.width*vehicleTerrainSupport.minSpan&&
     left<=mass+tolerance&&right>=mass-tolerance};
@@ -153,7 +154,8 @@ function findVehicleRest(unit,profile,local){
       if(!target.stable)continue;
       // Prefer nearby support and downhill travel. Avoid lifting a hull
       // back onto a ledge when a stable floor is available below it.
-      const cost=distance+Math.max(0,local.y-target.y)*3-Math.min(width,target.y-local.y)*.34;
+      const cost=distance+Math.max(0,local.y-target.y)*vehicleTerrainSupport.uphillPenalty-
+        Math.min(width,target.y-local.y)*vehicleTerrainSupport.downhillPreference;
       if(cost<score){score=cost;best=target;}
     }
   }
@@ -205,6 +207,7 @@ function tickVehicleTerrain(unit,reduced){
     state.y=Math.min(floor,falling?Math.min(target.y,state.y+state.velocity):target.y);
   }
   unit.x=state.x;
+  vehicleTerrainRevision++;
 }
 
 const groundVehicleConvexProfiles=new Map();

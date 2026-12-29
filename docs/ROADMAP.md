@@ -58,7 +58,8 @@ Latest merged release is **v2.23.0.2 / BUILD 0178** (PR #190). The current revie
 | 4 | v2.22.0 | Data-driven universe, fortress environment expansion, and Campaign training | Merged |
 | 5 | v2.23.0 | Interactive training, performance, accessibility, controller support, fortress polish, post-mission recovery and Campaign ground support | Merged |
 | 5a | v2.23.0.1 | Moving-target training, Command Center Last Stand, fortress shield rendering and adaptive battlefield layouts | Merged (PR #189) |
-| 5a | v2.23.0.2 | Recovery focus and proportions, Combat Computer terminology, NPC chassis ownership, combat readability and Command Center scheduling | In review |
+| 5a | v2.23.0.2 | Recovery focus and proportions, Combat Computer terminology, NPC chassis ownership, combat readability and Command Center scheduling | Merged |
+| 5b | v2.23.0.3 | Vehicle terrain support and visible guided training controls | In review |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

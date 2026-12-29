@@ -1058,9 +1058,9 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #resupplyAction:focus-visible {outline:2px solid #ffd08a;outline-offset:-4px}
 #resupplyAction[data-state="available"]:enabled #resupplyFace {background:#23774a}
 @media(prefers-reduced-motion:no-preference) {
-  #orbitalConsole #orbitalAuthorize:is([data-risk="hostile"],[data-risk="friendly"]):enabled,
-  #match #resupplyAction[data-state="available"]:enabled,
-  #match .ballistic-console #orbitalControl[data-state="ready"]:enabled:not([aria-pressed="true"]) {
+  #match:not([data-training-guided]) #orbitalAuthorize:is([data-risk="hostile"],[data-risk="friendly"]):enabled,
+  #match:not([data-training-guided]) #resupplyAction[data-state="available"]:enabled,
+  #match:not([data-training-guided]) .ballistic-console #orbitalControl[data-state="ready"]:enabled:not([aria-pressed="true"]) {
     animation:combat-ready-flash 1s step-end infinite;
   }
   #orbitalAuthorize[data-risk="hostile"] {
@@ -1130,9 +1130,9 @@ body:has(#match:not([hidden])) main{padding:0}
 /* FIRE readiness: retain red in both states, pulse the whole control only when authorized. */
 #match #fire:disabled {background:#701c20;border-color:#df4848;color:#ffdddd;opacity:1}
 #match #fire:disabled #fireFace {background-color:#701c20;border-color:#df4848;color:#ffdddd;box-shadow:inset 0 0 12px #ff334833}
-#match #fire:not(:disabled) {animation:fireReadyPulse 1.3s ease-in-out infinite}
+#match:not([data-training-guided]) #fire:not(:disabled) {animation:fireReadyPulse 1.3s ease-in-out infinite}
 @keyframes fireReadyPulse {0%,100% {filter:brightness(1)} 50% {filter:brightness(1.65)}}
-@media(prefers-reduced-motion:reduce){#match #fire:not(:disabled){animation:none;filter:brightness(1.3)}}
+@media(prefers-reduced-motion:reduce){#match:not([data-training-guided]) #fire:not(:disabled){animation:none;filter:brightness(1.3)}}
 
 /* Campaign reserve selection uses the viewport so battlefield dimensions stay fixed. */
 #reserveOverlay {
@@ -1178,13 +1178,13 @@ body:has(#match:not([hidden])) main{padding:0}
 #match #weaponCards .vanguard-jump svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5}
 #match #weaponCards .vanguard-jump strong {grid-column:2/-1}
 #match #weaponCards .vanguard-jump b {grid-column:1/-1}
-#match #weaponCards .vanguard-jump[data-ready="true"] {animation:vanguardJumpReady 1s ease-in-out infinite}
+#match:not([data-training-guided]) #weaponCards .vanguard-jump[data-ready="true"] {animation:vanguardJumpReady 1s ease-in-out infinite}
 @keyframes vanguardJumpReady {
   0%,100% {box-shadow:inset 0 0 2px #b68444}
   50% {background:#524219;box-shadow:inset 0 0 12px #ffe0718c}
 }
 @media(prefers-reduced-motion:reduce) {
-  #match #weaponCards .vanguard-jump[data-ready="true"] {animation:none;box-shadow:inset 0 0 8px #ffe07162}
+  #match:not([data-training-guided]) #weaponCards .vanguard-jump[data-ready="true"] {animation:none;box-shadow:inset 0 0 8px #ffe07162}
 }
 @media(max-width:620px) {
   #match #weaponCards.with-vanguard-jump {grid-template-columns:repeat(4,minmax(0,1fr))}
