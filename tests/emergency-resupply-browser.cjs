@@ -1,5117 +1,4995 @@
-'use strict';
-
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const http=require('node:http');
-const {chromium,webkit}=require('playwright');
-const environmentPack=process.env.IRON_ORBIT_ENVIRONMENT_PACK==='1';
-const expansionMode=process.env.IRON_ORBIT_EXPANSION_ONLY;
-const catalogOnly=process.env.IRON_ORBIT_ENVIRONMENT_CATALOG==='1';
-const root=path.resolve(__dirname,'..');
-const output=process.env.IRON_ORBIT_SCREENSHOT_DIR||path.join(root,'test-artifacts','emergency-resupply');
-fs.mkdirSync(output,{recursive:true});
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.flac':'audio/flac','.webmanifest':'application/manifest+json'};
-let serverOffline=false;
-const server=http.createServer((req,res)=>{
-  if(serverOffline){req.socket.destroy();return;}
-  const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
-  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
-  fs.stat(file,(err,stat)=>{
-    if(err||!stat.isFile()){res.writeHead(404).end();return;}
-    res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
-    const stream=fs.createReadStream(file);
-    res.once('close',()=>stream.destroy());
-    stream.once('error',()=>res.destroy());
-    stream.pipe(res);
-  });
-});
-
-async function chooseNewCampaign(page, touch=false){
-  const card=page.locator('[data-command-mode="campaign"]');
-  if(touch)await card.tap();
-  else await card.click();
-  await page.locator('#confirmDialog[open], #strategy:not([hidden])').first().waitFor();
-  if(await page.locator('#confirmDialog').isVisible())await page.locator('#confirmAccept').click();
-  await page.locator('#strategyAux').click({timeout:45000});
-  await page.locator('#strategy[data-view="galaxy"]').waitFor();
-}
-
-async function exerciseCampaignStartup(browser, engine) {
-  const url='http://127.0.0.1:'+server.address().port+'/index.html';
-  const title='#titleStart', home='#newSetup', campaignCard='[data-command-mode="campaign"]';
-  const galaxy='#strategy[data-view="galaxy"]';
-  const make=async (input, workers='allow')=>{
-    const ctx=await browser.newContext({viewport:engine===webkit?{width:1112,height:834}:{width:1280,height:800},
-      hasTouch:true,reducedMotion:'reduce',serviceWorkers:workers});
-    const page=await ctx.newPage();
-    await page.addInitScript(input=>{
-      window.startupErrors=[];
-      window.addEventListener('error',event=>{if(event.error)startupErrors.push(String(event.error));});
-      window.addEventListener('unhandledrejection',event=>startupErrors.push(String(event.reason)));
-      if(input==='gamepad'){
-        const pad=window.startupPad={id:'Campaign startup gamepad',index:0,mapping:'standard',connected:true,
-          axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-        navigator.getGamepads=()=>[pad];
-      }
-    },input);
-    const press=async button=>page.evaluate(async button=>{
-      const frames=async()=>{for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);};
-      await frames();
-      window.startupPad.buttons[button]={pressed:true,value:1};
-      await frames();
-      window.startupPad.buttons[button]={pressed:false,value:0};
-      await frames();
-    },button);
-    const activate=async selector=>{
-      const button=page.locator(selector);
-      await button.waitFor();
-      if(input==='gamepad'||input==='keyboard'){
-        await page.waitForFunction(selector=>document.activeElement===document.querySelector(selector),selector);
-        if(input==='gamepad')await press(0);
-        else await page.keyboard.press('Enter');
-      }else if(input==='touch')await button.tap();
-      else await button.click();
-    };
-    const enter=async ()=>{
-      await activate(title);
-      await activate(home);
-      await activate(campaignCard);
-      await page.locator('#strategyAux').waitFor();
-      assert.deepEqual(await page.evaluate(()=>campaign.progression.owned),[0]);
-      assert.equal(await page.locator('#strategyAux').textContent(),'SKIP TRAINING');
-      await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
-      if(input==='mouse')await page.screenshot({path:path.join(output,'campaign-tutorial-briefing-'+engine+'.png')});
-      if(input==='gamepad'){
-        await press(13);
-        await page.waitForFunction(()=>document.activeElement.id==='strategyAux');
-        await press(0);
-      }else if(input==='touch')await page.locator('#strategyAux').tap();
-      else await page.locator('#strategyAux').click();
-      assert.deepEqual(await page.evaluate(()=>campaign.progression.owned),[0,4]);
-      await page.waitForFunction(()=>startupErrors.length||document.querySelector('#strategy[data-view="galaxy"]:not([hidden])'));
-      const errors=await page.evaluate(()=>startupErrors.slice());
-      assert.deepEqual(errors,[],input+' Campaign startup threw before opening Galactic Operations');
-      await page.locator(galaxy).waitFor();
-      await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
-    };
-    return {ctx,page,press,activate,enter};
-  };
-
-  // Defer the actual runtime script after the menu and sound have loaded.
-  // The released shell exposed Campaign before this dependency executed.
-  {
-    const {ctx,page,enter}=await make('gamepad','block');
-    let release,seen;
-    const hold=new Promise(resolve=>{release=resolve;});
-    const requested=new Promise(resolve=>{seen=resolve;});
-    try{
-      await page.route('**/js/combat-computer.js?*',async route=>{seen();await hold;await route.continue();});
-      await page.goto(url,{waitUntil:'commit'});
-      await requested;
-      await page.waitForFunction(()=>typeof initializeTheme==='function');
-      // The old shell enables START after its cinematic timer. A ready-gated
-      // shell must keep it disabled until the gated dependency is released.
-      await page.waitForFunction(()=>performance.now()>=1400);
-      if(await page.locator(title).isEnabled())await enter();
-      release();
-      await page.waitForLoadState('load');
-      if(!(await page.locator(galaxy).isVisible()))await enter();
-      console.log('Delayed combat-computer script on BUILD '+await page.evaluate(()=>gameBuild.build)+
-        ' preserved title-to-Campaign gamepad startup.');
-    }finally{release();await ctx.close();}
-  }
-  {
-    const {ctx,page}=await make('mouse','block');
-    try{
-      await page.route('**/js/combat-computer.js?*',route=>route.abort('failed'));
-      await page.goto(url,{waitUntil:'load'});
-      assert.equal(await page.locator(title).isDisabled(),true);
-      assert.match(await page.locator(title).textContent(),/Game files could not load/);
-      assert.equal(await page.locator(galaxy).isVisible(),false);
-    }finally{await ctx.close();}
-  }
-  for(const input of ['gamepad','keyboard','mouse','touch']){
-    const {ctx,page,enter,activate,press}=await make(input);
-    try{
-      await page.goto(url,{waitUntil:'load'});
-      assert.equal(await page.locator('#resume').isVisible(),false);
-      await enter();
-      assert.ok(await page.evaluate(()=>readCheckpoint('campaign').state?.strategic),
-        'Creating a campaign writes its initial strategic checkpoint');
-      if(input==='mouse'){
-        const original=await page.evaluate(()=>readCheckpoint('campaign').raw);
-        await page.locator('#strategyCards button[data-destination="breadbasket"]').click();
-        const systems=page.locator('#strategyCards button[data-destination]');
-        assert.ok(await systems.count()>=2,'Both unfinished systems are available');
-        await systems.last().click();
-        const worlds=page.locator('#strategyCards button[data-destination]');
-        assert.ok(await worlds.count()>=2,'Playable planets in the same system remain available');
-        const fortress=await page.evaluate(()=>campaign.sector.missions.find(item=>item.fortress));
-        await worlds.and(page.locator('[data-destination="'+fortress.planetId+'"]')).click();
-        const gate=page.locator('#strategyCards [data-destination="'+fortress.id+'"]');
-        assert.equal(await gate.getAttribute('data-status'),'locked');
-        assert.equal(await gate.evaluate(el=>el.tagName),'DIV','A locked fortress has no focus or activation');
-        await page.locator('#strategyBack').click();
-        await page.locator('#strategyBack').click();
-        await page.locator('#strategyBack').click();
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original,
-          'Navigation cannot change the saved roster, ammo or rewards');
-        await page.locator('#strategyBack').click();
-        const exit=page.locator('#confirmAccept');
-        await page.evaluate(()=>{
-          window.checkpointWrite=Storage.prototype.setItem;
-          Storage.prototype.setItem=function(key,value){
-            if(key===campaignSaveKey)throw new DOMException('Fixture storage failure','QuotaExceededError');
-            return window.checkpointWrite.call(this,key,value);
-          };
-        });
-        await exit.click();
-        assert.match(await page.locator('#confirmMessage').textContent(),/could not be saved/);
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original);
-        await page.evaluate(()=>{Storage.prototype.setItem=window.checkpointWrite;});
-        await exit.click();
-        await page.locator('#resume').waitFor();
-        const beforeReplacement=await page.evaluate(()=>readCheckpoint('campaign').raw);
-        await page.locator('#newSetup').click();
-        await page.locator(campaignCard).click();
-        await page.getByRole('heading',{name:'START NEW CAMPAIGN?'}).waitFor();
-        await page.locator('#confirmDialog [value=cancel]').click();
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
-        await page.locator('[data-command-mode="arcade"]').click();
-        await page.locator('#new').click();
-        await page.waitForFunction(()=>inMatch&&mode==='arcade'&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending);
-        assert.ok(await page.evaluate(()=>saveCheckpoint()));
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
-        assert.equal(await page.evaluate(()=>readCheckpoint('arcade').state?.mode),'arcade');
-        await page.evaluate(()=>leaveMatch());
-        await page.locator('#newSetup').click();
-        await page.locator(campaignCard).click();
-        await page.locator('#confirmAccept').click();
-        await page.locator('#strategyAux').waitFor();
-        const deployTraining=async()=>{
-          await page.locator('#strategyAction').click({timeout:45000});
-          await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
-          assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
-        };
-        const ready=async()=>{
-          await page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
-          assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
-        };
-        const instruction=id=>page.waitForFunction(id=>campaign.progression.training?.step===id,id);
-        const numberInput=(id,value)=>page.locator('#'+id).evaluate((input,value)=>{
-          input.value=value;
-          input.dispatchEvent(new Event('input',{bubbles:true}));
-        },value);
-        const pressFire=async()=>{
-          try{await page.locator('#fire').click({timeout:10000});}
-          catch(error){
-            const state=await page.evaluate(()=>({step:activeCampaignGuide()?.id,stage:campaignTrainingStage(campaign).id,
-              reason:fireBlockReason(units[0],+$('weapon').value),turn,busy,over}));
-            throw Error('Training Fire was unavailable '+JSON.stringify(state),{cause:error});
-          }
-        };
-        const aimAtHostile=async()=>{
-          const solution=await page.evaluate(()=>{
-            const unit=units[0], target=units.find(other=>other.hp>0&&combatHostile(unit,other));
-            const [min,max]=selectedAimRange(unit),bodies=collisionBodies(),terrainTop=Math.min(...terrain);
-            const model={unit,min,max,bodies,terrainTop,launch:(angle,power)=>launch(unit,angle,power,0,1)};
-            for(let angle=min;angle<=max;angle+=2){
-              for(let power=15;power<=maxFiringPower(unit);power++){
-                if(predictAIContact(model,angle,power).unit===target)return {angle,power};
-              }
-            }
-            throw Error('No Rail Mortar firing solution for '+campaignTrainingStage(campaign).id);
-          });
-          await numberInput('angle',solution.angle);
-          await numberInput('power',solution.power);
-        };
-        const knockOutHostile=async()=>{
-          await page.locator('#weaponCards [data-weapon-slot="0"]').click();
-          // Damage stages can change a hull. Set the fixture armour before
-          // solving so prediction and the real shot use the same target geometry.
-          const target=await page.evaluate(()=>{
-            const seat=units.findIndex(unit=>unit.hp>0&&combatHostile(units[0],unit));
-            units[seat].hp=1;
-            return seat;
-          });
-          await aimAtHostile();
-          await pressFire();
-          await ready();
-          assert.equal(await page.evaluate(seat=>units[seat].hp,target),0,'Training projectile resolved the actual target');
-        };
-        const nextWave=async stage=>{
-          await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000}).catch(async cause=>{
-            const state=await page.evaluate(()=>({round:combatRound,busy,over,title:$('resultTitle').textContent,
-              stage:campaignTrainingStage(campaign).id,step:activeCampaignGuide()?.id,turn,paused,
-              battleEnding:battleEnding&&{age:battleEnding.age,recovering:battleEnding.recovering},
-              salvage:scavengerQueue.length,recoveryNotices:recoveryReportsPending(),
-              assets:battleAssetsPending,windWarning}));
-            throw Error('Training did not advance to '+stage+' '+JSON.stringify(state),{cause});
-          });
-          await page.locator('#resultAction').focus();
-          await page.keyboard.press('Enter');
-          await page.locator('#strategyAux').waitFor();
-          assert.deepEqual(await page.evaluate(()=>[campaign.progression.training.stage,
-            readCheckpoint('campaign').state.campaign.progression.training.stage]),[stage,stage]);
-          await deployTraining();
-          await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine.name()+'.png')});
-        };
-
-        await deployTraining();
-        const legacyResume=await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const read=readCheckpoint('campaign');
-          delete read.state.campaign.progression.training.step;
-          return applyCheckpoint(read)&&strategyView==='tutorial'&&!inMatch;
-        });
-        assert.ok(legacyResume,'A BUILD 0175 tactical training checkpoint resumes at its wave briefing');
-        await deployTraining();
-        await page.evaluate(()=>{
-          // An explicit failure fixture checks the retry route even though
-          // guided practice guards against lethal damage.
-          units[0].hp=0;
-          finish();
-        });
-        await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
-        await page.locator('#resultAction').click();
-        await deployTraining();
-        assert.equal(await page.evaluate(()=>units[0].t),0);
-        assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
-        assert.equal(await page.locator('#weapon').inputValue(),'0','Rail Mortar starts selected');
-        await instruction('elevation');
-        assert.ok(await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const read=readCheckpoint('campaign');
-          if(!read.state?.tutorialBattle||read.state.campaign.progression.training.step!=='elevation')return false;
-          read.state.campaign.progression.training.step='mortar';
-          return validCheckpoint(read.state)&&applyCheckpoint(read)&&campaign.progression.training.step==='elevation';
-        }),'Training checkpoint preserves the in-progress guide');
-        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
-        await instruction('elevation');
-        await assertUnscrolled(page,'#campaignObjectiveHUD,#combatConsole');
-        await page.screenshot({path:path.join(output,'campaign-guided-instructions-'+engine.name()+'.png')});
-        const previousVoice=await page.locator('#combatVoiceVolume').inputValue();
-        await numberInput('combatVoiceVolume',0);
-        const azimuth=await page.evaluate(()=>units[0].angle);
-        await numberInput('angle',azimuth+1);
-        await instruction('power');
-        const baselinePower=await page.evaluate(()=>units[0].power);
-        await numberInput('power',baselinePower+1);
-        await instruction('fire');
-        const oldTarget=await page.evaluate(()=>{units[1].hp=1;return units[1].x;});
-        await aimAtHostile();
-        await pressFire();
-        await ready();
-        await instruction('correct');
-        assert.ok(await page.evaluate(old=>{
-          const [pilot,target]=units,{retarget}=campaign.progression.training;
-          return target.hp===1&&Math.abs(target.x-old)>=W*.20&&Math.abs(target.x-old)<=W*.30&&
-            trainingAimDistance(pilot,target,retarget.angle,retarget.power)>95&&
-            deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
-        },oldTarget),'An otherwise lethal shot leaves a reachable, relocated target');
-        assert.ok(await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const saved=readCheckpoint('campaign');
-          return saved.state.campaign.progression.training.retarget&&applyCheckpoint(saved);
-        }),'Saved correction keeps the original shot and the relocated target');
-        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
-        await aimAtHostile();
-        await instruction('target');
-        const initialAmmo=await page.evaluate(()=>units[0].ammo[1]);
-        await knockOutHostile();
-        await instruction('salvage');
-        await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.length));
-        assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
-        await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
-        await nextWave('stores');
-
-        await page.locator('#weaponCards [data-weapon-slot="1"]').click();
-        await instruction('specialized');
-        const rounds=await page.evaluate(()=>units[0].ammo[1]);
-        await pressFire();
-        await ready();
-        await instruction('equipment');
-        assert.equal(await page.evaluate(()=>units[0].ammo[1]),rounds-1);
-        await page.locator('#equipmentCard').click();
-        await instruction('repair');
-        const armour=await page.evaluate(()=>units[0].hp);
-        await page.locator('[data-equipment-item="armour"]').click();
-        await instruction('shield');
-        assert.ok(await page.evaluate(hp=>units[0].hp>hp&&!units[0].equipment.armour,armour));
-        await page.locator('#equipmentCard').click();
-        await page.locator('[data-equipment-item="shield"]').click();
-        await instruction('resupply');
-        assert.ok(await page.evaluate(()=>units[0].energyShield&&emergencyResupplyEligible()));
-        await page.locator('#resupplyAction').click();
-        await instruction('await-refit');
-        for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
-          await ready();
-          if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
-          if(await page.evaluate(()=>emergencyResupply.state==='transport-inbound'))
-            await page.waitForFunction(()=>emergencyResupply.state!=='transport-inbound');
-          await ready();
-          if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
-          await pressFire();
-          await ready();
-        }
-        await instruction('jump');
-        assert.ok(await page.evaluate(()=>emergencyResupply.consumed));
-        await page.locator('#vanguardJump').click();
-        await instruction('jump-fire');
-        assert.ok(await page.evaluate(()=>vanguardAltitude(units[0])>0));
-        await knockOutHostile();
-        await nextWave('combined-arms');
-        assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
-        await knockOutHostile();
-        await nextWave('relations');
-        assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),['hostile','friendly','neutral']);
-        const warningAim=await page.evaluate(()=>{
-          const unit=units[0],before=unit.angle,beforePower=unit.power,facing=unit.facing;
-          const [min,max]=selectedAimRange(unit);
-          try{
-            for(let angle=min;angle<=max;angle+=3){
-              for(let power=16;power<=maxFiringPower(unit);power+=2){
-                setAimAngle(unit,angle);
-                unit.power=power;
-                if(friendlyTrajectoryRisk(unit,0))return {angle,power};
-              }
-            }
-          }finally{Object.assign(unit,{angle:before,power:beforePower,facing});}
-          throw Error('Could not locate a friendly fire warning in training');
-        });
-        await numberInput('angle',warningAim.angle);
-        await numberInput('power',warningAim.power);
-        await instruction('protect');
-        await knockOutHostile();
-        await nextWave('orbital');
-        await page.locator('#orbitalControl').click();
-        await page.evaluate(()=>setOrbitalTarget(units[1].x));
-        await page.waitForFunction(()=>orbitalAim?.acquired);
-        await page.locator('#orbitalAuthorize').click();
-        await ready();
-        if(!await page.evaluate(()=>over))await knockOutHostile();
-        await nextWave('refit');
-        assert.equal(await page.locator('#campaignObjectiveHUD').isVisible(),false);
-        await numberInput('combatVoiceVolume',previousVoice);
-        await page.evaluate(()=>{
-          window.trainingAcquisitionCalls=0;
-          const announce=combatComputer.announce;
-          combatComputer.announce=(...args)=>{
-            if(args[1]===sectorVoiceCallouts.newUnitAcquired)window.trainingAcquisitionCalls++;
-            return announce(...args);
-          };
-        });
-        for(let index=0;index<2&&!await page.evaluate(()=>over);index++)await knockOutHostile();
-        await page.getByRole('heading',{name:'MISSION COMPLETE'}).waitFor({timeout:30000});
-        assert.match(await page.locator('#resultDetail').innerText(),/INTRODUCTORY OPERATION COMPLETE/);
-        const acquisition=page.locator('#unitAcquisition');
-        const captureProgression=async (screen,selector)=>{
-          const initial=page.viewportSize();
-          const sizes=[initial,{width:1920,height:1080}];
-          try{
-            for(const size of sizes){
-              await page.setViewportSize(size);
-              await assertUnscrolled(page,selector);
-              await page.screenshot({path:path.join(output,screen+'-'+engine.name()+'-'+size.width+'x'+size.height+'.png')});
-              if(screen==='campaign-chassis-acquisition'&&size.width===1280&&size.height===800){
-                const frame=await page.screenshot({type:'jpeg',quality:48});
-                console.log('ACQUISITION_REPORT_PREVIEW '+frame.toString('base64'));
-              }
-            }
-          }finally{await page.setViewportSize(initial);}
-        };
-        await acquisition.getByRole('heading',{name:'NEW UNIT ACQUIRED'}).waitFor();
-        assert.match(await acquisition.innerText(),/S-13 Shiverveil/i);
-        await page.waitForFunction(()=>{
-          const canvas=document.querySelector('#unitAcquisition canvas');
-          return canvas?.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
-            .some((value,index)=>index%4===3&&value>0);
-        });
-        const refreshed=await page.evaluate(()=>{
-          const canvas=$('unitAcquisition').querySelector('canvas');
-          const save=readCheckpoint('campaign').raw;
-          const reports=[];
-          for(let count=0;count<3;count++){
-            resultScreen();
-            sync();
-            reports.push({
-              title:$('resultTitle').textContent,
-              detail:$('resultDetail').textContent,
-              action:$('resultAction').textContent,
-              artwork:!$('unitAcquisition').hidden&&canvas===$('unitAcquisition').querySelector('canvas'),
-              unchangedSave:readCheckpoint('campaign').raw===save
-            });
-          }
-          return {reports,calls:window.trainingAcquisitionCalls,owned:campaign.progression.owned,
-            acquired:campaign.progression.acquired,completed:campaign.progression.tutorial,
-            trainingCleared:campaign.progression.training===undefined};
-        });
-        assert.deepEqual(refreshed,{
-          reports:Array.from({length:3},()=>({title:'MISSION COMPLETE',detail:'INTRODUCTORY OPERATION COMPLETE',
-            action:'â’¶ CONTINUE',artwork:true,unchangedSave:true})),
-          calls:1,owned:[0,4],acquired:[4],completed:'completed',trainingCleared:true
-        });
-        await page.waitForFunction(()=>{
-          const state=combatComputer.announcementState('tutorial-acquired:'+token);
-          const waveform=$('resultVoiceState')?.parentElement.dataset.voice;
-          return (state==='playing'||state==='complete')&&(waveform==='playing'||waveform==='complete');
-        },null,{timeout:30000});
-        await captureProgression('campaign-chassis-acquisition','#resultPanel,#unitAcquisition');
-        assert.deepEqual(await page.evaluate(()=>readCheckpoint('campaign').state?.campaign.progression.owned),[0,4]);
-        assert.match(await page.locator('#resultObjectives').innerText(),/Training waves\s+6 \/ 6/);
-        assert.match(await page.locator('#resultObjectives').innerText(),/Campaign progress\s+0 \/ 20/);
-        if(engine===chromium){
-          for(let seat=0;seat<6;seat++){
-            const expected=await page.evaluate(seat=>{
-              renderUnitAcquisitions([seat]);
-              const {role,description}=campaignProgressionRules.acquisitionIntel[playerUnitIds[seat]];
-              return [types[seat][0],role.toUpperCase(),description];
-            },seat);
-            const rendered=await acquisition.locator('.acquisition-intel').textContent();
-            for(const field of [...expected,'AVAILABLE FOR DEPLOYMENT'])assert.ok(rendered.includes(field),field);
-            await page.waitForFunction(()=>{
-              const canvas=document.querySelector('#unitAcquisition canvas');
-              return canvas?.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
-                .some((value,index)=>index%4===3&&value>0);
-            });
-            await assertUnscrolled(page,'#resultPanel,#unitAcquisition');
-            await page.screenshot({path:path.join(output,'campaign-acquired-unit-'+seat+'-1280x800.png')});
-          }
-          await page.evaluate(()=>renderUnitAcquisitions([4]));
-        }
-        await page.getByRole('button',{name:'â’¶ CONTINUE',exact:true}).click();
-        await page.locator(galaxy).waitFor();
-        const restarted=await ctx.newPage();
-        try{
-          await restarted.goto(url,{waitUntil:'load'});
-          await restarted.locator(title).click();
-          await restarted.locator('#resume').click();
-          await restarted.locator(galaxy).waitFor();
-          assert.deepEqual(await restarted.evaluate(()=>{
-            const saved=readCheckpoint('campaign').state;
-            return {view:saved.view,mode:saved.mode,completed:campaign.progression.tutorial,
-              owned:campaign.progression.owned,acquired:campaign.progression.acquired,
-              trainingCleared:campaign.progression.training===undefined,
-              resultHidden:$('result').hidden};
-          }),{view:'galaxy',mode:'campaign',completed:'completed',owned:[0,4],acquired:[4],
-            trainingCleared:true,resultHidden:true});
-        }finally{await restarted.close();}
-        console.log('Final training reward survived repeated results and a fresh Campaign resume.');
-        assert.equal(await page.locator('#strategyAux').isVisible(),false,'Galactic Operations has no permanent workshop');
-        await page.evaluate(()=>{
-          const old=readCheckpoint('campaign').state;
-          if(!applyCheckpoint({state:{...old,view:'recommission'}}))throw Error('Legacy workshop save failed to migrate');
-        });
-        await page.locator(galaxy).waitFor();
-        await page.evaluate(()=>{
-          campaign.lostChassis=[4];
-          campaign.roster[0].hp-=17;
-          campaign.progression.materials=campaignRecoveryCost(4);
-          if(!queueCampaignRecovery(campaign,{view:'galaxy'},0))throw Error('Missing pending post-mission recovery');
-          openSectorMap('recommission');
-        });
-        await assertUnscrolled(page,'#strategyIntel,#briefingChassis');
-        const roster=page.locator('#briefingChassis [data-chassis]');
-        assert.deepEqual(await roster.evaluateAll(cards=>cards.map(card=>Number(card.dataset.chassis))),[4]);
-        const wreck=page.locator('#briefingChassis [data-chassis="4"]');
-        assert.match(await wreck.innerText(),/OUT OF COMMISSION/);
-        await page.waitForFunction(()=>document.querySelector('#briefingChassis [data-chassis="4"] canvas.briefing-chassis-art[data-art-ready]'));
-        await captureProgression('campaign-recommission','#strategyIntel,#briefingChassis');
-        await page.locator('#strategyAction').click();
-        assert.ok(await page.evaluate(()=>{
-          const run=readCheckpoint('campaign').state?.campaign;
-          return run?.progression.materials===0&&run.progression.recommissioned.includes(4)&&!run.lostChassis.length&&
-            run.roster[0].hp===chassisMaxHealth(0,checkpointCombatProfile(run.combatProfile))-17;
-        }));
-        assert.equal(await page.locator('#strategyAction').textContent(),'â’¶ CONTINUE');
-        await page.locator('#strategyAction').click();
-        await page.locator(galaxy).waitFor();
-        if(engine==='chromium'){
-          for(const won of [true,false]){
-            await page.evaluate(won=>{
-              leaveMatch();
-              const definition=won?campaignGalaxy.sectors[0]:campaignGalaxy.sectors.find(sector=>
-                sector.stages.some(stage=>stage.operation?.kind==='convoy'));
-              selectCampaignSector(definition);
-              const mission=campaign.sector.missions.find(item=>
-                (won?!item.fortress&&!item.operation?.kind?.match(/hold|convoy/):item.operation?.kind==='convoy')&&
-                sectorMissionAvailable(campaign.sector,item));
-              const planet=campaign.sector.planets.find(item=>item.id===mission.planetId);
-              strategySystem=planet.systemId;strategyPlanet=planet.id;strategyMission=mission.id;
-              openSectorMap('briefing');
-            },won);
-            await page.locator('#strategyAction').click({timeout:45000});
-            await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning);
-            await page.evaluate(won=>{
-              if(won){
-                for(const unit of units.slice(1))if(combatHostile(units[0],unit))applyMechHitPoints(unit,unit.hp);
-              }else{
-                for(const unit of units.filter(item=>item.objectiveAsset==='convoy')){
-                  unit.objectiveEscaped=true;
-                  unit.hp=0;
-                }
-              }
-              finish();
-              for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
-            },won);
-            await page.getByRole('heading',{name:won?'MISSION COMPLETE':'MISSION FAILED'}).waitFor();
-            if(!won){
-              assert.match(await page.locator('#resultDetail').textContent(),/OPPORTUNITY LOST/);
-              assert.ok(await page.evaluate(()=>!sectorMissionAvailable(campaign.sector,activeSectorMission())));
-            }
-            await assertUnscrolled(page,'#resultPanel,#resultDetails');
-            await page.screenshot({path:path.join(output,'campaign-after-action-'+(won?'complete':'failed')+'.png')});
-          }
-          await page.evaluate(()=>{
-            campaign.liberatedSectors=campaignGalaxy.sectors.filter(sector=>sector.available!==false).map(sector=>sector.id);
-            campaign.progression.terminal='victory';
-            if(!saveStrategicCampaign({view:'campaign-victory'}))throw Error('Could not persist Campaign victory fixture');
-            openSectorMap('campaign-victory');
-          });
-          await page.locator('#strategy[data-view="campaign-victory"]').waitFor();
-          await page.keyboard.press('Escape');
-          assert.equal(await page.locator('#strategy').getAttribute('data-view'),'campaign-victory');
-          assert.ok(await page.evaluate(()=>readCheckpoint('campaign').completed));
-          await assertUnscrolled(page,'#strategyIntel,#strategyAction');
-          await page.screenshot({path:path.join(output,'campaign-after-action-victory.png')});
-        }
-      }
-      if(input==='gamepad'){
-        for(const view of ['sector','system','missions','briefing']){
-          await press(0);
-          await page.locator('#strategy[data-view="'+view+'"]').waitFor();
-        }
-        assert.deepEqual(await page.locator('#briefingChassis button:visible').evaluateAll(cards=>
-          cards.map(card=>Number(card.dataset.chassis))),[0,4]);
-        for(const view of ['missions','system','sector','galaxy']){
-          await press(1);
-          await page.locator('#strategy[data-view="'+view+'"]').waitFor();
-        }
-        await press(1);
-        await page.locator('#confirmAccept').waitFor();
-        await press(15);
-        await page.waitForFunction(()=>document.activeElement.id==='confirmAccept');
-        await press(0);
-        await page.locator('#commandHome').waitFor();
-        const saved=await page.evaluate(()=>localStorage.getItem(campaignSaveKey));
-        assert.ok(saved);
-        // Reload under the real active worker with the complete Campaign
-        // catalogue already present in its verified content cache.
-        await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-        await page.goto(url+'?startup=controlled',{waitUntil:'load'});
-        assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller));
-        const files=['sector-story-library-01','sector-story-library-02'];
-        await page.evaluate(async files=>{
-          for(const file of files){
-            const response=await fetch('./assets/campaign/'+file+'.json?v='+gameBuild.version);
-            if(!response.ok)throw Error('Could not cache '+file);
-          }
-        },files);
-        await page.waitForFunction(async files=>{
-          const cache=await caches.open('iron-orbit-content-v1');
-          const keys=await cache.keys();
-          return files.every(file=>keys.some(key=>key.url.includes('/assets/campaign/'+file+'.json?content=')));
-        },files);
-        // Block the origin itself so WebKit can still dispatch service-worker
-        // fetches. Its offline emulation can abort the navigation first.
-        serverOffline=true;
-        try{
-          const shell=await page.goto(url+'?startup=offline',{waitUntil:'load'});
-          assert.equal(shell.status(),200,'The active worker serves the shell without the origin');
-          assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller));
-          await activate(title);
-          await page.locator('#resume').waitFor();
-          await press(13);
-          await activate('#resume');
-          await page.locator(galaxy).waitFor();
-          await page.waitForFunction(()=>document.querySelectorAll('#strategyCards button').length===20);
-          assert.equal(await page.evaluate(()=>localStorage.getItem(campaignSaveKey)),saved);
-          assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
-        }finally{serverOffline=false;}
-      }
-      console.log(input+' Campaign activation and strategic map passed.');
-    }finally{await ctx.close();}
-  }
-  const {ctx,page,press,activate}=await make('gamepad','block');
-  try{
-    await page.goto(url,{waitUntil:'load'});
-    await activate(title);
-    await activate(home);
-    await press(15);
-    await activate('[data-command-mode="arcade"]');
-    await page.locator('#commandChassis:not([hidden])').waitFor();
-    await activate('#new');
-    await page.waitForFunction(()=>inMatch&&mode==='arcade');
-    assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
-    console.log('Title-to-Arcade gamepad deployment passed.');
-
-    // This release has no Local Multiplayer card. Exercise its existing
-    // internal battle entry without adding a command menu option.
-    await page.evaluate(()=>{
-      leaveMatch();
-      localConfig(true);
-      deploy(false,'local');
-    });
-    await page.waitForFunction(()=>inMatch&&mode==='local'&&!busy&&!windWarning&&!battleAssetsPending);
-    assert.equal(await page.evaluate(()=>units.length===2&&units.every(unit=>!unit.ai)),true);
-    await press(0);
-    await page.waitForFunction(()=>units[0].hasFired);
-    assert.deepEqual(await page.evaluate(()=>startupErrors),[]);
-    console.log('Existing Local Multiplayer engine entry and gamepad firing passed.');
-    await exerciseLegacyFortressSettlement(page,engine);
-  }finally{await ctx.close();}
-}
-
-async function exerciseLegacyFortressSettlement(page,engine) {
-  const id='breadbasket/command';
-  const result=await page.evaluate(id=>{
-    leaveMatch();
-    newCampaign();
-    selectCampaignSector(campaignGalaxy.sectors[0]);
-    const sector=campaign.sector;
-    sector.completed=['breadbasket/power','breadbasket/port'];
-    sector.started=true;
-    round=sector.missions.findIndex(mission=>mission.id===id)+1;
-    const mission=activeSectorMission(),planet=activeSectorPlanet();
-    enterPlanetaryOperation(campaign,planet.id);
-    $('chassis').value='0';
-    // Model the original deployed fortress, which had no modular plan.
-    const selectFortress=sectorFortressPlan;
-    try {
-      sectorFortressPlan=()=>null;
-      deploy(true,'campaign');
-    } finally { sectorFortressPlan=selectFortress; }
-    cancelAI();
-    resetAtmosphere();
-    units[0].hp=Math.floor(units[0].max/2);
-    const legacy=JSON.parse(JSON.stringify(checkpoint()));
-    delete legacy.campaign.progression;
-    delete legacy.campaign.inventoryVersion;
-    localStorage.setItem(campaignSaveKey,JSON.stringify(legacy));
-    const validated=Boolean(readCheckpoint('campaign').state);
-    const locked=!sectorMissionAvailable(sector,mission);
-    const blocked=completeSectorMission(sector,mission)===false;
-    const restored=restore();
-    const marked=checkpoint().legacyFortressSettlement===id;
-    const reSaved=saveCheckpoint();
-    const restoredAgain=restore();
-    const markerSurvived=checkpoint().legacyFortressSettlement===id;
-    const unrelated=JSON.parse(JSON.stringify(checkpoint()));
-    unrelated.legacyFortressSettlement='breadbasket/ore';
-    const rejectUnrelated=!validCheckpoint(unrelated);
-    return {validated,locked,blocked,restored,marked,reSaved,restoredAgain,markerSurvived,rejectUnrelated};
-  },id);
-  assert.deepEqual(result,{validated:true,locked:true,blocked:true,restored:true,marked:true,
-    reSaved:true,restoredAgain:true,markerSurvived:true,rejectUnrelated:true});
-  await page.waitForFunction(()=>!battleAssetsPending);
-  await page.evaluate(()=>{
-    cancelAI();
-    resetAtmosphere();
-    turn=0;
-    units[0].ammoUpgrades=Object.fromEntries(arsenal(units[0]).flatMap(([,,,ammo],slot)=>slot&&ammo!==999?[[slot,3]]:[]));
-    const command=fortressStructures().find(part=>part.id==='command');
-    missionState.commandUnlocked=true;
-    missionState.health.command=1;
-    const {x,y}=fortressDamageCenter(command);
-    impact({x,y,w:0,slot:0,age:18},null,command);
-    finish();
-  });
-  await page.waitForFunction(()=>$('result').hidden===false&&!$('resultAction').disabled);
-  const settled=await page.evaluate(id=>{
-    const saved=readCheckpoint('campaign').state;
-    const mission=activeSectorMission();
-    const final=settleSectorBattle(true);
-    const duplicate=settleSectorBattle(true);
-    const planet=saved?.campaign.sector.planets.find(body=>body.id===mission.planetId);
-    return {
-      count:saved?.campaign.sector.completed.filter(value=>value===id).length,
-      offSystemPending:['breadbasket/harvest','breadbasket/ore'].every(value=>!saved?.campaign.sector.completed.includes(value)),
-      refit:final.refit&&saved?.campaign.refittedPlanets.filter(value=>value===planet.id).length===1,
-      claim:saved?.campaign.progression.claims.filter(value=>value==='planet:'+planet.id).length,
-      materials:saved?.campaign.progression.materials,
-      refittedArmour:saved?.campaign.roster[0].hp===units[0].max,
-      sameSettlement:final===duplicate,
-      view:saved?.view,
-      settlementCarried:Object.hasOwn(saved,'legacyFortressSettlement')
-    };
-  },id);
-  assert.equal(settled.count,1);
-  assert.ok(settled.offSystemPending&&settled.refit&&settled.refittedArmour&&settled.sameSettlement,JSON.stringify(settled));
-  assert.equal(settled.claim,1);
-  assert.ok(settled.materials>=3);
-  assert.equal(settled.view,'sector');
-  assert.equal(settled.settlementCarried,false);
-  await page.screenshot({path:path.join(output,'legacy-fortress-settlement-'+(engine===webkit?'webkit':'chromium')+'.png')});
-  console.log('BUILD 0172 deployed fortress checkpoint: restored and re-saved, command victory resolved once, refit and rewards persisted, new deployment gate stayed locked.');
-}
-
-async function exerciseFortressCombat(page, targetId) {
-  const capture = name => page.screenshot({path:path.join(output,name+'.png')});
-  let reportException;
-  const exception = new Promise((_,reject)=>{reportException=error=>reject(error);});
-  page.on('pageerror',reportException);
-  try {
-    await Promise.race([exception,(async()=>{
-      await page.waitForFunction(()=>!windWarning && !busy && turn===0);
-      await page.evaluate(()=>{
-        const render=window.uninstrumentedFortressDraw??=draw;
-        window.fortressFrames=0;
-        window.turretEvidence={};
-        window.shieldEvidence={};
-        const launchAttack=window.uninstrumentedFortressLaunch??=launchFortressAttack;
-        window.turretOrigins={};
-        launchFortressAttack=()=>{
-          const {part,target}=fortressAiming;
-          const muzzle=fortressMuzzle(part,target);
-          launchAttack();
-          const shot=shots[0];
-          window.turretOrigins[part.id]=Math.abs(muzzle.x-shot.x)<1e-7&&Math.abs(muzzle.y-shot.y)<1e-7;
-        };
-        function shieldPixelsStayInside(dome) {
-          const canvas=document.createElement('canvas');
-          canvas.width=W;canvas.height=H;
-          const layer=canvas.getContext('2d', {willReadFrequently:true});
-          const previous=g;
-          try {
-            g=layer;
-            drawFortressShield(foundationBounds());
-          } finally {
-            g=previous;
-          }
-          const painted=layer.getImageData(0,0,W,H).data;
-          layer.clearRect(0,0,W,H);
-          layer.fill(shieldVisualGeometry(dome).path);
-          const mask=layer.getImageData(0,0,W,H).data;
-          let visible=0;
-          for(let i=3;i<painted.length;i+=4) {
-            if(painted[i]>3) {
-              visible++;
-              if(mask[i]===0)return false;
-            }
-          }
-          return visible>1000;
-        }
-        draw=()=>{
-          render();
-          window.fortressFrames++;
-          const frames=window.shieldEvidence;
-          const tick=mechVisualTime(), phaseTick=tick%shieldWaveTicks;
-          const dome=fortressDome(foundationBounds());
-          if(fortressShielded()) {
-            const side=phaseTick>=38&&phaseTick<=49?'left':
-              phaseTick>=121&&phaseTick<=131?'centre':phaseTick>=202&&phaseTick<=214?'right':null;
-            if(side&&!frames[side])frames[side]=C.toDataURL();
-            if(!frames.contact && shieldRipples.some(ripple=>ripple.contact&&tick-ripple.tick<=5)) {
-              frames.contact=C.toDataURL();
-              frames.clippedImpact=shieldPixelsStayInside(dome);
-            }
-          } else if(!frames.collapse && fortressShieldCollapse!==null && tick-fortressShieldCollapse>=7 && tick-fortressShieldCollapse<16) {
-            frames.collapse=C.toDataURL();
-            frames.clippedCollapse=shieldPixelsStayInside(dome);
-          }
-          const active=fortressAiming?.part;
-          const fired=shots.find(shot=>shot.defenseId && shot.age<=8);
-          const phase=active && fortressAiming.age>=10?'aiming':fired?'firing':null;
-          if(!phase)return;
-          const id=active?.id??fired.defenseId;
-          const key=id+'-'+phase;
-          if(window.turretEvidence[key])return;
-          const otherGuns=fortressStructures().filter(component=>component.attack&&component.id!==id);
-          const independent=otherGuns.every(component=>fortressWeaponPose(component).angle===fortressRestingAngle(component));
-          window.turretEvidence[key]={image:C.toDataURL(),independent,aligned:phase!=='firing'||window.turretOrigins[id]};
-        };
-      });
-      await capture('fortress-standby-'+targetId);
-      if(targetId==='shield')await page.waitForFunction(()=>['left','centre','right'].every(side=>window.shieldEvidence[side]));
-      const guns=[];
-      for(let round=1;round<=3;round++){
-        const aim=await page.evaluate(id=>{
-          const unit=units[0], [min,max]=aimRange(unit), bodies=collisionBodies();
-          const state={unit,min,max,bodies,terrainTop:Math.min(...terrain)};
-          for(let angle=min;angle<=max;angle+=2){
-            for(let power=25;power<=100;power+=2){
-              if(predictAIContact(state,angle,power).structure?.id===id){
-                adjustAim('angle',angle);
-                adjustAim('power',power);
-                return {health:fortressHP(id),round:combatRound};
-              }
-            }
-          }
-          return null;
-        },targetId);
-        assert.ok(aim,'Rail Mortar has a direct trajectory to the targeted component');
-        await page.locator('#fire').click();
-        await page.waitForFunction(({id,before})=>fortressHP(id)<before,{id:targetId,before:aim.health},{timeout:20000});
-        const impactFrame=await page.evaluate(()=>window.fortressFrames);
-        await page.waitForFunction(before=>window.fortressFrames>before+2,impactFrame);
-        if(round===1){
-          assert.equal(await page.evaluate(()=>fortressShielded() && shieldRipples.length>0),true);
-          await capture('fortress-shielded-impact-'+targetId);
-        }
-        const gun=await page.waitForFunction(()=>shots.find(shot=>shot.defenseId)?.defenseId,null,{timeout:20000});
-        guns.push(await gun.jsonValue());
-        await page.waitForFunction(before=>turn===0 && !busy && combatRound===before+1,aim.round,{timeout:20000});
-        const retaliatedFrame=await page.evaluate(()=>window.fortressFrames);
-        await page.waitForFunction(before=>window.fortressFrames>before+2,retaliatedFrame);
-        await page.waitForFunction(()=>fortressStructures().filter(part=>part.attack)
-          .every(part=>fortressWeaponPose(part).angle===fortressRestingAngle(part)));
-        if(round===1)await capture('fortress-retaliation-'+targetId);
-      }
-      assert.equal(new Set(guns).size,3,'three surviving guns retaliated in rotation');
-      assert.equal(await page.evaluate(id=>fortressHP(id)===0 && fortressShielded()===(id!=='shield'),targetId),true);
-      await capture('fortress-destroyed-'+targetId);
-      const shieldEvidence=await page.evaluate(()=>window.shieldEvidence);
-      assert.equal(shieldEvidence.clippedImpact,true,'live shield impact stays inside the adaptive roof');
-      if(targetId==='shield')assert.equal(shieldEvidence.clippedCollapse,true,'live collapse stays inside the adaptive roof');
-      for(const phase of ['left','centre','right','contact','collapse']){
-        const frame=shieldEvidence[phase];
-        if(frame)fs.writeFileSync(path.join(output,targetId+'-shield-'+phase+'.png'),Buffer.from(frame.split(',')[1],'base64'));
-      }
-      const evidence=await page.evaluate(()=>window.turretEvidence);
-      for(const id of guns)for(const phase of ['aiming','firing']){
-        const sample=evidence[id+'-'+phase];
-        assert.ok(sample?.independent&&sample?.aligned,id+' '+phase+' uses independent pose and matching muzzle');
-        fs.writeFileSync(path.join(output,targetId+'-'+id+'-'+phase+'.png'),Buffer.from(sample.image.split(',')[1],'base64'));
-      }
-      if(targetId!=='shield')return;
-
-      // Isolate the vulnerable label visual after the live battle checks.
-      await page.evaluate(()=>{
-        for(const part of fortressStructures())if(part.id!=='command')missionState.health[part.id]=0;
-        settleFortressAttack();
-      });
-      await page.waitForFunction(()=>missionState.commandUnlocked);
-      await capture('fortress-vulnerable-command');
-      await page.evaluate(()=>{units[0].orbitalCharge=100;updateOrbitalControl();});
-      const orbital=page.locator('#orbitalControl');
-      assert.deepEqual(await orbital.evaluate(el=>{
-        const animation=el.getAnimations().find(item=>item.animationName==='combat-ready-flash');
-        animation.pause();
-        animation.currentTime=0;
-        const lit=getComputedStyle(el).filter;
-        animation.currentTime=550;
-        return {lit,dim:getComputedStyle(el).filter,duration:animation.effect.getTiming().duration};
-      }),{lit:'brightness(1.65)',dim:'brightness(0.77)',duration:1000});
-      await page.emulateMedia({reducedMotion:'reduce'});
-      assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'none');
-      await page.emulateMedia({reducedMotion:'no-preference'});
-      await orbital.click();
-      await page.locator('#orbitalConsoleTitle').click();
-      assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'combat-ready-flash');
-      await orbital.click();
-      const authorize=page.locator('#orbitalAuthorize');
-      for (const risk of ['friendly','hostile']) {
-        await page.evaluate(risk=>setOrbitalTarget(risk==='friendly'?units[0].x:
-          fortressStructures().find(part=>part.id==='command').x),risk);
-        const flash=await authorize.evaluate(el=>{
-          const animation=el.getAnimations().find(item=>item.animationName==='combat-ready-flash');
-          animation.pause();
-          animation.currentTime=0;
-          const lit=getComputedStyle(el).backgroundColor;
-          animation.currentTime=550;
-          return {risk:el.dataset.risk,lit,dim:getComputedStyle(el).backgroundColor,duration:animation.effect.getTiming().duration};
-        });
-        assert.equal(flash.risk,risk);
-        assert.notEqual(flash.lit,flash.dim);
-        assert.equal(flash.duration,1000);
-        await capture('orbital-authorize-'+risk);
-      }
-      await authorize.click();
-      assert.equal(await page.evaluate(()=>units[0].orbitalUsed),true);
-      assert.equal(await page.locator('#orbitalAuthorize').isVisible(),false);
-      assert.equal(await page.locator('.strike-feedback').count(),0);
-      assert.equal(await page.locator('#fire').isVisible(),true);
-      assert.equal(await page.locator('#fire').isDisabled(),true);
-      assert.equal(await orbital.evaluate(el=>getComputedStyle(el).animationName),'none');
-
-    })()]);
-  } finally {
-    page.off('pageerror',reportException);
-  }
-}
-
-async function exerciseScavenger(page) {
-  await page.evaluate(()=>{
-    draw=window.uninstrumentedFortressDraw;
-    launchFortressAttack=window.uninstrumentedFortressLaunch;
-    $('count').value='3';
-    localConfig(true);
-    $('localAI2').checked=false;
-    deploy(false,'local');
-    // Deterministic rewards and a one-hit wreck, with damage resolved by a real shot.
-    salvageRandom=()=>.01;
-    scavengerBeaconRandom=()=>.01;
-    units[0].hp=Math.floor(units[0].max*.6);
-    units[0].ammo[1]=0;
-    units[1].hp=1;
-    sync();
-  });
-  await page.waitForFunction(()=>!windWarning&&!busy&&turn===0);
-  const aim=await page.evaluate(()=>{
-    const unit=units[0], [min,max]=aimRange(unit);
-    const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
-    for(let angle=min;angle<=max;angle+=2){
-      for(let power=25;power<=100;power++){
-        if(predictAIContact(state,angle,power).unit===units[1]){
-          adjustAim('angle',angle);
-          adjustAim('power',power);
-          return true;
-        }
-      }
-    }
-    return false;
-  });
-  assert.ok(aim,'Rail Mortar has a live trajectory to the salvage target');
-  await page.locator('#fire').click();
-  const capture=async (stage,name)=>{
-    const frame=await page.waitForFunction(stage=>{
-      const expedition=scavengerQueue[0];
-      if(!expedition || scavengerPose(expedition,false)?.stage!==stage)return null;
-      return C.toDataURL();
-    },stage,{timeout:15000});
-    fs.writeFileSync(path.join(output,name+'.png'),Buffer.from((await frame.jsonValue()).split(',')[1],'base64'));
-  };
-  await capture('outbound','scavenger-curved-flight');
-  // Pass the second pilot's turn with a real shot into unoccupied ground.
-  await page.waitForFunction(()=>turn===2&&!busy);
-  assert.ok(await page.evaluate(()=>{
-    const unit=units[2], [min,max]=aimRange(unit);
-    const state={unit,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
-    for(let angle=max;angle>=min;angle-=2){
-      for(let power=40;power<=85;power+=3){
-        const contact=predictAIContact(state,angle,power);
-        if(contact.kind!=='terrain'||contact.x<280||contact.x>850)continue;
-        adjustAim('angle',angle);
-        adjustAim('power',power);
-        return true;
-      }
-    }
-    return false;
-  }));
-  await page.locator('#fire').click();
-  await capture('scan','scavenger-wreck-scan');
-  try {
-    await page.waitForFunction(()=>scavengerQueue[0]?.route[0].cargo?.beacon===true&&
-      activeLogistics.some(info=>info.title==='RARE SALVAGE RECOVERED'),null,{timeout:6000});
-  } catch (error) {
-    console.error('Scavenger discovery state',await page.evaluate(()=>({
-      mode,over,turn,ai:units.map(unit=>unit.ai),health:units.map(unit=>unit.hp),scavengerQueue,
-      scope:noticePilot()?.x,rare:activeLogistics.map(info=>info.title),queued:logisticsQueue.map(info=>info.title),
-      emergencyResupply
-    })));
-    throw error;
-  }
-  assert.equal(await page.evaluate(()=>scavengerPose(scavengerQueue[0],false).stage),'inbound');
-  assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],emergencyResupply.beaconAcquired]),[0,false]);
-  await page.screenshot({path:path.join(output,'scavenger-beacon-discovery.png')});
-  await capture('dock','scavenger-docking');
-  await page.waitForFunction(()=>emergencyResupply.beaconAcquired && emergencyResupply.state==='available' && turn===0 && !busy);
-  assert.deepEqual(await page.evaluate(()=>[units[0].ammo[1],scavengerQueue.length,
-    [...activeLogistics,...logisticsQueue].filter(info=>info.title==='RARE SALVAGE RECOVERED').length]),[1,0,1]);
-  await page.screenshot({path:path.join(output,'beacon-resupply-available.png')});
-  await page.locator('#resupplyAction').click();
-  assert.equal(await page.evaluate(()=>emergencyResupply.state),'en-route');
-}
-
-
-async function exerciseAmmoUpgrade(page,size) {
-  await page.evaluate(()=>{
-    deploy(false,'fortress');
-    arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:campaignBiomes.slice(0,4),wins:4,fortresses:0,enemies:4};
-    round=5;
-    deploy(true,'arcade');
-    windWarning=0;
-    missionState.health.command=0;
-    finish();
-  });
-  await page.locator('#ammoUpgradePanel').waitFor({state:'visible'});
-  assert.equal(await page.locator('#resultAction').isDisabled(),true);
-  const cards=page.locator('#ammoUpgradeCards button');
-  assert.equal(await cards.count(),4);
-  assert.equal(await page.locator('#ammoUpgradeSave').count(),0);
-  await page.evaluate(()=>{
-    units[0].pendingAmmoSlot=2;
-    units[0].ammoUpgrades[3]=3;
-  });
-  assert.deepEqual(await page.evaluate(()=>{
-    const saved=saveCheckpoint();
-    const checkpoint=readCheckpoint();
-    return [saved,checkpoint.error??null,restore()];
-  }),[true,null,true]);
-  assert.ok(await cards.filter({hasText:'2 â†’ 3'}).count());
-  assert.equal(await page.evaluate(()=>+document.activeElement.dataset.upgradeSlot),2);
-  assert.ok(await page.locator('[data-upgrade-slot="3"]').isDisabled());
-  assert.ok(await page.locator('#resultAction').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
-  await page.evaluate(()=>{
-    const card=$('ammoUpgradeCards').querySelector('[data-upgrade-slot="1"]');
-    window.repeatUpgradeFixture=()=>card.onclick();
-  });
-  await page.screenshot({path:path.join(output,'capacity-upgrade-'+size.width+'x'+size.height+'.png')});
-  if(size.height===800){
-    await page.evaluate(()=>{
-      window.upgradeTestAxes=[0,0,0,0];
-      window.upgradeTestButtons=Array.from({length:17},()=>({pressed:false,value:0}));
-      navigator.getGamepads=()=>[{id:'Upgrade regression pad',index:0,mapping:'standard',connected:true,
-        axes:upgradeTestAxes,buttons:upgradeTestButtons}];
-    });
-    await page.waitForFunction(()=>controllerOrdnanceMode);
-    await page.waitForTimeout(90);
-    await page.evaluate(()=>{upgradeTestAxes[0]=-.8;});
-    await page.waitForFunction(()=>document.activeElement.dataset.upgradeSlot==='1');
-    await page.evaluate(()=>{upgradeTestAxes[0]=0;});
-    await page.waitForTimeout(90);
-    await page.evaluate(()=>{upgradeTestButtons[0]={pressed:true,value:1};});
-    await page.waitForFunction(()=>!units[0].pendingAmmoUpgrade);
-    await page.evaluate(()=>{delete navigator.getGamepads;});
-  }else await page.locator('[data-upgrade-slot="1"]').tap();
-  assert.equal(await page.locator('.capacity-awarded').count(),1);
-  await page.evaluate(()=>repeatUpgradeFixture());
-  assert.equal(await page.locator('[data-upgrade-slot="1"]').isDisabled(),true);
-  assert.equal(await page.locator('#resultAction').isEnabled(),true);
-  assert.deepEqual(await page.evaluate(()=>[units[0].ammoUpgrades[1],effectiveAmmoCapacity(units[0],1),
-    units[0].ammo[1],units[0].pendingAmmoUpgrade]),[1,3,3,false]);
-  await page.evaluate(()=>{units[0].ammo[1]--;});
-  await page.locator('#resultAction').click();
-  assert.deepEqual(await page.evaluate(()=>[round,effectiveAmmoCapacity(units[0],1),units[0].ammo[1]]),[6,3,2]);
-}
-
-
-async function exerciseGroundVehicles(page) {
-  await page.evaluate(()=>leaveMatch());
-  await page.locator('#settingsSetup').click();
-  if (!(await page.locator('#devMode').isChecked())) await page.locator('#devMode').click();
-  await page.keyboard.press('Escape');
-  const ids=['scouter','rampart','barrage','thunderbolt'];
-  for(const [index,id] of ids.entries()){
-    await page.locator('#newSetup').click();
-    await page.locator('[data-command-mode="ground-test"]').click();
-    if (index===0) await page.setViewportSize({width:1112,height:834});
-    const choices=page.locator('#commandGroundVehicle [data-ground-vehicle]');
-    assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(node=>node.dataset.groundVehicle)),ids);
-    assert.ok(await choices.evaluateAll(nodes=>nodes.every(node=>
-      node.querySelector('strong').textContent===unitIdentities[node.dataset.groundVehicle].callSign)));
-    assert.ok(await choices.evaluateAll(nodes=>nodes.every(node=>{
-      const rect=node.getBoundingClientRect();
-      return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight;
-    })));
-    if (index===0) await page.screenshot({path:path.join(output,'ground-opponent-picker-ipad.png')});
-    const card=page.locator('[data-ground-vehicle="'+id+'"]');
-    if (id==='barrage') {
-      await page.evaluate(()=>{
-        window.groundTestAxes=[0,0,0,0];
-        window.groundTestButtons=Array.from({length:17},()=>({pressed:false,value:0}));
-        navigator.getGamepads=()=>[{id:'Ground opponent regression pad',index:0,mapping:'standard',
-          connected:true,axes:groundTestAxes,buttons:groundTestButtons}];
-      });
-      await page.waitForFunction(()=>controllerOrdnanceMode);
-      await page.waitForTimeout(90);
-      assert.equal(await page.evaluate(()=>document.activeElement.dataset.groundVehicle),'rampart');
-      await page.evaluate(()=>{groundTestAxes[0]=.8;});
-      await page.waitForFunction(()=>document.activeElement.dataset.groundVehicle==='barrage');
-      await page.evaluate(()=>{groundTestAxes[0]=0;});
-      await page.waitForTimeout(90);
-      await page.evaluate(()=>{groundTestButtons[0]={pressed:true,value:1};});
-      await page.locator('#commandChassis').waitFor();
-      await page.evaluate(()=>{delete navigator.getGamepads;});
-      await page.waitForFunction(()=>!controllerOrdnanceMode);
-    } else if (id==='rampart') await card.click();
-    else await card.tap();
-    if (index===0) await page.setViewportSize({width:1280,height:800});
-    await page.locator('#new').click();
-    await page.waitForFunction(id=>inMatch&&units[1]?.vehicleId===id,id);
-    assert.ok(await page.evaluate(id=>combatUnitName(units[1])===unitDisplayName(id),id));
-    const opening=await page.evaluate(()=>({
-      id:units[1].vehicleId,pending:groundDeploymentPending(),briefing:!!windWarning,locked:$('fire').disabled,
-      rejectedSave:!saveCheckpoint()
-    }));
-    assert.deepEqual(opening,{id,pending:true,briefing:true,locked:true,rejectedSave:true});
-    await page.waitForFunction(()=>[...groundImages.values()].every(image=>image.complete&&image.naturalWidth));
-    if(id==='scouter'){
-      await page.waitForFunction(()=>groundArrival>=30&&groundDeploymentPending()&&
-        getComputedStyle($('windWarningCard'),'::before').opacity==='1');
-      await page.evaluate(()=>{paused=true;});
-      try{
-        for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
-          await page.setViewportSize(viewport);
-          const scan=await page.evaluate(()=>{
-            drawAtmosphere();
-            const card=$('windWarningCard'), outer=getComputedStyle(card,'::before');
-            const panels=[...card.querySelectorAll('.atmosphere-instrument')];
-            const alpha=style=>Array.from(style.backgroundImage.matchAll(/rgba\([^)]*,\s*(0\.\d+)\)/g),match=>Number(match[1]));
-            const rect=card.getBoundingClientRect();
-            return {
-              outer:alpha(outer), inner:panels.map(panel=>alpha(getComputedStyle(panel))),
-              opaque:outer.opacity==='1'&&panels.every(panel=>{
-                const style=getComputedStyle(panel);
-                return style.opacity==='1'&&style.borderTopColor.startsWith('rgb(')&&
-                  getComputedStyle(panel.querySelector('.atmosphere-reading')).opacity==='1'&&
-                  getComputedStyle(panel.querySelector('.atmosphere-sensor')).opacity==='1';
-              }),
-              unblurred:[card,$('windWarning'),...panels].every(node=>{
-                const style=getComputedStyle(node);
-                return style.filter==='none'&&(!style.backdropFilter||style.backdropFilter==='none');
-              }),
-              fits:rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight,
-              deploying:groundArrival<groundArrivalTravel
-            };
-          });
-          assert.deepEqual(scan,{outer:[.5,.5],inner:[[.3,.3],[.3,.3],[.3,.3]],opaque:true,
-            unblurred:true,fits:true,deploying:true});
-          await page.screenshot({path:path.join(output,'ground-arrival-briefing-'+viewport.width+'.png')});
-        }
-      }finally{
-        await page.setViewportSize({width:1280,height:800});
-        await page.evaluate(()=>{paused=false;last=performance.now();});
-      }
-      await page.evaluate(()=>openPause());
-      const tick=await page.evaluate(()=>groundArrival);
-      await page.waitForTimeout(130);
-      assert.equal(await page.evaluate(()=>groundArrival),tick,'Pause freezes incoming vehicles');
-      await page.evaluate(()=>closePause());
-    }
-    await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
-    for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
-      await page.setViewportSize(viewport);
-      const visible=await page.evaluate(()=>{
-        const {x,y,width,height}=groundVehicleBody(units[1]), square=$('c').getBoundingClientRect();
-        const left=square.left+(x-width/2)*square.width/W, right=square.left+(x+width/2)*square.width/W;
-        const top=square.top+(y-height)*square.height/H, bottom=square.top+y*square.height/H;
-        return left>=0&&top>=0&&right<=innerWidth&&bottom<=innerHeight&&(right-left)>=56&&(bottom-top)>=28;
-      });
-      assert.ok(visible,id+' remains on-screen and legible at '+viewport.width+'Ã—'+viewport.height);
-      await page.screenshot({path:path.join(output,'ground-'+id+'-deployed-'+viewport.width+'.png')});
-    }
-    await page.setViewportSize({width:1280,height:800});
-    const firing=await page.evaluate(()=>{
-      turn=1;
-      const unit=units[1];
-      setAimAngle(unit,90);
-      const body=groundVehicleBody(unit);
-      takeAITurn(unit,true);
-      const initial=groundVehicleGunAngle(unit,false);
-      const playerConsole=controlUnit()===units[0]&&$('weaponCards').querySelectorAll('[data-weapon-slot]').length===5&&$('fire').disabled;
-      const target=unit.angle;
-      for(let tick=1;tick<groundVehicleAimTicks;tick++)tickEnemyAim();
-      const before=shots.length;
-      const near=groundVehicleGunAngle(unit,false);
-      const stable=body.x===unit.x&&body.y===ground(unit.x);
-      tickEnemyAim();
-      const muzzle=muzzleVector(unit,target,unit.facing);
-      return {before,stable,initial,target,near,playerConsole,count:shots.length,
-        aligned:Math.abs(shots[0].x-muzzle.x)<1e-8&&Math.abs(shots[0].y-muzzle.y)<1e-8,
-        armour:unit.max,damage:gun(unit,0)[1]};
-    });
-    const stats=[[10,3.2],[25,6],[15,8],[20,10]][index];
-    assert.deepEqual([firing.armour,firing.damage],stats);
-    assert.equal(firing.initial,180,'ground weapon starts level toward the player');
-    assert.ok(firing.target!==firing.initial&&Math.abs(firing.target-firing.near)<Math.abs(firing.target-firing.initial));
-    assert.deepEqual([firing.before,firing.stable,firing.aligned,firing.playerConsole,firing.count],[0,true,true,true,id==='barrage'?12:1]);
-    if(id==='barrage'){
-      await page.waitForFunction(()=>shots.length&&shots.every(shot=>!shot.launchDelay));
-      assert.equal(await page.evaluate(()=>groundVehicleGunAngle(units[1],false)),firing.target,
-        'Barrage stays elevated after the final rocket launches, while the salvo is still in flight');
-    }
-    await page.waitForFunction(()=>turn===0&&!busy);
-    await page.waitForFunction(()=>groundVehicleGunAngle(units[1],false)===180);
-    assert.equal(await page.evaluate(()=>units[1].angle),firing.target,'returning to rest leaves the firing angle intact');
-    if(id==='thunderbolt'){
-      const saved=await page.evaluate(()=>{
-        const position=units[1].x,hp=units[1].hp;
-        const saved=saveCheckpoint();units[1].x+=10;units[1].hp-=5;
-        return [saved,restore(),units[1].vehicleId,units[1].x===position,units[1].hp===hp,groundDeploymentPending()];
-      });
-      assert.deepEqual(saved,[true,true,id,true,true,false]);
-      await page.evaluate(()=>{applyMechHitPoints(units[1],units[1].hp);finish();});
-      await page.waitForFunction(()=>over&&groundDeaths.get(units[1])?.age>=groundVehicles.thunderbolt.deathTicks);
-      await page.screenshot({path:path.join(output,'ground-thunderbolt-wreck.png')});
-      await page.locator('#resultMenu').click();
-    } else {
-      await page.locator('#menuBack').click();
-      await page.locator('#pauseMain').click();
-    }
-    const confirm=page.locator('#confirmAccept');
-    if(await confirm.isVisible())await confirm.click();
-    await page.locator('#commandHome').waitFor();
-  }
-  const formation=await page.evaluate(()=>{
-    const random=Math.random;Math.random=()=>.24;
-    try{
-      arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:campaignBiomes.slice(0,3),wins:3,fortresses:0,enemies:4};
-      round=4;
-      deploy(true,'arcade');
-      return units.map(unit=>unit.vehicleId??null);
-    }finally{Math.random=random;}
-  });
-  assert.equal(formation.length,5);
-  assert.equal(formation.filter(Boolean).length,1);
-  assert.equal(formation[0],null);
-}
-
-async function exerciseViperRotors(page) {
-  await page.waitForFunction(()=>['viper-body','viper-rotor'].every(key=>combatAircraftImage(key).naturalWidth));
-  for(const viewport of [{width:1280,height:800},{width:1112,height:834}]){
-    await page.setViewportSize(viewport);
-    const probes=await page.evaluate(()=>{
-      const scale=$('c').getBoundingClientRect().width/W;
-      const demo=document.createElement('canvas');
-      demo.id='viperRotorEvidence';
-      demo.width=Math.ceil(504*scale);demo.height=Math.ceil(155*scale);
-      Object.assign(demo.style,{position:'fixed',left:'20px',top:'32px',zIndex:'1000'});
-      document.body.append(demo);
-      const measure=document.createElement('canvas');
-      measure.width=Math.ceil(252*scale);measure.height=demo.height;
-      const bodyContext=g,clock=hazardVisualTick;
-      const backgrounds=[[202,220,230],[13,24,38]];
-      const result=[];
-      try{
-        for(const [index,bg] of backgrounds.entries()){
-          g=measure.getContext('2d',{willReadFrequently:true});
-          const frame=phase=>{
-            g.setTransform(scale,0,0,scale,0,0);
-            g.fillStyle='rgb('+bg.join(',')+')';g.fillRect(0,0,252,155);
-            hazardVisualTick=phase;drawAircraftBody('viper',126,95,0,-1);
-            return g.getImageData(0,0,measure.width,measure.height).data;
-          };
-          const first=frame(0);
-          const second=frame(6);
-          frame(0);
-          demo.getContext('2d').drawImage(measure,index*Math.floor(demo.width/2),0);
-          let silhouette=0, motion=0;
-          for(let y=Math.floor(52*scale);y<94*scale;y++){
-            for(let x=0;x<measure.width;x++){
-              if(Math.abs(x/scale-126)<59)continue;
-              const p=(y*measure.width+x)*4;
-              if(bg.reduce((sum,color,k)=>sum+Math.abs(first[p+k]-color),0)>38)silhouette++;
-              if(bg.reduce((sum,_,k)=>sum+Math.abs(first[p+k]-second[p+k]),0)>38)motion++;
-            }
-          }
-          result.push({silhouette,motion});
-        }
-      }finally{g=bodyContext;hazardVisualTick=clock;}
-      return result;
-    });
-    assert.ok(probes.every(({silhouette,motion})=>silhouette>10&&motion>10),
-      'Both skies show animated rotor blades beyond the hull: '+JSON.stringify(probes));
-    await page.locator('#viperRotorEvidence').screenshot({path:path.join(output,'viper-rotors-bright-dark-'+viewport.width+'.png')});
-    await page.evaluate(()=>document.getElementById('viperRotorEvidence').remove());
-  }
-  await page.setViewportSize({width:1280,height:800});
-}
-
-async function exerciseCombatAircraft(page) {
-  await page.evaluate(()=>leaveMatch());
-  const ids=['talon','wraith','harbinger','viper'];
-  for(const [index,id] of ids.entries()){
-    await page.locator('#newSetup').click();
-    await page.locator('[data-command-mode="aircraft-test"]').click();
-    await page.locator('#commandAircraft').waitFor();
-    const choices=page.locator('#commandAircraft [data-combat-aircraft]');
-    assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(node=>node.dataset.combatAircraft)),ids);
-    if(index===0){
-      await page.setViewportSize({width:1112,height:834});
-      const bounds=await choices.evaluateAll(nodes=>nodes.map(node=>{
-        const rect=node.getBoundingClientRect();
-        return [rect.left,rect.top,rect.right,rect.bottom,innerWidth,innerHeight];
-      }));
-      assert.ok(bounds.every(([left,top,right,bottom,w,h])=>right>left&&left>=0&&top>=0&&right<=w&&bottom<=h),
-        'Aircraft picker fits iPad landscape: '+JSON.stringify(bounds));
-      await page.screenshot({path:path.join(output,'aircraft-picker-ipad.png')});
-    }
-    const card=page.locator('[data-combat-aircraft="'+id+'"]');
-    if(id==='viper'){
-      await page.evaluate(()=>{
-        window.airTestAxes=[0,0,0,0];
-        window.airTestButtons=Array.from({length:17},()=>({pressed:false,value:0}));
-        navigator.getGamepads=()=>[{id:'Aircraft regression pad',index:0,mapping:'standard',
-          connected:true,axes:airTestAxes,buttons:airTestButtons}];
-      });
-      await page.waitForFunction(()=>controllerOrdnanceMode);
-      await page.waitForTimeout(90);
-      assert.equal(await page.evaluate(()=>document.activeElement.dataset.combatAircraft),'harbinger');
-      await page.evaluate(()=>{airTestAxes[0]=.8;});
-      await page.waitForFunction(()=>document.activeElement.dataset.combatAircraft==='viper');
-      await page.evaluate(()=>{airTestAxes[0]=0;});
-      await page.waitForTimeout(90);
-      await page.evaluate(()=>{airTestButtons[0]={pressed:true,value:1};});
-      await page.locator('#commandChassis').waitFor();
-      await page.evaluate(()=>{delete navigator.getGamepads;});
-      await page.waitForFunction(()=>!controllerOrdnanceMode);
-    }else if(id==='wraith')await card.click();
-    else await card.tap();
-    if(index===0)await page.setViewportSize({width:1280,height:800});
-    await page.evaluate(()=>{$('map').value='Highlands';});
-    await page.locator('#new').click();
-    await page.waitForFunction(()=>inMatch&&mode==='aircraft-test'&&!windWarning);
-    const before=await page.evaluate(()=>{
-      // This pass verifies unobstructed air artillery. The seeded regression covers both blocked ridges.
-      terrain.fill(408); terrainRevision++;
-      setAimAngle(units[0],35);units[0].power=27;sync(0);
-      return units[0].hp;
-    });
-    await page.locator('#fire').click();
-    await page.waitForFunction(id=>aircraftSupport.active?.aircraftId===id&&aircraftSupport.active.legs===1&&turn===0,id);
-    const snapshot=await page.evaluate(()=>{
-      const aircraft=aircraftSupport.active;
-      const struck=traceProjectile({x:aircraft.x+100,y:aircraft.y,age:10},aircraft.x-100,aircraft.y,units[0],collisionBodies());
-      const spec=combatAircraft[aircraft.aircraftId];
-      return {still:[aircraft.x,aircraft.y],armour:units[0].hp,damage:spec.damage,
-        allyArmour:units[1].hp,allyMax:units[1].max,direction:aircraft.travelDirection,
-        altitude:[aircraftMinimumCenter(spec),Math.min(reachableCruiseY(aircraft.x,spec.cruiseY[1]),
-          aircraftClearanceCeiling(aircraft.x,spec,collisionBodies().filter(body=>body.unit!==aircraft)))],
-        hit:struck?.unit===aircraft,busy};
-    });
-    assert.ok(snapshot.hit&&!snapshot.busy);
-    assert.equal(before-snapshot.armour,snapshot.damage,'the first pass can attack from the far edge');
-    assert.equal(snapshot.allyArmour,snapshot.allyMax,'aircraft leave the nearby allied seat unharmed');
-    assert.ok(snapshot.still[0]>950||snapshot.still[0]<150,'first leg ends near the entry edge');
-    assert.ok(snapshot.still[1]>=snapshot.altitude[0]&&snapshot.still[1]<=snapshot.altitude[1]+.01,
-      id+' respects HUD, terrain and reachable cruise limits: '+JSON.stringify(snapshot));
-    await page.screenshot({path:path.join(output,'aircraft-'+id+'-holding.png')});
-    await page.waitForTimeout(100);
-    assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),snapshot.still);
-    let prior=snapshot.still[0];
-    for(const legs of [2,3]){
-      await page.evaluate(()=>{setAimAngle(units[0],35);units[0].power=27;sync(0);});
-      await page.locator('#fire').click();
-      await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&turn===0&&!busy,legs);
-      const position=await page.evaluate(()=>{
-        const unit=aircraftSupport.active, spec=combatAircraft[unit.aircraftId];
-        const panel=tacticalLabelBounds.find(box=>box.owner===unit);
-        return {x:unit.x,y:unit.y,stride:spec.stride[1],
-          clear:unit.y>=aircraftMinimumCenter(spec)&&panel.y>=aircraftHudBottom()&&panel.y+panel.height<=H&&
-            unit.y<=Math.min(reachableCruiseY(unit.x,spec.cruiseY[1]),
-              aircraftClearanceCeiling(unit.x,spec,collisionBodies().filter(body=>body.unit!==unit)))+.01};
-      });
-      assert.ok(position.clear);
-      assert.ok(Math.abs(position.x-prior)<=position.stride+.01);
-      if(id!=='viper')assert.equal(Math.sign(position.x-prior),snapshot.direction);
-      prior=position.x;
-    }
-    if(id==='viper'){
-      await exerciseViperRotors(page);
-      await page.evaluate(()=>{units[1].hp=0;finish();});
-      await page.waitForFunction(()=>aircraftSupport.active?.legs===4&&turn===0&&!busy&&!over);
-      const save=await page.evaluate(()=>{
-        const valid=saveCheckpoint(), loaded=restore();
-        return {valid,loaded,id:aircraftSupport.active.aircraftId,turn,legs:aircraftSupport.active.legs,ground:units[1].hp};
-      });
-      assert.deepEqual(save,{valid:true,loaded:true,id:'viper',turn:0,legs:4,ground:0});
-      const destruction=await page.evaluate(()=>{
-        const plane=aircraftSupport.active;
-        const hit=traceProjectile({x:plane.x+80,y:plane.y,age:10},plane.x-80,plane.y,units[0],collisionBodies());
-        impact({...hit,w:0,slot:0},hit.unit);
-        finish();
-        return {over,recovering:battleEnding?.recovering,queued:scavengerQueue.length};
-      });
-      assert.deepEqual(destruction,{over:true,recovering:true,queued:0});
-      await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.some(stop=>stop.airWreck?.aircraftId==='viper')));
-      assert.equal(await page.locator('#result').isVisible(),false);
-      await page.screenshot({path:path.join(output,'aircraft-viper-wreck-recovery.png')});
-      await page.locator('#result').waitFor();
-      await page.locator('#resultMenu').click();
-    }else{
-      await page.locator('#menuBack').click();
-      await page.locator('#pauseMain').click();
-    }
-    const confirm=page.locator('#confirmAccept');
-    if(await confirm.isVisible())await confirm.click();
-    await page.locator('#commandHome').waitFor();
-  }
-}
-
-async function exerciseStandardArcade(page) {
-  await page.evaluate(()=>setMenuCombatProfile(false));
-  await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="arcade"]').click();
-  await page.locator('#new').click();
-  await page.waitForFunction(()=>mode==='arcade'&&round===1&&battleProfile==='standard');
-  const deployment=await page.evaluate(()=>{
-    const random=Math.random;Math.random=()=>.12;
-    try{
-      round=3;
-      arcade.recent=campaignBiomes.filter(name=>name!=='Highlands').slice(0,3);
-      advanceArcade();
-    }finally{Math.random=random;}
-    const roster=units.slice(1);
-    const spatial=roster.toSorted((a,b)=>a.x-b.x);
-    const ordered=[units[0],...spatial];
-    return {
-      scan:!!windWarning&&groundDeploymentPending(),
-      mechs:roster.filter(unit=>!unit.vehicleId).length,
-      vehicles:roster.filter(unit=>unit.vehicleId).length,
-      mixed:!spatial.at(0).vehicleId&&!spatial.at(-1).vehicleId,
-      spaced:ordered.every((unit,index)=>!index||unit.x-ordered[index-1].x>=
-        deploymentFooting(unit)+deploymentFooting(ordered[index-1])),
-      dev:localStorage.getItem(developmentPreferenceKey)
-    };
-  });
-  assert.deepEqual(deployment,{scan:true,mechs:3,vehicles:1,mixed:true,spaced:true,dev:'off'});
-  await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
-  const sent=await page.evaluate(()=>{
-    const drawVehicle=drawGroundVehicle, drawAircraft=drawAircraftBody;
-    window.standardCombinedFrames={ground:0,air:0};
-    drawGroundVehicle=(ctx,unit)=>{
-      drawVehicle(ctx,unit);
-      if(battleProfile==='standard'&&loadGroundImage(unit.vehicleId,groundVehicle(unit).base).naturalWidth)
-        window.standardCombinedFrames.ground++;
-    };
-    drawAircraftBody=(id,...args)=>{
-      drawAircraft(id,...args);
-      if(battleProfile==='standard'&&combatAircraftImage(id+'-body').naturalWidth)
-        window.standardCombinedFrames.air++;
-    };
-    // This fixture needs a complete enemy round before inspecting checkpoint and orbital state.
-    units[0].hp=units[0].max;
-    for(const unit of units.slice(1))unit.ammo.fill(0,1);
-    turn=1;combatRound=2;
-    return beginAircraftTurn(()=>.30);
-  });
-  assert.equal(sent,true);
-  await page.waitForFunction(()=>standardCombinedFrames.ground>0&&standardCombinedFrames.air>0);
-  try{
-    await page.waitForFunction(()=>over||(!aircraftAction&&!busy&&turn===0));
-  }catch(error){
-    const state=await page.evaluate(()=>({turn,busy,over,windWarning,shots:shots.length,
-      aircraft:aircraftAction?.phase,aiming:!!enemyAim,armour:units.map(unit=>unit.hp)}));
-    throw new Error('Standard Arcade did not complete the enemy round '+JSON.stringify(state),{cause:error});
-  }
-  assert.equal(await page.evaluate(()=>over),false,'the checkpoint fixture needs a surviving player');
-  const loaded=await page.evaluate(()=>{
-    const active=aircraftSupport.active?.aircraftId;
-    const saved=saveCheckpoint(),restored=restore();
-    return saved&&restored&&battleProfile==='standard'&&mode==='arcade'&&
-      units.length===5&&units[4].vehicleId&&aircraftSupport.active?.aircraftId===active&&combatRound>=2;
-  });
-  assert.equal(loaded,true);
-  await page.screenshot({path:path.join(output,'standard-arcade-combined-arms.png')});
-  await page.evaluate(()=>{
-    terrain.fill(410);terrainRevision++;
-    [units[0].x,units[1].x,units[2].x,units[3].x,units[4].x]=[435,548,780,900,476];
-    const aircraft=aircraftSupport.active;
-    aircraft.x=510;aircraft.y=155;aircraft.pitch=0;
-    units[0].orbitalCharge=100;
-    delete units[0].failedSystems;
-    sync();
-  });
-  await page.locator('#orbitalControl').click();
-  const target=await page.evaluate(()=>{
-    setOrbitalTarget(500);
-    const hit=analyzeOrbitalTarget(500);
-    const expected=Object.fromEntries(hit.hostile.map(({unit,damage})=>
-      [unit.aircraftId?'aircraft':unit.vehicleId?'vehicle':'mech',unit.hp-damage]));
-    return {
-      expected,
-      warning:$('orbitalFriendlyStatus').textContent,
-      band:Number($('orbitalStrikeBand').getAttribute('width')),
-      expectedBand:orbitalMapX(595)-orbitalMapX(405),
-      unaffected:[units[2].hp,units[3].hp]
-    };
-  });
-  assert.deepEqual(Object.keys(target.expected).sort(),['aircraft','mech','vehicle']);
-  assert.match(target.warning,/FRIENDLY DAMAGE/);
-  assert.ok(Math.abs(target.band-target.expectedBand)<.001);
-  await page.screenshot({path:path.join(output,'orbital-combined-contacts.png')});
-  await page.locator('#orbitalAuthorize').click();
-  await page.waitForFunction(()=>orbitalBeam?.age>=orbital.impactVisual&&orbitalBeam.age<150);
-  const strike=await page.evaluate(()=>{
-    const craft=aircraftSupport.active;
-    return {
-      aircraft:craft?.hp??0,mech:units[1].hp,vehicle:units[4].hp,
-      unaffected:[units[2].hp,units[3].hp],evasion:!!aircraftEvasion
-    };
-  });
-  assert.deepEqual(strike,{...target.expected,unaffected:target.unaffected,evasion:false});
-  await page.screenshot({path:path.join(output,'orbital-combined-impact.png')});
-
-}
-
-async function verifyPublicChassisLabels(page,selector,expectedSeats){
-  const rows=await page.locator(selector+' button[data-chassis]').evaluateAll(cards=>cards.map(card=>{
-    const name=card.querySelector('.briefing-chassis-name');
-    const labelBounds=name.getBoundingClientRect(),cardBounds=card.getBoundingClientRect();
-    return {seat:Number(card.dataset.chassis),name:name.textContent,expected:types[Number(card.dataset.chassis)][0],
-      accessible:card.getAttribute('aria-label'),fits:name.scrollWidth<=name.clientWidth+1&&
-        labelBounds.left>=cardBounds.left-1&&labelBounds.right<=cardBounds.right+1&&
-        labelBounds.bottom<=cardBounds.bottom};
-  }));
-  assert.deepEqual(rows.map(row=>row.seat),expectedSeats);
-  for(const {name,expected,accessible,fits} of rows){
-    assert.equal(name,expected);
-    assert.ok(accessible.startsWith(name+' Â· ')&&fits,'Name fits and is accessible: '+name);
-  }
-}
-
-async function exerciseTerminalCampaignDefeat(page,size) {
-  const controls=await page.evaluate(handheld=>{
-    const earlier=readCheckpoint('campaign');
-    if(!earlier.state||!earlier.raw)throw Error('Missing playable save before the final loss');
-    localStorage.setItem(manualSaveKey,earlier.raw);
-    if(handheld)campaign.lostChassis=types.map((_,index)=>index).filter(index=>index!==units[0].t);
-    else{
-      reservePad.connected=true;
-      reservePad.buttons[0]={pressed:true,value:1};
-    }
-    cancelAI();turn=0;
-    window.losePlayer();
-    const recorded=readCheckpoint('campaign').defeated&&!readCheckpoint('campaign').state;
-    const retired=!applyCheckpoint(earlier);
-    for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
-    const guard=!deploySectorMission();
-    openSectorMap('galaxy');
-    returnFromStrategy();
-    return {recorded,retired,guard,reserves:reserveDeployment===null};
-  },size.width!==1280);
-  assert.deepEqual(controls,{recorded:true,retired:true,guard:true,reserves:true});
-  await page.locator('#resultPanel').waitFor();
-  assert.equal(await page.locator('#resultTitle').textContent(),'CAMPAIGN LOST');
-  await page.screenshot({path:path.join(output,'campaign-after-action-lost-'+size.width+'.png')});
-  assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
-  const action=page.locator('#resultAction');
-  assert.deepEqual(await page.locator('#result button:visible').allTextContents(),['â’¶ RETURN TO MISSION CONTROL']);
-  await page.keyboard.press('Escape');
-  if(size.width===1280){
-    await page.mouse.click(8,8);
-    await page.waitForTimeout(120);
-    assert.ok(await action.isVisible(),'A held across defeat cannot dismiss it');
-    const button=(index,pressed)=>page.evaluate(({index,pressed})=>{
-      reservePad.buttons[index]={pressed,value:pressed?1:0};
-    },{index,pressed});
-    await button(0,false);
-    await page.waitForTimeout(90);
-    await button(1,true);
-    await page.waitForTimeout(90);
-    assert.ok(await action.isVisible(),'B cannot back out of terminal defeat');
-    await button(1,false);
-    await page.waitForTimeout(90);
-    await button(0,true);
-  }else{
-    await page.touchscreen.tap(8,8);
-    assert.ok(await action.isVisible(),'Touch outside the result cannot back out of terminal defeat');
-    await action.tap();
-  }
-  await page.locator('#newSetup').waitFor();
-  assert.equal(await page.locator('#resume').isVisible(),false);
-  assert.equal(await page.locator('#strategy').isVisible(),false);
-  assert.equal(await page.locator('#pauseMenu').isVisible(),false);
-
-  // A second page uses the same saved data with a completely fresh game instance.
-  const restarted=await page.context().newPage();
-  try{
-    await restarted.goto(page.url(),{waitUntil:'load'});
-    await restarted.locator('#titleStart').click();
-    await restarted.locator('#newSetup').waitFor();
-    assert.equal(await restarted.locator('#resume').isVisible(),false,'Restarting does not restore the older save');
-    assert.ok(await restarted.evaluate(()=>readCheckpoint('campaign').defeated));
-    await restarted.locator('#newSetup').click();
-    await chooseNewCampaign(restarted,size.width!==1280);
-    await restarted.locator('#strategy[data-view="galaxy"]').waitFor();
-    assert.ok(await restarted.evaluate(()=>remainingReserves(campaign).length===2&&readCheckpoint('campaign').state?.view==='galaxy'));
-  }finally{
-    await restarted.close();
-  }
-}
-
-async function exerciseReserves(page,size,operation) {
-  console.log('Deploying '+operation+' reserve fixture at '+size.width+'Ã—'+size.height);
-  await page.locator('#newSetup').click();
-  await page.locator('[data-command-mode="'+operation+'"]').click();
-  if(operation==='campaign'&&size.width===1112){
-    await page.evaluate(()=>{
-      startLegacyCampaignFixture();
-      campaign.route[0]='Lunar frontier';
-      $('map').value='Lunar frontier';
-      deploy(false,'campaign');
-    });
-  }else if(operation==='campaign')await deployFromGalacticOperations(page);
-  else await page.locator('#new').click();
-  await page.waitForFunction(operation=>inMatch&&mode===operation,operation);
-  await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
-  if(operation==='campaign'&&size.width===1112)assert.equal(await page.evaluate(()=>hasAtmosphericWind(biome)),false);
-  if(operation==='arcade'){
-    const legacy=await page.evaluate(()=>{
-      if(!saveCheckpoint())return false;
-      const saved=readCheckpoint();
-      delete saved.state.arcade.lostChassis;
-      return applyCheckpoint(saved)&&remainingReserves().length===6;
-    });
-    assert.ok(legacy,'Arcade checkpoints without reserve data retain all six chassis');
-  }
-  const first = await page.evaluate(review=>{
-    // Exercise the six-chassis legacy roster as well as new progression.
-    if(mode==='campaign'&&campaign?.progression)delete campaign.progression;
-    const player=units[0];
-    if(review){player.x=220;sync();}
-    player.orbitalCharge=64;
-    player.ammoUpgrades={1:2};
-    for(let i=-13;i<=13;i++)terrain[Math.round(player.x)+i]+=24-Math.abs(i);
-    terrainRevision++;
-    window.reserveSnapshot=()=>JSON.stringify({terrain,wind,gravity,combatRound,turn,
-      enemies:units.slice(1),missionState,score:mode==='arcade'?[arcade.wins,arcade.fortresses,arcade.enemies]:null});
-    window.openHostileReserveTurn=()=>{
-      if(!rotatingTurns||turn!==0)return;
-      finish();
-      cancelAI();
-      if(!isRotatingHostileSeat(turn)||rotatingTurns.active!==turn)
-        throw Error('Reserve fixture did not reach a hostile turn');
-    };
-    window.openHostileReserveTurn();
-    const snapshot=window.reserveSnapshot();
-    window.losePlayer=()=>{
-      cancelAI();
-      busy=true;
-      applyMechHitPoints(units[0],units[0].hp);
-      recordMechHit(units[0],units[0].x,units[0].max);
-      finish();
-    };
-    window.losePlayer();
-    return {snapshot,t:player.t,x:player.x};
-  },process.env.IRON_ORBIT_POD_REVIEW==='1'&&operation==='arcade'&&size.width===1280);
-  assert.equal(await page.locator('#reserveOverlay').isVisible(),false);
-  const selection=page.locator('#reserveOverlay');
-  await selection.waitFor({state:'visible',timeout:14000});
-  console.log('Loss animation finished and reserve cards opened');
-  assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
-  assert.equal(await page.locator('#reserveMode').textContent(),operation.toUpperCase());
-  assert.equal(await page.locator('#reserveCards button').count(),6);
-  await verifyPublicChassisLabels(page,'#reserveCards',[0,1,2,3,4,5]);
-  assert.equal(await page.locator('#reserveCards button:disabled').count(),1);
-  assert.match(await page.locator('#reserveCards button:disabled').innerText(),operation==='campaign'?/OUT OF COMMISSION/:/DESTROYED/);
-  const deployButton=page.locator('#reserveDeploy');
-  const button=await deployButton.boundingBox();
-  assert.ok(button.y>=0&&button.y+button.height<=size.height&&Math.abs(button.x+button.width/2-size.width/2)<2);
-  assert.ok(await page.evaluate(()=>[...$('reserveCards').children].every(card=>{
-    const {top,right,bottom,left}=card.getBoundingClientRect();
-    return top>=0&&left>=0&&right<=innerWidth&&bottom<=innerHeight&&card.scrollHeight<=card.clientHeight+1;
-  })));
-  await page.screenshot({path:path.join(output,operation+'-reserve-selection-'+size.width+'.png')});
-  if(size.width===1280){
-    await page.evaluate(()=>{
-      window.reservePad={id:'Reserve validation pad',connected:true,index:0,mapping:'standard',
-        axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-      navigator.getGamepads=()=>[window.reservePad];
-    });
-    await page.waitForTimeout(120);
-    const selected = await page.evaluate(()=>reserveDeployment.selected);
-    await page.evaluate(()=>{window.reservePad.axes[0]=.85;});
-    await page.waitForFunction(t=>reserveDeployment.selected!==t,selected);
-    await page.evaluate(()=>{window.reservePad.axes[0]=0;});
-    await page.waitForTimeout(70);
-    await page.evaluate(()=>{window.reservePad.buttons[14]={pressed:true,value:1};});
-    await page.waitForFunction(t=>reserveDeployment.selected===t,selected);
-    await page.evaluate(()=>{window.reservePad.buttons[14]={pressed:false,value:0};});
-    await page.waitForTimeout(70);
-    await page.evaluate(()=>{window.reservePad.buttons[0]={pressed:true,value:1};});
-    await page.waitForFunction(()=>reserveDeployment?.phase==='drop');
-  }else{
-    await page.locator('#reserveCards button:not(:disabled)').last().tap();
-    await deployButton.tap();
-  }
-  const stages=[['descent',56],['touchdown',94],['doors',151]];
-  const review=process.env.IRON_ORBIT_POD_REVIEW==='1'&&operation==='arcade'&&size.width===1280;
-  const recordReview=async index=>{
-    if(!review)return;
-    await page.evaluate(({x,index})=>{
-      const sheet=window.dropPodEvidence??=document.createElement('canvas');
-      if(index===0){sheet.width=640;sheet.height=400;}
-      const cropX=clamp(x-170,0,W-340), cropY=clamp(ground(x)-300,0,H-260);
-      sheet.getContext('2d').drawImage(C,cropX*C.width/W,cropY*C.height/H,340*C.width/W,260*C.height/H,
-        index%2*320,Math.floor(index/2)*200,320,200);
-    },{x:first.x,index});
-  };
-  for(const [index,[label,tick]] of stages.entries()){
-    await page.waitForFunction(age=>reserveDeployment?.age>=age,tick);
-    if(label==='descent')assert.equal(await page.evaluate(()=>window.reserveSnapshot()),first.snapshot);
-    if(label==='doors')assert.equal(await page.evaluate(()=>reservePodOwnsMech(units[0])&&
-      reservePodPose(reserveDeployment).slide>.5&&busy),true);
-    await recordReview(index);
-    await page.screenshot({path:path.join(output,operation+'-pod-'+label+'-'+size.width+'.png')});
-  }
-  await page.waitForFunction(()=>!reserveDeployment);
-  await recordReview(3);
-  if(review){
-    const jpeg=await page.evaluate(()=>window.dropPodEvidence.toDataURL('image/jpeg',.67).split(',')[1]);
-    fs.writeFileSync(path.join(output,'pod-contact-sheet.jpg'),Buffer.from(jpeg,'base64'));
-    for(const chunk of jpeg.match(/.{1,1800}/g))console.log('POD_CONTACT_SHEET '+chunk);
-  }
-  await page.screenshot({path:path.join(output,operation+'-pod-complete-'+size.width+'.png')});
-  console.log('Reserve landed and combat resumed');
-  const restored = await page.evaluate(old=>{
-    const u=units[0];
-    const fresh=u.hp===u.max&&u.x===old.x&&u.orbitalCharge===64&&
-      !Object.keys(u.ammoUpgrades).length&&arsenal(u).every((weapon,i)=>weapon[3]===u.ammo[i]);
-    cancelAI();
-    if(rotatingTurns){
-      if(turn!==0||rotatingTurns.active!==0)throw Error('Reserve did not restore the player opportunity');
-    }else{
-      turn=0;
-      sync();
-    }
-    openPause();
-    saveManualCheckpoint();
-    closePause(false);
-    const read=readCheckpoint();
-    const saved=read.state?.[mode].lostChassis.includes(old.t)&&read.state.reserveWrecks.length===1;
-    const loaded=applyCheckpoint(read)&&reserveRun().lostChassis.includes(old.t)&&u.t===units[0].t;
-    return {fresh,saved,loaded};
-  },first);
-  assert.deepEqual(restored,{fresh:true,saved:true,loaded:true});
-  if(size.width!==1280){
-    if(operation==='campaign')await exerciseTerminalCampaignDefeat(page,size);
-    return;
-  }
-  await page.waitForFunction(()=>!battleAssetsPending);
-  await page.evaluate(()=>{
-    window.reservePad.connected=false;
-    window.completeReserveLoss=()=>{
-      for(let tick=0;battleEnding&&tick<330;tick++)tickBattleEnding();
-      if(battleEnding)throw Error('Reserve loss cinematic did not complete');
-    };
-    window.completeReserveDrop=()=>{
-      const selected=reserveDeployment.selected;
-      for(let tick=0;reserveDeployment&&tick<240;tick++){
-        tickReserveDeployment();
-        if([56,94,151,202].includes(reserveDeployment?.age))draw();
-      }
-      if(reserveDeployment||units[0].t!==selected)throw Error('Reserve drop did not complete with the selected chassis');
-    };
-    window.defeatReserve=()=>{
-      if(rotatingTurns)window.openHostileReserveTurn();
-      else{cancelAI();turn=0;}
-      const before=JSON.parse(window.reserveSnapshot());
-      window.losePlayer();
-      if(reserveDeployment)window.completeReserveLoss();
-      const after=JSON.parse(window.reserveSnapshot());
-      return Object.keys(before).filter(key=>JSON.stringify(before[key])!==JSON.stringify(after[key]));
-    };
-  });
-  if(operation==='arcade'){
-    const previous=await page.evaluate(()=>{
-      const loss=arcade.lostChassis[0], chassis=units[0].t, enemies=units.length-1;
-      // The reserve has already landed. Resolve a normal win without waiting for extra volleys.
-      for(const enemy of units.slice(1))enemy.hp=0;
-      finish();
-      window.completeReserveLoss();
-      return {loss,chassis,enemies,wins:arcade.wins,credited:arcade.enemies,best:arcadeRecord(0)};
-    });
-    assert.deepEqual([previous.wins,previous.credited,previous.best],[1,previous.enemies,1]);
-    await page.screenshot({path:path.join(output,'arcade-after-action-battle-'+size.width+'.png')});
-    await page.locator('#resultAction').click();
-    const next=await page.evaluate(({loss,chassis})=>
-      round===2&&units[0].t===chassis&&arcade.lostChassis[0]===loss&&reserveWrecks.length===0,previous);
-    assert.ok(next,'the next Arcade battle uses the surviving chassis and keeps the lost roster');
-    await page.evaluate(()=>{
-      round=4;
-      arcade.wins=4;
-      arcade.recent=campaignBiomes.slice(0,4);
-      arcadeRecord(arcade.wins);
-      advanceArcade();
-      groundArrival=groundArrivalEnd;
-      windWarning=0;
-      $('windWarning').hidden=true;
-    });
-    assert.equal(await page.evaluate(()=>round===5&&isFortressBattle()),true);
-    await page.waitForFunction(()=>!battleAssetsPending);
-  }
-  for(let count=4;count>=1;count--){
-    const changed=await page.evaluate(()=>window.defeatReserve());
-    assert.deepEqual(changed,[],'the death cinematic must leave battlefield state and scoring intact');
-    if(operation==='arcade'&&count===4){
-      assert.equal(await page.evaluate(()=>missionState?.type==='fortress'),true);
-      await page.screenshot({path:path.join(output,'arcade-reserve-fortress.png')});
-    }
-    assert.equal(await page.locator('#reserveCards button:not(:disabled)').count(),count);
-    await deployButton.click();
-    await page.evaluate(()=>{window.completeReserveDrop();});
-    assert.equal(await page.evaluate(()=>over),false);
-  }
-  if(operation==='arcade'){
-    await page.evaluate(()=>{
-      window.defeatReserve();
-      window.completeReserveLoss();
-    });
-    assert.equal(await selection.isVisible(),false);
-    assert.match(await page.locator('#resultDetail').innerText(),/No reserves remaining/);
-    assert.equal(await page.evaluate(()=>new Set(reserveRun().lostChassis).size),6);
-    assert.equal(await page.locator('#resultTitle').textContent(),'ARCADE GAME OVER');
-    await page.screenshot({path:path.join(output,'arcade-after-action-final-'+size.width+'.png')});
-    const final=await page.evaluate(()=>({wins:arcade.wins,fortresses:arcade.fortresses,best:arcadeRecord(0)}));
-    assert.deepEqual(final,{wins:4,fortresses:0,best:4});
-    await page.locator('#resultAction').click();
-    assert.equal(await page.evaluate(()=>round===1&&remainingReserves().length===6&&arcade.wins===0&&arcadeRecord(0)===4),true);
-    return;
-  }
-  await exerciseTerminalCampaignDefeat(page,size);
-  await page.evaluate(()=>{
-    $('chassis').value='5';startLegacyCampaignFixture();
-    groundArrival=groundArrivalEnd;windWarning=0;
-  });
-  await page.waitForFunction(()=>!battleAssetsPending);
-  const progression=await page.evaluate(()=>{
-    const reset=remainingReserves().length===6;
-    turn=0;window.losePlayer();
-    window.completeReserveLoss();
-    authorizeReserve();
-    window.completeReserveDrop();
-    const chassis=units[0].t,lost=campaign.lostChassis[0];
-    advanceCampaign();
-    const continuing=units[0].t===chassis&&round===2&&campaign.lostChassis[0]===lost&&reserveWrecks.length===0;
-    leaveMatch();
-    $('count').value='2';localConfig(true);
-    $('localCh1').value='0';
-    $('localAI1').checked=false;
-    deploy(false,'local');
-    windWarning=0;
-    window.losePlayer();
-    return {reset,continuing,local:over&&!reserveDeployment&&units[1].hp>0};
-  });
-  assert.deepEqual(progression,{reset:true,continuing:true,local:true});
-}
-
-async function exerciseCampaignExit(page){
-  const view=page.locator('#strategy[data-view="galaxy"]');
-  await view.waitFor();
-  const button=view.locator('#strategyCards button').nth(1);
-  await button.focus();
-  const focused=await button.getAttribute('data-destination');
-  const waitForSelectedSector=()=>page.waitForFunction(destination=>
-    document.activeElement?.dataset.destination===destination,focused);
-  await page.evaluate(()=>{
-    window.quitPad={id:'Campaign navigation',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
-      buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    navigator.getGamepads=()=>[quitPad];
-  });
-  const buttonState=(index,pressed)=>page.evaluate(({index,pressed})=>{
-    quitPad.buttons[index]={pressed,value:pressed?1:0};
-  },{index,pressed});
-  const dialog=page.locator('#confirmDialog');
-  const cancel=dialog.getByRole('button',{name:'Cancel'});
-  const quit=dialog.getByRole('button',{name:'Save and Exit'});
-  await page.waitForTimeout(150);
-  await buttonState(1,true);
-  await dialog.waitFor();
-  await page.waitForTimeout(180);
-  assert.ok(await dialog.isVisible(),'Held B cannot close the new dialog');
-  await dialog.getByRole('heading',{name:'Are you sure you want to quit the campaign?'}).waitFor();
-  assert.ok(await cancel.evaluate(button=>button===document.activeElement));
-  await buttonState(1,false);
-  await page.waitForTimeout(70);
-  await buttonState(1,true);
-  await dialog.waitFor({state:'hidden'});
-  await buttonState(1,false);
-  await waitForSelectedSector();
-  await page.keyboard.press('Escape');
-  await dialog.waitFor();
-  await quit.focus();
-  assert.ok(await page.evaluate(()=>!document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
-    {key:'Enter',repeat:true,bubbles:true,cancelable:true}))), 'Repeat Enter is cancelled');
-  assert.ok(await dialog.isVisible(),'Repeated keyboard activation cannot confirm exit');
-  await cancel.click();
-  await waitForSelectedSector();
-  await page.keyboard.press('Escape');
-  await dialog.waitFor();
-  await page.evaluate(async()=>{for(let frame=0;frame<4;frame++)await new Promise(requestAnimationFrame);});
-  await buttonState(15,true);
-  await page.waitForFunction(()=>document.activeElement===$('confirmAccept'));
-  await buttonState(15,false);
-  await page.evaluate(()=>{quitPad.axes[0]=-.8;});
-  await page.waitForFunction(()=>document.activeElement?.value==='cancel');
-  await page.evaluate(()=>{quitPad.axes[0]=0;});
-  await page.waitForTimeout(90);
-  await buttonState(0,true);
-  await dialog.waitFor({state:'hidden'});
-  await page.waitForTimeout(120);
-  assert.ok(await view.isVisible(),'Held confirmation cannot activate a sector');
-  await buttonState(0,false);
-  await page.evaluate(()=>{quitPad.connected=false;});
-  await button.click();
-  await page.locator('#strategy[data-view="sector"] #strategyCards button').first().click();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  assert.equal(await dialog.locator('#confirmMessage').textContent(),'Campaign progress will be saved before exiting.');
-  await page.screenshot({path:path.join(output,'campaign-exit-confirmation-1280x800.png')});
-  await cancel.click();
-  await button.focus();
-  await page.keyboard.press('Escape');
-  await dialog.getByRole('button',{name:'Save and Exit'}).click();
-  await page.locator('#commandHome').waitFor();
-  const manual=await page.evaluate(()=>localStorage.getItem(campaignSaveKey));
-  assert.ok(manual,'Strategic campaign saved only after explicit activation');
-  assert.equal(JSON.parse(manual).campaign.strategyFocus['galaxy::'],focused);
-  await page.locator('#resume').click();
-  await view.waitFor();
-  await waitForSelectedSector();
-  await page.keyboard.press('Escape');
-  await dialog.waitFor();
-  assert.equal(await dialog.locator('#confirmMessage').isVisible(),false,'An already saved map needs no progress message');
-  await cancel.click();
-  await waitForSelectedSector();
-  await page.keyboard.press('Escape');
-  await quit.click();
-  await page.locator('#commandHome').waitFor();
-  assert.equal(await page.evaluate(()=>localStorage.getItem(campaignSaveKey)),manual,'Saving the same map is idempotent');
-  await page.locator('#resume').click();
-  await view.waitFor();
-  await waitForSelectedSector();
-
-}
-
-async function exerciseControllerMapSaving(page){
-  await page.waitForFunction(()=>campaignLibraryLoaded&&strategyView==='galaxy');
-  const tested=await page.evaluate(async()=>{
-    const originalGamepads=navigator.getGamepads;
-    const originalCheckpoint=localStorage.getItem(campaignSaveKey);
-    const pad={id:'Campaign checkpoint test pad',index:0,mapping:'standard',connected:true,
-      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-    const neutral=async()=>{
-      pad.axes[0]=0;
-      for(const button of pad.buttons){button.pressed=false;button.value=0;}
-      for(let index=0;index<5;index++)await frame();
-    };
-    const waitFor=async(predicate,message)=>{
-      const deadline=performance.now()+1800;
-      while(!predicate()&&performance.now()<deadline)await frame();
-      if(!predicate())throw Error(message);
-    };
-    const button=index=>Object.assign(pad.buttons[index],{pressed:true,value:1});
-    const tap=async(index,predicate,message)=>{
-      button(index);
-      await waitFor(predicate,message);
-      await neutral();
-    };
-    const tested=[];
-    const destination=()=>document.activeElement?.dataset.destination;
-    navigator.getGamepads=()=>[pad];
-    try{
-      await neutral();
-      $('strategyCards').querySelector('[data-destination=breadbasket]').focus();
-      const selected=destination();
-      for(const source of ['dpad','stick']){
-        const before=localStorage.getItem(campaignSaveKey);
-        await tap(1,()=>$('confirmDialog').open,'B did not show exit confirmation before '+source+' navigation');
-        if(document.activeElement.value!=='cancel')throw Error('Cancel is not the default');
-        if(source==='stick')pad.axes[0]=.84;
-        else button(15);
-        await waitFor(()=>document.activeElement.id==='confirmAccept',source+' did not reach Save and Exit');
-        await neutral();
-        if(localStorage.getItem(campaignSaveKey)!==before)throw Error('Selecting an option saved');
-        await tap(0,()=>$('strategy').hidden&&!$('confirmDialog').open,'A did not save and exit');
-        const saved=readCheckpoint().state;
-        if(!saved?.strategic||saved.view!=='galaxy')throw Error('Invalid checkpoint from Save and Exit');
-        $('resume').click();
-        await waitFor(()=>!$('strategy').hidden&&destination()===selected,'Reload lost map focus');
-        await neutral();
-        tested.push(source);
-      }
-      for(const view of ['sector','system','missions','briefing']){
-        await tap(0,()=>strategyView===view,'A did not open '+view);
-        if($('strategy').querySelector('#strategySave'))throw Error('Obsolete save focus target in '+view);
-      }
-      for(const view of ['missions','system','sector','galaxy']){
-        await tap(1,()=>strategyView===view,'B did not return to '+view);
-        if($('confirmDialog').open)throw Error('Exit confirmation opened below Galactic Operations');
-      }
-      return tested;
-    }finally{
-      navigator.getGamepads=originalGamepads;
-      if(originalCheckpoint===null)localStorage.removeItem(campaignSaveKey);
-      else localStorage.setItem(campaignSaveKey,originalCheckpoint);
-      refreshLoadButtons();
-    }
-  });
-  assert.deepEqual(tested,['dpad','stick']);
-  console.log('Controller Save and Exit, focus restoration and B routing verified from every strategic level.');
-}
-
-async function deployFromGalacticOperations(page) {
-  await page.locator('#strategy:not([hidden]),#confirmDialog[open]').first().waitFor();
-  if(await page.locator('#confirmDialog').isVisible())await page.locator('#confirmAccept').click();
-  await page.waitForFunction(()=>!$('strategy').hidden);
-  if(await page.evaluate(()=>strategyView==='tutorial'))await page.locator('#strategyAux').click();
-  for(const view of ['galaxy','sector','system','missions','briefing']){
-    await page.locator('#strategy[data-view="'+view+'"]').waitFor();
-    await page.locator(view==='briefing'?'#strategyAction':'#strategyCards button').first().click();
-  }
-}
-
-async function exerciseCombinedCampaign(page) {
-  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);});
-  await page.locator('#newSetup').click();
-  await chooseNewCampaign(page);
-  await deployFromGalacticOperations(page);
-  await page.waitForFunction(()=>inMatch&&mode==='campaign'&&groundDeploymentPending()&&!!windWarning);
-  assert.equal(await page.evaluate(()=>battleProfile),'standard');
-  const opening=await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech'));
-  assert.equal(opening[0],'mech');
-  assert.ok([2,3].includes(opening.length)&&opening.slice(1).every(id=>['scouter','rampart'].includes(id)));
-  const arrivalStart=await page.evaluate(()=>groundArrival);
-  await page.waitForFunction(start=>groundArrival>start&&groundDeploymentPending()&&!!windWarning,arrivalStart);
-  await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);
-
-  const deployment=await page.evaluate(()=>{
-    delete campaign.sector;
-    campaign.length=8;
-    $('mode').value='campaign';
-    const saved=saveCheckpoint();
-    const legacy=readCheckpoint();
-    legacy.state.units=legacy.state.units.filter(unit=>!unit.vehicleId);
-    for(const unit of legacy.state.units)delete unit.factionId;
-    const legacyLoaded=applyCheckpoint(legacy)&&units.length===2&&mode==='campaign';
-
-    const next=chapter=>{
-      round=chapter-1;
-      campaign.route[chapter-1]='Highlands';
-      const random=Math.random;
-      Math.random=()=>.999;
-      try{advanceCampaign();}finally{Math.random=random;}
-      const ground=units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId);
-      const mechCount=units.filter((unit,index)=>index>0&&unit.ai&&!unit.vehicleId&&!missionState).length;
-      const fortress=Boolean(missionState), pending=groundDeploymentPending(), scan=!!windWarning;
-      const predictedMechCount=fortress?0:Math.min(5,2+Math.floor(chapter/2)+(campaign.choices[chapter-1]==='strike'?1:0))-1;
-      return {ground,mechCount,predictedMechCount,fortress,pending,scan};
-    };
-    const dispatch=(accept,selection=.99)=>{
-      terrain.fill(408);terrainRevision++;
-      turn=1;combatRound=Math.max(2,aircraftSupport.checkedRound+1);windWarning=0;groundArrival=groundArrivalEnd;
-      const rolls=[accept ? .30 : .35,selection];
-      const sent=beginAircraftTurn(()=>rolls.shift()??.99);
-      return sent?aircraftSupport.active.aircraftId:null;
-    };
-    const early=next(3), noTalon=dispatch(false), talon=dispatch(true);
-    const middle=next(5), viper=dispatch(true,.1);
-    const artillery=next(6), wraith=dispatch(true,.95);
-    campaign.route[5]='Lunar frontier';round=5;advanceCampaign();
-    const airless=[biome,dispatch(true)];
-    const late=next(8), harbinger=dispatch(true);
-    const fortress=next(7);
-    return {saved,legacyLoaded,early,noTalon,talon,middle,viper,artillery,wraith,airless,late,harbinger,fortress};
-  });
-  assert.ok(deployment.saved&&deployment.legacyLoaded);
-  assert.deepEqual([deployment.noTalon,deployment.talon,deployment.viper,deployment.wraith,deployment.harbinger],
-    [null,'talon','viper','wraith','harbinger']);
-  assert.deepEqual(deployment.airless,['Lunar frontier',null]);
-  const earlyVehicles=['barrage','rampart','scouter'];
-  const fullVehicles=['thunderbolt',...earlyVehicles];
-  for(const [stage,ground] of Object.entries({early:earlyVehicles,middle:earlyVehicles,
-    artillery:fullVehicles.slice(0,3),late:fullVehicles})){
-    const entry=deployment[stage];
-    assert.deepEqual(entry.ground,ground);
-    assert.equal(entry.mechCount,entry.predictedMechCount);
-    assert.ok(entry.pending&&entry.scan);
-  }
-  assert.ok(deployment.fortress.fortress);
-  assert.deepEqual(deployment.fortress.ground,[]);
-  assert.equal(deployment.fortress.pending,false);
-  // Exercise older saved fortresses that already had escorts.
-  await page.evaluate(ids=>{
-    for(const id of ids)units.push(configureGroundOpponent({ai:true,angle:135,power:65,credits:100},id));
-    placeFortressEscorts(units[0],units.slice(2),missionDefinition().layout.platformStart);
-  },fullVehicles);
-  await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
-  for(const size of [{width:1280,height:800},{width:1112,height:834}]){
-    await page.setViewportSize(size);
-    assert.ok(await page.evaluate(()=>{
-      const roster=[units[0],...units.slice(2)].sort((a,b)=>a.x-b.x);
-      const footing=unit=>deploymentFooting(unit,unit===units[0]?fortressMechScale:1);
-      const box=$('c').getBoundingClientRect();
-      return roster.length===5&&box.left>=-1&&box.right<=innerWidth+1&&
-        roster.every((unit,index)=>unit.x-footing(unit)>=0&&
-          unit.x+footing(unit)<missionDefinition().layout.platformStart&&
-          (!index||unit.x-roster[index-1].x>=footing(unit)+footing(roster[index-1])));
-    }));
-    await page.screenshot({path:path.join(output,'fortress-maximum-escorts-'+size.width+'x'+size.height+'.png')});
-  }
-  await page.setViewportSize({width:1280,height:800});
-
-  const holdout=await page.evaluate(()=>{
-    missionState.health.command=0;
-    finish();
-    const active=!over&&units[1].hp===0&&units[2].hp>0;
-    const saved=saveCheckpoint(), loaded=restore();
-    return {active,saved,loaded,chapter:round,escorts:units.slice(2).map(unit=>unit.vehicleId),pilotTurn:turn};
-  });
-  assert.deepEqual(holdout,{active:true,saved:true,loaded:true,chapter:7,escorts:fullVehicles,pilotTurn:2});
-  const victory=await page.evaluate(()=>{
-    cancelAI();turn=0;
-    for(const escort of units.slice(2))applyMechHitPoints(escort,escort.hp);
-    finish();
-    const wrecks=scavengerQueue[0]?.route.map(stop=>stop.wreck).sort();
-    return {won:over,recovering:battleEnding?.recovering,wrecks,fortress:missionOutcome()};
-  });
-  assert.deepEqual(victory,{won:true,recovering:true,wrecks:[2,3,4,5],fortress:'victory'});
-  assert.equal(await page.locator('#result').isVisible(),false);
-  await page.locator('#result').waitFor({timeout:60000});
-  const eligible=page.locator('#ammoUpgradeCards button:not(:disabled)').first();
-  if(await eligible.isVisible())await eligible.click();
-  await page.locator('#resultAction').click();
-  await page.waitForFunction(()=>mode==='campaign'&&round===8&&!missionState&&units.filter(unit=>unit.vehicleId).length>=2);
-}
-
-async function exerciseJackal(page) {
-  await page.locator('#newSetup').click();
-  const option=page.locator('[data-command-mode="jackal-test"]');
-  assert.equal(await option.isVisible(),false);
-  await page.evaluate(()=>{setMenuCombatProfile(true);showCommandScreen('commandMode');});
-  await option.click();
-  await page.evaluate(()=>{$('chassis').value='3';refreshHangar();});
-  await page.locator('#new').click();
-  await page.waitForFunction(()=>mode==='jackal-test'&&!windWarning&&turn===0);
-  assert.deepEqual(await page.evaluate(()=>[
-    isJackal(units[0]),units[0].t,units[1].enemyUnitId,units[0].max===units[1].max,
-    Object.keys(jackalLayers).every(key=>jackalImages.get(key).naturalWidth)
-  ]),[false,3,'jackal',true,true]);
-
-  const cluster=await page.evaluate(()=>{
-    const pilot=units[0],target=units[1],initial=target.hp;
-    const [name,damage,, ,type]=gun(pilot,2);
-    for(let hit=0;hit<3;hit++)impact({x:target.x,y:jackalBase(target)-70,slot:2,w:type},target);
-    const observed={name,armour:initial-target.hp,expected:3*damage,visible:damageLabels.length,
-      pending:damageLabelTracks.get(target)?.pending.length};
-    target.hp=initial;
-    delete target.failedSystems;delete target.systemBands;delete target.jackalArms;
-    defeatedThisAttack.clear();systemsFailures.clear();resetJackalVisuals();resetDamageLabels();
-    return observed;
-  });
-  assert.deepEqual(cluster,{name:'Cluster Barrage',armour:90,expected:90,visible:1,pending:2});
-  for(const [index,view] of [{width:1280,height:800},{width:1112,height:834}].entries()){
-    await page.setViewportSize(view);
-    await page.evaluate(index=>{
-      terrain.fill(410);terrainRevision++;
-      units[0].hp=units[0].max;units[0].x=65;
-      units[1].x=730;units[1].ammo.fill(0,1);
-      combatRound=index?3:1;
-      const rolls=[.2,.9];
-      window.originalJackalTurn??=beginJackalTurn;
-      beginJackalTurn=unit=>window.originalJackalTurn(unit,()=>rolls.shift()??.9);
-      setAimAngle(units[0],8);units[0].power=5;sync(0);
-    },index);
-    try{
-      await page.locator('#fire').click();
-      await page.waitForFunction(phase=>jackalMotion?.phase===phase,index?'jump':'walk');
-      if(index)await page.waitForFunction(()=>units[1].jackalAltitude>50);
-      await page.screenshot({path:path.join(output,'jackal-movement-'+view.width+'.png')});
-      await page.waitForFunction(()=>turn===0&&!busy);
-      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===8);
-      assert.equal(await page.evaluate(()=>units[0].angle),8);
-      await page.evaluate(()=>adjustAim('angle',18));
-      await page.waitForFunction(()=>mechWeaponVisualAngle(units[0])===18);
-    }finally{await page.evaluate(()=>{beginJackalTurn=window.originalJackalTurn;});}
-  }
-  const airborne=await page.evaluate(()=>{
-    const unit=units[1],old=unit.jackalAltitude;
-    return old>50&&old<=jackalHoverHeight&&Math.abs(unit.x-730)>=220&&Math.abs(unit.x-730)<=550&&
-      saveCheckpoint()&&restore()&&units[1].jackalAltitude===old&&
-      collisionBodies().some(body=>body.unit===units[1]&&body.y===ground(units[1].x)-old);
-  });
-  assert.ok(airborne);
-  await page.evaluate(()=>{
-    const unit=units[1];
-    unit.hp=3;
-    applyComponentDamage(unit,unit.max,unit.x+30,jackalBase(unit)-74,true);
-  });
-  await page.screenshot({path:path.join(output,'jackal-damage.png')});
-  const falling=await page.evaluate(()=>{
-    const unit=units[1],x=unit.x,y=jackalBase(unit)-64, before=unit.jackalAltitude;
-    impact({x,y,slot:0,w:0},unit);finish();
-    return {intactFall:before>50&&unit.jackalCrash?.altitude===before,dead:unit.hp===0,ready:scavengerQueue.length,
-      pending:over&&battlePresentationActive()};
-  });
-  assert.deepEqual(falling,{intactFall:true,dead:true,ready:0,pending:true});
-  await page.waitForFunction(()=>!units[1].jackalCrash&&scavengerQueue.some(entry=>entry.route.some(stop=>stop.wreck===1)));
-  await page.screenshot({path:path.join(output,'jackal-wreck.png')});
-  await page.locator('#result').waitFor({timeout:60000});
-  await page.locator('#resultMenu').click();
-  await page.locator('#commandHome').waitFor();
-
-  const rosters=await page.evaluate(()=>{
-    const original=Math.random;
-    $('chassis').value='3';
-    setMenuCombatProfile(false);
-    try{
-      Math.random=()=>.55;
-      $('mode').value='campaign';startLegacyCampaignFixture();
-      const campaignRoster=units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId);
-      Math.random=()=>.6;
-      $('mode').value='arcade';startArcade();
-      return {campaignRoster,arcadeRoster:units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId),
-        longbow:units[0].t===3&&!isJackal(units[0]),profile:battleProfile};
-    }finally{Math.random=original;}
-  });
-  assert.deepEqual(rosters,{campaignRoster:['jackal'],arcadeRoster:['jackal'],longbow:true,profile:'standard'});
-  await page.evaluate(()=>leaveMatch());
-  await page.setViewportSize({width:1280,height:800});
-}
-
-async function exerciseStalkerManeuvers(page,modeName) {
-  for(const [index,{maneuver,roll,shift,altitude}] of [
-    {maneuver:'vertical-hover',roll:.2,shift:0,altitude:155},
-    {maneuver:'lateral-land',roll:.6,shift:418,altitude:0},
-    {maneuver:'lateral-hover',roll:.9,shift:517,altitude:155}
-  ].entries()){
-    const width=index===1?1112:1280,height=index===1?834:800;
-    await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>turn===0&&!busy&&!windWarning&&!groundDeploymentPending());
-    await page.evaluate(roll=>{
-      terrain.fill(410);terrainRevision++;
-      combatRound=2;
-      const enemy=units.find(isStalker);
-      enemy.x=730;enemy.ammo.fill(0,1);
-      delete enemy.stalkerAltitude;delete enemy.stalkerNextJump;
-      units.filter(unit=>unit.ai&&unit!==enemy).forEach((unit,i)=>{unit.x=923+i*96;unit.ammo.fill(0,1);});
-      units[0].hp=units[0].max;units[0].x=65;
-      setAimAngle(units[0],8);units[0].power=5;sync(0);
-      window.originalStalkerTurn??=beginStalkerTurn;
-      beginStalkerTurn=unit=>window.originalStalkerTurn(unit,()=>roll);
-    },roll);
-    try{
-      await page.locator('#fire').click();
-      await page.waitForFunction(maneuver=>stalkerMotion?.jump?.maneuver===maneuver,maneuver);
-      const expectedAltitude=altitude?await page.evaluate(()=>ground(stalkerMotion.to)-stalkerMotion.jump.peak):0;
-      assert.ok(!altitude||expectedAltitude>=85&&expectedAltitude<=altitude);
-      await page.waitForFunction(()=>units.find(isStalker).stalkerAltitude>=85);
-      if(modeName==='stalker-test')await page.screenshot({path:path.join(output,'stalker-'+maneuver+'-'+width+'.png')});
-      if(process.env.IRON_ORBIT_MOBILITY_ONLY==='1'&&process.env.CI==='true'){
-        const preview=await page.evaluate(()=>{
-          const unit=units.find(isStalker),tile=document.createElement('canvas');
-          tile.width=240;tile.height=200;
-          const sx=C.width/W,sy=C.height/H, x=Math.max(0,Math.min(W-280,unit.x-140)),
-            y=Math.max(0,stalkerBase(unit)-125);
-          tile.getContext('2d').drawImage(C,x*sx,y*sy,280*sx,233*sy,0,0,240,200);
-          return tile.toDataURL('image/jpeg',.65).split(',')[1];
-        });
-        for(let offset=0;offset<preview.length;offset+=4000)
-          console.log('MOBILITY '+maneuver+' '+preview.slice(offset,offset+4000));
-      }
-      await page.waitForFunction(()=>turn===0&&!busy,{},{timeout:45000});
-      const pose=await page.evaluate(()=>{
-        const unit=units.find(isStalker),body=collisionBodies().find(body=>body.unit===unit);
-        const muzzle=stalkerMuzzle(unit,unit.angle,aimFacing(unit,unit.angle));
-        return [Math.abs(unit.x-730),unit.stalkerAltitude||0,body.x===unit.x&&
-          body.y===stalkerBase(unit)&&muzzle.y<body.y,unit.stalkerNextJump];
-      });
-      assert.equal(pose[0],shift);
-      assert.ok(Math.abs(pose[1]-expectedAltitude)<1e-6);
-      assert.deepEqual(pose.slice(2),[true,5]);
-      await page.waitForTimeout(100);
-      assert.equal(await page.evaluate(()=>Math.abs(units.find(isStalker).x-730)),shift);
-    }finally{await page.evaluate(()=>{beginStalkerTurn=window.originalStalkerTurn;});}
-  }
-}
-
-async function exerciseStalker(page) {
-  await page.locator('#newSetup').click();
-  const option=page.locator('[data-command-mode="stalker-test"]');
-  assert.equal(await option.isVisible(),false);
-  await page.evaluate(()=>{setMenuCombatProfile(true);showCommandScreen('commandMode');});
-  await option.click();
-  await page.evaluate(()=>{$('chassis').value='4';refreshHangar();});
-  await page.locator('#new').click();
-  await page.waitForFunction(()=>mode==='stalker-test'&&!windWarning&&turn===0);
-  assert.deepEqual(await page.evaluate(()=>[
-    isStalker(units[0]),units[0].t,units[1].enemyUnitId,
-    units[0].max===units[1].max,stalkerLayers.every(key=>stalkerImages.get(key).naturalWidth)
-  ]),[false,4,'stalker',true,true]);
-
-  await exerciseStalkerManeuvers(page,'stalker-test');
-  const airborne=await page.evaluate(()=>{
-    const enemy=units[1], old=enemy.stalkerAltitude;
-    return old===stalkerHoverHeight&&saveCheckpoint()&&restore()&&units[1].stalkerAltitude===old&&
-      collisionBodies().some(body=>body.unit===units[1]&&body.y===ground(units[1].x)-old);
-  });
-  assert.equal(airborne,true);
-  await page.screenshot({path:path.join(output,'stalker-hover.png')});
-
-  const struck=await page.evaluate(()=>{
-    const unit=units[1];
-    // Set up a critical-stage impact and resolve it through the real attack lifecycle.
-    unit.hp=3;
-    applyComponentDamage(unit,unit.max,unit.x+30,stalkerBase(unit)-65,true);
-    const x=unit.x,y=stalkerBase(unit)-64;
-    impact({x,y,slot:0,w:0},unit);
-    const falling=stalkerVisual(unit).death;
-    finish();
-    return {falling:falling?.altitude,defeated:unit.hp===0,
-      recovery:scavengerQueue.some(item=>item.route.some(stop=>stop.wreck===1)),
-      resultPending:over&&battlePresentationActive()};
-  });
-  assert.deepEqual(struck,{falling:93,defeated:true,recovery:true,resultPending:true});
-  await page.locator('#result').waitFor({timeout:60000});
-  await page.screenshot({path:path.join(output,'stalker-wreck.png')});
-  await page.locator('#resultMenu').click();
-  await page.locator('#commandHome').waitFor();
-
-  const production=await page.evaluate(()=>{
-    const random=Math.random;
-    $('chassis').value='4';
-    setMenuCombatProfile(false);
-    try{
-      Math.random=()=>.75;
-      $('mode').value='campaign';startLegacyCampaignFixture();
-      const campaignPhantom=units[0].t===4&&!isStalker(units[0]);
-      const campaignEnemies=units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId);
-      Math.random=()=>.999;
-      $('mode').value='arcade';startArcade();
-      return {campaignPhantom,campaignEnemies,
-        arcadeEnemies:units.slice(1).filter(unit=>!unit.vehicleId).map(unit=>unit.enemyUnitId),
-        profile:battleProfile};
-    }finally{Math.random=random;}
-  });
-  assert.deepEqual(production,{campaignPhantom:true,campaignEnemies:['stalker'],arcadeEnemies:['stalker'],profile:'standard'});
-  await exerciseStalkerManeuvers(page,'arcade');
-  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(true);});
-  await page.setViewportSize({width:1280,height:800});
-}
-
-async function exerciseControlHub(page,size) {
-  const modeToTest=size.width===1280?'campaign':'arcade';
-  await page.evaluate(operation=>{
-    if(inMatch)leaveMatch();
-    setMenuCombatProfile(false);
-    $('mode').value=operation;
-    $('chassis').value='0';
-    if(operation==='campaign')startLegacyCampaignFixture();else startArcade();
-    cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
-    terrain.fill(408);terrainRevision++;
-    setAimAngle(units[0],41);units[0].power=56;
-    units[0].orbitalCharge=100;
-    sync();
-  },modeToTest);
-  const selection=page.locator('[data-weapon-slot="1"]');
-  const assertRail=async ()=>{
-    assert.deepEqual(await page.evaluate(()=>[$('weapon').value,combatWeaponCard(0)?.getAttribute('aria-pressed'),
-      document.activeElement.id,units[0].angle,units[0].power,shots.length]),['0','true','c',41,56,0]);
-  };
-  assert.ok((await page.evaluate(()=>units.slice(1).every(unit=>unit.angle===(unit.facing===1?0:180)))));
-  if(size.width===1280)await selection.click();else await selection.tap();
-  await page.locator('#equipmentCard').click();
-  await page.keyboard.press('Escape');
-  await assertRail();
-
-  await selection.tap();
-  await page.locator('#equipmentCard').tap();
-  await page.locator('.equipment-item').first().tap();
-  await assertRail();
-  await selection.click();
-  await page.locator('#orbitalControl').click();
-  await page.keyboard.press('Escape');
-  await assertRail();
-
-  await selection.click();
-  const after=await page.evaluate(()=>{
-    emergencyResupply={...makeEmergencyResupply(),state:'refit-in-progress',authorized:true,remainingRounds:1};
-    return deliverEmergencyResupply();
-  });
-  assert.equal(after,true);
-  await assertRail();
-
-  await selection.click();
-  await page.evaluate(()=>{
-    window.hubPad=Array.from({length:17},()=>({pressed:false,value:0}));
-    navigator.getGamepads=()=>[{id:'Steam Deck fixture',index:0,mapping:'standard',connected:true,
-      axes:[0,0,0,0],buttons:hubPad}];
-    window.hubShots=0;
-    const launch=fire;
-    fire=(...args)=>{if(!units[turn].ai)hubShots++;return launch(...args);};
-  });
-  const button=(index,pressed)=>page.evaluate(([index,pressed])=>{
-    hubPad[index]={pressed,value:Number(pressed)};
-  },[index,pressed]);
-  await page.waitForFunction(()=>controllerOrdnanceMode);
-  for(let steps=0;steps<6&&!await page.evaluate(()=>vanguardJumpSelected);steps++){
-    await button(5,true);await page.waitForTimeout(45);
-    await button(5,false);await page.waitForTimeout(45);
-  }
-  assert.equal(await page.evaluate(()=>vanguardJumpSelected),true);
-  await button(0,true);
-  await page.waitForFunction(()=>vanguardAltitude(units[0])>0&&!busy);
-  await assertRail();
-  assert.equal(await page.evaluate(()=>hubShots),0,'held Jump press cannot fire');
-  await page.screenshot({path:path.join(output,'rail-mortar-hover-'+modeToTest+'.png')});
-  await button(0,false);await page.waitForTimeout(75);
-  await button(0,true);
-  await page.waitForFunction(()=>hubShots===1&&shots.length>0);
-  await page.waitForTimeout(120);
-  assert.equal(await page.evaluate(()=>hubShots),1,'fresh A fires exactly one attack');
-  await button(0,false);
-
-  await page.evaluate(()=>{
-    delete navigator.getGamepads;
-    leaveMatch();setMenuCombatProfile(true);
-  });
-  const mounts=[];
-  const vehicleIds=await page.evaluate(()=>groundVehicleIds);
-  for(const [i,id] of vehicleIds.entries()){
-    await page.evaluate(id=>{
-      $('groundVehicleSelect').value=id;
-      deploy(false,'ground-test');cancelAI();
-    },id);
-    await page.waitForFunction(()=>typeof battleAssetsPending==='undefined'||!battleAssetsPending);
-    mounts.push(await page.evaluate(({i,id})=>{
-      cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
-      terrain.fill(408);terrainRevision++;
-      const pilot=units[0],enemy=units[1];
-      const direction=i%2?1:-1;
-      pilot.x=direction===1?825:240;enemy.x=direction===1?240:825;
-      delete enemy.facing;
-      initializeEnemyWeaponOrientation(enemy,pilot);
-      const initial=enemy.angle, visual=groundVehicleGunAngle(enemy,false);
-      turn=1;
-      takeAITurn(enemy,true,true);
-      const from=enemyAim?.from, target=enemy.angle;
-      for(let tick=0;enemyAim&&tick<100;tick++)tickEnemyAim();
-      const shot=shots[0],muzzle=groundVehicleMuzzle(enemy,enemy.angle,enemy.facing,0);
-      return {id,initial,visual,from,expected:direction===1?0:180,target,
-        aligned:Math.abs(shot?.x-muzzle.x)<1e-8&&Math.abs(shot?.y-muzzle.y)<1e-8};
-    },{i,id}));
-  }
-  for(const check of mounts){
-    assert.deepEqual([check.initial,check.visual,check.from],[check.expected,check.expected,check.expected],check.id);
-    assert.notEqual(check.target,check.initial,check.id+' elevates for the shot');
-    assert.ok(check.aligned,check.id+' launches from the visible muzzle');
-  }
-  console.log('Control Hub restoration and mirrored DEV ground vehicle launch origins passed at '+size.width+'Ã—'+size.height);
-}
-
-async function exerciseValleyAndFooting(page,size){
-  const tag=size.width+'x'+size.height;
-  await page.evaluate(()=>{
-    leaveMatch();
-    $('mode').value='campaign';
-    startLegacyCampaignFixture();
-    campaign.route[0]=agriculturalValley;
-    $('map').value=agriculturalValley;
-    deploy(false,'campaign');
-    cancelAI();resetAtmosphere();groundArrival=groundArrivalEnd;
-    sync();
-  });
-  await page.waitForFunction(()=>biome===agriculturalValley&&
-    environmentArt[biome]?.ready&&environmentArt[biome]?.background?.image?.naturalWidth&&
-    environmentArt[biome].materials.grass.image.naturalWidth&&cachedTerrain?.biome===biome);
-  const scene=await page.evaluate(()=>{
-    const definition=environmentDefinitions[biome];
-    const palette=environmentArt[biome].materials;
-    return {background:environmentArt[biome]?.background?.image.naturalWidth,soil:palette.surface.image.naturalWidth,
-      geology:palette.geology.image.naturalWidth,grass:palette.grass.image.naturalWidth,
-      gravity:definition.gravity,controls:$('fire').getBoundingClientRect().bottom<=innerHeight};
-  });
-  assert.deepEqual(scene,{background:1819,soil:768,geology:1440,grass:1440,gravity:1,controls:true});
-  await page.screenshot({path:path.join(output,'agricultural-valley-'+tag+'.png')});
-  const craters=await page.evaluate(()=>{
-    terrain.fill(394);terrainRevision++;
-    const grassLayer=document.createElement('canvas');
-    grassLayer.width=W;grassLayer.height=H;
-    const grassContext=grassLayer.getContext('2d',{willReadFrequently:true});
-    const pixels=(x,r,layer=cachedTerrain.canvas.getContext('2d'))=>{
-      let painted=0;
-      for(let col=x-r;col<=x+r;col++){
-        const pixel=layer.getImageData(col,Math.round(ground(col))-4,1,3).data;
-        for(let i=3;i<pixel.length;i+=4)if(pixel[i]>5)painted++;
-      }
-      return painted;
-    };
-    drawGround();
-    const grass=pixels(510,12);
-    if(!excavateTerrain(510,394,38,0,1,'mortar','Rail Mortar'))throw Error('Mortar failed to cut the terrain');
-    placeGroundHazard('Inferno Shell',690,ground(690));
-    drawGround();
-    // Crater edges can also paint above the terrain baseline. Measure the
-    // actual grass pass separately so crater artwork cannot count as grass.
-    const target=g;
-    try{
-      g=grassContext;
-      drawTerrainGrass(environmentArt[biome].materials.grass.image,environmentDefinitions[biome].grassHeight);
-    }finally{g=target;}
-    const bare=pixels(510,12,grassContext),scorched=pixels(690,12,grassContext),elsewhere=pixels(620,12,grassContext);
-    const saved=saveCheckpoint()&&readCheckpoint().state;
-    const ranges=terrainVegetationLoss(terrain);
-    if(!saved||!restore())throw Error('Valley checkpoint failed to load');
-    return {grass,bare,scorched,elsewhere,
-      restored:biome===agriculturalValley&&JSON.stringify(ranges)===JSON.stringify(terrainVegetationLoss(terrain))};
-  });
-  assert.ok(craters.grass>5&&craters.bare===0&&craters.scorched===0&&craters.elsewhere>5&&craters.restored,JSON.stringify(craters));
-  await page.screenshot({path:path.join(output,'agricultural-valley-scar-'+tag+'.png')});
-  for(const id of ['spectre','scorpion','stalker']){
-    await page.evaluate(id=>{
-      leaveMatch();setMenuCombatProfile(true);
-      $('map').value=agriculturalValley;
-      deploy(false,id+'-test');cancelAI();resetAtmosphere();
-      const unit=units[1];
-      unit.x=530;units[0].x=200;
-      unit.angle=180;
-      for(let x=0;x<W;x++)terrain[x]=clamp(433-Math.max(0,95-Math.abs(x-530))*.43,340,450);
-      terrainRevision++;
-      turn=1;
-      const walking=id==='stalker'?beginStalkerTurn(unit):beginQuadTurn(unit);
-      if(!walking)throw Error(id+' did not start walking on its supported slope');
-    },id);
-    await page.waitForFunction(id=>id==='stalker'?stalkerMotion?.ticks>=5:enforcerMotion?.age>=5,id);
-    await page.screenshot({path:path.join(output,id+'-terrain-support-'+tag+'.png')});
-    const posture=await page.evaluate(id=>{
-      const unit=units[1],facing=aimFacing(unit,unit.angle);
-      const base=mechBaseY(unit),body=collisionBodies().find(body=>body.unit===unit);
-      if(id==='stalker')return {aligned:Math.abs(base-body.y)<.01,miss:0};
-      const mount=quadModels[id].scale,drawPart=quadPart;
-      const vertices=[];
-      quadPart=(model,key,stage,sx,sy,w,h,angle=0,px=.5,py=.5,flip=1)=>{
-        if(model===id&&key===(id==='spectre'?'lower':'foot')){
-          const points=spriteSupportOutline(quadImages.get(id),quadRig[id][key].slice(0,4));
-          const c=Math.cos(angle),s=Math.sin(angle);
-          vertices.push(Math.min(...points.map(([u,v])=>{
-            const dx=(u-px)*w*flip,dy=(v-py)*h;
-            return ground(unit.x+facing*mount*(sx+dx*c-dy*s))-(base+mount*(sy+dx*s+dy*c));
-          })));
-        }
-        return drawPart(model,key,stage,sx,sy,w,h,angle,px,py,flip);
-      };
-      try{drawQuadMech(unit);}finally{quadPart=drawPart;}
-      return {aligned:Math.abs(base-body.y)<.01,miss:Math.min(...vertices)};
-    },id);
-    assert.ok(posture.aligned&&posture.miss>=-.6&&posture.miss<=3.5,id+' '+JSON.stringify(posture));
-  }
-  const stable=await page.evaluate(()=>{
-    leaveMatch();setMenuCombatProfile(true);$('map').value='Desert';deploy(false,'fortress-test');
-    cancelAI();resetAtmosphere();
-    const map=()=>Object.fromEntries(tacticalLabelBounds.filter(b=>b.owner&&!b.owner.aircraftId).map(b=>
-      [b.owner.id??'pilot',{x:b.x,y:b.y,width:b.width,height:b.height,opacity:b.opacity}]));
-    draw();
-    const before=map(), target=before.command;
-    const craft=spawnCombatAircraft('talon',battleProfile,W);
-    Object.assign(craft,{x:target.x+target.width/2,y:target.y+target.height/2,legs:1});
-    aircraftSupport.active=craft;
-    mechVisualTick+=12;
-    draw();
-    const after=map();
-    return {maxShift:Math.max(...Object.keys(before).map(id=>Math.hypot(before[id].x-after[id].x,before[id].y-after[id].y))),
-      dim:after.command.opacity};
-  });
-  assert.ok(stable.maxShift<1&&stable.dim<.25,JSON.stringify(stable));
-  await page.screenshot({path:path.join(output,'fortress-aircraft-windows-'+tag+'.png')});
-  console.log('Campaign valley pixels, craters, checkpoint, live foot poses and fortress windows passed at '+tag);
-}
-
-async function exerciseTrackAndWindows(page) {
-  for(const operation of ['campaign','arcade']){
-    await page.evaluate(({operation})=>{
-      if(inMatch)leaveMatch();
-      setMenuCombatProfile(false);
-      $('mode').value=operation;
-      if(operation==='campaign'){
-        startLegacyCampaignFixture();round=8;campaign.length=12;campaign.route[7]='Highlands';
-        $('map').value='Highlands';
-      }else{
-        startArcade();round=8;arcade.recent=['Desert','Urban'];
-      }
-      const random=Math.random;Math.random=()=>.01;
-      try{deploy(true,operation);}finally{Math.random=random;}
-      cancelAI();windWarning=0;groundArrival=10000;over=false;busy=false;turn=0;
-      biome='Highlands';terrain.fill(408);terrainRevision++;
-      units.forEach((unit,index)=>unit.x=index===0?110:320+(index-1)*98);
-    },{operation});
-    for(const id of ['talon','wraith','harbinger','viper']){
-      const start=await page.evaluate(id=>{
-        resetAircraftSupport();combatRound=3;
-        const unit=spawnCombatAircraft(id,battleProfile,W,'crimson-dominion',-1);
-        aircraftSupport.active=unit;
-        // Leave normal window painting active. The fixture starts at the initial entry stop.
-        Object.assign(unit,{x:988,y:id==='viper'?190:145,legs:1,facing:-1,travelDirection:-1});
-        windRounds=windDuration-1;completeWindRound();
-        if(!windHighlight||!beginAircraftTurn(()=>.5,true))throw Error('No aircraft flight during wind change: '+id);
-        return unit.x;
-      },id);
-      await page.waitForFunction(start=>Math.abs(aircraftSupport.active.x-start)>=4&&windHighlight>0&&
-        tacticalLabelBounds.some(box=>box.owner===aircraftSupport.active),start);
-      if(id==='talon'){
-        await page.screenshot({path:path.join(output,'aircraft-wind-'+operation+'.png')});
-        const held=await page.evaluate(()=>{openPause();return aircraftSupport.active.x;});
-        await page.waitForTimeout(120);
-        assert.equal(await page.evaluate(()=>aircraftSupport.active.x),held);
-        await page.evaluate(()=>closePause());
-      }
-      await page.waitForFunction(()=>!aircraftAction&&!busy);
-      const panel=await page.evaluate(()=>{
-        const unit=aircraftSupport.active, box=tacticalLabelBounds.find(box=>box.owner===unit);
-        if(!box)throw Error('No aircraft panel');
-        const closestX=clamp(unit.x,box.x,box.x+box.width);
-        const closestY=clamp(unit.y,box.y,box.y+box.height);
-        const contour=tacticalLabelContour(box,unit.x,unit.y);
-        const wrapped=[box.x,box.x+box.width];
-        for(let x=Math.ceil(box.x);x<box.x+box.width;x++)wrapped.push(x);
-        return {x:unit.x,distance:Math.hypot(closestX-unit.x,closestY-unit.y),
-          clear:wrapped.every(x=>box.y+box.height<=ground(x)),
-          contour:contour.length===11,shown:box.height};
-      });
-      assert.ok(Math.abs(panel.x-start)>=8&&panel.distance<108&&panel.clear&&panel.contour&&panel.shown===36,
-        operation+' '+id+' '+JSON.stringify(panel));
-      await page.screenshot({path:path.join(output,'aircraft-window-'+operation+'-'+id+'.png')});
-    }
-  }
-  console.log('Campaign and Arcade aircraft flew with active wind notifications and kept their compact windows anchored at 1280Ã—800.');
-}
-
-async function exerciseCompactFortressWindows(page) {
-  await page.evaluate(()=>{
-    leaveMatch();setMenuCombatProfile(true);$('map').value='Desert';
-    const random=Math.random;let seed=7441;
-    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
-    try{deploy(false,'fortress-test');}finally{Math.random=random;}
-  });
-  await exerciseFortressCombat(page,'shield');
-  const labels=await page.evaluate(()=>{
-    const shape=drawFactionInsignia, fill=g.fillText;
-    const texts=[],insignias=[];
-    const inverse=g.getTransform().inverse();
-    try{
-      drawFactionInsignia=(ctx,faction,color)=>{
-        const point=inverse.multiply(ctx.getTransform());
-        insignias.push({faction:faction.id,color,y:point.f,x:point.e});
-        return shape(ctx,faction,color);
-      };
-      g.fillText=function(text,x,y,...rest){texts.push({text,x,y,font:this.font});return fill.call(this,text,x,y,...rest);};
-      prepareTacticalLabels(units);
-      drawFortressStatus();
-      healthHUD(units[0],0);
-      if(!tacticalLabelBounds.some(box=>box.owner.id==='command'))throw Error('Missing command window');
-      return {texts,insignias};
-    }finally{drawFactionInsignia=shape;g.fillText=fill;}
-  });
-  const command=labels.texts.find(row=>row.text.trim()==='COMMAND');
-  assert.ok(command&&labels.texts.some(row=>row.text.includes('VULNERABLE'))&&
-    labels.texts.some(row=>row.text==='PLAYER')&&labels.texts.some(row=>row.text.includes(' ARMOUR')));
-  assert.ok(!labels.texts.some(row=>row.text.includes('HOSTILE')));
-  assert.ok(labels.insignias.some(mark=>mark.x<command.x&&Math.abs(mark.y-(command.y-9))<1));
-  await page.screenshot({path:path.join(output,'fortress-compact-vulnerable.png')});
-  await page.evaluate(()=>{
-    if(fortressHP('command')>0)missionState.health.command=1;
-  });
-  await page.waitForFunction(()=>missionOutcome()==='victory'&&over);
-  await page.locator('#result').waitFor({state:'visible',timeout:20000});
-  await page.screenshot({path:path.join(output,'fortress-compact-victory.png')});
-}
-
-async function exerciseMaximumFormation(page) {
-  const place=await page.evaluate(()=>{
-    $('mode').value='arcade';
-    // Current formation budgets top out at four mechs and three vehicles.
-    // Find a seeded regular battle that reaches both caps using normal deployment.
-    const random=Math.random;
-    try{
-      for(let fixture=1;fixture<=64;fixture++){
-        let seed=fixture;
-        Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
-        arcade={combatProfile:'standard',startingDifficulty:normalDifficulty,
-          recent:[],wins:10,fortresses:2,enemies:14,lostChassis:[]};
-        round=10;advanceArcade();
-        if(hasAtmosphericWind(biome)&&units.length===8)break;
-      }
-    }finally{Math.random=random;}
-    const rolls=[1,0,.5];
-    prepareGroundVehicles(units,false,()=>rolls.shift()??.5);
-    return {size:units.length,vehicles:units.filter(unit=>unit.vehicleId).length,
-      mechs:units.filter(unit=>unit.ai&&!unit.vehicleId).length,waiting:groundDeploymentPending()};
-  });
-  assert.deepEqual(place,{size:8,vehicles:3,mechs:4,waiting:true});
-  const staged=await page.waitForFunction(()=>{
-    const timings=groundVehicleRoster.map(unit=>groundArrivals.get(unit).travel+groundStabilizerTicks);
-    if(groundArrival<Math.min(...timings)||groundArrival>=Math.max(...timings))return false;
-    return [$('fire').disabled,groundDeploymentPending(),fireBlockReason(units[0],0)];
-  });
-  assert.deepEqual(await staged.jsonValue(),[true,true,'atmospheric briefing']);
-  const viewports=[{width:1280,height:800},{width:1112,height:834}];
-  for(const [index,size] of viewports.entries()){
-    await page.setViewportSize(size);
-    await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
-    const layout=await page.evaluate(()=>{
-      const bodies=collisionBodies().filter(body=>!body.unit?.aircraftId);
-      const box=$('c').getBoundingClientRect();
-      const spatial=units.toSorted((a,b)=>a.x-b.x);
-      const mechs=spatial.filter(unit=>unit.ai&&!unit.vehicleId);
-      return {count:bodies.length,mixed:spatial.some(unit=>unit.vehicleId&&unit.x>mechs[0].x&&unit.x<mechs.at(-1).x),
-        diverse:new Set(units.filter(unit=>unit.vehicleId).map(unit=>unit.vehicleId)).size,
-        spaced:spatial.every((unit,index)=>index===0||
-          unit.x-spatial[index-1].x>=deploymentFooting(unit)+deploymentFooting(spatial[index-1])),
-        inside:units.every(unit=>unit.x-deploymentFooting(unit)>=0&&unit.x+deploymentFooting(unit)<W),
-        visible:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1};
-    });
-    assert.deepEqual(layout,{count:8,mixed:true,diverse:3,spaced:true,inside:true,visible:true});
-    const sent=await page.evaluate(index=>{
-      combatRound=2+index;
-      const rolls=[.1,.1];
-      return beginAircraftTurn(()=>rolls.shift()??.55,true);
-    },index);
-    assert.equal(sent,true);
-    await page.waitForFunction(legs=>aircraftSupport.active?.legs===legs&&!aircraftAction&&
-      tacticalLabelBounds.some(box=>box.owner===aircraftSupport.active),index+1);
-    const parked=await page.evaluate(()=>{
-      const unit=aircraftSupport.active,spec=combatAircraft.viper;
-      const bounds=aircraftVisualBounds(spec,unit.x,unit.y);
-      const bodies=collisionBodies().filter(body=>body.unit!==unit);
-      const otherPanels=tacticalLabelBounds.filter(box=>box.owner!==unit);
-      return {id:unit.aircraftId,pose:[unit.x,unit.y],
-        safe:aircraftCanStop(spec,unit.x,unit.y,aircraftStopObstacles(unit,bodies)),
-        panels:otherPanels.every(box=>!aircraftVisualOverlap(bounds,box)||box.opacity<=.2),
-        rotor:bounds.width>spec.width};
-    });
-    assert.equal(parked.id,'viper');
-    assert.ok(parked.safe&&parked.panels&&parked.rotor);
-    await page.waitForTimeout(100);
-    assert.deepEqual(await page.evaluate(()=>[aircraftSupport.active.x,aircraftSupport.active.y]),parked.pose);
-    await page.screenshot({path:path.join(output,'maximum-formation-aircraft-'+size.width+'x'+size.height+'.png')});
-  }
-  const faded=await page.evaluate(()=>{
-    const aircraft=aircraftSupport.active, pose={x:aircraft.x,y:aircraft.y};
-    const panel=tacticalLabelBounds.find(box=>box.owner===units[0]);
-    try{
-      aircraft.x=panel.x+panel.width/2;
-      aircraft.y=panel.y+panel.height/2;
-      aircraftAction={phase:'flight'};
-      prepareTacticalLabels(units);
-      healthHUD(units[0],0);
-      return tacticalLabelBounds[0].opacity;
-    }finally{
-      Object.assign(aircraft,pose);
-      aircraftAction=null;
-      draw();
-    }
-  });
-  assert.ok(faded<.25,'a crossing aircraft stays visible through a faded panel');
-  assert.equal(await page.evaluate(()=>{
-    const positions=units.map(unit=>unit.x);
-    return saveCheckpoint()&&restore()&&units.length===8&&
-      units.every((unit,index)=>unit.x===positions[index]);
-  }),true);
-}
-
-async function exerciseRandomizedDeployment(page) {
-  const result=await page.evaluate(()=>{
-    $('chassis').value='0';
-    newCampaign();
-    campaign.choices[0]='rescue';
-    $('map').value=campaignMissionWorld(1);
-    deploy(false,'campaign');
-    const campaignLayout=units.map(unit=>unit.x);
-    const legacyRoster=units.map(unit=>unit.t);
-    const surface=JSON.stringify(terrain);
-    windWarning=0;groundArrival=groundArrivalEnd;
-    const saved=saveCheckpoint();
-    deploy(false,'campaign');
-    const restored=restore();
-    const identical=JSON.stringify(terrain)===surface&&units.every((unit,i)=>unit.x===campaignLayout[i]);
-    arcade={combatProfile:menuCombatProfile(),startingDifficulty:normalDifficulty,recent:campaignBiomes.slice(0,3),wins:3,fortresses:0,enemies:4};
-    round=4;
-    deploy(true,'arcade');
-    const formation=units.map(unit=>unit.x);
-    const liveOnlyLegacy=units.every(unit=>Number.isInteger(unit.t)&&!!types[unit.t]&&(unit.enemyUnitId===undefined||unit.ai&&(unit.t===4&&isStalker(unit)||unit.t===3&&isJackal(unit))));
-    return {campaignLayout,saved,restored,identical,formation,width:W,legacyRoster,liveOnlyLegacy};
-  });
-  assert.deepEqual([result.saved,result.restored,result.identical],[true,true,true]);
-  assert.ok([3,4].includes(result.campaignLayout.length));
-  assert.ok(result.legacyRoster.every(slot=>Number.isInteger(slot)&&slot>=0&&slot<6));
-  assert.equal(result.liveOnlyLegacy,true);
-  assert.equal(result.campaignLayout[0],65);
-  assert.ok(result.campaignLayout.slice(1).every(x=>x-65>=result.width*.3));
-  assert.ok([5,6,7].includes(result.formation.length));
-  assert.equal(result.formation[0],65);
-  assert.ok(result.formation.slice(1).every(x=>x-65>=result.width*.3));
-  await page.screenshot({path:path.join(output,'arcade-randomized-deployment.png')});
-}
-
-async function exerciseBallisticCalibration(page) {
-  const results=[];
-  for(const windValue of [0,.018]){
-    const aim=await page.evaluate(windValue=>{
-      $('count').value='2';
-      localConfig(true);
-      $('localAI1').checked=false;
-      $('map').value='Highlands';
-      $('chassis').value='0';
-      deploy(false,'local');
-      if(units[0].x!==65||units[1].x!==W-65)throw Error('Local deployment seats changed');
-      terrain=Array(W).fill(400);
-      windWarning=0;
-      $('windWarning').hidden=true;
-      wind=windValue;
-      const actor=units[0];
-      setAimAngle(actor,38);
-      actor.power=45;
-      sync(0);
-      return referenceTrajectory(actor,0).impact.map(Math.round);
-    },windValue);
-    await page.screenshot({path:path.join(output,'ballistic-guide-'+(windValue?'tailwind':'calm')+'.png')});
-    await page.locator('#fire').click();
-    await page.waitForFunction(()=>turn===1&&!busy&&units[0].previousSalvo[0]?.impact);
-    const actual=await page.evaluate(()=>units[0].previousSalvo[0].points.at(-1));
-    results.push({aim,actual});
-  }
-  console.log('Live ballistic calibration: '+JSON.stringify(results));
-  assert.deepEqual(results[0].actual,results[0].aim,'real 1.00 g calm shot agrees with the rendered guide');
-  assert.ok(results[1].actual[0]>results[1].aim[0]+10,'real tailwind shot passes the reference impact');
-  await page.screenshot({path:path.join(output,'ballistic-tailwind-contact.png')});
-}
-
-async function exerciseHighHitHazards(page) {
-  const names=await page.evaluate(()=>Object.keys(weaponHazards));
-  for(const name of names){
-    const state=await page.evaluate(name=>{
-      $('count').value='3';
-      localConfig(true);
-      $('localAI2').checked=false;
-      $('chassis').value=loadouts.findIndex(weapons=>weapons.some(weapon=>weapon[0]===name));
-      deploy(false,'local');
-      windWarning=0;
-      $('windWarning').hidden=true;
-      const target=units[1], x=target.x;
-      target.hp=target.max=300;
-      const slot=arsenal(units[0]).findIndex(weapon=>weapon[0]===name);
-      impact({x:x-11,y:ground(x)-102,w:0,slot},target);
-      const before=target.hp;
-      finish();
-      return {hazard:groundHazards[0],x,immediate:before-target.hp,before,
-        delayed:hazardPresentationTicks>0,expected:hazardProfiles[weaponHazards[name]].damage};
-    },name);
-    assert.equal(state.hazard.x,state.x,name+' anchors beneath the mech');
-    assert.equal(state.immediate,0);
-    assert.ok(state.delayed);
-    await page.waitForFunction(({before,expected})=>units[1].hp===before-expected&&!hazardPresentationTicks,state);
-    assert.equal(await page.evaluate(()=>damageLabels.at(-1)?.hit),state.expected);
-    assert.equal(await page.evaluate(()=>damageLabels.some(label=>label.unit===units[1])),false);
-    await page.screenshot({path:path.join(output,'high-hit-'+state.hazard.kind+'.png')});
-  }
-  assert.equal(await page.locator('#weaponIntel').count(),0);
-}
-
-
-async function exerciseEquipment(page,size) {
-  const card=page.locator('#equipmentCard');
-  const dialog=page.locator('#equipmentInventory');
-  const capture=label=>page.screenshot({path:path.join(output,label+'-'+size.width+'x'+size.height+'.png')});
-  const bounds=await page.locator('#weaponCards').evaluate(strip=>({
-    width:strip.clientWidth,scroll:strip.scrollWidth,
-    cards:[...strip.querySelectorAll('button')].map(el=>el.getBoundingClientRect().toJSON())
-  }));
-  assert.equal(bounds.cards.length,6);
-  assert.equal(bounds.scroll,bounds.width);
-  const height=await page.locator('#c').evaluate(canvas=>canvas.getBoundingClientRect().height);
-  for(const rect of bounds.cards)assert.ok(rect.left>=0&&rect.right<=size.width+.01&&rect.bottom<=size.height+.01);
-  await capture('equipment-card-fortress');
-  if(size.width===1112)await card.tap();
-  else await card.click();
-  assert.ok(await dialog.isVisible());
-  assert.equal(await dialog.locator(".equipment-item").count(),2);
-  assert.ok(await dialog.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#equipmentCard').getBoundingClientRect().top));
-  const equipmentGeometry=()=>dialog.evaluate(el=>[el.offsetWidth,el.offsetHeight,
-    ...[...el.querySelectorAll('.equipment-item')].map(item=>item.offsetTop)]);
-  const initialGeometry=await equipmentGeometry();
-  assert.ok(await dialog.evaluate(el=>document.querySelector('#equipmentDescription').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom));
-  await page.keyboard.press('ArrowDown');
-  assert.match(await page.locator('#equipmentDescription').textContent(),/20%/);
-  assert.deepEqual(await equipmentGeometry(),initialGeometry,'description and stock navigation never resize or reflow Tactical Stores');
-  await capture('equipment-inventory-repair');
-  await page.keyboard.press('ArrowUp');
-  assert.deepEqual(await equipmentGeometry(),initialGeometry);
-  await capture('equipment-inventory');
-  assert.ok((await dialog.locator('.equipment-item b').allTextContents()).every(x=>/^\d+$/.test(x)));
-  await page.evaluate(()=>{$('weapon').value=chassisWeaponSlots[units[0].t].at(-1);});
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({state:'hidden'});
-  assert.equal(await page.evaluate(()=>paused),false,'Escape dismisses Equipment without opening Pause');
-  assert.equal(await page.evaluate(()=>+$('weapon').value),0,'Equipment cancel restores Rail Mortar');
-  let press;
-  if(size.width===1280){
-    await page.evaluate(()=>{
-      window.equipmentPad=Array.from({length:17},()=>({pressed:false,value:0}));
-      navigator.getGamepads=()=>[{id:'Equipment test pad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:equipmentPad}];
-    });
-    press=(button,pressed)=>page.evaluate(([button,pressed])=>{
-      equipmentPad[button]={pressed,value:Number(pressed)};
-    },[button,pressed]);
-    await page.waitForFunction(()=>controllerOrdnanceMode);
-    await page.waitForTimeout(90);
-    await press(4,true);
-    await page.waitForFunction(()=>equipmentSelected);
-    assert.equal(await dialog.isVisible(),false);
-    await press(4,false);
-    await page.waitForTimeout(90);
-    await press(0,true);
-    await dialog.waitFor({state:'visible'});
-    await press(0,false);
-    await page.waitForTimeout(90);
-    await press(1,true);
-    await dialog.waitFor({state:'hidden'});
-    await press(1,false);
-    await page.waitForTimeout(90);
-    await press(4,true);
-    await page.waitForFunction(()=>equipmentSelected);
-    await press(4,false);
-    await page.waitForTimeout(90);
-    await press(0,true);
-    await dialog.waitFor({state:'visible'});
-    await press(0,false);
-    await page.waitForTimeout(90);
-    await press(0,true);
-    await dialog.waitFor({state:'hidden'});
-    await page.waitForTimeout(150);
-    assert.deepEqual(await page.evaluate(()=>[equipmentQuantity(units[0],'shield'),shieldAbsorption(units[0]),busy,shots.length,+$('weapon').value]),[0,1,false,0,0]);
-    await press(0,false);
-  }else{
-    await card.tap();
-    await page.locator('.equipment-item').first().tap();
-    await dialog.waitFor({state:'hidden'});
-  }
-  assert.equal(await page.locator('#c').evaluate(canvas=>canvas.getBoundingClientRect().height),height);
-  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1);
-  await page.evaluate(()=>{units[0].equipment.armour=0;sync();});
-  assert.ok(await card.isDisabled());
-  if(press)await page.evaluate(()=>{
-    controllerButton(4,$('combatConsole'),'combat');
-    if(equipmentSelected||+$('weapon').value===0)throw Error('Empty equipment did not skip to a weapon');
-    selectCombatWeapon(units[0],0);
-  });
-  await page.evaluate(()=>{units[0].equipment.armour=1;sync();});
-  assert.ok(await card.isEnabled());
-  await capture('energy-shield-active-hud');
-  await page.evaluate(()=>{for(let i=0;i<5;i++)advanceEnergyShield(units[0]);});
-  assert.equal(await page.evaluate(()=>shieldAbsorption(units[0])),1/6);
-  await capture('energy-shield-weakened-hud');
-  await page.evaluate(()=>advanceEnergyShield(units[0]));
-  if(press){
-    await page.evaluate(()=>{
-      adjustAim('power',65);adjustAim('angle',65);
-      window.equipmentShotCalls=0;
-      window.equipmentOriginalFire=fire;
-      fire=(...args)=>{equipmentShotCalls++; return equipmentOriginalFire(...args);};
-    });
-    await press(0,true);
-    await page.waitForFunction(()=>equipmentShotCalls===1 && shots.length>0);
-    await page.waitForTimeout(160);
-    assert.equal(await page.evaluate(()=>equipmentShotCalls),1,'one attack from a held fresh A press');
-    await press(0,false);
-    await page.evaluate(()=>{
-      fire=equipmentOriginalFire;
-      delete navigator.getGamepads;
-      deploy(false,mode);
-      windWarning=0;$('windWarning').hidden=true;
-      units[0].hp=Math.floor(units[0].max*.5);
-      resetSupply();sync();
-    });
-  }
-}
-
-async function exerciseOfflineVoice(page, size) {
-  await page.locator('#settingsSetup').click();
-  const voice=page.locator('#combatVoiceEnabled');
-  const slider=page.locator('#combatVoiceVolume');
-  assert.ok(await voice.isVisible());
-  assert.equal(await slider.inputValue(),'50');
-  const bounds=await slider.boundingBox();
-  assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height);
-  await slider.fill('42');
-  assert.equal(await page.locator('#combatVoicePercent').textContent(),'42%');
-  const theme=await page.evaluate(()=>musicVolume);
-  await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:60000});
-  const release=new URL(page.url());
-  if(!await page.evaluate(()=>Boolean(navigator.serviceWorker.controller))){
-    // A new navigation uses the active worker even when Chromium bypasses it on reload.
-    const controlled=new URL(release);
-    controlled.searchParams.set('check','controlled');
-    await page.goto(controlled.href,{waitUntil:'load'});
-    const registration=await page.evaluate(async()=>{
-      const worker=await navigator.serviceWorker.getRegistration();
-      return {controller:navigator.serviceWorker.controller?.scriptURL??null,scope:worker?.scope,active:worker?.active?.state};
-    });
-    assert.ok(registration.controller,'Fresh navigation must use the active release worker: '+JSON.stringify(registration));
-  }
-  await page.context().setOffline(true);
-  try {
-    release.searchParams.set('check','offline');
-    const shell=await page.goto(release.href,{waitUntil:'load'});
-    assert.equal(shell.status(),200,'The worker must serve the release shell offline');
-    assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
-    assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/ground/scouter/chassis.png?v='+gameBuild.version)));
-    assert.ok(await page.evaluate(async()=>!!await caches.match('./assets/images/aircraft/viper-rotor.png?v='+gameBuild.version)));
-    assert.deepEqual(await page.evaluate(()=>[phase3Forces.factions.length,phase3Forces.enemyUnits.length,playerChassis.length]),[10,18,6]);
-    await page.waitForFunction(()=>document.querySelector('#titleStart').classList.contains('shown'));
-    await page.locator('#titleStart').click();
-    await page.waitForFunction(()=>document.querySelector('#titleScreen').hidden);
-    await page.locator('#settingsSetup').click();
-    assert.equal(await slider.inputValue(),'42');
-    await page.evaluate(()=>selectBattleSoundtrack('Highlands'));
-    await page.waitForFunction(()=>playingTheme==='highlands'&&audio.state==='running');
-    const highlands=await page.evaluate(async()=>{
-      const live=themeSource, buffer=live.buffer;
-      await audio.suspend();
-      await audio.resume();
-      const result={duration:buffer.duration,channels:buffer.numberOfChannels,sameSource:live===themeSource,loop:live.loop};
-      const frames=buffer.length;
-      const context=new OfflineAudioContext(2,2*frames+1,buffer.sampleRate);
-      const source=context.createBufferSource();
-      source.buffer=buffer;source.loop=true;
-      source.connect(context.destination);source.start();
-      const rendered=await context.startRendering();
-      result.repeated=[0,1].every(channel=>{
-        const pcm=rendered.getChannelData(channel);
-        for(let i=0;i<frames;i++)if(pcm[i]!==pcm[i+frames])return false;
-        return pcm[2*frames]===pcm[0];
-      });
-      return result;
-    });
-    assert.ok(Math.abs(highlands.duration-21.386145)<.002);
-    assert.deepEqual({...highlands,duration:undefined},{
-      duration:undefined,channels:2,sameSource:true,loop:true,repeated:true
-    });
-    console.log('Offline Highlands stereo decode and two sample-aligned loop cycles at '+size.width+'x'+size.height);
-    await page.evaluate(()=>selectBattleSoundtrack());
-    await page.waitForFunction(()=>playingTheme==='main-theme');
-    const voiceStart=Date.now();
-    await page.evaluate(()=>{
-      combatComputer.clear();
-      combatComputer.announce('fixture','Wind twenty six kilometers per hour, moving left.',3);
-    });
-    await page.waitForFunction(()=>combatMusicDucked&&audio.state==='running');
-    console.log('Offline Kristin first playback at '+size.width+'x'+size.height+': '+(Date.now()-voiceStart)+' ms');
-    await page.screenshot({path:path.join(output,'offline-voice-settings-'+size.width+'x'+size.height+'.png')});
-    await voice.uncheck();
-    assert.equal(await page.evaluate(()=>combatMusicDucked),false);
-    assert.equal(await page.evaluate(()=>musicVolume),theme);
-    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ironOrbitCombatVoice'))),{enabled:false,volume:42});
-  }finally{
-    await page.context().setOffline(false);
-    if(await voice.isVisible()){
-      await voice.check();
-      await page.evaluate(()=>showCommandScreen('commandHome','newSetup'));
-    }
-  }
-}
-
-
-async function exerciseBalanceLab(page,size){
-  const lab=page.locator('#commandBalanceLab');
-  await page.evaluate(()=>setMenuCombatProfile(false));
-  await page.locator('#newSetup').click();
-  assert.equal(await page.locator('#openBalanceLab').isVisible(),false);
-  await page.evaluate(()=>{setMenuCombatProfile(true);showCommandScreen('commandMode');});
-  if(size.width===1112)await page.locator('#openBalanceLab').tap();
-  else await page.locator('#openBalanceLab').click();
-  assert.ok(await lab.isVisible());
-  assert.equal(await lab.evaluate(el=>{
-    const panel=el.querySelector('.balance-lab').getBoundingClientRect();
-    const start=el.querySelector('#balanceStart').getBoundingClientRect();
-    return panel.left>=0&&panel.right<=innerWidth&&start.top>=0&&start.bottom<=innerHeight;
-  }),true);
-  await page.locator('#balanceBattle').fill('11');
-  await page.locator('#balanceSeed').fill('1440');
-  await page.locator('#balanceBiome').selectOption('Desert');
-  await page.locator('#balanceFormation').fill('stalker,jackal,enforcer,spectre');
-  const editor=page.locator('#balanceJSON');
-  const original=JSON.parse(await editor.inputValue());
-  const tuned=JSON.parse(JSON.stringify(original));
-  tuned.arcade.damage=.91;
-  await editor.fill(JSON.stringify(tuned));
-  await page.locator('#balanceValidate').click();
-  assert.match(await page.locator('#balanceDiff').textContent(),/arcade\.damage.*0\.91/);
-  await page.locator('#balancePreset').fill('lab-test');
-  await page.locator('#balanceSave').click();
-  await page.locator('#balanceDefaults').click();
-  await page.locator('#balanceLoad').click();
-  assert.equal(JSON.parse(await editor.inputValue()).arcade.damage,.91);
-  await page.screenshot({path:path.join(output,'balance-lab-'+size.width+'x'+size.height+'.png')});
-  await page.locator('#balanceStart').click();
-  const snapshot=()=>page.evaluate(()=>{
-    if(!arcade?.lab||!inMatch)throw Error('Lab battle did not deploy');
-    return {biome,round,units:units.map(unit=>[unit.enemyUnitId??unit.vehicleId,unit.x,unit.max]),wind};
-  });
-  const first=await snapshot();
-  assert.equal(first.round,11);
-  assert.equal(first.biome,'Desert');
-  assert.deepEqual(first.units.slice(1,5).map(unit=>unit[0]),['stalker','jackal','enforcer','spectre']);
-  assert.ok(await page.evaluate(()=>{
-    const before=localStorage.getItem('ironOrbitArcadeBest.development');
-    const checkpointBefore=localStorage.getItem(manualSaveKey);
-    return arcadeRecord(77)===77&&localStorage.getItem('ironOrbitArcadeBest.development')===before&&
-      !saveCheckpoint()&&localStorage.getItem(manualSaveKey)===checkpointBefore;
-  }));
-  await page.evaluate(()=>{leaveMatch();showCommandScreen('commandMode');});
-  await page.locator('#openBalanceLab').click();
-  await page.locator('#balanceRepeat').click();
-  assert.deepEqual(await snapshot(),first);
-  await page.evaluate(()=>{
-    leaveMatch();
-    $('mode').value='arcade';
-    setMenuCombatProfile(true);
-    deploy(false,'scorpion-test');
-    cancelAI();resetAtmosphere();
-    terrain.fill(408);terrainRevision++;
-    const scorpion=units[1];
-    scorpion.quadLost=16;
-    turn=1;combatRound=4;
-    enforcerMotion={unit:scorpion,from:scorpion.x,to:scorpion.x-10,age:31};
-    busy=true;
-    tickCombatAction();
-    if(turn!==0||combatRound!==5||busy||shots.length)
-      throw Error('Destroyed Scorpion cannon consumed the player turn');
-  });
-  await page.evaluate(()=>{leaveMatch();setMenuCombatProfile(false);$('mode').value='arcade';startArcade();});
-  assert.equal(await page.evaluate(()=>Boolean(arcade.lab)||combatBalanceRules().arcade.damage!==1),false);
-}
-
-async function exerciseSeededCampaign(page){
-  const results=[],failures=[];
-  const arcadeLab=process.env.IRON_ORBIT_ARCADE_BALANCE==='1';
-  const balance=arcadeLab||process.env.IRON_ORBIT_BALANCE==='1';
-  const development=process.env.IRON_ORBIT_BALANCE_PROFILE==='development';
-  const fixtures=arcadeLab?[
-    ...Array.from({length:15},(_,i)=>[i+1,144200+i,'arcade',i%2?'learning':'practiced']),
-    ...Array.from({length:6},(_,i)=>[1,144300+i,'arcade',i%2?'practiced':'learning',true])
-  ]:balance?[
-    ...Array.from({length:12},(_,i)=>[i+1,138100+i,'campaign',i%2?'practiced':'learning']),
-    ...Array.from({length:15},(_,i)=>[i+1,138200+i,'arcade',i%2?'learning':'practiced']),
-    ...Array.from({length:6},(_,i)=>[1,138300+i,'arcade',i%2?'practiced':'learning',true]),
-    [1,138411,'campaign','practiced',true],[1,138412,'campaign','learning',true]
-  ]:[[3,135031],[3,135032],[3,135033],[4,135041],[4,135042],[4,135043]];
-  for(const [level,seed,operation='campaign',skill='practiced',progression=false] of fixtures){
-    try{
-    const result=await page.evaluate(async ({level,seed,operation,skill,progression,balance,arcadeLab,development})=>{
-      const native={frame:requestAnimationFrame,set:setTimeout,clear:clearTimeout,random:Math.random,draw,fire,impact,
-        airAttack:startAircraftAttack,airImpact:applyAircraftImpact,fortressAttack:launchFortressAttack,orbital:launchOrbital};
-      const reports=[], arsenalUse={}, attacks=[];
-      let attack=null, shieldUses=0;
-      const beginAttack=(side,kind)=>{attack={side,kind,hit:false,playerArmour:0};attacks.push(attack);};
-      startAircraftAttack=function(...args){beginAttack('enemy','aircraft');return native.airAttack(...args);};
-      launchFortressAttack=function(...args){beginAttack('enemy','fortress');return native.fortressAttack(...args);};
-      launchOrbital=function(...args){
-        const launched=native.orbital(...args);
-        if(launched)beginAttack('player','orbital');
-        return launched;
-      };
-      applyAircraftImpact=function(shot,contact){
-        const before=units[0].hp;
-        const result=native.airImpact(shot,contact);
-        if(attack?.kind==='aircraft'){
-          attack.hit||=Boolean(contact.unit&&aircraftTeamHostile(shot.aircraft,contact.unit));
-          attack.playerArmour+=Math.max(0,before-units[0].hp);
-        }
-        return result;
-      };
-      let playerAttempts=0, enemyAttempts=0, playerHits=0, enemyHits=0, playerDamage=0, enemyDamage=0;
-      let roundEnemyAttacks=0,maxEnemyAttacks=0,equipmentUsed=0, supplyRequests=0;
-      let startingArmour=0, startFrame=0, startingFormation=[];
-      const snapshotFormation=()=>units.filter(unit=>unit.ai).map(unit=>{
-        const id=unit.enemyUnitId??unit.vehicleId;
-        const design=phase3Forces.enemyUnit(id);
-        return {id:id??(unit.max===1?'fortress':'legacy'),faction:unit.factionId,
-          weight:design?.weightClass,max:unit.max,orbital:orbitalDamageAt(unit,unit.x,units[0])};
-      });
-      const economy={expeditions:0,salvageArmour:0,salvageAmmo:0,refits:0,refitArmour:0,refitAmmo:0,jams:0,failures:0};
-      const delivery=deliverScavengerRecovery,refit=deliverEmergencyResupply,jam=applyElectronicInterference,component=applyComponentDamage;
-      const currentAmmo=pilot=>pilot?.ammo?.slice(1).reduce((total,count)=>total+count,0)??0;
-      deliverScavengerRecovery=function(expedition){
-        const pilot=units[expedition.pilot],before=pilot?.hp??0,ammo=currentAmmo(pilot);
-        const result=delivery(expedition);
-        economy.expeditions++;economy.salvageArmour+=(pilot?.hp??0)-before;economy.salvageAmmo+=currentAmmo(pilot)-ammo;
-        return result;
-      };
-      deliverEmergencyResupply=function(){
-        const result=refit();
-        if(result&&emergencyResupply.recovered){
-          economy.refits++;economy.refitArmour+=emergencyResupply.recovered.armour;
-          economy.refitAmmo+=emergencyResupply.recovered.ammunition.reduce((total,entry)=>total+entry.rounds,0);
-        }
-        return result;
-      };
-      applyElectronicInterference=function(...args){const result=jam(...args);if(result)economy.jams++;return result;};
-      applyComponentDamage=function(unit,...args){
-        const count=unit.failedSystems?.length??0;
-        const result=component(unit,...args);
-        economy.failures+=(unit.failedSystems?.length??0)-count;
-        return result;
-      };
-      fire=function(slot){
-        const unit=units[turn],accepted=!fireBlockReason(unit,slot);
-        if(accepted){
-          beginAttack(unit.ai?'enemy':'player',unit.enemyUnitId??unit.vehicleId??'ballistic');
-          if(unit.ai){enemyAttempts++;roundEnemyAttacks++;}else{playerAttempts++;maxEnemyAttacks=Math.max(maxEnemyAttacks,roundEnemyAttacks);roundEnemyAttacks=0;}
-          const key=(unit.ai?'enemy:':'player:')+gun(unit,slot)[0];arsenalUse[key]=(arsenalUse[key]??0)+1;
-        }
-        return native.fire(slot);
-      };
-      impact=function(shot,direct,structure){
-        const actor=units[turn], before=units.map(unit=>unit.hp);
-        const result=native.impact(shot,direct,structure);
-        const hit=units.some((unit,index)=>unit!==actor&&unit.hp<before[index])||!!structure;
-        if(attack){
-          attack.hit||=Boolean(hit||direct&&direct!==actor);
-          if(attack.side==='enemy')attack.playerArmour+=Math.max(0,before[0]-units[0].hp);
-        }
-        if(hit){if(actor.ai)enemyHits++;else playerHits++;}
-        playerDamage+=Math.max(0,before[0]-units[0].hp);
-        enemyDamage+=units.slice(1).reduce((total,unit,index)=>total+Math.max(0,before[index+1]-unit.hp),0);
-        return result;
-      };
-      const timers=new Map();
-      const counts={shots:0,air:0,mobility:0,vehicle:0,recovery:0,reserve:0};
-      let now=performance.now(), timerId=0, rng=seed, idle=0;
-      const random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
-      const snapshot=()=>typeof combatStallSnapshot==='function'?combatStallSnapshot():{
-        round:combatRound,turn,busy,over,scan:windWarning,shots:shots.length,
-        air:aircraftAction?.phase,aim:!!enemyAim,timer:pendingAI?.remaining,
-        health:units.map(unit=>unit.hp)
-      };
-      // Wait for the animation callback already on the native queue to run.
-      window.requestAnimationFrame=()=>0;
-      await new Promise(resolve=>native.frame.call(window,resolve));
-      Math.random=random;
-      last=now;acc=0;
-      salvageSeed[0]=seed^0xb1240f;
-      scavengerFlightSeed[0]=seed^0x91b0af35;
-      ammoUpgradeSeed[0]=seed^0xa72639ef;
-      shieldSalvageSeed[0]=seed^0xb40c7431;
-      groundArrivalSeed[0]=seed^0xa85b1127;
-      window.setTimeout=(callback,delay=0,...args)=>{
-        timers.set(--timerId,{due:now+delay,callback,args});
-        return timerId;
-      };
-      window.clearTimeout=id=>id<0?timers.delete(id):native.clear.call(window,id);
-      draw=()=>{};
-      try{
-        leaveMatch();
-        setMenuCombatProfile(arcadeLab&&development);
-        $('mode').value=operation;
-        $('chassis').value=String(seed%6);
-        if(operation==='campaign'){
-          startLegacyCampaignFixture();
-          if(balance&&!progression)campaign.length=12;
-          round=level;
-          $('map').value=campaignMissionWorld(level);
-          deploy(true,'campaign');
-        }else {
-          startArcade();
-          if(level!==1){
-            round=level;
-            if(arcadeLab)arcade.recent=campaignBiomes.slice(0,Math.min(4,arcadeCycle(level)-1));
-            deploy(true,'arcade');
-          }
-        }
-        startingArmour=units[0].hp;startingFormation=snapshotFormation();
-        let priorTurn=-1, priorRound=-1;
-        const frames=arcadeLab&&progression?240000:16000;
-        for(let frame=0;frame<frames;frame++){
-          now+=70;
-          for(const [id,entry] of [...timers]){
-            if(entry.due>now||!timers.delete(id))continue;
-            entry.callback(...entry.args);
-          }
-          loop(now);
-          if(!arcadeLab&&frame%60===0)native.draw();
-          if(over&&!battlePresentationActive()&&!reserveDeployment){
-            const victory=units[0].hp>0;
-            reports.push({level:round,world:biome,fortress:isFortressBattle(),rounds:combatRound,victory,
-              startingArmour,armour:units[0].hp,ammo:units[0].ammo.slice(1),frames:frame-startFrame,formation:startingFormation});
-            if(!progression||!victory||round===(operation==='arcade'?(arcadeLab?15:5):campaign.length)){
-              return {level,seed,operation,skill,progression,reports,counts,playerAttempts,enemyAttempts,playerHits,enemyHits,
-                playerDamage,enemyDamage,maxEnemyAttacks,equipmentUsed,shieldUses,supplyRequests,economy,arsenalUse,
-                attackSummary:['player','enemy'].map(side=>{
-                  const actions=attacks.filter(attack=>attack.side===side);
-                  return {side,count:actions.length,hits:actions.filter(attack=>attack.hit).length,
-                    damage:actions.reduce((sum,attack)=>sum+attack.playerArmour,0),
-                    peak:Math.max(0,...actions.map(attack=>attack.playerArmour))};
-                })};
-            }
-            if(units[0].pendingAmmoUpgrade)$('ammoUpgradeCards').querySelector('button:not(:disabled)')?.click();
-            $('resultAction').click();
-            if(operation==='campaign'&&!$('story').hidden)$(skill==='learning'?'storyA':'storyB').click();
-            startingArmour=units[0].hp;startingFormation=snapshotFormation();startFrame=frame;
-            continue;
-          }
-          if(aircraftAction)counts.air++;
-          if(stalkerMotion||jackalMotion||enforcerMotion||heavyMotion)counts.mobility++;
-          if(units[turn]?.vehicleId&&(enemyAim||shots.length))counts.vehicle++;
-          if(scavengerQueue.length)counts.recovery++;
-          if(reserveDeployment?.phase==='selection'){authorizeReserve();counts.reserve++;}
-          if(turn!==priorTurn||combatRound!==priorRound){idle=0;priorTurn=turn;priorRound=combatRound;}
-          if(!over&&!reserveDeployment&&!busy&&!windWarning&&!units[turn].ai){
-            const player=units[turn], aircraft=aircraftCollisionBody()?.unit;
-            const living=units.filter(unit=>unit.hp>0);
-            const enemies=[...living.filter(unit=>unit!==player),...(aircraft?[aircraft]:[])];
-            if(balance&&skill==='practiced'){
-              if(player.hp<=player.max*.58&&activateEquipment(player,'armour'))equipmentUsed++;
-              if(enemies.length>=2&&activateEquipment(player,'shield')){equipmentUsed++;shieldUses++;}
-              if(authorizeEmergencyResupply())supplyRequests++;
-            }
-            if(balance&&isFortressBattle()&&orbitalAvailable(player)){
-              const target=fortressStructures().filter(part=>fortressHP(part.id)>0&&!fortressPartProtected(part))
-                .sort((a,b)=>fortressHP(a.id)-fortressHP(b.id))[0];
-              if(target&&launchOrbital(target.x))continue;
-            }
-            if(balance&&isFortressBattle()&&missionOutcome()==='active'){
-              const bodies=collisionBodies(),[min,max]=aimRange(player),terrainTop=Math.min(...terrain);
-              let best;
-              for(let angle=min;angle<=max;angle+=skill==='learning'?6:3){
-                for(let power=20;power<=maxFiringPower(player);power+=5){
-                  const hit=predictAIContact({unit:player,min,max,bodies,terrainTop},angle,power);
-                  const score=fortressStructures().reduce((sum,part)=>{
-                    if(fortressHP(part.id)<=0||fortressPartProtected(part))return sum;
-                    const center=fortressDamageCenter(part);
-                    const distance=Math.hypot(center.x-hit.x,center.y-hit.y);
-                    const amount=hit.structure===part?railMortar[1]:railMortar[1]*Math.max(0,1-distance/splashReach(railMortar[2]));
-                    return sum+fortressAdjustedDamage(part,amount,fortressShielded())*(part.id==='shield'?1.45:1);
-                  },0);
-                  if(hit.kind!=='exit'&&(!best||score>best.score))best={angle,power,score};
-                }
-              }
-              if(best){setAimAngle(player,best.angle);player.power=best.power;fire(0);counts.shots++;continue;}
-            }
-            if(enemies.length){
-              const [min,max]=aimRange(player),weapons=arsenal(player);
-              const aim=chooseBallisticAttack({unit:player,living,enemies,min,max,powerLimit:maxFiringPower(player),
-                profile:{...aiProfiles[skill==='learning'?'Easy':'Hard'],error:0,thrift:skill==='learning'?28:7},weapons,bodies:collisionBodies(),terrainTop:Math.min(...terrain)});
-              if(aim){
-                const error=balance?(skill==='learning'?3.3:.7):0;
-                setAimAngle(player,aim.angle+(random()-.5)*error,[min,max]);
-                player.power=clamp(aim.power+(random()-.5)*error,5,maxFiringPower(player));
-                fire(aim.slot);counts.shots++;
-              }
-            }
-          }
-          // A watchdog fails the test with the state. It never changes game state or skips turns.
-          if(++idle>650&&!over)throw Error('Campaign battle stalled '+JSON.stringify({level,seed,counts,state:snapshot()}));
-        }
-        throw Error('Campaign battle did not reach a complete outcome '+JSON.stringify({level,seed,counts,state:snapshot()}));
-      }catch(error){
-        throw Error('Campaign simulation '+level+'/'+seed+' '+error.stack+' '+JSON.stringify(snapshot()));
-      }finally{
-        draw=native.draw;Math.random=native.random;fire=native.fire;impact=native.impact;
-        startAircraftAttack=native.airAttack;applyAircraftImpact=native.airImpact;
-        launchFortressAttack=native.fortressAttack;launchOrbital=native.orbital;
-        deliverScavengerRecovery=delivery;deliverEmergencyResupply=refit;
-        applyElectronicInterference=jam;applyComponentDamage=component;
-        window.requestAnimationFrame=native.frame;window.setTimeout=native.set;window.clearTimeout=native.clear;
-        native.frame.call(window,loop);
-      }
-    },{level,seed,operation,skill,progression,balance,arcadeLab,development});
-    console.log('BALANCE_RESULT '+JSON.stringify(result));
-    results.push(result);
-    }catch(error){
-      console.error(error);failures.push(error);
-    }
-  }
-  if(failures.length)throw new AggregateError(failures,results.length+' of '+fixtures.length+' seeded fixtures completed');
-}
-
-async function exerciseOrbitalUnitSymbols(page,size){
-  const paths=await page.evaluate(()=>{
-    $('mode').value='fortress-test';
-    setMenuCombatProfile(true);
-    deploy(false,'fortress-test');
-    return document.querySelector('#orbitalMechMarker path').getAttribute('d');
-  });
-  assert.equal(paths,'M6 1h4v4H6zM3 6h10l1 6H2zm-2 1h2m10 0h2M5 12l-2 6h3l2-6m3 0 2 6h-3l-2-6');
-  await page.waitForFunction(()=>inMatch&&!windWarning);
-  for(const [type,marker] of [['talon','Fighter'],['viper','Helicopter']]){
-    const markers=await page.evaluate(type=>{
-      if(orbitalAim)cancelOrbitalTargeting();
-      const player=units[0];
-      player.orbitalCharge=100;
-      if(!units.some(unit=>unit.vehicleId)){
-        units.push({...configureGroundOpponent({ai:true,angle:135,power:65,credits:100},'scouter'),x:430});
-        units.push({...units[0],ai:true,x:560});
-      }
-      const aircraft=spawnCombatAircraft(type,battleProfile,W);
-      Object.assign(aircraft,{x:640,y:160,legs:1});
-      aircraftSupport.active=aircraft;
-      sync();
-      $('orbitalControl').click();
-      setOrbitalTarget(260);
-      return [...$('orbitalMapContacts').querySelectorAll('use')].map(icon=>{
-        const name=icon.getAttribute('href');
-        const symbol=name?.startsWith('#')&&document.getElementById(name.slice(1));
-        return {name,y:Number(icon.getAttribute('y')),team:icon.getAttribute('class'),
-          resolves:symbol?.namespaceURI==='http://www.w3.org/2000/svg'&&symbol.localName==='symbol'};
-      });
-    },type);
-    assert.deepEqual(markers.filter(icon=>!icon.resolves).map(icon=>icon.name),[],
-      'Every tactical map contact must reference an existing SVG symbol');
-    const air=markers.find(icon=>icon.name==='#orbital'+marker+'Marker');
-    const vehicle=markers.find(icon=>icon.name==='#orbitalVehicleMarker');
-    assert.ok(air?.team==='hostile'&&vehicle?.team==='hostile'&&air.y<vehicle.y,JSON.stringify(markers));
-    assert.ok(markers.some(icon=>icon.name==='#orbitalTurretMarker'&&icon.team==='hostile'));
-    assert.deepEqual(markers.filter(icon=>icon.name==='#orbitalMechMarker').map(icon=>icon.team),['friendly','hostile']);
-    await page.locator('#orbitalMap').screenshot({quality:75,path:path.join(output,'orbital-'+type+'-contacts-'+size.width+'.jpg')});
-  }
-  const coverage=await page.evaluate(()=>{
-    units[0].x=220;
-    units.find(unit=>unit.vehicleId).x=335;
-    const targets=[0,640,190,280];
-    const stroke=g.stroke;
-    return targets.map(x=>{
-      setOrbitalTarget(x);
-      const analysis=analyzeOrbitalTarget(x),canvasColors=[];
-      g.stroke=function(...args){canvasColors.push(this.strokeStyle);return stroke.apply(this,args);};
-      try{drawOrbital();}finally{g.stroke=stroke;}
-      return {
-        friendly:analysis.friendly.length>0,
-        hostile:!!(analysis.hostile.length||analysis.structures.length),
-        map:getComputedStyle($('orbitalMapReticle').querySelector('circle')).stroke,
-        canvas:canvasColors.at(-1),
-        warning:$('orbitalFriendlyStatus').dataset.risk
-      };
-    });
-  });
-  assert.deepEqual(coverage,[
-    {friendly:false,hostile:false,map:'rgb(165, 243, 255)',canvas:'#a5f3ff',warning:'false'},
-    {friendly:false,hostile:true,map:'rgb(255, 119, 126)',canvas:'#ff777e',warning:'false'},
-    {friendly:true,hostile:false,map:'rgb(255, 226, 117)',canvas:'#ffe275',warning:'true'},
-    {friendly:true,hostile:true,map:'rgb(255, 226, 117)',canvas:'#ffe275',warning:'true'}
-  ]);
-  console.log('Orbital crosshairs follow all four strike coverage states at '+size.width+'x'+size.height);
-}
-
-async function exerciseGroundedMechWrecks(page){
-  await page.evaluate(()=>{
-    setMenuCombatProfile(true);
-    $('map').value='Highlands';
-    deploy(false,'scorpion-test');
-  });
-  await page.waitForFunction(()=>inMatch&&!windWarning);
-  for(const surface of ['flat','slope','crater']){
-    const frames=await page.evaluate(surface=>{
-      const unit=units[1], old=units[0], x=640;
-      cancelAI();
-      for(let column=0;column<W;column++){
-        const dx=column-x;
-        terrain[column]=surface==='flat'?393:surface==='slope'?clamp(393+dx*.28,225,454):
-          372+66*Math.max(0,1-dx*dx/(83*83));
-      }
-      terrainRevision++;
-      effects=[];particles=[];damageLabels=[];
-      units[1]={...unit,x,hp:unit.max,angle:surface==='slope'?35:145,quadLost:0,quadDebris:[]};
-      units[0]=old;
-      const mech=units[1], damageY=ground(x)-18;
-      const capture=()=>{
-        componentEffectsRemaining=40;
-        draw();
-        const tile=document.createElement('canvas');tile.width=258;tile.height=205;
-        const sx=C.width/W,sy=C.height/H;
-        tile.getContext('2d').drawImage(C,(x-126)*sx,(ground(x)-157)*sy,258*sx,205*sy,0,0,258,205);
-        return tile.toDataURL('image/jpeg',.78).split(',')[1];
-      };
-      const advanceVisuals=ticks=>{
-        mechVisualTick+=ticks;
-        effects=effects.filter(effect=>(effect.age+=ticks)<effect.life);
-        particles=particles.filter(part=>(part.life-=ticks)>0);
-      };
-      draw();
-      const max=mech.hp;
-      applyMechHitPoints(mech,Math.ceil(max*.38));
-      applyComponentDamage(mech,max,x-26,damageY,true);
-      const entry=mech.quadDebris[0];
-      if(!entry||entry.index===4)throw Error('Expected a detached Scorpion leg');
-      advanceVisuals(19);
-      const detach=capture(), frozen=JSON.stringify(entry);
-      applyMechHitPoints(mech,mech.hp);
-      const collapse=spectreCollapses.get(mech);
-      if(!collapse||collapse.parts.length!==12)throw Error('Previously detached leg was duplicated');
-      advanceVisuals(28);
-      const falling=capture();
-      advanceVisuals(68);
-      const settled=capture();
-      for(const part of collapse.parts){
-        const pose=spectreFragmentPose(collapse,part,96);
-        const [key,,,w,h,,px,py,flip]=part.sprite;
-        const outline=spriteSupportOutline(quadImages.get('scorpion'),quadRig.scorpion[key].slice(0,4));
-        const support=terrainSpriteSupport(ground,outline,pose.x,w*.25,h*.25,pose.angle,px,py,flip,collapse.facing);
-        if(Math.abs(support-pose.y)>1e-8)throw Error('Floating or buried Scorpion fragment '+key);
-      }
-      if(frozen!==JSON.stringify(entry))throw Error('Detached component moved with destruction');
-      return {detach,falling,settled};
-    },surface);
-    for(const [stage,frame] of Object.entries(frames)){
-      fs.writeFileSync(path.join(output,'scorpion-'+surface+'-'+stage+'.jpg'),Buffer.from(frame,'base64'));
-      for(let i=0;i<frame.length;i+=1000)console.log('WRECK_IMAGE '+surface+'-'+stage+' '+frame.slice(i,i+1000));
-    }
-  }
-  const audited=await page.evaluate(()=>{
-    const audited=[];
-    for(const id of ['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']){
-      deploy(false,(id==='enforcer'?'scorpion':id)+'-test');cancelAI();
-      const unit=units[1];
-      // Enforcer is deployed through Campaign and Arcade, with no standalone DEV option.
-      if(id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
-      if(unit.enemyUnitId!==id)throw Error('Wrong mech fixture '+id);
-      terrain=terrain.map((_,x)=>clamp(385+(x-unit.x)*.22,230,450));
-      terrainRevision++;
-      draw();
-      const prior=unit.hp, base=ground(unit.x);
-      if(id==='enforcer'){
-        const face=aimFacing(unit,unit.angle);
-        enforcerShieldDamage(unit,60,unit.x+face*33,base-52);
-      }else{
-        unit.hp=Math.ceil(prior*.30);
-        applyComponentDamage(unit,prior,unit.x+23,base-(id==='jackal'||id==='stalker'?62:36),true);
-      }
-      mechVisualTick+=24;
-      draw();
-      if(unit.hp>0)applyMechHitPoints(unit,unit.hp);
-      draw();
-      mechVisualTick+=100;
-      draw();
-      audited.push(id);
-    }
-    leaveMatch();
-    deploy(false,'scorpion-test');
-    for(let t=0;t<6;t++){
-      const player=units[0];
-      Object.assign(player,{t,failedSystems:['port','power'],hp:100,max:100});
-      draw();
-      player.hp=0;
-      draw();
-      audited.push(types[t][0]);
-    }
-    return audited;
-  });
-  const atmosphericEffects=await page.evaluate(()=>{
-    const previous={biome,wind,reducedWindMotion,mechVisualTick};
-    const smoke=cinematicSmokeTexture(0), calls=[];
-    const ctx={globalAlpha:1,save(){},restore(){},drawImage(image,x){if(image===smoke)calls.push(x);},
-      beginPath(){},moveTo(){},lineTo(){},stroke(){}};
-    try{
-      reducedWindMotion={matches:false};
-      mechVisualTick=38;biome='Highlands';componentEffectsRemaining=40;
-      wind=-.02;drawComponentCombustion(ctx,100,100,6,0);
-      wind=.02;drawComponentCombustion(ctx,100,100,6,0);
-      biome='Lunar frontier';drawComponentCombustion(ctx,100,100,6,0);
-      const atmospheric=calls.length===2&&calls[1]>calls[0];
-      calls.length=0;
-      reducedWindMotion={matches:true};biome='Highlands';
-      drawComponentCombustion(ctx,100,100,6,0);mechVisualTick+=13;
-      drawComponentCombustion(ctx,100,100,6,0);
-      return atmospheric&&calls.length===2&&calls[0]===calls[1];
-    }finally{({biome,wind,reducedWindMotion,mechVisualTick}=previous);}
-  });
-  assert.equal(atmosphericEffects,true,'component smoke follows wind, stops in vacuum and is static with reduced motion');
-  assert.equal(audited.length,15);
-  console.log('Slope wreck and component rendering audited across '+audited.join(', '));
-  console.log('Scorpion independently detached, collapsed and settled on flat, sloped and cratered terrain.');
-}
-
-
-async function exerciseDestructionContact(page){
-  await page.evaluate(()=>{
-    setMenuCombatProfile(true);
-    $('map').value='Highlands';
-    deploy(false,'scorpion-test');
-  });
-  await page.waitForFunction(()=>inMatch&&!windWarning);
-  const failures=[];
-  for(const [index,id] of ['vanguard','marauder','titan','longbow','phantom','behemoth',
-    'stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan'].entries()){
-    if(process.env.IRON_ORBIT_WRECK_BASELINE==='1'&&id!=='behemoth')continue;
-    try{
-    const cases=await page.evaluate(({id,index})=>{
-      const layouts=['flat','uphill','downhill','bottom','wall','fatal','later'];
-      const seats={stalker:4,jackal:3,enforcer:2,juggernaut:5,hellfire:1,spectre:0,scorpion:3,executor:5,leviathan:5};
-      const result=[];
-      const clip=document.createElement('canvas');clip.width=225;clip.height=225;
-      const ctx=clip.getContext('2d',{willReadFrequently:true});
-      const board=document.createElement('canvas');board.width=225*3;board.height=247*2;
-      const storyboard=board.getContext('2d');
-      const evidence=[];
-      const x=640;
-      for(const layout of layouts)for(const facing of [-1,1]){
-        const player=index<6;
-        const faction=player?null:phase3Forces.factions[(layouts.indexOf(layout)*2+(facing>0?1:0))%4];
-        const mover=id==='stalker'||id==='jackal';
-        const vacuum=facing<0;
-        reducedWindMotion={matches:layout==='wall'&&vacuum};
-        mode='local';missionState=null;
-        biome=vacuum?'Lunar frontier':(layout==='uphill'?'Volcanic':'Highlands');
-        gravity=biomeGravity(biome);wind=vacuum?0:.012;
-        resetMechVisuals();
-        shots=[];effects=[];resetDamageLabels();particles=[];busy=false;over=false;
-        resetAircraftSupport();resetOrbital();restoreGroundHazards();cancelAI();defeatedThisAttack.clear();
-        terrain=Array.from({length:W},(_,column)=>{
-          const dx=column-x;
-          if(layout==='uphill'||layout==='downhill')return clamp(387+dx*(layout==='uphill'?-.36:.36),220,445);
-          if(layout==='bottom'||layout==='wall')return 363+66*Math.max(0,1-((dx-(layout==='wall'?54:0))/87)**2);
-          return 391;
-        });
-        terrainRevision++;
-        const target={t:player?index:seats[id],x,facing,angle:facing>0?30:150,power:40,
-          hp:100,max:100,ammo:[999,2,2,2,1],credits:0,ai:!player,...(player?{}:{enemyUnitId:id,factionId:faction.id})};
-        const shooter={t:5,x:195,facing:1,angle:36,power:65,ai:false,hp:330,max:330,credits:0,ammo:[999,2,2,2,1]};
-        units=player?[target,shooter]:[shooter,target];
-        turn=units.indexOf(shooter);
-        if(mover&&layout==='wall')target[id+'Altitude']=72;
-        if(!reducedWindMotion.matches&&facing<0){
-          if(id==='enforcer')enforcerShieldDamage(target,60,x-31,ground(x)-48);
-          else{
-            target.hp=24;target.failedSystems=['starboard'];
-            applyComponentDamage(target,100,x+24,mechBaseY(target)-22,true);
-          }
-          if(target.hp<=0){target.hp=1; target.heavyLost=0; target.heavyDebris=[];}
-        }
-        const recorded=[];
-        const variant=layout+'-'+(facing>0?'right':'left');
-        const baseBefore=ground(x);
-        const deathField=[];
-        const render=(label)=>{
-          const aim=drawAimReference;
-          drawAimReference=()=>{};
-          try{draw();}finally{drawAimReference=aim;}
-          ctx.clearRect(0,0,225,225);
-          const sx=C.width/W,sy=C.height/H;
-          const span=mover&&layout==='wall'?273:225;
-          ctx.drawImage(C,(x-112)*sx,(baseBefore-span+70)*sy,225*sx,span*sy,0,0,225,225);
-          if(label){
-            const labels=['Before','Fatal impact','Mid-collapse','Terrain impact','Settled','Persistent effects'];
-            const cell=labels.indexOf(label), xx=cell%3*225,yy=Math.floor(cell/3)*247;
-            storyboard.fillStyle='#101922';storyboard.fillRect(xx,yy,225,247);
-            storyboard.drawImage(clip,xx,yy);
-            storyboard.fillStyle='#c7f6ff';storyboard.font='11px monospace';
-            storyboard.fillText(id+' Â· '+variant+(faction?' Â· '+faction.appearance.code:''),xx+5,yy+236);
-            storyboard.fillText(label,xx+5,yy+246);
-          }
-          recorded.push(clip.toDataURL('image/jpeg',.76).split(',')[1]);
-        };
-        render('Before');
-        const debrisKeys=['quadDebris','heavyDebris','stalkerArmDebris','jackalArms','enforcerDebris'];
-        const detached=Object.fromEntries(debrisKeys.filter(key=>target[key]!==undefined)
-          .map(key=>[key,JSON.stringify(target[key])]));
-        // The late deformation case starts with an intact surface. Only the
-        // fatal-crater case uses a low-angle explosive impact on the ground.
-        target.hp=1;
-        const revision=terrainRevision;
-        if(layout==='fatal'){
-          const shot=launch(shooter,40,75,1,1);
-          const groundX=x+(facing>0?37:-37);
-          Object.assign(shot,{x:groundX,y:ground(groundX)-8,vx:0,vy:10,age:8});
-          step(shot);
-        }else{
-          const shot=launch(shooter,40,75,0,1);
-          Object.assign(shot,{x,y:mechBaseY(target)-160,vx:0,vy:12,age:8});
-          for(let tick=0;tick<20&&step(shot);tick++){}
-        }
-        if(target.hp>0||(terrainRevision!==revision)!==(layout==='fatal'))
-          throw Error('Wrong fatal projectile or terrain result '+id+' '+layout+' '+facing);
-        if(mover&&layout==='wall'&&wreckOrigins.get(target)?.y>baseBefore-35)
-          throw Error('Jump-capable target was not killed while airborne: '+id);
-        const tactical=drawTacticalLabel;
-        let drawnDeadLabel=false;
-        drawTacticalLabel=(unit,...args)=>{drawnDeadLabel||=unit===target;return tactical(unit,...args);};
-        try{render('Fatal impact');}finally{drawTacticalLabel=tactical;}
-        if(drawnDeadLabel)throw Error('Destroyed unit retained its tactical armour panel');
-
-        for(let tick=1;tick<=210;tick++){
-          tickMechVisuals();tickJackalWrecks();tickDamageLabels();
-          effects=effects.filter(effect=>++effect.age<effect.life);
-          particles=particles.filter(part=>part.life-->0);
-          for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;}
-          const label={22:'Mid-collapse',52:'Terrain impact',110:'Settled',165:'Persistent effects'}[tick];
-          if(tick===165){
-            const combustion=drawWreckCombustion;
-            let hullFires=0;
-            drawWreckCombustion=(...args)=>{hullFires++;return combustion(...args);};
-            try{render(label);}finally{drawWreckCombustion=combustion;}
-            if(!hullFires)throw Error('Settled wreck has no persistent damage effects');
-            if(damageLabels.some(label=>label.unit===target))throw Error('Damage label outlived its display window');
-          }else if(label||tick%8===0)render(label);
-          if(layout==='later'&&tick===120){
-            const later=launch(shooter,40,75,1,1);
-            Object.assign(later,{x,y:ground(x)-8,vx:0,vy:10,w:1,age:8});
-            const settledRevision=terrainRevision;
-            step(later);
-            if(terrainRevision===settledRevision)throw Error('Second projectile did not excavate the settled wreck area');
-          }
-          if(tick===150||tick===210){
-            const mask=document.createElement('canvas');mask.width=W;mask.height=H;
-            const before=g, wear=drawMechWear, combustion=drawWreckCombustion, component=drawComponentCombustion;
-            const flash=drawWreckFlash,dust=drawWreckLanding;
-            g=mask.getContext('2d',{willReadFrequently:true});
-            drawMechWear=drawWreckCombustion=drawComponentCombustion=drawWreckFlash=drawWreckLanding=()=>{};
-            try{mech(target,units.indexOf(target),true);}
-            finally{g=before;drawMechWear=wear;drawWreckCombustion=combustion;drawComponentCombustion=component;
-              drawWreckFlash=flash;drawWreckLanding=dust;}
-            const left=x-130,width=260,data=mask.getContext('2d').getImageData(left,0,width,H).data;
-            const gaps=[];
-            for(let xx=0;xx<width;xx++)for(let yy=H-1;yy>=0;yy--){
-              if(data[(yy*width+xx)*4+3]<64)continue;
-              gaps.push(ground(left+xx)-yy);break;
-            }
-            if(!gaps.length)throw Error('Empty wreck mask '+id);
-            const gap=Math.min(...gaps);
-            const collapse=mechanicalWrecks.get(target);
-            const core=collapse?.parts.find(part=>part.role==='hull');
-            if(!core?.rest)throw Error('No articulated hull pose '+id);
-            const y=wreckSettling.get(core)?.y;
-            const support=core.footprint(core.rest.angle);
-            const clearance=support.map(([dx,dy])=>ground(core.rest.x+dx)-y-dy);
-            const bearing=wreckBearing(ground,support,core.rest.x);
-            const vertical=support.map(([,dy])=>dy);
-            const torsoHeight=Math.max(...vertical)-Math.min(...vertical);
-            const standingHeight=player?mechSpriteHeight:(id==='stalker'?stalkerHeight:
-              id==='jackal'?jackalHeight:siegeSpecs[id]?.height??heavyMechs[id]?.height??110);
-            const pivotGap=core.rest.y-y;
-            const movingAfterCrater=layout==='later'&&tick<210;
-
-            const flags=[];
-            if(!Number.isFinite(y)||(!movingAfterCrater&&
-                (Math.min(...clearance)<-0.5||pivotGap>6||bearing.contacts<2||!bearing.balanced&&bearing.coverage<.14)))
-              flags.push('unsupported, airborne or buried torso');
-            if(torsoHeight>standingHeight*.77)flags.push('standing torso silhouette');
-            const foldedLegs=collapse.parts.filter(part=>part.role==='limb'&&
-              part.rest&&(part.peakTurn>.32||reducedWindMotion.matches)&&
-              Math.abs(part.rest.x-(collapse.x+collapse.facing*part.x))>4).length;
-            if(foldedLegs<2)flags.push('collapse lacks independently rotated components');
-            const detachedCount=collapse.parts.filter(part=>part.role!=='hull'&&part.rest&&wreckSettling.get(part)).length;
-            if(detachedCount<2)flags.push('missing independent collapsed components');
-            const sorted=gaps.toSorted((a,b)=>a-b);
-            deathField.push({tick,closestGap:Math.round(gap*10)/10,
-              medianGap:Math.round(sorted[Math.floor(sorted.length/2)]*10)/10,columns:gaps.length,
-              torsoHeight:Math.round(torsoHeight*10)/10,bearing,detachedCount,foldedLegs,flags});
-          }
-        }
-        if(Object.entries(detached).some(([key,record])=>record!==JSON.stringify(target[key])))
-          throw Error('Detached component records changed '+id);
-        result.push({layout,facing,faction:faction?.id??null,vacuum,gravity:environmentDefinitions[biome].gravity,
-          reduced:reducedWindMotion.matches,checks:deathField,crater:Math.round((ground(x)-baseBefore)*10)/10});
-        evidence.push({variant,board:board.toDataURL('image/jpeg',.83).split(',')[1],recorded});
-      }
-      reducedWindMotion=undefined;
-      return {result,evidence};
-    },{id,index});
-    assert.equal(new Set(cases.result.map(scenario=>scenario.faction)).size,index<6?1:4);
-    console.log('WRECK_MATRIX '+JSON.stringify({id,cases:cases.result}));
-    for(const {variant,board,recorded} of cases.evidence){
-      const name=id+'-'+variant;
-      fs.writeFileSync(path.join(output,name+'-contact-sheet.jpg'),Buffer.from(board,'base64'));
-      for(const [index,frame] of recorded.entries())
-        fs.writeFileSync(path.join(output,name+'-frame-'+String(index).padStart(3,'0')+'.jpg'),Buffer.from(frame,'base64'));
-    }
-    if(process.env.IRON_ORBIT_WRECK_BASELINE!=='1'){
-      for(const scenario of cases.result)for(const check of scenario.checks)
-        assert.ok(check.flags.length===0&&check.closestGap>=-6&&check.closestGap<=7,JSON.stringify({id,layout:scenario.layout,facing:scenario.facing,check}));
-    }
-    }catch(error){console.error(id,error);failures.push(error);}
-  }
-  if(failures.length)throw new AggregateError(failures,'Destruction contact fixture failures');
-  await exerciseCommandAircraftWithdrawal(page);
-}
-
-async function exerciseCommandAircraftWithdrawal(page){
-  const victories=await page.evaluate(()=>{
-    const results=[];
-    for(const operation of ['campaign','arcade'])for(const phase of ['approach','hover','attack','departure']){
-      leaveMatch();$('mode').value=operation;
-      if(operation==='campaign'){
-        startLegacyCampaignFixture();round=campaignFortressChapter(campaign.length);
-        $('map').value=campaignMissionWorld(round);
-      }else{startArcade();round=5;}
-      deploy(true,operation);cancelAI();windWarning=0;
-      const player=units[0],craft=spawnCombatAircraft(phase==='hover'?'viper':'talon',battleProfile,W);
-      Object.assign(craft,{x:phase==='approach'?W+17:phase==='departure'?180:550,y:170});
-      const originalX=craft.x,hp=player.hp;
-      aircraftSupport.active=craft;
-      if(phase!=='hover')aircraftAction={unit:craft,phase:phase==='attack'?'attack':'flight',
-        to:phase==='departure'?-130:440,departing:phase==='departure',tick:5,
-        projectile:phase==='attack'?{x:player.x,y:ground(player.x)-60,vx:0,vy:14}:null};
-      busy=Boolean(aircraftAction);
-      missionState.commandUnlocked=true;missionState.health.command=1;
-      const command=fortressStructures().find(part=>part.id==='command');
-      damageFortress(player,command.x,ground(command.x),part=>({
-        amount:part.id==='command'?100:0,direct:true
-      }));
-      if(missionOutcome()!=='victory'||aircraftAction)throw Error('Combat remained active: '+phase);
-      finish();
-      if(!over||!fortressVictoryAnimating()||craft.x!==originalX||!fortressAircraftWithdrawal)
-        throw Error('Withdrawal or fortress cinematic failed to start: '+phase);
-      const paint=drawAircraftBody;
-      let rendered=0;
-      drawAircraftBody=(...args)=>{rendered++;return paint(...args);};
-      try{draw();}finally{drawAircraftBody=paint;}
-      if(!rendered)throw Error('Surviving aircraft disappeared: '+phase);
-      for(let tick=0;tick<260;tick++)tickFortressAircraftWithdrawal();
-      if(fortressAircraftWithdrawal||!(craft.x<0||craft.x>W)||player.hp!==hp||aircraftSupport.wrecks.length||beginAircraftTurn(()=>0))
-        throw Error('Aircraft failed to depart harmlessly: '+phase);
-      results.push(operation+' '+phase);
-    }
-    leaveMatch();$('mode').value='arcade';startArcade();round=5;deploy(true,'arcade');
-    cancelAI();windWarning=0;
-    const pilot=units[0],command=fortressStructures().find(part=>part.id==='command');
-    missionState.commandUnlocked=true;missionState.health.command=1;
-    const bomber=spawnCombatAircraft('harbinger',battleProfile,W);
-    Object.assign(bomber,{x:command.x,y:135,hp:1,legs:1});
-    aircraftSupport.active=bomber;pilot.orbitalCharge=100;
-    if(!launchOrbital(command.x))throw Error('Could not authorize the fortress orbital fixture');
-    for(let tick=0;tick<orbital.impactVisual;tick++)tickOrbital();
-    if(missionOutcome()!=='victory'||fortressAircraftWithdrawal||
-       !aircraftSupport.wrecks.some(wreck=>wreck.aircraftId==='harbinger'&&wreck.salvagePilot===0))
-      throw Error('The fatal strike lost simultaneous aircraft destruction or salvage');
-    return results;
-  });
-  assert.equal(victories.length,8);
-  console.log('Fortress cinematic and visible aircraft withdrawal passed for '+victories.join(', '));
-}
-
-
-async function exerciseFactionInsignias(page,size){
-  const marks=await page.evaluate(()=>{
-    const sheet=document.createElement('canvas');
-    sheet.width=340;sheet.height=98;
-    const ctx=sheet.getContext('2d');
-    ctx.fillStyle='#0e1827';ctx.fillRect(0,0,sheet.width,sheet.height);
-    const names=[];
-    for(const [index,{id,palette}] of expansionFactionBlueprints.entries()){
-      if(!Object.hasOwn(liveryInsignias,id))throw Error('Missing insignia '+id);
-      const faction=phase3Forces.faction(id);
-      const marker=strategyInsignia(id);
-      const pixels=marker.getContext('2d').getImageData(0,0,marker.width,marker.height).data;
-      if(pixels[3]!==0||!pixels.some((value,i)=>i%4===3&&value>225))throw Error('Invalid alpha mask '+id);
-      const x=10+index*66;
-      ctx.save();ctx.translate(x,8);ctx.scale(2,2);drawFactionInsignia(ctx,faction,palette.primary);ctx.restore();
-      ctx.drawImage(marker,x+15,58,18,18);
-      ctx.fillStyle='#edf4fc';ctx.font='12px monospace';ctx.fillText(faction.appearance.code,x+17,90);
-      names.push(id);
-    }
-    return {names,jpeg:sheet.toDataURL('image/jpeg',.90).split(',')[1]};
-  });
-  assert.equal(marks.names.length,5);
-  fs.writeFileSync(path.join(output,'faction-approved-'+size.width+'x'+size.height+'.jpg'),Buffer.from(marks.jpeg,'base64'));
-  if(process.env.CI==='true')console.log('FACTION_INSIGNIA_PREVIEW '+marks.jpeg);
-}
-
-async function exerciseFactionLiveries(page,size){
-  const fixtures=[
-    ['mechs',['stalker','jackal','enforcer','juggernaut','hellfire','spectre','scorpion','executor','leviathan']],
-    ['vehicles',['scouter','rampart','barrage','thunderbolt']],
-    ['aircraft',['talon','wraith','harbinger','viper']],
-    ['fortress',['fortress-test']]
-  ];
-  for(const [group,ids] of fixtures){
-    const frames=await page.evaluate(async ({group,ids})=>{
-      const output=[];
-      const makeCanvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-      const sample=(canvas,x,y,w,h,xDest,yDest)=>{
-        const scaleX=C.width/W,scaleY=C.height/H;
-        canvas.getContext('2d').drawImage(C,x*scaleX,y*scaleY,w*scaleX,h*scaleY,xDest,yDest,w,h);
-      };
-      const caption=(canvas,text,x,y)=>{
-        const ctx=canvas.getContext('2d');
-        ctx.font='bold 12px monospace';ctx.fillStyle='#f2fafc';ctx.fillText(text,x,y);
-      };
-      const drawWithoutLabels=()=>{
-        const labels=[healthHUD,drawCombatAircraftStatus,drawFortressStatus];
-        try{
-          healthHUD=drawCombatAircraftStatus=drawFortressStatus=()=>{};
-          draw();
-        }finally{[healthHUD,drawCombatAircraftStatus,drawFortressStatus]=labels;}
-      };
-      const environments=['Highlands','Ruined city','Desert','Frozen','Lunar frontier'];
-      for(const [index,id] of ids.entries()){
-        try{
-          $('map').value=environments[index%environments.length];
-          deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
-          cancelAI();
-          while(battleAssetsPending)await new Promise(requestAnimationFrame);
-          const [player,opponent]=units;
-          await Promise.all([player,opponent].flatMap(unit=>unit?battleChassisAssets(unit.t).map(asset=>asset.ready):[]));
-          if(group==='mechs'&&id==='enforcer')await loadEnemyArt(id);
-          if(group==='aircraft'){
-            preloadCombatAircraft(id);
-            const pieces=[id+'-body',id+'-wreck',id==='viper'?'viper-rotor':'engine-exhaust'];
-            await Promise.all(pieces.map(layer=>imageReady.get(combatAircraftImage(layer))));
-          }
-          if(group==='vehicles'){
-            const spec=groundVehicles[id];
-            const parts=[spec.base,...spec.extra,...spec.wheels.map((_,index)=>'wheel'+index)];
-            if(id!=='barrage')parts.push('wreck');
-            const images=parts.map(part=>loadGroundImage(id,part));
-            if(spec.legs)images.push(loadGroundImage('shared','leg'));
-            await Promise.all(images.map(image=>imageReady.get(image)));
-          }
-          const fortress=group==='fortress',tileW=fortress?750:178;
-          const tileH=fortress?190:group==='mechs'?205:group==='aircraft'?146:109;
-          const columns=fortress?3:6;
-          const baseUnit=structuredClone(units[1]);
-          if(group==='aircraft'){units=[units[0]];terrain.fill(393);terrainRevision++;}
-          if(fortress)draw();
-          const sheet=makeCanvas(tileW*columns,(tileH+19)*phase3Forces.factions.length), out=sheet.getContext('2d');
-          out.fillStyle='#0a1723';out.fillRect(0,0,sheet.width,sheet.height);
-          const detailW=230,detailH=156;
-          const detailSheets=new Map(fortress?fortressStructures().map(part=>{
-            const sheet=makeCanvas(detailW*3,(detailH+19)*phase3Forces.factions.length);
-            const ctx=sheet.getContext('2d');
-            ctx.fillStyle='#0a1723';ctx.fillRect(0,0,sheet.width,sheet.height);
-            return [part,sheet];
-          }):[]);
-          for(const [row,faction] of phase3Forces.factions.entries()){
-            for(let stage=0;stage<columns;stage++){
-              const facing=stage>=3?1:-1,damage=stage%3,x=690;
-              let unit;
-              if(group==='aircraft'){
-                unit=spawnCombatAircraft(id,battleProfile,W,faction.id,facing);
-                Object.assign(unit,{x,y:186,legs:1});
-                aircraftSupport.active=damage===2?null:unit;
-                if(damage===1)unit.hp=Math.ceil(unit.max*.35);
-                aircraftSupport.wrecks=damage===2?[{aircraftId:id,factionId:faction.id,
-                  fromX:x,fromY:186,x,facing,ticks:combatAircraft[id].crash[0]+20}]:[];
-              }else if(fortress){
-                units[1].factionId=faction.id;
-                for(const part of fortressStructures()){
-                  const max=fortressMaxHealth(part);
-                  missionState.health[part.id]=damage===0?max:damage===1?Math.ceil(max*.40):0;
-                }
-              }else{
-                unit=Object.assign(structuredClone(baseUnit),{x,angle:facing===1?20:160,facing,factionId:faction.id,ai:true});
-                if(group==='mechs'&&id==='enforcer')Object.assign(unit,{enemyUnitId:id,t:2,ammo:[999,2]});
-                if(group==='vehicles'){
-                  configureGroundOpponent(unit,id);
-                  unit.factionId=faction.id;
-                  prepareGroundVehicles([unit],true);
-                }
-                unit.hp=unit.max;
-                units=[units[0],unit];
-                terrain.fill(393);terrainRevision++;
-                effects=[];particles=[];damageLabels=[];
-                mechVisualTick+=120;
-                draw();
-                if(damage===1 && group==='mechs'){
-                  if(id==='enforcer')enforcerShieldDamage(unit,60,x+facing*33,ground(x)-52);
-                  unit.hp=Math.ceil(unit.max*.35);
-                  const height=siegeMech(unit)?80:36;
-                  applyComponentDamage(unit,unit.max,x+23,ground(x)-height,true);
-                  if(unit.hp<=0)throw Error('Damaged fixture became a wreck: '+id);
-                }
-                if(damage===1 && group==='vehicles')unit.hp=Math.ceil(unit.max*.35);
-                if(damage===2){
-                  applyMechHitPoints(unit,unit.hp);
-                  draw();
-                  if(group==='vehicles')for(let age=0;age<groundVehicles[id].deathTicks+1;age++)tickGroundVehicles();
-                  for(let age=0;age<5;age++){mechVisualTick+=30;draw();}
-                  effects=[];particles=[];
-                }
-              }
-              drawWithoutLabels();
-              const bottom=ground(x);
-              const y=fortress?H-220:group==='aircraft'?damage===2?bottom-93:104:bottom-tileH+19;
-              const captionText=faction.appearance.code+' '+(fortress?'':facing===1?'R ':'L ')+['intact','damaged','wreck'][damage];
-              sample(sheet,fortress?W-tileW-10:x-tileW/2,y,tileW,tileH,stage*tileW,row*(tileH+19));
-              caption(sheet,captionText,stage*tileW+4,row*(tileH+19)+tileH+13);
-              for(const [part,detail] of detailSheets){
-                const art=fortressComponentArt(part,damage!==2);
-                const frame=fortressFrame(part,damage===2?art:null);
-                const left=clamp(frame.x+(frame.width-detailW)/2,0,W-detailW);
-                const top=clamp(frame.y+frame.height-detailH+19,0,H-detailH);
-                const dx=stage*detailW,dy=row*(detailH+19);
-                sample(detail,left,top,detailW,detailH,dx,dy);
-                caption(detail,captionText,dx+4,dy+detailH+13);
-              }
-            }
-          }
-          const addSheet=(name,frame,previewWidth)=>{
-            const preview=makeCanvas(previewWidth,Math.ceil(frame.height*previewWidth/frame.width));
-            preview.getContext('2d').drawImage(frame,0,0,preview.width,preview.height);
-            output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1],
-              preview.toDataURL('image/jpeg',.64).split(',')[1]]);
-          };
-          addSheet(id,sheet,group==='fortress'?1080:820);
-          for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
-        }catch(error){throw Error('Faction render for '+id+': '+(error.stack??String(error)),{cause:error});}
-      }
-      return output;
-    },{group,ids});
-    for(const [id,frame,preview] of frames){
-      fs.writeFileSync(path.join(output,'livery-'+id+'.jpg'),Buffer.from(frame,'base64'));
-      if(process.env.CI==='true'){
-        console.log('LIVERY_START '+id);
-        for(let i=0;i<preview.length;i+=1000)console.log(preview.slice(i,i+1000));
-        console.log('LIVERY_END');
-      }
-    }
-  }
-  const replacement=await page.evaluate(async()=>{
-    await Promise.all(['hellfire','spectre','scorpion','juggernaut'].map(loadEnemyArt));
-    const frames=[
-      ['hellfire','hull',heavyImages.get('hellfire0'),[638,425,319,425]],
-      ['hellfire','limb',heavyImages.get('hellfire3'),[0,425,319,425]],
-      ['spectre','quadruped',quadImages.get('spectre'),quadRig.spectre.body.slice(0,4)],
-      ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.body.slice(0,4)],
-      ['scorpion','quadruped',quadImages.get('scorpion'),quadRig.scorpion.bodyLeft.slice(0,4)]
-    ];
-    return frames.map(([profile,mask,image,rect])=>{
-      if(!image?.naturalWidth||!rect)throw Error('Missing armor fixture '+profile+'/'+mask);
-      const faction=phase3Forces.faction('obsidian-syndicate');
-      const painted=liveryOverlay(image,rect,mask,faction,profile).canvas;
-      const {width:w,height:h}=painted;
-      const source=Object.assign(document.createElement('canvas'),{width:w,height:h});
-      const ctx=source.getContext('2d',{willReadFrequently:true});
-      ctx.drawImage(image,...rect,0,0,w,h);
-      // Compare the same canvas rasterization and premultiplied alpha round trip.
-      const reference=ctx.getImageData(0,0,w,h);
-      ctx.clearRect(0,0,w,h);
-      ctx.putImageData(reference,0,0);
-      const original=ctx.getImageData(0,0,w,h).data;
-      const pixels=painted.getContext('2d').getImageData(0,0,w,h).data;
-      const imprints=armorInsigniaRegistration(profile,mask,rect)??[];
-      let selected=0,recoloured=0,bare=0,bareUnchanged=0,alphaStable=true;
-      for(let p=0;p<pixels.length;p+=4){
-        alphaStable&&=original[p+3]===pixels[p+3];
-        const u=(p/4%w+.5)/w,v=(Math.floor(p/4/w)+.5)/h;
-        const r=original[p],g=original[p+1],b=original[p+2];
-        if(original[p+3]>225&&armorPigment(r,g,b)&&!protectedArmorDetails(profile,mask,rect,u,v,r,g,b)){
-          selected++;
-          if(pixels[p+2]>pixels[p])recoloured++;
-        }else if(original[p+3]>=225&&r>40&&Math.max(r,g,b)-Math.min(r,g,b)<30&&
-          !imprints.some(([cx,cy,sw,sh,,rw,rh])=>Math.abs(u-cx)<Math.max(sw,rw??0)&&Math.abs(v-cy)<Math.max(sh,rh??0))){
-          bare++;
-          if(r===pixels[p]&&g===pixels[p+1]&&b===pixels[p+2])bareUnchanged++;
-        }
-      }
-      return {profile,mask,selected,recoloured,bare,bareUnchanged,alphaStable};
-    });
-  });
-  for(const sample of replacement){
-    assert.ok(sample.alphaStable&&sample.selected>200&&sample.recoloured/sample.selected>.95,
-      'Source armour replacement: '+JSON.stringify(sample));
-    assert.ok(sample.bare>100&&sample.bareUnchanged/sample.bare>.90,
-      'Base alloy and hardware remain visible: '+JSON.stringify(sample));
-  }
-  console.log('LIVERY_REPLACEMENT '+JSON.stringify(replacement));
-  const panelChecks=await page.evaluate(()=>{
-    terrain.fill(391);terrainRevision++;
-    const owner=units[0];
-    const validate=(identity,key,action)=>{
-      const strokes=[],texts=[],icons=[];
-      const drawPoly=poly,fillText=g.fillText,drawMark=drawFactionInsignia;
-      const labels=tacticalLabelBounds.slice();
-      try{
-        tacticalLabelBounds.length=0;
-        poly=(points,fill,stroke)=>{strokes.push({points,stroke});return drawPoly(points,fill,stroke);};
-        drawFactionInsignia=(ctx,faction,color)=>{icons.push({id:faction.id,color});return drawMark(ctx,faction,color);};
-        g.fillText=function(text,x,y,...args){
-          texts.push({text,color:this.fillStyle});
-          return fillText.call(this,text,x,y,...args);
-        };
-        action();
-        const record=tacticalLabelBounds.find(box=>box.owner===key);
-        if(!record)throw Error('Expected tactical label '+identity);
-        if(strokes[0]?.points.length!==11)throw Error('Missing complete contour and pointer '+identity);
-        return {stroke:strokes[0].stroke,texts,icons,record:{width:record.width,height:record.height}};
-      }finally{
-        poly=drawPoly;g.fillText=fillText;drawFactionInsignia=drawMark;
-        tacticalLabelBounds.splice(0,tacticalLabelBounds.length,...labels);
-      }
-    };
-    const results=[];
-    for(const faction of phase3Forces.factions){
-      const host={...owner,ai:true,factionId:faction.id,x:570};
-      const style=factionHudStyle(faction.id);
-      const mech=validate(faction.id,host,()=>healthHUD(host,1));
-      const compact=validate(faction.id,host,()=>drawTacticalLabel(host,570,255,'COMMAND Â· VULNERABLE',
-        13,100,false,false,false,'',true,faction.id));
-      for(const panel of [mech,compact]){
-        if(panel.stroke!==style.color)throw Error('Incorrect outline for '+faction.id);
-        if(panel.icons.length!==1||panel.icons[0].id!==faction.id||panel.icons[0].color!==style.color||
-          panel.texts.some(text=>text.text.includes('HOSTILE')))throw Error('Incorrect faction name line for '+faction.id);
-      }
-      if(compact.record.height!==tacticalLabelHeight||mech.record.height>=mechLabelHeight||
-        !compact.texts.some(text=>text.text.includes('VULNERABLE')&&text.color==='#ffb2b9'))
-        throw Error('Changed layout or vulnerability warning');
-      results.push(faction.id);
-    }
-    const leviathan={...owner,ai:true,enemyUnitId:'leviathan',factionId:'crimson-dominion',x:560};
-    const boss=validate('leviathan',leviathan,()=>healthHUD(leviathan,1));
-    if(!boss.texts.some(text=>text.text==='LEVIATHAN'&&text.color==='#ffffff'))
-      throw Error('Missing white name for the unprefixed Leviathan chassis');
-    const player=validate('player',owner,()=>healthHUD(owner,0));
-    if(!['#ffd19a','#c09b60'].includes(player.stroke))throw Error('Changed player gold outline');
-    return results;
-  });
-  assert.equal(panelChecks.length,await page.evaluate(()=>phase3Forces.factions.length));
-  const perf=await page.evaluate(()=>{
-    $('map').value='Highlands';
-    deploy(false,'scorpion-test');cancelAI();resetAtmosphere();
-    const unit=units[1], player=units[0], faction=unit.factionId;
-    terrain.fill(390);terrainRevision++;
-    const render=(id,participant=unit)=>{
-      participant.factionId=id;
-      mech(participant,1,true);
-    };
-    const measure=id=>{
-      const start=performance.now();
-      for(let i=0;i<400;i++)render(id);
-      return (performance.now()-start)/400;
-    };
-    render(faction);
-    const before=liveryCacheStats();
-    render(faction,player);
-    delete player.factionId;
-    if(liveryCacheStats().builds!==before.builds)throw Error('Player artwork received a faction overlay');
-    const rawMs=measure(null),paintedMs=measure(faction),cache=liveryCacheStats();
-    if(cache.bytes>cache.limit||cache.builds<=0||cache.builds!==before.builds)throw Error('Livery cache failed reuse or memory bounds');
-    units[1].factionId='helix-coalition';
-    units[1].x=720;
-    units.push({...unit,x:470,factionId:'crimson-dominion',angle:155});
-    draw();
-    return {rawMs,paintedMs,cache};
-  });
-  await page.screenshot({path:path.join(output,'livery-rivals-'+size.width+'.png')});
-  await page.evaluate(()=>{
-    biome='Lunar frontier';requestEnvironmentMaterials(biome);draw();
-  });
-  await page.waitForFunction(()=>environmentArt[biome]?.background?.image?.naturalWidth>0);
-  await page.screenshot({path:path.join(output,'livery-rivals-dark-'+size.width+'.png')});
-
-  const factions=await page.evaluate(()=>phase3Forces.factions.map(faction=>faction.id));
-  for(const faction of factions){
-    const preview=await page.evaluate(async faction=>{
-      deploy(false,'fortress-test');cancelAI();resetAtmosphere();
-      while(battleAssetsPending)await new Promise(requestAnimationFrame);
-      units[1].factionId=faction;
-      const part=fortressStructures().find(entry=>entry.id==='command');
-      units[0].x=110;
-      const aircraft=spawnCombatAircraft('viper',battleProfile,W,faction);
-      Object.assign(aircraft,{x:240,y:205,legs:1});
-      preloadCombatAircraft(aircraft.aircraftId);
-      await imageReady.get(combatAircraftImage('viper-body'));
-      aircraftSupport.active=aircraft;
-      prepareTacticalLabels(units);
-      draw();
-      const outline=tacticalLabelBounds.find(box=>box.owner===part);
-      if(!outline||outline.y<0||outline.x<0||outline.x+outline.width>W||outline.height!==tacticalLabelHeight)
-        throw Error('Fortress command window clipped for '+faction);
-      const labels=tacticalLabelBounds.filter(box=>fortressStructures().includes(box.owner));
-      for(const [index,label] of labels.entries()){
-        if(label.x<0||label.x+label.width>W||label.y<0||label.y+label.height>H)
-          throw Error('Fortress label leaves the battlefield for '+faction);
-        for(const earlier of labels.slice(0,index)){
-          const width=Math.max(0,Math.min(label.x+label.width,earlier.x+earlier.width)-Math.max(label.x,earlier.x));
-          const height=Math.max(0,Math.min(label.y+label.height,earlier.y+earlier.height)-Math.max(label.y,earlier.y));
-          if(width*height>label.width*label.height*.22&&label.opacity>.66)
-            throw Error('Fortress label overlap was not faded for '+faction);
-        }
-      }
-      const preview=document.createElement('canvas');
-      preview.width=1000;preview.height=Math.round(H*1000/W);
-      preview.getContext('2d').drawImage(C,0,0,preview.width,preview.height);
-      const fabric=document.createElement('canvas');
-      fabric.width=400;fabric.height=160;
-      const cloth=fabric.getContext('2d');
-      const frame=fortressFrame(part),sx=C.width/W,sy=C.height/H;
-      cloth.drawImage(C,(frame.x+frame.width*.42)*sx,(frame.y+frame.height*.33)*sy,
-        frame.width*.18*sx,frame.height*.60*sy,8,6,180,148);
-      const layer=foundationCache.layer;
-      cloth.drawImage(layer,layer.width*.43,layer.height*.15,layer.width*.14,layer.height*.72,202,6,190,148);
-      return {hud:preview.toDataURL('image/jpeg',.67).split(',')[1],
-        banners:fabric.toDataURL('image/jpeg',.80).split(',')[1]};
-    },faction);
-    fs.writeFileSync(path.join(output,'livery-banners-'+faction+'.jpg'),Buffer.from(preview.banners,'base64'));
-    if(process.env.CI==='true')for(const [kind,frame] of Object.entries(preview)){
-      console.log('LIVERY_START '+kind+'-'+faction);
-      for(let i=0;i<frame.length;i+=1000)console.log(frame.slice(i,i+1000));
-      console.log('LIVERY_END');
-    }
-    await page.screenshot({path:path.join(output,'faction-hud-'+faction+'.png')});
-  }
-  console.log('LIVERY_BENCHMARK '+JSON.stringify({size,...perf}));
-}
-
-async function exerciseShieldAttacks(page,size){
-  for(const operation of ['campaign','arcade','fortress']){
-    await page.evaluate(operation=>{
-      if(inMatch)leaveMatch();
-      $('mode').value=operation==='arcade'?'arcade':'campaign';
-      if(operation==='campaign')startLegacyCampaignFixture();
-      else if(operation==='arcade')startArcade();
-      else deploy(false,'fortress');
-    },operation);
-    await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending()&&!busy);
-    const frames=await page.evaluate(operation=>{
-      const check=(condition,message)=>{if(!condition)throw Error(operation+': '+message);};
-      const shotFrames={};
-      const capture=name=>{
-        draw();
-        shotFrames[name]=C.toDataURL('image/png').split(',')[1];
-      };
-      const readHUD=()=>{
-        let label='';
-        const fillText=g.fillText;
-        g.fillText=function(text,...args){label=text;return fillText.call(this,text,...args);};
-        try{drawPlayerShieldStatus(units[0]);}finally{g.fillText=fillText;}
-        return label;
-      };
-      cancelAI();
-      combatComputer.clear();
-      const lines=[];
-      const announce=combatComputer.shield;
-      combatComputer.shield=(line,...args)=>{lines.push(line);announce(line,...args);};
-      try{
-        let player=units[0];
-        if(operation!=='fortress'){
-          // Keep the swept approach clear across random Arcade biomes and formations.
-          terrain.fill(420);
-          player.x=190;
-          units.slice(1).forEach((unit,index)=>{unit.x=380+index*110;});
-        }
-        player.equipment.shield=1;
-        check(activateEquipment(player,'shield')&&readHUD()==='SHIELD 100%','initial shield label');
-        const startHP=player.hp;
-        const strength=()=>energyShieldStrength(player);
-        const damageAreaY=()=>ground(player.x)-25*mechScale(player);
-        const directShot=shot=>{
-          const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
-          Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
-          const contact=traceProjectile({x:player.x-10,y,age:2},shot.x,shot.y,
-            shot.aircraft??units[turn],collisionBodies());
-          check(contact?.unit===player,'swept shot intersects the player hull');
-          check(!step(shot),'real projectile resolves on impact');
-        };
-        const groundShot=(actor,options={})=>{
-          turn=units.indexOf(actor);
-          const shot=options.defenseId?{w:0,slot:0,defenseId:options.defenseId}:
-            launch(actor,150,55,0,-1,options.member??0);
-          if(actor.vehicleId==='barrage')shotVisuals.set(shot,{member:options.member??0});
-          if(options.splash)impact({...shot,x:player.x+4,y:damageAreaY()});
-          else directShot(shot);
-        };
-        const airRun=actor=>{
-          const originalFinish=finish;
-          let completed=false;
-          // Leave the production projectile and aircraft impact state machine in control.
-          // Isolate the next scheduled ground turn from this set of independent attacks.
-          finish=()=>{completed=true;};
-          try{
-            const action={unit:actor,tick:0,standalone:true};
-            aircraftAction=action;
-            const shot={aircraft:actor,kind:actor.aircraftId==='viper'?'rocket':'gun',facing:-1};
-            const y=ground(player.x)-mechSpriteHeight*.35*mechScale(player);
-            action.projectile=Object.assign(shot,{x:player.x+85,y,vx:-95,vy:0,age:1,airGravity:0});
-            if(actor.aircraftId==='viper'){
-              actor.facing=1;
-              action.phase='turn';
-              for(let frame=0;frame<24&&action.phase==='turn';frame++)tickAircraftAction();
-              check(actor.facing===shot.facing&&action.phase==='attack','Viper turns before firing');
-            }else startAircraftAttack(action,combatAircraft[actor.aircraftId]);
-            const before=strength();
-            tickAircraftAction();
-            check(action.phase==='impact'&&strength()===before,'aircraft does not spend a charge between impacts');
-            for(let frame=0;frame<14&&aircraftAction;frame++)tickAircraftAction();
-            check(completed&&!aircraftAction,'aircraft action completes');
-          }finally{finish=originalFinish;}
-        };
-
-        if(operation==='fortress'){
-          const turret=units[1];
-          const ids=fortressStructures().filter(part=>part.attack).map(part=>part.id);
-          check(ids.length===3,'three fortress weapons are present');
-          const attacks=[...ids,...ids];
-          for(const [index,id] of attacks.entries()){
-            groundShot(turret,{defenseId:id,splash:index===1});
-            settleEquipmentAttack();
-            check(player.hp===startHP&&(player.energyShield?.step??6)===index+1,id+' spends one charge');
-          }
-          for(const id of ids){
-            player.hp=startHP;
-            groundShot(turret,{defenseId:id});
-            check(player.hp<startHP,id+' damages armour after shield collapse');
-          }
-          return shotFrames;
-        }
-
-        // Verify a partly used shield through the real checkpoint API.
-        const enemy=units[1];
-        groundShot(enemy);
-        settleEquipmentAttack();
-        check(player.energyShield.step===1&&player.hp===startHP,'mech direct hit at full strength');
-        turn=0;
-        check(saveCheckpoint()&&applyCheckpoint(readCheckpoint()),'partial shield checkpoint round trip');
-        player=units[0];
-        check(readHUD()==='SHIELD 83%'&&lines.length===2,'reload retains stage without replaying it');
-        const restored=units.slice();
-        const mech=restored[1];
-        mech.factionId='obsidian-syndicate';
-        const vehicleIDs=groundVehicleIds;
-        const vehicles=vehicleIDs.map((id,index)=>{
-          const unit={...mech,x:Math.min(W-85,player.x+200+index*90)};
-          delete unit.enemyUnitId;
-          configureGroundOpponent(unit,id);
-          return unit;
-        });
-        units=[player,mech,...vehicles];
-        const viper=spawnCombatAircraft('viper',battleProfile,W,'crimson-dominion');
-        const verifyExempt=()=>{
-          const before=strength(),count=lines.length;
-          for(const vehicle of vehicles){
-            hazardVisualTick++;
-            const count=vehicle.vehicleId==='barrage'?12:1;
-            for(let member=0;member<count;member++)groundShot(vehicle,{member,splash:member===1});
-            settleEquipmentAttack();
-            check(shieldVisuals.get(player).ripples.at(-1).tick===hazardVisualTick,vehicle.vehicleId+' renders an impact');
-          }
-          hazardVisualTick++;
-          airRun(viper);
-          check(shieldVisuals.get(player).ripples.at(-1).tick===hazardVisualTick,'Viper renders an impact');
-          check(strength()===before&&lines.length===count&&player.hp===startHP,'exempt attacks preserve armour, shield stage and voice silence');
-        };
-        verifyExempt();
-        capture('shield-exempt-viper');
-        for(const [index,id] of ['talon','wraith','harbinger'].entries()){
-          airRun(spawnCombatAircraft(id,battleProfile,W,'crimson-dominion'));
-          check(player.energyShield.step===index+2&&player.hp===startHP,id+' spends one charge with no armour damage');
-        }
-        const changed=['SHIELD 100%','SHIELD 83%','SHIELD 67%','SHIELD 50%','SHIELD 33%','SHIELD 17%'];
-        check(readHUD()===changed[4],'HUD follows fractional strength');
-        groundShot(mech,{splash:true});
-        settleEquipmentAttack();
-        check(readHUD()===changed[5]&&player.hp===startHP,'mech splash at low strength');
-        verifyExempt();
-        hazardVisualTick++;
-        groundShot(mech);
-        groundShot(mech);
-        settleEquipmentAttack();
-        settleEquipmentAttack();
-        check(!player.energyShield&&readHUD()==='SHIELD DEPLETED','final salvo spends last charge once');
-        check(shieldVisuals.get(player).ripples.length>0&&player.hp===startHP,'last impact remains visible during collapse');
-        capture('shield-collapse');
-        const expected=['Energy shield active.','Shield strength at eighty-three percent.',
-          'Shield strength at sixty-seven percent.','Shield strength at fifty percent.',
-          'Shield strength at thirty-three percent.','Shield strength at seventeen percent.','Shield offline.'];
-        check(JSON.stringify(lines)===JSON.stringify(expected),'every strength change announces exactly once');
-
-        for(const actor of [mech,...vehicles]){
-          player.hp=startHP;
-          groundShot(actor);
-          settleEquipmentAttack();
-          check(player.hp<startHP,combatUnitName(actor)+' damages armour after shield collapse');
-        }
-        for(const id of combatAircraftIds){
-          player.hp=startHP;
-          airRun(spawnCombatAircraft(id,battleProfile,W));
-          check(player.hp<startHP,id+' damages armour after shield collapse');
-        }
-        player.hp=startHP;
-        units=restored;
-        turn=0;
-        const candidate=equipmentRecovery({equipment:{shield:0,armour:3,systems:2,orbital:2}},()=>0);
-        deliverScavengerRecovery({pilot:0,route:[{cargo:{equipment:candidate,armour:0}}]});
-        check(candidate==='shield'&&equipmentQuantity(player,'shield')===1,'scavenger docking delivers shield equipment');
-        check(activateEquipment(player,'shield')&&readHUD()===changed[0],'recovered shield activates at full strength');
-        return shotFrames;
-      }finally{combatComputer.shield=announce;}
-    },operation);
-    for(const [name,frame] of Object.entries(frames))
-      fs.writeFileSync(path.join(output,name+'-'+operation+'-'+size.width+'.png'),Buffer.from(frame,'base64'));
-    console.log('Player shield checked in '+operation+' at '+size.width+'Ã—'+size.height);
-  }
-}
-
-
-async function exerciseVanguardPower(page,size){
-  for(const [operation,environment] of [['campaign','Desert'],['arcade','Frozen']]){
-    await page.evaluate(operation=>{
-      if(inMatch)leaveMatch();
-      $('chassis').value='0';
-      $('mode').value=operation;
-      if(operation==='campaign')startLegacyCampaignFixture();
-      else startArcade();
-    },operation);
-    await page.waitForFunction(()=>inMatch&&!windWarning&&!busy&&!groundDeploymentPending());
-    const before=await page.evaluate(environment=>{
-      biome=environment;
-      if(mode==='arcade')arcade.recent[arcade.recent.length-1]=biome;
-      gravity=biomeGravity(biome);
-      wind=-4*projectileTuning.windStep;
-      terrain.fill(417);
-      terrainRevision++;
-      units[0].x=175;
-      for(let i=1;i<units.length;i++)units[i].x=660+70*i;
-      const player=units[0];
-      player.power=92;
-      player.angle=47;
-      sync(0);
-      const muzzle=mount(player);
-      window.powerRecoveryLines=[];
-      window.jumpReadiness=[];
-      window.originalPowerVoice=combatComputer.tactical;
-      combatComputer.tactical=(key,line,...args)=>{
-        if(key.startsWith('player-power-restored'))powerRecoveryLines.push(line);
-        if(key.startsWith('vanguard-jump-ready'))jumpReadiness.push([line,$('vanguardJump')?.dataset.ready]);
-        originalPowerVoice(key,line,...args);
-      };
-      return {x:player.x,y:muzzle.y,gravity,wind,angle:player.angle};
-    },environment);
-    const card=page.locator('#vanguardJump');
-    assert.ok(await card.isVisible());
-    assert.ok(await card.isEnabled());
-    assert.equal(await card.evaluate(el=>el.parentElement.nextElementSibling.querySelector('button').id),'equipmentCard');
-    assert.ok(await card.evaluate(el=>el.getBoundingClientRect().right<=document.querySelector('#weaponCards').getBoundingClientRect().right));
-    if(operation==='campaign')await card.tap();
-    else await page.evaluate(()=>{
-      for(let index=0;index<5;index++)controllerButton(5,$('combatConsole'),'combat');
-      if(!vanguardJumpSelected)throw Error('RB did not select Jump');
-      controllerButton(0,$('combatConsole'),'combat');
-      if(shots.length)throw Error('Jump fired a shot');
-    });
-    await page.waitForFunction(()=>!busy&&vanguardAltitude(units[0])>0);
-    const airborne=await page.evaluate(()=>{
-      const player=units[0];
-      const body=collisionBodies().find(body=>body.unit===player);
-      if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Airborne checkpoint failed');
-      const restored=units[0];
-      if(!vanguardAltitude(restored))throw Error('Airborne state was lost on load');
-      return {x:restored.x,y:mount(restored).y,body:body.y,base:mechBaseY(restored),turn,power:restored.power,angle:restored.angle};
-    });
-    assert.equal(airborne.x,before.x);
-    assert.ok(airborne.y<before.y-30&&airborne.base===airborne.body);
-    assert.deepEqual([airborne.turn,airborne.power,airborne.angle],[0,92,before.angle]);
-    await page.screenshot({path:path.join(output,'vanguard-jump-'+operation+'-'+size.width+'.png')});
-    const damaged=await page.evaluate(()=>{
-      finish();
-      cancelAI();
-      const player=units[0],enemy=units[turn];
-      if(!enemy.ai||rotatingTurns.active!==turn)throw Error('Power fixture did not reach a hostile turn');
-      player.hp=Math.ceil(player.max*.5)+1;
-      impact({x:player.x,y:mechBaseY(player)-23,slot:0,w:gun(enemy,0)[4]},player);
-      flushSystemsWarning();
-      const before=player.powerRecoveryRound;
-      if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Power checkpoint failed');
-      cancelAI();
-      return {deadline:before,current:actorTurnClock(units[0]),max:maxFiringPower(units[0]),power:units[0].power};
-    });
-    assert.equal(damaged.deadline,damaged.current+3);
-    assert.deepEqual([damaged.max,damaged.power],[75,92]);
-    const nextPlayerTurn=()=>page.evaluate(()=>{
-      cancelAI();
-      do {
-        const previous=turn;
-        finish();
-        cancelAI();
-        if(turn===previous)throw Error('Turn did not advance: '+JSON.stringify(combatStallSnapshot()));
-      }while(turn!==0);
-    });
-    await nextPlayerTurn();
-    await page.waitForFunction(()=>!busy&&vanguardAltitude(units[0])===0);
-    assert.equal(await card.isDisabled(),true);
-    const hud=await page.evaluate(()=>{
-      const indicator=$('powerInstrumentStatus');
-      return {label:$('powerInstrument').querySelector('label span').textContent,status:indicator.textContent,
-        fits:indicator.scrollWidth<=indicator.clientWidth};
-    });
-    assert.deepEqual(hud,{label:'WEAPON POWER',status:'WEAPON POWER LIMITED Â· 75%',fits:true});
-    await page.screenshot({path:path.join(output,'vanguard-weapon-power-limited-'+operation+'-'+size.width+'.png')});
-    const shot=await page.evaluate(()=>{
-      const player=units[0];
-      const initial=launch(player,player.angle,75,0,aimFacing(player,player.angle));
-      const aim=referenceTrajectory(player,0);
-      fire(0);
-      const actual=shots[0];
-      if(!actual)throw Error('Firing was not authorized');
-      const simulated={...actual};
-      advanceProjectile(simulated,wind,gravity);
-      return {previous:player.previousAim.power,hud:Number($('power').max),
-        reference:aim.key.power,matchingVelocity:Math.abs(actual.vx-initial.vx)<1e-9,
-        wind:simulated.vx-actual.vx,gravity:simulated.vy-actual.vy,aim:player.angle};
-    });
-    assert.deepEqual([shot.previous,shot.hud,shot.reference,shot.matchingVelocity],[75,75,75,true]);
-    assert.ok(Math.abs(shot.wind-before.wind)<1e-8&&Math.abs(shot.gravity-before.gravity)<1e-8);
-    // Wait for the real shot to finish, then use the same turn settlement as the AI.
-    await page.waitForFunction(()=>!shots.length&&turn!==0,null,{timeout:20000});
-    await page.evaluate(()=>{cancelAI();enemyAim=null;busy=false;});
-    await nextPlayerTurn();
-    assert.deepEqual(await page.evaluate(()=>[maxFiringPower(units[0]),units[0].power,powerRecoveryLines.length]),[75,92,0]);
-    assert.equal(await card.isDisabled(),true);
-    await nextPlayerTurn();
-    const restored=await page.evaluate(()=>{
-      const player=units[0];
-      initializeTurn();
-      return {power:player.power,angle:player.angle,max:maxFiringPower(player),lines:powerRecoveryLines.slice()};
-    });
-    assert.deepEqual(restored,{power:92,angle:shot.aim,max:100,lines:['Weapon power restored.']});
-    assert.ok(await card.isEnabled());
-    assert.equal(await card.evaluate(el=>getComputedStyle(el).animationName),'vanguardJumpReady');
-    assert.deepEqual(await page.evaluate(()=>{
-      openPause();closePause();
-      if(!saveCheckpoint()||!applyCheckpoint(readCheckpoint()))throw Error('Recharged Vanguard checkpoint failed');
-      renderCards();
-      return jumpReadiness;
-    }),[['Jump jets ready.','true']]);
-    await page.screenshot({path:path.join(output,'vanguard-power-restored-'+operation+'-'+size.width+'.png')});
-    await page.evaluate(()=>{combatComputer.tactical=originalPowerVoice;});
-    console.log('Vanguard jump and power recovery verified in '+operation+' at '+size.width+'Ã—'+size.height);
-  }
-}
-
-
-async function exerciseDirectionalParity(page,context) {
-  const samples=await page.evaluate(async context=>{
-    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-    const settle=async()=>{for(let i=0;i<3;i++)await frame();};
-    const navigate=navigateController, aim=adjustAim;
-    const pad={id:'Directional parity test pad',index:0,connected:true,mapping:'standard',
-      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    const controls=controllerControls(controllerScope());
-    const originalFocus=document.activeElement;
-    const originalAngle=+$('angle').value, originalPower=+$('power').value;
-    const samples=[];
-    let actions=[], release=()=>{};
-    function record(value){
-      actions.push({value,time:performance.now()});
-      if(actions.length===2)release();
-    }
-    navigateController=(scope,direction)=>{
-      navigate(scope,direction);
-      record([direction,controls.indexOf(document.activeElement)]);
-    };
-    adjustAim=(id,value)=>{
-      aim(id,value);
-      const longbow=context==='combat'&&id==='angle'&&units[turn].t===3&&!units[turn].ai;
-      record([id,+$(id).value,...(longbow&&mechWeaponVisualAngle(units[turn])!==units[turn].angle?['barrel lag']:[])]);
-    };
-    navigator.getGamepads=()=>[pad];
-    try{
-      await settle();
-      const run=async (direction,input,strength=1,precision=false)=>{
-        if(context==='combat'){
-          aim('angle',45);
-          aim('power',50);
-        }else (controls[1]??controls[0]).focus();
-        actions=[];
-        const right=input==='right-stick';
-        release=()=>{
-          pad.axes.fill(0);
-          pad.buttons[direction]={pressed:false,value:0};
-          pad.buttons[6]={pressed:false,value:0};
-        };
-        if(input==='dpad'||input==='both')pad.buttons[direction]={pressed:true,value:1};
-        if(input!=='dpad'){
-          if(direction===15)pad.axes[0]=strength;
-          // Standard vertical axes use negative values for physical up.
-          else pad.axes[right?3:1]=(direction===12?-1:1)*strength;
-        }
-        if(precision)pad.buttons[6]={pressed:true,value:1};
-        const deadline=performance.now()+1600;
-        while(actions.length<2&&performance.now()<deadline)await frame();
-        release();
-        await settle();
-        samples.push({direction,input,strength,precision,actions:actions.map(item=>item.value),
-          controlCount:controls.length,repeatAfter:actions[1]?.time-actions[0]?.time,
-          angle:+$('angle').value,power:+$('power').value});
-      };
-      for(const direction of context==='combat'?[12,13]:[12,13,15]){
-        for(const input of ['dpad','stick','both'])await run(direction,input);
-      }
-      if(context==='combat'){
-        await run(12,'stick',.53);
-        await run(12,'both',.53);
-        await run(12,'stick',1,true);
-        await run(12,'dpad',1,true);
-        await run(12,'right-stick');
-        await run(13,'right-stick');
-      }
-      return samples;
-    }finally{
-      release();
-      navigateController=navigate;
-      adjustAim=aim;
-      if(context==='combat'){
-        aim('angle',originalAngle);
-        aim('power',originalPower);
-      }
-      originalFocus?.focus({preventScroll:true});
-      delete navigator.getGamepads;
-    }
-  },context);
-  for(const {direction,input,strength,precision,actions,controlCount,repeatAfter,angle,power} of samples){
-    const focusStep=direction===12?-1:1;
-    const combatStep=-focusStep*(precision?1:strength>.76?4:2);
-    const right=input==='right-stick';
-    const expected=[1,2].map(step=>context==='combat'?
-      [right?'power':'angle',(right?50:45)+step*combatStep]:
-      [direction,(1+step*focusStep+controlCount)%controlCount]);
-    assert.deepEqual(actions,expected,context+' '+input+' direction '+direction+' with hold repeat');
-    assert.ok(repeatAfter>=(context==='combat'?35:270),context+' '+input+' fired twice before the repeat delay');
-    if(context==='combat')assert.equal(right?angle:power,right?45:50,'the other weapon instrument stays unchanged');
-  }
-}
-
-async function exerciseOrbitalDirectionalParity(page) {
-  const evidence=await page.evaluate(async()=>{
-    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-    const settle=async()=>{for(let i=0;i<4;i++)await frame();};
-    const pad={id:'Orbital parity test pad',index:0,connected:true,mapping:'standard',
-      axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    const originalCharge=units[0].orbitalCharge;
-    units[0].orbitalCharge=100;
-    sync();
-    $('orbitalControl').click();
-    if(!orbitalAim)throw Error('Orbital parity fixture could not open targeting');
-    navigator.getGamepads=()=>[pad];
-    const positions=[];
-    try{
-      await settle();
-      for(const [axis,digital,precision] of [[.5,false,false],[1,false,false],[0,true,false],[1,true,false],
-          [1,false,true],[0,true,true],[1,true,true]]){
-        const origin=Math.floor(W/2);
-        setOrbitalTarget(origin);
-        pad.axes[0]=axis;
-        pad.buttons[15]={pressed:digital,value:Number(digital)};
-        pad.buttons[6]={pressed:precision,value:Number(precision)};
-        const start=await frame();
-        let end=start;
-        while(end-start<280)end=await frame();
-        positions.push({distance:orbitalAim.x-origin,elapsed:end-start});
-        pad.axes[0]=0;
-        pad.buttons[15]={pressed:false,value:0};
-        pad.buttons[6]={pressed:false,value:0};
-        await settle();
-      }
-      return positions;
-    }finally{
-      delete navigator.getGamepads;
-      cancelOrbitalTargeting();
-      units[0].orbitalCharge=originalCharge;
-      sync();
-    }
-  });
-  const rates=evidence.map(({distance,elapsed})=>1000*distance/elapsed);
-  assert.ok(rates[0]>40&&rates[0]<125,'partial stick deflection keeps fine orbital movement');
-  for(const rate of rates.slice(1,4))assert.ok(rate>440&&rate<680,'full deflection follows the existing orbital speed curve');
-  for(const {distance} of evidence.slice(4))assert.ok(distance>=3&&distance<=5,'precision mode moves one pixel per repeat');
-}
-
-async function exerciseAircraftCrashes(page,size) {
-  const tag=size.width+'x'+size.height;
-  for(const [index,id] of ['talon','wraith','harbinger','viper'].entries()){
-    await page.evaluate(({id,index})=>{
-      leaveMatch();
-      $('mode').value='aircraft-test';
-      $('aircraftSelect').value=id;
-      $('map').value='Highlands';
-      deploy(false,'aircraft-test');
-      cancelAI();resetAtmosphere();
-      terrain=Array.from({length:W},(_,x)=>370+Math.sin(x/93+index)*42);
-      terrainRevision++;
-      wind=index%2?.016:-.019;
-      const target=spawnCombatAircraft(id,battleProfile,W);
-      Object.assign(target,{x:590,y:145+index*4,facing:index%2?-1:1});
-      aircraftSupport.active=target;
-      if(index%2){
-        target.hp=1;
-        orbitalBeam={x:target.x,y:ground(target.x),age:orbital.impactVisual-1};
-        tickOrbital();
-        orbitalBeam=null;
-      }else damageCombatAircraft(units[0],target.x,target.y,target.hp,true,40,.75);
-      if(aircraftSupport.active||aircraftSupport.wrecks.length!==1)throw Error('Expected one crash for '+id);
-      paused=true;
-    },{id,index});
-    await page.waitForFunction(id=>combatAircraftImage(id+'-body').naturalWidth>0&&combatAircraftImage(id+'-wreck').naturalWidth>0,id);
-    const frame=async(stage,progress)=>{
-      const position=await page.evaluate(({stage,progress})=>{
-        const wreck=aircraftSupport.wrecks[0];
-        const spec=combatAircraft[wreck.aircraftId],duration=spec.crash[0];
-        if(stage==='descent')wreck.ticks=Math.round(duration*progress);
-        else{
-          const goal=duration+progress;
-          for(let i=0;i<duration+240&&wreck.ticks<goal;i++)tickAircraftWrecks();
-        }
-        hazardVisualTick+=21;
-        draw();
-        const image=combatAircraftImage(wreck.aircraftId+'-wreck');
-        const adjusted=aircraftWreckFooting(wreck,image,spec.width,spec.width*image.naturalHeight/image.naturalWidth);
-        return {floor:adjusted.floor,ticks:wreck.ticks,max:duration+240,pending:aircraftCrashesPending(),effects:effects.length};
-      },{stage,progress});
-      await page.screenshot({path:path.join(output,'aircraft-'+id+'-'+stage+'-'+tag+'.png')});
-      return position;
-    };
-    assert.equal((await frame('descent',.63)).pending,true);
-    const contact=await frame('impact',7);
-    const settled=await frame('wreck',240);
-    assert.equal(settled.pending,false);
-    assert.equal(settled.ticks,settled.max);
-    assert.ok(contact.effects>0&&settled.effects<=8);
-    assert.equal(settled.floor,contact.floor);
-    assert.ok(await page.evaluate(id=>{
-      const wreck=aircraftSupport.wrecks[0],spec=combatAircraft[id],image=combatAircraftImage(id+'-wreck');
-      const height=spec.width*image.naturalHeight/image.naturalWidth;
-      const old=aircraftWreckFooting(wreck,image,spec.width,height);
-      for(let x=0;x<W;x++)terrain[x]+=14;
-      terrainRevision++;
-      const next=aircraftWreckFooting(wreck,image,spec.width,height);
-      return Math.abs(next.floor-old.floor-14)<.01&&Math.abs(next.angle-old.angle)<.0001&&aircraftSupport.wrecks.length===1;
-    },id),'wreck follows newly excavated support');
-    await page.evaluate(()=>{paused=false;leaveMatch();});
-  }
-  console.log('Four rendered aircraft crashes passed with direct and orbital damage, terrain contact, bounded effects and settled wreckage at '+tag);
-}
-
-async function exerciseSpatialChart(page,size){
-  const tag=size.width+'x'+size.height;
-  const mount=async count=>page.evaluate(count=>{
-    const panel=$('strategy'), cards=$('strategyCards');
-    const irregular=[[49,42],[67,40],[47,60],[31,38],[54,21],[58,57],[40,57],[40,27],[58,27]];
-    const nodes=Array.from({length:count},(_,index)=>({
-      id:'fixture-'+index,title:'Survey reach '+(index+1),
-      control:{owner:['crimson-dominion','helix-coalition',null][index%3],status:'Occupied'},
-      activate:index!==count-1||count===9?()=>{}:null
-    }));
-    const locations=count===9?irregular.map(([x,y])=>({x,y})):strategySpread('galaxy',nodes);
-    nodes.forEach((node,index)=>Object.assign(node,locations[index]));
-    strategyChart('galaxy',nodes);
-    cards.replaceChildren(...nodes.map(node=>{
-      const element=strategyNode(node,strategyVisit);
-      element.dataset.destination=node.id;
-      element.addEventListener('focus',()=>strategyFocusLayout(element));
-      return element;
-    }));
-    strategyPrepareLayout('galaxy',nodes,panel);
-    cards.firstElementChild.focus({preventScroll:true});
-    strategyDrawLayout(strategyLayout);
-  },count);
-  const assertNoOverlap=async count=>{
-    const layout=await page.evaluate(()=>{
-      const panel=$('strategy'),stage=panel.querySelector('.strategy-stage');
-      const box=element=>{
-        const {left,top,right,bottom}=element.getBoundingClientRect();
-        return {left,top,right,bottom};
-      };
-      const captions=[...panel.querySelectorAll('.strategy-caption-placed')].map(box);
-      const hud=[...panel.querySelectorAll('.strategy-header > *,#strategyIntel,.strategy-footer')].filter(e=>e.offsetWidth).map(box);
-      const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-      return {labelCount:captions.length,panel:box(panel),zoom:strategyLayout.zoom,
-        labelsFit:captions.every((label,index)=>label.left>=1&&label.top>=1&&label.right<=innerWidth-1&&label.bottom<=innerHeight-1&&
-          ![...hud,...captions.slice(0,index)].some(other=>overlaps(label,other))),
-        matchesLeader:captions.length===$('strategyGeometry').querySelectorAll('.strategy-leader').length,
-        wrapping:getComputedStyle(stage).width===innerWidth+'px'};
-    });
-    assert.ok(layout.labelsFit&&layout.matchesLeader&&layout.wrapping,JSON.stringify(layout));
-    if(count<=12)assert.equal(layout.labelCount,count);
-    else if(count===20)assert.ok(layout.labelCount>=3&&layout.labelCount<=count);
-    else assert.ok(layout.zoom>1&&layout.labelCount>=3&&layout.labelCount<count,JSON.stringify(layout));
-  };
-  await page.evaluate(()=>Promise.all($('strategy').querySelector('.strategy-stage').getAnimations().map(animation=>animation.finished)));
-  await assertNoOverlap(await page.locator('#strategyCards .strategy-node').count());
-
-  await mount(9);
-  for(const [key,destination] of [['ArrowRight',1],['ArrowDown',2],['ArrowLeft',3],['ArrowUp',4]]){
-    await page.locator('[data-destination="fixture-0"]').focus();
-    await page.keyboard.press(key);
-    assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),'fixture-'+destination);
-  }
-  const sample=await page.evaluate(async()=>{
-    const original=navigator.getGamepads;
-    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-    const settle=async()=>{for(let i=0;i<4;i++)await frame();};
-    const pad={id:'Spatial map test pad',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
-      buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    navigator.getGamepads=()=>[pad];
-    try{
-      await settle();
-      const steps=[[1,0,15],[0,1,13],[-1,0,14],[0,-1,12],[1,1],[-1,1],[-1,-1],[1,-1]];
-      const results=[];
-      for(const [x,y,button] of steps){
-        const sources=button===undefined?['stick']:['dpad','stick'];
-        for(const source of sources){
-          $('strategyCards').firstElementChild.focus({preventScroll:true});
-          const initial=document.activeElement;
-          if(source==='dpad')pad.buttons[button]={pressed:true,value:1};
-          else [pad.axes[0],pad.axes[1]]=[x*.8,y*.8];
-          const until=performance.now()+900;
-          while(initial===document.activeElement&&performance.now()<until)await frame();
-          results.push(document.activeElement.dataset.destination);
-          pad.axes.fill(0);
-          if(button!==undefined)pad.buttons[button]={pressed:false,value:0};
-          await settle();
-        }
-      }
-      return results;
-    }finally{
-      navigator.getGamepads=original;
-    }
-  });
-  assert.deepEqual(sample,[1,1,2,2,3,3,4,4,5,6,7,8].map(index=>'fixture-'+index));
-
-  for(const count of [12,50,100]){
-    await mount(count);
-    await assertNoOverlap(count);
-    const positions=await page.evaluate(()=>{
-      const {points}=strategyLayout;
-      const first=points.find(point=>point.available);
-      const reached=new Set([first]),pending=[first];
-      for(const point of pending)for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
-        const next=strategyDestination(points,point,dx,dy);
-        if(next&&!reached.has(next)){reached.add(next);pending.push(next);}
-      }
-      return {reached:reached.size,available:points.filter(point=>point.available).length,
-        unavailable:points.at(-1).element.tagName==='DIV'};
-    });
-    assert.deepEqual(positions,{reached:count-1,available:count-1,unavailable:true});
-    if(count===100){
-      const panBefore=await page.evaluate(()=>[strategyLayout.panX,strategyLayout.panY]);
-      // Drag a clear border of the map with the mouse.
-      await page.mouse.move(size.width-5,size.height/2);
-      await page.mouse.down();
-      await page.mouse.move(size.width-130,size.height/2+45,{steps:5});
-      await page.mouse.up();
-      await page.waitForFunction(([x,y])=>strategyLayout.panX!==x||strategyLayout.panY!==y,panBefore);
-      await assertNoOverlap(count);
-      await page.screenshot({path:path.join(output,'strategic-100-sector-chart-'+tag+'.png')});
-    }
-  }
-  await page.evaluate(()=>openSectorMap('galaxy'));
-  console.log('Spatial inputs, label bounds and 12/50/100-sector reachability verified at '+tag);
-}
-
-async function exerciseFailedCampaignAutosave(page){
-  const lastGood=await page.evaluate(()=>readCheckpoint('campaign').raw);
-  assert.ok(lastGood);
-  const expected=await page.evaluate(()=>{
-    const pilot=units[0];
-    const lost=pilot.t===0?1:0;
-    campaign.lostChassis=[lost];
-    pilot.hp-=17;
-    pilot.ammo[1]=0;
-    pilot.equipment={...pilot.equipment,shield:0};
-    const {missionId}=campaignObjective.state;
-    for(const survivor of units.filter(unit=>unit.objectiveAsset==='rescue'))applyMechHitPoints(survivor,survivor.hp);
-    finish();
-    return {missionId,lost,hp:pilot.hp,t:pilot.t,planet:activeSectorMission().planetId};
-  });
-  const result=page.locator('#resultAction');
-  await result.waitFor();
-  assert.equal(await page.locator('#resultMenu').isVisible(),false);
-  assert.ok(await page.evaluate(async()=>{
-    const original=navigator.getGamepads;
-    const pad={id:'Campaign result guard',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
-      buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    navigator.getGamepads=()=>[pad];
-    const frames=async()=>{for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);};
-    try{
-      await frames();
-      pad.buttons[1]={pressed:true,value:1};
-      await frames();
-      return inMatch&&!$('result').hidden&&!$('confirmDialog').open;
-    }finally{navigator.getGamepads=original;}
-  }), 'Holding B cannot leave a campaign result');
-  const failed=await page.evaluate(()=>readCheckpoint('campaign').state);
-  assert.ok(['missions','system','sector','galaxy'].includes(failed.view));
-  assert.ok(failed.campaign.sector.failed.includes(expected.missionId));
-  assert.deepEqual(failed.campaign.lostChassis,[expected.lost]);
-  assert.ok(!failed.campaign.sector.completed.includes(expected.missionId));
-  assert.ok(!failed.campaign.refittedPlanets?.includes(expected.planet));
-  assert.equal(failed.campaign.roster[expected.t].hp,expected.hp);
-  assert.equal(failed.campaign.roster[expected.t].ammo[1],0);
-  assert.equal(failed.campaign.roster[expected.t].equipment.shield,0);
-  assert.match(await page.locator('#resultDetail').textContent(),/OPPORTUNITY LOST/);
-  await result.click();
-  await page.locator('#strategy:not([hidden])').waitFor();
-  assert.ok(await page.evaluate(id=>{
-    const mission=campaign.sector.missions.find(item=>item.id===id);
-    return !sectorMissionAvailable(campaign.sector,mission)&&!deploySectorMission(mission);
-  },expected.missionId),'The failed rescue cannot be deployed again');
-  assert.ok(await page.evaluate(raw=>{
-    localStorage.setItem(campaignSaveKey,raw);
-    return applyCheckpoint(readCheckpoint('campaign'));
-  },lastGood));
-  await page.waitForFunction(()=>!battleAssetsPending);
-}
-
-async function exerciseConvoyCombatTurns(page){
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.evaluate(()=>{
-    const convoy=units.filter(unit=>unit.objectiveAsset==='convoy');
-    // Isolate convoy scheduling while keeping the authored objective and real turn queue.
-    units.slice(1).filter(unit=>!convoy.includes(unit)).forEach(unit=>{unit.hp=0;});
-    convoy.forEach((unit,index)=>{unit.x=W-370+index*65;});
-    combatRound=campaignObjective.rules.graceRounds+1;
-    const finishTurn=finish, tickMotion=tickCampaignObjectiveMotion;
-    const state=()=>({
-      turn, round:combatRound, busy,
-      positions:convoy.map(unit=>unit.x)
-    });
-    const probe=window.convoyTurnProbe={state, movements:[], settlements:[], pausedAt:null, attempts:0, salvo:null};
-    finish=(...args)=>{
-      const before=state();
-      const start=probe.movements.at(-1)?.start;
-      const ownsMovement=start?.turn===turn&&start.round===combatRound;
-      const result=finishTurn(...args);
-      if(ownsMovement&&(before.turn!==turn||before.round!==combatRound||over))
-        probe.settlements.push({before,after:state(),motion:!!campaignObjectiveMotion});
-      return result;
-    };
-    tickCampaignObjectiveMotion=()=>{
-      const motion=campaignObjectiveMotion;
-      if(paused||!motion?.turn)return tickMotion();
-      let travel=probe.movements.at(-1);
-      if(!travel||travel.complete){
-        travel={start:state(),samples:[],complete:false};
-        probe.movements.push(travel);
-      }
-      tickMotion();
-      travel.complete=!campaignObjectiveMotion;
-      travel.samples.push(state());
-      if(probe.movements.length===1&&motion.age===12&&!probe.pausedAt){
-        // A second settlement path must also be blocked during movement.
-        probe.attempts++;
-        finish();
-        $('menuBack').click();
-        probe.pausedAt={...state(),age:motion.age};
-      }
-    };
-    const fireSalvo=fire;
-    fire=(...args)=>{
-      const before=state();
-      const previousShots=shots;
-      const result=fireSalvo(...args);
-      if(before.turn===0&&previousShots!==shots&&shots.length)probe.salvo=before;
-      return result;
-    };
-    probe.restore=()=>{
-      finish=finishTurn;
-      tickCampaignObjectiveMotion=tickMotion;
-      fire=fireSalvo;
-    };
-    adjustAim('angle',5);
-    adjustAim('power',minimumFiringPower);
-  });
-  try{
-    await page.locator('#fire').click();
-    await page.locator('#pauseMenu').waitFor();
-    assert.equal(await page.locator('#fire').isDisabled(),true);
-    await page.evaluate(async()=>{
-      for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);
-    });
-    const pause=await page.evaluate(()=>{
-      const probe=window.convoyTurnProbe;
-      return {expected:probe.pausedAt,actual:{...probe.state(),age:campaignObjectiveMotion?.age},
-        settled:probe.settlements.length,attempts:probe.attempts,salvo:probe.salvo};
-    });
-    assert.equal(pause.attempts,1);
-    assert.equal(pause.settled,0,'The active convoy must block both finish paths');
-    assert.deepEqual(pause.actual,pause.expected,'Pause must freeze position, turn, round and movement age');
-    assert.equal(pause.salvo.turn,0,'Started with a real player shot');
-    await page.locator('#pauseResume').click();
-
-    async function assertPlayerTurn(index){
-      await page.waitForFunction(index=>window.convoyTurnProbe.movements[index]?.complete&&
-        !busy&&!units[turn]?.ai&&!$('fire').disabled,index);
-      const {travel,settlements,current}=await page.evaluate(index=>{
-        const probe=window.convoyTurnProbe;
-        return {travel:probe.movements[index],settlements:probe.settlements,current:probe.state()};
-      },index);
-      assert.equal(settlements.length,index+1,'Exactly one convoy settlement per completed move');
-      for(const sample of travel.samples.slice(0,-1)){
-        assert.equal(sample.turn,travel.start.turn,'Convoy retains the active turn while moving');
-        assert.equal(sample.round,travel.start.round,'The round stays fixed while moving');
-        assert.equal(sample.busy,true,'Combat remains locked while moving');
-      }
-      assert.equal(settlements[index].motion,false,'Movement is cleared before settlement');
-      assert.equal(settlements[index].before.turn,travel.start.turn);
-      assert.equal(settlements[index].before.round,travel.start.round);
-      assert.equal(current.turn,0);
-      assert.equal(current.round,travel.start.round+1);
-      const distance=await page.evaluate(()=>campaignObjective.rules.travel);
-      travel.start.positions.forEach((position,i)=>assert.equal(current.positions[i],position+distance));
-      return travel.samples.length;
-    }
-
-    assert.equal(await assertPlayerTurn(0),72,'The animated convoy runs to completion');
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await page.waitForFunction(()=>windMotionReduced());
-    await page.locator('#fire').click();
-    assert.equal(await assertPlayerTurn(1),1,'Reduced motion settles in one simulation tick');
-    const phase=await page.evaluate(()=>{
-      const probe=window.convoyTurnProbe;
-      return {first:probe.movements[0].start.round,second:probe.movements[1].start.round,shot:probe.salvo};
-    });
-    assert.equal(phase.second,phase.first+1);
-    assert.equal(phase.shot.turn,0,'The next player turn accepted a real shot');
-    assert.equal(phase.shot.round,phase.second);
-  }finally{
-    await page.evaluate(()=>{
-      window.convoyTurnProbe.restore();
-      delete window.convoyTurnProbe;
-      if(!applyCheckpoint(readCheckpoint()))throw Error('Could not restore convoy after combat test');
-    });
-    await page.emulateMedia({reducedMotion:'no-preference'});
-  }
-  console.log('Live convoy turn scheduling passed for normal motion, pause/resume and reduced motion.');
-}
-
-async function assertUnscrolled(page,selector){
-  const issues=await page.locator(selector).evaluateAll(elements=>{
-    const root=document.scrollingElement;
-    const failures=[];
-    if(root.scrollWidth>innerWidth+1||root.scrollHeight>innerHeight+1||scrollX||scrollY)failures.push('document scrolls');
-    for(const element of elements){
-      if(!element.getClientRects().length||getComputedStyle(element).visibility==='hidden')continue;
-      const box=element.getBoundingClientRect(),name=element.id||element.className;
-      if(box.top< -1||box.left< -1||box.right>innerWidth+1||box.bottom>innerHeight+1)failures.push(name+' outside viewport');
-      if(element.scrollHeight>element.clientHeight+2||element.scrollWidth>element.clientWidth+2)
-        failures.push(name+' content '+element.scrollWidth+'Ã—'+element.scrollHeight+' within '+element.clientWidth+'Ã—'+element.clientHeight);
-      const controls=[...element.querySelectorAll('button:not([disabled]), select, input:not([type=hidden])')]
-        .filter(control=>control.getClientRects().length&&getComputedStyle(control).visibility==='visible');
-      for(const control of controls){
-        // The transparent keyboard range delegates pointer input to the elevation dial.
-        const hitRegion=control.id==='angle'?control.closest('.angle-surface'):control;
-        const {left,right,top,bottom}=hitRegion.getBoundingClientRect();
-        const x=(left+right)/2,y=(top+bottom)/2;
-        if(!hitRegion.contains(document.elementFromPoint(x,y)))failures.push((control.id||control.textContent.trim())+' is covered');
-      }
-    }
-    return failures;
-  });
-  const {width,height}=page.viewportSize();
-  assert.deepEqual(issues,[],selector+' at '+width+'Ã—'+height);
-}
-
-const wideStrategyViewports=[{width:1280,height:720},{width:1920,height:1080},{width:2560,height:1440}];
-
-async function exerciseZeroScrollMenus(page,size){
-  for(const viewport of size.width===1280?[size,...wideStrategyViewports]:[size]){
-    await page.setViewportSize(viewport);
-    await assertUnscrolled(page,'#commandHome');
-    await page.locator('#newSetup').click();
-    await assertUnscrolled(page,'#commandMode');
-    await page.locator('[data-command-mode="arcade"]').click();
-    await assertUnscrolled(page,'#commandChassis');
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
-    await page.locator('#settingsSetup').click();
-    await assertUnscrolled(page,'#commandSettings');
-    await page.locator('#commandSettings [data-command-back]').click();
-    await page.locator('#openManual').click();
-    const section=page.locator('#manualSection'),pageNumber=page.locator('#manualPageNumber');
-    const options=viewport.height===720?await section.locator('option').count():1;
-    for(let index=0;index<options;index++){
-      await section.selectOption({index});
-      await assertUnscrolled(page,'#fieldManual,#manualPage,#manualBody');
-      const next=page.locator('#manualNext');
-      if(await next.isEnabled()){
-        await page.locator('#manualPage').focus();
-        await page.keyboard.press('ArrowRight');
-        assert.match(await pageNumber.textContent(),/^PAGE 2 OF /);
-        await page.evaluate(()=>navigateController($('fieldManual'),14));
-        assert.match(await pageNumber.textContent(),/^PAGE 1 OF /);
-        await next.tap();
-        assert.match(await pageNumber.textContent(),/^PAGE 2 OF /);
-        await assertUnscrolled(page,'#fieldManual,#manualPage,#manualBody');
-        while(await next.isEnabled()){
-          await next.click();
-          await assertUnscrolled(page,'#fieldManual,#manualPage,#manualBody');
-        }
-      }
-    }
-    await page.screenshot({path:path.join(output,'field-manual-'+viewport.width+'x'+viewport.height+'.png')});
-    await page.locator('#closeManual').click();
-  }
-  await page.setViewportSize(size);
-}
-
-async function verifyStrategyCallouts(page,view){
-  const result=await page.evaluate(async()=>{
-    const panel=$('strategy'),layout=strategyLayout;
-    const rect=element=>{
-      const {left,top,right,bottom}=element.getBoundingClientRect();
-      return [left,top,right,bottom];
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×Í;ç¤èµ©hºÚn¶X§zÍIÝ\ÙHÝšXÝ	ÎÂ‚˜ÛÛœÝ\ÜÙ\\™\]Z\™J	Û›ÙN˜\ÜÙ\ÜÝšXÝ	ÊNÂ˜ÛÛœÝœÏ\™\]Z\™J	Û›ÙN™œÉÊNÂ˜ÛÛœÝ]\™\]Z\™J	Û›ÙNœ]	ÊNÂ˜ÛÛœÝ\™\]Z\™J	Û›ÙNš	ÊNÂ˜ÛÛœÝØÚ›ÛZ][KÙXšÚ]O\™\]Z\™J	Ü^]ÜšYÚ	ÊNÂ˜ÛÛœÝ[š\›Û›Y[XÚÏ\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÑS•’T“Ó“QS•ÔPÒÏOOIÌIÎÂ˜ÛÛœÝ^[œÚ[Û“[ÙO\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÑVS”ÒSÓ—ÓÓ“NÂ˜ÛÛœÝØ][ÙÓÛ›O\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÑS•’T“Ó“QS•ÐÐUSÑÏOOIÌIÎÂ˜ÛÛœÝ›ÛÝ\]œ™\ÛÛ™J×Ù\›˜[YK	Ë‹‰ÊNÂ˜ÛÛœÝÝ]]\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÔÐÔ‘QS”ÒÕÑTŸ]š›Ú[Š›ÛÝ	Ý\ÝX\Y˜XÝÉË	Ù[Y\™Ù[˜ÞK\™\Ý\IÊNÂ™œË›ZÙ\”Þ[˜ÊÝ]]Ü™XÝ\œÚ]™NY_JNÂ˜ÛÛœÝZ[YO^ÉËš[	Î‰Ý^Ú[	Ë	ËšœÉÎ‰Ý^Ú˜]˜\ØÜš\	Ë	Ë˜ÜÜÉÎ‰Ý^ØÜÜÉË	Ëœ™ÉÎ‰Ú[XYÙKÜ™ÉË	ËšœÉÎ‰Ú[XYÙKÚœYÉË	ËÙXœ	Î‰Ú[XYÙKÝÙXœ	Ë	ËØ]‰Î‰Ø]Y[ËÝØ]‰Ë	Ë™›XÉÎ‰Ø]Y[ËÙ›XÉË	ËÙX›X[šY™\Ý	Î‰Ø\XØ][Û‹ÛX[šY™\Ý
+ÚœÛÛ‰ßNÂ›]Ù\™\“Ù™›[™OY˜[ÙNÂ˜ÛÛœÝÙ\™\Z˜Ü™X]TÙ\™\Š
+™\K™\ÊOOžÂˆYŠÙ\™\“Ù™›[™J^Ü™\KœÛØÚÙ]™\Ý›ÞJ
+NÜ™]\›ŽßBˆÛÛœÝš[O\]œ™\ÛÛ™J›ÛÝ	Ë‰ÊÛ™]ÈT“
+™\K\›	Ú‹ËÛØØ[ÜÝ	ÊKœ]˜[YJNÂˆYŠYš[KœÝ\ÕÚ]
+›ÛÝ
+Ü]œÙ\
+J^Ü™\ËÜš]RXY
+ÊK™[™
+
+NÜ™]\›ŽßBˆœËœÝ]
+š[K
+\œ‹Ý]
+OOžÂˆYŠ\œŸ\Ý]š\Ñš[J
+J^Ü™\ËÜš]RXY
+
+K™[™
+
+NÜ™]\›ŽßBˆ™\ËÜš]RXY
+ŒÉÐÛÛ[U\IÎ›Z[YVÜ]™^˜[YJš[JW_	Ø\XØ][Û‹ÛØÝ]\Ý™X[IßJNÂˆÛÛœÝÝ™X[OYœË˜Ü™X]T™XYÝ™X[Jš[JNÂˆ™\Ë›Û˜ÙJ	ØÛÜÙIË
+
+OOœÝ™X[K™\Ý›ÞJ
+JNÂˆÝ™X[K›Û˜ÙJ	Ù\œ›Ü‰Ë
+
+OOœ™\Ë™\Ý›ÞJ
+JNÂˆÝ™X[Kœ\J™\ÊNÂˆJNÂŸJNÂ‚˜\Þ[˜È[˜Ý[ÛˆÚÛÜÙS™]ÐØ[\ZYÛŠYÙKÝXÚY˜[ÙJ^ÂˆÛÛœÝØ\™\YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOH˜Ø[\ZYÛˆ—IÊNÂˆYŠÝXÚ
+X]ØZ]Ø\™\
+
+NÂˆ[ÙH]ØZ]Ø\™˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›QX[ÙÖÛÜ[—KÜÝ˜]YÞN››Ý
+ÚY[—JIÊK™š\œÝ
+
+KØZ]›ÜŠ
+NÂˆYŠ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›QX[ÙÉÊKš\Õš\ÚX›J
+JX]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊK˜ÛXÚÊÝ[Y[Ý]LJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH™Ø[^H—IÊKØZ]›ÜŠ
+NÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPØ[\ZYÛ”Ý\\
+œ›ÝÜÙ\‹[™Ú[™JHÂˆÛÛœÝ\›IÚ‹ËÌLËŒŒŒN‰ÊÜÙ\™\‹˜Y™\ÜÊ
+KœÜ
+ÉËÚ[™^š[	ÎÂˆÛÛœÝ]OIÈÝ]TÝ\	ËÛYOIÈÛ™]ÔÙ]\	ËØ[\ZYÛØ\™IÖÙ]KXÛÛ[X[™[[ÙOH˜Ø[\ZYÛˆ—IÎÂˆÛÛœÝØ[^OIÈÜÝ˜]YÞVÙ]K]šY]ÏH™Ø[^H—IÎÂˆÛÛœÝXZÙOX\Þ[˜È
+[œ]ÛÜšÙ\œÏIØ[ÝÉÊOOžÂˆÛÛœÝÝX]ØZ]œ›ÝÜÙ\‹›™]ÐÛÛ^
+ÝšY]ÜÜ™[™Ú[™OOO]ÙXšÚ]ÞÝÚYŒLLL‹ZYÚŽÍNžÝÚYŒLŽZYÚŽKˆ\ÕÝXÚYK™YXÙY[Ý[ÛŽ‰Ü™YXÙIËÙ\šXÙUÛÜšÙ\œÎÛÜšÙ\œßJNÂˆÛÛœÝYÙOX]ØZ]Ý›™]ÔYÙJ
+NÂˆ]ØZ]YÙK˜Y[š]ØÜš\
+[œ]OžÂˆÚ[™ÝËœÝ\\\œ›ÜœÏV×NÂˆÚ[™ÝË˜Y]™[\Ý[™\Š	Ù\œ›Ü‰Ë]™[OžÚYŠ]™[™\œ›ÜŠ\Ý\\\œ›ÜœËœ\Ú
+Ýš[™Ê]™[™\œ›ÜŠJNßJNÂˆÚ[™ÝË˜Y]™[\Ý[™\Š	Ý[š[™Y™Z™XÝ[Û‰Ë]™[OœÝ\\\œ›ÜœËœ\Ú
+Ýš[™Ê]™[œ™X\ÛÛŠJJNÂˆYŠ[œ]OOIÙØ[Y\Y	Ê^ÂˆÛÛœÝY]Ú[™ÝËœÝ\\Y^ÚY‰ÐØ[\ZYÛˆÝ\\Ø[Y\Y	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYKˆ^\Î–ÌK]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÜYNÂˆBˆK[œ]
+NÂˆÛÛœÝ™\ÜÏX\Þ[˜È]ÛOœYÙK™]˜[X]J\Þ[˜È]ÛOžÂˆÛÛœÝœ˜[Y\ÏX\Þ[˜Ê
+OOžÙ›ÜŠ]OLÚONÚJÊÊX]ØZ]™]È›ÛZ\ÙJ™\]Y\Ý[š[X][Û‘œ˜[YJNßNÂˆ]ØZ]œ˜[Y\Ê
+NÂˆÚ[™ÝËœÝ\\Y˜]ÛœÖØ]Û—O^Ü™\ÜÙYYK˜[YNŒ_NÂˆ]ØZ]œ˜[Y\Ê
+NÂˆÚ[™ÝËœÝ\\Y˜]ÛœÖØ]Û—O^Ü™\ÜÙY™˜[ÙK˜[YNŒNÂˆ]ØZ]œ˜[Y\Ê
+NÂˆK]ÛŠNÂˆÛÛœÝXÝ]˜]OX\Þ[˜ÈÙ[XÝÜOžÂˆÛÛœÝ]Û\YÙK›ØØ]ÜŠÙ[XÝÜŠNÂˆ]ØZ]]Û‹ØZ]›ÜŠ
+NÂˆYŠ[œ]OOIÙØ[Y\Y	ß[œ]OOIÚÙ^X›Ø\™	Ê^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠÙ[XÝÜO™ØÝ[Y[˜XÝ]™Q[[Y[OOYØÝ[Y[œ]Y\žTÙ[XÝÜŠÙ[XÝÜŠKÙ[XÝÜŠNÂˆYŠ[œ]OOIÙØ[Y\Y	ÊX]ØZ]™\ÜÊ
+NÂˆ[ÙH]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ[\‰ÊNÂˆY[ÙHYŠ[œ]OOIÝÝXÚ	ÊX]ØZ]]Û‹\
+
+NÂˆ[ÙH]ØZ]]Û‹˜ÛXÚÊ
+NÂˆNÂˆÛÛœÝ[\X\Þ[˜È
+
+OOžÂˆ]ØZ]XÝ]˜]J]JNÂˆ]ØZ]XÝ]˜]JÛYJNÂˆ]ØZ]XÝ]˜]JØ[\ZYÛØ\™
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›ÝÛ™Y
+KÌJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊK^ÛÛ[
+
+K	ÔÒÒTRS’S‘ÉÊNÂˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙK	ÈÜÝ˜]YÞR[[ØœšYYš[™ÐÚ\ÜÚ\ËœÝ˜]YÞKY›ÛÝ\‰ÊNÂˆYŠ[œ]OOIÛ[Ý\ÙIÊX]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹]]ÜšX[XœšYYš[™ËIÊÙ[™Ú[™JÉËœ™ÉÊ_JNÂˆYŠ[œ]OOIÙØ[Y\Y	Ê^Âˆ]ØZ]™\ÜÊLÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[šYOOIÜÝ˜]YÞP]^	ÊNÂˆ]ØZ]™\ÜÊ
+NÂˆY[ÙHYŠ[œ]OOIÝÝXÚ	ÊX]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊK\
+
+NÂˆ[ÙH]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›ÝÛ™Y
+KÌJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœÝ\\\œ›ÜœË›[™ÝØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH™Ø[^H—N››Ý
+ÚY[—JIÊJNÂˆÛÛœÝ\œ›ÜœÏX]ØZ]YÙK™]˜[X]J
+
+OOœÝ\\\œ›ÜœËœÛXÙJ
+JNÂˆ\ÜÙ\™Y\\]X[
+\œ›ÜœË×K[œ]
+ÉÈØ[\ZYÛˆÝ\\™]È™Y›Ü™HÜ[š[™ÈØ[XÝXÈÜ\˜][ÛœÉÊNÂˆ]ØZ]YÙK›ØØ]ÜŠØ[^JKØZ]›ÜŠ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÜÝ˜]YÞPØ\™È]Û‰ÊK›[™ÝOOLŒ
+NÂˆNÂˆ™]\›ˆØÝYÙK™\ÜËXÝ]˜]K[\ŸNÂˆNÂ‚ˆËÈY™\ˆHXÝX[[[YHØÜš\Y\ˆHY[H[™ÛÝ[™]™HØYY‚ˆËÈH™[X\ÙYÚ[^ÜÙYØ[\ZYÛˆ™Y›Ü™H\È\[™[˜ÞH^XÝ]Y‚ˆÂˆÛÛœÝØÝYÙK[\ŸOX]ØZ]XZÙJ	ÙØ[Y\Y	Ë	Ø›ØÚÉÊNÂˆ]™[X\ÙKÙY[ŽÂˆÛÛœÝÛ[™]È›ÛZ\ÙJ™\ÛÛ™OOžÜ™[X\ÙO\™\ÛÛ™NßJNÂˆÛÛœÝ™\]Y\ÝY[™]È›ÛZ\ÙJ™\ÛÛ™OOžÜÙY[\™\ÛÛ™NßJNÂˆž^Âˆ]ØZ]YÙKœ›Ý]J	ÊŠ‹ÚœËØÛÛX˜]XÛÛ\]\‹šœÏÊ‰Ë\Þ[˜È›Ý]OOžÜÙY[Š
+NØ]ØZ]ÛØ]ØZ]›Ý]K˜ÛÛ[YJ
+NßJNÂˆ]ØZ]YÙK™ÛÝÊ\›ÝØZ][[‰ØÛÛ[Z]	ßJNÂˆ]ØZ]™\]Y\ÝYÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\[Ùˆ[š]X[^™U[YOOOIÙ[˜Ý[Û‰ÊNÂˆËÈHÛÚ[[˜X›\ÈÕT•Y\ˆ]ÈÚ[™[X]XÈ[Y\‹ˆH™XYKYØ]YˆËÈÚ[]\ÝÙY\]\ØX›Y[[HØ]Y\[™[˜ÞH\È™[X\ÙY‚ˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœ\™›Ü›X[˜ÙK››ÝÊ
+OLM
+NÂˆYŠ]ØZ]YÙK›ØØ]ÜŠ]JKš\Ñ[˜X›Y
+
+JX]ØZ][\Š
+NÂˆ™[X\ÙJ
+NÂˆ]ØZ]YÙKØZ]›Ü“ØYÝ]J	ÛØY	ÊNÂˆYŠJ]ØZ]YÙK›ØØ]ÜŠØ[^JKš\Õš\ÚX›J
+JJX]ØZ][\Š
+NÂˆÛÛœÛÛK›ÙÊ	Ñ[^YYÛÛX˜]XÛÛ\]\ˆØÜš\Ûˆ•RS	ÊØ]ØZ]YÙK™]˜[X]J
+
+OO™Ø[YPZ[˜Z[
+JÂˆ	È™\Ù\™Y]K]ËPØ[\ZYÛˆØ[Y\YÝ\\‰ÊNÂˆYš[˜[^Ü™[X\ÙJ
+NØ]ØZ]Ý˜ÛÜÙJ
+NßBˆBˆÂˆÛÛœÝØÝYÙ_OX]ØZ]XZÙJ	Û[Ý\ÙIË	Ø›ØÚÉÊNÂˆž^Âˆ]ØZ]YÙKœ›Ý]J	ÊŠ‹ÚœËØÛÛX˜]XÛÛ\]\‹šœÏÊ‰Ë›Ý]OOœ›Ý]K˜X›Ü
+	Ù˜Z[Y	ÊJNÂˆ]ØZ]YÙK™ÛÝÊ\›ÝØZ][[‰ÛØY	ßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ]JKš\Ñ\ØX›Y
+
+KYJNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ]JK^ÛÛ[
+
+KÑØ[YHš[\ÈÛÝ[›ÝØYÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠØ[^JKš\Õš\ÚX›J
+K˜[ÙJNÂˆYš[˜[^Ø]ØZ]Ý˜ÛÜÙJ
+NßBˆBˆ›ÜŠÛÛœÝ[œ]ÙˆÉÙØ[Y\Y	Ë	ÚÙ^X›Ø\™	Ë	Û[Ý\ÙIË	ÝÝXÚ	×J^ÂˆÛÛœÝØÝYÙK[\‹XÝ]˜]K™\ÜßOX]ØZ]XZÙJ[œ]
+NÂˆž^Âˆ]ØZ]YÙK™ÛÝÊ\›ÝØZ][[‰ÛØY	ßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[YIÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ][\Š
+NÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]OËœÝ˜]YÚXÊKˆ	ÐÜ™X][™ÈHØ[\ZYÛˆÜš]\È]È[š]X[Ý˜]YÚXÈÚXÚÜÚ[	ÊNÂˆYŠ[œ]OOIÛ[Ý\ÙIÊ^ÂˆÛÛœÝÜšYÚ[˜[X]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPØ\™È]Û–Ù]KY\Ý[˜][ÛH˜œ™XY˜\ÚÙ]—IÊK˜ÛXÚÊ
+NÂˆÛÛœÝÞ\Ý[\Ï\YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPØ\™È]Û–Ù]KY\Ý[˜][Û—IÊNÂˆ\ÜÙ\›ÚÊ]ØZ]Þ\Ý[\Ë˜ÛÝ[
+
+OL‹	Ð›Ý[™š[š\ÚYÞ\Ý[\È\™H]˜Z[X›IÊNÂˆ]ØZ]Þ\Ý[\Ë›\Ý
+
+K˜ÛXÚÊ
+NÂˆÛÛœÝÛÜ›Ï\YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPØ\™È]Û–Ù]KY\Ý[˜][Û—IÊNÂˆ\ÜÙ\›ÚÊ]ØZ]ÛÜ›Ë˜ÛÝ[
+
+OL‹	Ô^XX›H[™]È[ˆHØ[YHÞ\Ý[H™[XZ[ˆ]˜Z[X›IÊNÂˆÛÛœÝ›Ü™\ÜÏX]ØZ]YÙK™]˜[X]J
+
+OO˜Ø[\ZYÛ‹œÙXÝÜ‹›Z\ÜÚ[ÛœË™š[™
+][OOš][K™›Ü™\ÜÊJNÂˆ]ØZ]ÛÜ›Ë˜[™
+YÙK›ØØ]ÜŠ	ÖÙ]KY\Ý[˜][ÛH‰ÊÙ›Ü™\ÜËœ[™]Y
+ÉÈ—IÊJK˜ÛXÚÊ
+NÂˆÛÛœÝØ]O\YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPØ\™ÈÙ]KY\Ý[˜][ÛH‰ÊÙ›Ü™\ÜËšY
+ÉÈ—IÊNÂˆ\ÜÙ\™\]X[
+]ØZ]Ø]K™Ù]]šX]J	Ù]K\Ý]\ÉÊK	ÛØÚÙY	ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]Ø]K™]˜[X]J[O™[YÓ˜[YJK	ÑU‰Ë	ÐHØÚÙY›Ü™\ÜÈ\È›È›ØÝ\ÈÜˆXÝ]˜][Û‰ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP˜XÚÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP˜XÚÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP˜XÚÉÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊKÜšYÚ[˜[ˆ	Ó˜]šYØ][ÛˆØ[››ÝÚ[™ÙHHØ]™Y›ÜÝ\‹[[[ÈÜˆ™]Ø\™ÉÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP˜XÚÉÊK˜ÛXÚÊ
+NÂˆÛÛœÝ^]\YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË˜ÚXÚÜÚ[Üš]OTÝÜ˜YÙKœ›ÝÝ\KœÙ]][NÂˆÝÜ˜YÙKœ›ÝÝ\KœÙ]][OY[˜Ý[ÛŠÙ^K˜[YJ^ÂˆYŠÙ^OOOXØ[\ZYÛ”Ø]™RÙ^J]›ÝÈ™]ÈÓQ^Ù\[ÛŠ	Ñš^\™HÝÜ˜YÙH˜Z[\™IË	Ô][ÝQ^ÙYYY\œ›Ü‰ÊNÂˆ™]\›ˆÚ[™ÝË˜ÚXÚÜÚ[Üš]K˜Ø[
+\ËÙ^K˜[YJNÂˆNÂˆJNÂˆ]ØZ]^]˜ÛXÚÊ
+NÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›SY\ÜØYÙIÊK^ÛÛ[
+
+KØÛÝ[›Ý™HØ]™YÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊKÜšYÚ[˜[
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÔÝÜ˜YÙKœ›ÝÝ\KœÙ]][O]Ú[™ÝË˜ÚXÚÜÚ[Üš]NßJNÂˆ]ØZ]^]˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[YIÊKØZ]›ÜŠ
+NÂˆÛÛœÝ™Y›Ü™T™\XÙ[Y[X]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠØ[\ZYÛØ\™
+K˜ÛXÚÊ
+NÂˆ]ØZ]YÙK™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YN‰ÔÕT•‘UÈÐSTRQÓÉßJKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›QX[ÙÈÝ˜[YOXØ[˜Ù[IÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊK™Y›Ü™T™\XÙ[Y[
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOH˜\˜ØYH—IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰›[ÙOOOIØ\˜ØYIÉ‰ˆ]Ú[™Ø\›š[™É‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+I‰ˆX˜]P\ÜÙ]Ô[™[™ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOœØ]™PÚXÚÜÚ[
+
+JJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊK™Y›Ü™T™\XÙ[Y[
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	Ø\˜ØYIÊKœÝ]OË›[ÙJK	Ø\˜ØYIÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OO›X]™SX]Ú
+
+JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠØ[\ZYÛØ\™
+K˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊKØZ]›ÜŠ
+NÂˆÛÛœÝ\ÞU˜Z[š[™ÏX\Þ[˜Ê
+OOžÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPXÝ[Û‰ÊK˜ÛXÚÊÝ[Y[Ý]LJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO]ÜšX[˜]I‰š[“X]Ú	‰ˆX˜]P\ÜÙ]Ô[™[™É‰ˆ]Ú[™Ø\›š[™É‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜Z\˜Ü˜YÝ\Ü˜XÝ]™JK[
+NÂˆNÂˆÛÛœÝ™XYOX\Þ[˜Ê
+OOžÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Ý™\ŸX\ÞI‰ˆ]Ú[™Ø\›š[™É‰\›OOL[Ý[Y[Ý]ŒÍLJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜Z\˜Ü˜YÝ\Ü˜XÝ]™JK[
+NÂˆNÂˆÛÛœÝ[œÝXÝ[ÛZYOœYÙKØZ]›Ü‘[˜Ý[ÛŠYO˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ÏËœÝ\OOZYY
+NÂˆÛÛœÝ[X™\’[œ]JY˜[YJOOœYÙK›ØØ]ÜŠ	ÈÉÊÚY
+K™]˜[X]J
+[œ]˜[YJOOžÂˆ[œ]˜[YO]˜[YNÂˆ[œ]™\Ü]Ú]™[
+™]È]™[
+	Ú[œ]	ËØX˜›\ÎY_JJNÂˆK˜[YJNÂˆÛÛœÝ™\ÜÑš\™OX\Þ[˜Ê
+OOžÂˆž^Ø]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊÝ[Y[Ý]ŒLJNßBˆØ]Ú
+\œ›ÜŠ^ÂˆÛÛœÝÝ]OX]ØZ]YÙK™]˜[X]J
+
+OOŠÜÝ\˜XÝ]™PØ[\ZYÛ‘ÝZYJ
+OËšYÝYÙN˜Ø[\ZYÛ•˜Z[š[™ÔÝYÙJØ[\ZYÛŠKšYˆ™X\ÛÛŽ™š\™P›ØÚÔ™X\ÛÛŠ[š]ÖÌK
+É
+	ÝÙX\Û‰ÊK˜[YJK\›‹\ÞKÝ™\ŸJJNÂˆ›ÝÈ\œ›ÜŠ	Õ˜Z[š[™Èš\™HØ\È[˜]˜Z[X›H	ÊÒ”ÓÓ‹œÝš[™ÚYžJÝ]JKØØ]\ÙN™\œ›ÜŸJNÂˆBˆNÂˆÛÛœÝZ[P]ÜÝ[OX\Þ[˜Ê
+OOžÂˆÛÛœÝÛÛ][ÛX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌK\™Ù]][š]Ë™š[™
+Ý\O›Ý\‹šŒ	‰˜ÛÛX˜]ÜÝ[J[š]Ý\ŠJNÂˆÛÛœÝÛZ[‹X^O\Ù[XÝYZ[T˜[™ÙJ[š]
+K›ÙY\ÏXÛÛ\Ú[Û›ÙY\Ê
+K\œ˜Z[•ÜSX]›Z[Š‹‹\œ˜Z[ŠNÂˆÛÛœÝ[Ù[^Ý[š]Z[‹X^›ÙY\Ë\œ˜Z[•Ü][˜ÚŠ[™ÛKÝÙ\ŠOO›][˜Ú
+[š][™ÛKÝÙ\‹J_NÂˆ›ÜŠ][™ÛO[Z[ŽØ[™ÛO[X^Ø[™ÛJÏLŠ^Âˆ›ÜŠ]ÝÙ\LMNÜÝÙ\[X^š\š[™ÔÝÙ\Š[š]
+NÜÝÙ\ŠÊÊ^ÂˆYŠ™YXÝRPÛÛXÝ
+[Ù[[™ÛKÝÙ\ŠK[š]OO]\™Ù]
+\™]\›ˆØ[™ÛKÝÙ\ŸNÂˆBˆBˆ›ÝÈ\œ›ÜŠ	Ó›È˜Z[[Ü\ˆš\š[™ÈÛÛ][Ûˆ›Üˆ	ÊØØ[\ZYÛ•˜Z[š[™ÔÝYÙJØ[\ZYÛŠKšY
+NÂˆJNÂˆ]ØZ][X™\’[œ]
+	Ø[™ÛIËÛÛ][Û‹˜[™ÛJNÂˆ]ØZ][X™\’[œ]
+	ÜÝÙ\‰ËÛÛ][Û‹œÝÙ\ŠNÂˆNÂˆÛÛœÝÛ›ØÚÓÝ]ÜÝ[OX\Þ[˜Ê
+OOžÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÝÙX\ÛØ\™ÈÙ]K]ÙX\Û‹\ÛÝHŒ—IÊK˜ÛXÚÊ
+NÂˆËÈ[XYÙHÝYÙ\ÈØ[ˆÚ[™ÙHH[ˆÙ]Hš^\™H\›[Ý\ˆ™Y›Ü™BˆËÈÛÛš[™ÈÛÈ™YXÝ[Ûˆ[™H™X[ÚÝ\ÙHHØ[YH\™Ù]Ù[ÛY]žK‚ˆÛÛœÝ\™Ù]X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÙX]][š]Ë™š[™[™^
+[š]O[š]šŒ	‰˜ÛÛX˜]ÜÝ[J[š]ÖÌK[š]
+JNÂˆ[š]ÖÜÙX]KšLNÂˆ™]\›ˆÙX]ÂˆJNÂˆ]ØZ]Z[P]ÜÝ[J
+NÂˆ]ØZ]™\ÜÑš\™J
+NÂˆ]ØZ]™XYJ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]JÙX]O[š]ÖÜÙX]Kš\™Ù]
+K	Õ˜Z[š[™È›Ú™XÝ[H™\ÛÛ™YHXÝX[\™Ù]	ÊNÂˆNÂˆÛÛœÝ™^Ø]™OX\Þ[˜ÈÝYÙOOžÂˆ]ØZ]YÙK™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YN‰ÕRS’S‘ÈÐU‘HÓÓTUIßJKØZ]›ÜŠÝ[Y[Ý]ŒÌJK˜Ø]Ú
+\Þ[˜ÈØ]\ÙOOžÂˆÛÛœÝÝ]OX]ØZ]YÙK™]˜[X]J
+
+OOŠÜ›Ý[™˜ÛÛX˜]›Ý[™\ÞKÝ™\‹]N‰
+	Ü™\Ý[]IÊK^ÛÛ[ˆÝYÙN˜Ø[\ZYÛ•˜Z[š[™ÔÝYÙJØ[\ZYÛŠKšYÝ\˜XÝ]™PØ[\ZYÛ‘ÝZYJ
+OËšY\›‹]\ÙYˆ˜]Q[™[™Î˜˜]Q[™[™É‰žØYÙN˜˜]Q[™[™Ë˜YÙK™XÛÝ™\š[™Î˜˜]Q[™[™Ëœ™XÛÝ™\š[™ßKˆØ[˜YÙNœØØ]™[™Ù\”]Y]YK›[™Ý™XÛÝ™\žS›ÝXÙ\Îœ™XÛÝ™\žT™\ÜÔ[™[™Ê
+Kˆ\ÜÙ]Î˜˜]P\ÜÙ]Ô[™[™ËÚ[™Ø\›š[™ßJJNÂˆ›ÝÈ\œ›ÜŠ	Õ˜Z[š[™ÈY›ÝY˜[˜ÙHÈ	ÊÜÝYÙJÉÈ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÝ]JKØØ]\Ù_JNÂˆJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK™›ØÝ\Ê
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ[\‰ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–ØØ[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ËœÝYÙKˆ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]K˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ËœÝYÙWJKÜÝYÙKÝYÙWJNÂˆ]ØZ]\ÞU˜Z[š[™Ê
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹]˜Z[š[™ËIÊÜÝYÙJÉËIÊÙ[™Ú[™K›˜[YJ
+JÉËœ™ÉÊ_JNÂˆNÂ‚ˆ]ØZ]\ÞU˜Z[š[™Ê
+NÂˆÛÛœÝYØXÞT™\Ý[YOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+J\™]\›ˆ˜[ÙNÂˆÛÛœÝ™XY\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊNÂˆ[]H™XYœÝ]K˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ËœÝ\Âˆ™]\›ˆ\PÚXÚÜÚ[
+™XY
+I‰œÝ˜]YÞUšY]ÏOOIÝ]ÜšX[	É‰ˆZ[“X]ÚÂˆJNÂˆ\ÜÙ\›ÚÊYØXÞT™\Ý[YK	ÐH•RSMÍHXÝXØ[˜Z[š[™ÈÚXÚÜÚ[™\Ý[Y\È]]ÈØ]™HœšYYš[™ÉÊNÂˆ]ØZ]\ÞU˜Z[š[™Ê
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆËÈ[ˆ^XÚ]˜Z[\™Hš^\™HÚXÚÜÈH™]žH›Ý]H]™[ˆÝYÚˆËÈÝZYY˜XÝXÙHÝX\™ÈYØZ[œÝ][[XYÙK‚ˆ[š]ÖÌKšLÂˆš[š\Ú
+
+NÂˆJNÂˆ]ØZ]YÙK™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YN‰ÕRS’S‘È‘U–HURSP“IßJKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ]ØZ]\ÞU˜Z[š[™Ê
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK
+K
+NÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊKš\Ñ\ØX›Y
+
+K	ÐH™[X]\™HÚÝØ[››ÝÛÛ\]HHÝZYIÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÝÙX\Û‰ÊKš[œ]˜[YJ
+K	Ì	Ë	Ô˜Z[[Ü\ˆÝ\ÈÙ[XÝY	ÊNÂˆ]ØZ][œÝXÝ[ÛŠ	Ù[]˜][Û‰ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+J\™]\›ˆ˜[ÙNÂˆÛÛœÝ™XY\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊNÂˆYŠ\™XYœÝ]OË]ÜšX[˜]_™XYœÝ]K˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ËœÝ\OOIÙ[]˜][Û‰Ê\™]\›ˆ˜[ÙNÂˆ™XYœÝ]K˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ËœÝ\IÛ[Ü\‰ÎÂˆ™]\›ˆ˜[YÚXÚÜÚ[
+™XYœÝ]JI‰˜\PÚXÚÜÚ[
+™XY
+I‰˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ËœÝ\OOIÙ[]˜][Û‰ÎÂˆJK	Õ˜Z[š[™ÈÚXÚÜÚ[™\Ù\™\ÈH[‹\›ÙÜ™\ÜÈÝZYIÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™É‰ˆ]Ú[™Ø\›š[™ÊNÂˆ]ØZ][œÝXÝ[ÛŠ	Ù[]˜][Û‰ÊNÂˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙK	ÈØØ[\ZYÛ“Øš™XÝ]™RQØÛÛX˜]ÛÛœÛÛIÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹YÝZYYZ[œÝXÝ[ÛœËIÊÙ[™Ú[™K›˜[YJ
+JÉËœ™ÉÊ_JNÂˆÛÛœÝ™]š[Ý\Õ›ÚXÙOX]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛX˜]›ÚXÙU›Û[YIÊKš[œ]˜[YJ
+NÂˆ]ØZ][X™\’[œ]
+	ØÛÛX˜]›ÚXÙU›Û[YIË
+NÂˆÛÛœÝ^š[]]X]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK˜[™ÛJNÂˆ]ØZ][X™\’[œ]
+	Ø[™ÛIË^š[]]
+ÌJNÂˆ]ØZ][œÝXÝ[ÛŠ	ÜÝÙ\‰ÊNÂˆÛÛœÝ˜\Ù[[™TÝÙ\X]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌKœÝÙ\ŠNÂˆ]ØZ][X™\’[œ]
+	ÜÝÙ\‰Ë˜\Ù[[™TÝÙ\ŠÌJNÂˆ]ØZ][œÝXÝ[ÛŠ	Ùš\™IÊNÂˆÛÛœÝÛ\™Ù]X]ØZ]YÙK™]˜[X]J
+
+OOžÝ[š]ÖÌWKšLNÜ™]\›ˆ[š]ÖÌWKžßJNÂˆ]ØZ]Z[P]ÜÝ[J
+NÂˆ]ØZ]™\ÜÑš\™J
+NÂˆ]ØZ]™XYJ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	ØÛÜœ™XÝ	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]JÛOžÂˆÛÛœÝÜ[Ý\™Ù]O][š]ËÜ™]\™Ù]OXØ[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ÎÂˆ™]\›ˆ\™Ù]šOOLI‰“X]˜XœÊ\™Ù]ž[Û
+OUÊ‹ŒŒ	‰“X]˜XœÊ\™Ù]ž[Û
+OUÊ‹ŒÌ	‰‚ˆ˜Z[š[™ÐZ[Q\Ý[˜ÙJ[Ý\™Ù]™]\™Ù]˜[™ÛK™]\™Ù]œÝÙ\ŠOŽMI‰‚ˆ\Þ[Y[Ø[‘[™ØYÙJ[Ý\™Ù]ÛÛ\Ú[Û›ÙY\Ê
+KX]›Z[Š‹‹\œ˜Z[ŠJNÂˆKÛ\™Ù]
+K	Ð[ˆÝ\Ú\ÙH][ÚÝX]™\ÈH™XXÚX›K™[ØØ]Y\™Ù]	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+J\™]\›ˆ˜[ÙNÂˆÛÛœÝØ]™Y\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊNÂˆ™]\›ˆØ]™YœÝ]K˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™Ëœ™]\™Ù]	‰˜\PÚXÚÜÚ[
+Ø]™Y
+NÂˆJK	ÔØ]™YÛÜœ™XÝ[ÛˆÙY\ÈHÜšYÚ[˜[ÚÝ[™H™[ØØ]Y\™Ù]	ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™É‰ˆ]Ú[™Ø\›š[™ÊNÂˆ]ØZ]Z[P]ÜÝ[J
+NÂˆ]ØZ][œÝXÝ[ÛŠ	Ý\™Ù]	ÊNÂˆÛÛœÝ[š]X[[[[ÏX]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK˜[[[ÖÌWJNÂˆ]ØZ]Û›ØÚÓÝ]ÜÝ[J
+NÂˆ]ØZ][œÝXÝ[ÛŠ	ÜØ[˜YÙIÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœØØ]™[™Ù\”]Y]YKœÛÛYJ^Y][ÛO™^Y][Û‹œ›Ý]K›[™Ý
+JNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK›ØØ]ÜŠ	ÈØØ[\ZYÛ“Øš™XÝ]™RQ	ÊKš\Õš\ÚX›J
+K	ÕHš\œÝÜ™XÚÈšYÙÙ\œÈ[[YYX]HØ[˜YÙH[œÝXÝ[Û‰ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ™]š[Ý\ÏO[š]ÖÌK˜[[[ÖÌWOœ™]š[Ý\Ë[š]X[[[[ÊNÂˆ]ØZ]™^Ø]™J	ÜÝÜ™\ÉÊNÂ‚ˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÝÙX\ÛØ\™ÈÙ]K]ÙX\Û‹\ÛÝHŒH—IÊK˜ÛXÚÊ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	ÜÜXÚX[^™Y	ÊNÂˆÛÛœÝ›Ý[™ÏX]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK˜[[[ÖÌWJNÂˆ]ØZ]™\ÜÑš\™J
+NÂˆ]ØZ]™XYJ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	Ù\]Z\Y[	ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK˜[[[ÖÌWJK›Ý[™ËLJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[Ø\™	ÊK˜ÛXÚÊ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	Ü™\Z\‰ÊNÂˆÛÛœÝ\›[Ý\X]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌKš
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KY\]Z\Y[Z][OH˜\›[Ý\ˆ—IÊK˜ÛXÚÊ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	ÜÚY[	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]JO[š]ÖÌKšš	‰ˆ][š]ÖÌK™\]Z\Y[˜\›[Ý\‹\›[Ý\ŠJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[Ø\™	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KY\]Z\Y[Z][OHœÚY[—IÊK˜ÛXÚÊ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	Ü™\Ý\IÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK™[™\™ÞTÚY[	‰™[Y\™Ù[˜ÞT™\Ý\Q[YÚX›J
+JJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý\PXÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	Ø]ØZ]\™Yš]	ÊNÂˆ›ÜŠ]][\LØ][\‰‰˜]ØZ]YÙK™]˜[X]J
+
+OO˜XÝ]™PØ[\ZYÛ‘ÝZYJ
+OËšYOOIØ]ØZ]\™Yš]	ÊNØ][\
+ÊÊ^Âˆ]ØZ]™XYJ
+NÂˆYŠ]ØZ]YÙK™]˜[X]J
+
+OO˜XÝ]™PØ[\ZYÛ‘ÝZYJ
+OËšYOOIØ]ØZ]\™Yš]	ÊJXœ™XZÎÂˆYŠ]ØZ]YÙK™]˜[X]J
+
+OO™[Y\™Ù[˜ÞT™\Ý\KœÝ]OOOIÝ˜[œÜÜZ[˜›Ý[™	ÊJBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™[Y\™Ù[˜ÞT™\Ý\KœÝ]HOOIÝ˜[œÜÜZ[˜›Ý[™	ÊNÂˆ]ØZ]™XYJ
+NÂˆYŠ]ØZ]YÙK™]˜[X]J
+
+OO˜XÝ]™PØ[\ZYÛ‘ÝZYJ
+OËšYOOIØ]ØZ]\™Yš]	ÊJXœ™XZÎÂˆ]ØZ]™\ÜÑš\™J
+NÂˆ]ØZ]™XYJ
+NÂˆBˆ]ØZ][œÝXÝ[ÛŠ	Ú[\	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OO™[Y\™Ù[˜ÞT™\Ý\K˜ÛÛœÝ[YY
+JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÝ˜[™ÝX\™[\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ][œÝXÝ[ÛŠ	Ú[\Yš\™IÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OO˜[™ÝX\™[]YJ[š]ÖÌJOŒ
+JNÂˆ]ØZ]Û›ØÚÓÝ]ÜÝ[J
+NÂˆ]ØZ]™^Ø]™J	ØÛÛXš[™YX\›\ÉÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌWK™ZXÛRY
+K	ÜØÛÝ]\‰ÊNÂˆ]ØZ]Û›ØÚÓÝ]ÜÝ[J
+NÂˆ]ØZ]™^Ø]™J	Ü™[][ÛœÉÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ËœÛXÙJJK›X\
+˜]Q˜XÝ[Û”Ý]\ÊJKÉÚÜÝ[IË	ÙœšY[™IË	Û™]]˜[	×JNÂˆÛÛœÝØ\›š[™ÐZ[OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌK™Y›Ü™O][š]˜[™ÛK™Y›Ü™TÝÙ\][š]œÝÙ\‹˜XÚ[™Ï][š]™˜XÚ[™ÎÂˆÛÛœÝÛZ[‹X^O\Ù[XÝYZ[T˜[™ÙJ[š]
+NÂˆž^Âˆ›ÜŠ][™ÛO[Z[ŽØ[™ÛO[X^Ø[™ÛJÏLÊ^Âˆ›ÜŠ]ÝÙ\LMŽÜÝÙ\[X^š\š[™ÔÝÙ\Š[š]
+NÜÝÙ\ŠÏLŠ^ÂˆÙ]Z[P[™ÛJ[š][™ÛJNÂˆ[š]œÝÙ\\ÝÙ\ŽÂˆYŠœšY[™U˜Z™XÝÜžTš\ÚÊ[š]
+J\™]\›ˆØ[™ÛKÝÙ\ŸNÂˆBˆBˆYš[˜[^ÓØš™XÝ˜\ÜÚYÛŠ[š]Ø[™ÛN˜™Y›Ü™KÝÙ\Ž˜™Y›Ü™TÝÙ\‹˜XÚ[™ßJNßBˆ›ÝÈ\œ›ÜŠ	ÐÛÝ[›ÝØØ]HHœšY[™Hš\™HØ\›š[™È[ˆ˜Z[š[™ÉÊNÂˆJNÂˆ]ØZ][X™\’[œ]
+	Ø[™ÛIËØ\›š[™ÐZ[K˜[™ÛJNÂˆ]ØZ][X™\’[œ]
+	ÜÝÙ\‰ËØ\›š[™ÐZ[KœÝÙ\ŠNÂˆ]ØZ][œÝXÝ[ÛŠ	Ü›ÝXÝ	ÊNÂˆ]ØZ]Û›ØÚÓÝ]ÜÝ[J
+NÂˆ]ØZ]™^Ø]™J	ÛÜ˜š][	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][ÛÛ›Û	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœÙ]Ü˜š][\™Ù]
+[š]ÖÌWKž
+JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Ü˜š][Z[OË˜XÜ]Z\™Y
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][]]Üš^™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]™XYJ
+NÂˆYŠX]ØZ]YÙK™]˜[X]J
+
+OO›Ý™\ŠJX]ØZ]Û›ØÚÓÝ]ÜÝ[J
+NÂˆ]ØZ]™^Ø]™J	Ü™Yš]	ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈØØ[\ZYÛ“Øš™XÝ]™RQ	ÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ][X™\’[œ]
+	ØÛÛX˜]›ÚXÙU›Û[YIË™]š[Ý\Õ›ÚXÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË˜Z[š[™ÐXÜ]Z\Ú][ÛØ[ÏLÂˆÛÛœÝ[››Ý[˜ÙOXÛÛX˜]ÛÛ\]\‹˜[››Ý[˜ÙNÂˆÛÛX˜]ÛÛ\]\‹˜[››Ý[˜ÙOJ‹‹˜\™ÜÊOOžÂˆYŠ\™ÜÖÌWOOO\ÙXÝÜ•›ÚXÙPØ[Ý]Ë›™]Õ[š]XÜ]Z\™Y
+]Ú[™ÝË˜Z[š[™ÐXÜ]Z\Ú][ÛØ[ÊÊÎÂˆ™]\›ˆ[››Ý[˜ÙJ‹‹˜\™ÜÊNÂˆNÂˆJNÂˆ›ÜŠ][™^LÚ[™^‰‰ˆX]ØZ]YÙK™]˜[X]J
+
+OO›Ý™\ŠNÚ[™^
+ÊÊX]ØZ]Û›ØÚÓÝ]ÜÝ[J
+NÂˆ]ØZ]YÙK™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YN‰ÓRTÔÒSÓˆÓÓTUIßJKØZ]›ÜŠÝ[Y[Ý]ŒÌJNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]Z[	ÊKš[›™\•^
+
+KÒS•“ÑPÕÔ–HÔTUSÓˆÓÓTUKÊNÂˆÛÛœÝXÜ]Z\Ú][Û\YÙK›ØØ]ÜŠ	ÈÝ[š]XÜ]Z\Ú][Û‰ÊNÂˆÛÛœÝØ\\™T›ÙÜ™\ÜÚ[ÛX\Þ[˜È
+ØÜ™Y[‹Ù[XÝÜŠOOžÂˆÛÛœÝ[š]X[\YÙKšY]ÜÜÚ^™J
+NÂˆÛÛœÝÚ^™\ÏVÚ[š]X[ÝÚYŒNLŒZYÚŒLWNÂˆž^Âˆ›ÜŠÛÛœÝÚ^™HÙˆÚ^™\Ê^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÚ^™JNÂˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙKÙ[XÝÜŠNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]ØÜ™Y[ŠÉËIÊÙ[™Ú[™K›˜[YJ
+JÉËIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆYŠØÜ™Y[OOIØØ[\ZYÛ‹XÚ\ÜÚ\ËXXÜ]Z\Ú][Û‰É‰œÚ^™KÚYOOLLŽ	‰œÚ^™KšZYÚOON
+^ÂˆÛÛœÝœ˜[YOX]ØZ]YÙKœØÜ™Y[œÚÝ
+Ý\N‰ÚœYÉË]X[]NJNÂˆÛÛœÛÛK›ÙÊ	ÐPÔURTÒUSÓ—Ô‘TÔ•Ô‘U’QUÈ	ÊÙœ˜[YKÔÝš[™Ê	Ø˜\ÙM	ÊJNÂˆBˆBˆYš[˜[^Ø]ØZ]YÙKœÙ]šY]ÜÜÚ^™J[š]X[
+NßBˆNÂˆ]ØZ]XÜ]Z\Ú][Û‹™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YN‰Ó‘UÈS’UPÔURT‘Q	ßJKØZ]›ÜŠ
+NÂˆ\ÜÙ\›X]Ú
+]ØZ]XÜ]Z\Ú][Û‹š[›™\•^
+
+KÔËLLÈÚ]™\™Z[ÚJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOžÂˆÛÛœÝØ[˜\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ[š]XÜ]Z\Ú][ÛˆØ[˜\ÉÊNÂˆ™]\›ˆØ[˜\ÏË™Ù]ÛÛ^
+	Ì™	ÊK™Ù][XYÙQ]JØ[˜\ËÚYØ[˜\ËšZYÚ
+K™]BˆœÛÛYJ
+˜[YK[™^
+OOš[™^	MOOLÉ‰˜[YOŒ
+NÂˆJNÂˆÛÛœÝ™Yœ™\ÚYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝØ[˜\ÏI
+	Ý[š]XÜ]Z\Ú][Û‰ÊKœ]Y\žTÙ[XÝÜŠ	ØØ[˜\ÉÊNÂˆÛÛœÝØ]™O\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÎÂˆÛÛœÝ™\ÜÏV×NÂˆ›ÜŠ]ÛÝ[LØÛÝ[ÎØÛÝ[
+ÊÊ^Âˆ™\Ý[ØÜ™Y[Š
+NÂˆÞ[˜Ê
+NÂˆ™\ÜËœ\Ú
+Âˆ]N‰
+	Ü™\Ý[]IÊK^ÛÛ[ˆ]Z[‰
+	Ü™\Ý[]Z[	ÊK^ÛÛ[ˆXÝ[ÛŽ‰
+	Ü™\Ý[XÝ[Û‰ÊK^ÛÛ[ˆ\ÛÜšÎˆI
+	Ý[š]XÜ]Z\Ú][Û‰ÊKšY[‰‰˜Ø[˜\ÏOOI
+	Ý[š]XÜ]Z\Ú][Û‰ÊKœ]Y\žTÙ[XÝÜŠ	ØØ[˜\ÉÊKˆ[˜Ú[™ÙYØ]™Nœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÏOO\Ø]™BˆJNÂˆBˆ™]\›ˆÜ™\ÜËØ[ÎÚ[™ÝË˜Z[š[™ÐXÜ]Z\Ú][ÛØ[ËÝÛ™Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›ÝÛ™YˆXÜ]Z\™Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜XÜ]Z\™YÛÛ\]Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹]ÜšX[ˆ˜Z[š[™ÐÛX\™Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ÏOO][™Yš[™YNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+™Yœ™\ÚYÂˆ™\ÜÎ\œ˜^K™œ›ÛJÛ[™ÝŒßK
+
+OOŠÝ]N‰ÓRTÔÒSÓˆÓÓTUIË]Z[‰ÒS•“ÑPÕÔ–HÔTUSÓˆÓÓTUIËˆXÝ[ÛŽ‰ø¤­ˆÓÓ•S•QIË\ÛÜšÎYK[˜Ú[™ÙYØ]™NY_JJKˆØ[ÎŒKÝÛ™Y–ÌKXÜ]Z\™Y–ÍKÛÛ\]Y‰ØÛÛ\]Y	Ë˜Z[š[™ÐÛX\™YYBˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOžÂˆÛÛœÝÝ]OXÛÛX˜]ÛÛ\]\‹˜[››Ý[˜Ù[Y[Ý]J	Ý]ÜšX[XXÜ]Z\™Y‰ÊÝÚÙ[ŠNÂˆÛÛœÝØ]™Y›Ü›OI
+	Ü™\Ý[›ÚXÙTÝ]IÊOËœ\™[[[Y[™]\Ù]›ÚXÙNÂˆ™]\›ˆ
+Ý]OOOIÜ^Z[™ÉßÝ]OOOIØÛÛ\]IÊI‰ŠØ]™Y›Ü›OOOIÜ^Z[™ÉßØ]™Y›Ü›OOOIØÛÛ\]IÊNÂˆK[Ý[Y[Ý]ŒÌJNÂˆ]ØZ]Ø\\™T›ÙÜ™\ÜÚ[ÛŠ	ØØ[\ZYÛ‹XÚ\ÜÚ\ËXXÜ]Z\Ú][Û‰Ë	ÈÜ™\Ý[[™[Ý[š]XÜ]Z\Ú][Û‰ÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]OË˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›ÝÛ™Y
+KÌJNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Øš™XÝ]™\ÉÊKš[›™\•^
+
+KÕ˜Z[š[™ÈØ]™\×ÊÍˆÈ‹ÊNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Øš™XÝ]™\ÉÊKš[›™\•^
+
+KÐØ[\ZYÛˆ›ÙÜ™\Ü×ÊÌÈŒÊNÂˆYŠ[™Ú[™OOOXÚ›ÛZ][J^Âˆ›ÜŠ]ÙX]LÜÙX]ŽÜÙX]
+ÊÊ^ÂˆÛÛœÝ^XÝYX]ØZ]YÙK™]˜[X]JÙX]OžÂˆ™[™\•[š]XÜ]Z\Ú][ÛœÊÜÙX]JNÂˆÛÛœÝÜ›ÛK\ØÜš\[ÛŸOXØ[\ZYÛ”›ÙÜ™\ÜÚ[Û”[\Ë˜XÜ]Z\Ú][Û’[[Ü^Y\•[š]YÖÜÙX]WNÂˆ™]\›ˆÝ\\ÖÜÙX]VÌK›ÛKÕ\\Ø\ÙJ
+K\ØÜš\[Û—NÂˆKÙX]
+NÂˆÛÛœÝ™[™\™YX]ØZ]XÜ]Z\Ú][Û‹›ØØ]ÜŠ	Ë˜XÜ]Z\Ú][Û‹Z[[	ÊK^ÛÛ[
+
+NÂˆ›ÜŠÛÛœÝšY[ÙˆË‹‹™^XÝY	ÐURSP“H“ÔˆTÖSQS•	×JX\ÜÙ\›ÚÊ™[™\™Yš[˜ÛY\ÊšY[
+KšY[
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOžÂˆÛÛœÝØ[˜\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ[š]XÜ]Z\Ú][ÛˆØ[˜\ÉÊNÂˆ™]\›ˆØ[˜\ÏË™Ù]ÛÛ^
+	Ì™	ÊK™Ù][XYÙQ]JØ[˜\ËÚYØ[˜\ËšZYÚ
+K™]BˆœÛÛYJ
+˜[YK[™^
+OOš[™^	MOOLÉ‰˜[YOŒ
+NÂˆJNÂˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙK	ÈÜ™\Ý[[™[Ý[š]XÜ]Z\Ú][Û‰ÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹XXÜ]Z\™Y][š]IÊÜÙX]
+ÉËLLŽœ™ÉÊ_JNÂˆBˆ]ØZ]YÙK™]˜[X]J
+
+OOœ™[™\•[š]XÜ]Z\Ú][ÛœÊÍJJNÂˆBˆ]ØZ]YÙK™Ù]žT›ÛJ	Ø]Û‰ËÛ˜[YN‰ø¤­ˆÓÓ•S•QIË^XÝY_JK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠØ[^JKØZ]›ÜŠ
+NÂˆÛÛœÝ™\Ý\YX]ØZ]Ý›™]ÔYÙJ
+NÂˆž^Âˆ]ØZ]™\Ý\Y™ÛÝÊ\›ÝØZ][[‰ÛØY	ßJNÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠ]JK˜ÛXÚÊ
+NÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠ	ÈÜ™\Ý[YIÊK˜ÛXÚÊ
+NÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠØ[^JKØZ]›ÜŠ
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]™\Ý\Y™]˜[X]J
+
+OOžÂˆÛÛœÝØ]™Y\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]NÂˆ™]\›ˆÝšY]ÎœØ]™YšY]Ë[ÙNœØ]™Y›[ÙKÛÛ\]Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹]ÜšX[ˆÝÛ™Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›ÝÛ™YXÜ]Z\™Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜XÜ]Z\™Yˆ˜Z[š[™ÐÛX\™Y˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜Z[š[™ÏOO][™Yš[™Yˆ™\Ý[Y[Ž‰
+	Ü™\Ý[	ÊKšY[ŸNÂˆJKÝšY]Î‰ÙØ[^IË[ÙN‰ØØ[\ZYÛ‰ËÛÛ\]Y‰ØÛÛ\]Y	ËÝÛ™Y–ÌKXÜ]Z\™Y–ÍKˆ˜Z[š[™ÐÛX\™YYK™\Ý[Y[ŽY_JNÂˆYš[˜[^Ø]ØZ]™\Ý\Y˜ÛÜÙJ
+NßBˆÛÛœÛÛK›ÙÊ	Ñš[˜[˜Z[š[™È™]Ø\™Ý\š]™Y™\X]Y™\Ý[È[™Hœ™\ÚØ[\ZYÛˆ™\Ý[YK‰ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊKš\Õš\ÚX›J
+K˜[ÙK	ÑØ[XÝXÈÜ\˜][ÛœÈ\È›È\›X[™[ÛÜšÜÚÜ	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÛ\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]NÂˆYŠX\PÚXÚÜÚ[
+ÜÝ]NžË‹‹›ÛšY]Î‰Ü™XÛÛ[Z\ÜÚ[Û‰ß_JJ]›ÝÈ\œ›ÜŠ	ÓYØXÞHÛÜšÜÚÜØ]™H˜Z[YÈZYÜ˜]IÊNÂˆJNÂˆ]ØZ]YÙK›ØØ]ÜŠØ[^JKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆØ[\ZYÛ‹›ÜÝÚ\ÜÚ\ÏVÍNÂˆØ[\ZYÛ‹œ›ÜÝ\–ÌKšOLMÎÂˆØ[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›X]\šX[ÏXØ[\ZYÛ”™XÛÝ™\žPÛÜÝ
+
+NÂˆYŠ\]Y]YPØ[\ZYÛ”™XÛÝ™\žJØ[\ZYÛ‹ÝšY]Î‰ÙØ[^IßK
+J]›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™È[™[™ÈÜÝ[Z\ÜÚ[Ûˆ™XÛÝ™\žIÊNÂˆÜ[”ÙXÝÜ“X\
+	Ü™XÛÛ[Z\ÜÚ[Û‰ÊNÂˆJNÂˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙK	ÈÜÝ˜]YÞR[[ØœšYYš[™ÐÚ\ÜÚ\ÉÊNÂˆÛÛœÝ›ÜÝ\\YÙK›ØØ]ÜŠ	ÈØœšYYš[™ÐÚ\ÜÚ\ÈÙ]KXÚ\ÜÚ\×IÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]›ÜÝ\‹™]˜[X]P[
+Ø\™ÏO˜Ø\™Ë›X\
+Ø\™O“[X™\ŠØ\™™]\Ù]˜Ú\ÜÚ\ÊJJKÍJNÂˆÛÛœÝÜ™XÚÏ\YÙK›ØØ]ÜŠ	ÈØœšYYš[™ÐÚ\ÜÚ\ÈÙ]KXÚ\ÜÚ\ÏH—IÊNÂˆ\ÜÙ\›X]Ú
+]ØZ]Ü™XÚËš[›™\•^
+
+KÓÕUÑˆÓÓSRTÔÒSÓ‹ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØœšYYš[™ÐÚ\ÜÚ\ÈÙ]KXÚ\ÜÚ\ÏH—HØ[˜\Ë˜œšYYš[™ËXÚ\ÜÚ\ËX\Ù]KX\\™XYWIÊJNÂˆ]ØZ]Ø\\™T›ÙÜ™\ÜÚ[ÛŠ	ØØ[\ZYÛ‹\™XÛÛ[Z\ÜÚ[Û‰Ë	ÈÜÝ˜]YÞR[[ØœšYYš[™ÐÚ\ÜÚ\ÉÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPXÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]OË˜Ø[\ZYÛŽÂˆ™]\›ˆ[Ëœ›ÙÜ™\ÜÚ[Û‹›X]\šX[ÏOOL	‰œ[‹œ›ÙÜ™\ÜÚ[Û‹œ™XÛÛ[Z\ÜÚ[Û™Yš[˜ÛY\Ê
+I‰ˆ\[‹›ÜÝÚ\ÜÚ\Ë›[™Ý	‰‚ˆ[‹œ›ÜÝ\–ÌKšOOXÚ\ÜÚ\ÓX^X[
+ÚXÚÜÚ[ÛÛX˜]›Ùš[J[‹˜ÛÛX˜]›Ùš[JJKLMÎÂˆJJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPXÝ[Û‰ÊK^ÛÛ[
+
+K	ø¤­ˆÓÓ•S•QIÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPXÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠØ[^JKØZ]›ÜŠ
+NÂˆYŠ[™Ú[™OOOIØÚ›ÛZ][IÊ^Âˆ›ÜŠÛÛœÝÛÛˆÙˆÝYK˜[ÙWJ^Âˆ]ØZ]YÙK™]˜[X]JÛÛOžÂˆX]™SX]Ú
+
+NÂˆÛÛœÝYš[š][Û]ÛÛØØ[\ZYÛ‘Ø[^KœÙXÝÜœÖÌN˜Ø[\ZYÛ‘Ø[^KœÙXÝÜœË™š[™
+ÙXÝÜO‚ˆÙXÝÜ‹œÝYÙ\ËœÛÛYJÝYÙOOœÝYÙK›Ü\˜][ÛËšÚ[™OOIØÛÛ›ÞIÊJNÂˆÙ[XÝØ[\ZYÛ”ÙXÝÜŠYš[š][ÛŠNÂˆÛÛœÝZ\ÜÚ[ÛXØ[\ZYÛ‹œÙXÝÜ‹›Z\ÜÚ[ÛœË™š[™
+][OO‚ˆ
+ÛÛÈZ][K™›Ü™\ÜÉ‰ˆZ][K›Ü\˜][ÛËšÚ[™Ë›X]Ú
+ÚÛÛÛ›ÞKÊNš][K›Ü\˜][ÛËšÚ[™OOIØÛÛ›ÞIÊI‰‚ˆÙXÝÜ“Z\ÜÚ[Û]˜Z[X›JØ[\ZYÛ‹œÙXÝÜ‹][JJNÂˆÛÛœÝ[™]XØ[\ZYÛ‹œÙXÝÜ‹œ[™]Ë™š[™
+][OOš][KšYOO[Z\ÜÚ[Û‹œ[™]Y
+NÂˆÝ˜]YÞTÞ\Ý[O\[™]œÞ\Ý[RYÜÝ˜]YÞT[™]\[™]šYÜÝ˜]YÞSZ\ÜÚ[Û[Z\ÜÚ[Û‹šYÂˆÜ[”ÙXÝÜ“X\
+	ØœšYYš[™ÉÊNÂˆKÛÛŠNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPXÝ[Û‰ÊK˜ÛXÚÊÝ[Y[Ý]LJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰ˆX˜]P\ÜÙ]Ô[™[™É‰ˆ]Ú[™Ø\›š[™ÊNÂˆ]ØZ]YÙK™]˜[X]JÛÛOžÂˆYŠÛÛŠ^Âˆ›ÜŠÛÛœÝ[š]Ùˆ[š]ËœÛXÙJJJZYŠÛÛX˜]ÜÝ[J[š]ÖÌK[š]
+JX\SYXÚ]Ú[Ê[š][š]š
+NÂˆY[Ù^Âˆ›ÜŠÛÛœÝ[š]Ùˆ[š]Ë™š[\Š][OOš][K›Øš™XÝ]™P\ÜÙ]OOIØÛÛ›ÞIÊJ^Âˆ[š]›Øš™XÝ]™Q\ØØ\Y]YNÂˆ[š]šLÂˆBˆBˆš[š\Ú
+
+NÂˆ›ÜŠ]XÚÏLØ˜]Q[™[™É‰XÚÏÌÌÝXÚÊÊÊ]XÚÐ˜]Q[™[™Ê
+NÂˆKÛÛŠNÂˆ]ØZ]YÙK™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YNÛÛÉÓRTÔÒSÓˆÓÓTUIÎ‰ÓRTÔÒSÓˆRSQ	ßJKØZ]›ÜŠ
+NÂˆYŠ]ÛÛŠ^Âˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]Z[	ÊK^ÛÛ[
+
+KÓÔÔ•S’UHÔÕÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOˆ\ÙXÝÜ“Z\ÜÚ[Û]˜Z[X›JØ[\ZYÛ‹œÙXÝÜ‹XÝ]™TÙXÝÜ“Z\ÜÚ[ÛŠ
+JJJNÂˆBˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙK	ÈÜ™\Ý[[™[Ü™\Ý[]Z[ÉÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹XY\‹XXÝ[Û‹IÊÊÛÛÉØÛÛ\]IÎ‰Ù˜Z[Y	ÊJÉËœ™ÉÊ_JNÂˆBˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆØ[\ZYÛ‹›X™\˜]YÙXÝÜœÏXØ[\ZYÛ‘Ø[^KœÙXÝÜœË™š[\ŠÙXÝÜOœÙXÝÜ‹˜]˜Z[X›HOOY˜[ÙJK›X\
+ÙXÝÜOœÙXÝÜ‹šY
+NÂˆØ[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹\›Z[˜[IÝšXÝÜžIÎÂˆYŠ\Ø]™TÝ˜]YÚXÐØ[\ZYÛŠÝšY]Î‰ØØ[\ZYÛ‹]šXÝÜžIßJJ]›ÝÈ\œ›ÜŠ	ÐÛÝ[›Ý\œÚ\ÝØ[\ZYÛˆšXÝÜžHš^\™IÊNÂˆÜ[”ÙXÝÜ“X\
+	ØØ[\ZYÛ‹]šXÝÜžIÊNÂˆJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH˜Ø[\ZYÛ‹]šXÝÜžH—IÊKØZ]›ÜŠ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞIÊK™Ù]]šX]J	Ù]K]šY]ÉÊK	ØØ[\ZYÛ‹]šXÝÜžIÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊK˜ÛÛ\]Y
+JNÂˆ]ØZ]\ÜÙ\[œØÜ›ÛY
+YÙK	ÈÜÝ˜]YÞR[[ÜÝ˜]YÞPXÝ[Û‰ÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹XY\‹XXÝ[Û‹]šXÝÜžKœ™ÉÊ_JNÂˆBˆBˆYŠ[œ]OOIÙØ[Y\Y	Ê^Âˆ›ÜŠÛÛœÝšY]ÈÙˆÉÜÙXÝÜ‰Ë	ÜÞ\Ý[IË	ÛZ\ÜÚ[ÛœÉË	ØœšYYš[™É×J^Âˆ]ØZ]™\ÜÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH‰ÊÝšY]ÊÉÈ—IÊKØZ]›ÜŠ
+NÂˆBˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈØœšYYš[™ÐÚ\ÜÚ\È]ÛŽš\ÚX›IÊK™]˜[X]P[
+Ø\™ÏO‚ˆØ\™Ë›X\
+Ø\™O“[X™\ŠØ\™™]\Ù]˜Ú\ÜÚ\ÊJJKÌJNÂˆ›ÜŠÛÛœÝšY]ÈÙˆÉÛZ\ÜÚ[ÛœÉË	ÜÞ\Ý[IË	ÜÙXÝÜ‰Ë	ÙØ[^I×J^Âˆ]ØZ]™\ÜÊJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH‰ÊÝšY]ÊÉÈ—IÊKØZ]›ÜŠ
+NÂˆBˆ]ØZ]™\ÜÊJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊKØZ]›ÜŠ
+NÂˆ]ØZ]™\ÜÊMJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[šYOOIØÛÛ™š\›PXØÙ\	ÊNÂˆ]ØZ]™\ÜÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂˆÛÛœÝØ]™YX]ØZ]YÙK™]˜[X]J
+
+OO›ØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JJNÂˆ\ÜÙ\›ÚÊØ]™Y
+NÂˆËÈ™[ØY[™\ˆH™X[XÝ]™HÛÜšÙ\ˆÚ]HÛÛ\]HØ[\ZYÛ‚ˆËÈØ][ÙÝYH[™XYH™\Ù[[ˆ]È™\šYšYYÛÛ[ØXÚK‚ˆ]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžØ]ØZ]˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹œ™XYNßJNÂˆ]ØZ]YÙK™ÛÝÊ\›
+ÉÏÜÝ\\XÛÛ›ÛY	ËÝØZ][[‰ÛØY	ßJNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OO›˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹˜ÛÛ›Û\ŠJNÂˆÛÛœÝš[\ÏVÉÜÙXÝÜ‹\ÝÜžK[Xœ˜\žKLIË	ÜÙXÝÜ‹\ÝÜžK[Xœ˜\žKL‰×NÂˆ]ØZ]YÙK™]˜[X]J\Þ[˜Èš[\ÏOžÂˆ›ÜŠÛÛœÝš[HÙˆš[\Ê^ÂˆÛÛœÝ™\ÜÛœÙOX]ØZ]™]Ú
+	Ë‹Ø\ÜÙ]ËØØ[\ZYÛ‹ÉÊÙš[JÉËšœÛÛÝIÊÙØ[YPZ[™\œÚ[ÛŠNÂˆYŠ\™\ÜÛœÙK›ÚÊ]›ÝÈ\œ›ÜŠ	ÐÛÝ[›ÝØXÚH	ÊÙš[JNÂˆBˆKš[\ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ\Þ[˜Èš[\ÏOžÂˆÛÛœÝØXÚOX]ØZ]ØXÚ\Ë›Ü[Š	Ú\›Û‹[Ü˜š]XÛÛ[]ŒIÊNÂˆÛÛœÝÙ^\ÏX]ØZ]ØXÚKšÙ^\Ê
+NÂˆ™]\›ˆš[\Ë™]™\žJš[OOšÙ^\ËœÛÛYJÙ^OOšÙ^K\›š[˜ÛY\Ê	ËØ\ÜÙ]ËØØ[\ZYÛ‹ÉÊÙš[JÉËšœÛÛØÛÛ[IÊJJNÂˆKš[\ÊNÂˆËÈ›ØÚÈHÜšYÚ[ˆ]Ù[ˆÛÈÙX’Ú]Ø[ˆÝ[\Ü]ÚÙ\šXÙK]ÛÜšÙ\‚ˆËÈ™]Ú\Ëˆ]ÈÙ™›[™H[][][ÛˆØ[ˆX›ÜH˜]šYØ][Ûˆš\œÝ‚ˆÙ\™\“Ù™›[™O]YNÂˆž^ÂˆÛÛœÝÚ[X]ØZ]YÙK™ÛÝÊ\›
+ÉÏÜÝ\\[Ù™›[™IËÝØZ][[‰ÛØY	ßJNÂˆ\ÜÙ\™\]X[
+Ú[œÝ]\Ê
+KŒ	ÕHXÝ]™HÛÜšÙ\ˆÙ\™\ÈHÚ[Ú]Ý]HÜšYÚ[‰ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OO›˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹˜ÛÛ›Û\ŠJNÂˆ]ØZ]XÝ]˜]J]JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[YIÊKØZ]›ÜŠ
+NÂˆ]ØZ]™\ÜÊLÊNÂˆ]ØZ]XÝ]˜]J	ÈÜ™\Ý[YIÊNÂˆ]ØZ]YÙK›ØØ]ÜŠØ[^JKØZ]›ÜŠ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÜÝ˜]YÞPØ\™È]Û‰ÊK›[™ÝOOLŒ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›ØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JJKØ]™Y
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœÝ\\\œ›ÜœÊK×JNÂˆYš[˜[^ÜÙ\™\“Ù™›[™OY˜[ÙNßBˆBˆÛÛœÛÛK›ÙÊ[œ]
+ÉÈØ[\ZYÛˆXÝ]˜][Ûˆ[™Ý˜]YÚXÈX\\ÜÙY‰ÊNÂˆYš[˜[^Ø]ØZ]Ý˜ÛÜÙJ
+NßBˆBˆÛÛœÝØÝYÙK™\ÜËXÝ]˜]_OX]ØZ]XZÙJ	ÙØ[Y\Y	Ë	Ø›ØÚÉÊNÂˆž^Âˆ]ØZ]YÙK™ÛÝÊ\›ÝØZ][[‰ÛØY	ßJNÂˆ]ØZ]XÝ]˜]J]JNÂˆ]ØZ]XÝ]˜]JÛYJNÂˆ]ØZ]™\ÜÊMJNÂˆ]ØZ]XÝ]˜]J	ÖÙ]KXÛÛ[X[™[[ÙOH˜\˜ØYH—IÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™Ú\ÜÚ\Î››Ý
+ÚY[—JIÊKØZ]›ÜŠ
+NÂˆ]ØZ]XÝ]˜]J	ÈÛ™]ÉÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰›[ÙOOOIØ\˜ØYIÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœÝ\\\œ›ÜœÊK×JNÂˆÛÛœÛÛK›ÙÊ	Õ]K]ËP\˜ØYHØ[Y\Y\Þ[Y[\ÜÙY‰ÊNÂ‚ˆËÈ\È™[X\ÙH\È›ÈØØ[][\^Y\ˆØ\™ˆ^\˜Ú\ÙH]È^\Ý[™ÂˆËÈ[\›˜[˜]H[žHÚ]Ý]Y[™ÈHÛÛ[X[™Y[HÜ[Û‹‚ˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆX]™SX]Ú
+
+NÂˆØØ[ÛÛ™šYÊYJNÂˆ\ÞJ˜[ÙK	ÛØØ[	ÊNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰›[ÙOOOIÛØØ[	É‰ˆX\ÞI‰ˆ]Ú[™Ø\›š[™É‰ˆX˜]P\ÜÙ]Ô[™[™ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]Ë›[™ÝOOL‰‰[š]Ë™]™\žJ[š]Oˆ][š]˜ZJJKYJNÂˆ]ØZ]™\ÜÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO[š]ÖÌKš\Ñš\™Y
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœÝ\\\œ›ÜœÊK×JNÂˆÛÛœÛÛK›ÙÊ	Ñ^\Ý[™ÈØØ[][\^Y\ˆ[™Ú[™H[žH[™Ø[Y\Yš\š[™È\ÜÙY‰ÊNÂˆ]ØZ]^\˜Ú\ÙSYØXÞQ›Ü™\ÜÔÙ][Y[
+YÙK[™Ú[™JNÂˆYš[˜[^Ø]ØZ]Ý˜ÛÜÙJ
+NßBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙSYØXÞQ›Ü™\ÜÔÙ][Y[
+YÙK[™Ú[™JHÂˆÛÛœÝYIØœ™XY˜\ÚÙ]ØÛÛ[X[™	ÎÂˆÛÛœÝ™\Ý[X]ØZ]YÙK™]˜[X]JYOžÂˆX]™SX]Ú
+
+NÂˆ™]ÐØ[\ZYÛŠ
+NÂˆÙ[XÝØ[\ZYÛ”ÙXÝÜŠØ[\ZYÛ‘Ø[^KœÙXÝÜœÖÌJNÂˆÛÛœÝÙXÝÜXØ[\ZYÛ‹œÙXÝÜŽÂˆÙXÝÜ‹˜ÛÛ\]YVÉØœ™XY˜\ÚÙ]ÜÝÙ\‰Ë	Øœ™XY˜\ÚÙ]ÜÜ	×NÂˆÙXÝÜ‹œÝ\Y]YNÂˆ›Ý[™\ÙXÝÜ‹›Z\ÜÚ[ÛœË™š[™[™^
+Z\ÜÚ[ÛO›Z\ÜÚ[Û‹šYOOZY
+JÌNÂˆÛÛœÝZ\ÜÚ[ÛXXÝ]™TÙXÝÜ“Z\ÜÚ[ÛŠ
+K[™]XXÝ]™TÙXÝÜ”[™]
+
+NÂˆ[\”[™]\žSÜ\˜][ÛŠØ[\ZYÛ‹[™]šY
+NÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌ	ÎÂˆËÈ[Ù[HÜšYÚ[˜[\ÞYY›Ü™\ÜËÚXÚY›È[Ù[\ˆ[‹‚ˆÛÛœÝÙ[XÝ›Ü™\ÜÏ\ÙXÝÜ‘›Ü™\ÜÔ[ŽÂˆžHÂˆÙXÝÜ‘›Ü™\ÜÔ[J
+OO›[Âˆ\ÞJYK	ØØ[\ZYÛ‰ÊNÂˆHš[˜[HÈÙXÝÜ‘›Ü™\ÜÔ[\Ù[XÝ›Ü™\ÜÎÈBˆØ[˜Ù[RJ
+NÂˆ™\Ù]][ÜÜ\™J
+NÂˆ[š]ÖÌKšSX]™›ÛÜŠ[š]ÖÌK›X^ÌŠNÂˆÛÛœÝYØXÞOR”ÓÓ‹œ\œÙJ”ÓÓ‹œÝš[™ÚYžJÚXÚÜÚ[
+
+JJNÂˆ[]HYØXÞK˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[ÛŽÂˆ[]HYØXÞK˜Ø[\ZYÛ‹š[™[ÜžU™\œÚ[ÛŽÂˆØØ[ÝÜ˜YÙKœÙ]][JØ[\ZYÛ”Ø]™RÙ^K”ÓÓ‹œÝš[™ÚYžJYØXÞJJNÂˆÛÛœÝ˜[Y]YP›ÛÛX[Š™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]JNÂˆÛÛœÝØÚÙYH\ÙXÝÜ“Z\ÜÚ[Û]˜Z[X›JÙXÝÜ‹Z\ÜÚ[ÛŠNÂˆÛÛœÝ›ØÚÙYXÛÛ\]TÙXÝÜ“Z\ÜÚ[ÛŠÙXÝÜ‹Z\ÜÚ[ÛŠOOOY˜[ÙNÂˆÛÛœÝ™\ÝÜ™Y\™\ÝÜ™J
+NÂˆÛÛœÝX\šÙYXÚXÚÜÚ[
+
+K›YØXÞQ›Ü™\ÜÔÙ][Y[OOZYÂˆÛÛœÝ™TØ]™Y\Ø]™PÚXÚÜÚ[
+
+NÂˆÛÛœÝ™\ÝÜ™YYØZ[\™\ÝÜ™J
+NÂˆÛÛœÝX\šÙ\”Ý\š]™YXÚXÚÜÚ[
+
+K›YØXÞQ›Ü™\ÜÔÙ][Y[OOZYÂˆÛÛœÝ[œ™[]YR”ÓÓ‹œ\œÙJ”ÓÓ‹œÝš[™ÚYžJÚXÚÜÚ[
+
+JJNÂˆ[œ™[]Y›YØXÞQ›Ü™\ÜÔÙ][Y[IØœ™XY˜\ÚÙ]ÛÜ™IÎÂˆÛÛœÝ™Z™XÝ[œ™[]YH]˜[YÚXÚÜÚ[
+[œ™[]Y
+NÂˆ™]\›ˆÝ˜[Y]YØÚÙY›ØÚÙY™\ÝÜ™YX\šÙY™TØ]™Y™\ÝÜ™YYØZ[‹X\šÙ\”Ý\š]™Y™Z™XÝ[œ™[]YNÂˆKY
+NÂˆ\ÜÙ\™Y\\]X[
+™\Ý[Ý˜[Y]YYKØÚÙYYK›ØÚÙYYK™\ÝÜ™YYKX\šÙYYKˆ™TØ]™YYK™\ÝÜ™YYØZ[ŽYKX\šÙ\”Ý\š]™YYK™Z™XÝ[œ™[]YY_JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆØ[˜Ù[RJ
+NÂˆ™\Ù]][ÜÜ\™J
+NÂˆ\›LÂˆ[š]ÖÌK˜[[[Õ\Ü˜Y\ÏSØš™XÝ™œ›ÛQ[šY\Ê\œÙ[˜[
+[š]ÖÌJK™›]X\
+
+Ë[[[×KÛÝ
+OOœÛÝ	‰˜[[[ÈOONNNOÖÖÜÛÝ×WN–×JJNÂˆÛÛœÝÛÛ[X[™Y›Ü™\ÜÔÝXÝ\™\Ê
+K™š[™
+\Oœ\šYOOIØÛÛ[X[™	ÊNÂˆZ\ÜÚ[Û”Ý]K˜ÛÛ[X[™[›ØÚÙY]YNÂˆZ\ÜÚ[Û”Ý]KšX[˜ÛÛ[X[™LNÂˆÛÛœÝÞ_OY›Ü™\ÜÑ[XYÙPÙ[\ŠÛÛ[X[™
+NÂˆ[\XÝ
+ÞKÎŒÛÝŒYÙNŒNK[ÛÛ[X[™
+NÂˆš[š\Ú
+
+NÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO‰
+	Ü™\Ý[	ÊKšY[OOY˜[ÙI‰ˆI
+	Ü™\Ý[XÝ[Û‰ÊK™\ØX›Y
+NÂˆÛÛœÝÙ]YX]ØZ]YÙK™]˜[X]JYOžÂˆÛÛœÝØ]™Y\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]NÂˆÛÛœÝZ\ÜÚ[ÛXXÝ]™TÙXÝÜ“Z\ÜÚ[ÛŠ
+NÂˆÛÛœÝš[˜[\Ù]TÙXÝÜ˜]JYJNÂˆÛÛœÝ\XØ]O\Ù]TÙXÝÜ˜]JYJNÂˆÛÛœÝ[™]\Ø]™YË˜Ø[\ZYÛ‹œÙXÝÜ‹œ[™]Ë™š[™
+›ÙOO˜›ÙKšYOO[Z\ÜÚ[Û‹œ[™]Y
+NÂˆ™]\›ˆÂˆÛÝ[œØ]™YË˜Ø[\ZYÛ‹œÙXÝÜ‹˜ÛÛ\]Y™š[\Š˜[YOO˜[YOOOZY
+K›[™ÝˆÙ™”Þ\Ý[T[™[™Î–ÉØœ™XY˜\ÚÙ]Ú\™\Ý	Ë	Øœ™XY˜\ÚÙ]ÛÜ™I×K™]™\žJ˜[YOOˆ\Ø]™YË˜Ø[\ZYÛ‹œÙXÝÜ‹˜ÛÛ\]Yš[˜ÛY\Ê˜[YJJKˆ™Yš]™š[˜[œ™Yš]	‰œØ]™YË˜Ø[\ZYÛ‹œ™Yš]Y[™]Ë™š[\Š˜[YOO˜[YOOO\[™]šY
+K›[™ÝOOLKˆÛZ[NœØ]™YË˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹˜ÛZ[\Ë™š[\Š˜[YOO˜[YOOOIÜ[™]‰ÊÜ[™]šY
+K›[™ÝˆX]\šX[ÎœØ]™YË˜Ø[\ZYÛ‹œ›ÙÜ™\ÜÚ[Û‹›X]\šX[Ëˆ™Yš]Y\›[Ý\ŽœØ]™YË˜Ø[\ZYÛ‹œ›ÜÝ\–ÌKšOO][š]ÖÌK›X^ˆØ[YTÙ][Y[™š[˜[OOY\XØ]KˆšY]ÎœØ]™YËšY]ËˆÙ][Y[Ø\œšYY“Øš™XÝš\ÓÝÛŠØ]™Y	ÛYØXÞQ›Ü™\ÜÔÙ][Y[	ÊBˆNÂˆKY
+NÂˆ\ÜÙ\™\]X[
+Ù]Y˜ÛÝ[JNÂˆ\ÜÙ\›ÚÊÙ]Y›Ù™”Þ\Ý[T[™[™É‰œÙ]Yœ™Yš]	‰œÙ]Yœ™Yš]Y\›[Ý\‰‰œÙ]YœØ[YTÙ][Y[”ÓÓ‹œÝš[™ÚYžJÙ]Y
+JNÂˆ\ÜÙ\™\]X[
+Ù]Y˜ÛZ[KJNÂˆ\ÜÙ\›ÚÊÙ]Y›X]\šX[ÏLÊNÂˆ\ÜÙ\™\]X[
+Ù]YšY]Ë	ÜÙXÝÜ‰ÊNÂˆ\ÜÙ\™\]X[
+Ù]YœÙ][Y[Ø\œšYY˜[ÙJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÛYØXÞKY›Ü™\ÜË\Ù][Y[IÊÊ[™Ú[™OOO]ÙXšÚ]ÉÝÙXšÚ]	Î‰ØÚ›ÛZ][IÊJÉËœ™ÉÊ_JNÂˆÛÛœÛÛK›ÙÊ	Ð•RSMÌˆ\ÞYY›Ü™\ÜÈÚXÚÜÚ[ˆ™\ÝÜ™Y[™™K\Ø]™YÛÛ[X[™šXÝÜžH™\ÛÛ™YÛ˜ÙK™Yš][™™]Ø\™È\œÚ\ÝY™]È\Þ[Y[Ø]HÝ^YYØÚÙY‰ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ›Ü™\ÜÐÛÛX˜]
+YÙK\™Ù]Y
+HÂˆÛÛœÝØ\\™HH˜[YHOˆYÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]˜[YJÉËœ™ÉÊ_JNÂˆ]™\Ü^Ù\[ÛŽÂˆÛÛœÝ^Ù\[ÛˆH™]È›ÛZ\ÙJ
+Ë™Z™XÝ
+OOžÜ™\Ü^Ù\[ÛY\œ›ÜOœ™Z™XÝ
+\œ›ÜŠNßJNÂˆYÙK›ÛŠ	ÜYÙY\œ›Ü‰Ë™\Ü^Ù\[ÛŠNÂˆžHÂˆ]ØZ]›ÛZ\ÙKœ˜XÙJÙ^Ù\[Û‹
+\Þ[˜Ê
+OOžÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ]Ú[™Ø\›š[™È	‰ˆX\ÞH	‰ˆ\›OOL
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ™[™\]Ú[™ÝË[š[œÝ[Y[Y›Ü™\ÜÑ˜]ÏÏÏY˜]ÎÂˆÚ[™ÝË™›Ü™\ÜÑœ˜[Y\ÏLÂˆÚ[™ÝË\œ™]]šY[˜ÙO^ßNÂˆÚ[™ÝËœÚY[]šY[˜ÙO^ßNÂˆÛÛœÝ][˜Ú]XÚÏ]Ú[™ÝË[š[œÝ[Y[Y›Ü™\ÜÓ][˜ÚÏÏ[][˜Ú›Ü™\ÜÐ]XÚÎÂˆÚ[™ÝË\œ™]ÜšYÚ[œÏ^ßNÂˆ][˜Ú›Ü™\ÜÐ]XÚÏJ
+OOžÂˆÛÛœÝÜ\\™Ù]OY›Ü™\ÜÐZ[Z[™ÎÂˆÛÛœÝ]^ž›OY›Ü™\ÜÓ]^ž›J\\™Ù]
+NÂˆ][˜Ú]XÚÊ
+NÂˆÛÛœÝÚÝ\ÚÝÖÌNÂˆÚ[™ÝË\œ™]ÜšYÚ[œÖÜ\šYOSX]˜XœÊ]^ž›Kž\ÚÝž
+OYKMÉ‰“X]˜XœÊ]^ž›KžK\ÚÝžJOYKMÎÂˆNÂˆ[˜Ý[ÛˆÚY[^[ÔÝ^R[œÚYJÛYJHÂˆÛÛœÝØ[˜\ÏYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆØ[˜\ËÚYUÎØØ[˜\ËšZYÚRÂˆÛÛœÝ^Y\XØ[˜\Ë™Ù]ÛÛ^
+	Ì™	ËÝÚ[™XYœ™\]Y[NY_JNÂˆÛÛœÝ™]š[Ý\ÏYÎÂˆžHÂˆÏ[^Y\ŽÂˆ˜]Ñ›Ü™\ÜÔÚY[
+›Ý[™][Û›Ý[™Ê
+JNÂˆHš[˜[HÂˆÏ\™]š[Ý\ÎÂˆBˆÛÛœÝZ[Y[^Y\‹™Ù][XYÙQ]JË
+K™]NÂˆ^Y\‹˜ÛX\”™XÝ
+Ë
+NÂˆ^Y\‹™š[
+ÚY[š\ÝX[Ù[ÛY]žJÛYJKœ]
+NÂˆÛÛœÝX\ÚÏ[^Y\‹™Ù][XYÙQ]JË
+K™]NÂˆ]š\ÚX›OLÂˆ›ÜŠ]OLÎÚOZ[Y›[™ÝÚJÏM
+HÂˆYŠZ[YÚWOŒÊHÂˆš\ÚX›JÊÎÂˆYŠX\ÚÖÚWOOOL
+\™]\›ˆ˜[ÙNÂˆBˆBˆ™]\›ˆš\ÚX›OŒLÂˆBˆ˜]ÏJ
+OOžÂˆ™[™\Š
+NÂˆÚ[™ÝË™›Ü™\ÜÑœ˜[Y\ÊÊÎÂˆÛÛœÝœ˜[Y\Ï]Ú[™ÝËœÚY[]šY[˜ÙNÂˆÛÛœÝXÚÏ[YXÚš\ÝX[[YJ
+K\ÙUXÚÏ]XÚÉ\ÚY[Ø]™UXÚÜÎÂˆÛÛœÝÛYOY›Ü™\ÜÑÛYJ›Ý[™][Û›Ý[™Ê
+JNÂˆYŠ›Ü™\ÜÔÚY[Y
+
+JHÂˆÛÛœÝÚYO\\ÙUXÚÏLÎ	‰œ\ÙUXÚÏMOÉÛY	Î‚ˆ\ÙUXÚÏLLŒI‰œ\ÙUXÚÏLLÌOÉØÙ[™IÎœ\ÙUXÚÏLŒ‰‰œ\ÙUXÚÏLŒMÉÜšYÚ	Î›[ÂˆYŠÚYI‰ˆYœ˜[Y\ÖÜÚYWJYœ˜[Y\ÖÜÚYWOPËÑ]UT“
+
+NÂˆYŠYœ˜[Y\Ë˜ÛÛXÝ	‰ˆÚY[š\\ËœÛÛYJš\OOœš\K˜ÛÛXÝ	‰XÚË\š\KXÚÏMJJHÂˆœ˜[Y\Ë˜ÛÛXÝPËÑ]UT“
+
+NÂˆœ˜[Y\Ë˜Û\Y[\XÝ\ÚY[^[ÔÝ^R[œÚYJÛYJNÂˆBˆH[ÙHYŠYœ˜[Y\Ë˜ÛÛ\ÙH	‰ˆ›Ü™\ÜÔÚY[ÛÛ\ÙHOO[[	‰ˆXÚËY›Ü™\ÜÔÚY[ÛÛ\ÙOMÈ	‰ˆXÚËY›Ü™\ÜÔÚY[ÛÛ\ÙOMŠHÂˆœ˜[Y\Ë˜ÛÛ\ÙOPËÑ]UT“
+
+NÂˆœ˜[Y\Ë˜Û\YÛÛ\ÙO\ÚY[^[ÔÝ^R[œÚYJÛYJNÂˆBˆÛÛœÝXÝ]™OY›Ü™\ÜÐZ[Z[™ÏËœ\ÂˆÛÛœÝš\™Y\ÚÝË™š[™
+ÚÝOœÚÝ™Y™[œÙRY	‰ˆÚÝ˜YÙON
+NÂˆÛÛœÝ\ÙOXXÝ]™H	‰ˆ›Ü™\ÜÐZ[Z[™Ë˜YÙOLLÉØZ[Z[™ÉÎ™š\™YÉÙš\š[™ÉÎ›[ÂˆYŠ\\ÙJ\™]\›ŽÂˆÛÛœÝYXXÝ]™OËšYÏÙš\™Y™Y™[œÙRYÂˆÛÛœÝÙ^OZY
+ÉËIÊÜ\ÙNÂˆYŠÚ[™ÝË\œ™]]šY[˜ÙVÚÙ^WJ\™]\›ŽÂˆÛÛœÝÝ\‘Ý[œÏY›Ü™\ÜÔÝXÝ\™\Ê
+K™š[\ŠÛÛ\Û™[O˜ÛÛ\Û™[˜]XÚÉ‰˜ÛÛ\Û™[šYOOZY
+NÂˆÛÛœÝ[™\[™[[Ý\‘Ý[œË™]™\žJÛÛ\Û™[O™›Ü™\ÜÕÙX\Û”ÜÙJÛÛ\Û™[
+K˜[™ÛOOOY›Ü™\ÜÔ™\Ý[™Ð[™ÛJÛÛ\Û™[
+JNÂˆÚ[™ÝË\œ™]]šY[˜ÙVÚÙ^WO^Ú[XYÙNËÑ]UT“
+
+K[™\[™[[YÛ™Yœ\ÙHOOIÙš\š[™ÉßÚ[™ÝË\œ™]ÜšYÚ[œÖÚY_NÂˆNÂˆJNÂˆ]ØZ]Ø\\™J	Ù›Ü™\ÜË\Ý[™žKIÊÝ\™Ù]Y
+NÂˆYŠ\™Ù]YOOIÜÚY[	ÊX]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO–ÉÛY	Ë	ØÙ[™IË	ÜšYÚ	×K™]™\žJÚYOOÚ[™ÝËœÚY[]šY[˜ÙVÜÚYWJJNÂˆÛÛœÝÝ[œÏV×NÂˆ›ÜŠ]›Ý[™LNÜ›Ý[™LÎÜ›Ý[™
+ÊÊ^ÂˆÛÛœÝZ[OX]ØZ]YÙK™]˜[X]JYOžÂˆÛÛœÝ[š]][š]ÖÌKÛZ[‹X^OXZ[T˜[™ÙJ[š]
+K›ÙY\ÏXÛÛ\Ú[Û›ÙY\Ê
+NÂˆÛÛœÝÝ]O^Ý[š]Z[‹X^›ÙY\Ë\œ˜Z[•Ü“X]›Z[Š‹‹\œ˜Z[Š_NÂˆ›ÜŠ][™ÛO[Z[ŽØ[™ÛO[X^Ø[™ÛJÏLŠ^Âˆ›ÜŠ]ÝÙ\LNÜÝÙ\LLÜÝÙ\ŠÏLŠ^ÂˆYŠ™YXÝRPÛÛXÝ
+Ý]K[™ÛKÝÙ\ŠKœÝXÝ\™OËšYOOZY
+^ÂˆY\ÝZ[J	Ø[™ÛIË[™ÛJNÂˆY\ÝZ[J	ÜÝÙ\‰ËÝÙ\ŠNÂˆ™]\›ˆÚX[™›Ü™\ÜÒ
+Y
+K›Ý[™˜ÛÛX˜]›Ý[™NÂˆBˆBˆBˆ™]\›ˆ[ÂˆK\™Ù]Y
+NÂˆ\ÜÙ\›ÚÊZ[K	Ô˜Z[[Ü\ˆ\ÈH\™XÝ˜Z™XÝÜžHÈH\™Ù]YÛÛ\Û™[	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+ÚY™Y›Ü™_JOO™›Ü™\ÜÒ
+Y
+O™Y›Ü™KÚY\™Ù]Y™Y›Ü™N˜Z[KšX[KÝ[Y[Ý]ŒŒJNÂˆÛÛœÝ[\XÝœ˜[YOX]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝË™›Ü™\ÜÑœ˜[Y\ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ™Y›Ü™OOÚ[™ÝË™›Ü™\ÜÑœ˜[Y\Ï˜™Y›Ü™JÌ‹[\XÝœ˜[YJNÂˆYŠ›Ý[™OOLJ^Âˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™›Ü™\ÜÔÚY[Y
+
+H	‰ˆÚY[š\\Ë›[™ÝŒ
+KYJNÂˆ]ØZ]Ø\\™J	Ù›Ü™\ÜË\ÚY[YZ[\XÝIÊÝ\™Ù]Y
+NÂˆBˆÛÛœÝÝ[X]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœÚÝË™š[™
+ÚÝOœÚÝ™Y™[œÙRY
+OË™Y™[œÙRY[Ý[Y[Ý]ŒŒJNÂˆÝ[œËœ\Ú
+]ØZ]Ý[‹šœÛÛ•˜[YJ
+JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ™Y›Ü™OO\›OOL	‰ˆX\ÞH	‰ˆÛÛX˜]›Ý[™OOX™Y›Ü™JÌKZ[Kœ›Ý[™Ý[Y[Ý]ŒŒJNÂˆÛÛœÝ™][X]Yœ˜[YOX]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝË™›Ü™\ÜÑœ˜[Y\ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ™Y›Ü™OOÚ[™ÝË™›Ü™\ÜÑœ˜[Y\Ï˜™Y›Ü™JÌ‹™][X]Yœ˜[YJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™›Ü™\ÜÔÝXÝ\™\Ê
+K™š[\Š\Oœ\˜]XÚÊBˆ™]™\žJ\O™›Ü™\ÜÕÙX\Û”ÜÙJ\
+K˜[™ÛOOOY›Ü™\ÜÔ™\Ý[™Ð[™ÛJ\
+JJNÂˆYŠ›Ý[™OOLJX]ØZ]Ø\\™J	Ù›Ü™\ÜË\™][X][Û‹IÊÝ\™Ù]Y
+NÂˆBˆ\ÜÙ\™\]X[
+™]ÈÙ]
+Ý[œÊKœÚ^™KË	Ý™YHÝ\š]š[™ÈÝ[œÈ™][X]Y[ˆ›Ý][Û‰ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]JYO™›Ü™\ÜÒ
+Y
+OOOL	‰ˆ›Ü™\ÜÔÚY[Y
+
+OOOJYOOIÜÚY[	ÊK\™Ù]Y
+KYJNÂˆ]ØZ]Ø\\™J	Ù›Ü™\ÜËY\Ý›ÞYYIÊÝ\™Ù]Y
+NÂˆÛÛœÝÚY[]šY[˜ÙOX]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝËœÚY[]šY[˜ÙJNÂˆ\ÜÙ\™\]X[
+ÚY[]šY[˜ÙK˜Û\Y[\XÝYK	Û]™HÚY[[\XÝÝ^\È[œÚYHHY\]™H›ÛÙ‰ÊNÂˆYŠ\™Ù]YOOIÜÚY[	ÊX\ÜÙ\™\]X[
+ÚY[]šY[˜ÙK˜Û\YÛÛ\ÙKYK	Û]™HÛÛ\ÙHÝ^\È[œÚYHHY\]™H›ÛÙ‰ÊNÂˆ›ÜŠÛÛœÝ\ÙHÙˆÉÛY	Ë	ØÙ[™IË	ÜšYÚ	Ë	ØÛÛXÝ	Ë	ØÛÛ\ÙI×J^ÂˆÛÛœÝœ˜[YO\ÚY[]šY[˜ÙVÜ\ÙWNÂˆYŠœ˜[YJYœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]\™Ù]Y
+ÉË\ÚY[IÊÜ\ÙJÉËœ™ÉÊKY™™\‹™œ›ÛJœ˜[YKœÜ]
+	Ë	ÊVÌWK	Ø˜\ÙM	ÊJNÂˆBˆÛÛœÝ]šY[˜ÙOX]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝË\œ™]]šY[˜ÙJNÂˆ›ÜŠÛÛœÝYÙˆÝ[œÊY›ÜŠÛÛœÝ\ÙHÙˆÉØZ[Z[™ÉË	Ùš\š[™É×J^ÂˆÛÛœÝØ[\OY]šY[˜ÙVÚY
+ÉËIÊÜ\ÙWNÂˆ\ÜÙ\›ÚÊØ[\OËš[™\[™[	‰œØ[\OË˜[YÛ™YY
+ÉÈ	ÊÜ\ÙJÉÈ\Ù\È[™\[™[ÜÙH[™X]Ú[™È]^ž›IÊNÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]\™Ù]Y
+ÉËIÊÚY
+ÉËIÊÜ\ÙJÉËœ™ÉÊKY™™\‹™œ›ÛJØ[\Kš[XYÙKœÜ]
+	Ë	ÊVÌWK	Ø˜\ÙM	ÊJNÂˆBˆYŠ\™Ù]YOOIÜÚY[	Ê\™]\›ŽÂ‚ˆËÈ\ÛÛ]HH[™\˜X›HX™[š\ÝX[Y\ˆH]™H˜]HÚXÚÜË‚ˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ›ÜŠÛÛœÝ\Ùˆ›Ü™\ÜÔÝXÝ\™\Ê
+JZYŠ\šYOOIØÛÛ[X[™	Ê[Z\ÜÚ[Û”Ý]KšX[Ü\šYOLÂˆÙ]Q›Ü™\ÜÐ]XÚÊ
+NÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Z\ÜÚ[Û”Ý]K˜ÛÛ[X[™[›ØÚÙY
+NÂˆ]ØZ]Ø\\™J	Ù›Ü™\ÜË][™\˜X›KXÛÛ[X[™	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ[š]ÖÌK›Ü˜š][Ú\™ÙOLLÝ\]SÜ˜š][ÛÛ›Û
+
+NßJNÂˆÛÛœÝÜ˜š][\YÙK›ØØ]ÜŠ	ÈÛÜ˜š][ÛÛ›Û	ÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]Ü˜š][™]˜[X]J[OžÂˆÛÛœÝ[š[X][ÛY[™Ù][š[X][ÛœÊ
+K™š[™
+][OOš][K˜[š[X][Û“˜[YOOOIØÛÛX˜]\™XYKY›\Ú	ÊNÂˆ[š[X][Û‹œ]\ÙJ
+NÂˆ[š[X][Û‹˜Ý\œ™[[YOLÂˆÛÛœÝ]YÙ]ÛÛ\]YÝ[J[
+K™š[\ŽÂˆ[š[X][Û‹˜Ý\œ™[[YOMMLÂˆ™]\›ˆÛ][N™Ù]ÛÛ\]YÝ[J[
+K™š[\‹\˜][ÛŽ˜[š[X][Û‹™Y™™XÝ™Ù][Z[™Ê
+K™\˜][ÛŸNÂˆJKÛ]‰ØœšYÚ™\ÜÊKJIË[N‰ØœšYÚ™\ÜÊÍÊIË\˜][ÛŽŒLJNÂˆ]ØZ]YÙK™[][]SYYXJÜ™YXÙY[Ý[ÛŽ‰Ü™YXÙIßJNÂˆ\ÜÙ\™\]X[
+]ØZ]Ü˜š][™]˜[X]J[O™Ù]ÛÛ\]YÝ[J[
+K˜[š[X][Û“˜[YJK	Û›Û™IÊNÂˆ]ØZ]YÙK™[][]SYYXJÜ™YXÙY[Ý[ÛŽ‰Û›Ë\™Y™\™[˜ÙIßJNÂˆ]ØZ]Ü˜š][˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][ÛÛœÛÛU]IÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]Ü˜š][™]˜[X]J[O™Ù]ÛÛ\]YÝ[J[
+K˜[š[X][Û“˜[YJK	ØÛÛX˜]\™XYKY›\Ú	ÊNÂˆ]ØZ]Ü˜š][˜ÛXÚÊ
+NÂˆÛÛœÝ]]Üš^™O\YÙK›ØØ]ÜŠ	ÈÛÜ˜š][]]Üš^™IÊNÂˆ›Üˆ
+ÛÛœÝš\ÚÈÙˆÉÙœšY[™IË	ÚÜÝ[I×JHÂˆ]ØZ]YÙK™]˜[X]Jš\ÚÏOœÙ]Ü˜š][\™Ù]
+š\ÚÏOOIÙœšY[™IÏÝ[š]ÖÌKž‚ˆ›Ü™\ÜÔÝXÝ\™\Ê
+K™š[™
+\Oœ\šYOOIØÛÛ[X[™	ÊKž
+Kš\ÚÊNÂˆÛÛœÝ›\ÚX]ØZ]]]Üš^™K™]˜[X]J[OžÂˆÛÛœÝ[š[X][ÛY[™Ù][š[X][ÛœÊ
+K™š[™
+][OOš][K˜[š[X][Û“˜[YOOOIØÛÛX˜]\™XYKY›\Ú	ÊNÂˆ[š[X][Û‹œ]\ÙJ
+NÂˆ[š[X][Û‹˜Ý\œ™[[YOLÂˆÛÛœÝ]YÙ]ÛÛ\]YÝ[J[
+K˜˜XÚÙÜ›Ý[™ÛÛÜŽÂˆ[š[X][Û‹˜Ý\œ™[[YOMMLÂˆ™]\›ˆÜš\ÚÎ™[™]\Ù]œš\ÚË][N™Ù]ÛÛ\]YÝ[J[
+K˜˜XÚÙÜ›Ý[™ÛÛÜ‹\˜][ÛŽ˜[š[X][Û‹™Y™™XÝ™Ù][Z[™Ê
+K™\˜][ÛŸNÂˆJNÂˆ\ÜÙ\™\]X[
+›\Úœš\ÚËš\ÚÊNÂˆ\ÜÙ\››Ý\]X[
+›\Ú›]›\Ú™[JNÂˆ\ÜÙ\™\]X[
+›\Ú™\˜][Û‹L
+NÂˆ]ØZ]Ø\\™J	ÛÜ˜š][X]]Üš^™KIÊÜš\ÚÊNÂˆBˆ]ØZ]]]Üš^™K˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK›Ü˜š][\ÙY
+KYJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][]]Üš^™IÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ËœÝšZÙKY™YY˜XÚÉÊK˜ÛÝ[
+
+K
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊKš\Õš\ÚX›J
+KYJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊKš\Ñ\ØX›Y
+
+KYJNÂˆ\ÜÙ\™\]X[
+]ØZ]Ü˜š][™]˜[X]J[O™Ù]ÛÛ\]YÝ[J[
+K˜[š[X][Û“˜[YJK	Û›Û™IÊNÂ‚ˆJJ
+WJNÂˆHš[˜[HÂˆYÙK›Ù™Š	ÜYÙY\œ›Ü‰Ë™\Ü^Ù\[ÛŠNÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTØØ]™[™Ù\ŠYÙJHÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ˜]Ï]Ú[™ÝË[š[œÝ[Y[Y›Ü™\ÜÑ˜]ÎÂˆ][˜Ú›Ü™\ÜÐ]XÚÏ]Ú[™ÝË[š[œÝ[Y[Y›Ü™\ÜÓ][˜ÚÂˆ	
+	ØÛÝ[	ÊK˜[YOIÌÉÎÂˆØØ[ÛÛ™šYÊYJNÂˆ	
+	ÛØØ[RL‰ÊK˜ÚXÚÙYY˜[ÙNÂˆ\ÞJ˜[ÙK	ÛØØ[	ÊNÂˆËÈ]\›Z[š\ÝXÈ™]Ø\™È[™HÛ™KZ]Ü™XÚËÚ][XYÙH™\ÛÛ™YžHH™X[ÚÝ‚ˆØ[˜YÙT˜[™ÛOJ
+OO‹ŒNÂˆØØ]™[™Ù\™XXÛÛ”˜[™ÛOJ
+OO‹ŒNÂˆ[š]ÖÌKšSX]™›ÛÜŠ[š]ÖÌK›X^
+‹ŠNÂˆ[š]ÖÌK˜[[[ÖÌWOLÂˆ[š]ÖÌWKšLNÂˆÞ[˜Ê
+NÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ]Ú[™Ø\›š[™É‰ˆX\ÞI‰\›OOL
+NÂˆÛÛœÝZ[OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌKÛZ[‹X^OXZ[T˜[™ÙJ[š]
+NÂˆÛÛœÝÝ]O^Ý[š]Z[‹X^›ÙY\Î˜ÛÛ\Ú[Û›ÙY\Ê
+K\œ˜Z[•Ü“X]›Z[Š‹‹\œ˜Z[Š_NÂˆ›ÜŠ][™ÛO[Z[ŽØ[™ÛO[X^Ø[™ÛJÏLŠ^Âˆ›ÜŠ]ÝÙ\LNÜÝÙ\LLÜÝÙ\ŠÊÊ^ÂˆYŠ™YXÝRPÛÛXÝ
+Ý]K[™ÛKÝÙ\ŠK[š]OO][š]ÖÌWJ^ÂˆY\ÝZ[J	Ø[™ÛIË[™ÛJNÂˆY\ÝZ[J	ÜÝÙ\‰ËÝÙ\ŠNÂˆ™]\›ˆYNÂˆBˆBˆBˆ™]\›ˆ˜[ÙNÂˆJNÂˆ\ÜÙ\›ÚÊZ[K	Ô˜Z[[Ü\ˆ\ÈH]™H˜Z™XÝÜžHÈHØ[˜YÙH\™Ù]	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆÛÛœÝØ\\™OX\Þ[˜È
+ÝYÙK˜[YJOOžÂˆÛÛœÝœ˜[YOX]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠÝYÙOOžÂˆÛÛœÝ^Y][Û\ØØ]™[™Ù\”]Y]YVÌNÂˆYŠY^Y][ÛˆØØ]™[™Ù\”ÜÙJ^Y][Û‹˜[ÙJOËœÝYÙHOO\ÝYÙJ\™]\›ˆ[Âˆ™]\›ˆËÑ]UT“
+
+NÂˆKÝYÙKÝ[Y[Ý]ŒMLJNÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]˜[YJÉËœ™ÉÊKY™™\‹™œ›ÛJ
+]ØZ]œ˜[YKšœÛÛ•˜[YJ
+JKœÜ]
+	Ë	ÊVÌWK	Ø˜\ÙM	ÊJNÂˆNÂˆ]ØZ]Ø\\™J	ÛÝ]›Ý[™	Ë	ÜØØ]™[™Ù\‹XÝ\™YY›YÚ	ÊNÂˆËÈ\ÜÈHÙXÛÛ™[Ý	ÜÈ\›ˆÚ]H™X[ÚÝ[È[›ØØÝ\YYÜ›Ý[™‚ˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\›OOL‰‰ˆX\ÞJNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌ—KÛZ[‹X^OXZ[T˜[™ÙJ[š]
+NÂˆÛÛœÝÝ]O^Ý[š]Z[‹X^›ÙY\Î˜ÛÛ\Ú[Û›ÙY\Ê
+K\œ˜Z[•Ü“X]›Z[Š‹‹\œ˜Z[Š_NÂˆ›ÜŠ][™ÛO[X^Ø[™ÛO[Z[ŽØ[™ÛKOLŠ^Âˆ›ÜŠ]ÝÙ\MÜÝÙ\NNÜÝÙ\ŠÏLÊ^ÂˆÛÛœÝÛÛXÝ\™YXÝRPÛÛXÝ
+Ý]K[™ÛKÝÙ\ŠNÂˆYŠÛÛXÝšÚ[™OOIÝ\œ˜Z[‰ßÛÛXÝžŽÛÛXÝžŽL
+XÛÛ[YNÂˆY\ÝZ[J	Ø[™ÛIË[™ÛJNÂˆY\ÝZ[J	ÜÝÙ\‰ËÝÙ\ŠNÂˆ™]\›ˆYNÂˆBˆBˆ™]\›ˆ˜[ÙNÂˆJJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]Ø\\™J	ÜØØ[‰Ë	ÜØØ]™[™Ù\‹]Ü™XÚË\ØØ[‰ÊNÂˆžHÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœØØ]™[™Ù\”]Y]YVÌOËœ›Ý]VÌK˜Ø\™ÛÏË˜™XXÛÛOO]YI‰‚ˆXÝ]™SÙÚ\ÝXÜËœÛÛYJ[™›ÏOš[™›Ë]OOOIÔT‘HÐSQÑH‘PÓÕ‘T‘Q	ÊK[Ý[Y[Ý]ŒJNÂˆHØ]Ú
+\œ›ÜŠHÂˆÛÛœÛÛK™\œ›ÜŠ	ÔØØ]™[™Ù\ˆ\ØÛÝ™\žHÝ]IË]ØZ]YÙK™]˜[X]J
+
+OOŠÂˆ[ÙKÝ™\‹\›‹ZN[š]Ë›X\
+[š]O[š]˜ZJKX[[š]Ë›X\
+[š]O[š]š
+KØØ]™[™Ù\”]Y]YKˆØÛÜN››ÝXÙT[Ý
+
+OËž˜\™N˜XÝ]™SÙÚ\ÝXÜË›X\
+[™›ÏOš[™›Ë]JK]Y]YY›ÙÚ\ÝXÜÔ]Y]YK›X\
+[™›ÏOš[™›Ë]JKˆ[Y\™Ù[˜ÞT™\Ý\BˆJJJNÂˆ›ÝÈ\œ›ÜŽÂˆBˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœØØ]™[™Ù\”ÜÙJØØ]™[™Ù\”]Y]YVÌK˜[ÙJKœÝYÙJK	Ú[˜›Ý[™	ÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Ý[š]ÖÌK˜[[[ÖÌWK[Y\™Ù[˜ÞT™\Ý\K˜™XXÛÛXÜ]Z\™YJKÌ˜[ÙWJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÜØØ]™[™Ù\‹X™XXÛÛ‹Y\ØÛÝ™\žKœ™ÉÊ_JNÂˆ]ØZ]Ø\\™J	ÙØÚÉË	ÜØØ]™[™Ù\‹YØÚÚ[™ÉÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™[Y\™Ù[˜ÞT™\Ý\K˜™XXÛÛXÜ]Z\™Y	‰ˆ[Y\™Ù[˜ÞT™\Ý\KœÝ]OOOIØ]˜Z[X›IÈ	‰ˆ\›OOL	‰ˆX\ÞJNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Ý[š]ÖÌK˜[[[ÖÌWKØØ]™[™Ù\”]Y]YK›[™ÝˆË‹‹˜XÝ]™SÙÚ\ÝXÜË‹‹›ÙÚ\ÝXÜÔ]Y]YWK™š[\Š[™›ÏOš[™›Ë]OOOIÔT‘HÐSQÑH‘PÓÕ‘T‘Q	ÊK›[™ÝJKÌKWJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø™XXÛÛ‹\™\Ý\KX]˜Z[X›Kœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý\PXÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™[Y\™Ù[˜ÞT™\Ý\KœÝ]JK	Ù[‹\›Ý]IÊNÂŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙP[[[Õ\Ü˜YJYÙKÚ^™JHÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ\ÞJ˜[ÙK	Ù›Ü™\ÜÉÊNÂˆ\˜ØYO^ØÛÛX˜]›Ùš[N›Y[PÛÛX˜]›Ùš[J
+KÝ\[™ÑY™šXÝ[N››Ü›X[Y™šXÝ[K™XÙ[˜Ø[\ZYÛš[ÛY\ËœÛXÙJ
+KÚ[œÎ›Ü™\ÜÙ\ÎŒ[™[ZY\ÎNÂˆ›Ý[™MNÂˆ\ÞJYK	Ø\˜ØYIÊNÂˆÚ[™Ø\›š[™ÏLÂˆZ\ÜÚ[Û”Ý]KšX[˜ÛÛ[X[™LÂˆš[š\Ú
+
+NÂˆJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ[[[Õ\Ü˜YT[™[	ÊKØZ]›ÜŠÜÝ]N‰Ýš\ÚX›IßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊKš\Ñ\ØX›Y
+
+KYJNÂˆÛÛœÝØ\™Ï\YÙK›ØØ]ÜŠ	ÈØ[[[Õ\Ü˜YPØ\™È]Û‰ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]Ø\™Ë˜ÛÝ[
+
+K
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈØ[[[Õ\Ü˜YTØ]™IÊK˜ÛÝ[
+
+K
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ[š]ÖÌKœ[™[™Ð[[[ÔÛÝLŽÂˆ[š]ÖÌK˜[[[Õ\Ü˜Y\ÖÌ×OLÎÂˆJNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+NÂˆÛÛœÝÚXÚÜÚ[\™XYÚXÚÜÚ[
+
+NÂˆ™]\›ˆÜØ]™YÚXÚÜÚ[™\œ›ÜÏÛ[™\ÝÜ™J
+WNÂˆJKÝYK[YWJNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™Ë™š[\ŠÚ\Õ^‰Ìˆ8¡¤ˆÉßJK˜ÛÝ[
+
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOŠÙØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]\Ü˜YTÛÝ
+KŠNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]K]\Ü˜YK\ÛÝHŒÈ—IÊKš\Ñ\ØX›Y
+
+JNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK™]˜[X]J[O™[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+K˜›ÝÛOZ[›™\’ZYÚ
+JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝØ\™I
+	Ø[[[Õ\Ü˜YPØ\™ÉÊKœ]Y\žTÙ[XÝÜŠ	ÖÙ]K]\Ü˜YK\ÛÝHŒH—IÊNÂˆÚ[™ÝËœ™\X]\Ü˜YQš^\™OJ
+OO˜Ø\™›Û˜ÛXÚÊ
+NÂˆJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ\XÚ]K]\Ü˜YKIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆYŠÚ^™KšZYÚOON
+^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË\Ü˜YU\Ý^\ÏVÌNÂˆÚ[™ÝË\Ü˜YU\Ý]ÛœÏP\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÞÚY‰Õ\Ü˜YH™YÜ™\ÜÚ[ÛˆY	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYKˆ^\Î\Ü˜YU\Ý^\Ë]ÛœÎ\Ü˜YU\Ý]ÛœßWNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜ÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ\Ü˜YU\Ý^\ÖÌOKKŽßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]\Ü˜YTÛÝOOIÌIÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ\Ü˜YU\Ý^\ÖÌOLßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ\Ü˜YU\Ý]ÛœÖÌO^Ü™\ÜÙYYK˜[YNŒ_NßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ][š]ÖÌKœ[™[™Ð[[[Õ\Ü˜YJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎßJNÂˆY[ÙH]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]K]\Ü˜YK\ÛÝHŒH—IÊK\
+
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	Ë˜Ø\XÚ]KX]Ø\™Y	ÊK˜ÛÝ[
+
+KJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœ™\X]\Ü˜YQš^\™J
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]K]\Ü˜YK\ÛÝHŒH—IÊKš\Ñ\ØX›Y
+
+KYJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊKš\Ñ[˜X›Y
+
+KYJNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Ý[š]ÖÌK˜[[[Õ\Ü˜Y\ÖÌWKY™™XÝ]™P[[[ÐØ\XÚ]J[š]ÖÌKJKˆ[š]ÖÌK˜[[[ÖÌWK[š]ÖÌKœ[™[™Ð[[[Õ\Ü˜YWJKÌKËË˜[ÙWJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ[š]ÖÌK˜[[[ÖÌWKKNßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Ü›Ý[™Y™™XÝ]™P[[[ÐØ\XÚ]J[š]ÖÌKJK[š]ÖÌK˜[[[ÖÌWWJKÍ‹Ë—JNÂŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQÜ›Ý[™™ZXÛ\ÊYÙJHÂˆ]ØZ]YÙK™]˜[X]J
+
+OO›X]™SX]Ú
+
+JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÙ][™ÜÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆYˆ
+J]ØZ]YÙK›ØØ]ÜŠ	ÈÙ]“[ÙIÊKš\ÐÚXÚÙY
+
+JJH]ØZ]YÙK›ØØ]ÜŠ	ÈÙ]“[ÙIÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆÛÛœÝYÏVÉÜØÛÝ]\‰Ë	Ü˜[\\	Ë	Ø˜\œ˜YÙIË	Ý[™\˜›Û	×NÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆYË™[šY\Ê
+J^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOH™Ü›Ý[™]\Ý—IÊK˜ÛXÚÊ
+NÂˆYˆ
+[™^OOL
+H]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLLL‹ZYÚŽÍJNÂˆÛÛœÝÚÚXÙ\Ï\YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™Ü›Ý[™™ZXÛHÙ]KYÜ›Ý[™]™ZXÛWIÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]ÚÚXÙ\Ë™]˜[X]P[
+›Ù\ÏO››Ù\Ë›X\
+›ÙOO››ÙK™]\Ù]™Ü›Ý[™™ZXÛJJKYÊNÂˆ\ÜÙ\›ÚÊ]ØZ]ÚÚXÙ\Ë™]˜[X]P[
+›Ù\ÏO››Ù\Ë™]™\žJ›ÙOO‚ˆ›ÙKœ]Y\žTÙ[XÝÜŠ	ÜÝ›Û™ÉÊK^ÛÛ[OO][š]Y[]Y\ÖÛ›ÙK™]\Ù]™Ü›Ý[™™ZXÛWK˜Ø[ÚYÛŠJJNÂˆ\ÜÙ\›ÚÊ]ØZ]ÚÚXÙ\Ë™]˜[X]P[
+›Ù\ÏO››Ù\Ë™]™\žJ›ÙOOžÂˆÛÛœÝ™XÝ[›ÙK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆ™XÝÚYŒ	‰œ™XÝšZYÚŒ	‰œ™XÝ›YL	‰œ™XÝœšYÚZ[›™\•ÚY	‰œ™XÝ˜›ÝÛOZ[›™\’ZYÚÂˆJJJNÂˆYˆ
+[™^OOL
+H]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÙÜ›Ý[™[ÜÛ™[\XÚÙ\‹Z\Yœ™ÉÊ_JNÂˆÛÛœÝØ\™\YÙK›ØØ]ÜŠ	ÖÙ]KYÜ›Ý[™]™ZXÛOH‰ÊÚY
+ÉÈ—IÊNÂˆYˆ
+YOOIØ˜\œ˜YÙIÊHÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË™Ü›Ý[™\Ý^\ÏVÌNÂˆÚ[™ÝË™Ü›Ý[™\Ý]ÛœÏP\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÞÚY‰ÑÜ›Ý[™ÜÛ™[™YÜ™\ÜÚ[ÛˆY	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËˆÛÛ›™XÝYYK^\Î™Ü›Ý[™\Ý^\Ë]ÛœÎ™Ü›Ý[™\Ý]ÛœßWNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜ÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]™Ü›Ý[™™ZXÛJK	Ü˜[\\	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙÜ›Ý[™\Ý^\ÖÌOKŽßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]™Ü›Ý[™™ZXÛOOOIØ˜\œ˜YÙIÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙÜ›Ý[™\Ý^\ÖÌOLßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙÜ›Ý[™\Ý]ÛœÖÌO^Ü™\ÜÙYYK˜[YNŒ_NßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™Ú\ÜÚ\ÉÊKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆXÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆH[ÙHYˆ
+YOOIÜ˜[\\	ÊH]ØZ]Ø\™˜ÛXÚÊ
+NÂˆ[ÙH]ØZ]Ø\™\
+
+NÂˆYˆ
+[™^OOL
+H]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYOš[“X]Ú	‰[š]ÖÌWOË™ZXÛRYOOZYY
+NÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]JYO˜ÛÛX˜][š]˜[YJ[š]ÖÌWJOOO][š]\Ü^S˜[YJY
+KY
+JNÂˆÛÛœÝÜ[š[™ÏX]ØZ]YÙK™]˜[X]J
+
+OOŠÂˆY[š]ÖÌWK™ZXÛRY[™[™Î™Ü›Ý[™\Þ[Y[[™[™Ê
+KœšYYš[™ÎˆH]Ú[™Ø\›š[™ËØÚÙY‰
+	Ùš\™IÊK™\ØX›Yˆ™Z™XÝYØ]™Nˆ\Ø]™PÚXÚÜÚ[
+
+BˆJJNÂˆ\ÜÙ\™Y\\]X[
+Ü[š[™ËÚY[™[™ÎYKœšYYš[™ÎYKØÚÙYYK™Z™XÝYØ]™NY_JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO–Ë‹‹™Ü›Ý[™[XYÙ\Ë˜[Y\Ê
+WK™]™\žJ[XYÙOOš[XYÙK˜ÛÛ\]I‰š[XYÙK›˜]\˜[ÚY
+JNÂˆYŠYOOIÜØÛÝ]\‰Ê^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™Ü›Ý[™\œš]˜[LÌ	‰™Ü›Ý[™\Þ[Y[[™[™Ê
+I‰‚ˆÙ]ÛÛ\]YÝ[J	
+	ÝÚ[™Ø\›š[™ÐØ\™	ÊK	ÎŽ˜™Y›Ü™IÊK›ÜXÚ]OOOIÌIÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜ]\ÙY]YNßJNÂˆž^Âˆ›ÜŠÛÛœÝšY]ÜÜÙˆÞÝÚYŒLŽZYÚŽKÝÚYŒLLL‹ZYÚŽÍWJ^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JšY]ÜÜ
+NÂˆÛÛœÝØØ[X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ˜]Ð][ÜÜ\™J
+NÂˆÛÛœÝØ\™I
+	ÝÚ[™Ø\›š[™ÐØ\™	ÊKÝ]\YÙ]ÛÛ\]YÝ[JØ\™	ÎŽ˜™Y›Ü™IÊNÂˆÛÛœÝ[™[ÏVË‹‹˜Ø\™œ]Y\žTÙ[XÝÜ[
+	Ë˜][ÜÜ\™KZ[œÝ[Y[	ÊWNÂˆÛÛœÝ[O\Ý[OO\œ˜^K™œ›ÛJÝ[K˜˜XÚÙÜ›Ý[™[XYÙK›X]Ú[
+Ü™Ø˜W
+×ŠWJ‹ÊŠ—
+ÊW
+KÙÊKX]ÚO“[X™\ŠX]ÚÌWJJNÂˆÛÛœÝ™XÝXØ\™™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆÂˆÝ]\Ž˜[JÝ]\ŠK[›™\Žœ[™[Ë›X\
+[™[O˜[JÙ]ÛÛ\]YÝ[J[™[
+JJKˆÜ\]YN›Ý]\‹›ÜXÚ]OOOIÌIÉ‰œ[™[Ë™]™\žJ[™[OžÂˆÛÛœÝÝ[OYÙ]ÛÛ\]YÝ[J[™[
+NÂˆ™]\›ˆÝ[K›ÜXÚ]OOOIÌIÉ‰œÝ[K˜›Ü™\•ÜÛÛÜ‹œÝ\ÕÚ]
+	Ü™ØŠ	ÊI‰‚ˆÙ]ÛÛ\]YÝ[J[™[œ]Y\žTÙ[XÝÜŠ	Ë˜][ÜÜ\™K\™XY[™ÉÊJK›ÜXÚ]OOOIÌIÉ‰‚ˆÙ]ÛÛ\]YÝ[J[™[œ]Y\žTÙ[XÝÜŠ	Ë˜][ÜÜ\™K\Ù[œÛÜ‰ÊJK›ÜXÚ]OOOIÌIÎÂˆJKˆ[˜›\œ™Y–ØØ\™	
+	ÝÚ[™Ø\›š[™ÉÊK‹‹œ[™[×K™]™\žJ›ÙOOžÂˆÛÛœÝÝ[OYÙ]ÛÛ\]YÝ[J›ÙJNÂˆ™]\›ˆÝ[K™š[\OOIÛ›Û™IÉ‰Š\Ý[K˜˜XÚÙ›Üš[\ŸÝ[K˜˜XÚÙ›Üš[\OOIÛ›Û™IÊNÂˆJKˆš]Îœ™XÝ›YL	‰œ™XÝœšYÚZ[›™\•ÚY	‰œ™XÝÜL	‰œ™XÝ˜›ÝÛOZ[›™\’ZYÚˆ\ÞZ[™Î™Ü›Ý[™\œš]˜[Ü›Ý[™\œš]˜[˜]™[ˆNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ØØ[‹ÛÝ]\Ž–ËKWK[›™\Ž–ÖËŒËŒ×KËŒËŒ×KËŒËŒ×WKÜ\]YNYKˆ[˜›\œ™YYKš]ÎYK\ÞZ[™ÎY_JNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÙÜ›Ý[™X\œš]˜[XœšYYš[™ËIÊÝšY]ÜÜÚY
+ÉËœ™ÉÊ_JNÂˆBˆYš[˜[^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜ]\ÙYY˜[ÙNÛ\Ý\\™›Ü›X[˜ÙK››ÝÊ
+NßJNÂˆBˆ]ØZ]YÙK™]˜[X]J
+
+OO›Ü[”]\ÙJ
+JNÂˆÛÛœÝXÚÏX]ØZ]YÙK™]˜[X]J
+
+OO™Ü›Ý[™\œš]˜[
+NÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+LÌ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™Ü›Ý[™\œš]˜[
+KXÚË	Ô]\ÙHœ™Y^™\È[˜ÛÛZ[™È™ZXÛ\ÉÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OO˜ÛÜÙT]\ÙJ
+JNÂˆBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆYÜ›Ý[™\Þ[Y[[™[™Ê
+I‰ˆ]Ú[™Ø\›š[™ÊNÂˆ›ÜŠÛÛœÝšY]ÜÜÙˆÞÝÚYŒLŽZYÚŽKÝÚYŒLLL‹ZYÚŽÍWJ^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JšY]ÜÜ
+NÂˆÛÛœÝš\ÚX›OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÞKÚYZYÚOYÜ›Ý[™™ZXÛP›ÙJ[š]ÖÌWJKÜ]X\™OI
+	ØÉÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆÛÛœÝY\Ü]X\™K›Y
+Ê]ÚYÌŠJœÜ]X\™KÚYÕËšYÚ\Ü]X\™K›Y
+Ê
+ÝÚYÌŠJœÜ]X\™KÚYÕÎÂˆÛÛœÝÜ\Ü]X\™KÜ
+ÊKZZYÚ
+JœÜ]X\™KšZYÚÒ›ÝÛO\Ü]X\™KÜ
+ÞJœÜ]X\™KšZYÚÒÂˆ™]\›ˆYL	‰ÜL	‰œšYÚZ[›™\•ÚY	‰˜›ÝÛOZ[›™\’ZYÚ	‰ŠšYÚ[Y
+OMM‰‰Š›ÝÛK]Ü
+OLŽÂˆJNÂˆ\ÜÙ\›ÚÊš\ÚX›KY
+ÉÈ™[XZ[œÈÛ‹\ØÜ™Y[ˆ[™YÚX›H]	ÊÝšY]ÜÜÚY
+ÉðåÉÊÝšY]ÜÜšZYÚ
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÙÜ›Ý[™IÊÚY
+ÉËY\ÞYYIÊÝšY]ÜÜÚY
+ÉËœ™ÉÊ_JNÂˆBˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂˆÛÛœÝš\š[™ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ\›LNÂˆÛÛœÝ[š]][š]ÖÌWNÂˆÙ]Z[P[™ÛJ[š]L
+NÂˆÛÛœÝ›ÙOYÜ›Ý[™™ZXÛP›ÙJ[š]
+NÂˆZÙPRU\›Š[š]YJNÂˆÛÛœÝ[š]X[YÜ›Ý[™™ZXÛQÝ[[™ÛJ[š]˜[ÙJNÂˆÛÛœÝ^Y\ÛÛœÛÛOXÛÛ›Û[š]
+
+OOO][š]ÖÌI‰‰
+	ÝÙX\ÛØ\™ÉÊKœ]Y\žTÙ[XÝÜ[
+	ÖÙ]K]ÙX\Û‹\ÛÝIÊK›[™ÝOOMI‰‰
+	Ùš\™IÊK™\ØX›YÂˆÛÛœÝ\™Ù]][š]˜[™ÛNÂˆ›ÜŠ]XÚÏLNÝXÚÏÜ›Ý[™™ZXÛPZ[UXÚÜÎÝXÚÊÊÊ]XÚÑ[™[^PZ[J
+NÂˆÛÛœÝ™Y›Ü™O\ÚÝË›[™ÝÂˆÛÛœÝ™X\YÜ›Ý[™™ZXÛQÝ[[™ÛJ[š]˜[ÙJNÂˆÛÛœÝÝX›OX›ÙKžOO][š]ž	‰˜›ÙKžOOOYÜ›Ý[™
+[š]ž
+NÂˆXÚÑ[™[^PZ[J
+NÂˆÛÛœÝ]^ž›O[]^ž›U™XÝÜŠ[š]\™Ù][š]™˜XÚ[™ÊNÂˆ™]\›ˆØ™Y›Ü™KÝX›K[š]X[\™Ù]™X\‹^Y\ÛÛœÛÛKÛÝ[œÚÝË›[™Ýˆ[YÛ™Y“X]˜XœÊÚÝÖÌKž[]^ž›Kž
+OYKN	‰“X]˜XœÊÚÝÖÌKžK[]^ž›KžJOYKNˆ\›[Ý\Ž[š]›X^[XYÙN™Ý[Š[š]
+VÌW_NÂˆJNÂˆÛÛœÝÝ]ÏVÖÌLËŒ—KÌK—KÌMKKÌŒLWVÚ[™^NÂˆ\ÜÙ\™Y\\]X[
+Ùš\š[™Ë˜\›[Ý\‹š\š[™Ë™[XYÙWKÝ]ÊNÂˆ\ÜÙ\™\]X[
+š\š[™Ëš[š]X[N	ÙÜ›Ý[™ÙX\ÛˆÝ\È]™[ÝØ\™H^Y\‰ÊNÂˆ\ÜÙ\›ÚÊš\š[™Ë\™Ù]OOYš\š[™Ëš[š]X[	‰“X]˜XœÊš\š[™Ë\™Ù]Yš\š[™Ë›™X\ŠOX]˜XœÊš\š[™Ë\™Ù]Yš\š[™Ëš[š]X[
+JNÂˆ\ÜÙ\™Y\\]X[
+Ùš\š[™Ë˜™Y›Ü™Kš\š[™ËœÝX›Kš\š[™Ë˜[YÛ™Yš\š[™Ëœ^Y\ÛÛœÛÛKš\š[™Ë˜ÛÝ[KÌYKYKYKYOOIØ˜\œ˜YÙIÏÌLŽŒWJNÂˆYŠYOOIØ˜\œ˜YÙIÊ^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœÚÝË›[™Ý	‰œÚÝË™]™\žJÚÝOˆ\ÚÝ›][˜Ú[^JJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™Ü›Ý[™™ZXÛQÝ[[™ÛJ[š]ÖÌWK˜[ÙJJKš\š[™Ë\™Ù]ˆ	Ð˜\œ˜YÙHÝ^\È[]˜]YY\ˆHš[˜[›ØÚÙ]][˜Ú\ËÚ[HHØ[›È\ÈÝ[[ˆ›YÚ	ÊNÂˆBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\›OOL	‰ˆX\ÞJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™Ü›Ý[™™ZXÛQÝ[[™ÛJ[š]ÖÌWK˜[ÙJOOOLN
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌWK˜[™ÛJKš\š[™Ë\™Ù]	Ü™]\›š[™ÈÈ™\ÝX]™\ÈHš\š[™È[™ÛH[XÝ	ÊNÂˆYŠYOOIÝ[™\˜›Û	Ê^ÂˆÛÛœÝØ]™YX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÜÚ][Û][š]ÖÌWKž][š]ÖÌWKšÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+NÝ[š]ÖÌWKž
+ÏLLÝ[š]ÖÌWKšOMNÂˆ™]\›ˆÜØ]™Y™\ÝÜ™J
+K[š]ÖÌWK™ZXÛRY[š]ÖÌWKžOO\ÜÚ][Û‹[š]ÖÌWKšOOZÜ›Ý[™\Þ[Y[[™[™Ê
+WNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+Ø]™YÝYKYKYYKYK˜[ÙWJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžØ\SYXÚ]Ú[Ê[š]ÖÌWK[š]ÖÌWKš
+NÙš[š\Ú
+
+NßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Ý™\‰‰™Ü›Ý[™X]Ë™Ù]
+[š]ÖÌWJOË˜YÙOYÜ›Ý[™™ZXÛ\Ë[™\˜›Û™X]XÚÜÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÙÜ›Ý[™][™\˜›Û]Ü™XÚËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Y[IÊK˜ÛXÚÊ
+NÂˆH[ÙHÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛY[P˜XÚÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ]\ÙSXZ[‰ÊK˜ÛXÚÊ
+NÂˆBˆÛÛœÝÛÛ™š\›O\YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊNÂˆYŠ]ØZ]ÛÛ™š\›Kš\Õš\ÚX›J
+JX]ØZ]ÛÛ™š\›K˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂˆBˆÛÛœÝ›Ü›X][ÛX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÓX]œ˜[™ÛOJ
+OO‹ŒÂˆž^Âˆ\˜ØYO^ØÛÛX˜]›Ùš[N›Y[PÛÛX˜]›Ùš[J
+KÝ\[™ÑY™šXÝ[N››Ü›X[Y™šXÝ[K™XÙ[˜Ø[\ZYÛš[ÛY\ËœÛXÙJÊKÚ[œÎŒË›Ü™\ÜÙ\ÎŒ[™[ZY\ÎNÂˆ›Ý[™MÂˆ\ÞJYK	Ø\˜ØYIÊNÂˆ™]\›ˆ[š]Ë›X\
+[š]O[š]™ZXÛRYÏÛ[
+NÂˆYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆJNÂˆ\ÜÙ\™\]X[
+›Ü›X][Û‹›[™ÝJNÂˆ\ÜÙ\™\]X[
+›Ü›X][Û‹™š[\Š›ÛÛX[ŠK›[™ÝJNÂˆ\ÜÙ\™\]X[
+›Ü›X][Û–ÌK[
+NÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙUš\\”›ÝÜœÊYÙJHÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO–ÉÝš\\‹X›ÙIË	Ýš\\‹\›ÝÜ‰×K™]™\žJÙ^OO˜ÛÛX˜]Z\˜Ü˜Y[XYÙJÙ^JK›˜]\˜[ÚY
+JNÂˆ›ÜŠÛÛœÝšY]ÜÜÙˆÞÝÚYŒLŽZYÚŽKÝÚYŒLLL‹ZYÚŽÍWJ^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JšY]ÜÜ
+NÂˆÛÛœÝ›Ø™\ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝØØ[OI
+	ØÉÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KÚYÕÎÂˆÛÛœÝ[[ÏYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆ[[ËšYIÝš\\”›ÝÜ‘]šY[˜ÙIÎÂˆ[[ËÚYSX]˜ÙZ[
+L
+œØØ[JNÙ[[ËšZYÚSX]˜ÙZ[
+MMJœØØ[JNÂˆØš™XÝ˜\ÜÚYÛŠ[[ËœÝ[KÜÜÚ][ÛŽ‰Ùš^Y	ËY‰ÌŒ	ËÜ‰ÌÌœ	Ë’[™^‰ÌL	ßJNÂˆØÝ[Y[˜›ÙK˜\[™
+[[ÊNÂˆÛÛœÝYX\Ý\™OYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆYX\Ý\™KÚYSX]˜ÙZ[
+LŠœØØ[JNÛYX\Ý\™KšZYÚY[[ËšZYÚÂˆÛÛœÝ›ÙPÛÛ^YËÛØÚÏZ^˜\™š\ÝX[XÚÎÂˆÛÛœÝ˜XÚÙÜ›Ý[™ÏVÖÌŒ‹ŒŒŒÌKÌLËÎWNÂˆÛÛœÝ™\Ý[V×NÂˆž^Âˆ›ÜŠÛÛœÝÚ[™^™×HÙˆ˜XÚÙÜ›Ý[™Ë™[šY\Ê
+J^ÂˆÏ[YX\Ý\™K™Ù]ÛÛ^
+	Ì™	ËÝÚ[™XYœ™\]Y[NY_JNÂˆÛÛœÝœ˜[YO\\ÙOOžÂˆËœÙ]˜[œÙ›Ü›JØØ[KØØ[K
+NÂˆË™š[Ý[OIÜ™ØŠ	ÊØ™Ëš›Ú[Š	Ë	ÊJÉÊIÎÙË™š[™XÝ
+L‹MMJNÂˆ^˜\™š\ÝX[XÚÏ\\ÙNÙ˜]ÐZ\˜Ü˜Y›ÙJ	Ýš\\‰ËL‹MKLJNÂˆ™]\›ˆË™Ù][XYÙQ]JYX\Ý\™KÚYYX\Ý\™KšZYÚ
+K™]NÂˆNÂˆÛÛœÝš\œÝYœ˜[YJ
+NÂˆÛÛœÝÙXÛÛ™Yœ˜[YJŠNÂˆœ˜[YJ
+NÂˆ[[Ë™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJYX\Ý\™K[™^
+“X]™›ÛÜŠ[[ËÚYÌŠK
+NÂˆ]Ú[ÝY]OL[Ý[ÛLÂˆ›ÜŠ]OSX]™›ÛÜŠLŠœØØ[JNÞOM
+œØØ[NÞJÊÊ^Âˆ›ÜŠ]LÞYX\Ý\™KÚYÞ
+ÊÊ^ÂˆYŠX]˜XœÊÜØØ[KLLŠONJXÛÛ[YNÂˆÛÛœÝJJ›YX\Ý\™KÚY
+Þ
+JÂˆYŠ™Ëœ™YXÙJ
+Ý[KÛÛÜ‹ÊOOœÝ[JÓX]˜XœÊš\œÝÜ
+Ú×KXÛÛÜŠK
+OŒÎ
+\Ú[ÝY]JÊÎÂˆYŠ™Ëœ™YXÙJ
+Ý[KËÊOOœÝ[JÓX]˜XœÊš\œÝÜ
+Ú×K\ÙXÛÛ™Ü
+Ú×JK
+OŒÎ
+[[Ý[ÛŠÊÎÂˆBˆBˆ™\Ý[œ\Ú
+ÜÚ[ÝY]K[Ý[ÛŸJNÂˆBˆYš[˜[^ÙÏX›ÙPÛÛ^Ú^˜\™š\ÝX[XÚÏXÛØÚÎßBˆ™]\›ˆ™\Ý[ÂˆJNÂˆ\ÜÙ\›ÚÊ›Ø™\Ë™]™\žJ
+ÜÚ[ÝY]K[Ý[ÛŸJOOœÚ[ÝY]OŒL	‰›[Ý[ÛŒL
+Kˆ	Ð›ÝÚÚY\ÈÚÝÈ[š[X]Y›ÝÜˆ›Y\È™^[Û™H[ˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ›Ø™\ÊJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÝš\\”›ÝÜ‘]šY[˜ÙIÊKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ýš\\‹\›ÝÜœËXœšYÚY\šËIÊÝšY]ÜÜÚY
+ÉËœ™ÉÊ_JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OO™ØÝ[Y[™Ù][[Y[žRY
+	Ýš\\”›ÝÜ‘]šY[˜ÙIÊKœ™[[Ý™J
+JNÂˆBˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛX˜]Z\˜Ü˜Y
+YÙJHÂˆ]ØZ]YÙK™]˜[X]J
+
+OO›X]™SX]Ú
+
+JNÂˆÛÛœÝYÏVÉÝ[Û‰Ë	ÝÜ˜Z]	Ë	Ú\˜š[™Ù\‰Ë	Ýš\\‰×NÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆYË™[šY\Ê
+J^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOH˜Z\˜Ü˜Y]\Ý—IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™Z\˜Ü˜Y	ÊKØZ]›ÜŠ
+NÂˆÛÛœÝÚÚXÙ\Ï\YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™Z\˜Ü˜YÙ]KXÛÛX˜]XZ\˜Ü˜YIÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]ÚÚXÙ\Ë™]˜[X]P[
+›Ù\ÏO››Ù\Ë›X\
+›ÙOO››ÙK™]\Ù]˜ÛÛX˜]Z\˜Ü˜Y
+JKYÊNÂˆYŠ[™^OOL
+^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLLL‹ZYÚŽÍJNÂˆÛÛœÝ›Ý[™ÏX]ØZ]ÚÚXÙ\Ë™]˜[X]P[
+›Ù\ÏO››Ù\Ë›X\
+›ÙOOžÂˆÛÛœÝ™XÝ[›ÙK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆÜ™XÝ›Y™XÝÜ™XÝœšYÚ™XÝ˜›ÝÛK[›™\•ÚY[›™\’ZYÚNÂˆJJNÂˆ\ÜÙ\›ÚÊ›Ý[™Ë™]™\žJ
+ÛYÜšYÚ›ÝÛKËJOOœšYÚ›Y	‰›YL	‰ÜL	‰œšYÚ]É‰˜›ÝÛOZ
+Kˆ	ÐZ\˜Ü˜YXÚÙ\ˆš]ÈTY[™ØØ\Nˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ›Ý[™ÊJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØZ\˜Ü˜Y\XÚÙ\‹Z\Yœ™ÉÊ_JNÂˆBˆÛÛœÝØ\™\YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛX˜]XZ\˜Ü˜YH‰ÊÚY
+ÉÈ—IÊNÂˆYŠYOOIÝš\\‰Ê^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË˜Z\•\Ý^\ÏVÌNÂˆÚ[™ÝË˜Z\•\Ý]ÛœÏP\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÞÚY‰ÐZ\˜Ü˜Y™YÜ™\ÜÚ[ÛˆY	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËˆÛÛ›™XÝYYK^\Î˜Z\•\Ý^\Ë]ÛœÎ˜Z\•\Ý]ÛœßWNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜ÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]˜ÛÛX˜]Z\˜Ü˜Y
+K	Ú\˜š[™Ù\‰ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžØZ\•\Ý^\ÖÌOKŽßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]˜ÛÛX˜]Z\˜Ü˜YOOIÝš\\‰ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžØZ\•\Ý^\ÖÌOLßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžØZ\•\Ý]ÛœÖÌO^Ü™\ÜÙYYK˜[YNŒ_NßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™Ú\ÜÚ\ÉÊKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆXÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆY[ÙHYŠYOOIÝÜ˜Z]	ÊX]ØZ]Ø\™˜ÛXÚÊ
+NÂˆ[ÙH]ØZ]Ø\™\
+
+NÂˆYŠ[™^OOL
+X]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÉ
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰›[ÙOOOIØZ\˜Ü˜Y]\Ý	É‰ˆ]Ú[™Ø\›š[™ÊNÂˆÛÛœÝ™Y›Ü™OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆËÈ\È\ÜÈ™\šYšY\È[›ØœÝXÝYZ\ˆ\[\žKˆHÙYYY™YÜ™\ÜÚ[ÛˆÛÝ™\œÈ›Ý›ØÚÙYšYÙ\Ë‚ˆ\œ˜Z[‹™š[
+
+NÈ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÙ]Z[P[™ÛJ[š]ÖÌKÍJNÝ[š]ÖÌKœÝÙ\LÎÜÞ[˜Ê
+NÂˆ™]\›ˆ[š]ÖÌKšÂˆJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYO˜Z\˜Ü˜YÝ\Ü˜XÝ]™OË˜Z\˜Ü˜YYOOZY	‰˜Z\˜Ü˜YÝ\Ü˜XÝ]™K›YÜÏOOLI‰\›OOLY
+NÂˆÛÛœÝÛ˜\ÚÝX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝZ\˜Ü˜YXZ\˜Ü˜YÝ\Ü˜XÝ]™NÂˆÛÛœÝÝXÚÏ]˜XÙT›Ú™XÝ[JÞ˜Z\˜Ü˜Yž
+ÌLN˜Z\˜Ü˜YžKYÙNŒLKZ\˜Ü˜YžLLZ\˜Ü˜YžK[š]ÖÌKÛÛ\Ú[Û›ÙY\Ê
+JNÂˆÛÛœÝÜXÏXÛÛX˜]Z\˜Ü˜YØZ\˜Ü˜Y˜Z\˜Ü˜YYNÂˆ™]\›ˆÜÝ[–ØZ\˜Ü˜YžZ\˜Ü˜YžWK\›[Ý\Ž[š]ÖÌKš[XYÙNœÜXË™[XYÙKˆ[P\›[Ý\Ž[š]ÖÌWKš[SX^[š]ÖÌWK›X^\™XÝ[ÛŽ˜Z\˜Ü˜Y˜]™[\™XÝ[Û‹ˆ[]YN–ØZ\˜Ü˜YZ[š[][PÙ[\ŠÜXÊKX]›Z[Š™XXÚX›PÜZ\ÙVJZ\˜Ü˜YžÜXË˜ÜZ\ÙVVÌWJKˆZ\˜Ü˜YÛX\˜[˜ÙPÙZ[[™ÊZ\˜Ü˜YžÜXËÛÛ\Ú[Û›ÙY\Ê
+K™š[\Š›ÙOO˜›ÙK[š]OOXZ\˜Ü˜Y
+JJWKˆ]œÝXÚÏË[š]OOXZ\˜Ü˜Y\Þ_NÂˆJNÂˆ\ÜÙ\›ÚÊÛ˜\ÚÝš]	‰ˆ\Û˜\ÚÝ˜\ÞJNÂˆ\ÜÙ\™\]X[
+™Y›Ü™K\Û˜\ÚÝ˜\›[Ý\‹Û˜\ÚÝ™[XYÙK	ÝHš\œÝ\ÜÈØ[ˆ]XÚÈœ›ÛHH˜\ˆYÙIÊNÂˆ\ÜÙ\™\]X[
+Û˜\ÚÝ˜[P\›[Ý\‹Û˜\ÚÝ˜[SX^	ØZ\˜Ü˜YX]™HH™X\˜žH[YYÙX][š\›YY	ÊNÂˆ\ÜÙ\›ÚÊÛ˜\ÚÝœÝ[ÌOŽMLÛ˜\ÚÝœÝ[ÌOML	Ùš\œÝYÈ[™È™X\ˆH[žHYÙIÊNÂˆ\ÜÙ\›ÚÊÛ˜\ÚÝœÝ[ÌWO\Û˜\ÚÝ˜[]YVÌI‰œÛ˜\ÚÝœÝ[ÌWO\Û˜\ÚÝ˜[]YVÌWJËŒKˆY
+ÉÈ™\ÜXÝÈQ\œ˜Z[ˆ[™™XXÚX›HÜZ\ÙH[Z]Îˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÛ˜\ÚÝ
+JNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØZ\˜Ü˜YIÊÚY
+ÉËZÛ[™Ëœ™ÉÊ_JNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–ØZ\˜Ü˜YÝ\Ü˜XÝ]™KžZ\˜Ü˜YÝ\Ü˜XÝ]™KžWJKÛ˜\ÚÝœÝ[
+NÂˆ]š[Ü\Û˜\ÚÝœÝ[ÌNÂˆ›ÜŠÛÛœÝYÜÈÙˆÌ‹×J^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜÙ]Z[P[™ÛJ[š]ÖÌKÍJNÝ[š]ÖÌKœÝÙ\LÎÜÞ[˜Ê
+NßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYÜÏO˜Z\˜Ü˜YÝ\Ü˜XÝ]™OË›YÜÏOO[YÜÉ‰\›OOL	‰ˆX\ÞKYÜÊNÂˆÛÛœÝÜÚ][ÛX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]XZ\˜Ü˜YÝ\Ü˜XÝ]™KÜXÏXÛÛX˜]Z\˜Ü˜YÝ[š]˜Z\˜Ü˜YYNÂˆÛÛœÝ[™[]XÝXØ[X™[›Ý[™Ë™š[™
+›ÞO˜›Þ›ÝÛ™\OO][š]
+NÂˆ™]\›ˆÞ[š]žN[š]žKÝšYNœÜXËœÝšYVÌWKˆÛX\Ž[š]žOXZ\˜Ü˜YZ[š[][PÙ[\ŠÜXÊI‰œ[™[žOXZ\˜Ü˜YY›ÝÛJ
+I‰œ[™[žJÜ[™[šZYÚR	‰‚ˆ[š]žOSX]›Z[Š™XXÚX›PÜZ\ÙVJ[š]žÜXË˜ÜZ\ÙVVÌWJKˆZ\˜Ü˜YÛX\˜[˜ÙPÙZ[[™Ê[š]žÜXËÛÛ\Ú[Û›ÙY\Ê
+K™š[\Š›ÙOO˜›ÙK[š]OO][š]
+JJJËŒ_NÂˆJNÂˆ\ÜÙ\›ÚÊÜÚ][Û‹˜ÛX\ŠNÂˆ\ÜÙ\›ÚÊX]˜XœÊÜÚ][Û‹ž\š[ÜŠO\ÜÚ][Û‹œÝšYJËŒJNÂˆYŠYOOIÝš\\‰ÊX\ÜÙ\™\]X[
+X]œÚYÛŠÜÚ][Û‹ž\š[ÜŠKÛ˜\ÚÝ™\™XÝ[ÛŠNÂˆš[Ü\ÜÚ][Û‹žÂˆBˆYŠYOOIÝš\\‰Ê^Âˆ]ØZ]^\˜Ú\ÙUš\\”›ÝÜœÊYÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ[š]ÖÌWKšLÙš[š\Ú
+
+NßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜Z\˜Ü˜YÝ\Ü˜XÝ]™OË›YÜÏOOM	‰\›OOL	‰ˆX\ÞI‰ˆ[Ý™\ŠNÂˆÛÛœÝØ]™OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ˜[Y\Ø]™PÚXÚÜÚ[
+
+KØYY\™\ÝÜ™J
+NÂˆ™]\›ˆÝ˜[YØYYY˜Z\˜Ü˜YÝ\Ü˜XÝ]™K˜Z\˜Ü˜YY\›‹YÜÎ˜Z\˜Ü˜YÝ\Ü˜XÝ]™K›YÜËÜ›Ý[™[š]ÖÌWKšNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+Ø]™KÝ˜[YYKØYYYKY‰Ýš\\‰Ë\›ŽŒYÜÎÜ›Ý[™ŒJNÂˆÛÛœÝ\ÝXÝ[ÛX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[™OXZ\˜Ü˜YÝ\Ü˜XÝ]™NÂˆÛÛœÝ]]˜XÙT›Ú™XÝ[JÞœ[™Kž
+ÎNœ[™KžKYÙNŒLK[™KžN[™KžK[š]ÖÌKÛÛ\Ú[Û›ÙY\Ê
+JNÂˆ[\XÝ
+Ë‹‹š]ÎŒÛÝŒK][š]
+NÂˆš[š\Ú
+
+NÂˆ™]\›ˆÛÝ™\‹™XÛÝ™\š[™Î˜˜]Q[™[™ÏËœ™XÛÝ™\š[™Ë]Y]YYœØØ]™[™Ù\”]Y]YK›[™ÝNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+\ÝXÝ[Û‹ÛÝ™\ŽYK™XÛÝ™\š[™ÎYK]Y]YYŒJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœØØ]™[™Ù\”]Y]YKœÛÛYJ^Y][ÛO™^Y][Û‹œ›Ý]KœÛÛYJÝÜOœÝÜ˜Z\•Ü™XÚÏË˜Z\˜Ü˜YYOOIÝš\\‰ÊJJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØZ\˜Ü˜Y]š\\‹]Ü™XÚË\™XÛÝ™\žKœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Y[IÊK˜ÛXÚÊ
+NÂˆY[Ù^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛY[P˜XÚÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ]\ÙSXZ[‰ÊK˜ÛXÚÊ
+NÂˆBˆÛÛœÝÛÛ™š\›O\YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊNÂˆYŠ]ØZ]ÛÛ™š\›Kš\Õš\ÚX›J
+JX]ØZ]ÛÛ™š\›K˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTÝ[™\™\˜ØYJYÙJHÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOH˜\˜ØYH—IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›[ÙOOOIØ\˜ØYIÉ‰œ›Ý[™OOLI‰˜˜]T›Ùš[OOOIÜÝ[™\™	ÊNÂˆÛÛœÝ\Þ[Y[X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÓX]œ˜[™ÛOJ
+OO‹ŒLŽÂˆž^Âˆ›Ý[™LÎÂˆ\˜ØYKœ™XÙ[XØ[\ZYÛš[ÛY\Ë™š[\Š˜[YOO›˜[YHOOIÒYÚ[™ÉÊKœÛXÙJÊNÂˆY˜[˜ÙP\˜ØYJ
+NÂˆYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆÛÛœÝ›ÜÝ\][š]ËœÛXÙJJNÂˆÛÛœÝÜ]X[\›ÜÝ\‹ÔÛÜY
+
+KŠOO˜KžX‹ž
+NÂˆÛÛœÝÜ™\™YVÝ[š]ÖÌK‹‹œÜ]X[NÂˆ™]\›ˆÂˆØØ[ŽˆH]Ú[™Ø\›š[™É‰™Ü›Ý[™\Þ[Y[[™[™Ê
+KˆYXÚÎœ›ÜÝ\‹™š[\Š[š]Oˆ][š]™ZXÛRY
+K›[™Ýˆ™ZXÛ\Îœ›ÜÝ\‹™š[\Š[š]O[š]™ZXÛRY
+K›[™ÝˆZ^Yˆ\Ü]X[˜]
+
+K™ZXÛRY	‰ˆ\Ü]X[˜]
+LJK™ZXÛRYˆÜXÙY›Ü™\™Y™]™\žJ
+[š][™^
+OOˆZ[™^[š]ž[Ü™\™YÚ[™^LWKžBˆ\Þ[Y[›ÛÝ[™Ê[š]
+JÙ\Þ[Y[›ÛÝ[™ÊÜ™\™YÚ[™^LWJJKˆ]Ž›ØØ[ÝÜ˜YÙK™Ù]][J]™[ÜY[™Y™\™[˜ÙRÙ^JBˆNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+\Þ[Y[ÜØØ[ŽYKYXÚÎŒË™ZXÛ\ÎŒKZ^YYKÜXÙYYK]Ž‰ÛÙ™‰ßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆYÜ›Ý[™\Þ[Y[[™[™Ê
+I‰ˆ]Ú[™Ø\›š[™ÊNÂˆÛÛœÝÙ[X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ˜]Õ™ZXÛOY˜]ÑÜ›Ý[™™ZXÛK˜]ÐZ\˜Ü˜YY˜]ÐZ\˜Ü˜Y›ÙNÂˆÚ[™ÝËœÝ[™\™ÛÛXš[™Yœ˜[Y\Ï^ÙÜ›Ý[™ŒZ\ŽŒNÂˆ˜]ÑÜ›Ý[™™ZXÛOJÝ[š]
+OOžÂˆ˜]Õ™ZXÛJÝ[š]
+NÂˆYŠ˜]T›Ùš[OOOIÜÝ[™\™	É‰›ØYÜ›Ý[™[XYÙJ[š]™ZXÛRYÜ›Ý[™™ZXÛJ[š]
+K˜˜\ÙJK›˜]\˜[ÚY
+BˆÚ[™ÝËœÝ[™\™ÛÛXš[™Yœ˜[Y\Ë™Ü›Ý[™
+ÊÎÂˆNÂˆ˜]ÐZ\˜Ü˜Y›ÙOJY‹‹˜\™ÜÊOOžÂˆ˜]ÐZ\˜Ü˜Y
+Y‹‹˜\™ÜÊNÂˆYŠ˜]T›Ùš[OOOIÜÝ[™\™	É‰˜ÛÛX˜]Z\˜Ü˜Y[XYÙJY
+ÉËX›ÙIÊK›˜]\˜[ÚY
+BˆÚ[™ÝËœÝ[™\™ÛÛXš[™Yœ˜[Y\Ë˜Z\ŠÊÎÂˆNÂˆËÈ\Èš^\™H™YYÈHÛÛ\]H[™[^H›Ý[™™Y›Ü™H[œÜXÝ[™ÈÚXÚÜÚ[[™Ü˜š][Ý]K‚ˆ[š]ÖÌKš][š]ÖÌK›X^Âˆ›ÜŠÛÛœÝ[š]Ùˆ[š]ËœÛXÙJJJ][š]˜[[[Ë™š[
+JNÂˆ\›LNØÛÛX˜]›Ý[™LŽÂˆ™]\›ˆ™YÚ[Z\˜Ü˜Y\›Š
+
+OO‹ŒÌ
+NÂˆJNÂˆ\ÜÙ\™\]X[
+Ù[YJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœÝ[™\™ÛÛXš[™Yœ˜[Y\Ë™Ü›Ý[™Œ	‰œÝ[™\™ÛÛXš[™Yœ˜[Y\Ë˜Z\Œ
+NÂˆž^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Ý™\Ÿ
+XZ\˜Ü˜YXÝ[Û‰‰ˆX\ÞI‰\›OOL
+JNÂˆXØ]Ú
+\œ›ÜŠ^ÂˆÛÛœÝÝ]OX]ØZ]YÙK™]˜[X]J
+
+OOŠÝ\›‹\ÞKÝ™\‹Ú[™Ø\›š[™ËÚÝÎœÚÝË›[™ÝˆZ\˜Ü˜Y˜Z\˜Ü˜YXÝ[ÛËœ\ÙKZ[Z[™ÎˆHY[™[^PZ[K\›[Ý\Ž[š]Ë›X\
+[š]O[š]š
+_JJNÂˆ›ÝÈ™]È\œ›ÜŠ	ÔÝ[™\™\˜ØYHY›ÝÛÛ\]HH[™[^H›Ý[™	ÊÒ”ÓÓ‹œÝš[™ÚYžJÝ]JKØØ]\ÙN™\œ›ÜŸJNÂˆBˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›Ý™\ŠK˜[ÙK	ÝHÚXÚÜÚ[š^\™H™YYÈHÝ\š]š[™È^Y\‰ÊNÂˆÛÛœÝØYYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝXÝ]™OXZ\˜Ü˜YÝ\Ü˜XÝ]™OË˜Z\˜Ü˜YYÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+K™\ÝÜ™Y\™\ÝÜ™J
+NÂˆ™]\›ˆØ]™Y	‰œ™\ÝÜ™Y	‰˜˜]T›Ùš[OOOIÜÝ[™\™	É‰›[ÙOOOIØ\˜ØYIÉ‰‚ˆ[š]Ë›[™ÝOOMI‰[š]ÖÍK™ZXÛRY	‰˜Z\˜Ü˜YÝ\Ü˜XÝ]™OË˜Z\˜Ü˜YYOOXXÝ]™I‰˜ÛÛX˜]›Ý[™LŽÂˆJNÂˆ\ÜÙ\™\]X[
+ØYYYJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÜÝ[™\™X\˜ØYKXÛÛXš[™YX\›\Ëœ™ÉÊ_JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ\œ˜Z[‹™š[
+L
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÝ[š]ÖÌKž[š]ÖÌWKž[š]ÖÌ—Kž[š]ÖÌ×Kž[š]ÖÍKžOVÍÍKMÎLÍ—NÂˆÛÛœÝZ\˜Ü˜YXZ\˜Ü˜YÝ\Ü˜XÝ]™NÂˆZ\˜Ü˜YžMLLØZ\˜Ü˜YžOLMMNØZ\˜Ü˜Yœ]ÚLÂˆ[š]ÖÌK›Ü˜š][Ú\™ÙOLLÂˆ[]H[š]ÖÌK™˜Z[YÞ\Ý[\ÎÂˆÞ[˜Ê
+NÂˆJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][ÛÛ›Û	ÊK˜ÛXÚÊ
+NÂˆÛÛœÝ\™Ù]X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÙ]Ü˜š][\™Ù]
+L
+NÂˆÛÛœÝ]X[˜[^™SÜ˜š][\™Ù]
+L
+NÂˆÛÛœÝ^XÝYSØš™XÝ™œ›ÛQ[šY\Ê]šÜÝ[K›X\
+
+Ý[š][XYÙ_JOO‚ˆÝ[š]˜Z\˜Ü˜YYÉØZ\˜Ü˜Y	Î[š]™ZXÛRYÉÝ™ZXÛIÎ‰ÛYXÚ	Ë[š]šY[XYÙWJJNÂˆ™]\›ˆÂˆ^XÝYˆØ\›š[™Î‰
+	ÛÜ˜š][œšY[™TÝ]\ÉÊK^ÛÛ[ˆ˜[™“[X™\Š	
+	ÛÜ˜š][ÝšZÙP˜[™	ÊK™Ù]]šX]J	ÝÚY	ÊJKˆ^XÝY˜[™›Ü˜š][X\
+NMJK[Ü˜š][X\
+JKˆ[˜Y™™XÝY–Ý[š]ÖÌ—Kš[š]ÖÌ×KšBˆNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+Øš™XÝšÙ^\Ê\™Ù]™^XÝY
+KœÛÜ
+
+KÉØZ\˜Ü˜Y	Ë	ÛYXÚ	Ë	Ý™ZXÛI×JNÂˆ\ÜÙ\›X]Ú
+\™Ù]Ø\›š[™ËÑ”’QS‘HSPQÑKÊNÂˆ\ÜÙ\›ÚÊX]˜XœÊ\™Ù]˜˜[™]\™Ù]™^XÝY˜[™
+OŒJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÛÜ˜š][XÛÛXš[™YXÛÛXÝËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][]]Üš^™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Ü˜š][™X[OË˜YÙO[Ü˜š][š[\XÝš\ÝX[	‰›Ü˜š][™X[K˜YÙOML
+NÂˆÛÛœÝÝšZÙOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÜ˜YXZ\˜Ü˜YÝ\Ü˜XÝ]™NÂˆ™]\›ˆÂˆZ\˜Ü˜Y˜Ü˜YËšÏÌYXÚ[š]ÖÌWKš™ZXÛN[š]ÖÍKšˆ[˜Y™™XÝY–Ý[š]ÖÌ—Kš[š]ÖÌ×KšK]˜\Ú[ÛŽˆHXZ\˜Ü˜Y]˜\Ú[Û‚ˆNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ÝšZÙKË‹‹\™Ù]™^XÝY[˜Y™™XÝY\™Ù][˜Y™™XÝY]˜\Ú[ÛŽ™˜[Ù_JNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÛÜ˜š][XÛÛXš[™YZ[\XÝœ™ÉÊ_JNÂ‚ŸB‚˜\Þ[˜È[˜Ý[Ûˆ™\šYžTX›XÐÚ\ÜÚ\ÓX™[ÊYÙKÙ[XÝÜ‹^XÝYÙX]Ê^ÂˆÛÛœÝ›ÝÜÏX]ØZ]YÙK›ØØ]ÜŠÙ[XÝÜŠÉÈ]Û–Ù]KXÚ\ÜÚ\×IÊK™]˜[X]P[
+Ø\™ÏO˜Ø\™Ë›X\
+Ø\™OžÂˆÛÛœÝ˜[YOXØ\™œ]Y\žTÙ[XÝÜŠ	Ë˜œšYYš[™ËXÚ\ÜÚ\Ë[˜[YIÊNÂˆÛÛœÝX™[›Ý[™Ï[˜[YK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KØ\™›Ý[™ÏXØ\™™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆÜÙX]“[X™\ŠØ\™™]\Ù]˜Ú\ÜÚ\ÊK˜[YN›˜[YK^ÛÛ[^XÝY\\ÖÓ[X™\ŠØ\™™]\Ù]˜Ú\ÜÚ\ÊWVÌKˆXØÙ\ÜÚX›N˜Ø\™™Ù]]šX]J	Ø\šXK[X™[	ÊKš]Î›˜[YKœØÜ›ÛÚY[˜[YK˜ÛY[ÚY
+ÌI‰‚ˆX™[›Ý[™Ë›YXØ\™›Ý[™Ë›YLI‰›X™[›Ý[™ËœšYÚXØ\™›Ý[™ËœšYÚ
+ÌI‰‚ˆX™[›Ý[™Ë˜›ÝÛOXØ\™›Ý[™Ë˜›ÝÛ_NÂˆJJNÂˆ\ÜÙ\™Y\\]X[
+›ÝÜË›X\
+›ÝÏOœ›ÝËœÙX]
+K^XÝYÙX]ÊNÂˆ›ÜŠÛÛœÝÛ˜[YK^XÝYXØÙ\ÜÚX›Kš]ßHÙˆ›ÝÜÊ^Âˆ\ÜÙ\™\]X[
+˜[YK^XÝY
+NÂˆ\ÜÙ\›ÚÊXØÙ\ÜÚX›KœÝ\ÕÚ]
+˜[YJÉÈ0­È	ÊI‰™š]Ë	Ó˜[YHš]È[™\ÈXØÙ\ÜÚX›Nˆ	ÊÛ˜[YJNÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙU\›Z[˜[Ø[\ZYÛ‘Y™X]
+YÙKÚ^™JHÂˆÛÛœÝÛÛ›ÛÏX]ØZ]YÙK™]˜[X]J[™[OžÂˆÛÛœÝX\›Y\\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊNÂˆYŠYX\›Y\‹œÝ]_YX\›Y\‹œ˜]Ê]›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™È^XX›HØ]™H™Y›Ü™HHš[˜[ÜÜÉÊNÂˆØØ[ÝÜ˜YÙKœÙ]][JX[X[Ø]™RÙ^KX\›Y\‹œ˜]ÊNÂˆYŠ[™[
+XØ[\ZYÛ‹›ÜÝÚ\ÜÚ\Ï]\\Ë›X\
+
+Ë[™^
+OOš[™^
+K™š[\Š[™^Oš[™^OO][š]ÖÌK
+NÂˆ[Ù^Âˆ™\Ù\™TY˜ÛÛ›™XÝY]YNÂˆ™\Ù\™TY˜]ÛœÖÌO^Ü™\ÜÙYYK˜[YNŒ_NÂˆBˆØ[˜Ù[RJ
+NÝ\›LÂˆÚ[™ÝË›ÜÙT^Y\Š
+NÂˆÛÛœÝ™XÛÜ™Y\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊK™Y™X]Y	‰ˆ\™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]NÂˆÛÛœÝ™]\™YHX\PÚXÚÜÚ[
+X\›Y\ŠNÂˆ›ÜŠ]XÚÏLØ˜]Q[™[™É‰XÚÏÌÌÝXÚÊÊÊ]XÚÐ˜]Q[™[™Ê
+NÂˆÛÛœÝÝX\™HY\ÞTÙXÝÜ“Z\ÜÚ[ÛŠ
+NÂˆÜ[”ÙXÝÜ“X\
+	ÙØ[^IÊNÂˆ™]\›‘œ›ÛTÝ˜]YÞJ
+NÂˆ™]\›ˆÜ™XÛÜ™Y™]\™YÝX\™™\Ù\™\Îœ™\Ù\™Q\Þ[Y[OO[[NÂˆKÚ^™KÚYOOLLŽ
+NÂˆ\ÜÙ\™Y\\]X[
+ÛÛ›ÛËÜ™XÛÜ™YYK™]\™YYKÝX\™YK™\Ù\™\ÎY_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[[™[	ÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]IÊK^ÛÛ[
+
+K	ÐÐSTRQÓˆÔÕ	ÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹XY\‹XXÝ[Û‹[ÜÝIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]Z[	ÊKš[›™\•^
+
+KÓ›È™\Ù\™\È™[XZ[š[™ËÊNÂˆÛÛœÝXÝ[Û\YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]ÛŽš\ÚX›IÊK˜[^ÛÛ[Ê
+KÉø¤­ˆ‘UT“ˆÈRTÔÒSÓˆÓÓ•“Ó	×JNÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆYŠÚ^™KÚYOOLLŽ
+^Âˆ]ØZ]YÙK›[Ý\ÙK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+LŒ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]XÝ[Û‹š\Õš\ÚX›J
+K	ÐH[XÜ›ÜÜÈY™X]Ø[››Ý\ÛZ\ÜÈ]	ÊNÂˆÛÛœÝ]ÛJ[™^™\ÜÙY
+OOœYÙK™]˜[X]J
+Ú[™^™\ÜÙYJOOžÂˆ™\Ù\™TY˜]ÛœÖÚ[™^O^Ü™\ÜÙY˜[YNœ™\ÜÙYÌNŒNÂˆKÚ[™^™\ÜÙYJNÂˆ]ØZ]]ÛŠ˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]]ÛŠKYJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ\ÜÙ\›ÚÊ]ØZ]XÝ[Û‹š\Õš\ÚX›J
+K	ÐˆØ[››Ý˜XÚÈÝ]Ùˆ\›Z[˜[Y™X]	ÊNÂˆ]ØZ]]ÛŠK˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]]ÛŠYJNÂˆY[Ù^Âˆ]ØZ]YÙKÝXÚØÜ™Y[‹\
+
+NÂˆ\ÜÙ\›ÚÊ]ØZ]XÝ[Û‹š\Õš\ÚX›J
+K	ÕÝXÚÝ]ÚYHH™\Ý[Ø[››Ý˜XÚÈÝ]Ùˆ\›Z[˜[Y™X]	ÊNÂˆ]ØZ]XÝ[Û‹\
+
+NÂˆBˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[YIÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞIÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ]\ÙSY[IÊKš\Õš\ÚX›J
+K˜[ÙJNÂ‚ˆËÈHÙXÛÛ™YÙH\Ù\ÈHØ[YHØ]™Y]HÚ]HÛÛ\][Hœ™\ÚØ[YH[œÝ[˜ÙK‚ˆÛÛœÝ™\Ý\YX]ØZ]YÙK˜ÛÛ^
+
+K›™]ÔYÙJ
+NÂˆž^Âˆ]ØZ]™\Ý\Y™ÛÝÊYÙK\›
+
+KÝØZ][[‰ÛØY	ßJNÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠ	ÈÝ]TÝ\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]™\Ý\Y›ØØ]ÜŠ	ÈÜ™\Ý[YIÊKš\Õš\ÚX›J
+K˜[ÙK	Ô™\Ý\[™ÈÙ\È›Ý™\ÝÜ™HHÛ\ˆØ]™IÊNÂˆ\ÜÙ\›ÚÊ]ØZ]™\Ý\Y™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊK™Y™X]Y
+JNÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]ÚÛÜÙS™]ÐØ[\ZYÛŠ™\Ý\YÚ^™KÚYOOLLŽ
+NÂˆ]ØZ]™\Ý\Y›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH™Ø[^H—IÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]™\Ý\Y™]˜[X]J
+
+OOœ™[XZ[š[™Ô™\Ù\™\ÊØ[\ZYÛŠK›[™ÝOOL‰‰œ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]OËšY]ÏOOIÙØ[^IÊJNÂˆYš[˜[^Âˆ]ØZ]™\Ý\Y˜ÛÜÙJ
+NÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙT™\Ù\™\ÊYÙKÚ^™KÜ\˜][ÛŠHÂˆÛÛœÛÛK›ÙÊ	Ñ\ÞZ[™È	ÊÛÜ\˜][ÛŠÉÈ™\Ù\™Hš^\™H]	ÊÜÚ^™KÚY
+ÉðåÉÊÜÚ^™KšZYÚ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOH‰ÊÛÜ\˜][ÛŠÉÈ—IÊK˜ÛXÚÊ
+NÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰É‰œÚ^™KÚYOOLLLLŠ^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆØ[\ZYÛ‹œ›Ý]VÌOIÓ[˜\ˆœ›ÛY\‰ÎÂˆ	
+	ÛX\	ÊK˜[YOIÓ[˜\ˆœ›ÛY\‰ÎÂˆ\ÞJ˜[ÙK	ØØ[\ZYÛ‰ÊNÂˆJNÂˆY[ÙHYŠÜ\˜][ÛOOIØØ[\ZYÛ‰ÊX]ØZ]\ÞQœ›ÛQØ[XÝXÓÜ\˜][ÛœÊYÙJNÂˆ[ÙH]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠÜ\˜][ÛOš[“X]Ú	‰›[ÙOOO[Ü\˜][Û‹Ü\˜][ÛŠNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆYÜ›Ý[™\Þ[Y[[™[™Ê
+I‰ˆ]Ú[™Ø\›š[™ÊNÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰É‰œÚ^™KÚYOOLLLLŠX\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOš\Ð][ÜÜ\šXÕÚ[™
+š[ÛYJJK˜[ÙJNÂˆYŠÜ\˜][ÛOOIØ\˜ØYIÊ^ÂˆÛÛœÝYØXÞOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+J\™]\›ˆ˜[ÙNÂˆÛÛœÝØ]™Y\™XYÚXÚÜÚ[
+
+NÂˆ[]HØ]™YœÝ]K˜\˜ØYK›ÜÝÚ\ÜÚ\ÎÂˆ™]\›ˆ\PÚXÚÜÚ[
+Ø]™Y
+I‰œ™[XZ[š[™Ô™\Ù\™\Ê
+K›[™ÝOOMŽÂˆJNÂˆ\ÜÙ\›ÚÊYØXÞK	Ð\˜ØYHÚXÚÜÚ[ÈÚ]Ý]™\Ù\™H]H™]Z[ˆ[Ú^Ú\ÜÚ\ÉÊNÂˆBˆÛÛœÝš\œÝH]ØZ]YÙK™]˜[X]J™]šY]ÏOžÂˆËÈ^\˜Ú\ÙHHÚ^XÚ\ÜÚ\ÈYØXÞH›ÜÝ\ˆ\ÈÙ[\È™]È›ÙÜ™\ÜÚ[Û‹‚ˆYŠ[ÙOOOIØØ[\ZYÛ‰É‰˜Ø[\ZYÛËœ›ÙÜ™\ÜÚ[ÛŠY[]HØ[\ZYÛ‹œ›ÙÜ™\ÜÚ[ÛŽÂˆÛÛœÝ^Y\][š]ÖÌNÂˆYŠ™]šY]Ê^Ü^Y\‹žLŒŒÜÞ[˜Ê
+NßBˆ^Y\‹›Ü˜š][Ú\™ÙOMÂˆ^Y\‹˜[[[Õ\Ü˜Y\Ï^ÌNŒŸNÂˆ›ÜŠ]OKLLÎÚOLLÎÚJÊÊ]\œ˜Z[–ÓX]œ›Ý[™
+^Y\‹ž
+JÚWJÏLSX]˜XœÊJNÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÚ[™ÝËœ™\Ù\™TÛ˜\ÚÝJ
+OO’”ÓÓ‹œÝš[™ÚYžJÝ\œ˜Z[‹Ú[™Ü˜]š]KÛÛX˜]›Ý[™\›‹ˆ[™[ZY\Î[š]ËœÛXÙJJKZ\ÜÚ[Û”Ý]KØÛÜ™N›[ÙOOOIØ\˜ØYIÏÖØ\˜ØYKÚ[œË\˜ØYK™›Ü™\ÜÙ\Ë\˜ØYK™[™[ZY\×N›[JNÂˆÚ[™ÝË›Ü[’ÜÝ[T™\Ù\™U\›J
+OOžÂˆYŠ\›Ý][™Õ\›œß\›ˆOOL
+\™]\›ŽÂˆš[š\Ú
+
+NÂˆØ[˜Ù[RJ
+NÂˆYŠZ\Ô›Ý][™ÒÜÝ[TÙX]
+\›Š_›Ý][™Õ\›œË˜XÝ]™HOO]\›ŠBˆ›ÝÈ\œ›ÜŠ	Ô™\Ù\™Hš^\™HY›Ý™XXÚHÜÝ[H\›‰ÊNÂˆNÂˆÚ[™ÝË›Ü[’ÜÝ[T™\Ù\™U\›Š
+NÂˆÛÛœÝÛ˜\ÚÝ]Ú[™ÝËœ™\Ù\™TÛ˜\ÚÝ
+
+NÂˆÚ[™ÝË›ÜÙT^Y\J
+OOžÂˆØ[˜Ù[RJ
+NÂˆ\ÞO]YNÂˆ\SYXÚ]Ú[Ê[š]ÖÌK[š]ÖÌKš
+NÂˆ™XÛÜ™YXÚ]
+[š]ÖÌK[š]ÖÌKž[š]ÖÌK›X^
+NÂˆš[š\Ú
+
+NÂˆNÂˆÚ[™ÝË›ÜÙT^Y\Š
+NÂˆ™]\›ˆÜÛ˜\ÚÝœ^Y\‹œ^Y\‹žNÂˆK›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÔÑÔ‘U’QUÏOOIÌIÉ‰›Ü\˜][ÛOOIØ\˜ØYIÉ‰œÚ^™KÚYOOLLŽ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™SÝ™\›^IÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆÛÛœÝÙ[XÝ[Û\YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™SÝ™\›^IÊNÂˆ]ØZ]Ù[XÝ[Û‹ØZ]›ÜŠÜÝ]N‰Ýš\ÚX›IË[Y[Ý]ŒMJNÂˆÛÛœÛÛK›ÙÊ	ÓÜÜÈ[š[X][Ûˆš[š\ÚY[™™\Ù\™HØ\™ÈÜ[™Y	ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝËœ™\Ù\™TÛ˜\ÚÝ
+
+JKš\œÝœÛ˜\ÚÝ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™S[ÙIÊK^ÛÛ[
+
+KÜ\˜][Û‹Õ\\Ø\ÙJ
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™PØ\™È]Û‰ÊK˜ÛÝ[
+
+KŠNÂˆ]ØZ]™\šYžTX›XÐÚ\ÜÚ\ÓX™[ÊYÙK	ÈÜ™\Ù\™PØ\™ÉËÌK‹ËWJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™PØ\™È]ÛŽ™\ØX›Y	ÊK˜ÛÝ[
+
+KJNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™PØ\™È]ÛŽ™\ØX›Y	ÊKš[›™\•^
+
+KÜ\˜][ÛOOIØØ[\ZYÛ‰ÏËÓÕUÑˆÓÓSRTÔÒSÓ‹Î‹ÑTÕ“ÖQQÊNÂˆÛÛœÝ\ÞP]Û\YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™Q\ÞIÊNÂˆÛÛœÝ]ÛX]ØZ]\ÞP]Û‹˜›Ý[™[™Ð›Þ
+
+NÂˆ\ÜÙ\›ÚÊ]Û‹žOL	‰˜]Û‹žJØ]Û‹šZYÚ\Ú^™KšZYÚ	‰“X]˜XœÊ]Û‹ž
+Ø]Û‹ÚYÌ‹\Ú^™KÚYÌŠOŠNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OO–Ë‹‹‰
+	Ü™\Ù\™PØ\™ÉÊK˜Ú[™[—K™]™\žJØ\™OžÂˆÛÛœÝÝÜšYÚ›ÝÛKYOXØ\™™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆÜL	‰›YL	‰œšYÚZ[›™\•ÚY	‰˜›ÝÛOZ[›™\’ZYÚ	‰˜Ø\™œØÜ›ÛZYÚXØ\™˜ÛY[ZYÚ
+ÌNÂˆJJJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]Ü\˜][ÛŠÉË\™\Ù\™K\Ù[XÝ[Û‹IÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆYŠÚ^™KÚYOOLLŽ
+^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝËœ™\Ù\™TY^ÚY‰Ô™\Ù\™H˜[Y][ÛˆY	ËÛÛ›™XÝYYK[™^ŒX\[™Î‰ÜÝ[™\™	Ëˆ^\Î–ÌK]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÝÚ[™ÝËœ™\Ù\™TYNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+LŒ
+NÂˆÛÛœÝÙ[XÝYH]ØZ]YÙK™]˜[X]J
+
+OOœ™\Ù\™Q\Þ[Y[œÙ[XÝY
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝÚ[™ÝËœ™\Ù\™TY˜^\ÖÌOKŽNßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠOœ™\Ù\™Q\Þ[Y[œÙ[XÝYOO]Ù[XÝY
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝÚ[™ÝËœ™\Ù\™TY˜^\ÖÌOLßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+Ì
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝÚ[™ÝËœ™\Ù\™TY˜]ÛœÖÌMO^Ü™\ÜÙYYK˜[YNŒ_NßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠOœ™\Ù\™Q\Þ[Y[œÙ[XÝYOO]Ù[XÝY
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝÚ[™ÝËœ™\Ù\™TY˜]ÛœÖÌMO^Ü™\ÜÙY™˜[ÙK˜[YNŒNßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+Ì
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝÚ[™ÝËœ™\Ù\™TY˜]ÛœÖÌO^Ü™\ÜÙYYK˜[YNŒ_NßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœ™\Ù\™Q\Þ[Y[Ëœ\ÙOOOIÙ›Ü	ÊNÂˆY[Ù^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™PØ\™È]ÛŽ››Ý
+™\ØX›Y
+IÊK›\Ý
+
+K\
+
+NÂˆ]ØZ]\ÞP]Û‹\
+
+NÂˆBˆÛÛœÝÝYÙ\ÏVÖÉÙ\ØÙ[	ËM—KÉÝÝXÚÝÛ‰ËMKÉÙÛÜœÉËMLWWNÂˆÛÛœÝ™]šY]Ï\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÔÑÔ‘U’QUÏOOIÌIÉ‰›Ü\˜][ÛOOIØ\˜ØYIÉ‰œÚ^™KÚYOOLLŽÂˆÛÛœÝ™XÛÜ™™]šY]ÏX\Þ[˜È[™^OžÂˆYŠ\™]šY]Ê\™]\›ŽÂˆ]ØZ]YÙK™]˜[X]J
+Þ[™^JOOžÂˆÛÛœÝÚY]]Ú[™ÝË™›ÜÙ]šY[˜ÙOÏÏYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆYŠ[™^OOL
+^ÜÚY]ÚYMÜÚY]šZYÚMßBˆÛÛœÝÜ›ÜXÛ[\
+LMÌËLÍ
+KÜ›ÜOXÛ[\
+Ü›Ý[™
+
+KLÌLŒ
+NÂˆÚY]™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJËÜ›Ü
+ËÚYÕËÜ›ÜJËšZYÚÒÍ
+ËÚYÕËŒ
+ËšZYÚÒˆ[™^	LŠŒÌŒX]™›ÛÜŠ[™^ÌŠJŒŒÌŒŒ
+NÂˆKÞ™š\œÝž[™^JNÂˆNÂˆ›ÜŠÛÛœÝÚ[™^ÛX™[XÚ×WHÙˆÝYÙ\Ë™[šY\Ê
+J^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYÙOOœ™\Ù\™Q\Þ[Y[Ë˜YÙOXYÙKXÚÊNÂˆYŠX™[OOIÙ\ØÙ[	ÊX\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝËœ™\Ù\™TÛ˜\ÚÝ
+
+JKš\œÝœÛ˜\ÚÝ
+NÂˆYŠX™[OOIÙÛÜœÉÊX\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ™\Ù\™TÙÝÛœÓYXÚ
+[š]ÖÌJI‰‚ˆ™\Ù\™TÙÜÙJ™\Ù\™Q\Þ[Y[
+KœÛYO‹I‰˜\ÞJKYJNÂˆ]ØZ]™XÛÜ™™]šY]Ê[™^
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]Ü\˜][ÛŠÉË\ÙIÊÛX™[
+ÉËIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ\™\Ù\™Q\Þ[Y[
+NÂˆ]ØZ]™XÛÜ™™]šY]ÊÊNÂˆYŠ™]šY]Ê^ÂˆÛÛœÝœYÏX]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝË™›ÜÙ]šY[˜ÙKÑ]UT“
+	Ú[XYÙKÚœYÉËÊKœÜ]
+	Ë	ÊVÌWJNÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]	ÜÙXÛÛXÝ\ÚY]šœÉÊKY™™\‹™œ›ÛJœYË	Ø˜\ÙM	ÊJNÂˆ›ÜŠÛÛœÝÚ[šÈÙˆœYË›X]Ú
+ËžÌKNKÙÊJXÛÛœÛÛK›ÙÊ	ÔÑÐÓÓ•PÕÔÒQU	ÊØÚ[šÊNÂˆBˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]Ü\˜][ÛŠÉË\ÙXÛÛ\]KIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆÛÛœÛÛK›ÙÊ	Ô™\Ù\™H[™Y[™ÛÛX˜]™\Ý[YY	ÊNÂˆÛÛœÝ™\ÝÜ™YH]ØZ]YÙK™]˜[X]JÛOžÂˆÛÛœÝO][š]ÖÌNÂˆÛÛœÝœ™\Ú]KšOO]K›X^	‰KžOO[Ûž	‰K›Ü˜š][Ú\™ÙOOOM	‰‚ˆSØš™XÝšÙ^\ÊK˜[[[Õ\Ü˜Y\ÊK›[™Ý	‰˜\œÙ[˜[
+JK™]™\žJ
+ÙX\Û‹JOOÙX\Û–Ì×OOO]K˜[[[ÖÚWJNÂˆØ[˜Ù[RJ
+NÂˆYŠ›Ý][™Õ\›œÊ^ÂˆYŠ\›ˆOOL›Ý][™Õ\›œË˜XÝ]™HOOL
+]›ÝÈ\œ›ÜŠ	Ô™\Ù\™HY›Ý™\ÝÜ™HH^Y\ˆÜÜ[š]IÊNÂˆY[Ù^Âˆ\›LÂˆÞ[˜Ê
+NÂˆBˆÜ[”]\ÙJ
+NÂˆØ]™SX[X[ÚXÚÜÚ[
+
+NÂˆÛÜÙT]\ÙJ˜[ÙJNÂˆÛÛœÝ™XY\™XYÚXÚÜÚ[
+
+NÂˆÛÛœÝØ]™Y\™XYœÝ]OË–Û[ÙWK›ÜÝÚ\ÜÚ\Ëš[˜ÛY\ÊÛ
+I‰œ™XYœÝ]Kœ™\Ù\™UÜ™XÚÜË›[™ÝOOLNÂˆÛÛœÝØYYX\PÚXÚÜÚ[
+™XY
+I‰œ™\Ù\™T[Š
+K›ÜÝÚ\ÜÚ\Ëš[˜ÛY\ÊÛ
+I‰KOO][š]ÖÌKÂˆ™]\›ˆÙœ™\ÚØ]™YØYYNÂˆKš\œÝ
+NÂˆ\ÜÙ\™Y\\]X[
+™\ÝÜ™YÙœ™\ÚYKØ]™YYKØYYY_JNÂˆYŠÚ^™KÚYOOLLŽ
+^ÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰ÊX]ØZ]^\˜Ú\ÙU\›Z[˜[Ø[\ZYÛ‘Y™X]
+YÙKÚ^™JNÂˆ™]\›ŽÂˆBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝËœ™\Ù\™TY˜ÛÛ›™XÝYY˜[ÙNÂˆÚ[™ÝË˜ÛÛ\]T™\Ù\™SÜÜÏJ
+OOžÂˆ›ÜŠ]XÚÏLØ˜]Q[™[™É‰XÚÏÌÌÝXÚÊÊÊ]XÚÐ˜]Q[™[™Ê
+NÂˆYŠ˜]Q[™[™Ê]›ÝÈ\œ›ÜŠ	Ô™\Ù\™HÜÜÈÚ[™[X]XÈY›ÝÛÛ\]IÊNÂˆNÂˆÚ[™ÝË˜ÛÛ\]T™\Ù\™Q›ÜJ
+OOžÂˆÛÛœÝÙ[XÝY\™\Ù\™Q\Þ[Y[œÙ[XÝYÂˆ›ÜŠ]XÚÏLÜ™\Ù\™Q\Þ[Y[	‰XÚÏÝXÚÊÊÊ^ÂˆXÚÔ™\Ù\™Q\Þ[Y[
+
+NÂˆYŠÍM‹MMLKŒ—Kš[˜ÛY\Ê™\Ù\™Q\Þ[Y[Ë˜YÙJJY˜]Ê
+NÂˆBˆYŠ™\Ù\™Q\Þ[Y[[š]ÖÌKOO\Ù[XÝY
+]›ÝÈ\œ›ÜŠ	Ô™\Ù\™H›ÜY›ÝÛÛ\]HÚ]HÙ[XÝYÚ\ÜÚ\ÉÊNÂˆNÂˆÚ[™ÝË™Y™X]™\Ù\™OJ
+OOžÂˆYŠ›Ý][™Õ\›œÊ]Ú[™ÝË›Ü[’ÜÝ[T™\Ù\™U\›Š
+NÂˆ[Ù^ØØ[˜Ù[RJ
+NÝ\›LßBˆÛÛœÝ™Y›Ü™OR”ÓÓ‹œ\œÙJÚ[™ÝËœ™\Ù\™TÛ˜\ÚÝ
+
+JNÂˆÚ[™ÝË›ÜÙT^Y\Š
+NÂˆYŠ™\Ù\™Q\Þ[Y[
+]Ú[™ÝË˜ÛÛ\]T™\Ù\™SÜÜÊ
+NÂˆÛÛœÝY\R”ÓÓ‹œ\œÙJÚ[™ÝËœ™\Ù\™TÛ˜\ÚÝ
+
+JNÂˆ™]\›ˆØš™XÝšÙ^\Ê™Y›Ü™JK™š[\ŠÙ^OO’”ÓÓ‹œÝš[™ÚYžJ™Y›Ü™VÚÙ^WJHOOR”ÓÓ‹œÝš[™ÚYžJY\–ÚÙ^WJJNÂˆNÂˆJNÂˆYŠÜ\˜][ÛOOIØ\˜ØYIÊ^ÂˆÛÛœÝ™]š[Ý\ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÜÜÏX\˜ØYK›ÜÝÚ\ÜÚ\ÖÌKÚ\ÜÚ\Ï][š]ÖÌK[™[ZY\Ï][š]Ë›[™ÝLNÂˆËÈH™\Ù\™H\È[™XYH[™Yˆ™\ÛÛ™HH›Ü›X[Ú[ˆÚ]Ý]ØZ][™È›Üˆ^˜H›Û^\Ë‚ˆ›ÜŠÛÛœÝ[™[^HÙˆ[š]ËœÛXÙJJJY[™[^KšLÂˆš[š\Ú
+
+NÂˆÚ[™ÝË˜ÛÛ\]T™\Ù\™SÜÜÊ
+NÂˆ™]\›ˆÛÜÜËÚ\ÜÚ\Ë[™[ZY\ËÚ[œÎ˜\˜ØYKÚ[œËÜ™Y]Y˜\˜ØYK™[™[ZY\Ë™\Ý˜\˜ØYT™XÛÜ™
+
+_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+Ü™]š[Ý\ËÚ[œË™]š[Ý\Ë˜Ü™Y]Y™]š[Ý\Ë˜™\ÝKÌK™]š[Ý\Ë™[™[ZY\ËWJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø\˜ØYKXY\‹XXÝ[Û‹X˜]KIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆÛÛœÝ™^X]ØZ]YÙK™]˜[X]J
+ÛÜÜËÚ\ÜÚ\ßJOO‚ˆ›Ý[™OOL‰‰[š]ÖÌKOOXÚ\ÜÚ\É‰˜\˜ØYK›ÜÝÚ\ÜÚ\ÖÌOOO[ÜÜÉ‰œ™\Ù\™UÜ™XÚÜË›[™ÝOOL™]š[Ý\ÊNÂˆ\ÜÙ\›ÚÊ™^	ÝH™^\˜ØYH˜]H\Ù\ÈHÝ\š]š[™ÈÚ\ÜÚ\È[™ÙY\ÈHÜÝ›ÜÝ\‰ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ›Ý[™MÂˆ\˜ØYKÚ[œÏMÂˆ\˜ØYKœ™XÙ[XØ[\ZYÛš[ÛY\ËœÛXÙJ
+NÂˆ\˜ØYT™XÛÜ™
+\˜ØYKÚ[œÊNÂˆY˜[˜ÙP\˜ØYJ
+NÂˆÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™ÂˆÚ[™Ø\›š[™ÏLÂˆ	
+	ÝÚ[™Ø\›š[™ÉÊKšY[]YNÂˆJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ›Ý[™OOMI‰š\Ñ›Ü™\ÜÐ˜]J
+JKYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™ÊNÂˆBˆ›ÜŠ]ÛÝ[MØÛÝ[LNØÛÝ[KJ^ÂˆÛÛœÝÚ[™ÙYX]ØZ]YÙK™]˜[X]J
+
+OOÚ[™ÝË™Y™X]™\Ù\™J
+JNÂˆ\ÜÙ\™Y\\]X[
+Ú[™ÙY×K	ÝHX]Ú[™[X]XÈ]\ÝX]™H˜]YšY[Ý]H[™ØÛÜš[™È[XÝ	ÊNÂˆYŠÜ\˜][ÛOOIØ\˜ØYIÉ‰˜ÛÝ[OOM
+^Âˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›Z\ÜÚ[Û”Ý]OË\OOOIÙ›Ü™\ÜÉÊKYJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø\˜ØYK\™\Ù\™KY›Ü™\ÜËœ™ÉÊ_JNÂˆBˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ù\™PØ\™È]ÛŽ››Ý
+™\ØX›Y
+IÊK˜ÛÝ[
+
+KÛÝ[
+NÂˆ]ØZ]\ÞP]Û‹˜ÛXÚÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝÚ[™ÝË˜ÛÛ\]T™\Ù\™Q›Ü
+
+NßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›Ý™\ŠK˜[ÙJNÂˆBˆYŠÜ\˜][ÛOOIØ\˜ØYIÊ^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË™Y™X]™\Ù\™J
+NÂˆÚ[™ÝË˜ÛÛ\]T™\Ù\™SÜÜÊ
+NÂˆJNÂˆ\ÜÙ\™\]X[
+]ØZ]Ù[XÝ[Û‹š\Õš\ÚX›J
+K˜[ÙJNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]Z[	ÊKš[›™\•^
+
+KÓ›È™\Ù\™\È™[XZ[š[™ËÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›™]ÈÙ]
+™\Ù\™T[Š
+K›ÜÝÚ\ÜÚ\ÊKœÚ^™JKŠNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]IÊK^ÛÛ[
+
+K	ÐTÐQHÐSQHÕ‘T‰ÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø\˜ØYKXY\‹XXÝ[Û‹Yš[˜[IÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆÛÛœÝš[˜[X]ØZ]YÙK™]˜[X]J
+
+OOŠÝÚ[œÎ˜\˜ØYKÚ[œË›Ü™\ÜÙ\Î˜\˜ØYK™›Ü™\ÜÙ\Ë™\Ý˜\˜ØYT™XÛÜ™
+
+_JJNÂˆ\ÜÙ\™Y\\]X[
+š[˜[ÝÚ[œÎ›Ü™\ÜÙ\ÎŒ™\ÝJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ›Ý[™OOLI‰œ™[XZ[š[™Ô™\Ù\™\Ê
+K›[™ÝOOM‰‰˜\˜ØYKÚ[œÏOOL	‰˜\˜ØYT™XÛÜ™
+
+OOOM
+KYJNÂˆ™]\›ŽÂˆBˆ]ØZ]^\˜Ú\ÙU\›Z[˜[Ø[\ZYÛ‘Y™X]
+YÙKÚ^™JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÍIÎÜÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™ÝÚ[™Ø\›š[™ÏLÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™ÊNÂˆÛÛœÝ›ÙÜ™\ÜÚ[ÛX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ™\Ù]\™[XZ[š[™Ô™\Ù\™\Ê
+K›[™ÝOOMŽÂˆ\›LÝÚ[™ÝË›ÜÙT^Y\Š
+NÂˆÚ[™ÝË˜ÛÛ\]T™\Ù\™SÜÜÊ
+NÂˆ]]Üš^™T™\Ù\™J
+NÂˆÚ[™ÝË˜ÛÛ\]T™\Ù\™Q›Ü
+
+NÂˆÛÛœÝÚ\ÜÚ\Ï][š]ÖÌKÜÝXØ[\ZYÛ‹›ÜÝÚ\ÜÚ\ÖÌNÂˆY˜[˜ÙPØ[\ZYÛŠ
+NÂˆÛÛœÝÛÛ[Z[™Ï][š]ÖÌKOOXÚ\ÜÚ\É‰œ›Ý[™OOL‰‰˜Ø[\ZYÛ‹›ÜÝÚ\ÜÚ\ÖÌOOO[ÜÝ	‰œ™\Ù\™UÜ™XÚÜË›[™ÝOOLÂˆX]™SX]Ú
+
+NÂˆ	
+	ØÛÝ[	ÊK˜[YOIÌ‰ÎÛØØ[ÛÛ™šYÊYJNÂˆ	
+	ÛØØ[ÚIÊK˜[YOIÌ	ÎÂˆ	
+	ÛØØ[RLIÊK˜ÚXÚÙYY˜[ÙNÂˆ\ÞJ˜[ÙK	ÛØØ[	ÊNÂˆÚ[™Ø\›š[™ÏLÂˆÚ[™ÝË›ÜÙT^Y\Š
+NÂˆ™]\›ˆÜ™\Ù]ÛÛ[Z[™ËØØ[›Ý™\‰‰ˆ\™\Ù\™Q\Þ[Y[	‰[š]ÖÌWKšŒNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+›ÙÜ™\ÜÚ[Û‹Ü™\Ù]YKÛÛ[Z[™ÎYKØØ[Y_JNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPØ[\ZYÛ‘^]
+YÙJ^ÂˆÛÛœÝšY]Ï\YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH™Ø[^H—IÊNÂˆ]ØZ]šY]ËØZ]›ÜŠ
+NÂˆÛÛœÝ]Û]šY]Ë›ØØ]ÜŠ	ÈÜÝ˜]YÞPØ\™È]Û‰ÊK›
+JNÂˆ]ØZ]]Û‹™›ØÝ\Ê
+NÂˆÛÛœÝ›ØÝ\ÙYX]ØZ]]Û‹™Ù]]šX]J	Ù]KY\Ý[˜][Û‰ÊNÂˆÛÛœÝØZ]›Ü”Ù[XÝYÙXÝÜJ
+OOœYÙKØZ]›Ü‘[˜Ý[ÛŠ\Ý[˜][ÛO‚ˆØÝ[Y[˜XÝ]™Q[[Y[Ë™]\Ù]™\Ý[˜][ÛOOY\Ý[˜][Û‹›ØÝ\ÙY
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝËœ]Z]Y^ÚY‰ÐØ[\ZYÛˆ˜]šYØ][Û‰Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYK^\Î–ÌKˆ]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–Ü]Z]YNÂˆJNÂˆÛÛœÝ]Û”Ý]OJ[™^™\ÜÙY
+OOœYÙK™]˜[X]J
+Ú[™^™\ÜÙYJOOžÂˆ]Z]Y˜]ÛœÖÚ[™^O^Ü™\ÜÙY˜[YNœ™\ÜÙYÌNŒNÂˆKÚ[™^™\ÜÙYJNÂˆÛÛœÝX[ÙÏ\YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›QX[ÙÉÊNÂˆÛÛœÝØ[˜Ù[YX[ÙË™Ù]žT›ÛJ	Ø]Û‰ËÛ˜[YN‰ÐØ[˜Ù[	ßJNÂˆÛÛœÝ]Z]YX[ÙË™Ù]žT›ÛJ	Ø]Û‰ËÛ˜[YN‰ÔØ]™H[™^]	ßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+ML
+NÂˆ]ØZ]]Û”Ý]JKYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠ
+NÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+N
+NÂˆ\ÜÙ\›ÚÊ]ØZ]X[ÙËš\Õš\ÚX›J
+K	Ò[ˆØ[››ÝÛÜÙHH™]ÈX[ÙÉÊNÂˆ]ØZ]X[ÙË™Ù]žT›ÛJ	ÚXY[™ÉËÛ˜[YN‰Ð\™H[ÝHÝ\™H[ÝHØ[È]Z]HØ[\ZYÛÉßJKØZ]›ÜŠ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]Ø[˜Ù[™]˜[X]J]ÛO˜]ÛOOYØÝ[Y[˜XÝ]™Q[[Y[
+JNÂˆ]ØZ]]Û”Ý]JK˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+Ì
+NÂˆ]ØZ]]Û”Ý]JKYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰ÚY[‰ßJNÂˆ]ØZ]]Û”Ý]JK˜[ÙJNÂˆ]ØZ]ØZ]›Ü”Ù[XÝYÙXÝÜŠ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]X[ÙËØZ]›ÜŠ
+NÂˆ]ØZ]]Z]™›ØÝ\Ê
+NÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOˆYØÝ[Y[˜XÝ]™Q[[Y[™\Ü]Ú]™[
+™]ÈÙ^X›Ø\™]™[
+	ÚÙ^YÝÛ‰ËˆÚÙ^N‰Ñ[\‰Ë™\X]YKX˜›\ÎYKØ[˜Ù[X›NY_JJJK	Ô™\X][\ˆ\ÈØ[˜Ù[Y	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]X[ÙËš\Õš\ÚX›J
+K	Ô™\X]YÙ^X›Ø\™XÝ]˜][ÛˆØ[››ÝÛÛ™š\›H^]	ÊNÂˆ]ØZ]Ø[˜Ù[˜ÛXÚÊ
+NÂˆ]ØZ]ØZ]›Ü”Ù[XÝYÙXÝÜŠ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]X[ÙËØZ]›ÜŠ
+NÂˆ]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÙ›ÜŠ]œ˜[YOLÙœ˜[YOÙœ˜[YJÊÊX]ØZ]™]È›ÛZ\ÙJ™\]Y\Ý[š[X][Û‘œ˜[YJNßJNÂˆ]ØZ]]Û”Ý]JMKYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[OOI
+	ØÛÛ™š\›PXØÙ\	ÊJNÂˆ]ØZ]]Û”Ý]JMK˜[ÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜ]Z]Y˜^\ÖÌOKKŽßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[Ë˜[YOOOIØØ[˜Ù[	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜ]Z]Y˜^\ÖÌOLßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]]Û”Ý]JYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰ÚY[‰ßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+LŒ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]šY]Ëš\Õš\ÚX›J
+K	Ò[ÛÛ™š\›X][ÛˆØ[››ÝXÝ]˜]HHÙXÝÜ‰ÊNÂˆ]ØZ]]Û”Ý]J˜[ÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜ]Z]Y˜ÛÛ›™XÝYY˜[ÙNßJNÂˆ]ØZ]]Û‹˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏHœÙXÝÜˆ—HÜÝ˜]YÞPØ\™È]Û‰ÊK™š\œÝ
+
+K˜ÛXÚÊ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ\ÜÙ\™\]X[
+]ØZ]X[ÙË›ØØ]ÜŠ	ÈØÛÛ™š\›SY\ÜØYÙIÊK^ÛÛ[
+
+K	ÐØ[\ZYÛˆ›ÙÜ™\ÜÈÚ[™HØ]™Y™Y›Ü™H^][™Ë‰ÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØØ[\ZYÛ‹Y^]XÛÛ™š\›X][Û‹LLŽœ™ÉÊ_JNÂˆ]ØZ]Ø[˜Ù[˜ÛXÚÊ
+NÂˆ]ØZ]]Û‹™›ØÝ\Ê
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]X[ÙË™Ù]žT›ÛJ	Ø]Û‰ËÛ˜[YN‰ÔØ]™H[™^]	ßJK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂˆÛÛœÝX[X[X]ØZ]YÙK™]˜[X]J
+
+OO›ØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JJNÂˆ\ÜÙ\›ÚÊX[X[	ÔÝ˜]YÚXÈØ[\ZYÛˆØ]™YÛ›HY\ˆ^XÚ]XÝ]˜][Û‰ÊNÂˆ\ÜÙ\™\]X[
+”ÓÓ‹œ\œÙJX[X[
+K˜Ø[\ZYÛ‹œÝ˜]YÞQ›ØÝ\ÖÉÙØ[^NŽ‰×K›ØÝ\ÙY
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[YIÊK˜ÛXÚÊ
+NÂˆ]ØZ]šY]ËØZ]›ÜŠ
+NÂˆ]ØZ]ØZ]›Ü”Ù[XÝYÙXÝÜŠ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]X[ÙËØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]X[ÙË›ØØ]ÜŠ	ÈØÛÛ™š\›SY\ÜØYÙIÊKš\Õš\ÚX›J
+K˜[ÙK	Ð[ˆ[™XYHØ]™YX\™YYÈ›È›ÙÜ™\ÜÈY\ÜØYÙIÊNÂˆ]ØZ]Ø[˜Ù[˜ÛXÚÊ
+NÂˆ]ØZ]ØZ]›Ü”Ù[XÝYÙXÝÜŠ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]]Z]˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›ØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JJKX[X[	ÔØ]š[™ÈHØ[YHX\\ÈY[\Ý[	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[YIÊK˜ÛXÚÊ
+NÂˆ]ØZ]šY]ËØZ]›ÜŠ
+NÂˆ]ØZ]ØZ]›Ü”Ù[XÝYÙXÝÜŠ
+NÂ‚ŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛ›Û\“X\Ø]š[™ÊYÙJ^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜Ø[\ZYÛ“Xœ˜\žSØYY	‰œÝ˜]YÞUšY]ÏOOIÙØ[^IÊNÂˆÛÛœÝ\ÝYX]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆÛÛœÝÜšYÚ[˜[Ø[Y\YÏ[˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆÛÛœÝÜšYÚ[˜[ÚXÚÜÚ[[ØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JNÂˆÛÛœÝY^ÚY‰ÐØ[\ZYÛˆÚXÚÜÚ[\ÝY	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYKˆ^\Î–ÌK]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆÛÛœÝœ˜[YOJ
+OO›™]È›ÛZ\ÙJ™\ÛÛ™OOœ™\]Y\Ý[š[X][Û‘œ˜[YJ™\ÛÛ™JJNÂˆÛÛœÝ™]]˜[X\Þ[˜Ê
+OOžÂˆY˜^\ÖÌOLÂˆ›ÜŠÛÛœÝ]ÛˆÙˆY˜]ÛœÊ^Ø]Û‹œ™\ÜÙYY˜[ÙNØ]Û‹˜[YOLßBˆ›ÜŠ][™^LÚ[™^NÚ[™^
+ÊÊX]ØZ]œ˜[YJ
+NÂˆNÂˆÛÛœÝØZ]›ÜX\Þ[˜Ê™YXØ]KY\ÜØYÙJOOžÂˆÛÛœÝXY[™O\\™›Ü›X[˜ÙK››ÝÊ
+JÌNÂˆÚ[J\™YXØ]J
+I‰œ\™›Ü›X[˜ÙK››ÝÊ
+OXY[™JX]ØZ]œ˜[YJ
+NÂˆYŠ\™YXØ]J
+J]›ÝÈ\œ›ÜŠY\ÜØYÙJNÂˆNÂˆÛÛœÝ]ÛZ[™^O“Øš™XÝ˜\ÜÚYÛŠY˜]ÛœÖÚ[™^KÜ™\ÜÙYYK˜[YNŒ_JNÂˆÛÛœÝ\X\Þ[˜Ê[™^™YXØ]KY\ÜØYÙJOOžÂˆ]ÛŠ[™^
+NÂˆ]ØZ]ØZ]›ÜŠ™YXØ]KY\ÜØYÙJNÂˆ]ØZ]™]]˜[
+
+NÂˆNÂˆÛÛœÝ\ÝYV×NÂˆÛÛœÝ\Ý[˜][ÛJ
+OO™ØÝ[Y[˜XÝ]™Q[[Y[Ë™]\Ù]™\Ý[˜][ÛŽÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÜYNÂˆž^Âˆ]ØZ]™]]˜[
+
+NÂˆ	
+	ÜÝ˜]YÞPØ\™ÉÊKœ]Y\žTÙ[XÝÜŠ	ÖÙ]KY\Ý[˜][ÛXœ™XY˜\ÚÙ]IÊK™›ØÝ\Ê
+NÂˆÛÛœÝÙ[XÝYY\Ý[˜][ÛŠ
+NÂˆ›ÜŠÛÛœÝÛÝ\˜ÙHÙˆÉÙY	Ë	ÜÝXÚÉ×J^ÂˆÛÛœÝ™Y›Ü™O[ØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JNÂˆ]ØZ]\
+K
+
+OO‰
+	ØÛÛ™š\›QX[ÙÉÊK›Ü[‹	ÐˆY›ÝÚÝÈ^]ÛÛ™š\›X][Ûˆ™Y›Ü™H	ÊÜÛÝ\˜ÙJÉÈ˜]šYØ][Û‰ÊNÂˆYŠØÝ[Y[˜XÝ]™Q[[Y[˜[YHOOIØØ[˜Ù[	Ê]›ÝÈ\œ›ÜŠ	ÐØ[˜Ù[\È›ÝHY˜][	ÊNÂˆYŠÛÝ\˜ÙOOOIÜÝXÚÉÊ\Y˜^\ÖÌOKŽÂˆ[ÙH]ÛŠMJNÂˆ]ØZ]ØZ]›ÜŠ
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[šYOOIØÛÛ™š\›PXØÙ\	ËÛÝ\˜ÙJÉÈY›Ý™XXÚØ]™H[™^]	ÊNÂˆ]ØZ]™]]˜[
+
+NÂˆYŠØØ[ÝÜ˜YÙK™Ù]][JØ[\ZYÛ”Ø]™RÙ^JHOOX™Y›Ü™J]›ÝÈ\œ›ÜŠ	ÔÙ[XÝ[™È[ˆÜ[ÛˆØ]™Y	ÊNÂˆ]ØZ]\
+
+
+OO‰
+	ÜÝ˜]YÞIÊKšY[‰‰ˆI
+	ØÛÛ™š\›QX[ÙÉÊK›Ü[‹	ÐHY›ÝØ]™H[™^]	ÊNÂˆÛÛœÝØ]™Y\™XYÚXÚÜÚ[
+
+KœÝ]NÂˆYŠ\Ø]™YËœÝ˜]YÚXßØ]™YšY]ÈOOIÙØ[^IÊ]›ÝÈ\œ›ÜŠ	Ò[˜[YÚXÚÜÚ[œ›ÛHØ]™H[™^]	ÊNÂˆ	
+	Ü™\Ý[YIÊK˜ÛXÚÊ
+NÂˆ]ØZ]ØZ]›ÜŠ
+
+OOˆI
+	ÜÝ˜]YÞIÊKšY[‰‰™\Ý[˜][ÛŠ
+OOO\Ù[XÝY	Ô™[ØYÜÝX\›ØÝ\ÉÊNÂˆ]ØZ]™]]˜[
+
+NÂˆ\ÝYœ\Ú
+ÛÝ\˜ÙJNÂˆBˆ›ÜŠÛÛœÝšY]ÈÙˆÉÜÙXÝÜ‰Ë	ÜÞ\Ý[IË	ÛZ\ÜÚ[ÛœÉË	ØœšYYš[™É×J^Âˆ]ØZ]\
+
+
+OOœÝ˜]YÞUšY]ÏOO]šY]Ë	ÐHY›ÝÜ[ˆ	ÊÝšY]ÊNÂˆYŠ	
+	ÜÝ˜]YÞIÊKœ]Y\žTÙ[XÝÜŠ	ÈÜÝ˜]YÞTØ]™IÊJ]›ÝÈ\œ›ÜŠ	ÓØœÛÛ]HØ]™H›ØÝ\È\™Ù][ˆ	ÊÝšY]ÊNÂˆBˆ›ÜŠÛÛœÝšY]ÈÙˆÉÛZ\ÜÚ[ÛœÉË	ÜÞ\Ý[IË	ÜÙXÝÜ‰Ë	ÙØ[^I×J^Âˆ]ØZ]\
+K
+
+OOœÝ˜]YÞUšY]ÏOO]šY]Ë	ÐˆY›Ý™]\›ˆÈ	ÊÝšY]ÊNÂˆYŠ	
+	ØÛÛ™š\›QX[ÙÉÊK›Ü[Š]›ÝÈ\œ›ÜŠ	Ñ^]ÛÛ™š\›X][ÛˆÜ[™Y™[ÝÈØ[XÝXÈÜ\˜][ÛœÉÊNÂˆBˆ™]\›ˆ\ÝYÂˆYš[˜[^Âˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏ[ÜšYÚ[˜[Ø[Y\YÎÂˆYŠÜšYÚ[˜[ÚXÚÜÚ[OO[[
+[ØØ[ÝÜ˜YÙKœ™[[Ý™R][JØ[\ZYÛ”Ø]™RÙ^JNÂˆ[ÙHØØ[ÝÜ˜YÙKœÙ]][JØ[\ZYÛ”Ø]™RÙ^KÜšYÚ[˜[ÚXÚÜÚ[
+NÂˆ™Yœ™\ÚØY]ÛœÊ
+NÂˆBˆJNÂˆ\ÜÙ\™Y\\]X[
+\ÝYÉÙY	Ë	ÜÝXÚÉ×JNÂˆÛÛœÛÛK›ÙÊ	ÐÛÛ›Û\ˆØ]™H[™^]›ØÝ\È™\ÝÜ˜][Ûˆ[™ˆ›Ý][™È™\šYšYYœ›ÛH]™\žHÝ˜]YÚXÈ]™[‰ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ\ÞQœ›ÛQØ[XÝXÓÜ\˜][ÛœÊYÙJHÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞN››Ý
+ÚY[—JKØÛÛ™š\›QX[ÙÖÛÜ[—IÊK™š\œÝ
+
+KØZ]›ÜŠ
+NÂˆYŠ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›QX[ÙÉÊKš\Õš\ÚX›J
+JX]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ™š\›PXØÙ\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆI
+	ÜÝ˜]YÞIÊKšY[ŠNÂˆYŠ]ØZ]YÙK™]˜[X]J
+
+OOœÝ˜]YÞUšY]ÏOOIÝ]ÜšX[	ÊJX]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞP]^	ÊK˜ÛXÚÊ
+NÂˆ›ÜŠÛÛœÝšY]ÈÙˆÉÙØ[^IË	ÜÙXÝÜ‰Ë	ÜÞ\Ý[IË	ÛZ\ÜÚ[ÛœÉË	ØœšYYš[™É×J^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞVÙ]K]šY]ÏH‰ÊÝšY]ÊÉÈ—IÊKØZ]›ÜŠ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠšY]ÏOOIØœšYYš[™ÉÏÉÈÜÝ˜]YÞPXÝ[Û‰Î‰ÈÜÝ˜]YÞPØ\™È]Û‰ÊK™š\œÝ
+
+K˜ÛXÚÊ
+NÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛXš[™YØ[\ZYÛŠYÙJHÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÛX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJNßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]ÚÛÜÙS™]ÐØ[\ZYÛŠYÙJNÂˆ]ØZ]\ÞQœ›ÛQØ[XÝXÓÜ\˜][ÛœÊYÙJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰›[ÙOOOIØØ[\ZYÛ‰É‰™Ü›Ý[™\Þ[Y[[™[™Ê
+I‰ˆH]Ú[™Ø\›š[™ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜˜]T›Ùš[JK	ÜÝ[™\™	ÊNÂˆÛÛœÝÜ[š[™ÏX]ØZ]YÙK™]˜[X]J
+
+OO[š]ËœÛXÙJJK›X\
+[š]O[š]™ZXÛRYÏÉÛYXÚ	ÊJNÂˆ\ÜÙ\™\]X[
+Ü[š[™ÖÌK	ÛYXÚ	ÊNÂˆ\ÜÙ\›ÚÊÌ‹×Kš[˜ÛY\ÊÜ[š[™Ë›[™Ý
+I‰›Ü[š[™ËœÛXÙJJK™]™\žJYO–ÉÜØÛÝ]\‰Ë	Ü˜[\\	×Kš[˜ÛY\ÊY
+JJNÂˆÛÛœÝ\œš]˜[Ý\X]ØZ]YÙK™]˜[X]J
+
+OO™Ü›Ý[™\œš]˜[
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠÝ\O™Ü›Ý[™\œš]˜[œÝ\	‰™Ü›Ý[™\Þ[Y[[™[™Ê
+I‰ˆH]Ú[™Ø\›š[™Ë\œš]˜[Ý\
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆYÜ›Ý[™\Þ[Y[[™[™Ê
+I‰ˆ]Ú[™Ø\›š[™ÊNÂ‚ˆÛÛœÝ\Þ[Y[X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ[]HØ[\ZYÛ‹œÙXÝÜŽÂˆØ[\ZYÛ‹›[™ÝNÂˆ	
+	Û[ÙIÊK˜[YOIØØ[\ZYÛ‰ÎÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+NÂˆÛÛœÝYØXÞO\™XYÚXÚÜÚ[
+
+NÂˆYØXÞKœÝ]K[š]Ï[YØXÞKœÝ]K[š]Ë™š[\Š[š]Oˆ][š]™ZXÛRY
+NÂˆ›ÜŠÛÛœÝ[š]ÙˆYØXÞKœÝ]K[š]ÊY[]H[š]™˜XÝ[Û’YÂˆÛÛœÝYØXÞSØYYX\PÚXÚÜÚ[
+YØXÞJI‰[š]Ë›[™ÝOOL‰‰›[ÙOOOIØØ[\ZYÛ‰ÎÂ‚ˆÛÛœÝ™^XÚ\\OžÂˆ›Ý[™XÚ\\‹LNÂˆØ[\ZYÛ‹œ›Ý]VØÚ\\‹LWOIÒYÚ[™ÉÎÂˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÂˆX]œ˜[™ÛOJ
+OO‹ŽNNNÂˆž^ØY˜[˜ÙPØ[\ZYÛŠ
+NßYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆÛÛœÝÜ›Ý[™][š]Ë™š[\Š[š]O[š]™ZXÛRY
+K›X\
+[š]O[š]™ZXÛRY
+NÂˆÛÛœÝYXÚÛÝ[][š]Ë™š[\Š
+[š][™^
+OOš[™^Œ	‰[š]˜ZI‰ˆ][š]™ZXÛRY	‰ˆ[Z\ÜÚ[Û”Ý]JK›[™ÝÂˆÛÛœÝ›Ü™\ÜÏP›ÛÛX[ŠZ\ÜÚ[Û”Ý]JK[™[™ÏYÜ›Ý[™\Þ[Y[[™[™Ê
+KØØ[HH]Ú[™Ø\›š[™ÎÂˆÛÛœÝ™YXÝYYXÚÛÝ[Y›Ü™\ÜÏÌ“X]›Z[ŠKŠÓX]™›ÛÜŠÚ\\‹ÌŠJÊØ[\ZYÛ‹˜ÚÚXÙ\ÖØÚ\\‹LWOOOIÜÝšZÙIÏÌNŒ
+JKLNÂˆ™]\›ˆÙÜ›Ý[™YXÚÛÝ[™YXÝYYXÚÛÝ[›Ü™\ÜË[™[™ËØØ[ŸNÂˆNÂˆÛÛœÝ\Ü]ÚJXØÙ\Ù[XÝ[ÛKŽNJOOžÂˆ\œ˜Z[‹™š[
+
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆ\›LNØÛÛX˜]›Ý[™SX]›X^
+‹Z\˜Ü˜YÝ\Ü˜ÚXÚÙY›Ý[™
+ÌJNÝÚ[™Ø\›š[™ÏLÙÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™ÂˆÛÛœÝ›ÛÏVØXØÙ\ÈŒÌˆŒÍKÙ[XÝ[Û—NÂˆÛÛœÝÙ[X™YÚ[Z\˜Ü˜Y\›Š
+
+OOœ›ÛËœÚY
+
+OÏËŽNJNÂˆ™]\›ˆÙ[ØZ\˜Ü˜YÝ\Ü˜XÝ]™K˜Z\˜Ü˜YY›[ÂˆNÂˆÛÛœÝX\›O[™^
+ÊK›Õ[ÛY\Ü]Ú
+˜[ÙJK[ÛY\Ü]Ú
+YJNÂˆÛÛœÝZYO[™^
+JKš\\Y\Ü]Ú
+YKŒJNÂˆÛÛœÝ\[\žO[™^
+ŠKÜ˜Z]Y\Ü]Ú
+YKŽMJNÂˆØ[\ZYÛ‹œ›Ý]VÍWOIÓ[˜\ˆœ›ÛY\‰ÎÜ›Ý[™MNØY˜[˜ÙPØ[\ZYÛŠ
+NÂˆÛÛœÝZ\›\ÜÏVØš[ÛYK\Ü]Ú
+YJWNÂˆÛÛœÝ]O[™^
+
+K\˜š[™Ù\Y\Ü]Ú
+YJNÂˆÛÛœÝ›Ü™\ÜÏ[™^
+ÊNÂˆ™]\›ˆÜØ]™YYØXÞSØYYX\›K›Õ[Û‹[Û‹ZYKš\\‹\[\žKÜ˜Z]Z\›\ÜË]K\˜š[™Ù\‹›Ü™\ÜßNÂˆJNÂˆ\ÜÙ\›ÚÊ\Þ[Y[œØ]™Y	‰™\Þ[Y[›YØXÞSØYY
+NÂˆ\ÜÙ\™Y\\]X[
+Ù\Þ[Y[››Õ[Û‹\Þ[Y[[Û‹\Þ[Y[š\\‹\Þ[Y[Ü˜Z]\Þ[Y[š\˜š[™Ù\—KˆÛ[	Ý[Û‰Ë	Ýš\\‰Ë	ÝÜ˜Z]	Ë	Ú\˜š[™Ù\‰×JNÂˆ\ÜÙ\™Y\\]X[
+\Þ[Y[˜Z\›\ÜËÉÓ[˜\ˆœ›ÛY\‰Ë[JNÂˆÛÛœÝX\›U™ZXÛ\ÏVÉØ˜\œ˜YÙIË	Ü˜[\\	Ë	ÜØÛÝ]\‰×NÂˆÛÛœÝ[™ZXÛ\ÏVÉÝ[™\˜›Û	Ë‹‹™X\›U™ZXÛ\×NÂˆ›ÜŠÛÛœÝÜÝYÙKÜ›Ý[™HÙˆØš™XÝ™[šY\ÊÙX\›N™X\›U™ZXÛ\ËZYN™X\›U™ZXÛ\Ëˆ\[\žN™[™ZXÛ\ËœÛXÙJÊK]N™[™ZXÛ\ßJJ^ÂˆÛÛœÝ[žOY\Þ[Y[ÜÝYÙWNÂˆ\ÜÙ\™Y\\]X[
+[žK™Ü›Ý[™Ü›Ý[™
+NÂˆ\ÜÙ\™\]X[
+[žK›YXÚÛÝ[[žKœ™YXÝYYXÚÛÝ[
+NÂˆ\ÜÙ\›ÚÊ[žKœ[™[™É‰™[žKœØØ[ŠNÂˆBˆ\ÜÙ\›ÚÊ\Þ[Y[™›Ü™\ÜË™›Ü™\ÜÊNÂˆ\ÜÙ\™Y\\]X[
+\Þ[Y[™›Ü™\ÜË™Ü›Ý[™×JNÂˆ\ÜÙ\™\]X[
+\Þ[Y[™›Ü™\ÜËœ[™[™Ë˜[ÙJNÂˆËÈ^\˜Ú\ÙHÛ\ˆØ]™Y›Ü™\ÜÙ\È][™XYHY\ØÛÜË‚ˆ]ØZ]YÙK™]˜[X]JYÏOžÂˆ›ÜŠÛÛœÝYÙˆYÊ][š]Ëœ\Ú
+ÛÛ™šYÝ\™QÜ›Ý[™ÜÛ™[
+ØZNYK[™ÛNŒLÍKÝÙ\ŽKÜ™Y]ÎŒLKY
+JNÂˆXÙQ›Ü™\ÜÑ\ØÛÜÊ[š]ÖÌK[š]ËœÛXÙJŠKZ\ÜÚ[Û‘Yš[š][ÛŠ
+K›^[Ý]œ]›Ü›TÝ\
+NÂˆK[™ZXÛ\ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ]Ú[™Ø\›š[™É‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+JNÂˆ›ÜŠÛÛœÝÚ^™HÙˆÞÝÚYŒLŽZYÚŽKÝÚYŒLLL‹ZYÚŽÍWJ^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÚ^™JNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ›ÜÝ\VÝ[š]ÖÌK‹‹[š]ËœÛXÙJŠWKœÛÜ
+
+KŠOO˜KžX‹ž
+NÂˆÛÛœÝ›ÛÝ[™Ï][š]O™\Þ[Y[›ÛÝ[™Ê[š][š]OO][š]ÖÌOÙ›Ü™\ÜÓYXÚØØ[NŒJNÂˆÛÛœÝ›ÞI
+	ØÉÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆ›ÜÝ\‹›[™ÝOOMI‰˜›Þ›YKLI‰˜›ÞœšYÚZ[›™\•ÚY
+ÌI‰‚ˆ›ÜÝ\‹™]™\žJ
+[š][™^
+OO[š]žY›ÛÝ[™Ê[š]
+OL	‰‚ˆ[š]ž
+Ù›ÛÝ[™Ê[š]
+OZ\ÜÚ[Û‘Yš[š][ÛŠ
+K›^[Ý]œ]›Ü›TÝ\	‰‚ˆ
+Z[™^[š]ž\›ÜÝ\–Ú[™^LWKžY›ÛÝ[™Ê[š]
+JÙ›ÛÝ[™Ê›ÜÝ\–Ú[™^LWJJJNÂˆJJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ù›Ü™\ÜË[X^[][KY\ØÛÜËIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆBˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂ‚ˆÛÛœÝÛÝ]X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆZ\ÜÚ[Û”Ý]KšX[˜ÛÛ[X[™LÂˆš[š\Ú
+
+NÂˆÛÛœÝXÝ]™OH[Ý™\‰‰[š]ÖÌWKšOOL	‰[š]ÖÌ—KšŒÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+KØYY\™\ÝÜ™J
+NÂˆ™]\›ˆØXÝ]™KØ]™YØYYÚ\\Žœ›Ý[™\ØÛÜÎ[š]ËœÛXÙJŠK›X\
+[š]O[š]™ZXÛRY
+K[Ý\›Ž\›ŸNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ÛÝ]ØXÝ]™NYKØ]™YYKØYYYKÚ\\ŽË\ØÛÜÎ™[™ZXÛ\Ë[Ý\›ŽŒŸJNÂˆÛÛœÝšXÝÜžOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆØ[˜Ù[RJ
+NÝ\›LÂˆ›ÜŠÛÛœÝ\ØÛÜÙˆ[š]ËœÛXÙJŠJX\SYXÚ]Ú[Ê\ØÛÜ\ØÛÜš
+NÂˆš[š\Ú
+
+NÂˆÛÛœÝÜ™XÚÜÏ\ØØ]™[™Ù\”]Y]YVÌOËœ›Ý]K›X\
+ÝÜOœÝÜÜ™XÚÊKœÛÜ
+
+NÂˆ™]\›ˆÝÛÛŽ›Ý™\‹™XÛÝ™\š[™Î˜˜]Q[™[™ÏËœ™XÛÝ™\š[™ËÜ™XÚÜË›Ü™\ÜÎ›Z\ÜÚ[Û“Ý]ÛÛYJ
+_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+šXÝÜžKÝÛÛŽYK™XÛÝ™\š[™ÎYKÜ™XÚÜÎ–Ì‹ËWK›Ü™\ÜÎ‰ÝšXÝÜžIßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKØZ]›ÜŠÝ[Y[Ý]ŒJNÂˆÛÛœÝ[YÚX›O\YÙK›ØØ]ÜŠ	ÈØ[[[Õ\Ü˜YPØ\™È]ÛŽ››Ý
+™\ØX›Y
+IÊK™š\œÝ
+
+NÂˆYŠ]ØZ][YÚX›Kš\Õš\ÚX›J
+JX]ØZ][YÚX›K˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›[ÙOOOIØØ[\ZYÛ‰É‰œ›Ý[™OON	‰ˆ[Z\ÜÚ[Û”Ý]I‰[š]Ë™š[\Š[š]O[š]™ZXÛRY
+K›[™ÝLŠNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙR˜XÚØ[
+YÙJHÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆÛÛœÝÜ[Û\YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOHš˜XÚØ[]\Ý—IÊNÂˆ\ÜÙ\™\]X[
+]ØZ]Ü[Û‹š\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜÙ]Y[PÛÛX˜]›Ùš[JYJNÜÚÝÐÛÛ[X[™ØÜ™Y[Š	ØÛÛ[X[™[ÙIÊNßJNÂˆ]ØZ]Ü[Û‹˜ÛXÚÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÉ
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌÉÎÜ™Yœ™\Ú[™Ø\Š
+NßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›[ÙOOOIÚ˜XÚØ[]\Ý	É‰ˆ]Ú[™Ø\›š[™É‰\›OOL
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Âˆ\Ò˜XÚØ[
+[š]ÖÌJK[š]ÖÌK[š]ÖÌWK™[™[^U[š]Y[š]ÖÌK›X^OO][š]ÖÌWK›X^ˆØš™XÝšÙ^\Ê˜XÚØ[^Y\œÊK™]™\žJÙ^OOš˜XÚØ[[XYÙ\Ë™Ù]
+Ù^JK›˜]\˜[ÚY
+BˆJKÙ˜[ÙKË	Ú˜XÚØ[	ËYKYWJNÂ‚ˆÛÛœÝÛ\Ý\X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[Ý][š]ÖÌK\™Ù]][š]ÖÌWK[š]X[]\™Ù]šÂˆÛÛœÝÛ˜[YK[XYÙK\WOYÝ[Š[ÝŠNÂˆ›ÜŠ]]LÚ]ÎÚ]
+ÊÊZ[\XÝ
+Þ\™Ù]žNš˜XÚØ[˜\ÙJ\™Ù]
+KMÌÛÝŒ‹Î\_K\™Ù]
+NÂˆÛÛœÝØœÙ\™Y^Û˜[YK\›[Ý\Žš[š]X[]\™Ù]š^XÝYŒÊ™[XYÙKš\ÚX›N™[XYÙSX™[Ë›[™Ýˆ[™[™Î™[XYÙSX™[˜XÚÜË™Ù]
+\™Ù]
+OËœ[™[™Ë›[™ÝNÂˆ\™Ù]šZ[š]X[Âˆ[]H\™Ù]™˜Z[YÞ\Ý[\ÎÙ[]H\™Ù]œÞ\Ý[P˜[™ÎÙ[]H\™Ù]š˜XÚØ[\›\ÎÂˆY™X]Y\Ð]XÚË˜ÛX\Š
+NÜÞ\Ý[\Ñ˜Z[\™\Ë˜ÛX\Š
+NÜ™\Ù]˜XÚØ[š\ÝX[Ê
+NÜ™\Ù][XYÙSX™[Ê
+NÂˆ™]\›ˆØœÙ\™YÂˆJNÂˆ\ÜÙ\™Y\\]X[
+Û\Ý\‹Û˜[YN‰ÐÛ\Ý\ˆ˜\œ˜YÙIË\›[Ý\ŽŽL^XÝYŽLš\ÚX›NŒK[™[™ÎŒŸJNÂˆ›ÜŠÛÛœÝÚ[™^šY]×HÙˆÞÝÚYŒLŽZYÚŽKÝÚYŒLLL‹ZYÚŽÍWK™[šY\Ê
+J^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JšY]ÊNÂˆ]ØZ]YÙK™]˜[X]J[™^OžÂˆ\œ˜Z[‹™š[
+L
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆ[š]ÖÌKš][š]ÖÌK›X^Ý[š]ÖÌKžMNÂˆ[š]ÖÌWKžMÌÌÝ[š]ÖÌWK˜[[[Ë™š[
+JNÂˆÛÛX˜]›Ý[™Z[™^ÌÎŒNÂˆÛÛœÝ›ÛÏVËŒ‹ŽWNÂˆÚ[™ÝË›ÜšYÚ[˜[˜XÚØ[\›ÏÏX™YÚ[’˜XÚØ[\›ŽÂˆ™YÚ[’˜XÚØ[\›][š]OÚ[™ÝË›ÜšYÚ[˜[˜XÚØ[\›Š[š]
+
+OOœ›ÛËœÚY
+
+OÏËŽJNÂˆÙ]Z[P[™ÛJ[š]ÖÌK
+NÝ[š]ÖÌKœÝÙ\MNÜÞ[˜Ê
+NÂˆK[™^
+NÂˆž^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ\ÙOOš˜XÚØ[[Ý[ÛËœ\ÙOOO\\ÙK[™^ÉÚ[\	Î‰ÝØ[ÉÊNÂˆYŠ[™^
+X]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO[š]ÖÌWKš˜XÚØ[[]YOL
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ú˜XÚØ[[[Ý™[Y[IÊÝšY]ËÚY
+ÉËœ™ÉÊ_JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\›OOL	‰ˆX\ÞJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›YXÚÙX\Û•š\ÝX[[™ÛJ[š]ÖÌJOOON
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌK˜[™ÛJK
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OO˜Y\ÝZ[J	Ø[™ÛIËN
+JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›YXÚÙX\Û•š\ÝX[[™ÛJ[š]ÖÌJOOOLN
+NÂˆYš[˜[^Ø]ØZ]YÙK™]˜[X]J
+
+OOžØ™YÚ[’˜XÚØ[\›]Ú[™ÝË›ÜšYÚ[˜[˜XÚØ[\›ŽßJNßBˆBˆÛÛœÝZ\˜›Ü›™OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌWKÛ][š]š˜XÚØ[[]YNÂˆ™]\›ˆÛL	‰›ÛZ˜XÚØ[Ý™\’ZYÚ	‰“X]˜XœÊ[š]žMÌÌ
+OLŒŒ	‰“X]˜XœÊ[š]žMÌÌ
+OMML	‰‚ˆØ]™PÚXÚÜÚ[
+
+I‰œ™\ÝÜ™J
+I‰[š]ÖÌWKš˜XÚØ[[]YOOO[Û	‰‚ˆÛÛ\Ú[Û›ÙY\Ê
+KœÛÛYJ›ÙOO˜›ÙK[š]OO][š]ÖÌWI‰˜›ÙKžOOOYÜ›Ý[™
+[š]ÖÌWKž
+K[Û
+NÂˆJNÂˆ\ÜÙ\›ÚÊZ\˜›Ü›™JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌWNÂˆ[š]šLÎÂˆ\PÛÛ\Û™[[XYÙJ[š][š]›X^[š]ž
+ÌÌ˜XÚØ[˜\ÙJ[š]
+KMÍYJNÂˆJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ú˜XÚØ[Y[XYÙKœ™ÉÊ_JNÂˆÛÛœÝ˜[[™ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌWK][š]žOZ˜XÚØ[˜\ÙJ[š]
+KM™Y›Ü™O][š]š˜XÚØ[[]YNÂˆ[\XÝ
+ÞKÛÝŒÎŒK[š]
+NÙš[š\Ú
+
+NÂˆ™]\›ˆÚ[XÝ˜[˜™Y›Ü™OL	‰[š]š˜XÚØ[Ü˜\ÚË˜[]YOOOX™Y›Ü™KXY[š]šOOL™XYNœØØ]™[™Ù\”]Y]YK›[™Ýˆ[™[™Î›Ý™\‰‰˜˜]T™\Ù[][ÛXÝ]™J
+_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+˜[[™ËÚ[XÝ˜[YKXYYK™XYNŒ[™[™ÎY_JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ][š]ÖÌWKš˜XÚØ[Ü˜\Ú	‰œØØ]™[™Ù\”]Y]YKœÛÛYJ[žOO™[žKœ›Ý]KœÛÛYJÝÜOœÝÜÜ™XÚÏOOLJJJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ú˜XÚØ[]Ü™XÚËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKØZ]›ÜŠÝ[Y[Ý]ŒJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Y[IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂ‚ˆÛÛœÝ›ÜÝ\œÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÜšYÚ[˜[SX]œ˜[™ÛNÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌÉÎÂˆÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJNÂˆž^ÂˆX]œ˜[™ÛOJ
+OO‹MNÂˆ	
+	Û[ÙIÊK˜[YOIØØ[\ZYÛ‰ÎÜÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆÛÛœÝØ[\ZYÛ”›ÜÝ\][š]ËœÛXÙJJK™š[\Š[š]Oˆ][š]™ZXÛRY
+K›X\
+[š]O[š]™[™[^U[š]Y
+NÂˆX]œ˜[™ÛOJ
+OO‹ŽÂˆ	
+	Û[ÙIÊK˜[YOIØ\˜ØYIÎÜÝ\\˜ØYJ
+NÂˆ™]\›ˆØØ[\ZYÛ”›ÜÝ\‹\˜ØYT›ÜÝ\Ž[š]ËœÛXÙJJK™š[\Š[š]Oˆ][š]™ZXÛRY
+K›X\
+[š]O[š]™[™[^U[š]Y
+KˆÛ™Ø›ÝÎ[š]ÖÌKOOLÉ‰ˆZ\Ò˜XÚØ[
+[š]ÖÌJK›Ùš[N˜˜]T›Ùš[_NÂˆYš[˜[^ÓX]œ˜[™ÛO[ÜšYÚ[˜[ßBˆJNÂˆ\ÜÙ\™Y\\]X[
+›ÜÝ\œËØØ[\ZYÛ”›ÜÝ\Ž–ÉÚ˜XÚØ[	×K\˜ØYT›ÜÝ\Ž–ÉÚ˜XÚØ[	×KÛ™Ø›ÝÎYK›Ùš[N‰ÜÝ[™\™	ßJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OO›X]™SX]Ú
+
+JNÂˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTÝ[Ù\“X[™]]™\œÊYÙK[ÙS˜[YJHÂˆ›ÜŠÛÛœÝÚ[™^ÛX[™]]™\‹›ÛÚY[]Y_WHÙˆÂˆÛX[™]]™\Ž‰Ý™\XØ[ZÝ™\‰Ë›Û‹Œ‹ÚYŒ[]YNŒMM_KˆÛX[™]]™\Ž‰Û]\˜[[[™	Ë›Û‹‹ÚYN[]YNŒKˆÛX[™]]™\Ž‰Û]\˜[ZÝ™\‰Ë›Û‹ŽKÚYLMË[]YNŒMM_BˆK™[šY\Ê
+J^ÂˆÛÛœÝÚYZ[™^OOLOÌLLLŽŒLŽZYÚZ[™^OOLOÎÍŽÂˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYZYÚJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\›OOL	‰ˆX\ÞI‰ˆ]Ú[™Ø\›š[™É‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+JNÂˆ]ØZ]YÙK™]˜[X]J›ÛOžÂˆ\œ˜Z[‹™š[
+L
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛX˜]›Ý[™LŽÂˆÛÛœÝ[™[^O][š]Ë™š[™
+\ÔÝ[Ù\ŠNÂˆ[™[^KžMÌÌÙ[™[^K˜[[[Ë™š[
+JNÂˆ[]H[™[^KœÝ[Ù\[]YNÙ[]H[™[^KœÝ[Ù\“™^[\Âˆ[š]Ë™š[\Š[š]O[š]˜ZI‰[š]OOY[™[^JK™›Ü‘XXÚ
+
+[š]JOOžÝ[š]žNLŒÊÚJŽMŽÝ[š]˜[[[Ë™š[
+JNßJNÂˆ[š]ÖÌKš][š]ÖÌK›X^Ý[š]ÖÌKžMNÂˆÙ]Z[P[™ÛJ[š]ÖÌK
+NÝ[š]ÖÌKœÝÙ\MNÜÞ[˜Ê
+NÂˆÚ[™ÝË›ÜšYÚ[˜[Ý[Ù\•\›ÏÏX™YÚ[”Ý[Ù\•\›ŽÂˆ™YÚ[”Ý[Ù\•\›][š]OÚ[™ÝË›ÜšYÚ[˜[Ý[Ù\•\›Š[š]
+
+OOœ›Û
+NÂˆK›Û
+NÂˆž^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠX[™]]™\OœÝ[Ù\“[Ý[ÛËš[\Ë›X[™]]™\OO[X[™]]™\‹X[™]]™\ŠNÂˆÛÛœÝ^XÝY[]YOX[]YOØ]ØZ]YÙK™]˜[X]J
+
+OO™Ü›Ý[™
+Ý[Ù\“[Ý[Û‹ÊK\Ý[Ù\“[Ý[Û‹š[\œXZÊNŒÂˆ\ÜÙ\›ÚÊX[]Y_^XÝY[]YONI‰™^XÝY[]YOX[]YJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO[š]Ë™š[™
+\ÔÝ[Ù\ŠKœÝ[Ù\[]YONJNÂˆYŠ[ÙS˜[YOOOIÜÝ[Ù\‹]\Ý	ÊX]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÜÝ[Ù\‹IÊÛX[™]]™\ŠÉËIÊÝÚY
+ÉËœ™ÉÊ_JNÂˆYŠ›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÓSÐ’SUWÓÓ“OOOIÌIÉ‰œ›ØÙ\ÜË™[‹ÒOOOIÝYIÊ^ÂˆÛÛœÝ™]šY]ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]Ë™š[™
+\ÔÝ[Ù\ŠK[OYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆ[KÚYLÝ[KšZYÚLŒÂˆÛÛœÝÞPËÚYÕËÞOPËšZYÚÒSX]›X^
+X]›Z[ŠËLŽ[š]žLM
+JKˆOSX]›X^
+Ý[Ù\˜\ÙJ[š]
+KLLJNÂˆ[K™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJË
+œÞJœÞKŽ
+œÞŒÌÊœÞKŒ
+NÂˆ™]\›ˆ[KÑ]UT“
+	Ú[XYÙKÚœYÉËJKœÜ]
+	Ë	ÊVÌWNÂˆJNÂˆ›ÜŠ]Ù™œÙ]LÛÙ™œÙ]™]šY]Ë›[™ÝÛÙ™œÙ]
+ÏM
+BˆÛÛœÛÛK›ÙÊ	ÓSÐ’SUH	ÊÛX[™]]™\ŠÉÈ	ÊÜ™]šY]ËœÛXÙJÙ™œÙ]Ù™œÙ]
+Í
+JNÂˆBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\›OOL	‰ˆX\ÞKßKÝ[Y[Ý]LJNÂˆÛÛœÝÜÙOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]Ë™š[™
+\ÔÝ[Ù\ŠK›ÙOXÛÛ\Ú[Û›ÙY\Ê
+K™š[™
+›ÙOO˜›ÙK[š]OO][š]
+NÂˆÛÛœÝ]^ž›O\Ý[Ù\“]^ž›J[š][š]˜[™ÛKZ[Q˜XÚ[™Ê[š][š]˜[™ÛJJNÂˆ™]\›ˆÓX]˜XœÊ[š]žMÌÌ
+K[š]œÝ[Ù\[]Y_›ÙKžOO][š]ž	‰‚ˆ›ÙKžOOO\Ý[Ù\˜\ÙJ[š]
+I‰›]^ž›KžO›ÙKžK[š]œÝ[Ù\“™^[\NÂˆJNÂˆ\ÜÙ\™\]X[
+ÜÙVÌKÚY
+NÂˆ\ÜÙ\›ÚÊX]˜XœÊÜÙVÌWKY^XÝY[]YJOYKMŠNÂˆ\ÜÙ\™Y\\]X[
+ÜÙKœÛXÙJŠKÝYKWJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO“X]˜XœÊ[š]Ë™š[™
+\ÔÝ[Ù\ŠKžMÌÌ
+JKÚY
+NÂˆYš[˜[^Ø]ØZ]YÙK™]˜[X]J
+
+OOžØ™YÚ[”Ý[Ù\•\›]Ú[™ÝË›ÜšYÚ[˜[Ý[Ù\•\›ŽßJNßBˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTÝ[Ù\ŠYÙJHÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆÛÛœÝÜ[Û\YÙK›ØØ]ÜŠ	ÖÙ]KXÛÛ[X[™[[ÙOHœÝ[Ù\‹]\Ý—IÊNÂˆ\ÜÙ\™\]X[
+]ØZ]Ü[Û‹š\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜÙ]Y[PÛÛX˜]›Ùš[JYJNÜÚÝÐÛÛ[X[™ØÜ™Y[Š	ØÛÛ[X[™[ÙIÊNßJNÂˆ]ØZ]Ü[Û‹˜ÛXÚÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÉ
+	ØÚ\ÜÚ\ÉÊK˜[YOIÍ	ÎÜ™Yœ™\Ú[™Ø\Š
+NßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›[ÙOOOIÜÝ[Ù\‹]\Ý	É‰ˆ]Ú[™Ø\›š[™É‰\›OOL
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Âˆ\ÔÝ[Ù\Š[š]ÖÌJK[š]ÖÌK[š]ÖÌWK™[™[^U[š]Yˆ[š]ÖÌK›X^OO][š]ÖÌWK›X^Ý[Ù\“^Y\œË™]™\žJÙ^OOœÝ[Ù\’[XYÙ\Ë™Ù]
+Ù^JK›˜]\˜[ÚY
+BˆJKÙ˜[ÙK	ÜÝ[Ù\‰ËYKYWJNÂ‚ˆ]ØZ]^\˜Ú\ÙTÝ[Ù\“X[™]]™\œÊYÙK	ÜÝ[Ù\‹]\Ý	ÊNÂˆÛÛœÝZ\˜›Ü›™OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[™[^O][š]ÖÌWKÛY[™[^KœÝ[Ù\[]YNÂˆ™]\›ˆÛOO\Ý[Ù\’Ý™\’ZYÚ	‰œØ]™PÚXÚÜÚ[
+
+I‰œ™\ÝÜ™J
+I‰[š]ÖÌWKœÝ[Ù\[]YOOO[Û	‰‚ˆÛÛ\Ú[Û›ÙY\Ê
+KœÛÛYJ›ÙOO˜›ÙK[š]OO][š]ÖÌWI‰˜›ÙKžOOOYÜ›Ý[™
+[š]ÖÌWKž
+K[Û
+NÂˆJNÂˆ\ÜÙ\™\]X[
+Z\˜›Ü›™KYJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÜÝ[Ù\‹ZÝ™\‹œ™ÉÊ_JNÂ‚ˆÛÛœÝÝXÚÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]][š]ÖÌWNÂˆËÈÙ]\HÜš]XØ[\ÝYÙH[\XÝ[™™\ÛÛ™H]›ÝYÚH™X[]XÚÈY™XÞXÛK‚ˆ[š]šLÎÂˆ\PÛÛ\Û™[[XYÙJ[š][š]›X^[š]ž
+ÌÌÝ[Ù\˜\ÙJ[š]
+KMKYJNÂˆÛÛœÝ][š]žO\Ý[Ù\˜\ÙJ[š]
+KMÂˆ[\XÝ
+ÞKÛÝŒÎŒK[š]
+NÂˆÛÛœÝ˜[[™Ï\Ý[Ù\•š\ÝX[
+[š]
+K™X]Âˆš[š\Ú
+
+NÂˆ™]\›ˆÙ˜[[™Î™˜[[™ÏË˜[]YKY™X]Y[š]šOOLˆ™XÛÝ™\žNœØØ]™[™Ù\”]Y]YKœÛÛYJ][OOš][Kœ›Ý]KœÛÛYJÝÜOœÝÜÜ™XÚÏOOLJJKˆ™\Ý[[™[™Î›Ý™\‰‰˜˜]T™\Ù[][ÛXÝ]™J
+_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ÝXÚËÙ˜[[™ÎŽLËY™X]YYK™XÛÝ™\žNYK™\Ý[[™[™ÎY_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKØZ]›ÜŠÝ[Y[Ý]ŒJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÜÝ[Ù\‹]Ü™XÚËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Y[IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™ÛYIÊKØZ]›ÜŠ
+NÂ‚ˆÛÛœÝ›ÙXÝ[ÛX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÍ	ÎÂˆÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJNÂˆž^ÂˆX]œ˜[™ÛOJ
+OO‹ÍNÂˆ	
+	Û[ÙIÊK˜[YOIØØ[\ZYÛ‰ÎÜÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆÛÛœÝØ[\ZYÛ”[ÛO][š]ÖÌKOOM	‰ˆZ\ÔÝ[Ù\Š[š]ÖÌJNÂˆÛÛœÝØ[\ZYÛ‘[™[ZY\Ï][š]ËœÛXÙJJK™š[\Š[š]Oˆ][š]™ZXÛRY
+K›X\
+[š]O[š]™[™[^U[š]Y
+NÂˆX]œ˜[™ÛOJ
+OO‹ŽNNNÂˆ	
+	Û[ÙIÊK˜[YOIØ\˜ØYIÎÜÝ\\˜ØYJ
+NÂˆ™]\›ˆØØ[\ZYÛ”[ÛKØ[\ZYÛ‘[™[ZY\Ëˆ\˜ØYQ[™[ZY\Î[š]ËœÛXÙJJK™š[\Š[š]Oˆ][š]™ZXÛRY
+K›X\
+[š]O[š]™[™[^U[š]Y
+Kˆ›Ùš[N˜˜]T›Ùš[_NÂˆYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆJNÂˆ\ÜÙ\™Y\\]X[
+›ÙXÝ[Û‹ØØ[\ZYÛ”[ÛNYKØ[\ZYÛ‘[™[ZY\Î–ÉÜÝ[Ù\‰×K\˜ØYQ[™[ZY\Î–ÉÜÝ[Ù\‰×K›Ùš[N‰ÜÝ[™\™	ßJNÂˆ]ØZ]^\˜Ú\ÙTÝ[Ù\“X[™]]™\œÊYÙK	Ø\˜ØYIÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÛX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[JYJNßJNÂˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÝÚYŒLŽZYÚŽJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛ›ÛXŠYÙKÚ^™JHÂˆÛÛœÝ[ÙUÕ\Ý\Ú^™KÚYOOLLŽÉØØ[\ZYÛ‰Î‰Ø\˜ØYIÎÂˆ]ØZ]YÙK™]˜[X]JÜ\˜][ÛOžÂˆYŠ[“X]Ú
+[X]™SX]Ú
+
+NÂˆÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJNÂˆ	
+	Û[ÙIÊK˜[YO[Ü\˜][ÛŽÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌ	ÎÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰Ê\Ý\YØXÞPØ[\ZYÛ‘š^\™J
+NÙ[ÙHÝ\\˜ØYJ
+NÂˆØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÙÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™Âˆ\œ˜Z[‹™š[
+
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÙ]Z[P[™ÛJ[š]ÖÌKJNÝ[š]ÖÌKœÝÙ\MMŽÂˆ[š]ÖÌK›Ü˜š][Ú\™ÙOLLÂˆÞ[˜Ê
+NÂˆK[ÙUÕ\Ý
+NÂˆÛÛœÝÙ[XÝ[Û\YÙK›ØØ]ÜŠ	ÖÙ]K]ÙX\Û‹\ÛÝHŒH—IÊNÂˆÛÛœÝ\ÜÙ\˜Z[X\Þ[˜È
+
+OOžÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–É
+	ÝÙX\Û‰ÊK˜[YKÛÛX˜]ÙX\ÛØ\™
+
+OË™Ù]]šX]J	Ø\šXK\™\ÜÙY	ÊKˆØÝ[Y[˜XÝ]™Q[[Y[šY[š]ÖÌK˜[™ÛK[š]ÖÌKœÝÙ\‹ÚÝË›[™ÝJKÉÌ	Ë	ÝYIË	ØÉËKM‹JNÂˆNÂˆ\ÜÙ\›ÚÊ
+]ØZ]YÙK™]˜[X]J
+
+OO[š]ËœÛXÙJJK™]™\žJ[š]O[š]˜[™ÛOOOJ[š]™˜XÚ[™ÏOOLOÌŒN
+JJJJNÂˆYŠÚ^™KÚYOOLLŽ
+X]ØZ]Ù[XÝ[Û‹˜ÛXÚÊ
+NÙ[ÙH]ØZ]Ù[XÝ[Û‹\
+
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[Ø\™	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]\ÜÙ\˜Z[
+
+NÂ‚ˆ]ØZ]Ù[XÝ[Û‹\
+
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[Ø\™	ÊK\
+
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	Ë™\]Z\Y[Z][IÊK™š\œÝ
+
+K\
+
+NÂˆ]ØZ]\ÜÙ\˜Z[
+
+NÂˆ]ØZ]Ù[XÝ[Û‹˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][ÛÛ›Û	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]\ÜÙ\˜Z[
+
+NÂ‚ˆ]ØZ]Ù[XÝ[Û‹˜ÛXÚÊ
+NÂˆÛÛœÝY\X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ[Y\™Ù[˜ÞT™\Ý\O^Ë‹‹›XZÙQ[Y\™Ù[˜ÞT™\Ý\J
+KÝ]N‰Ü™Yš]Z[‹\›ÙÜ™\ÜÉË]]Üš^™YYK™[XZ[š[™Ô›Ý[™ÎŒ_NÂˆ™]\›ˆ[]™\‘[Y\™Ù[˜ÞT™\Ý\J
+NÂˆJNÂˆ\ÜÙ\™\]X[
+Y\‹YJNÂˆ]ØZ]\ÜÙ\˜Z[
+
+NÂ‚ˆ]ØZ]Ù[XÝ[Û‹˜ÛXÚÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝËšX”YP\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÞÚY‰ÔÝX[HXÚÈš^\™IË[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYKˆ^\Î–ÌK]ÛœÎšX”YWNÂˆÚ[™ÝËšX”ÚÝÏLÂˆÛÛœÝ][˜ÚYš\™NÂˆš\™OJ‹‹˜\™ÜÊOOžÚYŠ][š]ÖÝ\›—K˜ZJZX”ÚÝÊÊÎÜ™]\›ˆ][˜Ú
+‹‹˜\™ÜÊNßNÂˆJNÂˆÛÛœÝ]ÛJ[™^™\ÜÙY
+OOœYÙK™]˜[X]J
+Ú[™^™\ÜÙYJOOžÂˆX”YÚ[™^O^Ü™\ÜÙY˜[YN“[X™\Š™\ÜÙY
+_NÂˆKÚ[™^™\ÜÙYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜ÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆ›ÜŠ]Ý\ÏLÜÝ\Ï‰‰ˆX]ØZ]YÙK™]˜[X]J
+
+OO˜[™ÝX\™[\Ù[XÝY
+NÜÝ\ÊÊÊ^Âˆ]ØZ]]ÛŠKYJNØ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+JNÂˆ]ØZ]]ÛŠK˜[ÙJNØ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+JNÂˆBˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜[™ÝX\™[\Ù[XÝY
+KYJNÂˆ]ØZ]]ÛŠYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜[™ÝX\™[]YJ[š]ÖÌJOŒ	‰ˆX\ÞJNÂˆ]ØZ]\ÜÙ\˜Z[
+
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOšX”ÚÝÊK	Ú[[\™\ÜÈØ[››Ýš\™IÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ü˜Z[[[Ü\‹ZÝ™\‹IÊÛ[ÙUÕ\Ý
+ÉËœ™ÉÊ_JNÂˆ]ØZ]]ÛŠ˜[ÙJNØ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+ÍJNÂˆ]ØZ]]ÛŠYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOšX”ÚÝÏOOLI‰œÚÝË›[™ÝŒ
+NÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+LŒ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOšX”ÚÝÊKK	Ùœ™\ÚHš\™\È^XÝHÛ™H]XÚÉÊNÂˆ]ØZ]]ÛŠ˜[ÙJNÂ‚ˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[JYJNÂˆJNÂˆÛÛœÝ[Ý[ÏV×NÂˆÛÛœÝ™ZXÛRYÏX]ØZ]YÙK™]˜[X]J
+
+OO™Ü›Ý[™™ZXÛRYÊNÂˆ›ÜŠÛÛœÝÚKYHÙˆ™ZXÛRYË™[šY\Ê
+J^Âˆ]ØZ]YÙK™]˜[X]JYOžÂˆ	
+	ÙÜ›Ý[™™ZXÛTÙ[XÝ	ÊK˜[YOZYÂˆ\ÞJ˜[ÙK	ÙÜ›Ý[™]\Ý	ÊNØØ[˜Ù[RJ
+NÂˆKY
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\[Ùˆ˜]P\ÜÙ]Ô[™[™ÏOOIÝ[™Yš[™Y	ßX˜]P\ÜÙ]Ô[™[™ÊNÂˆ[Ý[Ëœ\Ú
+]ØZ]YÙK™]˜[X]J
+ÚKYJOOžÂˆØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÙÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™Âˆ\œ˜Z[‹™š[
+
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝ[Ý][š]ÖÌK[™[^O][š]ÖÌWNÂˆÛÛœÝ\™XÝ[ÛZILÌN‹LNÂˆ[ÝžY\™XÝ[ÛOOLOÎNŒÙ[™[^KžY\™XÝ[ÛOOLOÌŽNÂˆ[]H[™[^K™˜XÚ[™ÎÂˆ[š]X[^™Q[™[^UÙX\Û“ÜšY[][ÛŠ[™[^K[Ý
+NÂˆÛÛœÝ[š]X[Y[™[^K˜[™ÛKš\ÝX[YÜ›Ý[™™ZXÛQÝ[[™ÛJ[™[^K˜[ÙJNÂˆ\›LNÂˆZÙPRU\›Š[™[^KYKYJNÂˆÛÛœÝœ›ÛOY[™[^PZ[OË™œ›ÛK\™Ù]Y[™[^K˜[™ÛNÂˆ›ÜŠ]XÚÏLÙ[™[^PZ[I‰XÚÏLÝXÚÊÊÊ]XÚÑ[™[^PZ[J
+NÂˆÛÛœÝÚÝ\ÚÝÖÌK]^ž›OYÜ›Ý[™™ZXÛS]^ž›J[™[^K[™[^K˜[™ÛK[™[^K™˜XÚ[™Ë
+NÂˆ™]\›ˆÚY[š]X[š\ÝX[œ›ÛK^XÝY™\™XÝ[ÛOOLOÌŒN\™Ù]ˆ[YÛ™Y“X]˜XœÊÚÝËž[]^ž›Kž
+OYKN	‰“X]˜XœÊÚÝËžK[]^ž›KžJOYKNNÂˆKÚKYJJNÂˆBˆ›ÜŠÛÛœÝÚXÚÈÙˆ[Ý[Ê^Âˆ\ÜÙ\™Y\\]X[
+ØÚXÚËš[š]X[ÚXÚËš\ÝX[ÚXÚË™œ›ÛWKØÚXÚË™^XÝYÚXÚË™^XÝYÚXÚË™^XÝYKÚXÚËšY
+NÂˆ\ÜÙ\››Ý\]X[
+ÚXÚË\™Ù]ÚXÚËš[š]X[ÚXÚËšY
+ÉÈ[]˜]\È›ÜˆHÚÝ	ÊNÂˆ\ÜÙ\›ÚÊÚXÚË˜[YÛ™YÚXÚËšY
+ÉÈ][˜Ú\Èœ›ÛHHš\ÚX›H]^ž›IÊNÂˆBˆÛÛœÛÛK›ÙÊ	ÐÛÛ›ÛXˆ™\ÝÜ˜][Ûˆ[™Z\œ›Ü™YUˆÜ›Ý[™™ZXÛH][˜ÚÜšYÚ[œÈ\ÜÙY]	ÊÜÚ^™KÚY
+ÉðåÉÊÜÚ^™KšZYÚ
+NÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙU˜[^P[™›ÛÝ[™ÊYÙKÚ^™J^ÂˆÛÛœÝYÏ\Ú^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆX]™SX]Ú
+
+NÂˆ	
+	Û[ÙIÊK˜[YOIØØ[\ZYÛ‰ÎÂˆÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆØ[\ZYÛ‹œ›Ý]VÌOXYÜšXÝ[\˜[˜[^NÂˆ	
+	ÛX\	ÊK˜[YOXYÜšXÝ[\˜[˜[^NÂˆ\ÞJ˜[ÙK	ØØ[\ZYÛ‰ÊNÂˆØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÙÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™ÂˆÞ[˜Ê
+NÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜š[ÛYOOOXYÜšXÝ[\˜[˜[^I‰‚ˆ[š\›Û›Y[\Øš[ÛYWOËœ™XYI‰™[š\›Û›Y[\Øš[ÛYWOË˜˜XÚÙÜ›Ý[™Ëš[XYÙOË›˜]\˜[ÚY	‰‚ˆ[š\›Û›Y[\Øš[ÛYWK›X]\šX[Ë™Ü˜\ÜËš[XYÙK›˜]\˜[ÚY	‰˜ØXÚY\œ˜Z[Ë˜š[ÛYOOOXš[ÛYJNÂˆÛÛœÝØÙ[™OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝYš[š][ÛY[š\›Û›Y[Yš[š][ÛœÖØš[ÛYWNÂˆÛÛœÝ[]OY[š\›Û›Y[\Øš[ÛYWK›X]\šX[ÎÂˆ™]\›ˆØ˜XÚÙÜ›Ý[™™[š\›Û›Y[\Øš[ÛYWOË˜˜XÚÙÜ›Ý[™Ëš[XYÙK›˜]\˜[ÚYÛÚ[œ[]KœÝ\™˜XÙKš[XYÙK›˜]\˜[ÚYˆÙ[ÛÙÞNœ[]K™Ù[ÛÙÞKš[XYÙK›˜]\˜[ÚYÜ˜\ÜÎœ[]K™Ü˜\ÜËš[XYÙK›˜]\˜[ÚYˆÜ˜]š]N™Yš[š][Û‹™Ü˜]š]KÛÛ›ÛÎ‰
+	Ùš\™IÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+K˜›ÝÛOZ[›™\’ZYÚNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ØÙ[™KØ˜XÚÙÜ›Ý[™ŒNNKÛÚ[ÍŽÙ[ÛÙÞNŒMÜ˜\ÜÎŒMÜ˜]š]NŒKÛÛ›ÛÎY_JNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØYÜšXÝ[\˜[]˜[^KIÊÝYÊÉËœ™ÉÊ_JNÂˆÛÛœÝÜ˜]\œÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ\œ˜Z[‹™š[
+ÎM
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝÜ˜\ÜÓ^Y\YØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆÜ˜\ÜÓ^Y\‹ÚYUÎÙÜ˜\ÜÓ^Y\‹šZYÚRÂˆÛÛœÝÜ˜\ÜÐÛÛ^YÜ˜\ÜÓ^Y\‹™Ù]ÛÛ^
+	Ì™	ËÝÚ[™XYœ™\]Y[NY_JNÂˆÛÛœÝ^[ÏJ‹^Y\XØXÚY\œ˜Z[‹˜Ø[˜\Ë™Ù]ÛÛ^
+	Ì™	ÊJOOžÂˆ]Z[YLÂˆ›ÜŠ]ÛÛ^\ŽØÛÛ^
+ÜŽØÛÛ
+ÊÊ^ÂˆÛÛœÝ^[[^Y\‹™Ù][XYÙQ]JÛÛX]œ›Ý[™
+Ü›Ý[™
+ÛÛ
+JKMKÊK™]NÂˆ›ÜŠ]OLÎÚO^[›[™ÝÚJÏM
+ZYŠ^[ÚWOJ\Z[Y
+ÊÎÂˆBˆ™]\›ˆZ[YÂˆNÂˆ˜]ÑÜ›Ý[™
+
+NÂˆÛÛœÝÜ˜\ÜÏ\^[ÊLLLŠNÂˆYŠY^Ø]˜]U\œ˜Z[ŠLLÎMÎK	Û[Ü\‰Ë	Ô˜Z[[Ü\‰ÊJ]›ÝÈ\œ›ÜŠ	Ó[Ü\ˆ˜Z[YÈÝ]H\œ˜Z[‰ÊNÂˆXÙQÜ›Ý[™^˜\™
+	Ò[™™\››ÈÚ[	ËŽLÜ›Ý[™
+ŽL
+JNÂˆ˜]ÑÜ›Ý[™
+
+NÂˆËÈÜ˜]\ˆYÙ\ÈØ[ˆ[ÛÈZ[X›Ý™HH\œ˜Z[ˆ˜\Ù[[™KˆYX\Ý\™HBˆËÈXÝX[Ü˜\ÜÈ\ÜÈÙ\\˜][HÛÈÜ˜]\ˆ\ÛÜšÈØ[››ÝÛÝ[\ÈÜ˜\ÜË‚ˆÛÛœÝ\™Ù]YÎÂˆž^ÂˆÏYÜ˜\ÜÐÛÛ^Âˆ˜]Õ\œ˜Z[‘Ü˜\ÜÊ[š\›Û›Y[\Øš[ÛYWK›X]\šX[Ë™Ü˜\ÜËš[XYÙK[š\›Û›Y[Yš[š][ÛœÖØš[ÛYWK™Ü˜\ÜÒZYÚ
+NÂˆYš[˜[^ÙÏ]\™Ù]ßBˆÛÛœÝ˜\™O\^[ÊLLL‹Ü˜\ÜÐÛÛ^
+KØÛÜ˜ÚY\^[ÊŽLL‹Ü˜\ÜÐÛÛ^
+K[Ù]Ú\™O\^[ÊŒŒL‹Ü˜\ÜÐÛÛ^
+NÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+I‰œ™XYÚXÚÜÚ[
+
+KœÝ]NÂˆÛÛœÝ˜[™Ù\Ï]\œ˜Z[•™YÙ]][Û“ÜÜÊ\œ˜Z[ŠNÂˆYŠ\Ø]™Y\™\ÝÜ™J
+J]›ÝÈ\œ›ÜŠ	Õ˜[^HÚXÚÜÚ[˜Z[YÈØY	ÊNÂˆ™]\›ˆÙÜ˜\ÜË˜\™KØÛÜ˜ÚY[Ù]Ú\™Kˆ™\ÝÜ™Y˜š[ÛYOOOXYÜšXÝ[\˜[˜[^I‰’”ÓÓ‹œÝš[™ÚYžJ˜[™Ù\ÊOOOR”ÓÓ‹œÝš[™ÚYžJ\œ˜Z[•™YÙ]][Û“ÜÜÊ\œ˜Z[ŠJ_NÂˆJNÂˆ\ÜÙ\›ÚÊÜ˜]\œË™Ü˜\ÜÏI‰˜Ü˜]\œË˜˜\™OOOL	‰˜Ü˜]\œËœØÛÜ˜ÚYOOL	‰˜Ü˜]\œË™[Ù]Ú\™OI‰˜Ü˜]\œËœ™\ÝÜ™Y”ÓÓ‹œÝš[™ÚYžJÜ˜]\œÊJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØYÜšXÝ[\˜[]˜[^K\ØØ\‹IÊÝYÊÉËœ™ÉÊ_JNÂˆ›ÜŠÛÛœÝYÙˆÉÜÜXÝ™IË	ÜØÛÜœ[Û‰Ë	ÜÝ[Ù\‰×J^Âˆ]ØZ]YÙK™]˜[X]JYOžÂˆX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[JYJNÂˆ	
+	ÛX\	ÊK˜[YOXYÜšXÝ[\˜[˜[^NÂˆ\ÞJ˜[ÙKY
+ÉË]\Ý	ÊNØØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÂˆÛÛœÝ[š]][š]ÖÌWNÂˆ[š]žMLÌÝ[š]ÖÌKžLŒÂˆ[š]˜[™ÛOLNÂˆ›ÜŠ]LÞÎÞ
+ÊÊ]\œ˜Z[–ÞOXÛ[\
+ÌËSX]›X^
+MKSX]˜XœÊMLÌ
+JJ‹ËÍL
+NÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆ\›LNÂˆÛÛœÝØ[Ú[™ÏZYOOIÜÝ[Ù\‰ÏØ™YÚ[”Ý[Ù\•\›Š[š]
+N˜™YÚ[”]XY\›Š[š]
+NÂˆYŠ]Ø[Ú[™Ê]›ÝÈ\œ›ÜŠY
+ÉÈY›ÝÝ\Ø[Ú[™ÈÛˆ]ÈÝ\ÜYÛÜIÊNÂˆKY
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYOšYOOIÜÝ[Ù\‰ÏÜÝ[Ù\“[Ý[ÛËXÚÜÏMN™[™›Ü˜Ù\“[Ý[ÛË˜YÙOMKY
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]Y
+ÉË]\œ˜Z[‹\Ý\ÜIÊÝYÊÉËœ™ÉÊ_JNÂˆÛÛœÝÜÝ\™OX]ØZ]YÙK™]˜[X]JYOžÂˆÛÛœÝ[š]][š]ÖÌWK˜XÚ[™ÏXZ[Q˜XÚ[™Ê[š][š]˜[™ÛJNÂˆÛÛœÝ˜\ÙO[YXÚ˜\ÙVJ[š]
+K›ÙOXÛÛ\Ú[Û›ÙY\Ê
+K™š[™
+›ÙOO˜›ÙK[š]OO][š]
+NÂˆYŠYOOIÜÝ[Ù\‰Ê\™]\›ˆØ[YÛ™Y“X]˜XœÊ˜\ÙKX›ÙKžJOŒKZ\ÜÎŒNÂˆÛÛœÝ[Ý[\]XY[Ù[ÖÚYKœØØ[K˜]Ô\\]XY\ÂˆÛÛœÝ™\XÙ\ÏV×NÂˆ]XY\J[Ù[Ù^KÝYÙKÞÞKË[™ÛOLKKOKK›\LJOOžÂˆYŠ[Ù[OOZY	‰šÙ^OOOJYOOIÜÜXÝ™IÏÉÛÝÙ\‰Î‰Ù›ÛÝ	ÊJ^ÂˆÛÛœÝÚ[Ï\Üš]TÝ\ÜÝ][™J]XY[XYÙ\Ë™Ù]
+Y
+K]XYšYÖÚYVÚÙ^WKœÛXÙJ
+JNÂˆÛÛœÝÏSX]˜ÛÜÊ[™ÛJKÏSX]œÚ[Š[™ÛJNÂˆ™\XÙ\Ëœ\Ú
+X]›Z[Š‹‹œÚ[Ë›X\
+
+ÝK—JOOžÂˆÛÛœÝJK\
+JÊ™›\OJ‹\JJšÂˆ™]\›ˆÜ›Ý[™
+[š]ž
+Ù˜XÚ[™Ê›[Ý[
+ŠÞ
+Ù
+˜ËYJœÊJKJ˜\ÙJÛ[Ý[
+ŠÞJÙ
+œÊÙJ˜ÊJNÂˆJJJNÂˆBˆ™]\›ˆ˜]Ô\
+[Ù[Ù^KÝYÙKÞÞKË[™ÛKK›\
+NÂˆNÂˆž^Ù˜]Ô]XYYXÚ
+[š]
+NßYš[˜[^Ü]XY\Y˜]Ô\ßBˆ™]\›ˆØ[YÛ™Y“X]˜XœÊ˜\ÙKX›ÙKžJOŒKZ\ÜÎ“X]›Z[Š‹‹™\XÙ\Ê_NÂˆKY
+NÂˆ\ÜÙ\›ÚÊÜÝ\™K˜[YÛ™Y	‰œÜÝ\™K›Z\ÜÏKK‰‰œÜÝ\™K›Z\ÜÏLËKY
+ÉÈ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÜÝ\™JJNÂˆBˆÛÛœÝÝX›OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[JYJNÉ
+	ÛX\	ÊK˜[YOIÑ\Ù\	ÎÙ\ÞJ˜[ÙK	Ù›Ü™\ÜË]\Ý	ÊNÂˆØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÂˆÛÛœÝX\J
+OO“Øš™XÝ™œ›ÛQ[šY\ÊXÝXØ[X™[›Ý[™Ë™š[\ŠO˜‹›ÝÛ™\‰‰ˆX‹›ÝÛ™\‹˜Z\˜Ü˜YY
+K›X\
+O‚ˆØ‹›ÝÛ™\‹šYÏÉÜ[Ý	ËÞ˜‹žN˜‹žKÚY˜‹ÚYZYÚ˜‹šZYÚÜXÚ]N˜‹›ÜXÚ]_WJJNÂˆ˜]Ê
+NÂˆÛÛœÝ™Y›Ü™O[X\
+
+K\™Ù]X™Y›Ü™K˜ÛÛ[X[™ÂˆÛÛœÝÜ˜Y\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+	Ý[Û‰Ë˜]T›Ùš[KÊNÂˆØš™XÝ˜\ÜÚYÛŠÜ˜YÞ\™Ù]ž
+Ý\™Ù]ÚYÌ‹N\™Ù]žJÝ\™Ù]šZYÚÌ‹YÜÎŒ_JNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™OXÜ˜YÂˆYXÚš\ÝX[XÚÊÏLLŽÂˆ˜]Ê
+NÂˆÛÛœÝY\[X\
+
+NÂˆ™]\›ˆÛX^ÚY“X]›X^
+‹‹“Øš™XÝšÙ^\Ê™Y›Ü™JK›X\
+YO“X]š\Ý
+™Y›Ü™VÚYKžXY\–ÚYKž™Y›Ü™VÚYKžKXY\–ÚYKžJJJKˆ[N˜Y\‹˜ÛÛ[X[™›ÜXÚ]_NÂˆJNÂˆ\ÜÙ\›ÚÊÝX›K›X^ÚYI‰œÝX›K™[OŒK”ÓÓ‹œÝš[™ÚYžJÝX›JJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ù›Ü™\ÜËXZ\˜Ü˜Y]Ú[™ÝÜËIÊÝYÊÉËœ™ÉÊ_JNÂˆÛÛœÛÛK›ÙÊ	ÐØ[\ZYÛˆ˜[^H^[ËÜ˜]\œËÚXÚÜÚ[]™H›ÛÝÜÙ\È[™›Ü™\ÜÈÚ[™ÝÜÈ\ÜÙY]	ÊÝYÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙU˜XÚÐ[™Ú[™ÝÜÊYÙJHÂˆ›ÜŠÛÛœÝÜ\˜][ÛˆÙˆÉØØ[\ZYÛ‰Ë	Ø\˜ØYI×J^Âˆ]ØZ]YÙK™]˜[X]J
+ÛÜ\˜][ÛŸJOOžÂˆYŠ[“X]Ú
+[X]™SX]Ú
+
+NÂˆÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJNÂˆ	
+	Û[ÙIÊK˜[YO[Ü\˜][ÛŽÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰Ê^ÂˆÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÜ›Ý[™NØØ[\ZYÛ‹›[™ÝLLŽØØ[\ZYÛ‹œ›Ý]VÍ×OIÒYÚ[™ÉÎÂˆ	
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎÂˆY[Ù^ÂˆÝ\\˜ØYJ
+NÜ›Ý[™NØ\˜ØYKœ™XÙ[VÉÑ\Ù\	Ë	Õ\˜˜[‰×NÂˆBˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÓX]œ˜[™ÛOJ
+OO‹ŒNÂˆž^Ù\ÞJYKÜ\˜][ÛŠNßYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆØ[˜Ù[RJ
+NÝÚ[™Ø\›š[™ÏLÙÜ›Ý[™\œš]˜[LLÛÝ™\Y˜[ÙNØ\ÞOY˜[ÙNÝ\›LÂˆš[ÛYOIÒYÚ[™ÉÎÝ\œ˜Z[‹™š[
+
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆ[š]Ë™›Ü‘XXÚ
+
+[š][™^
+OO[š]žZ[™^OOLÌLLŒÌŒ
+Ê[™^LJJŽN
+NÂˆKÛÜ\˜][ÛŸJNÂˆ›ÜŠÛÛœÝYÙˆÉÝ[Û‰Ë	ÝÜ˜Z]	Ë	Ú\˜š[™Ù\‰Ë	Ýš\\‰×J^ÂˆÛÛœÝÝ\X]ØZ]YÙK™]˜[X]JYOžÂˆ™\Ù]Z\˜Ü˜YÝ\Ü
+
+NØÛÛX˜]›Ý[™LÎÂˆÛÛœÝ[š]\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+Y˜]T›Ùš[KË	ØÜš[\ÛÛ‹YÛZ[š[Û‰ËLJNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™O][š]ÂˆËÈX]™H›Ü›X[Ú[™ÝÈZ[[™ÈXÝ]™KˆHš^\™HÝ\È]H[š]X[[žHÝÜ‚ˆØš™XÝ˜\ÜÚYÛŠ[š]ÞŽNNšYOOIÝš\\‰ÏÌNLŒMKYÜÎŒK˜XÚ[™Î‹LK˜]™[\™XÝ[ÛŽ‹L_JNÂˆÚ[™›Ý[™Ï]Ú[™\˜][Û‹LNØÛÛ\]UÚ[™›Ý[™
+
+NÂˆYŠ]Ú[™YÚYÚX™YÚ[Z\˜Ü˜Y\›Š
+
+OO‹KYJJ]›ÝÈ\œ›ÜŠ	Ó›ÈZ\˜Ü˜Y›YÚ\š[™ÈÚ[™Ú[™ÙNˆ	ÊÚY
+NÂˆ™]\›ˆ[š]žÂˆKY
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠÝ\O“X]˜XœÊZ\˜Ü˜YÝ\Ü˜XÝ]™Kž\Ý\
+OM	‰Ú[™YÚYÚŒ	‰‚ˆXÝXØ[X™[›Ý[™ËœÛÛYJ›ÞO˜›Þ›ÝÛ™\OOXZ\˜Ü˜YÝ\Ü˜XÝ]™JKÝ\
+NÂˆYŠYOOIÝ[Û‰Ê^Âˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØZ\˜Ü˜Y]Ú[™IÊÛÜ\˜][ÛŠÉËœ™ÉÊ_JNÂˆÛÛœÝ[X]ØZ]YÙK™]˜[X]J
+
+OOžÛÜ[”]\ÙJ
+NÜ™]\›ˆZ\˜Ü˜YÝ\Ü˜XÝ]™KžßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+LŒ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜Z\˜Ü˜YÝ\Ü˜XÝ]™Kž
+K[
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OO˜ÛÜÙT]\ÙJ
+JNÂˆBˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆXZ\˜Ü˜YXÝ[Û‰‰ˆX\ÞJNÂˆÛÛœÝ[™[X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]XZ\˜Ü˜YÝ\Ü˜XÝ]™K›Þ]XÝXØ[X™[›Ý[™Ë™š[™
+›ÞO˜›Þ›ÝÛ™\OO][š]
+NÂˆYŠX›Þ
+]›ÝÈ\œ›ÜŠ	Ó›ÈZ\˜Ü˜Y[™[	ÊNÂˆÛÛœÝÛÜÙ\ÝXÛ[\
+[š]ž›Þž›Þž
+Ø›ÞÚY
+NÂˆÛÛœÝÛÜÙ\ÝOXÛ[\
+[š]žK›ÞžK›ÞžJØ›ÞšZYÚ
+NÂˆÛÛœÝÛÛÝ\]XÝXØ[X™[ÛÛÝ\Š›Þ[š]ž[š]žJNÂˆÛÛœÝÜ˜\YVØ›Þž›Þž
+Ø›ÞÚYNÂˆ›ÜŠ]SX]˜ÙZ[
+›Þž
+NÞ›Þž
+Ø›ÞÚYÞ
+ÊÊ]Ü˜\Yœ\Ú
+
+NÂˆ™]\›ˆÞ[š]ž\Ý[˜ÙN“X]š\Ý
+ÛÜÙ\Ý][š]žÛÜÙ\ÝK][š]žJKˆÛX\ŽÜ˜\Y™]™\žJO˜›ÞžJØ›ÞšZYÚYÜ›Ý[™
+
+JKˆÛÛÝ\Ž˜ÛÛÝ\‹›[™ÝOOLLKÚÝÛŽ˜›ÞšZYÚNÂˆJNÂˆ\ÜÙ\›ÚÊX]˜XœÊ[™[ž\Ý\
+ON	‰œ[™[™\Ý[˜ÙOL	‰œ[™[˜ÛX\‰‰œ[™[˜ÛÛÝ\‰‰œ[™[œÚÝÛOOLÍ‹ˆÜ\˜][ÛŠÉÈ	ÊÚY
+ÉÈ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ[™[
+JNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØZ\˜Ü˜Y]Ú[™ÝËIÊÛÜ\˜][ÛŠÉËIÊÚY
+ÉËœ™ÉÊ_JNÂˆBˆBˆÛÛœÛÛK›ÙÊ	ÐØ[\ZYÛˆ[™\˜ØYHZ\˜Ü˜Y›]ÈÚ]XÝ]™HÚ[™›ÝYšXØ][ÛœÈ[™Ù\Z\ˆÛÛ\XÝÚ[™ÝÜÈ[˜ÚÜ™Y]LŽ0åÎ‰ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛ\XÝ›Ü™\ÜÕÚ[™ÝÜÊYÙJHÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[JYJNÉ
+	ÛX\	ÊK˜[YOIÑ\Ù\	ÎÂˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÛ]ÙYYMÍNÂˆX]œ˜[™ÛOJ
+OOŠ
+ÙYYJX]š[][
+ÙYYMLJJÌLLÎLŒŒÊOŒ
+KÌŠŠŒÌŠNÂˆž^Ù\ÞJ˜[ÙK	Ù›Ü™\ÜË]\Ý	ÊNßYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆJNÂˆ]ØZ]^\˜Ú\ÙQ›Ü™\ÜÐÛÛX˜]
+YÙK	ÜÚY[	ÊNÂˆÛÛœÝX™[ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÚ\OY˜]Ñ˜XÝ[Û’[œÚYÛšXKš[YË™š[^ÂˆÛÛœÝ^ÏV×K[œÚYÛšX\ÏV×NÂˆÛÛœÝ[™\œÙOYË™Ù]˜[œÙ›Ü›J
+Kš[™\œÙJ
+NÂˆž^Âˆ˜]Ñ˜XÝ[Û’[œÚYÛšXOJÝ˜XÝ[Û‹ÛÛÜŠOOžÂˆÛÛœÝÚ[Z[™\œÙK›][\JÝ™Ù]˜[œÙ›Ü›J
+JNÂˆ[œÚYÛšX\Ëœ\Ú
+Ù˜XÝ[ÛŽ™˜XÝ[Û‹šYÛÛÜ‹NœÚ[™‹œÚ[™_JNÂˆ™]\›ˆÚ\JÝ˜XÝ[Û‹ÛÛÜŠNÂˆNÂˆË™š[^Y[˜Ý[ÛŠ^K‹‹œ™\Ý
+^Ý^Ëœ\Ú
+Ý^K›Û\Ë™›ÛJNÜ™]\›ˆš[˜Ø[
+\Ë^K‹‹œ™\Ý
+NßNÂˆ™\\™UXÝXØ[X™[Ê[š]ÊNÂˆ˜]Ñ›Ü™\ÜÔÝ]\Ê
+NÂˆX[Q
+[š]ÖÌK
+NÂˆYŠ]XÝXØ[X™[›Ý[™ËœÛÛYJ›ÞO˜›Þ›ÝÛ™\‹šYOOIØÛÛ[X[™	ÊJ]›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™ÈÛÛ[X[™Ú[™ÝÉÊNÂˆ™]\›ˆÝ^Ë[œÚYÛšX\ßNÂˆYš[˜[^Ù˜]Ñ˜XÝ[Û’[œÚYÛšXO\Ú\NÙË™š[^Yš[ßBˆJNÂˆÛÛœÝÛÛ[X[™[X™[Ë^Ë™š[™
+›ÝÏOœ›ÝË^š[J
+OOOIÐÓÓSPS‘	ÊNÂˆ\ÜÙ\›ÚÊÛÛ[X[™	‰›X™[Ë^ËœÛÛYJ›ÝÏOœ›ÝË^š[˜ÛY\Ê	Õ•S‘TP“IÊJI‰‚ˆX™[Ë^ËœÛÛYJ›ÝÏOœ›ÝË^OOIÔVQT‰ÊI‰›X™[Ë^ËœÛÛYJ›ÝÏOœ›ÝË^š[˜ÛY\Ê	ÈT“SÕT‰ÊJJNÂˆ\ÜÙ\›ÚÊ[X™[Ë^ËœÛÛYJ›ÝÏOœ›ÝË^š[˜ÛY\Ê	ÒÔÕSIÊJJNÂˆ\ÜÙ\›ÚÊX™[Ëš[œÚYÛšX\ËœÛÛYJX\šÏO›X\šËžÛÛ[X[™ž	‰“X]˜XœÊX\šËžKJÛÛ[X[™žKNJJOJJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ù›Ü™\ÜËXÛÛ\XÝ][™\˜X›Kœ™ÉÊ_JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆYŠ›Ü™\ÜÒ
+	ØÛÛ[X[™	ÊOŒ
+[Z\ÜÚ[Û”Ý]KšX[˜ÛÛ[X[™LNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO›Z\ÜÚ[Û“Ý]ÛÛYJ
+OOOIÝšXÝÜžIÉ‰›Ý™\ŠNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[	ÊKØZ]›ÜŠÜÝ]N‰Ýš\ÚX›IË[Y[Ý]ŒŒJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ù›Ü™\ÜËXÛÛ\XÝ]šXÝÜžKœ™ÉÊ_JNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙSX^[][Q›Ü›X][ÛŠYÙJHÂˆÛÛœÝXÙOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ	
+	Û[ÙIÊK˜[YOIØ\˜ØYIÎÂˆËÈÝ\œ™[›Ü›X][ÛˆYÙ]ÈÜÝ]]›Ý\ˆYXÚÈ[™™YH™ZXÛ\Ë‚ˆËÈš[™HÙYYY™YÝ[\ˆ˜]H]™XXÚ\È›ÝØ\È\Ú[™È›Ü›X[\Þ[Y[‚ˆÛÛœÝ˜[™ÛOSX]œ˜[™ÛNÂˆž^Âˆ›ÜŠ]š^\™OLNÙš^\™OMÙš^\™JÊÊ^Âˆ]ÙYYYš^\™NÂˆX]œ˜[™ÛOJ
+OOŠ
+ÙYYJX]š[][
+ÙYYMLJJÌLLÎLŒŒÊOŒ
+KÌŠŠŒÌŠNÂˆ\˜ØYO^ØÛÛX˜]›Ùš[N‰ÜÝ[™\™	ËÝ\[™ÑY™šXÝ[N››Ü›X[Y™šXÝ[Kˆ™XÙ[–×KÚ[œÎŒL›Ü™\ÜÙ\ÎŒ‹[™[ZY\ÎŒMÜÝÚ\ÜÚ\Î–×_NÂˆ›Ý[™LLØY˜[˜ÙP\˜ØYJ
+NÂˆYŠ\Ð][ÜÜ\šXÕÚ[™
+š[ÛYJI‰[š]Ë›[™ÝOON
+Xœ™XZÎÂˆBˆYš[˜[^ÓX]œ˜[™ÛO\˜[™ÛNßBˆÛÛœÝ›ÛÏVÌKWNÂˆ™\\™QÜ›Ý[™™ZXÛ\Ê[š]Ë˜[ÙK
+
+OOœ›ÛËœÚY
+
+OÏËJNÂˆ™]\›ˆÜÚ^™N[š]Ë›[™Ý™ZXÛ\Î[š]Ë™š[\Š[š]O[š]™ZXÛRY
+K›[™ÝˆYXÚÎ[š]Ë™š[\Š[š]O[š]˜ZI‰ˆ][š]™ZXÛRY
+K›[™ÝØZ][™Î™Ü›Ý[™\Þ[Y[[™[™Ê
+_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+XÙKÜÚ^™NŽ™ZXÛ\ÎŒËYXÚÎØZ][™ÎY_JNÂˆÛÛœÝÝYÙYX]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOžÂˆÛÛœÝ[Z[™ÜÏYÜ›Ý[™™ZXÛT›ÜÝ\‹›X\
+[š]O™Ü›Ý[™\œš]˜[Ë™Ù]
+[š]
+K˜]™[
+ÙÜ›Ý[™ÝXš[^™\•XÚÜÊNÂˆYŠÜ›Ý[™\œš]˜[X]›Z[Š‹‹[Z[™ÜÊ_Ü›Ý[™\œš]˜[SX]›X^
+‹‹[Z[™ÜÊJ\™]\›ˆ˜[ÙNÂˆ™]\›ˆÉ
+	Ùš\™IÊK™\ØX›YÜ›Ý[™\Þ[Y[[™[™Ê
+Kš\™P›ØÚÔ™X\ÛÛŠ[š]ÖÌK
+WNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]ÝYÙYšœÛÛ•˜[YJ
+KÝYKYK	Ø][ÜÜ\šXÈœšYYš[™É×JNÂˆÛÛœÝšY]ÜÜÏVÞÝÚYŒLŽZYÚŽKÝÚYŒLLL‹ZYÚŽÍWNÂˆ›ÜŠÛÛœÝÚ[™^Ú^™WHÙˆšY]ÜÜË™[šY\Ê
+J^Âˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÚ^™JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ]Ú[™Ø\›š[™É‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+JNÂˆÛÛœÝ^[Ý]X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ›ÙY\ÏXÛÛ\Ú[Û›ÙY\Ê
+K™š[\Š›ÙOOˆX›ÙK[š]Ë˜Z\˜Ü˜YY
+NÂˆÛÛœÝ›ÞI
+	ØÉÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆÛÛœÝÜ]X[][š]ËÔÛÜY
+
+KŠOO˜KžX‹ž
+NÂˆÛÛœÝYXÚÏ\Ü]X[™š[\Š[š]O[š]˜ZI‰ˆ][š]™ZXÛRY
+NÂˆ™]\›ˆØÛÝ[˜›ÙY\Ë›[™ÝZ^YœÜ]X[œÛÛYJ[š]O[š]™ZXÛRY	‰[š]ž›YXÚÖÌKž	‰[š]žYXÚË˜]
+LJKž
+Kˆ]™\œÙN›™]ÈÙ]
+[š]Ë™š[\Š[š]O[š]™ZXÛRY
+K›X\
+[š]O[š]™ZXÛRY
+JKœÚ^™KˆÜXÙYœÜ]X[™]™\žJ
+[š][™^
+OOš[™^OOLˆ[š]ž\Ü]X[Ú[™^LWKžY\Þ[Y[›ÛÝ[™Ê[š]
+JÙ\Þ[Y[›ÛÝ[™ÊÜ]X[Ú[™^LWJJKˆ[œÚYN[š]Ë™]™\žJ[š]O[š]žY\Þ[Y[›ÛÝ[™Ê[š]
+OL	‰[š]ž
+Ù\Þ[Y[›ÛÝ[™Ê[š]
+OÊKˆš\ÚX›N˜›Þ›YKLI‰˜›ÞœšYÚZ[›™\•ÚY
+ÌI‰˜›ÞÜKLI‰˜›Þ˜›ÝÛOZ[›™\’ZYÚ
+Ì_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+^[Ý]ØÛÝ[ŽZ^YYK]™\œÙNŒËÜXÙYYK[œÚYNYKš\ÚX›NY_JNÂˆÛÛœÝÙ[X]ØZ]YÙK™]˜[X]J[™^OžÂˆÛÛX˜]›Ý[™LŠÚ[™^ÂˆÛÛœÝ›ÛÏVËŒKŒWNÂˆ™]\›ˆ™YÚ[Z\˜Ü˜Y\›Š
+
+OOœ›ÛËœÚY
+
+OÏËMKYJNÂˆK[™^
+NÂˆ\ÜÙ\™\]X[
+Ù[YJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYÜÏO˜Z\˜Ü˜YÝ\Ü˜XÝ]™OË›YÜÏOO[YÜÉ‰ˆXZ\˜Ü˜YXÝ[Û‰‰‚ˆXÝXØ[X™[›Ý[™ËœÛÛYJ›ÞO˜›Þ›ÝÛ™\OOXZ\˜Ü˜YÝ\Ü˜XÝ]™JK[™^
+ÌJNÂˆÛÛœÝ\šÙYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[š]XZ\˜Ü˜YÝ\Ü˜XÝ]™KÜXÏXÛÛX˜]Z\˜Ü˜Yš\\ŽÂˆÛÛœÝ›Ý[™ÏXZ\˜Ü˜Yš\ÝX[›Ý[™ÊÜXË[š]ž[š]žJNÂˆÛÛœÝ›ÙY\ÏXÛÛ\Ú[Û›ÙY\Ê
+K™š[\Š›ÙOO˜›ÙK[š]OO][š]
+NÂˆÛÛœÝÝ\”[™[Ï]XÝXØ[X™[›Ý[™Ë™š[\Š›ÞO˜›Þ›ÝÛ™\ˆOO][š]
+NÂˆ™]\›ˆÚY[š]˜Z\˜Ü˜YYÜÙN–Ý[š]ž[š]žWKˆØY™N˜Z\˜Ü˜YØ[”ÝÜ
+ÜXË[š]ž[š]žKZ\˜Ü˜YÝÜØœÝXÛ\Ê[š]›ÙY\ÊJKˆ[™[Î›Ý\”[™[Ë™]™\žJ›ÞOˆXZ\˜Ü˜Yš\ÝX[Ý™\›\
+›Ý[™Ë›Þ
+_›Þ›ÜXÚ]OKŒŠKˆ›ÝÜŽ˜›Ý[™ËÚYœÜXËÚYNÂˆJNÂˆ\ÜÙ\™\]X[
+\šÙYšY	Ýš\\‰ÊNÂˆ\ÜÙ\›ÚÊ\šÙYœØY™I‰œ\šÙYœ[™[É‰œ\šÙYœ›ÝÜŠNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–ØZ\˜Ü˜YÝ\Ü˜XÝ]™KžZ\˜Ü˜YÝ\Ü˜XÝ]™KžWJK\šÙYœÜÙJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÛX^[][KY›Ü›X][Û‹XZ\˜Ü˜YIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆBˆÛÛœÝ˜YYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝZ\˜Ü˜YXZ\˜Ü˜YÝ\Ü˜XÝ]™KÜÙO^Þ˜Z\˜Ü˜YžN˜Z\˜Ü˜Yž_NÂˆÛÛœÝ[™[]XÝXØ[X™[›Ý[™Ë™š[™
+›ÞO˜›Þ›ÝÛ™\OO][š]ÖÌJNÂˆž^ÂˆZ\˜Ü˜Yž\[™[ž
+Ü[™[ÚYÌŽÂˆZ\˜Ü˜YžO\[™[žJÜ[™[šZYÚÌŽÂˆZ\˜Ü˜YXÝ[Û^Ü\ÙN‰Ù›YÚ	ßNÂˆ™\\™UXÝXØ[X™[Ê[š]ÊNÂˆX[Q
+[š]ÖÌK
+NÂˆ™]\›ˆXÝXØ[X™[›Ý[™ÖÌK›ÜXÚ]NÂˆYš[˜[^ÂˆØš™XÝ˜\ÜÚYÛŠZ\˜Ü˜YÜÙJNÂˆZ\˜Ü˜YXÝ[Û[[Âˆ˜]Ê
+NÂˆBˆJNÂˆ\ÜÙ\›ÚÊ˜YYŒK	ØHÜ›ÜÜÚ[™ÈZ\˜Ü˜YÝ^\Èš\ÚX›H›ÝYÚH˜YY[™[	ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÜÚ][ÛœÏ][š]Ë›X\
+[š]O[š]ž
+NÂˆ™]\›ˆØ]™PÚXÚÜÚ[
+
+I‰œ™\ÝÜ™J
+I‰[š]Ë›[™ÝOON	‰‚ˆ[š]Ë™]™\žJ
+[š][™^
+OO[š]žOO\ÜÚ][ÛœÖÚ[™^JNÂˆJKYJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙT˜[™ÛZ^™Y\Þ[Y[
+YÙJHÂˆÛÛœÝ™\Ý[X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌ	ÎÂˆ™]ÐØ[\ZYÛŠ
+NÂˆØ[\ZYÛ‹˜ÚÚXÙ\ÖÌOIÜ™\ØÝYIÎÂˆ	
+	ÛX\	ÊK˜[YOXØ[\ZYÛ“Z\ÜÚ[Û•ÛÜ›
+JNÂˆ\ÞJ˜[ÙK	ØØ[\ZYÛ‰ÊNÂˆÛÛœÝØ[\ZYÛ“^[Ý]][š]Ë›X\
+[š]O[š]ž
+NÂˆÛÛœÝYØXÞT›ÜÝ\][š]Ë›X\
+[š]O[š]
+NÂˆÛÛœÝÝ\™˜XÙOR”ÓÓ‹œÝš[™ÚYžJ\œ˜Z[ŠNÂˆÚ[™Ø\›š[™ÏLÙÜ›Ý[™\œš]˜[YÜ›Ý[™\œš]˜[[™ÂˆÛÛœÝØ]™Y\Ø]™PÚXÚÜÚ[
+
+NÂˆ\ÞJ˜[ÙK	ØØ[\ZYÛ‰ÊNÂˆÛÛœÝ™\ÝÜ™Y\™\ÝÜ™J
+NÂˆÛÛœÝY[XØ[R”ÓÓ‹œÝš[™ÚYžJ\œ˜Z[ŠOOO\Ý\™˜XÙI‰[š]Ë™]™\žJ
+[š]JOO[š]žOOXØ[\ZYÛ“^[Ý]ÚWJNÂˆ\˜ØYO^ØÛÛX˜]›Ùš[N›Y[PÛÛX˜]›Ùš[J
+KÝ\[™ÑY™šXÝ[N››Ü›X[Y™šXÝ[K™XÙ[˜Ø[\ZYÛš[ÛY\ËœÛXÙJÊKÚ[œÎŒË›Ü™\ÜÙ\ÎŒ[™[ZY\ÎNÂˆ›Ý[™MÂˆ\ÞJYK	Ø\˜ØYIÊNÂˆÛÛœÝ›Ü›X][Û][š]Ë›X\
+[š]O[š]ž
+NÂˆÛÛœÝ]™SÛ›SYØXÞO][š]Ë™]™\žJ[š]O“[X™\‹š\Ò[YÙ\Š[š]
+I‰ˆH]\\ÖÝ[š]I‰Š[š]™[™[^U[š]YOO][™Yš[™Y[š]˜ZI‰Š[š]OOM	‰š\ÔÝ[Ù\Š[š]
+_[š]OOLÉ‰š\Ò˜XÚØ[
+[š]
+JJJNÂˆ™]\›ˆØØ[\ZYÛ“^[Ý]Ø]™Y™\ÝÜ™YY[XØ[›Ü›X][Û‹ÚY•ËYØXÞT›ÜÝ\‹]™SÛ›SYØXÞ_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+Ü™\Ý[œØ]™Y™\Ý[œ™\ÝÜ™Y™\Ý[šY[XØ[KÝYKYKYWJNÂˆ\ÜÙ\›ÚÊÌËKš[˜ÛY\Ê™\Ý[˜Ø[\ZYÛ“^[Ý]›[™Ý
+JNÂˆ\ÜÙ\›ÚÊ™\Ý[›YØXÞT›ÜÝ\‹™]™\žJÛÝO“[X™\‹š\Ò[YÙ\ŠÛÝ
+I‰œÛÝL	‰œÛÝŠJNÂˆ\ÜÙ\™\]X[
+™\Ý[›]™SÛ›SYØXÞKYJNÂˆ\ÜÙ\™\]X[
+™\Ý[˜Ø[\ZYÛ“^[Ý]ÌKJNÂˆ\ÜÙ\›ÚÊ™\Ý[˜Ø[\ZYÛ“^[Ý]œÛXÙJJK™]™\žJOžMO\™\Ý[ÚY
+‹ŒÊJNÂˆ\ÜÙ\›ÚÊÍK‹×Kš[˜ÛY\Ê™\Ý[™›Ü›X][Û‹›[™Ý
+JNÂˆ\ÜÙ\™\]X[
+™\Ý[™›Ü›X][Û–ÌKJNÂˆ\ÜÙ\›ÚÊ™\Ý[™›Ü›X][Û‹œÛXÙJJK™]™\žJOžMO\™\Ý[ÚY
+‹ŒÊJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø\˜ØYK\˜[™ÛZ^™YY\Þ[Y[œ™ÉÊ_JNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙP˜[\ÝXÐØ[Xœ˜][ÛŠYÙJHÂˆÛÛœÝ™\Ý[ÏV×NÂˆ›ÜŠÛÛœÝÚ[™˜[YHÙˆÌŒNJ^ÂˆÛÛœÝZ[OX]ØZ]YÙK™]˜[X]JÚ[™˜[YOOžÂˆ	
+	ØÛÝ[	ÊK˜[YOIÌ‰ÎÂˆØØ[ÛÛ™šYÊYJNÂˆ	
+	ÛØØ[RLIÊK˜ÚXÚÙYY˜[ÙNÂˆ	
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌ	ÎÂˆ\ÞJ˜[ÙK	ÛØØ[	ÊNÂˆYŠ[š]ÖÌKžOOM_[š]ÖÌWKžOOUËMJ]›ÝÈ\œ›ÜŠ	ÓØØ[\Þ[Y[ÙX]ÈÚ[™ÙY	ÊNÂˆ\œ˜Z[P\œ˜^JÊK™š[
+
+NÂˆÚ[™Ø\›š[™ÏLÂˆ	
+	ÝÚ[™Ø\›š[™ÉÊKšY[]YNÂˆÚ[™]Ú[™˜[YNÂˆÛÛœÝXÝÜ][š]ÖÌNÂˆÙ]Z[P[™ÛJXÝÜ‹Î
+NÂˆXÝÜ‹œÝÙ\MNÂˆÞ[˜Ê
+NÂˆ™]\›ˆ™Y™\™[˜ÙU˜Z™XÝÜžJXÝÜ‹
+Kš[\XÝ›X\
+X]œ›Ý[™
+NÂˆKÚ[™˜[YJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø˜[\ÝXËYÝZYKIÊÊÚ[™˜[YOÉÝZ[Ú[™	Î‰ØØ[IÊJÉËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO\›OOLI‰ˆX\ÞI‰[š]ÖÌKœ™]š[Ý\ÔØ[›ÖÌOËš[\XÝ
+NÂˆÛÛœÝXÝX[X]ØZ]YÙK™]˜[X]J
+
+OO[š]ÖÌKœ™]š[Ý\ÔØ[›ÖÌKœÚ[Ë˜]
+LJJNÂˆ™\Ý[Ëœ\Ú
+ØZ[KXÝX[JNÂˆBˆÛÛœÛÛK›ÙÊ	Ó]™H˜[\ÝXÈØ[Xœ˜][ÛŽˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ™\Ý[ÊJNÂˆ\ÜÙ\™Y\\]X[
+™\Ý[ÖÌK˜XÝX[™\Ý[ÖÌK˜Z[K	Ü™X[KŒÈØ[HÚÝYÜ™Y\ÈÚ]H™[™\™YÝZYIÊNÂˆ\ÜÙ\›ÚÊ™\Ý[ÖÌWK˜XÝX[ÌOœ™\Ý[ÖÌWK˜Z[VÌJÌL	Ü™X[Z[Ú[™ÚÝ\ÜÙ\ÈH™Y™\™[˜ÙH[\XÝ	ÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø˜[\ÝXË]Z[Ú[™XÛÛXÝœ™ÉÊ_JNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙRYÚ]^˜\™ÊYÙJHÂˆÛÛœÝ˜[Y\ÏX]ØZ]YÙK™]˜[X]J
+
+OO“Øš™XÝšÙ^\ÊÙX\Û’^˜\™ÊJNÂˆ›ÜŠÛÛœÝ˜[YHÙˆ˜[Y\Ê^ÂˆÛÛœÝÝ]OX]ØZ]YÙK™]˜[X]J˜[YOOžÂˆ	
+	ØÛÝ[	ÊK˜[YOIÌÉÎÂˆØØ[ÛÛ™šYÊYJNÂˆ	
+	ÛØØ[RL‰ÊK˜ÚXÚÙYY˜[ÙNÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YO[ØYÝ]Ë™š[™[™^
+ÙX\ÛœÏOÙX\ÛœËœÛÛYJÙX\ÛOÙX\Û–ÌOOO[˜[YJJNÂˆ\ÞJ˜[ÙK	ÛØØ[	ÊNÂˆÚ[™Ø\›š[™ÏLÂˆ	
+	ÝÚ[™Ø\›š[™ÉÊKšY[]YNÂˆÛÛœÝ\™Ù]][š]ÖÌWK]\™Ù]žÂˆ\™Ù]š]\™Ù]›X^LÌÂˆÛÛœÝÛÝX\œÙ[˜[
+[š]ÖÌJK™š[™[™^
+ÙX\ÛOÙX\Û–ÌOOO[˜[YJNÂˆ[\XÝ
+ÞžLLKN™Ü›Ý[™
+
+KLL‹ÎŒÛÝK\™Ù]
+NÂˆÛÛœÝ™Y›Ü™O]\™Ù]šÂˆš[š\Ú
+
+NÂˆ™]\›ˆÚ^˜\™™Ü›Ý[™^˜\™ÖÌK[[YYX]N˜™Y›Ü™K]\™Ù]š™Y›Ü™Kˆ[^YYš^˜\™™\Ù[][Û•XÚÜÏŒ^XÝYš^˜\™›Ùš[\ÖÝÙX\Û’^˜\™ÖÛ˜[YWWK™[XYÙ_NÂˆK˜[YJNÂˆ\ÜÙ\™\]X[
+Ý]Kš^˜\™žÝ]Kž˜[YJÉÈ[˜ÚÜœÈ™[™X]HYXÚ	ÊNÂˆ\ÜÙ\™\]X[
+Ý]Kš[[YYX]K
+NÂˆ\ÜÙ\›ÚÊÝ]K™[^YY
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+Ø™Y›Ü™K^XÝYJOO[š]ÖÌWKšOOX™Y›Ü™KY^XÝY	‰ˆZ^˜\™™\Ù[][Û•XÚÜËÝ]JNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™[XYÙSX™[Ë˜]
+LJOËš]
+KÝ]K™^XÝY
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™[XYÙSX™[ËœÛÛYJX™[O›X™[[š]OO][š]ÖÌWJJK˜[ÙJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÚYÚZ]IÊÜÝ]Kš^˜\™šÚ[™
+ÉËœ™ÉÊ_JNÂˆBˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÝÙX\Û’[[	ÊK˜ÛÝ[
+
+K
+NÂŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ\]Z\Y[
+YÙKÚ^™JHÂˆÛÛœÝØ\™\YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[Ø\™	ÊNÂˆÛÛœÝX[ÙÏ\YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[[™[ÜžIÊNÂˆÛÛœÝØ\\™O[X™[OœYÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]X™[
+ÉËIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆÛÛœÝ›Ý[™ÏX]ØZ]YÙK›ØØ]ÜŠ	ÈÝÙX\ÛØ\™ÉÊK™]˜[X]JÝš\OŠÂˆÚYœÝš\˜ÛY[ÚYØÜ›ÛœÝš\œØÜ›ÛÚYˆØ\™Î–Ë‹‹œÝš\œ]Y\žTÙ[XÝÜ[
+	Ø]Û‰ÊWK›X\
+[O™[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KÒ”ÓÓŠ
+JBˆJJNÂˆ\ÜÙ\™\]X[
+›Ý[™Ë˜Ø\™Ë›[™ÝŠNÂˆ\ÜÙ\™\]X[
+›Ý[™ËœØÜ›Û›Ý[™ËÚY
+NÂˆÛÛœÝZYÚX]ØZ]YÙK›ØØ]ÜŠ	ÈØÉÊK™]˜[X]JØ[˜\ÏO˜Ø[˜\Ë™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KšZYÚ
+NÂˆ›ÜŠÛÛœÝ™XÝÙˆ›Ý[™Ë˜Ø\™ÊX\ÜÙ\›ÚÊ™XÝ›YL	‰œ™XÝœšYÚ\Ú^™KÚY
+ËŒI‰œ™XÝ˜›ÝÛO\Ú^™KšZYÚ
+ËŒJNÂˆ]ØZ]Ø\\™J	Ù\]Z\Y[XØ\™Y›Ü™\ÜÉÊNÂˆYŠÚ^™KÚYOOLLLLŠX]ØZ]Ø\™\
+
+NÂˆ[ÙH]ØZ]Ø\™˜ÛXÚÊ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]X[ÙËš\Õš\ÚX›J
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]X[ÙË›ØØ]ÜŠ‹™\]Z\Y[Z][HŠK˜ÛÝ[
+
+KŠNÂˆ\ÜÙ\›ÚÊ]ØZ]X[ÙË™]˜[X]J[O™[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+K˜›ÝÛOYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÙ\]Z\Y[Ø\™	ÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KÜ
+JNÂˆÛÛœÝ\]Z\Y[Ù[ÛY]žOJ
+OO™X[ÙË™]˜[X]J[O–Ù[›Ù™œÙ]ÚY[›Ù™œÙ]ZYÚˆ‹‹–Ë‹‹™[œ]Y\žTÙ[XÝÜ[
+	Ë™\]Z\Y[Z][IÊWK›X\
+][OOš][K›Ù™œÙ]Ü
+WJNÂˆÛÛœÝ[š]X[Ù[ÛY]žOX]ØZ]\]Z\Y[Ù[ÛY]žJ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]X[ÙË™]˜[X]J[O™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÙ\]Z\Y[\ØÜš\[Û‰ÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+K˜›ÝÛOY[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+K˜›ÝÛJJNÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ð\œ›ÝÑÝÛ‰ÊNÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÙ\]Z\Y[\ØÜš\[Û‰ÊK^ÛÛ[
+
+KÌŒ	KÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]\]Z\Y[Ù[ÛY]žJ
+K[š]X[Ù[ÛY]žK	Ù\ØÜš\[Ûˆ[™ÝØÚÈ˜]šYØ][Ûˆ™]™\ˆ™\Ú^™HÜˆ™Y›ÝÈXÝXØ[ÝÜ™\ÉÊNÂˆ]ØZ]Ø\\™J	Ù\]Z\Y[Z[™[ÜžK\™\Z\‰ÊNÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ð\œ›ÝÕ\	ÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]\]Z\Y[Ù[ÛY]žJ
+K[š]X[Ù[ÛY]žJNÂˆ]ØZ]Ø\\™J	Ù\]Z\Y[Z[™[ÜžIÊNÂˆ\ÜÙ\›ÚÊ
+]ØZ]X[ÙË›ØØ]ÜŠ	Ë™\]Z\Y[Z][H‰ÊK˜[^ÛÛ[Ê
+JK™]™\žJO‹×—
+ÉË\Ý
+
+JJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÉ
+	ÝÙX\Û‰ÊK˜[YOXÚ\ÜÚ\ÕÙX\Û”ÛÝÖÝ[š]ÖÌKK˜]
+LJNßJNÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊ	Ñ\ØØ\IÊNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰ÚY[‰ßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœ]\ÙY
+K˜[ÙK	Ñ\ØØ\H\ÛZ\ÜÙ\È\]Z\Y[Ú]Ý]Ü[š[™È]\ÙIÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOŠÉ
+	ÝÙX\Û‰ÊK˜[YJK	Ñ\]Z\Y[Ø[˜Ù[™\ÝÜ™\È˜Z[[Ü\‰ÊNÂˆ]™\ÜÎÂˆYŠÚ^™KÚYOOLLŽ
+^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË™\]Z\Y[YP\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÞÚY‰Ñ\]Z\Y[\ÝY	Ë[™^ŒÛÛ›™XÝYYKX\[™Î‰ÜÝ[™\™	Ë^\Î–ÌK]ÛœÎ™\]Z\Y[YWNÂˆJNÂˆ™\ÜÏJ]Û‹™\ÜÙY
+OOœYÙK™]˜[X]J
+Ø]Û‹™\ÜÙYJOOžÂˆ\]Z\Y[YØ]Û—O^Ü™\ÜÙY˜[YN“[X™\Š™\ÜÙY
+_NÂˆKØ]Û‹™\ÜÙYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜ÛÛ›Û\“Ü™˜[˜ÙS[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]™\ÜÊYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™\]Z\Y[Ù[XÝY
+NÂˆ\ÜÙ\™\]X[
+]ØZ]X[ÙËš\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ]™\ÜÊ˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]™\ÜÊYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰Ýš\ÚX›IßJNÂˆ]ØZ]™\ÜÊ˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]™\ÜÊKYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰ÚY[‰ßJNÂˆ]ØZ]™\ÜÊK˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]™\ÜÊYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™\]Z\Y[Ù[XÝY
+NÂˆ]ØZ]™\ÜÊ˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]™\ÜÊYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰Ýš\ÚX›IßJNÂˆ]ØZ]™\ÜÊ˜[ÙJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+L
+NÂˆ]ØZ]™\ÜÊYJNÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰ÚY[‰ßJNÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+ML
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Ù\]Z\Y[]X[]J[š]ÖÌK	ÜÚY[	ÊKÚY[XœÛÜœ[ÛŠ[š]ÖÌJK\ÞKÚÝË›[™Ý
+É
+	ÝÙX\Û‰ÊK˜[YWJKÌK˜[ÙKJNÂˆ]ØZ]™\ÜÊ˜[ÙJNÂˆY[Ù^Âˆ]ØZ]Ø\™\
+
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	Ë™\]Z\Y[Z][IÊK™š\œÝ
+
+K\
+
+NÂˆ]ØZ]X[ÙËØZ]›ÜŠÜÝ]N‰ÚY[‰ßJNÂˆBˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈØÉÊK™]˜[X]JØ[˜\ÏO˜Ø[˜\Ë™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KšZYÚ
+KZYÚ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœÚY[XœÛÜœ[ÛŠ[š]ÖÌJJKJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ[š]ÖÌK™\]Z\Y[˜\›[Ý\LÜÞ[˜Ê
+NßJNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™š\Ñ\ØX›Y
+
+JNÂˆYŠ™\ÜÊX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛ›Û\]ÛŠ	
+	ØÛÛX˜]ÛÛœÛÛIÊK	ØÛÛX˜]	ÊNÂˆYŠ\]Z\Y[Ù[XÝY
+É
+	ÝÙX\Û‰ÊK˜[YOOOL
+]›ÝÈ\œ›ÜŠ	Ñ[\H\]Z\Y[Y›ÝÚÚ\ÈHÙX\Û‰ÊNÂˆÙ[XÝÛÛX˜]ÙX\ÛŠ[š]ÖÌK
+NÂˆJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÝ[š]ÖÌK™\]Z\Y[˜\›[Ý\LNÜÞ[˜Ê
+NßJNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™š\Ñ[˜X›Y
+
+JNÂˆ]ØZ]Ø\\™J	Ù[™\™ÞK\ÚY[XXÝ]™KZY	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÙ›ÜŠ]OLÚONÚJÊÊXY˜[˜ÙQ[™\™ÞTÚY[
+[š]ÖÌJNßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOœÚY[XœÛÜœ[ÛŠ[š]ÖÌJJKKÍŠNÂˆ]ØZ]Ø\\™J	Ù[™\™ÞK\ÚY[]ÙXZÙ[™YZY	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OO˜Y˜[˜ÙQ[™\™ÞTÚY[
+[š]ÖÌJJNÂˆYŠ™\ÜÊ^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆY\ÝZ[J	ÜÝÙ\‰ËJNØY\ÝZ[J	Ø[™ÛIËJNÂˆÚ[™ÝË™\]Z\Y[ÚÝØ[ÏLÂˆÚ[™ÝË™\]Z\Y[ÜšYÚ[˜[š\™OYš\™NÂˆš\™OJ‹‹˜\™ÜÊOOžÙ\]Z\Y[ÚÝØ[ÊÊÎÈ™]\›ˆ\]Z\Y[ÜšYÚ[˜[š\™J‹‹˜\™ÜÊNßNÂˆJNÂˆ]ØZ]™\ÜÊYJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™\]Z\Y[ÚÝØ[ÏOOLH	‰ˆÚÝË›[™ÝŒ
+NÂˆ]ØZ]YÙKØZ]›Ü•[Y[Ý]
+MŒ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™\]Z\Y[ÚÝØ[ÊKK	ÛÛ™H]XÚÈœ›ÛHH[œ™\ÚH™\ÜÉÊNÂˆ]ØZ]™\ÜÊ˜[ÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆš\™OY\]Z\Y[ÜšYÚ[˜[š\™NÂˆ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆ\ÞJ˜[ÙK[ÙJNÂˆÚ[™Ø\›š[™ÏLÉ
+	ÝÚ[™Ø\›š[™ÉÊKšY[]YNÂˆ[š]ÖÌKšSX]™›ÛÜŠ[š]ÖÌK›X^
+‹JNÂˆ™\Ù]Ý\J
+NÜÞ[˜Ê
+NÂˆJNÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙSÙ™›[™U›ÚXÙJYÙKÚ^™JHÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÙ][™ÜÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆÛÛœÝ›ÚXÙO\YÙK›ØØ]ÜŠ	ÈØÛÛX˜]›ÚXÙQ[˜X›Y	ÊNÂˆÛÛœÝÛY\\YÙK›ØØ]ÜŠ	ÈØÛÛX˜]›ÚXÙU›Û[YIÊNÂˆ\ÜÙ\›ÚÊ]ØZ]›ÚXÙKš\Õš\ÚX›J
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]ÛY\‹š[œ]˜[YJ
+K	ÍL	ÊNÂˆÛÛœÝ›Ý[™ÏX]ØZ]ÛY\‹˜›Ý[™[™Ð›Þ
+
+NÂˆ\ÜÙ\›ÚÊ›Ý[™ËžL	‰˜›Ý[™ËžOL	‰˜›Ý[™Ëž
+Ø›Ý[™ËÚY\Ú^™KÚY	‰˜›Ý[™ËžJØ›Ý[™ËšZYÚ\Ú^™KšZYÚ
+NÂˆ]ØZ]ÛY\‹™š[
+	Í‰ÊNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈØÛÛX˜]›ÚXÙT\˜Ù[	ÊK^ÛÛ[
+
+K	Í‰IÊNÂˆÛÛœÝ[YOX]ØZ]YÙK™]˜[X]J
+
+OO›]\ÚXÕ›Û[YJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ\Þ[˜Ê
+OOˆ
+]ØZ]˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹™Ù]™YÚ\Ý˜][ÛŠ
+JOË˜XÝ]™OËœÝ]OOOIØXÝ]˜]Y	Ë[Ý[Y[Ý]ŒJNÂˆÛÛœÝ™[X\ÙO[™]ÈT“
+YÙK\›
+
+JNÂˆYŠX]ØZ]YÙK™]˜[X]J
+
+OO›ÛÛX[Š˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹˜ÛÛ›Û\ŠJJ^ÂˆËÈH™]È˜]šYØ][Ûˆ\Ù\ÈHXÝ]™HÛÜšÙ\ˆ]™[ˆÚ[ˆÚ›ÛZ][Hž\\ÜÙ\È]Ûˆ™[ØY‚ˆÛÛœÝÛÛ›ÛY[™]ÈT“
+™[X\ÙJNÂˆÛÛ›ÛYœÙX\˜Ú\˜[\ËœÙ]
+	ØÚXÚÉË	ØÛÛ›ÛY	ÊNÂˆ]ØZ]YÙK™ÛÝÊÛÛ›ÛYš™Y‹ÝØZ][[‰ÛØY	ßJNÂˆÛÛœÝ™YÚ\Ý˜][ÛX]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆÛÛœÝÛÜšÙ\X]ØZ]˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹™Ù]™YÚ\Ý˜][ÛŠ
+NÂˆ™]\›ˆØÛÛ›Û\Ž›˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹˜ÛÛ›Û\ËœØÜš\T“ÏÛ[ØÛÜNÛÜšÙ\ËœØÛÜKXÝ]™NÛÜšÙ\Ë˜XÝ]™OËœÝ]_NÂˆJNÂˆ\ÜÙ\›ÚÊ™YÚ\Ý˜][Û‹˜ÛÛ›Û\‹	Ñœ™\Ú˜]šYØ][Ûˆ]\Ý\ÙHHXÝ]™H™[X\ÙHÛÜšÙ\Žˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ™YÚ\Ý˜][ÛŠJNÂˆBˆ]ØZ]YÙK˜ÛÛ^
+
+KœÙ]Ù™›[™JYJNÂˆžHÂˆ™[X\ÙKœÙX\˜Ú\˜[\ËœÙ]
+	ØÚXÚÉË	ÛÙ™›[™IÊNÂˆÛÛœÝÚ[X]ØZ]YÙK™ÛÝÊ™[X\ÙKš™Y‹ÝØZ][[‰ÛØY	ßJNÂˆ\ÜÙ\™\]X[
+Ú[œÝ]\Ê
+KŒ	ÕHÛÜšÙ\ˆ]\ÝÙ\™HH™[X\ÙHÚ[Ù™›[™IÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOˆH[˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹˜ÛÛ›Û\ŠJNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOˆHX]ØZ]ØXÚ\Ë›X]Ú
+	Ë‹Ø\ÜÙ]ËÚ[XYÙ\ËÙÜ›Ý[™ÜØÛÝ]\‹ØÚ\ÜÚ\Ëœ™ÏÝIÊÙØ[YPZ[™\œÚ[ÛŠJJNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOˆHX]ØZ]ØXÚ\Ë›X]Ú
+	Ë‹Ø\ÜÙ]ËÚ[XYÙ\ËØZ\˜Ü˜YÝš\\‹\›ÝÜ‹œ™ÏÝIÊÙØ[YPZ[™\œÚ[ÛŠJJNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–Ü\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœË›[™Ý\ÙLÑ›Ü˜Ù\Ë™[™[^U[š]Ë›[™Ý^Y\Ú\ÜÚ\Ë›[™ÝJKÌLN—JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ]TÝ\	ÊK˜Û\ÜÓ\Ý˜ÛÛZ[œÊ	ÜÚÝÛ‰ÊJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÝ]TÝ\	ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ]TØÜ™Y[‰ÊKšY[ŠNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÙ][™ÜÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]ÛY\‹š[œ]˜[YJ
+K	Í‰ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœÙ[XÝ˜]TÛÝ[™˜XÚÊ	ÒYÚ[™ÉÊJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœ^Z[™Õ[YOOOIÚYÚ[™ÉÉ‰˜]Y[ËœÝ]OOOIÜ[›š[™ÉÊNÂˆÛÛœÝYÚ[™ÏX]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆÛÛœÝ]™O][YTÛÝ\˜ÙKY™™\[]™K˜Y™™\ŽÂˆ]ØZ]]Y[ËœÝ\Ü[™
+
+NÂˆ]ØZ]]Y[Ëœ™\Ý[YJ
+NÂˆÛÛœÝ™\Ý[^Ù\˜][ÛŽ˜Y™™\‹™\˜][Û‹Ú[›™[Î˜Y™™\‹›[X™\“ÙÚ[›™[ËØ[YTÛÝ\˜ÙN›]™OOO][YTÛÝ\˜ÙKÛÜ›]™K›ÛÜNÂˆÛÛœÝœ˜[Y\ÏXY™™\‹›[™ÝÂˆÛÛœÝÛÛ^[™]ÈÙ™›[™P]Y[ÐÛÛ^
+‹Š™œ˜[Y\ÊÌKY™™\‹œØ[\T˜]JNÂˆÛÛœÝÛÝ\˜ÙOXÛÛ^˜Ü™X]PY™™\”ÛÝ\˜ÙJ
+NÂˆÛÝ\˜ÙK˜Y™™\XY™™\ŽÜÛÝ\˜ÙK›ÛÜ]YNÂˆÛÝ\˜ÙK˜ÛÛ›™XÝ
+ÛÛ^™\Ý[˜][ÛŠNÜÛÝ\˜ÙKœÝ\
+
+NÂˆÛÛœÝ™[™\™YX]ØZ]ÛÛ^œÝ\™[™\š[™Ê
+NÂˆ™\Ý[œ™\X]YVÌWK™]™\žJÚ[›™[OžÂˆÛÛœÝÛO\™[™\™Y™Ù]Ú[›™[]JÚ[›™[
+NÂˆ›ÜŠ]OLÚOœ˜[Y\ÎÚJÊÊZYŠÛVÚWHOO\ÛVÚJÙœ˜[Y\×J\™]\›ˆ˜[ÙNÂˆ™]\›ˆÛVÌŠ™œ˜[Y\×OOO\ÛVÌNÂˆJNÂˆ™]\›ˆ™\Ý[ÂˆJNÂˆ\ÜÙ\›ÚÊX]˜XœÊYÚ[™Ë™\˜][Û‹LŒKŒÎŒMJOŒŠNÂˆ\ÜÙ\™Y\\]X[
+Ë‹‹šYÚ[™Ë\˜][ÛŽ[™Yš[™YKÂˆ\˜][ÛŽ[™Yš[™YÚ[›™[ÎŒ‹Ø[YTÛÝ\˜ÙNYKÛÜYK™\X]YYBˆJNÂˆÛÛœÛÛK›ÙÊ	ÓÙ™›[™HYÚ[™ÈÝ\™[ÈXÛÙH[™ÛÈØ[\KX[YÛ™YÛÜÞXÛ\È]	ÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœÙ[XÝ˜]TÛÝ[™˜XÚÊ
+JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOœ^Z[™Õ[YOOOIÛXZ[‹][YIÊNÂˆÛÛœÝ›ÚXÙTÝ\Q]K››ÝÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛX˜]ÛÛ\]\‹˜ÛX\Š
+NÂˆÛÛX˜]ÛÛ\]\‹˜[››Ý[˜ÙJ	Ùš^\™IË	ÕÚ[™Ù[HÚ^Ú[ÛY]\œÈ\ˆÝ\‹[Ýš[™ÈY‰ËÊNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO˜ÛÛX˜]]\ÚXÑXÚÙY	‰˜]Y[ËœÝ]OOOIÜ[›š[™ÉÊNÂˆÛÛœÛÛK›ÙÊ	ÓÙ™›[™HÜš\Ý[ˆš\œÝ^X˜XÚÈ]	ÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉÎˆ	ÊÊ]K››ÝÊ
+K]›ÚXÙTÝ\
+JÉÈ\ÉÊNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÛÙ™›[™K]›ÚXÙK\Ù][™ÜËIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆ]ØZ]›ÚXÙK[˜ÚXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO˜ÛÛX˜]]\ÚXÑXÚÙY
+K˜[ÙJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›]\ÚXÕ›Û[YJK[YJNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO’”ÓÓ‹œ\œÙJØØ[ÝÜ˜YÙK™Ù]][J	Ú\›Û“Ü˜š]ÛÛX˜]›ÚXÙIÊJJKÙ[˜X›Y™˜[ÙK›Û[YNŸJNÂˆYš[˜[^Âˆ]ØZ]YÙK˜ÛÛ^
+
+KœÙ]Ù™›[™J˜[ÙJNÂˆYŠ]ØZ]›ÚXÙKš\Õš\ÚX›J
+J^Âˆ]ØZ]›ÚXÙK˜ÚXÚÊ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœÚÝÐÛÛ[X[™ØÜ™Y[Š	ØÛÛ[X[™ÛYIË	Û™]ÔÙ]\	ÊJNÂˆBˆBŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙP˜[[˜ÙSXŠYÙKÚ^™J^ÂˆÛÛœÝX\YÙK›ØØ]ÜŠ	ÈØÛÛ[X[™˜[[˜ÙSX‰ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOœÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛ™]ÔÙ]\	ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ[˜[[˜ÙSX‰ÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜÙ]Y[PÛÛX˜]›Ùš[JYJNÜÚÝÐÛÛ[X[™ØÜ™Y[Š	ØÛÛ[X[™[ÙIÊNßJNÂˆYŠÚ^™KÚYOOLLLLŠX]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ[˜[[˜ÙSX‰ÊK\
+
+NÂˆ[ÙH]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ[˜[[˜ÙSX‰ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]X‹š\Õš\ÚX›J
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]X‹™]˜[X]J[OžÂˆÛÛœÝ[™[Y[œ]Y\žTÙ[XÝÜŠ	Ë˜˜[[˜ÙK[X‰ÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆÛÛœÝÝ\Y[œ]Y\žTÙ[XÝÜŠ	ÈØ˜[[˜ÙTÝ\	ÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆ[™[›YL	‰œ[™[œšYÚZ[›™\•ÚY	‰œÝ\ÜL	‰œÝ\˜›ÝÛOZ[›™\’ZYÚÂˆJKYJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙP˜]IÊK™š[
+	ÌLIÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙTÙYY	ÊK™š[
+	ÌM	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙPš[ÛYIÊKœÙ[XÝÜ[ÛŠ	Ñ\Ù\	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙQ›Ü›X][Û‰ÊK™š[
+	ÜÝ[Ù\‹˜XÚØ[[™›Ü˜Ù\‹ÜXÝ™IÊNÂˆÛÛœÝY]Ü\YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙR”ÓÓ‰ÊNÂˆÛÛœÝÜšYÚ[˜[R”ÓÓ‹œ\œÙJ]ØZ]Y]Ü‹š[œ]˜[YJ
+JNÂˆÛÛœÝ[™YR”ÓÓ‹œ\œÙJ”ÓÓ‹œÝš[™ÚYžJÜšYÚ[˜[
+JNÂˆ[™Y˜\˜ØYK™[XYÙOKŽLNÂˆ]ØZ]Y]Ü‹™š[
+”ÓÓ‹œÝš[™ÚYžJ[™Y
+JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙU˜[Y]IÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙQY™‰ÊK^ÛÛ[
+
+KØ\˜ØYW™[XYÙKŠŒŽLKÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙT™\Ù]	ÊK™š[
+	ÛX‹]\Ý	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙTØ]™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙQY˜][ÉÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙSØY	ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+”ÓÓ‹œ\œÙJ]ØZ]Y]Ü‹š[œ]˜[YJ
+JK˜\˜ØYK™[XYÙKŽLJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ø˜[[˜ÙK[X‹IÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËœ™ÉÊ_JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙTÝ\	ÊK˜ÛXÚÊ
+NÂˆÛÛœÝÛ˜\ÚÝJ
+OOœYÙK™]˜[X]J
+
+OOžÂˆYŠX\˜ØYOË›XŸZ[“X]Ú
+]›ÝÈ\œ›ÜŠ	ÓXˆ˜]HY›Ý\ÞIÊNÂˆ™]\›ˆØš[ÛYK›Ý[™[š]Î[š]Ë›X\
+[š]O–Ý[š]™[™[^U[š]YÏÝ[š]™ZXÛRY[š]ž[š]›X^JKÚ[™NÂˆJNÂˆÛÛœÝš\œÝX]ØZ]Û˜\ÚÝ
+
+NÂˆ\ÜÙ\™\]X[
+š\œÝœ›Ý[™LJNÂˆ\ÜÙ\™\]X[
+š\œÝ˜š[ÛYK	Ñ\Ù\	ÊNÂˆ\ÜÙ\™Y\\]X[
+š\œÝ[š]ËœÛXÙJKJK›X\
+[š]O[š]ÌJKÉÜÝ[Ù\‰Ë	Ú˜XÚØ[	Ë	Ù[™›Ü˜Ù\‰Ë	ÜÜXÝ™I×JNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ™Y›Ü™O[ØØ[ÝÜ˜YÙK™Ù]][J	Ú\›Û“Ü˜š]\˜ØYP™\Ý™]™[ÜY[	ÊNÂˆÛÛœÝÚXÚÜÚ[™Y›Ü™O[ØØ[ÝÜ˜YÙK™Ù]][JX[X[Ø]™RÙ^JNÂˆ™]\›ˆ\˜ØYT™XÛÜ™
+ÍÊOOOMÍÉ‰›ØØ[ÝÜ˜YÙK™Ù]][J	Ú\›Û“Ü˜š]\˜ØYP™\Ý™]™[ÜY[	ÊOOOX™Y›Ü™I‰‚ˆ\Ø]™PÚXÚÜÚ[
+
+I‰›ØØ[ÝÜ˜YÙK™Ù]][JX[X[Ø]™RÙ^JOOOXÚXÚÜÚ[™Y›Ü™NÂˆJJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÛX]™SX]Ú
+
+NÜÚÝÐÛÛ[X[™ØÜ™Y[Š	ØÛÛ[X[™[ÙIÊNßJNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ[˜[[˜ÙSX‰ÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈØ˜[[˜ÙT™\X]	ÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]Û˜\ÚÝ
+
+Kš\œÝ
+NÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆX]™SX]Ú
+
+NÂˆ	
+	Û[ÙIÊK˜[YOIØ\˜ØYIÎÂˆÙ]Y[PÛÛX˜]›Ùš[JYJNÂˆ\ÞJ˜[ÙK	ÜØÛÜœ[Û‹]\Ý	ÊNÂˆØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÂˆ\œ˜Z[‹™š[
+
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝØÛÜœ[Û][š]ÖÌWNÂˆØÛÜœ[Û‹œ]XYÜÝLMŽÂˆ\›LNØÛÛX˜]›Ý[™MÂˆ[™›Ü˜Ù\“[Ý[Û^Ý[š]œØÛÜœ[Û‹œ›ÛNœØÛÜœ[Û‹žÎœØÛÜœ[Û‹žLLYÙNŒÌ_NÂˆ\ÞO]YNÂˆXÚÐÛÛX˜]XÝ[ÛŠ
+NÂˆYŠ\›ˆOOLÛÛX˜]›Ý[™OOM_\Þ_ÚÝË›[™Ý
+Bˆ›ÝÈ\œ›ÜŠ	Ñ\Ý›ÞYYØÛÜœ[ÛˆØ[››ÛˆÛÛœÝ[YYH^Y\ˆ\›‰ÊNÂˆJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÛX]™SX]Ú
+
+NÜÙ]Y[PÛÛX˜]›Ùš[J˜[ÙJNÉ
+	Û[ÙIÊK˜[YOIØ\˜ØYIÎÜÝ\\˜ØYJ
+NßJNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO›ÛÛX[Š\˜ØYK›XŠ_ÛÛX˜]˜[[˜ÙT[\Ê
+K˜\˜ØYK™[XYÙHOOLJK˜[ÙJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTÙYYYØ[\ZYÛŠYÙJ^ÂˆÛÛœÝ™\Ý[ÏV×K˜Z[\™\ÏV×NÂˆÛÛœÝ\˜ØYSX\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÐTÐQWÐSSÑOOOIÌIÎÂˆÛÛœÝ˜[[˜ÙOX\˜ØYSXŸ›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÐSSÑOOOIÌIÎÂˆÛÛœÝ]™[ÜY[\›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÐSSÑWÔ“Ñ’SOOOIÙ]™[ÜY[	ÎÂˆÛÛœÝš^\™\ÏX\˜ØYSXÖÂˆ‹‹\œ˜^K™œ›ÛJÛ[™ÝŒM_K
+ËJOO–ÚJÌKMŒ
+ÚK	Ø\˜ØYIËILÉÛX\›š[™ÉÎ‰Ü˜XÝXÙY	×JKˆ‹‹\œ˜^K™œ›ÛJÛ[™ÝŸK
+ËJOO–ÌKMÌ
+ÚK	Ø\˜ØYIËILÉÜ˜XÝXÙY	Î‰ÛX\›š[™ÉËYWJBˆN˜˜[[˜ÙOÖÂˆ‹‹\œ˜^K™œ›ÛJÛ[™ÝŒLŸK
+ËJOO–ÚJÌKLÎL
+ÚK	ØØ[\ZYÛ‰ËILÉÜ˜XÝXÙY	Î‰ÛX\›š[™É×JKˆ‹‹\œ˜^K™œ›ÛJÛ[™ÝŒM_K
+ËJOO–ÚJÌKLÎŒ
+ÚK	Ø\˜ØYIËILÉÛX\›š[™ÉÎ‰Ü˜XÝXÙY	×JKˆ‹‹\œ˜^K™œ›ÛJÛ[™ÝŸK
+ËJOO–ÌKLÎÌ
+ÚK	Ø\˜ØYIËILÉÜ˜XÝXÙY	Î‰ÛX\›š[™ÉËYWJKˆÌKLÎLK	ØØ[\ZYÛ‰Ë	Ü˜XÝXÙY	ËYWKÌKLÎL‹	ØØ[\ZYÛ‰Ë	ÛX\›š[™ÉËYWBˆN–ÖÌËLÍLÌWKÌËLÍLÌ—KÌËLÍLÌ×KÍLÍLWKÍLÍL—KÍLÍL×WNÂˆ›ÜŠÛÛœÝÛ]™[ÙYYÜ\˜][ÛIØØ[\ZYÛ‰ËÚÚ[IÜ˜XÝXÙY	Ë›ÙÜ™\ÜÚ[ÛY˜[ÙWHÙˆš^\™\Ê^Âˆž^ÂˆÛÛœÝ™\Ý[X]ØZ]YÙK™]˜[X]J\Þ[˜È
+Û]™[ÙYYÜ\˜][Û‹ÚÚ[›ÙÜ™\ÜÚ[Û‹˜[[˜ÙK\˜ØYSX‹]™[ÜY[JOOžÂˆÛÛœÝ˜]]™O^Ùœ˜[YNœ™\]Y\Ý[š[X][Û‘œ˜[YKÙ]œÙ][Y[Ý]ÛX\Ž˜ÛX\•[Y[Ý]˜[™ÛN“X]œ˜[™ÛK˜]Ëš\™K[\XÝˆZ\]XÚÎœÝ\Z\˜Ü˜Y]XÚËZ\’[\XÝ˜\PZ\˜Ü˜Y[\XÝ›Ü™\ÜÐ]XÚÎ›][˜Ú›Ü™\ÜÐ]XÚËÜ˜š][›][˜ÚÜ˜š][NÂˆÛÛœÝ™\ÜÏV×K\œÙ[˜[\ÙO^ßK]XÚÜÏV×NÂˆ]]XÚÏ[[ÚY[\Ù\ÏLÂˆÛÛœÝ™YÚ[]XÚÏJÚYKÚ[™
+OOžØ]XÚÏ^ÜÚYKÚ[™]™˜[ÙK^Y\\›[Ý\ŽŒNØ]XÚÜËœ\Ú
+]XÚÊNßNÂˆÝ\Z\˜Ü˜Y]XÚÏY[˜Ý[ÛŠ‹‹˜\™ÜÊ^Ø™YÚ[]XÚÊ	Ù[™[^IË	ØZ\˜Ü˜Y	ÊNÜ™]\›ˆ˜]]™K˜Z\]XÚÊ‹‹˜\™ÜÊNßNÂˆ][˜Ú›Ü™\ÜÐ]XÚÏY[˜Ý[ÛŠ‹‹˜\™ÜÊ^Ø™YÚ[]XÚÊ	Ù[™[^IË	Ù›Ü™\ÜÉÊNÜ™]\›ˆ˜]]™K™›Ü™\ÜÐ]XÚÊ‹‹˜\™ÜÊNßNÂˆ][˜ÚÜ˜š][Y[˜Ý[ÛŠ‹‹˜\™ÜÊ^ÂˆÛÛœÝ][˜ÚY[˜]]™K›Ü˜š][
+‹‹˜\™ÜÊNÂˆYŠ][˜ÚY
+X™YÚ[]XÚÊ	Ü^Y\‰Ë	ÛÜ˜š][	ÊNÂˆ™]\›ˆ][˜ÚYÂˆNÂˆ\PZ\˜Ü˜Y[\XÝY[˜Ý[ÛŠÚÝÛÛXÝ
+^ÂˆÛÛœÝ™Y›Ü™O][š]ÖÌKšÂˆÛÛœÝ™\Ý[[˜]]™K˜Z\’[\XÝ
+ÚÝÛÛXÝ
+NÂˆYŠ]XÚÏËšÚ[™OOIØZ\˜Ü˜Y	Ê^Âˆ]XÚËš]P›ÛÛX[ŠÛÛXÝ[š]	‰˜Z\˜Ü˜YX[RÜÝ[JÚÝ˜Z\˜Ü˜YÛÛXÝ[š]
+JNÂˆ]XÚËœ^Y\\›[Ý\ŠÏSX]›X^
+™Y›Ü™K][š]ÖÌKš
+NÂˆBˆ™]\›ˆ™\Ý[ÂˆNÂˆ]^Y\][\ÏL[™[^P][\ÏL^Y\’]ÏL[™[^R]ÏL^Y\‘[XYÙOL[™[^Q[XYÙOLÂˆ]›Ý[™[™[^P]XÚÜÏLX^[™[^P]XÚÜÏL\]Z\Y[\ÙYLÝ\T™\]Y\ÝÏLÂˆ]Ý\[™Ð\›[Ý\LÝ\œ˜[YOLÝ\[™Ñ›Ü›X][ÛV×NÂˆÛÛœÝÛ˜\ÚÝ›Ü›X][ÛJ
+OO[š]Ë™š[\Š[š]O[š]˜ZJK›X\
+[š]OžÂˆÛÛœÝY][š]™[™[^U[š]YÏÝ[š]™ZXÛRYÂˆÛÛœÝ\ÚYÛ\\ÙLÑ›Ü˜Ù\Ë™[™[^U[š]
+Y
+NÂˆ™]\›ˆÚYšYÏÊ[š]›X^OOLOÉÙ›Ü™\ÜÉÎ‰ÛYØXÞIÊK˜XÝ[ÛŽ[š]™˜XÝ[Û’YˆÙZYÚ™\ÚYÛËÙZYÚÛ\ÜËX^[š]›X^Ü˜š][›Ü˜š][[XYÙP]
+[š][š]ž[š]ÖÌJ_NÂˆJNÂˆÛÛœÝXÛÛ›Û^O^Ù^Y][ÛœÎŒØ[˜YÙP\›[Ý\ŽŒØ[˜YÙP[[[ÎŒ™Yš]ÎŒ™Yš]\›[Ý\ŽŒ™Yš][[[ÎŒ˜[\ÎŒ˜Z[\™\ÎŒNÂˆÛÛœÝ[]™\žOY[]™\”ØØ]™[™Ù\”™XÛÝ™\žK™Yš]Y[]™\‘[Y\™Ù[˜ÞT™\Ý\K˜[OX\Q[XÝ›ÛšXÒ[\™™\™[˜ÙKÛÛ\Û™[X\PÛÛ\Û™[[XYÙNÂˆÛÛœÝÝ\œ™[[[[Ï\[ÝOœ[ÝË˜[[[ÏËœÛXÙJJKœ™YXÙJ
+Ý[ÛÝ[
+OOÝ[
+ØÛÝ[
+OÏÌÂˆ[]™\”ØØ]™[™Ù\”™XÛÝ™\žOY[˜Ý[ÛŠ^Y][ÛŠ^ÂˆÛÛœÝ[Ý][š]ÖÙ^Y][Û‹œ[ÝK™Y›Ü™O\[ÝËšÏÌ[[[ÏXÝ\œ™[[[[Ê[Ý
+NÂˆÛÛœÝ™\Ý[Y[]™\žJ^Y][ÛŠNÂˆXÛÛ›Û^K™^Y][ÛœÊÊÎÙXÛÛ›Û^KœØ[˜YÙP\›[Ý\ŠÏJ[ÝËšÏÌ
+KX™Y›Ü™NÙXÛÛ›Û^KœØ[˜YÙP[[[ÊÏXÝ\œ™[[[[Ê[Ý
+KX[[[ÎÂˆ™]\›ˆ™\Ý[ÂˆNÂˆ[]™\‘[Y\™Ù[˜ÞT™\Ý\OY[˜Ý[ÛŠ
+^ÂˆÛÛœÝ™\Ý[\™Yš]
+
+NÂˆYŠ™\Ý[	‰™[Y\™Ù[˜ÞT™\Ý\Kœ™XÛÝ™\™Y
+^ÂˆXÛÛ›Û^Kœ™Yš]ÊÊÎÙXÛÛ›Û^Kœ™Yš]\›[Ý\ŠÏY[Y\™Ù[˜ÞT™\Ý\Kœ™XÛÝ™\™Y˜\›[Ý\ŽÂˆXÛÛ›Û^Kœ™Yš][[[ÊÏY[Y\™Ù[˜ÞT™\Ý\Kœ™XÛÝ™\™Y˜[[][š][Û‹œ™YXÙJ
+Ý[[žJOOÝ[
+Ù[žKœ›Ý[™Ë
+NÂˆBˆ™]\›ˆ™\Ý[ÂˆNÂˆ\Q[XÝ›ÛšXÒ[\™™\™[˜ÙOY[˜Ý[ÛŠ‹‹˜\™ÜÊ^ØÛÛœÝ™\Ý[Z˜[J‹‹˜\™ÜÊNÚYŠ™\Ý[
+YXÛÛ›Û^Kš˜[\ÊÊÎÜ™]\›ˆ™\Ý[ßNÂˆ\PÛÛ\Û™[[XYÙOY[˜Ý[ÛŠ[š]‹‹˜\™ÜÊ^ÂˆÛÛœÝÛÝ[][š]™˜Z[YÞ\Ý[\ÏË›[™ÝÏÌÂˆÛÛœÝ™\Ý[XÛÛ\Û™[
+[š]‹‹˜\™ÜÊNÂˆXÛÛ›Û^K™˜Z[\™\ÊÏJ[š]™˜Z[YÞ\Ý[\ÏË›[™ÝÏÌ
+KXÛÝ[Âˆ™]\›ˆ™\Ý[ÂˆNÂˆš\™OY[˜Ý[ÛŠÛÝ
+^ÂˆÛÛœÝ[š]][š]ÖÝ\›—KXØÙ\YHYš\™P›ØÚÔ™X\ÛÛŠ[š]ÛÝ
+NÂˆYŠXØÙ\Y
+^Âˆ™YÚ[]XÚÊ[š]˜ZOÉÙ[™[^IÎ‰Ü^Y\‰Ë[š]™[™[^U[š]YÏÝ[š]™ZXÛRYÏÉØ˜[\ÝXÉÊNÂˆYŠ[š]˜ZJ^Ù[™[^P][\ÊÊÎÜ›Ý[™[™[^P]XÚÜÊÊÎßY[Ù^Ü^Y\][\ÊÊÎÛX^[™[^P]XÚÜÏSX]›X^
+X^[™[^P]XÚÜË›Ý[™[™[^P]XÚÜÊNÜ›Ý[™[™[^P]XÚÜÏLßBˆÛÛœÝÙ^OJ[š]˜ZOÉÙ[™[^N‰Î‰Ü^Y\Ž‰ÊJÙÝ[Š[š]ÛÝ
+VÌNØ\œÙ[˜[\ÙVÚÙ^WOJ\œÙ[˜[\ÙVÚÙ^WOÏÌ
+JÌNÂˆBˆ™]\›ˆ˜]]™K™š\™JÛÝ
+NÂˆNÂˆ[\XÝY[˜Ý[ÛŠÚÝ\™XÝÝXÝ\™J^ÂˆÛÛœÝXÝÜ][š]ÖÝ\›—K™Y›Ü™O][š]Ë›X\
+[š]O[š]š
+NÂˆÛÛœÝ™\Ý[[˜]]™Kš[\XÝ
+ÚÝ\™XÝÝXÝ\™JNÂˆÛÛœÝ]][š]ËœÛÛYJ
+[š][™^
+OO[š]OOXXÝÜ‰‰[š]š™Y›Ü™VÚ[™^J_H\ÝXÝ\™NÂˆYŠ]XÚÊ^Âˆ]XÚËš]P›ÛÛX[Š]\™XÝ	‰™\™XÝOOXXÝÜŠNÂˆYŠ]XÚËœÚYOOOIÙ[™[^IÊX]XÚËœ^Y\\›[Ý\ŠÏSX]›X^
+™Y›Ü™VÌK][š]ÖÌKš
+NÂˆBˆYŠ]
+^ÚYŠXÝÜ‹˜ZJY[™[^R]ÊÊÎÙ[ÙH^Y\’]ÊÊÎßBˆ^Y\‘[XYÙJÏSX]›X^
+™Y›Ü™VÌK][š]ÖÌKš
+NÂˆ[™[^Q[XYÙJÏ][š]ËœÛXÙJJKœ™YXÙJ
+Ý[[š][™^
+OOÝ[
+ÓX]›X^
+™Y›Ü™VÚ[™^
+ÌWK][š]š
+K
+NÂˆ™]\›ˆ™\Ý[ÂˆNÂˆÛÛœÝ[Y\œÏ[™]ÈX\
+
+NÂˆÛÛœÝÛÝ[Ï^ÜÚÝÎŒZ\ŽŒ[Øš[]NŒ™ZXÛNŒ™XÛÝ™\žNŒ™\Ù\™NŒNÂˆ]›ÝÏ\\™›Ü›X[˜ÙK››ÝÊ
+K[Y\’YL›™Ï\ÙYYYOLÂˆÛÛœÝ˜[™ÛOJ
+OOŠ
+›™ÏJX]š[][
+›™ËMLJJÌLLÎLŒŒÊOŒ
+KÍŽMMÌŽMŠNÂˆÛÛœÝÛ˜\ÚÝJ
+OO\[ÙˆÛÛX˜]Ý[Û˜\ÚÝOOIÙ[˜Ý[Û‰ÏØÛÛX˜]Ý[Û˜\ÚÝ
+
+NžÂˆ›Ý[™˜ÛÛX˜]›Ý[™\›‹\ÞKÝ™\‹ØØ[ŽÚ[™Ø\›š[™ËÚÝÎœÚÝË›[™ÝˆZ\Ž˜Z\˜Ü˜YXÝ[ÛËœ\ÙKZ[NˆHY[™[^PZ[K[Y\Žœ[™[™ÐROËœ™[XZ[š[™ËˆX[[š]Ë›X\
+[š]O[š]š
+BˆNÂˆËÈØZ]›ÜˆH[š[X][ÛˆØ[˜XÚÈ[™XYHÛˆH˜]]™H]Y]YHÈ[‹‚ˆÚ[™ÝËœ™\]Y\Ý[š[X][Û‘œ˜[YOJ
+OOŒÂˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OO›˜]]™K™œ˜[YK˜Ø[
+Ú[™ÝË™\ÛÛ™JJNÂˆX]œ˜[™ÛO\˜[™ÛNÂˆ\Ý[›ÝÎØXØÏLÂˆØ[˜YÙTÙYYÌO\ÙYYŒŒLŽÂˆØØ]™[™Ù\‘›YÚÙYYÌO\ÙYYŒLXŒYŒÍNÂˆ[[[Õ\Ü˜YTÙYYÌO\ÙYYŒMÌŒÎYYŽÂˆÚY[Ø[˜YÙTÙYYÌO\ÙYYŒÍÍÌNÂˆÜ›Ý[™\œš]˜[ÙYYÌO\ÙYYŒNXŒLLÎÂˆÚ[™ÝËœÙ][Y[Ý]JØ[˜XÚË[^OL‹‹˜\™ÜÊOOžÂˆ[Y\œËœÙ]
+K][Y\’YÙYN››ÝÊÙ[^KØ[˜XÚË\™ÜßJNÂˆ™]\›ˆ[Y\’YÂˆNÂˆÚ[™ÝË˜ÛX\•[Y[Ý]ZYOšYÝ[Y\œË™[]JY
+N›˜]]™K˜ÛX\‹˜Ø[
+Ú[™ÝËY
+NÂˆ˜]ÏJ
+OOžßNÂˆž^ÂˆX]™SX]Ú
+
+NÂˆÙ]Y[PÛÛX˜]›Ùš[J\˜ØYSX‰‰™]™[ÜY[
+NÂˆ	
+	Û[ÙIÊK˜[YO[Ü\˜][ÛŽÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOTÝš[™ÊÙYY	MŠNÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰Ê^ÂˆÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆYŠ˜[[˜ÙI‰ˆ\›ÙÜ™\ÜÚ[ÛŠXØ[\ZYÛ‹›[™ÝLLŽÂˆ›Ý[™[]™[Âˆ	
+	ÛX\	ÊK˜[YOXØ[\ZYÛ“Z\ÜÚ[Û•ÛÜ›
+]™[
+NÂˆ\ÞJYK	ØØ[\ZYÛ‰ÊNÂˆY[ÙHÂˆÝ\\˜ØYJ
+NÂˆYŠ]™[OOLJ^Âˆ›Ý[™[]™[ÂˆYŠ\˜ØYSXŠX\˜ØYKœ™XÙ[XØ[\ZYÛš[ÛY\ËœÛXÙJX]›Z[Š\˜ØYPÞXÛJ]™[
+KLJJNÂˆ\ÞJYK	Ø\˜ØYIÊNÂˆBˆBˆÝ\[™Ð\›[Ý\][š]ÖÌKšÜÝ\[™Ñ›Ü›X][Û\Û˜\ÚÝ›Ü›X][ÛŠ
+NÂˆ]š[Ü•\›KLKš[Ü”›Ý[™KLNÂˆÛÛœÝœ˜[Y\ÏX\˜ØYSX‰‰œ›ÙÜ™\ÜÚ[ÛÌŒMŒÂˆ›ÜŠ]œ˜[YOLÙœ˜[YOœ˜[Y\ÎÙœ˜[YJÊÊ^Âˆ›ÝÊÏMÌÂˆ›ÜŠÛÛœÝÚY[žWHÙˆË‹‹[Y\œ×J^ÂˆYŠ[žK™YO››Ýß][Y\œË™[]JY
+JXÛÛ[YNÂˆ[žK˜Ø[˜XÚÊ‹‹™[žK˜\™ÜÊNÂˆBˆÛÜ
+›ÝÊNÂˆYŠX\˜ØYSX‰‰™œ˜[YIMŒOOL
+[˜]]™K™˜]Ê
+NÂˆYŠÝ™\‰‰ˆX˜]T™\Ù[][ÛXÝ]™J
+I‰ˆ\™\Ù\™Q\Þ[Y[
+^ÂˆÛÛœÝšXÝÜžO][š]ÖÌKšŒÂˆ™\ÜËœ\Ú
+Û]™[œ›Ý[™ÛÜ›˜š[ÛYK›Ü™\ÜÎš\Ñ›Ü™\ÜÐ˜]J
+K›Ý[™Î˜ÛÛX˜]›Ý[™šXÝÜžKˆÝ\[™Ð\›[Ý\‹\›[Ý\Ž[š]ÖÌKš[[[Î[š]ÖÌK˜[[[ËœÛXÙJJKœ˜[Y\Î™œ˜[YK\Ý\œ˜[YK›Ü›X][ÛŽœÝ\[™Ñ›Ü›X][ÛŸJNÂˆYŠ\›ÙÜ™\ÜÚ[ÛŸ]šXÝÜž_›Ý[™OOJÜ\˜][ÛOOIØ\˜ØYIÏÊ\˜ØYSXÌMNJN˜Ø[\ZYÛ‹›[™Ý
+J^Âˆ™]\›ˆÛ]™[ÙYYÜ\˜][Û‹ÚÚ[›ÙÜ™\ÜÚ[Û‹™\ÜËÛÝ[Ë^Y\][\Ë[™[^P][\Ë^Y\’]Ë[™[^R]Ëˆ^Y\‘[XYÙK[™[^Q[XYÙKX^[™[^P]XÚÜË\]Z\Y[\ÙYÚY[\Ù\ËÝ\T™\]Y\ÝËXÛÛ›Û^K\œÙ[˜[\ÙKˆ]XÚÔÝ[[X\žN–ÉÜ^Y\‰Ë	Ù[™[^I×K›X\
+ÚYOOžÂˆÛÛœÝXÝ[ÛœÏX]XÚÜË™š[\Š]XÚÏO˜]XÚËœÚYOOO\ÚYJNÂˆ™]\›ˆÜÚYKÛÝ[˜XÝ[ÛœË›[™Ý]Î˜XÝ[ÛœË™š[\Š]XÚÏO˜]XÚËš]
+K›[™Ýˆ[XYÙN˜XÝ[ÛœËœ™YXÙJ
+Ý[K]XÚÊOOœÝ[JØ]XÚËœ^Y\\›[Ý\‹
+KˆXZÎ“X]›X^
+‹‹˜XÝ[ÛœË›X\
+]XÚÏO˜]XÚËœ^Y\\›[Ý\ŠJ_NÂˆJ_NÂˆBˆYŠ[š]ÖÌKœ[™[™Ð[[[Õ\Ü˜YJI
+	Ø[[[Õ\Ü˜YPØ\™ÉÊKœ]Y\žTÙ[XÝÜŠ	Ø]ÛŽ››Ý
+™\ØX›Y
+IÊOË˜ÛXÚÊ
+NÂˆ	
+	Ü™\Ý[XÝ[Û‰ÊK˜ÛXÚÊ
+NÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰É‰ˆI
+	ÜÝÜžIÊKšY[ŠI
+ÚÚ[OOIÛX\›š[™ÉÏÉÜÝÜžPIÎ‰ÜÝÜžP‰ÊK˜ÛXÚÊ
+NÂˆÝ\[™Ð\›[Ý\][š]ÖÌKšÜÝ\[™Ñ›Ü›X][Û\Û˜\ÚÝ›Ü›X][ÛŠ
+NÜÝ\œ˜[YOYœ˜[YNÂˆÛÛ[YNÂˆBˆYŠZ\˜Ü˜YXÝ[ÛŠXÛÝ[Ë˜Z\ŠÊÎÂˆYŠÝ[Ù\“[Ý[ÛŸ˜XÚØ[[Ý[ÛŸ[™›Ü˜Ù\“[Ý[ÛŸX]žS[Ý[ÛŠXÛÝ[Ë›[Øš[]JÊÎÂˆYŠ[š]ÖÝ\›—OË™ZXÛRY	‰Š[™[^PZ[_ÚÝË›[™Ý
+JXÛÝ[Ë™ZXÛJÊÎÂˆYŠØØ]™[™Ù\”]Y]YK›[™Ý
+XÛÝ[Ëœ™XÛÝ™\žJÊÎÂˆYŠ™\Ù\™Q\Þ[Y[Ëœ\ÙOOOIÜÙ[XÝ[Û‰Ê^Ø]]Üš^™T™\Ù\™J
+NØÛÝ[Ëœ™\Ù\™JÊÎßBˆYŠ\›ˆOO\š[Ü•\›ŸÛÛX˜]›Ý[™OO\š[Ü”›Ý[™
+^ÚYOLÜš[Ü•\›]\›ŽÜš[Ü”›Ý[™XÛÛX˜]›Ý[™ßBˆYŠ[Ý™\‰‰ˆ\™\Ù\™Q\Þ[Y[	‰ˆX\ÞI‰ˆ]Ú[™Ø\›š[™É‰ˆ][š]ÖÝ\›—K˜ZJ^ÂˆÛÛœÝ^Y\][š]ÖÝ\›—KZ\˜Ü˜YXZ\˜Ü˜YÛÛ\Ú[Û›ÙJ
+OË[š]ÂˆÛÛœÝ]š[™Ï][š]Ë™š[\Š[š]O[š]šŒ
+NÂˆÛÛœÝ[™[ZY\ÏVË‹‹›]š[™Ë™š[\Š[š]O[š]OO\^Y\ŠK‹‹ŠZ\˜Ü˜YÖØZ\˜Ü˜YN–×JWNÂˆYŠ˜[[˜ÙI‰œÚÚ[OOIÜ˜XÝXÙY	Ê^ÂˆYŠ^Y\‹š\^Y\‹›X^
+‹N	‰˜XÝ]˜]Q\]Z\Y[
+^Y\‹	Ø\›[Ý\‰ÊJY\]Z\Y[\ÙY
+ÊÎÂˆYŠ[™[ZY\Ë›[™ÝL‰‰˜XÝ]˜]Q\]Z\Y[
+^Y\‹	ÜÚY[	ÊJ^Ù\]Z\Y[\ÙY
+ÊÎÜÚY[\Ù\ÊÊÎßBˆYŠ]]Üš^™Q[Y\™Ù[˜ÞT™\Ý\J
+J\Ý\T™\]Y\ÝÊÊÎÂˆBˆYŠ˜[[˜ÙI‰š\Ñ›Ü™\ÜÐ˜]J
+I‰›Ü˜š][]˜Z[X›J^Y\ŠJ^ÂˆÛÛœÝ\™Ù]Y›Ü™\ÜÔÝXÝ\™\Ê
+K™š[\Š\O™›Ü™\ÜÒ
+\šY
+OŒ	‰ˆY›Ü™\ÜÔ\›ÝXÝY
+\
+JBˆœÛÜ
+
+KŠOO™›Ü™\ÜÒ
+KšY
+KY›Ü™\ÜÒ
+‹šY
+JVÌNÂˆYŠ\™Ù]	‰›][˜ÚÜ˜š][
+\™Ù]ž
+JXÛÛ[YNÂˆBˆYŠ˜[[˜ÙI‰š\Ñ›Ü™\ÜÐ˜]J
+I‰›Z\ÜÚ[Û“Ý]ÛÛYJ
+OOOIØXÝ]™IÊ^ÂˆÛÛœÝ›ÙY\ÏXÛÛ\Ú[Û›ÙY\Ê
+KÛZ[‹X^OXZ[T˜[™ÙJ^Y\ŠK\œ˜Z[•ÜSX]›Z[Š‹‹\œ˜Z[ŠNÂˆ]™\ÝÂˆ›ÜŠ][™ÛO[Z[ŽØ[™ÛO[X^Ø[™ÛJÏ\ÚÚ[OOIÛX\›š[™ÉÏÍŽŒÊ^Âˆ›ÜŠ]ÝÙ\LŒÜÝÙ\[X^š\š[™ÔÝÙ\Š^Y\ŠNÜÝÙ\ŠÏMJ^ÂˆÛÛœÝ]\™YXÝRPÛÛXÝ
+Ý[š]œ^Y\‹Z[‹X^›ÙY\Ë\œ˜Z[•ÜK[™ÛKÝÙ\ŠNÂˆÛÛœÝØÛÜ™OY›Ü™\ÜÔÝXÝ\™\Ê
+Kœ™YXÙJ
+Ý[K\
+OOžÂˆYŠ›Ü™\ÜÒ
+\šY
+OL›Ü™\ÜÔ\›ÝXÝY
+\
+J\™]\›ˆÝ[NÂˆÛÛœÝÙ[\Y›Ü™\ÜÑ[XYÙPÙ[\Š\
+NÂˆÛÛœÝ\Ý[˜ÙOSX]š\Ý
+Ù[\‹žZ]žÙ[\‹žKZ]žJNÂˆÛÛœÝ[[Ý[Z]œÝXÝ\™OOO\\Ü˜Z[[Ü\–ÌWNœ˜Z[[Ü\–ÌWJ“X]›X^
+KY\Ý[˜ÙKÜÜ\Ú™XXÚ
+˜Z[[Ü\–Ì—JJNÂˆ™]\›ˆÝ[JÙ›Ü™\ÜÐY\ÝY[XYÙJ\[[Ý[›Ü™\ÜÔÚY[Y
+
+JJŠ\šYOOIÜÚY[	ÏÌKNŒJNÂˆK
+NÂˆYŠ]šÚ[™OOIÙ^]	É‰ŠX™\ÝØÛÜ™O˜™\ÝœØÛÜ™JJX™\Ý^Ø[™ÛKÝÙ\‹ØÛÜ™_NÂˆBˆBˆYŠ™\Ý
+^ÜÙ]Z[P[™ÛJ^Y\‹™\Ý˜[™ÛJNÜ^Y\‹œÝÙ\X™\ÝœÝÙ\ŽÙš\™J
+NØÛÝ[ËœÚÝÊÊÎØÛÛ[YNßBˆBˆYŠ[™[ZY\Ë›[™Ý
+^ÂˆÛÛœÝÛZ[‹X^OXZ[T˜[™ÙJ^Y\ŠKÙX\ÛœÏX\œÙ[˜[
+^Y\ŠNÂˆÛÛœÝZ[OXÚÛÜÙP˜[\ÝXÐ]XÚÊÝ[š]œ^Y\‹]š[™Ë[™[ZY\ËZ[‹X^ÝÙ\“[Z]›X^š\š[™ÔÝÙ\Š^Y\ŠKˆ›Ùš[NžË‹‹˜ZT›Ùš[\ÖÜÚÚ[OOIÛX\›š[™ÉÏÉÑX\ÞIÎ‰Ò\™	×K\œ›ÜŽŒšYœÚÚ[OOIÛX\›š[™ÉÏÌŽßKÙX\ÛœË›ÙY\Î˜ÛÛ\Ú[Û›ÙY\Ê
+K\œ˜Z[•Ü“X]›Z[Š‹‹\œ˜Z[Š_JNÂˆYŠZ[J^ÂˆÛÛœÝ\œ›ÜX˜[[˜ÙOÊÚÚ[OOIÛX\›š[™ÉÏÌËŒÎ‹ÊNŒÂˆÙ]Z[P[™ÛJ^Y\‹Z[K˜[™ÛJÊ˜[™ÛJ
+KKJJ™\œ›Ü‹ÛZ[‹X^JNÂˆ^Y\‹œÝÙ\XÛ[\
+Z[KœÝÙ\ŠÊ˜[™ÛJ
+KKJJ™\œ›Ü‹KX^š\š[™ÔÝÙ\Š^Y\ŠJNÂˆš\™JZ[KœÛÝ
+NØÛÝ[ËœÚÝÊÊÎÂˆBˆBˆBˆËÈHØ]ÚÙÈ˜Z[ÈH\ÝÚ]HÝ]Kˆ]™]™\ˆÚ[™Ù\ÈØ[YHÝ]HÜˆÚÚ\È\›œË‚ˆYŠ
+ÊÚYOL	‰ˆ[Ý™\Š]›ÝÈ\œ›ÜŠ	ÐØ[\ZYÛˆ˜]HÝ[Y	ÊÒ”ÓÓ‹œÝš[™ÚYžJÛ]™[ÙYYÛÝ[ËÝ]NœÛ˜\ÚÝ
+
+_JJNÂˆBˆ›ÝÈ\œ›ÜŠ	ÐØ[\ZYÛˆ˜]HY›Ý™XXÚHÛÛ\]HÝ]ÛÛYH	ÊÒ”ÓÓ‹œÝš[™ÚYžJÛ]™[ÙYYÛÝ[ËÝ]NœÛ˜\ÚÝ
+
+_JJNÂˆXØ]Ú
+\œ›ÜŠ^Âˆ›ÝÈ\œ›ÜŠ	ÐØ[\ZYÛˆÚ[][][Ûˆ	ÊÛ]™[
+ÉËÉÊÜÙYY
+ÉÈ	ÊÙ\œ›Ü‹œÝXÚÊÉÈ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÛ˜\ÚÝ
+
+JJNÂˆYš[˜[^Âˆ˜]Ï[˜]]™K™˜]ÎÓX]œ˜[™ÛO[˜]]™Kœ˜[™ÛNÙš\™O[˜]]™K™š\™NÚ[\XÝ[˜]]™Kš[\XÝÂˆÝ\Z\˜Ü˜Y]XÚÏ[˜]]™K˜Z\]XÚÎØ\PZ\˜Ü˜Y[\XÝ[˜]]™K˜Z\’[\XÝÂˆ][˜Ú›Ü™\ÜÐ]XÚÏ[˜]]™K™›Ü™\ÜÐ]XÚÎÛ][˜ÚÜ˜š][[˜]]™K›Ü˜š][Âˆ[]™\”ØØ]™[™Ù\”™XÛÝ™\žOY[]™\žNÙ[]™\‘[Y\™Ù[˜ÞT™\Ý\O\™Yš]Âˆ\Q[XÝ›ÛšXÒ[\™™\™[˜ÙOZ˜[NØ\PÛÛ\Û™[[XYÙOXÛÛ\Û™[ÂˆÚ[™ÝËœ™\]Y\Ý[š[X][Û‘œ˜[YO[˜]]™K™œ˜[YNÝÚ[™ÝËœÙ][Y[Ý][˜]]™KœÙ]ÝÚ[™ÝË˜ÛX\•[Y[Ý][˜]]™K˜ÛX\ŽÂˆ˜]]™K™œ˜[YK˜Ø[
+Ú[™ÝËÛÜ
+NÂˆBˆKÛ]™[ÙYYÜ\˜][Û‹ÚÚ[›ÙÜ™\ÜÚ[Û‹˜[[˜ÙK\˜ØYSX‹]™[ÜY[JNÂˆÛÛœÛÛK›ÙÊ	ÐSSÑWÔ‘TÕS	ÊÒ”ÓÓ‹œÝš[™ÚYžJ™\Ý[
+JNÂˆ™\Ý[Ëœ\Ú
+™\Ý[
+NÂˆXØ]Ú
+\œ›ÜŠ^ÂˆÛÛœÛÛK™\œ›ÜŠ\œ›ÜŠNÙ˜Z[\™\Ëœ\Ú
+\œ›ÜŠNÂˆBˆBˆYŠ˜Z[\™\Ë›[™Ý
+]›ÝÈ™]ÈYÙÜ™YØ]Q\œ›ÜŠ˜Z[\™\Ë™\Ý[Ë›[™Ý
+ÉÈÙˆ	ÊÙš^\™\Ë›[™Ý
+ÉÈÙYYYš^\™\ÈÛÛ\]Y	ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙSÜ˜š][[š]Þ[X›ÛÊYÙKÚ^™J^ÂˆÛÛœÝ]ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ	
+	Û[ÙIÊK˜[YOIÙ›Ü™\ÜË]\Ý	ÎÂˆÙ]Y[PÛÛX˜]›Ùš[JYJNÂˆ\ÞJ˜[ÙK	Ù›Ü™\ÜË]\Ý	ÊNÂˆ™]\›ˆØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÛÜ˜š][YXÚX\šÙ\ˆ]	ÊK™Ù]]šX]J	Ù	ÊNÂˆJNÂˆ\ÜÙ\™\]X[
+]Ë	ÓMˆZž“LÈšLH’ž›KLˆZ›LL“MHL›LˆšÛ‹M›LÈˆšLÛL‹M‰ÊNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰ˆ]Ú[™Ø\›š[™ÊNÂˆ›ÜŠÛÛœÝÝ\KX\šÙ\—HÙˆÖÉÝ[Û‰Ë	ÑšYÚ\‰×KÉÝš\\‰Ë	Ò[XÛÜ\‰×WJ^ÂˆÛÛœÝX\šÙ\œÏX]ØZ]YÙK™]˜[X]J\OOžÂˆYŠÜ˜š][Z[JXØ[˜Ù[Ü˜š][\™Ù][™Ê
+NÂˆÛÛœÝ^Y\][š]ÖÌNÂˆ^Y\‹›Ü˜š][Ú\™ÙOLLÂˆYŠ][š]ËœÛÛYJ[š]O[š]™ZXÛRY
+J^Âˆ[š]Ëœ\Ú
+Ë‹‹˜ÛÛ™šYÝ\™QÜ›Ý[™ÜÛ™[
+ØZNYK[™ÛNŒLÍKÝÙ\ŽKÜ™Y]ÎŒLK	ÜØÛÝ]\‰ÊKÌJNÂˆ[š]Ëœ\Ú
+Ë‹‹[š]ÖÌKZNYKMŒJNÂˆBˆÛÛœÝZ\˜Ü˜Y\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+\K˜]T›Ùš[KÊNÂˆØš™XÝ˜\ÜÚYÛŠZ\˜Ü˜YÞNŒMŒYÜÎŒ_JNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™OXZ\˜Ü˜YÂˆÞ[˜Ê
+NÂˆ	
+	ÛÜ˜š][ÛÛ›Û	ÊK˜ÛXÚÊ
+NÂˆÙ]Ü˜š][\™Ù]
+Œ
+NÂˆ™]\›ˆË‹‹‰
+	ÛÜ˜š][X\ÛÛXÝÉÊKœ]Y\žTÙ[XÝÜ[
+	Ý\ÙIÊWK›X\
+XÛÛOžÂˆÛÛœÝ˜[YOZXÛÛ‹™Ù]]šX]J	Ú™Y‰ÊNÂˆÛÛœÝÞ[X›Û[˜[YOËœÝ\ÕÚ]
+	ÈÉÊI‰™ØÝ[Y[™Ù][[Y[žRY
+˜[YKœÛXÙJJJNÂˆ™]\›ˆÛ˜[YKN“[X™\ŠXÛÛ‹™Ù]]šX]J	ÞIÊJKX[NšXÛÛ‹™Ù]]šX]J	ØÛ\ÜÉÊKˆ™\ÛÛ™\ÎœÞ[X›ÛË›˜[Y\ÜXÙUT’OOOIÚ‹ËÝÝÝËÌË›Ü™ËÌŒÜÝ™ÉÉ‰œÞ[X›Û›ØØ[˜[YOOOIÜÞ[X›Û	ßNÂˆJNÂˆK\JNÂˆ\ÜÙ\™Y\\]X[
+X\šÙ\œË™š[\ŠXÛÛOˆZXÛÛ‹œ™\ÛÛ™\ÊK›X\
+XÛÛOšXÛÛ‹›˜[YJK×Kˆ	Ñ]™\žHXÝXØ[X\ÛÛXÝ]\Ý™Y™\™[˜ÙH[ˆ^\Ý[™ÈÕ‘ÈÞ[X›Û	ÊNÂˆÛÛœÝZ\[X\šÙ\œË™š[™
+XÛÛOšXÛÛ‹›˜[YOOOIÈÛÜ˜š][	ÊÛX\šÙ\ŠÉÓX\šÙ\‰ÊNÂˆÛÛœÝ™ZXÛO[X\šÙ\œË™š[™
+XÛÛOšXÛÛ‹›˜[YOOOIÈÛÜ˜š][™ZXÛSX\šÙ\‰ÊNÂˆ\ÜÙ\›ÚÊZ\ËX[OOOIÚÜÝ[IÉ‰™ZXÛOËX[OOOIÚÜÝ[IÉ‰˜Z\‹žO™ZXÛKžK”ÓÓ‹œÝš[™ÚYžJX\šÙ\œÊJNÂˆ\ÜÙ\›ÚÊX\šÙ\œËœÛÛYJXÛÛOšXÛÛ‹›˜[YOOOIÈÛÜ˜š][\œ™]X\šÙ\‰É‰šXÛÛ‹X[OOOIÚÜÝ[IÊJNÂˆ\ÜÙ\™Y\\]X[
+X\šÙ\œË™š[\ŠXÛÛOšXÛÛ‹›˜[YOOOIÈÛÜ˜š][YXÚX\šÙ\‰ÊK›X\
+XÛÛOšXÛÛ‹X[JKÉÙœšY[™IË	ÚÜÝ[I×JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÛÜ˜š][X\	ÊKœØÜ™Y[œÚÝ
+Ü]X[]NÍK]œ]š›Ú[ŠÝ]]	ÛÜ˜š][IÊÝ\JÉËXÛÛXÝËIÊÜÚ^™KÚY
+ÉËšœÉÊ_JNÂˆBˆÛÛœÝÛÝ™\˜YÙOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ[š]ÖÌKžLŒŒÂˆ[š]Ë™š[™
+[š]O[š]™ZXÛRY
+KžLÌÍNÂˆÛÛœÝ\™Ù]ÏVÌNLŽNÂˆÛÛœÝÝ›ÚÙOYËœÝ›ÚÙNÂˆ™]\›ˆ\™Ù]Ë›X\
+OžÂˆÙ]Ü˜š][\™Ù]
+
+NÂˆÛÛœÝ[˜[\Ú\ÏX[˜[^™SÜ˜š][\™Ù]
+
+KØ[˜\ÐÛÛÜœÏV×NÂˆËœÝ›ÚÙOY[˜Ý[ÛŠ‹‹˜\™ÜÊ^ØØ[˜\ÐÛÛÜœËœ\Ú
+\ËœÝ›ÚÙTÝ[JNÜ™]\›ˆÝ›ÚÙK˜\J\Ë\™ÜÊNßNÂˆž^Ù˜]ÓÜ˜š][
+
+NßYš[˜[^ÙËœÝ›ÚÙO\Ý›ÚÙNßBˆ™]\›ˆÂˆœšY[™N˜[˜[\Ú\Ë™œšY[™K›[™ÝŒˆÜÝ[NˆHJ[˜[\Ú\ËšÜÝ[K›[™Ý[˜[\Ú\ËœÝXÝ\™\Ë›[™Ý
+KˆX\™Ù]ÛÛ\]YÝ[J	
+	ÛÜ˜š][X\™]XÛIÊKœ]Y\žTÙ[XÝÜŠ	ØÚ\˜ÛIÊJKœÝ›ÚÙKˆØ[˜\Î˜Ø[˜\ÐÛÛÜœË˜]
+LJKˆØ\›š[™Î‰
+	ÛÜ˜š][œšY[™TÝ]\ÉÊK™]\Ù]œš\ÚÂˆNÂˆJNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ÛÝ™\˜YÙKÂˆÙœšY[™N™˜[ÙKÜÝ[N™˜[ÙKX\‰Ü™ØŠMKËMJIËØ[˜\Î‰ÈØMYŒÙ™‰ËØ\›š[™Î‰Ù˜[ÙIßKˆÙœšY[™N™˜[ÙKÜÝ[NYKX\‰Ü™ØŠMKLNKLŠIËØ[˜\Î‰ÈÙ™ÍÍÙIËØ\›š[™Î‰Ù˜[ÙIßKˆÙœšY[™NYKÜÝ[N™˜[ÙKX\‰Ü™ØŠMKŒ‹LMÊIËØ[˜\Î‰ÈÙ™™LÍIËØ\›š[™Î‰ÝYIßKˆÙœšY[™NYKÜÝ[NYKX\‰Ü™ØŠMKŒ‹LMÊIËØ[˜\Î‰ÈÙ™™LÍIËØ\›š[™Î‰ÝYIßBˆJNÂˆÛÛœÛÛK›ÙÊ	ÓÜ˜š][Ü›ÜÜÚZ\œÈ›ÛÝÈ[›Ý\ˆÝšZÙHÛÝ™\˜YÙHÝ]\È]	ÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+NÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQÜ›Ý[™YYXÚÜ™XÚÜÊYÙJ^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÙ]Y[PÛÛX˜]›Ùš[JYJNÂˆ	
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎÂˆ\ÞJ˜[ÙK	ÜØÛÜœ[Û‹]\Ý	ÊNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰ˆ]Ú[™Ø\›š[™ÊNÂˆ›ÜŠÛÛœÝÝ\™˜XÙHÙˆÉÙ›]	Ë	ÜÛÜIË	ØÜ˜]\‰×J^ÂˆÛÛœÝœ˜[Y\ÏX]ØZ]YÙK™]˜[X]JÝ\™˜XÙOOžÂˆÛÛœÝ[š]][š]ÖÌWKÛ][š]ÖÌKMÂˆØ[˜Ù[RJ
+NÂˆ›ÜŠ]ÛÛ[[LØÛÛ[[ÎØÛÛ[[ŠÊÊ^ÂˆÛÛœÝXÛÛ[[‹^Âˆ\œ˜Z[–ØÛÛ[[—O\Ý\™˜XÙOOOIÙ›]	ÏÌÎLÎœÝ\™˜XÙOOOIÜÛÜIÏØÛ[\
+ÎLÊÙ
+‹ŒŽŒKM
+N‚ˆÍÌŠÍŠ“X]›X^
+KY
+™ÊÊŽÊJNÂˆBˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆY™™XÝÏV×NÜ\XÛ\ÏV×NÙ[XYÙSX™[ÏV×NÂˆ[š]ÖÌWO^Ë‹‹[š][š]›X^[™ÛNœÝ\™˜XÙOOOIÜÛÜIÏÌÍNŒMK]XYÜÝŒ]XYXœš\Î–×_NÂˆ[š]ÖÌO[ÛÂˆÛÛœÝYXÚ][š]ÖÌWK[XYÙVOYÜ›Ý[™
+
+KLNÂˆÛÛœÝØ\\™OJ
+OOžÂˆÛÛ\Û™[Y™™XÝÔ™[XZ[š[™ÏMÂˆ˜]Ê
+NÂˆÛÛœÝ[OYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÝ[KÚYLNÝ[KšZYÚLŒNÂˆÛÛœÝÞPËÚYÕËÞOPËšZYÚÒÂˆ[K™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJË
+LLŠJœÞ
+Ü›Ý[™
+
+KLMMÊJœÞKN
+œÞŒJœÞKNŒJNÂˆ™]\›ˆ[KÑ]UT“
+	Ú[XYÙKÚœYÉËÎ
+KœÜ]
+	Ë	ÊVÌWNÂˆNÂˆÛÛœÝY˜[˜ÙUš\ÝX[Ï]XÚÜÏOžÂˆYXÚš\ÝX[XÚÊÏ]XÚÜÎÂˆY™™XÝÏYY™™XÝË™š[\ŠY™™XÝOŠY™™XÝ˜YÙJÏ]XÚÜÊOY™™XÝ›Y™JNÂˆ\XÛ\Ï\\XÛ\Ë™š[\Š\OŠ\›Y™KO]XÚÜÊOŒ
+NÂˆNÂˆ˜]Ê
+NÂˆÛÛœÝX^[YXÚšÂˆ\SYXÚ]Ú[ÊYXÚX]˜ÙZ[
+X^
+‹ŒÎ
+JNÂˆ\PÛÛ\Û™[[XYÙJYXÚX^L‹[XYÙVKYJNÂˆÛÛœÝ[žO[YXÚœ]XYXœš\ÖÌNÂˆYŠY[ž_[žKš[™^OOM
+]›ÝÈ\œ›ÜŠ	Ñ^XÝYH]XÚYØÛÜœ[ÛˆYÉÊNÂˆY˜[˜ÙUš\ÝX[ÊNJNÂˆÛÛœÝ]XÚXØ\\™J
+Kœ›Þ™[R”ÓÓ‹œÝš[™ÚYžJ[žJNÂˆ\SYXÚ]Ú[ÊYXÚYXÚš
+NÂˆÛÛœÝÛÛ\ÙO\ÜXÝ™PÛÛ\Ù\Ë™Ù]
+YXÚ
+NÂˆYŠXÛÛ\Ù_ÛÛ\ÙKœ\Ë›[™ÝOOLLŠ]›ÝÈ\œ›ÜŠ	Ô™]š[Ý\ÛH]XÚYYÈØ\È\XØ]Y	ÊNÂˆY˜[˜ÙUš\ÝX[ÊŽ
+NÂˆÛÛœÝ˜[[™ÏXØ\\™J
+NÂˆY˜[˜ÙUš\ÝX[ÊŽ
+NÂˆÛÛœÝÙ]YXØ\\™J
+NÂˆ›ÜŠÛÛœÝ\ÙˆÛÛ\ÙKœ\Ê^ÂˆÛÛœÝÜÙO\ÜXÝ™Qœ˜YÛY[ÜÙJÛÛ\ÙK\MŠNÂˆÛÛœÝÚÙ^KËK›\O\\œÜš]NÂˆÛÛœÝÝ][™O\Üš]TÝ\ÜÝ][™J]XY[XYÙ\Ë™Ù]
+	ÜØÛÜœ[Û‰ÊK]XYšYËœØÛÜœ[Û–ÚÙ^WKœÛXÙJ
+JNÂˆÛÛœÝÝ\Ü]\œ˜Z[”Üš]TÝ\Ü
+Ü›Ý[™Ý][™KÜÙKžÊ‹ŒK
+‹ŒKÜÙK˜[™ÛKK›\ÛÛ\ÙK™˜XÚ[™ÊNÂˆYŠX]˜XœÊÝ\Ü\ÜÙKžJOŒYKN
+]›ÝÈ\œ›ÜŠ	Ñ›Ø][™ÈÜˆ\šYYØÛÜœ[Ûˆœ˜YÛY[	ÊÚÙ^JNÂˆBˆYŠœ›Þ™[ˆOOR”ÓÓ‹œÝš[™ÚYžJ[žJJ]›ÝÈ\œ›ÜŠ	Ñ]XÚYÛÛ\Û™[[Ý™YÚ]\ÝXÝ[Û‰ÊNÂˆ™]\›ˆÙ]XÚ˜[[™ËÙ]YNÂˆKÝ\™˜XÙJNÂˆ›ÜŠÛÛœÝÜÝYÙKœ˜[YWHÙˆØš™XÝ™[šY\Êœ˜[Y\ÊJ^ÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]	ÜØÛÜœ[Û‹IÊÜÝ\™˜XÙJÉËIÊÜÝYÙJÉËšœÉÊKY™™\‹™œ›ÛJœ˜[YK	Ø˜\ÙM	ÊJNÂˆ›ÜŠ]OLÚOœ˜[YK›[™ÝÚJÏLL
+XÛÛœÛÛK›ÙÊ	ÕÔ‘PÒ×ÒSPQÑH	ÊÜÝ\™˜XÙJÉËIÊÜÝYÙJÉÈ	ÊÙœ˜[YKœÛXÙJKJÌL
+JNÂˆBˆBˆÛÛœÝ]Y]YX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ]Y]YV×NÂˆ›ÜŠÛÛœÝYÙˆÉÜÝ[Ù\‰Ë	Ú˜XÚØ[	Ë	Ù[™›Ü˜Ù\‰Ë	ÚYÙÙ\›˜]]	Ë	Ú[š\™IË	ÜÜXÝ™IË	ÜØÛÜœ[Û‰Ë	Ù^XÝ]Ü‰Ë	Û]šX][‰×J^Âˆ\ÞJ˜[ÙK
+YOOIÙ[™›Ü˜Ù\‰ÏÉÜØÛÜœ[Û‰ÎšY
+JÉË]\Ý	ÊNØØ[˜Ù[RJ
+NÂˆÛÛœÝ[š]][š]ÖÌWNÂˆËÈ[™›Ü˜Ù\ˆ\È\ÞYY›ÝYÚØ[\ZYÛˆ[™\˜ØYKÚ]›ÈÝ[™[Û™HUˆÜ[Û‹‚ˆYŠYOOIÙ[™›Ü˜Ù\‰ÊSØš™XÝ˜\ÜÚYÛŠ[š]Ù[™[^U[š]YšYŒ‹[[[Î–ÎNNK—_JNÂˆYŠ[š]™[™[^U[š]YOOZY
+]›ÝÈ\œ›ÜŠ	ÕÜ›Û™ÈYXÚš^\™H	ÊÚY
+NÂˆ\œ˜Z[]\œ˜Z[‹›X\
+
+Ë
+OO˜Û[\
+ÎJÊ][š]ž
+J‹ŒŒ‹ŒÌL
+JNÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆ˜]Ê
+NÂˆÛÛœÝš[Ü][š]š˜\ÙOYÜ›Ý[™
+[š]ž
+NÂˆYŠYOOIÙ[™›Ü˜Ù\‰Ê^ÂˆÛÛœÝ˜XÙOXZ[Q˜XÚ[™Ê[š][š]˜[™ÛJNÂˆ[™›Ü˜Ù\”ÚY[[XYÙJ[š]Œ[š]ž
+Ù˜XÙJŒÌË˜\ÙKMLŠNÂˆY[Ù^Âˆ[š]šSX]˜ÙZ[
+š[ÜŠ‹ŒÌ
+NÂˆ\PÛÛ\Û™[[XYÙJ[š]š[Ü‹[š]ž
+ÌŒË˜\ÙKJYOOIÚ˜XÚØ[	ßYOOIÜÝ[Ù\‰ÏÍŒŽŒÍŠKYJNÂˆBˆYXÚš\ÝX[XÚÊÏLÂˆ˜]Ê
+NÂˆYŠ[š]šŒ
+X\SYXÚ]Ú[Ê[š][š]š
+NÂˆ˜]Ê
+NÂˆYXÚš\ÝX[XÚÊÏLLÂˆ˜]Ê
+NÂˆ]Y]Yœ\Ú
+Y
+NÂˆBˆX]™SX]Ú
+
+NÂˆ\ÞJ˜[ÙK	ÜØÛÜœ[Û‹]\Ý	ÊNÂˆ›ÜŠ]LÝŽÝ
+ÊÊ^ÂˆÛÛœÝ^Y\][š]ÖÌNÂˆØš™XÝ˜\ÜÚYÛŠ^Y\‹Ý˜Z[YÞ\Ý[\Î–ÉÜÜ	Ë	ÜÝÙ\‰×KŒLX^ŒLJNÂˆ˜]Ê
+NÂˆ^Y\‹šLÂˆ˜]Ê
+NÂˆ]Y]Yœ\Ú
+\\ÖÝVÌJNÂˆBˆ™]\›ˆ]Y]YÂˆJNÂˆÛÛœÝ][ÜÜ\šXÑY™™XÝÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ™]š[Ý\Ï^Øš[ÛYKÚ[™™YXÙYÚ[™[Ý[Û‹YXÚš\ÝX[XÚßNÂˆÛÛœÝÛ[ÚÙOXÚ[™[X]XÔÛ[ÚÙU^\™J
+KØ[ÏV×NÂˆÛÛœÝÝ^ÙÛØ˜[[NŒKØ]™J
+^ßK™\ÝÜ™J
+^ßK˜]Ò[XYÙJ[XYÙK
+^ÚYŠ[XYÙOOO\Û[ÚÙJXØ[Ëœ\Ú
+
+NßKˆ™YÚ[”]
+
+^ßK[Ý™UÊ
+^ßK[™UÊ
+^ßKÝ›ÚÙJ
+^ß_NÂˆž^Âˆ™YXÙYÚ[™[Ý[Û^ÛX]Ú\Î™˜[Ù_NÂˆYXÚš\ÝX[XÚÏLÎØš[ÛYOIÒYÚ[™ÉÎØÛÛ\Û™[Y™™XÝÔ™[XZ[š[™ÏMÂˆÚ[™KKŒŽÙ˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛŠÝLL‹
+NÂˆÚ[™KŒŽÙ˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛŠÝLL‹
+NÂˆš[ÛYOIÓ[˜\ˆœ›ÛY\‰ÎÙ˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛŠÝLL‹
+NÂˆÛÛœÝ][ÜÜ\šXÏXØ[Ë›[™ÝOOL‰‰˜Ø[ÖÌWO˜Ø[ÖÌNÂˆØ[Ë›[™ÝLÂˆ™YXÙYÚ[™[Ý[Û^ÛX]Ú\ÎY_NØš[ÛYOIÒYÚ[™ÉÎÂˆ˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛŠÝLL‹
+NÛYXÚš\ÝX[XÚÊÏLLÎÂˆ˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛŠÝLL‹
+NÂˆ™]\›ˆ][ÜÜ\šXÉ‰˜Ø[Ë›[™ÝOOL‰‰˜Ø[ÖÌOOOXØ[ÖÌWNÂˆYš[˜[^ÊØš[ÛYKÚ[™™YXÙYÚ[™[Ý[Û‹YXÚš\ÝX[XÚßO\™]š[Ý\ÊNßBˆJNÂˆ\ÜÙ\™\]X[
+][ÜÜ\šXÑY™™XÝËYK	ØÛÛ\Û™[Û[ÚÙH›ÛÝÜÈÚ[™ÝÜÈ[ˆ˜XÝ][H[™\ÈÝ]XÈÚ]™YXÙY[Ý[Û‰ÊNÂˆ\ÜÙ\™\]X[
+]Y]Y›[™ÝMJNÂˆÛÛœÛÛK›ÙÊ	ÔÛÜHÜ™XÚÈ[™ÛÛ\Û™[™[™\š[™È]Y]YXÜ›ÜÜÈ	ÊØ]Y]Yš›Ú[Š	Ë	ÊJNÂˆÛÛœÛÛK›ÙÊ	ÔØÛÜœ[Ûˆ[™\[™[H]XÚYÛÛ\ÙY[™Ù]YÛˆ›]ÛÜY[™Ü˜]\™Y\œ˜Z[‹‰ÊNÂŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ\ÝXÝ[ÛÛÛXÝ
+YÙJ^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÙ]Y[PÛÛX˜]›Ùš[JYJNÂˆ	
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎÂˆ\ÞJ˜[ÙK	ÜØÛÜœ[Û‹]\Ý	ÊNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰ˆ]Ú[™Ø\›š[™ÊNÂˆÛÛœÝ˜Z[\™\ÏV×NÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆÉÝ˜[™ÝX\™	Ë	ÛX\˜]Y\‰Ë	Ý][‰Ë	ÛÛ™Ø›ÝÉË	Ü[ÛIË	Ø™Z[[Ý	Ëˆ	ÜÝ[Ù\‰Ë	Ú˜XÚØ[	Ë	Ù[™›Ü˜Ù\‰Ë	ÚYÙÙ\›˜]]	Ë	Ú[š\™IË	ÜÜXÝ™IË	ÜØÛÜœ[Û‰Ë	Ù^XÝ]Ü‰Ë	Û]šX][‰×K™[šY\Ê
+J^ÂˆYŠ›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÕÔ‘PÒ×ÐTÑSS‘OOOIÌIÉ‰šYOOIØ™Z[[Ý	ÊXÛÛ[YNÂˆž^ÂˆÛÛœÝØ\Ù\ÏX]ØZ]YÙK™]˜[X]J
+ÚY[™^JOOžÂˆÛÛœÝ^[Ý]ÏVÉÙ›]	Ë	Ý\[	Ë	ÙÝÛš[	Ë	Ø›ÝÛIË	ÝØ[	Ë	Ù˜][	Ë	Û]\‰×NÂˆÛÛœÝÙX]Ï^ÜÝ[Ù\Ž˜XÚØ[ŒË[™›Ü˜Ù\ŽŒ‹YÙÙ\›˜]]K[š\™NŒKÜXÝ™NŒØÛÜœ[ÛŽŒË^XÝ]ÜŽK]šX][Ž_NÂˆÛÛœÝ™\Ý[V×NÂˆÛÛœÝÛ\YØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNØÛ\ÚYLŒNØÛ\šZYÚLŒNÂˆÛÛœÝÝXÛ\™Ù]ÛÛ^
+	Ì™	ËÝÚ[™XYœ™\]Y[NY_JNÂˆÛÛœÝ›Ø\™YØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNØ›Ø\™ÚYLŒJŒÎØ›Ø\™šZYÚLÊŒŽÂˆÛÛœÝÝÜžX›Ø\™X›Ø\™™Ù]ÛÛ^
+	Ì™	ÊNÂˆÛÛœÝ]šY[˜ÙOV×NÂˆÛÛœÝMÂˆ›ÜŠÛÛœÝ^[Ý]Ùˆ^[Ý]ÊY›ÜŠÛÛœÝ˜XÚ[™ÈÙˆËLKWJ^ÂˆÛÛœÝ^Y\Z[™^ŽÂˆÛÛœÝ˜XÝ[Û\^Y\Û[œ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœÖÊ^[Ý]Ëš[™^ÙŠ^[Ý]
+JŒŠÊ˜XÚ[™ÏŒÌNŒ
+JIMNÂˆÛÛœÝ[Ý™\ZYOOIÜÝ[Ù\‰ßYOOIÚ˜XÚØ[	ÎÂˆÛÛœÝ˜XÝ][OY˜XÚ[™ÏÂˆ™YXÙYÚ[™[Ý[Û^ÛX]Ú\Î›^[Ý]OOIÝØ[	É‰˜XÝ][_NÂˆ[ÙOIÛØØ[	ÎÛZ\ÜÚ[Û”Ý]O[[Âˆš[ÛYO]˜XÝ][OÉÓ[˜\ˆœ›ÛY\‰ÎŠ^[Ý]OOIÝ\[	ÏÉÕ›ÛØ[šXÉÎ‰ÒYÚ[™ÉÊNÂˆÜ˜]š]OXš[ÛYQÜ˜]š]Jš[ÛYJNÝÚ[™]˜XÝ][OÌ‹ŒLŽÂˆ™\Ù]YXÚš\ÝX[Ê
+NÂˆÚÝÏV×NÙY™™XÝÏV×NÜ™\Ù][XYÙSX™[Ê
+NÜ\XÛ\ÏV×NØ\ÞOY˜[ÙNÛÝ™\Y˜[ÙNÂˆ™\Ù]Z\˜Ü˜YÝ\Ü
+
+NÜ™\Ù]Ü˜š][
+
+NÜ™\ÝÜ™QÜ›Ý[™^˜\™Ê
+NØØ[˜Ù[RJ
+NÙY™X]Y\Ð]XÚË˜ÛX\Š
+NÂˆ\œ˜Z[P\œ˜^K™œ›ÛJÛ[™Ý•ßK
+ËÛÛ[[ŠOOžÂˆÛÛœÝXÛÛ[[‹^ÂˆYŠ^[Ý]OOIÝ\[	ß^[Ý]OOIÙÝÛš[	Ê\™]\›ˆÛ[\
+ÎÊÙ
+Š^[Ý]OOIÝ\[	ÏËKŒÍŽ‹ŒÍŠKŒŒJNÂˆYŠ^[Ý]OOIØ›ÝÛIß^[Ý]OOIÝØ[	Ê\™]\›ˆÍŒÊÍŠ“X]›X^
+KJ
+J^[Ý]OOIÝØ[	ÏÍMŒ
+JKÎÊJŠŒŠNÂˆ™]\›ˆÎLNÂˆJNÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝ\™Ù]^Ýœ^Y\Ú[™^œÙX]ÖÚYK˜XÚ[™Ë[™ÛN™˜XÚ[™ÏŒÌÌŒMLÝÙ\ŽˆŒLX^ŒL[[[Î–ÎNNK‹‹‹WKÜ™Y]ÎŒZNˆ\^Y\‹‹‹Š^Y\ÞßNžÙ[™[^U[š]YšY˜XÝ[Û’Y™˜XÝ[Û‹šYJ_NÂˆÛÛœÝÚÛÝ\^ÝKŒNMK˜XÚ[™ÎŒK[™ÛNŒÍ‹ÝÙ\ŽKZN™˜[ÙKŒÌÌX^ŒÌÌÜ™Y]ÎŒ[[[Î–ÎNNK‹‹‹W_NÂˆ[š]Ï\^Y\ÖÝ\™Ù]ÚÛÝ\—N–ÜÚÛÝ\‹\™Ù]NÂˆ\›][š]Ëš[™^ÙŠÚÛÝ\ŠNÂˆYŠ[Ý™\‰‰›^[Ý]OOIÝØ[	Ê]\™Ù]ÚY
+ÉÐ[]YI×OMÌŽÂˆYŠ\™YXÙYÚ[™[Ý[Û‹›X]Ú\É‰™˜XÚ[™Ï
+^ÂˆYŠYOOIÙ[™›Ü˜Ù\‰ÊY[™›Ü˜Ù\”ÚY[[XYÙJ\™Ù]ŒLÌKÜ›Ý[™
+
+KM
+NÂˆ[Ù^Âˆ\™Ù]šLÝ\™Ù]™˜Z[YÞ\Ý[\ÏVÉÜÝ\˜›Ø\™	×NÂˆ\PÛÛ\Û™[[XYÙJ\™Ù]L
+ÌYXÚ˜\ÙVJ\™Ù]
+KLŒ‹YJNÂˆBˆYŠ\™Ù]šL
+^Ý\™Ù]šLNÈ\™Ù]šX]žSÜÝLÈ\™Ù]šX]žQXœš\ÏV×NßBˆBˆÛÛœÝ™XÛÜ™YV×NÂˆÛÛœÝ˜\šX[[^[Ý]
+ÉËIÊÊ˜XÚ[™ÏŒÉÜšYÚ	Î‰ÛY	ÊNÂˆÛÛœÝ˜\ÙP™Y›Ü™OYÜ›Ý[™
+
+NÂˆÛÛœÝX]šY[V×NÂˆÛÛœÝ™[™\JX™[
+OOžÂˆÛÛœÝZ[OY˜]ÐZ[T™Y™\™[˜ÙNÂˆ˜]ÐZ[T™Y™\™[˜ÙOJ
+OOžßNÂˆž^Ù˜]Ê
+NßYš[˜[^Ù˜]ÐZ[T™Y™\™[˜ÙOXZ[NßBˆÝ˜ÛX\”™XÝ
+ŒKŒJNÂˆÛÛœÝÞPËÚYÕËÞOPËšZYÚÒÂˆÛÛœÝÜ[[[Ý™\‰‰›^[Ý]OOIÝØ[	ÏÌÌÎŒŒNÂˆÝ™˜]Ò[XYÙJË
+LLLŠJœÞ
+˜\ÙP™Y›Ü™K\Ü[ŠÍÌ
+JœÞKŒJœÞÜ[ŠœÞKŒKŒJNÂˆYŠX™[
+^ÂˆÛÛœÝX™[ÏVÉÐ™Y›Ü™IË	Ñ˜][[\XÝ	Ë	ÓZYXÛÛ\ÙIË	Õ\œ˜Z[ˆ[\XÝ	Ë	ÔÙ]Y	Ë	Ô\œÚ\Ý[Y™™XÝÉ×NÂˆÛÛœÝÙ[[X™[Ëš[™^ÙŠX™[
+KXÙ[	LÊŒŒK^OSX]™›ÛÜŠÙ[ÌÊJŒÎÂˆÝÜžX›Ø\™™š[Ý[OIÈÌLNLŒ‰ÎÜÝÜžX›Ø\™™š[™XÝ
+^KŒKÊNÂˆÝÜžX›Ø\™™˜]Ò[XYÙJÛ\^JNÂˆÝÜžX›Ø\™™š[Ý[OIÈØÍÙ™™‰ÎÜÝÜžX›Ø\™™›ÛIÌL\[Û›ÜÜXÙIÎÂˆÝÜžX›Ø\™™š[^
+Y
+ÉÈ0­È	ÊÝ˜\šX[
+Ê˜XÝ[ÛÉÈ0­È	ÊÙ˜XÝ[Û‹˜\X\˜[˜ÙK˜ÛÙN‰ÉÊK
+ÍK^JÌŒÍŠNÂˆÝÜžX›Ø\™™š[^
+X™[
+ÍK^JÌŠNÂˆBˆ™XÛÜ™Yœ\Ú
+Û\Ñ]UT“
+	Ú[XYÙKÚœYÉËÍŠKœÜ]
+	Ë	ÊVÌWJNÂˆNÂˆ™[™\Š	Ð™Y›Ü™IÊNÂˆÛÛœÝXœš\ÒÙ^\ÏVÉÜ]XYXœš\ÉË	ÚX]žQXœš\ÉË	ÜÝ[Ù\\›QXœš\ÉË	Ú˜XÚØ[\›\ÉË	Ù[™›Ü˜Ù\‘Xœš\É×NÂˆÛÛœÝ]XÚYSØš™XÝ™œ›ÛQ[šY\ÊXœš\ÒÙ^\Ë™š[\ŠÙ^OO\™Ù]ÚÙ^WHOO][™Yš[™Y
+Bˆ›X\
+Ù^OO–ÚÙ^K”ÓÓ‹œÝš[™ÚYžJ\™Ù]ÚÙ^WJWJJNÂˆËÈH]HY›Ü›X][ÛˆØ\ÙHÝ\ÈÚ][ˆ[XÝÝ\™˜XÙKˆÛ›HBˆËÈ˜][XÜ˜]\ˆØ\ÙH\Ù\ÈHÝËX[™ÛH^ÜÚ]™H[\XÝÛˆHÜ›Ý[™‚ˆ\™Ù]šLNÂˆÛÛœÝ™]š\Ú[Û]\œ˜Z[”™]š\Ú[ÛŽÂˆYŠ^[Ý]OOIÙ˜][	Ê^ÂˆÛÛœÝÚÝ[][˜Ú
+ÚÛÝ\‹ÍKKJNÂˆÛÛœÝÜ›Ý[™^
+Ê˜XÚ[™ÏŒÌÍÎ‹LÍÊNÂˆØš™XÝ˜\ÜÚYÛŠÚÝÞ™Ü›Ý[™N™Ü›Ý[™
+Ü›Ý[™
+KNžŒžNŒLYÙNŽJNÂˆÝ\
+ÚÝ
+NÂˆY[Ù^ÂˆÛÛœÝÚÝ[][˜Ú
+ÚÛÝ\‹ÍKJNÂˆØš™XÝ˜\ÜÚYÛŠÚÝÞN›YXÚ˜\ÙVJ\™Ù]
+KLMŒžŒžNŒL‹YÙNŽJNÂˆ›ÜŠ]XÚÏLÝXÚÏŒ	‰œÝ\
+ÚÝ
+NÝXÚÊÊÊ^ßBˆBˆYŠ\™Ù]šŒ
+\œ˜Z[”™]š\Ú[ÛˆOO\™]š\Ú[ÛŠHOOJ^[Ý]OOIÙ˜][	ÊJBˆ›ÝÈ\œ›ÜŠ	ÕÜ›Û™È˜][›Ú™XÝ[HÜˆ\œ˜Z[ˆ™\Ý[	ÊÚY
+ÉÈ	ÊÛ^[Ý]
+ÉÈ	ÊÙ˜XÚ[™ÊNÂˆYŠ[Ý™\‰‰›^[Ý]OOIÝØ[	É‰Ü™XÚÓÜšYÚ[œË™Ù]
+\™Ù]
+OËžO˜˜\ÙP™Y›Ü™KLÍJBˆ›ÝÈ\œ›ÜŠ	Ò[\XØ\X›H\™Ù]Ø\È›ÝÚ[YÚ[HZ\˜›Ü›™Nˆ	ÊÚY
+NÂˆÛÛœÝXÝXØ[Y˜]ÕXÝXØ[X™[Âˆ]˜]Û‘XYX™[Y˜[ÙNÂˆ˜]ÕXÝXØ[X™[J[š]‹‹˜\™ÜÊOOžÙ˜]Û‘XYX™[][š]OO]\™Ù]Ü™]\›ˆXÝXØ[
+[š]‹‹˜\™ÜÊNßNÂˆž^Ü™[™\Š	Ñ˜][[\XÝ	ÊNßYš[˜[^Ù˜]ÕXÝXØ[X™[]XÝXØ[ßBˆYŠ˜]Û‘XYX™[
+]›ÝÈ\œ›ÜŠ	Ñ\Ý›ÞYY[š]™]Z[™Y]ÈXÝXØ[\›[Ý\ˆ[™[	ÊNÂ‚ˆ›ÜŠ]XÚÏLNÝXÚÏLŒLÝXÚÊÊÊ^ÂˆXÚÓYXÚš\ÝX[Ê
+NÝXÚÒ˜XÚØ[Ü™XÚÜÊ
+NÝXÚÑ[XYÙSX™[Ê
+NÂˆY™™XÝÏYY™™XÝË™š[\ŠY™™XÝOŠÊÙY™™XÝ˜YÙOY™™XÝ›Y™JNÂˆ\XÛ\Ï\\XÛ\Ë™š[\Š\Oœ\›Y™KKOŒ
+NÂˆ›ÜŠÛÛœÝÙˆ\XÛ\Ê^Üž
+Ï\žÜžJÏ\žNÜžJÏKŒLŽßBˆÛÛœÝX™[^ÌŒŽ‰ÓZYXÛÛ\ÙIËLŽ‰Õ\œ˜Z[ˆ[\XÝ	ËLL‰ÔÙ]Y	ËMN‰Ô\œÚ\Ý[Y™™XÝÉßVÝXÚ×NÂˆYŠXÚÏOOLMJ^ÂˆÛÛœÝÛÛX\Ý[ÛY˜]ÕÜ™XÚÐÛÛX\Ý[ÛŽÂˆ][š\™\ÏLÂˆ˜]ÕÜ™XÚÐÛÛX\Ý[ÛJ‹‹˜\™ÜÊOOžÚ[š\™\ÊÊÎÜ™]\›ˆÛÛX\Ý[ÛŠ‹‹˜\™ÜÊNßNÂˆž^Ü™[™\ŠX™[
+NßYš[˜[^Ù˜]ÕÜ™XÚÐÛÛX\Ý[ÛXÛÛX\Ý[ÛŽßBˆYŠZ[š\™\Ê]›ÝÈ\œ›ÜŠ	ÔÙ]YÜ™XÚÈ\È›È\œÚ\Ý[[XYÙHY™™XÝÉÊNÂˆYŠ[XYÙSX™[ËœÛÛYJX™[O›X™[[š]OO]\™Ù]
+J]›ÝÈ\œ›ÜŠ	Ñ[XYÙHX™[Ý]]™Y]È\Ü^HÚ[™ÝÉÊNÂˆY[ÙHYŠX™[XÚÉNOOL
+\™[™\ŠX™[
+NÂˆYŠ^[Ý]OOIÛ]\‰É‰XÚÏOOLLŒ
+^ÂˆÛÛœÝ]\[][˜Ú
+ÚÛÝ\‹ÍKKJNÂˆØš™XÝ˜\ÜÚYÛŠ]\‹ÞN™Ü›Ý[™
+
+KNžŒžNŒLÎŒKYÙNŽJNÂˆÛÛœÝÙ]Y™]š\Ú[Û]\œ˜Z[”™]š\Ú[ÛŽÂˆÝ\
+]\ŠNÂˆYŠ\œ˜Z[”™]š\Ú[ÛOO\Ù]Y™]š\Ú[ÛŠ]›ÝÈ\œ›ÜŠ	ÔÙXÛÛ™›Ú™XÝ[HY›Ý^Ø]˜]HHÙ]YÜ™XÚÈ\™XIÊNÂˆBˆYŠXÚÏOOLMLXÚÏOOLŒL
+^ÂˆÛÛœÝX\ÚÏYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÛX\ÚËÚYUÎÛX\ÚËšZYÚRÂˆÛÛœÝ™Y›Ü™OYËÙX\Y˜]ÓYXÚÙX\‹ÛÛX\Ý[ÛY˜]ÕÜ™XÚÐÛÛX\Ý[Û‹ÛÛ\Û™[Y˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛŽÂˆÛÛœÝ›\ÚY˜]ÕÜ™XÚÑ›\Ú\ÝY˜]ÕÜ™XÚÓ[™[™ÎÂˆÏ[X\ÚË™Ù]ÛÛ^
+	Ì™	ËÝÚ[™XYœ™\]Y[NY_JNÂˆ˜]ÓYXÚÙX\Y˜]ÕÜ™XÚÐÛÛX\Ý[ÛY˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛY˜]ÕÜ™XÚÑ›\ÚY˜]ÕÜ™XÚÓ[™[™ÏJ
+OOžßNÂˆž^ÛYXÚ
+\™Ù][š]Ëš[™^ÙŠ\™Ù]
+KYJNßBˆš[˜[^ÙÏX™Y›Ü™NÙ˜]ÓYXÚÙX\]ÙX\ŽÙ˜]ÕÜ™XÚÐÛÛX\Ý[ÛXÛÛX\Ý[ÛŽÙ˜]ÐÛÛ\Û™[ÛÛX\Ý[ÛXÛÛ\Û™[Âˆ˜]ÕÜ™XÚÑ›\ÚY›\ÚÙ˜]ÕÜ™XÚÓ[™[™ÏY\ÝßBˆÛÛœÝY^LLÌÚYLŒ]O[X\ÚË™Ù]ÛÛ^
+	Ì™	ÊK™Ù][XYÙQ]JYÚY
+K™]NÂˆÛÛœÝØ\ÏV×NÂˆ›ÜŠ]LÞÚYÞ
+ÊÊY›ÜŠ]^ORLNÞ^OLÞ^KKJ^ÂˆYŠ]VÊ^JÚY
+Þ
+J
+Ì×O
+XÛÛ[YNÂˆØ\Ëœ\Ú
+Ü›Ý[™
+Y
+Þ
+K^^JNØœ™XZÎÂˆBˆYŠYØ\Ë›[™Ý
+]›ÝÈ\œ›ÜŠ	Ñ[\HÜ™XÚÈX\ÚÈ	ÊÚY
+NÂˆÛÛœÝØ\SX]›Z[Š‹‹™Ø\ÊNÂˆÛÛœÝÛÛ\ÙO[YXÚ[šXØ[Ü™XÚÜË™Ù]
+\™Ù]
+NÂˆÛÛœÝÛÜ™OXÛÛ\ÙOËœ\Ë™š[™
+\Oœ\œ›ÛOOOIÚ[	ÊNÂˆYŠXÛÜ™OËœ™\Ý
+]›ÝÈ\œ›ÜŠ	Ó›È\XÝ[]Y[ÜÙH	ÊÚY
+NÂˆÛÛœÝO]Ü™XÚÔÙ][™Ë™Ù]
+ÛÜ™JOËžNÂˆÛÛœÝÝ\ÜXÛÜ™K™›ÛÝš[
+ÛÜ™Kœ™\Ý˜[™ÛJNÂˆÛÛœÝÛX\˜[˜ÙO\Ý\Ü›X\
+
+ÙWJOO™Ü›Ý[™
+ÛÜ™Kœ™\Ýž
+Ù
+K^KYJNÂˆÛÛœÝ™X\š[™Ï]Ü™XÚÐ™X\š[™ÊÜ›Ý[™Ý\ÜÛÜ™Kœ™\Ýž
+NÂˆÛÛœÝ™\XØ[\Ý\Ü›X\
+
+ËWJOO™JNÂˆÛÛœÝÜœÛÒZYÚSX]›X^
+‹‹™\XØ[
+KSX]›Z[Š‹‹™\XØ[
+NÂˆÛÛœÝÝ[™[™ÒZYÚ\^Y\ÛYXÚÜš]RZYÚŠYOOIÜÝ[Ù\‰ÏÜÝ[Ù\’ZYÚ‚ˆYOOIÚ˜XÚØ[	ÏÚ˜XÚØ[ZYÚœÚYYÙTÜXÜÖÚYOËšZYÚÏÚX]žSYXÚÖÚYOËšZYÚÏÌLL
+NÂˆÛÛœÝ]›ÝØ\XÛÜ™Kœ™\ÝžK^NÂˆÛÛœÝ[Ýš[™ÐY\Ü˜]\[^[Ý]OOIÛ]\‰É‰XÚÏŒLÂ‚ˆÛÛœÝ›YÜÏV×NÂˆYŠS[X™\‹š\Ñš[š]JJ_
+[[Ýš[™ÐY\Ü˜]\‰‰‚ˆ
+X]›Z[Š‹‹˜ÛX\˜[˜ÙJOL_]›ÝØ\Ÿ™X\š[™Ë˜ÛÛXÝÏŸX™X\š[™Ë˜˜[[˜ÙY	‰˜™X\š[™Ë˜ÛÝ™\˜YÙOŒM
+JJBˆ›YÜËœ\Ú
+	Ý[œÝ\ÜYZ\˜›Ü›™HÜˆ\šYYÜœÛÉÊNÂˆYŠÜœÛÒZYÚœÝ[™[™ÒZYÚ
+‹ÍÊY›YÜËœ\Ú
+	ÜÝ[™[™ÈÜœÛÈÚ[ÝY]IÊNÂˆÛÛœÝ›ÛYYÜÏXÛÛ\ÙKœ\Ë™š[\Š\Oœ\œ›ÛOOOIÛ[X‰É‰‚ˆ\œ™\Ý	‰Š\œXZÕ\›‹ŒÌŸ™YXÙYÚ[™[Ý[Û‹›X]Ú\ÊI‰‚ˆX]˜XœÊ\œ™\ÝžJÛÛ\ÙKž
+ØÛÛ\ÙK™˜XÚ[™Êœ\ž
+JO
+K›[™ÝÂˆYŠ›ÛYYÜÏŠY›YÜËœ\Ú
+	ØÛÛ\ÙHXÚÜÈ[™\[™[H›Ý]YÛÛ\Û™[ÉÊNÂˆÛÛœÝ]XÚYÛÝ[XÛÛ\ÙKœ\Ë™š[\Š\Oœ\œ›ÛHOOIÚ[	É‰œ\œ™\Ý	‰Ü™XÚÔÙ][™Ë™Ù]
+\
+JK›[™ÝÂˆYŠ]XÚYÛÝ[ŠY›YÜËœ\Ú
+	ÛZ\ÜÚ[™È[™\[™[ÛÛ\ÙYÛÛ\Û™[ÉÊNÂˆÛÛœÝÛÜYYØ\ËÔÛÜY
+
+KŠOO˜KXŠNÂˆX]šY[œ\Ú
+ÝXÚËÛÜÙ\ÝØ\“X]œ›Ý[™
+Ø\
+ŒL
+KÌLˆYYX[‘Ø\“X]œ›Ý[™
+ÛÜYÓX]™›ÛÜŠÛÜY›[™ÝÌŠWJŒL
+KÌLÛÛ[[œÎ™Ø\Ë›[™ÝˆÜœÛÒZYÚ“X]œ›Ý[™
+ÜœÛÒZYÚ
+ŒL
+KÌL™X\š[™Ë]XÚYÛÝ[›ÛYYÜË›YÜßJNÂˆBˆBˆYŠØš™XÝ™[šY\Ê]XÚY
+KœÛÛYJ
+ÚÙ^K™XÛÜ™JOOœ™XÛÜ™OOR”ÓÓ‹œÝš[™ÚYžJ\™Ù]ÚÙ^WJJJBˆ›ÝÈ\œ›ÜŠ	Ñ]XÚYÛÛ\Û™[™XÛÜ™ÈÚ[™ÙY	ÊÚY
+NÂˆ™\Ý[œ\Ú
+Û^[Ý]˜XÚ[™Ë˜XÝ[ÛŽ™˜XÝ[ÛËšYÏÛ[˜XÝ][KÜ˜]š]N™[š\›Û›Y[Yš[š][ÛœÖØš[ÛYWK™Ü˜]š]Kˆ™YXÙYœ™YXÙYÚ[™[Ý[Û‹›X]Ú\ËÚXÚÜÎ™X]šY[Ü˜]\Ž“X]œ›Ý[™
+
+Ü›Ý[™
+
+KX˜\ÙP™Y›Ü™JJŒL
+KÌLJNÂˆ]šY[˜ÙKœ\Ú
+Ý˜\šX[›Ø\™˜›Ø\™Ñ]UT“
+	Ú[XYÙKÚœYÉËŽÊKœÜ]
+	Ë	ÊVÌWK™XÛÜ™YJNÂˆBˆ™YXÙYÚ[™[Ý[Û][™Yš[™YÂˆ™]\›ˆÜ™\Ý[]šY[˜Ù_NÂˆKÚY[™^JNÂˆ\ÜÙ\™\]X[
+™]ÈÙ]
+Ø\Ù\Ëœ™\Ý[›X\
+ØÙ[˜\š[ÏOœØÙ[˜\š[Ë™˜XÝ[ÛŠJKœÚ^™K[™^ÌN
+NÂˆÛÛœÛÛK›ÙÊ	ÕÔ‘PÒ×ÓPU’V	ÊÒ”ÓÓ‹œÝš[™ÚYžJÚYØ\Ù\Î˜Ø\Ù\Ëœ™\Ý[JJNÂˆ›ÜŠÛÛœÝÝ˜\šX[›Ø\™™XÛÜ™YHÙˆØ\Ù\Ë™]šY[˜ÙJ^ÂˆÛÛœÝ˜[YOZY
+ÉËIÊÝ˜\šX[ÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]˜[YJÉËXÛÛXÝ\ÚY]šœÉÊKY™™\‹™œ›ÛJ›Ø\™	Ø˜\ÙM	ÊJNÂˆ›ÜŠÛÛœÝÚ[™^œ˜[YWHÙˆ™XÛÜ™Y™[šY\Ê
+JBˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]˜[YJÉËYœ˜[YKIÊÔÝš[™Ê[™^
+KœYÝ\
+Ë	Ì	ÊJÉËšœÉÊKY™™\‹™œ›ÛJœ˜[YK	Ø˜\ÙM	ÊJNÂˆBˆYŠ›ØÙ\ÜË™[‹’T“Ó—ÓÔ’UÕÔ‘PÒ×ÐTÑSS‘HOOIÌIÊ^Âˆ›ÜŠÛÛœÝØÙ[˜\š[ÈÙˆØ\Ù\Ëœ™\Ý[
+Y›ÜŠÛÛœÝÚXÚÈÙˆØÙ[˜\š[Ë˜ÚXÚÜÊBˆ\ÜÙ\›ÚÊÚXÚË™›YÜË›[™ÝOOL	‰˜ÚXÚË˜ÛÜÙ\ÝØ\KM‰‰˜ÚXÚË˜ÛÜÙ\ÝØ\MË”ÓÓ‹œÝš[™ÚYžJÚY^[Ý]œØÙ[˜\š[Ë›^[Ý]˜XÚ[™ÎœØÙ[˜\š[Ë™˜XÚ[™ËÚXÚßJJNÂˆBˆXØ]Ú
+\œ›ÜŠ^ØÛÛœÛÛK™\œ›ÜŠY\œ›ÜŠNÙ˜Z[\™\Ëœ\Ú
+\œ›ÜŠNßBˆBˆYŠ˜Z[\™\Ë›[™Ý
+]›ÝÈ™]ÈYÙÜ™YØ]Q\œ›ÜŠ˜Z[\™\Ë	Ñ\ÝXÝ[ÛˆÛÛXÝš^\™H˜Z[\™\ÉÊNÂˆ]ØZ]^\˜Ú\ÙPÛÛ[X[™Z\˜Ü˜YÚ]˜]Ø[
+YÙJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛ[X[™Z\˜Ü˜YÚ]˜]Ø[
+YÙJ^ÂˆÛÛœÝšXÝÜšY\ÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ™\Ý[ÏV×NÂˆ›ÜŠÛÛœÝÜ\˜][ÛˆÙˆÉØØ[\ZYÛ‰Ë	Ø\˜ØYI×JY›ÜŠÛÛœÝ\ÙHÙˆÉØ\›ØXÚ	Ë	ÚÝ™\‰Ë	Ø]XÚÉË	Ù\\\™I×J^ÂˆX]™SX]Ú
+
+NÉ
+	Û[ÙIÊK˜[YO[Ü\˜][ÛŽÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰Ê^ÂˆÝ\YØXÞPØ[\ZYÛ‘š^\™J
+NÜ›Ý[™XØ[\ZYÛ‘›Ü™\ÜÐÚ\\ŠØ[\ZYÛ‹›[™Ý
+NÂˆ	
+	ÛX\	ÊK˜[YOXØ[\ZYÛ“Z\ÜÚ[Û•ÛÜ›
+›Ý[™
+NÂˆY[Ù^ÜÝ\\˜ØYJ
+NÜ›Ý[™MNßBˆ\ÞJYKÜ\˜][ÛŠNØØ[˜Ù[RJ
+NÝÚ[™Ø\›š[™ÏLÂˆÛÛœÝ^Y\][š]ÖÌKÜ˜Y\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+\ÙOOOIÚÝ™\‰ÏÉÝš\\‰Î‰Ý[Û‰Ë˜]T›Ùš[KÊNÂˆØš™XÝ˜\ÜÚYÛŠÜ˜YÞœ\ÙOOOIØ\›ØXÚ	ÏÕÊÌMÎœ\ÙOOOIÙ\\\™IÏÌNMLNŒMÌJNÂˆÛÛœÝÜšYÚ[˜[XÜ˜Yž\^Y\‹šÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™OXÜ˜YÂˆYŠ\ÙHOOIÚÝ™\‰ÊXZ\˜Ü˜YXÝ[Û^Ý[š]˜Ü˜Y\ÙNœ\ÙOOOIØ]XÚÉÏÉØ]XÚÉÎ‰Ù›YÚ	ËˆÎœ\ÙOOOIÙ\\\™IÏËLLÌ\\[™Îœ\ÙOOOIÙ\\\™IËXÚÎKˆ›Ú™XÝ[Nœ\ÙOOOIØ]XÚÉÏÞÞœ^Y\‹žN™Ü›Ý[™
+^Y\‹ž
+KMŒžŒžNŒMN›[NÂˆ\ÞOP›ÛÛX[ŠZ\˜Ü˜YXÝ[ÛŠNÂˆZ\ÜÚ[Û”Ý]K˜ÛÛ[X[™[›ØÚÙY]YNÛZ\ÜÚ[Û”Ý]KšX[˜ÛÛ[X[™LNÂˆÛÛœÝÛÛ[X[™Y›Ü™\ÜÔÝXÝ\™\Ê
+K™š[™
+\Oœ\šYOOIØÛÛ[X[™	ÊNÂˆ[XYÙQ›Ü™\ÜÊ^Y\‹ÛÛ[X[™žÜ›Ý[™
+ÛÛ[X[™ž
+K\OŠÂˆ[[Ý[œ\šYOOIØÛÛ[X[™	ÏÌLŒ\™XÝYBˆJJNÂˆYŠZ\ÜÚ[Û“Ý]ÛÛYJ
+HOOIÝšXÝÜžIßZ\˜Ü˜YXÝ[ÛŠ]›ÝÈ\œ›ÜŠ	ÐÛÛX˜]™[XZ[™YXÝ]™Nˆ	ÊÜ\ÙJNÂˆš[š\Ú
+
+NÂˆYŠ[Ý™\ŸY›Ü™\ÜÕšXÝÜžP[š[X][™Ê
+_Ü˜YžOO[ÜšYÚ[˜[Y›Ü™\ÜÐZ\˜Ü˜YÚ]˜]Ø[
+Bˆ›ÝÈ\œ›ÜŠ	ÕÚ]˜]Ø[Üˆ›Ü™\ÜÈÚ[™[X]XÈ˜Z[YÈÝ\ˆ	ÊÜ\ÙJNÂˆÛÛœÝZ[Y˜]ÐZ\˜Ü˜Y›ÙNÂˆ]™[™\™YLÂˆ˜]ÐZ\˜Ü˜Y›ÙOJ‹‹˜\™ÜÊOOžÜ™[™\™Y
+ÊÎÜ™]\›ˆZ[
+‹‹˜\™ÜÊNßNÂˆž^Ù˜]Ê
+NßYš[˜[^Ù˜]ÐZ\˜Ü˜Y›ÙO\Z[ßBˆYŠ\™[™\™Y
+]›ÝÈ\œ›ÜŠ	ÔÝ\š]š[™ÈZ\˜Ü˜Y\Ø\X\™Yˆ	ÊÜ\ÙJNÂˆ›ÜŠ]XÚÏLÝXÚÏŒÝXÚÊÊÊ]XÚÑ›Ü™\ÜÐZ\˜Ü˜YÚ]˜]Ø[
+
+NÂˆYŠ›Ü™\ÜÐZ\˜Ü˜YÚ]˜]Ø[JÜ˜YžÜ˜Yž•Ê_^Y\‹šOOZZ\˜Ü˜YÝ\ÜÜ™XÚÜË›[™Ý™YÚ[Z\˜Ü˜Y\›Š
+
+OOŒ
+JBˆ›ÝÈ\œ›ÜŠ	ÐZ\˜Ü˜Y˜Z[YÈ\\\›[\ÜÛNˆ	ÊÜ\ÙJNÂˆ™\Ý[Ëœ\Ú
+Ü\˜][ÛŠÉÈ	ÊÜ\ÙJNÂˆBˆX]™SX]Ú
+
+NÉ
+	Û[ÙIÊK˜[YOIØ\˜ØYIÎÜÝ\\˜ØYJ
+NÜ›Ý[™MNÙ\ÞJYK	Ø\˜ØYIÊNÂˆØ[˜Ù[RJ
+NÝÚ[™Ø\›š[™ÏLÂˆÛÛœÝ[Ý][š]ÖÌKÛÛ[X[™Y›Ü™\ÜÔÝXÝ\™\Ê
+K™š[™
+\Oœ\šYOOIØÛÛ[X[™	ÊNÂˆZ\ÜÚ[Û”Ý]K˜ÛÛ[X[™[›ØÚÙY]YNÛZ\ÜÚ[Û”Ý]KšX[˜ÛÛ[X[™LNÂˆÛÛœÝ›ÛX™\\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+	Ú\˜š[™Ù\‰Ë˜]T›Ùš[KÊNÂˆØš™XÝ˜\ÜÚYÛŠ›ÛX™\‹Þ˜ÛÛ[X[™žNŒLÍKŒKYÜÎŒ_JNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™OX›ÛX™\ŽÜ[Ý›Ü˜š][Ú\™ÙOLLÂˆYŠ[][˜ÚÜ˜š][
+ÛÛ[X[™ž
+J]›ÝÈ\œ›ÜŠ	ÐÛÝ[›Ý]]Üš^™HH›Ü™\ÜÈÜ˜š][š^\™IÊNÂˆ›ÜŠ]XÚÏLÝXÚÏÜ˜š][š[\XÝš\ÝX[ÝXÚÊÊÊ]XÚÓÜ˜š][
+
+NÂˆYŠZ\ÜÚ[Û“Ý]ÛÛYJ
+HOOIÝšXÝÜžIß›Ü™\ÜÐZ\˜Ü˜YÚ]˜]Ø[ˆXZ\˜Ü˜YÝ\ÜÜ™XÚÜËœÛÛYJÜ™XÚÏOÜ™XÚË˜Z\˜Ü˜YYOOIÚ\˜š[™Ù\‰É‰Ü™XÚËœØ[˜YÙT[ÝOOL
+JBˆ›ÝÈ\œ›ÜŠ	ÕH˜][ÝšZÙHÜÝÚ[][[™[Ý\ÈZ\˜Ü˜Y\ÝXÝ[ÛˆÜˆØ[˜YÙIÊNÂˆ™]\›ˆ™\Ý[ÎÂˆJNÂˆ\ÜÙ\™\]X[
+šXÝÜšY\Ë›[™Ý
+NÂˆÛÛœÛÛK›ÙÊ	Ñ›Ü™\ÜÈÚ[™[X]XÈ[™š\ÚX›HZ\˜Ü˜YÚ]˜]Ø[\ÜÙY›Üˆ	ÊÝšXÝÜšY\Ëš›Ú[Š	Ë	ÊJNÂŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ˜XÝ[Û’[œÚYÛšX\ÊYÙKÚ^™J^ÂˆÛÛœÝX\šÜÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÚY]YØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆÚY]ÚYLÍÜÚY]šZYÚNNÂˆÛÛœÝÝ\ÚY]™Ù]ÛÛ^
+	Ì™	ÊNÂˆÝ™š[Ý[OIÈÌLNÉÎØÝ™š[™XÝ
+ÚY]ÚYÚY]šZYÚ
+NÂˆÛÛœÝ˜[Y\ÏV×NÂˆ›ÜŠÛÛœÝÚ[™^ÚY[]_WHÙˆ^[œÚ[Û‘˜XÝ[Û›Y\š[Ë™[šY\Ê
+J^ÂˆYŠSØš™XÝš\ÓÝÛŠ]™\žR[œÚYÛšX\ËY
+J]›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™È[œÚYÛšXH	ÊÚY
+NÂˆÛÛœÝ˜XÝ[Û\\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛŠY
+NÂˆÛÛœÝX\šÙ\\Ý˜]YÞR[œÚYÛšXJY
+NÂˆÛÛœÝ^[Ï[X\šÙ\‹™Ù]ÛÛ^
+	Ì™	ÊK™Ù][XYÙQ]JX\šÙ\‹ÚYX\šÙ\‹šZYÚ
+K™]NÂˆYŠ^[ÖÌ×HOOL\^[ËœÛÛYJ
+˜[YKJOOšIMOOLÉ‰˜[YOŒŒJJ]›ÝÈ\œ›ÜŠ	Ò[˜[Y[HX\ÚÈ	ÊÚY
+NÂˆÛÛœÝLL
+Ú[™^
+ŽÂˆÝœØ]™J
+NØÝ˜[œÛ]J
+NØÝœØØ[J‹ŠNÙ˜]Ñ˜XÝ[Û’[œÚYÛšXJÝ˜XÝ[Û‹[]Kœš[X\žJNØÝœ™\ÝÜ™J
+NÂˆÝ™˜]Ò[XYÙJX\šÙ\‹
+ÌMKNNN
+NÂˆÝ™š[Ý[OIÈÙY˜ÉÎØÝ™›ÛIÌLœ[Û›ÜÜXÙIÎØÝ™š[^
+˜XÝ[Û‹˜\X\˜[˜ÙK˜ÛÙK
+ÌMËL
+NÂˆ˜[Y\Ëœ\Ú
+Y
+NÂˆBˆ™]\›ˆÛ˜[Y\ËœYÎœÚY]Ñ]UT“
+	Ú[XYÙKÚœYÉËŽL
+KœÜ]
+	Ë	ÊVÌW_NÂˆJNÂˆ\ÜÙ\™\]X[
+X\šÜË›˜[Y\Ë›[™ÝJNÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]	Ù˜XÝ[Û‹X\›Ý™YIÊÜÚ^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚ
+ÉËšœÉÊKY™™\‹™œ›ÛJX\šÜËšœYË	Ø˜\ÙM	ÊJNÂˆYŠ›ØÙ\ÜË™[‹ÒOOOIÝYIÊXÛÛœÛÛK›ÙÊ	ÑPÕSÓ—ÒS”ÒQÓ’PWÔ‘U’QUÈ	ÊÛX\šÜËšœYÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ˜XÝ[Û“]™\šY\ÊYÙKÚ^™J^ÂˆÛÛœÝš^\™\ÏVÂˆÉÛYXÚÉËÉÜÝ[Ù\‰Ë	Ú˜XÚØ[	Ë	Ù[™›Ü˜Ù\‰Ë	ÚYÙÙ\›˜]]	Ë	Ú[š\™IË	ÜÜXÝ™IË	ÜØÛÜœ[Û‰Ë	Ù^XÝ]Ü‰Ë	Û]šX][‰×WKˆÉÝ™ZXÛ\ÉËÉÜØÛÝ]\‰Ë	Ü˜[\\	Ë	Ø˜\œ˜YÙIË	Ý[™\˜›Û	×WKˆÉØZ\˜Ü˜Y	ËÉÝ[Û‰Ë	ÝÜ˜Z]	Ë	Ú\˜š[™Ù\‰Ë	Ýš\\‰×WKˆÉÙ›Ü™\ÜÉËÉÙ›Ü™\ÜË]\Ý	×WBˆNÂˆ›ÜŠÛÛœÝÙÜ›Ý\Y×HÙˆš^\™\Ê^ÂˆÛÛœÝœ˜[Y\ÏX]ØZ]YÙK™]˜[X]J\Þ[˜È
+ÙÜ›Ý\YßJOOžÂˆÛÛœÝÝ]]V×NÂˆÛÛœÝXZÙPØ[˜\ÏJÚYZYÚ
+OO“Øš™XÝ˜\ÜÚYÛŠØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊKÝÚYZYÚJNÂˆÛÛœÝØ[\OJØ[˜\ËKË\ÝQ\Ý
+OOžÂˆÛÛœÝØØ[VPËÚYÕËØØ[VOPËšZYÚÒÂˆØ[˜\Ë™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJË
+œØØ[VJœØØ[VKÊœØØ[V
+œØØ[VK\ÝQ\ÝË
+NÂˆNÂˆÛÛœÝØ\[ÛJØ[˜\Ë^JOOžÂˆÛÛœÝÝXØ[˜\Ë™Ù]ÛÛ^
+	Ì™	ÊNÂˆÝ™›ÛIØ›ÛLœ[Û›ÜÜXÙIÎØÝ™š[Ý[OIÈÙŒ™˜Y˜ÉÎØÝ™š[^
+^JNÂˆNÂˆÛÛœÝ˜]ÕÚ]Ý]X™[ÏJ
+OOžÂˆÛÛœÝX™[ÏVÚX[Q˜]ÐÛÛX˜]Z\˜Ü˜YÝ]\Ë˜]Ñ›Ü™\ÜÔÝ]\×NÂˆž^ÂˆX[QY˜]ÐÛÛX˜]Z\˜Ü˜YÝ]\ÏY˜]Ñ›Ü™\ÜÔÝ]\ÏJ
+OOžßNÂˆ˜]Ê
+NÂˆYš[˜[^ÖÚX[Q˜]ÐÛÛX˜]Z\˜Ü˜YÝ]\Ë˜]Ñ›Ü™\ÜÔÝ]\×O[X™[ÎßBˆNÂˆÛÛœÝ[š\›Û›Y[ÏVÉÒYÚ[™ÉË	ÔZ[™YÚ]IË	Ñ\Ù\	Ë	Ñœ›Þ™[‰Ë	Ó[˜\ˆœ›ÛY\‰×NÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆYË™[šY\Ê
+J^Âˆž^Âˆ	
+	ÛX\	ÊK˜[YOY[š\›Û›Y[ÖÚ[™^	Y[š\›Û›Y[Ë›[™ÝNÂˆ\ÞJ˜[ÙKÜ›Ý\OOIÙ›Ü™\ÜÉÏÚY™Ü›Ý\OOIÛYXÚÉÉ‰šYOOIÙ[™›Ü˜Ù\‰ÏÚY
+ÉË]\Ý	Î™Ü›Ý\OOIÝ™ZXÛ\ÉÏÉÙÜ›Ý[™]\Ý	Î‰ÜØÛÜœ[Û‹]\Ý	ÊNÂˆØ[˜Ù[RJ
+NÂˆÚ[J˜]P\ÜÙ]Ô[™[™ÊX]ØZ]™]È›ÛZ\ÙJ™\]Y\Ý[š[X][Û‘œ˜[YJNÂˆÛÛœÝÜ^Y\‹ÜÛ™[O][š]ÎÂˆ]ØZ]›ÛZ\ÙK˜[
+Ü^Y\‹ÜÛ™[K™›]X\
+[š]O[š]Ø˜]PÚ\ÜÚ\Ð\ÜÙ]Ê[š]
+K›X\
+\ÜÙ]O˜\ÜÙ]œ™XYJN–×JJNÂˆYŠÜ›Ý\OOIÛYXÚÉÉ‰šYOOIÙ[™›Ü˜Ù\‰ÊX]ØZ]ØY[™[^P\
+Y
+NÂˆYŠÜ›Ý\OOIØZ\˜Ü˜Y	Ê^Âˆ™[ØYÛÛX˜]Z\˜Ü˜Y
+Y
+NÂˆÛÛœÝYXÙ\ÏVÚY
+ÉËX›ÙIËY
+ÉË]Ü™XÚÉËYOOIÝš\\‰ÏÉÝš\\‹\›ÝÜ‰Î‰Ù[™Ú[™KY^]\Ý	×NÂˆ]ØZ]›ÛZ\ÙK˜[
+YXÙ\Ë›X\
+^Y\Oš[XYÙT™XYK™Ù]
+ÛÛX˜]Z\˜Ü˜Y[XYÙJ^Y\ŠJJJNÂˆBˆYŠÜ›Ý\OOIÝ™ZXÛ\ÉÊ^ÂˆÛÛœÝÜXÏYÜ›Ý[™™ZXÛ\ÖÚYNÂˆÛÛœÝ\ÏVÜÜXË˜˜\ÙK‹‹œÜXË™^˜K‹‹œÜXËÚY[Ë›X\
+
+Ë[™^
+OO‰ÝÚY[	ÊÚ[™^
+WNÂˆYŠYOOIØ˜\œ˜YÙIÊ\\Ëœ\Ú
+	ÝÜ™XÚÉÊNÂˆÛÛœÝ[XYÙ\Ï\\Ë›X\
+\O›ØYÜ›Ý[™[XYÙJY\
+JNÂˆYŠÜXË›YÜÊZ[XYÙ\Ëœ\Ú
+ØYÜ›Ý[™[XYÙJ	ÜÚ\™Y	Ë	ÛYÉÊJNÂˆ]ØZ]›ÛZ\ÙK˜[
+[XYÙ\Ë›X\
+[XYÙOOš[XYÙT™XYK™Ù]
+[XYÙJJJNÂˆBˆÛÛœÝ›Ü™\ÜÏYÜ›Ý\OOIÙ›Ü™\ÜÉË[UÏY›Ü™\ÜÏÍÍLŒMÎÂˆÛÛœÝ[RY›Ü™\ÜÏÌNL™Ü›Ý\OOIÛYXÚÉÏÌŒN™Ü›Ý\OOIØZ\˜Ü˜Y	ÏÌMŽŒLNÂˆÛÛœÝÛÛ[[œÏY›Ü™\ÜÏÌÎŽÂˆÛÛœÝ˜\ÙU[š]\ÝXÝ\™YÛÛ™J[š]ÖÌWJNÂˆYŠÜ›Ý\OOIØZ\˜Ü˜Y	Ê^Ý[š]ÏVÝ[š]ÖÌWNÝ\œ˜Z[‹™š[
+ÎLÊNÝ\œ˜Z[”™]š\Ú[ÛŠÊÎßBˆYŠ›Ü™\ÜÊY˜]Ê
+NÂˆÛÛœÝÚY][XZÙPØ[˜\Ê[UÊ˜ÛÛ[[œË
+[R
+ÌNJJœ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœË›[™Ý
+KÝ]\ÚY]™Ù]ÛÛ^
+	Ì™	ÊNÂˆÝ]™š[Ý[OIÈÌLMÌŒÉÎÛÝ]™š[™XÝ
+ÚY]ÚYÚY]šZYÚ
+NÂˆÛÛœÝ]Z[ÏLŒÌ]Z[LMMŽÂˆÛÛœÝ]Z[ÚY]Ï[™]ÈX\
+›Ü™\ÜÏÙ›Ü™\ÜÔÝXÝ\™\Ê
+K›X\
+\OžÂˆÛÛœÝÚY][XZÙPØ[˜\Ê]Z[ÊŒË
+]Z[
+ÌNJJœ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœË›[™Ý
+NÂˆÛÛœÝÝ\ÚY]™Ù]ÛÛ^
+	Ì™	ÊNÂˆÝ™š[Ý[OIÈÌLMÌŒÉÎØÝ™š[™XÝ
+ÚY]ÚYÚY]šZYÚ
+NÂˆ™]\›ˆÜ\ÚY]NÂˆJN–×JNÂˆ›ÜŠÛÛœÝÜ›ÝË˜XÝ[Û—HÙˆ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœË™[šY\Ê
+J^Âˆ›ÜŠ]ÝYÙOLÜÝYÙOÛÛ[[œÎÜÝYÙJÊÊ^ÂˆÛÛœÝ˜XÚ[™Ï\ÝYÙOLÏÌN‹LK[XYÙO\ÝYÙILËMŽLÂˆ][š]ÂˆYŠÜ›Ý\OOIØZ\˜Ü˜Y	Ê^Âˆ[š]\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+Y˜]T›Ùš[KË˜XÝ[Û‹šY˜XÚ[™ÊNÂˆØš™XÝ˜\ÜÚYÛŠ[š]ÞNŒN‹YÜÎŒ_JNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™OY[XYÙOOOLÛ[[š]ÂˆYŠ[XYÙOOOLJ][š]šSX]˜ÙZ[
+[š]›X^
+‹ŒÍJNÂˆZ\˜Ü˜YÝ\ÜÜ™XÚÜÏY[XYÙOOOLÖÞØZ\˜Ü˜YYšY˜XÝ[Û’Y™˜XÝ[Û‹šYˆœ›ÛVžœ›ÛVNŒN‹˜XÚ[™ËXÚÜÎ˜ÛÛX˜]Z\˜Ü˜YÚYK˜Ü˜\ÚÌJÌŒWN–×NÂˆY[ÙHYŠ›Ü™\ÜÊ^Âˆ[š]ÖÌWK™˜XÝ[Û’YY˜XÝ[Û‹šYÂˆ›ÜŠÛÛœÝ\Ùˆ›Ü™\ÜÔÝXÝ\™\Ê
+J^ÂˆÛÛœÝX^Y›Ü™\ÜÓX^X[
+\
+NÂˆZ\ÜÚ[Û”Ý]KšX[Ü\šYOY[XYÙOOOLÛX^™[XYÙOOOLOÓX]˜ÙZ[
+X^
+‹
+NŒÂˆBˆY[Ù^Âˆ[š]SØš™XÝ˜\ÜÚYÛŠÝXÝ\™YÛÛ™J˜\ÙU[š]
+KÞ[™ÛN™˜XÚ[™ÏOOLOÌŒŒMŒ˜XÚ[™Ë˜XÝ[Û’Y™˜XÝ[Û‹šYZNY_JNÂˆYŠÜ›Ý\OOIÛYXÚÉÉ‰šYOOIÙ[™›Ü˜Ù\‰ÊSØš™XÝ˜\ÜÚYÛŠ[š]Ù[™[^U[š]YšYŒ‹[[[Î–ÎNNK—_JNÂˆYŠÜ›Ý\OOIÝ™ZXÛ\ÉÊ^ÂˆÛÛ™šYÝ\™QÜ›Ý[™ÜÛ™[
+[š]Y
+NÂˆ[š]™˜XÝ[Û’YY˜XÝ[Û‹šYÂˆ™\\™QÜ›Ý[™™ZXÛ\ÊÝ[š]KYJNÂˆBˆ[š]š][š]›X^Âˆ[š]ÏVÝ[š]ÖÌK[š]NÂˆ\œ˜Z[‹™š[
+ÎLÊNÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆY™™XÝÏV×NÜ\XÛ\ÏV×NÙ[XYÙSX™[ÏV×NÂˆYXÚš\ÝX[XÚÊÏLLŒÂˆ˜]Ê
+NÂˆYŠ[XYÙOOOLH	‰ˆÜ›Ý\OOIÛYXÚÉÊ^ÂˆYŠYOOIÙ[™›Ü˜Ù\‰ÊY[™›Ü˜Ù\”ÚY[[XYÙJ[š]Œ
+Ù˜XÚ[™ÊŒÌËÜ›Ý[™
+
+KMLŠNÂˆ[š]šSX]˜ÙZ[
+[š]›X^
+‹ŒÍJNÂˆÛÛœÝZYÚ\ÚYYÙSYXÚ
+[š]
+OÎŒÍŽÂˆ\PÛÛ\Û™[[XYÙJ[š][š]›X^
+ÌŒËÜ›Ý[™
+
+KZZYÚYJNÂˆYŠ[š]šL
+]›ÝÈ\œ›ÜŠ	Ñ[XYÙYš^\™H™XØ[YHHÜ™XÚÎˆ	ÊÚY
+NÂˆBˆYŠ[XYÙOOOLH	‰ˆÜ›Ý\OOIÝ™ZXÛ\ÉÊ][š]šSX]˜ÙZ[
+[š]›X^
+‹ŒÍJNÂˆYŠ[XYÙOOOLŠ^Âˆ\SYXÚ]Ú[Ê[š][š]š
+NÂˆ˜]Ê
+NÂˆYŠÜ›Ý\OOIÝ™ZXÛ\ÉÊY›ÜŠ]YÙOLØYÙOÜ›Ý[™™ZXÛ\ÖÚYK™X]XÚÜÊÌNØYÙJÊÊ]XÚÑÜ›Ý[™™ZXÛ\Ê
+NÂˆ›ÜŠ]YÙOLØYÙONØYÙJÊÊ^ÛYXÚš\ÝX[XÚÊÏLÌÙ˜]Ê
+NßBˆY™™XÝÏV×NÜ\XÛ\ÏV×NÂˆBˆBˆ˜]ÕÚ]Ý]X™[Ê
+NÂˆÛÛœÝ›ÝÛOYÜ›Ý[™
+
+NÂˆÛÛœÝOY›Ü™\ÜÏÒLŒŒ™Ü›Ý\OOIØZ\˜Ü˜Y	ÏÙ[XYÙOOOLØ›ÝÛKNLÎŒL˜›ÝÛK][R
+ÌNNÂˆÛÛœÝØ\[Û•^Y˜XÝ[Û‹˜\X\˜[˜ÙK˜ÛÙJÉÈ	ÊÊ›Ü™\ÜÏÉÉÎ™˜XÚ[™ÏOOLOÉÔˆ	Î‰Ó	ÊJÖÉÚ[XÝ	Ë	Ù[XYÙY	Ë	ÝÜ™XÚÉ×VÙ[XYÙWNÂˆØ[\JÚY]›Ü™\ÜÏÕË][UËLLž][UËÌ‹K[UË[RÝYÙJ[UË›ÝÊŠ[R
+ÌNJJNÂˆØ\[ÛŠÚY]Ø\[Û•^ÝYÙJ[UÊÍ›ÝÊŠ[R
+ÌNJJÝ[R
+ÌLÊNÂˆ›ÜŠÛÛœÝÜ\]Z[HÙˆ]Z[ÚY]Ê^ÂˆÛÛœÝ\Y›Ü™\ÜÐÛÛ\Û™[\
+\[XYÙHOOLŠNÂˆÛÛœÝœ˜[YOY›Ü™\ÜÑœ˜[YJ\[XYÙOOOLØ\›[
+NÂˆÛÛœÝYXÛ[\
+œ˜[YKž
+Êœ˜[YKÚYY]Z[ÊKÌ‹ËY]Z[ÊNÂˆÛÛœÝÜXÛ[\
+œ˜[YKžJÙœ˜[YKšZYÚY]Z[
+ÌNKY]Z[
+NÂˆÛÛœÝ\ÝYÙJ™]Z[ËO\›ÝÊŠ]Z[
+ÌNJNÂˆØ[\J]Z[YÜ]Z[Ë]Z[JNÂˆØ\[ÛŠ]Z[Ø\[Û•^
+ÍJÙ]Z[
+ÌLÊNÂˆBˆBˆBˆÛÛœÝYÚY]J˜[YKœ˜[YK™]šY]ÕÚY
+OOžÂˆÛÛœÝ™]šY]Ï[XZÙPØ[˜\Ê™]šY]ÕÚYX]˜ÙZ[
+œ˜[YKšZYÚ
+œ™]šY]ÕÚYÙœ˜[YKÚY
+JNÂˆ™]šY]Ë™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJœ˜[YK™]šY]ËÚY™]šY]ËšZYÚ
+NÂˆÝ]]œ\Ú
+Û˜[YKœ˜[YKÑ]UT“
+	Ú[XYÙKÚœYÉËŽ
+KœÜ]
+	Ë	ÊVÌWKˆ™]šY]ËÑ]UT“
+	Ú[XYÙKÚœYÉË
+KœÜ]
+	Ë	ÊVÌWWJNÂˆNÂˆYÚY]
+YÚY]Ü›Ý\OOIÙ›Ü™\ÜÉÏÌLŽŒ
+NÂˆ›ÜŠÛÛœÝÜ\]Z[HÙˆ]Z[ÚY]ÊXYÚY]
+	Ù›Ü™\ÜËIÊÜ\šY]Z[LŒ
+NÂˆXØ]Ú
+\œ›ÜŠ^Ý›ÝÈ\œ›ÜŠ	Ñ˜XÝ[Ûˆ™[™\ˆ›Üˆ	ÊÚY
+ÉÎˆ	ÊÊ\œ›Ü‹œÝXÚÏÏÔÝš[™Ê\œ›ÜŠJKØØ]\ÙN™\œ›ÜŸJNßBˆBˆ™]\›ˆÝ]]ÂˆKÙÜ›Ý\YßJNÂˆ›ÜŠÛÛœÝÚYœ˜[YK™]šY]×HÙˆœ˜[Y\Ê^ÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]	Û]™\žKIÊÚY
+ÉËšœÉÊKY™™\‹™œ›ÛJœ˜[YK	Ø˜\ÙM	ÊJNÂˆYŠ›ØÙ\ÜË™[‹ÒOOOIÝYIÊ^ÂˆÛÛœÛÛK›ÙÊ	ÓU‘T–WÔÕT•	ÊÚY
+NÂˆ›ÜŠ]OLÚO™]šY]Ë›[™ÝÚJÏLL
+XÛÛœÛÛK›ÙÊ™]šY]ËœÛXÙJKJÌL
+JNÂˆÛÛœÛÛK›ÙÊ	ÓU‘T–WÑS‘	ÊNÂˆBˆBˆBˆÛÛœÝ™\XÙ[Y[X]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆ]ØZ]›ÛZ\ÙK˜[
+ÉÚ[š\™IË	ÜÜXÝ™IË	ÜØÛÜœ[Û‰Ë	ÚYÙÙ\›˜]]	×K›X\
+ØY[™[^P\
+JNÂˆÛÛœÝœ˜[Y\ÏVÂˆÉÚ[š\™IË	Ú[	ËX]žR[XYÙ\Ë™Ù]
+	Ú[š\™L	ÊKÍŒÎKÌNKWWKˆÉÚ[š\™IË	Û[X‰ËX]žR[XYÙ\Ë™Ù]
+	Ú[š\™LÉÊKÌKÌNKWWKˆÉÜÜXÝ™IË	Ü]XY\Y	Ë]XY[XYÙ\Ë™Ù]
+	ÜÜXÝ™IÊK]XYšYËœÜXÝ™K˜›ÙKœÛXÙJ
+WKˆÉÜØÛÜœ[Û‰Ë	Ü]XY\Y	Ë]XY[XYÙ\Ë™Ù]
+	ÜØÛÜœ[Û‰ÊK]XYšYËœØÛÜœ[Û‹˜›ÙKœÛXÙJ
+WKˆÉÜØÛÜœ[Û‰Ë	Ü]XY\Y	Ë]XY[XYÙ\Ë™Ù]
+	ÜØÛÜœ[Û‰ÊK]XYšYËœØÛÜœ[Û‹˜›ÙSYœÛXÙJ
+WBˆNÂˆ™]\›ˆœ˜[Y\Ë›X\
+
+Ü›Ùš[KX\ÚË[XYÙK™XÝJOOžÂˆYŠZ[XYÙOË›˜]\˜[ÚY\™XÝ
+]›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™È\›[Üˆš^\™H	ÊÜ›Ùš[JÉËÉÊÛX\ÚÊNÂˆÛÛœÝ˜XÝ[Û\\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛŠ	ÛØœÚYX[‹\Þ[™XØ]IÊNÂˆÛÛœÝZ[Y[]™\žSÝ™\›^J[XYÙK™XÝX\ÚË˜XÝ[Û‹›Ùš[JK˜Ø[˜\ÎÂˆÛÛœÝÝÚYËZYÚšO\Z[YÂˆÛÛœÝÛÝ\˜ÙOSØš™XÝ˜\ÜÚYÛŠØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊKÝÚYËZYÚšJNÂˆÛÛœÝÝ\ÛÝ\˜ÙK™Ù]ÛÛ^
+	Ì™	ËÝÚ[™XYœ™\]Y[NY_JNÂˆÝ™˜]Ò[XYÙJ[XYÙK‹‹œ™XÝË
+NÂˆËÈÛÛ\\™HHØ[YHØ[˜\È˜\Ý\š^˜][Ûˆ[™™[][\YY[H›Ý[™š\‚ˆÛÛœÝ™Y™\™[˜ÙOXÝ™Ù][XYÙQ]JË
+NÂˆÝ˜ÛX\”™XÝ
+Ë
+NÂˆÝœ][XYÙQ]J™Y™\™[˜ÙK
+NÂˆÛÛœÝÜšYÚ[˜[XÝ™Ù][XYÙQ]JË
+K™]NÂˆÛÛœÝ^[Ï\Z[Y™Ù]ÛÛ^
+	Ì™	ÊK™Ù][XYÙQ]JË
+K™]NÂˆÛÛœÝ[\š[ÏX\›[Ü’[œÚYÛšXT™YÚ\Ý˜][ÛŠ›Ùš[KX\ÚË™XÝ
+OÏÖ×NÂˆ]Ù[XÝYL™XÛÛÝ\™YL˜\™OL˜\™U[˜Ú[™ÙYL[TÝX›O]YNÂˆ›ÜŠ]LÜ^[Ë›[™ÝÜ
+ÏM
+^Âˆ[TÝX›I‰[ÜšYÚ[˜[Ü
+Ì×OOO\^[ÖÜ
+Ì×NÂˆÛÛœÝOJÍ	]ÊËJKÝËJX]™›ÛÜŠÍÝÊJËJKÚÂˆÛÛœÝ[ÜšYÚ[˜[ÜKÏ[ÜšYÚ[˜[Ü
+ÌWK[ÜšYÚ[˜[Ü
+Ì—NÂˆYŠÜšYÚ[˜[Ü
+Ì×OŒŒI‰˜\›[Ü”YÛY[
+‹ËŠI‰ˆ\›ÝXÝY\›[Ü‘]Z[Ê›Ùš[KX\ÚË™XÝK‹‹ËŠJ^ÂˆÙ[XÝY
+ÊÎÂˆYŠ^[ÖÜ
+Ì—Oœ^[ÖÜJ\™XÛÛÝ\™Y
+ÊÎÂˆY[ÙHYŠÜšYÚ[˜[Ü
+Ì×OLŒI‰œ	‰“X]›X^
+‹ËŠKSX]›Z[Š‹ËŠOÌ	‰‚ˆZ[\š[ËœÛÛYJ
+ØÞÞKÝËÚËšJOO“X]˜XœÊKXÞ
+OX]›X^
+ÝËÏÏÌ
+I‰“X]˜XœÊ‹XÞJOX]›X^
+ÚšÏÌ
+JJ^Âˆ˜\™JÊÎÂˆYŠOO\^[ÖÜI‰™ÏOO\^[ÖÜ
+ÌWI‰˜OO\^[ÖÜ
+Ì—JX˜\™U[˜Ú[™ÙY
+ÊÎÂˆBˆBˆ™]\›ˆÜ›Ùš[KX\ÚËÙ[XÝY™XÛÛÝ\™Y˜\™K˜\™U[˜Ú[™ÙY[TÝX›_NÂˆJNÂˆJNÂˆ›ÜŠÛÛœÝØ[\HÙˆ™\XÙ[Y[
+^Âˆ\ÜÙ\›ÚÊØ[\K˜[TÝX›I‰œØ[\KœÙ[XÝYŒŒ	‰œØ[\Kœ™XÛÛÝ\™YÜØ[\KœÙ[XÝY‹ŽMKˆ	ÔÛÝ\˜ÙH\›[Ý\ˆ™\XÙ[Y[ˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJØ[\JJNÂˆ\ÜÙ\›ÚÊØ[\K˜˜\™OŒL	‰œØ[\K˜˜\™U[˜Ú[™ÙYÜØ[\K˜˜\™O‹ŽLˆ	Ð˜\ÙH[ÞH[™\™Ø\™H™[XZ[ˆš\ÚX›Nˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJØ[\JJNÂˆBˆÛÛœÛÛK›ÙÊ	ÓU‘T–WÔ‘TPÑSQS•	ÊÒ”ÓÓ‹œÝš[™ÚYžJ™\XÙ[Y[
+JNÂˆÛÛœÝ[™[ÚXÚÜÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ\œ˜Z[‹™š[
+ÎLJNÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝÝÛ™\][š]ÖÌNÂˆÛÛœÝ˜[Y]OJY[]KÙ^KXÝ[ÛŠOOžÂˆÛÛœÝÝ›ÚÙ\ÏV×K^ÏV×KXÛÛœÏV×NÂˆÛÛœÝ˜]ÔÛO\ÛKš[^YË™š[^˜]ÓX\šÏY˜]Ñ˜XÝ[Û’[œÚYÛšXNÂˆÛÛœÝX™[Ï]XÝXØ[X™[›Ý[™ËœÛXÙJ
+NÂˆž^ÂˆXÝXØ[X™[›Ý[™Ë›[™ÝLÂˆÛOJÚ[Ëš[Ý›ÚÙJOOžÜÝ›ÚÙ\Ëœ\Ú
+ÜÚ[ËÝ›ÚÙ_JNÜ™]\›ˆ˜]ÔÛJÚ[Ëš[Ý›ÚÙJNßNÂˆ˜]Ñ˜XÝ[Û’[œÚYÛšXOJÝ˜XÝ[Û‹ÛÛÜŠOOžÚXÛÛœËœ\Ú
+ÚY™˜XÝ[Û‹šYÛÛÜŸJNÜ™]\›ˆ˜]ÓX\šÊÝ˜XÝ[Û‹ÛÛÜŠNßNÂˆË™š[^Y[˜Ý[ÛŠ^K‹‹˜\™ÜÊ^Âˆ^Ëœ\Ú
+Ý^ÛÛÜŽ\Ë™š[Ý[_JNÂˆ™]\›ˆš[^˜Ø[
+\Ë^K‹‹˜\™ÜÊNÂˆNÂˆXÝ[ÛŠ
+NÂˆÛÛœÝ™XÛÜ™]XÝXØ[X™[›Ý[™Ë™š[™
+›ÞO˜›Þ›ÝÛ™\OOZÙ^JNÂˆYŠ\™XÛÜ™
+]›ÝÈ\œ›ÜŠ	Ñ^XÝYXÝXØ[X™[	ÊÚY[]JNÂˆYŠÝ›ÚÙ\ÖÌOËœÚ[Ë›[™ÝOOLLJ]›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™ÈÛÛ\]HÛÛÝ\ˆ[™Ú[\ˆ	ÊÚY[]JNÂˆ™]\›ˆÜÝ›ÚÙNœÝ›ÚÙ\ÖÌKœÝ›ÚÙK^ËXÛÛœË™XÛÜ™žÝÚYœ™XÛÜ™ÚYZYÚœ™XÛÜ™šZYÚ_NÂˆYš[˜[^ÂˆÛOY˜]ÔÛNÙË™š[^Yš[^Ù˜]Ñ˜XÝ[Û’[œÚYÛšXOY˜]ÓX\šÎÂˆXÝXØ[X™[›Ý[™ËœÜXÙJXÝXØ[X™[›Ý[™Ë›[™Ý‹‹›X™[ÊNÂˆBˆNÂˆÛÛœÝ™\Ý[ÏV×NÂˆ›ÜŠÛÛœÝ˜XÝ[ÛˆÙˆ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœÊ^ÂˆÛÛœÝÜÝ^Ë‹‹›ÝÛ™\‹ZNYK˜XÝ[Û’Y™˜XÝ[Û‹šYMÌNÂˆÛÛœÝÝ[OY˜XÝ[Û’YÝ[J˜XÝ[Û‹šY
+NÂˆÛÛœÝYXÚ]˜[Y]J˜XÝ[Û‹šYÜÝ
+
+OOšX[Q
+ÜÝJJNÂˆÛÛœÝÛÛ\XÝ]˜[Y]J˜XÝ[Û‹šYÜÝ
+
+OO™˜]ÕXÝXØ[X™[
+ÜÝMÌMK	ÐÓÓSPS‘0­È•S‘TP“IËˆLËL˜[ÙK˜[ÙK˜[ÙK	ÉËYK˜XÝ[Û‹šY
+JNÂˆ›ÜŠÛÛœÝ[™[ÙˆÛYXÚÛÛ\XÝJ^ÂˆYŠ[™[œÝ›ÚÙHOO\Ý[K˜ÛÛÜŠ]›ÝÈ\œ›ÜŠ	Ò[˜ÛÜœ™XÝÝ][™H›Üˆ	ÊÙ˜XÝ[Û‹šY
+NÂˆYŠ[™[šXÛÛœË›[™ÝOOL_[™[šXÛÛœÖÌKšYOOY˜XÝ[Û‹šY[™[šXÛÛœÖÌK˜ÛÛÜˆOO\Ý[K˜ÛÛÜŸˆ[™[^ËœÛÛYJ^O^^š[˜ÛY\Ê	ÒÔÕSIÊJJ]›ÝÈ\œ›ÜŠ	Ò[˜ÛÜœ™XÝ˜XÝ[Ûˆ˜[YH[™H›Üˆ	ÊÙ˜XÝ[Û‹šY
+NÂˆBˆYŠÛÛ\XÝœ™XÛÜ™šZYÚOO]XÝXØ[X™[ZYÚYXÚœ™XÛÜ™šZYÚ[YXÚX™[ZYÚˆXÛÛ\XÝ^ËœÛÛYJ^O^^š[˜ÛY\Ê	Õ•S‘TP“IÊI‰^˜ÛÛÜOOIÈÙ™˜Œ˜ŽIÊJBˆ›ÝÈ\œ›ÜŠ	ÐÚ[™ÙY^[Ý]Üˆ[™\˜Xš[]HØ\›š[™ÉÊNÂˆ™\Ý[Ëœ\Ú
+˜XÝ[Û‹šY
+NÂˆBˆÛÛœÝ]šX][^Ë‹‹›ÝÛ™\‹ZNYK[™[^U[š]Y‰Û]šX][‰Ë˜XÝ[Û’Y‰ØÜš[\ÛÛ‹YÛZ[š[Û‰ËMŒNÂˆÛÛœÝ›ÜÜÏ]˜[Y]J	Û]šX][‰Ë]šX][‹
+
+OOšX[Q
+]šX][‹JJNÂˆYŠX›ÜÜË^ËœÛÛYJ^O^^OOIÓU’PUS‰É‰^˜ÛÛÜOOIÈÙ™™™™™‰ÊJBˆ›ÝÈ\œ›ÜŠ	ÓZ\ÜÚ[™ÈÚ]H˜[YH›ÜˆH[œ™Yš^Y]šX][ˆÚ\ÜÚ\ÉÊNÂˆÛÛœÝ^Y\]˜[Y]J	Ü^Y\‰ËÝÛ™\‹
+
+OOšX[Q
+ÝÛ™\‹
+JNÂˆYŠVÉÈÙ™™NXIË	ÈØÌXŒ	×Kš[˜ÛY\Ê^Y\‹œÝ›ÚÙJJ]›ÝÈ\œ›ÜŠ	ÐÚ[™ÙY^Y\ˆÛÛÝ][™IÊNÂˆ™]\›ˆ™\Ý[ÎÂˆJNÂˆ\ÜÙ\™\]X[
+[™[ÚXÚÜË›[™Ý]ØZ]YÙK™]˜[X]J
+
+OOœ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœË›[™Ý
+JNÂˆÛÛœÝ\™X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ	
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎÂˆ\ÞJ˜[ÙK	ÜØÛÜœ[Û‹]\Ý	ÊNØØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÂˆÛÛœÝ[š]][š]ÖÌWK^Y\][š]ÖÌK˜XÝ[Û][š]™˜XÝ[Û’YÂˆ\œ˜Z[‹™š[
+ÎL
+NÝ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝ™[™\JY\XÚ\[][š]
+OOžÂˆ\XÚ\[™˜XÝ[Û’YZYÂˆYXÚ
+\XÚ\[KYJNÂˆNÂˆÛÛœÝYX\Ý\™OZYOžÂˆÛÛœÝÝ\\\™›Ü›X[˜ÙK››ÝÊ
+NÂˆ›ÜŠ]OLÚOÚJÊÊ\™[™\ŠY
+NÂˆ™]\›ˆ
+\™›Ü›X[˜ÙK››ÝÊ
+K\Ý\
+KÍÂˆNÂˆ™[™\Š˜XÝ[ÛŠNÂˆÛÛœÝ™Y›Ü™O[]™\žPØXÚTÝ]Ê
+NÂˆ™[™\Š˜XÝ[Û‹^Y\ŠNÂˆ[]H^Y\‹™˜XÝ[Û’YÂˆYŠ]™\žPØXÚTÝ]Ê
+K˜Z[ÈOOX™Y›Ü™K˜Z[Ê]›ÝÈ\œ›ÜŠ	Ô^Y\ˆ\ÛÜšÈ™XÙZ]™YH˜XÝ[ÛˆÝ™\›^IÊNÂˆÛÛœÝ˜]Ó\Ï[YX\Ý\™J[
+KZ[Y\Ï[YX\Ý\™J˜XÝ[ÛŠKØXÚO[]™\žPØXÚTÝ]Ê
+NÂˆYŠØXÚK˜ž]\Ï˜ØXÚK›[Z]ØXÚK˜Z[ÏLØXÚK˜Z[ÈOOX™Y›Ü™K˜Z[Ê]›ÝÈ\œ›ÜŠ	Ó]™\žHØXÚH˜Z[Y™]\ÙHÜˆY[[ÜžH›Ý[™ÉÊNÂˆ[š]ÖÌWK™˜XÝ[Û’YIÚ[^XÛØ[][Û‰ÎÂˆ[š]ÖÌWKžMÌŒÂˆ[š]Ëœ\Ú
+Ë‹‹[š]Ì˜XÝ[Û’Y‰ØÜš[\ÛÛ‹YÛZ[š[Û‰Ë[™ÛNŒMM_JNÂˆ˜]Ê
+NÂˆ™]\›ˆÜ˜]Ó\ËZ[Y\ËØXÚ_NÂˆJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Û]™\žK\š]˜[ËIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆš[ÛYOIÓ[˜\ˆœ›ÛY\‰ÎÜ™\]Y\Ý[š\›Û›Y[X]\šX[Êš[ÛYJNÙ˜]Ê
+NÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OO™[š\›Û›Y[\Øš[ÛYWOË˜˜XÚÙÜ›Ý[™Ëš[XYÙOË›˜]\˜[ÚYŒ
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Û]™\žK\š]˜[ËY\šËIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂ‚ˆÛÛœÝ˜XÝ[ÛœÏX]ØZ]YÙK™]˜[X]J
+
+OOœ\ÙLÑ›Ü˜Ù\Ë™˜XÝ[ÛœË›X\
+˜XÝ[ÛO™˜XÝ[Û‹šY
+JNÂˆ›ÜŠÛÛœÝ˜XÝ[ÛˆÙˆ˜XÝ[ÛœÊ^ÂˆÛÛœÝ™]šY]ÏX]ØZ]YÙK™]˜[X]J\Þ[˜È˜XÝ[ÛOžÂˆ\ÞJ˜[ÙK	Ù›Ü™\ÜË]\Ý	ÊNØØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÂˆÚ[J˜]P\ÜÙ]Ô[™[™ÊX]ØZ]™]È›ÛZ\ÙJ™\]Y\Ý[š[X][Û‘œ˜[YJNÂˆ[š]ÖÌWK™˜XÝ[Û’YY˜XÝ[ÛŽÂˆÛÛœÝ\Y›Ü™\ÜÔÝXÝ\™\Ê
+K™š[™
+[žOO™[žKšYOOIØÛÛ[X[™	ÊNÂˆ[š]ÖÌKžLLLÂˆÛÛœÝZ\˜Ü˜Y\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+	Ýš\\‰Ë˜]T›Ùš[KË˜XÝ[ÛŠNÂˆØš™XÝ˜\ÜÚYÛŠZ\˜Ü˜YÞŒNŒŒKYÜÎŒ_JNÂˆ™[ØYÛÛX˜]Z\˜Ü˜Y
+Z\˜Ü˜Y˜Z\˜Ü˜YY
+NÂˆ]ØZ][XYÙT™XYK™Ù]
+ÛÛX˜]Z\˜Ü˜Y[XYÙJ	Ýš\\‹X›ÙIÊJNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™OXZ\˜Ü˜YÂˆ™\\™UXÝXØ[X™[Ê[š]ÊNÂˆ˜]Ê
+NÂˆÛÛœÝÝ][™O]XÝXØ[X™[›Ý[™Ë™š[™
+›ÞO˜›Þ›ÝÛ™\OO\\
+NÂˆYŠ[Ý][™_Ý][™KžOÝ][™KžÝ][™Kž
+ÛÝ][™KÚY•ßÝ][™KšZYÚOO]XÝXØ[X™[ZYÚ
+Bˆ›ÝÈ\œ›ÜŠ	Ñ›Ü™\ÜÈÛÛ[X[™Ú[™ÝÈÛ\Y›Üˆ	ÊÙ˜XÝ[ÛŠNÂˆÛÛœÝX™[Ï]XÝXØ[X™[›Ý[™Ë™š[\Š›ÞO™›Ü™\ÜÔÝXÝ\™\Ê
+Kš[˜ÛY\Ê›Þ›ÝÛ™\ŠJNÂˆ›ÜŠÛÛœÝÚ[™^X™[HÙˆX™[Ë™[šY\Ê
+J^ÂˆYŠX™[žX™[ž
+ÛX™[ÚY•ßX™[žOX™[žJÛX™[šZYÚ’
+Bˆ›ÝÈ\œ›ÜŠ	Ñ›Ü™\ÜÈX™[X]™\ÈH˜]YšY[›Üˆ	ÊÙ˜XÝ[ÛŠNÂˆ›ÜŠÛÛœÝX\›Y\ˆÙˆX™[ËœÛXÙJ[™^
+J^ÂˆÛÛœÝÚYSX]›X^
+X]›Z[ŠX™[ž
+ÛX™[ÚYX\›Y\‹ž
+ÙX\›Y\‹ÚY
+KSX]›X^
+X™[žX\›Y\‹ž
+JNÂˆÛÛœÝZYÚSX]›X^
+X]›Z[ŠX™[žJÛX™[šZYÚX\›Y\‹žJÙX\›Y\‹šZYÚ
+KSX]›X^
+X™[žKX\›Y\‹žJJNÂˆYŠÚY
+šZYÚ›X™[ÚY
+›X™[šZYÚ
+‹ŒŒ‰‰›X™[›ÜXÚ]O‹ŠBˆ›ÝÈ\œ›ÜŠ	Ñ›Ü™\ÜÈX™[Ý™\›\Ø\È›Ý˜YY›Üˆ	ÊÙ˜XÝ[ÛŠNÂˆBˆBˆÛÛœÝ™]šY]ÏYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆ™]šY]ËÚYLLÜ™]šY]ËšZYÚSX]œ›Ý[™
+
+ŒLÕÊNÂˆ™]šY]Ë™Ù]ÛÛ^
+	Ì™	ÊK™˜]Ò[XYÙJË™]šY]ËÚY™]šY]ËšZYÚ
+NÂˆÛÛœÝ˜XœšXÏYØÝ[Y[˜Ü™X]Q[[Y[
+	ØØ[˜\ÉÊNÂˆ˜XœšXËÚYMÙ˜XœšXËšZYÚLMŒÂˆÛÛœÝÛÝY˜XœšXË™Ù]ÛÛ^
+	Ì™	ÊNÂˆÛÛœÝœ˜[YOY›Ü™\ÜÑœ˜[YJ\
+KÞPËÚYÕËÞOPËšZYÚÒÂˆÛÝ™˜]Ò[XYÙJË
+œ˜[YKž
+Ùœ˜[YKÚY
+‹ŠJœÞ
+œ˜[YKžJÙœ˜[YKšZYÚ
+‹ŒÌÊJœÞKˆœ˜[YKÚY
+‹ŒN
+œÞœ˜[YKšZYÚ
+‹Œ
+œÞK‹NM
+NÂˆÛÛœÝ^Y\Y›Ý[™][ÛØXÚK›^Y\ŽÂˆÛÝ™˜]Ò[XYÙJ^Y\‹^Y\‹ÚY
+‹Ë^Y\‹šZYÚ
+‹ŒMK^Y\‹ÚY
+‹ŒM^Y\‹šZYÚ
+‹Ì‹Œ‹‹NLM
+NÂˆ™]\›ˆÚYœ™]šY]ËÑ]UT“
+	Ú[XYÙKÚœYÉËÊKœÜ]
+	Ë	ÊVÌWKˆ˜[›™\œÎ™˜XœšXËÑ]UT“
+	Ú[XYÙKÚœYÉËŽ
+KœÜ]
+	Ë	ÊVÌW_NÂˆK˜XÝ[ÛŠNÂˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]	Û]™\žKX˜[›™\œËIÊÙ˜XÝ[ÛŠÉËšœÉÊKY™™\‹™œ›ÛJ™]šY]Ë˜˜[›™\œË	Ø˜\ÙM	ÊJNÂˆYŠ›ØÙ\ÜË™[‹ÒOOOIÝYIÊY›ÜŠÛÛœÝÚÚ[™œ˜[YWHÙˆØš™XÝ™[šY\Ê™]šY]ÊJ^ÂˆÛÛœÛÛK›ÙÊ	ÓU‘T–WÔÕT•	ÊÚÚ[™
+ÉËIÊÙ˜XÝ[ÛŠNÂˆ›ÜŠ]OLÚOœ˜[YK›[™ÝÚJÏLL
+XÛÛœÛÛK›ÙÊœ˜[YKœÛXÙJKJÌL
+JNÂˆÛÛœÛÛK›ÙÊ	ÓU‘T–WÑS‘	ÊNÂˆBˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ù˜XÝ[Û‹ZYIÊÙ˜XÝ[ÛŠÉËœ™ÉÊ_JNÂˆBˆÛÛœÛÛK›ÙÊ	ÓU‘T–WÐ‘SÒPT’È	ÊÒ”ÓÓ‹œÝš[™ÚYžJÜÚ^™K‹‹œ\™ŸJJNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTÚY[]XÚÜÊYÙKÚ^™J^Âˆ›ÜŠÛÛœÝÜ\˜][ÛˆÙˆÉØØ[\ZYÛ‰Ë	Ø\˜ØYIË	Ù›Ü™\ÜÉ×J^Âˆ]ØZ]YÙK™]˜[X]JÜ\˜][ÛOžÂˆYŠ[“X]Ú
+[X]™SX]Ú
+
+NÂˆ	
+	Û[ÙIÊK˜[YO[Ü\˜][ÛOOIØ\˜ØYIÏÉØ\˜ØYIÎ‰ØØ[\ZYÛ‰ÎÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰Ê\Ý\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆ[ÙHYŠÜ\˜][ÛOOIØ\˜ØYIÊ\Ý\\˜ØYJ
+NÂˆ[ÙH\ÞJ˜[ÙK	Ù›Ü™\ÜÉÊNÂˆKÜ\˜][ÛŠNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰ˆ]Ú[™Ø\›š[™É‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+I‰ˆX\ÞJNÂˆÛÛœÝœ˜[Y\ÏX]ØZ]YÙK™]˜[X]JÜ\˜][ÛOžÂˆÛÛœÝÚXÚÏJÛÛ™][Û‹Y\ÜØYÙJOOžÚYŠXÛÛ™][ÛŠ]›ÝÈ\œ›ÜŠÜ\˜][ÛŠÉÎˆ	ÊÛY\ÜØYÙJNßNÂˆÛÛœÝÚÝœ˜[Y\Ï^ßNÂˆÛÛœÝØ\\™O[˜[YOOžÂˆ˜]Ê
+NÂˆÚÝœ˜[Y\ÖÛ˜[YWOPËÑ]UT“
+	Ú[XYÙKÜ™ÉÊKœÜ]
+	Ë	ÊVÌWNÂˆNÂˆÛÛœÝ™XYQJ
+OOžÂˆ]X™[IÉÎÂˆÛÛœÝš[^YË™š[^ÂˆË™š[^Y[˜Ý[ÛŠ^‹‹˜\™ÜÊ^ÛX™[]^Ü™]\›ˆš[^˜Ø[
+\Ë^‹‹˜\™ÜÊNßNÂˆž^Ù˜]Ô^Y\”ÚY[Ý]\Ê[š]ÖÌJNßYš[˜[^ÙË™š[^Yš[^ßBˆ™]\›ˆX™[ÂˆNÂˆØ[˜Ù[RJ
+NÂˆÛÛX˜]ÛÛ\]\‹˜ÛX\Š
+NÂˆÛÛœÝ[™\ÏV×NÂˆÛÛœÝ[››Ý[˜ÙOXÛÛX˜]ÛÛ\]\‹œÚY[ÂˆÛÛX˜]ÛÛ\]\‹œÚY[J[™K‹‹˜\™ÜÊOOžÛ[™\Ëœ\Ú
+[™JNØ[››Ý[˜ÙJ[™K‹‹˜\™ÜÊNßNÂˆž^Âˆ]^Y\][š]ÖÌNÂˆYŠÜ\˜][ÛˆOOIÙ›Ü™\ÜÉÊ^ÂˆËÈÙY\HÝÙ\\›ØXÚÛX\ˆXÜ›ÜÜÈ˜[™ÛH\˜ØYHš[ÛY\È[™›Ü›X][ÛœË‚ˆ\œ˜Z[‹™š[
+Œ
+NÂˆ^Y\‹žLNLÂˆ[š]ËœÛXÙJJK™›Ü‘XXÚ
+
+[š][™^
+OOžÝ[š]žLÎ
+Ú[™^
+ŒLLßJNÂˆBˆ^Y\‹™\]Z\Y[œÚY[LNÂˆÚXÚÊXÝ]˜]Q\]Z\Y[
+^Y\‹	ÜÚY[	ÊI‰œ™XYQ
+
+OOOIÔÒQSL	IË	Ú[š]X[ÚY[X™[	ÊNÂˆÛÛœÝÝ\\^Y\‹šÂˆÛÛœÝÝ™[™ÝJ
+OO™[™\™ÞTÚY[Ý™[™Ý
+^Y\ŠNÂˆÛÛœÝ[XYÙP\™XVOJ
+OO™Ü›Ý[™
+^Y\‹ž
+KLJ›YXÚØØ[J^Y\ŠNÂˆÛÛœÝ\™XÝÚÝ\ÚÝOžÂˆÛÛœÝOYÜ›Ý[™
+^Y\‹ž
+K[YXÚÜš]RZYÚ
+‹ŒÍJ›YXÚØØ[J^Y\ŠNÂˆØš™XÝ˜\ÜÚYÛŠÚÝÞœ^Y\‹ž
+ÎKKž‹NMKžNŒYÙNŒKZ\‘Ü˜]š]NŒJNÂˆÛÛœÝÛÛXÝ]˜XÙT›Ú™XÝ[JÞœ^Y\‹žLLKYÙNŒŸKÚÝžÚÝžKˆÚÝ˜Z\˜Ü˜YÏÝ[š]ÖÝ\›—KÛÛ\Ú[Û›ÙY\Ê
+JNÂˆÚXÚÊÛÛXÝË[š]OO\^Y\‹	ÜÝÙ\ÚÝ[\œÙXÝÈH^Y\ˆ[	ÊNÂˆÚXÚÊ\Ý\
+ÚÝ
+K	Ü™X[›Ú™XÝ[H™\ÛÛ™\ÈÛˆ[\XÝ	ÊNÂˆNÂˆÛÛœÝÜ›Ý[™ÚÝJXÝÜ‹Ü[ÛœÏ^ßJOOžÂˆ\›][š]Ëš[™^ÙŠXÝÜŠNÂˆÛÛœÝÚÝ[Ü[ÛœË™Y™[œÙRYÞÝÎŒÛÝŒY™[œÙRY›Ü[ÛœË™Y™[œÙRYN‚ˆ][˜Ú
+XÝÜ‹MLMKLKÜ[ÛœË›Y[X™\ÏÌ
+NÂˆYŠXÝÜ‹™ZXÛRYOOIØ˜\œ˜YÙIÊ\ÚÝš\ÝX[ËœÙ]
+ÚÝÛY[X™\Ž›Ü[ÛœË›Y[X™\ÏÌJNÂˆYŠÜ[ÛœËœÜ\Ú
+Z[\XÝ
+Ë‹‹œÚÝœ^Y\‹ž
+ÍN™[XYÙP\™XVJ
+_JNÂˆ[ÙH\™XÝÚÝ
+ÚÝ
+NÂˆNÂˆÛÛœÝZ\”[XXÝÜOžÂˆÛÛœÝÜšYÚ[˜[š[š\ÚYš[š\ÚÂˆ]ÛÛ\]YY˜[ÙNÂˆËÈX]™HH›ÙXÝ[Ûˆ›Ú™XÝ[H[™Z\˜Ü˜Y[\XÝÝ]HXXÚ[™H[ˆÛÛ›Û‚ˆËÈ\ÛÛ]HH™^ØÚY[YÜ›Ý[™\›ˆœ›ÛH\ÈÙ]Ùˆ[™\[™[]XÚÜË‚ˆš[š\ÚJ
+OOžØÛÛ\]Y]YNßNÂˆž^ÂˆÛÛœÝXÝ[Û^Ý[š]˜XÝÜ‹XÚÎŒÝ[™[Û™NY_NÂˆZ\˜Ü˜YXÝ[ÛXXÝ[ÛŽÂˆÛÛœÝÚÝ^ØZ\˜Ü˜Y˜XÝÜ‹Ú[™˜XÝÜ‹˜Z\˜Ü˜YYOOIÝš\\‰ÏÉÜ›ØÚÙ]	Î‰ÙÝ[‰Ë˜XÚ[™Î‹L_NÂˆÛÛœÝOYÜ›Ý[™
+^Y\‹ž
+K[YXÚÜš]RZYÚ
+‹ŒÍJ›YXÚØØ[J^Y\ŠNÂˆXÝ[Û‹œ›Ú™XÝ[OSØš™XÝ˜\ÜÚYÛŠÚÝÞœ^Y\‹ž
+ÎKKž‹NMKžNŒYÙNŒKZ\‘Ü˜]š]NŒJNÂˆYŠXÝÜ‹˜Z\˜Ü˜YYOOIÝš\\‰Ê^ÂˆXÝÜ‹™˜XÚ[™ÏLNÂˆXÝ[Û‹œ\ÙOIÝ\›‰ÎÂˆ›ÜŠ]œ˜[YOLÙœ˜[YO	‰˜XÝ[Û‹œ\ÙOOOIÝ\›‰ÎÙœ˜[YJÊÊ]XÚÐZ\˜Ü˜YXÝ[ÛŠ
+NÂˆÚXÚÊXÝÜ‹™˜XÚ[™ÏOO\ÚÝ™˜XÚ[™É‰˜XÝ[Û‹œ\ÙOOOIØ]XÚÉË	Õš\\ˆ\›œÈ™Y›Ü™Hš\š[™ÉÊNÂˆY[ÙHÝ\Z\˜Ü˜Y]XÚÊXÝ[Û‹ÛÛX˜]Z\˜Ü˜YØXÝÜ‹˜Z\˜Ü˜YYJNÂˆÛÛœÝ™Y›Ü™O\Ý™[™Ý
+
+NÂˆXÚÐZ\˜Ü˜YXÝ[ÛŠ
+NÂˆÚXÚÊXÝ[Û‹œ\ÙOOOIÚ[\XÝ	É‰œÝ™[™Ý
+
+OOOX™Y›Ü™K	ØZ\˜Ü˜YÙ\È›ÝÜ[™HÚ\™ÙH™]ÙY[ˆ[\XÝÉÊNÂˆ›ÜŠ]œ˜[YOLÙœ˜[YOM	‰˜Z\˜Ü˜YXÝ[ÛŽÙœ˜[YJÊÊ]XÚÐZ\˜Ü˜YXÝ[ÛŠ
+NÂˆÚXÚÊÛÛ\]Y	‰ˆXZ\˜Ü˜YXÝ[Û‹	ØZ\˜Ü˜YXÝ[ÛˆÛÛ\]\ÉÊNÂˆYš[˜[^Ùš[š\Ú[ÜšYÚ[˜[š[š\ÚßBˆNÂ‚ˆYŠÜ\˜][ÛOOIÙ›Ü™\ÜÉÊ^ÂˆÛÛœÝ\œ™]][š]ÖÌWNÂˆÛÛœÝYÏY›Ü™\ÜÔÝXÝ\™\Ê
+K™š[\Š\Oœ\˜]XÚÊK›X\
+\Oœ\šY
+NÂˆÚXÚÊYË›[™ÝOOLË	Ý™YH›Ü™\ÜÈÙX\ÛœÈ\™H™\Ù[	ÊNÂˆÛÛœÝ]XÚÜÏVË‹‹šYË‹‹šY×NÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆ]XÚÜË™[šY\Ê
+J^ÂˆÜ›Ý[™ÚÝ
+\œ™]ÙY™[œÙRYšYÜ\Úš[™^OOL_JNÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÚXÚÊ^Y\‹šOO\Ý\	‰Š^Y\‹™[™\™ÞTÚY[ËœÝ\ÏÍŠOOOZ[™^
+ÌKY
+ÉÈÜ[™ÈÛ™HÚ\™ÙIÊNÂˆBˆ›ÜŠÛÛœÝYÙˆYÊ^Âˆ^Y\‹š\Ý\ÂˆÜ›Ý[™ÚÝ
+\œ™]ÙY™[œÙRYšYJNÂˆÚXÚÊ^Y\‹šÝ\Y
+ÉÈ[XYÙ\È\›[Ý\ˆY\ˆÚY[ÛÛ\ÙIÊNÂˆBˆ™]\›ˆÚÝœ˜[Y\ÎÂˆB‚ˆËÈ™\šYžHH\H\ÙYÚY[›ÝYÚH™X[ÚXÚÜÚ[TK‚ˆÛÛœÝ[™[^O][š]ÖÌWNÂˆÜ›Ý[™ÚÝ
+[™[^JNÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÚXÚÊ^Y\‹™[™\™ÞTÚY[œÝ\OOLI‰œ^Y\‹šOO\Ý\	ÛYXÚ\™XÝ]][Ý™[™Ý	ÊNÂˆ\›LÂˆÚXÚÊØ]™PÚXÚÜÚ[
+
+I‰˜\PÚXÚÜÚ[
+™XYÚXÚÜÚ[
+
+JK	Ü\X[ÚY[ÚXÚÜÚ[›Ý[™š\	ÊNÂˆ^Y\][š]ÖÌNÂˆÚXÚÊ™XYQ
+
+OOOIÔÒQSÉIÉ‰›[™\Ë›[™ÝOOL‹	Ü™[ØY™]Z[œÈÝYÙHÚ]Ý]™\^Z[™È]	ÊNÂˆÛÛœÝ™\ÝÜ™Y][š]ËœÛXÙJ
+NÂˆÛÛœÝYXÚ\™\ÝÜ™YÌWNÂˆYXÚ™˜XÝ[Û’YIÛØœÚYX[‹\Þ[™XØ]IÎÂˆÛÛœÝ™ZXÛRQÏYÜ›Ý[™™ZXÛRYÎÂˆÛÛœÝ™ZXÛ\Ï]™ZXÛRQË›X\
+
+Y[™^
+OOžÂˆÛÛœÝ[š]^Ë‹‹›YXÚ“X]›Z[ŠËNK^Y\‹ž
+ÌŒ
+Ú[™^
+ŽL
+_NÂˆ[]H[š]™[™[^U[š]YÂˆÛÛ™šYÝ\™QÜ›Ý[™ÜÛ™[
+[š]Y
+NÂˆ™]\›ˆ[š]ÂˆJNÂˆ[š]ÏVÜ^Y\‹YXÚ‹‹™ZXÛ\×NÂˆÛÛœÝš\\\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+	Ýš\\‰Ë˜]T›Ùš[KË	ØÜš[\ÛÛ‹YÛZ[š[Û‰ÊNÂˆÛÛœÝ™\šYžQ^[\J
+OOžÂˆÛÛœÝ™Y›Ü™O\Ý™[™Ý
+
+KÛÝ[[[™\Ë›[™ÝÂˆ›ÜŠÛÛœÝ™ZXÛHÙˆ™ZXÛ\Ê^Âˆ^˜\™š\ÝX[XÚÊÊÎÂˆÛÛœÝÛÝ[]™ZXÛK™ZXÛRYOOIØ˜\œ˜YÙIÏÌLŽŒNÂˆ›ÜŠ]Y[X™\LÛY[X™\ÛÝ[ÛY[X™\ŠÊÊYÜ›Ý[™ÚÝ
+™ZXÛKÛY[X™\‹Ü\Ú›Y[X™\OOL_JNÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÚXÚÊÚY[š\ÝX[Ë™Ù]
+^Y\ŠKœš\\Ë˜]
+LJKXÚÏOOZ^˜\™š\ÝX[XÚË™ZXÛK™ZXÛRY
+ÉÈ™[™\œÈ[ˆ[\XÝ	ÊNÂˆBˆ^˜\™š\ÝX[XÚÊÊÎÂˆZ\”[Šš\\ŠNÂˆÚXÚÊÚY[š\ÝX[Ë™Ù]
+^Y\ŠKœš\\Ë˜]
+LJKXÚÏOOZ^˜\™š\ÝX[XÚË	Õš\\ˆ™[™\œÈ[ˆ[\XÝ	ÊNÂˆÚXÚÊÝ™[™Ý
+
+OOOX™Y›Ü™I‰›[™\Ë›[™ÝOOXÛÝ[	‰œ^Y\‹šOO\Ý\	Ù^[\]XÚÜÈ™\Ù\™H\›[Ý\‹ÚY[ÝYÙH[™›ÚXÙHÚ[[˜ÙIÊNÂˆNÂˆ™\šYžQ^[\
+
+NÂˆØ\\™J	ÜÚY[Y^[\]š\\‰ÊNÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆÉÝ[Û‰Ë	ÝÜ˜Z]	Ë	Ú\˜š[™Ù\‰×K™[šY\Ê
+J^ÂˆZ\”[ŠÜ]ÛÛÛX˜]Z\˜Ü˜Y
+Y˜]T›Ùš[KË	ØÜš[\ÛÛ‹YÛZ[š[Û‰ÊJNÂˆÚXÚÊ^Y\‹™[™\™ÞTÚY[œÝ\OOZ[™^
+Ì‰‰œ^Y\‹šOO\Ý\Y
+ÉÈÜ[™ÈÛ™HÚ\™ÙHÚ]›È\›[Ý\ˆ[XYÙIÊNÂˆBˆÛÛœÝÚ[™ÙYVÉÔÒQSL	IË	ÔÒQSÉIË	ÔÒQSÉIË	ÔÒQSL	IË	ÔÒQSÌÉIË	ÔÒQSMÉI×NÂˆÚXÚÊ™XYQ
+
+OOOXÚ[™ÙYÍK	ÒQ›ÛÝÜÈœ˜XÝ[Û˜[Ý™[™Ý	ÊNÂˆÜ›Ý[™ÚÝ
+YXÚÜÜ\ÚY_JNÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÚXÚÊ™XYQ
+
+OOOXÚ[™ÙYÍWI‰œ^Y\‹šOO\Ý\	ÛYXÚÜ\Ú]ÝÈÝ™[™Ý	ÊNÂˆ™\šYžQ^[\
+
+NÂˆ^˜\™š\ÝX[XÚÊÊÎÂˆÜ›Ý[™ÚÝ
+YXÚ
+NÂˆÜ›Ý[™ÚÝ
+YXÚ
+NÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÚXÚÊ\^Y\‹™[™\™ÞTÚY[	‰œ™XYQ
+
+OOOIÔÒQSTUQ	Ë	Ùš[˜[Ø[›ÈÜ[™È\ÝÚ\™ÙHÛ˜ÙIÊNÂˆÚXÚÊÚY[š\ÝX[Ë™Ù]
+^Y\ŠKœš\\Ë›[™ÝŒ	‰œ^Y\‹šOO\Ý\	Û\Ý[\XÝ™[XZ[œÈš\ÚX›H\š[™ÈÛÛ\ÙIÊNÂˆØ\\™J	ÜÚY[XÛÛ\ÙIÊNÂˆÛÛœÝ^XÝYVÉÑ[™\™ÞHÚY[XÝ]™K‰Ë	ÔÚY[Ý™[™Ý]ZYÚK]™YH\˜Ù[‰Ëˆ	ÔÚY[Ý™[™Ý]Ú^K\Ù]™[ˆ\˜Ù[‰Ë	ÔÚY[Ý™[™Ý]šYH\˜Ù[‰Ëˆ	ÔÚY[Ý™[™Ý]\K]™YH\˜Ù[‰Ë	ÔÚY[Ý™[™Ý]Ù]™[Y[ˆ\˜Ù[‰Ë	ÔÚY[Ù™›[™K‰×NÂˆÚXÚÊ”ÓÓ‹œÝš[™ÚYžJ[™\ÊOOOR”ÓÓ‹œÝš[™ÚYžJ^XÝY
+K	Ù]™\žHÝ™[™ÝÚ[™ÙH[››Ý[˜Ù\È^XÝHÛ˜ÙIÊNÂ‚ˆ›ÜŠÛÛœÝXÝÜˆÙˆÛYXÚ‹‹™ZXÛ\×J^Âˆ^Y\‹š\Ý\ÂˆÜ›Ý[™ÚÝ
+XÝÜŠNÂˆÙ]Q\]Z\Y[]XÚÊ
+NÂˆÚXÚÊ^Y\‹šÝ\ÛÛX˜][š]˜[YJXÝÜŠJÉÈ[XYÙ\È\›[Ý\ˆY\ˆÚY[ÛÛ\ÙIÊNÂˆBˆ›ÜŠÛÛœÝYÙˆÛÛX˜]Z\˜Ü˜YYÊ^Âˆ^Y\‹š\Ý\ÂˆZ\”[ŠÜ]ÛÛÛX˜]Z\˜Ü˜Y
+Y˜]T›Ùš[KÊJNÂˆÚXÚÊ^Y\‹šÝ\Y
+ÉÈ[XYÙ\È\›[Ý\ˆY\ˆÚY[ÛÛ\ÙIÊNÂˆBˆ^Y\‹š\Ý\Âˆ[š]Ï\™\ÝÜ™YÂˆ\›LÂˆÛÛœÝØ[™Y]OY\]Z\Y[™XÛÝ™\žJÙ\]Z\Y[žÜÚY[Œ\›[Ý\ŽŒËÞ\Ý[\ÎŒ‹Ü˜š][ŒŸ_K
+
+OOŒ
+NÂˆ[]™\”ØØ]™[™Ù\”™XÛÝ™\žJÜ[ÝŒ›Ý]N–ÞØØ\™ÛÎžÙ\]Z\Y[˜Ø[™Y]K\›[Ý\ŽŒ_W_JNÂˆÚXÚÊØ[™Y]OOOIÜÚY[	É‰™\]Z\Y[]X[]J^Y\‹	ÜÚY[	ÊOOOLK	ÜØØ]™[™Ù\ˆØÚÚ[™È[]™\œÈÚY[\]Z\Y[	ÊNÂˆÚXÚÊXÝ]˜]Q\]Z\Y[
+^Y\‹	ÜÚY[	ÊI‰œ™XYQ
+
+OOOXÚ[™ÙYÌK	Ü™XÛÝ™\™YÚY[XÝ]˜]\È][Ý™[™Ý	ÊNÂˆ™]\›ˆÚÝœ˜[Y\ÎÂˆYš[˜[^ØÛÛX˜]ÛÛ\]\‹œÚY[X[››Ý[˜ÙNßBˆKÜ\˜][ÛŠNÂˆ›ÜŠÛÛœÝÛ˜[YKœ˜[YWHÙˆØš™XÝ™[šY\Êœ˜[Y\ÊJBˆœËÜš]Qš[TÞ[˜Ê]š›Ú[ŠÝ]]˜[YJÉËIÊÛÜ\˜][ÛŠÉËIÊÜÚ^™KÚY
+ÉËœ™ÉÊKY™™\‹™œ›ÛJœ˜[YK	Ø˜\ÙM	ÊJNÂˆÛÛœÛÛK›ÙÊ	Ô^Y\ˆÚY[ÚXÚÙY[ˆ	ÊÛÜ\˜][ÛŠÉÈ]	ÊÜÚ^™KÚY
+ÉðåÉÊÜÚ^™KšZYÚ
+NÂˆBŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙU˜[™ÝX\™ÝÙ\ŠYÙKÚ^™J^Âˆ›ÜŠÛÛœÝÛÜ\˜][Û‹[š\›Û›Y[HÙˆÖÉØØ[\ZYÛ‰Ë	Ñ\Ù\	×KÉØ\˜ØYIË	Ñœ›Þ™[‰×WJ^Âˆ]ØZ]YÙK™]˜[X]JÜ\˜][ÛOžÂˆYŠ[“X]Ú
+[X]™SX]Ú
+
+NÂˆ	
+	ØÚ\ÜÚ\ÉÊK˜[YOIÌ	ÎÂˆ	
+	Û[ÙIÊK˜[YO[Ü\˜][ÛŽÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰Ê\Ý\YØXÞPØ[\ZYÛ‘š^\™J
+NÂˆ[ÙHÝ\\˜ØYJ
+NÂˆKÜ\˜][ÛŠNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOš[“X]Ú	‰ˆ]Ú[™Ø\›š[™É‰ˆX\ÞI‰ˆYÜ›Ý[™\Þ[Y[[™[™Ê
+JNÂˆÛÛœÝ™Y›Ü™OX]ØZ]YÙK™]˜[X]J[š\›Û›Y[OžÂˆš[ÛYOY[š\›Û›Y[ÂˆYŠ[ÙOOOIØ\˜ØYIÊX\˜ØYKœ™XÙ[Ø\˜ØYKœ™XÙ[›[™ÝLWOXš[ÛYNÂˆÜ˜]š]OXš[ÛYQÜ˜]š]Jš[ÛYJNÂˆÚ[™KM
+œ›Ú™XÝ[U[š[™ËÚ[™Ý\Âˆ\œ˜Z[‹™š[
+MÊNÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆ[š]ÖÌKžLMÍNÂˆ›ÜŠ]OLNÚO[š]Ë›[™ÝÚJÊÊ][š]ÖÚWKžMŒ
+ÍÌ
+šNÂˆÛÛœÝ^Y\][š]ÖÌNÂˆ^Y\‹œÝÙ\NLŽÂˆ^Y\‹˜[™ÛOMÎÂˆÞ[˜Ê
+NÂˆÛÛœÝ]^ž›O[[Ý[
+^Y\ŠNÂˆÚ[™ÝËœÝÙ\”™XÛÝ™\žS[™\ÏV×NÂˆÚ[™ÝËš[\™XY[™\ÜÏV×NÂˆÚ[™ÝË›ÜšYÚ[˜[ÝÙ\•›ÚXÙOXÛÛX˜]ÛÛ\]\‹XÝXØ[ÂˆÛÛX˜]ÛÛ\]\‹XÝXØ[JÙ^K[™K‹‹˜\™ÜÊOOžÂˆYŠÙ^KœÝ\ÕÚ]
+	Ü^Y\‹\ÝÙ\‹\™\ÝÜ™Y	ÊJ\ÝÙ\”™XÛÝ™\žS[™\Ëœ\Ú
+[™JNÂˆYŠÙ^KœÝ\ÕÚ]
+	Ý˜[™ÝX\™Z[\\™XYIÊJZ[\™XY[™\ÜËœ\Ú
+Û[™K	
+	Ý˜[™ÝX\™[\	ÊOË™]\Ù]œ™XYWJNÂˆÜšYÚ[˜[ÝÙ\•›ÚXÙJÙ^K[™K‹‹˜\™ÜÊNÂˆNÂˆ™]\›ˆÞœ^Y\‹žN›]^ž›KžKÜ˜]š]KÚ[™[™ÛNœ^Y\‹˜[™Û_NÂˆK[š\›Û›Y[
+NÂˆÛÛœÝØ\™\YÙK›ØØ]ÜŠ	ÈÝ˜[™ÝX\™[\	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™š\Õš\ÚX›J
+JNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™š\Ñ[˜X›Y
+
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]Ø\™™]˜[X]J[O™[œ\™[[[Y[›™^[[Y[ÚX›[™Ëœ]Y\žTÙ[XÝÜŠ	Ø]Û‰ÊKšY
+K	Ù\]Z\Y[Ø\™	ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™™]˜[X]J[O™[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KœšYÚYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝÙX\ÛØ\™ÉÊK™Ù]›Ý[™[™ÐÛY[™XÝ
+
+KœšYÚ
+JNÂˆYŠÜ\˜][ÛOOIØØ[\ZYÛ‰ÊX]ØZ]Ø\™\
+
+NÂˆ[ÙH]ØZ]YÙK™]˜[X]J
+
+OOžÂˆ›ÜŠ][™^LÚ[™^NÚ[™^
+ÊÊXÛÛ›Û\]ÛŠK	
+	ØÛÛX˜]ÛÛœÛÛIÊK	ØÛÛX˜]	ÊNÂˆYŠ]˜[™ÝX\™[\Ù[XÝY
+]›ÝÈ\œ›ÜŠ	ÔˆY›ÝÙ[XÝ[\	ÊNÂˆÛÛ›Û\]ÛŠ	
+	ØÛÛX˜]ÛÛœÛÛIÊK	ØÛÛX˜]	ÊNÂˆYŠÚÝË›[™Ý
+]›ÝÈ\œ›ÜŠ	Ò[\š\™YHÚÝ	ÊNÂˆJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX\ÞI‰˜[™ÝX\™[]YJ[š]ÖÌJOŒ
+NÂˆÛÛœÝZ\˜›Ü›™OX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ^Y\][š]ÖÌNÂˆÛÛœÝ›ÙOXÛÛ\Ú[Û›ÙY\Ê
+K™š[™
+›ÙOO˜›ÙK[š]OO\^Y\ŠNÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+_X\PÚXÚÜÚ[
+™XYÚXÚÜÚ[
+
+JJ]›ÝÈ\œ›ÜŠ	ÐZ\˜›Ü›™HÚXÚÜÚ[˜Z[Y	ÊNÂˆÛÛœÝ™\ÝÜ™Y][š]ÖÌNÂˆYŠ]˜[™ÝX\™[]YJ™\ÝÜ™Y
+J]›ÝÈ\œ›ÜŠ	ÐZ\˜›Ü›™HÝ]HØ\ÈÜÝÛˆØY	ÊNÂˆ™]\›ˆÞœ™\ÝÜ™YžN›[Ý[
+™\ÝÜ™Y
+KžK›ÙN˜›ÙKžK˜\ÙN›YXÚ˜\ÙVJ™\ÝÜ™Y
+K\›‹ÝÙ\Žœ™\ÝÜ™YœÝÙ\‹[™ÛNœ™\ÝÜ™Y˜[™Û_NÂˆJNÂˆ\ÜÙ\™\]X[
+Z\˜›Ü›™Kž™Y›Ü™Kž
+NÂˆ\ÜÙ\›ÚÊZ\˜›Ü›™KžO™Y›Ü™KžKLÌ	‰˜Z\˜›Ü›™K˜˜\ÙOOOXZ\˜›Ü›™K˜›ÙJNÂˆ\ÜÙ\™Y\\]X[
+ØZ\˜›Ü›™K\›‹Z\˜›Ü›™KœÝÙ\‹Z\˜›Ü›™K˜[™ÛWKÌL‹™Y›Ü™K˜[™ÛWJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ý˜[™ÝX\™Z[\IÊÛÜ\˜][ÛŠÉËIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆÛÛœÝ[XYÙYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆš[š\Ú
+
+NÂˆØ[˜Ù[RJ
+NÂˆÛÛœÝ^Y\][š]ÖÌK[™[^O][š]ÖÝ\›—NÂˆYŠY[™[^K˜Z_›Ý][™Õ\›œË˜XÝ]™HOO]\›Š]›ÝÈ\œ›ÜŠ	ÔÝÙ\ˆš^\™HY›Ý™XXÚHÜÝ[H\›‰ÊNÂˆ^Y\‹šSX]˜ÙZ[
+^Y\‹›X^
+‹JJÌNÂˆ[\XÝ
+Þœ^Y\‹žN›YXÚ˜\ÙVJ^Y\ŠKLŒËÛÝŒÎ™Ý[Š[™[^K
+VÍ_K^Y\ŠNÂˆ›\ÚÞ\Ý[\ÕØ\›š[™Ê
+NÂˆÛÛœÝ™Y›Ü™O\^Y\‹œÝÙ\”™XÛÝ™\žT›Ý[™ÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+_X\PÚXÚÜÚ[
+™XYÚXÚÜÚ[
+
+JJ]›ÝÈ\œ›ÜŠ	ÔÝÙ\ˆÚXÚÜÚ[˜Z[Y	ÊNÂˆØ[˜Ù[RJ
+NÂˆ™]\›ˆÙXY[™N˜™Y›Ü™KÝ\œ™[˜XÝÜ•\›ÛØÚÊ[š]ÖÌJKX^›X^š\š[™ÔÝÙ\Š[š]ÖÌJKÝÙ\Ž[š]ÖÌKœÝÙ\ŸNÂˆJNÂˆ\ÜÙ\™\]X[
+[XYÙY™XY[™K[XYÙY˜Ý\œ™[
+ÌÊNÂˆ\ÜÙ\™Y\\]X[
+Ù[XYÙY›X^[XYÙYœÝÙ\—KÍÍKL—JNÂˆÛÛœÝ™^^Y\•\›J
+OOœYÙK™]˜[X]J
+
+OOžÂˆØ[˜Ù[RJ
+NÂˆÈÂˆÛÛœÝ™]š[Ý\Ï]\›ŽÂˆš[š\Ú
+
+NÂˆØ[˜Ù[RJ
+NÂˆYŠ\›OO\™]š[Ý\Ê]›ÝÈ\œ›ÜŠ	Õ\›ˆY›ÝY˜[˜ÙNˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÛÛX˜]Ý[Û˜\ÚÝ
+
+JJNÂˆ]Ú[J\›ˆOOL
+NÂˆJNÂˆ]ØZ]™^^Y\•\›Š
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX\ÞI‰˜[™ÝX\™[]YJ[š]ÖÌJOOOL
+NÂˆ\ÜÙ\™\]X[
+]ØZ]Ø\™š\Ñ\ØX›Y
+
+KYJNÂˆÛÛœÝYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[™XØ]ÜI
+	ÜÝÙ\’[œÝ[Y[Ý]\ÉÊNÂˆ™]\›ˆÛX™[‰
+	ÜÝÙ\’[œÝ[Y[	ÊKœ]Y\žTÙ[XÝÜŠ	ÛX™[Ü[‰ÊK^ÛÛ[Ý]\Îš[™XØ]Ü‹^ÛÛ[ˆš]Îš[™XØ]Ü‹œØÜ›ÛÚYZ[™XØ]Ü‹˜ÛY[ÚYNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+YÛX™[‰ÕÑPTÓˆÕÑT‰ËÝ]\Î‰ÕÑPTÓˆÕÑTˆSRUQ0­ÈÍIIËš]ÎY_JNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ý˜[™ÝX\™]ÙX\Û‹\ÝÙ\‹[[Z]YIÊÛÜ\˜][ÛŠÉËIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆÛÛœÝÚÝX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ^Y\][š]ÖÌNÂˆÛÛœÝ[š]X[[][˜Ú
+^Y\‹^Y\‹˜[™ÛKÍKZ[Q˜XÚ[™Ê^Y\‹^Y\‹˜[™ÛJJNÂˆÛÛœÝZ[O\™Y™\™[˜ÙU˜Z™XÝÜžJ^Y\‹
+NÂˆš\™J
+NÂˆÛÛœÝXÝX[\ÚÝÖÌNÂˆYŠXXÝX[
+]›ÝÈ\œ›ÜŠ	Ñš\š[™ÈØ\È›Ý]]Üš^™Y	ÊNÂˆÛÛœÝÚ[][]Y^Ë‹‹˜XÝX[NÂˆY˜[˜ÙT›Ú™XÝ[JÚ[][]YÚ[™Ü˜]š]JNÂˆ™]\›ˆÜ™]š[Ý\Îœ^Y\‹œ™]š[Ý\ÐZ[KœÝÙ\‹Y“[X™\Š	
+	ÜÝÙ\‰ÊK›X^
+Kˆ™Y™\™[˜ÙN˜Z[KšÙ^KœÝÙ\‹X]Ú[™Õ™[ØÚ]N“X]˜XœÊXÝX[žZ[š]X[ž
+OYKNKˆÚ[™œÚ[][]YžXXÝX[žÜ˜]š]NœÚ[][]YžKXXÝX[žKZ[Nœ^Y\‹˜[™Û_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ÜÚÝœ™]š[Ý\ËÚÝšYÚÝœ™Y™\™[˜ÙKÚÝ›X]Ú[™Õ™[ØÚ]WKÍÍKÍKÍKYWJNÂˆ\ÜÙ\›ÚÊX]˜XœÊÚÝÚ[™X™Y›Ü™KÚ[™
+OYKN	‰“X]˜XœÊÚÝ™Ü˜]š]KX™Y›Ü™K™Ü˜]š]JOYKN
+NÂˆËÈØZ]›ÜˆH™X[ÚÝÈš[š\Ú[ˆ\ÙHHØ[YH\›ˆÙ][Y[\ÈHRK‚ˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆ\ÚÝË›[™Ý	‰\›ˆOOL[Ý[Y[Ý]ŒŒJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžØØ[˜Ù[RJ
+NÙ[™[^PZ[O[[Ø\ÞOY˜[ÙNßJNÂˆ]ØZ]™^^Y\•\›Š
+NÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO–ÛX^š\š[™ÔÝÙ\Š[š]ÖÌJK[š]ÖÌKœÝÙ\‹ÝÙ\”™XÛÝ™\žS[™\Ë›[™ÝJKÍÍKL‹JNÂˆ\ÜÙ\™\]X[
+]ØZ]Ø\™š\Ñ\ØX›Y
+
+KYJNÂˆ]ØZ]™^^Y\•\›Š
+NÂˆÛÛœÝ™\ÝÜ™YX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ^Y\][š]ÖÌNÂˆ[š]X[^™U\›Š
+NÂˆ™]\›ˆÜÝÙ\Žœ^Y\‹œÝÙ\‹[™ÛNœ^Y\‹˜[™ÛKX^›X^š\š[™ÔÝÙ\Š^Y\ŠK[™\ÎœÝÙ\”™XÛÝ™\žS[™\ËœÛXÙJ
+_NÂˆJNÂˆ\ÜÙ\™Y\\]X[
+™\ÝÜ™YÜÝÙ\ŽŽL‹[™ÛNœÚÝ˜Z[KX^ŒL[™\Î–ÉÕÙX\ÛˆÝÙ\ˆ™\ÝÜ™Y‰×_JNÂˆ\ÜÙ\›ÚÊ]ØZ]Ø\™š\Ñ[˜X›Y
+
+JNÂˆ\ÜÙ\™\]X[
+]ØZ]Ø\™™]˜[X]J[O™Ù]ÛÛ\]YÝ[J[
+K˜[š[X][Û“˜[YJK	Ý˜[™ÝX\™[\™XYIÊNÂˆ\ÜÙ\™Y\\]X[
+]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÜ[”]\ÙJ
+NØÛÜÙT]\ÙJ
+NÂˆYŠ\Ø]™PÚXÚÜÚ[
+
+_X\PÚXÚÜÚ[
+™XYÚXÚÜÚ[
+
+JJ]›ÝÈ\œ›ÜŠ	Ô™XÚ\™ÙY˜[™ÝX\™ÚXÚÜÚ[˜Z[Y	ÊNÂˆ™[™\Ø\™Ê
+NÂˆ™]\›ˆ[\™XY[™\ÜÎÂˆJKÖÉÒ[\™]È™XYK‰Ë	ÝYI×WJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	Ý˜[™ÝX\™\ÝÙ\‹\™\ÝÜ™YIÊÛÜ\˜][ÛŠÉËIÊÜÚ^™KÚY
+ÉËœ™ÉÊ_JNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžØÛÛX˜]ÛÛ\]\‹XÝXØ[[ÜšYÚ[˜[ÝÙ\•›ÚXÙNßJNÂˆÛÛœÛÛK›ÙÊ	Õ˜[™ÝX\™[\[™ÝÙ\ˆ™XÛÝ™\žH™\šYšYY[ˆ	ÊÛÜ\˜][ÛŠÉÈ]	ÊÜÚ^™KÚY
+ÉðåÉÊÜÚ^™KšZYÚ
+NÂˆBŸB‚‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ\™XÝ[Û˜[\š]JYÙKÛÛ^
+HÂˆÛÛœÝØ[\\ÏX]ØZ]YÙK™]˜[X]J\Þ[˜ÈÛÛ^OžÂˆÛÛœÝœ˜[YOJ
+OO›™]È›ÛZ\ÙJ™\ÛÛ™OOœ™\]Y\Ý[š[X][Û‘œ˜[YJ™\ÛÛ™JJNÂˆÛÛœÝÙ]OX\Þ[˜Ê
+OOžÙ›ÜŠ]OLÚOÎÚJÊÊX]ØZ]œ˜[YJ
+NßNÂˆÛÛœÝ˜]šYØ]O[˜]šYØ]PÛÛ›Û\‹Z[OXY\ÝZ[NÂˆÛÛœÝY^ÚY‰Ñ\™XÝ[Û˜[\š]H\ÝY	Ë[™^ŒÛÛ›™XÝYYKX\[™Î‰ÜÝ[™\™	Ëˆ^\Î–ÌK]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆÛÛœÝÛÛ›ÛÏXÛÛ›Û\ÛÛ›ÛÊÛÛ›Û\”ØÛÜJ
+JNÂˆÛÛœÝÜšYÚ[˜[›ØÝ\ÏYØÝ[Y[˜XÝ]™Q[[Y[ÂˆÛÛœÝÜšYÚ[˜[[™ÛOJÉ
+	Ø[™ÛIÊK˜[YKÜšYÚ[˜[ÝÙ\JÉ
+	ÜÝÙ\‰ÊK˜[YNÂˆÛÛœÝØ[\\ÏV×NÂˆ]XÝ[ÛœÏV×K™[X\ÙOJ
+OOžßNÂˆ[˜Ý[Ûˆ™XÛÜ™
+˜[YJ^ÂˆXÝ[ÛœËœ\Ú
+Ý˜[YK[YNœ\™›Ü›X[˜ÙK››ÝÊ
+_JNÂˆYŠXÝ[ÛœË›[™ÝOOLŠ\™[X\ÙJ
+NÂˆBˆ˜]šYØ]PÛÛ›Û\JØÛÜK\™XÝ[ÛŠOOžÂˆ˜]šYØ]JØÛÜK\™XÝ[ÛŠNÂˆ™XÛÜ™
+Ù\™XÝ[Û‹ÛÛ›ÛËš[™^ÙŠØÝ[Y[˜XÝ]™Q[[Y[
+WJNÂˆNÂˆY\ÝZ[OJY˜[YJOOžÂˆZ[JY˜[YJNÂˆÛÛœÝÛ™Ø›ÝÏXÛÛ^OOIØÛÛX˜]	É‰šYOOIØ[™ÛIÉ‰[š]ÖÝ\›—KOOLÉ‰ˆ][š]ÖÝ\›—K˜ZNÂˆ™XÛÜ™
+ÚY
+É
+Y
+K˜[YK‹‹ŠÛ™Ø›ÝÉ‰›YXÚÙX\Û•š\ÝX[[™ÛJ[š]ÖÝ\›—JHOO][š]ÖÝ\›—K˜[™ÛOÖÉØ˜\œ™[YÉ×N–×JWJNÂˆNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÜYNÂˆž^Âˆ]ØZ]Ù]J
+NÂˆÛÛœÝ[X\Þ[˜È
+\™XÝ[Û‹[œ]Ý™[™ÝLK™XÚ\Ú[ÛY˜[ÙJOOžÂˆYŠÛÛ^OOIØÛÛX˜]	Ê^ÂˆZ[J	Ø[™ÛIËJNÂˆZ[J	ÜÝÙ\‰ËL
+NÂˆY[ÙH
+ÛÛ›ÛÖÌWOÏØÛÛ›ÛÖÌJK™›ØÝ\Ê
+NÂˆXÝ[ÛœÏV×NÂˆÛÛœÝšYÚZ[œ]OOIÜšYÚ\ÝXÚÉÎÂˆ™[X\ÙOJ
+OOžÂˆY˜^\Ë™š[
+
+NÂˆY˜]ÛœÖÙ\™XÝ[Û—O^Ü™\ÜÙY™˜[ÙK˜[YNŒNÂˆY˜]ÛœÖÍ—O^Ü™\ÜÙY™˜[ÙK˜[YNŒNÂˆNÂˆYŠ[œ]OOIÙY	ß[œ]OOIØ›Ý	Ê\Y˜]ÛœÖÙ\™XÝ[Û—O^Ü™\ÜÙYYK˜[YNŒ_NÂˆYŠ[œ]OOIÙY	Ê^ÂˆYŠ\™XÝ[ÛOOLMJ\Y˜^\ÖÌO\Ý™[™ÝÂˆËÈÝ[™\™™\XØ[^\È\ÙH™YØ]]™H˜[Y\È›Üˆ\ÚXØ[\‚ˆ[ÙHY˜^\ÖÜšYÚÌÎŒWOJ\™XÝ[ÛOOLLËLNŒJJœÝ™[™ÝÂˆBˆYŠ™XÚ\Ú[ÛŠ\Y˜]ÛœÖÍ—O^Ü™\ÜÙYYK˜[YNŒ_NÂˆÛÛœÝXY[™O\\™›Ü›X[˜ÙK››ÝÊ
+JÌMŒÂˆÚ[JXÝ[ÛœË›[™Ý‰‰œ\™›Ü›X[˜ÙK››ÝÊ
+OXY[™JX]ØZ]œ˜[YJ
+NÂˆ™[X\ÙJ
+NÂˆ]ØZ]Ù]J
+NÂˆØ[\\Ëœ\Ú
+Ù\™XÝ[Û‹[œ]Ý™[™Ý™XÚ\Ú[Û‹XÝ[ÛœÎ˜XÝ[ÛœË›X\
+][OOš][K˜[YJKˆÛÛ›ÛÛÝ[˜ÛÛ›ÛË›[™Ý™\X]Y\Ž˜XÝ[ÛœÖÌWOË[YKXXÝ[ÛœÖÌOË[YKˆ[™ÛNŠÉ
+	Ø[™ÛIÊK˜[YKÝÙ\ŽŠÉ
+	ÜÝÙ\‰ÊK˜[Y_JNÂˆNÂˆ›ÜŠÛÛœÝ\™XÝ[ÛˆÙˆÛÛ^OOIØÛÛX˜]	ÏÖÌL‹L×N–ÌL‹LËMWJ^Âˆ›ÜŠÛÛœÝ[œ]ÙˆÉÙY	Ë	ÜÝXÚÉË	Ø›Ý	×JX]ØZ][Š\™XÝ[Û‹[œ]
+NÂˆBˆYŠÛÛ^OOIØÛÛX˜]	Ê^Âˆ]ØZ][ŠL‹	ÜÝXÚÉËLÊNÂˆ]ØZ][ŠL‹	Ø›Ý	ËLÊNÂˆ]ØZ][ŠL‹	ÜÝXÚÉËKYJNÂˆ]ØZ][ŠL‹	ÙY	ËKYJNÂˆ]ØZ][ŠL‹	ÜšYÚ\ÝXÚÉÊNÂˆ]ØZ][ŠLË	ÜšYÚ\ÝXÚÉÊNÂˆBˆ™]\›ˆØ[\\ÎÂˆYš[˜[^Âˆ™[X\ÙJ
+NÂˆ˜]šYØ]PÛÛ›Û\[˜]šYØ]NÂˆY\ÝZ[OXZ[NÂˆYŠÛÛ^OOIØÛÛX˜]	Ê^ÂˆZ[J	Ø[™ÛIËÜšYÚ[˜[[™ÛJNÂˆZ[J	ÜÝÙ\‰ËÜšYÚ[˜[ÝÙ\ŠNÂˆBˆÜšYÚ[˜[›ØÝ\ÏË™›ØÝ\ÊÜ™]™[ØÜ›ÛY_JNÂˆ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆBˆKÛÛ^
+NÂˆ›ÜŠÛÛœÝÙ\™XÝ[Û‹[œ]Ý™[™Ý™XÚ\Ú[Û‹XÝ[ÛœËÛÛ›ÛÛÝ[™\X]Y\‹[™ÛKÝÙ\ŸHÙˆØ[\\Ê^ÂˆÛÛœÝ›ØÝ\ÔÝ\Y\™XÝ[ÛOOLLËLNŒNÂˆÛÛœÝÛÛX˜]Ý\KY›ØÝ\ÔÝ\
+Š™XÚ\Ú[ÛÌNœÝ™[™Ý‹ÍÍŒŠNÂˆÛÛœÝšYÚZ[œ]OOIÜšYÚ\ÝXÚÉÎÂˆÛÛœÝ^XÝYVÌK—K›X\
+Ý\O˜ÛÛ^OOIØÛÛX˜]	ÏÂˆÜšYÚÉÜÝÙ\‰Î‰Ø[™ÛIË
+šYÚÍLJJÜÝ\
+˜ÛÛX˜]Ý\N‚ˆÙ\™XÝ[Û‹
+JÜÝ\
+™›ØÝ\ÔÝ\
+ØÛÛ›ÛÛÝ[
+IXÛÛ›ÛÛÝ[JNÂˆ\ÜÙ\™Y\\]X[
+XÝ[ÛœË^XÝYÛÛ^
+ÉÈ	ÊÚ[œ]
+ÉÈ\™XÝ[Ûˆ	ÊÙ\™XÝ[ÛŠÉÈÚ]Û™\X]	ÊNÂˆ\ÜÙ\›ÚÊ™\X]Y\JÛÛ^OOIØÛÛX˜]	ÏÌÍNŒÌ
+KÛÛ^
+ÉÈ	ÊÚ[œ]
+ÉÈš\™YÚXÙH™Y›Ü™HH™\X][^IÊNÂˆYŠÛÛ^OOIØÛÛX˜]	ÊX\ÜÙ\™\]X[
+šYÚØ[™ÛNœÝÙ\‹šYÚÍNL	ÝHÝ\ˆÙX\Ûˆ[œÝ[Y[Ý^\È[˜Ú[™ÙY	ÊNÂˆBŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙSÜ˜š][\™XÝ[Û˜[\š]JYÙJHÂˆÛÛœÝ]šY[˜ÙOX]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆÛÛœÝœ˜[YOJ
+OO›™]È›ÛZ\ÙJ™\ÛÛ™OOœ™\]Y\Ý[š[X][Û‘œ˜[YJ™\ÛÛ™JJNÂˆÛÛœÝÙ]OX\Þ[˜Ê
+OOžÙ›ÜŠ]OLÚOÚJÊÊX]ØZ]œ˜[YJ
+NßNÂˆÛÛœÝY^ÚY‰ÓÜ˜š][\š]H\ÝY	Ë[™^ŒÛÛ›™XÝYYKX\[™Î‰ÜÝ[™\™	Ëˆ^\Î–ÌK]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆÛÛœÝÜšYÚ[˜[Ú\™ÙO][š]ÖÌK›Ü˜š][Ú\™ÙNÂˆ[š]ÖÌK›Ü˜š][Ú\™ÙOLLÂˆÞ[˜Ê
+NÂˆ	
+	ÛÜ˜š][ÛÛ›Û	ÊK˜ÛXÚÊ
+NÂˆYŠ[Ü˜š][Z[J]›ÝÈ\œ›ÜŠ	ÓÜ˜š][\š]Hš^\™HÛÝ[›ÝÜ[ˆ\™Ù][™ÉÊNÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÜYNÂˆÛÛœÝÜÚ][ÛœÏV×NÂˆž^Âˆ]ØZ]Ù]J
+NÂˆ›ÜŠÛÛœÝØ^\ËYÚ][™XÚ\Ú[Û—HÙˆÖËK˜[ÙK˜[ÙWKÌK˜[ÙK˜[ÙWKÌYK˜[ÙWKÌKYK˜[ÙWKˆÌK˜[ÙKYWKÌYKYWKÌKYKYWWJ^ÂˆÛÛœÝÜšYÚ[SX]™›ÛÜŠËÌŠNÂˆÙ]Ü˜š][\™Ù]
+ÜšYÚ[ŠNÂˆY˜^\ÖÌOX^\ÎÂˆY˜]ÛœÖÌMWO^Ü™\ÜÙY™YÚ][˜[YN“[X™\ŠYÚ][
+_NÂˆY˜]ÛœÖÍ—O^Ü™\ÜÙYœ™XÚ\Ú[Û‹˜[YN“[X™\Š™XÚ\Ú[ÛŠ_NÂˆÛÛœÝÝ\X]ØZ]œ˜[YJ
+NÂˆ][™\Ý\ÂˆÚ[J[™\Ý\Ž
+Y[™X]ØZ]œ˜[YJ
+NÂˆÜÚ][ÛœËœ\Ú
+Ù\Ý[˜ÙN›Ü˜š][Z[Kž[ÜšYÚ[‹[\ÙY™[™\Ý\JNÂˆY˜^\ÖÌOLÂˆY˜]ÛœÖÌMWO^Ü™\ÜÙY™˜[ÙK˜[YNŒNÂˆY˜]ÛœÖÍ—O^Ü™\ÜÙY™˜[ÙK˜[YNŒNÂˆ]ØZ]Ù]J
+NÂˆBˆ™]\›ˆÜÚ][ÛœÎÂˆYš[˜[^Âˆ[]H˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆØ[˜Ù[Ü˜š][\™Ù][™Ê
+NÂˆ[š]ÖÌK›Ü˜š][Ú\™ÙO[ÜšYÚ[˜[Ú\™ÙNÂˆÞ[˜Ê
+NÂˆBˆJNÂˆÛÛœÝ˜]\ÏY]šY[˜ÙK›X\
+
+Ù\Ý[˜ÙK[\ÙYJOOŒL
+™\Ý[˜ÙKÙ[\ÙY
+NÂˆ\ÜÙ\›ÚÊ˜]\ÖÌO	‰œ˜]\ÖÌOLK	Ü\X[ÝXÚÈY›XÝ[ÛˆÙY\Èš[™HÜ˜š][[Ý™[Y[	ÊNÂˆ›ÜŠÛÛœÝ˜]HÙˆ˜]\ËœÛXÙJK
+JX\ÜÙ\›ÚÊ˜]O	‰œ˜]OŽ	Ù[Y›XÝ[Ûˆ›ÛÝÜÈH^\Ý[™ÈÜ˜š][ÜYYÝ\™IÊNÂˆ›ÜŠÛÛœÝÙ\Ý[˜Ù_HÙˆ]šY[˜ÙKœÛXÙJ
+JX\ÜÙ\›ÚÊ\Ý[˜ÙOLÉ‰™\Ý[˜ÙOMK	Ü™XÚ\Ú[Ûˆ[ÙH[Ý™\ÈÛ™H^[\ˆ™\X]	ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPZ\˜Ü˜YÜ˜\Ú\ÊYÙKÚ^™JHÂˆÛÛœÝYÏ\Ú^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚÂˆ›ÜŠÛÛœÝÚ[™^YHÙˆÉÝ[Û‰Ë	ÝÜ˜Z]	Ë	Ú\˜š[™Ù\‰Ë	Ýš\\‰×K™[šY\Ê
+J^Âˆ]ØZ]YÙK™]˜[X]J
+ÚY[™^JOOžÂˆX]™SX]Ú
+
+NÂˆ	
+	Û[ÙIÊK˜[YOIØZ\˜Ü˜Y]\Ý	ÎÂˆ	
+	ØZ\˜Ü˜YÙ[XÝ	ÊK˜[YOZYÂˆ	
+	ÛX\	ÊK˜[YOIÒYÚ[™ÉÎÂˆ\ÞJ˜[ÙK	ØZ\˜Ü˜Y]\Ý	ÊNÂˆØ[˜Ù[RJ
+NÜ™\Ù]][ÜÜ\™J
+NÂˆ\œ˜Z[P\œ˜^K™œ›ÛJÛ[™Ý•ßK
+Ë
+OOŒÍÌ
+ÓX]œÚ[ŠÎLÊÚ[™^
+JŠNÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÚ[™Z[™^	LËŒMŽ‹KŒNNÂˆÛÛœÝ\™Ù]\Ü]ÛÛÛX˜]Z\˜Ü˜Y
+Y˜]T›Ùš[KÊNÂˆØš™XÝ˜\ÜÚYÛŠ\™Ù]ÞNLNŒMJÚ[™^
+˜XÚ[™Îš[™^	LËLNŒ_JNÂˆZ\˜Ü˜YÝ\Ü˜XÝ]™O]\™Ù]ÂˆYŠ[™^	LŠ^Âˆ\™Ù]šLNÂˆÜ˜š][™X[O^Þ\™Ù]žN™Ü›Ý[™
+\™Ù]ž
+KYÙN›Ü˜š][š[\XÝš\ÝX[L_NÂˆXÚÓÜ˜š][
+
+NÂˆÜ˜š][™X[O[[ÂˆY[ÙH[XYÙPÛÛX˜]Z\˜Ü˜Y
+[š]ÖÌK\™Ù]ž\™Ù]žK\™Ù]šYKÍJNÂˆYŠZ\˜Ü˜YÝ\Ü˜XÝ]™_Z\˜Ü˜YÝ\ÜÜ™XÚÜË›[™ÝOOLJ]›ÝÈ\œ›ÜŠ	Ñ^XÝYÛ™HÜ˜\Ú›Üˆ	ÊÚY
+NÂˆ]\ÙY]YNÂˆKÚY[™^JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠYO˜ÛÛX˜]Z\˜Ü˜Y[XYÙJY
+ÉËX›ÙIÊK›˜]\˜[ÚYŒ	‰˜ÛÛX˜]Z\˜Ü˜Y[XYÙJY
+ÉË]Ü™XÚÉÊK›˜]\˜[ÚYŒY
+NÂˆÛÛœÝœ˜[YOX\Þ[˜ÊÝYÙK›ÙÜ™\ÜÊOOžÂˆÛÛœÝÜÚ][ÛX]ØZ]YÙK™]˜[X]J
+ÜÝYÙK›ÙÜ™\ÜßJOOžÂˆÛÛœÝÜ™XÚÏXZ\˜Ü˜YÝ\ÜÜ™XÚÜÖÌNÂˆÛÛœÝÜXÏXÛÛX˜]Z\˜Ü˜YÝÜ™XÚË˜Z\˜Ü˜YYK\˜][Û\ÜXË˜Ü˜\ÚÌNÂˆYŠÝYÙOOOIÙ\ØÙ[	Ê]Ü™XÚËXÚÜÏSX]œ›Ý[™
+\˜][ÛŠœ›ÙÜ™\ÜÊNÂˆ[Ù^ÂˆÛÛœÝÛØ[Y\˜][ÛŠÜ›ÙÜ™\ÜÎÂˆ›ÜŠ]OLÚO\˜][ÛŠÌ	‰Ü™XÚËXÚÜÏÛØ[ÚJÊÊ]XÚÐZ\˜Ü˜YÜ™XÚÜÊ
+NÂˆBˆ^˜\™š\ÝX[XÚÊÏLŒNÂˆ˜]Ê
+NÂˆÛÛœÝ[XYÙOXÛÛX˜]Z\˜Ü˜Y[XYÙJÜ™XÚË˜Z\˜Ü˜YY
+ÉË]Ü™XÚÉÊNÂˆÛÛœÝY\ÝYXZ\˜Ü˜YÜ™XÚÑ›ÛÝ[™ÊÜ™XÚË[XYÙKÜXËÚYÜXËÚY
+š[XYÙK›˜]\˜[ZYÚÚ[XYÙK›˜]\˜[ÚY
+NÂˆ™]\›ˆÙ›ÛÜŽ˜Y\ÝY™›ÛÜ‹XÚÜÎÜ™XÚËXÚÜËX^™\˜][ÛŠÌ[™[™Î˜Z\˜Ü˜YÜ˜\Ú\Ô[™[™Ê
+KY™™XÝÎ™Y™™XÝË›[™ÝNÂˆKÜÝYÙK›ÙÜ™\ÜßJNÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ØZ\˜Ü˜YIÊÚY
+ÉËIÊÜÝYÙJÉËIÊÝYÊÉËœ™ÉÊ_JNÂˆ™]\›ˆÜÚ][ÛŽÂˆNÂˆ\ÜÙ\™\]X[
+
+]ØZ]œ˜[YJ	Ù\ØÙ[	ËŒÊJKœ[™[™ËYJNÂˆÛÛœÝÛÛXÝX]ØZ]œ˜[YJ	Ú[\XÝ	ËÊNÂˆÛÛœÝÙ]YX]ØZ]œ˜[YJ	ÝÜ™XÚÉË
+NÂˆ\ÜÙ\™\]X[
+Ù]Yœ[™[™Ë˜[ÙJNÂˆ\ÜÙ\™\]X[
+Ù]YXÚÜËÙ]Y›X^
+NÂˆ\ÜÙ\›ÚÊÛÛXÝ™Y™™XÝÏŒ	‰œÙ]Y™Y™™XÝÏN
+NÂˆ\ÜÙ\™\]X[
+Ù]Y™›ÛÜ‹ÛÛXÝ™›ÛÜŠNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]JYOžÂˆÛÛœÝÜ™XÚÏXZ\˜Ü˜YÝ\ÜÜ™XÚÜÖÌKÜXÏXÛÛX˜]Z\˜Ü˜YÚYK[XYÙOXÛÛX˜]Z\˜Ü˜Y[XYÙJY
+ÉË]Ü™XÚÉÊNÂˆÛÛœÝZYÚ\ÜXËÚY
+š[XYÙK›˜]\˜[ZYÚÚ[XYÙK›˜]\˜[ÚYÂˆÛÛœÝÛXZ\˜Ü˜YÜ™XÚÑ›ÛÝ[™ÊÜ™XÚË[XYÙKÜXËÚYZYÚ
+NÂˆ›ÜŠ]LÞÎÞ
+ÊÊ]\œ˜Z[–ÞJÏLMÂˆ\œ˜Z[”™]š\Ú[ÛŠÊÎÂˆÛÛœÝ™^XZ\˜Ü˜YÜ™XÚÑ›ÛÝ[™ÊÜ™XÚË[XYÙKÜXËÚYZYÚ
+NÂˆ™]\›ˆX]˜XœÊ™^™›ÛÜ‹[Û™›ÛÜ‹LM
+OŒI‰“X]˜XœÊ™^˜[™ÛK[Û˜[™ÛJOŒI‰˜Z\˜Ü˜YÝ\ÜÜ™XÚÜË›[™ÝOOLNÂˆKY
+K	ÝÜ™XÚÈ›ÛÝÜÈ™]ÛH^Ø]˜]YÝ\Ü	ÊNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÜ]\ÙYY˜[ÙNÛX]™SX]Ú
+
+NßJNÂˆBˆÛÛœÛÛK›ÙÊ	Ñ›Ý\ˆ™[™\™YZ\˜Ü˜YÜ˜\Ú\È\ÜÙYÚ]\™XÝ[™Ü˜š][[XYÙK\œ˜Z[ˆÛÛXÝ›Ý[™YY™™XÝÈ[™Ù]YÜ™XÚØYÙH]	ÊÝYÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙTÜ]X[Ú\
+YÙKÚ^™J^ÂˆÛÛœÝYÏ\Ú^™KÚY
+ÉÞ	ÊÜÚ^™KšZYÚÂˆÛÛœÝ[Ý[X\Þ[˜ÈÛÝ[OœYÙK™]˜[X]JÛÝ[OžÂˆÛÛœÝ[™[I
+	ÜÝ˜]YÞIÊKØ\™ÏI
+	ÜÝ˜]YÞPØ\™ÉÊNÂˆÛÛœÝ\œ™YÝ[\VÖÍK—KÍËKÍËŒKÌÌKÎKÍMŒWKÍNM×KÍM×KÍ×KÍN×WNÂˆÛÛœÝ›Ù\ÏP\œ˜^K™œ›ÛJÛ[™Ý˜ÛÝ[K
+Ë[™^
+OOŠÂˆY‰Ùš^\™KIÊÚ[™^]N‰ÔÝ\™^H™XXÚ	ÊÊ[™^
+ÌJKˆÛÛ›ÛžÛÝÛ™\Ž–ÉØÜš[\ÛÛ‹YÛZ[š[Û‰Ë	Ú[^XÛØ[][Û‰Ë[VÚ[™^	L×KÝ]\Î‰ÓØØÝ\YY	ßKˆXÝ]˜]Nš[™^OOXÛÝ[L_ÛÝ[OONOÊ
+OOžßN›[ˆJJNÂˆÛÛœÝØØ][ÛœÏXÛÝ[OONOÚ\œ™YÝ[\‹›X\
+
+ÞWJOOŠÞ_JJNœÝ˜]YÞTÜ™XY
+	ÙØ[^IË›Ù\ÊNÂˆ›Ù\Ë™›Ü‘XXÚ
+
+›ÙK[™^
+OO“Øš™XÝ˜\ÜÚYÛŠ›ÙKØØ][ÛœÖÚ[™^JJNÂˆÝ˜]YÞPÚ\
+	ÙØ[^IË›Ù\ÊNÂˆØ\™Ëœ™\XÙPÚ[™[Š‹‹››Ù\Ë›X\
+›ÙOOžÂˆÛÛœÝ[[Y[\Ý˜]YÞS›ÙJ›ÙKÝ˜]YÞUš\Ú]
+NÂˆ[[Y[™]\Ù]™\Ý[˜][Û[›ÙKšYÂˆ[[Y[˜Y]™[\Ý[™\Š	Ù›ØÝ\ÉË
+
+OOœÝ˜]YÞQ›ØÝ\Ó^[Ý]
+[[Y[
+JNÂˆ™]\›ˆ[[Y[ÂˆJJNÂˆÝ˜]YÞT™\\™S^[Ý]
+	ÙØ[^IË›Ù\Ë[™[
+NÂˆØ\™Ë™š\œÝ[[Y[Ú[™›ØÝ\ÊÜ™]™[ØÜ›ÛY_JNÂˆÝ˜]YÞQ˜]Ó^[Ý]
+Ý˜]YÞS^[Ý]
+NÂˆKÛÝ[
+NÂˆÛÛœÝ\ÜÙ\›ÓÝ™\›\X\Þ[˜ÈÛÝ[OžÂˆÛÛœÝ^[Ý]X]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[™[I
+	ÜÝ˜]YÞIÊKÝYÙO\[™[œ]Y\žTÙ[XÝÜŠ	ËœÝ˜]YÞK\ÝYÙIÊNÂˆÛÛœÝ›ÞY[[Y[OžÂˆÛÛœÝÛYÜšYÚ›ÝÛ_OY[[Y[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆ™]\›ˆÛYÜšYÚ›ÝÛ_NÂˆNÂˆÛÛœÝØ\[ÛœÏVË‹‹œ[™[œ]Y\žTÙ[XÝÜ[
+	ËœÝ˜]YÞKXØ\[Û‹\XÙY	ÊWK›X\
+›Þ
+NÂˆÛÛœÝYVË‹‹œ[™[œ]Y\žTÙ[XÝÜ[
+	ËœÝ˜]YÞKZXY\ˆˆ
+‹ÜÝ˜]YÞR[[œÝ˜]YÞKY›ÛÝ\‰ÊWK™š[\ŠOO™K›Ù™œÙ]ÚY
+K›X\
+›Þ
+NÂˆÛÛœÝÝ™\›\ÏJKŠOO˜K›Y‹œšYÚLI‰˜KœšYÚ˜‹›Y
+ÌI‰˜KÜ‹˜›ÝÛKLI‰˜K˜›ÝÛO˜‹Ü
+ÌNÂˆ™]\›ˆÛX™[ÛÝ[˜Ø\[ÛœË›[™Ý[™[˜›Þ
+[™[
+K›ÛÛNœÝ˜]YÞS^[Ý]ž›ÛÛKˆX™[Ñš]˜Ø\[ÛœË™]™\žJ
+X™[[™^
+OO›X™[›YLI‰›X™[ÜLI‰›X™[œšYÚZ[›™\•ÚYLI‰›X™[˜›ÝÛOZ[›™\’ZYÚLI‰‚ˆVË‹‹šY‹‹˜Ø\[ÛœËœÛXÙJ[™^
+WKœÛÛYJÝ\O›Ý™\›\ÊX™[Ý\ŠJJKˆX]Ú\ÓXY\Ž˜Ø\[ÛœË›[™ÝOOI
+	ÜÝ˜]YÞQÙ[ÛY]žIÊKœ]Y\žTÙ[XÝÜ[
+	ËœÝ˜]YÞK[XY\‰ÊK›[™ÝˆÜ˜\[™Î™Ù]ÛÛ\]YÝ[JÝYÙJKÚYOOZ[›™\•ÚY
+ÉÜ	ßNÂˆJNÂˆ\ÜÙ\›ÚÊ^[Ý]›X™[Ñš]	‰›^[Ý]›X]Ú\ÓXY\‰‰›^[Ý]Ü˜\[™Ë”ÓÓ‹œÝš[™ÚYžJ^[Ý]
+JNÂˆYŠÛÝ[LLŠX\ÜÙ\™\]X[
+^[Ý]›X™[ÛÝ[ÛÝ[
+NÂˆ[ÙHYŠÛÝ[OOLŒ
+X\ÜÙ\›ÚÊ^[Ý]›X™[ÛÝ[LÉ‰›^[Ý]›X™[ÛÝ[XÛÝ[
+NÂˆ[ÙH\ÜÙ\›ÚÊ^[Ý]ž›ÛÛOŒI‰›^[Ý]›X™[ÛÝ[LÉ‰›^[Ý]›X™[ÛÝ[ÛÝ[”ÓÓ‹œÝš[™ÚYžJ^[Ý]
+JNÂˆNÂˆ]ØZ]YÙK™]˜[X]J
+
+OO”›ÛZ\ÙK˜[
+	
+	ÜÝ˜]YÞIÊKœ]Y\žTÙ[XÝÜŠ	ËœÝ˜]YÞK\ÝYÙIÊK™Ù][š[X][ÛœÊ
+K›X\
+[š[X][ÛO˜[š[X][Û‹™š[š\ÚY
+JJNÂˆ]ØZ]\ÜÙ\›ÓÝ™\›\
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞPØ\™ÈœÝ˜]YÞK[›ÙIÊK˜ÛÝ[
+
+JNÂ‚ˆ]ØZ][Ý[
+JNÂˆ›ÜŠÛÛœÝÚÙ^K\Ý[˜][Û—HÙˆÖÉÐ\œ›ÝÔšYÚ	ËWKÉÐ\œ›ÝÑÝÛ‰Ë—KÉÐ\œ›ÝÓY	Ë×KÉÐ\œ›ÝÕ\	ËWJ^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÖÙ]KY\Ý[˜][ÛH™š^\™KL—IÊK™›ØÝ\Ê
+NÂˆ]ØZ]YÙKšÙ^X›Ø\™œ™\ÜÊÙ^JNÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK™]˜[X]J
+
+OO™ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]™\Ý[˜][ÛŠK	Ùš^\™KIÊÙ\Ý[˜][ÛŠNÂˆBˆÛÛœÝØ[\OX]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆÛÛœÝÜšYÚ[˜[[˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆÛÛœÝœ˜[YOJ
+OO›™]È›ÛZ\ÙJ™\ÛÛ™OOœ™\]Y\Ý[š[X][Û‘œ˜[YJ™\ÛÛ™JJNÂˆÛÛœÝÙ]OX\Þ[˜Ê
+OOžÙ›ÜŠ]OLÚOÚJÊÊX]ØZ]œ˜[YJ
+NßNÂˆÛÛœÝY^ÚY‰ÔÜ]X[X\\ÝY	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYK^\Î–ÌKˆ]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÜYNÂˆž^Âˆ]ØZ]Ù]J
+NÂˆÛÛœÝÝ\ÏVÖÌKMWKÌKL×KËLKMKÌLKL—KÌKWKËLKWKËLKLWKÌKLWWNÂˆÛÛœÝ™\Ý[ÏV×NÂˆ›ÜŠÛÛœÝÞK]Û—HÙˆÝ\Ê^ÂˆÛÛœÝÛÝ\˜Ù\ÏX]ÛOO][™Yš[™YÖÉÜÝXÚÉ×N–ÉÙY	Ë	ÜÝXÚÉ×NÂˆ›ÜŠÛÛœÝÛÝ\˜ÙHÙˆÛÝ\˜Ù\Ê^Âˆ	
+	ÜÝ˜]YÞPØ\™ÉÊK™š\œÝ[[Y[Ú[™›ØÝ\ÊÜ™]™[ØÜ›ÛY_JNÂˆÛÛœÝ[š]X[YØÝ[Y[˜XÝ]™Q[[Y[ÂˆYŠÛÝ\˜ÙOOOIÙY	Ê\Y˜]ÛœÖØ]Û—O^Ü™\ÜÙYYK˜[YNŒ_NÂˆ[ÙHÜY˜^\ÖÌKY˜^\ÖÌWWOVÞ
+‹ŽJ‹ŽNÂˆÛÛœÝ[[\\™›Ü›X[˜ÙK››ÝÊ
+JÎLÂˆÚ[J[š]X[OOYØÝ[Y[˜XÝ]™Q[[Y[	‰œ\™›Ü›X[˜ÙK››ÝÊ
+O[[
+X]ØZ]œ˜[YJ
+NÂˆ™\Ý[Ëœ\Ú
+ØÝ[Y[˜XÝ]™Q[[Y[™]\Ù]™\Ý[˜][ÛŠNÂˆY˜^\Ë™š[
+
+NÂˆYŠ]ÛˆOO][™Yš[™Y
+\Y˜]ÛœÖØ]Û—O^Ü™\ÜÙY™˜[ÙK˜[YNŒNÂˆ]ØZ]Ù]J
+NÂˆBˆBˆ™]\›ˆ™\Ý[ÎÂˆYš[˜[^Âˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏ[ÜšYÚ[˜[ÂˆBˆJNÂˆ\ÜÙ\™Y\\]X[
+Ø[\KÌKK‹‹ËËK‹ËK›X\
+[™^O‰Ùš^\™KIÊÚ[™^
+JNÂ‚ˆ›ÜŠÛÛœÝÛÝ[ÙˆÌL‹LLJ^Âˆ]ØZ][Ý[
+ÛÝ[
+NÂˆ]ØZ]\ÜÙ\›ÓÝ™\›\
+ÛÝ[
+NÂˆÛÛœÝÜÚ][ÛœÏX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÜÚ[ßO\Ý˜]YÞS^[Ý]ÂˆÛÛœÝš\œÝ\Ú[Ë™š[™
+Ú[OœÚ[˜]˜Z[X›JNÂˆÛÛœÝ™XXÚY[™]ÈÙ]
+Ùš\œÝJK[™[™ÏVÙš\œÝNÂˆ›ÜŠÛÛœÝÚ[Ùˆ[™[™ÊY›ÜŠÛÛœÝÙWHÙˆÖÌKKÌWKËLKKÌLWWJ^ÂˆÛÛœÝ™^\Ý˜]YÞQ\Ý[˜][ÛŠÚ[ËÚ[JNÂˆYŠ™^	‰ˆ\™XXÚYš\Ê™^
+J^Ü™XXÚY˜Y
+™^
+NÜ[™[™Ëœ\Ú
+™^
+NßBˆBˆ™]\›ˆÜ™XXÚYœ™XXÚYœÚ^™K]˜Z[X›NœÚ[Ë™š[\ŠÚ[OœÚ[˜]˜Z[X›JK›[™Ýˆ[˜]˜Z[X›NœÚ[Ë˜]
+LJK™[[Y[YÓ˜[YOOOIÑU‰ßNÂˆJNÂˆ\ÜÙ\™Y\\]X[
+ÜÚ][ÛœËÜ™XXÚY˜ÛÝ[LK]˜Z[X›N˜ÛÝ[LK[˜]˜Z[X›NY_JNÂˆYŠÛÝ[OOLL
+^ÂˆÛÛœÝ[™Y›Ü™OX]ØZ]YÙK™]˜[X]J
+
+OO–ÜÝ˜]YÞS^[Ý]œ[–Ý˜]YÞS^[Ý]œ[–WJNÂˆËÈ˜YÈHÛX\ˆ›Ü™\ˆÙˆHX\Ú]H[Ý\ÙK‚ˆ]ØZ]YÙK›[Ý\ÙK›[Ý™JÚ^™KÚYMKÚ^™KšZYÚÌŠNÂˆ]ØZ]YÙK›[Ý\ÙK™ÝÛŠ
+NÂˆ]ØZ]YÙK›[Ý\ÙK›[Ý™JÚ^™KÚYLLÌÚ^™KšZYÚÌŠÍKÜÝ\Î_JNÂˆ]ØZ]YÙK›[Ý\ÙK\
+
+NÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+ÞWJOOœÝ˜]YÞS^[Ý]œ[–OO^Ý˜]YÞS^[Ý]œ[–HOO^K[™Y›Ü™JNÂˆ]ØZ]\ÜÙ\›ÓÝ™\›\
+ÛÝ[
+NÂˆ]ØZ]YÙKœØÜ™Y[œÚÝ
+Ü]œ]š›Ú[ŠÝ]]	ÜÝ˜]YÚXËLL\ÙXÝÜ‹XÚ\IÊÝYÊÉËœ™ÉÊ_JNÂˆBˆBˆ]ØZ]YÙK™]˜[X]J
+
+OO›Ü[”ÙXÝÜ“X\
+	ÙØ[^IÊJNÂˆÛÛœÛÛK›ÙÊ	ÔÜ]X[[œ]ËX™[›Ý[™È[™L‹ÍLÌL\ÙXÝÜˆ™XXÚXš[]H™\šYšYY]	ÊÝYÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙQ˜Z[YØ[\ZYÛ]]ÜØ]™JYÙJ^ÂˆÛÛœÝ\ÝÛÛÙX]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœ˜]ÊNÂˆ\ÜÙ\›ÚÊ\ÝÛÛÙ
+NÂˆÛÛœÝ^XÝYX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ[Ý][š]ÖÌNÂˆÛÛœÝÜÝ\[ÝOOLÌNŒÂˆØ[\ZYÛ‹›ÜÝÚ\ÜÚ\ÏVÛÜÝNÂˆ[ÝšOLMÎÂˆ[Ý˜[[[ÖÌWOLÂˆ[Ý™\]Z\Y[^Ë‹‹œ[Ý™\]Z\Y[ÚY[ŒNÂˆÛÛœÝÛZ\ÜÚ[Û’YOXØ[\ZYÛ“Øš™XÝ]™KœÝ]NÂˆ›ÜŠÛÛœÝÝ\š]›ÜˆÙˆ[š]Ë™š[\Š[š]O[š]›Øš™XÝ]™P\ÜÙ]OOIÜ™\ØÝYIÊJX\SYXÚ]Ú[ÊÝ\š]›Ü‹Ý\š]›Ü‹š
+NÂˆš[š\Ú
+
+NÂˆ™]\›ˆÛZ\ÜÚ[Û’YÜÝœ[Ýšœ[Ý[™]˜XÝ]™TÙXÝÜ“Z\ÜÚ[ÛŠ
+Kœ[™]YNÂˆJNÂˆÛÛœÝ™\Ý[\YÙK›ØØ]ÜŠ	ÈÜ™\Ý[XÝ[Û‰ÊNÂˆ]ØZ]™\Ý[ØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[Y[IÊKš\Õš\ÚX›J
+K˜[ÙJNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆÛÛœÝÜšYÚ[˜[[˜]šYØ]Ü‹™Ù]Ø[Y\YÎÂˆÛÛœÝY^ÚY‰ÐØ[\ZYÛˆ™\Ý[ÝX\™	Ë[™^ŒX\[™Î‰ÜÝ[™\™	ËÛÛ›™XÝYYK^\Î–ÌKˆ]ÛœÎ\œ˜^K™œ›ÛJÛ[™ÝŒMßK
+
+OOŠÜ™\ÜÙY™˜[ÙK˜[YNŒJJ_NÂˆ˜]šYØ]Ü‹™Ù]Ø[Y\YÏJ
+OO–ÜYNÂˆÛÛœÝœ˜[Y\ÏX\Þ[˜Ê
+OOžÙ›ÜŠ]OLÚOÚJÊÊX]ØZ]™]È›ÛZ\ÙJ™\]Y\Ý[š[X][Û‘œ˜[YJNßNÂˆž^Âˆ]ØZ]œ˜[Y\Ê
+NÂˆY˜]ÛœÖÌWO^Ü™\ÜÙYYK˜[YNŒ_NÂˆ]ØZ]œ˜[Y\Ê
+NÂˆ™]\›ˆ[“X]Ú	‰ˆI
+	Ü™\Ý[	ÊKšY[‰‰ˆI
+	ØÛÛ™š\›QX[ÙÉÊK›Ü[ŽÂˆYš[˜[^Û˜]šYØ]Ü‹™Ù]Ø[Y\YÏ[ÜšYÚ[˜[ßBˆJK	ÒÛ[™ÈˆØ[››ÝX]™HHØ[\ZYÛˆ™\Ý[	ÊNÂˆÛÛœÝ˜Z[YX]ØZ]YÙK™]˜[X]J
+
+OOœ™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊKœÝ]JNÂˆ\ÜÙ\›ÚÊÉÛZ\ÜÚ[ÛœÉË	ÜÞ\Ý[IË	ÜÙXÝÜ‰Ë	ÙØ[^I×Kš[˜ÛY\Ê˜Z[YšY]ÊJNÂˆ\ÜÙ\›ÚÊ˜Z[Y˜Ø[\ZYÛ‹œÙXÝÜ‹™˜Z[Yš[˜ÛY\Ê^XÝY›Z\ÜÚ[Û’Y
+JNÂˆ\ÜÙ\™Y\\]X[
+˜Z[Y˜Ø[\ZYÛ‹›ÜÝÚ\ÜÚ\ËÙ^XÝY›ÜÝJNÂˆ\ÜÙ\›ÚÊY˜Z[Y˜Ø[\ZYÛ‹œÙXÝÜ‹˜ÛÛ\]Yš[˜ÛY\Ê^XÝY›Z\ÜÚ[Û’Y
+JNÂˆ\ÜÙ\›ÚÊY˜Z[Y˜Ø[\ZYÛ‹œ™Yš]Y[™]ÏËš[˜ÛY\Ê^XÝYœ[™]
+JNÂˆ\ÜÙ\™\]X[
+˜Z[Y˜Ø[\ZYÛ‹œ›ÜÝ\–Ù^XÝYKš^XÝYš
+NÂˆ\ÜÙ\™\]X[
+˜Z[Y˜Ø[\ZYÛ‹œ›ÜÝ\–Ù^XÝYK˜[[[ÖÌWK
+NÂˆ\ÜÙ\™\]X[
+˜Z[Y˜Ø[\ZYÛ‹œ›ÜÝ\–Ù^XÝYK™\]Z\Y[œÚY[
+NÂˆ\ÜÙ\›X]Ú
+]ØZ]YÙK›ØØ]ÜŠ	ÈÜ™\Ý[]Z[	ÊK^ÛÛ[
+
+KÓÔÔ•S’UHÔÕÊNÂˆ]ØZ]™\Ý[˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜÝ˜]YÞN››Ý
+ÚY[—JIÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]JYOžÂˆÛÛœÝZ\ÜÚ[ÛXØ[\ZYÛ‹œÙXÝÜ‹›Z\ÜÚ[ÛœË™š[™
+][OOš][KšYOOZY
+NÂˆ™]\›ˆ\ÙXÝÜ“Z\ÜÚ[Û]˜Z[X›JØ[\ZYÛ‹œÙXÝÜ‹Z\ÜÚ[ÛŠI‰ˆY\ÞTÙXÝÜ“Z\ÜÚ[ÛŠZ\ÜÚ[ÛŠNÂˆK^XÝY›Z\ÜÚ[Û’Y
+K	ÕH˜Z[Y™\ØÝYHØ[››Ý™H\ÞYYYØZ[‰ÊNÂˆ\ÜÙ\›ÚÊ]ØZ]YÙK™]˜[X]J˜]ÏOžÂˆØØ[ÝÜ˜YÙKœÙ]][JØ[\ZYÛ”Ø]™RÙ^K˜]ÊNÂˆ™]\›ˆ\PÚXÚÜÚ[
+™XYÚXÚÜÚ[
+	ØØ[\ZYÛ‰ÊJNÂˆK\ÝÛÛÙ
+JNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOˆX˜]P\ÜÙ]Ô[™[™ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ^\˜Ú\ÙPÛÛ›ÞPÛÛX˜]\›œÊYÙJ^Âˆ]ØZ]YÙK™[][]SYYXJÜ™YXÙY[Ý[ÛŽ‰Û›Ë\™Y™\™[˜ÙIßJNÂˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝÛÛ›ÞO][š]Ë™š[\Š[š]O[š]›Øš™XÝ]™P\ÜÙ]OOIØÛÛ›ÞIÊNÂˆËÈ\ÛÛ]HÛÛ›ÞHØÚY[[™ÈÚ[HÙY\[™ÈH]]Ü™YØš™XÝ]™H[™™X[\›ˆ]Y]YK‚ˆ[š]ËœÛXÙJJK™š[\Š[š]OˆXÛÛ›ÞKš[˜ÛY\Ê[š]
+JK™›Ü‘XXÚ
+[š]OžÝ[š]šLßJNÂˆÛÛ›ÞK™›Ü‘XXÚ
+
+[š][™^
+OOžÝ[š]žUËLÍÌ
+Ú[™^
+NßJNÂˆÛÛX˜]›Ý[™XØ[\ZYÛ“Øš™XÝ]™Kœ[\Ë™Ü˜XÙT›Ý[™ÊÌNÂˆÛÛœÝš[š\Ú\›Yš[š\ÚXÚÓ[Ý[Û]XÚÐØ[\ZYÛ“Øš™XÝ]™S[Ý[ÛŽÂˆÛÛœÝÝ]OJ
+OOŠÂˆ\›‹›Ý[™˜ÛÛX˜]›Ý[™\ÞKˆÜÚ][ÛœÎ˜ÛÛ›ÞK›X\
+[š]O[š]ž
+BˆJNÂˆÛÛœÝ›Ø™O]Ú[™ÝË˜ÛÛ›ÞU\›”›Ø™O^ÜÝ]K[Ý™[Y[Î–×KÙ][Y[Î–×K]\ÙY]›[][\ÎŒØ[›Î›[NÂˆš[š\ÚJ‹‹˜\™ÜÊOOžÂˆÛÛœÝ™Y›Ü™O\Ý]J
+NÂˆÛÛœÝÝ\\›Ø™K›[Ý™[Y[Ë˜]
+LJOËœÝ\ÂˆÛÛœÝÝÛœÓ[Ý™[Y[\Ý\Ë\›OO]\›‰‰œÝ\œ›Ý[™OOXÛÛX˜]›Ý[™ÂˆÛÛœÝ™\Ý[Yš[š\Ú\›Š‹‹˜\™ÜÊNÂˆYŠÝÛœÓ[Ý™[Y[	‰Š™Y›Ü™K\›ˆOO]\›Ÿ™Y›Ü™Kœ›Ý[™OOXÛÛX˜]›Ý[™Ý™\ŠJBˆ›Ø™KœÙ][Y[Ëœ\Ú
+Ø™Y›Ü™KY\ŽœÝ]J
+K[Ý[ÛŽˆHXØ[\ZYÛ“Øš™XÝ]™S[Ý[ÛŸJNÂˆ™]\›ˆ™\Ý[ÂˆNÂˆXÚÐØ[\ZYÛ“Øš™XÝ]™S[Ý[ÛJ
+OOžÂˆÛÛœÝ[Ý[ÛXØ[\ZYÛ“Øš™XÝ]™S[Ý[ÛŽÂˆYŠ]\ÙY[[Ý[ÛË\›Š\™]\›ˆXÚÓ[Ý[ÛŠ
+NÂˆ]˜]™[\›Ø™K›[Ý™[Y[Ë˜]
+LJNÂˆYŠ]˜]™[˜]™[˜ÛÛ\]J^Âˆ˜]™[^ÜÝ\œÝ]J
+KØ[\\Î–×KÛÛ\]N™˜[Ù_NÂˆ›Ø™K›[Ý™[Y[Ëœ\Ú
+˜]™[
+NÂˆBˆXÚÓ[Ý[ÛŠ
+NÂˆ˜]™[˜ÛÛ\]OHXØ[\ZYÛ“Øš™XÝ]™S[Ý[ÛŽÂˆ˜]™[œØ[\\Ëœ\Ú
+Ý]J
+JNÂˆYŠ›Ø™K›[Ý™[Y[Ë›[™ÝOOLI‰›[Ý[Û‹˜YÙOOOLL‰‰ˆ\›Ø™Kœ]\ÙY]
+^ÂˆËÈHÙXÛÛ™Ù][Y[]]\Ý[ÛÈ™H›ØÚÙY\š[™È[Ý™[Y[‚ˆ›Ø™K˜][\ÊÊÎÂˆš[š\Ú
+
+NÂˆ	
+	ÛY[P˜XÚÉÊK˜ÛXÚÊ
+NÂˆ›Ø™Kœ]\ÙY]^Ë‹‹œÝ]J
+KYÙN›[Ý[Û‹˜YÙ_NÂˆBˆNÂˆÛÛœÝš\™TØ[›ÏYš\™NÂˆš\™OJ‹‹˜\™ÜÊOOžÂˆÛÛœÝ™Y›Ü™O\Ý]J
+NÂˆÛÛœÝ™]š[Ý\ÔÚÝÏ\ÚÝÎÂˆÛÛœÝ™\Ý[Yš\™TØ[›Ê‹‹˜\™ÜÊNÂˆYŠ™Y›Ü™K\›OOL	‰œ™]š[Ý\ÔÚÝÈOO\ÚÝÉ‰œÚÝË›[™Ý
+\›Ø™KœØ[›ÏX™Y›Ü™NÂˆ™]\›ˆ™\Ý[ÂˆNÂˆ›Ø™Kœ™\ÝÜ™OJ
+OOžÂˆš[š\ÚYš[š\Ú\›ŽÂˆXÚÐØ[\ZYÛ“Øš™XÝ]™S[Ý[Û]XÚÓ[Ý[ÛŽÂˆš\™OYš\™TØ[›ÎÂˆNÂˆY\ÝZ[J	Ø[™ÛIËJNÂˆY\ÝZ[J	ÜÝÙ\‰ËZ[š[][Qš\š[™ÔÝÙ\ŠNÂˆJNÂˆž^Âˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ]\ÙSY[IÊKØZ]›ÜŠ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊKš\Ñ\ØX›Y
+
+KYJNÂˆ]ØZ]YÙK™]˜[X]J\Þ[˜Ê
+OOžÂˆ›ÜŠ]OLÚOÚJÊÊX]ØZ]™]È›ÛZ\ÙJ™\]Y\Ý[š[X][Û‘œ˜[YJNÂˆJNÂˆÛÛœÝ]\ÙOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ›Ø™O]Ú[™ÝË˜ÛÛ›ÞU\›”›Ø™NÂˆ™]\›ˆÙ^XÝYœ›Ø™Kœ]\ÙY]XÝX[žË‹‹œ›Ø™KœÝ]J
+KYÙN˜Ø[\ZYÛ“Øš™XÝ]™S[Ý[ÛË˜YÙ_KˆÙ]Yœ›Ø™KœÙ][Y[Ë›[™Ý][\Îœ›Ø™K˜][\ËØ[›Îœ›Ø™KœØ[›ßNÂˆJNÂˆ\ÜÙ\™\]X[
+]\ÙK˜][\ËJNÂˆ\ÜÙ\™\]X[
+]\ÙKœÙ]Y	ÕHXÝ]™HÛÛ›ÞH]\Ý›ØÚÈ›Ýš[š\Ú]ÉÊNÂˆ\ÜÙ\™Y\\]X[
+]\ÙK˜XÝX[]\ÙK™^XÝY	Ô]\ÙH]\Ýœ™Y^™HÜÚ][Û‹\›‹›Ý[™[™[Ý™[Y[YÙIÊNÂˆ\ÜÙ\™\]X[
+]\ÙKœØ[›Ë\›‹	ÔÝ\YÚ]H™X[^Y\ˆÚÝ	ÊNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÜ]\ÙT™\Ý[YIÊK˜ÛXÚÊ
+NÂ‚ˆ\Þ[˜È[˜Ý[Ûˆ\ÜÙ\^Y\•\›Š[™^
+^Âˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ[™^OÚ[™ÝË˜ÛÛ›ÞU\›”›Ø™K›[Ý™[Y[ÖÚ[™^OË˜ÛÛ\]I‰‚ˆX\ÞI‰ˆ][š]ÖÝ\›—OË˜ZI‰ˆI
+	Ùš\™IÊK™\ØX›Y[™^
+NÂˆÛÛœÝÝ˜]™[Ù][Y[ËÝ\œ™[OX]ØZ]YÙK™]˜[X]J[™^OžÂˆÛÛœÝ›Ø™O]Ú[™ÝË˜ÛÛ›ÞU\›”›Ø™NÂˆ™]\›ˆÝ˜]™[œ›Ø™K›[Ý™[Y[ÖÚ[™^KÙ][Y[Îœ›Ø™KœÙ][Y[ËÝ\œ™[œ›Ø™KœÝ]J
+_NÂˆK[™^
+NÂˆ\ÜÙ\™\]X[
+Ù][Y[Ë›[™Ý[™^
+ÌK	Ñ^XÝHÛ™HÛÛ›ÞHÙ][Y[\ˆÛÛ\]Y[Ý™IÊNÂˆ›ÜŠÛÛœÝØ[\HÙˆ˜]™[œØ[\\ËœÛXÙJLJJ^Âˆ\ÜÙ\™\]X[
+Ø[\K\›‹˜]™[œÝ\\›‹	ÐÛÛ›ÞH™]Z[œÈHXÝ]™H\›ˆÚ[H[Ýš[™ÉÊNÂˆ\ÜÙ\™\]X[
+Ø[\Kœ›Ý[™˜]™[œÝ\œ›Ý[™	ÕH›Ý[™Ý^\Èš^YÚ[H[Ýš[™ÉÊNÂˆ\ÜÙ\™\]X[
+Ø[\K˜\ÞKYK	ÐÛÛX˜]™[XZ[œÈØÚÙYÚ[H[Ýš[™ÉÊNÂˆBˆ\ÜÙ\™\]X[
+Ù][Y[ÖÚ[™^K›[Ý[Û‹˜[ÙK	Ó[Ý™[Y[\ÈÛX\™Y™Y›Ü™HÙ][Y[	ÊNÂˆ\ÜÙ\™\]X[
+Ù][Y[ÖÚ[™^K˜™Y›Ü™K\›‹˜]™[œÝ\\›ŠNÂˆ\ÜÙ\™\]X[
+Ù][Y[ÖÚ[™^K˜™Y›Ü™Kœ›Ý[™˜]™[œÝ\œ›Ý[™
+NÂˆ\ÜÙ\™\]X[
+Ý\œ™[\›‹
+NÂˆ\ÜÙ\™\]X[
+Ý\œ™[œ›Ý[™˜]™[œÝ\œ›Ý[™
+ÌJNÂˆÛÛœÝ\Ý[˜ÙOX]ØZ]YÙK™]˜[X]J
+
+OO˜Ø[\ZYÛ“Øš™XÝ]™Kœ[\Ë˜]™[
+NÂˆ˜]™[œÝ\œÜÚ][ÛœË™›Ü‘XXÚ
+
+ÜÚ][Û‹JOO˜\ÜÙ\™\]X[
+Ý\œ™[œÜÚ][ÛœÖÚWKÜÚ][ÛŠÙ\Ý[˜ÙJJNÂˆ™]\›ˆ˜]™[œØ[\\Ë›[™ÝÂˆB‚ˆ\ÜÙ\™\]X[
+]ØZ]\ÜÙ\^Y\•\›Š
+KÌ‹	ÕH[š[X]YÛÛ›ÞH[œÈÈÛÛ\][Û‰ÊNÂˆ]ØZ]YÙK™[][]SYYXJÜ™YXÙY[Ý[ÛŽ‰Ü™YXÙIßJNÂˆ]ØZ]YÙKØZ]›Ü‘[˜Ý[ÛŠ
+
+OOÚ[™[Ý[Û”™YXÙY
+
+JNÂˆ]ØZ]YÙK›ØØ]ÜŠ	ÈÙš\™IÊK˜ÛXÚÊ
+NÂˆ\ÜÙ\™\]X[
+]ØZ]\ÜÙ\^Y\•\›ŠJKK	Ô™YXÙY[Ý[ÛˆÙ]\È[ˆÛ™HÚ[][][ÛˆXÚÉÊNÂˆÛÛœÝ\ÙOX]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÛÛœÝ›Ø™O]Ú[™ÝË˜ÛÛ›ÞU\›”›Ø™NÂˆ™]\›ˆÙš\œÝœ›Ø™K›[Ý™[Y[ÖÌKœÝ\œ›Ý[™ÙXÛÛ™œ›Ø™K›[Ý™[Y[ÖÌWKœÝ\œ›Ý[™ÚÝœ›Ø™KœØ[›ßNÂˆJNÂˆ\ÜÙ\™\]X[
+\ÙKœÙXÛÛ™\ÙK™š\œÝ
+ÌJNÂˆ\ÜÙ\™\]X[
+\ÙKœÚÝ\›‹	ÕH™^^Y\ˆ\›ˆXØÙ\YH™X[ÚÝ	ÊNÂˆ\ÜÙ\™\]X[
+\ÙKœÚÝœ›Ý[™\ÙKœÙXÛÛ™
+NÂˆYš[˜[^Âˆ]ØZ]YÙK™]˜[X]J
+
+OOžÂˆÚ[™ÝË˜ÛÛ›ÞU\›”›Ø™Kœ™\ÝÜ™J
+NÂˆ[]HÚ[™ÝË˜ÛÛ›ÞU\›”›Ø™NÂˆYŠX\PÚXÚÜÚ[
+™XYÚXÚÜÚ[
+
+JJ]›ÝÈ\œ›ÜŠ	ÐÛÝ[›Ý™\ÝÜ™HÛÛ›ÞHY\ˆÛÛX˜]\Ý	ÊNÂˆJNÂˆ]ØZ]YÙK™[][]SYYXJÜ™YXÙY[Ý[ÛŽ‰Û›Ë\™Y™\™[˜ÙIßJNÂˆBˆÛÛœÛÛK›ÙÊ	Ó]™HÛÛ›ÞH\›ˆØÚY[[™È\ÜÙY›Üˆ›Ü›X[[Ý[Û‹]\ÙKÜ™\Ý[YH[™™YXÙY[Ý[Û‹‰ÊNÂŸB‚˜\Þ[˜È[˜Ý[Ûˆ\ÜÙ\[œØÜ›ÛY
+YÙKÙ[XÝÜŠ^ÂˆÛÛœÝ\ÜÝY\ÏX]ØZ]YÙK›ØØ]ÜŠÙ[XÝÜŠK™]˜[X]P[
+[[Y[ÏOžÂˆÛÛœÝ›ÛÝYØÝ[Y[œØÜ›Û[™Ñ[[Y[ÂˆÛÛœÝ˜Z[\™\ÏV×NÂˆYŠ›ÛÝœØÜ›ÛÚYš[›™\•ÚY
+Ì_›ÛÝœØÜ›ÛZYÚš[›™\’ZYÚ
+Ì_ØÜ›ÛØÜ›ÛJY˜Z[\™\Ëœ\Ú
+	ÙØÝ[Y[ØÜ›ÛÉÊNÂˆ›ÜŠÛÛœÝ[[Y[Ùˆ[[Y[Ê^ÂˆYŠY[[Y[™Ù]ÛY[™XÝÊ
+K›[™ÝÙ]ÛÛ\]YÝ[J[[Y[
+Kš\ÚXš[]OOOIÚY[‰ÊXÛÛ[YNÂˆÛÛœÝ›ÞY[[Y[™Ù]›Ý[™[™ÐÛY[™XÝ
+
+K˜[YOY[[Y[šY[[Y[˜Û\ÜÓ˜[YNÂˆYŠ›ÞÜL_›Þ›YL_›ÞœšYÚš[›™\•ÚY
+Ì_›Þ˜›ÝÛOš[›™\’ZYÚ
+ÌJY˜Z[\™\Ëœ\Ú
+˜[YJÉÈÝ]ÚYHšY]ÜÜ	ÊNÂˆYŠ[[Y[œØÜ›ÛZYÚ™[[Y[˜ÛY[ZYÚ
+ÌŸ[[Y[œØÜ›ÛÚY™[[Y[˜ÛY[ÚY
+ÌŠBˆ˜Z[\™\Ëœ\Ú
+˜[YJÉÈÛÛ[	ÊÙ[[Y[œØÜ›ÛÚY
+ÉðåÉÊÙ[[Y[œØÜ›ÛZYÚ
+ÉÈÚ][ˆ	ÊÙ[[Y[˜ÛY[ÚY
+ÉðåÉÊÙ[[Y[˜ÛY[ZYÚ
+NÂˆÛÛœÝÛÛ›ÛÏVË‹‹™[[Y[œ]Y\žTÙ[XÝÜ[
+	Ø]ÛŽ››Ý
+Ù\ØX›YJKÙ[XÝ[œ]››Ý
+Ý\OZY[—JIÊWBˆ™š[\ŠÛÛ›ÛO˜ÛÛ›Û™Ù]ÛY[™XÝÊ
+K›[™Ý	‰™Ù]ÛÛ\]YÝ[JÛÛ›Û
+Kš\ÚXš[]OOOIÝš\ÚX›IÊNÂˆ›ÜŠÛÛœÝÛÛ›ÛÙˆÛÛ›ÛÊ^ÂˆËÈH˜[œÜ\™[Ù^X›Ø\™˜[™ÙH[YØ]\ÈÚ[\ˆ[œ]ÈH[]˜][ÛˆX[‚ˆÛÛœÝ]™YÚ[ÛXÛÛ›ÛšYOOIØ[™ÛIÏØÛÛ›Û˜ÛÜÙ\Ý
+	Ë˜[™ÛK\Ý\™˜XÙIÊN˜ÛÛ›ÛÂˆÛÛœÝÛYšYÚÜ›ÝÛ_OZ]™YÚ[Û‹™Ù]›Ý[™[™ÐÛY[™XÝ
+
+NÂˆÛÛœÝJY
+ÜšYÚ
+KÌ‹OJÜ
+Ø›ÝÛJKÌŽÂˆYŠZ]™YÚ[Û‹˜ÛÛZ[œÊØÝ[Y[™[[Y[œ›ÛTÚ[
+JJJY˜Z[\™\Ëœ\Ú
+
+ÛÛ›ÛšYÛÛ›Û^ÛÛ[š[J
+JJÉÈ\ÈÛÝ™\™Y	ÊNÂˆBˆBˆ™]\›ˆ˜Z[\™\ÎÂˆJNÂˆÛÛœÝÝÚYZYÚO\YÙKšY]ÜÜÚ^™J
+NÂˆ\ÜÙ\™Y\\]X[
+\ÜÝY\Ë×KÙ[XÝÜŠÉÈ]	ÊÝÚY
+ÉðåÉÊÚZYÚ
+NÂŸB‚˜ÛÛœÝÚYTÝ˜]YÞUšY]ÜÜÏVÞÝÚYŒLŽZYÚÌŒKÝÚYŒNLŒZYÚŒLKÝÚYŒMŒZYÚŒMWNÂ‚˜\Þ[˜È[˜Ý[Û»ç«h‘éì¶»§q«^t,right,bottom];
     };
     const shown=point=>point.caption.classList.contains('strategy-caption-placed');
     const snapshot=()=>[...layout.points.map(point=>[point.caption.textContent,shown(point),
@@ -8522,6 +8400,135 @@ async function exerciseModularFortresses(browser, engine) {
   console.log('Campaign and Arcade retained modular layout, installation damage, readiness, artwork and turn through a checkpoint round trip.');
 }
 
+async function exerciseVehicleTrainingPolish(browser,engine) {
+  const sizes=[[1280,800],[1112,834],[1920,1080],[1280,720],[2560,1440]];
+  for(const [index,[width,height]] of sizes.entries()){
+    const reduced=index===1||index===3;
+    const page=await browser.newPage({viewport:{width,height},hasTouch:index===1,
+      reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block'});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const tag=width+'x'+height;
+    const screenshot=async name=>{
+      if(engine===chromium&&index<3)await page.screenshot({path:path.join(output,'build0179-'+name+'-'+tag+'.png')});
+    };
+    const step=async selector=>{
+      await page.locator(selector+'[data-training-highlight]').waitFor();
+      assert.equal(await page.locator('[data-training-highlight]:visible').count(),1);
+      const styles=await page.locator(selector).evaluate(element=>{
+        const style=getComputedStyle(element),rect=element.getBoundingClientRect();
+        return {animation:style.animationName,duration:style.animationDuration,outline:style.outlineStyle,
+          width:rect.width,height:rect.height,inside:rect.x>=0&&rect.y>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight};
+      });
+      assert.equal(styles.animation,reduced?'none':'training-control-pulse');
+      if(!reduced)assert.equal(styles.duration,'1.2s');
+      assert.ok(styles.inside&&styles.width>20&&styles.height>20&&styles.outline==='solid',JSON.stringify(styles));
+    };
+    const click=selector=>index===1?page.locator(selector).tap():page.locator(selector).click();
+    const input=(id,value)=>page.locator('#'+id).evaluate((control,value)=>{
+      control.value=value;
+      control.dispatchEvent(new Event('input',{bubbles:true}));
+    },value);
+    try{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await click('#titleStart');
+      await page.evaluate(()=>{
+        const voice=$('combatVoiceEnabled');
+        voice.checked=false;
+        voice.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      await click('#newSetup');
+      await click('[data-command-mode="campaign"]');
+      await click('#strategyAction');
+      await page.waitForFunction(()=>inMatch&&tutorialBattle&&!windWarning&&!battleAssetsPending);
+      assert.equal(await page.evaluate(()=>$('weapon').value),'0');
+      await step('#angleInstrument');
+      await screenshot('elevation');
+      if(index===0){
+        await page.evaluate(async()=>{
+          const pad={id:'Training guidance sample',index:0,mapping:'standard',connected:true,
+            axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+          navigator.getGamepads=()=>[pad];
+          const frames=async()=>{for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);};
+          await frames();
+          pad.axes[0]=.75;
+          await frames();
+          pad.axes[0]=0;
+          await frames();
+          delete navigator.getGamepads;
+        });
+      }else await input('angle',44);
+      await step('#powerInstrument');
+      await input('power',56);
+      await step('#fire');
+      await screenshot('fire');
+      await assertUnscrolled(page,'#combatConsole');
+      await click('#fire');
+      await page.waitForFunction(()=>activeCampaignGuide()?.id==='correct'&&!busy);
+      assert.equal(await page.locator('#fire[data-training-highlight]').count(),0);
+
+      // Enter the second wave at its equipment lesson to cover its actual
+      // inventory UI without repeating all six full combat waves in this job.
+      await page.evaluate(()=>{
+        campaign.progression.training={stage:'stores'};
+        tutorialBattle=false;
+        openSectorMap('tutorial');
+      });
+      await click('#strategyAction');
+      await page.waitForFunction(()=>tutorialBattle&&!windWarning&&!battleAssetsPending);
+      await page.evaluate(()=>{
+        campaign.progression.training.step='equipment';
+        refreshCampaignGuideHighlight();
+        sync();
+      });
+      await step('#equipmentCard');
+      await click('#equipmentCard');
+      if(!await page.locator('#equipmentInventory').isVisible())
+        await click('#fire');
+      await step('[data-equipment-item="armour"]');
+      await screenshot('equipment');
+      await assertUnscrolled(page,'#equipmentInventory');
+      await click('[data-equipment-item="armour"]');
+      if(!await page.locator('#equipmentInventory').isVisible())await click('#equipmentCard');
+      await step('[data-equipment-item="shield"]');
+      await click('[data-equipment-item="shield"]');
+      await step('#resupplyAction');
+      await page.evaluate(()=>leaveMatch());
+      assert.equal(await page.locator('[data-training-highlight],[data-training-guided]').count(),0);
+
+      if(index<3){
+        await click('#settingsSetup');
+        if(!await page.locator('#devMode').isChecked())await click('#devMode');
+        await page.keyboard.press('Escape');
+        await click('#newSetup');
+        await click('[data-command-mode="ground-test"]');
+        await click('[data-ground-vehicle="rampart"]');
+        await click('#new');
+        await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending());
+        assert.equal(await page.locator('[data-training-highlight],[data-training-guided]').count(),0);
+        await page.evaluate(()=>{
+          const unit=units[1];
+          unit.x=Math.round(W*.61);
+          terrain.fill(378);
+          terrainRevision++;
+          window.tankBefore=groundVehicleBody(unit).y;
+          for(const offset of [-32,0,32])excavateTerrain(unit.x+offset,ground(unit.x+offset),100,0,1,'mortar','Rail Mortar');
+        });
+        await page.waitForFunction(()=>groundVehicleBody(units[1]).y>window.tankBefore+14);
+        await screenshot('rampart-excavated');
+        await page.waitForFunction(()=>{
+          const pose=vehicleTerrainPose(units[1]);
+          return pose.x===pose.target.x&&Math.abs(pose.y-pose.target.y)<.1;
+        });
+        await screenshot('rampart-resting');
+        assert.equal(await page.evaluate(()=>units[1].hp===units[1].max),true);
+      }
+      assert.deepEqual(errors,[],'BUILD 0179 '+tag+' '+engine.name());
+      console.log('BUILD 0179 guided controls and viewport passed at '+tag+' in '+engine.name());
+    }finally{await page.close();}
+  }
+}
+
 async function exerciseExpansionSessions(engine,mode) {
   const size={width:1280,height:800};
   const validations={
@@ -8568,6 +8575,10 @@ async function exerciseExpansionSessions(engine,mode) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_VEHICLE_TRAINING_POLISH==='1'){
+      await exerciseVehicleTrainingPolish(browser,engine);
+      return;
+    }
     if(process.env.IRON_ORBIT_BATTLEFIELD_LOADING==='1'){
       await exerciseBattlefieldLoading(browser);
       return;

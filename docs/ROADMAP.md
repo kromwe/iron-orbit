@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.0.1 / BUILD 0177** (PR #189). The current review build is **v2.23.0.2 / BUILD 0178**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Latest merged release is **v2.23.0.2 / BUILD 0178** (PR #190). The current review build is **v2.23.0.3 / BUILD 0179**, covering vehicle terrain support and guided training visibility. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 

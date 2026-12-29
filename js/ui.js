@@ -496,7 +496,10 @@ function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel
 }
 
 function leaveMatch() {
-  if(typeof tutorialBattle!=='undefined')tutorialBattle=false;
+  if(typeof tutorialBattle!=='undefined'){
+    tutorialBattle=false;
+    refreshCampaignGuideHighlight();
+  }
   if(typeof cancelBattleAssetWait==='function')cancelBattleAssetWait();
   if(typeof closeSectorMap==='function')closeSectorMap();
   if(typeof releaseEnvironmentArt==='function')releaseEnvironmentArt();
@@ -1137,6 +1140,7 @@ function drawOrbitalTracking(now) {
 let orbitalContactDetails = [];
 
 function updateOrbitalIntelligence() {
+  if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
   const {x, acquired} = orbitalAim;
   const analysis = analyzeOrbitalTarget(x);
   const name = ({unit}) => (typeof combatUnitName==='function'?combatUnitName(unit):types[unit.t][0]).toUpperCase();

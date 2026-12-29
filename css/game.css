@@ -1213,17 +1213,30 @@ body:has(#match:not([hidden])) main{padding:0}
   font:700 11px/1.13 system-ui,sans-serif;
   padding:2px 5px;
 }
-#match [data-training-highlight] {
-  outline:2px solid #f9ce69;
+:is(#match,#equipmentInventory) {
+  --training-pulse-duration:1.2s;
+  --training-gold:#ffde77;
+  --training-glow:#ffd374c0;
+  --training-glow-soft:#ffc65c60;
+  --training-inactive-brightness:.84;
+}
+:is(#match,#equipmentInventory)[data-training-guided] :is(#angleInstrument,#powerInstrument,#fire,#resupplyAction,
+  #vanguardJump,#orbitalControl,#orbitalPosition,#orbitalAuthorize,#equipmentCard,
+  [data-weapon-slot],[data-equipment-item]):not([data-training-highlight]):not(:disabled):not(:focus-visible) {
+  filter:brightness(var(--training-inactive-brightness));
+}
+:is(#match,#equipmentInventory) [data-training-highlight] {
+  outline:2px solid var(--training-gold);
   outline-offset:-2px;
-  animation:training-control-pulse 1.45s ease-in-out infinite alternate;
+  box-shadow:inset 0 0 9px var(--training-glow),0 0 10px var(--training-glow-soft);
+  animation:training-control-pulse var(--training-pulse-duration) ease-in-out infinite;
 }
 @keyframes training-control-pulse {
-  from { box-shadow:inset 0 0 3px #ffe49955; }
-  to { box-shadow:inset 0 0 12px #ffc85ab0,0 0 7px #ffd46a85; }
+  0%,100% {box-shadow:inset 0 0 5px var(--training-glow),0 0 4px 1px var(--training-glow-soft)}
+  50% {box-shadow:inset 0 0 13px var(--training-glow),0 0 13px 3px var(--training-glow-soft)}
 }
 @media (prefers-reduced-motion:reduce) {
-  #match [data-training-highlight] {animation:none;outline-color:#ffe6a0}
+  :is(#match,#equipmentInventory) [data-training-highlight] {animation:none;outline-color:#ffe6a0}
 }
 #match .ballistic-console #combatReadouts:has(#campaignObjectiveHUD[data-training-instruction]) {
   grid-template-rows:14px 14px minmax(18px,1fr) auto 12px;

@@ -151,6 +151,49 @@ function testVehicle(id,facing,position=610){
   prepareGroundVehicles(units,true);
   return unit;
 }
+for(const id of groundVehicleIds){
+  for(const facing of [-1,1]){
+    terrain=Array(W).fill(390);
+    const unit=testVehicle(id,facing);
+    const base=vehicleTerrainPose(unit), originalX=unit.x;
+    assert.equal(base.y,390);assert.equal(base.slope,0);
+    const cut=(from,to,height)=>{
+      terrain.fill(height,Math.floor(originalX+from),Math.ceil(originalX+to));
+      terrainRevision++;
+    };
+    const settle=()=>{for(let i=0;i<140;i++)tickGroundVehicles();return vehicleTerrainPose(unit);};
+    cut(-9,10,420);
+    const bridge=settle();
+    assert.equal(bridge.y,390,id+' bridges a narrow gap with two supported sides');
+    assert.equal(bridge.x,originalX);
+    cut(2,65,420);
+    assert.ok(vehicleSupportAt(originalX,base.profile).slope>0,id+' tips toward the excavated side');
+    cut(-72,73,455);
+    cut(-1,2,390);
+    const before=vehicleTerrainPose(unit).y;
+    tickGroundVehicles();
+    assert.ok(vehicleTerrainPose(unit).y-before<10,'the hull descends gradually');
+    const landed=settle();
+    assert.ok(landed.y>=452,id+' cannot float above an isolated ridge');
+    assert.ok(Math.abs(landed.slope)<.01);
+    const muzzle=groundVehicleMuzzle(unit,unit.angle,facing);
+    const shot=launch(unit,unit.angle,65,0,facing);
+    assert.deepEqual([shot.x,shot.y],[muzzle.x,muzzle.y]);
+    assert.ok(ballisticImpactDamage(unit,landed.x,landed.y-groundVehicle(unit).height*groundVehicle(unit).scale*.44,
+      50,36,1,false)>0);
+    assert.equal(groundVehicleBody(unit).y,landed.y);
+    const hp=unit.hp;
+    for(let i=0;i<32;i++)tickGroundVehicles();
+    assert.deepEqual([unit.x,vehicleTerrainPose(unit).y,unit.hp],[landed.x,landed.y,hp]);
+    unit.hp=0;
+    cut(-80,83,484);
+    reduced=true;
+    tickGroundVehicles();
+    assert.ok(vehicleTerrainPose(unit).y>=482,id+' wreck follows later excavation in reduced motion');
+    assert.equal(collisionBodies().some(body=>body.unit===unit),false);
+    reduced=false;
+  }
+}
 const vehicleRay=(body,a,b,mirror=body.facing,age=6)=>{
   const data=groundVehicle(body.unit);
   const pose=groundVehicleRenderPose(body.unit,data,reduced);
@@ -210,6 +253,7 @@ assert.equal(vehicleRay(genericBody,from,to),null);
 assert.equal(vehicleRay(rearBody,from,to)?.unit,rearRampart);
 const oldTop=rearBody.projectileGeometry.bounds.minY;
 assert.ok(excavateTerrain(rearRampart.x,400,96,0,1,'mortar','Rail Mortar'));
+for(let tick=0;tick<120;tick++)tickGroundVehicles();
 rearBody=groundVehicleBody(rearRampart);
 assert.ok(rearBody.projectileGeometry.bounds.minY>oldTop);
 assert.equal(vehicleRay(rearBody,from,to)?.unit,rearRampart);

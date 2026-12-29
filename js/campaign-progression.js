@@ -51,11 +51,11 @@ const campaignTraining=Object.freeze([
       {id:'specialized',cue:'guideFire',text:'Fire the selected weapon. Compare its flight and remaining ammunition.',
         action:'fire',test:slot=>slot>0,control:'#fire',fire:'limited'},
       {id:'equipment',cue:'guideEquipment',action:'stores',control:'#equipmentCard'},
-      {id:'repair',cue:'guideRepair',action:'equipment',test:item=>item==='armour',control:'#equipmentCard,[data-equipment-item="armour"]'},
-      {id:'shield',cue:'guideShield',action:'equipment',test:item=>item==='shield',control:'#equipmentCard,[data-equipment-item="shield"]'},
+      {id:'repair',cue:'guideRepair',action:'equipment',test:item=>item==='armour',control:'#equipmentCard',menuControl:'[data-equipment-item="armour"]'},
+      {id:'shield',cue:'guideShield',action:'equipment',test:item=>item==='shield',control:'#equipmentCard',menuControl:'[data-equipment-item="shield"]'},
       {id:'resupply',cue:'guideResupply',action:'resupply',control:'#resupplyAction'},
       {id:'await-refit',text:'Fire while the transport approaches. Its refit restores armour and supplies.',
-        action:'refit',control:'#resupplyAction',fire:'any'},
+        action:'refit',control:'#fire',fire:'any'},
       {id:'jump',cue:'guideJump',action:'jump',control:'#vanguardJump'},
       {id:'jump-fire',cue:'guideFire',text:'Fire from the new position. A jump leaves your shot available.',
         action:'fire',control:'#fire',fire:'any'},
@@ -83,7 +83,7 @@ const campaignTraining=Object.freeze([
     cues:[],units:[{x:655,t:4,armour:35},
       {x:360,t:3,armour:115,faction:'local-militia',relation:'friendly'}],setup:{orbital:100},next:'refit',retain:true,practice:true,
     steps:[{id:'orbital',cue:'trainingOrbital',text:'Direct hits charge orbital support. This strike is charged. Target the raider and authorize.',
-      action:'orbital',control:'#orbitalControl,#orbitalAuthorize'}]},
+      action:'orbital',control:'#orbitalControl',targetControl:'#orbitalPosition',confirmControl:'#orbitalAuthorize'}]},
   {id:'refit',title:'Liberate the Colony',objective:'Remove the remaining threat',
     briefing:'Apply your training. Hostile forces return fire and all combat controls are available.',
     cues:['guideFinal'],units:[{x:535,t:0,vehicle:'scouter'},{x:785,t:4,armour:85}],reward:'intro',steps:[]}
@@ -413,6 +413,7 @@ function campaignGuideRecovery(pilot){
     const steps=campaignTrainingStage(campaign).steps;
     campaign.progression.training.step=steps.find(step=>step.action==='salvage').id;
     refreshCampaignObjectiveHUD();
+    refreshCampaignGuideHighlight();
     return true;
   }
   return stage==='relations';
@@ -430,6 +431,13 @@ function campaignTutorialReadout(){
   return hint?[text,hint]:[text];
 }
 
+function campaignGuideControl(step){
+  if(!step)return '';
+  if(step.menuControl&&equipmentInventoryOpen())return step.menuControl;
+  if(step.targetControl&&orbitalAim)return orbitalAim.acquired?step.confirmControl:step.targetControl;
+  return step.control??'';
+}
+
 function refreshCampaignGuideHighlight(){
   if(typeof document==='undefined'||typeof tutorialBattle==='undefined')return;
   const step=activeCampaignGuide();
@@ -437,15 +445,21 @@ function refreshCampaignGuideHighlight(){
   const battle=tutorialBattle?token:null;
   if(!step&&!previous)return;
   if(previous?.step!==step||previous.battle!==battle){
-    document.querySelectorAll('[data-training-highlight]').forEach(control=>control.removeAttribute('data-training-highlight'));
     campaignGuidePresentation=step?{step,battle}:undefined;
-    if(step?.cue){
-      const key='guided-training:'+battle+':'+step.id;
-      combatComputer.discardQueued?.('guided-training:');
-      combatComputer.announce(key,sectorVoiceCallouts[step.cue],2);
-    }else combatComputer.discardQueued?.('guided-training:');
+    combatComputer.discardQueued?.('guided-training:');
+    if(step?.cue)combatComputer.announce('guided-training:'+battle+':'+step.id,sectorVoiceCallouts[step.cue],2);
   }
-  if(step?.control)document.querySelectorAll(step.control).forEach(control=>control.setAttribute('data-training-highlight',''));
+  const match=document.getElementById('match');
+  const inventory=document.getElementById('equipmentInventory');
+  const selector=campaignGuideControl(step);
+  const relevant=new Set(selector?document.querySelectorAll(selector):[]);
+  match.toggleAttribute('data-training-guided',relevant.size>0);
+  inventory.toggleAttribute('data-training-guided',!inventory.hidden&&[...relevant].some(control=>inventory.contains(control)));
+  for(const control of document.querySelectorAll('[data-training-highlight]')){
+    if(!relevant.has(control))control.removeAttribute('data-training-highlight');
+  }
+  for(const control of relevant)if(!control.hasAttribute('data-training-highlight'))
+    control.setAttribute('data-training-highlight','');
 }
 
 function advanceCampaignTraining(){
@@ -464,6 +478,7 @@ function advanceCampaignTraining(){
     return;
   }
   tutorialBattle=false;
+  refreshCampaignGuideHighlight();
   combatComputer.discard('guided-training:');
   openSectorMap('tutorial');
 }
@@ -502,6 +517,7 @@ function continueCampaignTutorial(outcome){
     return;
   }
   tutorialBattle=false;
+  refreshCampaignGuideHighlight();
   combatComputer.discard('guided-training:');
   $('diff').value=normalDifficulty;
   openSectorMap('galaxy');
