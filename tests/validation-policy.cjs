@@ -19,6 +19,7 @@ const PREVIOUS_CACHES = [
 ${stamp===stamps.head?"  '"+stamps.base.worker+"',\n":''}  'older',
 ];
 const RELEASE = '${stamp.version}';
+const BUILD = '${stamp.build}';
 const CHECKED_FILES = {
   './index.html': 'sha256-${stamp.build}abcdef=',
 };

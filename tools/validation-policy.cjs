@@ -36,6 +36,7 @@ function normalizeStamp(file,text,stamp,previous){
   }
   if(file==='sw.js'){
     remove(new RegExp("(const RELEASE = ')"+v+"(';)"),'$1<version>$2');
+    if(stamp.build)remove(new RegExp("(const BUILD = ')"+stamp.build+"(';)"),'$1<build>$2');
     if(stamp.worker)text=text.replace("const CACHE = '"+stamp.worker+"';","const CACHE = '<cache>';");
     if(previous?.worker)text=text.replace("const PREVIOUS_CACHES = [\n  '"+previous.worker+"',","const PREVIOUS_CACHES = [");
     remove(/(const CHECKED_FILES = \{)([\s\S]*?)(\n\};)/,(_,start,body,end)=>
