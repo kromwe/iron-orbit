@@ -8770,23 +8770,34 @@ async function exerciseReinforcementsAndExecutor(browser) {
 
       await page.evaluate(()=>{leaveMatch();deploy(false,'executor-test');});
       await page.waitForFunction(()=>inMatch&&!windWarning&&!battleAssetsPending&&siegeRigs.has('executor'));
+      const primary=await page.evaluate(()=>{
+        cancelAI();
+        const unit=units[1];
+        unit.angle=135;unit.facing=-1;unit.power=63;
+        const ready=weaponAvailable(unit,0);
+        unit.hp=Math.floor(unit.max*.69);
+        siegeImpactComponent(unit,unit.max,unit.x-42,ground(unit.x)-80,true);
+        if(!siegeLost(unit,'weapon'))throw Error('Could not destroy the weapon arm');
+        const legacy=JSON.parse(JSON.stringify(checkpoint()));
+        legacy.units[1].ammo.length=1;
+        if(!validCheckpoint(legacy)||!applyCheckpoint({state:legacy,raw:JSON.stringify(legacy)}))
+          throw Error('Could not restore a one-weapon Executor checkpoint');
+        return ready;
+      });
+      assert.equal(primary,true);
+      await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&siegeLost(units[1],'weapon'));
       const firing=await page.evaluate(()=>{
         cancelAI();
         const unit=units[1];
         turn=1;
-        unit.angle=135;unit.facing=-1;unit.power=63;
-        const primary=weaponAvailable(unit,0);
-        unit.hp=Math.floor(unit.max*.69);
-        siegeImpactComponent(unit,unit.max,unit.x-42,ground(unit.x)-80,true);
-        if(!siegeLost(unit,'weapon'))throw Error('Could not destroy the weapon arm');
         const expected=siegeMuzzle(unit,135,-1,1);
         const fallback=weaponAvailable(unit,1),remaining=unit.ammo[1];
         fire(1);
         const shot=shots[0];
-        return {primary,fallback,lost:!weaponAvailable(unit,0),ammo:remaining===unit.ammo[1],
+        return {fallback,lost:!weaponAvailable(unit,0),ammo:remaining===unit.ammo[1],
           count:shots.length,muzzle:[expected.x,expected.y],launch:shot?[shot.x,shot.y]:null};
       });
-      assert.ok(firing.primary&&firing.fallback&&firing.lost&&firing.ammo,JSON.stringify(firing));
+      assert.ok(firing.fallback&&firing.lost&&firing.ammo,JSON.stringify(firing));
       assert.equal(firing.count,1);
       assert.deepEqual(firing.muzzle,firing.launch);
       // Draw the real shot's flash on the damaged rig without waiting for the
