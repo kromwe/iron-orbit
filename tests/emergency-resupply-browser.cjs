@@ -6408,22 +6408,30 @@ async function exerciseSectorCampaign(page,size) {
     await page.locator('#resultAction').click();
     let resumed=await page.evaluate(()=>readCheckpoint('campaign').state);
     assert.ok(resumed?.strategic&&resumed.campaign.sector.completed.includes(mission.id),'Battle resolution autosaves the completed mission');
-    assert.equal(JSON.stringify(resumed),manualBefore,'Continuing after the result does not reapply rewards');
+    const priorCheckpoint=JSON.parse(manualBefore);
+    if(resumed.view==='recommission'){
+      priorCheckpoint.campaign.progression.recovery.introduced=true;
+      priorCheckpoint.campaign.progression.recoveryExplained=true;
+    }
+    assert.deepEqual(resumed,priorCheckpoint,'Continuing saves the introduction without reapplying rewards');
     if(planetComplete){
       assert.ok(await page.evaluate(id=>campaign.refittedPlanets.includes(id)&&
         campaign.lostChassis.every(chassis=>!campaign.roster[chassis]&&campaign.destroyedInventory[chassis])&&
         Object.values(campaign.roster).every(record=>!record.energyShield&&!(record.failedSystems?.length)),mission.planetId));
     }
     if(resumed.view==='recommission'){
-      const prior=resumed.campaign;
+      const {materials}=resumed.campaign.progression;
       const selected=await page.evaluate(()=>recoverySelection);
       const due=await page.evaluate(target=>campaignRecoveryCost(target)-campaignRecoveryInvestment(campaign,target),selected);
+      const spend=Math.min(materials,due,2);
       assert.ok(await page.locator('#strategyAux').isHidden());
-      await page.locator('#strategyAction').click();
-      assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ CONTINUE');
-      await page.locator('#strategyAction').click();
+      for(let i=0;i<spend;i++){
+        await page.locator('#strategyAction').click();
+        assert.equal(await page.evaluate(()=>campaign.progression.materials),materials-i-1);
+      }
+      await page.waitForFunction(()=>strategyView!=='recommission');
       resumed=await page.evaluate(()=>readCheckpoint('campaign').state);
-      assert.equal(resumed.campaign.progression.materials,Math.max(0,prior.progression.materials-due));
+      assert.equal(resumed.campaign.progression.materials,materials-spend);
     }
     if(planetComplete){
       if(!refitVoiceVerified){
@@ -7955,7 +7963,7 @@ async function verifyMobilityVoiceAssets(page){
 async function mobilityReviewFrame(page,name){
   const image=await page.screenshot({path:path.join(output,name+'.png')});
   if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||!['build0183-hover-target','build0183-jump-0-1280x800','build0183-mid-jump',
-      'build0183-recommission-multiple-1280x800','build0183-recommission-50-1280x800'].includes(name))return;
+      'build0183-recommission-multiple-1280x800','build0183-recommission-50-1280x800','build0183-recommission-25-1280x800','build0183-recommission-100-1280x800','build0183-briefing-partial'].includes(name))return;
   const thumbnail=await page.evaluate(async encoded=>{
     const image=new Image();
     image.src='data:image/png;base64,'+encoded;
@@ -8109,6 +8117,20 @@ async function exerciseCampaignRecovery(browser) {
       await action.click();
       await page.waitForFunction(()=>strategyView!=='recommission');
       assert.equal(await page.evaluate(()=>campaign.progression.materials),6);
+      if(width===1280&&height===800){
+        await page.evaluate(()=>{
+          const mission=campaign.sector.missions.find(entry=>sectorMissionAvailable(campaign.sector,entry));
+          const planet=campaign.sector.planets.find(entry=>entry.id===mission.planetId);
+          strategySystem=planet.systemId;
+          strategyPlanet=planet.id;
+          strategyMission=mission.id;
+          openSectorMap('briefing');
+        });
+        await page.waitForFunction(()=>[...$('briefingChassis').querySelectorAll('canvas')].every(canvas=>canvas.dataset.artReady));
+        assert.equal(await page.locator('#briefingChassis [data-briefing-chassis="0"]').isDisabled(),true);
+        assert.equal(await page.locator('#briefingChassis [data-briefing-chassis="0"] [data-filled]').count(),2);
+        await mobilityReviewFrame(page,'build0183-briefing-partial');
+      }
       for(const [stage,prior] of [[25,2],[50,4],[100,8]]){
         await page.evaluate(({prior,stage})=>{
           const world='fixture-planet-'+stage;

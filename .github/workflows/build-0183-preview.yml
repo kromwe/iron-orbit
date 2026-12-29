@@ -23,7 +23,7 @@ jobs:
           node tests/force-registry.cjs
       - name: Play mobility and recovery
         env:
-          IRON_ORBIT_TACTICAL_MOBILITY: '1'
+          IRON_ORBIT_CAMPAIGN_RECOVERY: '1'
           IRON_ORBIT_REVIEW_FRAMES: '1'
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/build0183
         run: |
