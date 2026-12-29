@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
 });
 
 async function captureReadiness(page,view,width,height,engine){
-  const name='build0182-readiness-'+view+'-'+width+'x'+height+'-'+engine+'.png';
+  const name='build0182-readiness-'+view+'-'+width+'x'+height+'-'+(engine===webkit?'webkit':'chromium')+'.png';
   const png=await page.screenshot({path:path.join(output,name)});
   if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||width!==1280||height!==800)return;
   const jpg=await page.evaluate(async data=>{
