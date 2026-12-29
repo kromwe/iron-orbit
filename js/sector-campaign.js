@@ -849,7 +849,22 @@ function setKristinTransmissionState(label,state) {
   label.parentElement.dataset.voice=state;
 }
 
-function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
+function refreshStrategyReadiness(assessment){
+  const status=$('strategyIntel').querySelector('.strategy-status-line');
+  if(!status)return;
+  let badge=status.querySelector('.strategy-readiness');
+  if(!assessment){badge?.remove();return;}
+  if(!badge){
+    badge=strategyElement('span','FORCE READINESS ','strategy-readiness');
+    badge.title='Advisory assessment of the selected unit and reserves for this mission.';
+    badge.append(strategyElement('strong'));
+    status.append(badge);
+  }
+  badge.style.setProperty('--threat',assessment.color);
+  badge.lastElementChild.textContent=assessment.label;
+}
+
+function strategyReadout({title,control,threat,peakThreat,readiness,rows=[],copy='',story='',briefing=false,factions=[],participants}) {
   const panel=$('strategyIntel');
   panel.style.setProperty('--faction',strategyColor(control.owner));
   const heading=strategyElement('h2',title);
@@ -867,6 +882,7 @@ function strategyReadout({title,control,threat,peakThreat,rows=[],copy='',story=
     status.append(assessment);
   }
   panel.replaceChildren(heading,status);
+  refreshStrategyReadiness(readiness?.());
   if(rows.length){
     const facts=strategyElement('dl');
     for(const [label,value] of rows){
@@ -1226,6 +1242,7 @@ function openSectorMap(view='galaxy') {
         x:geography.sites[index].u*100,y:geography.sites[index].v*100,
         siteRole:geography.sites[index].role,annotation:geography.sites[index].role+' · '+(completed?'SECURED':status),
         intel:{title:mission.title,control:missionControl,threat:campaignRemainingThreat(sector,[mission]),copy:mission.objective,
+          readiness:available?()=>campaignForceReadiness(campaign,sector,mission):undefined,
           rows:prerequisites.length?[['Prerequisites',prerequisites.map(item=>item.title).join(' · ')]]:undefined},
         activate:available?()=>{strategyMission=mission.id;openSectorMap('briefing');}:null});
     }
@@ -1243,6 +1260,7 @@ function openSectorMap(view='galaxy') {
     const {order,requirement,story}=briefingProgram;
     const siegePlan=next.fortress&&typeof sectorFortressPlan==='function' ? sectorFortressPlan(sector,next,planet) : null;
     context={title:next.title,control:{...control,status:''},threat:campaignRemainingThreat(sector,[next]),
+      readiness:()=>campaignForceReadiness(campaign,sector,next,briefingChassisSelection?.t),
       copy:[order,requirement].filter(Boolean).join(' '),story,briefing:true,factions:next.factions,participants:next.participants,
       ...(siegePlan?{rows:[['Installation',fortressArchetypes[siegePlan.archetype].name]]}:{})};
     renderBriefingChassis(next);
@@ -1413,6 +1431,7 @@ function renderBriefingChassis(mission) {
     const select=()=>{
       if(card.disabled)return;
       briefingChassisSelection={missionId:mission.id,t};
+      if(mission.id!=='tutorial')refreshStrategyReadiness(campaignForceReadiness(operation,operation.sector,mission,t));
       for(const sibling of lineup.children)selectedState(sibling,sibling===card);
       setBriefingDeployment(!action.hasAttribute('data-briefing-in-progress'));
     };

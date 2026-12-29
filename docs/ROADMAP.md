@@ -62,7 +62,7 @@ Latest merged release is **v2.23.0.5 / BUILD 0181** (PR #193), covering training
 | 5b | v2.23.0.3 | Vehicle terrain support and visible guided training controls | Merged |
 | 5c | v2.23.0.4 | Hostile reinforcement arrivals and independent Executor weapon mounts | Merged |
 | 5d | v2.23.0.5 | Clearer interactive training guidance and three-tier validation | Merged (PR #193) |
-| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | Planned |
+| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | In review, BUILD 0182 |
 | 5f | v2.23.1 | Tactical mobility and jump jet targeting for Vanguard, Shiverveil and Ridgehammer | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |

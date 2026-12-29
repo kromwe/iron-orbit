@@ -102,9 +102,14 @@ function readStoredCheckpoint(key) {
     const state = JSON.parse(raw);
     const defeated={defeated:true,error:'No campaign save available.'};
     if(key===campaignSaveKey&&state?.mode==='campaign'&&state.defeated===true)return defeated;
-    if (!validCheckpoint(state)) return {error:'The saved checkpoint is invalid.'};
-    if(state.campaign?.progression?.terminal==='victory'||state.strategic&&state.view==='campaign-victory')
+    // Recognize terminal campaign markers before checking the old payload.
+    // A later schema change must not fall back to an older playable save.
+    if(state?.mode==='campaign'&&(state.campaign?.progression?.terminal==='victory'||
+       state.strategic===true&&state.view==='campaign-victory'))
       return {completed:true,error:'Campaign complete.'};
+    if(key===campaignSaveKey&&state?.mode==='campaign'&&state.campaign?.progression?.terminal==='defeat')
+      return defeated;
+    if (!validCheckpoint(state)) return {error:'The saved checkpoint is invalid.'};
     return defeatedCampaignCheckpoint(state)?defeated:{state,raw};
   } catch(error) {
     return {error:error instanceof SyntaxError?'The saved checkpoint is invalid.':'Save storage is unavailable.'};

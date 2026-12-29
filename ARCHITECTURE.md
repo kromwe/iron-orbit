@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.0.5 / BUILD 0181. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.0.6 / BUILD 0182. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -407,3 +407,9 @@ Siege weapon slots map to their named physical mounts. Executor retains its orig
 Campaign training chooses the active controls and existing voice cue. The guidance overlay observes their layout, stays out of the input path and times reminders only while the battle accepts player actions. Training progression and save data remain in the campaign system.
 
 The local toolkit and Actions share one diff classifier. Generated release references count as routine only when the rest of the file, including service-worker behavior, is unchanged. The final PR gate checks actual scheduled job results. The nightly workflow calls the same Full validation against a pinned main commit. See [Validation](docs/validation.md).
+
+## Force Readiness and build transitions
+
+`campaignReadinessBalance` in `js/campaign-threat.js` owns the advisory weights and four thresholds. The score combines baseline readiness (16), armour (up to 30), usable ordnance (17), electronic systems (8), tactical equipment (10) and supplies and health of operational reserves (15). It subtracts 0.85 times the existing mission threat score once. The threat score already captures encounter composition, reinforcements, fortress defenses, mission constraints and friendly assistance. Scores below 0 indicate Critical Risk, 0–21.99 Understrength, 22–46.99 Prepared and 47 or higher Superior. Unavailable data suppresses the badge. The assessment reads campaign state and never writes to generation, eligibility, reward or save data.
+
+The waiting service worker installs the complete versioned shell before offering activation. The game checks for updates online and only requests takeover on the title or Mission Control without an open dialog or deployment. The worker refuses takeover while another game window is open. The client locks input during an accepted update and reloads when its controller changes. Content-addressed images and audio are reused across releases. Local checkpoint and preference keys live outside the service worker cache. The full browser audit and playtest checklist are in [BUILD 0182 validation](docs/build-0182-validation.md).

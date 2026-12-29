@@ -138,7 +138,12 @@ function loadBattleAssetGroup(key,load){
     const ready=Promise.resolve().then(()=>{
       if(scope&&scope!==imageBattleScope)return;
       return load();
-    }).then(result=>Array.isArray(result)?Promise.all(result):result)
+    }).then(async result=>{
+      if(Array.isArray(result))await Promise.all(result);
+      else await result;
+      // Groups remember readiness only. Render handles and the bounded image
+      // cache own decoded images, so a settled group cannot pin them.
+    })
       .catch(error=>{
         if(battleAssetGroups.get(key)===ready)failedBattleGroups.add(key);
         console.warn(error.message);

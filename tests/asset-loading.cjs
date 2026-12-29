@@ -29,6 +29,9 @@ const succeed=task=>{
   task.image.naturalWidth=64;task.image.naturalHeight=64;task.success();
 };
 (async()=>{
+  const group=run('loadBattleAssetGroup')('retention-probe',()=>[Promise.resolve({decodedImage:true})]);
+  assert.equal(await group,undefined,'Settled groups store readiness without retaining decoded results');
+  assert.equal(run('battleAssetGroups.get("retention-probe")'),group);
   for(let i=0;i<7;i++)request('/reserve-'+i,2);
   assert.equal(started.length,5);
   const selected=request('/current',0);

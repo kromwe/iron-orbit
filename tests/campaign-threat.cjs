@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const context=vm.createContext({assert,console,URLSearchParams,location:{search:''},
   libraries:['01','02'].map(id=>require('../assets/campaign/sector-story-library-'+id+'.json'))});
 for(const file of ['environment-catalog','config','force-registry','combat-balance','campaign-mission-art',
-  'campaign-objectives','voice-clips','story','campaign-content','sector-campaign','ground-vehicles','aircraft','missions','campaign-threat']){
+  'campaign-objectives','voice-clips','story','campaign-content','sector-campaign','ground-vehicles','aircraft','missions','combat','campaign-progression','campaign-threat']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file});
 }
 vm.runInContext(`
@@ -68,6 +68,42 @@ for(const seed of [22,291,619])for(const definition of [...campaignGalaxy.sector
   }
   assert.equal(campaignRemainingThreat(resumed),campaignThreatSecured);
 }
+Math.random=beforeRandom;
+const fixture=generateSector(291,campaignGalaxy.sectors[0],phase3Forces);
+const first=fixture.missions.find(mission=>!mission.fortress);
+const run={activeChassis:0,lostChassis:[],inventoryVersion:1,progression:{owned:[0,4]},
+  roster:{0:campaignInitialLoadout({},0),4:campaignInitialLoadout({},4)}};
+const untouched=JSON.stringify(run);
+Math.random=()=>{throw Error('Readiness sampled random state');};
+const fresh=campaignForceReadiness(run,fixture,first);
+assert.ok(fresh?.label);
+assert.deepEqual(campaignForceReadiness(JSON.parse(untouched),fixture,first),fresh);
+assert.equal(JSON.stringify(run),untouched);
+const categories=new Set();
+const sample={...run,progression:{owned:[0,1,2,3,4,5]}};
+for(const mission of fixture.missions){
+  const full=campaignForceReadiness(sample,fixture,mission,0);
+  const depleted={...sample,lostChassis:[1,2,3,4,5],roster:{0:{...run.roster[0],hp:10,
+    ammo:[0,0,0,0,0],equipment:{},failedSystems:['power','targeting']}}};
+  categories.add(full.label);
+  categories.add(campaignForceReadiness(depleted,fixture,mission,0).label);
+}
+const fortress=fixture.missions.find(mission=>mission.fortress);
+assert.ok(campaignForceReadiness(run,fixture,fortress).score<fresh.score);
+assert.ok(categories.has('CRITICAL RISK')&&categories.has('SUPERIOR'));
+run.roster[0].hp=1;
+run.roster[0].ammo.fill(0);
+run.roster[0].equipment={shield:0,armour:0,systems:0,orbital:0};
+run.roster[0].failedSystems=['port','power','targeting'];
+const damaged=campaignForceReadiness(run,fixture,first,0);
+assert.ok(damaged.score<fresh.score);
+assert.ok(campaignForceReadiness(run,fixture,first,4).score>damaged.score);
+run.lostChassis=[4];
+assert.ok(campaignForceReadiness(run,fixture,first,0).score<damaged.score);
+assert.equal(campaignForceReadiness(run,fixture,{...first,planetId:'missing'}),null);
+assert.equal(campaignForceReadiness(run,{...fixture,completed:[first.id]},first),null);
+run.lostChassis=[0,4];
+assert.equal(campaignForceReadiness(run,fixture,first),null);
 Math.random=beforeRandom;
 assert.equal(labels.size,5,'Actual campaign missions exercise every threat band');
 console.log('Five threat bands across 20 sectors, scoring, estimates, progression, save/resume and RNG isolation passed.');
