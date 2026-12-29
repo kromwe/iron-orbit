@@ -1,6 +1,7 @@
 name: Produce approved Kristin audio banks
 on:
-  workflow_dispatch:
+  push:
+    branches: [codex/0180-kristin-reinforcements]
 permissions:
   contents: read
 jobs:
