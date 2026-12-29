@@ -880,5 +880,17 @@
     "spoken": "Each recovery material restores one reconstruction segment. You may allocate up to two materials per unit during each refit.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "ed10f579bba7209062c07ef7742aca3fd55ef44d687018d54f8dbfa6eec86357"
+  },
+  "welcome to iron orbit commander i am your combat computer i will guide you through your first operation": {
+    "file": "0c50d1807fee9183f340.flac",
+    "spoken": "Welcome to Iron Orbit, Commander. I am your combat computer. I will guide you through your first operation.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "0642bcbd8abb7f3ca90e2b0d68a0a03f296660d497e0a46a14ad79bea0ab8545"
+  },
+  "iron orbit has answered a distress call from a farming colony disable the hostile unit to reopen its supply route": {
+    "file": "0554296c160173358df6.flac",
+    "spoken": "Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "b46be1f13d6aa5a7531e5bf88245c5e26e19bcda2218822e793f29dca1eb0572"
   }
 }

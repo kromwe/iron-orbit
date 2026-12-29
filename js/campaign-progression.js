@@ -29,8 +29,8 @@ const campaignRosterOrder=run=>run?.progression?.owned??types.map((_,index)=>ind
 const trainingJumpTerrain=Object.freeze({center:300,radius:46,rise:52,targetDistance:203});
 const campaignTraining=Object.freeze([
   {id:'engagement',title:'Colonial Distress Call',objective:'Reopen the supply route',
-    briefing:'Defend the colony. The combat computer will guide you through basic combat operations.',
-    cues:['guideCombatComputer'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
+    briefing:'Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.',
+    cues:['trainingColonyBriefing'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
     setup:{ammoSlot:1},steps:[
       {id:'elevation',cue:'guideElevation',action:'angle',control:'#angleInstrument'},
       {id:'power',cue:'guidePower',text:'Adjust weapon power. Use the cyan arc as a reference for gravity and wind.',
