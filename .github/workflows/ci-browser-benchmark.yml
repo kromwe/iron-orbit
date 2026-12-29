@@ -30,10 +30,12 @@ jobs:
         run: docker run --rm --ipc=host mcr.microsoft.com/playwright:v1.57.0-noble node --version
       - name: Measure cold headless-shell install
         if: matrix.mode == 'native'
-        run: "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --only-shell chromium
+        run: |
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --only-shell chromium
       - name: Verify warm headless-shell install is a no-op
         if: matrix.mode == 'native'
-        run: "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --only-shell chromium
+        run: |
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --only-shell chromium
       - name: Run actual Fast validation
         env:
           MODE: ${{ matrix.mode }}
