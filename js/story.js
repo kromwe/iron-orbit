@@ -373,7 +373,7 @@ function startCampaign() {
     strategySystem=strategyPlanet=strategyMission=undefined;
     mode='campaign';
     combatComputer.clear();
-    openSectorMap(introduction);
+    openSectorMap(introduction,{welcomeTraining:true});
     if(!previous&&!defeated&&!completed&&!saveStrategicCampaign())$('strategySaveStatus').textContent='Campaign save unavailable. Keep this session open.';
   };
   if(previous)confirmBattleAction('START NEW CAMPAIGN?', 'This replaces the saved campaign.',

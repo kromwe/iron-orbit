@@ -30,6 +30,10 @@ its baseline vehicle allowance for map ratings. Upgrading a saved campaign
 refreshes unplayed regional vehicle plans while retaining historical outcomes
 and the active tactical formation.
 
+## Opening training briefing
+
+The Combat Computer welcomes you when you start a new Campaign, then explains how to reopen the colony’s supply route. Deploy becomes available when both recordings finish. Resuming a saved Campaign or retrying the first wave plays only the mission orders. With voice muted or audio unavailable, the written briefing provides the objective. Skip Training remains available throughout the introduction.
+
 ## Guided controls
 
 A pulsing gold outline marks the current training control. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow. The Vanguard mobility exercise highlights a landing beyond an obstacle, then teaches firing after touchdown, recharge and Hover.

@@ -1,0 +1,32 @@
+name: Release candidate training welcome verification
+on:
+  push:
+    branches: [codex/rc-training-welcome-voice]
+    paths: [tests/emergency-resupply-browser.cjs, .github/workflows/rc-training-welcome-check.yml]
+permissions:
+  contents: read
+jobs:
+  welcome:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.57.0-noble
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify talk order and fallback in Campaign
+        env:
+          IRON_ORBIT_TRAINING_WELCOME: '1'
+          IRON_ORBIT_BROWSER: ${{ matrix.browser }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
