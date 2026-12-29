@@ -755,6 +755,10 @@ vm.runInContext(`
   assert.equal(queueCampaignRecovery(restored,{view:'galaxy'},0,refit('terminal')),false);
   assert.equal(applyCampaignRecoveryMaterials(restored,1),null);
   const legacy=JSON.parse(JSON.stringify(run));
+  const jumpSave={progression:{training:{stage:'stores',step:'jump'}}};
+  migrateCampaignProgression(jumpSave);
+  const resumedStep=campaignTrainingStage(jumpSave).steps.find(item=>item.id===jumpSave.progression.training.step);
+  assert.equal(resumedStep?.action,'jump-open','A saved jump lesson must resume at the Jump control');
   legacy.progression.recovery={destination:{view:'galaxy'},banked:19,earned:1,completed:[],arrival:{refit:false}};
   migrateCampaignProgression(legacy);
   assert.equal(legacy.progression.recovery,undefined);

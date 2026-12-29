@@ -132,7 +132,6 @@ function migrateCampaignProgression(run){
   if(run&&!run.progression)createCampaignProgression(run,true);
   const training=run?.progression?.training;
   if(training?.stage==='engagement'&&training.step==='mortar')training.step='elevation';
-  if(training?.stage==='stores'&&training.step==='jump')training.step='jump-open';
   const state=run?.progression,recovery=state?.recovery;
   if(recovery&&!recovery.refitId){
     // Old allocations had no per-unit receipt. Preserve the investments and
@@ -195,8 +194,7 @@ function validCampaignProgression(run){
     (state.training===undefined||state.tutorial==='briefing'&&campaignTrainingById.has(state.training?.stage)&&
       (state.training.step===undefined||state.training.step==='done'||
         (campaignTrainingById.get(state.training.stage).steps.some(step=>step.id===state.training.step)||
-          state.training.stage==='engagement'&&state.training.step==='mortar'||
-          state.training.stage==='stores'&&state.training.step==='jump'))&&
+          state.training.stage==='engagement'&&state.training.step==='mortar'))&&
       (!state.training.carry||state.training.stage==='refit'&&validCampaignRoster({...run,roster:{0:state.training.carry}})))&&
     (state.training?.retarget===undefined||state.training.stage==='engagement'&&
       Number.isFinite(state.training.retarget.angle)&&state.training.retarget.angle>=0&&state.training.retarget.angle<=180&&
