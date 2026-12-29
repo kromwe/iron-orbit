@@ -62,7 +62,7 @@ Latest merged release is **v2.23.0.5 / BUILD 0181** (PR #193), covering training
 | 5b | v2.23.0.3 | Vehicle terrain support and visible guided training controls | Merged |
 | 5c | v2.23.0.4 | Hostile reinforcement arrivals and independent Executor weapon mounts | Merged |
 | 5d | v2.23.0.5 | Clearer interactive training guidance and three-tier validation | Merged (PR #193) |
-| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | Planned |
+| 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | In review, BUILD 0182 |
 | 5f | v2.23.1 | Tactical mobility and jump jet targeting for Vanguard, Shiverveil and Ridgehammer | Planned |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
@@ -244,5 +244,3 @@ The original dedicated anti-aircraft milestone is canceled, not deferred. The hi
 - See the [combat balance and validation report](combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.
 
 Dedicated fortress and boss balancing, expanded Arcade replayability and achievements remain future work. Current Arcade runs already record battle and personal-best results.
-
-BUILD 0182 implements v2.23.0.6. The release is in review. Tactical mobility remains scheduled for v2.23.1.

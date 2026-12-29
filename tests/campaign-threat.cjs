@@ -79,6 +79,18 @@ const fresh=campaignForceReadiness(run,fixture,first);
 assert.ok(fresh?.label);
 assert.deepEqual(campaignForceReadiness(JSON.parse(untouched),fixture,first),fresh);
 assert.equal(JSON.stringify(run),untouched);
+const categories=new Set();
+const sample={...run,progression:{owned:[0,1,2,3,4,5]}};
+for(const mission of fixture.missions){
+  const full=campaignForceReadiness(sample,fixture,mission,0);
+  const depleted={...sample,lostChassis:[1,2,3,4,5],roster:{0:{...run.roster[0],hp:10,
+    ammo:[0,0,0,0,0],equipment:{},failedSystems:['power','targeting']}}};
+  categories.add(full.label);
+  categories.add(campaignForceReadiness(depleted,fixture,mission,0).label);
+}
+const fortress=fixture.missions.find(mission=>mission.fortress);
+assert.ok(campaignForceReadiness(run,fixture,fortress).score<fresh.score);
+assert.ok(categories.has('CRITICAL RISK')&&categories.has('SUPERIOR'));
 run.roster[0].hp=1;
 run.roster[0].ammo.fill(0);
 run.roster[0].equipment={shield:0,armour:0,systems:0,orbital:0};
