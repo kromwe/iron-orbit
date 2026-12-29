@@ -30,6 +30,10 @@ its baseline vehicle allowance for map ratings. Upgrading a saved campaign
 refreshes unplayed regional vehicle plans while retaining historical outcomes
 and the active tactical formation.
 
+## Guided controls
+
+A pulsing gold outline marks the current training control. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow.
+
 ## Checkpoints and playtesting
 
 The Campaign snapshot saves the current training wave, any training-only carryover, tutorial status, ownership, losses, recovery balances, reward claims and terminal status together. A manual tactical checkpoint includes the in-progress tutorial battle when applicable. Older campaigns receive all previously available chassis and retain recorded losses. Unknown historical eliminations are identified as such.

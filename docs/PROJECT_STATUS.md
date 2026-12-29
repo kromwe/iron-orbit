@@ -1,7 +1,7 @@
 # Project status
 
-- **Merged baseline** is v2.23.0.1 · BUILD 0177 · cache v176 (PR #189).
-- **Review build** is v2.23.0.2 · BUILD 0178 · cache v177. It polishes the recovery hangar and battlefield information bubbles, clarifies Combat Computer terminology, aligns vehicle collision with terrain contact and enables Command Center fire from the first round. Ordinary encounters open at artillery range, fortress shielding spans the full foundation, and stalled deployment artwork can be retried without restarting combat.
+- **Merged baseline** is v2.23.0.2 · BUILD 0178 · cache v177 (PR #190).
+- **Review build** is v2.23.0.3 · BUILD 0179 · cache v178. Mobile vehicles and wrecks settle onto changed terrain, and the current training control pulses gold. Physical handheld playtesting remains pending.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

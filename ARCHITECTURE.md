@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.0.2 / BUILD 0178. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.0.3 / BUILD 0179. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -389,3 +389,8 @@ Ordinary battle layouts use a deployment profile to reserve friendly sites and s
 Image requests have a five-slot priority queue, a deadline per transfer, one bounded retry and a queue lifetime. Finishing, failing or canceling clears timers, listeners and slots. The service worker bounds verified network and cache operations so a stalled coalesced request cannot poison later retries. Siege registration requests follow the same recovery policy. Battle-scoped work is invalidated when leaving or replacing a deployment.
 
 Optional artwork failures use the existing procedural or intact-art fallback. Missing active player chassis and weapon artwork or modular command center art opens a recovery dialog. Retry reacquires the artwork for the current terrain, seed, units and campaign state. Returning to Mission Control leaves the previous save available. The scan still waits for artwork settlement and real ground vehicle arrival. The Loading Diagnostics export captures the build, destination, phase, seed, asset paths, queue and retry state, pending operations and available memory statistics.
+
+
+### Mobile vehicle terrain support
+
+Ground vehicles and convoy transports share a track and axle bearing solver. It filters isolated spikes and checks that several contacts span the projected centre of mass. A narrow crater can leave usable support on both sides. When settlement is needed, simulation ticks update the hull position and pitch under bounded gravity, damping and slide speed. Collision, drawing, muzzle placement, splash, targeting and tactical labels use that same pose. A checkpoint retains the current terrain and horizontal position, then resolves support from them at load. Convoy travel retains its existing scripted turn schedule, and stationary installations keep their foundations.
