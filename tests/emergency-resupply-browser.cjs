@@ -55,6 +55,8 @@ async function exerciseForceReadiness(browser,engine){
     const context=await browser.newContext({viewport:{width,height},hasTouch:width===1112,
       reducedMotion:'reduce',serviceWorkers:'block'});
     const page=await context.newPage();
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
     try{
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
@@ -98,6 +100,7 @@ async function exerciseForceReadiness(browser,engine){
         await page.waitForFunction(()=>!$('strategyAction').disabled,undefined,{timeout:45000});
         assert.match(await badge.textContent(),new RegExp(destination.expected));
       }
+      assert.deepEqual(errors,[],width+' × '+height+' readiness page errors');
     }finally{await context.close();}
   }
   console.log('Mission and briefing readiness, per-chassis stores, advisory deployment and four unscrolled viewports passed.');

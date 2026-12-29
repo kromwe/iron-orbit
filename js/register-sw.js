@@ -3,6 +3,7 @@
 if ('serviceWorker' in navigator && window.isSecureContext) {
   const workers=navigator.serviceWorker;
   workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+    if(!registration)return;
     const menuNotice=document.getElementById('menuUpdate');
     const pauseNotice=document.getElementById('pauseUpdate');
     const root=document.documentElement;
