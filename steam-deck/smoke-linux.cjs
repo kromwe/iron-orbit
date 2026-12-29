@@ -273,7 +273,7 @@ async function audible(evalIn, analyser, label) {
     if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.23.0.3')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.23.0.4')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');

@@ -413,7 +413,8 @@ function drawStalkerWreck(unit,facing) {
 }
 
 function stalkerArmourPose(unit,feet,facing,visual,reduced){
-  const motion=stalkerMotion?.unit===unit?stalkerMotion:null;
+  const motion=stalkerMotion?.unit===unit?stalkerMotion:
+    typeof campaignReinforcementGait==='function'?campaignReinforcementGait(unit):null;
   const q=motion?clamp(motion.ticks/motion.duration,0,1):1;
   const walking=motion?.phase==='walk'&&!reduced;
   const hovering=(unit.stalkerAltitude||0)>.1;

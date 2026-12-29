@@ -365,6 +365,10 @@ The opening exercise begins with a loaded Rail Mortar. After the first shot, the
 
 Crowded deployments can use more terrain and sky while the complete battlefield stays visible. Weapons, damage, gravity, wind and movement use the same world units at every layout. Fixed defenses keep their established fortress scale. Once the dedicated fortress weapons are destroyed, the Command Center uses short gun bursts and a limited missile reserve on its existing turns. The Command Center’s armour protection and linked shields remain separate.
 
+### BUILD 0180 reinforcement deployment and weapon mounts
+
+Hold the Line waves announce their approach and walk, drive or drop into unoccupied positions with artillery separation. Unsafe placements defer within the existing defense window. Executor's arm cannon remains its primary weapon. Its torso Rail Mortar can fire after either arm breaks away.
+
 ### BUILD 0179 terrain support and guided training
 
 Ground vehicles can bridge narrow craters when their tracks or axles have support on both sides. Repeated impacts can cause living vehicles and wrecks to tilt or settle further into excavated terrain. Settling does not inflict damage or consume a turn. Follow the gold outline during training. It moves to the current control or equipment item and remains visible with the voice muted.

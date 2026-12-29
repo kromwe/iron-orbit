@@ -1,6 +1,14 @@
 'use strict';
 
 // Executor V6 approved preview registration and articulation.
+// The small lower-torso port stays attached to the core in both directions.
+const executorMortarMount=Object.freeze({x:1075,y:493,length:147});
+function executorMortarPose(facing,elevation,bob,recoil=0){
+  const angle=-elevation*Math.PI/180, dir={x:facing*Math.cos(angle),y:Math.sin(angle)};
+  const pivot=[850+facing*(executorMortarMount.x-850)-dir.x*recoil,executorMortarMount.y+bob-dir.y*recoil];
+  return {pivot,dir,tip:[pivot[0]+dir.x*executorMortarMount.length,pivot[1]+dir.y*executorMortarMount.length]};
+}
+
 function createExecutorRig(MANIFEST,imgs,scale){
   const baseX=850,baseY=1184;
   let state,g,ground,battleGround;
@@ -36,7 +44,7 @@ function paintLeg(p,near){
 function armPose(weapon,bob){
  const facing=state.face,flip=-facing;
  if(weapon){
- let ang=state.aim*Math.PI/180+Math.atan2(13,656),r=-facing*ang,age=state.t-state.shot,recoil=age<.38?18*Math.sin(Math.PI*clamp(age/.38,0,1)):0;
+ let ang=(state.mount==='mortar'?0:state.aim)*Math.PI/180+Math.atan2(13,656),r=-facing*ang,age=state.mount==='mortar'?Infinity:state.t-state.shot,recoil=age<.38?18*Math.sin(Math.PI*clamp(age/.38,0,1)):0;
  // Anatomical weapon arm always viewer-left. Right view uses the near
  // shoulder of the turned torso, not the mirrored weapon attachment.
  let h=[facing<0?722:2*baseX-1122,(facing<0?218:214)+bob],k=[h[0]+48*facing,h[1]+117];
@@ -50,7 +58,30 @@ function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))retu
  if(weapon){if(layer==='upper'){part('gunUpper',...p.h,0,1,state.damage,p.flip);return;}joint(...p.k,39);part('cannon',...p.p,p.r,1,state.damage,p.flip);if(p.age<.13){const m=muzzle(p);g.save();g.translate(...m);g.rotate(p.r);g.scale(p.flip,1);let a=1-p.age/.13;g.globalAlpha=a;g.fillStyle='#ffb04e';g.beginPath();g.moveTo(5,-16);g.lineTo(-60-45*a,0);g.lineTo(5,16);g.closePath();g.fill();g.fillStyle='#fff5d0';g.fillRect(-26,-5,31,10);g.restore();}}
  else {if(layer==='upper'){part('freeUpper',...p.h,p.r1,1,state.damage,p.flip);return;}joint(...p.k,31);part('freeFore',...p.k,p.r2,1,state.damage,p.flip);}}
 
-  function point(aim,facing){
+  function paintMortar(bob){
+    const age=state.mount==='mortar'?state.t-state.shot:Infinity;
+    const kick=age<.28?20*Math.sin(Math.PI*age/.28):0;
+    const {pivot,tip}=executorMortarPose(state.face,state.mount==='mortar'?state.aim:0,bob,kick);
+    g.save();
+    g.lineCap='round';
+    const stroke=(color,width,offset=0)=>{
+      g.strokeStyle=color;g.lineWidth=width;g.beginPath();
+      g.moveTo(pivot[0],pivot[1]+offset);g.lineTo(tip[0],tip[1]+offset);g.stroke();
+    };
+    joint(...pivot,38);
+    stroke('#1b1b1a',43);stroke('#60584b',34,-2);stroke('#98917a',8,-11);
+    joint(...tip,23);
+    g.fillStyle='#171a1a';g.beginPath();g.arc(...tip,13,0,Math.PI*2);g.fill();
+    if(age<.12){
+      g.globalAlpha=1-age/.12;
+      const light=g.createRadialGradient(...tip,2,...tip,74);
+      light.addColorStop(0,'#fff8d5');light.addColorStop(.24,'#ffc86a');light.addColorStop(1,'#ff8d2400');
+      g.fillStyle=light;g.fillRect(tip[0]-75,tip[1]-75,150,150);
+    }
+    g.restore();
+  }
+  function point(aim,facing,slot){
+    if(siegeSpecs.executor.mounts[slot]==='mortar')return executorMortarPose(facing,aim,11).tip;
     state={face:facing,aim,t:0,shot:-100};
     return muzzle(armPose(true,11));
   }
@@ -76,13 +107,13 @@ function paintArm(p,weapon,layer){if(state.lost.has(weapon?'weapon':'free'))retu
    // Screen-left is the far leg and weapon shoulder; screen-right is near.
    paintArm(weapon,true,'upper');paintLeg(near,true);
    paintArm(free,false,'upper');
-   part('core',850,450+bob,0,1,state.damage,1);part('head',914,118+bob);
+   part('core',850,450+bob,0,1,state.damage,1);paintMortar(bob);part('head',914,118+bob);
    paintLeg(far,false);paintArm(free,false,'lower');paintArm(weapon,true,'lower');
  }else{
    // The free arm is the deepest object, not over the far thigh.
    paintArm(free,false,'upper');paintArm(free,false,'lower');paintLeg(far,false);
    paintArm(weapon,true,'upper');
-   part('core',850,450+bob,0,1,state.damage,-1);part('head',786,118+bob,0,1,state.damage,-1);
+   part('core',850,450+bob,0,1,state.damage,-1);paintMortar(bob);part('head',786,118+bob,0,1,state.damage,-1);
    paintLeg(near,true);paintArm(weapon,true,'lower');
  }g.restore();}
   }
@@ -241,7 +272,7 @@ g.restore();}
 
 const siegeSpecs={
   executor:{seat:0,directory:'executor-v6',scale:.105,width:154,height:129,
-    armourMultiplier:1.08,stride:16,walkTicks:58,components:['weapon','free','near','far'],mounts:['weapon']},
+    armourMultiplier:1.08,stride:16,walkTicks:58,components:['weapon','free','near','far'],mounts:['weapon','mortar']},
   leviathan:{seat:2,directory:'leviathan-v4',scale:.255,width:184,height:153,
     armourMultiplier:1.25,stride:9,walkTicks:78,
     components:['siege','missile','auto','shield','radar','thighNear','thighFar'],mounts:['siege','missile','auto']}
@@ -276,7 +307,7 @@ async function preloadSiegeMechs(selected){
   }));
 }
 
-const executorWeapons=[loadouts[3][0]];
+const executorWeapons=[loadouts[3][0],railMortar];
 const leviathanWeapons=[[loadouts[3][0][0],90,...loadouts[3][0].slice(2)],
   [loadouts[1][3][0],11,...loadouts[1][3].slice(2)],
   [loadouts[0][0][0],42,...loadouts[0][0].slice(2)]];
@@ -290,7 +321,7 @@ function siegeLost(unit,key){
 function siegeSalvo(unit,slot){
   if(!heavyMounts(unit,slot).length)return [];
   const damage=siegeArsenal(unit)[slot][1];
-  if(slot!==1)return [{mount:slot,delay:0,offset:0,damage}];
+  if(siegeMech(unit).mounts[slot]!=='missile')return [{mount:slot,delay:0,offset:0,damage}];
   return [-5,-3,-1,1,3,5].map((offset,port)=>({mount:slot,port,offset,delay:7*port,damage}));
 }
 
@@ -298,7 +329,9 @@ function siegeMuzzle(unit,angle,facing,slot,barrelAngle=angle,port=0){
   const spec=siegeMech(unit), rig=siegeRigs.get(unit.enemyUnitId);
   const radians=angle*Math.PI/180;
   const elevation=facing===1?barrelAngle:180-barrelAngle;
-  const [x,y]=rig?rig.point(elevation,facing,slot,port):[unit.x+facing*40,ground(unit.x)-90];
+  const mortar=spec.mounts[slot]==='mortar';
+  const [x,y]=rig?rig.point(elevation,facing,slot,port):
+    [unit.x+facing*(mortar?32:40),groundedMechSupport(unit,unit.x,facing)-(mortar?72:90)];
   return {x:rig?unit.x+(x-rig.baseX)*spec.scale*(unit.enemyUnitId==='leviathan'?facing:1):x,
     y:rig?groundedMechSupport(unit,unit.x,facing)+(y-rig.baseY)*spec.scale:y,dx:Math.cos(radians),dy:-Math.sin(radians)};
 }
@@ -403,7 +436,7 @@ function drawSiegeMech(unit){
   const damage=unit.hp/unit.max>.75?0:unit.hp/unit.max>.50?1:unit.hp/unit.max>.25?2:3;
   const t=(visual?.age??1000)/60;
   const frame={t,x:unit.x,face:facing,damage,phase,blend,lost,wreckAt:null,
-    motion:movement,aim:elevation,shot:visual?0:-100};
+    motion:movement,aim:elevation,shot:visual?0:-100,mount:spec.mounts[mount]};
   if(unit.enemyUnitId==='leviathan'){
     const name=spec.mounts[mount];
     const rest={siege:23,missile:3,auto:9};

@@ -1,0 +1,40 @@
+name: BUILD 0180 reinforcement and Executor validation
+on:
+  push:
+    branches: [codex/0180-reinforcement-validation]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify focused regressions and release integrity
+        run: |
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/campaign-objectives.cjs
+          node tests/siege-mechs.cjs
+          node tests/ground-vehicles.cjs
+          node tests/command-interface.cjs
+      - name: Install isolated Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" playwright@1.57.0
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Capture real arrivals and torso mortar shots
+        env:
+          IRON_ORBIT_REINFORCEMENT_POLISH: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/playwright/node_modules"
+          export IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/reinforcements"
+          node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build-0180-gameplay
+          path: ${{ runner.temp }}/reinforcements/*.png

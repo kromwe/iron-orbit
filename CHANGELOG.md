@@ -480,6 +480,13 @@
 
 # Changelog
 
+## v2.23.0.4 · BUILD 0180
+
+- Warn of hostile reinforcement approaches and animate arrivals from battlefield edges or faction-marked drop pods. Reinforcement waves keep their existing defense schedules and are persisted through manual checkpoints.
+- Give Executor an independent torso Rail Mortar. Its original Precision Shell cannon stays on the detachable arm. Jackal's available arm controls its limited weapons.
+- Integrate four Combat Computer reinforcement recordings through the existing offline voice banks.
+- Advance the offline cache to v179.
+
 ## v2.23.0.3 · BUILD 0179
 
 - Mobile vehicles and wrecks settle after terrain excavation. Tracks and axles can bridge small gaps when support spans the centre of mass.
