@@ -3,7 +3,7 @@
 const tutorialGuidance = {
   reminderMs:12000, pendingVoiceMs:8000, confirmationMs:250, emphasisMs:1100,
   chevronGap:15, margin:8,
-  step:null, battle:null, voiceKey:'', cue:'', heard:false, waiting:0,
+  step:null, battle:null, voiceKey:'', cue:'', heard:false, voiceCompleted:false, waiting:0,
   idle:0, reminded:false, last:null, targets:[], bounds:null, frame:0
 };
 
@@ -94,7 +94,7 @@ function trainingGuidanceShow(step,battle,targets,cue,confirmed){
     setTimeout(()=>feedback.remove(),guide.confirmationMs);
   }
   if(changed){
-    guide.step=step;guide.battle=battle;guide.cue=cue;guide.heard=!cue;
+    guide.step=step;guide.battle=battle;guide.cue=cue;guide.heard=!cue;guide.voiceCompleted=false;
     guide.voiceKey=cue?'guided-training:'+battle+':'+step.id:'';
     guide.reminded=false;
     clearTimeout(guide.emphasisTimer);
@@ -126,17 +126,29 @@ function tickTrainingGuidance(now){
     return;
   }
   if(paused||document.hidden||windWarning||busy){guide.last=null;return;}
-  const elapsed=guide.last===null?0:Math.min(1000,now-guide.last);
+  if(guide.reminded||!guide.cue)return;
+  const elapsed=guide.last===null?0:Math.max(0,Math.min(1000,now-guide.last));
   guide.last=now;
+  const status=combatComputer.announcementState(guide.voiceKey);
+  if(status==='playing'){
+    guide.heard=false;
+    guide.waiting=0;
+    guide.idle=0;
+    return;
+  }
+  if(status==='complete'&&!guide.voiceCompleted){
+    // A bank can finish loading after the visual guidance started.
+    guide.voiceCompleted=true;
+    guide.heard=true;
+    guide.idle=0;
+    return;
+  }
   if(!guide.heard){
-    const status=combatComputer.announcementState(guide.voiceKey);
-    if(status==='playing'){guide.waiting=0;return;}
     guide.waiting+=elapsed;
     if(status==='queued'&&guide.waiting<guide.pendingVoiceMs)return;
     guide.heard=true;
     return;
   }
-  if(guide.reminded||!guide.cue)return;
   guide.idle+=elapsed;
   if(guide.idle<guide.reminderMs||!combatComputer.announcementIdle())return;
   guide.reminded=true;

@@ -8596,22 +8596,31 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
       await screenshot('elevation');
       if(index===0&&trainingOnly){
         const reminder=await page.evaluate(()=>{
-          const voice=combatComputer,announce=voice.announce,idle=voice.announcementIdle;
+          const voice=combatComputer,announce=voice.announce,idle=voice.announcementIdle,state=voice.announcementState;
           const calls=[];
+          let playback='queued',now=performance.now();
+          const advance=seconds=>{for(let i=0;i<seconds;i++)tickTrainingGuidance(now+=1000);};
           voice.announce=(...args)=>calls.push(args);
           voice.announcementIdle=()=>false;
+          voice.announcementState=()=>playback;
           try{
             trainingGuidanceProgress();
-            for(let i=0;i<16;i++)tickTrainingGuidance(performance.now()+i*1000);
-            if(calls.length)throw Error('Reminder tried to overlap an announcement');
-            paused=true;
-            tickTrainingGuidance(performance.now()+50000);
-            paused=false;
+            advance(24);
+            if(calls.length)throw Error('Reminder tried to overlap a queued announcement');
+            playback='playing';
+            advance(3);
+            playback='complete';
             voice.announcementIdle=()=>true;
-            for(let i=0;i<16;i++)tickTrainingGuidance(performance.now()+i*1000);
+            advance(10);
+            if(calls.length)throw Error('Reminder replayed too early after delayed voice playback');
+            paused=true;
+            advance(45);
+            paused=false;
+            advance(12);
+            advance(20);
             return {calls:calls.map(([key,phrase])=>[key.endsWith(':reminder'),phrase]),
               emphasis:tutorialGuidance.overlay.hasAttribute('data-emphasis')};
-          }finally{voice.announce=announce;voice.announcementIdle=idle;trainingGuidanceProgress();}
+          }finally{voice.announce=announce;voice.announcementIdle=idle;voice.announcementState=state;trainingGuidanceProgress();}
         });
         assert.equal(reminder.calls.length,1);
         assert.ok(reminder.calls[0][0]&&reminder.calls[0][1]&&reminder.emphasis);
