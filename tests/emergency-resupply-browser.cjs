@@ -8532,7 +8532,21 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
     page.on('pageerror',error=>errors.push(error.message));
     const tag=width+'x'+height;
     const screenshot=async name=>{
-      if(engine===chromium&&index<3)await page.screenshot({path:path.join(output,'build0179-'+name+'-'+tag+'.png')});
+      if(engine!==chromium||index>=3)return;
+      const file='build0179-'+name+'-'+tag+'.png';
+      const png=await page.screenshot({path:path.join(output,file)});
+      if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||index!==0&&name!=='equipment')return;
+      const preview=await page.evaluate(async data=>{
+        const image=new Image();
+        image.src='data:image/png;base64,'+data;
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=480;
+        canvas.height=Math.round(canvas.width*image.naturalHeight/image.naturalWidth);
+        canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+        return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+      },png.toString('base64'));
+      for(const chunk of preview.match(/.{1,1400}/g))console.log('VISUAL179 '+file+' '+chunk);
     };
     const step=async selector=>{
       await page.locator(selector+'[data-training-highlight]').waitFor();

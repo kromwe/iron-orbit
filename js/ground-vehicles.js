@@ -73,7 +73,7 @@ const vehicleTerrainSupport=Object.freeze({
   tracks:{scouter:[[-.36,.34]],rampart:[[-.45,.43]],barrage:[[-.36,.36]],thunderbolt:[[-.42,.41]]},
   axles:[[-.27,-.17],[.15,.43]],wreck:[[-.39,.39]],
   sampleStep:3,spikeRadius:2,contactDepth:2.25,minContacts:3,minSpan:.41,balanceMargin:.045,centreHeight:.21,centreOffset:.045,
-  pitch:.46,searchStep:.14,searchRadius:1.65,uphillPenalty:3,downhillPreference:.34,gravity:.27,maxFall:5.4,
+  pitch:.46,searchStep:.14,searchRadius:1.65,uphillPenalty:3,downhillPreference:.34,minDescent:3,gravity:.27,maxFall:5.4,
   maxSlide:2.2,pitchStep:.046,damping:.78
 });
 const groundSupportStates=new WeakMap();
@@ -145,12 +145,13 @@ function findVehicleRest(unit,profile,local){
   const {width}=profile;
   const left=width*.52,right=W-1-left;
   const spacing=Math.max(2,width*vehicleTerrainSupport.searchStep);
-  let best,score=Infinity;
+  let best,score=Infinity,deeper=local;
   for(let distance=spacing;distance<=width*vehicleTerrainSupport.searchRadius;distance+=spacing){
     for(const side of [-1,1]){
       const x=clamp(local.x+side*distance,left,right);
       if(x===local.x)continue;
       const target=vehicleSupportAt(x,profile);
+      if(target.y>deeper.y+vehicleTerrainSupport.minDescent)deeper=target;
       if(!target.stable)continue;
       // Prefer nearby support and downhill travel. Avoid lifting a hull
       // back onto a ledge when a stable floor is available below it.
@@ -159,7 +160,12 @@ function findVehicleRest(unit,profile,local){
       if(cost<score){score=cost;best=target;}
     }
   }
-  return best??local;
+  return best??deeper;
+}
+
+function convoyIsDriving(unit){
+  return unit.objectiveAsset==='convoy'&&typeof campaignObjectiveMotion!=='undefined'&&
+    Boolean(campaignObjectiveMotion?.moving?.some(entry=>entry.unit===unit));
 }
 
 function vehicleTerrainPose(unit){
@@ -169,9 +175,9 @@ function vehicleTerrainPose(unit){
   if(!state||state.x!==unit.x||state.terrain!==terrain||state.terrain.length!==W){
     const profile=vehicleSupportProfile(unit);
     const local=vehicleSupportAt(unit.x,profile);
-    const moving=typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion?.moving?.some(entry=>entry.unit===unit);
+    const moving=convoyIsDriving(unit);
     const target=moving?local:findVehicleRest(unit,profile,local);
-    state={...local,profile,profileKey,target,terrain,terrainKey,velocity:0,moving};
+    state={...local,profile,profileKey,target,terrain,terrainKey,velocity:0,moving,planStart:unit.x};
     groundSupportStates.set(unit,state);
   }
   return state;
@@ -181,12 +187,15 @@ function tickVehicleTerrain(unit,reduced){
   const state=vehicleTerrainPose(unit);
   const revision=typeof terrainRevision==='number'?terrainRevision:0;
   const key=unit.hp<=0?0:unit.objectiveAsset==='convoy'?-1:aimFacing(unit,unit.angle);
-  if(state.terrainKey!==revision||state.profileKey!==key||state.moving&&
-      !(typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion?.moving?.some(entry=>entry.unit===unit))){
+  const moving=convoyIsDriving(unit);
+  const reached=state.x===state.target.x&&state.y===state.target.y&&state.slope===state.target.slope;
+  if(state.terrainKey!==revision||state.profileKey!==key||state.moving!==moving||
+      reached&&!state.target.stable&&state.target.x!==state.planStart){
     state.terrainKey=revision;
     state.profileKey=key;
     state.profile=vehicleSupportProfile(unit);
-    state.moving=typeof campaignObjectiveMotion!=='undefined'&&campaignObjectiveMotion?.moving?.some(entry=>entry.unit===unit);
+    state.moving=moving;
+    state.planStart=unit.x;
     const local=vehicleSupportAt(unit.x,state.profile);
     state.target=state.moving?local:findVehicleRest(unit,state.profile,local);
   }

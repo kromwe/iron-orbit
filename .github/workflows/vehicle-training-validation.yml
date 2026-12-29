@@ -36,19 +36,11 @@ jobs:
         env:
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
           IRON_ORBIT_VEHICLE_TRAINING_POLISH: '1'
+          IRON_ORBIT_REVIEW_FRAMES: '1'
         run: |
           export NODE_PATH="$RUNNER_TEMP/playwright/node_modules"
           export IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/vehicle-training"
           node tests/emergency-resupply-browser.cjs
-      - name: Share compact gameplay review frames
-        if: always() && matrix.engine == 'chromium'
-        run: |
-          if ! command -v ffmpeg >/dev/null; then exit 0; fi
-          for shot in "$RUNNER_TEMP"/vehicle-training/*-1280x800.png; do
-            if [ ! -f "$shot" ]; then continue; fi
-            ffmpeg -hide_banner -loglevel error -i "$shot" -vf scale=390:-1 -frames:v 1 -q:v 7 -y /tmp/iron-orbit-preview.jpg
-            base64 -w 1400 /tmp/iron-orbit-preview.jpg | sed "s/^/VISUAL179 $(basename "$shot") /"
-          done
       - uses: actions/upload-artifact@v6
         if: always() && matrix.engine == 'chromium'
         with:
